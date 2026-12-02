@@ -41,8 +41,8 @@ There are three ways to play, and each gives something different:
 
 ## Cloud saves
 
-Out of the box the game saves in the browser only. To let players sign in by email and keep their
-save in a database (Supabase, free tier):
+The game needs a Supabase project (free tier): card numbers come from it, and players can sign in
+by email to keep their save there. To set one up:
 
 1. Create a project at supabase.com.
 2. In its SQL editor, run [`tools/supabase/schema.sql`](tools/supabase/schema.sql). It creates one
@@ -54,16 +54,16 @@ save in a database (Supabase, free tier):
 
 With the cloud on, card numbers come from one count shared by all players (the `serials` table and
 the `take_serials` function), for guests as well, so there is a single #1 of each card. Opening a
-pack or collecting an expedition then needs a connection. `index.html?debug` always plays on its own,
-away from the database.
+pack or collecting an expedition then needs a connection. The game never numbers cards by itself.
 
-A "Cloud save" panel then appears in Settings. The save is still written to the browser first; the
+A "Cloud save" panel appears in Settings. The save is still written to the browser first; the
 cloud copy carries a revision number, and when two devices have drifted apart the player chooses
 which game to keep. Supabase's built-in email sender only allows a few sign-in emails an hour; for
 more than a handful of players, connect your own SMTP sender in the project's settings.
 
-`index.html?debug&fakecloud` runs the same screens against a stand-in cloud inside the browser,
-which is what the walk-through uses.
+There is no debug mode in the game. The walk-through's own test server (`tools/e2e/serve.mjs`) hands
+the game a stand-in cloud (`tools/e2e/cloud-fake.js`) and a separate save, so tests never touch the
+real database.
 
 ## Changing the numbers
 

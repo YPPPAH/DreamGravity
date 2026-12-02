@@ -1,4 +1,4 @@
-// A stand-in for the cloud that lives in this browser, for the walk-through (index.html?debug&fakecloud).
+// A stand-in for the cloud that lives in this browser, for the walk-through (tools/e2e/serve.mjs puts it in).
 // It keeps the same promises as the real one: one save per player, and a write only goes through
 // against the revision it was based on. "Sending a link" signs the player in at once.
 const KEY = 'dreamgravity.fakecloud';

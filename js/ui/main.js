@@ -3,7 +3,7 @@ import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
 import { newSave, migrate } from '../game/save.js';
 import { createStore } from './store.js';
-import { now, randomSeed, loadText, backupText, keepStorage, claimTab, shiftClock } from './platform.js';
+import { now, randomSeed, loadText, backupText, keepStorage, claimTab, shiftClock, TEST } from './platform.js';
 import { h, fill, icon, num, duration, button } from './dom.js';
 import { homeScreen } from './screens/home.js';
 import { cardsScreen } from './screens/cards.js';
@@ -20,16 +20,19 @@ const SCREENS = { home: homeScreen, cards: cardsScreen, squad: squadScreen, play
 const TABS = [['home', 'Home'], ['cards', 'Cards'], ['squad', 'Squad'], ['play', 'Play'], ['shop', 'Shop']];
 
 const app = document.getElementById('app');
+let running = null;                           // { stop() } once the game has started
 
 function fatal(title, text, ...extra) {
     fill(app, h('section', { class: 'screen fatal' }, h('h1', { class: 'title' }, title), h('p', { class: 'plain' }, text), ...extra));
 }
 
 async function boot() {
-    if (!await claimTab()) {
-        fatal('Already open', 'DreamGravity is open in another tab. Close this one and play there, so the two do not overwrite each other\'s progress. If you came here from a sign-in email, close the other tab and reload this one.');
-        return;
-    }
+    await claimTab(() => {
+        // a newer tab took over (opening the game twice, or a sign-in link from an email)
+        if (running) running.stop();
+        fatal('Continued in another tab', 'DreamGravity is now open in a newer tab, and your game goes on there. This tab has stopped so the two cannot overwrite each other.',
+            button('Play here instead', () => location.reload(), { cls: 'btn--go' }));
+    });
     let save = null;
     const text = loadText();
     if (text) {
@@ -89,16 +92,28 @@ function start(save, notice = null) {
          */
         async mint(op) {
             await cloudReady;
-            if (!ui.cloud) return ui.act(op);
             const designs = mintPlan(store.save, op);
-            let serials = [];
-            try {
-                if (designs.length) serials = await ui.cloud.takeSerials(designs);
-            } catch {
-                ui.toast('That needs a connection: card numbers come from the count all players share.');
-                return null;
+            // Never fall back to numbering cards here: without the shared count there is no card.
+            // A number this game already holds (it should not happen) is skipped by asking again.
+            for (let attempt = 0; attempt < 4; attempt++) {
+                let serials = [];
+                try {
+                    if (!ui.cloud) throw new Error('no cloud');
+                    if (designs.length) serials = await ui.cloud.takeSerials(designs);
+                } catch {
+                    ui.toast('That needs a connection: card numbers come from the count all players share.');
+                    return null;
+                }
+                const r = store.dispatch({ ...op, serials });
+                if (!r.error) return r;
+                if (!/already in your collection/.test(r.error)) { ui.toast(r.error); return null; }
+                // should never happen: keep what is needed to find out why
+                const held = designs.map((id, i) => `${id}#${serials[i]}`).filter((uid) => store.save.cards[uid]);
+                console.warn('card number clash', { op: op.type, got: designs.map((id, i) => `${id}#${serials[i]}`), alreadyHeld: held.map((uid) => ({ uid, createdAt: new Date(store.save.cards[uid].at).toISOString() })) });
+                try { localStorage.setItem('dreamgravity.clash', JSON.stringify({ at: new Date().toISOString(), held, version: VERSION })); } catch { /* only a note */ }
             }
-            return ui.act({ ...op, serials });
+            ui.toast('Those card numbers are taken in your collection. Try again.');
+            return null;
         },
 
         /** Runs an op; shows the reason as a toast when it is refused. @returns the result, or null */
@@ -205,9 +220,10 @@ function start(save, notice = null) {
         }
     });
     window.addEventListener('pagehide', () => store.flush());
-    setInterval(tick, 1000);
+    const timer = setInterval(tick, 1000);
+    running = { stop() { clearInterval(timer); store.freeze(); } };
 
-    if (new URLSearchParams(location.search).has('debug')) window.__dg = { store, ui, shiftClock, now, tick };
+    if (TEST) window.__dg = { store, ui, shiftClock, now, tick };
 
     render();
     tick();

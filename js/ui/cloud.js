@@ -11,6 +11,7 @@
 //   push(data, rev)   -> { rev } with the new revision, or { conflict: true } when the cloud moved on.
 //                        rev null means "create my first cloud save".
 import { CLOUD } from '../data/cloud.js';
+import { TEST } from './platform.js';
 
 function loadScript(src) {
     return new Promise((ok, fail) => {
@@ -69,11 +70,9 @@ async function supabaseBackend({ url, anonKey }) {
     };
 }
 
-/** @returns the cloud backend, or null when cloud saves are not set up for this copy of the game */
+/** @returns the cloud backend. Card numbers and cloud saves both come from it. */
 export async function connectCloud() {
-    // ?debug plays on its own, away from the real database, so tests and experiments use up no card numbers
-    const params = new URLSearchParams(location.search);
-    if (params.has('debug')) return params.has('fakecloud') ? (await import('./cloud-fake.js')).fakeBackend() : null;
-    if (!CLOUD.url || !CLOUD.anonKey) return null;
+    if (TEST) return TEST.cloud;
+    if (!CLOUD.url || !CLOUD.anonKey) throw new Error('the database is not set up (js/data/cloud.js)');
     return supabaseBackend(CLOUD);
 }

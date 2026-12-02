@@ -1,10 +1,16 @@
 // Everything the game needs from the browser, in one place: the clock, storage, random seeds, the
-// one-tab lock and save codes. The rules in js/game never touch these directly.
+// one-tab lock. The rules in js/game never touch these directly.
 
-const KEY = 'dreamgravity.save';
-const BACKUP = 'dreamgravity.save.backup';
+// The browser walk-through (tools/e2e) sets this before the game loads: it gives the game a stand-in
+// cloud and its own save, so tests never touch the real database. There is no way to switch it on
+// from the address bar.
+export const TEST = globalThis.__dgTest || null;
 
-let offset = 0;                               // only ever changed by the debug hooks
+export const STORE = TEST ? 'dreamgravity.test' : 'dreamgravity';
+const KEY = `${STORE}.save`;
+const BACKUP = `${STORE}.save.backup`;
+
+let offset = 0;                               // only ever changed by the walk-through
 export const now = () => Date.now() + offset;
 export const shiftClock = (ms) => { offset += ms; };
 
@@ -44,37 +50,17 @@ export function keepStorage() {
 }
 
 /**
- * Makes sure only one tab runs the game, so two tabs cannot overwrite each other's save.
- * @returns {Promise<boolean>} true when this tab may run
+ * Makes sure only one tab runs the game, so two tabs cannot overwrite each other's save. The newest
+ * tab always wins: that way a sign-in link opened from an email takes over from the tab that asked
+ * for it. `onLost` is called in a tab when a newer one has taken over.
+ * @returns {Promise<void>} when this tab may run
  */
-export function claimTab() {
-    if (!navigator.locks) return Promise.resolve(true);
-    return new Promise((answer) => {
-        navigator.locks.request('dreamgravity', { ifAvailable: true }, (lock) => {
-            answer(!!lock);
-            return lock ? new Promise(() => {}) : undefined;      // hold the lock for as long as the tab lives
-        }).catch(() => answer(true));
+export function claimTab(onLost) {
+    if (!navigator.locks) return Promise.resolve();
+    return new Promise((ready) => {
+        navigator.locks.request('dreamgravity', { steal: true }, () => {
+            ready();
+            return new Promise(() => {});                          // hold the lock for as long as the tab lives
+        }).catch(() => onLost());                                  // stolen by a newer tab
     });
-}
-
-const toBase64 = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
-const fromBase64 = (code) => new TextDecoder().decode(Uint8Array.from(atob(code), (c) => c.charCodeAt(0)));
-
-/** A save as one line of text that can be copied to another device. */
-export function saveCode(save) {
-    const text = JSON.stringify(save);
-    let out = '';
-    for (let i = 0; i < text.length; i += 3000) out += toBase64(text.slice(i, i + 3000)) + '.';
-    return `DG1.${out}`;
-}
-
-/** @returns {string} the save's JSON text. Throws if the code is not one of ours. */
-export function readCode(code) {
-    const parts = code.trim().split('.').filter(Boolean);
-    if (parts.shift() !== 'DG1' || !parts.length) throw new Error('That is not a DreamGravity save code.');
-    try {
-        return parts.map(fromBase64).join('');
-    } catch {
-        throw new Error('That save code is damaged.');
-    }
 }

@@ -1,9 +1,9 @@
 // Keeps the save in this browser and the one in the cloud in step, for a signed-in player.
 import { migrate, newSave, saveSummary, syncPlan } from '../game/save.js';
 import { h, button, num } from './dom.js';
-import { backupText, now, randomSeed } from './platform.js';
+import { backupText, now, randomSeed, STORE } from './platform.js';
 
-const LINK = 'dreamgravity.cloud';         // what this device remembers of its last sync: { user, rev }
+const LINK = `${STORE}.cloud`;         // what this device remembers of its last sync: { user, rev }
 const EVERY_MS = 60 * 1000;
 
 export function createSync(ui, backend) {
@@ -54,7 +54,7 @@ export function createSync(ui, backend) {
 
     /** Brings the two saves together. Safe to call at any time; does nothing while one is already running. */
     async function sync() {
-        if (working || !backend.user()) return;
+        if (working || !backend.user() || store.frozen) return;
         working = true;
         tell({ status: 'busy', error: null, email: backend.user().email, sent: null });
         try {

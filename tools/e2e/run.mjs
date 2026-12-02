@@ -6,12 +6,12 @@ import { startServer } from './serve.mjs';
 
 const SIZES = { phone: { width: 390, height: 844, scale: 2 }, desktop: { width: 1280, height: 800, scale: 1 } };
 const which = process.argv[2] === 'cloud' ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
-const server = await startServer(ROOT);
+const server = await startServer(ROOT, { test: true });
 const browser = await launchBrowser();
 let failed = false;
 
 async function walk(name) {
-    const { page, problems } = await openPage(browser, `${server.url}/index.html?debug`, SIZES[name]);
+    const { page, problems } = await openPage(browser, `${server.url}/index.html`, SIZES[name]);
     let n = 0;
     const shot = async (label) => { await page.waitForTimeout(250); await shoot(page, `${name}-${String(++n).padStart(2, '0')}-${label}`); };
     const click = (text) => page.getByRole('button', { name: text, exact: true }).first().click();
@@ -240,16 +240,8 @@ async function walk(name) {
     // ---- settings, and the save surviving a reload
     await click('Home');
     await click('Settings');
-    await click('Copy my save code');
     await shot('settings');
-    const code = await page.locator('.code').inputValue();
-    check(code.startsWith('DG1.') && code.length > 200, 'the save code should be in the box');
-    const cardsBefore = await dg('Object.keys(__dg.store.save.cards).length');
-    await click('Load the code in the box');
-    await click('Load it');
-    await page.waitForTimeout(300);
-    check(await dg('Object.keys(__dg.store.save.cards).length') === cardsBefore, 'loading your own save code should bring the same cards back');
-    await click('Settings');
+    check(await page.getByText('Move your save').count() === 0, 'there should be no save codes any more');
     const snapshot = await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])');
     await dg('__dg.store.flush()');
     await page.reload({ waitUntil: 'load' });
@@ -261,7 +253,8 @@ async function walk(name) {
     await dg(`(() => { const s = JSON.parse(JSON.stringify(__dg.store.save)); const c = s.cards[s.squad[0].c]; c.r = { damage: 999, health: 999 }; __dg.store.replace(s); })()`);
     await click('Cards');
     await page.waitForTimeout(150);
-    check(await page.locator('.grid .card--perfect .card-star').count() === 1, 'a perfect roll should carry a star');
+    // (an item with a single stat can roll perfect by itself, so there may be more than one)
+    check(await page.locator('.grid .card--perfect[data-kind="creature"] .card-star').count() >= 1, 'a perfect roll should carry a star');
     await shot('perfect');
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
@@ -272,7 +265,7 @@ async function walk(name) {
 // Cloud saves, against the stand-in cloud in js/ui/cloud-fake.js: sign in, save, meet a save from
 // another device, sign out, and pick the game up on a new device.
 async function cloudWalk() {
-    const { page, problems } = await openPage(browser, `${server.url}/index.html?debug&fakecloud`, SIZES.phone);
+    const { page, problems } = await openPage(browser, `${server.url}/index.html`, SIZES.phone);
     const click = (text) => page.getByRole('button', { name: text, exact: true }).first().click();
     const dg = (code) => page.evaluate(code);
     const db = () => page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud') || 'null'));
@@ -316,6 +309,14 @@ async function cloudWalk() {
     await page.getByText(/Saved to the cloud at/).waitFor();
     check(await dg('__dg.store.save.coins') === 9999 && await dg('Object.keys(__dg.store.save.cards).length') === 3, 'signing in again should bring the cloud save back');
     await shoot(page, 'cloud-04-new-device');
+    // the game opened in a second tab (as a sign-in link does): the new tab plays on, the old one stops
+    const second = await page.context().newPage();
+    await second.goto(`${server.url}/index.html`, { waitUntil: 'load' });
+    await second.waitForSelector('.tabs');
+    await page.getByText('Continued in another tab').waitFor();
+    check(await second.evaluate(() => window.__dg.store.save.coins) === 9999, 'the newer tab should carry on with the same game');
+    check(await page.evaluate(() => window.__dg.store.frozen) === true, 'the older tab should have stopped');
+    await shoot(page, 'cloud-05-older-tab');
     if (problems.length) { failed = true; console.log(`  [cloud] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
     console.log(`  [cloud] done, ${problems.length} page problems`);
     await page.context().close();

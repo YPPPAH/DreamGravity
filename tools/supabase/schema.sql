@@ -12,6 +12,10 @@ create table if not exists public.saves (
 
 alter table public.saves enable row level security;
 
+-- A save is a few dozen kilobytes. Refuse anything far bigger, so the table cannot be used as free storage.
+alter table public.saves drop constraint if exists saves_size;
+alter table public.saves add constraint saves_size check (pg_column_size(data) < 2000000);
+
 -- Signed-in players may use the table at all (the policies below then narrow it to their own row).
 -- Newer projects do not grant this by themselves.
 grant select, insert, update on public.saves to authenticated;

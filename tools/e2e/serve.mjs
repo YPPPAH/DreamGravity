@@ -10,7 +10,11 @@ const TYPES = {
 };
 
 /** Serves `root` on a free local port. @returns {Promise<{url: string, close: () => Promise<void>}>} */
-export function startServer(root) {
+// Put in front of the game's own script on the test server only: it hands the game a stand-in cloud
+// and switches on the hooks the walk-through drives it with. The real site never has this.
+const TEST_MODE = `<script type="module">import { fakeBackend } from './tools/e2e/cloud-fake.js'; window.__dgTest = { cloud: fakeBackend() };</script>\n    `;
+
+export function startServer(root, { test = false } = {}) {
     const base = resolve(root);
     const server = createServer(async (req, res) => {
         try {
@@ -18,7 +22,8 @@ export function startServer(root) {
             if (path.endsWith('/')) path += 'index.html';
             const file = normalize(join(base, path));
             if (file !== base && !file.startsWith(base + sep)) throw Object.assign(new Error('outside root'), { code: 'ENOENT' });
-            const body = await readFile(file);
+            let body = await readFile(file);
+            if (test && path === '/index.html') body = String(body).replace('<script type="module" src="js/ui/main.js">', `${TEST_MODE}<script type="module" src="js/ui/main.js">`);
             res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
             res.end(body);
         } catch (e) {

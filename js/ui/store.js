@@ -8,9 +8,10 @@ export function createStore(initial) {
     let dirty = false;
     let lastWrite = 0;
     const listeners = new Set();
+    let frozen = false;                       // another tab has taken over: this one must not write any more
 
     function write(force) {
-        if (!dirty) return;
+        if (!dirty || frozen) return;
         if (!force && Date.now() - lastWrite < 5000) return;      // ticks are frequent; write those at most every 5 s
         store.storageOk = storeText(JSON.stringify(save));
         dirty = false;
@@ -24,6 +25,7 @@ export function createStore(initial) {
          * @returns the op's result, or { error } with a message for the player when the move is not allowed
          */
         dispatch(op) {
+            if (frozen) return { error: 'The game is open in another tab.' };
             let out;
             try {
                 out = applyOp(save, op, { now: now(), dateKey: dateKey() });
@@ -39,12 +41,16 @@ export function createStore(initial) {
         },
         /** Swaps in a whole save (import, reset). */
         replace(next) {
+            if (frozen) return;
             save = next;
             dirty = true;
             write(true);
             for (const f of listeners) f({ type: 'replace' }, {});
         },
         flush: () => write(true),
+        /** Stops this tab for good; a last write first, so the tab taking over finds everything. */
+        freeze() { write(true); frozen = true; },
+        get frozen() { return frozen; },
         subscribe(f) { listeners.add(f); return () => listeners.delete(f); },
     };
     return store;
