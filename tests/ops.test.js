@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { levelOf, totalXpFor, valueOf } from '../js/game/cards.js';
-import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
-import { applyOp, squadUnits, squadUids, squadValue, squadLinks } from '../js/game/ops.js';
+import { levelOf, totalXpFor, valueOf, statsOf, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp } from '../js/game/cards.js';
+import { newSave, migrate, validate, SAVE_VERSION, saveSummary, isUntouched, syncPlan } from '../js/game/save.js';
+import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending } from '../js/game/ops.js';
 import { advanceClock, coinsPerHour } from '../js/game/idle.js';
 import { packSize } from '../js/game/packs.js';
 import { tierOf } from '../js/game/expeditions.js';
@@ -255,62 +255,70 @@ function farming() {
     return op(save, { type: 'farm', on: true, stage: 2 }).save;
 }
 
-test('the Farm: only on beaten stages, one Auto fight per 20 seconds, XP and coins for wins', () => {
+test('the Farm: only on beaten stages, one Auto fight straight after another, XP and coins for wins', () => {
     let save = started();
     assert.throws(() => op(save, { type: 'farm', on: true, stage: 1 }), /already beaten/);
     save.progress.cleared = 3;
     assert.throws(() => op(save, { type: 'farm', on: true, stage: 4 }), /already beaten/);
     save = farming();
     const xp0 = Object.fromEntries(squadUids(save).map((uid) => [uid, save.cards[uid].xp]));
+    const first = farmPending(save);
+    assert.ok(first.ms > T.farm.pauseMs && first.doneMs === 0);
     let wall = NOW;
-    let fights = 0;
-    for (let i = 0; i < 100; i++) {          // 100 seconds of one-second ticks
+    const fights = [];
+    for (let i = 0; i < 120; i++) {          // two minutes of one-second ticks
         wall += 1000;
         const r = op(save, { type: 'tick', wall, visible: true });
         save = r.save;
-        for (const f of r.result.fights) { fights++; assert.equal(f.won, true); assert.equal(f.xp, farmXp(2)); }
+        for (const f of r.result.fights) { fights.push(f); assert.equal(f.won, true); assert.equal(f.xp, farmXp(2)); }
     }
-    assert.equal(fights, 5);
-    assert.equal(save.farm.wins, 5);
-    for (const uid of squadUids(save)) assert.equal(save.cards[uid].xp, xp0[uid] + 5 * farmXp(2), uid);
-    // coins trickle in: whole coins are paid, the rest is carried to the next win
-    const earned = 5 * coinsPerHour(2) * T.farm.battleMs / (3600 * 1000);
+    assert.ok(fights.length >= 4, `no waiting between fights: ${fights.length} in two minutes`);
+    assert.equal(fights[0].ms, first.ms, 'a fight takes as long as the moves in it');
+    const spent = fights.reduce((sum, f) => sum + f.ms, 0);
+    assert.equal(spent + save.farm.creditMs, 120000, 'every second went into a fight');
+    assert.equal(save.farm.wins, fights.length);
+    for (const uid of squadUids(save)) assert.equal(save.cards[uid].xp, xp0[uid] + fights.length * farmXp(2), uid);
+    // coins trickle in for the time spent winning: whole coins are paid, the rest is carried
+    const earned = coinsPerHour(2) * spent / (3600 * 1000);
     assert.equal(save.coins, T.start.coins + Math.floor(earned));
-    assert.ok(Math.abs(save.farm.coinCarry - (earned - Math.floor(earned))) < 1e-9);
+    assert.ok(Math.abs(save.farm.coinCarry - (earned - Math.floor(earned))) < 1e-6);
     assert.equal(save.away, null, 'nothing to report while the game is open');
     // a hidden page reports no time, and a stopped Farm earns nothing
     assert.equal(op(save, { type: 'tick', wall: wall + 25000, visible: false }).result.fights.length, 0);
     const stopped = op(op(save, { type: 'farm', on: false }).save, { type: 'tick', wall: wall + 2 * H, visible: true });
     assert.deepEqual([stopped.result.fought, stopped.save.coins, stopped.save.away], [0, save.coins, null]);
+    assert.equal(farmPending(op(save, { type: 'farm', on: false }).save), null);
     // a squad that loses earns nothing
     let weak = started();
     weak.progress.cleared = 40;
     weak = op(weak, { type: 'farm', on: true, stage: 40 }).save;
-    weak.farm.creditMs = T.farm.battleMs;
+    weak.farm.creditMs = 60000;
     const lost = op(weak, { type: 'tick', wall: NOW + 1000, visible: true });
-    assert.deepEqual(lost.result.fights.map((f) => [f.won, f.xp]), [[false, 0]]);
-    assert.deepEqual([lost.save.farm.losses, lost.save.coins], [1, weak.coins]);
-    assert.equal(op(weak, { type: 'farm', on: false }).save.farm.on, false);
+    assert.ok(lost.result.fights.length >= 1 && lost.result.fights.every((f) => !f.won && f.xp === 0));
+    assert.deepEqual([lost.save.farm.wins, lost.save.coins], [0, weak.coins]);
 });
 
 test('the Farm keeps going while the game is away, up to its cap, and reports what it earned', () => {
     const save = farming();
     const xp = (s) => s.cards[s.squad[0].c].xp;
-    const perHour = 3600 * 1000 / T.farm.battleMs;
     const back = op(save, { type: 'tick', wall: NOW + 3 * H, visible: true });
-    assert.deepEqual([back.result.fought, back.result.wins, back.result.fights.length], [3 * perHour, 3 * perHour, 0], 'a long absence is settled in one go');
-    assert.equal(xp(back.save), xp(save) + 3 * perHour * farmXp(2));
-    assert.equal(back.result.coins, Math.floor(3 * coinsPerHour(2)));
+    const { fought, wins } = back.result;
+    assert.ok(fought > 3 * H / 40000 && fought < 3 * H / 5000, `a long absence is settled in one go: ${fought} fights`);
+    assert.deepEqual([wins, back.result.fights.length], [fought, 0]);
+    assert.ok(back.save.farm.creditMs >= 0 && back.save.farm.creditMs < 60000, 'the time is used up');
+    assert.equal(xp(back.save), xp(save) + fought * farmXp(2));
+    assert.ok(Math.abs(back.result.coins - 3 * coinsPerHour(2)) <= 2, 'three hours of wins pay three hours of coins');
     assert.equal(back.save.coins, save.coins + back.result.coins);
-    assert.deepEqual(back.save.away, { ms: 3 * H, fights: 3 * perHour, wins: 3 * perHour, xp: 3 * perHour * farmXp(2), coins: back.result.coins });
+    assert.deepEqual(back.save.away, { ms: 3 * H, fights: fought, wins, xp: fought * farmXp(2), coins: back.result.coins });
     assert.equal(op(back.save, { type: 'dismissAway' }).save.away, null);
     // the cap
-    const cap = T.farm.capMs / T.farm.battleMs;
-    assert.equal(op(save, { type: 'tick', wall: NOW + 100 * H, visible: true }).result.fought, cap);
+    const capped = op(save, { type: 'tick', wall: NOW + 100 * H, visible: true }).result.fought;
+    assert.equal(capped, op(save, { type: 'tick', wall: NOW + T.farm.capMs, visible: true }).result.fought);
+    assert.ok(capped > fought);
     // moving the clock back earns nothing, and forward-then-back has to be repaid by real time
     const cheat = op(back.save, { type: 'tick', wall: NOW + 1 * H, visible: true });
     assert.deepEqual([cheat.result.fought, cheat.save.coins, cheat.save.clock.lastSeen], [0, back.save.coins, NOW + 3 * H]);
-    assert.equal(op(cheat.save, { type: 'tick', wall: NOW + 4 * H, visible: true }).result.fought, perHour);
+    assert.ok(op(cheat.save, { type: 'tick', wall: NOW + 4 * H, visible: true }).result.fought > 0);
     // a squad that wins only some of its fights gets that share
     let even = started();
     even.progress.cleared = 3;
@@ -318,6 +326,29 @@ test('the Farm keeps going while the game is away, up to its cap, and reports wh
     const some = op(even, { type: 'tick', wall: NOW + 2 * H, visible: true });
     assert.ok(some.result.wins >= 0 && some.result.wins <= some.result.fought);
     assert.equal(some.save.farm.wins + some.save.farm.losses, some.result.fought);
+});
+
+test('levels stop at the limit of the card\'s rarity', () => {
+    const fox = { id: 'ember_fox', n: 1, r: { damage: 25, health: 80 }, xp: 0, at: 0 };
+    assert.deepEqual([maxLevelOf(fox), maxLevelOf({ id: 'sun_lion' })], [T.level.max.common, T.level.max.rare]);
+    assert.ok(T.level.max.rare > T.level.max.common);
+    assert.equal(xpCapOf(fox), totalXpFor(T.level.max.common));
+    const took = gainXp(fox, 10 ** 9);
+    assert.deepEqual([took, fox.xp, levelOf(fox.xp), isMaxLevel(fox)], [xpCapOf(fox), xpCapOf(fox), T.level.max.common, true]);
+    assert.equal(gainXp(fox, 50), 0);
+    // XP put there some other way does not make the card stronger than its limit allows
+    assert.deepEqual(statsOf({ ...fox, xp: 10 ** 9 }), statsOf(fox));
+    assert.equal(unitOf({ ...fox, xp: 10 ** 9 }).level, T.level.max.common);
+    // feeding and farming stop there too, and an old save is brought into line
+    let save = started();
+    save = give(save, 'pike', 9, { damage: 27, health: 80 }, 10 ** 6);
+    const target = save.squad[0].c;
+    save.cards[target].xp = xpCapOf(save.cards[target]) - 5;
+    const fed = op(save, { type: 'feed', target, fodder: ['pike#9'] });
+    assert.deepEqual([fed.result.gain, fed.result.level, fed.save.cards[target].xp], [5, maxLevelOf(save.cards[target]), xpCapOf(save.cards[target])]);
+    const old = structuredClone(save);
+    old.cards[target].xp = 10 ** 9;
+    assert.equal(migrate(old).cards[target].xp, xpCapOf(save.cards[target]));
 });
 
 test('expeditions: spare creatures go, come back after the wait, and bring one item each', () => {
@@ -373,13 +404,13 @@ test('levels come from XP alone, so a card levels up the moment its XP crosses t
     const uid = save.squad[0].c;
     save.cards[uid].xp = 19;
     save = op(save, { type: 'farm', on: true, stage: 1 }).save;
-    save.farm.creditMs = T.farm.battleMs - 1000;
+    save.farm.creditMs = 120000;
     for (const u of squadUids(save)) if (u !== uid) save.cards[u].xp = totalXpFor(9);   // carry the fight
     save.cards[uid].xp = 19;
     const r = op(save, { type: 'tick', wall: NOW + 1000, visible: true });
     assert.equal(r.result.fights[0].won, true);
-    assert.ok(r.result.fights[0].levelUps.some((x) => x.uid === uid && x.level === 2));
-    assert.equal(levelOf(r.save.cards[uid].xp), 2);
+    assert.ok(r.result.fights.some((f) => f.levelUps.some((x) => x.uid === uid && x.level >= 2)));
+    assert.ok(levelOf(r.save.cards[uid].xp) >= 2);
 });
 
 test('a save survives a round trip through text, and bad saves are refused with a reason', () => {
@@ -405,6 +436,20 @@ test('packs of a kind the game no longer has become Starter Packs, one for one',
     old.packs = { starter: 1, basic: 2, fire: 1, air: 0, junk: 'x' };
     assert.deepEqual(migrate(JSON.stringify(old)).packs, { starter: 4 });
     assert.deepEqual(migrate(newSave(1, NOW)).packs, { starter: 1 }, 'a current save is left alone');
+});
+
+test('cloud sync: upload, download or ask, and never overwrite a game without asking', () => {
+    const fresh = newSave(1, NOW);
+    const played = started();
+    assert.deepEqual([isUntouched(fresh), isUntouched(played)], [true, false]);
+    assert.deepEqual(saveSummary(played), { stage: 0, cards: Object.keys(played.cards).length, lastSeen: NOW });
+    const cloud = { data: played, rev: 4 };
+    assert.equal(syncPlan({ local: played, cloud: null, link: null, user: 'u1' }), 'upload', 'nothing in the cloud yet');
+    assert.equal(syncPlan({ local: fresh, cloud, link: null, user: 'u1' }), 'download', 'a new device takes the cloud save');
+    assert.equal(syncPlan({ local: played, cloud, link: { user: 'u1', rev: 4 }, user: 'u1' }), 'upload', 'this device wrote the cloud copy last');
+    assert.equal(syncPlan({ local: played, cloud, link: { user: 'u1', rev: 3 }, user: 'u1' }), 'ask', 'another device wrote since');
+    assert.equal(syncPlan({ local: played, cloud, link: null, user: 'u1' }), 'ask', 'two games that never met');
+    assert.equal(syncPlan({ local: played, cloud, link: { user: 'u2', rev: 4 }, user: 'u1' }), 'ask', 'the device was linked to someone else');
 });
 
 test('an older save is brought up to date one version at a time', () => {

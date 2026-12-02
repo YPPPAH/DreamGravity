@@ -6,7 +6,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
-import { uidOf, unitOf, valueOf, levelOf } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp } from './cards.js';
 import { openPack } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -83,45 +83,76 @@ function bestSquad(s) {
     return squad;
 }
 
-/**
- * Settles `n` Farm fights in one go. A few are really fought; a long absence fights a sample and
- * scales it up, so coming back after hours costs no more work than a minute.
- */
-function farmBatch(s, n) {
-    const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [] };
+/** How long a Farm fight takes: a pause, plus a little for every move made in it. */
+export const fightMs = (events) => T.farm.pauseMs + T.farm.actionMs * events.filter((e) => e.t === 'action').length;
+
+function farmSides(s) {
     const squad = squadUnits(s);
-    if (!squad.some(Boolean) || s.farm.stage < 1) {
+    return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
+}
+
+/** The Farm fight going on now: how long it takes and how much of that has passed. Null when the Farm cannot run. */
+export function farmPending(save) {
+    const sides = save.farm.on ? farmSides(save) : null;
+    if (!sides) return null;
+    const seed = hashSeed(save.seed, 'farm', save.counters.farm);
+    return { ms: fightMs(playOut({ seed, sides, policies: [autoAction, autoAction] }).events), doneMs: save.farm.creditMs };
+}
+
+/**
+ * Spends the Farm's time credit on fights, one straight after another. A long absence really fights
+ * `T.farm.sample` of them and scales the rest from those, so coming back after hours costs no more
+ * work than a minute.
+ */
+function farmRun(s) {
+    const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [] };
+    const sides = farmSides(s);
+    if (!sides) {
         s.farm.on = false;
         return out;
     }
     const stage = s.farm.stage;
-    const sides = [squad, stageEnemies(stage)];
     const each = farmXp(stage);
-    const fought = Math.min(n, T.farm.sample);
-    let won = 0;
-    for (let i = 0; i < fought; i++) {
-        const seed = hashSeed(s.seed, 'farm', s.counters.farm + i);
-        const win = playOut({ seed, sides, policies: [autoAction, autoAction] }).state.winner === 0;
-        if (win) won++;
-        if (n <= T.farm.sample) out.fights.push({ seed, sides, stage, won: win, xp: win ? each : 0, levelUps: [] });
+    let used = 0;
+    let wonMs = 0;
+    while (out.n < T.farm.sample) {
+        const seed = hashSeed(s.seed, 'farm', s.counters.farm + out.n);
+        const r = playOut({ seed, sides, policies: [autoAction, autoAction] });
+        const ms = fightMs(r.events);
+        if (s.farm.creditMs - used < ms) break;
+        const won = r.state.winner === 0;
+        used += ms;
+        out.n++;
+        if (won) { out.wins++; wonMs += ms; }
+        out.fights.push({ seed, sides, stage, won, ms, xp: won ? each : 0, levelUps: [] });
     }
-    s.counters.farm += n;
-    out.n = n;
-    out.wins = n === fought ? won : Math.round(n * won / fought);
-    out.xp = out.wins * each;
+    if (out.n === T.farm.sample) {
+        const more = Math.floor((s.farm.creditMs - used) * out.n / used);
+        if (more > 0) {
+            const share = more / out.n;
+            out.fights = [];
+            out.wins += Math.round(out.wins * share);
+            wonMs += wonMs * share;
+            used += Math.round(used * share);
+            out.n += more;
+        }
+    }
+    s.farm.creditMs -= used;
+    s.counters.farm += out.n;
     s.farm.wins += out.wins;
-    s.farm.losses += n - out.wins;
+    s.farm.losses += out.n - out.wins;
+    out.xp = out.wins * each;
     if (out.wins) {
         const levelUps = [];
         for (const uid of fightingUids(s)) {
             const before = levelOf(s.cards[uid].xp);
-            s.cards[uid].xp += out.xp;
+            gainXp(s.cards[uid], out.xp);
             const after = levelOf(s.cards[uid].xp);
             if (after > before) levelUps.push({ uid, level: after });
         }
         const last = out.fights.findLast((f) => f.won);
         if (last) last.levelUps = levelUps;
-        s.farm.coinCarry = (s.farm.coinCarry || 0) + out.wins * coinsPerHour(stage) * T.farm.battleMs / 3600000;
+        s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 3600000;
         out.coins = Math.floor(s.farm.coinCarry);
         s.farm.coinCarry -= out.coins;
         s.coins += out.coins;
@@ -190,7 +221,7 @@ function run(s, op, ctx) {
             }
             for (const uid of fodder) delete s.cards[uid];
             const before = levelOf(target.xp);
-            target.xp += gain;
+            gain = gainXp(target, gain);
             const ix = s.index[target.id];
             if (ix) ix.best = Math.max(ix.best, valueOf(target));
             return { gain, before, level: levelOf(target.xp) };
@@ -272,9 +303,7 @@ function run(s, op, ctx) {
             const ms = r.openMs + Math.min(r.awayMs, T.farm.capMs);
             if (s.farm.on && ms > 0) {
                 s.farm.creditMs += ms;
-                const n = Math.floor(s.farm.creditMs / T.farm.battleMs);
-                s.farm.creditMs -= n * T.farm.battleMs;
-                if (n > 0) done = farmBatch(s, n);
+                done = farmRun(s);
                 // what happened while the game was away waits in a summary until it has been seen
                 if (r.awayMs > 0 && done.n > 0) {
                     const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, coins: 0 };

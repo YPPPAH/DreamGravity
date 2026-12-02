@@ -19,7 +19,7 @@ There are three ways to play, and each gives something different:
 
 | Mode | Counts when | Gives |
 |---|---|---|
-| Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight every 20 seconds. Coins buy packs. |
+| Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight straight after another. Coins buy packs. |
 | Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element. Longer trips find more Rares. |
 | Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt |
 
@@ -36,8 +36,29 @@ There are three ways to play, and each gives something different:
 - **Battles.** Three against three, taking turns. A creature attacks, or uses its ability when it is
   charged. Auto can play for you, but only on stages you have already beaten.
 - **Levels.** XP comes from the Farm and from feeding spare cards to a card. Each level adds 8% to a
-  card's stats and there is no cap.
+  card's stats. A Common card stops at level 20 and a Rare one at level 30.
 - **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus. It is permanent.
+
+## Cloud saves
+
+Out of the box the game saves in the browser only. To let players sign in by email and keep their
+save in a database (Supabase, free tier):
+
+1. Create a project at supabase.com.
+2. In its SQL editor, run [`tools/supabase/schema.sql`](tools/supabase/schema.sql). It creates one
+   table, `saves`, with rules that let each player read and write only their own row.
+3. In Authentication > URL Configuration, set the Site URL to the address the game is served from,
+   and add that address to the redirect URLs (add `http://localhost:8123` too for local play).
+4. Paste the project's URL and its public ("anon" or "publishable") key into
+   [`js/data/cloud.js`](js/data/cloud.js). That key is meant to be public.
+
+A "Cloud save" panel then appears in Settings. The save is still written to the browser first; the
+cloud copy carries a revision number, and when two devices have drifted apart the player chooses
+which game to keep. Supabase's built-in email sender only allows a few sign-in emails an hour; for
+more than a handful of players, connect your own SMTP sender in the project's settings.
+
+`index.html?debug&fakecloud` runs the same screens against a stand-in cloud inside the browser,
+which is what the walk-through uses.
 
 ## Changing the numbers
 
@@ -99,7 +120,8 @@ DG_NODE_MODULES=/path/to/node_modules node tools/e2e/run.mjs
 
 ## Not in this build
 
-Accounts, a server, friend duels, trading and shared serial numbers; rarer cards; sound.
+Friend duels, trading and shared serial numbers; cards rarer than Rare; sound. The cloud copy of a
+save is trusted as the player sends it: nothing checks it for cheating.
 
 ## Credits
 

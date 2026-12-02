@@ -58,7 +58,7 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
 }
 
 /* A perfect roll: every stat at the top of its range. A gold star, a glow, and a band of light that
-   crosses the picture every few seconds. */
+   crosses the whole card every few seconds. */
 .card--perfect { filter: drop-shadow(0 calc(2 * var(--u)) 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 calc(2 * var(--u)) rgba(255, 210, 74, .85)); }
 .card-star {
     position: absolute; left: calc(-2 * var(--u)); top: calc(-3 * var(--u)); width: calc(8 * var(--u)); height: calc(8 * var(--u));
@@ -67,12 +67,12 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
 }
 .card-star::before { content: ''; width: 76%; height: 76%; background: #1a1020; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
 @keyframes star-pulse { 50% { background: #fff6c8; transform: scale(1.12); } }
-.card-shine { position: absolute; left: calc(4 * var(--u)); top: calc(11 * var(--u)); width: calc(48 * var(--u)); height: calc(36 * var(--u)); overflow: hidden; pointer-events: none; }
+.card-shine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .card-shine::after {
-    content: ''; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 28%; transform: skewX(-20deg);
+    content: ''; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 34%; transform: skewX(-20deg);
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); animation: shine 3.2s linear infinite;
 }
-@keyframes shine { 0%, 55% { left: -40%; } 100% { left: 130%; } }
+@keyframes shine { 0%, 55% { left: -60%; } 100% { left: 140%; } }
 
 /* A socket: a small square with another card's picture, drawn at one screen pixel per art pixel so it
    stays sharp. On a creature it is what the creature carries; on an equipment or blessing it is the

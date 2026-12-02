@@ -5,7 +5,7 @@ import { launchBrowser, openPage, shoot, ROOT } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
 const SIZES = { phone: { width: 390, height: 844, scale: 2 }, desktop: { width: 1280, height: 800, scale: 1 } };
-const which = process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
+const which = process.argv[2] === 'cloud' ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
 const server = await startServer(ROOT);
 const browser = await launchBrowser();
 let failed = false;
@@ -269,10 +269,69 @@ async function walk(name) {
     await page.context().close();
 }
 
+// Cloud saves, against the stand-in cloud in js/ui/cloud-fake.js: sign in, save, meet a save from
+// another device, sign out, and pick the game up on a new device.
+async function cloudWalk() {
+    const { page, problems } = await openPage(browser, `${server.url}/index.html?debug&fakecloud`, SIZES.phone);
+    const click = (text) => page.getByRole('button', { name: text, exact: true }).first().click();
+    const dg = (code) => page.evaluate(code);
+    const db = () => page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud') || 'null'));
+    const check = (ok, text) => { if (!ok) { failed = true; console.log(`  [cloud] FAILED: ${text}`); } };
+    const signIn = async () => {
+        await click('Home'); await click('Settings');
+        await page.locator('.field').fill('friend@example.com');
+        await click('Send me a link');
+    };
+    await click('Open'); await page.locator('.pack-open').click(); await click('Turn all over'); await page.waitForTimeout(700); await click('Done');
+    await click('Settings');
+    await shoot(page, 'cloud-01-signed-out');
+    await signIn();
+    await page.getByText(/Saved to the cloud at/).waitFor();
+    await shoot(page, 'cloud-02-signed-in');
+    let cloud = (await db()).saves['id-friend@example.com'];
+    check(cloud.rev === 1 && Object.keys(cloud.data.cards).length === 3, 'signing in should put this game in the cloud');
+    await click('Save now');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).saves['id-friend@example.com'].rev === 2);
+    // another device plays on and saves
+    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('dreamgravity.fakecloud')); const s = d.saves['id-friend@example.com']; s.data.coins = 9999; s.rev = 3; localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(d)); });
+    await click('Save now');
+    await page.getByText('Two saves').waitFor();
+    await shoot(page, 'cloud-03-two-saves');
+    check(await dg('__dg.store.save.coins') !== 9999 && (await db()).saves['id-friend@example.com'].data.coins === 9999, 'nothing should be overwritten before the player chooses');
+    await click('Keep the cloud save');
+    await page.getByText(/Saved to the cloud at/).waitFor();
+    check(await dg('__dg.store.save.coins') === 9999, 'keeping the cloud save should load it');
+    await click('Sign out');
+    await page.locator('.field').waitFor();
+    check((await db()).user === null, 'signing out should end the session');
+    // a new device: no local game, sign in, and the cloud save arrives without a question
+    await page.evaluate(() => {
+        // the page writes its save once more as it closes, so stop that before wiping it
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function setItem(key, value) { if (key !== 'dreamgravity.save') set.call(this, key, value); };
+        localStorage.removeItem('dreamgravity.save');
+        localStorage.removeItem('dreamgravity.cloud');
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('.tabs');
+    check(await dg('Object.keys(__dg.store.save.cards).length') === 0, 'the new device should start empty');
+    await signIn();
+    await page.getByText(/Saved to the cloud at/).waitFor();
+    check(await dg('__dg.store.save.coins') === 9999 && await dg('Object.keys(__dg.store.save.cards).length') === 3, 'the new device should get the cloud save');
+    await shoot(page, 'cloud-04-new-device');
+    if (problems.length) { failed = true; console.log(`  [cloud] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
+    console.log(`  [cloud] done, ${problems.length} page problems`);
+    await page.context().close();
+}
+
 try {
     for (const name of which) {
         console.log(`walk-through: ${name}`);
         await walk(name);
+    }
+    if (!process.argv[2] || process.argv[2] === 'cloud') {
+        console.log('walk-through: cloud saves (stand-in cloud)');
+        await cloudWalk();
     }
 } catch (e) {
     failed = true;

@@ -26,6 +26,19 @@ export function levelInfo(xp) {
 }
 export const levelOf = (xp) => levelInfo(xp).level;
 
+/** The highest level this card can reach (Infinity when its rarity has no limit) and the XP that takes. */
+export const maxLevelOf = (card) => T.level.max[CARDS[card.id].rarity] ?? Infinity;
+export const xpCapOf = (card) => (maxLevelOf(card) === Infinity ? Infinity : totalXpFor(maxLevelOf(card)));
+export const isMaxLevel = (card) => levelOf(card.xp) >= maxLevelOf(card);
+/** The card's level, never above its limit whatever XP it holds. */
+export const cardLevel = (card) => Math.min(levelOf(card.xp), maxLevelOf(card));
+/** Gives XP to a card (changing it), stopping at its limit. @returns the XP it really took */
+export function gainXp(card, xp) {
+    const before = card.xp;
+    card.xp = Math.min(xpCapOf(card), card.xp + Math.max(0, xp));
+    return card.xp - before;
+}
+
 /** Total XP needed to reach level L from level 1. */
 export function totalXpFor(L) {
     let sum = 0;
@@ -49,7 +62,7 @@ const grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) /
 /** The card's stats at its current level. Creatures and equipment grow 8% a level, blessings 2%. */
 export function statsOf(card) {
     const def = CARDS[card.id];
-    const level = levelOf(card.xp);
+    const level = cardLevel(card);
     const pct = def.kind === 'blessing' ? T.level.blessingPct : T.level.statPct;
     const out = {};
     for (const key of Object.keys(def.stats)) out[key] = grow(card.r[key], level, pct);
@@ -112,7 +125,7 @@ export function unitOf(creature, equip = null, bless = null) {
         passives.push(fill(bd.grant, power));
     }
     return {
-        cardId: def.id, name: def.name, element: def.element, level: levelOf(creature.xp),
+        cardId: def.id, name: def.name, element: def.element, level: cardLevel(creature),
         dmg, maxHp, cost: def.ability.cost, ability: def.ability, passives,
     };
 }

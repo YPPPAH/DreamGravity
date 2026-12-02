@@ -20,6 +20,7 @@ export const T = {
         blessingPct: 2,      // blessings work in % of their creature's stats, so they grow slowly
         xpBase: 20,          // XP from level L to L+1 = round(xpBase * L ^ xpPow)
         xpPow: 1.5,
+        max: { common: 20, rare: 30 },   // the highest level a card of that rarity reaches; a rarity not listed has none
     },
 
     value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %
@@ -46,9 +47,12 @@ export const T = {
         dailyPct: 95,        // Daily Hunt strength relative to your next stage
     },
 
-    // The Farm runs all the time once it is started, on screen or away: one Auto fight per `battleMs`.
+    // The Farm runs all the time once it is started, on screen or away, one Auto fight straight after
+    // another. A fight takes `pauseMs` plus `actionMs` for every move made in it, so a squad that wins
+    // quickly farms faster.
     farm: {
-        battleMs: 20000,
+        actionMs: 1100,
+        pauseMs: 2000,
         capMs: 8 * 3600 * 1000, // most away time one absence counts
         sample: 24,          // a long absence is settled by really fighting this many and scaling up
         xpBase: 3,           // XP per Farm win = xpBase + xpPerStage * stage, rounded

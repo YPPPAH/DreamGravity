@@ -1,6 +1,7 @@
 // The save file: one plain object. Creating it, checking it, and bringing old versions up to date.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
+import { xpCapOf } from './cards.js';
 
 export const SAVE_VERSION = 2;
 
@@ -58,6 +59,7 @@ export function validate(save) {
         if (!def) fail(`it holds an unknown card (${uid})`);
         if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
         if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
+        card.xp = Math.min(card.xp, xpCapOf(card));          // a level limit added later applies to old cards too
         for (const key of Object.keys(def.stats)) if (!Number.isFinite(card.r?.[key])) fail(`card ${uid} has no ${key}`);
     }
     // packs of a kind the game no longer has become the pack it gives now, one for one
@@ -107,4 +109,24 @@ export function migrate(raw, extra = {}) {
         if (save.v !== from + 1) fail(`the step from version ${from} is broken`);
     }
     return validate(save);
+}
+
+/** A few facts about a save, for telling two of them apart: { stage, cards, lastSeen }. */
+export const saveSummary = (save) => ({ stage: save.progress.cleared, cards: Object.keys(save.cards).length, lastSeen: save.clock.lastSeen });
+
+/** A save nobody has played yet: nothing would be lost by replacing it. */
+export const isUntouched = (save) => Object.keys(save.cards).length === 0 && save.progress.cleared === 0 && save.counters.pack === 0;
+
+/**
+ * What to do when a signed-in device meets the cloud. `link` is what this device remembers of its
+ * last sync, { user, rev }, or null.
+ *   'upload'  the cloud has nothing, or only what this device last put there
+ *   'download' this device has nothing worth keeping
+ *   'ask'     both have something and they have drifted apart: the player picks
+ */
+export function syncPlan({ local, cloud, link, user }) {
+    if (!cloud) return 'upload';
+    if (isUntouched(local)) return 'download';
+    if (link && link.user === user && link.rev === cloud.rev) return 'upload';
+    return 'ask';
 }

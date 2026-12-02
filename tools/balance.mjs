@@ -239,7 +239,7 @@ if (on('blocks')) {
         const levels = Array.from({ length: 10 }, () => need(lineUp(stage).map((id, slot) => wildUnit(id, mult, { elder: slot === 1 })), prevTrend * 0.6));
         const trend = Math.max(prevTrend, Math.round(levels.reduce((a, b) => a + b, 0) / levels.length));
         const actual = need(stageEnemies(stage), prevTrend * 0.6);
-        const xpPerMinute = (60000 / T.farm.battleMs) * farmXp(Math.max(1, stage - 4));
+        const xpPerMinute = 3 * farmXp(Math.max(1, stage - 4));     // about three fights a minute
         const minutes = Math.max(0, totalXpFor(trend) - totalXpFor(prevTrend)) / xpPerMinute;
         const ratio = prevMinutes ? minutes / prevMinutes : null;
         if (ratio && stage > 15) worst = Math.max(worst, ratio);

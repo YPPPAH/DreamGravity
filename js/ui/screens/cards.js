@@ -1,7 +1,7 @@
 // Cards: everything you own, the index of all designs, a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bestStatsOf, isPerfect, valueOf, unitOf, uidOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bestStatsOf, isPerfect, isMaxLevel, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks } from '../../game/ops.js';
@@ -181,8 +181,8 @@ export function openCard(ui, uid) {
                 h('h2', { class: 'head' }, def.name),
                 h('div', { class: 'xpline' },
                     h('span', { class: 'xpline-lv' }, `LV ${lv.level}`),
-                    h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: `${Math.round(lv.into * 100 / lv.need)}%` } })),
-                    h('span', { class: 'xpline-n' }, `${num(lv.into)}/${num(lv.need)} XP`)),
+                    h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: isMaxLevel(card) ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })),
+                    h('span', { class: 'xpline-n' }, isMaxLevel(card) ? 'Max level' : `${num(lv.into)}/${num(lv.need)} XP`)),
                 h('div', { class: 'statchips' }, STATS.map((key) => (def.stats[key] ? statChip(def, key, stats[key], best[key], plus[key] || 0) : null))),
                 ...rulesText(def, card),
                 isPerfect(card) ? h('p', { class: 'perfect-note' }, 'Perfect roll: every number is the best there is.') : null,

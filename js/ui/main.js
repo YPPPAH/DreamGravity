@@ -12,6 +12,8 @@ import { playScreen } from './screens/play.js';
 import { shopScreen } from './screens/shop.js';
 import { settingsScreen } from './screens/settings.js';
 import { openBattle } from './screens/battle.js';
+import { connectCloud } from './cloud.js';
+import { createSync } from './sync.js';
 
 const SCREENS = { home: homeScreen, cards: cardsScreen, squad: squadScreen, play: playScreen, shop: shopScreen, settings: settingsScreen };
 const TABS = [['home', 'Home'], ['cards', 'Cards'], ['squad', 'Squad'], ['play', 'Play'], ['shop', 'Shop']];
@@ -24,7 +26,7 @@ function fatal(title, text, ...extra) {
 
 async function boot() {
     if (!await claimTab()) {
-        fatal('Already open', 'DreamGravity is open in another tab. Close this one and play there, so the two do not overwrite each other\'s progress.');
+        fatal('Already open', 'DreamGravity is open in another tab. Close this one and play there, so the two do not overwrite each other\'s progress. If you came here from a sign-in email, close the other tab and reload this one.');
         return;
     }
     let save = null;
@@ -56,6 +58,7 @@ function start(save) {
 
     const ui = {
         store,
+        cloud: null,                          // the cloud sync, once it is connected (stays null when cloud saves are not set up)
         get route() { return (location.hash.replace(/^#\/?/, '') || 'home').split('/'); },
         go(path) { if (location.hash === `#/${path}`) render(); else location.hash = `#/${path}`; },
         refresh: () => render(),
@@ -178,6 +181,13 @@ function start(save) {
     render();
     tick();
     if (store.save.battle) openBattle(ui);
+
+    connectCloud().then((backend) => {
+        if (!backend) return;
+        ui.cloud = createSync(ui, backend);
+        ui.cloud.subscribe(() => { if (ui.route[0] === 'settings' && !ui.busy) render(); });
+        if (ui.route[0] === 'settings' && !ui.busy) render();
+    }).catch((e) => ui.toast(`Cloud saves are not available: ${e.message}`));
 }
 
 boot();
