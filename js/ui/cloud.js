@@ -61,6 +61,14 @@ async function supabaseBackend({ url, anonKey }) {
                 if (!error) return data;
                 const status = error.context?.status;
                 if (status === 409 && attempt < 4) { await wait(300 * (attempt + 1)); continue; }     // our own earlier request is still running
+                if (status === 401 && attempt === 0) {
+                    // the server no longer knows this player (the account was removed): start as a new guest
+                    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+                    const made = await client.auth.signInAnonymously();
+                    check(made.error);
+                    set(made.data.session);
+                    continue;
+                }
                 let message = 'The server could not be reached.';
                 try { message = (await error.context.json()).error || message; } catch { /* no body */ }
                 throw new Error(message);

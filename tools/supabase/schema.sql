@@ -84,5 +84,9 @@ end $$;
 revoke all on function public.mint_cards(uuid, text[]) from public, anon, authenticated;
 grant execute on function public.mint_cards(uuid, text[]) to service_role;
 
+-- The server (the "play" function, with the service key) works on all three tables. Newer projects do
+-- not grant this by themselves.
+grant select, insert, update, delete on public.saves, public.serials, public.cards to service_role;
+
 -- the old way of taking numbers straight from the browser is gone
 drop function if exists public.take_serials(text[]);

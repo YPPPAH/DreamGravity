@@ -13,6 +13,7 @@ import { shopScreen } from './screens/shop.js';
 import { settingsScreen } from './screens/settings.js';
 import { openBattle } from './screens/battle.js';
 import { connectCloud } from './cloud.js';
+import { preloadImages } from './preload.js';
 
 const SCREENS = { home: homeScreen, cards: cardsScreen, squad: squadScreen, play: playScreen, shop: shopScreen, settings: settingsScreen };
 const TABS = [['home', 'Home'], ['cards', 'Cards'], ['squad', 'Squad'], ['play', 'Play'], ['shop', 'Shop']];
@@ -221,6 +222,7 @@ function start(save, backend) {
     if (TEST) window.__dg = { store, ui, shiftClock, now, tick };
 
     render();
+    preloadImages();
     store.sync().then(() => { if (store.save.battle && !ui.busy) openBattle(ui); });
     if (store.save.battle) openBattle(ui);
 }
