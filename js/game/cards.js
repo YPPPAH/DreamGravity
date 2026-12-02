@@ -56,10 +56,13 @@ export function statsOf(card) {
     return out;
 }
 
-/** The number shown at the top of a card: its stats weighed together, times its rarity. */
+/**
+ * The number shown at the top of a card: its rolled stats weighed together, times its rarity.
+ * It says how good the card itself is, so it does not move when the card levels up.
+ */
 export function valueOf(card) {
     const def = CARDS[card.id];
-    const s = statsOf(card);
+    const s = card.r;
     const raw = def.kind === 'blessing'
         ? s.power * def.valueW
         : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;

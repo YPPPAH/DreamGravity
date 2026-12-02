@@ -185,5 +185,39 @@ def hedgehog():
     return s
 
 
-CARDS = {'wild_boar': wild_boar, 'stag_beetle': stag_beetle, 'burrow_mole': burrow_mole,
+
+# ------------------------------------------------------------------ Moss Bear
+def moss_bear():
+    s = scenes.earth(5, light=(22, 18, 16, '#5f8a48'))
+    scenes.shadow(s, 24, 32, 21, '#2c1e15')
+    sp = Sprite(48, 36, 0, 0, 1)
+    B, BH, BL = '#7a5234', '#a67a50', '#4a2f1e'
+    DK = '#3a2418'
+    sp.blob(["29,24 34,24 33.6,31.6 29.6,31.6", "12,24 17,24 16.4,31.6 12.4,31.6"], DK)                # far legs
+    sp.blob(["4.6,21 6,13 12,8 24,6.4 32,8.6 36.6,14 36.6,25 29,28.6 9,28.6 5,26"], B, BH, BL, hd=2, ld=2)  # body
+    sp.blob(["32,10 38,8.6 43,11.4 46,16 46.6,20 43.6,22.6 37.6,23 33,19"], B, BH, BL, hd=2)           # head
+    sp.blob([E(35.4, 8.6, 2.2, 2.2)], B, BH, BL)                                                       # ears
+    sp.blob([E(41, 8.8, 1.8, 1.8)], B, BH, BL)
+    sp.blob(["42,16.6 46.8,17 47,21 43,22.4"], '#c9a47c', '#e6c8a2', '#9a7652')                        # muzzle
+    sp.blob(["23.6,22 31.6,22 31,32.6 25,32.6", "6.6,21 14.6,22 14,32.6 8,32.6"], B, BH, BL)           # near legs
+    sp.blob(["8,12.6 12,8 24,6.4 31,8.2 29,10.6 23,9.6 17,11.6 12,11 9.6,14"], '#4f9a44', '#86d066', '#2f6a30')  # moss on its back
+    sp.outline(OUT)
+    for x0 in (25, 8):                                                                                 # claws
+        for dx in (0, 2, 4):
+            sp.img.put(x0 + dx, 32, hx('#e9dcc4'))
+    sp.img.rect(40, 14, 41, 15, hx('#12090c'))                                                         # eye
+    sp.img.put(40, 14, hx('#fff2d8'))
+    sp.img.rect(46, 17, 47, 18, hx('#2a1812'))                                                         # nose
+    for x, y in ((13, 12), (19, 10), (26, 9), (15, 9)):
+        sp.img.put(x, y, hx('#b6ee8c'))
+    sp.onto(s)
+    for x, y, c in ((14, 5), (22, 3), (28, 5)) and (((14, 5, '#ffd24a'), (22, 3, '#ff9ab0'), (28, 5, '#ffffff'))):   # little flowers growing on it
+        s.line(x, y + 1, x, y + 3, '#3f8a3a')
+        s.put(x, y, c)
+        s.put(x - 1, y + 2, '#6fc85a')
+    scenes.mushroom(s, 1, 25)
+    return s
+
+
+CARDS = {'moss_bear': moss_bear, 'wild_boar': wild_boar, 'stag_beetle': stag_beetle, 'burrow_mole': burrow_mole,
          'badger': badger, 'hedgehog': hedgehog}

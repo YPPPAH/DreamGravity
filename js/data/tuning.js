@@ -29,7 +29,7 @@ export const T = {
     // expeditions). `holds` is how many; they are always of different elements. A pack with no price
     // cannot be bought.
     packs: {
-        starter: { name: 'Starter Pack', price: 150, holds: { creature: 3 } },
+        starter: { name: 'Starter Pack', price: 150, holds: { creature: 3 }, rarePct: 25 },   // rarePct scales the odds of anything rarer than Common
     },
     // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
     rewards: { pack: 'starter', stage: 1, boss: 2, daily: 1 },
@@ -38,7 +38,7 @@ export const T = {
 
     stage: {
         start: 0.88,         // stage 1 is a little weaker than fresh cards: a new squad has no equipment yet
-        growA: 0.105,         // enemy stats at stage n = fresh cards * (start + growA * (n - 1) ^ growPow)
+        growA: 0.118,         // enemy stats at stage n = fresh cards * (start + growA * (n - 1) ^ growPow)
         growPow: 1.25,
         areaSize: 5,         // stages per element block; the last one of a block is the boss
         elderHealthPct: 170, // the boss creature's health

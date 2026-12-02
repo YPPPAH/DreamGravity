@@ -1,4 +1,4 @@
-// The first set, per element: five Common creatures, three Common equipment and one Rare, three Common
+// The first set, per element: five Common creatures and a Rare one, three Common equipment and one Rare, three Common
 // blessings. Creatures come from packs; equipment and blessings come back from expeditions.
 //
 // A creature has a rolled stat range, one ability (ready every `cost` turns) and maybe a passive.
@@ -11,8 +11,8 @@
 //
 // To add a card: add an entry here and a 48x36 picture at assets/art/<id>.png. Nothing else changes.
 
-const creature = (id, name, element, damage, health, ability, passive = null) =>
-    ({ id, kind: 'creature', name, element, rarity: 'common', stats: { damage, health }, ability, passive });
+const creature = (id, name, element, damage, health, ability, passive = null, rarity = 'common') =>
+    ({ id, kind: 'creature', name, element, rarity, stats: { damage, health }, ability, passive });
 const equipment = (id, name, element, stats, rarity = 'common') =>
     ({ id, kind: 'equipment', name, element, rarity, stats });
 // `short` is the two-word label printed on the small card; the full text is written by js/game/describe.js
@@ -37,6 +37,9 @@ const LIST = [
     creature('lava_toad', 'Lava Toad', 'fire', [17, 23], [112, 132],
         { name: 'Magma Spit', cost: 4, target: 'none', ai: 'twoEnemies', effects: [{ op: 'damage', to: 'allEnemies', pct: 90 }] },
         { name: 'Molten Skin', triggers: [{ on: 'damaged', effects: [{ op: 'status', to: 'attacker', id: 'burn', turns: 2, power: 30 }] }] }),
+    creature('sun_lion', 'Sun Lion', 'fire', [26, 34], [92, 110],
+        { name: 'Roar', cost: 4, target: 'none', ai: 'twoEnemies', effects: [{ op: 'damage', to: 'allEnemies', pct: 80 }, { op: 'status', to: 'allEnemies', id: 'burn', turns: 2, power: 30 }] },
+        { name: 'Pride', mods: [{ mod: 'dealPct', pct: 20, when: 'targetBelowHalf' }] }, 'rare'),
     equipment('torch', 'Torch', 'fire', { damage: [4, 6] }),
     blessing('hearth_blessing', 'Hearth Blessing', 'fire', [15, 22], 1.2, 'Burn',
         { name: 'Hearth', triggers: [{ on: 'attack', effects: [{ op: 'status', to: 'target', id: 'burn', turns: 2, power: '$' }] }] }),
@@ -61,6 +64,9 @@ const LIST = [
     creature('pike', 'Pike', 'water', [26, 32], [74, 90],
         { name: 'Ambush', cost: 3, target: 'none', ai: 'always', effects: [{ op: 'damage', to: 'weakestEnemy', pct: 160 }] },
         { name: 'Predator', mods: [{ mod: 'dealPct', pct: 30, when: 'targetBelowHalf' }] }),
+    creature('tide_orca', 'Tide Orca', 'water', [25, 33], [108, 128],
+        { name: 'Breach', cost: 4, target: 'enemy', ai: 'always', effects: [hit(200), { op: 'status', to: 'target', id: 'stun', turns: 1 }] },
+        { name: 'Hunter', triggers: [{ on: 'kill', effects: [{ op: 'heal', to: 'self', pctMax: 20 }] }] }, 'rare'),
     equipment('coral_shield', 'Coral Shield', 'water', { health: [14, 20] }),
     blessing('tide_blessing', 'Tide Blessing', 'water', [5, 8], 3.5, 'Heal',
         { name: 'Tide', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }),
@@ -87,6 +93,9 @@ const LIST = [
     creature('hedgehog', 'Hedgehog', 'earth', [18, 24], [100, 120],
         { name: 'Quill Burst', cost: 4, target: 'none', ai: 'twoEnemies', effects: [{ op: 'damage', to: 'allEnemies', pct: 80 }] },
         { name: 'Spines', triggers: [{ on: 'damaged', effects: [{ op: 'damage', to: 'attacker', pct: 50 }] }] }),
+    creature('moss_bear', 'Moss Bear', 'earth', [22, 28], [128, 150],
+        { name: 'Hunker', cost: 4, target: 'none', ai: 'noShield', effects: [{ op: 'heal', to: 'self', pctMax: 25 }, { op: 'shield', to: 'self', pctMax: 25 }] },
+        { name: 'Thick Hide', mods: [{ mod: 'takePct', pct: -15 }] }, 'rare'),
     equipment('oak_club', 'Oak Club', 'earth', { damage: [3, 4], health: [5, 8] }),
     blessing('root_blessing', 'Root Blessing', 'earth', [18, 26], 1, 'Shield',
         { name: 'Root', triggers: [{ on: 'battleStart', effects: [{ op: 'shield', to: 'self', pctMax: '$' }] }] }),
@@ -111,6 +120,9 @@ const LIST = [
         { name: 'Drain', cost: 3, target: 'enemy', ai: 'always', effects: [hit(130, { leech: 100 })] }),
     creature('cloud_swift', 'Cloud Swift', 'air', [25, 31], [88, 104],
         { name: 'Tailwind', cost: 3, target: 'none', ai: 'twoAllies', effects: [{ op: 'status', to: 'allAllies', id: 'boost', turns: 2, power: 40 }] }),
+    creature('thunder_eagle', 'Thunder Eagle', 'air', [29, 37], [82, 98],
+        { name: 'Skystrike', cost: 3, target: 'enemy', ai: 'always', effects: [hit(190, { pierce: true })] },
+        { name: 'Swift', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'rare'),
     equipment('feather_cloak', 'Feather Cloak', 'air', { damage: [1, 2], health: [10, 14] }),
     blessing('gale_blessing', 'Gale Blessing', 'air', [45, 65], 0.4, 'First hit',
         { name: 'Gale', mods: [{ mod: 'dealPct', pct: '$', when: 'firstAttack' }] }),

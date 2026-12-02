@@ -5,7 +5,8 @@ import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { wildUnit } from './cards.js';
 
-const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
+// wild creatures are always Common ones, so a stage's strength comes from its number alone
+const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity === 'common');
 
 /** How much stronger than fresh cards the enemies of stage n are. */
 export const stageMult = (n) => T.stage.start + T.stage.growA * Math.pow(Math.max(0, n - 1), T.stage.growPow);

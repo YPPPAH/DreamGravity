@@ -182,5 +182,31 @@ def cloud_swift():
     return s
 
 
-CARDS = {'gale_hawk': gale_hawk, 'storm_owl': storm_owl, 'dragonfly': dragonfly,
+
+# -------------------------------------------------------------- Thunder Eagle
+def thunder_eagle():
+    s = scenes.air(5, 'storm')
+    sp = Sprite()
+    D, DH, DL = '#3c3654', '#655e86', '#221e34'
+    sp.blob(["2,-3 8,-9.6 16,-13.6 23.4,-12 22.6,-7 23.6,-4 20.6,-2.6 20.4,1 17,0.6 16,4 12.6,2.6 10.6,6 7.6,4 4,7"], D, DH, DL, hd=2, both=True)  # wings
+    sp.blob(["-4,7 -5.6,14.6 -2.6,13 0,15.6 2.6,13 5.6,14.6 4,7"], D, DH, DL)                          # tail
+    sp.blob([E(0, 3, 5.2, 7)], D, DH, DL, hd=2)                                                        # body
+    sp.blob([E(0, -5.6, 4.2, 4)], '#f4f4fa', '#ffffff', '#c6c8dc')                                     # white head
+    sp.blob(["-1.6,-4.6 1.6,-4.6 0.6,-0.6 -0.6,-0.6"], '#ffc93c', '#ffe58a', '#d0902a')                # beak
+    sp.blob(["1.6,9.4 4.4,9.4 4.6,12 1.4,12"], '#ffc93c', '#ffe58a', '#d0902a', both=True)             # talons
+    sp.outline(OUT)
+    sp.dots(((-2.5, -6), (1.5, -6)), '#1a1020')                                                        # eyes
+    sp.dots(((-3.5, -7), (-2.5, -7), (1.5, -7), (2.5, -7)), '#8a8ca6')                                 # stern brow
+    for x in (9, 12, 15, 18):                                                                          # feather lines
+        sp.line(x, -6, x + 1.4, -1, DL, both=True)
+    sp.dots(((7, -7), (11, -10), (16, -11.6), (20, -10)), '#8f88b4', both=True)
+    sp.onto(s, 0, 1)
+    for x0, y0 in ((6, 23), (38, 22)):                                                                 # lightning
+        for (ax, ay), (bx, by) in (((3, 0), (0, 5)), ((0, 5), (3, 5)), ((3, 5), (1, 11))):
+            s.line(x0 + ax, y0 + ay, x0 + bx, y0 + by, '#ffe85a')
+        s.put(x0 + 2, y0 + 1, '#ffffff')
+    return s
+
+
+CARDS = {'thunder_eagle': thunder_eagle, 'gale_hawk': gale_hawk, 'storm_owl': storm_owl, 'dragonfly': dragonfly,
          'dusk_bat': dusk_bat, 'cloud_swift': cloud_swift}

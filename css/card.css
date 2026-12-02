@@ -6,7 +6,7 @@
     --u: 3px; --f-big: 19px; --f-name: 13px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px;
     position: relative; flex: none; display: block; padding: 0; border: 0; background: none; text-align: left;
     width: calc(56 * var(--u)); height: calc(78 * var(--u)); margin: calc(1 * var(--u)) 0 calc(3 * var(--u));
-    font-family: var(--read); font-weight: 600; color: var(--c-top, #e6e9f0);
+    font-family: var(--read); font-weight: 700; color: var(--c-top, #e6e9f0);
     filter: drop-shadow(0 calc(2 * var(--u)) 0 rgba(0, 0, 0, .45));
 }
 button.card { cursor: pointer; }
@@ -46,6 +46,7 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
 .card--tile .card-stat .ico { height: 14px; }
 .card--full .card-stat .ico { height: 21px; }
 .card-line { white-space: nowrap; overflow: hidden; }
+.card-line { font-weight: 600; }
 .card-line--soft { opacity: .78; }
 .card-tag {
     position: absolute; left: 0; top: calc(73 * var(--u)); width: 100%; height: calc(7 * var(--u)); line-height: calc(7 * var(--u));

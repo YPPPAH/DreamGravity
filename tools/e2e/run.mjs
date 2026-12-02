@@ -59,7 +59,7 @@ async function walk(name) {
     check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock.is-empty').count() === 6, 'each squad creature should show an empty equipment and blessing place');
     await page.getByRole('button', { name: /^Index/ }).click();
     await shot('index');
-    check(await page.locator('.grid .card').count() === 20, 'the index should hold the 20 creatures');
+    check(await page.locator('.grid .card').count() === 24, 'the index should hold the 24 creatures');
     await page.locator('.grid button.card').first().click();
     await shot('index-detail');
     await click('Close');

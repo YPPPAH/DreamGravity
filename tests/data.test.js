@@ -37,13 +37,13 @@ test('the random generator is even enough', () => {
     for (const n of buckets) assert.ok(n > 1800 && n < 2200, `bucket ${n}`);
 });
 
-test('the first set, per element: five creatures, three Common equipment and a Rare one, three blessings', () => {
-    assert.equal(CARD_IDS.length, 48);
+test('the first set, per element: five Common creatures and a Rare one, three Common equipment and a Rare one, three blessings', () => {
+    assert.equal(CARD_IDS.length, 52);
     for (const el of T.elements) {
         const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el);
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
-        assert.deepEqual([count('creature', 'common'), count('equipment', 'common'), count('equipment', 'rare'), count('blessing', 'common')], [5, 3, 1, 3], el);
-        assert.equal(mine.length, 12, el);
+        assert.deepEqual([count('creature', 'common'), count('creature', 'rare'), count('equipment', 'common'), count('equipment', 'rare'), count('blessing', 'common')], [5, 1, 3, 1, 3], el);
+        assert.equal(mine.length, 13, el);
     }
 });
 
@@ -164,7 +164,7 @@ test('stats grow 8% of the roll per level and the value follows', () => {
     assert.equal(valueOf(fox), Math.floor(14 * T.value.damage + 43 * T.value.health));
     const fox11 = { ...fox, xp: totalXpFor(11) };
     assert.deepEqual(statsOf(fox11), { damage: Math.floor(14 * 1.8), health: Math.floor(43 * 1.8) });
-    assert.ok(valueOf(fox11) > valueOf(fox));
+    assert.equal(valueOf(fox11), valueOf(fox), 'the value is the roll and the rarity: levels do not move it');
     // "31 of 32": the best roll there is, at the card's own level
     const { damage: [, dhi], health: [, hhi] } = CARDS.ember_fox.stats;
     assert.deepEqual(bestStatsOf(fox), { damage: dhi, health: hhi });
@@ -179,7 +179,9 @@ test('stats grow 8% of the roll per level and the value follows', () => {
 
 test('a fresh Common creature is worth about 100', () => {
     const rng = makeRng(1);
-    const values = CARD_IDS.filter((id) => CARDS[id].kind === 'creature').map((id) => valueOf(mint(id, rng, 1, 0)));
+    const of = (rarity) => CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity === rarity).map((id) => valueOf(mint(id, rng, 1, 0)));
+    for (const v of of('rare')) assert.ok(v > 130 && v < 200, `a Rare creature is clearly worth more: ${v}`);
+    const values = of('common');
     for (const v of values) assert.ok(v >= 60 && v <= 140, `value ${v}`);
     const avg = values.reduce((a, b) => a + b, 0) / values.length;
     assert.ok(avg > 85 && avg < 115, `average ${avg}`);
@@ -221,7 +223,9 @@ test('packs: one kind for now, its size, serial numbers and repeatability', () =
         }
         serials = r.serials;
     }
-    assert.equal(Object.keys(seen).length, 20, 'every creature can drop');
+    assert.equal(Object.keys(seen).length, 24, 'every creature can drop, the Rare ones too');
+    const rareDrops = Object.entries(seen).filter(([id]) => CARDS[id].rarity === 'rare').reduce((sum, [, n]) => sum + n, 0);
+    assert.ok(rareDrops > 0 && rareDrops < 1200 * 0.2, `Rare creatures are a small share of what packs hold (${rareDrops} of 1200)`);
     assert.ok(Object.keys(seen).every((id) => CARDS[id].kind === 'creature'), 'packs hold only creatures');
     assert.throws(() => openPack('nope', ctx));
     assert.throws(() => packSize('nope'));
@@ -254,8 +258,10 @@ test('a made-up Rare card works with no code change', () => {
                 if (c.id === 'test_lynx') rare++;
             }
         }
-        const share = RARITY.rare.weight / (RARITY.rare.weight + RARITY.common.weight);
-        assert.ok(Math.abs(rare / total - share) < 0.05, `rare share ${rare / total} vs ${share}`);
+        // the Rare weight, scaled by the pack, against the Common weight; then shared with the other Rare fire creature
+        const weight = RARITY.rare.weight * T.packs.starter.rarePct / 100;
+        const share = weight / (weight + RARITY.common.weight) / 2;
+        assert.ok(Math.abs(rare / total - share) < 0.02, `rare share ${rare / total} vs ${share}`);
         assert.equal(unitOf(card).name, 'Test Lynx');
     } finally {
         delete CARDS.test_lynx;

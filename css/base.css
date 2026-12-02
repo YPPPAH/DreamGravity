@@ -1,14 +1,14 @@
 /* Page shell, type, buttons, panels and overlays. Pixel art is never smoothed. */
 @font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype'); font-weight: 400; font-display: block; }
 @font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Silkscreen-Bold.ttf') format('truetype'); font-weight: 700; font-display: block; }
-@font-face { font-family: 'Pixelify Sans'; src: url('../assets/fonts/PixelifySans.ttf') format('truetype'); font-weight: 400 700; font-display: block; }
+@font-face { font-family: 'Rubik'; src: url('../assets/fonts/Rubik.ttf') format('truetype'); font-weight: 300 900; font-display: block; }
 
 :root {
     --bg: #1e2238; --bg2: #252a45; --panel: #2c3252; --panel-hi: #414a7c; --line: #0d0f1f;
     --text: #fff1c8; --plain: #ecebdf; --soft: #b4b9d8; --gold: #ffd24a;
     --go: #3f9650; --go-hi: #63c873; --danger: #b73a34;
     --pixel: 'Silkscreen', 'Courier New', monospace;
-    --read: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;   /* small text that has to be read: cards, labels */
+    --read: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;   /* small text that has to be read: cards, labels */
     --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     color-scheme: dark;
 }

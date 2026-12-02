@@ -15,10 +15,10 @@ function packOf(packId) {
 /** How many cards a pack holds. */
 export const packSize = (packId) => KINDS.reduce((sum, kind) => sum + (packOf(packId).holds[kind] || 0), 0);
 
-function rollDesign(rng, pool) {
+function rollDesign(rng, pool, rarePct = 100) {
     // rarity first (by weight, among the rarities this pool has cards for), then a design of that rarity
     const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0);
-    const rarity = rarities[rng.weighted(rarities.map((r) => RARITY[r].weight))];
+    const rarity = rarities[rng.weighted(rarities.map((r) => RARITY[r].weight * (RARITY[r].order > RARITY.common.order ? rarePct / 100 : 1)))];
     return rng.pick(pool.filter((id) => CARDS[id].rarity === rarity));
 }
 
@@ -29,7 +29,7 @@ function rollDesigns(pack, rng) {
     const out = [];
     for (const kind of KINDS) {
         for (let i = 0; i < (pack.holds[kind] || 0); i++) {
-            out.push(rollDesign(rng, of(kind, kind === 'creature' ? elements[i % elements.length] : null)));
+            out.push(rollDesign(rng, of(kind, kind === 'creature' ? elements[i % elements.length] : null), pack.rarePct ?? 100));
         }
     }
     return out;

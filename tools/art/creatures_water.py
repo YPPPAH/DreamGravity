@@ -191,5 +191,34 @@ def pike():
     return s
 
 
-CARDS = {'river_otter': river_otter, 'reef_crab': reef_crab, 'snapping_turtle': snapping_turtle,
+
+# ------------------------------------------------------------------ Tide Orca
+def tide_orca():
+    s = scenes.water(5, 'shore')
+    s.bands([(0, '#8fd6ee'), (8, '#6cc0e4'), (16, '#49a3d4'), (23, '#2f84bd'), (29, '#1f649c')])       # open sea
+    for x, y in ((5, 4), (40, 22), (9, 17), (44, 6)):
+        s.put(x, y, '#e8fbff')
+    sp = Sprite(48, 36, 0, 0, 1)
+    K, KH, KL = '#1c2233', '#3c4a66', '#0d101c'
+    sp.blob(["20.6,13 17,3.6 26.6,9.4"], K, KH, KL)                                                    # dorsal fin
+    sp.blob(["41.6,8.6 36,4.6 27,7.4 19,14 13,23 9.6,34 21,34 25,26 31.6,19.4 38.6,13.6"], K, KH, KL, hd=2)  # body, leaping
+    sp.blob(["41,9.6 38.6,13.6 31.6,19.4 25,26 21,34 16.6,34 21,25 28,18 35.6,12"], '#f4f8fc', '#ffffff', '#c3d2e2')  # white belly
+    sp.blob(["27.6,20.6 34.6,27.6 30.4,19"], K, KH, KL)                                                # flipper
+    sp.blob([E(34.6, 8.6, 2.1, 1.1)], '#f4f8fc')                                                       # eye patch
+    sp.outline(OUT)
+    sp.img.put(37, 9, hx('#0d101c'))
+    sp.img.put(38, 11, hx('#c3d2e2'))                                                                  # mouth line
+    sp.img.put(37, 12, hx('#c3d2e2'))
+    sp.onto(s)
+    for cx, cy, rx, ry in ((7, 32, 7, 3.4), (17, 33, 8, 3.6), (27, 33.4, 7, 3), (36, 34, 9, 2.6)):     # the wave it breaks through
+        scenes.ell(s, cx, cy, rx, ry, '#2f84bd')
+        scenes.ell(s, cx, cy - 1.4, rx - 1, ry - 1.2, '#dff6ff')
+    for x, y in ((6, 26), (9, 23), (24, 29), (28, 27), (4, 29), (30, 30), (13, 27), (33, 24)):         # spray
+        s.put(x, y, '#ffffff')
+    for x, y in ((7, 27), (27, 28), (12, 25)):
+        s.put(x, y, '#bfe9ff')
+    return s
+
+
+CARDS = {'tide_orca': tide_orca, 'river_otter': river_otter, 'reef_crab': reef_crab, 'snapping_turtle': snapping_turtle,
          'pond_frog': pond_frog, 'pike': pike}

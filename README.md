@@ -23,9 +23,10 @@ There are three ways to play, and each gives something different:
 | Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element. Longer trips find more Rares. |
 | Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt |
 
-- **Cards.** 48 cards: for each of Fire, Water, Earth and Air, five creatures, three Common equipment,
-  one Rare equipment and three blessings. Every card you get rolls its own stats inside its design's range. The top of a card
-  shows its value, its level and its serial number.
+- **Cards.** 52 cards: for each of Fire, Water, Earth and Air, five Common creatures and a Rare one,
+  three Common equipment and a Rare one, and three blessings. Every card you get rolls its own stats inside its design's range. The top of a card
+  shows its value, its level and its serial number. The value is the roll and the rarity; it does not
+  change when the card levels up.
 - **Packs.** There is one kind for now, the Starter Pack: three creatures of different elements. You
   win them by playing and buy them with coins. Equipment and blessings only come from expeditions.
 - **Version.** The number under the game's name comes from `js/data/version.js`. Raise it with every
@@ -102,5 +103,6 @@ Accounts, a server, friend duels, trading and shared serial numbers; rarer cards
 
 ## Credits
 
-The pixel font is Silkscreen by Jason Kottke, under the SIL Open Font License
-([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)).
+The pixel font is Silkscreen by Jason Kottke and the card font is Rubik by the Rubik Project Authors,
+both under the SIL Open Font License ([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt),
+[`assets/fonts/OFL-Rubik.txt`](assets/fonts/OFL-Rubik.txt)).

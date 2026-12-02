@@ -1,5 +1,5 @@
 // Cards: everything you own, the index of all designs, a card's details, and feeding.
-import { T } from '../../data/tuning.js';
+import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { levelInfo, levelOf, statsOf, bestStatsOf, isPerfect, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
@@ -74,7 +74,8 @@ function mine(ui) {
 function index(ui, all, about) {
     const s = ui.store.save;
     return h('div', null, h('p', { class: 'plain index-about' }, about), T.elements.map((el) => {
-        const ids = all.filter((id) => CARDS[id].element === el);
+        // rarest first; cards of the same rarity keep the set's order
+        const ids = all.filter((id) => CARDS[id].element === el).sort((a, b) => RARITY[CARDS[b].rarity].order - RARITY[CARDS[a].rarity].order);
         const have = ids.filter((id) => s.index[id]).length;
         return h('div', { class: 'index-row' },
             h('h2', { class: 'head head--row' }, icon(`el-${el}-lg`, ''), ` ${T.elementNames[el]} `, h('span', { class: 'soft' }, `${have}/${ids.length}`)),

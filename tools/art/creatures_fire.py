@@ -244,5 +244,39 @@ def lava_toad():
     return s
 
 
-CARDS = {'ember_fox': ember_fox, 'fire_salamander': fire_salamander, 'cinder_moth': cinder_moth,
+
+# ------------------------------------------------------------------- Sun Lion
+def sun_lion():
+    import math
+    s = scenes.fire(5, volcano=None, glow=(24, 15, 17, '#e8763a'))
+    scenes.shadow(s, 24, 33, 15, '#120a12')
+    sp = Sprite()
+    F, FH, FL = '#dba55c', '#f3cc86', '#a9733a'
+    sp.blob(["9,8 13,5 15,7 12.6,10.6 10,11.6"], F, FH, FL)                                            # tail
+    sp.blob(["13,2.6 15.4,-0.6 17.6,3 16.6,7 13.6,7"], FIRE['n'], FIRE['y'], FIRE['r'])                # its flame tuft
+    sp.blob(["-8.6,3 -10,14.6 10,14.6 8.6,3"], F, FH, FL, hd=2, ld=2)                                  # seated body
+    sp.blob(["1.6,6 6.4,6 6.6,15 1.4,15"], F, FH, FL, both=True)                                       # front legs
+    ray = []
+    for i in range(28):                                                                                # the mane: a sun
+        a = math.pi * 2 * i / 28
+        r = 13.2 if i % 2 == 0 else 9.6
+        ray.append((r * math.sin(a), -4 - r * .92 * math.cos(a)))
+    sp.blob([ray], FIRE['n'], FIRE['y'], FIRE['r'], hd=2)
+    sp.blob([E(0, -4, 9, 8.4)], FIRE['r'], FIRE['n'], FIRE['R'], hd=2, ld=2)
+    sp.blob([E(4.6, -9.4, 2, 2)], F, FH, FL, both=True)                                                # ears
+    sp.blob([E(0, -3.6, 6, 5.6)], F, FH, FL, hd=2)                                                     # face
+    sp.blob([E(0, -0.6, 3.1, 2.3)], '#fff0d0', '#ffffff', '#e2c79a')                                   # muzzle
+    sp.outline(OUT)
+    sp.dots(((-3.5, -5), (2.5, -5)), '#1a1020')                                                        # eyes
+    sp.dots(((-3.5, -6), (2.5, -6)), '#ffd24a')
+    sp.dots(((-1.5, -2.4), (-0.5, -2.4), (0.5, -2.4)), '#5a2a1c')                                      # nose
+    sp.dots(((-0.5, -1.4), (-1.5, -0.2), (0.5, -0.2)), '#8a5a3a')
+    sp.dots(((-4.5, 14), (-2.5, 14), (2.5, 14), (4.5, 14)), FL)                                        # toes
+    sp.onto(s, 0, 1)
+    for x, y, k in ((4, 6, 'y'), (43, 4, 'n'), (6, 20, 'n'), (44, 22, 'y')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+CARDS = {'sun_lion': sun_lion, 'ember_fox': ember_fox, 'fire_salamander': fire_salamander, 'cinder_moth': cinder_moth,
          'fire_ant': fire_ant, 'lava_toad': lava_toad}
