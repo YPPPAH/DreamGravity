@@ -1,0 +1,110 @@
+// Every number that shapes the game lives here: economy, curves, battle maths and the rarity table.
+// Change a value, reload, and the game follows. Nothing in a save depends on these numbers, because
+// levels, stats and card values are worked out from XP and rolled stats each time they are needed.
+//
+// Shape rule: costs and difficulty follow power curves (between a straight line and doubling), so the
+// game slows down as you climb but never stops.
+
+const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
+
+export const T = {
+    elements: ['fire', 'water', 'earth', 'air'],
+    elementNames: { fire: 'Fire', water: 'Water', earth: 'Earth', air: 'Air' },
+    // key beats value: water douses fire, fire burns up air, air wears down earth, earth soaks up water
+    beats: { water: 'fire', fire: 'air', air: 'earth', earth: 'water' },
+    strongPct: 150,          // damage against the element you beat
+    weakPct: 75,             // damage against the element that beats you
+
+    level: {
+        statPct: 8,          // each level adds this % of the rolled stat (creatures and equipment)
+        blessingPct: 2,      // blessings work in % of their creature's stats, so they grow slowly
+        xpBase: 20,          // XP from level L to L+1 = round(xpBase * L ^ xpPow)
+        xpPow: 1.5,
+    },
+
+    value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %
+    attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
+
+    packs: {
+        starter: { name: 'Starter Pack', size: 5, price: null },
+        basic: { name: 'Basic Pack', size: 3, price: 150 },
+        fire: { name: 'Fire Pack', size: 3, price: 250, element: 'fire' },
+        water: { name: 'Water Pack', size: 3, price: 250, element: 'water' },
+        earth: { name: 'Earth Pack', size: 3, price: 250, element: 'earth' },
+        air: { name: 'Air Pack', size: 3, price: 250, element: 'air' },
+    },
+
+    start: { coins: 150, packs: { starter: 1 } },
+
+    stage: {
+        growA: 0.105,         // enemy stats at stage n = base * (1 + growA * (n - 1) ^ growPow)
+        growPow: 1.25,
+        areaSize: 5,         // stages per element block; the last one of a block is the boss
+        elderHealthPct: 170, // the boss creature's health
+        elderDamagePct: 100, // and its damage
+        dailyPct: 95,        // Daily Hunt strength relative to your next stage
+    },
+
+    farm: {
+        battleMs: 20000,     // one Auto fight per this much time on the Farm screen
+        xpBase: 10,          // XP per Farm win = xpBase + xpPerStage * stage
+        xpPerStage: 3,
+    },
+
+    afk: {
+        capMs: 8 * 3600 * 1000,
+        minGapMs: 30 * 1000, // a gap this long means the game was away
+        maxTickMs: 5 * 1000, // most open time one tick may count
+        base: 30,            // coins per hour = base + mul * cleared ^ pow
+        mul: 1.2,
+        pow: 1.1,
+    },
+
+    // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
+    // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
+    feed: { bonusXp: 20, farmWins: 1 },
+
+    battle: {
+        fatigueFrom: 12,     // from this round on, all damage rises each round so no battle can stall
+        fatiguePct: 15,
+        maxRounds: 40,
+    },
+
+    // The rarity ladder. Only Common has cards in the first set; the rest are ready for later.
+    // colors: top = value/level/serial strip, bar = name bar, text = text panel, tag = rarity plate.
+    rarities: [
+        R('junk', 'Junk', 60, 160, { top: '#c9b8a0', bar: '#b08a6a', tag: '#b08a6a', text: '#2a2018' }),
+        R('basic', 'Basic', 75, 140, { top: '#e6e6e0', bar: '#d0d0c8', tag: '#d0d0c8' }),
+        R('worn', 'Worn', 90, 120, { top: '#d8dce4', bar: '#aab0bb', tag: '#aab0bb' }),
+        R('common', 'Common', 100, 100, { top: '#e6e9f0', bar: '#c9ced8', tag: '#c9ced8' }),
+        R('superior', 'Superior', 115, 60, { top: '#e8ffe8', bar: '#8ae89a', tag: '#8ae89a' }),
+        R('rare', 'Rare', 130, 36, { top: '#fff1c8', bar: '#86c0ff', tag: '#86c0ff' }),
+        R('exotic', 'Exotic', 150, 22, { top: '#e8fffa', bar: '#7ff0e0', tag: '#7ff0e0' }),
+        R('epic', 'Epic', 175, 13, { top: '#f4dcff', bar: '#e0a8ff', tag: '#e0a8ff' }),
+        R('heroic', 'Heroic', 200, 8, { top: '#fff1c8', topShadow: '#5a0812', bar: '#ff9a8a', tag: '#ff9a8a' }),
+        R('elite', 'Elite', 230, 5, { top: '#f2f6ff', bar: '#c8d0e0', tag: '#e6ecf8' }),
+        R('legendary', 'Legendary', 270, 3, { top: '#1a1020', topShadow: 'none', bar: '#ffd24a', tag: '#ffd24a' }),
+        R('mythic', 'Mythic', 320, 1.8, { top: '#ffd76b', topShadow: '#14040a', bar: '#ff8a8a', tag: '#ff6a7a', text: '#2a060c' }),
+        R('ancient', 'Ancient', 380, 1.1, { top: '#0c1614', topShadow: 'none', bar: '#7dffc8', tag: '#7dffc8', text: '#16241f' }),
+        R('divine', 'Divine', 450, 0.7, { top: '#5a3e0a', topShadow: 'none', bar: '#fff6d8', tag: '#7a5a12', text: '#3a2a08' }),
+        R('celestial', 'Celestial', 530, 0.4, { top: '#e8f6ff', topShadow: '#05071a', bar: '#9fd8ff', tag: '#9fd8ff', text: '#0a0f2a' }),
+        R('transcendent', 'Transcendent', 630, 0.25, { top: '#3a3a6a', topShadow: 'none', bar: '#ffffff', tag: '#5a5aa8', text: '#2a2a50' }),
+        R('godly', 'Godly', 750, 0.15, { top: '#3a2408', topShadow: 'none', bar: '#ffe07a', tag: '#ffe07a', text: '#3a2408' }),
+        R('unique', 'Unique', 400, 0, { top: '#2a1810', topShadow: 'none', bar: '#ffc08a', tag: '#ffc08a', text: '#2a1810' }),
+        R('secret', 'Secret', 300, 0, { top: '#c8c8d8', bar: '#b56bff', tag: '#c9a0ff', text: '#c8c8d8' }),
+        R('limited', 'Limited', 250, 0, { top: '#f0f4ff', bar: '#c8d0e8', tag: '#e6ecf8' }),
+        R('event', 'Event', 200, 0, { top: '#2a1040', topShadow: 'none', bar: '#ff8ad0', tag: '#ff8ad0' }),
+        R('cursed', 'Cursed', 220, 0, { top: '#d8c8f0', bar: '#7dff5a', tag: '#7dff5a', text: '#140a22' }),
+        R('corrupted', 'Corrupted', 240, 0, { top: '#ffd8d8', bar: '#ff5a6a', tag: '#ff5a6a', text: '#1a0508' }),
+        R('prismatic', 'Prismatic', 350, 0, { top: '#ffffff', bar: '#ffffff', tag: '#ffffff' }),
+    ],
+};
+
+export const RARITY = Object.fromEntries(T.rarities.map((r, order) => [r.id, { ...r, order }]));
+
+/** 150, 100 or 75: how hard `attacker` hits `defender`. */
+export function elementPct(attacker, defender) {
+    if (T.beats[attacker] === defender) return T.strongPct;
+    if (T.beats[defender] === attacker) return T.weakPct;
+    return 100;
+}

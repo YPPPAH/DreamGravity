@@ -1,0 +1,102 @@
+"""Sealed card packs, 40x52, transparent outside the pack."""
+import math
+
+from px import FIRE, FLAME_ICON, Img, T, blend, hx, pal, sparkle
+
+W, H = 40, 52
+O = '#1a1020'
+X0, X1, Y0, Y1 = 5, 34, 2, 49
+
+
+def _emblem_star(img, cx, cy, c1, c2):
+    for r in range(0, 6):
+        for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r)):
+            img.put(cx + dx, cy + dy, c1 if r < 4 else c2)
+    for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1), (2, 2), (-2, 2), (2, -2), (-2, -2)):
+        img.put(cx + dx, cy + dy, c1 if abs(dx) == 1 else c2)
+    img.put(cx, cy, '#ffffff')
+
+
+def _emblem_flame(img, cx, cy, *_):
+    img.blit(FLAME_ICON, FIRE, cx - 4, cy - 6)
+
+
+def _emblem_drop(img, cx, cy, *_):
+    g = ["....b....", "...bBb...", "...bBb...", "..bBBBb..", ".bBWBBBb.", ".bBWBBBb.", "bBBWBBBBb", "bBBBBBBdb", "bBBBBBddb", ".bBBBddb.", "..bbbbb.."]
+    img.blit(g, pal(b='#1b4f96', B='#6fc3ff', W='#ffffff', d='#2f7fd0'), cx - 4, cy - 6)
+
+
+def _emblem_leaf(img, cx, cy, *_):
+    g = ["......ggg", "....ggGGg", "...gGGGGg", "..gGGGgGg", ".gGGGgGGg", ".gGGgGGg.", "gGGgGGGg.", "gGgGGGg..", "ggGGGg...", "bgggg....", "b........"]
+    img.blit(g, pal(g='#1f6a2c', G='#7fd85a', b='#8f5d36'), cx - 4, cy - 6)
+
+
+def _emblem_swirl(img, cx, cy, *_):
+    g = ["..wwwww..", ".w.....w.", "w..www..w", "w.w...w.w", "w.w.w.w.w", "w.w.ww..w", "w..w...w.", ".w..www..", "..w......", "...wwwww.", "........."]
+    img.blit(g, pal(w='#ffffff'), cx - 4, cy - 5)
+
+
+def _emblem_sun(img, cx, cy, c1, c2):
+    for a in range(0, 360, 45):
+        for r in (5, 6):
+            img.put(round(cx + r * math.cos(math.radians(a))), round(cy + r * math.sin(math.radians(a))), c2)
+    for dy in range(-3, 4):
+        for dx in range(-3, 4):
+            if dx * dx + dy * dy <= 10:
+                img.put(cx + dx, cy + dy, c1)
+    img.put(cx - 1, cy - 1, '#ffffff')
+
+
+def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
+    img = Img(W, H)
+    body_c, dark_c, light_c, trim_c = hx(body), hx(dark), hx(light), hx(trim)
+    for y in range(Y0, Y1 + 1):
+        for x in range(X0, X1 + 1):
+            crimp = y < Y0 + 5 or y > Y1 - 5
+            if crimp:                                              # crimped ends with a zig-zag edge
+                edge = (y == Y0 and x % 4 in (0, 1)) or (y == Y1 and x % 4 in (2, 3))
+                if edge:
+                    continue
+                c = trim_c if (x % 2 == 0) else blend(trim_c, dark_c, .45)
+            else:
+                c = body_c
+                if x <= X0 + 2:
+                    c = light_c
+                elif x >= X1 - 3:
+                    c = dark_c
+                d = (x - X0) + (y - Y0)
+                if 16 <= d <= 19 or 23 <= d <= 24:                 # a diagonal shine across the foil
+                    c = blend(c, '#ffffff', .38)
+            img.p[y][x] = c
+    for x in range(X0, X1 + 1):                                    # seams where the crimp meets the body
+        img.put(x, Y0 + 5, dark_c)
+        img.put(x, Y1 - 5, dark_c)
+    cx, cy = 20, 26
+    for y in range(cy - 11, cy + 12):                              # medallion
+        for x in range(cx - 11, cx + 12):
+            d = math.hypot(x - cx + .5, y - cy + .5)
+            if d <= 10.5:
+                img.p[y][x] = trim_c if d > 9 else dark_c
+    emblem(img, cx, cy, ec1, ec2)
+    src = [row[:] for row in img.p]                                # outline
+    for y in range(H):
+        for x in range(W):
+            if src[y][x][3]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < W and 0 <= ny < H and src[ny][nx][3]:
+                    img.p[y][x] = hx(O)
+                    break
+    return img
+
+
+def build():
+    return {
+        'basic': pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#f6c14a', _emblem_star),
+        'starter': pack('#2f8a8a', '#1a5a62', '#6fd0c8', '#e6ecf8', _emblem_sun, '#ffe07a', '#ffb347'),
+        'fire': pack('#c8382a', '#7a1c1c', '#f0704a', '#ffd24a', _emblem_flame),
+        'water': pack('#2f6fc8', '#1b3f86', '#6fb0ff', '#d8f6ff', _emblem_drop),
+        'earth': pack('#3f8a3a', '#1f5a2a', '#7fc85a', '#e8d8a0', _emblem_leaf),
+        'air': pack('#6fa8e0', '#3f6fb0', '#b8dcff', '#ffffff', _emblem_swirl),
+    }

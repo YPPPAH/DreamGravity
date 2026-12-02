@@ -1,0 +1,10 @@
+{
+  "name": "dreamgravity",
+  "private": true,
+  "type": "module",
+  "description": "DreamGravity, a 2D card game. No dependencies and no build step: the folder is the site.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "balance": "node tools/balance.mjs"
+  }
+}

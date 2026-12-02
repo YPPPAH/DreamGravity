@@ -1,0 +1,128 @@
+// Card instances: creating them, and working out level, stats and value from what is stored.
+//
+// A stored card is tiny: { id, n, r, xp, at }
+//   id  card design          n   serial number (the nth copy of that design created in this save)
+//   r   the rolled stats     xp  experience     at  when it was created
+// Level, effective stats and value are always derived here, never stored, so retuning the curves in
+// tuning.js never needs a save conversion.
+import { T, RARITY } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+
+export const uidOf = (card) => `${card.id}#${card.n}`;
+
+const need = [0];
+/** XP needed to go from level L to L + 1. */
+export function xpForNext(L) {
+    for (let i = need.length; i <= L; i++) need[i] = Math.round(T.level.xpBase * Math.pow(i, T.level.xpPow));
+    return need[L];
+}
+
+/** { level, into, need }: the level for an XP total, XP into that level, and XP the level takes. */
+export function levelInfo(xp) {
+    let level = 1;
+    let left = Math.max(0, Math.floor(xp));
+    while (left >= xpForNext(level)) { left -= xpForNext(level); level++; }
+    return { level, into: left, need: xpForNext(level) };
+}
+export const levelOf = (xp) => levelInfo(xp).level;
+
+/** Total XP needed to reach level L from level 1. */
+export function totalXpFor(L) {
+    let sum = 0;
+    for (let i = 1; i < L; i++) sum += xpForNext(i);
+    return sum;
+}
+
+/** Creates a card of design `id` with its own rolled stats. `rng` comes from js/game/rng.js. */
+export function mint(id, rng, serial, now) {
+    const def = CARDS[id];
+    if (!def) throw new Error(`unknown card: ${id}`);
+    const r = {};
+    for (const [key, [lo, hi]] of Object.entries(def.stats)) {
+        r[key] = lo + Math.min(hi - lo, Math.floor(rng.triangular() * (hi - lo + 1)));
+    }
+    return { id, n: serial, r, xp: 0, at: now };
+}
+
+const grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) / 100);
+
+/** The card's stats at its current level. Creatures and equipment grow 8% a level, blessings 2%. */
+export function statsOf(card) {
+    const def = CARDS[card.id];
+    const level = levelOf(card.xp);
+    const pct = def.kind === 'blessing' ? T.level.blessingPct : T.level.statPct;
+    const out = {};
+    for (const key of Object.keys(def.stats)) out[key] = grow(card.r[key], level, pct);
+    return out;
+}
+
+/** The number shown at the top of a card: its stats weighed together, times its rarity. */
+export function valueOf(card) {
+    const def = CARDS[card.id];
+    const s = statsOf(card);
+    const raw = def.kind === 'blessing'
+        ? s.power * def.valueW
+        : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
+    return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
+}
+
+/** How good the roll was, 0 to 100, across all of the card's stats. */
+export function rollQuality(card) {
+    const def = CARDS[card.id];
+    let got = 0;
+    let span = 0;
+    for (const [key, [lo, hi]] of Object.entries(def.stats)) { got += card.r[key] - lo; span += hi - lo; }
+    return span ? Math.round(got * 100 / span) : 100;
+}
+
+function fill(node, power) {
+    if (Array.isArray(node)) return node.map((x) => fill(x, power));
+    if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, fill(v, power)]));
+    return node === '$' ? power : node;
+}
+
+/**
+ * Resolves a creature card and what it carries into the plain numbers a battle needs.
+ * @returns a unit spec for createBattle, or null when there is no creature
+ */
+export function unitOf(creature, equip = null, bless = null) {
+    if (!creature) return null;
+    const def = CARDS[creature.id];
+    if (def.kind !== 'creature') throw new Error(`${def.name} is not a creature`);
+    const s = statsOf(creature);
+    let dmg = s.damage;
+    let maxHp = s.health;
+    const passives = [];
+    if (def.passive) passives.push(def.passive);
+    const match = (d) => (d.element === def.element ? T.attach.matchPct : 100);
+    if (equip) {
+        const ed = CARDS[equip.id];
+        if (ed.kind !== 'equipment') throw new Error(`${ed.name} is not equipment`);
+        const es = statsOf(equip);
+        dmg += Math.floor((es.damage || 0) * match(ed) / 100);
+        maxHp += Math.floor((es.health || 0) * match(ed) / 100);
+    }
+    if (bless) {
+        const bd = CARDS[bless.id];
+        if (bd.kind !== 'blessing') throw new Error(`${bd.name} is not a blessing`);
+        const power = Math.floor(statsOf(bless).power * match(bd) / 100);
+        passives.push(fill(bd.grant, power));
+    }
+    return {
+        cardId: def.id, name: def.name, element: def.element, level: levelOf(creature.xp),
+        dmg, maxHp, cost: def.ability.cost, ability: def.ability, passives,
+    };
+}
+
+/** A creature straight from its design, for enemies: middle rolls scaled by `mult`. */
+export function wildUnit(id, mult = 1, { elder = false } = {}) {
+    const def = CARDS[id];
+    const mid = ([lo, hi]) => Math.floor((lo + hi) / 2);
+    const maxHp = Math.max(1, Math.round(mid(def.stats.health) * mult * (elder ? T.stage.elderHealthPct / 100 : 1)));
+    return {
+        cardId: def.id, name: elder ? `Elder ${def.name}` : def.name, element: def.element,
+        level: 1 + Math.round((mult - 1) * 100 / T.level.statPct),
+        dmg: Math.max(1, Math.round(mid(def.stats.damage) * mult * (elder ? T.stage.elderDamagePct / 100 : 1))), maxHp,
+        cost: def.ability.cost, ability: def.ability, passives: def.passive ? [def.passive] : [], elder,
+    };
+}

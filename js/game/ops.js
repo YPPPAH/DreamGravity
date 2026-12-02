@@ -1,0 +1,250 @@
+// The only place a save changes. applyOp(save, op, ctx) returns a new save and a result; it never
+// touches the one it was given. ctx carries what the rules may not read for themselves:
+//   ctx.now      the wall clock in milliseconds
+//   ctx.dateKey  today's date as text (for the Daily Hunt)
+// A wrong move throws an Error whose message can be shown to the player.
+import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+import { hashSeed } from './rng.js';
+import { uidOf, unitOf, valueOf, levelOf } from './cards.js';
+import { openPack } from './packs.js';
+import { replay, playOut } from './battle.js';
+import { autoAction } from './ai.js';
+import { stageEnemies, stageReward, farmXp, feedBonus, dailyEnemies } from './stages.js';
+import { advanceClock, awayCoins } from './idle.js';
+
+const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
+
+/** The squad as battle units (null for an empty slot). */
+export function squadUnits(save) {
+    return save.squad.map((slot) => unitOf(save.cards[slot.c] || null, save.cards[slot.e] || null, save.cards[slot.b] || null));
+}
+
+/** Uids of every card that is in the squad, including what the creatures carry. */
+export function squadUids(save) {
+    return save.squad.flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
+}
+
+/** Squad uids that fight and earn XP: creatures, and attachments only when their slot has a creature. */
+function fightingUids(save) {
+    return save.squad.filter((slot) => save.cards[slot.c]).flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
+}
+
+export const squadValue = (save) => squadUids(save).reduce((sum, uid) => sum + valueOf(save.cards[uid]), 0);
+
+function noBattle(s) {
+    if (s.battle) throw new Error('Finish the battle first.');
+}
+
+function bestSquad(s) {
+    const by = (kind) => Object.values(s.cards).filter((c) => CARDS[c.id].kind === kind).sort((a, b) => valueOf(b) - valueOf(a) || a.at - b.at || (uidOf(a) < uidOf(b) ? -1 : 1));
+    const creatures = by('creature').slice(0, 3);
+    const spare = { e: by('equipment'), b: by('blessing') };
+    const squad = creatures.map((c) => ({ c: uidOf(c), e: null, b: null }));
+    while (squad.length < 3) squad.push({ c: null, e: null, b: null });
+    // hand out attachments best first, to the creature that gains the most from each (element match)
+    for (const role of ['e', 'b']) {
+        for (const card of spare[role]) {
+            const open = squad.filter((slot) => slot.c && !slot[role]);
+            if (!open.length) break;
+            const match = open.find((slot) => CARDS[s.cards[slot.c].id].element === CARDS[card.id].element);
+            (match || open[0])[role] = uidOf(card);
+        }
+    }
+    return squad;
+}
+
+function runFarmFight(s) {
+    const squad = squadUnits(s);
+    if (!squad.some(Boolean) || s.farm.stage < 1) {
+        s.farm.on = false;
+        return null;
+    }
+    const sides = [squad, stageEnemies(s.farm.stage)];
+    const seed = hashSeed(s.seed, 'farm', s.counters.farm++);
+    const won = playOut({ seed, sides, policies: [autoAction, autoAction] }).state.winner === 0;
+    const xp = won ? farmXp(s.farm.stage) : 0;
+    const levelUps = [];
+    if (won) {
+        s.farm.wins++;
+        for (const uid of fightingUids(s)) {
+            const before = levelOf(s.cards[uid].xp);
+            s.cards[uid].xp += xp;
+            const after = levelOf(s.cards[uid].xp);
+            if (after > before) levelUps.push({ uid, level: after });
+        }
+    } else {
+        s.farm.losses++;
+    }
+    return { seed, sides, stage: s.farm.stage, won, xp, levelUps };
+}
+
+export function applyOp(save, op, ctx = {}) {
+    const s = structuredClone(save);
+    const result = run(s, op, ctx);
+    return { save: s, result: result || {} };
+}
+
+function run(s, op, ctx) {
+    switch (op.type) {
+        case 'openPack': {
+            if (!T.packs[op.pack]) throw new Error('There is no such pack.');
+            if (!(s.packs[op.pack] > 0)) throw new Error('You have no pack of that kind.');
+            s.packs[op.pack]--;
+            const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, now: ctx.now });
+            s.serials = opened.serials;
+            const cards = opened.cards.map((card) => {
+                const uid = uidOf(card);
+                s.cards[uid] = card;
+                const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: ctx.now, best: 0 });
+                const isNew = ix.n === 0;
+                ix.n++;
+                ix.best = Math.max(ix.best, valueOf(card));
+                return { uid, isNew };
+            });
+            return { cards };
+        }
+        case 'buyPack': {
+            const pack = T.packs[op.pack];
+            if (!pack || pack.price == null) throw new Error('That pack is not for sale.');
+            if (s.coins < pack.price) throw new Error(`You need ${pack.price - s.coins} more coins.`);
+            s.coins -= pack.price;
+            s.packs[op.pack] = (s.packs[op.pack] || 0) + 1;
+            return { pack: op.pack };
+        }
+        case 'setSquad': {
+            noBattle(s);
+            const { slot, role, uid = null } = op;
+            if (!s.squad[slot] || !KIND[role]) throw new Error('There is no such squad slot.');
+            if (uid != null) {
+                const card = s.cards[uid];
+                if (!card) throw new Error('You do not have that card.');
+                if (CARDS[card.id].kind !== KIND[role]) throw new Error(`That slot takes ${KIND[role] === 'equipment' ? 'equipment' : 'a ' + KIND[role]}.`);
+                for (const other of s.squad) if (other[role] === uid) other[role] = null;   // a card is in one place at a time
+            }
+            s.squad[slot][role] = uid;
+            return {};
+        }
+        case 'autoSquad': {
+            noBattle(s);
+            s.squad = bestSquad(s);
+            return {};
+        }
+        case 'feed': {
+            noBattle(s);
+            const target = s.cards[op.target];
+            if (!target) throw new Error('You do not have that card.');
+            const fodder = [...new Set(op.fodder || [])];
+            if (!fodder.length) throw new Error('Choose at least one card to feed.');
+            const busy = new Set(squadUids(s));
+            let gain = 0;
+            for (const uid of fodder) {
+                if (uid === op.target) throw new Error('A card cannot be fed to itself.');
+                if (!s.cards[uid]) throw new Error('You do not have that card.');
+                if (busy.has(uid)) throw new Error('Cards in your squad cannot be fed. Take them out first.');
+                gain += s.cards[uid].xp + feedBonus(s.progress.cleared);
+            }
+            for (const uid of fodder) delete s.cards[uid];
+            const before = levelOf(target.xp);
+            target.xp += gain;
+            const ix = s.index[target.id];
+            if (ix) ix.best = Math.max(ix.best, valueOf(target));
+            return { gain, before, level: levelOf(target.xp) };
+        }
+        case 'startBattle': {
+            noBattle(s);
+            const squad = squadUnits(s);
+            if (!squad.some(Boolean)) throw new Error('Put a creature in your squad first.');
+            let stage = null;
+            let enemies;
+            if (op.mode === 'trail') {
+                stage = op.stage ?? s.progress.cleared + 1;
+                if (!Number.isInteger(stage) || stage < 1 || stage > s.progress.cleared + 1) throw new Error('That stage is not open yet.');
+                enemies = stageEnemies(stage);
+            } else if (op.mode === 'daily') {
+                if (s.daily.date === ctx.dateKey && s.daily.done) throw new Error('You already won today\'s hunt. Come back tomorrow.');
+                enemies = dailyEnemies(s.seed, ctx.dateKey, s.progress.cleared);
+            } else {
+                throw new Error('There is no such battle.');
+            }
+            s.battle = {
+                mode: op.mode, stage, date: ctx.dateKey ?? null,
+                seed: hashSeed(s.seed, 'battle', s.counters.battle++),
+                sides: [squad, enemies], actions: [],
+            };
+            return {};
+        }
+        case 'battleAction': {
+            if (!s.battle) throw new Error('There is no battle going on.');
+            s.battle.actions.push({ type: op.action.type, target: op.action.target ?? null });
+            const r = replay({ ...s.battle, enemy: autoAction });      // throws if the move is not legal
+            if (r.used !== s.battle.actions.length) throw new Error('The battle is already over.');
+            return { over: r.state.winner != null };
+        }
+        case 'finishBattle': {
+            if (!s.battle) throw new Error('There is no battle going on.');
+            const b = s.battle;
+            const winner = replay({ ...b, enemy: autoAction }).state.winner;
+            if (winner == null) throw new Error('The battle is not over yet.');
+            s.battle = null;
+            const won = winner === 0;
+            const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null };
+            if (won && b.mode === 'trail' && b.stage === s.progress.cleared + 1) {
+                s.progress.cleared = b.stage;
+                out.firstClear = true;
+                out.pack = stageReward(b.stage).pack;
+            } else if (won && b.mode === 'daily' && !(s.daily.date === b.date && s.daily.done)) {
+                s.daily = { date: b.date, done: true };
+                out.pack = 'basic';
+            }
+            if (out.pack) s.packs[out.pack] = (s.packs[out.pack] || 0) + 1;
+            return out;
+        }
+        case 'leaveBattle': {
+            s.battle = null;
+            return {};
+        }
+        case 'farm': {
+            const stage = op.stage ?? s.farm.stage;
+            if (op.on) {
+                if (!Number.isInteger(stage) || stage < 1 || stage > s.progress.cleared) throw new Error('Auto can only replay stages you have already beaten.');
+                if (!squadUnits(s).some(Boolean)) throw new Error('Put a creature in your squad first.');
+            }
+            if (stage !== s.farm.stage || !op.on) s.farm.creditMs = 0;
+            if (stage !== s.farm.stage) { s.farm.wins = 0; s.farm.losses = 0; }
+            s.farm.on = !!op.on;
+            s.farm.stage = Math.max(0, Math.min(stage | 0, s.progress.cleared));
+            return {};
+        }
+        case 'tick': {
+            const r = advanceClock(s.clock, op.wall, op.visible);
+            s.clock = r.clock;
+            let coins = 0;
+            if (r.awayMs > 0) {
+                coins = awayCoins(r.awayMs, s.progress.cleared);
+                s.coins += coins;
+                if (coins > 0) s.away = { ms: (s.away?.ms || 0) + r.awayMs, coins: (s.away?.coins || 0) + coins };
+            }
+            const fights = [];
+            if (op.farming && s.farm.on && !s.battle && r.openMs > 0) {
+                s.farm.creditMs += r.openMs;
+                while (s.farm.on && s.farm.creditMs >= T.farm.battleMs) {
+                    s.farm.creditMs -= T.farm.battleMs;
+                    const fight = runFarmFight(s);
+                    if (fight) fights.push(fight);
+                }
+            }
+            return { openMs: r.openMs, awayMs: r.awayMs, coins, fights };
+        }
+        case 'dismissAway': {
+            s.away = null;
+            return {};
+        }
+        case 'setting': {
+            s.settings[op.key] = op.value;
+            return {};
+        }
+        default:
+            throw new Error(`unknown op: ${op.type}`);
+    }
+}

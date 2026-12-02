@@ -1,0 +1,199 @@
+// Cards: everything you own, the index of all designs, a card's details, and feeding.
+import { T } from '../../data/tuning.js';
+import { CARDS, CARD_IDS } from '../../data/cards.js';
+import { levelInfo, levelOf, statsOf, valueOf, rollQuality, uidOf } from '../../game/cards.js';
+import { creatureText, attachmentText, elementLine } from '../../game/describe.js';
+import { feedBonus } from '../../game/stages.js';
+import { squadUids } from '../../game/ops.js';
+import { h, button, icon, pix, num, fill } from '../dom.js';
+import { cardEl, designEl, kindName } from '../card.js';
+
+const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
+const SORTS = {
+    value: ['Value', (a, b) => valueOf(b) - valueOf(a)],
+    level: ['Level', (a, b) => b.xp - a.xp || valueOf(b) - valueOf(a)],
+    newest: ['Newest', (a, b) => b.at - a.at || b.n - a.n],
+};
+const rollValue = (card) => {
+    const def = CARDS[card.id];
+    return def.kind === 'blessing' ? card.r.power : (card.r.damage || 0) * T.value.damage + (card.r.health || 0) * T.value.health;
+};
+
+function chips(options, current, pick) {
+    return h('div', { class: 'chips' }, options.map(([id, label]) =>
+        h('button', { type: 'button', class: `chip ${id === current ? 'is-on' : ''}`, 'aria-pressed': String(id === current), onClick: () => pick(id) }, label)));
+}
+
+export function cardsScreen(ui) {
+    const s = ui.store.save;
+    const tab = ui.route[1] === 'index' ? 'index' : 'mine';
+    const found = Object.keys(s.index).length;
+    const top = h('div', { class: 'seg' },
+        h('button', { type: 'button', class: `seg-b ${tab === 'mine' ? 'is-on' : ''}`, onClick: () => ui.go('cards') }, `My cards (${Object.keys(s.cards).length})`),
+        h('button', { type: 'button', class: `seg-b ${tab === 'index' ? 'is-on' : ''}`, onClick: () => ui.go('cards/index') }, `Index (${found}/${CARD_IDS.length})`));
+    return { el: h('section', { class: 'screen cards' }, top, tab === 'mine' ? mine(ui) : index(ui)) };
+}
+
+function mine(ui) {
+    const s = ui.store.save;
+    const busy = new Set(squadUids(s));
+    const elementChips = [['all', 'All'], ...T.elements.map((el) => [el, icon(`el-${el}-lg`, T.elementNames[el])])];
+    const kindChips = [['all', 'All'], ['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings']];
+    const list = Object.values(s.cards)
+        .filter((c) => (view.element === 'all' || CARDS[c.id].element === view.element) && (view.kind === 'all' || CARDS[c.id].kind === view.kind))
+        .sort(SORTS[view.sort][1]);
+    const set = (key) => (value) => { view[key] = value; view.shown = 60; ui.refresh(); };
+    if (!Object.keys(s.cards).length) {
+        return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You have no cards yet. Open your starter pack to get your first five.'), button('Open packs', () => ui.go('shop'), { cls: 'btn--go' }));
+    }
+    return h('div', null,
+        h('div', { class: 'filters' },
+            chips(elementChips, view.element, set('element')),
+            chips(kindChips, view.kind, set('kind')),
+            chips(Object.entries(SORTS).map(([id, [label]]) => [id, label]), view.sort, set('sort'))),
+        list.length ? null : h('p', { class: 'plain' }, 'No cards match these filters.'),
+        h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) =>
+            cardEl(card, { onClick: () => openCard(ui, uidOf(card)), badge: busy.has(uidOf(card)) ? 'Squad' : null }))),
+        list.length > view.shown ? h('div', { class: 'row row--center' }, button(`Show more (${list.length - view.shown} left)`, () => { view.shown += 60; ui.refresh(); })) : null);
+}
+
+function index(ui) {
+    const s = ui.store.save;
+    return h('div', null, T.elements.map((el) => {
+        const ids = CARD_IDS.filter((id) => CARDS[id].element === el);
+        const have = ids.filter((id) => s.index[id]).length;
+        return h('div', { class: 'index-row' },
+            h('h2', { class: 'head head--row' }, icon(`el-${el}-lg`, ''), ` ${T.elementNames[el]} `, h('span', { class: 'soft' }, `${have}/${ids.length}`)),
+            h('div', { class: 'grid' }, ids.map((id) => {
+                const ix = s.index[id];
+                return designEl(CARDS[id], { found: !!ix, note: ix ? `x${ix.n}` : '', onClick: ix ? () => openDesign(ui, id) : null });
+            })));
+    }));
+}
+
+const para = (label, text) => h('p', { class: 'plain' }, h('strong', null, label), ' ', text);
+
+function rulesText(def, card = null) {
+    if (def.kind !== 'creature') return [para(`${kindName(def.kind)}.`, attachmentText(def, card))];
+    const t = creatureText(def);
+    return [
+        para(`${t.ability.name}.`, `${t.ability.text} Ready every ${t.ability.cost} turns.`),
+        t.passive ? para(`${t.passive.name}.`, t.passive.text) : null,
+        h('p', { class: 'plain soft' }, elementLine(def.element)),
+    ];
+}
+
+function openDesign(ui, id) {
+    const def = CARDS[id];
+    const ix = ui.store.save.index[id];
+    const range = (key, label) => (def.stats[key] ? para(`${label}:`, `${def.stats[key][0]} to ${def.stats[key][1]}${key === 'power' ? '%' : ''} at level 1`) : null);
+    const close = ui.modal(h('div', { class: 'detail' },
+        h('div', { class: 'detail-card' }, designEl(def, { size: 'full', note: `x${ix.n}` })),
+        h('div', { class: 'detail-text' },
+            h('h2', { class: 'head' }, def.name),
+            para('Found:', `${ix.n} so far. Best value ${num(ix.best)}. First on ${new Date(ix.first).toLocaleDateString()}.`),
+            range('damage', 'Damage'), range('health', 'Health'), range('power', def.short || 'Power'),
+            ...rulesText(def),
+            h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' })))),
+    { cls: 'sheet--wide' });
+}
+
+export function openCard(ui, uid) {
+    const body = h('div', { class: 'detail' });
+    const close = ui.modal(body, { cls: 'sheet--wide' });
+    const draw = () => {
+        const s = ui.store.save;
+        const card = s.cards[uid];
+        if (!card) { close(); return; }
+        const def = CARDS[card.id];
+        const lv = levelInfo(card.xp);
+        const stats = statsOf(card);
+        const role = { creature: 'c', equipment: 'e', blessing: 'b' }[def.kind];
+        const inSlot = s.squad.findIndex((slot) => slot[role] === uid);
+        const stat = (key, label) => (def.stats[key] ? para(`${label}:`, `${stats[key]}${key === 'power' ? '%' : ''} now. Rolled ${card.r[key]} of ${def.stats[key][0]} to ${def.stats[key][1]}.`) : null);
+        const put = (slot) => { if (ui.act({ type: 'setSquad', slot, role, uid })) { ui.toast(`${def.name} is in slot ${slot + 1}.`); draw(); } };
+        const slotLabel = (slot, i) => {
+            const holder = s.cards[def.kind === 'creature' ? slot.c : slot[role]];
+            const owner = s.cards[slot.c];
+            if (def.kind === 'creature') return `Slot ${i + 1}${holder ? `: replace ${CARDS[holder.id].name}` : ': empty'}`;
+            return `Slot ${i + 1}${owner ? `: ${CARDS[owner.id].name}` : ': no creature'}`;
+        };
+        fill(body,
+            h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
+            h('div', { class: 'detail-text' },
+                h('h2', { class: 'head' }, def.name),
+                h('div', { class: 'xp' },
+                    h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: `${Math.round(lv.into * 100 / lv.need)}%` } })),
+                    h('span', { class: 'plain' }, `Level ${lv.level}. ${num(lv.into)} of ${num(lv.need)} XP to the next.`)),
+                stat('damage', 'Damage'), stat('health', 'Health'), stat('power', def.short || 'Power'),
+                para('Roll:', `${rollQuality(card)}% of the best possible. Value ${num(valueOf(card))}.`),
+                ...rulesText(def, card),
+                h('h3', { class: 'head head--small' }, inSlot >= 0 ? `In your squad, slot ${inSlot + 1}` : 'Put in your squad'),
+                h('div', { class: 'row row--wrap' },
+                    inSlot >= 0
+                        ? button('Take out', () => { if (ui.act({ type: 'setSquad', slot: inSlot, role, uid: null })) draw(); })
+                        : s.squad.map((slot, i) => button(slotLabel(slot, i), () => put(i)))),
+                h('div', { class: 'row row--wrap' },
+                    button('Feed cards to it', () => openFeed(ui, uid, draw)),
+                    button('Close', () => close(), { cls: 'btn--go' }))));
+    };
+    draw();
+}
+
+function openFeed(ui, targetUid, after) {
+    const s = ui.store.save;
+    const target = s.cards[targetUid];
+    const busy = new Set(squadUids(s));
+    const bonus = feedBonus(s.progress.cleared);
+    const list = Object.entries(s.cards).filter(([uid]) => uid !== targetUid && !busy.has(uid)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
+    const chosen = new Set();
+    // a spare copy is any copy that is not the best roll of its design
+    const best = {};
+    for (const [uid, c] of Object.entries(s.cards)) {
+        if (!best[c.id] || rollValue(c) > rollValue(s.cards[best[c.id]])) best[c.id] = uid;
+    }
+    const summary = h('p', { class: 'plain' });
+    const go = button('Feed', () => feed(), { cls: 'btn--go', disabled: true });
+    const rows = h('div', { class: 'feed-list' });
+    const update = () => {
+        const gain = [...chosen].reduce((sum, uid) => sum + s.cards[uid].xp + bonus, 0);
+        const after2 = levelOf(target.xp + gain);
+        summary.textContent = chosen.size
+            ? `${chosen.size} chosen: +${num(gain)} XP. ${CARDS[target.id].name} goes from level ${levelOf(target.xp)} to ${after2}.`
+            : `Each card gives the XP it has, plus ${num(bonus)}. Fed cards are gone for good.`;
+        go.disabled = !chosen.size;
+        go.textContent = chosen.size ? `Feed ${chosen.size}` : 'Feed';
+        for (const row of rows.children) row.classList.toggle('is-on', chosen.has(row.dataset.uid));
+    };
+    const toggle = (uid) => { if (chosen.has(uid)) chosen.delete(uid); else chosen.add(uid); update(); };
+    for (const [uid, c] of list) {
+        const def = CARDS[c.id];
+        rows.append(h('button', { type: 'button', class: 'feed-row', data: { uid }, 'aria-pressed': 'false', onClick: (e) => { toggle(uid); e.currentTarget.setAttribute('aria-pressed', String(chosen.has(uid))); } },
+            pix(`assets/art/${def.id}.png`, '', 'thumb'),
+            h('span', { class: 'feed-name' }, def.name, h('span', { class: 'soft' }, ` #${c.n}`)),
+            h('span', { class: 'feed-meta' }, `LV ${levelOf(c.xp)}`),
+            h('span', { class: 'feed-meta' }, `Value ${num(valueOf(c))}`),
+            h('span', { class: 'feed-xp' }, `+${num(c.xp + bonus)} XP`)));
+    }
+    const spare = list.filter(([uid, c]) => best[c.id] !== uid).map(([uid]) => uid);
+    async function feed() {
+        const yes = await ui.confirm(`Feed ${chosen.size} ${chosen.size === 1 ? 'card' : 'cards'} to ${CARDS[target.id].name}? They are gone for good.`, 'Feed them');
+        if (!yes) return;
+        const r = ui.act({ type: 'feed', target: targetUid, fodder: [...chosen] });
+        if (!r) return;
+        close();
+        ui.toast(r.level > r.before ? `${CARDS[target.id].name} is now level ${r.level}.` : `${CARDS[target.id].name} gained ${num(r.gain)} XP.`);
+        after();
+    }
+    const close = ui.modal(h('div', { class: 'feed' },
+        h('h2', { class: 'head' }, `Feed ${CARDS[target.id].name}`),
+        summary,
+        list.length ? null : h('p', { class: 'plain' }, 'You have no spare cards. Cards in your squad cannot be fed.'),
+        h('div', { class: 'row row--wrap' },
+            spare.length ? button(`Choose spare copies (${spare.length})`, () => { spare.forEach((uid) => chosen.add(uid)); update(); }) : null,
+            chosen.size || list.length ? button('Choose none', () => { chosen.clear(); update(); }, { cls: 'btn--quiet' }) : null),
+        rows,
+        h('div', { class: 'row' }, button('Cancel', () => close()), go)),
+    { cls: 'sheet--wide' });
+    update();
+}

@@ -1,0 +1,52 @@
+// The Trail: an endless row of numbered stages in blocks of five, one element per block, with a boss
+// (an Elder with extra health) at the end of each block. A stage is fully decided by its number.
+import { T } from '../data/tuning.js';
+import { CARDS, CARD_IDS } from '../data/cards.js';
+import { hashSeed, makeRng } from './rng.js';
+import { wildUnit } from './cards.js';
+
+const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
+
+/** How much stronger than fresh cards the enemies of stage n are. */
+export const stageMult = (n) => 1 + T.stage.growA * Math.pow(Math.max(0, n - 1), T.stage.growPow);
+
+export function stageInfo(n) {
+    const block = Math.floor((n - 1) / T.stage.areaSize);
+    const element = T.elements[block % T.elements.length];
+    return {
+        n, element, boss: n % T.stage.areaSize === 0, lap: Math.floor(block / T.elements.length) + 1,
+        mult: stageMult(n), level: 1 + Math.round((stageMult(n) - 1) * 100 / T.level.statPct),
+    };
+}
+
+/**
+ * The three enemies of stage n: always three different elements, so no squad meets a stage that is all
+ * strong or all weak against it. The middle one is from the block's own element, and is the Elder on a
+ * boss stage.
+ */
+export function stageEnemies(n) {
+    const info = stageInfo(n);
+    const rng = makeRng(hashSeed('stage', n));
+    const of = (element) => rng.pick(CREATURES.filter((id) => CARDS[id].element === element));
+    const [a, b] = rng.shuffle(T.elements.filter((el) => el !== info.element));
+    const ids = [of(a), of(info.element), of(b)];
+    return ids.map((id, slot) => wildUnit(id, info.mult, { elder: info.boss && slot === 1 }));
+}
+
+/** What beating stage n for the first time gives. */
+export function stageReward(n) {
+    const info = stageInfo(n);
+    return { pack: info.boss ? info.element : 'basic' };
+}
+
+export const farmXp = (n) => T.farm.xpBase + T.farm.xpPerStage * n;
+
+/** XP a fed card gives on top of the XP it already had. */
+export const feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));
+
+/** The Daily Hunt: a random squad a little weaker than the player's next stage. */
+export function dailyEnemies(seed, dateKey, cleared) {
+    const rng = makeRng(hashSeed(seed, 'daily', dateKey));
+    const mult = stageMult(cleared + 1) * T.stage.dailyPct / 100;
+    return rng.shuffle(CREATURES).slice(0, 3).map((id) => wildUnit(id, mult));
+}
