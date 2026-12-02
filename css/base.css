@@ -36,6 +36,7 @@ img { max-width: none; }
 .brand { padding: 2px 0 3px; background: none; border: 0; cursor: pointer; font-family: var(--pixel); font-weight: 700; font-size: 16px; text-transform: uppercase; color: var(--gold); }
 .brandbox { margin-right: auto; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .version { padding: 0 6px 1px; background: var(--gold); color: var(--line); font-family: var(--read); font-weight: 700; font-size: 12px; line-height: 1.2; white-space: nowrap; }
+.net { padding: 1px 6px 2px; background: var(--danger); color: #fff; font-family: var(--read); font-weight: 700; font-size: 12px; }
 .wallet { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; background: var(--panel); border: 2px solid var(--panel-hi); font-family: var(--pixel); font-size: 16px; }
 .wallet .ico { height: 21px; vertical-align: 0; }
 .wallet--btn { cursor: pointer; }

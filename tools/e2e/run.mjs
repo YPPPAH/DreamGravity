@@ -5,7 +5,7 @@ import { launchBrowser, openPage, shoot, ROOT } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
 const SIZES = { phone: { width: 390, height: 844, scale: 2 }, desktop: { width: 1280, height: 800, scale: 1 } };
-const which = process.argv[2] === 'cloud' ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
+const which = process.argv[2] === 'server' ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
 const server = await startServer(ROOT, { test: true });
 const browser = await launchBrowser();
 let failed = false;
@@ -125,7 +125,7 @@ async function walk(name) {
         check(await dg('__dg.store.save.expeditions.length') === 1, 'an expedition should be out');
         await shot('expedition-out');
         check(await page.getByRole('button', { name: 'Collect', exact: true }).isHidden(), 'it should not be collectable before it is back');
-        await dg('__dg.shiftClock(31 * 60 * 1000); __dg.tick()');
+        await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(31 * 60 * 1000); await __dg.store.sync(); })()');
         await click('Collect');
         await page.waitForTimeout(400);
         await shot('expedition-loot');
@@ -201,7 +201,7 @@ async function walk(name) {
         await shot('farm');
         await click('Start');
         const xp0 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
-        for (let i = 0; i < 6; i++) { await dg('__dg.shiftClock(4000); __dg.tick()'); await page.waitForTimeout(150); }
+        await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(90 * 1000); await __dg.store.sync(); })()');
         await page.waitForTimeout(1500);
         await shot('farm-running');
         const f = await dg('__dg.store.save.farm');
@@ -214,7 +214,7 @@ async function walk(name) {
     // ---- five hours away
     const coins0 = await dg('__dg.store.save.coins');
     const xpAway0 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
-    await dg('__dg.shiftClock(5 * 3600 * 1000); __dg.tick()');
+    await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(5 * 3600 * 1000); await __dg.store.sync(); })()');
     await page.waitForSelector('.away');
     await shot('away');
     await click('Collect');
@@ -243,14 +243,20 @@ async function walk(name) {
     await shot('settings');
     check(await page.getByText('Move your save').count() === 0, 'there should be no save codes any more');
     const snapshot = await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])');
-    await dg('__dg.store.flush()');
+    await dg('__dg.store.sync()');
     await page.reload({ waitUntil: 'load' });
     await page.waitForSelector('.tabs');
     check(await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])') === snapshot, 'the save should survive a reload');
     await shot('after-reload');
 
     // ---- a perfect roll (made by hand) gets its mark
-    await dg(`(() => { const s = JSON.parse(JSON.stringify(__dg.store.save)); const c = s.cards[s.squad[0].c]; c.r = { damage: 999, health: 999 }; __dg.store.replace(s); })()`);
+    await page.evaluate(async () => {
+        const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        const save = state.db.saves[state.user.id].data;
+        save.cards[save.squad[0].c].r = { damage: 999, health: 999 };
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(state));
+        await window.__dg.store.sync();
+    });
     await click('Cards');
     await page.waitForTimeout(150);
     // (an item with a single stat can roll perfect by itself, so there may be more than one)
@@ -262,63 +268,79 @@ async function walk(name) {
     await page.context().close();
 }
 
-// Cloud saves, against the stand-in cloud in js/ui/cloud-fake.js: sign in, save, meet a save from
-// another device, sign out, and pick the game up on a new device.
+// The server side, against the stand-in server: shared card numbers for a guest, tampering undone,
+// no cards without a connection, an email added to a guest, signing out and back in, and two tabs.
 async function cloudWalk() {
     const { page, problems } = await openPage(browser, `${server.url}/index.html`, SIZES.phone);
     const click = (text) => page.getByRole('button', { name: text, exact: true }).first().click();
     const dg = (code) => page.evaluate(code);
-    const db = () => page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud') || 'null'));
-    const check = (ok, text) => { if (!ok) { failed = true; console.log(`  [cloud] FAILED: ${text}`); } };
-    const signIn = async () => {
-        await click('Home'); await click('Settings');
-        await page.locator('.field').fill('friend@example.com');
-        await click('Send me a link');
-    };
-    // other players have already taken the first 100 of every card
-    await page.evaluate(() => { const d = { user: null, saves: {}, serials: {} }; for (const id of ['ember_fox', 'fire_salamander', 'cinder_moth', 'fire_ant', 'lava_toad', 'sun_lion', 'river_otter', 'reef_crab', 'snapping_turtle', 'pond_frog', 'pike', 'tide_orca', 'wild_boar', 'stag_beetle', 'burrow_mole', 'badger', 'hedgehog', 'moss_bear', 'gale_hawk', 'storm_owl', 'dragonfly', 'dusk_bat', 'cloud_swift', 'thunder_eagle']) d.serials[id] = 100; localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(d)); });
+    const fake = () => page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')));
+    const check = (ok, text) => { if (!ok) { failed = true; console.log(`  [server] FAILED: ${text}`); } };
+    const settings = async () => { await click('Home'); await click('Settings'); };
+    await page.waitForSelector('.tabs');
+    // other players have already taken the first 100 of every creature
+    await page.evaluate(() => {
+        const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        for (const id of ['ember_fox', 'fire_salamander', 'cinder_moth', 'fire_ant', 'lava_toad', 'sun_lion', 'river_otter', 'reef_crab', 'snapping_turtle', 'pond_frog', 'pike', 'tide_orca', 'wild_boar', 'stag_beetle', 'burrow_mole', 'badger', 'hedgehog', 'moss_bear', 'gale_hawk', 'storm_owl', 'dragonfly', 'dusk_bat', 'cloud_swift', 'thunder_eagle']) state.db.serials[id] = 100;
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(state));
+    });
+    // no connection: a pack cannot be opened, and nothing is lost
+    await page.evaluate(() => { window.__dgOffline = true; });
+    await click('Open'); await page.locator('.pack-open').click();
+    await page.getByText(/That needs the server/).waitFor();
+    check(await dg('Object.keys(__dg.store.save.cards).length') === 0 && await dg('__dg.store.save.packs.starter') === 1, 'without a connection a pack should stay unopened');
+    await page.evaluate(() => { window.__dgOffline = false; });
     await click('Open'); await page.locator('.pack-open').click(); await click('Turn all over'); await page.waitForTimeout(700); await click('Done');
     check(await dg('Object.values(__dg.store.save.cards).every((c) => c.n === 101)'), 'a guest\'s cards should take their numbers from the shared count');
-    await click('Settings');
-    await shoot(page, 'cloud-01-signed-out');
-    await signIn();
-    await page.getByText(/Saved to the cloud at/).waitFor();
-    await shoot(page, 'cloud-02-signed-in');
-    let cloud = (await db()).saves['id-friend@example.com'];
-    check(cloud.rev === 1 && Object.keys(cloud.data.cards).length === 3, 'signing in should put this game in the cloud');
-    await click('Save now');
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).saves['id-friend@example.com'].rev === 2);
-    // another device plays on and saves
-    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('dreamgravity.fakecloud')); const s = d.saves['id-friend@example.com']; s.data.coins = 9999; s.rev = 3; localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(d)); });
-    await click('Save now');
-    await page.getByText('Two saves').waitFor();
-    await shoot(page, 'cloud-03-two-saves');
-    check(await dg('__dg.store.save.coins') !== 9999 && (await db()).saves['id-friend@example.com'].data.coins === 9999, 'nothing should be overwritten before the player chooses');
-    await click('Keep the cloud save');
-    await page.getByText(/Saved to the cloud at/).waitFor();
-    check(await dg('__dg.store.save.coins') === 9999, 'keeping the cloud save should load it');
-    await click('Sign out');
-    await page.locator('.confirm').getByRole('button', { name: 'Sign out', exact: true }).click();
-    await page.waitForFunction(() => window.__dg.store.save.coins !== 9999);
-    check((await db()).user === null, 'signing out should end the session');
-    check(await dg('Object.keys(__dg.store.save.cards).length') === 0 && (await db()).saves['id-friend@example.com'].data.coins === 9999, 'signing out should leave a new game here and the old one in the cloud');
-    // signing in again brings the game back without a question
+    const guestId = (await fake()).user.id;
+    check((await fake()).db.cards.filter((c) => c.owner === guestId).length === 3, 'the ledger should record the guest as the owner of the three cards');
+
+    // tampering with the copy in the browser changes nothing: the server's save comes back
+    await page.evaluate(() => {
+        const cache = JSON.parse(localStorage.getItem('dreamgravity.test.save'));
+        cache.save.coins = 999999;
+        localStorage.setItem('dreamgravity.test.save', JSON.stringify(cache));
+    });
     await page.reload({ waitUntil: 'load' });
     await page.waitForSelector('.tabs');
-    await signIn();
-    await page.getByText(/Saved to the cloud at/).waitFor();
-    check(await dg('__dg.store.save.coins') === 9999 && await dg('Object.keys(__dg.store.save.cards).length') === 3, 'signing in again should bring the cloud save back');
-    await shoot(page, 'cloud-04-new-device');
+    await page.waitForFunction(() => window.__dg.store.save.coins !== 999999);
+    check(await dg('__dg.store.save.coins') === (await fake()).db.saves[guestId].data.coins, 'coins edited in the browser should be put back by the server');
+    // and a move the rules do not allow is refused by the server even when asked for directly
+    const direct = await page.evaluate(async () => (await window.__dg.store.request([{ type: 'buyPack', pack: 'starter' }, { type: 'buyPack', pack: 'starter' }, { type: 'buyPack', pack: 'starter' }])).map((r) => r.error || 'ok'));
+    check(direct.includes('ok') && /more coins/.test(direct.at(-1)), `the server should sell only what the coins pay for (${direct.join(' | ')})`);
+
+    // a guest adds an email: same player, same game
+    await settings();
+    await shoot(page, 'server-01-guest');
+    await page.locator('.field').fill('friend@example.com');
+    await click('Send me a link');
+    await page.waitForSelector('.tabs');
+    await page.getByText(/Signed in as friend@example.com/).waitFor();
+    await shoot(page, 'server-02-signed-in');
+    check((await fake()).user.id === guestId && await dg('Object.keys(__dg.store.save.cards).length') >= 3, 'adding an email should keep the guest\'s game');
+    const mine = await dg('JSON.stringify(Object.keys(__dg.store.save.cards).sort())');
+
+    // signing out starts a new guest; signing in again brings the game back
+    await click('Sign out');
+    await page.locator('.confirm').getByRole('button', { name: 'Sign out', exact: true }).click();
+    await page.waitForFunction(() => window.__dg && Object.keys(window.__dg.store.save.cards).length === 0);
+    check((await fake()).user.id !== guestId, 'signing out should start a new guest');
+    await settings();
+    await page.locator('.field').fill('friend@example.com');
+    await click('Send me a link');
+    await page.locator('.confirm').getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForFunction((want) => window.__dg && JSON.stringify(Object.keys(window.__dg.store.save.cards).sort()) === want, mine);
+    await shoot(page, 'server-03-back');
+
     // the game opened in a second tab (as a sign-in link does): the new tab plays on, the old one stops
     const second = await page.context().newPage();
     await second.goto(`${server.url}/index.html`, { waitUntil: 'load' });
     await second.waitForSelector('.tabs');
     await page.getByText('Continued in another tab').waitFor();
-    check(await second.evaluate(() => window.__dg.store.save.coins) === 9999, 'the newer tab should carry on with the same game');
+    check(await second.evaluate((want) => JSON.stringify(Object.keys(window.__dg.store.save.cards).sort()) === want, mine), 'the newer tab should carry on with the same game');
     check(await page.evaluate(() => window.__dg.store.frozen) === true, 'the older tab should have stopped');
-    await shoot(page, 'cloud-05-older-tab');
-    if (problems.length) { failed = true; console.log(`  [cloud] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
-    console.log(`  [cloud] done, ${problems.length} page problems`);
+    if (problems.length) { failed = true; console.log(`  [server] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
+    console.log(`  [server] done, ${problems.length} page problems`);
     await page.context().close();
 }
 
@@ -327,8 +349,8 @@ try {
         console.log(`walk-through: ${name}`);
         await walk(name);
     }
-    if (!process.argv[2] || process.argv[2] === 'cloud') {
-        console.log('walk-through: cloud saves (stand-in cloud)');
+    if (!process.argv[2] || process.argv[2] === 'server') {
+        console.log('walk-through: the server side (stand-in server)');
         await cloudWalk();
     }
 } catch (e) {

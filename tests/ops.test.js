@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { levelOf, totalXpFor, valueOf, statsOf, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp } from '../js/game/cards.js';
-import { newSave, migrate, validate, SAVE_VERSION, saveSummary, isUntouched, syncPlan } from '../js/game/save.js';
+import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan } from '../js/game/ops.js';
 import { advanceClock, coinsPerHour } from '../js/game/idle.js';
 import { packSize } from '../js/game/packs.js';
@@ -436,20 +436,6 @@ test('packs of a kind the game no longer has become Starter Packs, one for one',
     old.packs = { starter: 1, basic: 2, fire: 1, air: 0, junk: 'x' };
     assert.deepEqual(migrate(JSON.stringify(old)).packs, { starter: 4 });
     assert.deepEqual(migrate(newSave(1, NOW)).packs, { starter: 1 }, 'a current save is left alone');
-});
-
-test('cloud sync: upload, download or ask, and never overwrite a game without asking', () => {
-    const fresh = newSave(1, NOW);
-    const played = started();
-    assert.deepEqual([isUntouched(fresh), isUntouched(played)], [true, false]);
-    assert.deepEqual(saveSummary(played), { stage: 0, cards: Object.keys(played.cards).length, lastSeen: NOW });
-    const cloud = { data: played, rev: 4 };
-    assert.equal(syncPlan({ local: played, cloud: null, link: null, user: 'u1' }), 'upload', 'nothing in the cloud yet');
-    assert.equal(syncPlan({ local: fresh, cloud, link: null, user: 'u1' }), 'download', 'a new device takes the cloud save');
-    assert.equal(syncPlan({ local: played, cloud, link: { user: 'u1', rev: 4 }, user: 'u1' }), 'upload', 'this device wrote the cloud copy last');
-    assert.equal(syncPlan({ local: played, cloud, link: { user: 'u1', rev: 3 }, user: 'u1' }), 'ask', 'another device wrote since');
-    assert.equal(syncPlan({ local: played, cloud, link: null, user: 'u1' }), 'ask', 'two games that never met');
-    assert.equal(syncPlan({ local: played, cloud, link: { user: 'u2', rev: 4 }, user: 'u1' }), 'ask', 'the device was linked to someone else');
 });
 
 test('an older save is brought up to date one version at a time, when there is a step for it', () => {

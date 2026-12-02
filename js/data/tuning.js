@@ -65,6 +65,7 @@ export const T = {
     clock: {
         minGapMs: 30 * 1000, // a gap this long means the game was away
         maxTickMs: 5 * 1000, // most open time one tick may count
+        reportMs: 10 * 60 * 1000, // an absence this long gets a "while you were away" summary
     },
 
     // Expeditions: send creatures that are not in the squad; each brings back one equipment or blessing

@@ -39,31 +39,48 @@ There are three ways to play, and each gives something different:
   card's stats. A Common card stops at level 20 and a Rare one at level 30.
 - **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus. It is permanent.
 
-## Cloud saves
+## The server
 
-The game needs a Supabase project (free tier): card numbers come from it, and players can sign in
-by email to keep their save there. To set one up:
+The game is run by a server so that nobody can give themselves coins, cards or time. The browser
+sends moves ("buy a pack", "attack that one"); the server plays them through the same rules
+(`js/game`), with its own clock and its own dice, on its own copy of the save, and sends the save
+back. The browser only keeps a copy for showing the game at once.
 
-1. Create a project at supabase.com.
-2. In its SQL editor, run [`tools/supabase/schema.sql`](tools/supabase/schema.sql). It creates one
-   table, `saves`, with rules that let each player read and write only their own row.
-3. In Authentication > URL Configuration, set the Site URL to the address the game is served from,
-   and add that address to the redirect URLs (add `http://localhost:8123` too for local play).
-4. Paste the project's URL and its public ("anon" or "publishable") key into
-   [`js/data/cloud.js`](js/data/cloud.js). That key is meant to be public.
+- **Players.** Everyone has an account from the first moment. A new player is a guest; adding an
+  email in Settings keeps the same game and lets it be played anywhere. Sign-in is a link by email.
+- **Card numbers.** One count per card for the whole game, so there is a single #1 of each. Every
+  card ever created is in a ledger (`cards`) with the player it was created for.
+- **Time.** The Farm, expeditions and the Daily Hunt go by the server's clock. The day changes at
+  midnight UTC for everyone.
+- **Offline.** The game opens and can be looked at, and squad changes are kept and sent later. New
+  cards and battle results need the server.
 
-With the cloud on, card numbers come from one count shared by all players (the `serials` table and
-the `take_serials` function), for guests as well, so there is a single #1 of each card. Opening a
-pack or collecting an expedition then needs a connection. The game never numbers cards by itself.
+The server is a Supabase project (free tier):
 
-A "Cloud save" panel appears in Settings. The save is still written to the browser first; the
-cloud copy carries a revision number, and when two devices have drifted apart the player chooses
-which game to keep. Supabase's built-in email sender only allows a few sign-in emails an hour; for
-more than a handful of players, connect your own SMTP sender in the project's settings.
+1. Create a project at supabase.com and run [`tools/supabase/schema.sql`](tools/supabase/schema.sql)
+   in its SQL editor.
+2. In Authentication > Sign In / Providers, switch on **anonymous sign-ins** (guests). In
+   Authentication > URL Configuration, set the Site URL to where the game is hosted and add that
+   address (and `http://localhost:8123`) to the redirect URLs.
+3. Deploy the function: Edge Functions > Deploy a new function > Via Editor, name it `play`, paste
+   the whole of [`supabase/functions/play/index.ts`](supabase/functions/play/index.ts), and switch
+   **off** "Verify JWT with legacy secret" (the function checks the player itself). With the
+   Supabase CLI: `supabase functions deploy play --no-verify-jwt`.
+4. Put the project's URL and public key in [`js/data/cloud.js`](js/data/cloud.js).
 
-There is no debug mode in the game. The walk-through's own test server (`tools/e2e/serve.mjs`) hands
-the game a stand-in cloud (`tools/e2e/cloud-fake.js`) and a separate save, so tests never touch the
-real database.
+After any change to `js/game`, `js/data` or `server/`, build the function again and deploy it,
+otherwise the server plays by the old rules (a test fails when the built file is stale):
+
+```
+DG_NODE_MODULES=/path/to/node_modules node tools/build-server.mjs     # needs esbuild
+```
+
+[`tools/supabase/reset.sql`](tools/supabase/reset.sql) erases every save, card and number. It is for
+the one time the game moves to the server, never after.
+
+What is not covered: a player can still play their own battles as well as a computer could, and
+can see what their next pack will hold by reading their save. Neither gives them anything the
+rules would not.
 
 ## Changing the numbers
 
@@ -102,6 +119,7 @@ css/              base.css, card.css, screens.css
 js/data/          tuning.js, cards.js, statuses.js       numbers and card definitions
 js/game/          the rules: pure functions, no page, clock, storage or Math.random
 js/ui/            the screens, built on the rules
+server/           the server's side: moves in, save out (bundled into supabase/functions/play)
 assets/           pictures, frames, icons, packs, fonts
 tools/art/        Python generators that draw every image (standard library only)
 tools/balance.mjs balance and progression report
@@ -125,8 +143,7 @@ DG_NODE_MODULES=/path/to/node_modules node tools/e2e/run.mjs
 
 ## Not in this build
 
-Friend duels, trading and shared serial numbers; cards rarer than Rare; sound. The cloud copy of a
-save is trusted as the player sends it: nothing checks it for cheating.
+Friend duels and trading; cards rarer than Rare; sound.
 
 ## Credits
 

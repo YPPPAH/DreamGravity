@@ -1,9 +1,9 @@
 // Start-up, the page shell (header, tabs, overlays), the once-a-second clock tick and screen switching.
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
-import { newSave, migrate } from '../game/save.js';
+import { migrate } from '../game/save.js';
 import { createStore } from './store.js';
-import { now, randomSeed, loadText, backupText, keepStorage, claimTab, shiftClock, TEST } from './platform.js';
+import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, TEST } from './platform.js';
 import { h, fill, icon, num, duration, button } from './dom.js';
 import { homeScreen } from './screens/home.js';
 import { cardsScreen } from './screens/cards.js';
@@ -13,12 +13,11 @@ import { shopScreen } from './screens/shop.js';
 import { settingsScreen } from './screens/settings.js';
 import { openBattle } from './screens/battle.js';
 import { connectCloud } from './cloud.js';
-import { createSync } from './sync.js';
-import { mintPlan } from '../game/ops.js';
 
 const SCREENS = { home: homeScreen, cards: cardsScreen, squad: squadScreen, play: playScreen, shop: shopScreen, settings: settingsScreen };
 const TABS = [['home', 'Home'], ['cards', 'Cards'], ['squad', 'Squad'], ['play', 'Play'], ['shop', 'Shop']];
 
+const SYNC_SECONDS = 30;
 const app = document.getElementById('app');
 let running = null;                           // { stop() } once the game has started
 
@@ -30,51 +29,50 @@ async function boot() {
     await claimTab(() => {
         // a newer tab took over (opening the game twice, or a sign-in link from an email)
         if (running) running.stop();
-        fatal('Continued in another tab', 'DreamGravity is now open in a newer tab, and your game goes on there. This tab has stopped so the two cannot overwrite each other.',
+        fatal('Continued in another tab', 'DreamGravity is now open in a newer tab, and your game goes on there. This tab has stopped so the two cannot get in each other\'s way.',
             button('Play here instead', () => location.reload(), { cls: 'btn--go' }));
     });
+    fill(app, h('p', { class: 'boot' }, 'Connecting...'));
+    const retry = button('Try again', () => location.reload(), { cls: 'btn--go' });
+    let backend;
+    try {
+        backend = await connectCloud();
+    } catch (e) {
+        fatal('No connection', `DreamGravity keeps your game on its server, so it needs a connection to start. (${e.message})`, retry);
+        return;
+    }
+    // the copy this browser kept shows the game at once; without one, the first answer from the server does
     let save = null;
-    const text = loadText();
-    if (text) {
+    try { const cached = loadCache(backend.user().id); if (cached) save = migrate(cached); } catch { /* an old copy: ask the server */ }
+    if (!save) {
         try {
-            save = migrate(text);
+            const first = await backend.play([]);
+            syncClock(first.now);
+            save = first.save;
         } catch (e) {
-            backupText(text);
-            if (e.tooOld) {
-                start(newSave(randomSeed(), now()), 'Card numbers are now shared by all players, so everyone starts again from #1. Your old game was set aside.');
-                return;
-            }
-            fatal('Your save could not be read', `${e.message} A copy has been kept in this browser. You can start a new game.`,
-                button('Start a new game', () => start(newSave(randomSeed(), now()))));
+            fatal('No connection', `The game's server could not be reached. (${e.message})`, retry);
             return;
         }
     }
-    start(save || newSave(randomSeed(), now()));
+    start(save, backend);
 }
 
-function start(save, notice = null) {
+function start(save, backend) {
     keepStorage();
-    const store = createStore(save);
+    const store = createStore(save, backend);
     const view = h('main', { class: 'view', id: 'view' });
     const coins = h('span', { class: 'wallet-n' });
     const packs = h('span', { class: 'wallet-n' });
+    const net = h('span', { class: 'net', hidden: true, title: 'The server cannot be reached. Your moves are kept and sent when it can.' }, 'offline');
     const tabs = h('nav', { class: 'tabs', 'aria-label': 'Sections' });
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
-    let current = null;                       // { el, onTick?, unmount? }
+    let current = null;                       // { el, onTick?, onSync?, unmount? }
     let awayOpen = false;
 
-    let ui = null;
-    const cloudReady = connectCloud().then((backend) => {
-        if (!backend) return;
-        ui.cloud = createSync(ui, backend);
-        ui.cloud.subscribe(() => { if (ui.route[0] === 'settings' && !ui.busy) render(); });
-        if (ui.route[0] === 'settings' && !ui.busy) render();
-    }).catch((e) => ui.toast(`Cloud saves are not available: ${e.message}`));
-
-    ui = {
+    const ui = {
         store,
-        cloud: null,                          // the cloud sync, once it is connected (stays null when cloud saves are not set up)
+        cloud: backend,
         get route() { return (location.hash.replace(/^#\/?/, '') || 'home').split('/'); },
         go(path) { if (location.hash === `#/${path}`) render(); else location.hash = `#/${path}`; },
         refresh: () => render(),
@@ -87,33 +85,18 @@ function start(save, notice = null) {
         },
 
         /**
-         * Runs an op that creates cards. With the cloud on, their numbers come from the shared count
-         * first, which needs a connection. @returns the result, or null
+         * A move only the server can make (new cards, starting or ending a battle): waits for its
+         * answer. @returns the move's result, or null with a message for the player
          */
-        async mint(op) {
-            await cloudReady;
-            const designs = mintPlan(store.save, op);
-            // Never fall back to numbering cards here: without the shared count there is no card.
-            // A number this game already holds (it should not happen) is skipped by asking again.
-            for (let attempt = 0; attempt < 4; attempt++) {
-                let serials = [];
-                try {
-                    if (!ui.cloud) throw new Error('no cloud');
-                    if (designs.length) serials = await ui.cloud.takeSerials(designs);
-                } catch {
-                    ui.toast('That needs a connection: card numbers come from the count all players share.');
-                    return null;
-                }
-                const r = store.dispatch({ ...op, serials });
-                if (!r.error) return r;
-                if (!/already in your collection/.test(r.error)) { ui.toast(r.error); return null; }
-                // should never happen: keep what is needed to find out why
-                const held = designs.map((id, i) => `${id}#${serials[i]}`).filter((uid) => store.save.cards[uid]);
-                console.warn('card number clash', { op: op.type, got: designs.map((id, i) => `${id}#${serials[i]}`), alreadyHeld: held.map((uid) => ({ uid, createdAt: new Date(store.save.cards[uid].at).toISOString() })) });
-                try { localStorage.setItem('dreamgravity.clash', JSON.stringify({ at: new Date().toISOString(), held, version: VERSION })); } catch { /* only a note */ }
+        async ask(op) {
+            try {
+                const [r] = await store.request([op]);
+                if (r?.error) { ui.toast(r.error); return null; }
+                return r?.result ?? null;
+            } catch (e) {
+                ui.toast(`That needs the server: ${e.message}`);
+                return null;
             }
-            ui.toast('Those card numbers are taken in your collection. Try again.');
-            return null;
         },
 
         /** Runs an op; shows the reason as a toast when it is refused. @returns the result, or null */
@@ -158,16 +141,18 @@ function start(save, notice = null) {
     function header() {
         coins.textContent = num(store.save.coins);
         packs.textContent = num(Object.values(store.save.packs).reduce((a, b) => a + b, 0));
+        net.hidden = store.online;
         const active = ui.route[0];
         for (const b of tabs.children) b.classList.toggle('is-on', b.dataset.tab === active);
     }
 
-    function render() {
+    function render({ keepScroll = false } = {}) {
+        const scroll = view.scrollTop;
         if (current?.unmount) current.unmount();
         const name = SCREENS[ui.route[0]] ? ui.route[0] : 'home';
         current = SCREENS[name](ui);
         fill(view, current.el);
-        view.scrollTop = 0;
+        view.scrollTop = keepScroll ? scroll : 0;
         header();
     }
 
@@ -184,11 +169,13 @@ function start(save, notice = null) {
         { cls: 'sheet--small', onClose: () => { awayOpen = false; store.dispatch({ type: 'dismissAway' }); } });
     }
 
+    // Once a second the screen may update its clocks; every half minute the server is asked what
+    // the Farm has earned (time only passes there).
+    let seconds = 0;
     function tick() {
-        const result = store.dispatch({ type: 'tick', wall: now(), visible: !document.hidden });
-        if (current?.onTick) current.onTick(result);
-        if (result.coins) header();
+        if (current?.onTick) current.onTick();
         showAway();
+        if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
     }
 
     for (const [id, label] of TABS) tabs.append(h('button', { type: 'button', class: 'tab', data: { tab: id }, onClick: () => ui.go(id) }, label));
@@ -197,39 +184,45 @@ function start(save, notice = null) {
             h('div', { class: 'brandbox' },
                 h('button', { type: 'button', class: 'brand', onClick: () => ui.go('home') }, 'DreamGravity'),
                 h('span', { class: 'version', title: 'The version of the game you are playing' }, `v${VERSION}`)),
+            net,
             h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
             h('button', { type: 'button', class: 'wallet wallet--btn', title: 'Packs to open', onClick: () => ui.go('shop') }, icon('pack', 'Packs to open'), packs)),
         view, tabs, overlays, toasts);
 
-    store.subscribe((op) => {
+    // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
+    const look = () => { const v = store.save; return JSON.stringify([v.coins, v.packs, v.cards, v.squad, v.progress, v.farm.on, v.farm.stage, v.expeditions, v.daily, v.index]); };
+    let seen = look();
+    store.subscribe((op, result) => {
         header();
-        if (op.type !== 'tick' && op.type !== 'dismissAway' && !ui.busy) render();
+        if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);
+        if (op.type === 'offline') return;
+        const now_ = look();
+        const changed = now_ !== seen;
+        seen = now_;
+        if (op.type === 'synced' || op.type === 'refused') {
+            // an answer from the server: screens that can update in place do, the others are redrawn where they are
+            if (current?.onSync) current.onSync();
+            else if (changed && !ui.busy) render({ keepScroll: true });
+            showAway();
+            return;
+        }
+        if (op.type !== 'dismissAway' && op.type !== 'battleAction' && !ui.busy) render();
         if (!store.storageOk && !start.warned) {
             start.warned = true;
-            ui.toast('This browser is not letting the game save. Progress will be lost when the page closes.');
+            ui.toast('This browser is not keeping a copy of the game, so it will need a connection every time it opens.');
         }
     });
-    window.addEventListener('hashchange', render);
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-            // count the last stretch of open time before the page goes quiet, then make sure it is written
-            store.dispatch({ type: 'tick', wall: now(), visible: true });
-            store.flush();
-        } else {
-            tick();
-        }
-    });
-    window.addEventListener('pagehide', () => store.flush());
+    window.addEventListener('hashchange', () => render());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) store.sync(); });
+    backend.onChange(() => location.reload());            // another player, or an email was added: start from the server's word
     const timer = setInterval(tick, 1000);
     running = { stop() { clearInterval(timer); store.freeze(); } };
 
     if (TEST) window.__dg = { store, ui, shiftClock, now, tick };
 
     render();
-    tick();
+    store.sync().then(() => { if (store.save.battle && !ui.busy) openBattle(ui); });
     if (store.save.battle) openBattle(ui);
-
-    if (notice) ui.toast(notice);
 }
 
 boot();

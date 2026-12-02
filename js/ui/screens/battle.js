@@ -149,9 +149,17 @@ export function openBattle(ui) {
     async function finish() {
         await wait(500 / speed);
         if (!open) return;
-        const r = ui.store.dispatch({ type: 'finishBattle' });
         board.setTargets([]);
         fill(bar);
+        // the server replays the moves and says how it ended
+        fill(info, h('p', { class: 'plain' }, 'Checking the result...'));
+        const r = await ui.ask({ type: 'finishBattle' });
+        if (!open) return;
+        if (!r) {
+            fill(info, h('p', { class: 'plain' }, 'The result could not be sent. Your moves are kept.'),
+                h('div', { class: 'row' }, button('Try again', () => finish(), { cls: 'btn--go' })));
+            return;
+        }
         if (r.won) {
             fill(info,
                 h('h2', { class: 'head head--win' }, 'Victory'),

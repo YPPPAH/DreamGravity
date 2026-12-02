@@ -314,7 +314,7 @@ function run(s, op, ctx) {
             return {};
         }
         case 'tick': {
-            const r = advanceClock(s.clock, op.wall, op.visible);
+            const r = advanceClock(s.clock, op.wall, op.visible, !!op.exact);
             s.clock = r.clock;
             let done = { n: 0, wins: 0, xp: 0, coins: 0, fights: [] };
             const ms = r.openMs + Math.min(r.awayMs, T.farm.capMs);
@@ -322,7 +322,7 @@ function run(s, op, ctx) {
                 s.farm.creditMs += ms;
                 done = farmRun(s);
                 // what happened while the game was away waits in a summary until it has been seen
-                if (r.awayMs > 0 && done.n > 0) {
+                if (r.awayMs >= (op.exact ? T.clock.reportMs : 1) && done.n > 0) {
                     const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, coins: 0 };
                     s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, coins: a.coins + done.coins };
                 }

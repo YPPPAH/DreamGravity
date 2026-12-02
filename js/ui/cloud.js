@@ -1,15 +1,17 @@
-// Cloud saves: sign in with an email link, and the save follows the player between devices.
+// The game's link to its server (Supabase): who the player is, and sending moves.
 //
-// The game still saves in the browser first. The cloud holds a copy with a revision number; a write
-// only goes through if the cloud still has the revision this device last saw, so two devices can
-// never silently overwrite each other. When they have drifted apart, the player picks which to keep.
+// Everyone has an account from the first moment. A new player is a guest: a real account with no
+// email. Adding an email later keeps that same account and game, so a guest's cards go with them.
 //
-// A backend is { user(), onChange(f), sendLink(email), signOut(), pull(), push(data, rev), takeSerials(ids) }:
-//   takeSerials(ids)  -> the next number of the shared count for each card design, in order; works
-//                        for guests too, so their cards are numbered like everyone's
-//   pull()            -> { data, rev } or null when the player has no cloud save yet
-//   push(data, rev)   -> { rev } with the new revision, or { conflict: true } when the cloud moved on.
-//                        rev null means "create my first cloud save".
+// A backend is:
+//   start()            makes sure there is a player (a guest if nobody is signed in)
+//   user()             { id, email, guest }
+//   onChange(f)        f(user) when the player changes (signed in from an email link, signed out)
+//   play(ops)          sends moves to server/play.js -> { save, results, now }; throws when it cannot be reached
+//   addEmail(email)    a guest claims an email: a link is sent, the game stays. -> { taken: true } if the
+//                      email already has an account
+//   signIn(email)      sends a sign-in link for an account that exists
+//   signOut()          leaves the account; a new guest starts
 import { CLOUD } from '../data/cloud.js';
 import { TEST } from './platform.js';
 
@@ -18,10 +20,12 @@ function loadScript(src) {
         const el = document.createElement('script');
         el.src = src;
         el.onload = ok;
-        el.onerror = () => fail(new Error('The cloud library could not be loaded.'));
+        el.onerror = () => fail(new Error('The game could not load its connection code.'));
         document.head.append(el);
     });
 }
+
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function supabaseBackend({ url, anonKey }) {
     if (!window.supabase) await loadScript('assets/vendor/supabase.js');
@@ -29,50 +33,60 @@ async function supabaseBackend({ url, anonKey }) {
     let user = null;
     const listeners = new Set();
     const set = (session) => {
-        const next = session?.user ? { id: session.user.id, email: session.user.email } : null;
-        const changed = (next?.id || null) !== (user?.id || null);
+        const u = session?.user;
+        const next = u ? { id: u.id, email: u.email || null, guest: !!u.is_anonymous } : null;
+        const changed = (next?.id || null) !== (user?.id || null) || (next?.email || null) !== (user?.email || null);
         user = next;
         if (changed) for (const f of listeners) f(user);
     };
-    set((await client.auth.getSession()).data.session);
-    client.auth.onAuthStateChange((_event, session) => set(session));
-    const check = (error) => { if (error) throw new Error(error.message || 'The cloud did not answer.'); };
+    const check = (error) => { if (error) throw new Error(error.message || 'The server did not answer.'); };
+    const back = () => location.origin + location.pathname;      // links come back to this very page
     return {
+        async start() {
+            const { data, error } = await client.auth.getSession();
+            check(error);
+            if (data.session) set(data.session);
+            else {
+                const made = await client.auth.signInAnonymously();
+                check(made.error);
+                set(made.data.session);
+            }
+            client.auth.onAuthStateChange((_event, session) => { if (session) set(session); });
+        },
         user: () => user,
         onChange(f) { listeners.add(f); },
-        async sendLink(email) {
-            // the link comes back to this very page, wherever the game is hosted
-            const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-            check(error);
-        },
-        async signOut() { check((await client.auth.signOut()).error); },
-        async takeSerials(ids) {
-            const { data, error } = await client.rpc('take_serials', { ids });
-            check(error);
-            return data.map(Number);
-        },
-        async pull() {
-            const { data, error } = await client.from('saves').select('data, rev').eq('user_id', user.id).maybeSingle();
-            check(error);
-            return data ? { data: data.data, rev: Number(data.rev) } : null;
-        },
-        async push(data, rev) {
-            if (rev == null) {
-                const { error } = await client.from('saves').insert({ user_id: user.id, data, rev: 1 });
-                if (error?.code === '23505') return { conflict: true };       // a save appeared in the meantime
-                check(error);
-                return { rev: 1 };
+        async play(ops) {
+            for (let attempt = 0; ; attempt++) {
+                const { data, error } = await client.functions.invoke('play', { body: { ops } });
+                if (!error) return data;
+                const status = error.context?.status;
+                if (status === 409 && attempt < 4) { await wait(300 * (attempt + 1)); continue; }     // our own earlier request is still running
+                let message = 'The server could not be reached.';
+                try { message = (await error.context.json()).error || message; } catch { /* no body */ }
+                throw new Error(message);
             }
-            const { data: rows, error } = await client.from('saves').update({ data, rev: rev + 1 }).eq('user_id', user.id).eq('rev', rev).select('rev');
+        },
+        async addEmail(email) {
+            const { error } = await client.auth.updateUser({ email }, { emailRedirectTo: back() });
+            if (error && /already|exists|registered/i.test(`${error.code} ${error.message}`)) return { taken: true };
             check(error);
-            return rows.length ? { rev: rev + 1 } : { conflict: true };
+            return {};
+        },
+        async signIn(email) {
+            check((await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: back() } })).error);
+        },
+        async signOut() {
+            check((await client.auth.signOut()).error);
+            const made = await client.auth.signInAnonymously();
+            check(made.error);
+            set(made.data.session);
         },
     };
 }
 
-/** @returns the cloud backend. Card numbers and cloud saves both come from it. */
+/** @returns the backend, started: there is a player from here on */
 export async function connectCloud() {
-    if (TEST) return TEST.cloud;
-    if (!CLOUD.url || !CLOUD.anonKey) throw new Error('the database is not set up (js/data/cloud.js)');
-    return supabaseBackend(CLOUD);
+    const backend = TEST ? TEST.cloud : await supabaseBackend(CLOUD);
+    await backend.start();
+    return backend;
 }

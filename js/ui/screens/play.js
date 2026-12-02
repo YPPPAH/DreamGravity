@@ -5,7 +5,7 @@ import { levelInfo, isMaxLevel } from '../../game/cards.js';
 import { playOut } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
 import { stageInfo, stageEnemies, stageReward, dailyReward, farmXp, dailyEnemies } from '../../game/stages.js';
-import { squadUnits, farmPending } from '../../game/ops.js';
+import { squadUnits, fightMs } from '../../game/ops.js';
 import { hashSeed } from '../../game/rng.js';
 import { h, button, fill, icon, num, duration } from '../dom.js';
 import { dateKey } from '../platform.js';
@@ -23,12 +23,18 @@ export function playScreen(ui) {
     const part = sub === 'farm' ? farm(ui) : sub === 'daily' ? daily(ui) : sub === 'expeditions' ? expeditionsPart(ui) : trail(ui);
     return {
         el: h('section', { class: 'screen play' }, h('div', { class: 'seg' }, tab('trail', 'Trail'), tab('daily', 'Hunt'), tab('farm', 'Farm'), tab('expeditions', 'Trips')), part.el),
-        onTick: part.onTick, unmount: part.unmount,
+        onTick: part.onTick, onSync: part.onSync, unmount: part.unmount,
     };
 }
 
-function fight(ui, op) {
-    if (ui.act(op)) openBattle(ui);
+// a battle starts on the server, so both sides are exactly what the server will check against
+let starting = false;
+async function fight(ui, op) {
+    if (starting) return;
+    starting = true;
+    const r = await ui.ask(op);
+    starting = false;
+    if (r) openBattle(ui);
 }
 
 const noSquad = (ui) => h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, 'Your squad is empty'), button('Build a squad', () => ui.go('squad'), { cls: 'btn--go' }));
@@ -94,7 +100,27 @@ function farm(ui) {
     const levels = h('div', { class: 'farm-levels' });
     const arena = h('div', { class: 'farm-arena' });
     let token = 0;
-    let showing = -1;                    // the number of the fight on the board
+    // The Farm really runs on the server, which answers every half minute. Between answers the board
+    // plays the fights that are going on there: the same seeds, at the pace they take.
+    let base = null;                     // { no, doneMs, at }: where the server was at its last answer
+    let showing = -1;
+    const lengths = new Map();           // fight number -> { ms, events, sides }
+    const fightNo = (no) => {
+        if (!lengths.has(no)) {
+            const save = ui.store.save;
+            const sides = [squadUnits(save), stageEnemies(save.farm.stage)];
+            const seed = hashSeed(save.seed, 'farm', no);
+            const { events } = playOut({ seed, sides, policies: [autoAction, autoAction] });
+            lengths.set(no, { ms: fightMs(events), events, sides, seed });
+        }
+        return lengths.get(no);
+    };
+    const rebase = () => {
+        const save = ui.store.save;
+        lengths.clear();
+        showing = -1;
+        base = save.farm.on && squadUnits(save).some(Boolean) && save.farm.stage >= 1 ? { no: save.counters.farm, doneMs: save.farm.creditMs, at: performance.now() } : null;
+    };
 
     const set = (on, st = stage) => { ui.act({ type: 'farm', on, stage: st }); };
     const drawLevels = () => {
@@ -109,30 +135,29 @@ function farm(ui) {
                 h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: max ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })));
         }));
     };
-    const drawStatus = (last = null) => {
+    const drawStatus = () => {
         const f = ui.store.save.farm;
         const record = f.wins + f.losses ? `Won ${num(f.wins)} of ${num(f.wins + f.losses)} on this stage.` : '';
-        if (!f.on) status.textContent = `Stopped. ${record}`;
-        else if (last) status.textContent = `${last.won ? `Won: +${num(last.xp)} XP each.` : 'Lost: no XP. Try an earlier stage.'} ${record}`;
-        else status.textContent = `Running, one fight after another. ${record}`;
+        status.textContent = f.on ? `Running, one fight after another. ${record}` : `Stopped. ${record}`;
     };
-    // the fight going on now is played on the board at the pace it really takes
     const watch = () => {
-        const save = ui.store.save;
-        const pending = farmPending(save);
-        meter.style.width = pending ? `${Math.min(100, Math.round(pending.doneMs * 100 / pending.ms))}%` : '0%';
-        if (!pending || save.counters.farm === showing) return;
-        showing = save.counters.farm;
+        if (!base) { meter.style.width = '0%'; return; }
+        let left = base.doneMs + performance.now() - base.at;
+        let no = base.no;
+        for (let guard = 0; guard < 500 && left >= fightNo(no).ms; guard++) left -= fightNo(no++).ms;
+        const fight = fightNo(no);
+        meter.style.width = `${Math.min(100, Math.round(left * 100 / fight.ms))}%`;
+        if (no === showing) return;
+        showing = no;
         const mine = ++token;
-        const fight = { seed: hashSeed(save.seed, 'farm', showing), sides: [squadUnits(save), stageEnemies(save.farm.stage)] };
-        const { events } = playOut({ seed: fight.seed, sides: fight.sides, policies: [autoAction, autoAction] });
         const board = createBoard(replayStart(fight));
         fill(arena, board.el);
-        const actions = events.filter((e) => e.t === 'action').length || 1;
-        const seconds = Math.max(1, (pending.ms - pending.doneMs) / 1000);
-        board.play(events, { speed: Math.max(0.5, actions * 0.9 / (seconds * 0.85)), alive: () => mine === token && arena.isConnected });
+        const actions = fight.events.filter((e) => e.t === 'action').length || 1;
+        const seconds = Math.max(1, (fight.ms - left) / 1000);
+        board.play(fight.events, { speed: Math.max(0.5, actions * 0.9 / (seconds * 0.85)), alive: () => mine === token && arena.isConnected });
     };
 
+    rebase();
     drawLevels();
     drawStatus();
     watch();
@@ -154,10 +179,14 @@ function farm(ui) {
                 button(s.farm.on ? 'Stop' : 'Start', () => set(!s.farm.on), { cls: s.farm.on ? 'btn--big' : 'btn--go btn--big', disabled: !squad.some(Boolean) })),
             arena,
             h('div', { class: 'panel' }, h('h2', { class: 'head' }, 'Your squad'), levels)),
-        onTick(result) {
-            if (!result || result.error) return;
-            const last = result.fights?.at(-1) || null;
-            if (last || result.fought) { drawStatus(last); drawLevels(); }
+        onTick() { watch(); },
+        onSync() {
+            const f = ui.store.save.farm;
+            // the stage or the switch changed (here or on another device): draw the screen again
+            if (f.on !== s.farm.on || (f.stage || 0) !== (s.farm.stage || 0)) { ui.refresh(); return; }
+            rebase();
+            drawStatus();
+            drawLevels();
             watch();
         },
         unmount() { token++; },

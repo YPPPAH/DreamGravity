@@ -1,57 +1,87 @@
-// Holds the save. Every change goes through dispatch(op), which runs the rules in js/game/ops.js,
-// writes the save to the browser and tells whoever is listening.
+// Holds the browser's copy of the save. The real save lives on the server (server/play.js): the
+// browser sends moves and gets the save back.
+//
+// So the game feels instant, a move is first played here with the same rules, then sent. The server's
+// answer always wins: if it refused a move, the copy here is replaced by the server's save.
+//   dispatch(op)   plays a move here at once and queues it for the server
+//   request(ops)   for moves only the server can make (new cards, starting and ending a battle):
+//                  waits for the server and returns its results
+//   sync()         sends what is queued and takes the server's save
 import { applyOp } from '../game/ops.js';
-import { now, dateKey, storeText } from './platform.js';
+import { now, dateKey, storeCache, syncClock } from './platform.js';
 
-export function createStore(initial) {
+export function createStore(initial, backend) {
     let save = initial;
-    let dirty = false;
-    let lastWrite = 0;
+    let queue = [];                           // moves played here that the server has not confirmed yet
+    let chain = Promise.resolve();            // one request to the server at a time
+    let frozen = false;                       // another tab has taken over
+    let timer = null;
     const listeners = new Set();
-    let frozen = false;                       // another tab has taken over: this one must not write any more
+    const tell = (op, result) => { for (const f of listeners) f(op, result); };
+    const local = (op) => applyOp(save, op, { now: now(), dateKey: dateKey() });
+    const cache = () => { store.storageOk = storeCache(backend.user()?.id, save); };
 
-    function write(force) {
-        if (!dirty || frozen) return;
-        if (!force && Date.now() - lastWrite < 5000) return;      // ticks are frequent; write those at most every 5 s
-        store.storageOk = storeText(JSON.stringify(save));
-        dirty = false;
-        lastWrite = Date.now();
+    /** Sends `extra` after everything queued, and takes the server's save. @returns the results for `extra` */
+    function send(extra = []) {
+        const run = async () => {
+            if (frozen) throw new Error('The game is open in another tab.');
+            const sent = queue.length;
+            let body;
+            try {
+                body = await backend.play([...queue.slice(0, sent), ...extra]);
+            } catch (e) {
+                store.online = false;
+                tell({ type: 'offline' }, {});
+                throw e;
+            }
+            store.online = true;
+            syncClock(body.now);
+            const refused = body.results.slice(0, sent).find((r) => r.error);
+            const later = refused ? [] : queue.slice(sent);
+            save = body.save;
+            queue = [];
+            // moves made here while the request was on its way are played again on top of the server's save
+            for (const op of later) {
+                try { save = local(op).save; queue.push(op); } catch { /* no longer possible: dropped */ }
+            }
+            cache();
+            tell({ type: refused ? 'refused' : 'synced' }, { error: refused?.error });
+            return body.results.slice(sent);
+        };
+        const next = chain.then(run, run);
+        chain = next.catch(() => {});
+        return next;
     }
 
     const store = {
         storageOk: true,
+        online: true,
         get save() { return save; },
-        /**
-         * @returns the op's result, or { error } with a message for the player when the move is not allowed
-         */
+        get frozen() { return frozen; },
+        /** @returns the move's result, or { error } with a message for the player when it is not allowed */
         dispatch(op) {
             if (frozen) return { error: 'The game is open in another tab.' };
             let out;
             try {
-                out = applyOp(save, op, { now: now(), dateKey: dateKey() });
+                out = local(op);
             } catch (e) {
                 if (e.constructor !== Error) throw e;             // a real bug, not a refused move
                 return { error: e.message };
             }
             save = out.save;
-            dirty = true;
-            write(op.type !== 'tick');
-            for (const f of listeners) f(op, out.result);
+            queue.push(op);
+            cache();
+            clearTimeout(timer);
+            timer = setTimeout(() => store.sync(), 400);          // a burst of moves goes in one request
+            tell(op, out.result);
             return out.result;
         },
-        /** Swaps in a whole save (import, reset). */
-        replace(next) {
-            if (frozen) return;
-            save = next;
-            dirty = true;
-            write(true);
-            for (const f of listeners) f({ type: 'replace' }, {});
-        },
-        flush: () => write(true),
-        /** Stops this tab for good; a last write first, so the tab taking over finds everything. */
-        freeze() { write(true); frozen = true; },
-        get frozen() { return frozen; },
+        /** @returns {Promise<object[]>} one { result } or { error } per move; rejects when the server cannot be reached */
+        request: (ops) => send(ops),
+        sync: () => send().then(() => true, () => false),
         subscribe(f) { listeners.add(f); return () => listeners.delete(f); },
+        /** Stops this tab for good: a newer tab has the game now. */
+        freeze() { frozen = true; clearTimeout(timer); },
     };
     return store;
 }

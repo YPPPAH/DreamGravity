@@ -105,23 +105,3 @@ export function migrate(raw, extra = {}) {
     }
     return validate(save);
 }
-
-/** A few facts about a save, for telling two of them apart: { stage, cards, lastSeen }. */
-export const saveSummary = (save) => ({ stage: save.progress.cleared, cards: Object.keys(save.cards).length, lastSeen: save.clock.lastSeen });
-
-/** A save nobody has played yet: nothing would be lost by replacing it. */
-export const isUntouched = (save) => Object.keys(save.cards).length === 0 && save.progress.cleared === 0 && save.counters.pack === 0;
-
-/**
- * What to do when a signed-in device meets the cloud. `link` is what this device remembers of its
- * last sync, { user, rev }, or null.
- *   'upload'  the cloud has nothing, or only what this device last put there
- *   'download' this device has nothing worth keeping
- *   'ask'     both have something and they have drifted apart: the player picks
- */
-export function syncPlan({ local, cloud, link, user }) {
-    if (!cloud) return 'upload';
-    if (isUntouched(local)) return 'download';
-    if (link && link.user === user && link.rev === cloud.rev) return 'upload';
-    return 'ask';
-}

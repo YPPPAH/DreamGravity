@@ -10,9 +10,10 @@ const TYPES = {
 };
 
 /** Serves `root` on a free local port. @returns {Promise<{url: string, close: () => Promise<void>}>} */
-// Put in front of the game's own script on the test server only: it hands the game a stand-in cloud
-// and switches on the hooks the walk-through drives it with. The real site never has this.
-const TEST_MODE = `<script type="module">import { fakeBackend } from './tools/e2e/cloud-fake.js'; window.__dgTest = { cloud: fakeBackend() };</script>\n    `;
+// Put in front of the game's own script on the test server only: it hands the game a stand-in server
+// (the real server code, on a database inside the browser) and switches on the hooks the walk-through
+// drives it with. The real site never has this.
+const TEST_MODE = `<script>window.__dgTest = {};</script>\n    <script type="module">import { fakeBackend } from './tools/e2e/cloud-fake.js'; window.__dgTest.cloud = fakeBackend();</script>\n    `;
 
 export function startServer(root, { test = false } = {}) {
     const base = resolve(root);

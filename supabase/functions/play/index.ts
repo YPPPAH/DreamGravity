@@ -1,0 +1,1752 @@
+// @ts-nocheck
+// Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
+// server/edge.js
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// js/data/tuning.js
+var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
+var T = {
+  elements: ["fire", "water", "earth", "air"],
+  elementNames: { fire: "Fire", water: "Water", earth: "Earth", air: "Air" },
+  // key beats value: water douses fire, fire burns up air, air wears down earth, earth soaks up water
+  beats: { water: "fire", fire: "air", air: "earth", earth: "water" },
+  strongPct: 150,
+  // damage against the element you beat
+  weakPct: 75,
+  // damage against the element that beats you
+  level: {
+    statPct: 8,
+    // each level adds this % of the rolled stat (creatures and equipment)
+    blessingPct: 2,
+    // blessings work in % of their creature's stats, so they grow slowly
+    xpBase: 20,
+    // XP from level L to L+1 = round(xpBase * L ^ xpPow)
+    xpPow: 1.5,
+    max: { common: 20, rare: 30 }
+    // the highest level a card of that rarity reaches; a rarity not listed has none
+  },
+  value: { damage: 2, health: 0.5 },
+  // card value = (damage * 2 + health / 2) * rarity %
+  attach: { matchPct: 150 },
+  // bonus when an attachment's element matches its creature
+  // One kind of pack for now, and packs only hold creatures (equipment and blessings come from
+  // expeditions). `holds` is how many; they are always of different elements. A pack with no price
+  // cannot be bought.
+  packs: {
+    starter: { name: "Starter Pack", price: 150, holds: { creature: 3 }, rarePct: 25 }
+    // rarePct scales the odds of anything rarer than Common
+  },
+  // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
+  rewards: { pack: "starter", stage: 1, boss: 2, daily: 1 },
+  start: { coins: 150, packs: { starter: 1 } },
+  stage: {
+    start: 0.88,
+    // stage 1 is a little weaker than fresh cards: a new squad has no equipment yet
+    growA: 0.118,
+    // enemy stats at stage n = fresh cards * (start + growA * (n - 1) ^ growPow)
+    growPow: 1.25,
+    areaSize: 5,
+    // stages per element block; the last one of a block is the boss
+    elderHealthPct: 170,
+    // the boss creature's health
+    elderDamagePct: 100,
+    // and its damage
+    dailyPct: 95
+    // Daily Hunt strength relative to your next stage
+  },
+  // The Farm runs all the time once it is started, on screen or away, one Auto fight straight after
+  // another. A fight takes `pauseMs` plus `actionMs` for every move made in it, so a squad that wins
+  // quickly farms faster.
+  farm: {
+    actionMs: 1100,
+    pauseMs: 2e3,
+    capMs: 8 * 3600 * 1e3,
+    // most away time one absence counts
+    sample: 24,
+    // a long absence is settled by really fighting this many and scaling up
+    xpBase: 3,
+    // XP per Farm win = xpBase + xpPerStage * stage, rounded
+    xpPerStage: 0.2,
+    coinBase: 30,
+    // coins per hour of won fights = coinBase + coinMul * stage ^ coinPow
+    coinMul: 1.2,
+    coinPow: 1.1
+  },
+  clock: {
+    minGapMs: 30 * 1e3,
+    // a gap this long means the game was away
+    maxTickMs: 5 * 1e3,
+    // most open time one tick may count
+    reportMs: 10 * 60 * 1e3
+    // an absence this long gets a "while you were away" summary
+  },
+  // Expeditions: send creatures that are not in the squad; each brings back one equipment or blessing
+  // of its own element. rarePct scales the odds of anything rarer than Common.
+  expedition: {
+    slots: 2,
+    // expeditions out at the same time
+    maxCards: 3,
+    // creatures per expedition
+    tiers: [
+      { id: "short", name: "Short Trip", ms: 30 * 60 * 1e3, rarePct: 50 },
+      { id: "long", name: "Long Trek", ms: 2 * 3600 * 1e3, rarePct: 100 },
+      { id: "far", name: "Far Journey", ms: 8 * 3600 * 1e3, rarePct: 250 }
+    ]
+  },
+  // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
+  // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
+  feed: { bonusXp: 20, farmWins: 6 },
+  battle: {
+    fatigueFrom: 12,
+    // from this round on, all damage rises each round so no battle can stall
+    fatiguePct: 15,
+    maxRounds: 40
+  },
+  // The rarity ladder. Only Common has cards in the first set; the rest are ready for later.
+  // colors: top = value/level/serial strip, bar = name bar, text = text panel, tag = rarity plate.
+  rarities: [
+    R("junk", "Junk", 60, 160, { top: "#c9b8a0", bar: "#b08a6a", tag: "#b08a6a", text: "#2a2018" }),
+    R("basic", "Basic", 75, 140, { top: "#e6e6e0", bar: "#d0d0c8", tag: "#d0d0c8" }),
+    R("worn", "Worn", 90, 120, { top: "#d8dce4", bar: "#aab0bb", tag: "#aab0bb" }),
+    R("common", "Common", 100, 100, { top: "#e6e9f0", bar: "#c9ced8", tag: "#c9ced8" }),
+    R("superior", "Superior", 115, 60, { top: "#e8ffe8", bar: "#8ae89a", tag: "#8ae89a" }),
+    R("rare", "Rare", 130, 36, { top: "#fff1c8", bar: "#86c0ff", tag: "#86c0ff" }),
+    R("exotic", "Exotic", 150, 22, { top: "#e8fffa", bar: "#7ff0e0", tag: "#7ff0e0" }),
+    R("epic", "Epic", 175, 13, { top: "#f4dcff", bar: "#e0a8ff", tag: "#e0a8ff" }),
+    R("heroic", "Heroic", 200, 8, { top: "#fff1c8", topShadow: "#5a0812", bar: "#ff9a8a", tag: "#ff9a8a" }),
+    R("elite", "Elite", 230, 5, { top: "#f2f6ff", bar: "#c8d0e0", tag: "#e6ecf8" }),
+    R("legendary", "Legendary", 270, 3, { top: "#1a1020", topShadow: "none", bar: "#ffd24a", tag: "#ffd24a" }),
+    R("mythic", "Mythic", 320, 1.8, { top: "#ffd76b", topShadow: "#14040a", bar: "#ff8a8a", tag: "#ff6a7a", text: "#2a060c" }),
+    R("ancient", "Ancient", 380, 1.1, { top: "#0c1614", topShadow: "none", bar: "#7dffc8", tag: "#7dffc8", text: "#16241f" }),
+    R("divine", "Divine", 450, 0.7, { top: "#5a3e0a", topShadow: "none", bar: "#fff6d8", tag: "#7a5a12", text: "#3a2a08" }),
+    R("celestial", "Celestial", 530, 0.4, { top: "#e8f6ff", topShadow: "#05071a", bar: "#9fd8ff", tag: "#9fd8ff", text: "#0a0f2a" }),
+    R("transcendent", "Transcendent", 630, 0.25, { top: "#3a3a6a", topShadow: "none", bar: "#ffffff", tag: "#5a5aa8", text: "#2a2a50" }),
+    R("godly", "Godly", 750, 0.15, { top: "#3a2408", topShadow: "none", bar: "#ffe07a", tag: "#ffe07a", text: "#3a2408" }),
+    R("unique", "Unique", 400, 0, { top: "#2a1810", topShadow: "none", bar: "#ffc08a", tag: "#ffc08a", text: "#2a1810" }),
+    R("secret", "Secret", 300, 0, { top: "#c8c8d8", bar: "#b56bff", tag: "#c9a0ff", text: "#c8c8d8" }),
+    R("limited", "Limited", 250, 0, { top: "#f0f4ff", bar: "#c8d0e8", tag: "#e6ecf8" }),
+    R("event", "Event", 200, 0, { top: "#2a1040", topShadow: "none", bar: "#ff8ad0", tag: "#ff8ad0" }),
+    R("cursed", "Cursed", 220, 0, { top: "#d8c8f0", bar: "#7dff5a", tag: "#7dff5a", text: "#140a22" }),
+    R("corrupted", "Corrupted", 240, 0, { top: "#ffd8d8", bar: "#ff5a6a", tag: "#ff5a6a", text: "#1a0508" }),
+    R("prismatic", "Prismatic", 350, 0, { top: "#ffffff", bar: "#ffffff", tag: "#ffffff" })
+  ]
+};
+var RARITY = Object.fromEntries(T.rarities.map((r, order) => [r.id, { ...r, order }]));
+function elementPct(attacker, defender) {
+  if (T.beats[attacker] === defender) return T.strongPct;
+  if (T.beats[defender] === attacker) return T.weakPct;
+  return 100;
+}
+
+// js/data/cards.js
+var creature = (id, name, element, damage2, health, ability, passive = null, rarity = "common") => ({ id, kind: "creature", name, element, rarity, stats: { damage: damage2, health }, ability, passive });
+var equipment = (id, name, element, stats, rarity = "common") => ({ id, kind: "equipment", name, element, rarity, stats });
+var blessing = (id, name, element, power, valueW, short, grant) => ({ id, kind: "blessing", name, element, rarity: "common", stats: { power }, valueW, short, grant });
+var hit = (pct, extra = {}) => ({ op: "damage", to: "target", pct, ...extra });
+var LIST = [
+  // ---------------------------------------------------------------- fire: burst and burning
+  creature(
+    "ember_fox",
+    "Ember Fox",
+    "fire",
+    [21, 29],
+    [72, 88],
+    { name: "Pounce", cost: 3, target: "enemy", ai: "always", effects: [hit(180)] },
+    { name: "First Strike", mods: [{ mod: "dealPct", pct: 50, when: "firstAttack" }] }
+  ),
+  creature(
+    "fire_salamander",
+    "Fire Salamander",
+    "fire",
+    [18, 24],
+    [102, 122],
+    { name: "Scald", cost: 3, target: "enemy", ai: "always", effects: [{ op: "status", to: "target", id: "burn", turns: 3, power: 60 }] },
+    { name: "Regrow", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 6 }] }] }
+  ),
+  creature(
+    "cinder_moth",
+    "Cinder Moth",
+    "fire",
+    [23, 29],
+    [92, 108],
+    { name: "Ash Cloud", cost: 3, target: "none", ai: "twoEnemies", effects: [{ op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 40 }] },
+    { name: "Drawn to Flame", mods: [{ mod: "dealPct", pct: 40, when: "targetBurning" }] }
+  ),
+  creature(
+    "fire_ant",
+    "Fire Ant",
+    "fire",
+    [23, 29],
+    [80, 96],
+    { name: "Swarm", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "randomEnemy", pct: 75, hits: 3 }] }
+  ),
+  creature(
+    "lava_toad",
+    "Lava Toad",
+    "fire",
+    [17, 23],
+    [112, 132],
+    { name: "Magma Spit", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 90 }] },
+    { name: "Molten Skin", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 2, power: 30 }] }] }
+  ),
+  creature(
+    "sun_lion",
+    "Sun Lion",
+    "fire",
+    [26, 34],
+    [92, 110],
+    { name: "Roar", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 80 }, { op: "status", to: "allEnemies", id: "burn", turns: 2, power: 30 }] },
+    { name: "Pride", mods: [{ mod: "dealPct", pct: 20, when: "targetBelowHalf" }] },
+    "rare"
+  ),
+  equipment("torch", "Torch", "fire", { damage: [4, 6] }),
+  blessing(
+    "hearth_blessing",
+    "Hearth Blessing",
+    "fire",
+    [15, 22],
+    1.2,
+    "Burn",
+    { name: "Hearth", triggers: [{ on: "attack", effects: [{ op: "status", to: "target", id: "burn", turns: 2, power: "$" }] }] }
+  ),
+  equipment("coal_gauntlet", "Coal Gauntlet", "fire", { damage: [3, 4], health: [6, 9] }),
+  equipment("ash_cloak", "Ash Cloak", "fire", { health: [15, 21] }),
+  equipment("phoenix_plume", "Phoenix Plume", "fire", { damage: [6, 8], health: [10, 14] }, "rare"),
+  blessing(
+    "fury_blessing",
+    "Fury Blessing",
+    "fire",
+    [20, 30],
+    0.9,
+    "Fury",
+    { name: "Fury", mods: [{ mod: "dealPct", pct: "$", when: "selfBelowHalf" }] }
+  ),
+  blessing(
+    "cinder_blessing",
+    "Cinder Blessing",
+    "fire",
+    [15, 22],
+    1.2,
+    "Scorch",
+    { name: "Cinder", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 2, power: "$" }] }] }
+  ),
+  // ---------------------------------------------------------------- water: healing and control
+  creature(
+    "river_otter",
+    "River Otter",
+    "water",
+    [22, 28],
+    [88, 104],
+    { name: "Splash", cost: 3, target: "enemy", ai: "always", effects: [hit(120), { op: "heal", to: "weakestAlly", pctMax: 20 }] }
+  ),
+  creature(
+    "reef_crab",
+    "Reef Crab",
+    "water",
+    [16, 22],
+    [122, 146],
+    { name: "Shell Up", cost: 4, target: "none", ai: "noShield", effects: [{ op: "shield", to: "self", pctMax: 35 }, { op: "status", to: "self", id: "taunt", turns: 2 }] },
+    { name: "Hard Shell", mods: [{ mod: "takePct", pct: -10 }] }
+  ),
+  creature(
+    "snapping_turtle",
+    "Snapping Turtle",
+    "water",
+    [23, 31],
+    [98, 118],
+    { name: "Snap", cost: 4, target: "enemy", ai: "always", effects: [hit(230)] }
+  ),
+  creature(
+    "pond_frog",
+    "Pond Frog",
+    "water",
+    [22, 28],
+    [94, 110],
+    { name: "Tongue Lash", cost: 4, target: "enemy", ai: "always", effects: [hit(120), { op: "status", to: "target", id: "stun", turns: 1 }] }
+  ),
+  creature(
+    "pike",
+    "Pike",
+    "water",
+    [26, 32],
+    [74, 90],
+    { name: "Ambush", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "weakestEnemy", pct: 160 }] },
+    { name: "Predator", mods: [{ mod: "dealPct", pct: 30, when: "targetBelowHalf" }] }
+  ),
+  creature(
+    "tide_orca",
+    "Tide Orca",
+    "water",
+    [25, 33],
+    [108, 128],
+    { name: "Breach", cost: 4, target: "enemy", ai: "always", effects: [hit(200), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "Hunter", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: 20 }] }] },
+    "rare"
+  ),
+  equipment("coral_shield", "Coral Shield", "water", { health: [14, 20] }),
+  blessing(
+    "tide_blessing",
+    "Tide Blessing",
+    "water",
+    [5, 8],
+    3.5,
+    "Heal",
+    { name: "Tide", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] }
+  ),
+  equipment("shell_blade", "Shell Blade", "water", { damage: [4, 6] }),
+  equipment("kelp_wrap", "Kelp Wrap", "water", { damage: [2, 3], health: [8, 12] }),
+  equipment("tidal_trident", "Tidal Trident", "water", { damage: [7, 9], health: [6, 10] }, "rare"),
+  blessing(
+    "feast_blessing",
+    "Feast Blessing",
+    "water",
+    [15, 22],
+    1.2,
+    "Feast",
+    { name: "Feast", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] }
+  ),
+  blessing(
+    "mend_blessing",
+    "Mend Blessing",
+    "water",
+    [3, 5],
+    5.5,
+    "Mend",
+    { name: "Mend", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "weakestAlly", pctMax: "$" }] }] }
+  ),
+  // ---------------------------------------------------------------- earth: shields and staying power
+  creature(
+    "wild_boar",
+    "Wild Boar",
+    "earth",
+    [20, 26],
+    [96, 116],
+    { name: "Charge", cost: 3, target: "enemy", ai: "always", effects: [hit(170)] },
+    { name: "Enrage", mods: [{ mod: "dealPct", pct: 30, when: "selfBelowHalf" }] }
+  ),
+  creature(
+    "stag_beetle",
+    "Stag Beetle",
+    "earth",
+    [19, 25],
+    [106, 126],
+    { name: "Pincer", cost: 4, target: "enemy", ai: "always", effects: [hit(120), { op: "status", to: "target", id: "weaken", turns: 2, power: 40 }] },
+    { name: "Carapace", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 20 }] }] }
+  ),
+  creature(
+    "burrow_mole",
+    "Burrow Mole",
+    "earth",
+    [22, 28],
+    [94, 110],
+    { name: "Burrow", cost: 3, target: "none", ai: "noShield", effects: [{ op: "shield", to: "self", pctMax: 30 }, { op: "status", to: "self", id: "primed", turns: 3 }] }
+  ),
+  creature(
+    "badger",
+    "Badger",
+    "earth",
+    [23, 29],
+    [86, 102],
+    { name: "Maul", cost: 3, target: "enemy", ai: "always", effects: [hit(95, { hits: 2 })] },
+    { name: "Fearless", mods: [{ mod: "dealPct", pct: 25, when: "targetMoreHealth" }] }
+  ),
+  creature(
+    "hedgehog",
+    "Hedgehog",
+    "earth",
+    [18, 24],
+    [100, 120],
+    { name: "Quill Burst", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 80 }] },
+    { name: "Spines", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: 50 }] }] }
+  ),
+  creature(
+    "moss_bear",
+    "Moss Bear",
+    "earth",
+    [22, 28],
+    [128, 150],
+    { name: "Hunker", cost: 4, target: "none", ai: "noShield", effects: [{ op: "heal", to: "self", pctMax: 25 }, { op: "shield", to: "self", pctMax: 25 }] },
+    { name: "Thick Hide", mods: [{ mod: "takePct", pct: -15 }] },
+    "rare"
+  ),
+  equipment("oak_club", "Oak Club", "earth", { damage: [3, 4], health: [5, 8] }),
+  blessing(
+    "root_blessing",
+    "Root Blessing",
+    "earth",
+    [18, 26],
+    1,
+    "Shield",
+    { name: "Root", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] }
+  ),
+  equipment("stone_helm", "Stone Helm", "earth", { health: [15, 21] }),
+  equipment("thorn_whip", "Thorn Whip", "earth", { damage: [4, 6] }),
+  equipment("ironbark_shield", "Ironbark Shield", "earth", { damage: [3, 4], health: [24, 30] }, "rare"),
+  blessing(
+    "thorn_blessing",
+    "Thorn Blessing",
+    "earth",
+    [25, 35],
+    0.75,
+    "Thorns",
+    { name: "Thorn", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: "$" }] }] }
+  ),
+  blessing(
+    "stone_blessing",
+    "Stone Blessing",
+    "earth",
+    [20, 30],
+    0.9,
+    "Stone",
+    { name: "Stone", mods: [{ mod: "evadeFirstHit", pct: "$" }] }
+  ),
+  // ---------------------------------------------------------------- air: speed and support
+  creature(
+    "gale_hawk",
+    "Gale Hawk",
+    "air",
+    [26, 34],
+    [72, 88],
+    { name: "Dive", cost: 3, target: "enemy", ai: "always", effects: [hit(170, { pierce: true })] }
+  ),
+  creature(
+    "storm_owl",
+    "Storm Owl",
+    "air",
+    [21, 27],
+    [90, 106],
+    { name: "Thunderclap", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 70 }, { op: "status", to: "allEnemies", id: "weaken", turns: 1, power: 20 }] },
+    { name: "Watchful", mods: [{ mod: "auraDealPct", pct: 10 }] }
+  ),
+  creature(
+    "dragonfly",
+    "Dragonfly",
+    "air",
+    [19, 25],
+    [68, 84],
+    { name: "Dart", cost: 2, target: "none", ai: "always", effects: [{ op: "damage", to: "randomEnemy", pct: 85, hits: 2 }] },
+    { name: "Evasive", mods: [{ mod: "evadeFirstHit", pct: 50 }] }
+  ),
+  creature(
+    "dusk_bat",
+    "Dusk Bat",
+    "air",
+    [22, 28],
+    [80, 96],
+    { name: "Drain", cost: 3, target: "enemy", ai: "always", effects: [hit(130, { leech: 100 })] }
+  ),
+  creature(
+    "cloud_swift",
+    "Cloud Swift",
+    "air",
+    [25, 31],
+    [88, 104],
+    { name: "Tailwind", cost: 3, target: "none", ai: "twoAllies", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 2, power: 40 }] }
+  ),
+  creature(
+    "thunder_eagle",
+    "Thunder Eagle",
+    "air",
+    [29, 37],
+    [82, 98],
+    { name: "Skystrike", cost: 3, target: "enemy", ai: "always", effects: [hit(190, { pierce: true })] },
+    { name: "Swift", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "rare"
+  ),
+  equipment("feather_cloak", "Feather Cloak", "air", { damage: [1, 2], health: [10, 14] }),
+  blessing(
+    "gale_blessing",
+    "Gale Blessing",
+    "air",
+    [45, 65],
+    0.4,
+    "First hit",
+    { name: "Gale", mods: [{ mod: "dealPct", pct: "$", when: "firstAttack" }] }
+  ),
+  equipment("talon_blade", "Talon Blade", "air", { damage: [4, 6] }),
+  equipment("cloud_charm", "Cloud Charm", "air", { health: [14, 20] }),
+  equipment("storm_crown", "Storm Crown", "air", { damage: [5, 7], health: [14, 20] }, "rare"),
+  blessing(
+    "rally_blessing",
+    "Rally Blessing",
+    "air",
+    [5, 8],
+    3.5,
+    "Rally",
+    { name: "Rally", mods: [{ mod: "auraDealPct", pct: "$" }] }
+  ),
+  blessing(
+    "finish_blessing",
+    "Finish Blessing",
+    "air",
+    [18, 26],
+    1,
+    "Finish",
+    { name: "Finish", mods: [{ mod: "dealPct", pct: "$", when: "targetBelowHalf" }] }
+  )
+];
+var CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));
+var CARD_IDS = LIST.map((c) => c.id);
+
+// js/game/rng.js
+function hashSeed(...parts) {
+  const s = parts.join("|");
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 2246822507);
+  h ^= h >>> 13;
+  h = Math.imul(h, 3266489909);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+function step(a) {
+  a = a + 1831565813 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return { a: a >>> 0, value: ((t ^ t >>> 14) >>> 0) / 4294967296 };
+}
+function makeRng(seed) {
+  let a = seed >>> 0;
+  const next = () => {
+    const r = step(a);
+    a = r.a;
+    return r.value;
+  };
+  return {
+    next,
+    int: (n) => Math.floor(next() * n),
+    pick: (list) => list[Math.floor(next() * list.length)],
+    /** Average of two rolls: middle values are common, extremes are rare. */
+    triangular: () => (next() + next()) / 2,
+    /** Picks an index by weight. */
+    weighted(weights) {
+      const total = weights.reduce((x, y) => x + y, 0);
+      let r = next() * total;
+      for (let i = 0; i < weights.length; i++) {
+        r -= weights[i];
+        if (r < 0) return i;
+      }
+      return weights.length - 1;
+    },
+    shuffle(list) {
+      const out = list.slice();
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(next() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    }
+  };
+}
+
+// js/game/cards.js
+var uidOf = (card) => `${card.id}#${card.n}`;
+var need = [0];
+function xpForNext(L) {
+  for (let i = need.length; i <= L; i++) need[i] = Math.round(T.level.xpBase * Math.pow(i, T.level.xpPow));
+  return need[L];
+}
+function levelInfo(xp) {
+  let level = 1;
+  let left = Math.max(0, Math.floor(xp));
+  while (left >= xpForNext(level)) {
+    left -= xpForNext(level);
+    level++;
+  }
+  return { level, into: left, need: xpForNext(level) };
+}
+var levelOf = (xp) => levelInfo(xp).level;
+var maxLevelOf = (card) => T.level.max[CARDS[card.id].rarity] ?? Infinity;
+var xpCapOf = (card) => maxLevelOf(card) === Infinity ? Infinity : totalXpFor(maxLevelOf(card));
+var cardLevel = (card) => Math.min(levelOf(card.xp), maxLevelOf(card));
+function gainXp(card, xp) {
+  const before = card.xp;
+  card.xp = Math.min(xpCapOf(card), card.xp + Math.max(0, xp));
+  return card.xp - before;
+}
+function totalXpFor(L) {
+  let sum = 0;
+  for (let i = 1; i < L; i++) sum += xpForNext(i);
+  return sum;
+}
+function serialGiver(counters, given = null) {
+  const out = { ...counters };
+  let i = 0;
+  return {
+    counters: out,
+    next(id) {
+      if (!given) return out[id] = (out[id] || 0) + 1;
+      const n = given[i++];
+      if (!Number.isInteger(n) || n < 1) throw new Error("A card number is missing.");
+      return n;
+    }
+  };
+}
+function mint(id, rng, serial, now) {
+  const def = CARDS[id];
+  if (!def) throw new Error(`unknown card: ${id}`);
+  const r = {};
+  for (const [key, [lo, hi]] of Object.entries(def.stats)) {
+    r[key] = lo + Math.min(hi - lo, Math.floor(rng.triangular() * (hi - lo + 1)));
+  }
+  return { id, n: serial, r, xp: 0, at: now };
+}
+var grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) / 100);
+function statsOf(card) {
+  const def = CARDS[card.id];
+  const level = cardLevel(card);
+  const pct = def.kind === "blessing" ? T.level.blessingPct : T.level.statPct;
+  const out = {};
+  for (const key of Object.keys(def.stats)) out[key] = grow(card.r[key], level, pct);
+  return out;
+}
+function valueOf(card) {
+  const def = CARDS[card.id];
+  const s = card.r;
+  const raw = def.kind === "blessing" ? s.power * def.valueW : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
+  return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
+}
+function fill(node, power) {
+  if (Array.isArray(node)) return node.map((x) => fill(x, power));
+  if (node && typeof node === "object") return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, fill(v, power)]));
+  return node === "$" ? power : node;
+}
+function unitOf(creature2, equip = null, bless = null) {
+  if (!creature2) return null;
+  const def = CARDS[creature2.id];
+  if (def.kind !== "creature") throw new Error(`${def.name} is not a creature`);
+  const s = statsOf(creature2);
+  let dmg = s.damage;
+  let maxHp = s.health;
+  const passives = [];
+  if (def.passive) passives.push(def.passive);
+  const match = (d) => d.element === def.element ? T.attach.matchPct : 100;
+  if (equip) {
+    const ed = CARDS[equip.id];
+    if (ed.kind !== "equipment") throw new Error(`${ed.name} is not equipment`);
+    const es = statsOf(equip);
+    dmg += Math.floor((es.damage || 0) * match(ed) / 100);
+    maxHp += Math.floor((es.health || 0) * match(ed) / 100);
+  }
+  if (bless) {
+    const bd = CARDS[bless.id];
+    if (bd.kind !== "blessing") throw new Error(`${bd.name} is not a blessing`);
+    const power = Math.floor(statsOf(bless).power * match(bd) / 100);
+    passives.push(fill(bd.grant, power));
+  }
+  return {
+    cardId: def.id,
+    name: def.name,
+    element: def.element,
+    level: cardLevel(creature2),
+    dmg,
+    maxHp,
+    cost: def.ability.cost,
+    ability: def.ability,
+    passives
+  };
+}
+function wildUnit(id, mult = 1, { elder = false } = {}) {
+  const def = CARDS[id];
+  const mid = ([lo, hi]) => Math.floor((lo + hi) / 2);
+  const maxHp = Math.max(1, Math.round(mid(def.stats.health) * mult * (elder ? T.stage.elderHealthPct / 100 : 1)));
+  return {
+    cardId: def.id,
+    name: elder ? `Elder ${def.name}` : def.name,
+    element: def.element,
+    level: 1 + Math.round((mult - 1) * 100 / T.level.statPct),
+    dmg: Math.max(1, Math.round(mid(def.stats.damage) * mult * (elder ? T.stage.elderDamagePct / 100 : 1))),
+    maxHp,
+    cost: def.ability.cost,
+    ability: def.ability,
+    passives: def.passive ? [def.passive] : [],
+    elder
+  };
+}
+
+// js/game/packs.js
+var KINDS = ["creature", "equipment", "blessing"];
+function packOf(packId) {
+  const pack = T.packs[packId];
+  if (!pack) throw new Error(`unknown pack: ${packId}`);
+  return pack;
+}
+function rollDesign(rng, pool, rarePct = 100) {
+  const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0);
+  const rarity = rarities[rng.weighted(rarities.map((r) => RARITY[r].weight * (RARITY[r].order > RARITY.common.order ? rarePct / 100 : 1)))];
+  return rng.pick(pool.filter((id) => CARDS[id].rarity === rarity));
+}
+function rollDesigns(pack, rng) {
+  const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (!element || CARDS[id].element === element));
+  const elements = rng.shuffle(T.elements);
+  const out = [];
+  for (const kind of KINDS) {
+    for (let i = 0; i < (pack.holds[kind] || 0); i++) {
+      out.push(rollDesign(rng, of(kind, kind === "creature" ? elements[i % elements.length] : null), pack.rarePct ?? 100));
+    }
+  }
+  return out;
+}
+function openPack(packId, { seed, packNo, serials, given = null, now }) {
+  const rng = makeRng(hashSeed(seed, "pack", packNo));
+  const giver = serialGiver(serials, given);
+  const cards = rollDesigns(packOf(packId), rng).map((id) => mint(id, rng, giver.next(id), now));
+  return { cards, serials: giver.counters };
+}
+var packDesigns = (packId, { seed, packNo }) => openPack(packId, { seed, packNo, serials: {}, now: 0 }).cards.map((c) => c.id);
+
+// js/data/statuses.js
+var STATUSES = {
+  burn: { name: "Burning", kind: "tick", bad: true, icon: "st-burn", text: "Takes {power} damage at the start of its turn." },
+  weaken: { name: "Weakened", kind: "timed", bad: true, icon: "st-weaken", text: "Deals {power}% less damage." },
+  boost: { name: "Boosted", kind: "timed", bad: false, icon: "st-boost", text: "Deals {power}% more damage." },
+  stun: { name: "Stunned", kind: "timed", bad: true, icon: "st-stun", text: "Skips its next turn." },
+  taunt: { name: "Guarding", kind: "timed", bad: false, icon: "st-taunt", text: "Enemies must target it." },
+  primed: { name: "Primed", kind: "timed", bad: false, icon: "st-boost", text: "Its next attack hits double." }
+};
+
+// js/game/effects.js
+var alive = (u) => !!u && u.hp > 0;
+var allies = (s, u) => s.units.filter((x) => x && x.side === u.side && x.hp > 0);
+var enemies = (s, u) => s.units.filter((x) => x && x.side !== u.side && x.hp > 0);
+var statusOf = (u, id) => u.statuses.find((x) => x.id === id);
+var modsOf = (u) => u.passives.flatMap((p) => p.mods || []);
+function rand(s) {
+  const r = step(s.rng);
+  s.rng = r.a;
+  return r.value;
+}
+function holds(when, src, tgt) {
+  switch (when) {
+    case void 0:
+    case null:
+      return true;
+    case "firstAttack":
+      return !src.attacked;
+    case "targetBurning":
+      return !!statusOf(tgt, "burn");
+    case "targetBelowHalf":
+      return tgt.hp * 2 < tgt.maxHp;
+    case "selfBelowHalf":
+      return src.hp * 2 < src.maxHp;
+    case "targetMoreHealth":
+      return tgt.maxHp > src.maxHp;
+    default:
+      throw new Error(`unknown condition: ${when}`);
+  }
+}
+var fatiguePct = (round) => 100 + Math.max(0, round - T.battle.fatigueFrom + 1) * T.battle.fatiguePct;
+function hitAmount(s, src, tgt, pct) {
+  let bonus = (statusOf(src, "boost")?.power || 0) - (statusOf(src, "weaken")?.power || 0);
+  if (statusOf(src, "primed")) bonus += 100;
+  for (const m of modsOf(src)) if (m.mod === "dealPct" && holds(m.when, src, tgt)) bonus += m.pct;
+  for (const a of allies(s, src)) {
+    if (a !== src) {
+      for (const m of modsOf(a)) if (m.mod === "auraDealPct") bonus += m.pct;
+    }
+  }
+  bonus = Math.max(-90, bonus);
+  let take = 100;
+  for (const m of modsOf(tgt)) if (m.mod === "takePct") take += m.pct;
+  take = Math.max(10, take);
+  let amount = Math.floor(src.dmg * pct * (100 + bonus) / 1e4);
+  amount = Math.floor(amount * elementPct(src.element, tgt.element) * fatiguePct(s.round) * take / 1e6);
+  if (!tgt.evaded) {
+    const evade = modsOf(tgt).find((m) => m.mod === "evadeFirstHit");
+    if (evade) amount = Math.floor(amount * (100 - evade.pct) / 100);
+  }
+  return Math.max(1, amount);
+}
+function damage(s, tgt, amount, ev, { from = null, pierce = false, kind = "hit", strong = false, weak = false } = {}) {
+  if (!alive(tgt)) return 0;
+  let absorbed = 0;
+  if (!pierce && tgt.shield > 0) {
+    absorbed = Math.min(tgt.shield, amount);
+    tgt.shield -= absorbed;
+  }
+  const lost = Math.min(tgt.hp, amount - absorbed);
+  tgt.hp -= lost;
+  if (tgt.hp <= 0) {
+    tgt.statuses = [];
+    tgt.shield = 0;
+  }
+  ev.push({ t: "damage", unit: tgt.id, from, amount, absorbed, lost, hp: tgt.hp, shield: tgt.shield, kind, strong, weak });
+  if (tgt.hp <= 0) {
+    ev.push({ t: "death", unit: tgt.id });
+    fire(s, tgt, "death", { attacker: from == null ? null : s.units[from] }, ev, { posthumous: true });
+  }
+  return lost;
+}
+function heal(s, tgt, amount, ev) {
+  if (!alive(tgt)) return 0;
+  const gained = Math.min(tgt.maxHp - tgt.hp, Math.max(0, amount));
+  if (gained <= 0) return 0;
+  tgt.hp += gained;
+  ev.push({ t: "heal", unit: tgt.id, amount: gained, hp: tgt.hp });
+  return gained;
+}
+function lowest(list, f) {
+  return list.length ? [list.reduce((a, b) => f(b) < f(a) ? b : a)] : [];
+}
+function select(s, to, ctx) {
+  const me = ctx.actor;
+  switch (to) {
+    case "self":
+      return [me];
+    case "target":
+      return ctx.target ? [ctx.target] : [];
+    case "attacker":
+      return ctx.attacker ? [ctx.attacker] : [];
+    case "allEnemies":
+      return enemies(s, me);
+    case "allAllies":
+      return allies(s, me);
+    case "randomEnemy": {
+      const list = enemies(s, me);
+      return list.length ? [list[Math.floor(rand(s) * list.length)]] : [];
+    }
+    case "weakestEnemy":
+      return lowest(enemies(s, me), (u) => u.hp);
+    case "weakestAlly":
+      return lowest(allies(s, me), (u) => u.hp / u.maxHp);
+    default:
+      throw new Error(`unknown target: ${to}`);
+  }
+}
+function strike(s, src, tgt, e, ctx, ev) {
+  if (!alive(src) || !alive(tgt)) return;
+  const el = elementPct(src.element, tgt.element);
+  const amount = hitAmount(s, src, tgt, e.pct);
+  if (!tgt.evaded && modsOf(tgt).some((m) => m.mod === "evadeFirstHit")) {
+    tgt.evaded = true;
+    ev.push({ t: "evade", unit: tgt.id });
+  }
+  if (statusOf(src, "primed")) ctx.usedPrimed = true;
+  const lost = damage(s, tgt, amount, ev, {
+    from: src.id,
+    pierce: !!e.pierce,
+    kind: ctx.indirect ? "reflect" : "hit",
+    strong: el > 100,
+    weak: el < 100
+  });
+  ctx.dealt = true;
+  if (e.leech && lost > 0) heal(s, src, Math.floor(lost * e.leech / 100), ev);
+  if (ctx.indirect) return;
+  fire(s, src, "attack", { target: tgt }, ev);
+  if (alive(tgt)) fire(s, tgt, "damaged", { attacker: src }, ev);
+  else fire(s, src, "kill", { target: tgt }, ev);
+}
+function addStatus(s, tgt, e, ctx, ev) {
+  if (!alive(tgt)) return;
+  const def = STATUSES[e.id];
+  if (!def) throw new Error(`unknown status: ${e.id}`);
+  let power = e.power || 0;
+  if (e.id === "burn") power = Math.max(1, Math.floor(ctx.actor.dmg * power / 100));
+  const fresh = def.kind === "timed" && s.turnOf === tgt.id;
+  let st = statusOf(tgt, e.id);
+  if (st) {
+    st.turns = Math.max(st.turns, e.turns);
+    st.power = Math.max(st.power, power);
+  } else {
+    st = { id: e.id, turns: e.turns, power };
+    tgt.statuses.push(st);
+  }
+  if (fresh) st.fresh = true;
+  ev.push({ t: "status", unit: tgt.id, id: e.id, turns: st.turns, power: st.power });
+}
+function run(s, effects, ctx, ev) {
+  for (const e of effects) {
+    if (!ctx.posthumous && !alive(ctx.actor)) return;
+    switch (e.op) {
+      case "damage":
+        for (let h = 0; h < (e.hits || 1); h++) {
+          for (const tgt of select(s, e.to, ctx)) strike(s, ctx.actor, tgt, e, ctx, ev);
+        }
+        break;
+      case "heal":
+        for (const tgt of select(s, e.to, ctx)) heal(s, tgt, Math.floor(tgt.maxHp * e.pctMax / 100), ev);
+        break;
+      case "shield":
+        for (const tgt of select(s, e.to, ctx)) {
+          if (!alive(tgt)) continue;
+          tgt.shield = Math.max(tgt.shield, Math.floor(tgt.maxHp * e.pctMax / 100));
+          ev.push({ t: "shield", unit: tgt.id, shield: tgt.shield });
+        }
+        break;
+      case "status":
+        for (const tgt of select(s, e.to, ctx)) addStatus(s, tgt, e, ctx, ev);
+        break;
+      case "charge":
+        for (const tgt of select(s, e.to, ctx)) {
+          if (!alive(tgt)) continue;
+          tgt.charge = Math.max(0, Math.min(tgt.cost, tgt.charge + e.n));
+          ev.push({ t: "charge", unit: tgt.id, charge: tgt.charge });
+        }
+        break;
+      case "cleanse":
+        for (const tgt of select(s, e.to, ctx)) {
+          if (!alive(tgt) || !tgt.statuses.some((x) => STATUSES[x.id].bad)) continue;
+          tgt.statuses = tgt.statuses.filter((x) => !STATUSES[x.id].bad);
+          ev.push({ t: "cleanse", unit: tgt.id });
+        }
+        break;
+      default:
+        throw new Error(`unknown op: ${e.op}`);
+    }
+  }
+}
+function fire(s, unit, on, extra, ev, { posthumous = false } = {}) {
+  if (!unit || !posthumous && !alive(unit)) return;
+  for (const p of unit.passives) {
+    for (const tr of p.triggers || []) {
+      if (tr.on !== on) continue;
+      const out = [];
+      run(s, tr.effects, { actor: unit, indirect: true, posthumous, ...extra }, out);
+      if (out.length) ev.push({ t: "trigger", unit: unit.id, name: p.name }, ...out);
+    }
+  }
+}
+function tick(s, u, ev) {
+  for (const st of [...u.statuses]) {
+    if (STATUSES[st.id].kind !== "tick") continue;
+    if (st.id === "burn") damage(s, u, st.power, ev, { kind: "burn" });
+    if (!alive(u)) return;
+    st.turns--;
+    if (st.turns <= 0) ev.push({ t: "expire", unit: u.id, id: st.id });
+  }
+  u.statuses = u.statuses.filter((x) => x.turns > 0);
+}
+function countDown(u, ev) {
+  if (!alive(u)) return;
+  for (const st of u.statuses) {
+    if (STATUSES[st.id].kind !== "timed") continue;
+    if (st.fresh) delete st.fresh;
+    else st.turns--;
+  }
+  for (const st of u.statuses) if (st.turns <= 0) ev.push({ t: "expire", unit: u.id, id: st.id });
+  u.statuses = u.statuses.filter((x) => x.turns > 0);
+}
+
+// js/game/battle.js
+function createBattle({ seed, sides, first = 0 }) {
+  const units = [];
+  sides.forEach((specs, side) => {
+    for (let slot = 0; slot < 3; slot++) {
+      const spec = specs[slot];
+      units.push(spec ? {
+        ...structuredClone(spec),
+        id: side * 3 + slot,
+        side,
+        slot,
+        hp: spec.maxHp,
+        shield: 0,
+        charge: 0,
+        statuses: [],
+        attacked: false,
+        evaded: false
+      } : null);
+    }
+  });
+  if (!units.slice(0, 3).some(Boolean) || !units.slice(3).some(Boolean)) throw new Error("both sides need a creature");
+  const lists = [0, 1].map((side) => units.filter((u) => u && u.side === side).map((u) => u.id));
+  const order = [];
+  for (let i = 0; i < 3; i++) {
+    for (const side of [first, 1 - first]) if (lists[side][i] != null) order.push(lists[side][i]);
+  }
+  const s = { seed: seed >>> 0, rng: seed >>> 0, round: 1, order, ptr: -1, turnOf: null, active: null, winner: null, units };
+  const ev = [{ t: "start", first }];
+  for (const id of order) fire(s, s.units[id], "battleStart", {}, ev);
+  nextTurn(s, ev);
+  return { state: s, events: ev };
+}
+function checkEnd(s, ev) {
+  if (s.winner != null) return true;
+  const a = s.units.some((u) => u && u.side === 0 && u.hp > 0);
+  const b = s.units.some((u) => u && u.side === 1 && u.hp > 0);
+  if (a && b) return false;
+  finish(s, a ? 0 : 1, ev);
+  return true;
+}
+function finish(s, winner, ev) {
+  s.winner = winner;
+  s.active = null;
+  s.turnOf = null;
+  ev.push({ t: "end", winner });
+}
+function healthShare(s, side) {
+  let hp = 0;
+  let max = 0;
+  for (const u of s.units) if (u && u.side === side) {
+    hp += Math.max(0, u.hp);
+    max += u.maxHp;
+  }
+  return hp / max;
+}
+function nextTurn(s, ev) {
+  for (; ; ) {
+    if (checkEnd(s, ev)) return;
+    s.ptr++;
+    if (s.ptr >= s.order.length) {
+      s.ptr = 0;
+      s.round++;
+      for (const u2 of s.units) if (u2) u2.evaded = false;
+      if (s.round > T.battle.maxRounds) {
+        finish(s, healthShare(s, 0) > healthShare(s, 1) ? 0 : 1, ev);
+        return;
+      }
+      ev.push({ t: "round", round: s.round });
+    }
+    const u = s.units[s.order[s.ptr]];
+    if (!alive(u)) continue;
+    s.turnOf = u.id;
+    ev.push({ t: "turn", unit: u.id, round: s.round });
+    if (u.charge < u.cost) {
+      u.charge++;
+      ev.push({ t: "charge", unit: u.id, charge: u.charge });
+    }
+    tick(s, u, ev);
+    if (alive(u)) fire(s, u, "turnStart", {}, ev);
+    if (checkEnd(s, ev)) return;
+    if (!alive(u)) {
+      s.turnOf = null;
+      continue;
+    }
+    if (statusOf(u, "stun")) {
+      ev.push({ t: "skip", unit: u.id });
+      countDown(u, ev);
+      s.turnOf = null;
+      continue;
+    }
+    s.active = u.id;
+    return;
+  }
+}
+function legalActions(s) {
+  if (s.winner != null || s.active == null) return [];
+  const u = s.units[s.active];
+  const foes = enemies(s, u);
+  const guards = foes.filter((f) => statusOf(f, "taunt"));
+  const targets = guards.length ? guards : foes;
+  const out = targets.map((t) => ({ type: "attack", target: t.id }));
+  if (u.charge >= u.cost) {
+    if (u.ability.target === "enemy") for (const t of targets) out.push({ type: "ability", target: t.id });
+    else out.push({ type: "ability", target: null });
+  }
+  return out;
+}
+function applyAction(state, action) {
+  if (state.winner != null) throw new Error("the battle is over");
+  const target = action.target ?? null;
+  if (!legalActions(state).some((a) => a.type === action.type && a.target === target)) {
+    throw new Error(`illegal action: ${JSON.stringify(action)}`);
+  }
+  const s = structuredClone(state);
+  const ev = [];
+  const u = s.units[s.active];
+  const ctx = { actor: u, target: target == null ? null : s.units[target] };
+  s.active = null;
+  if (action.type === "attack") {
+    ev.push({ t: "action", unit: u.id, type: "attack", target, name: "Attack" });
+    run(s, [{ op: "damage", to: "target", pct: 100 }], ctx, ev);
+  } else {
+    u.charge = 0;
+    ev.push({ t: "action", unit: u.id, type: "ability", target, name: u.ability.name });
+    ev.push({ t: "charge", unit: u.id, charge: 0 });
+    run(s, u.ability.effects, ctx, ev);
+  }
+  if (ctx.dealt) u.attacked = true;
+  if (ctx.usedPrimed && alive(u)) {
+    u.statuses = u.statuses.filter((x) => x.id !== "primed");
+    ev.push({ t: "expire", unit: u.id, id: "primed" });
+  }
+  countDown(u, ev);
+  s.turnOf = null;
+  nextTurn(s, ev);
+  return { state: s, events: ev };
+}
+function replay({ seed, sides, first = 0, actions = [], enemy }) {
+  let { state, events } = createBattle({ seed, sides, first });
+  const all = [...events];
+  let used = 0;
+  while (state.winner == null) {
+    const side = state.units[state.active].side;
+    let action;
+    if (side === 1) action = enemy(state);
+    else if (used < actions.length) action = actions[used++];
+    else break;
+    const r = applyAction(state, action);
+    state = r.state;
+    all.push(...r.events);
+  }
+  return { state, events: all, used };
+}
+function playOut({ seed, sides, first = 0, policies }) {
+  let { state, events } = createBattle({ seed, sides, first });
+  const all = [...events];
+  while (state.winner == null) {
+    const r = applyAction(state, policies[state.units[state.active].side](state));
+    state = r.state;
+    all.push(...r.events);
+  }
+  return { state, events: all };
+}
+
+// js/game/ai.js
+function wants(s, u) {
+  switch (u.ability.ai) {
+    case "noShield":
+      return u.shield === 0;
+    case "twoEnemies":
+      return enemies(s, u).length >= 2;
+    case "twoAllies":
+      return allies(s, u).length >= 2;
+    default:
+      return true;
+  }
+}
+function abilityPct(u) {
+  const d = u.ability.effects.find((e) => e.op === "damage");
+  return d ? d.pct * (d.hits || 1) : 100;
+}
+function bestTarget(s, u, actions, pct) {
+  let pick = actions[0];
+  let top = -Infinity;
+  for (const a of actions) {
+    const t = s.units[a.target];
+    const dmg = hitAmount(s, u, t, pct);
+    const kills = dmg >= t.hp + t.shield;
+    const score = (kills ? 1e9 + t.dmg * 1e3 : 0) + dmg * 1e3 - t.hp;
+    if (score > top) {
+      top = score;
+      pick = a;
+    }
+  }
+  return pick;
+}
+function autoAction(s) {
+  const u = s.units[s.active];
+  const legal = legalActions(s);
+  const abilities = legal.filter((a) => a.type === "ability");
+  if (abilities.length && wants(s, u)) {
+    return u.ability.target === "enemy" ? bestTarget(s, u, abilities, abilityPct(u)) : abilities[0];
+  }
+  return bestTarget(s, u, legal.filter((a) => a.type === "attack"), 100);
+}
+
+// js/game/stages.js
+var CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === "creature" && CARDS[id].rarity === "common");
+var stageMult = (n) => T.stage.start + T.stage.growA * Math.pow(Math.max(0, n - 1), T.stage.growPow);
+function stageInfo(n) {
+  const block = Math.floor((n - 1) / T.stage.areaSize);
+  const element = T.elements[block % T.elements.length];
+  return {
+    n,
+    element,
+    boss: n % T.stage.areaSize === 0,
+    lap: Math.floor(block / T.elements.length) + 1,
+    mult: stageMult(n),
+    level: Math.max(1, 1 + Math.round((stageMult(n) - 1) * 100 / T.level.statPct))
+  };
+}
+function stageEnemies(n) {
+  const info = stageInfo(n);
+  const rng = makeRng(hashSeed("stage", n));
+  const of = (element) => rng.pick(CREATURES.filter((id) => CARDS[id].element === element));
+  const [a, b] = rng.shuffle(T.elements.filter((el) => el !== info.element));
+  const ids = [of(a), of(info.element), of(b)];
+  return ids.map((id, slot) => wildUnit(id, info.mult, { elder: info.boss && slot === 1 }));
+}
+var stageReward = (n) => ({ pack: T.rewards.pack, count: stageInfo(n).boss ? T.rewards.boss : T.rewards.stage });
+var dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
+var farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);
+var feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));
+function dailyEnemies(seed, dateKey, cleared) {
+  const rng = makeRng(hashSeed(seed, "daily", dateKey));
+  const mult = stageMult(cleared + 1) * T.stage.dailyPct / 100;
+  return rng.shuffle(CREATURES).slice(0, 3).map((id) => wildUnit(id, mult));
+}
+
+// js/game/idle.js
+var coinsPerHour = (stage) => T.farm.coinBase + T.farm.coinMul * Math.pow(stage, T.farm.coinPow);
+function advanceClock(clock, wall, visible, exact = false) {
+  if (!visible) return { clock, openMs: 0, awayMs: 0 };
+  const gap = wall - clock.lastSeen;
+  if (!(gap > 0)) return { clock, openMs: 0, awayMs: 0 };
+  const next = { ...clock, lastSeen: wall };
+  if (exact) return { clock: next, openMs: 0, awayMs: gap };
+  if (gap >= T.clock.minGapMs) return { clock: next, openMs: 0, awayMs: gap };
+  return { clock: next, openMs: Math.min(gap, T.clock.maxTickMs), awayMs: 0 };
+}
+
+// js/game/expeditions.js
+var tierOf = (id) => T.expedition.tiers.find((t) => t.id === id) || null;
+var returnsAt = (exp) => exp.start + tierOf(exp.tier).ms;
+var awayUids = (save) => save.expeditions.flatMap((e) => e.cards);
+function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }) {
+  const t = tierOf(tier);
+  if (!t) throw new Error(`unknown expedition: ${tier}`);
+  const rng = makeRng(hashSeed(seed, "expedition", no));
+  const common = RARITY.common.order;
+  const giver = serialGiver(serials, given);
+  const cards = elements.map((element) => {
+    const kind = rng.next() < 0.5 ? "equipment" : "blessing";
+    const pool = CARD_IDS.filter((id2) => CARDS[id2].kind === kind && CARDS[id2].element === element);
+    const rarities = [...new Set(pool.map((id2) => CARDS[id2].rarity))].filter((r) => RARITY[r].weight > 0);
+    const weights = rarities.map((r) => RARITY[r].weight * (RARITY[r].order > common ? t.rarePct / 100 : 1));
+    const rarity = rarities[rng.weighted(weights)];
+    const id = rng.pick(pool.filter((x) => CARDS[x].rarity === rarity));
+    return mint(id, rng, giver.next(id), now);
+  });
+  return { cards, serials: giver.counters };
+}
+var lootDesigns = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => c.id);
+
+// js/game/ops.js
+var KIND = { c: "creature", e: "equipment", b: "blessing" };
+function squadUnits(save) {
+  return save.squad.map((slot) => unitOf(save.cards[slot.c] || null, save.cards[slot.e] || null, save.cards[slot.b] || null));
+}
+function squadUids(save) {
+  return save.squad.flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
+}
+function fightingUids(save) {
+  return save.squad.filter((slot) => save.cards[slot.c]).flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
+}
+function noBattle(s) {
+  if (s.battle) throw new Error("Finish the battle first.");
+}
+function addCards(s, cards, now) {
+  return cards.map((card) => {
+    const uid = uidOf(card);
+    if (s.cards[uid]) throw new Error("That card number is already in your collection.");
+    s.cards[uid] = card;
+    const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
+    const isNew = ix.n === 0;
+    ix.n++;
+    ix.best = Math.max(ix.best, valueOf(card));
+    return { uid, isNew };
+  });
+}
+function bestSquad(s) {
+  const out = new Set(awayUids(s));
+  const by = (kind) => Object.values(s.cards).filter((c) => CARDS[c.id].kind === kind && !out.has(uidOf(c))).sort((a, b) => valueOf(b) - valueOf(a) || a.at - b.at || (uidOf(a) < uidOf(b) ? -1 : 1));
+  const creatures = by("creature").slice(0, 3);
+  const spare = { e: by("equipment"), b: by("blessing") };
+  const squad = creatures.map((c) => ({ c: uidOf(c), e: null, b: null }));
+  while (squad.length < 3) squad.push({ c: null, e: null, b: null });
+  for (const role of ["e", "b"]) {
+    for (const card of spare[role]) {
+      const open = squad.filter((slot) => slot.c && !slot[role]);
+      if (!open.length) break;
+      const match = open.find((slot) => CARDS[s.cards[slot.c].id].element === CARDS[card.id].element);
+      (match || open[0])[role] = uidOf(card);
+    }
+  }
+  return squad;
+}
+var fightMs = (events) => T.farm.pauseMs + T.farm.actionMs * events.filter((e) => e.t === "action").length;
+function farmSides(s) {
+  const squad = squadUnits(s);
+  return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
+}
+function farmRun(s) {
+  const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [] };
+  const sides = farmSides(s);
+  if (!sides) {
+    s.farm.on = false;
+    return out;
+  }
+  const stage = s.farm.stage;
+  const each = farmXp(stage);
+  let used = 0;
+  let wonMs = 0;
+  while (out.n < T.farm.sample) {
+    const seed = hashSeed(s.seed, "farm", s.counters.farm + out.n);
+    const r = playOut({ seed, sides, policies: [autoAction, autoAction] });
+    const ms = fightMs(r.events);
+    if (s.farm.creditMs - used < ms) break;
+    const won = r.state.winner === 0;
+    used += ms;
+    out.n++;
+    if (won) {
+      out.wins++;
+      wonMs += ms;
+    }
+    out.fights.push({ seed, sides, stage, won, ms, xp: won ? each : 0, levelUps: [] });
+  }
+  if (out.n === T.farm.sample) {
+    const more = Math.floor((s.farm.creditMs - used) * out.n / used);
+    if (more > 0) {
+      const share = more / out.n;
+      out.fights = [];
+      out.wins += Math.round(out.wins * share);
+      wonMs += wonMs * share;
+      used += Math.round(used * share);
+      out.n += more;
+    }
+  }
+  s.farm.creditMs -= used;
+  s.counters.farm += out.n;
+  s.farm.wins += out.wins;
+  s.farm.losses += out.n - out.wins;
+  out.xp = out.wins * each;
+  if (out.wins) {
+    const levelUps = [];
+    for (const uid of fightingUids(s)) {
+      const before = levelOf(s.cards[uid].xp);
+      gainXp(s.cards[uid], out.xp);
+      const after = levelOf(s.cards[uid].xp);
+      if (after > before) levelUps.push({ uid, level: after });
+    }
+    const last = out.fights.findLast((f) => f.won);
+    if (last) last.levelUps = levelUps;
+    s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 36e5;
+    out.coins = Math.floor(s.farm.coinCarry);
+    s.farm.coinCarry -= out.coins;
+    s.coins += out.coins;
+  }
+  return out;
+}
+function mintPlan(save, op) {
+  if (op.type === "openPack" && T.packs[op.pack]) return packDesigns(op.pack, { seed: save.seed, packNo: save.counters.pack });
+  if (op.type === "claimExpedition") {
+    const e = save.expeditions.find((x) => x.no === op.no);
+    if (!e) return [];
+    const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
+    return lootDesigns({ seed: save.seed, no: e.no, tier: e.tier, elements });
+  }
+  return [];
+}
+function applyOp(save, op, ctx = {}) {
+  const s = structuredClone(save);
+  const result = run2(s, op, ctx);
+  return { save: s, result: result || {} };
+}
+function run2(s, op, ctx) {
+  switch (op.type) {
+    case "openPack": {
+      if (!T.packs[op.pack]) throw new Error("There is no such pack.");
+      if (!(s.packs[op.pack] > 0)) throw new Error("You have no pack of that kind.");
+      s.packs[op.pack]--;
+      const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
+      s.serials = opened.serials;
+      return { cards: addCards(s, opened.cards, ctx.now) };
+    }
+    case "buyPack": {
+      const pack = T.packs[op.pack];
+      if (!pack || pack.price == null) throw new Error("That pack is not for sale.");
+      if (s.coins < pack.price) throw new Error(`You need ${pack.price - s.coins} more coins.`);
+      s.coins -= pack.price;
+      s.packs[op.pack] = (s.packs[op.pack] || 0) + 1;
+      return { pack: op.pack };
+    }
+    case "setSquad": {
+      noBattle(s);
+      const { slot, role, uid = null } = op;
+      if (!s.squad[slot] || !KIND[role]) throw new Error("There is no such squad slot.");
+      if (uid != null) {
+        const card = s.cards[uid];
+        if (!card) throw new Error("You do not have that card.");
+        if (CARDS[card.id].kind !== KIND[role]) throw new Error(`That slot takes ${KIND[role] === "equipment" ? "equipment" : "a " + KIND[role]}.`);
+        if (awayUids(s).includes(uid)) throw new Error("That creature is out on an expedition.");
+        for (const other of s.squad) if (other[role] === uid) other[role] = null;
+      }
+      s.squad[slot][role] = uid;
+      return {};
+    }
+    case "autoSquad": {
+      noBattle(s);
+      s.squad = bestSquad(s);
+      return {};
+    }
+    case "feed": {
+      noBattle(s);
+      const target = s.cards[op.target];
+      if (!target) throw new Error("You do not have that card.");
+      const fodder = [...new Set(op.fodder || [])];
+      if (!fodder.length) throw new Error("Choose at least one card to feed.");
+      const busy = new Set(squadUids(s));
+      const out = new Set(awayUids(s));
+      let gain = 0;
+      for (const uid of fodder) {
+        if (uid === op.target) throw new Error("A card cannot be fed to itself.");
+        if (!s.cards[uid]) throw new Error("You do not have that card.");
+        if (busy.has(uid)) throw new Error("Cards in your squad cannot be fed. Take them out first.");
+        if (out.has(uid)) throw new Error("Cards on an expedition cannot be fed.");
+        gain += s.cards[uid].xp + feedBonus(s.progress.cleared);
+      }
+      for (const uid of fodder) delete s.cards[uid];
+      const before = levelOf(target.xp);
+      gain = gainXp(target, gain);
+      const ix = s.index[target.id];
+      if (ix) ix.best = Math.max(ix.best, valueOf(target));
+      return { gain, before, level: levelOf(target.xp) };
+    }
+    case "startBattle": {
+      noBattle(s);
+      const squad = squadUnits(s);
+      if (!squad.some(Boolean)) throw new Error("Put a creature in your squad first.");
+      let stage = null;
+      let enemies2;
+      if (op.mode === "trail") {
+        stage = op.stage ?? s.progress.cleared + 1;
+        if (!Number.isInteger(stage) || stage < 1 || stage > s.progress.cleared + 1) throw new Error("That stage is not open yet.");
+        enemies2 = stageEnemies(stage);
+      } else if (op.mode === "daily") {
+        if (s.daily.date === ctx.dateKey && s.daily.done) throw new Error("You already won today's hunt. Come back tomorrow.");
+        enemies2 = dailyEnemies(s.seed, ctx.dateKey, s.progress.cleared);
+      } else {
+        throw new Error("There is no such battle.");
+      }
+      s.battle = {
+        mode: op.mode,
+        stage,
+        date: ctx.dateKey ?? null,
+        seed: hashSeed(s.seed, "battle", s.counters.battle++),
+        sides: [squad, enemies2],
+        actions: []
+      };
+      return {};
+    }
+    case "battleAction": {
+      if (!s.battle) throw new Error("There is no battle going on.");
+      s.battle.actions.push({ type: op.action.type, target: op.action.target ?? null });
+      const r = replay({ ...s.battle, enemy: autoAction });
+      if (r.used !== s.battle.actions.length) throw new Error("The battle is already over.");
+      return { over: r.state.winner != null };
+    }
+    case "finishBattle": {
+      if (!s.battle) throw new Error("There is no battle going on.");
+      const b = s.battle;
+      const winner = replay({ ...b, enemy: autoAction }).state.winner;
+      if (winner == null) throw new Error("The battle is not over yet.");
+      s.battle = null;
+      const won = winner === 0;
+      const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0 };
+      let reward = null;
+      if (won && b.mode === "trail" && b.stage === s.progress.cleared + 1) {
+        s.progress.cleared = b.stage;
+        out.firstClear = true;
+        reward = stageReward(b.stage);
+      } else if (won && b.mode === "daily" && !(s.daily.date === b.date && s.daily.done)) {
+        s.daily = { date: b.date, done: true };
+        reward = dailyReward();
+      }
+      if (reward && reward.count > 0) {
+        out.pack = reward.pack;
+        out.count = reward.count;
+        s.packs[reward.pack] = (s.packs[reward.pack] || 0) + reward.count;
+      }
+      return out;
+    }
+    case "leaveBattle": {
+      s.battle = null;
+      return {};
+    }
+    case "farm": {
+      const stage = op.stage ?? s.farm.stage;
+      if (op.on) {
+        if (!Number.isInteger(stage) || stage < 1 || stage > s.progress.cleared) throw new Error("Auto can only replay stages you have already beaten.");
+        if (!squadUnits(s).some(Boolean)) throw new Error("Put a creature in your squad first.");
+      }
+      if (stage !== s.farm.stage || !op.on) s.farm.creditMs = 0;
+      if (stage !== s.farm.stage) {
+        s.farm.wins = 0;
+        s.farm.losses = 0;
+      }
+      s.farm.on = !!op.on;
+      s.farm.stage = Math.max(0, Math.min(stage | 0, s.progress.cleared));
+      return {};
+    }
+    case "tick": {
+      const r = advanceClock(s.clock, op.wall, op.visible, !!op.exact);
+      s.clock = r.clock;
+      let done = { n: 0, wins: 0, xp: 0, coins: 0, fights: [] };
+      const ms = r.openMs + Math.min(r.awayMs, T.farm.capMs);
+      if (s.farm.on && ms > 0) {
+        s.farm.creditMs += ms;
+        done = farmRun(s);
+        if (r.awayMs >= (op.exact ? T.clock.reportMs : 1) && done.n > 0) {
+          const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, coins: 0 };
+          s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, coins: a.coins + done.coins };
+        }
+      }
+      return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp };
+    }
+    case "startExpedition": {
+      const tier = tierOf(op.tier);
+      if (!tier) throw new Error("There is no such expedition.");
+      if (s.expeditions.length >= T.expedition.slots) throw new Error("All your expeditions are out. Wait for one to come back.");
+      const cards = [...new Set(op.cards || [])];
+      if (!cards.length) throw new Error("Choose at least one creature to send.");
+      if (cards.length > T.expedition.maxCards) throw new Error(`An expedition takes ${T.expedition.maxCards} creatures at most.`);
+      const squad = new Set(squadUids(s));
+      const out = new Set(awayUids(s));
+      for (const uid of cards) {
+        const card = s.cards[uid];
+        if (!card) throw new Error("You do not have that card.");
+        if (CARDS[card.id].kind !== "creature") throw new Error("Only creatures go on expeditions.");
+        if (squad.has(uid)) throw new Error("Creatures in your squad cannot go. Take them out first.");
+        if (out.has(uid)) throw new Error("That creature is already out on an expedition.");
+      }
+      s.expeditions.push({ no: s.counters.expedition++, tier: tier.id, start: ctx.now, cards });
+      return {};
+    }
+    case "claimExpedition": {
+      const i = s.expeditions.findIndex((e2) => e2.no === op.no);
+      if (i < 0) throw new Error("There is no such expedition.");
+      const e = s.expeditions[i];
+      if (ctx.now < returnsAt(e)) throw new Error("That expedition is not back yet.");
+      s.expeditions.splice(i, 1);
+      const elements = e.cards.filter((uid) => s.cards[uid]).map((uid) => CARDS[s.cards[uid].id].element);
+      const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements, serials: s.serials, given: op.serials || null, now: ctx.now });
+      s.serials = loot.serials;
+      return { cards: addCards(s, loot.cards, ctx.now) };
+    }
+    case "dismissAway": {
+      s.away = null;
+      return {};
+    }
+    case "setting": {
+      s.settings[op.key] = op.value;
+      return {};
+    }
+    default:
+      throw new Error(`unknown op: ${op.type}`);
+  }
+}
+
+// js/game/save.js
+var SAVE_VERSION = 3;
+function newSave(seed, now) {
+  return {
+    v: SAVE_VERSION,
+    seed: seed >>> 0,
+    createdAt: now,
+    coins: T.start.coins,
+    packs: { ...T.start.packs },
+    cards: {},
+    // uid -> { id, n, r, xp, at }
+    serials: {},
+    // card id -> copies created so far
+    index: {},
+    // card id -> { n, first, best }
+    counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
+    squad: [0, 1, 2].map(() => ({ c: null, e: null, b: null })),
+    progress: { cleared: 0 },
+    farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
+    expeditions: [],
+    // { no, tier, start, cards: [uid] }
+    daily: { date: null, done: false },
+    clock: { lastSeen: now },
+    away: null,
+    // { ms, fights, wins, xp, coins }: what the Farm did while away, waiting to be shown
+    battle: null,
+    // { mode, stage, date, seed, sides, actions }
+    settings: { speed: 1 }
+  };
+}
+var MIGRATIONS = {};
+function fail(why) {
+  throw new Error(`This save cannot be used: ${why}.`);
+}
+function validate(save) {
+  const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (!isObj(save)) fail("it is not a save");
+  if (save.v !== SAVE_VERSION) fail("its version is not supported");
+  if (!Number.isFinite(save.seed)) fail("the seed is missing");
+  if (!Number.isFinite(save.coins) || save.coins < 0) fail("the coin count is broken");
+  for (const key of ["packs", "cards", "serials", "index", "counters", "progress", "farm", "daily", "clock", "settings"]) {
+    if (!isObj(save[key])) fail(`"${key}" is missing`);
+  }
+  if (!Array.isArray(save.squad) || save.squad.length !== 3) fail("the squad is broken");
+  if (!Array.isArray(save.expeditions)) fail("the expeditions are broken");
+  for (const [uid, card] of Object.entries(save.cards)) {
+    const def = CARDS[card?.id];
+    if (!def) fail(`it holds an unknown card (${uid})`);
+    if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
+    if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
+    card.xp = Math.min(card.xp, xpCapOf(card));
+    for (const key of Object.keys(def.stats)) if (!Number.isFinite(card.r?.[key])) fail(`card ${uid} has no ${key}`);
+  }
+  for (const [id, n] of Object.entries(save.packs)) {
+    if (T.packs[id]) continue;
+    delete save.packs[id];
+    if (Number.isInteger(n) && n > 0) save.packs[T.rewards.pack] = (save.packs[T.rewards.pack] || 0) + n;
+  }
+  const kinds = { c: "creature", e: "equipment", b: "blessing" };
+  for (const slot of save.squad) {
+    for (const role of Object.keys(kinds)) {
+      const card = save.cards[slot[role]];
+      if (!card || CARDS[card.id].kind !== kinds[role]) slot[role] = null;
+    }
+  }
+  for (const e of save.expeditions) e.cards = (e.cards || []).filter((uid) => save.cards[uid] && CARDS[save.cards[uid].id].kind === "creature");
+  save.expeditions = save.expeditions.filter((e) => e.cards.length && T.expedition.tiers.some((t) => t.id === e.tier) && Number.isFinite(e.start));
+  const out = new Set(save.expeditions.flatMap((e) => e.cards));
+  for (const slot of save.squad) if (out.has(slot.c)) slot.c = null;
+  if (!Number.isFinite(save.clock.lastSeen)) fail("the clock is broken");
+  if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail("the progress is broken");
+  save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
+  if (save.farm.stage < 1) save.farm.on = false;
+  return save;
+}
+function migrate(raw, extra = {}) {
+  const migrations = { ...MIGRATIONS, ...extra };
+  let save;
+  try {
+    save = typeof raw === "string" ? JSON.parse(raw) : structuredClone(raw);
+  } catch {
+    fail("it is not readable");
+  }
+  if (!save || typeof save !== "object" || !Number.isInteger(save.v)) fail("it is not a DreamGravity save");
+  if (save.v > SAVE_VERSION) fail("it comes from a newer version of the game");
+  while (save.v < SAVE_VERSION) {
+    const step2 = migrations[save.v];
+    if (!step2) throw Object.assign(new Error("This save cannot be used: it is from before card numbers were shared, when everyone started again."), { tooOld: true });
+    const from = save.v;
+    save = step2(save);
+    if (save.v !== from + 1) fail(`the step from version ${from} is broken`);
+  }
+  return validate(save);
+}
+
+// server/play.js
+var MOVES = {
+  openPack: ["pack"],
+  buyPack: ["pack"],
+  setSquad: ["slot", "role", "uid"],
+  autoSquad: [],
+  feed: ["target", "fodder"],
+  startBattle: ["mode", "stage"],
+  battleAction: ["action"],
+  finishBattle: [],
+  leaveBattle: [],
+  farm: ["on", "stage"],
+  startExpedition: ["tier", "cards"],
+  claimExpedition: ["no"],
+  dismissAway: [],
+  setting: ["key", "value"]
+};
+var MINTS = ["openPack", "claimExpedition"];
+var MAX_MOVES = 400;
+var dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);
+function clean(op) {
+  const fields = MOVES[op?.type];
+  if (!fields) return null;
+  const out = { type: op.type };
+  for (const key of fields) if (op[key] !== void 0) out[key] = op[key];
+  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2))) return null;
+  return out;
+}
+async function play({ user, ops, db, now, seed }) {
+  if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: "Too many moves at once." } };
+  const row = await db.lock(user, now, () => newSave(seed(), now));
+  if (!row) return { status: 409, body: { error: "Another move is still being worked on. Try again." } };
+  try {
+    let save = migrate(row.data);
+    const ctx = { now, dateKey: dateKeyOf(now) };
+    save = applyOp(save, { type: "tick", wall: now, visible: true, exact: true }, ctx).save;
+    const results = [];
+    for (const raw of ops) {
+      if (raw?.type === "restart") {
+        save = newSave(seed(), now);
+        results.push({ result: {} });
+        continue;
+      }
+      const op = clean(raw);
+      if (!op) {
+        results.push({ error: "That move is not allowed." });
+        break;
+      }
+      try {
+        if (MINTS.includes(op.type)) {
+          const designs = mintPlan(save, op);
+          applyOp(save, { ...op, serials: designs.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+          op.serials = designs.length ? await db.mint(user, designs) : [];
+        }
+        const out = applyOp(save, op, ctx);
+        save = out.save;
+        results.push({ result: out.result });
+      } catch (e) {
+        if (e.constructor !== Error) throw e;
+        results.push({ error: e.message });
+        break;
+      }
+    }
+    await db.write(user, save, row.rev);
+    return { status: 200, body: { save, results, now } };
+  } catch (e) {
+    await db.unlock(user);
+    throw e;
+  }
+}
+var LOCK_MS = 15e3;
+
+// server/edge.js
+var CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS"
+};
+var json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+var must = ({ data, error }) => {
+  if (error) throw new Error(`database: ${error.message}`);
+  return data;
+};
+function database(admin) {
+  return {
+    async lock(user, now, fresh) {
+      const until = new Date(now + LOCK_MS).toISOString();
+      const free = `lock_until.is.null,lock_until.lt."${new Date(now).toISOString()}"`;
+      const rows = must(await admin.from("saves").update({ lock_until: until }).eq("user_id", user).or(free).select("data, rev"));
+      if (rows.length) return { data: rows[0].data, rev: Number(rows[0].rev) };
+      const made = await admin.from("saves").insert({ user_id: user, data: fresh(), rev: 1, lock_until: until }).select("data, rev");
+      if (made.error) {
+        if (made.error.code === "23505") return null;
+        throw new Error(`database: ${made.error.message}`);
+      }
+      return { data: made.data[0].data, rev: 1 };
+    },
+    async mint(user, designs) {
+      return must(await admin.rpc("mint_cards", { owner: user, ids: designs })).map(Number);
+    },
+    async write(user, data, rev) {
+      must(await admin.from("saves").update({ data, rev: rev + 1, lock_until: null }).eq("user_id", user).select("rev"));
+    },
+    async unlock(user) {
+      await admin.from("saves").update({ lock_until: null }).eq("user_id", user);
+    }
+  };
+}
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json(405, { error: "POST only." });
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: who } = await admin.auth.getUser(token);
+    if (!who?.user) return json(401, { error: "Sign in first." });
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return json(400, { error: "Not a move list." });
+    }
+    const out = await play({
+      user: who.user.id,
+      ops: body?.ops ?? [],
+      db: database(admin),
+      now: Date.now(),
+      seed: () => crypto.getRandomValues(new Uint32Array(1))[0]
+    });
+    return json(out.status, out.body);
+  } catch (e) {
+    console.error(e);
+    return json(500, { error: "The server had a problem. Try again." });
+  }
+});

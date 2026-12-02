@@ -32,7 +32,7 @@ export function expeditionsPart(ui) {
 
     const running = s.expeditions.map((e) => {
         const time = h('span', { class: 'exp-time' });
-        const claim = button('Collect', async () => { claim.disabled = true; const r = await ui.mint({ type: 'claimExpedition', no: e.no }); claim.disabled = false; if (r) showLoot(ui, r.cards); }, { cls: 'btn--go' });
+        const claim = button('Collect', async () => { claim.disabled = true; const r = await ui.ask({ type: 'claimExpedition', no: e.no }); claim.disabled = false; if (r) showLoot(ui, r.cards); }, { cls: 'btn--go' });
         const update = () => {
             const ms = returnsAt(e) - now();
             claim.hidden = ms > 0;

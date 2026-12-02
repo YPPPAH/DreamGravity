@@ -8,17 +8,17 @@ export const TEST = globalThis.__dgTest || null;
 
 export const STORE = TEST ? 'dreamgravity.test' : 'dreamgravity';
 const KEY = `${STORE}.save`;
-const BACKUP = `${STORE}.save.backup`;
 
-let offset = 0;                               // only ever changed by the walk-through
-export const now = () => Date.now() + offset;
-export const shiftClock = (ms) => { offset += ms; };
+// The game's clock is the server's: every answer from the server sets it right, so a wrong device
+// clock changes nothing. (The walk-through moves time by moving its stand-in server's clock.)
+let offset = 0;
+let shift = 0;
+export const now = () => Date.now() + offset + shift;
+export const syncClock = (serverNow) => { offset = serverNow - shift - Date.now(); };
+export const shiftClock = (ms) => { shift += ms; };
 
-export function dateKey(t = now()) {
-    const d = new Date(t);
-    const two = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-}
+/** Today, as the server counts it: the day changes at midnight UTC for everyone. */
+export const dateKey = (t = now()) => new Date(t).toISOString().slice(0, 10);
 
 export function randomSeed() {
     const a = new Uint32Array(1);
@@ -26,22 +26,20 @@ export function randomSeed() {
     return a[0];
 }
 
-export function loadText() {
-    try { return localStorage.getItem(KEY); } catch { return null; }
+/**
+ * The browser keeps a copy of the save so the game can be shown at once, and looked at offline. It is
+ * only a copy: the real save is on the server. @returns the copy for that player, or null
+ */
+export function loadCache(user) {
+    try {
+        const c = JSON.parse(localStorage.getItem(KEY));
+        return c && c.user === user && c.save ? c.save : null;
+    } catch { return null; }
 }
 
 /** @returns {boolean} false when the browser refused to store it (private mode, full storage) */
-export function storeText(text) {
-    try { localStorage.setItem(KEY, text); return true; } catch { return false; }
-}
-
-/** Keeps a copy of a save that could not be read, so nothing is lost when a fresh one replaces it. */
-export function backupText(text) {
-    try { localStorage.setItem(BACKUP, text); } catch { /* nothing more we can do */ }
-}
-
-export function eraseSave() {
-    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+export function storeCache(user, save) {
+    try { localStorage.setItem(KEY, JSON.stringify({ user, save })); return true; } catch { return false; }
 }
 
 /** Asks the browser not to clear the save when it is short of space. It may say no. */

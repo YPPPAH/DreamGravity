@@ -33,7 +33,7 @@ export function openPacks(ui, first = null) {
     async function reveal(id) {
         if (opening) return;
         opening = true;
-        const r = await ui.mint({ type: 'openPack', pack: id });
+        const r = await ui.ask({ type: 'openPack', pack: id });
         opening = false;
         if (!r) { close(); return; }
         const save = ui.store.save;

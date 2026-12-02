@@ -12,12 +12,17 @@ import { T } from '../data/tuning.js';
 /** Coins an hour of won Farm fights on `stage` pays. */
 export const coinsPerHour = (stage) => T.farm.coinBase + T.farm.coinMul * Math.pow(stage, T.farm.coinPow);
 
-/** @returns {{ clock: { lastSeen: number }, openMs: number, awayMs: number }} */
-export function advanceClock(clock, wall, visible) {
+/**
+ * `exact` is for a clock that can be trusted (the server's): every millisecond since the last look
+ * counts, however long or short the gap.
+ * @returns {{ clock: { lastSeen: number }, openMs: number, awayMs: number }}
+ */
+export function advanceClock(clock, wall, visible, exact = false) {
     if (!visible) return { clock, openMs: 0, awayMs: 0 };
     const gap = wall - clock.lastSeen;
     if (!(gap > 0)) return { clock, openMs: 0, awayMs: 0 };
     const next = { ...clock, lastSeen: wall };
+    if (exact) return { clock: next, openMs: 0, awayMs: gap };
     if (gap >= T.clock.minGapMs) return { clock: next, openMs: 0, awayMs: gap };
     return { clock: next, openMs: Math.min(gap, T.clock.maxTickMs), awayMs: 0 };
 }

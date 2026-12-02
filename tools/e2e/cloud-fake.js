@@ -1,33 +1,48 @@
-// A stand-in for the cloud that lives in this browser, for the walk-through (tools/e2e/serve.mjs puts it in).
-// It keeps the same promises as the real one: one save per player, and a write only goes through
-// against the revision it was based on. "Sending a link" signs the player in at once.
+// A stand-in for the game's server that lives in this browser, for the walk-through
+// (tools/e2e/serve.mjs puts it in). It runs the real server code (server/play.js) against a database
+// kept in localStorage, and keeps the same promises about accounts: a guest is a real player, adding
+// an email keeps the game, and signing out starts a new guest. "Sending a link" works at once.
+import { play } from '../../server/play.js';
+import { memoryDb } from '../../server/memory-db.js';
+import { now } from '../../js/ui/platform.js';
+
 const KEY = 'dreamgravity.fakecloud';
 
 export function fakeBackend() {
-    const read = () => ({ user: null, saves: {}, serials: {}, ...JSON.parse(localStorage.getItem(KEY) || '{}') });
-    const write = (db) => localStorage.setItem(KEY, JSON.stringify(db));
+    const read = () => ({ user: null, accounts: {}, guests: 0, db: null, ...JSON.parse(localStorage.getItem(KEY) || '{}') });
+    const write = (state) => localStorage.setItem(KEY, JSON.stringify(state));
+    const db = memoryDb({ get: () => read().db, set: (value) => write({ ...read(), db: value }) });
     const listeners = new Set();
-    const user = () => { const email = read().user; return email ? { id: `id-${email}`, email } : null; };
+    const user = () => { const u = read().user; return u ? { id: u.id, email: u.email, guest: !u.email } : null; };
     const tell = () => { for (const f of listeners) f(user()); };
+    const guest = (state) => ({ ...state, guests: state.guests + 1, user: { id: `guest-${state.guests + 1}`, email: null } });
+    let seeds = 7000;
     return {
+        async start() { if (!read().user) write(guest(read())); },
         user,
         onChange(f) { listeners.add(f); },
-        async sendLink(email) { write({ ...read(), user: email }); tell(); },
-        async signOut() { write({ ...read(), user: null }); tell(); },
-        async takeSerials(ids) {
-            const db = read();
-            const out = ids.map((id) => (db.serials[id] = (db.serials[id] || 0) + 1));
-            write(db);
-            return out;
+        async play(ops) {
+            if (window.__dgOffline) throw new Error('The server could not be reached.');
+            const out = await play({ user: user().id, ops: JSON.parse(JSON.stringify(ops)), db, now: now(), seed: () => seeds++ });
+            if (out.status !== 200) throw new Error(out.body.error);
+            return JSON.parse(JSON.stringify(out.body));
         },
-        async pull() { return read().saves[user().id] || null; },
-        async push(data, rev) {
-            const db = read();
-            const mine = db.saves[user().id];
-            if ((mine ? mine.rev : null) !== rev) return { conflict: true };
-            db.saves[user().id] = { data: JSON.parse(JSON.stringify(data)), rev: (rev || 0) + 1 };
-            write(db);
-            return { rev: (rev || 0) + 1 };
+        async addEmail(email) {
+            const state = read();
+            if (state.accounts[email]) return { taken: true };
+            state.accounts[email] = state.user.id;
+            state.user.email = email;
+            write(state);
+            tell();
+            return {};
         },
+        async signIn(email) {
+            const state = read();
+            if (!state.accounts[email]) throw new Error('There is no account with that email.');
+            state.user = { id: state.accounts[email], email };
+            write(state);
+            tell();
+        },
+        async signOut() { write(guest(read())); tell(); },
     };
 }

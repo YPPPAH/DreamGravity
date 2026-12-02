@@ -1,0 +1,146 @@
+// The server's side: moves come in, the rules run on the server's save, and nothing the browser
+// sends can give a player coins, cards, numbers or time.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { T } from '../js/data/tuning.js';
+import { CARDS } from '../js/data/cards.js';
+import { play, dateKeyOf, LOCK_MS } from '../server/play.js';
+import { memoryDb } from '../server/memory-db.js';
+import { replay } from '../js/game/battle.js';
+import { autoAction, carefulAction } from '../js/game/ai.js';
+import { totalXpFor } from '../js/game/cards.js';
+
+const H = 3600 * 1000;
+const NOW = 1_800_000_000_000;
+
+function world() {
+    let value = null;
+    const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
+    const db = memoryDb(store);
+    let seeds = 100;
+    const send = (user, ops, now = NOW) => play({ user, ops, db, now, seed: () => seeds++ });
+    return { db, store, send, data: () => value };
+}
+
+test('a first request makes a new game, and packs get their numbers from the shared count', async () => {
+    const w = world();
+    const a = await w.send('ana', []);
+    assert.equal(a.status, 200);
+    assert.deepEqual([a.body.save.coins, a.body.save.packs, Object.keys(a.body.save.cards).length], [T.start.coins, { starter: 1 }, 0]);
+    const opened = await w.send('ana', [{ type: 'openPack', pack: 'starter' }]);
+    const cards = opened.body.results[0].result.cards.map((c) => opened.body.save.cards[c.uid]);
+    assert.equal(cards.length, 3);
+    assert.ok(cards.every((c) => c.n === 1), 'the first of each design in the whole game');
+    // another player opening the same designs gets the next numbers, and the ledger knows who has what
+    const ben = await w.send('ben', [{ type: 'openPack', pack: 'starter' }]);
+    const all = [...cards, ...Object.values(ben.body.save.cards)];
+    assert.equal(new Set(all.map((c) => `${c.id}#${c.n}`)).size, 6, 'no two cards in the game share a number');
+    assert.equal(w.data().cards.length, 6);
+    assert.deepEqual(w.data().cards.filter((c) => c.owner === 'ana').map((c) => `${c.card}#${c.n}`).sort(), cards.map((c) => `${c.id}#${c.n}`).sort());
+});
+
+test('what the browser sends cannot give a player anything', async () => {
+    const w = world();
+    await w.send('ana', [{ type: 'openPack', pack: 'starter' }]);
+    const before = w.data().saves.ana.data;
+    // numbers, time and extra fields in a move are dropped
+    const packs = Math.floor(before.coins / T.packs.starter.price);
+    const buy = { type: 'buyPack', pack: 'starter', coins: 99999, serials: [1, 1, 1] };
+    const again = await w.send('ana', [...new Array(packs).fill(buy), buy]);
+    assert.match(again.body.results.at(-1).error, /more coins/, 'only as many packs as the coins on the server pay for');
+    assert.equal(again.body.save.coins, before.coins - packs * T.packs.starter.price);
+    // moves that only the server makes for itself are refused
+    for (const op of [{ type: 'tick', wall: NOW + 99 * H, visible: true }, { type: 'replace', save: {} }, { type: 'setting', key: 'coins', value: 5 }, null, 'buyPack']) {
+        const r = await w.send('ana', [op]);
+        assert.match(r.body.results[0].error, /not allowed/);
+    }
+    assert.equal(w.data().saves.ana.data.coins, before.coins - packs * T.packs.starter.price);
+    // a pack that is not there uses up no card numbers
+    const serials = structuredClone(w.data().serials);
+    const none = await w.send('ana', [...new Array(packs + 1).fill({ type: 'openPack', pack: 'starter' })]);
+    assert.match(none.body.results.at(-1).error, /no pack/);
+    Object.assign(serials, w.data().serials);            // the packs that were really there did take numbers
+    // the first refused move stops the rest
+    const more = await w.send('ana', [{ type: 'openPack', pack: 'starter' }]);
+    assert.match(more.body.results[0].error, /no pack/);
+    assert.deepEqual(w.data().serials, serials);
+    const two = await w.send('ana', [{ type: 'openPack', pack: 'starter' }, { type: 'autoSquad' }]);
+    assert.equal(two.body.results.length, 1);
+    assert.equal((await w.send('ana', new Array(401).fill({ type: 'autoSquad' }))).status, 400);
+});
+
+test('time is the server\'s: the Farm earns by its clock, and an expedition cannot be hurried', async () => {
+    const w = world();
+    let r = await w.send('ana', [{ type: 'openPack', pack: 'starter' }, { type: 'autoSquad' }]);
+    // put the game where the Farm can run (tests may write the database; players cannot)
+    const db = w.data();
+    const save = db.saves.ana.data;
+    save.progress.cleared = 3;
+    for (const slot of save.squad) save.cards[slot.c].xp = totalXpFor(8);
+    save.cards['pike#900'] = { id: 'pike', n: 900, r: { damage: 27, health: 80 }, xp: 0, at: NOW };
+    w.store.set(db);
+    r = await w.send('ana', [{ type: 'farm', on: true, stage: 2 }, { type: 'startExpedition', tier: 'short', cards: ['pike#900'] }]);
+    assert.deepEqual(r.body.results.map((x) => !!x.result), [true, true]);
+    const coins = r.body.save.coins;
+    // 40 seconds later by the server's clock: every second counted, no summary for a short gap
+    r = await w.send('ana', [], NOW + 40000);
+    assert.ok(r.body.save.farm.wins >= 1 && r.body.save.away === null);
+    assert.match((await w.send('ana', [{ type: 'claimExpedition', no: 0 }], NOW + 60000)).body.results[0].error, /not back yet/);
+    // three hours later: the Farm kept going, the summary waits, the expedition is back with a numbered item
+    r = await w.send('ana', [{ type: 'claimExpedition', no: 0 }], NOW + 3 * H);
+    assert.ok(r.body.save.coins > coins && r.body.save.away.fights > 100);
+    const [loot] = r.body.results[0].result.cards;
+    assert.equal(CARDS[r.body.save.cards[loot.uid].id].element, 'water');
+    assert.ok(w.data().cards.some((c) => `${c.card}#${c.n}` === loot.uid && c.owner === 'ana'));
+    assert.equal(dateKeyOf(Date.UTC(2026, 11, 2, 23, 59)), '2026-12-02');
+});
+
+test('a battle is checked move by move, and its reward is paid once', async () => {
+    const w = world();
+    await w.send('ana', [{ type: 'openPack', pack: 'starter' }, { type: 'autoSquad' }]);
+    let r = await w.send('ana', [{ type: 'startBattle', mode: 'trail' }]);
+    const battle = r.body.save.battle;
+    assert.match((await w.send('ana', [{ type: 'finishBattle' }])).body.results[0].error, /not over/);
+    assert.match((await w.send('ana', [{ type: 'battleAction', action: { type: 'attack', target: 0 } }])).body.results[0].error, /illegal/);
+    // play it out here the way the browser does, then send the moves in one go
+    const moves = [];
+    for (;;) {
+        const state = replay({ ...battle, actions: moves.map((m) => m.action), enemy: autoAction }).state;
+        if (state.winner != null) break;
+        const a = carefulAction(state);
+        moves.push({ type: 'battleAction', action: { type: a.type, target: a.target ?? null } });
+    }
+    r = await w.send('ana', [...moves, { type: 'finishBattle' }]);
+    const end = r.body.results.at(-1).result;
+    assert.equal(r.body.results.length, moves.length + 1);
+    if (end.won) assert.deepEqual([r.body.save.progress.cleared, r.body.save.packs.starter], [1, T.rewards.stage]);
+    else assert.equal(r.body.save.progress.cleared, 0);
+    assert.match((await w.send('ana', [{ type: 'finishBattle' }])).body.results[0].error, /no battle/);
+});
+
+test('two requests for the same player cannot run at once', async () => {
+    const w = world();
+    await w.send('ana', []);
+    const db = w.data();
+    db.saves.ana.lockUntil = NOW + LOCK_MS;
+    w.store.set(db);
+    assert.equal((await w.send('ana', [{ type: 'autoSquad' }])).status, 409);
+    assert.equal((await w.send('ana', [{ type: 'autoSquad' }], NOW + LOCK_MS + 1)).status, 200, 'a lock left behind runs out');
+    assert.equal(w.data().saves.ana.lockUntil, 0);
+});
+
+test('starting over makes a new game on the server, and the built bundle is the current code', async () => {
+    const w = world();
+    await w.send('ana', [{ type: 'openPack', pack: 'starter' }]);
+    const r = await w.send('ana', [{ type: 'restart' }]);
+    assert.deepEqual([Object.keys(r.body.save.cards).length, r.body.save.packs, r.body.save.coins], [0, { starter: 1 }, T.start.coins]);
+    assert.equal(w.data().cards.length, 3, 'the ledger keeps what was created');
+    // supabase/functions/play/index.ts is built from the sources; a stale one would run old rules
+    const { readFileSync } = await import('node:fs');
+    const built = readFileSync(new URL('../supabase/functions/play/index.ts', import.meta.url), 'utf8');
+    for (const file of ['../js/data/tuning.js', '../js/data/cards.js']) {
+        const src = readFileSync(new URL(file, import.meta.url), 'utf8');
+        for (const m of src.matchAll(/(?:creature|equipment|blessing)\('([a-z_]+)'/g)) assert.ok(built.includes(m[1]), `the server bundle is missing ${m[1]}: run tools/build-server.mjs`);
+    }
+    assert.ok(built.includes(`growA: ${T.stage.growA}`) && built.includes('restart'), 'the server bundle is out of date: run tools/build-server.mjs');
+});

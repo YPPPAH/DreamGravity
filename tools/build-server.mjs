@@ -1,0 +1,17 @@
+// Bundles the server (server/edge.js and the rules it uses) into the one file Supabase deploys:
+// supabase/functions/play/index.ts. Run it after any change to js/game, js/data or server/.
+//   DG_NODE_MODULES=<folder with esbuild> node tools/build-server.mjs
+import { writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+if (!process.env.DG_NODE_MODULES) throw new Error('Set DG_NODE_MODULES to a node_modules folder that has esbuild.');
+const esbuild = await import(pathToFileURL(join(process.env.DG_NODE_MODULES, 'esbuild', 'lib', 'main.js')).href);
+const out = await esbuild.build({
+    entryPoints: [join(root, 'server', 'edge.js')], bundle: true, format: 'esm', platform: 'neutral', target: 'es2022',
+    external: ['npm:*'], write: false, legalComments: 'none',
+});
+const file = join(root, 'supabase', 'functions', 'play', 'index.ts');
+writeFileSync(file, `// @ts-nocheck\n// Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.\n${out.outputFiles[0].text}`);
+console.log(`${file}: ${Math.round(out.outputFiles[0].text.length / 1024)} KB`);
