@@ -5,10 +5,10 @@ import { T, RARITY, elementPct } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, statsOf, valueOf, levelOf, levelInfo, xpForNext, totalXpFor, rollQuality, unitOf, wildUnit, uidOf } from '../js/game/cards.js';
-import { openPack, poolOf } from '../js/game/packs.js';
-import { stageInfo, stageEnemies, stageMult, stageReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
-import { creatureText, attachmentText, elementLine } from '../js/game/describe.js';
+import { mint, statsOf, bestStatsOf, valueOf, levelOf, levelInfo, xpForNext, totalXpFor, unitOf, wildUnit, uidOf } from '../js/game/cards.js';
+import { openPack, packSize } from '../js/game/packs.js';
+import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
+import { creatureText, attachmentText, elementLine, beatenBy } from '../js/game/describe.js';
 
 const OPS = ['damage', 'heal', 'shield', 'status', 'charge', 'cleanse'];
 const TARGETS = ['self', 'target', 'attacker', 'allEnemies', 'allAllies', 'randomEnemy', 'weakestEnemy', 'weakestAlly'];
@@ -129,10 +129,15 @@ test('stats grow 8% of the roll per level and the value follows', () => {
     const fox11 = { ...fox, xp: totalXpFor(11) };
     assert.deepEqual(statsOf(fox11), { damage: Math.floor(14 * 1.8), health: Math.floor(43 * 1.8) });
     assert.ok(valueOf(fox11) > valueOf(fox));
-    const { damage: [dlo, dhi], health: [hlo, hhi] } = CARDS.ember_fox.stats;
-    assert.equal(rollQuality({ ...fox, r: { damage: dhi, health: hhi } }), 100);
-    assert.equal(rollQuality({ ...fox, r: { damage: dlo, health: hlo } }), 0);
-    assert.equal(rollQuality({ ...fox, r: { damage: dhi, health: hlo } }), Math.round((dhi - dlo) * 100 / (dhi - dlo + hhi - hlo)));
+    // "31 of 32": the best roll there is, at the card's own level
+    const { damage: [, dhi], health: [, hhi] } = CARDS.ember_fox.stats;
+    assert.deepEqual(bestStatsOf(fox), { damage: dhi, health: hhi });
+    assert.deepEqual(bestStatsOf(fox11), { damage: Math.floor(dhi * 1.8), health: Math.floor(hhi * 1.8) });
+    assert.deepEqual(bestStatsOf({ ...fox, r: { damage: dhi, health: hhi } }), statsOf({ ...fox, r: { damage: dhi, health: hhi } }));
+    for (const id of CARD_IDS) {
+        const card = mint(id, makeRng(3), 1, 0);
+        for (const [key, value] of Object.entries(statsOf(card))) assert.ok(value <= bestStatsOf(card)[key], `${id} ${key}`);
+    }
     assert.equal(uidOf(fox), 'ember_fox#1');
 });
 
@@ -160,17 +165,20 @@ test('attachments add to their creature, half as much again when the element mat
     assert.equal(unitOf(null), null);
 });
 
-test('packs: size, pool, serial numbers and repeatability', () => {
+test('packs: one kind for now, its size, serial numbers and repeatability', () => {
+    assert.deepEqual(Object.keys(T.packs), ['starter'], 'the Starter Pack is the only pack');
+    assert.ok(T.packs.starter.price > 0, 'and it can be bought');
     const ctx = { seed: 42, packNo: 0, serials: {}, now: 1000 };
-    const a = openPack('basic', ctx);
-    assert.equal(a.cards.length, 3);
-    assert.deepEqual(a, openPack('basic', ctx), 'same seed and pack number, same cards');
-    assert.notDeepEqual(a.cards, openPack('basic', { ...ctx, packNo: 1 }).cards);
+    const a = openPack('starter', ctx);
+    assert.equal(packSize('starter'), Object.values(T.packs.starter.holds).reduce((x, y) => x + y, 0));
+    assert.equal(a.cards.length, packSize('starter'));
+    assert.deepEqual(a, openPack('starter', ctx), 'same seed and pack number, same cards');
+    assert.notDeepEqual(a.cards, openPack('starter', { ...ctx, packNo: 1 }).cards);
     assert.deepEqual(ctx.serials, {}, 'the counters passed in are not changed');
     let serials = {};
     const seen = {};
     for (let i = 0; i < 400; i++) {
-        const r = openPack('basic', { seed: 7, packNo: i, serials, now: 0 });
+        const r = openPack('starter', { seed: 7, packNo: i, serials, now: 0 });
         for (const c of r.cards) {
             seen[c.id] = (seen[c.id] || 0) + 1;
             assert.equal(c.n, seen[c.id], 'serials count up from 1 per design');
@@ -178,20 +186,19 @@ test('packs: size, pool, serial numbers and repeatability', () => {
         serials = r.serials;
     }
     assert.equal(Object.keys(seen).length, 28, 'every design can drop');
-    for (const el of T.elements) {
-        const r = openPack(el, { seed: 3, packNo: 9, serials: {}, now: 0 });
-        assert.ok(r.cards.every((c) => CARDS[c.id].element === el));
-        assert.equal(poolOf(el).length, 7);
-    }
     assert.throws(() => openPack('nope', ctx));
+    assert.throws(() => packSize('nope'));
 });
 
-test('the starter pack always makes a playable squad', () => {
+test('a pack holds what its recipe says, and its creatures are of different elements', () => {
+    const { holds } = T.packs.starter;
+    const want = ['creature', 'equipment', 'blessing'].flatMap((kind) => Array(holds[kind] || 0).fill(kind));
+    assert.ok(holds.creature >= 3, 'the first pack has to fill a squad');
     for (let seed = 0; seed < 200; seed++) {
         const { cards } = openPack('starter', { seed, packNo: 0, serials: {}, now: 0 });
-        const kinds = cards.map((c) => CARDS[c.id].kind);
-        assert.deepEqual(kinds, ['creature', 'creature', 'creature', 'equipment', 'blessing']);
-        assert.equal(new Set(cards.slice(0, 3).map((c) => CARDS[c.id].element)).size, 3);
+        assert.deepEqual(cards.map((c) => CARDS[c.id].kind), want);
+        const creatures = cards.filter((c) => CARDS[c.id].kind === 'creature');
+        assert.equal(new Set(creatures.map((c) => CARDS[c.id].element)).size, Math.min(creatures.length, T.elements.length));
     }
 });
 
@@ -203,8 +210,12 @@ test('a made-up Rare card works with no code change', () => {
         assert.equal(valueOf(card), Math.floor((card.r.damage * T.value.damage + card.r.health * T.value.health) * RARITY.rare.valuePct / 100));
         let rare = 0;
         let total = 0;
-        for (let i = 0; i < 600; i++) {
-            for (const c of openPack('fire', { seed: 11, packNo: i, serials: {}, now: 0 }).cards) { total++; if (c.id === 'test_lynx') rare++; }
+        for (let i = 0; i < 1500; i++) {
+            for (const c of openPack('starter', { seed: 11, packNo: i, serials: {}, now: 0 }).cards) {
+                if (CARDS[c.id].kind !== 'creature' || CARDS[c.id].element !== 'fire') continue;      // the places the lynx can drop in
+                total++;
+                if (c.id === 'test_lynx') rare++;
+            }
         }
         const share = RARITY.rare.weight / (RARITY.rare.weight + RARITY.common.weight);
         assert.ok(Math.abs(rare / total - share) < 0.05, `rare share ${rare / total} vs ${share}`);
@@ -231,10 +242,13 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
         assert.equal(new Set(foes.map((f) => f.element)).size, 3, 'three different elements');
         assert.equal(foes[1].element, stageInfo(n).element, 'the middle one belongs to the block');
         if (n % 5 === 0) assert.ok(foes[1].elder);
-        assert.equal(stageReward(n).pack, n % 5 === 0 ? stageInfo(n).element : 'basic');
+        assert.deepEqual(stageReward(n), { pack: T.rewards.pack, count: n % 5 === 0 ? T.rewards.boss : T.rewards.stage });
         assert.ok(stageMult(n + 1) > stageMult(n));
         assert.ok(stageMult(n + 5) < stageMult(n) * 2 || n < 3, 'never doubles within a block after the first steps');
     }
+    assert.ok(T.packs[T.rewards.pack], 'rewards are paid in a pack that exists');
+    assert.ok(T.rewards.boss > T.rewards.stage, 'a boss pays more than a plain stage');
+    assert.deepEqual(dailyReward(), { pack: T.rewards.pack, count: T.rewards.daily });
     const elder = stageEnemies(5).find((f) => f.elder);
     const plain = wildUnit(elder.cardId, stageMult(5));
     assert.ok(elder.name.startsWith('Elder '));
@@ -255,13 +269,15 @@ test('rules text is written from the data and reads as sentences', () => {
             ? [creatureText(def).ability.text, creatureText(def).passive?.text].filter(Boolean)
             : [attachmentText(def), attachmentText(def, mint(id, makeRng(1), 1, 0))];
         for (const t of texts) {
-            assert.ok(t.length > 10 && t.endsWith('.'), `${id}: ${t}`);
+            assert.ok(t.length > 10 && t.length <= 90 && t.endsWith('.'), `${id}: ${t}`);
             assert.ok(!/undefined|NaN|\$|\[object/.test(t), `${id}: ${t}`);
         }
     }
     assert.equal(creatureText(CARDS.ember_fox).ability.text, 'Hits one enemy for 180% damage.');
-    assert.equal(creatureText(CARDS.ember_fox).passive.text, 'Its first attack of the battle hits 50% harder.');
+    assert.equal(creatureText(CARDS.ember_fox).passive.text, '+50% damage on its first attack.');
     assert.equal(creatureText(CARDS.pond_frog).ability.text, 'Hits one enemy for 120% damage. The target skips its next turn.');
-    assert.equal(creatureText(CARDS.lava_toad).passive.text, 'When it is hit: burns the attacker for 30% damage a turn, for 2 turns.');
+    assert.equal(creatureText(CARDS.lava_toad).passive.text, 'When hit: burns the attacker for 30% damage a turn, for 2 turns.');
+    assert.equal(attachmentText(CARDS.torch), `+${CARDS.torch.stats.damage[0]} to ${CARDS.torch.stats.damage[1]} damage for its creature.`);
     assert.equal(elementLine('water'), 'Water: strong against Fire, weak against Earth.');
+    for (const el of T.elements) assert.equal(T.beats[beatenBy(el)], el, 'beatenBy is the other direction of beats');
 });

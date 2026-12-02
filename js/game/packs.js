@@ -4,12 +4,16 @@ import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { mint } from './cards.js';
 
-/** Card designs a pack can hold. */
-export function poolOf(packId) {
+const KINDS = ['creature', 'equipment', 'blessing'];
+
+function packOf(packId) {
     const pack = T.packs[packId];
     if (!pack) throw new Error(`unknown pack: ${packId}`);
-    return CARD_IDS.filter((id) => !pack.element || CARDS[id].element === pack.element);
+    return pack;
 }
+
+/** How many cards a pack holds. */
+export const packSize = (packId) => KINDS.reduce((sum, kind) => sum + (packOf(packId).holds[kind] || 0), 0);
 
 function rollDesign(rng, pool) {
     // rarity first (by weight, among the rarities this pool has cards for), then a design of that rarity
@@ -18,11 +22,17 @@ function rollDesign(rng, pool) {
     return rng.pick(pool.filter((id) => CARDS[id].rarity === rarity));
 }
 
-/** The starter pack always makes a playable squad: three creatures of different elements, one equipment, one blessing. */
-function starterDesigns(rng) {
-    const elements = rng.shuffle(T.elements).slice(0, 3);
+/** Creatures first, each of a different element while the elements last, then equipment, then blessings. */
+function rollDesigns(pack, rng) {
     const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (!element || CARDS[id].element === element));
-    return [...elements.map((el) => rng.pick(of('creature', el))), rng.pick(of('equipment')), rng.pick(of('blessing'))];
+    const elements = rng.shuffle(T.elements);
+    const out = [];
+    for (const kind of KINDS) {
+        for (let i = 0; i < (pack.holds[kind] || 0); i++) {
+            out.push(rollDesign(rng, of(kind, kind === 'creature' ? elements[i % elements.length] : null)));
+        }
+    }
+    return out;
 }
 
 /**
@@ -31,13 +41,9 @@ function starterDesigns(rng) {
  * @returns {{ cards: object[], serials: Record<string, number> }} the new cards and the updated serial counters
  */
 export function openPack(packId, { seed, packNo, serials, now }) {
-    const pack = T.packs[packId];
-    if (!pack) throw new Error(`unknown pack: ${packId}`);
     const rng = makeRng(hashSeed(seed, 'pack', packNo));
-    const pool = poolOf(packId);
-    const designs = packId === 'starter' ? starterDesigns(rng) : Array.from({ length: pack.size }, () => rollDesign(rng, pool));
     const next = { ...serials };
-    const cards = designs.map((id) => {
+    const cards = rollDesigns(packOf(packId), rng).map((id) => {
         next[id] = (next[id] || 0) + 1;
         return mint(id, rng, next[id], now);
     });

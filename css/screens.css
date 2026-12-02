@@ -38,15 +38,42 @@
 .feed-list, .pick-list { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow-y: auto; margin: 10px 0; padding: 2px; }
 .feed-row, .pick-row { display: grid; align-items: center; gap: 8px; padding: 6px; border: 0; cursor: pointer; text-align: left; background: var(--bg); color: var(--plain); box-shadow: 0 0 0 2px var(--line); }
 .feed-row { grid-template-columns: 64px 1fr auto auto auto; }
-.pick-row { grid-template-columns: 64px 1fr auto auto auto; }
+.pick-row { grid-template-columns: 64px 1fr auto; }
 .feed-row.is-on, .pick-row.is-on { background: var(--panel-hi); box-shadow: 0 0 0 2px var(--gold); }
 .feed-name, .pick-name { font-weight: 700; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.feed-meta, .pick-meta { font-size: 13px; white-space: nowrap; }
+.pick-name .ico { height: 18px; vertical-align: -3px; }
+.feed-meta { font-size: 13px; white-space: nowrap; }
 .feed-xp { font-weight: 700; color: var(--gold); white-space: nowrap; }
 @media (max-width: 520px) {
-    .feed-row, .pick-row { grid-template-columns: 64px 1fr auto; }
-    .feed-row .feed-meta, .pick-row .pick-meta:nth-of-type(n+4) { display: none; }
+    .feed-row { grid-template-columns: 64px 1fr auto; }
+    .feed-row .feed-meta { display: none; }
 }
+.pick-text { display: flex; flex-direction: column; min-width: 0; }
+.pick-sub { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-where { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+
+/* a card's details: level, numbers, rules, and what shares its squad slot */
+.xpline { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.xpline .xp-bar { flex: 1; }
+.xpline-lv { font-family: var(--pixel); font-size: 16px; color: var(--gold); white-space: nowrap; }
+.xpline-n { font-size: 13px; color: var(--soft); white-space: nowrap; }
+.statchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.statchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); white-space: nowrap; }
+.statchip strong { font-family: var(--pixel); font-size: 16px; color: var(--text); }
+.statchip .ico { height: 21px; vertical-align: 0; }
+.statchip-word { font-family: var(--pixel); font-size: 8px; text-transform: uppercase; color: var(--gold); }
+.statchip-plus { font-family: var(--pixel); font-size: 16px; color: var(--go-hi); }
+.rule { margin: 0 0 8px; }
+.rule-head { margin: 0; font-family: var(--pixel); font-size: 16px; line-height: 1.3; text-transform: uppercase; color: var(--text); }
+.rule-tag { margin-left: 8px; font-size: 8px; color: var(--soft); white-space: nowrap; }
+.rule .plain { margin: 0; }
+.carry { display: flex; flex-wrap: wrap; gap: 8px; }
+.carry-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px 6px 6px; border: 0; text-align: left; background: var(--bg); color: var(--plain); box-shadow: 0 0 0 2px var(--line); }
+button.carry-item { cursor: pointer; }
+.carry-text { display: flex; flex-direction: column; min-width: 0; }
+.carry-name { font-weight: 700; color: var(--text); }
+.carry-item.is-empty .carry-name { font-weight: 400; color: var(--soft); }
+.carry-sub { font-size: 13px; }
 .code { width: 100%; padding: 8px; background: var(--line); color: var(--plain); border: 2px solid var(--panel-hi); font-family: ui-monospace, monospace; font-size: 12px; resize: vertical; }
 
 /* ---------------------------------------------------------------- squad */

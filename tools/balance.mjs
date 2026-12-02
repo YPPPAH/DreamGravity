@@ -8,7 +8,7 @@
 import { T } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { makeRng } from '../js/game/rng.js';
-import { levelOf, totalXpFor, unitOf, valueOf, wildUnit, xpForNext } from '../js/game/cards.js';
+import { levelOf, totalXpFor, unitOf, wildUnit, xpForNext } from '../js/game/cards.js';
 import { playOut, replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { stageEnemies, stageInfo, stageMult, farmXp } from '../js/game/stages.js';
@@ -22,6 +22,7 @@ const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const pct = (x) => `${Math.round(x * 100)}%`.padStart(4);
 const H = 3600 * 1000;
 const T0 = 1_800_000_000_000;
+const PACK = T.rewards.pack;                 // the pack the game pays in, which is also the one for sale
 
 function winRate(sidesOf, policy, n, seed0 = 0) {
     let wins = 0;
@@ -34,11 +35,8 @@ function winRate(sidesOf, policy, n, seed0 = 0) {
 // ------------------------------------------------------------------ early game
 function starterSquad(seed, extraPacks = 0) {
     let save = newSave(seed, T0);
-    save = applyOp(save, { type: 'openPack', pack: 'starter' }, { now: T0 }).save;
-    for (let i = 0; i < extraPacks; i++) {
-        save.packs.basic = 1;
-        save = applyOp(save, { type: 'openPack', pack: 'basic' }, { now: T0 }).save;
-    }
+    save.packs[PACK] = 1 + extraPacks;
+    for (let i = 0; i <= extraPacks; i++) save = applyOp(save, { type: 'openPack', pack: PACK }, { now: T0 }).save;
     save = applyOp(save, { type: 'autoSquad' }, { now: T0 }).save;
     return squadUnits(save);
 }
@@ -176,7 +174,7 @@ function journey({ seed, days, farmMinutes = 90, sessions = 2, log = false }) {
             if (sessionStart > wall) wall = sessionStart;
             op({ type: 'tick', wall, visible: true, farming: false });         // collect away coins
             op({ type: 'dismissAway' });
-            while (save.coins >= T.packs.basic.price) op({ type: 'buyPack', pack: 'basic' });
+            while (T.packs[PACK].price != null && save.coins >= T.packs[PACK].price) op({ type: 'buyPack', pack: PACK });
             openAll();
             if (!(save.daily.date === ctx().dateKey && save.daily.done)) battle('daily');
             openAll();

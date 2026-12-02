@@ -25,14 +25,13 @@ export const T = {
     value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
 
+    // One kind of pack for now. `holds` is what is inside: so many cards of each kind, and the creatures
+    // are always of different elements. A pack with no price cannot be bought.
     packs: {
-        starter: { name: 'Starter Pack', size: 5, price: null },
-        basic: { name: 'Basic Pack', size: 3, price: 150 },
-        fire: { name: 'Fire Pack', size: 3, price: 250, element: 'fire' },
-        water: { name: 'Water Pack', size: 3, price: 250, element: 'water' },
-        earth: { name: 'Earth Pack', size: 3, price: 250, element: 'earth' },
-        air: { name: 'Air Pack', size: 3, price: 250, element: 'air' },
+        starter: { name: 'Starter Pack', price: 250, holds: { creature: 3, equipment: 1, blessing: 1 } },
     },
+    // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
+    rewards: { pack: 'starter', stage: 1, boss: 2, daily: 1 },
 
     start: { coins: 150, packs: { starter: 1 } },
 

@@ -2,9 +2,10 @@
 import { T } from '../../data/tuning.js';
 import { coinsPerHour } from '../../game/idle.js';
 import { h, button, icon, num } from '../dom.js';
-import { openPacks, packImg, packName } from './packs.js';
+import { packSize } from '../../game/packs.js';
+import { openPacks, packImg, packName, packHolds } from './packs.js';
 
-const FOR_SALE = ['basic', 'fire', 'water', 'earth', 'air'];
+const FOR_SALE = Object.keys(T.packs).filter((id) => T.packs[id].price != null);
 
 export function shopScreen(ui) {
     const s = ui.store.save;
@@ -16,7 +17,7 @@ export function shopScreen(ui) {
             packImg(id),
             h('div', { class: 'offer-text' },
                 h('h3', { class: 'head head--small' }, pack.name),
-                h('p', { class: 'plain' }, pack.element ? `${pack.size} cards, all ${T.elementNames[pack.element]}.` : `${pack.size} cards from the whole set.`),
+                h('p', { class: 'plain' }, `${packSize(id)} cards: ${packHolds(id)}.`),
                 h('p', { class: 'price' }, icon('coin', 'Coins'), ` ${num(pack.price)}`)),
             button(short ? `${num(short)} short` : 'Buy', () => { if (ui.act({ type: 'buyPack', pack: id })) ui.toast(`${pack.name} bought.`); }, { cls: short ? '' : 'btn--go', disabled: short > 0 }));
     };

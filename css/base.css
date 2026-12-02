@@ -97,6 +97,28 @@ img { max-width: none; }
 .reward { font-family: var(--pixel); font-size: 24px; color: var(--gold); margin: 6px 0; }
 .reward .ico { height: 28px; vertical-align: -4px; }
 
+/* The element wheel: each element points at the one it beats. The card's own element is ringed; its
+   green arrow leads to what it beats and the red arrow comes from what beats it. */
+.wheel { display: inline-flex; align-items: center; gap: 16px; margin: 4px 0 10px; }
+.wheel-ring { display: grid; grid-template: repeat(3, 24px) / repeat(3, 24px); flex: none; }
+.wheel-el { width: 24px; height: 24px; }
+.wheel-el--left { grid-area: 2 / 1; }
+.wheel-el--top { grid-area: 1 / 2; }
+.wheel-el--right { grid-area: 2 / 3; }
+.wheel-el--bottom { grid-area: 3 / 2; }
+.wheel-arrow { width: 14px; height: 14px; place-self: center; }
+.wheel-arrow--ne { grid-area: 1 / 1; }
+.wheel-arrow--se { grid-area: 1 / 3; transform: rotate(90deg); }
+.wheel-arrow--sw { grid-area: 3 / 3; transform: rotate(180deg); }
+.wheel-arrow--nw { grid-area: 3 / 1; transform: rotate(270deg); }
+.wheel-el.is-me { outline: 2px solid var(--gold); outline-offset: 2px; }
+.wheel .is-off { opacity: .3; }
+.wheel-key { display: flex; flex-direction: column; gap: 6px; font-family: var(--pixel); font-size: 16px; text-transform: uppercase; }
+.wheel-row { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.wheel-row .ico { height: 24px; vertical-align: 0; }
+.wheel-row--strong { color: var(--go-hi); }
+.wheel-row--weak { color: #ff8a80; }
+
 /* ---------------------------------------------------------------- overlays */
 .overlays:empty, .toasts:empty { display: none; }
 .overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px; overflow-y: auto; background: rgba(8, 9, 20, .82); }

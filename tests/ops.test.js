@@ -5,7 +5,7 @@ import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { levelOf, totalXpFor, valueOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
-import { applyOp, squadUnits, squadUids, squadValue } from '../js/game/ops.js';
+import { applyOp, squadUnits, squadUids, squadValue, squadLinks } from '../js/game/ops.js';
 import { advanceClock, awayCoins, coinsPerHour } from '../js/game/idle.js';
 import { replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
@@ -72,10 +72,10 @@ test('opening a pack adds the cards, counts serials and fills the index', () => 
     assert.throws(() => op(save, { type: 'openPack', pack: 'starter' }), /no pack/);
     assert.throws(() => op(save, { type: 'openPack', pack: 'gold' }), /no such pack/);
     // the same design again gets the next serial and is no longer new
-    save.packs.fire = 40;
-    const seen = {};
+    save.packs.starter = 40;
+    const seen = Object.fromEntries(Object.values(save.cards).map((c) => [c.id, true]));
     for (let i = 0; i < 40; i++) {
-        const r = op(save, { type: 'openPack', pack: 'fire' });
+        const r = op(save, { type: 'openPack', pack: 'starter' });
         save = r.save;
         for (const c of r.result.cards) {
             const id = save.cards[c.uid].id;
@@ -87,12 +87,14 @@ test('opening a pack adds the cards, counts serials and fills the index', () => 
 });
 
 test('buying packs costs coins', () => {
+    const price = T.packs.starter.price;
     let save = newSave(1, NOW);
-    save = op(save, { type: 'buyPack', pack: 'basic' }).save;
-    assert.equal(save.coins, T.start.coins - 150);
-    assert.equal(save.packs.basic, 1);
-    assert.throws(() => op(save, { type: 'buyPack', pack: 'basic' }), /150 more coins/);
-    assert.throws(() => op(save, { type: 'buyPack', pack: 'starter' }), /not for sale/);
+    save.coins = price + 10;
+    save = op(save, { type: 'buyPack', pack: 'starter' }).save;
+    assert.equal(save.coins, 10);
+    assert.equal(save.packs.starter, T.start.packs.starter + 1);
+    assert.throws(() => op(save, { type: 'buyPack', pack: 'starter' }), new RegExp(`${price - 10} more coins`));
+    assert.throws(() => op(save, { type: 'buyPack', pack: 'gold' }), /not for sale/);
 });
 
 test('the squad: right kind per slot, one place per card, best squad on request', () => {
@@ -121,6 +123,26 @@ test('the squad: right kind per slot, one place per card, best squad on request'
     assert.equal(slotOf('ember_fox#1').e, 'torch#1');
     assert.equal(slotOf('river_otter#1').e, 'coral_shield#1');
     assert.equal(s.squad[2].c, null);
+});
+
+test('squadLinks says where each squad card sits and what shares its slot', () => {
+    let save = started();
+    let links = squadLinks(save);
+    assert.deepEqual(Object.keys(links).sort(), squadUids(save).sort());
+    save.squad.forEach((slot, i) => {
+        const at = { slot: i, creature: slot.c, equipment: slot.e, blessing: slot.b };
+        assert.deepEqual(links[slot.c], { ...at, role: 'c' });
+        if (slot.e) assert.deepEqual(links[slot.e], { ...at, role: 'e' });
+        if (slot.b) assert.deepEqual(links[slot.b], { ...at, role: 'b' });
+    });
+    // an equipment left in a slot whose creature was taken out is still listed, with no creature beside it
+    const i = save.squad.findIndex((slot) => slot.e);
+    const { c, e } = save.squad[i];
+    save = op(save, { type: 'setSquad', slot: i, role: 'c', uid: null }).save;
+    links = squadLinks(save);
+    assert.equal(links[c], undefined);
+    assert.deepEqual([links[e].slot, links[e].role, links[e].creature], [i, 'e', null]);
+    assert.deepEqual(squadLinks(newSave(1, NOW)), {});
 });
 
 test('feeding moves all XP plus a bonus, is refused for squad cards, and removes the fed cards', () => {
@@ -161,29 +183,29 @@ test('a Trail battle: recorded moves, first-clear pack, no reward for a replay',
     assert.equal(fought.winner, 0);
     assert.throws(() => op(fought.save, { type: 'battleAction', action: { type: 'attack', target: 3 } }));
     const done = op(fought.save, { type: 'finishBattle' });
-    assert.deepEqual(done.result, { won: true, mode: 'trail', stage: 1, firstClear: true, pack: 'basic' });
+    assert.deepEqual(done.result, { won: true, mode: 'trail', stage: 1, firstClear: true, pack: 'starter', count: T.rewards.stage });
     assert.equal(done.save.progress.cleared, 1);
-    assert.equal(done.save.packs.basic, 1);
+    assert.equal(done.save.packs.starter, T.rewards.stage);
     assert.equal(done.save.battle, null);
     // the same stage again: a win, but nothing new
     let again = op(done.save, { type: 'startBattle', mode: 'trail', stage: 1 }).save;
     const replayed = op(fight(again).save, { type: 'finishBattle' });
     assert.equal(replayed.result.won, true);
-    assert.equal(replayed.result.pack, null);
+    assert.deepEqual([replayed.result.pack, replayed.result.count], [null, 0]);
     assert.equal(replayed.save.progress.cleared, 1);
-    assert.equal(replayed.save.packs.basic, 1);
+    assert.equal(replayed.save.packs.starter, T.rewards.stage);
     assert.notEqual(done.save.counters.battle, replayed.save.counters.battle, 'every battle gets its own seed');
 });
 
-test('a boss gives a pack of its element, and losing gives nothing', () => {
+test('a boss gives more packs than a plain stage, and losing gives nothing', () => {
     let save = started();
     for (const uid of squadUids(save)) save.cards[uid].xp = totalXpFor(30);
     save.progress.cleared = 4;
     save = op(save, { type: 'startBattle', mode: 'trail' }).save;
     assert.ok(save.battle.sides[1].some((u) => u.elder));
     const won = op(fight(save).save, { type: 'finishBattle' });
-    assert.equal(won.result.pack, 'fire');
-    assert.equal(won.save.packs.fire, 1);
+    assert.deepEqual([won.result.pack, won.result.count], ['starter', T.rewards.boss]);
+    assert.equal(won.save.packs.starter, T.rewards.boss);
     assert.equal(won.save.progress.cleared, 5);
 
     let weak = started();
@@ -192,7 +214,7 @@ test('a boss gives a pack of its element, and losing gives nothing', () => {
     const lost = fight(weak);
     assert.equal(lost.winner, 1);
     const after = op(lost.save, { type: 'finishBattle' });
-    assert.deepEqual([after.result.won, after.result.pack, after.save.progress.cleared], [false, null, 30]);
+    assert.deepEqual([after.result.won, after.result.pack, after.result.count, after.save.progress.cleared], [false, null, 0, 30]);
     assert.equal(op(weak, { type: 'leaveBattle' }).save.battle, null);
 });
 
@@ -201,7 +223,8 @@ test('the Daily Hunt pays one pack per day', () => {
     for (const uid of squadUids(save)) save.cards[uid].xp = totalXpFor(10);
     save = op(save, { type: 'startBattle', mode: 'daily' }).save;
     const won = op(fight(save).save, { type: 'finishBattle' });
-    assert.deepEqual([won.result.won, won.result.pack], [true, 'basic']);
+    assert.deepEqual([won.result.won, won.result.pack, won.result.count], [true, 'starter', T.rewards.daily]);
+    assert.equal(won.save.packs.starter, T.rewards.daily);
     assert.deepEqual(won.save.daily, { date: '2026-12-02', done: true });
     assert.throws(() => op(won.save, { type: 'startBattle', mode: 'daily' }), /tomorrow/);
     assert.doesNotThrow(() => op(won.save, { type: 'startBattle', mode: 'daily' }, { now: NOW + 24 * H, dateKey: '2026-12-03' }));
@@ -315,6 +338,13 @@ test('a save survives a round trip through text, and bad saves are refused with 
     const dangling = structuredClone(save);
     dangling.squad[0].c = 'ember_fox#999';
     assert.equal(migrate(dangling).squad[0].c, null);
+});
+
+test('packs of a kind the game no longer has become Starter Packs, one for one', () => {
+    const old = newSave(1, NOW);
+    old.packs = { starter: 1, basic: 2, fire: 1, air: 0, junk: 'x' };
+    assert.deepEqual(migrate(JSON.stringify(old)).packs, { starter: 4 });
+    assert.deepEqual(migrate(newSave(1, NOW)).packs, { starter: 1 }, 'a current save is left alone');
 });
 
 test('an older save is brought up to date one version at a time', () => {

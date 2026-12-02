@@ -30,8 +30,21 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
 
 const stat = (name, alt, value) => h('span', { class: 'card-stat' }, icon(name, alt), h('span', null, value));
 
-/** A card the player owns, with its own rolled stats, value, level and serial number. */
-export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls = '' } = {}) {
+/**
+ * A small square with another card's picture in it: what a creature carries, or the creature that
+ * carries this card. Without a card it is an empty place of that kind.
+ */
+export function socket(card, kind) {
+    return h('span', { class: `sock sock--${kind} ${card ? '' : 'is-empty'}`.trim(), title: card ? CARDS[card.id].name : `No ${kind}` },
+        card ? pix(`assets/art/${card.id}.png`, '') : icon(`kind-${kind}`, ''));
+}
+
+/**
+ * A card the player owns, with its own rolled stats, value, level and serial number.
+ * `links` (for a card in the squad) holds the cards that share its slot, { creature, equipment, blessing }:
+ * a creature then shows what it carries, and an equipment or blessing shows who carries it.
+ */
+export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls = '', links = null } = {}) {
     const def = CARDS[card.id];
     const s = statsOf(card);
     const level = levelOf(card.xp);
@@ -60,8 +73,17 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         );
     }
     el.append(body);
+    let with_ = '';
+    if (links && def.kind === 'creature') {
+        el.append(h('span', { class: 'card-socks' }, socket(links.equipment, 'equipment'), socket(links.blessing, 'blessing')));
+        const carried = [links.equipment, links.blessing].filter(Boolean).map((c) => CARDS[c.id].name);
+        with_ = carried.length ? `, carrying ${carried.join(' and ')}` : ', carrying nothing';
+    } else if (links && links.creature) {
+        el.append(h('span', { class: 'card-socks' }, socket(links.creature, 'creature')));
+        with_ = `, carried by ${CARDS[links.creature.id].name}`;
+    }
     if (badge) el.append(h('span', { class: 'card-badge' }, badge));
-    el.setAttribute('aria-label', `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}`);
+    el.setAttribute('aria-label', `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${with_}`);
     return el;
 }
 
@@ -93,11 +115,21 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
     return el;
 }
 
+/** What an equipment or blessing gives the creature that carries it, in a few words. */
+export function bonusText(card, creature = null) {
+    const def = CARDS[card.id];
+    const s = statsOf(card);
+    const match = creature && CARDS[creature.id].element === def.element;
+    const up = (n) => Math.floor(n * (match ? T.attach.matchPct : 100) / 100);
+    const text = def.kind === 'equipment'
+        ? [s.damage ? `+${up(s.damage)} damage` : '', s.health ? `+${up(s.health)} health` : ''].filter(Boolean).join(', ')
+        : `${def.short} ${up(s.power)}%`;
+    return match ? `${text} (x${T.attach.matchPct / 100})` : text;
+}
+
 /** The back of a card, for packs being opened. */
 export function cardBack({ size = 'tile', onClick = null } = {}) {
     const el = h(onClick ? 'button' : 'div', { class: `card card--${size} card--back`, type: onClick ? 'button' : null, onClick, 'aria-label': 'A face-down card. Press to turn it over.' });
     el.append(pix('assets/card-back.png', '', 'card-frame'));
     return el;
 }
-
-export const kindName = (kind) => KIND_NAME[kind];

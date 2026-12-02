@@ -17,6 +17,17 @@ async function walk(name) {
     const click = (text) => page.getByRole('button', { name: text, exact: true }).first().click();
     const dg = (code) => page.evaluate(code);
     const note = (text) => console.log(`  [${name}] ${text}`);
+    const toastGone = () => page.waitForSelector('.toast', { state: 'detached', timeout: 8000 });
+    // The move a careful player would make now, or null while it is not the player's turn. The walk-through
+    // makes it with real clicks; asking the rules for it only keeps a weak first squad from losing stage 1.
+    const bestMove = () => page.evaluate(async () => {
+        const { replay } = await import('./js/game/battle.js');
+        const { carefulAction, autoAction } = await import('./js/game/ai.js');
+        const b = window.__dg.store.save.battle;
+        if (!b) return null;
+        const state = replay({ ...b, enemy: autoAction }).state;
+        return state.winner == null && state.units[state.active].side === 0 ? carefulAction(state) : null;
+    });
     const check = (ok, text) => { if (!ok) { failed = true; console.log(`  [${name}] FAILED: ${text}`); } };
 
     await page.evaluate(() => document.fonts.ready);
@@ -32,23 +43,39 @@ async function walk(name) {
     await shot('pack-opened');
     await click('Done');
     await shot('home');
+    await toastGone();
     check(await dg('Object.keys(__dg.store.save.cards).length') === 5, 'the starter pack should give 5 cards');
     check(await dg('__dg.store.save.squad.filter((s) => s.c).length') === 3, 'the first pack should fill the squad');
 
     // ---- cards, detail, index
     await click('Cards');
     await shot('cards');
-    await page.locator('.grid .card').first().click();
+    await page.locator('.grid .card[data-kind="creature"]').first().click();
     await shot('card-detail');
+    check(await page.locator('.detail .wheel').count() === 1, 'a creature\'s details should show the element wheel');
+    check(await page.locator('.detail .statchip').count() === 2, 'a creature\'s details should show damage and health as two short chips');
+    await click('Close');
+    check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock').count() === 6, 'each squad creature should show an equipment and a blessing place');
+    check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock:not(.is-empty)').count() === 2, 'the one equipment and one blessing should show on their creatures');
+    await page.locator('.grid .card[data-kind="equipment"]').first().click();
+    await shot('equipment-detail');
+    check(await page.locator('.detail .carry-item').count() === 1, 'an equipped card should show its creature');
     await click('Close');
     await page.getByRole('button', { name: /^Index/ }).click();
     await shot('index');
+    await page.locator('.grid button.card').first().click();
+    await shot('index-detail');
+    await click('Close');
 
     // ---- squad
     await click('Squad');
     await shot('squad');
     await page.locator('.part--c .part-main').first().click();
     await shot('squad-pick');
+    await click('Close');
+    await page.locator('.part--e .part-main').first().click();
+    await shot('squad-pick-equipment');
+    check(await page.locator('.pick-row .pick-where').count() === 1, 'the picker should mark the equipment that is in use');
     await click('Close');
 
     // ---- a hand-played battle on the Trail
@@ -61,13 +88,13 @@ async function walk(name) {
         if (attempt === 1) await shot('battle-start');
         await page.getByRole('button', { name: /^Speed/ }).click();
         let shotMid = attempt > 1;
-        for (let i = 0; i < 600; i++) {
+        for (let i = 0; i < 900; i++) {
             if (await page.locator('.head--win, .head--loss').count()) break;
-            const ability = page.locator('.battle-bar .btn').nth(1);
-            if (await ability.count() && await ability.isEnabled() && !(await ability.getAttribute('class')).includes('is-on')) await ability.click();
-            const target = page.locator('.unit--foe.is-target').first();
-            if (await target.count()) {
-                await target.click();
+            // targets are only marked while the board waits for the player
+            const move = await page.locator('.unit--foe.is-target').count() ? await bestMove() : null;
+            if (move) {
+                if (move.type === 'ability') await page.locator('.battle-bar .btn').nth(1).click();
+                if (move.target != null) await page.locator(`.unit[data-id="${move.target}"]`).click();
                 if (!shotMid) { await page.waitForTimeout(500); await shot('battle-mid'); shotMid = true; }
             }
             await page.waitForTimeout(120);
@@ -151,24 +178,28 @@ async function walk(name) {
         await click('Stop');
     }
 
-    // ---- three hours away
+    // ---- five hours away
     const coins0 = await dg('__dg.store.save.coins');
-    await dg('__dg.shiftClock(3 * 3600 * 1000); __dg.tick()');
+    await dg('__dg.shiftClock(5 * 3600 * 1000); __dg.tick()');
     await page.waitForSelector('.away');
     await shot('away');
     await click('Collect');
     const coins1 = await dg('__dg.store.save.coins');
-    check(coins1 > coins0, 'three hours away should pay coins');
+    check(coins1 > coins0, 'five hours away should pay coins');
     note(`away: coins ${coins0} -> ${coins1}`);
 
     // ---- shop
     await click('Shop');
     await shot('shop');
-    const buy = page.getByRole('button', { name: 'Buy', exact: true }).first();
+    check(await page.locator('.offer').count() === 1, 'the shop should sell one kind of pack');
+    const buy = page.getByRole('button', { name: 'Buy', exact: true });
+    check(await buy.count() === 1, 'five hours of coins should be enough for a pack');
     if (await buy.count()) {
-        await buy.click();
+        const packs0 = await dg('__dg.store.save.packs.starter');
+        await buy.first().click();
         await shot('shop-bought');
         check(await dg('__dg.store.save.coins') < coins1, 'buying a pack should cost coins');
+        check(await dg('__dg.store.save.packs.starter') === packs0 + 1, 'and add a Starter Pack');
     }
 
     // ---- settings, and the save surviving a reload

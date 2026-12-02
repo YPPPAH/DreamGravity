@@ -2,23 +2,13 @@
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { levelOf, statsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
-import { squadValue } from '../../game/ops.js';
+import { squadValue, squadLinks } from '../../game/ops.js';
 import { h, button, icon, pix, num } from '../dom.js';
+import { socket, bonusText } from '../card.js';
 import { openCard } from './cards.js';
 
 const ROLE = { c: 'creature', e: 'equipment', b: 'blessing' };
 const ROLE_NAME = { c: 'Creature', e: 'Equipment', b: 'Blessing' };
-
-function bonusText(card, creature) {
-    const def = CARDS[card.id];
-    const s = statsOf(card);
-    const match = creature && CARDS[creature.id].element === def.element;
-    const up = (n) => Math.floor(n * (match ? T.attach.matchPct : 100) / 100);
-    const text = def.kind === 'equipment'
-        ? [s.damage ? `+${up(s.damage)} damage` : '', s.health ? `+${up(s.health)} health` : ''].filter(Boolean).join(', ')
-        : `${def.short} ${up(s.power)}%`;
-    return match ? `${text} (element match)` : text;
-}
 
 export function squadScreen(ui) {
     const s = ui.store.save;
@@ -56,7 +46,7 @@ export function squadScreen(ui) {
             h('div', { class: 'row row--split' },
                 h('h1', { class: 'title' }, 'Squad'),
                 button('Best squad', () => { if (ui.act({ type: 'autoSquad' })) ui.toast('Your strongest cards are in.'); })),
-            h('p', { class: 'plain' }, `Squad value ${num(squadValue(s))}. Slot 1 acts first. An equipment or blessing of the same element as its creature is worth half as much again.`),
+            h('p', { class: 'plain' }, `Squad value ${num(squadValue(s))}. Slot 1 acts first. Equipment and blessings count x${T.attach.matchPct / 100} on a creature of their own element.`),
             h('div', { class: 'slots' }, [0, 1, 2].map(slotEl))),
     };
 }
@@ -65,20 +55,23 @@ function pick(ui, slotNo, role) {
     const s = ui.store.save;
     const slot = s.squad[slotNo];
     const creature = s.cards[slot.c];
-    const where = (uid) => s.squad.findIndex((x) => x[role] === uid);
+    const links = squadLinks(s);
     const list = Object.values(s.cards).filter((c) => CARDS[c.id].kind === ROLE[role]).sort((a, b) => valueOf(b) - valueOf(a));
     const choose = (uid) => { if (ui.act({ type: 'setSquad', slot: slotNo, role, uid })) close(); };
     const row = (card) => {
         const uid = uidOf(card);
         const def = CARDS[card.id];
         const st = statsOf(card);
-        const at = where(uid);
-        return h('button', { type: 'button', class: `pick-row ${at === slotNo ? 'is-on' : ''}`, onClick: () => choose(uid) },
+        const link = links[uid];
+        const here = !!link && link.slot === slotNo;
+        // an equipment or blessing that is already in use shows the creature that has it
+        const holder = link && role !== 'c' ? socket(s.cards[link.creature] || null, 'creature') : null;
+        return h('button', { type: 'button', class: `pick-row ${here ? 'is-on' : ''}`, onClick: () => choose(uid) },
             pix(`assets/art/${def.id}.png`, '', 'thumb'),
-            h('span', { class: 'pick-name' }, icon(`el-${def.element}-lg`, T.elementNames[def.element]), ` ${def.name}`, h('span', { class: 'soft' }, ` #${card.n}`)),
-            h('span', { class: 'pick-meta' }, `LV ${levelOf(card.xp)}`),
-            h('span', { class: 'pick-meta' }, role === 'c' ? [icon('dmg', 'Damage'), ` ${st.damage} `, icon('hp', 'Health'), ` ${st.health}`] : bonusText(card, creature)),
-            h('span', { class: 'pick-meta soft' }, at === slotNo ? 'Here now' : at >= 0 ? `In slot ${at + 1}` : ''));
+            h('span', { class: 'pick-text' },
+                h('span', { class: 'pick-name' }, icon(`el-${def.element}-lg`, T.elementNames[def.element]), ` ${def.name}`, h('span', { class: 'soft' }, ` #${card.n}`)),
+                h('span', { class: 'pick-sub' }, `LV ${levelOf(card.xp)}  `, role === 'c' ? [icon('dmg', 'Damage'), ` ${st.damage}  `, icon('hp', 'Health'), ` ${st.health}`] : bonusText(card, creature))),
+            link ? h('span', { class: 'pick-where' }, holder, h('span', null, here ? 'Here' : `Slot ${link.slot + 1}`)) : null);
     };
     const close = ui.modal(h('div', { class: 'pick' },
         h('h2', { class: 'head' }, `${ROLE_NAME[role]} for slot ${slotNo + 1}`),

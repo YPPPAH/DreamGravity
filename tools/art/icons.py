@@ -70,6 +70,11 @@ SEVEN = {
                  pal(o=O, g='#5fd85a', G='#d8ffc0')),
 }
 
+# An arrow pointing up and to the right, for the element wheel (the page turns it for the other three
+# directions). Plain for a pair that does not concern the card, green for "beats", red for "is beaten by".
+ARROW = ["..aaaaa", "....aaa", "...aa.a", "..aa..a", ".aa...a", "aa.....", "a......"]
+ARROWS = {'arrow': '#8f94b8', 'arrow-strong': '#63c873', 'arrow-weak': '#ff8a80'}
+
 ELDER = (["o...o...o", "yo.oyo.oy", "yyoyyyoyy", "yyyyyyyyy", "yryybyyry", "nnnnnnnnn", "ooooooooo"],
          pal(o=O, y='#ffd24a', n='#c8861e', r='#e0402a', b='#3f8cff'))
 
@@ -109,6 +114,8 @@ def build():
     out['el-air-lg'] = _swirl_large()
     for name, (grid, p) in SEVEN.items():
         out[name] = _icon(grid, p, 7)
+    for name, colour in ARROWS.items():
+        out[name] = _icon(ARROW, pal(a=colour), 7)
     out['elder'] = _icon(ELDER[0], ELDER[1], 9)
     out['favicon'] = _icon(FAVICON[0], FAVICON[1], 16)
     return out

@@ -10,7 +10,7 @@ import { uidOf, unitOf, valueOf, levelOf } from './cards.js';
 import { openPack } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
-import { stageEnemies, stageReward, farmXp, feedBonus, dailyEnemies } from './stages.js';
+import { stageEnemies, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, awayCoins } from './idle.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -23,6 +23,20 @@ export function squadUnits(save) {
 /** Uids of every card that is in the squad, including what the creatures carry. */
 export function squadUids(save) {
     return save.squad.flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
+}
+
+/**
+ * Where each squad card sits and what shares its slot: uid -> { slot, role, creature, equipment, blessing }.
+ * `role` is 'c', 'e' or 'b'; the other three are uids, or null for an empty place.
+ */
+export function squadLinks(save) {
+    const links = {};
+    save.squad.forEach((slot, i) => {
+        const at = { slot: i, creature: null, equipment: null, blessing: null };
+        for (const [role, kind] of Object.entries(KIND)) if (save.cards[slot[role]]) at[kind] = slot[role];
+        for (const [role, kind] of Object.entries(KIND)) if (at[kind]) links[at[kind]] = { ...at, role };
+    });
+    return links;
 }
 
 /** Squad uids that fight and earn XP: creatures, and attachments only when their slot has a creature. */
@@ -188,16 +202,21 @@ function run(s, op, ctx) {
             if (winner == null) throw new Error('The battle is not over yet.');
             s.battle = null;
             const won = winner === 0;
-            const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null };
+            const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0 };
+            let reward = null;
             if (won && b.mode === 'trail' && b.stage === s.progress.cleared + 1) {
                 s.progress.cleared = b.stage;
                 out.firstClear = true;
-                out.pack = stageReward(b.stage).pack;
+                reward = stageReward(b.stage);
             } else if (won && b.mode === 'daily' && !(s.daily.date === b.date && s.daily.done)) {
                 s.daily = { date: b.date, done: true };
-                out.pack = 'basic';
+                reward = dailyReward();
             }
-            if (out.pack) s.packs[out.pack] = (s.packs[out.pack] || 0) + 1;
+            if (reward && reward.count > 0) {
+                out.pack = reward.pack;
+                out.count = reward.count;
+                s.packs[reward.pack] = (s.packs[reward.pack] || 0) + reward.count;
+            }
             return out;
         }
         case 'leaveBattle': {

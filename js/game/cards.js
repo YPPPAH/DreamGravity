@@ -66,13 +66,10 @@ export function valueOf(card) {
     return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
 
-/** How good the roll was, 0 to 100, across all of the card's stats. */
-export function rollQuality(card) {
-    const def = CARDS[card.id];
-    let got = 0;
-    let span = 0;
-    for (const [key, [lo, hi]] of Object.entries(def.stats)) { got += card.r[key] - lo; span += hi - lo; }
-    return span ? Math.round(got * 100 / span) : 100;
+/** The stats this card would have at its level with the best roll there is: the "of 32" beside its "31". */
+export function bestStatsOf(card) {
+    const best = Object.fromEntries(Object.entries(CARDS[card.id].stats).map(([key, range]) => [key, range[1]]));
+    return statsOf({ ...card, r: best });
 }
 
 function fill(node, power) {

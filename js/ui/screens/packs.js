@@ -4,9 +4,14 @@ import { squadUnits } from '../../game/ops.js';
 import { h, pix, button, fill } from '../dom.js';
 import { cardEl, cardBack } from '../card.js';
 
-const ORDER = ['starter', 'basic', 'fire', 'water', 'earth', 'air'];
+const ORDER = Object.keys(T.packs);
+const KIND_WORDS = { creature: ['creature', 'creatures'], equipment: ['equipment', 'equipment'], blessing: ['blessing', 'blessings'] };
 export const packName = (id) => T.packs[id].name;
 export const packImg = (id, cls = '') => pix(`assets/pack/${id}.png`, packName(id), `pack-img ${cls}`.trim());
+/** "a Starter Pack" or "2 Starter Packs". */
+export const packsText = (id, count = 1) => (count === 1 ? `a ${packName(id)}` : `${count} ${packName(id)}s`);
+/** "3 creatures, 1 equipment, 1 blessing" */
+export const packHolds = (id) => Object.entries(T.packs[id].holds).filter(([, n]) => n > 0).map(([kind, n]) => `${n} ${KIND_WORDS[kind][n === 1 ? 0 : 1]}`).join(', ');
 
 /** Opens the player's packs one after another, starting with `first` if given. */
 export function openPacks(ui, first = null) {

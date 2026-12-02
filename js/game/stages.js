@@ -33,11 +33,11 @@ export function stageEnemies(n) {
     return ids.map((id, slot) => wildUnit(id, info.mult, { elder: info.boss && slot === 1 }));
 }
 
-/** What beating stage n for the first time gives. */
-export function stageReward(n) {
-    const info = stageInfo(n);
-    return { pack: info.boss ? info.element : 'basic' };
-}
+/** What beating stage n for the first time gives: so many packs, more for a boss. */
+export const stageReward = (n) => ({ pack: T.rewards.pack, count: stageInfo(n).boss ? T.rewards.boss : T.rewards.stage });
+
+/** What the first Daily Hunt win of a day gives. */
+export const dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
 
 export const farmXp = (n) => T.farm.xpBase + T.farm.xpPerStage * n;
 

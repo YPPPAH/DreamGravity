@@ -1,15 +1,15 @@
 // The battle screen: the player picks Attack or the ability and a target; the board plays it back.
 // Every choice is recorded through the store, so closing the page in the middle loses nothing.
-import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { STATUSES } from '../../data/statuses.js';
 import { applyAction, legalActions, replay } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
-import { creatureText, elementLine } from '../../game/describe.js';
+import { creatureText, beatenBy } from '../../game/describe.js';
 import { stageInfo } from '../../game/stages.js';
 import { h, button, fill, icon, num, wait } from '../dom.js';
 import { createBoard, unitLabel } from '../board.js';
-import { openPacks, packImg, packName } from './packs.js';
+import { elementWheel, elementIcons } from '../elements.js';
+import { openPacks, packImg, packsText } from './packs.js';
 
 export function openBattle(ui) {
     const b = ui.store.save.battle;
@@ -54,7 +54,7 @@ export function openBattle(ui) {
             lines.push(h('p', { class: 'plain' }, h('strong', null, `${p.name}: `), own ? t.passive.text : 'From its blessing.'));
         }
         for (const st of u.statuses) lines.push(h('p', { class: 'plain soft' }, `${STATUSES[st.id].name}: ${STATUSES[st.id].text.replace('{power}', st.power)} ${st.turns} ${st.turns === 1 ? 'turn' : 'turns'} left.`));
-        lines.push(h('p', { class: 'plain soft' }, elementLine(u.element)));
+        lines.push(elementWheel(u.element));
         return lines;
     }
 
@@ -155,18 +155,18 @@ export function openBattle(ui) {
         if (r.won) {
             fill(info,
                 h('h2', { class: 'head head--win' }, 'Victory'),
-                r.pack ? h('div', { class: 'win-pack' }, packImg(r.pack), h('p', { class: 'plain' }, r.firstClear ? `Stage ${r.stage} beaten for the first time. You won a ${packName(r.pack)}.` : `You won a ${packName(r.pack)}.`))
+                r.pack ? h('div', { class: 'win-pack' }, packImg(r.pack), h('p', { class: 'plain' }, r.firstClear ? `Stage ${r.stage} beaten for the first time. You won ${packsText(r.pack, r.count)}.` : `You won ${packsText(r.pack, r.count)}.`))
                     : h('p', { class: 'plain' }, r.mode === 'trail' ? 'You had already beaten this stage, so there is no new pack. The Farm can replay it for XP.' : 'Well fought.'),
                 h('div', { class: 'row row--wrap' },
-                    r.pack ? button('Open it', () => { close(); openPacks(ui, r.pack); }, { cls: 'btn--go' }) : null,
+                    r.pack ? button(r.count > 1 ? 'Open them' : 'Open it', () => { close(); openPacks(ui, r.pack); }, { cls: 'btn--go' }) : null,
                     button('Continue', () => close(), { cls: r.pack ? '' : 'btn--go' })));
         } else {
             const foes = [...new Set(state.units.filter((u) => u && u.side === 1).map((u) => u.element))];
-            const counters = foes.map((el) => Object.keys(T.beats).find((k) => T.beats[k] === el)).map((el) => T.elementNames[el]);
+            const counters = [...new Set(foes.map(beatenBy))];
             fill(info,
                 h('h2', { class: 'head head--loss' }, 'Defeat'),
                 h('p', { class: 'plain' }, 'Your squad fell. Nothing is lost, and you can try again as often as you like.'),
-                h('p', { class: 'plain' }, `Ways to get stronger: level up on the Farm, open packs for better cards and equipment, feed spare cards to your squad, or bring creatures that are strong against these enemies (${[...new Set(counters)].join(', ')}).`),
+                h('p', { class: 'plain' }, 'To get stronger: level up on the Farm, open packs, feed spare cards to your squad, or bring ', elementIcons(counters), ' creatures, which hit these enemies harder.'),
                 h('div', { class: 'row row--wrap' }, button('Back', () => close(), { cls: 'btn--go' })));
         }
         info.querySelector('button')?.focus();

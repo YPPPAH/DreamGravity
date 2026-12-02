@@ -1,12 +1,13 @@
 // Cards: everything you own, the index of all designs, a card's details, and feeding.
 import { T } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, valueOf, rollQuality, uidOf } from '../../game/cards.js';
-import { creatureText, attachmentText, elementLine } from '../../game/describe.js';
+import { levelInfo, levelOf, statsOf, bestStatsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
+import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
-import { squadUids } from '../../game/ops.js';
+import { squadUids, squadLinks } from '../../game/ops.js';
 import { h, button, icon, pix, num, fill } from '../dom.js';
-import { cardEl, designEl, kindName } from '../card.js';
+import { cardEl, designEl, socket, bonusText } from '../card.js';
+import { elementWheel } from '../elements.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
@@ -34,9 +35,12 @@ export function cardsScreen(ui) {
     return { el: h('section', { class: 'screen cards' }, top, tab === 'mine' ? mine(ui) : index(ui)) };
 }
 
+/** The cards that share a squad card's slot, as cardEl wants them. */
+const slotCards = (save, link) => (link ? { creature: save.cards[link.creature] || null, equipment: save.cards[link.equipment] || null, blessing: save.cards[link.blessing] || null } : null);
+
 function mine(ui) {
     const s = ui.store.save;
-    const busy = new Set(squadUids(s));
+    const links = squadLinks(s);
     const elementChips = [['all', 'All'], ...T.elements.map((el) => [el, icon(`el-${el}-lg`, T.elementNames[el])])];
     const kindChips = [['all', 'All'], ['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings']];
     const list = Object.values(s.cards)
@@ -52,8 +56,10 @@ function mine(ui) {
             chips(kindChips, view.kind, set('kind')),
             chips(Object.entries(SORTS).map(([id, [label]]) => [id, label]), view.sort, set('sort'))),
         list.length ? null : h('p', { class: 'plain' }, 'No cards match these filters.'),
-        h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) =>
-            cardEl(card, { onClick: () => openCard(ui, uidOf(card)), badge: busy.has(uidOf(card)) ? 'Squad' : null }))),
+        h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) => {
+            const link = links[uidOf(card)];
+            return cardEl(card, { onClick: () => openCard(ui, uidOf(card)), badge: link ? 'Squad' : null, links: slotCards(s, link) });
+        })),
         list.length > view.shown ? h('div', { class: 'row row--center' }, button(`Show more (${list.length - view.shown} left)`, () => { view.shown += 60; ui.refresh(); })) : null);
 }
 
@@ -71,28 +77,53 @@ function index(ui) {
     }));
 }
 
-const para = (label, text) => h('p', { class: 'plain' }, h('strong', null, label), ' ', text);
+const STAT_ICON = { damage: ['dmg', 'Damage'], health: ['hp', 'Health'] };
+const statLabel = (def, key) => (STAT_ICON[key] ? icon(...STAT_ICON[key]) : h('span', { class: 'statchip-word' }, def.short));
+
+/** One number of a card, short: "31 of 32" is the card's own value and what the best roll would give. */
+function statChip(def, key, value, best, plus = 0) {
+    const unit = key === 'power' ? '%' : '';
+    const sign = def.kind === 'equipment' ? '+' : '';
+    return h('span', { class: 'statchip' }, statLabel(def, key), h('strong', null, `${sign}${value}${unit}`), h('span', { class: 'soft' }, `of ${best}${unit}`),
+        plus > 0 ? h('span', { class: 'statchip-plus', title: 'From what it carries' }, `+${plus}`) : null);
+}
+
+/** The same for a design in the index, which has a range and no roll. */
+function rangeChip(def, key) {
+    const [lo, hi] = def.stats[key];
+    return h('span', { class: 'statchip' }, statLabel(def, key), h('strong', null, `${def.kind === 'equipment' ? '+' : ''}${lo}-${hi}${key === 'power' ? '%' : ''}`));
+}
+
+const rule = (name, tag, text) => h('div', { class: 'rule' },
+    h('p', { class: 'rule-head' }, name, h('span', { class: 'rule-tag' }, tag)),
+    h('p', { class: 'plain' }, text));
 
 function rulesText(def, card = null) {
-    if (def.kind !== 'creature') return [para(`${kindName(def.kind)}.`, attachmentText(def, card))];
+    if (def.kind !== 'creature') {
+        return [
+            def.kind === 'blessing' ? h('p', { class: 'plain' }, attachmentText(def, card)) : null,     // an equipment's numbers say it all
+            h('p', { class: 'plain soft' }, `x${T.attach.matchPct / 100} on `, icon(`el-${def.element}-lg`, T.elementNames[def.element]), ' creatures.'),
+        ];
+    }
     const t = creatureText(def);
     return [
-        para(`${t.ability.name}.`, `${t.ability.text} Ready every ${t.ability.cost} turns.`),
-        t.passive ? para(`${t.passive.name}.`, t.passive.text) : null,
-        h('p', { class: 'plain soft' }, elementLine(def.element)),
+        rule(t.ability.name, `every ${t.ability.cost} turns`, t.ability.text),
+        t.passive ? rule(t.passive.name, 'always on', t.passive.text) : null,
+        elementWheel(def.element),
     ];
 }
+
+const STATS = ['damage', 'health', 'power'];
 
 function openDesign(ui, id) {
     const def = CARDS[id];
     const ix = ui.store.save.index[id];
-    const range = (key, label) => (def.stats[key] ? para(`${label}:`, `${def.stats[key][0]} to ${def.stats[key][1]}${key === 'power' ? '%' : ''} at level 1`) : null);
     const close = ui.modal(h('div', { class: 'detail' },
         h('div', { class: 'detail-card' }, designEl(def, { size: 'full', note: `x${ix.n}` })),
         h('div', { class: 'detail-text' },
             h('h2', { class: 'head' }, def.name),
-            para('Found:', `${ix.n} so far. Best value ${num(ix.best)}. First on ${new Date(ix.first).toLocaleDateString()}.`),
-            range('damage', 'Damage'), range('health', 'Health'), range('power', def.short || 'Power'),
+            h('p', { class: 'plain soft' }, `Found ${num(ix.n)}. Best value ${num(ix.best)}.`),
+            h('div', { class: 'statchips' }, STATS.map((key) => (def.stats[key] ? rangeChip(def, key) : null))),
             ...rulesText(def),
             h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' })))),
     { cls: 'sheet--wide' });
@@ -108,9 +139,13 @@ export function openCard(ui, uid) {
         const def = CARDS[card.id];
         const lv = levelInfo(card.xp);
         const stats = statsOf(card);
+        const best = bestStatsOf(card);
         const role = { creature: 'c', equipment: 'e', blessing: 'b' }[def.kind];
-        const inSlot = s.squad.findIndex((slot) => slot[role] === uid);
-        const stat = (key, label) => (def.stats[key] ? para(`${label}:`, `${stats[key]}${key === 'power' ? '%' : ''} now. Rolled ${card.r[key]} of ${def.stats[key][0]} to ${def.stats[key][1]}.`) : null);
+        const link = squadLinks(s)[uid] || null;
+        const mates = slotCards(s, link);
+        // what the creature gains from the equipment it carries
+        const unit = def.kind === 'creature' && mates ? unitOf(card, mates.equipment, mates.blessing) : null;
+        const plus = unit ? { damage: unit.dmg - stats.damage, health: unit.maxHp - stats.health } : {};
         const put = (slot) => { if (ui.act({ type: 'setSquad', slot, role, uid })) { ui.toast(`${def.name} is in slot ${slot + 1}.`); draw(); } };
         const slotLabel = (slot, i) => {
             const holder = s.cards[def.kind === 'creature' ? slot.c : slot[role]];
@@ -118,20 +153,33 @@ export function openCard(ui, uid) {
             if (def.kind === 'creature') return `Slot ${i + 1}${holder ? `: replace ${CARDS[holder.id].name}` : ': empty'}`;
             return `Slot ${i + 1}${owner ? `: ${CARDS[owner.id].name}` : ': no creature'}`;
         };
+        // another card in the same slot: a picture, its name, and a press to look at it
+        const mate = (kind, sub) => {
+            const other = mates[kind];
+            return h(other ? 'button' : 'div', { class: `carry-item ${other ? '' : 'is-empty'}`.trim(), type: other ? 'button' : null, onClick: other ? () => { close(); openCard(ui, uidOf(other)); } : null },
+                socket(other, kind),
+                h('span', { class: 'carry-text' },
+                    h('span', { class: 'carry-name' }, other ? CARDS[other.id].name : `No ${kind}`),
+                    other ? h('span', { class: 'carry-sub' }, sub(other)) : null));
+        };
+        const carry = !link ? null
+            : def.kind === 'creature' ? [mate('equipment', (c) => bonusText(c, card)), mate('blessing', (c) => bonusText(c, card))]
+                : [mate('creature', (c) => `LV ${levelOf(c.xp)}, ${bonusText(card, c)}`)];
         fill(body,
-            h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
+            h('div', { class: 'detail-card' }, cardEl(card, { size: 'full', links: mates })),
             h('div', { class: 'detail-text' },
                 h('h2', { class: 'head' }, def.name),
-                h('div', { class: 'xp' },
+                h('div', { class: 'xpline' },
+                    h('span', { class: 'xpline-lv' }, `LV ${lv.level}`),
                     h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: `${Math.round(lv.into * 100 / lv.need)}%` } })),
-                    h('span', { class: 'plain' }, `Level ${lv.level}. ${num(lv.into)} of ${num(lv.need)} XP to the next.`)),
-                stat('damage', 'Damage'), stat('health', 'Health'), stat('power', def.short || 'Power'),
-                para('Roll:', `${rollQuality(card)}% of the best possible. Value ${num(valueOf(card))}.`),
+                    h('span', { class: 'xpline-n' }, `${num(lv.into)}/${num(lv.need)} XP`)),
+                h('div', { class: 'statchips' }, STATS.map((key) => (def.stats[key] ? statChip(def, key, stats[key], best[key], plus[key] || 0) : null))),
                 ...rulesText(def, card),
-                h('h3', { class: 'head head--small' }, inSlot >= 0 ? `In your squad, slot ${inSlot + 1}` : 'Put in your squad'),
+                h('h3', { class: 'head head--small' }, link ? `In your squad, slot ${link.slot + 1}` : 'Put in your squad'),
+                carry ? h('div', { class: 'carry' }, carry) : null,
                 h('div', { class: 'row row--wrap' },
-                    inSlot >= 0
-                        ? button('Take out', () => { if (ui.act({ type: 'setSquad', slot: inSlot, role, uid: null })) draw(); })
+                    link
+                        ? button('Take out', () => { if (ui.act({ type: 'setSquad', slot: link.slot, role, uid: null })) draw(); })
                         : s.squad.map((slot, i) => button(slotLabel(slot, i), () => put(i)))),
                 h('div', { class: 'row row--wrap' },
                     button('Feed cards to it', () => openFeed(ui, uid, draw)),

@@ -21,11 +21,13 @@ There are three ways to play, and each gives something different:
 |---|---|---|
 | Away | The game is off screen: closed, in a background tab, or the phone locked | Coins, for up to 8 hours. Coins buy packs. |
 | Farm | The game is on screen with the Farm running | XP for your squad, from one Auto fight every 20 seconds |
-| Trail and Daily Hunt | You fight yourself | Packs: one per new stage, an element pack per boss, one for the Daily Hunt |
+| Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt |
 
 - **Cards.** 28 Common cards: five creatures, one equipment and one blessing for each of Fire, Water,
   Earth and Air. Every card you get rolls its own stats inside its design's range. The top of a card
   shows its value, its level and its serial number.
+- **Packs.** There is one kind for now, the Starter Pack: three creatures of different elements, one
+  equipment and one blessing. You win them by playing and buy them with coins.
 - **Elements.** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water. Hitting the
   element you beat does 1.5x damage; hitting the one that beats you does 0.75x.
 - **Battles.** Three against three, taking turns. A creature attacks, or uses its ability when it is

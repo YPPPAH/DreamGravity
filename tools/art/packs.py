@@ -91,12 +91,18 @@ def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
     return img
 
 
+# The game has one kind of pack for now (js/data/tuning.js). The other wrappers are kept so that a pack
+# added there only needs its name added to IN_GAME.
+IN_GAME = ['starter']
+
+
 def build():
-    return {
-        'basic': pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#f6c14a', _emblem_star),
-        'starter': pack('#2f8a8a', '#1a5a62', '#6fd0c8', '#e6ecf8', _emblem_sun, '#ffe07a', '#ffb347'),
-        'fire': pack('#c8382a', '#7a1c1c', '#f0704a', '#ffd24a', _emblem_flame),
-        'water': pack('#2f6fc8', '#1b3f86', '#6fb0ff', '#d8f6ff', _emblem_drop),
-        'earth': pack('#3f8a3a', '#1f5a2a', '#7fc85a', '#e8d8a0', _emblem_leaf),
-        'air': pack('#6fa8e0', '#3f6fb0', '#b8dcff', '#ffffff', _emblem_swirl),
+    designs = {
+        'basic': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#f6c14a', _emblem_star),
+        'starter': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', '#e6ecf8', _emblem_sun, '#ffe07a', '#ffb347'),
+        'fire': lambda: pack('#c8382a', '#7a1c1c', '#f0704a', '#ffd24a', _emblem_flame),
+        'water': lambda: pack('#2f6fc8', '#1b3f86', '#6fb0ff', '#d8f6ff', _emblem_drop),
+        'earth': lambda: pack('#3f8a3a', '#1f5a2a', '#7fc85a', '#e8d8a0', _emblem_leaf),
+        'air': lambda: pack('#6fa8e0', '#3f6fb0', '#b8dcff', '#ffffff', _emblem_swirl),
     }
+    return {name: designs[name]() for name in IN_GAME}

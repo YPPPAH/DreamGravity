@@ -4,13 +4,13 @@ import { CARDS } from '../../data/cards.js';
 import { levelInfo } from '../../game/cards.js';
 import { playOut } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
-import { stageInfo, stageEnemies, stageReward, farmXp, dailyEnemies } from '../../game/stages.js';
+import { stageInfo, stageEnemies, stageReward, dailyReward, farmXp, dailyEnemies } from '../../game/stages.js';
 import { squadUnits } from '../../game/ops.js';
 import { h, button, fill, icon, num } from '../dom.js';
 import { dateKey } from '../platform.js';
 import { createBoard, unitChip } from '../board.js';
 import { openBattle } from './battle.js';
-import { packName } from './packs.js';
+import { packsText } from './packs.js';
 
 let practiceStage = null;
 
@@ -34,7 +34,7 @@ function trail(ui) {
     const s = ui.store.save;
     const hasSquad = squadUnits(s).some(Boolean);
     const next = stageInfo(s.progress.cleared + 1);
-    const reward = stageReward(next.n).pack;
+    const reward = stageReward(next.n);
     if (!practiceStage || practiceStage > s.progress.cleared) practiceStage = s.progress.cleared;
     const stepper = h('div', { class: 'stepper' },
         button('-', () => { practiceStage = Math.max(1, practiceStage - 1); ui.refresh(); }, { disabled: practiceStage <= 1, title: 'Earlier stage' }),
@@ -47,7 +47,7 @@ function trail(ui) {
                 h('p', { class: 'mode-when' }, `${T.elementNames[next.element]} area${next.lap > 1 ? `, lap ${next.lap}` : ''}`),
                 h('h1', { class: 'title' }, `Stage ${next.n}`, next.boss ? h('span', { class: 'boss-tag' }, icon('elder', ''), ' Boss') : null),
                 h('div', { class: 'chips-units' }, stageEnemies(next.n).map(unitChip)),
-                h('p', { class: 'plain' }, `You play this one yourself. First win: a ${packName(reward)}.`),
+                h('p', { class: 'plain' }, `You play this one yourself. First win: ${packsText(reward.pack, reward.count)}.`),
                 button('Fight', () => fight(ui, { type: 'startBattle', mode: 'trail' }), { cls: 'btn--go btn--big', disabled: !hasSquad })),
             s.progress.cleared ? h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Stages you have beaten'),
@@ -72,7 +72,7 @@ function daily(ui) {
                 h('h1', { class: 'title' }, 'Daily Hunt'),
                 done ? h('p', { class: 'plain' }, 'You won today\'s hunt. A new one starts at midnight.')
                     : [h('div', { class: 'chips-units' }, dailyEnemies(s.seed, today, s.progress.cleared).map(unitChip)),
-                        h('p', { class: 'plain' }, 'A random squad about as strong as your next stage. You play it yourself. A win gives a Basic Pack, and you can retry until you win.')],
+                        h('p', { class: 'plain' }, `A random squad about as strong as your next stage. You play it yourself. A win gives ${packsText(dailyReward().pack, dailyReward().count)}, and you can retry until you win.`)],
                 button(done ? 'Done for today' : 'Fight', () => fight(ui, { type: 'startBattle', mode: 'daily' }), { cls: 'btn--go btn--big', disabled: done || !hasSquad }))),
     };
 }

@@ -59,6 +59,21 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
     background: #ffd24a; color: #1a1020; font-size: 8px; font-weight: 700; box-shadow: 0 0 0 2px #0d0f1f;
 }
 
+/* A socket: a small square with another card's picture, drawn at one screen pixel per art pixel so it
+   stays sharp. On a creature it is what the creature carries; on an equipment or blessing it is the
+   creature that carries it. An empty one is dashed. */
+.sock {
+    --k: 1; position: relative; flex: none; display: inline-block; overflow: hidden; box-sizing: content-box;
+    width: calc(24px * var(--k)); height: calc(24px * var(--k)); background: #0d0f1f; border: 2px solid #c8d0e0;
+}
+.sock > .pix { position: absolute; left: calc(-12px * var(--k)); top: calc(-6px * var(--k)); width: calc(48px * var(--k)); height: calc(36px * var(--k)); }
+.sock--blessing { border-color: #ffe07a; }
+.sock--creature { border-color: #e8a86a; }
+.sock.is-empty { border-style: dashed; border-color: #8f94b8; background: rgba(13, 15, 31, .72); }
+.sock.is-empty > .pix { left: 50%; top: 50%; width: auto; height: calc(14px * var(--k)); transform: translate(-50%, -50%); opacity: .55; }
+.card-socks { position: absolute; left: calc(5 * var(--u)); top: calc(12 * var(--u)); display: flex; gap: 2px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .5)); }
+.card--full .sock { --k: 2; }
+
 /* index entries and face-down cards */
 .card--hidden .card-name, .card--hidden .card-body { opacity: .7; }
 .card--back .card-frame { pointer-events: auto; }

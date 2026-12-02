@@ -51,6 +51,12 @@ export function validate(save) {
         if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
         for (const key of Object.keys(def.stats)) if (!Number.isFinite(card.r?.[key])) fail(`card ${uid} has no ${key}`);
     }
+    // packs of a kind the game no longer has become the pack it gives now, one for one
+    for (const [id, n] of Object.entries(save.packs)) {
+        if (T.packs[id]) continue;
+        delete save.packs[id];
+        if (Number.isInteger(n) && n > 0) save.packs[T.rewards.pack] = (save.packs[T.rewards.pack] || 0) + n;
+    }
     const kinds = { c: 'creature', e: 'equipment', b: 'blessing' };
     for (const slot of save.squad) {
         for (const role of Object.keys(kinds)) {
