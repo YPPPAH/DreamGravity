@@ -3,7 +3,7 @@
 //
 // early    how a brand-new squad does on the first stages, played carefully and on Auto
 // mirror   how often each creature's side wins even fights (should be near 50%)
-// journey  a scripted player over 30 days, using the game's real ops
+// journey  a scripted player over 30 days who leaves the Farm running, using the game's real ops
 // blocks   how the farming needed per block of five stages grows up to stage 100
 import { T } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
@@ -15,6 +15,7 @@ import { stageEnemies, stageInfo, stageMult, farmXp } from '../js/game/stages.js
 import { newSave } from '../js/game/save.js';
 import { applyOp, squadUnits, squadUids } from '../js/game/ops.js';
 import { coinsPerHour } from '../js/game/idle.js';
+import { awayUids, returnsAt } from '../js/game/expeditions.js';
 
 const want = process.argv.slice(2);
 const on = (name) => !want.length || want.includes(name);
@@ -79,12 +80,14 @@ const rollValue = (card) => {
     return def.kind === 'blessing' ? card.r.power * def.valueW : (card.r.damage || 0) * T.value.damage + (card.r.health || 0);
 };
 
-function journey({ seed, days, farmMinutes = 90, sessions = 2, log = false }) {
+function journey({ seed, days, sessions = 2, log = false }) {
     let save = newSave(seed, T0);
     let wall = T0;
     const ctx = () => ({ now: wall, dateKey: `day${Math.floor((wall - T0) / (24 * H))}` });
     const op = (o) => { const r = applyOp(save, o, ctx()); save = r.save; return r.result; };
-    const stats = { packs: 0, fights: 0, attempts: 0 };
+    const stats = { packs: 0, items: 0, attempts: 0 };
+    const kind = (uid) => CARDS[save.cards[uid].id].kind;
+    const busyNow = () => new Set([...squadUids(save), ...awayUids(save)]);
 
     const manage = () => {
         op({ type: 'autoSquad' });
@@ -94,7 +97,7 @@ function journey({ seed, days, farmMinutes = 90, sessions = 2, log = false }) {
                 const uid = save.squad[slot][role];
                 if (!uid) continue;
                 const mine = save.cards[uid];
-                const busy = new Set(squadUids(save));
+                const busy = busyNow();
                 const better = Object.entries(save.cards)
                     .filter(([u, c]) => c.id === mine.id && !busy.has(u) && rollValue(c) > rollValue(mine))
                     .sort((a, b) => rollValue(b[1]) - rollValue(a[1]))[0];
@@ -104,8 +107,15 @@ function journey({ seed, days, farmMinutes = 90, sessions = 2, log = false }) {
                 }
             }
         }
-        // spare copies (not the best roll of their design, not in the squad) feed the lowest squad creature
-        const busy = new Set(squadUids(save));
+        // spare creatures go on the longest expedition while there is room
+        while (save.expeditions.length < T.expedition.slots) {
+            const busy = busyNow();
+            const spare = Object.keys(save.cards).filter((u) => kind(u) === 'creature' && !busy.has(u)).sort((a, b) => save.cards[b].at - save.cards[a].at).slice(0, T.expedition.maxCards);
+            if (!spare.length) break;
+            op({ type: 'startExpedition', tier: T.expedition.tiers.at(-1).id, cards: spare });
+        }
+        // other spare copies (not the best roll of their design) feed the lowest squad creature
+        const busy = busyNow();
         const best = {};
         for (const [u, c] of Object.entries(save.cards)) if (!best[c.id] || rollValue(c) > rollValue(save.cards[best[c.id]])) best[c.id] = u;
         const fodder = Object.keys(save.cards).filter((u) => !busy.has(u) && best[save.cards[u].id] !== u);
@@ -118,6 +128,8 @@ function journey({ seed, days, farmMinutes = 90, sessions = 2, log = false }) {
     };
 
     const openAll = () => {
+        for (const e of [...save.expeditions]) if (returnsAt(e) <= wall) stats.items += op({ type: 'claimExpedition', no: e.no }).cards.length;
+        while (T.packs[PACK].price != null && save.coins >= T.packs[PACK].price) op({ type: 'buyPack', pack: PACK });
         for (const pack of Object.keys(T.packs)) {
             while (save.packs[pack] > 0) { op({ type: 'openPack', pack }); stats.packs++; }
         }
@@ -144,54 +156,39 @@ function journey({ seed, days, farmMinutes = 90, sessions = 2, log = false }) {
         }
     };
 
-    const farmStage = () => {
+    // the highest beaten stage the squad wins on Auto nearly every time is where the Farm is left running
+    const setFarm = () => {
         const squad = squadUnits(save);
         for (let stage = save.progress.cleared; stage >= 1; stage--) {
             let wins = 0;
             for (let i = 0; i < 4; i++) if (playOut({ seed: 9000 + i, sides: [squad, stageEnemies(stage)], policies: [autoAction, autoAction] }).state.winner === 0) wins++;
-            if (wins >= 3) return stage;
+            if (wins >= 3) { op({ type: 'farm', on: true, stage }); return; }
         }
-        return 0;
-    };
-
-    const farm = (minutes) => {
-        const stage = farmStage();
-        if (!stage) return;
-        op({ type: 'farm', on: true, stage });
-        for (let i = 0; i < minutes * 12; i++) {
-            wall += 5000;
-            const r = op({ type: 'tick', wall, visible: true, farming: true });
-            stats.fights += r.fights.length;
-        }
-        op({ type: 'farm', on: false });
     };
 
     const rows = [];
     openAll();
     for (let day = 1; day <= days; day++) {
         for (let s = 0; s < sessions; s++) {
-            const sessionStart = T0 + (day - 1) * 24 * H + s * (24 / sessions) * H + (day === 1 && s === 0 ? 0 : 0);
+            const sessionStart = T0 + (day - 1) * 24 * H + s * (24 / sessions) * H;
             if (sessionStart > wall) wall = sessionStart;
-            op({ type: 'tick', wall, visible: true, farming: false });         // collect away coins
+            op({ type: 'tick', wall, visible: true });                    // what the Farm did since the last visit
             op({ type: 'dismissAway' });
-            while (T.packs[PACK].price != null && save.coins >= T.packs[PACK].price) op({ type: 'buyPack', pack: PACK });
             openAll();
             if (!(save.daily.date === ctx().dateKey && save.daily.done)) battle('daily');
             openAll();
             push();
-            farm(farmMinutes / sessions);
-            manage();
-            push();
+            setFarm();
         }
         const levels = save.squad.map((slot) => (slot.c ? levelOf(save.cards[slot.c].xp) : 0));
-        rows.push({ day, cleared: save.progress.cleared, levels, cards: Object.keys(save.cards).length, found: Object.keys(save.index).length, packs: stats.packs });
-        if (log) console.log(`  day ${String(day).padStart(2)}: stage ${String(save.progress.cleared).padStart(3)}   squad levels ${levels.join('/').padEnd(9)} designs found ${String(Object.keys(save.index).length).padStart(2)}/28   packs opened ${stats.packs}`);
+        rows.push({ day, cleared: save.progress.cleared });
+        if (log) console.log(`  day ${String(day).padStart(2)}: stage ${String(save.progress.cleared).padStart(3)}   squad levels ${levels.join('/').padEnd(11)} found ${String(Object.keys(save.index).length).padStart(2)}/${CARD_IDS.length}   packs ${String(stats.packs).padStart(3)}   items ${String(stats.items).padStart(3)}   coins ${save.coins}`);
     }
     return rows;
 }
 
 if (on('journey')) {
-    console.log('\nJOURNEY: a scripted player, 1.5 hours of Farm a day in two sessions (targets: about stage 10 after day 1, 25 to 30 after day 7, about 50 after day 30)');
+    console.log('\nJOURNEY: a scripted player who opens the game twice a day and leaves the Farm running (targets: about stage 10 after day 1, 25 to 30 after day 7, about 50 after day 30)');
     const seeds = [11, 22, 33];
     const runs = seeds.map((seed, i) => journey({ seed, days: 30, log: i === 0 }));
     console.log('  across ' + seeds.length + ' players:');
@@ -200,7 +197,7 @@ if (on('journey')) {
         console.log(`  day ${String(day).padStart(2)}: stage ${stages.join(', ')}`);
     }
     console.log('\n  the same player with other habits (stage after day 1 / 7 / 30):');
-    for (const [label, opts] of [['no Farm at all', { farmMinutes: 0 }], ['30 minutes a day', { farmMinutes: 30 }], ['4 hours a day', { farmMinutes: 240 }]]) {
+    for (const [label, opts] of [['once a day', { sessions: 1 }], ['four times a day', { sessions: 4 }]]) {
         const r = journey({ seed: 11, days: 30, ...opts });
         console.log(`  ${label.padEnd(18)} ${r[0].cleared} / ${r[6].cleared} / ${r[29].cleared}`);
     }
@@ -242,7 +239,7 @@ if (on('blocks')) {
         const levels = Array.from({ length: 10 }, () => need(lineUp(stage).map((id, slot) => wildUnit(id, mult, { elder: slot === 1 })), prevTrend * 0.6));
         const trend = Math.max(prevTrend, Math.round(levels.reduce((a, b) => a + b, 0) / levels.length));
         const actual = need(stageEnemies(stage), prevTrend * 0.6);
-        const xpPerMinute = 3 * farmXp(Math.max(1, stage - 4));
+        const xpPerMinute = (60000 / T.farm.battleMs) * farmXp(Math.max(1, stage - 4));
         const minutes = Math.max(0, totalXpFor(trend) - totalXpFor(prevTrend)) / xpPerMinute;
         const ratio = prevMinutes ? minutes / prevMinutes : null;
         if (ratio && stage > 15) worst = Math.max(worst, ratio);

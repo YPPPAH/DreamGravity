@@ -66,6 +66,9 @@ export function valueOf(card) {
     return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
 
+/** A perfect roll: every stat came out at the top of its range. */
+export const isPerfect = (card) => Object.entries(CARDS[card.id].stats).every(([key, range]) => card.r[key] >= range[1]);
+
 /** The stats this card would have at its level with the best roll there is: the "of 32" beside its "31". */
 export function bestStatsOf(card) {
     const best = Object.fromEntries(Object.entries(CARDS[card.id].stats).map(([key, range]) => [key, range[1]]));

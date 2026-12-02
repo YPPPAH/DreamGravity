@@ -3,18 +3,18 @@
    so crowns and wings of rarer frames can stick out. Text sizes are multiples of 8px, where the
    Silkscreen font is sharp. */
 .card {
-    --u: 3px; --f-big: 16px; --f-name: 8px; --f-small: 8px; --f-meta: 8px; --f-tag: 8px;
+    --u: 3px; --f-big: 19px; --f-name: 13px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px;
     position: relative; flex: none; display: block; padding: 0; border: 0; background: none; text-align: left;
     width: calc(56 * var(--u)); height: calc(78 * var(--u)); margin: calc(1 * var(--u)) 0 calc(3 * var(--u));
-    font-family: 'Silkscreen', 'Courier New', monospace; text-transform: uppercase; color: var(--c-top, #e6e9f0);
+    font-family: var(--read); font-weight: 600; color: var(--c-top, #e6e9f0);
     filter: drop-shadow(0 calc(2 * var(--u)) 0 rgba(0, 0, 0, .45));
 }
 button.card { cursor: pointer; }
 button.card:hover { transform: translateY(calc(-1 * var(--u))); }
-.card--full { --u: 5px; --f-big: 24px; --f-name: 16px; --f-small: 16px; --f-meta: 16px; --f-tag: 16px; }
-@media (max-width: 340px) { .card--full { --u: 4px; --f-big: 16px; --f-name: 16px; --f-small: 8px; --f-meta: 8px; } }
-/* with room to spare, small cards grow one step and their text doubles */
-@media (min-width: 720px) { .card--tile { --u: 4px; --f-name: 16px; --f-small: 16px; } }
+.card--full { --u: 5px; --f-big: 30px; --f-name: 21px; --f-small: 19px; --f-meta: 17px; --f-tag: 16px; }
+@media (max-width: 340px) { .card--full { --u: 4px; --f-big: 24px; --f-name: 17px; --f-small: 15px; --f-meta: 14px; --f-tag: 13px; } }
+/* with room to spare, small cards grow one step and their text with them */
+@media (min-width: 720px) { .card--tile { --u: 4px; --f-big: 24px; --f-name: 17px; --f-small: 15px; --f-meta: 14px; --f-tag: 13px; } }
 
 .card-art { position: absolute; left: calc(4 * var(--u)); top: calc(11 * var(--u)); width: calc(48 * var(--u)); height: calc(36 * var(--u)); }
 .card-frame { position: absolute; left: calc(-8 * var(--u)); top: calc(-12 * var(--u)); width: calc(72 * var(--u)); height: calc(94 * var(--u)); pointer-events: none; }
@@ -26,9 +26,9 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
 }
 .card-value--note { font-weight: 400; font-size: var(--f-name); }
 .card-meta {
-    position: absolute; right: calc(11 * var(--u)); top: calc(4 * var(--u)); height: calc(6 * var(--u));
+    position: absolute; right: calc(11 * var(--u)); top: calc(4.4 * var(--u)); height: calc(6 * var(--u));
     display: flex; flex-direction: column; justify-content: center; align-items: flex-end;
-    font-size: var(--f-meta); line-height: calc(2.8 * var(--u)); white-space: nowrap; text-shadow: var(--c-shadow, none);
+    font-size: var(--f-meta); line-height: calc(3 * var(--u)); white-space: nowrap;
 }
 .card-name {
     position: absolute; left: calc(4 * var(--u)); top: calc(48 * var(--u)); width: calc(48 * var(--u)); height: calc(6 * var(--u)); line-height: calc(6 * var(--u));
@@ -40,24 +40,38 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
     font-size: var(--f-small); line-height: 1.15; color: var(--c-text, #1a1020);
 }
 .card-stats { display: flex; gap: calc(3 * var(--u)); font-weight: 700; font-size: var(--f-big); line-height: 1; }
-.card--full .card-stats { font-size: 16px; }
-.card-stats--text { font-size: var(--f-small); font-weight: 700; }
-.card--full .card-stats--text { font-size: 16px; }
+.card-stats--text { font-size: var(--f-name); font-weight: 700; }
 .card-stat { display: inline-flex; align-items: center; gap: calc(1 * var(--u)); white-space: nowrap; }
 .card-stat .ico { height: calc(7 * var(--u) * 0.7); vertical-align: 0; }
 .card--tile .card-stat .ico { height: 14px; }
-@media (min-width: 720px) { .card--tile .card-stat .ico { height: 14px; } .card--tile .card-stats { font-size: 16px; } }
 .card--full .card-stat .ico { height: 21px; }
 .card-line { white-space: nowrap; overflow: hidden; }
 .card-line--soft { opacity: .78; }
 .card-tag {
     position: absolute; left: 0; top: calc(73 * var(--u)); width: 100%; height: calc(7 * var(--u)); line-height: calc(7 * var(--u));
-    text-align: center; font-size: var(--f-tag); color: var(--c-tag, #c9ced8);
+    text-align: center; font-size: var(--f-tag); letter-spacing: 1px; text-transform: uppercase; color: var(--c-tag, #c9ced8);
 }
 .card-badge {
     position: absolute; right: calc(-2 * var(--u)); top: calc(-3 * var(--u)); padding: 2px 6px;
-    background: #ffd24a; color: #1a1020; font-size: 8px; font-weight: 700; box-shadow: 0 0 0 2px #0d0f1f;
+    background: #ffd24a; color: #1a1020; font-size: 12px; font-weight: 700; text-transform: uppercase; box-shadow: 0 0 0 2px #0d0f1f;
 }
+
+/* A perfect roll: every stat at the top of its range. A gold star, a glow, and a band of light that
+   crosses the picture every few seconds. */
+.card--perfect { filter: drop-shadow(0 calc(2 * var(--u)) 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 calc(2 * var(--u)) rgba(255, 210, 74, .85)); }
+.card-star {
+    position: absolute; left: calc(-2 * var(--u)); top: calc(-3 * var(--u)); width: calc(8 * var(--u)); height: calc(8 * var(--u));
+    display: grid; place-items: center; background: #ffd24a; color: #1a1020; font-family: var(--sans); font-size: calc(5.5 * var(--u)); line-height: 1;
+    box-shadow: 0 0 0 2px #0d0f1f; animation: star-pulse 1.6s steps(4) infinite;
+}
+.card-star::before { content: ''; width: 76%; height: 76%; background: #1a1020; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
+@keyframes star-pulse { 50% { background: #fff6c8; transform: scale(1.12); } }
+.card-shine { position: absolute; left: calc(4 * var(--u)); top: calc(11 * var(--u)); width: calc(48 * var(--u)); height: calc(36 * var(--u)); overflow: hidden; pointer-events: none; }
+.card-shine::after {
+    content: ''; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 28%; transform: skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); animation: shine 3.2s linear infinite;
+}
+@keyframes shine { 0%, 55% { left: -40%; } 100% { left: 130%; } }
 
 /* A socket: a small square with another card's picture, drawn at one screen pixel per art pixel so it
    stays sharp. On a creature it is what the creature carries; on an equipment or blessing it is the

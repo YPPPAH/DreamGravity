@@ -8,14 +8,14 @@ import { wildUnit } from './cards.js';
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 
 /** How much stronger than fresh cards the enemies of stage n are. */
-export const stageMult = (n) => 1 + T.stage.growA * Math.pow(Math.max(0, n - 1), T.stage.growPow);
+export const stageMult = (n) => T.stage.start + T.stage.growA * Math.pow(Math.max(0, n - 1), T.stage.growPow);
 
 export function stageInfo(n) {
     const block = Math.floor((n - 1) / T.stage.areaSize);
     const element = T.elements[block % T.elements.length];
     return {
         n, element, boss: n % T.stage.areaSize === 0, lap: Math.floor(block / T.elements.length) + 1,
-        mult: stageMult(n), level: 1 + Math.round((stageMult(n) - 1) * 100 / T.level.statPct),
+        mult: stageMult(n), level: Math.max(1, 1 + Math.round((stageMult(n) - 1) * 100 / T.level.statPct)),
     };
 }
 
@@ -39,7 +39,7 @@ export const stageReward = (n) => ({ pack: T.rewards.pack, count: stageInfo(n).b
 /** What the first Daily Hunt win of a day gives. */
 export const dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
 
-export const farmXp = (n) => T.farm.xpBase + T.farm.xpPerStage * n;
+export const farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);
 
 /** XP a fed card gives on top of the XP it already had. */
 export const feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));

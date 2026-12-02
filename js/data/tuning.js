@@ -25,10 +25,11 @@ export const T = {
     value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
 
-    // One kind of pack for now. `holds` is what is inside: so many cards of each kind, and the creatures
-    // are always of different elements. A pack with no price cannot be bought.
+    // One kind of pack for now, and packs only hold creatures (equipment and blessings come from
+    // expeditions). `holds` is how many; they are always of different elements. A pack with no price
+    // cannot be bought.
     packs: {
-        starter: { name: 'Starter Pack', price: 250, holds: { creature: 3, equipment: 1, blessing: 1 } },
+        starter: { name: 'Starter Pack', price: 150, holds: { creature: 3 } },
     },
     // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
     rewards: { pack: 'starter', stage: 1, boss: 2, daily: 1 },
@@ -36,7 +37,8 @@ export const T = {
     start: { coins: 150, packs: { starter: 1 } },
 
     stage: {
-        growA: 0.105,         // enemy stats at stage n = base * (1 + growA * (n - 1) ^ growPow)
+        start: 0.88,         // stage 1 is a little weaker than fresh cards: a new squad has no equipment yet
+        growA: 0.105,         // enemy stats at stage n = fresh cards * (start + growA * (n - 1) ^ growPow)
         growPow: 1.25,
         areaSize: 5,         // stages per element block; the last one of a block is the boss
         elderHealthPct: 170, // the boss creature's health
@@ -44,24 +46,38 @@ export const T = {
         dailyPct: 95,        // Daily Hunt strength relative to your next stage
     },
 
+    // The Farm runs all the time once it is started, on screen or away: one Auto fight per `battleMs`.
     farm: {
-        battleMs: 20000,     // one Auto fight per this much time on the Farm screen
-        xpBase: 10,          // XP per Farm win = xpBase + xpPerStage * stage
-        xpPerStage: 3,
+        battleMs: 20000,
+        capMs: 8 * 3600 * 1000, // most away time one absence counts
+        sample: 24,          // a long absence is settled by really fighting this many and scaling up
+        xpBase: 3,           // XP per Farm win = xpBase + xpPerStage * stage, rounded
+        xpPerStage: 0.2,
+        coinBase: 30,        // coins per hour of won fights = coinBase + coinMul * stage ^ coinPow
+        coinMul: 1.2,
+        coinPow: 1.1,
     },
 
-    afk: {
-        capMs: 8 * 3600 * 1000,
+    clock: {
         minGapMs: 30 * 1000, // a gap this long means the game was away
         maxTickMs: 5 * 1000, // most open time one tick may count
-        base: 30,            // coins per hour = base + mul * cleared ^ pow
-        mul: 1.2,
-        pow: 1.1,
+    },
+
+    // Expeditions: send creatures that are not in the squad; each brings back one equipment or blessing
+    // of its own element. rarePct scales the odds of anything rarer than Common.
+    expedition: {
+        slots: 2,            // expeditions out at the same time
+        maxCards: 3,         // creatures per expedition
+        tiers: [
+            { id: 'short', name: 'Short Trip', ms: 30 * 60 * 1000, rarePct: 50 },
+            { id: 'long', name: 'Long Trek', ms: 2 * 3600 * 1000, rarePct: 100 },
+            { id: 'far', name: 'Far Journey', ms: 8 * 3600 * 1000, rarePct: 250 },
+        ],
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
     // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
-    feed: { bonusXp: 20, farmWins: 1 },
+    feed: { bonusXp: 20, farmWins: 6 },
 
     battle: {
         fatigueFrom: 12,     // from this round on, all damage rises each round so no battle can stall

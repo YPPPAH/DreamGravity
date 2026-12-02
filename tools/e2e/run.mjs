@@ -44,7 +44,8 @@ async function walk(name) {
     await click('Done');
     await shot('home');
     await toastGone();
-    check(await dg('Object.keys(__dg.store.save.cards).length') === 5, 'the starter pack should give 5 cards');
+    check(await dg('Object.keys(__dg.store.save.cards).length') === 3, 'the starter pack should give 3 creatures');
+    check(/^v\d+\.\d+\.\d+$/.test(await page.locator('.version').innerText()), 'the version should show in the header');
     check(await dg('__dg.store.save.squad.filter((s) => s.c).length') === 3, 'the first pack should fill the squad');
 
     // ---- cards, detail, index
@@ -55,27 +56,23 @@ async function walk(name) {
     check(await page.locator('.detail .wheel').count() === 1, 'a creature\'s details should show the element wheel');
     check(await page.locator('.detail .statchip').count() === 2, 'a creature\'s details should show damage and health as two short chips');
     await click('Close');
-    check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock').count() === 6, 'each squad creature should show an equipment and a blessing place');
-    check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock:not(.is-empty)').count() === 2, 'the one equipment and one blessing should show on their creatures');
-    await page.locator('.grid .card[data-kind="equipment"]').first().click();
-    await shot('equipment-detail');
-    check(await page.locator('.detail .carry-item').count() === 1, 'an equipped card should show its creature');
-    await click('Close');
+    check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock.is-empty').count() === 6, 'each squad creature should show an empty equipment and blessing place');
     await page.getByRole('button', { name: /^Index/ }).click();
     await shot('index');
+    check(await page.locator('.grid .card').count() === 20, 'the index should hold the 20 creatures');
     await page.locator('.grid button.card').first().click();
     await shot('index-detail');
     await click('Close');
+    await page.getByRole('button', { name: /^Forge/ }).click();
+    await page.waitForTimeout(100);
+    await shot('forge');
+    check(await page.locator('.grid .card').count() === 28, 'the forge should hold the 28 equipment and blessings');
 
     // ---- squad
     await click('Squad');
     await shot('squad');
     await page.locator('.part--c .part-main').first().click();
     await shot('squad-pick');
-    await click('Close');
-    await page.locator('.part--e .part-main').first().click();
-    await shot('squad-pick-equipment');
-    check(await page.locator('.pick-row .pick-where').count() === 1, 'the picker should mark the equipment that is in use');
     await click('Close');
 
     // ---- a hand-played battle on the Trail
@@ -115,8 +112,45 @@ async function walk(name) {
         await click('Done');
     }
 
+    // ---- an expedition: a spare creature goes, comes back after the wait, and its item is put to use
+    if (won) {
+        await click('Play');
+        await click('Trips');
+        await shot('expeditions');
+        await page.locator('.pick-row').first().click();
+        await page.locator('.pick-row').nth(1).click();
+        await shot('expedition-chosen');
+        await click('Send');
+        const cardsOut = await dg('Object.keys(__dg.store.save.cards).length');
+        check(await dg('__dg.store.save.expeditions.length') === 1, 'an expedition should be out');
+        await shot('expedition-out');
+        check(await page.getByRole('button', { name: 'Collect', exact: true }).isHidden(), 'it should not be collectable before it is back');
+        await dg('__dg.shiftClock(31 * 60 * 1000); __dg.tick()');
+        await click('Collect');
+        await page.waitForTimeout(400);
+        await shot('expedition-loot');
+        check(await dg('Object.keys(__dg.store.save.cards).length') === cardsOut + 2, 'two creatures should bring back two items');
+        await click('Done');
+        await click('Squad');
+        await click('Best squad');
+        await shot('squad-geared');
+        await page.locator('.part:not(.is-empty).part--e .part-main, .part:not(.is-empty).part--b .part-main').first().click();
+        await shot('squad-pick-item');
+        check(await page.locator('.pick-row .pick-where').count() >= 1, 'the picker should mark the item that is in use');
+        await click('Close');
+        await click('Cards');
+        await page.waitForSelector('.grid');
+        check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock:not(.is-empty)').count() === 2, 'the two items should show on their creatures');
+        await shot('cards-geared');
+        await page.locator('.grid .card:not([data-kind="creature"])').first().click();
+        await shot('item-detail');
+        check(await page.locator('.detail .carry-item').count() === 1, 'an item in use should show its creature');
+        await click('Close');
+    }
+
     // ---- the info mode of the battle, on a practice fight with Auto
     if (won) {
+        await click('Play');
         await click('Practise');
         await page.waitForSelector('.battle');
         await click('Info');
@@ -130,7 +164,7 @@ async function walk(name) {
 
     // ---- the Daily Hunt, and giving up a battle
     await click('Play');
-    await click('Daily Hunt');
+    await click('Hunt');
     await shot('daily');
     await click('Fight');
     await page.waitForSelector('.battle');
@@ -175,17 +209,18 @@ async function walk(name) {
         const xp1 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
         check(f.wins === 0 || xp1 > xp0, 'a Farm win should give XP');
         note(`farm: ${f.wins} won, ${f.losses} lost, XP ${xp0} -> ${xp1}`);
-        await click('Stop');
     }
 
     // ---- five hours away
     const coins0 = await dg('__dg.store.save.coins');
+    const xpAway0 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
     await dg('__dg.shiftClock(5 * 3600 * 1000); __dg.tick()');
     await page.waitForSelector('.away');
     await shot('away');
     await click('Collect');
     const coins1 = await dg('__dg.store.save.coins');
-    check(coins1 > coins0, 'five hours away should pay coins');
+    check(coins1 > coins0, 'five hours of Farm while away should pay coins');
+    check(await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)') > xpAway0, 'and XP');
     note(`away: coins ${coins0} -> ${coins1}`);
 
     // ---- shop
@@ -221,6 +256,13 @@ async function walk(name) {
     await page.waitForSelector('.tabs');
     check(await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])') === snapshot, 'the save should survive a reload');
     await shot('after-reload');
+
+    // ---- a perfect roll (made by hand) gets its mark
+    await dg(`(() => { const s = JSON.parse(JSON.stringify(__dg.store.save)); const c = s.cards[s.squad[0].c]; c.r = { damage: 999, health: 999 }; __dg.store.replace(s); })()`);
+    await click('Cards');
+    await page.waitForTimeout(150);
+    check(await page.locator('.grid .card--perfect .card-star').count() === 1, 'a perfect roll should carry a star');
+    await shot('perfect');
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
     note(`${n} screenshots, ${problems.length} page problems`);

@@ -1,10 +1,11 @@
 // Cards: everything you own, the index of all designs, a card's details, and feeding.
 import { T } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bestStatsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bestStatsOf, isPerfect, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks } from '../../game/ops.js';
+import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, fill } from '../dom.js';
 import { cardEl, designEl, socket, bonusText } from '../card.js';
 import { elementWheel } from '../elements.js';
@@ -20,6 +21,9 @@ const rollValue = (card) => {
     return def.kind === 'blessing' ? card.r.power : (card.r.damage || 0) * T.value.damage + (card.r.health || 0) * T.value.health;
 };
 
+const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
+const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');
+
 function chips(options, current, pick) {
     return h('div', { class: 'chips' }, options.map(([id, label]) =>
         h('button', { type: 'button', class: `chip ${id === current ? 'is-on' : ''}`, 'aria-pressed': String(id === current), onClick: () => pick(id) }, label)));
@@ -27,12 +31,15 @@ function chips(options, current, pick) {
 
 export function cardsScreen(ui) {
     const s = ui.store.save;
-    const tab = ui.route[1] === 'index' ? 'index' : 'mine';
-    const found = Object.keys(s.index).length;
+    const tab = ['index', 'forge'].includes(ui.route[1]) ? ui.route[1] : 'mine';
+    const count = (ids) => `${ids.filter((id) => s.index[id]).length}/${ids.length}`;
+    const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'mine' ? 'cards' : `cards/${id}`) }, label, h('span', { class: 'seg-n' }, n));
     const top = h('div', { class: 'seg' },
-        h('button', { type: 'button', class: `seg-b ${tab === 'mine' ? 'is-on' : ''}`, onClick: () => ui.go('cards') }, `My cards (${Object.keys(s.cards).length})`),
-        h('button', { type: 'button', class: `seg-b ${tab === 'index' ? 'is-on' : ''}`, onClick: () => ui.go('cards/index') }, `Index (${found}/${CARD_IDS.length})`));
-    return { el: h('section', { class: 'screen cards' }, top, tab === 'mine' ? mine(ui) : index(ui)) };
+        seg('mine', 'Mine', `${Object.keys(s.cards).length} cards`), seg('index', 'Index', count(CREATURES)), seg('forge', 'Forge', count(ITEMS)));
+    const body = tab === 'mine' ? mine(ui)
+        : tab === 'index' ? index(ui, CREATURES, 'Every creature there is. Packs hold them.')
+            : index(ui, ITEMS, 'Every equipment and blessing there is. Expeditions bring them back.');
+    return { el: h('section', { class: 'screen cards' }, top, body) };
 }
 
 /** The cards that share a squad card's slot, as cardEl wants them. */
@@ -41,6 +48,7 @@ const slotCards = (save, link) => (link ? { creature: save.cards[link.creature] 
 function mine(ui) {
     const s = ui.store.save;
     const links = squadLinks(s);
+    const away = new Set(awayUids(s));
     const elementChips = [['all', 'All'], ...T.elements.map((el) => [el, icon(`el-${el}-lg`, T.elementNames[el])])];
     const kindChips = [['all', 'All'], ['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings']];
     const list = Object.values(s.cards)
@@ -48,7 +56,7 @@ function mine(ui) {
         .sort(SORTS[view.sort][1]);
     const set = (key) => (value) => { view[key] = value; view.shown = 60; ui.refresh(); };
     if (!Object.keys(s.cards).length) {
-        return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You have no cards yet. Open your starter pack to get your first five.'), button('Open packs', () => ui.go('shop'), { cls: 'btn--go' }));
+        return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You have no cards yet. Open your starter pack to get your first creatures.'), button('Open packs', () => ui.go('shop'), { cls: 'btn--go' }));
     }
     return h('div', null,
         h('div', { class: 'filters' },
@@ -58,15 +66,15 @@ function mine(ui) {
         list.length ? null : h('p', { class: 'plain' }, 'No cards match these filters.'),
         h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) => {
             const link = links[uidOf(card)];
-            return cardEl(card, { onClick: () => openCard(ui, uidOf(card)), badge: link ? 'Squad' : null, links: slotCards(s, link) });
+            return cardEl(card, { onClick: () => openCard(ui, uidOf(card)), badge: link ? 'Squad' : away.has(uidOf(card)) ? 'Away' : null, links: slotCards(s, link) });
         })),
         list.length > view.shown ? h('div', { class: 'row row--center' }, button(`Show more (${list.length - view.shown} left)`, () => { view.shown += 60; ui.refresh(); })) : null);
 }
 
-function index(ui) {
+function index(ui, all, about) {
     const s = ui.store.save;
-    return h('div', null, T.elements.map((el) => {
-        const ids = CARD_IDS.filter((id) => CARDS[id].element === el);
+    return h('div', null, h('p', { class: 'plain index-about' }, about), T.elements.map((el) => {
+        const ids = all.filter((id) => CARDS[id].element === el);
         const have = ids.filter((id) => s.index[id]).length;
         return h('div', { class: 'index-row' },
             h('h2', { class: 'head head--row' }, icon(`el-${el}-lg`, ''), ` ${T.elementNames[el]} `, h('span', { class: 'soft' }, `${have}/${ids.length}`)),
@@ -84,7 +92,7 @@ const statLabel = (def, key) => (STAT_ICON[key] ? icon(...STAT_ICON[key]) : h('s
 function statChip(def, key, value, best, plus = 0) {
     const unit = key === 'power' ? '%' : '';
     const sign = def.kind === 'equipment' ? '+' : '';
-    return h('span', { class: 'statchip' }, statLabel(def, key), h('strong', null, `${sign}${value}${unit}`), h('span', { class: 'soft' }, `of ${best}${unit}`),
+    return h('span', { class: `statchip ${value >= best ? 'is-max' : ''}`.trim() }, statLabel(def, key), h('strong', null, `${sign}${value}${unit}`), h('span', { class: 'soft' }, `of ${best}${unit}`),
         plus > 0 ? h('span', { class: 'statchip-plus', title: 'From what it carries' }, `+${plus}`) : null);
 }
 
@@ -142,6 +150,7 @@ export function openCard(ui, uid) {
         const best = bestStatsOf(card);
         const role = { creature: 'c', equipment: 'e', blessing: 'b' }[def.kind];
         const link = squadLinks(s)[uid] || null;
+        const isAway = awayUids(s).includes(uid);
         const mates = slotCards(s, link);
         // what the creature gains from the equipment it carries
         const unit = def.kind === 'creature' && mates ? unitOf(card, mates.equipment, mates.blessing) : null;
@@ -175,9 +184,10 @@ export function openCard(ui, uid) {
                     h('span', { class: 'xpline-n' }, `${num(lv.into)}/${num(lv.need)} XP`)),
                 h('div', { class: 'statchips' }, STATS.map((key) => (def.stats[key] ? statChip(def, key, stats[key], best[key], plus[key] || 0) : null))),
                 ...rulesText(def, card),
-                h('h3', { class: 'head head--small' }, link ? `In your squad, slot ${link.slot + 1}` : 'Put in your squad'),
+                isPerfect(card) ? h('p', { class: 'perfect-note' }, 'Perfect roll: every number is the best there is.') : null,
+                h('h3', { class: 'head head--small' }, isAway ? 'Out on an expedition' : link ? `In your squad, slot ${link.slot + 1}` : 'Put in your squad'),
                 carry ? h('div', { class: 'carry' }, carry) : null,
-                h('div', { class: 'row row--wrap' },
+                isAway ? null : h('div', { class: 'row row--wrap' },
                     link
                         ? button('Take out', () => { if (ui.act({ type: 'setSquad', slot: link.slot, role, uid: null })) draw(); })
                         : s.squad.map((slot, i) => button(slotLabel(slot, i), () => put(i)))),
@@ -191,7 +201,7 @@ export function openCard(ui, uid) {
 function openFeed(ui, targetUid, after) {
     const s = ui.store.save;
     const target = s.cards[targetUid];
-    const busy = new Set(squadUids(s));
+    const busy = new Set([...squadUids(s), ...awayUids(s)]);
     const bonus = feedBonus(s.progress.cleared);
     const list = Object.entries(s.cards).filter(([uid]) => uid !== targetUid && !busy.has(uid)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
     const chosen = new Set();
@@ -236,7 +246,7 @@ function openFeed(ui, targetUid, after) {
     const close = ui.modal(h('div', { class: 'feed' },
         h('h2', { class: 'head' }, `Feed ${CARDS[target.id].name}`),
         summary,
-        list.length ? null : h('p', { class: 'plain' }, 'You have no spare cards. Cards in your squad cannot be fed.'),
+        list.length ? null : h('p', { class: 'plain' }, 'You have no spare cards. Cards in your squad or on an expedition cannot be fed.'),
         h('div', { class: 'row row--wrap' },
             spare.length ? button(`Choose spare copies (${spare.length})`, () => { spare.forEach((uid) => chosen.add(uid)); update(); }) : null,
             chosen.size || list.length ? button('Choose none', () => { chosen.clear(); update(); }, { cls: 'btn--quiet' }) : null),

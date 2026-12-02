@@ -19,15 +19,17 @@ There are three ways to play, and each gives something different:
 
 | Mode | Counts when | Gives |
 |---|---|---|
-| Away | The game is off screen: closed, in a background tab, or the phone locked | Coins, for up to 8 hours. Coins buy packs. |
-| Farm | The game is on screen with the Farm running | XP for your squad, from one Auto fight every 20 seconds |
+| Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight every 20 seconds. Coins buy packs. |
+| Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element. Longer trips find more Rares. |
 | Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt |
 
-- **Cards.** 28 Common cards: five creatures, one equipment and one blessing for each of Fire, Water,
-  Earth and Air. Every card you get rolls its own stats inside its design's range. The top of a card
+- **Cards.** 48 cards: for each of Fire, Water, Earth and Air, five creatures, three Common equipment,
+  one Rare equipment and three blessings. Every card you get rolls its own stats inside its design's range. The top of a card
   shows its value, its level and its serial number.
-- **Packs.** There is one kind for now, the Starter Pack: three creatures of different elements, one
-  equipment and one blessing. You win them by playing and buy them with coins.
+- **Packs.** There is one kind for now, the Starter Pack: three creatures of different elements. You
+  win them by playing and buy them with coins. Equipment and blessings only come from expeditions.
+- **Version.** The number under the game's name comes from `js/data/version.js`. Raise it with every
+  change that goes out.
 - **Elements.** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water. Hitting the
   element you beat does 1.5x damage; hitting the one that beats you does 0.75x.
 - **Battles.** Three against three, taking turns. A creature attacks, or uses its ability when it is

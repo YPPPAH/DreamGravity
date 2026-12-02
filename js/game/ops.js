@@ -11,7 +11,8 @@ import { openPack } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
 import { stageEnemies, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from './stages.js';
-import { advanceClock, awayCoins } from './idle.js';
+import { advanceClock, coinsPerHour } from './idle.js';
+import { expeditionLoot, tierOf, returnsAt, awayUids } from './expeditions.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -50,8 +51,22 @@ function noBattle(s) {
     if (s.battle) throw new Error('Finish the battle first.');
 }
 
+/** Puts new cards into the save and the index. @returns [{ uid, isNew }] */
+function addCards(s, cards, now) {
+    return cards.map((card) => {
+        const uid = uidOf(card);
+        s.cards[uid] = card;
+        const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
+        const isNew = ix.n === 0;
+        ix.n++;
+        ix.best = Math.max(ix.best, valueOf(card));
+        return { uid, isNew };
+    });
+}
+
 function bestSquad(s) {
-    const by = (kind) => Object.values(s.cards).filter((c) => CARDS[c.id].kind === kind).sort((a, b) => valueOf(b) - valueOf(a) || a.at - b.at || (uidOf(a) < uidOf(b) ? -1 : 1));
+    const out = new Set(awayUids(s));
+    const by = (kind) => Object.values(s.cards).filter((c) => CARDS[c.id].kind === kind && !out.has(uidOf(c))).sort((a, b) => valueOf(b) - valueOf(a) || a.at - b.at || (uidOf(a) < uidOf(b) ? -1 : 1));
     const creatures = by('creature').slice(0, 3);
     const spare = { e: by('equipment'), b: by('blessing') };
     const squad = creatures.map((c) => ({ c: uidOf(c), e: null, b: null }));
@@ -68,29 +83,50 @@ function bestSquad(s) {
     return squad;
 }
 
-function runFarmFight(s) {
+/**
+ * Settles `n` Farm fights in one go. A few are really fought; a long absence fights a sample and
+ * scales it up, so coming back after hours costs no more work than a minute.
+ */
+function farmBatch(s, n) {
+    const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [] };
     const squad = squadUnits(s);
     if (!squad.some(Boolean) || s.farm.stage < 1) {
         s.farm.on = false;
-        return null;
+        return out;
     }
-    const sides = [squad, stageEnemies(s.farm.stage)];
-    const seed = hashSeed(s.seed, 'farm', s.counters.farm++);
-    const won = playOut({ seed, sides, policies: [autoAction, autoAction] }).state.winner === 0;
-    const xp = won ? farmXp(s.farm.stage) : 0;
-    const levelUps = [];
-    if (won) {
-        s.farm.wins++;
+    const stage = s.farm.stage;
+    const sides = [squad, stageEnemies(stage)];
+    const each = farmXp(stage);
+    const fought = Math.min(n, T.farm.sample);
+    let won = 0;
+    for (let i = 0; i < fought; i++) {
+        const seed = hashSeed(s.seed, 'farm', s.counters.farm + i);
+        const win = playOut({ seed, sides, policies: [autoAction, autoAction] }).state.winner === 0;
+        if (win) won++;
+        if (n <= T.farm.sample) out.fights.push({ seed, sides, stage, won: win, xp: win ? each : 0, levelUps: [] });
+    }
+    s.counters.farm += n;
+    out.n = n;
+    out.wins = n === fought ? won : Math.round(n * won / fought);
+    out.xp = out.wins * each;
+    s.farm.wins += out.wins;
+    s.farm.losses += n - out.wins;
+    if (out.wins) {
+        const levelUps = [];
         for (const uid of fightingUids(s)) {
             const before = levelOf(s.cards[uid].xp);
-            s.cards[uid].xp += xp;
+            s.cards[uid].xp += out.xp;
             const after = levelOf(s.cards[uid].xp);
             if (after > before) levelUps.push({ uid, level: after });
         }
-    } else {
-        s.farm.losses++;
+        const last = out.fights.findLast((f) => f.won);
+        if (last) last.levelUps = levelUps;
+        s.farm.coinCarry = (s.farm.coinCarry || 0) + out.wins * coinsPerHour(stage) * T.farm.battleMs / 3600000;
+        out.coins = Math.floor(s.farm.coinCarry);
+        s.farm.coinCarry -= out.coins;
+        s.coins += out.coins;
     }
-    return { seed, sides, stage: s.farm.stage, won, xp, levelUps };
+    return out;
 }
 
 export function applyOp(save, op, ctx = {}) {
@@ -107,16 +143,7 @@ function run(s, op, ctx) {
             s.packs[op.pack]--;
             const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, now: ctx.now });
             s.serials = opened.serials;
-            const cards = opened.cards.map((card) => {
-                const uid = uidOf(card);
-                s.cards[uid] = card;
-                const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: ctx.now, best: 0 });
-                const isNew = ix.n === 0;
-                ix.n++;
-                ix.best = Math.max(ix.best, valueOf(card));
-                return { uid, isNew };
-            });
-            return { cards };
+            return { cards: addCards(s, opened.cards, ctx.now) };
         }
         case 'buyPack': {
             const pack = T.packs[op.pack];
@@ -134,6 +161,7 @@ function run(s, op, ctx) {
                 const card = s.cards[uid];
                 if (!card) throw new Error('You do not have that card.');
                 if (CARDS[card.id].kind !== KIND[role]) throw new Error(`That slot takes ${KIND[role] === 'equipment' ? 'equipment' : 'a ' + KIND[role]}.`);
+                if (awayUids(s).includes(uid)) throw new Error('That creature is out on an expedition.');
                 for (const other of s.squad) if (other[role] === uid) other[role] = null;   // a card is in one place at a time
             }
             s.squad[slot][role] = uid;
@@ -151,11 +179,13 @@ function run(s, op, ctx) {
             const fodder = [...new Set(op.fodder || [])];
             if (!fodder.length) throw new Error('Choose at least one card to feed.');
             const busy = new Set(squadUids(s));
+            const out = new Set(awayUids(s));
             let gain = 0;
             for (const uid of fodder) {
                 if (uid === op.target) throw new Error('A card cannot be fed to itself.');
                 if (!s.cards[uid]) throw new Error('You do not have that card.');
                 if (busy.has(uid)) throw new Error('Cards in your squad cannot be fed. Take them out first.');
+                if (out.has(uid)) throw new Error('Cards on an expedition cannot be fed.');
                 gain += s.cards[uid].xp + feedBonus(s.progress.cleared);
             }
             for (const uid of fodder) delete s.cards[uid];
@@ -238,22 +268,50 @@ function run(s, op, ctx) {
         case 'tick': {
             const r = advanceClock(s.clock, op.wall, op.visible);
             s.clock = r.clock;
-            let coins = 0;
-            if (r.awayMs > 0) {
-                coins = awayCoins(r.awayMs, s.progress.cleared);
-                s.coins += coins;
-                if (coins > 0) s.away = { ms: (s.away?.ms || 0) + r.awayMs, coins: (s.away?.coins || 0) + coins };
-            }
-            const fights = [];
-            if (op.farming && s.farm.on && !s.battle && r.openMs > 0) {
-                s.farm.creditMs += r.openMs;
-                while (s.farm.on && s.farm.creditMs >= T.farm.battleMs) {
-                    s.farm.creditMs -= T.farm.battleMs;
-                    const fight = runFarmFight(s);
-                    if (fight) fights.push(fight);
+            let done = { n: 0, wins: 0, xp: 0, coins: 0, fights: [] };
+            const ms = r.openMs + Math.min(r.awayMs, T.farm.capMs);
+            if (s.farm.on && ms > 0) {
+                s.farm.creditMs += ms;
+                const n = Math.floor(s.farm.creditMs / T.farm.battleMs);
+                s.farm.creditMs -= n * T.farm.battleMs;
+                if (n > 0) done = farmBatch(s, n);
+                // what happened while the game was away waits in a summary until it has been seen
+                if (r.awayMs > 0 && done.n > 0) {
+                    const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, coins: 0 };
+                    s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, coins: a.coins + done.coins };
                 }
             }
-            return { openMs: r.openMs, awayMs: r.awayMs, coins, fights };
+            return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp };
+        }
+        case 'startExpedition': {
+            const tier = tierOf(op.tier);
+            if (!tier) throw new Error('There is no such expedition.');
+            if (s.expeditions.length >= T.expedition.slots) throw new Error('All your expeditions are out. Wait for one to come back.');
+            const cards = [...new Set(op.cards || [])];
+            if (!cards.length) throw new Error('Choose at least one creature to send.');
+            if (cards.length > T.expedition.maxCards) throw new Error(`An expedition takes ${T.expedition.maxCards} creatures at most.`);
+            const squad = new Set(squadUids(s));
+            const out = new Set(awayUids(s));
+            for (const uid of cards) {
+                const card = s.cards[uid];
+                if (!card) throw new Error('You do not have that card.');
+                if (CARDS[card.id].kind !== 'creature') throw new Error('Only creatures go on expeditions.');
+                if (squad.has(uid)) throw new Error('Creatures in your squad cannot go. Take them out first.');
+                if (out.has(uid)) throw new Error('That creature is already out on an expedition.');
+            }
+            s.expeditions.push({ no: s.counters.expedition++, tier: tier.id, start: ctx.now, cards });
+            return {};
+        }
+        case 'claimExpedition': {
+            const i = s.expeditions.findIndex((e) => e.no === op.no);
+            if (i < 0) throw new Error('There is no such expedition.');
+            const e = s.expeditions[i];
+            if (ctx.now < returnsAt(e)) throw new Error('That expedition is not back yet.');
+            s.expeditions.splice(i, 1);
+            const elements = e.cards.filter((uid) => s.cards[uid]).map((uid) => CARDS[s.cards[uid].id].element);
+            const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements, serials: s.serials, now: ctx.now });
+            s.serials = loot.serials;
+            return { cards: addCards(s, loot.cards, ctx.now) };
         }
         case 'dismissAway': {
             s.away = null;

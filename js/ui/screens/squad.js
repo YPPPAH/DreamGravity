@@ -3,6 +3,7 @@ import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { levelOf, statsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { squadValue, squadLinks } from '../../game/ops.js';
+import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num } from '../dom.js';
 import { socket, bonusText } from '../card.js';
 import { openCard } from './cards.js';
@@ -56,7 +57,8 @@ function pick(ui, slotNo, role) {
     const slot = s.squad[slotNo];
     const creature = s.cards[slot.c];
     const links = squadLinks(s);
-    const list = Object.values(s.cards).filter((c) => CARDS[c.id].kind === ROLE[role]).sort((a, b) => valueOf(b) - valueOf(a));
+    const away = new Set(awayUids(s));
+    const list = Object.values(s.cards).filter((c) => CARDS[c.id].kind === ROLE[role] && !away.has(uidOf(c))).sort((a, b) => valueOf(b) - valueOf(a));
     const choose = (uid) => { if (ui.act({ type: 'setSquad', slot: slotNo, role, uid })) close(); };
     const row = (card) => {
         const uid = uidOf(card);
@@ -76,7 +78,7 @@ function pick(ui, slotNo, role) {
     const close = ui.modal(h('div', { class: 'pick' },
         h('h2', { class: 'head' }, `${ROLE_NAME[role]} for slot ${slotNo + 1}`),
         role !== 'c' && !creature ? h('p', { class: 'plain' }, 'This slot has no creature yet, so nothing will carry it into battle.') : null,
-        list.length ? h('div', { class: 'pick-list' }, list.map(row)) : h('p', { class: 'plain' }, `You have no ${ROLE[role] === 'equipment' ? 'equipment' : ROLE[role] + 's'} yet. Packs have them.`),
+        list.length ? h('div', { class: 'pick-list' }, list.map(row)) : h('p', { class: 'plain' }, role === 'c' ? 'You have no creatures at home.' : `You have no ${ROLE[role] === 'equipment' ? 'equipment' : 'blessings'} yet. Expeditions bring them back.`),
         h('div', { class: 'row' },
             slot[role] ? button('Leave empty', () => choose(null)) : null,
             button('Close', () => close(), { cls: 'btn--go' }))),

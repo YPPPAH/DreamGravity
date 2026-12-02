@@ -5,8 +5,9 @@ import { T, RARITY, elementPct } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, statsOf, bestStatsOf, valueOf, levelOf, levelInfo, xpForNext, totalXpFor, unitOf, wildUnit, uidOf } from '../js/game/cards.js';
+import { mint, statsOf, bestStatsOf, isPerfect, valueOf, levelOf, levelInfo, xpForNext, totalXpFor, unitOf, wildUnit, uidOf } from '../js/game/cards.js';
 import { openPack, packSize } from '../js/game/packs.js';
+import { expeditionLoot, tierOf, returnsAt } from '../js/game/expeditions.js';
 import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
 import { creatureText, attachmentText, elementLine, beatenBy } from '../js/game/describe.js';
 
@@ -36,15 +37,50 @@ test('the random generator is even enough', () => {
     for (const n of buckets) assert.ok(n > 1800 && n < 2200, `bucket ${n}`);
 });
 
-test('the first set is 28 Commons: five creatures, one equipment and one blessing per element', () => {
-    assert.equal(CARD_IDS.length, 28);
+test('the first set, per element: five creatures, three Common equipment and a Rare one, three blessings', () => {
+    assert.equal(CARD_IDS.length, 48);
     for (const el of T.elements) {
         const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el);
-        assert.equal(mine.filter((c) => c.kind === 'creature').length, 5, el);
-        assert.equal(mine.filter((c) => c.kind === 'equipment').length, 1, el);
-        assert.equal(mine.filter((c) => c.kind === 'blessing').length, 1, el);
+        const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
+        assert.deepEqual([count('creature', 'common'), count('equipment', 'common'), count('equipment', 'rare'), count('blessing', 'common')], [5, 3, 1, 3], el);
+        assert.equal(mine.length, 12, el);
     }
-    for (const c of Object.values(CARDS)) assert.equal(c.rarity, 'common');
+});
+
+test('a perfect roll is every stat at the top of its range', () => {
+    const top = (id) => Object.fromEntries(Object.entries(CARDS[id].stats).map(([k, [, hi]]) => [k, hi]));
+    for (const id of CARD_IDS) {
+        assert.equal(isPerfect({ id, n: 1, r: top(id), xp: 500, at: 0 }), true, id);
+        const [key, [lo]] = Object.entries(CARDS[id].stats)[0];
+        assert.equal(isPerfect({ id, n: 1, r: { ...top(id), [key]: lo }, xp: 0, at: 0 }), false, id);
+    }
+});
+
+test('expeditions: one item per creature, of its element, rarer on longer ones, the same for the same seed', () => {
+    const ctx = { seed: 9, no: 0, tier: 'long', elements: ['fire', 'water', 'air'], serials: {}, now: 5 };
+    const a = expeditionLoot(ctx);
+    assert.deepEqual(a, expeditionLoot(ctx));
+    assert.notDeepEqual(a.cards, expeditionLoot({ ...ctx, no: 1 }).cards);
+    assert.deepEqual(a.cards.map((c) => CARDS[c.id].element), ctx.elements);
+    assert.ok(a.cards.every((c) => CARDS[c.id].kind !== 'creature'));
+    assert.throws(() => expeditionLoot({ ...ctx, tier: 'nowhere' }));
+    const seen = new Set();
+    const rares = {};
+    for (const tier of T.expedition.tiers) {
+        rares[tier.id] = 0;
+        let serials = {};
+        for (let no = 0; no < 600; no++) {
+            const r = expeditionLoot({ seed: 4, no, tier: tier.id, elements: T.elements, serials, now: 0 });
+            serials = r.serials;
+            for (const c of r.cards) { seen.add(c.id); if (CARDS[c.id].rarity === 'rare') rares[tier.id]++; }
+        }
+    }
+    assert.equal(seen.size, CARD_IDS.filter((id) => CARDS[id].kind !== 'creature').length, 'every equipment and blessing can come back');
+    const ids = T.expedition.tiers.map((t) => t.id);
+    for (let i = 1; i < ids.length; i++) assert.ok(rares[ids[i]] > rares[ids[i - 1]], `${ids[i]} finds more Rares than ${ids[i - 1]}`);
+    assert.ok(rares[ids[0]] > 0);
+    assert.equal(tierOf('short').id, 'short');
+    assert.equal(returnsAt({ tier: 'short', start: 100 }), 100 + tierOf('short').ms);
 });
 
 test('every card is built only from known blocks', () => {
@@ -185,7 +221,8 @@ test('packs: one kind for now, its size, serial numbers and repeatability', () =
         }
         serials = r.serials;
     }
-    assert.equal(Object.keys(seen).length, 28, 'every design can drop');
+    assert.equal(Object.keys(seen).length, 20, 'every creature can drop');
+    assert.ok(Object.keys(seen).every((id) => CARDS[id].kind === 'creature'), 'packs hold only creatures');
     assert.throws(() => openPack('nope', ctx));
     assert.throws(() => packSize('nope'));
 });
@@ -227,11 +264,12 @@ test('a made-up Rare card works with no code change', () => {
 });
 
 test('stages: blocks of five per element, a boss at the end of each, growing on a power curve', () => {
-    assert.equal(stageMult(1), 1, 'stage 1 enemies are as strong as fresh cards');
-    const curve = (n) => 1 + T.stage.growA * Math.pow(n - 1, T.stage.growPow);
+    assert.equal(stageMult(1), T.stage.start);
+    assert.ok(T.stage.start > 0.8 && T.stage.start <= 1, 'stage 1 enemies are about as strong as fresh cards');
+    const curve = (n) => T.stage.start + T.stage.growA * Math.pow(n - 1, T.stage.growPow);
     for (const n of [2, 5, 10, 50, 100]) assert.ok(Math.abs(stageMult(n) - curve(n)) < 1e-9);
     assert.ok(T.stage.growPow > 1 && T.stage.growPow < 2, 'between a straight line and a square');
-    assert.ok(stageMult(2) > 1.05 && stageMult(3) > 1.15, 'not too easy at the start');
+    assert.ok(stageMult(2) > stageMult(1) * 1.1 && stageMult(3) > stageMult(1) * 1.25, 'not too easy at the start');
     assert.ok(stageMult(100) < stageMult(50) * 3, 'and nowhere near doubling every few stages');
     assert.deepEqual([1, 5, 6, 11, 16, 21].map((n) => stageInfo(n).element), ['fire', 'fire', 'water', 'earth', 'air', 'fire']);
     for (let n = 1; n <= 60; n++) {
@@ -254,9 +292,9 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
     assert.ok(elder.name.startsWith('Elder '));
     assert.ok(Math.abs(elder.maxHp - plain.maxHp * T.stage.elderHealthPct / 100) <= 2, 'an Elder has extra health');
     assert.equal(elder.dmg, plain.dmg);
-    assert.equal(farmXp(1), T.farm.xpBase + T.farm.xpPerStage);
-    assert.ok(farmXp(10) > farmXp(9));
-    assert.equal(feedBonus(0), T.feed.bonusXp + farmXp(0));
+    assert.equal(farmXp(1), Math.round(T.farm.xpBase + T.farm.xpPerStage));
+    assert.ok(farmXp(10) >= farmXp(9) && farmXp(20) > farmXp(10));
+    assert.equal(feedBonus(0), T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(0)));
     assert.ok(feedBonus(30) > feedBonus(3), 'a fed card is worth more the further you are');
     assert.deepEqual(dailyEnemies(1, '2026-12-02', 4), dailyEnemies(1, '2026-12-02', 4));
     assert.notDeepEqual(dailyEnemies(1, '2026-12-02', 4), dailyEnemies(1, '2026-12-03', 4));

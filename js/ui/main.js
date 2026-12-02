@@ -1,5 +1,6 @@
 // Start-up, the page shell (header, tabs, overlays), the once-a-second clock tick and screen switching.
 import { T } from '../data/tuning.js';
+import { VERSION } from '../data/version.js';
 import { newSave, migrate } from '../game/save.js';
 import { createStore } from './store.js';
 import { now, randomSeed, loadText, backupText, keepStorage, claimTab, shiftClock } from './platform.js';
@@ -127,15 +128,15 @@ function start(save) {
         awayOpen = true;
         const close = ui.modal(h('div', { class: 'away' },
             h('h2', { class: 'head' }, 'While you were away'),
-            h('p', { class: 'plain' }, `You were gone for ${duration(away.ms)}${away.ms > T.afk.capMs ? `. Coins stop piling up after ${duration(T.afk.capMs)}` : ''}.`),
+            h('p', { class: 'plain' }, `Gone ${duration(away.ms)}${away.ms > T.farm.capMs ? ` (the Farm counts ${duration(T.farm.capMs)} at most)` : ''}. Your squad won ${num(away.wins)} of ${num(away.fights)} Farm fights.`),
+            h('p', { class: 'reward' }, icon('xp', ''), ` +${num(away.xp)} XP each`),
             h('p', { class: 'reward' }, icon('coin', ''), ` +${num(away.coins)} coins`),
             button('Collect', () => close(), { cls: 'btn--go' })),
         { cls: 'sheet--small', onClose: () => { awayOpen = false; store.dispatch({ type: 'dismissAway' }); } });
     }
 
     function tick() {
-        const farming = !document.hidden && ui.route[0] === 'play' && ui.route[1] === 'farm' && !ui.busy;
-        const result = store.dispatch({ type: 'tick', wall: now(), visible: !document.hidden, farming });
+        const result = store.dispatch({ type: 'tick', wall: now(), visible: !document.hidden });
         if (current?.onTick) current.onTick(result);
         if (result.coins) header();
         showAway();
@@ -144,7 +145,9 @@ function start(save) {
     for (const [id, label] of TABS) tabs.append(h('button', { type: 'button', class: 'tab', data: { tab: id }, onClick: () => ui.go(id) }, label));
     fill(app,
         h('header', { class: 'top' },
-            h('button', { type: 'button', class: 'brand', onClick: () => ui.go('home') }, 'DreamGravity'),
+            h('div', { class: 'brandbox' },
+                h('button', { type: 'button', class: 'brand', onClick: () => ui.go('home') }, 'DreamGravity'),
+                h('span', { class: 'version', title: 'The version of the game you are playing' }, `v${VERSION}`)),
             h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
             h('button', { type: 'button', class: 'wallet wallet--btn', title: 'Packs to open', onClick: () => ui.go('shop') }, icon('pack', 'Packs to open'), packs)),
         view, tabs, overlays, toasts);
@@ -161,7 +164,7 @@ function start(save) {
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             // count the last stretch of open time before the page goes quiet, then make sure it is written
-            store.dispatch({ type: 'tick', wall: now(), visible: true, farming: false });
+            store.dispatch({ type: 'tick', wall: now(), visible: true });
             store.flush();
         } else {
             tick();

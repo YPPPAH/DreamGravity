@@ -28,7 +28,7 @@ export function shopScreen(ui) {
                 h('div', { class: 'held' }, held.map(([id, n]) => h('button', { type: 'button', class: 'held-pack', onClick: () => openPacks(ui, id), 'aria-label': `Open ${packName(id)}, ${n} held` }, packImg(id), h('span', { class: 'held-n' }, `x${n}`)))),
                 button('Open', () => openPacks(ui), { cls: 'btn--go' })) : null,
             h('h1', { class: 'title' }, 'Shop'),
-            h('p', { class: 'plain' }, 'Coins come in while the game is off screen: ', icon('coin', ''), ` ${num(coinsPerHour(s.progress.cleared))} an hour right now.`),
+            h('p', { class: 'plain' }, 'Coins come from the Farm: ', icon('coin', ''), ` ${num(coinsPerHour(s.farm.stage || s.progress.cleared))} an hour of wins${s.farm.on ? '' : ' once it is running'}.`),
             h('div', { class: 'offers' }, FOR_SALE.map(offer))),
     };
 }

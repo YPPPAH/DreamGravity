@@ -2,7 +2,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function newSave(seed, now) {
     return {
@@ -14,20 +14,28 @@ export function newSave(seed, now) {
         cards: {},                       // uid -> { id, n, r, xp, at }
         serials: {},                     // card id -> copies created so far
         index: {},                       // card id -> { n, first, best }
-        counters: { pack: 0, battle: 0, farm: 0 },
+        counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
         squad: [0, 1, 2].map(() => ({ c: null, e: null, b: null })),
         progress: { cleared: 0 },
-        farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0 },
+        farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
+        expeditions: [],                 // { no, tier, start, cards: [uid] }
         daily: { date: null, done: false },
         clock: { lastSeen: now },
-        away: null,                      // { ms, coins } waiting to be shown
+        away: null,                      // { ms, fights, wins, xp, coins }: what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
         settings: { speed: 1 },
     };
 }
 
 // MIGRATIONS[n] turns a version n save into version n + 1. Add one whenever the shape changes.
-const MIGRATIONS = {};
+const MIGRATIONS = {
+    // 1 -> 2: expeditions arrive, the Farm earns coins itself and away coins are gone
+    1: (s) => ({
+        ...s, v: 2, away: null, expeditions: [],
+        counters: { ...s.counters, expedition: 0 },
+        farm: { ...s.farm, coinCarry: 0 },
+    }),
+};
 
 function fail(why) {
     throw new Error(`This save cannot be used: ${why}.`);
@@ -44,6 +52,7 @@ export function validate(save) {
         if (!isObj(save[key])) fail(`"${key}" is missing`);
     }
     if (!Array.isArray(save.squad) || save.squad.length !== 3) fail('the squad is broken');
+    if (!Array.isArray(save.expeditions)) fail('the expeditions are broken');
     for (const [uid, card] of Object.entries(save.cards)) {
         const def = CARDS[card?.id];
         if (!def) fail(`it holds an unknown card (${uid})`);
@@ -64,6 +73,11 @@ export function validate(save) {
             if (!card || CARDS[card.id].kind !== kinds[role]) slot[role] = null;
         }
     }
+    // an expedition keeps only creatures that still exist, and nothing can be out and in the squad at once
+    for (const e of save.expeditions) e.cards = (e.cards || []).filter((uid) => save.cards[uid] && CARDS[save.cards[uid].id].kind === 'creature');
+    save.expeditions = save.expeditions.filter((e) => e.cards.length && T.expedition.tiers.some((t) => t.id === e.tier) && Number.isFinite(e.start));
+    const out = new Set(save.expeditions.flatMap((e) => e.cards));
+    for (const slot of save.squad) if (out.has(slot.c)) slot.c = null;
     if (!Number.isFinite(save.clock.lastSeen)) fail('the clock is broken');
     if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail('the progress is broken');
     save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
@@ -73,9 +87,10 @@ export function validate(save) {
 
 /**
  * Accepts a save object or its JSON text, from any earlier version, and returns a current, checked save.
- * `migrations` is only passed by tests.
+ * `extra` adds or replaces steps and is only passed by tests.
  */
-export function migrate(raw, migrations = MIGRATIONS) {
+export function migrate(raw, extra = {}) {
+    const migrations = { ...MIGRATIONS, ...extra };
     let save;
     try {
         save = typeof raw === 'string' ? JSON.parse(raw) : structuredClone(raw);

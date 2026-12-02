@@ -28,12 +28,16 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
 SHEETS = os.path.join(ROOT, 'build', 'sheets')
 
-# One row per element: five creatures, then the equipment, then the blessing.
+# One row per element: five creatures, the first equipment and blessing, then the second batch of items.
 ORDER = [
     'ember_fox', 'fire_salamander', 'cinder_moth', 'fire_ant', 'lava_toad', 'torch', 'hearth_blessing',
+    'coal_gauntlet', 'ash_cloak', 'phoenix_plume', 'fury_blessing', 'cinder_blessing',
     'river_otter', 'reef_crab', 'snapping_turtle', 'pond_frog', 'pike', 'coral_shield', 'tide_blessing',
+    'shell_blade', 'kelp_wrap', 'tidal_trident', 'feast_blessing', 'mend_blessing',
     'wild_boar', 'stag_beetle', 'burrow_mole', 'badger', 'hedgehog', 'oak_club', 'root_blessing',
+    'stone_helm', 'thorn_whip', 'ironbark_shield', 'thorn_blessing', 'stone_blessing',
     'gale_hawk', 'storm_owl', 'dragonfly', 'dusk_bat', 'cloud_swift', 'feather_cloak', 'gale_blessing',
+    'talon_blade', 'cloud_charm', 'storm_crown', 'rally_blessing', 'finish_blessing',
 ]
 
 
@@ -135,9 +139,9 @@ def main():
         im.paste(frame)
         return im
 
-    sheet([arts[c] for c in ORDER], 7, labels=ORDER).save(os.path.join(SHEETS, 'arts.png'), 4)
-    sheet([framed(arts[c], fr['common']) for c in ORDER], 7, labels=ORDER).save(os.path.join(SHEETS, 'cards.png'), 4)
-    sheet([sils[c] for c in ORDER], 7, labels=ORDER).save(os.path.join(SHEETS, 'sils.png'), 4)
+    sheet([arts[c] for c in ORDER], 12, labels=ORDER).save(os.path.join(SHEETS, 'arts.png'), 4)
+    sheet([framed(arts[c], fr['common']) for c in ORDER], 12, labels=ORDER).save(os.path.join(SHEETS, 'cards.png'), 4)
+    sheet([sils[c] for c in ORDER], 12, labels=ORDER).save(os.path.join(SHEETS, 'sils.png'), 4)
     neutral = scenes.neutral()
     sheet([framed(neutral, fr[n]) for n, _ in frames.TIERS] + [back], 6,
           labels=[n for n, _ in frames.TIERS] + ['card-back']).save(os.path.join(SHEETS, 'frames.png'), 4)

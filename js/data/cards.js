@@ -1,4 +1,5 @@
-// The first set: 28 Common cards. Five creatures, one equipment and one blessing per element.
+// The first set, per element: five Common creatures, three Common equipment and one Rare, three Common
+// blessings. Creatures come from packs; equipment and blessings come back from expeditions.
 //
 // A creature has a rolled stat range, one ability (ready every `cost` turns) and maybe a passive.
 // Abilities and passives are plain data built from a few blocks (see js/game/effects.js):
@@ -12,8 +13,8 @@
 
 const creature = (id, name, element, damage, health, ability, passive = null) =>
     ({ id, kind: 'creature', name, element, rarity: 'common', stats: { damage, health }, ability, passive });
-const equipment = (id, name, element, stats) =>
-    ({ id, kind: 'equipment', name, element, rarity: 'common', stats });
+const equipment = (id, name, element, stats, rarity = 'common') =>
+    ({ id, kind: 'equipment', name, element, rarity, stats });
 // `short` is the two-word label printed on the small card; the full text is written by js/game/describe.js
 const blessing = (id, name, element, power, valueW, short, grant) =>
     ({ id, kind: 'blessing', name, element, rarity: 'common', stats: { power }, valueW, short, grant });
@@ -39,6 +40,13 @@ const LIST = [
     equipment('torch', 'Torch', 'fire', { damage: [4, 6] }),
     blessing('hearth_blessing', 'Hearth Blessing', 'fire', [15, 22], 1.2, 'Burn',
         { name: 'Hearth', triggers: [{ on: 'attack', effects: [{ op: 'status', to: 'target', id: 'burn', turns: 2, power: '$' }] }] }),
+    equipment('coal_gauntlet', 'Coal Gauntlet', 'fire', { damage: [3, 4], health: [6, 9] }),
+    equipment('ash_cloak', 'Ash Cloak', 'fire', { health: [15, 21] }),
+    equipment('phoenix_plume', 'Phoenix Plume', 'fire', { damage: [6, 8], health: [10, 14] }, 'rare'),
+    blessing('fury_blessing', 'Fury Blessing', 'fire', [20, 30], 0.9, 'Fury',
+        { name: 'Fury', mods: [{ mod: 'dealPct', pct: '$', when: 'selfBelowHalf' }] }),
+    blessing('cinder_blessing', 'Cinder Blessing', 'fire', [15, 22], 1.2, 'Scorch',
+        { name: 'Cinder', triggers: [{ on: 'damaged', effects: [{ op: 'status', to: 'attacker', id: 'burn', turns: 2, power: '$' }] }] }),
 
     // ---------------------------------------------------------------- water: healing and control
     creature('river_otter', 'River Otter', 'water', [22, 28], [88, 104],
@@ -56,6 +64,13 @@ const LIST = [
     equipment('coral_shield', 'Coral Shield', 'water', { health: [14, 20] }),
     blessing('tide_blessing', 'Tide Blessing', 'water', [5, 8], 3.5, 'Heal',
         { name: 'Tide', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }),
+    equipment('shell_blade', 'Shell Blade', 'water', { damage: [4, 6] }),
+    equipment('kelp_wrap', 'Kelp Wrap', 'water', { damage: [2, 3], health: [8, 12] }),
+    equipment('tidal_trident', 'Tidal Trident', 'water', { damage: [7, 9], health: [6, 10] }, 'rare'),
+    blessing('feast_blessing', 'Feast Blessing', 'water', [15, 22], 1.2, 'Feast',
+        { name: 'Feast', triggers: [{ on: 'kill', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }),
+    blessing('mend_blessing', 'Mend Blessing', 'water', [3, 5], 5.5, 'Mend',
+        { name: 'Mend', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'weakestAlly', pctMax: '$' }] }] }),
 
     // ---------------------------------------------------------------- earth: shields and staying power
     creature('wild_boar', 'Wild Boar', 'earth', [20, 26], [96, 116],
@@ -75,6 +90,13 @@ const LIST = [
     equipment('oak_club', 'Oak Club', 'earth', { damage: [3, 4], health: [5, 8] }),
     blessing('root_blessing', 'Root Blessing', 'earth', [18, 26], 1, 'Shield',
         { name: 'Root', triggers: [{ on: 'battleStart', effects: [{ op: 'shield', to: 'self', pctMax: '$' }] }] }),
+    equipment('stone_helm', 'Stone Helm', 'earth', { health: [15, 21] }),
+    equipment('thorn_whip', 'Thorn Whip', 'earth', { damage: [4, 6] }),
+    equipment('ironbark_shield', 'Ironbark Shield', 'earth', { damage: [3, 4], health: [24, 30] }, 'rare'),
+    blessing('thorn_blessing', 'Thorn Blessing', 'earth', [25, 35], 0.75, 'Thorns',
+        { name: 'Thorn', triggers: [{ on: 'damaged', effects: [{ op: 'damage', to: 'attacker', pct: '$' }] }] }),
+    blessing('stone_blessing', 'Stone Blessing', 'earth', [20, 30], 0.9, 'Stone',
+        { name: 'Stone', mods: [{ mod: 'evadeFirstHit', pct: '$' }] }),
 
     // ---------------------------------------------------------------- air: speed and support
     creature('gale_hawk', 'Gale Hawk', 'air', [26, 34], [72, 88],
@@ -92,6 +114,13 @@ const LIST = [
     equipment('feather_cloak', 'Feather Cloak', 'air', { damage: [1, 2], health: [10, 14] }),
     blessing('gale_blessing', 'Gale Blessing', 'air', [45, 65], 0.4, 'First hit',
         { name: 'Gale', mods: [{ mod: 'dealPct', pct: '$', when: 'firstAttack' }] }),
+    equipment('talon_blade', 'Talon Blade', 'air', { damage: [4, 6] }),
+    equipment('cloud_charm', 'Cloud Charm', 'air', { health: [14, 20] }),
+    equipment('storm_crown', 'Storm Crown', 'air', { damage: [5, 7], health: [14, 20] }, 'rare'),
+    blessing('rally_blessing', 'Rally Blessing', 'air', [5, 8], 3.5, 'Rally',
+        { name: 'Rally', mods: [{ mod: 'auraDealPct', pct: '$' }] }),
+    blessing('finish_blessing', 'Finish Blessing', 'air', [18, 26], 1, 'Finish',
+        { name: 'Finish', mods: [{ mod: 'dealPct', pct: '$', when: 'targetBelowHalf' }] }),
 ];
 
 export const CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));
