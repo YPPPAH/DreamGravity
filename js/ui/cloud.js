@@ -4,7 +4,9 @@
 // only goes through if the cloud still has the revision this device last saw, so two devices can
 // never silently overwrite each other. When they have drifted apart, the player picks which to keep.
 //
-// A backend is { user(), onChange(f), sendLink(email), signOut(), pull(), push(data, rev) }:
+// A backend is { user(), onChange(f), sendLink(email), signOut(), pull(), push(data, rev), takeSerials(ids) }:
+//   takeSerials(ids)  -> the next number of the shared count for each card design, in order; works
+//                        for guests too, so their cards are numbered like everyone's
 //   pull()            -> { data, rev } or null when the player has no cloud save yet
 //   push(data, rev)   -> { rev } with the new revision, or { conflict: true } when the cloud moved on.
 //                        rev null means "create my first cloud save".
@@ -43,6 +45,11 @@ async function supabaseBackend({ url, anonKey }) {
             check(error);
         },
         async signOut() { check((await client.auth.signOut()).error); },
+        async takeSerials(ids) {
+            const { data, error } = await client.rpc('take_serials', { ids });
+            check(error);
+            return data.map(Number);
+        },
         async pull() {
             const { data, error } = await client.from('saves').select('data, rev').eq('user_id', user.id).maybeSingle();
             check(error);
@@ -64,8 +71,9 @@ async function supabaseBackend({ url, anonKey }) {
 
 /** @returns the cloud backend, or null when cloud saves are not set up for this copy of the game */
 export async function connectCloud() {
+    // ?debug plays on its own, away from the real database, so tests and experiments use up no card numbers
     const params = new URLSearchParams(location.search);
-    if (params.has('debug') && params.has('fakecloud')) return (await import('./cloud-fake.js')).fakeBackend();
+    if (params.has('debug')) return params.has('fakecloud') ? (await import('./cloud-fake.js')).fakeBackend() : null;
     if (!CLOUD.url || !CLOUD.anonKey) return null;
     return supabaseBackend(CLOUD);
 }

@@ -2,7 +2,7 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { mint } from './cards.js';
+import { mint, serialGiver } from './cards.js';
 
 const KINDS = ['creature', 'equipment', 'blessing'];
 
@@ -37,15 +37,16 @@ function rollDesigns(pack, rng) {
 
 /**
  * @param {string} packId
- * @param {{ seed: number, packNo: number, serials: Record<string, number>, now: number }} ctx
+ * @param {{ seed: number, packNo: number, serials: Record<string, number>, given?: number[], now: number }} ctx
+ *   `given` are numbers from the shared count, one per card; without them the save's own counters are used
  * @returns {{ cards: object[], serials: Record<string, number> }} the new cards and the updated serial counters
  */
-export function openPack(packId, { seed, packNo, serials, now }) {
+export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     const rng = makeRng(hashSeed(seed, 'pack', packNo));
-    const next = { ...serials };
-    const cards = rollDesigns(packOf(packId), rng).map((id) => {
-        next[id] = (next[id] || 0) + 1;
-        return mint(id, rng, next[id], now);
-    });
-    return { cards, serials: next };
+    const giver = serialGiver(serials, given);
+    const cards = rollDesigns(packOf(packId), rng).map((id) => mint(id, rng, giver.next(id), now));
+    return { cards, serials: giver.counters };
 }
+
+/** The designs that pack will hold, in order, so their numbers can be fetched before it is opened. */
+export const packDesigns = (packId, { seed, packNo }) => openPack(packId, { seed, packNo, serials: {}, now: 0 }).cards.map((c) => c.id);

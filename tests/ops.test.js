@@ -5,7 +5,7 @@ import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { levelOf, totalXpFor, valueOf, statsOf, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION, saveSummary, isUntouched, syncPlan } from '../js/game/save.js';
-import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending } from '../js/game/ops.js';
+import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan } from '../js/game/ops.js';
 import { advanceClock, coinsPerHour } from '../js/game/idle.js';
 import { packSize } from '../js/game/packs.js';
 import { tierOf } from '../js/game/expeditions.js';
@@ -424,7 +424,7 @@ test('a save survives a round trip through text, and bad saves are refused with 
     assert.throws(() => migrate({ ...save, v: SAVE_VERSION + 1 }), /newer version/);
     assert.throws(() => migrate({ ...save, coins: -5 }), /coin count/);
     assert.throws(() => migrate({ ...save, cards: { 'dragon#1': { id: 'dragon', n: 1, r: {}, xp: 0 } } }), /unknown card/);
-    assert.throws(() => migrate({ ...save, v: 0 }), /too old/);
+    assert.throws(() => migrate({ ...save, v: 0 }), /everyone started again/);
     // a squad slot that points at a missing card is emptied instead of breaking the game
     const dangling = structuredClone(save);
     dangling.squad[0].c = 'ember_fox#999';
@@ -452,30 +452,50 @@ test('cloud sync: upload, download or ask, and never overwrite a game without as
     assert.equal(syncPlan({ local: played, cloud, link: { user: 'u2', rev: 4 }, user: 'u1' }), 'ask', 'the device was linked to someone else');
 });
 
-test('an older save is brought up to date one version at a time', () => {
+test('an older save is brought up to date one version at a time, when there is a step for it', () => {
     const current = started();
-    // a made-up version 0 that kept coins under another name
-    const old = { ...structuredClone(current), v: 0, gold: 777 };
+    // a made-up earlier version that kept coins under another name
+    const before = SAVE_VERSION - 1;
+    const old = { ...structuredClone(current), v: before, gold: 777 };
     delete old.coins;
-    const migrations = { 0: (s) => { const { gold, ...rest } = s; return { ...rest, coins: gold, v: 1 }; } };
+    const migrations = { [before]: (s) => { const { gold, ...rest } = s; return { ...rest, coins: gold, v: before + 1 }; } };
     const upgraded = migrate(JSON.stringify(old), migrations);
     assert.equal(upgraded.v, SAVE_VERSION);
     assert.equal(upgraded.coins, 777);
     assert.deepEqual(upgraded.cards, current.cards);
-    assert.throws(() => migrate(old, { 0: (s) => s }), /broken/);
+    assert.throws(() => migrate(old, { [before]: (s) => s }), /broken/);
 });
 
-test('a version 1 save gains expeditions and loses its unpaid away coins note', () => {
-    const v1 = structuredClone(started());
-    v1.v = 1;
-    delete v1.expeditions;
-    delete v1.counters.expedition;
-    delete v1.farm.coinCarry;
-    v1.away = { ms: 5, coins: 9 };
-    v1.packs = { starter: 0, basic: 2 };
-    const up = migrate(JSON.stringify(v1));
-    assert.deepEqual([up.v, up.expeditions, up.counters.expedition, up.farm.coinCarry, up.away, up.packs.starter], [SAVE_VERSION, [], 0, 0, null, 2]);
-    assert.deepEqual(up.cards, v1.cards);
+test('saves from before the shared card numbers are refused, and say why', () => {
+    for (const v of [1, 2]) {
+        assert.throws(() => migrate({ ...started(), v }), (e) => e.tooOld === true && /everyone started again/.test(e.message));
+    }
+});
+
+test('card numbers can come from the shared count instead of the save\'s own counters', () => {
+    let save = newSave(3, NOW);
+    const designs = mintPlan(save, { type: 'openPack', pack: 'starter' });
+    assert.equal(designs.length, packSize('starter'));
+    const opened = op(save, { type: 'openPack', pack: 'starter', serials: [501, 77, 9000] });
+    assert.deepEqual(opened.result.cards.map((c) => c.uid), [`${designs[0]}#501`, `${designs[1]}#77`, `${designs[2]}#9000`], 'the designs were known beforehand, and each got its number');
+    assert.deepEqual(opened.save.serials, {}, 'the save\'s own counters stay out of it');
+    assert.deepEqual(op(save, { type: 'openPack', pack: 'starter' }).result.cards.map((c) => c.uid), designs.map((id) => `${id}#1`), 'without given numbers the save counts for itself');
+    assert.throws(() => op(save, { type: 'openPack', pack: 'starter', serials: [1, 2] }), /number is missing/);
+    assert.throws(() => op(save, { type: 'openPack', pack: 'starter', serials: [1, 0, 3] }), /number is missing/);
+    assert.deepEqual(mintPlan(save, { type: 'buyPack', pack: 'starter' }), []);
+    // the same number of the same design twice is refused
+    save = opened.save;
+    save.packs.starter = 1;
+    save.counters.pack = 0;
+    assert.throws(() => op(save, { type: 'openPack', pack: 'starter', serials: [501, 77, 9000] }), /already in your collection/);
+    // expeditions too
+    save = give(started(), 'ember_fox', 9, { damage: 22, health: 75 });
+    save = op(save, { type: 'startExpedition', tier: 'short', cards: ['ember_fox#9'] }).save;
+    const later = { now: NOW + tierOf('short').ms, dateKey: ctx.dateKey };
+    const [loot] = mintPlan(save, { type: 'claimExpedition', no: 0 });
+    assert.equal(CARDS[loot].element, 'fire');
+    assert.deepEqual(op(save, { type: 'claimExpedition', no: 0, serials: [4242] }, later).result.cards.map((c) => c.uid), [`${loot}#4242`]);
+    assert.deepEqual(mintPlan(save, { type: 'claimExpedition', no: 5 }), []);
 });
 
 test('every card in the set can be put in a squad and fought with', () => {

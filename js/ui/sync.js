@@ -1,7 +1,7 @@
 // Keeps the save in this browser and the one in the cloud in step, for a signed-in player.
-import { migrate, saveSummary, syncPlan } from '../game/save.js';
+import { migrate, newSave, saveSummary, syncPlan } from '../game/save.js';
 import { h, button, num } from './dom.js';
-import { backupText } from './platform.js';
+import { backupText, now, randomSeed } from './platform.js';
 
 const LINK = 'dreamgravity.cloud';         // what this device remembers of its last sync: { user, rev }
 const EVERY_MS = 60 * 1000;
@@ -59,7 +59,11 @@ export function createSync(ui, backend) {
         tell({ status: 'busy', error: null, email: backend.user().email, sent: null });
         try {
             for (let round = 0; round < 3; round++) {
-                const cloud = await backend.pull();
+                const found = await backend.pull();
+                // a cloud copy from before the shared card numbers is just replaced
+                const usable = found && (() => { try { migrate(found.data); return true; } catch { return false; } })();
+                if (found && !usable) { if (await upload(found.rev)) break; continue; }
+                const cloud = found;
                 const plan = syncPlan({ local: store.save, cloud, link: readLink(), user: backend.user().id });
                 if (plan === 'download' || (plan === 'ask' && await ask(cloud) === 'cloud')) { take(cloud); break; }
                 if (await upload(cloud ? cloud.rev : null)) break;       // otherwise the cloud moved while we looked: look again
@@ -92,9 +96,20 @@ export function createSync(ui, backend) {
                 tell({ error: e.message });
             }
         },
+        /** Signs out and gives this device a new game: the one just played stays in the cloud. */
         async signOut() {
             await sync();                                  // leave the cloud with the latest
-            try { await backend.signOut(); localStorage.removeItem(LINK); } catch (e) { tell({ error: e.message }); }
+            if (state.status !== 'ok') return false;       // not safely in the cloud: keep it here
+            try {
+                await backend.signOut();
+                localStorage.removeItem(LINK);
+                store.replace(newSave(randomSeed(), now()));
+                return true;
+            } catch (e) {
+                tell({ error: e.message });
+                return false;
+            }
         },
+        takeSerials: (ids) => backend.takeSerials(ids),
     };
 }

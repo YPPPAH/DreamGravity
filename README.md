@@ -52,6 +52,11 @@ save in a database (Supabase, free tier):
 4. Paste the project's URL and its public ("anon" or "publishable") key into
    [`js/data/cloud.js`](js/data/cloud.js). That key is meant to be public.
 
+With the cloud on, card numbers come from one count shared by all players (the `serials` table and
+the `take_serials` function), for guests as well, so there is a single #1 of each card. Opening a
+pack or collecting an expedition then needs a connection. `index.html?debug` always plays on its own,
+away from the database.
+
 A "Cloud save" panel then appears in Settings. The save is still written to the browser first; the
 cloud copy carries a revision number, and when two devices have drifted apart the player chooses
 which game to keep. Supabase's built-in email sender only allows a few sign-in emails an hour; for

@@ -3,7 +3,7 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { mint } from './cards.js';
+import { mint, serialGiver } from './cards.js';
 
 export const tierOf = (id) => T.expedition.tiers.find((t) => t.id === id) || null;
 
@@ -18,12 +18,12 @@ export const awayUids = (save) => save.expeditions.flatMap((e) => e.cards);
  *   `elements` is the element of each creature that went, in order
  * @returns {{ cards: object[], serials: Record<string, number> }}
  */
-export function expeditionLoot({ seed, no, tier, elements, serials, now }) {
+export function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }) {
     const t = tierOf(tier);
     if (!t) throw new Error(`unknown expedition: ${tier}`);
     const rng = makeRng(hashSeed(seed, 'expedition', no));
     const common = RARITY.common.order;
-    const next = { ...serials };
+    const giver = serialGiver(serials, given);
     const cards = elements.map((element) => {
         const kind = rng.next() < 0.5 ? 'equipment' : 'blessing';
         const pool = CARD_IDS.filter((id) => CARDS[id].kind === kind && CARDS[id].element === element);
@@ -32,8 +32,10 @@ export function expeditionLoot({ seed, no, tier, elements, serials, now }) {
         const weights = rarities.map((r) => RARITY[r].weight * (RARITY[r].order > common ? t.rarePct / 100 : 1));
         const rarity = rarities[rng.weighted(weights)];
         const id = rng.pick(pool.filter((x) => CARDS[x].rarity === rarity));
-        next[id] = (next[id] || 0) + 1;
-        return mint(id, rng, next[id], now);
+        return mint(id, rng, giver.next(id), now);
     });
-    return { cards, serials: next };
+    return { cards, serials: giver.counters };
 }
+
+/** The designs that expedition will bring back, in order, so their numbers can be fetched first. */
+export const lootDesigns = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => c.id);

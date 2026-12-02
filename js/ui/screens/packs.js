@@ -29,8 +29,12 @@ export function openPacks(ui, first = null) {
         body.querySelector('.pack-open').focus();
     }
 
-    function reveal(id) {
-        const r = ui.act({ type: 'openPack', pack: id });
+    let opening = false;
+    async function reveal(id) {
+        if (opening) return;
+        opening = true;
+        const r = await ui.mint({ type: 'openPack', pack: id });
+        opening = false;
         if (!r) { close(); return; }
         const save = ui.store.save;
         const fresh = !squadUnits(save).some(Boolean);          // first pack ever: build the squad for the player

@@ -4,7 +4,7 @@
 const KEY = 'dreamgravity.fakecloud';
 
 export function fakeBackend() {
-    const read = () => JSON.parse(localStorage.getItem(KEY) || '{"user":null,"saves":{}}');
+    const read = () => ({ user: null, saves: {}, serials: {}, ...JSON.parse(localStorage.getItem(KEY) || '{}') });
     const write = (db) => localStorage.setItem(KEY, JSON.stringify(db));
     const listeners = new Set();
     const user = () => { const email = read().user; return email ? { id: `id-${email}`, email } : null; };
@@ -14,6 +14,12 @@ export function fakeBackend() {
         onChange(f) { listeners.add(f); },
         async sendLink(email) { write({ ...read(), user: email }); tell(); },
         async signOut() { write({ ...read(), user: null }); tell(); },
+        async takeSerials(ids) {
+            const db = read();
+            const out = ids.map((id) => (db.serials[id] = (db.serials[id] || 0) + 1));
+            write(db);
+            return out;
+        },
         async pull() { return read().saves[user().id] || null; },
         async push(data, rev) {
             const db = read();

@@ -14,6 +14,7 @@ import { settingsScreen } from './screens/settings.js';
 import { openBattle } from './screens/battle.js';
 import { connectCloud } from './cloud.js';
 import { createSync } from './sync.js';
+import { mintPlan } from '../game/ops.js';
 
 const SCREENS = { home: homeScreen, cards: cardsScreen, squad: squadScreen, play: playScreen, shop: shopScreen, settings: settingsScreen };
 const TABS = [['home', 'Home'], ['cards', 'Cards'], ['squad', 'Squad'], ['play', 'Play'], ['shop', 'Shop']];
@@ -36,6 +37,10 @@ async function boot() {
             save = migrate(text);
         } catch (e) {
             backupText(text);
+            if (e.tooOld) {
+                start(newSave(randomSeed(), now()), 'Card numbers are now shared by all players, so everyone starts again from #1. Your old game was set aside.');
+                return;
+            }
             fatal('Your save could not be read', `${e.message} A copy has been kept in this browser. You can start a new game.`,
                 button('Start a new game', () => start(newSave(randomSeed(), now()))));
             return;
@@ -44,7 +49,7 @@ async function boot() {
     start(save || newSave(randomSeed(), now()));
 }
 
-function start(save) {
+function start(save, notice = null) {
     keepStorage();
     const store = createStore(save);
     const view = h('main', { class: 'view', id: 'view' });
@@ -56,7 +61,15 @@ function start(save) {
     let current = null;                       // { el, onTick?, unmount? }
     let awayOpen = false;
 
-    const ui = {
+    let ui = null;
+    const cloudReady = connectCloud().then((backend) => {
+        if (!backend) return;
+        ui.cloud = createSync(ui, backend);
+        ui.cloud.subscribe(() => { if (ui.route[0] === 'settings' && !ui.busy) render(); });
+        if (ui.route[0] === 'settings' && !ui.busy) render();
+    }).catch((e) => ui.toast(`Cloud saves are not available: ${e.message}`));
+
+    ui = {
         store,
         cloud: null,                          // the cloud sync, once it is connected (stays null when cloud saves are not set up)
         get route() { return (location.hash.replace(/^#\/?/, '') || 'home').split('/'); },
@@ -68,6 +81,24 @@ function start(save) {
             const el = h('div', { class: 'toast' }, text);
             toasts.append(el);
             setTimeout(() => el.remove(), 3200);
+        },
+
+        /**
+         * Runs an op that creates cards. With the cloud on, their numbers come from the shared count
+         * first, which needs a connection. @returns the result, or null
+         */
+        async mint(op) {
+            await cloudReady;
+            if (!ui.cloud) return ui.act(op);
+            const designs = mintPlan(store.save, op);
+            let serials = [];
+            try {
+                if (designs.length) serials = await ui.cloud.takeSerials(designs);
+            } catch {
+                ui.toast('That needs a connection: card numbers come from the count all players share.');
+                return null;
+            }
+            return ui.act({ ...op, serials });
         },
 
         /** Runs an op; shows the reason as a toast when it is refused. @returns the result, or null */
@@ -182,12 +213,7 @@ function start(save) {
     tick();
     if (store.save.battle) openBattle(ui);
 
-    connectCloud().then((backend) => {
-        if (!backend) return;
-        ui.cloud = createSync(ui, backend);
-        ui.cloud.subscribe(() => { if (ui.route[0] === 'settings' && !ui.busy) render(); });
-        if (ui.route[0] === 'settings' && !ui.busy) render();
-    }).catch((e) => ui.toast(`Cloud saves are not available: ${e.message}`));
+    if (notice) ui.toast(notice);
 }
 
 boot();

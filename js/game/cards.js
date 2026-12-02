@@ -46,6 +46,25 @@ export function totalXpFor(L) {
     return sum;
 }
 
+/**
+ * Hands out serial numbers for new cards. With `given` (numbers from the shared count in the
+ * database, one per card in order) those are used; without, the save's own counters count up.
+ * @returns {{ next: (id: string) => number, counters: Record<string, number> }}
+ */
+export function serialGiver(counters, given = null) {
+    const out = { ...counters };
+    let i = 0;
+    return {
+        counters: out,
+        next(id) {
+            if (!given) return (out[id] = (out[id] || 0) + 1);
+            const n = given[i++];
+            if (!Number.isInteger(n) || n < 1) throw new Error('A card number is missing.');
+            return n;
+        },
+    };
+}
+
 /** Creates a card of design `id` with its own rolled stats. `rng` comes from js/game/rng.js. */
 export function mint(id, rng, serial, now) {
     const def = CARDS[id];

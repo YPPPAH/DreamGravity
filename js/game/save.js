@@ -3,7 +3,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { xpCapOf } from './cards.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function newSave(seed, now) {
     return {
@@ -29,14 +29,9 @@ export function newSave(seed, now) {
 }
 
 // MIGRATIONS[n] turns a version n save into version n + 1. Add one whenever the shape changes.
-const MIGRATIONS = {
-    // 1 -> 2: expeditions arrive, the Farm earns coins itself and away coins are gone
-    1: (s) => ({
-        ...s, v: 2, away: null, expeditions: [],
-        counters: { ...s.counters, expedition: 0 },
-        farm: { ...s.farm, coinCarry: 0 },
-    }),
-};
+// Version 3 is where card numbers became one shared count for all players. Everyone started again
+// then, so no earlier save can be brought forward.
+const MIGRATIONS = {};
 
 function fail(why) {
     throw new Error(`This save cannot be used: ${why}.`);
@@ -103,7 +98,7 @@ export function migrate(raw, extra = {}) {
     if (save.v > SAVE_VERSION) fail('it comes from a newer version of the game');
     while (save.v < SAVE_VERSION) {
         const step = migrations[save.v];
-        if (!step) fail(`version ${save.v} is too old`);
+        if (!step) throw Object.assign(new Error('This save cannot be used: it is from before card numbers were shared, when everyone started again.'), { tooOld: true });
         const from = save.v;
         save = step(save);
         if (save.v !== from + 1) fail(`the step from version ${from} is broken`);

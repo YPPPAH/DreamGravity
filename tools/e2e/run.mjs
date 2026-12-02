@@ -282,7 +282,10 @@ async function cloudWalk() {
         await page.locator('.field').fill('friend@example.com');
         await click('Send me a link');
     };
+    // other players have already taken the first 100 of every card
+    await page.evaluate(() => { const d = { user: null, saves: {}, serials: {} }; for (const id of ['ember_fox', 'fire_salamander', 'cinder_moth', 'fire_ant', 'lava_toad', 'sun_lion', 'river_otter', 'reef_crab', 'snapping_turtle', 'pond_frog', 'pike', 'tide_orca', 'wild_boar', 'stag_beetle', 'burrow_mole', 'badger', 'hedgehog', 'moss_bear', 'gale_hawk', 'storm_owl', 'dragonfly', 'dusk_bat', 'cloud_swift', 'thunder_eagle']) d.serials[id] = 100; localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(d)); });
     await click('Open'); await page.locator('.pack-open').click(); await click('Turn all over'); await page.waitForTimeout(700); await click('Done');
+    check(await dg('Object.values(__dg.store.save.cards).every((c) => c.n === 101)'), 'a guest\'s cards should take their numbers from the shared count');
     await click('Settings');
     await shoot(page, 'cloud-01-signed-out');
     await signIn();
@@ -302,22 +305,16 @@ async function cloudWalk() {
     await page.getByText(/Saved to the cloud at/).waitFor();
     check(await dg('__dg.store.save.coins') === 9999, 'keeping the cloud save should load it');
     await click('Sign out');
-    await page.locator('.field').waitFor();
+    await page.locator('.confirm').getByRole('button', { name: 'Sign out', exact: true }).click();
+    await page.waitForFunction(() => window.__dg.store.save.coins !== 9999);
     check((await db()).user === null, 'signing out should end the session');
-    // a new device: no local game, sign in, and the cloud save arrives without a question
-    await page.evaluate(() => {
-        // the page writes its save once more as it closes, so stop that before wiping it
-        const set = Storage.prototype.setItem;
-        Storage.prototype.setItem = function setItem(key, value) { if (key !== 'dreamgravity.save') set.call(this, key, value); };
-        localStorage.removeItem('dreamgravity.save');
-        localStorage.removeItem('dreamgravity.cloud');
-    });
+    check(await dg('Object.keys(__dg.store.save.cards).length') === 0 && (await db()).saves['id-friend@example.com'].data.coins === 9999, 'signing out should leave a new game here and the old one in the cloud');
+    // signing in again brings the game back without a question
     await page.reload({ waitUntil: 'load' });
     await page.waitForSelector('.tabs');
-    check(await dg('Object.keys(__dg.store.save.cards).length') === 0, 'the new device should start empty');
     await signIn();
     await page.getByText(/Saved to the cloud at/).waitFor();
-    check(await dg('__dg.store.save.coins') === 9999 && await dg('Object.keys(__dg.store.save.cards).length') === 3, 'the new device should get the cloud save');
+    check(await dg('__dg.store.save.coins') === 9999 && await dg('Object.keys(__dg.store.save.cards).length') === 3, 'signing in again should bring the cloud save back');
     await shoot(page, 'cloud-04-new-device');
     if (problems.length) { failed = true; console.log(`  [cloud] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
     console.log(`  [cloud] done, ${problems.length} page problems`);

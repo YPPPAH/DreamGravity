@@ -7,12 +7,12 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
 import { uidOf, unitOf, valueOf, levelOf, gainXp } from './cards.js';
-import { openPack } from './packs.js';
+import { openPack, packDesigns } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
 import { stageEnemies, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
-import { expeditionLoot, tierOf, returnsAt, awayUids } from './expeditions.js';
+import { expeditionLoot, lootDesigns, tierOf, returnsAt, awayUids } from './expeditions.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -55,6 +55,7 @@ function noBattle(s) {
 function addCards(s, cards, now) {
     return cards.map((card) => {
         const uid = uidOf(card);
+        if (s.cards[uid]) throw new Error('That card number is already in your collection.');
         s.cards[uid] = card;
         const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
         const isNew = ix.n === 0;
@@ -160,6 +161,22 @@ function farmRun(s) {
     return out;
 }
 
+/**
+ * The designs an op is about to create, in order ([] for an op that creates none). When card numbers
+ * come from the shared count, the page fetches one number per design and sends them along as
+ * `op.serials`.
+ */
+export function mintPlan(save, op) {
+    if (op.type === 'openPack' && T.packs[op.pack]) return packDesigns(op.pack, { seed: save.seed, packNo: save.counters.pack });
+    if (op.type === 'claimExpedition') {
+        const e = save.expeditions.find((x) => x.no === op.no);
+        if (!e) return [];
+        const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
+        return lootDesigns({ seed: save.seed, no: e.no, tier: e.tier, elements });
+    }
+    return [];
+}
+
 export function applyOp(save, op, ctx = {}) {
     const s = structuredClone(save);
     const result = run(s, op, ctx);
@@ -172,7 +189,7 @@ function run(s, op, ctx) {
             if (!T.packs[op.pack]) throw new Error('There is no such pack.');
             if (!(s.packs[op.pack] > 0)) throw new Error('You have no pack of that kind.');
             s.packs[op.pack]--;
-            const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, now: ctx.now });
+            const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = opened.serials;
             return { cards: addCards(s, opened.cards, ctx.now) };
         }
@@ -338,7 +355,7 @@ function run(s, op, ctx) {
             if (ctx.now < returnsAt(e)) throw new Error('That expedition is not back yet.');
             s.expeditions.splice(i, 1);
             const elements = e.cards.filter((uid) => s.cards[uid]).map((uid) => CARDS[s.cards[uid].id].element);
-            const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements, serials: s.serials, now: ctx.now });
+            const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements, serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = loot.serials;
             return { cards: addCards(s, loot.cards, ctx.now) };
         }

@@ -4,6 +4,6 @@
 // and paste the project's URL and its "anon" / "publishable" key here. That key is meant to be
 // public: the rules in schema.sql are what keep each player to their own save.
 export const CLOUD = {
-    url: '',
-    anonKey: '',
+    url: 'https://bjbwuigimaxpgrckblfp.supabase.co',
+    anonKey: 'sb_publishable_fWEHEAGaZ7rK8V0sWbaqJQ_v9YsGyg9',
 };

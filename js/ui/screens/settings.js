@@ -51,6 +51,11 @@ export function settingsScreen(ui) {
         if (!/^\S+@\S+\.\S+$/.test(value)) { ui.toast('Type your email address first.'); return; }
         cloud.sendLink(value);
     };
+    const signOut = async () => {
+        if (!await ui.confirm('Sign out? Your game stays safe in the cloud, and this device starts a new one.', 'Sign out')) return;
+        if (await cloud.signOut()) { ui.toast('Signed out. Sign in again to get your game back.'); ui.go('home'); }
+        else ui.toast('Could not reach the cloud, so you are still signed in and your game is still here.');
+    };
     const cloudPanel = !cloud ? null : h('div', { class: 'panel' },
         h('h2', { class: 'head' }, 'Cloud save'),
         cs.status === 'out'
@@ -60,7 +65,7 @@ export function settingsScreen(ui) {
             h('div', { class: 'row row--wrap' }, email, button(cs.sent ? 'Send it again' : 'Send me a link', send, { cls: 'btn--go' }))]
             : [h('p', { class: 'plain' }, `Signed in as ${cs.email}. `,
                 cs.status === 'busy' ? 'Saving...' : cs.status === 'error' ? 'The last save to the cloud did not go through.' : `Saved to the cloud at ${new Date(cs.savedAt).toLocaleTimeString()}.`),
-            h('div', { class: 'row row--wrap' }, button('Save now', () => cloud.sync(), { cls: 'btn--go', disabled: cs.status === 'busy' }), button('Sign out', () => cloud.signOut()))],
+            h('div', { class: 'row row--wrap' }, button('Save now', () => cloud.sync(), { cls: 'btn--go', disabled: cs.status === 'busy' }), button('Sign out', signOut))],
         cs.error ? h('p', { class: 'plain warn' }, cs.error) : null);
 
     const speed = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'speed', value }), { cls: (s.settings.speed === 2 ? 2 : 1) === value ? 'btn--go is-on' : '' });
