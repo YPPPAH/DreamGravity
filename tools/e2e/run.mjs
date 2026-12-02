@@ -200,6 +200,11 @@ async function walk(name) {
         await page.getByRole('button', { name: 'Farm', exact: true }).first().click();
         await shot('farm');
         await click('Start');
+        // the fight on the board should be moving straight away, not only from the second fight on
+        await page.waitForSelector('.farm-arena .board');
+        const log0 = await page.locator('.farm-arena .board-log').innerText();
+        await page.waitForFunction((before) => document.querySelector('.farm-arena .board-log')?.innerText !== before, log0, { timeout: 8000 }).catch(() => check(false, 'the Farm board should start playing the fight as soon as the Farm starts'));
+        check(await page.locator('.play .xp-bar--wide').count() === 0, 'the Farm should have no progress line');
         const xp0 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
         await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(90 * 1000); await __dg.store.sync(); })()');
         await page.waitForTimeout(1500);

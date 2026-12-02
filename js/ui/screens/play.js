@@ -96,7 +96,6 @@ function farm(ui) {
     const stage = s.farm.stage || s.progress.cleared;
     const squad = squadUnits(s);
     const status = h('p', { class: 'plain farm-status' });
-    const meter = h('div', { class: 'xp-fill' });
     const levels = h('div', { class: 'farm-levels' });
     const arena = h('div', { class: 'farm-arena' });
     let token = 0;
@@ -117,8 +116,7 @@ function farm(ui) {
     };
     const rebase = () => {
         const save = ui.store.save;
-        lengths.clear();
-        showing = -1;
+        lengths.clear();                 // the squad may have levelled up: later fights are worked out again
         base = save.farm.on && squadUnits(save).some(Boolean) && save.farm.stage >= 1 ? { no: save.counters.farm, doneMs: save.farm.creditMs, at: performance.now() } : null;
     };
 
@@ -141,12 +139,11 @@ function farm(ui) {
         status.textContent = f.on ? `Running, one fight after another. ${record}` : `Stopped. ${record}`;
     };
     const watch = () => {
-        if (!base) { meter.style.width = '0%'; return; }
+        if (!base || !arena.isConnected) return;         // nothing to show, or the screen is not on the page yet
         let left = base.doneMs + performance.now() - base.at;
         let no = base.no;
         for (let guard = 0; guard < 500 && left >= fightNo(no).ms; guard++) left -= fightNo(no++).ms;
         const fight = fightNo(no);
-        meter.style.width = `${Math.min(100, Math.round(left * 100 / fight.ms))}%`;
         if (no === showing) return;
         showing = no;
         const mine = ++token;
@@ -160,7 +157,8 @@ function farm(ui) {
     rebase();
     drawLevels();
     drawStatus();
-    watch();
+    // the board can only start playing once this screen is on the page
+    requestAnimationFrame(() => watch());
 
     return {
         el: h('div', null,
@@ -174,7 +172,6 @@ function farm(ui) {
                     h('span', { class: 'stepper-n' }, `Stage ${stage}`),
                     button('+', () => set(s.farm.on, stage + 1), { disabled: stage >= s.progress.cleared, title: 'Later stage' }),
                     button('Max', () => set(s.farm.on, s.progress.cleared), { disabled: stage >= s.progress.cleared, title: 'The highest stage you have beaten' })),
-                h('div', { class: 'xp-bar xp-bar--wide', title: 'The fight going on now' }, meter),
                 status,
                 button(s.farm.on ? 'Stop' : 'Start', () => set(!s.farm.on), { cls: s.farm.on ? 'btn--big' : 'btn--go btn--big', disabled: !squad.some(Boolean) })),
             arena,

@@ -100,7 +100,6 @@ img { max-width: none; }
 .xp { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
 .xp-name { font-weight: 600; color: var(--plain); }
 .xp-bar { height: 12px; background: var(--line); box-shadow: 0 0 0 2px var(--panel-hi); }
-.xp-bar--wide { margin: 10px 0; }
 .xp-fill { height: 100%; width: 0; background: var(--gold); }
 .thumb { width: 64px; height: 48px; flex: none; background: var(--line); }
 .thumb--empty { display: grid; place-items: center; font-family: var(--pixel); font-size: 24px; color: var(--soft); }
