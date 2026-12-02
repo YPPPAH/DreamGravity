@@ -1,2 +1,104 @@
 # DreamGravity
-2D Card Game
+
+A 2D card game for the browser. Collect creature cards from packs, build a squad of three, and fight
+turn-based battles. First build: single-player, saved in your browser.
+
+## Play it
+
+The game is a folder of plain files with no build step. It only needs to be served over HTTP:
+
+```
+python3 -m http.server 8123 --directory /path/to/this/folder
+```
+
+Then open `http://localhost:8123`. Any static web host works the same way (all links are relative).
+
+## How the game works
+
+There are three ways to play, and each gives something different:
+
+| Mode | Counts when | Gives |
+|---|---|---|
+| Away | The game is off screen: closed, in a background tab, or the phone locked | Coins, for up to 8 hours. Coins buy packs. |
+| Farm | The game is on screen with the Farm running | XP for your squad, from one Auto fight every 20 seconds |
+| Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt |
+
+- **Cards.** 28 Common cards: five creatures, one equipment and one blessing for each of Fire, Water,
+  Earth and Air. Every card you get rolls its own stats inside its design's range. The top of a card
+  shows its value, its level and its serial number.
+- **Packs.** There is one kind for now, the Starter Pack: three creatures of different elements, one
+  equipment and one blessing. You win them by playing and buy them with coins.
+- **Elements.** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water. Hitting the
+  element you beat does 1.5x damage; hitting the one that beats you does 0.75x.
+- **Battles.** Three against three, taking turns. A creature attacks, or uses its ability when it is
+  charged. Auto can play for you, but only on stages you have already beaten.
+- **Levels.** XP comes from the Farm and from feeding spare cards to a card. Each level adds 8% to a
+  card's stats and there is no cap.
+- **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus. It is permanent.
+
+## Changing the numbers
+
+Every economy and balance number is in [`js/data/tuning.js`](js/data/tuning.js): pack prices, coin
+rates, XP curves, how fast stages get harder, the rarity table. The cards themselves are in
+[`js/data/cards.js`](js/data/cards.js). Saves never store levels or values, only XP and rolled stats,
+so changing a number takes effect on reload without breaking anyone's save.
+
+After a change, run the tests and the balance report:
+
+```
+node --test "tests/*.test.js"
+node tools/balance.mjs            # early game, creature balance, a 30-day player, growth per block
+node tools/battle-cli.mjs 5 1 careful 6 ember_fox,river_otter,wild_boar    # read one battle as text
+```
+
+`tools/balance.mjs` takes several minutes. Pass `early`, `mirror`, `journey` or `blocks` to run one part.
+
+## Adding a card
+
+1. Add an entry to `js/data/cards.js`. Abilities and passives are built from a small set of blocks
+   listed at the top of that file.
+2. Draw its picture in `tools/art/` (see the creature files there) and add its id to `ORDER` in
+   `tools/art/build.py`.
+3. Run `python3 tools/art/build.py`. It redraws every image under `assets/` and writes contact sheets
+   to `build/sheets/` for looking at them.
+
+A card of a rarer tier needs nothing else: all 24 rarity frames are already in `assets/frame/`, and
+packs start rolling a rarity as soon as one card has it.
+
+## Layout
+
+```
+index.html        the one page
+css/              base.css, card.css, screens.css
+js/data/          tuning.js, cards.js, statuses.js       numbers and card definitions
+js/game/          the rules: pure functions, no page, clock, storage or Math.random
+js/ui/            the screens, built on the rules
+assets/           pictures, frames, icons, packs, fonts
+tools/art/        Python generators that draw every image (standard library only)
+tools/balance.mjs balance and progression report
+tools/e2e/        browser walk-through that takes screenshots
+tests/            automated tests for the rules
+```
+
+The rules in `js/game/` get the time, the random seed and the save handed to them, and
+`js/game/ops.js` is the only place a save changes. That keeps them testable, and means the same code
+can run on a server later, which is what shared serial numbers, trading and friend duels will need.
+
+## Browser walk-through
+
+`tools/e2e/run.mjs` plays a new save through the whole loop in a headless browser at phone and
+desktop size and saves screenshots to `build/shots/`. The repo has no dependencies, so point it at a
+`node_modules` folder that has `playwright-core` and `@sparticuz/chromium`:
+
+```
+DG_NODE_MODULES=/path/to/node_modules node tools/e2e/run.mjs
+```
+
+## Not in this build
+
+Accounts, a server, friend duels, trading and shared serial numbers; rarer cards; sound.
+
+## Credits
+
+The pixel font is Silkscreen by Jason Kottke, under the SIL Open Font License
+([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)).

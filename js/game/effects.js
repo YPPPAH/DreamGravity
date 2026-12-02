@@ -1,0 +1,232 @@
+// The building blocks abilities and passives are made of. Everything here works on a battle state
+// that the caller owns (js/game/battle.js clones before calling) and appends to an event list.
+//
+// Six ops: damage, heal, shield, status, charge, cleanse.
+import { T, elementPct } from '../data/tuning.js';
+import { STATUSES } from '../data/statuses.js';
+import { step } from './rng.js';
+
+export const alive = (u) => !!u && u.hp > 0;
+export const allies = (s, u) => s.units.filter((x) => x && x.side === u.side && x.hp > 0);
+export const enemies = (s, u) => s.units.filter((x) => x && x.side !== u.side && x.hp > 0);
+export const statusOf = (u, id) => u.statuses.find((x) => x.id === id);
+export const modsOf = (u) => u.passives.flatMap((p) => p.mods || []);
+
+function rand(s) {
+    const r = step(s.rng);
+    s.rng = r.a;
+    return r.value;
+}
+
+function holds(when, src, tgt) {
+    switch (when) {
+        case undefined: case null: return true;
+        case 'firstAttack': return !src.attacked;
+        case 'targetBurning': return !!statusOf(tgt, 'burn');
+        case 'targetBelowHalf': return tgt.hp * 2 < tgt.maxHp;
+        case 'selfBelowHalf': return src.hp * 2 < src.maxHp;
+        case 'targetMoreHealth': return tgt.maxHp > src.maxHp;
+        default: throw new Error(`unknown condition: ${when}`);
+    }
+}
+
+/** From this round on, every hit grows, so no battle can stall. */
+export const fatiguePct = (round) => 100 + Math.max(0, round - T.battle.fatigueFrom + 1) * T.battle.fatiguePct;
+
+/**
+ * What a hit of `pct` percent of the attacker's damage would do to `tgt` right now, before shields.
+ * Pure: it changes nothing, so the Auto player can use it to choose targets.
+ */
+export function hitAmount(s, src, tgt, pct) {
+    let bonus = (statusOf(src, 'boost')?.power || 0) - (statusOf(src, 'weaken')?.power || 0);
+    if (statusOf(src, 'primed')) bonus += 100;
+    for (const m of modsOf(src)) if (m.mod === 'dealPct' && holds(m.when, src, tgt)) bonus += m.pct;
+    for (const a of allies(s, src)) {
+        if (a !== src) for (const m of modsOf(a)) if (m.mod === 'auraDealPct') bonus += m.pct;
+    }
+    bonus = Math.max(-90, bonus);
+    let take = 100;
+    for (const m of modsOf(tgt)) if (m.mod === 'takePct') take += m.pct;
+    take = Math.max(10, take);
+    // whole-number maths in two exact steps, so every device gets the same answer
+    let amount = Math.floor(src.dmg * pct * (100 + bonus) / 10000);
+    amount = Math.floor(amount * elementPct(src.element, tgt.element) * fatiguePct(s.round) * take / 1e6);
+    if (!tgt.evaded) {
+        const evade = modsOf(tgt).find((m) => m.mod === 'evadeFirstHit');
+        if (evade) amount = Math.floor(amount * (100 - evade.pct) / 100);
+    }
+    return Math.max(1, amount);
+}
+
+/** Takes health (shield first unless `pierce`). Returns the health actually lost. */
+export function damage(s, tgt, amount, ev, { from = null, pierce = false, kind = 'hit', strong = false, weak = false } = {}) {
+    if (!alive(tgt)) return 0;
+    let absorbed = 0;
+    if (!pierce && tgt.shield > 0) {
+        absorbed = Math.min(tgt.shield, amount);
+        tgt.shield -= absorbed;
+    }
+    const lost = Math.min(tgt.hp, amount - absorbed);
+    tgt.hp -= lost;
+    if (tgt.hp <= 0) {
+        tgt.statuses = [];
+        tgt.shield = 0;
+    }
+    ev.push({ t: 'damage', unit: tgt.id, from, amount, absorbed, lost, hp: tgt.hp, shield: tgt.shield, kind, strong, weak });
+    if (tgt.hp <= 0) {
+        ev.push({ t: 'death', unit: tgt.id });
+        fire(s, tgt, 'death', { attacker: from == null ? null : s.units[from] }, ev, { posthumous: true });
+    }
+    return lost;
+}
+
+export function heal(s, tgt, amount, ev) {
+    if (!alive(tgt)) return 0;
+    const gained = Math.min(tgt.maxHp - tgt.hp, Math.max(0, amount));
+    if (gained <= 0) return 0;
+    tgt.hp += gained;
+    ev.push({ t: 'heal', unit: tgt.id, amount: gained, hp: tgt.hp });
+    return gained;
+}
+
+function lowest(list, f) {
+    return list.length ? [list.reduce((a, b) => (f(b) < f(a) ? b : a))] : [];
+}
+
+function select(s, to, ctx) {
+    const me = ctx.actor;
+    switch (to) {
+        case 'self': return [me];
+        case 'target': return ctx.target ? [ctx.target] : [];
+        case 'attacker': return ctx.attacker ? [ctx.attacker] : [];
+        case 'allEnemies': return enemies(s, me);
+        case 'allAllies': return allies(s, me);
+        case 'randomEnemy': {
+            const list = enemies(s, me);
+            return list.length ? [list[Math.floor(rand(s) * list.length)]] : [];
+        }
+        case 'weakestEnemy': return lowest(enemies(s, me), (u) => u.hp);
+        case 'weakestAlly': return lowest(allies(s, me), (u) => u.hp / u.maxHp);
+        default: throw new Error(`unknown target: ${to}`);
+    }
+}
+
+function strike(s, src, tgt, e, ctx, ev) {
+    if (!alive(src) || !alive(tgt)) return;
+    const el = elementPct(src.element, tgt.element);
+    const amount = hitAmount(s, src, tgt, e.pct);
+    if (!tgt.evaded && modsOf(tgt).some((m) => m.mod === 'evadeFirstHit')) {
+        tgt.evaded = true;
+        ev.push({ t: 'evade', unit: tgt.id });
+    }
+    if (statusOf(src, 'primed')) ctx.usedPrimed = true;
+    const lost = damage(s, tgt, amount, ev, {
+        from: src.id, pierce: !!e.pierce, kind: ctx.indirect ? 'reflect' : 'hit', strong: el > 100, weak: el < 100,
+    });
+    ctx.dealt = true;
+    if (e.leech && lost > 0) heal(s, src, Math.floor(lost * e.leech / 100), ev);
+    if (ctx.indirect) return;          // damage from a passive never sets off other passives
+    fire(s, src, 'attack', { target: tgt }, ev);
+    if (alive(tgt)) fire(s, tgt, 'damaged', { attacker: src }, ev);
+    else fire(s, src, 'kill', { target: tgt }, ev);
+}
+
+function addStatus(s, tgt, e, ctx, ev) {
+    if (!alive(tgt)) return;
+    const def = STATUSES[e.id];
+    if (!def) throw new Error(`unknown status: ${e.id}`);
+    let power = e.power || 0;
+    if (e.id === 'burn') power = Math.max(1, Math.floor(ctx.actor.dmg * power / 100));
+    // a timed status put on a creature during its own turn should not lose a turn right away
+    const fresh = def.kind === 'timed' && s.turnOf === tgt.id;
+    let st = statusOf(tgt, e.id);
+    if (st) {
+        st.turns = Math.max(st.turns, e.turns);
+        st.power = Math.max(st.power, power);
+    } else {
+        st = { id: e.id, turns: e.turns, power };
+        tgt.statuses.push(st);
+    }
+    if (fresh) st.fresh = true;
+    ev.push({ t: 'status', unit: tgt.id, id: e.id, turns: st.turns, power: st.power });
+}
+
+/** Runs a list of effects for `ctx.actor`. */
+export function run(s, effects, ctx, ev) {
+    for (const e of effects) {
+        if (!ctx.posthumous && !alive(ctx.actor)) return;
+        switch (e.op) {
+            case 'damage':
+                for (let h = 0; h < (e.hits || 1); h++) {
+                    for (const tgt of select(s, e.to, ctx)) strike(s, ctx.actor, tgt, e, ctx, ev);
+                }
+                break;
+            case 'heal':
+                for (const tgt of select(s, e.to, ctx)) heal(s, tgt, Math.floor(tgt.maxHp * e.pctMax / 100), ev);
+                break;
+            case 'shield':
+                for (const tgt of select(s, e.to, ctx)) {
+                    if (!alive(tgt)) continue;
+                    tgt.shield = Math.max(tgt.shield, Math.floor(tgt.maxHp * e.pctMax / 100));
+                    ev.push({ t: 'shield', unit: tgt.id, shield: tgt.shield });
+                }
+                break;
+            case 'status':
+                for (const tgt of select(s, e.to, ctx)) addStatus(s, tgt, e, ctx, ev);
+                break;
+            case 'charge':
+                for (const tgt of select(s, e.to, ctx)) {
+                    if (!alive(tgt)) continue;
+                    tgt.charge = Math.max(0, Math.min(tgt.cost, tgt.charge + e.n));
+                    ev.push({ t: 'charge', unit: tgt.id, charge: tgt.charge });
+                }
+                break;
+            case 'cleanse':
+                for (const tgt of select(s, e.to, ctx)) {
+                    if (!alive(tgt) || !tgt.statuses.some((x) => STATUSES[x.id].bad)) continue;
+                    tgt.statuses = tgt.statuses.filter((x) => !STATUSES[x.id].bad);
+                    ev.push({ t: 'cleanse', unit: tgt.id });
+                }
+                break;
+            default:
+                throw new Error(`unknown op: ${e.op}`);
+        }
+    }
+}
+
+/** Runs the unit's passives that listen for `on`. */
+export function fire(s, unit, on, extra, ev, { posthumous = false } = {}) {
+    if (!unit || (!posthumous && !alive(unit))) return;
+    for (const p of unit.passives) {
+        for (const tr of p.triggers || []) {
+            if (tr.on !== on) continue;
+            const out = [];
+            run(s, tr.effects, { actor: unit, indirect: true, posthumous, ...extra }, out);
+            if (out.length) ev.push({ t: 'trigger', unit: unit.id, name: p.name }, ...out);
+        }
+    }
+}
+
+/** Start-of-turn effects of statuses that tick (burn). */
+export function tick(s, u, ev) {
+    for (const st of [...u.statuses]) {
+        if (STATUSES[st.id].kind !== 'tick') continue;
+        if (st.id === 'burn') damage(s, u, st.power, ev, { kind: 'burn' });
+        if (!alive(u)) return;
+        st.turns--;
+        if (st.turns <= 0) ev.push({ t: 'expire', unit: u.id, id: st.id });
+    }
+    u.statuses = u.statuses.filter((x) => x.turns > 0);
+}
+
+/** End-of-turn countdown of timed statuses. */
+export function countDown(u, ev) {
+    if (!alive(u)) return;
+    for (const st of u.statuses) {
+        if (STATUSES[st.id].kind !== 'timed') continue;
+        if (st.fresh) delete st.fresh;
+        else st.turns--;
+    }
+    for (const st of u.statuses) if (st.turns <= 0) ev.push({ t: 'expire', unit: u.id, id: st.id });
+    u.statuses = u.statuses.filter((x) => x.turns > 0);
+}

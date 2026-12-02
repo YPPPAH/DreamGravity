@@ -1,0 +1,95 @@
+// The save file: one plain object. Creating it, checking it, and bringing old versions up to date.
+import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+
+export const SAVE_VERSION = 1;
+
+export function newSave(seed, now) {
+    return {
+        v: SAVE_VERSION,
+        seed: seed >>> 0,
+        createdAt: now,
+        coins: T.start.coins,
+        packs: { ...T.start.packs },
+        cards: {},                       // uid -> { id, n, r, xp, at }
+        serials: {},                     // card id -> copies created so far
+        index: {},                       // card id -> { n, first, best }
+        counters: { pack: 0, battle: 0, farm: 0 },
+        squad: [0, 1, 2].map(() => ({ c: null, e: null, b: null })),
+        progress: { cleared: 0 },
+        farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0 },
+        daily: { date: null, done: false },
+        clock: { lastSeen: now },
+        away: null,                      // { ms, coins } waiting to be shown
+        battle: null,                    // { mode, stage, date, seed, sides, actions }
+        settings: { speed: 1 },
+    };
+}
+
+// MIGRATIONS[n] turns a version n save into version n + 1. Add one whenever the shape changes.
+const MIGRATIONS = {};
+
+function fail(why) {
+    throw new Error(`This save cannot be used: ${why}.`);
+}
+
+/** Checks a save and repairs what can be repaired safely (links to cards that no longer exist). */
+export function validate(save) {
+    const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+    if (!isObj(save)) fail('it is not a save');
+    if (save.v !== SAVE_VERSION) fail('its version is not supported');
+    if (!Number.isFinite(save.seed)) fail('the seed is missing');
+    if (!Number.isFinite(save.coins) || save.coins < 0) fail('the coin count is broken');
+    for (const key of ['packs', 'cards', 'serials', 'index', 'counters', 'progress', 'farm', 'daily', 'clock', 'settings']) {
+        if (!isObj(save[key])) fail(`"${key}" is missing`);
+    }
+    if (!Array.isArray(save.squad) || save.squad.length !== 3) fail('the squad is broken');
+    for (const [uid, card] of Object.entries(save.cards)) {
+        const def = CARDS[card?.id];
+        if (!def) fail(`it holds an unknown card (${uid})`);
+        if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
+        if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
+        for (const key of Object.keys(def.stats)) if (!Number.isFinite(card.r?.[key])) fail(`card ${uid} has no ${key}`);
+    }
+    // packs of a kind the game no longer has become the pack it gives now, one for one
+    for (const [id, n] of Object.entries(save.packs)) {
+        if (T.packs[id]) continue;
+        delete save.packs[id];
+        if (Number.isInteger(n) && n > 0) save.packs[T.rewards.pack] = (save.packs[T.rewards.pack] || 0) + n;
+    }
+    const kinds = { c: 'creature', e: 'equipment', b: 'blessing' };
+    for (const slot of save.squad) {
+        for (const role of Object.keys(kinds)) {
+            const card = save.cards[slot[role]];
+            if (!card || CARDS[card.id].kind !== kinds[role]) slot[role] = null;
+        }
+    }
+    if (!Number.isFinite(save.clock.lastSeen)) fail('the clock is broken');
+    if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail('the progress is broken');
+    save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
+    if (save.farm.stage < 1) save.farm.on = false;
+    return save;
+}
+
+/**
+ * Accepts a save object or its JSON text, from any earlier version, and returns a current, checked save.
+ * `migrations` is only passed by tests.
+ */
+export function migrate(raw, migrations = MIGRATIONS) {
+    let save;
+    try {
+        save = typeof raw === 'string' ? JSON.parse(raw) : structuredClone(raw);
+    } catch {
+        fail('it is not readable');
+    }
+    if (!save || typeof save !== 'object' || !Number.isInteger(save.v)) fail('it is not a DreamGravity save');
+    if (save.v > SAVE_VERSION) fail('it comes from a newer version of the game');
+    while (save.v < SAVE_VERSION) {
+        const step = migrations[save.v];
+        if (!step) fail(`version ${save.v} is too old`);
+        const from = save.v;
+        save = step(save);
+        if (save.v !== from + 1) fail(`the step from version ${from} is broken`);
+    }
+    return validate(save);
+}

@@ -1,0 +1,68 @@
+// Opening packs: tap the pack, then turn the cards over one by one.
+import { T } from '../../data/tuning.js';
+import { squadUnits } from '../../game/ops.js';
+import { h, pix, button, fill } from '../dom.js';
+import { cardEl, cardBack } from '../card.js';
+
+const ORDER = Object.keys(T.packs);
+const KIND_WORDS = { creature: ['creature', 'creatures'], equipment: ['equipment', 'equipment'], blessing: ['blessing', 'blessings'] };
+export const packName = (id) => T.packs[id].name;
+export const packImg = (id, cls = '') => pix(`assets/pack/${id}.png`, packName(id), `pack-img ${cls}`.trim());
+/** "a Starter Pack" or "2 Starter Packs". */
+export const packsText = (id, count = 1) => (count === 1 ? `a ${packName(id)}` : `${count} ${packName(id)}s`);
+/** "3 creatures, 1 equipment, 1 blessing" */
+export const packHolds = (id) => Object.entries(T.packs[id].holds).filter(([, n]) => n > 0).map(([kind, n]) => `${n} ${KIND_WORDS[kind][n === 1 ? 0 : 1]}`).join(', ');
+
+/** Opens the player's packs one after another, starting with `first` if given. */
+export function openPacks(ui, first = null) {
+    const body = h('div', { class: 'opening' });
+    const close = ui.modal(body, { cls: 'sheet--wide', dismissable: false });
+    const left = () => ORDER.filter((id) => ui.store.save.packs[id] > 0);
+
+    function offer(id) {
+        const count = ui.store.save.packs[id];
+        fill(body,
+            h('h2', { class: 'head' }, packName(id)),
+            h('button', { type: 'button', class: 'pack-open', autofocus: true, onClick: () => reveal(id), 'aria-label': `Open the ${packName(id)}` }, packImg(id, 'pack-img--big')),
+            h('p', { class: 'plain center' }, count > 1 ? `Tap the pack to open it. ${count} of these left.` : 'Tap the pack to open it.'),
+            h('div', { class: 'row row--center' }, button('Later', close, { cls: 'btn--quiet' })));
+        body.querySelector('.pack-open').focus();
+    }
+
+    function reveal(id) {
+        const r = ui.act({ type: 'openPack', pack: id });
+        if (!r) { close(); return; }
+        const save = ui.store.save;
+        const fresh = !squadUnits(save).some(Boolean);          // first pack ever: build the squad for the player
+        let hidden = r.cards.length;
+        const row = h('div', { class: 'opening-cards' });
+        const footer = h('div', { class: 'row row--center' });
+        const finish = () => {
+            if (fresh) ui.store.dispatch({ type: 'autoSquad' });
+            const more = left();
+            fill(footer,
+                more.length ? button(`Open next (${more.reduce((n, p) => n + ui.store.save.packs[p], 0)} left)`, () => offer(more.includes(id) ? id : more[0]), { cls: 'btn--go' }) : null,
+                button('Done', close, { cls: more.length ? '' : 'btn--go' }));
+            footer.querySelector('button').focus();
+            if (fresh) ui.toast('Your first cards are in your squad.');
+        };
+        const flip = (slot, c) => {
+            const card = cardEl(save.cards[c.uid], { size: 'tile', badge: c.isNew ? 'New' : null, cls: 'card--flip' });
+            slot.replaceWith(card);
+            if (--hidden === 0) finish();
+        };
+        for (const c of r.cards) {
+            const back = cardBack({ size: 'tile', onClick: () => flip(back, c) });
+            row.append(back);
+        }
+        fill(footer, button('Turn all over', () => {
+            [...row.querySelectorAll('.card--back')].forEach((back, i) => setTimeout(() => back.click(), i * 120));
+        }));
+        fill(body, h('h2', { class: 'head' }, packName(id)), row, footer);
+        row.querySelector('button').focus();
+    }
+
+    const start = first && ui.store.save.packs[first] > 0 ? first : left()[0];
+    if (!start) { close(); ui.toast('You have no packs to open.'); return; }
+    offer(start);
+}

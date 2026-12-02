@@ -1,0 +1,166 @@
+// Play: the Trail (you fight), the Daily Hunt (you fight, once a day) and the Farm (Auto fights for XP).
+import { T } from '../../data/tuning.js';
+import { CARDS } from '../../data/cards.js';
+import { levelInfo } from '../../game/cards.js';
+import { playOut } from '../../game/battle.js';
+import { autoAction } from '../../game/ai.js';
+import { stageInfo, stageEnemies, stageReward, dailyReward, farmXp, dailyEnemies } from '../../game/stages.js';
+import { squadUnits } from '../../game/ops.js';
+import { h, button, fill, icon, num } from '../dom.js';
+import { dateKey } from '../platform.js';
+import { createBoard, unitChip } from '../board.js';
+import { openBattle } from './battle.js';
+import { packsText } from './packs.js';
+
+let practiceStage = null;
+
+export function playScreen(ui) {
+    const sub = ['daily', 'farm'].includes(ui.route[1]) ? ui.route[1] : 'trail';
+    const tab = (id, label) => h('button', { type: 'button', class: `seg-b ${sub === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'trail' ? 'play' : `play/${id}`) }, label);
+    const part = sub === 'farm' ? farm(ui) : sub === 'daily' ? daily(ui) : trail(ui);
+    return {
+        el: h('section', { class: 'screen play' }, h('div', { class: 'seg' }, tab('trail', 'Trail'), tab('daily', 'Daily Hunt'), tab('farm', 'Farm')), part.el),
+        onTick: part.onTick, unmount: part.unmount,
+    };
+}
+
+function fight(ui, op) {
+    if (ui.act(op)) openBattle(ui);
+}
+
+const noSquad = (ui) => h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, 'Your squad is empty'), button('Build a squad', () => ui.go('squad'), { cls: 'btn--go' }));
+
+function trail(ui) {
+    const s = ui.store.save;
+    const hasSquad = squadUnits(s).some(Boolean);
+    const next = stageInfo(s.progress.cleared + 1);
+    const reward = stageReward(next.n);
+    if (!practiceStage || practiceStage > s.progress.cleared) practiceStage = s.progress.cleared;
+    const stepper = h('div', { class: 'stepper' },
+        button('-', () => { practiceStage = Math.max(1, practiceStage - 1); ui.refresh(); }, { disabled: practiceStage <= 1, title: 'Earlier stage' }),
+        h('span', { class: 'stepper-n' }, `Stage ${practiceStage}`),
+        button('+', () => { practiceStage = Math.min(s.progress.cleared, practiceStage + 1); ui.refresh(); }, { disabled: practiceStage >= s.progress.cleared, title: 'Later stage' }));
+    return {
+        el: h('div', null,
+            hasSquad ? null : noSquad(ui),
+            h('div', { class: 'panel' },
+                h('p', { class: 'mode-when' }, `${T.elementNames[next.element]} area${next.lap > 1 ? `, lap ${next.lap}` : ''}`),
+                h('h1', { class: 'title' }, `Stage ${next.n}`, next.boss ? h('span', { class: 'boss-tag' }, icon('elder', ''), ' Boss') : null),
+                h('div', { class: 'chips-units' }, stageEnemies(next.n).map(unitChip)),
+                h('p', { class: 'plain' }, `You play this one yourself. First win: ${packsText(reward.pack, reward.count)}.`),
+                button('Fight', () => fight(ui, { type: 'startBattle', mode: 'trail' }), { cls: 'btn--go btn--big', disabled: !hasSquad })),
+            s.progress.cleared ? h('div', { class: 'panel' },
+                h('h2', { class: 'head' }, 'Stages you have beaten'),
+                h('p', { class: 'plain' }, 'Fight one again to practise, with Auto if you like. It gives no pack. The Farm replays them for XP.'),
+                stepper,
+                h('div', { class: 'row row--wrap' },
+                    button('Practise', () => fight(ui, { type: 'startBattle', mode: 'trail', stage: practiceStage }), { disabled: !hasSquad }),
+                    button('Farm it', () => { if (ui.act({ type: 'farm', on: false, stage: practiceStage })) ui.go('play/farm'); }))) : null),
+    };
+}
+
+function daily(ui) {
+    const s = ui.store.save;
+    const today = dateKey();
+    const done = s.daily.date === today && s.daily.done;
+    const hasSquad = squadUnits(s).some(Boolean);
+    return {
+        el: h('div', null,
+            hasSquad ? null : noSquad(ui),
+            h('div', { class: 'panel' },
+                h('p', { class: 'mode-when' }, 'Once a day'),
+                h('h1', { class: 'title' }, 'Daily Hunt'),
+                done ? h('p', { class: 'plain' }, 'You won today\'s hunt. A new one starts at midnight.')
+                    : [h('div', { class: 'chips-units' }, dailyEnemies(s.seed, today, s.progress.cleared).map(unitChip)),
+                        h('p', { class: 'plain' }, `A random squad about as strong as your next stage. You play it yourself. A win gives ${packsText(dailyReward().pack, dailyReward().count)}, and you can retry until you win.`)],
+                button(done ? 'Done for today' : 'Fight', () => fight(ui, { type: 'startBattle', mode: 'daily' }), { cls: 'btn--go btn--big', disabled: done || !hasSquad }))),
+    };
+}
+
+function farm(ui) {
+    const s = ui.store.save;
+    if (!s.progress.cleared) {
+        return { el: h('div', { class: 'panel' }, h('h1', { class: 'title' }, 'Farm'),
+            h('p', { class: 'plain' }, 'On the Farm, Auto replays a stage you have already beaten and every win gives your squad XP. Beat stage 1 on the Trail to open it.'),
+            button('To the Trail', () => ui.go('play'), { cls: 'btn--go' })) };
+    }
+    const stage = s.farm.stage || s.progress.cleared;
+    const squad = squadUnits(s);
+    const status = h('p', { class: 'plain farm-status' });
+    const meter = h('div', { class: 'xp-fill' });
+    const levels = h('div', { class: 'farm-levels' });
+    const arena = h('div', { class: 'farm-arena' });
+    let token = 0;
+
+    const set = (on, st = stage) => { ui.act({ type: 'farm', on, stage: st }); };
+    const drawLevels = () => {
+        const save = ui.store.save;
+        fill(levels, save.squad.map((slot) => {
+            const card = save.cards[slot.c];
+            if (!card) return null;
+            const lv = levelInfo(card.xp);
+            return h('div', { class: 'xp' },
+                h('span', { class: 'xp-name' }, `${CARDS[card.id].name}  LV ${lv.level}`),
+                h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: `${Math.round(lv.into * 100 / lv.need)}%` } })));
+        }));
+    };
+    const drawStatus = (last = null) => {
+        const f = ui.store.save.farm;
+        meter.style.width = `${Math.min(100, Math.round(f.creditMs * 100 / T.farm.battleMs))}%`;
+        const record = f.wins + f.losses ? `Won ${num(f.wins)} of ${num(f.wins + f.losses)} on this stage.` : '';
+        if (!f.on) status.textContent = `Stopped. ${record}`;
+        else if (last) status.textContent = `${last.won ? `Won: +${num(last.xp)} XP each.` : 'Lost: no XP. Try an earlier stage.'} ${record}`;
+        else status.textContent = `Running. One fight about every ${T.farm.battleMs / 1000} seconds while this screen is open. ${record}`;
+    };
+    const show = (fight) => {
+        const mine = ++token;
+        const { events } = playOut({ seed: fight.seed, sides: fight.sides, policies: [autoAction, autoAction] });
+        const board = createBoard(replayStart(fight));
+        fill(arena, board.el);
+        const actions = events.filter((e) => e.t === 'action').length || 1;
+        // fit the replay into most of the wait for the next fight
+        const speed = Math.max(1, actions * 0.9 / (T.farm.battleMs / 1000 * 0.75));
+        board.play(events, { speed, alive: () => mine === token && arena.isConnected });
+    };
+
+    if (s.farm.on && squad.some(Boolean)) fill(arena, h('p', { class: 'plain soft center' }, 'The first fight is about to start.'));
+    drawLevels();
+    drawStatus();
+
+    return {
+        el: h('div', null,
+            squad.some(Boolean) ? null : noSquad(ui),
+            h('div', { class: 'panel' },
+                h('p', { class: 'mode-when' }, 'While this screen is open'),
+                h('h1', { class: 'title' }, 'Farm'),
+                h('p', { class: 'plain' }, `Auto replays the stage. Every win gives each card in your squad ${num(farmXp(stage))} XP. No coins and no packs here.`),
+                h('div', { class: 'stepper' },
+                    button('-', () => set(s.farm.on, stage - 1), { disabled: stage <= 1, title: 'Earlier stage' }),
+                    h('span', { class: 'stepper-n' }, `Stage ${stage}`),
+                    button('+', () => set(s.farm.on, stage + 1), { disabled: stage >= s.progress.cleared, title: 'Later stage' })),
+                h('div', { class: 'xp-bar xp-bar--wide', title: 'Time to the next fight' }, meter),
+                status,
+                button(s.farm.on ? 'Stop' : 'Start', () => set(!s.farm.on), { cls: s.farm.on ? 'btn--big' : 'btn--go btn--big', disabled: !squad.some(Boolean) })),
+            arena,
+            h('div', { class: 'panel' }, h('h2', { class: 'head' }, 'Your squad'), levels)),
+        onTick(result) {
+            if (!result || result.error) return;
+            const last = result.fights?.at(-1) || null;
+            drawStatus(last);
+            if (last) { drawLevels(); show(last); }
+        },
+        unmount() { token++; },
+    };
+}
+
+/** The opening position of a fight, for the board to start from. */
+function replayStart(fight) {
+    const units = [];
+    fight.sides.forEach((specs, side) => {
+        for (let slot = 0; slot < 3; slot++) {
+            const u = specs[slot];
+            units.push(u ? { ...u, id: side * 3 + slot, side, slot, hp: u.maxHp, shield: 0, charge: 0, statuses: [] } : null);
+        }
+    });
+    return { units, active: null, round: 1, winner: null };
+}
