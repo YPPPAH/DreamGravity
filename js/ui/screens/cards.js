@@ -1,4 +1,5 @@
-// Cards: everything you own, the index of all designs, a card's details, and feeding.
+// Cards: the list of what you own (in the chest), the index of all creatures (the book) and of all
+// equipment and blessings (the forge), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, isPerfect, isMaxLevel, valueOf, unitOf, uidOf } from '../../game/cards.js';
@@ -27,23 +28,17 @@ function chips(options, current, pick) {
         h('button', { type: 'button', class: `chip ${id === current ? 'is-on' : ''}`, 'aria-pressed': String(id === current), onClick: () => pick(id) }, label)));
 }
 
-export function cardsScreen(ui) {
-    const s = ui.store.save;
-    const tab = ['index', 'forge'].includes(ui.route[1]) ? ui.route[1] : 'mine';
-    const count = (ids) => `${ids.filter((id) => s.index[id]).length}/${ids.length}`;
-    const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'mine' ? 'cards' : `cards/${id}`) }, label, h('span', { class: 'seg-n' }, n));
-    const top = h('div', { class: 'seg' },
-        seg('mine', 'Mine', `${Object.keys(s.cards).length} cards`), seg('index', 'Index', count(CREATURES)), seg('forge', 'Forge', count(ITEMS)));
-    const body = tab === 'mine' ? mine(ui)
-        : tab === 'index' ? index(ui, CREATURES, 'Every creature there is. Packs hold them.')
-            : index(ui, ITEMS, 'Every equipment and blessing there is. Expeditions bring them back.');
-    return { el: h('section', { class: 'screen cards' }, top, body) };
-}
+/** The book: every creature there is, found or not. */
+export const bookScreen = (ui) => ({ el: h('section', { class: 'screen cards' }, index(ui, CREATURES, 'Every creature there is. Packs hold them.')) });
+
+/** The forge: every equipment and blessing there is, found or not. */
+export const forgeScreen = (ui) => ({ el: h('section', { class: 'screen cards' }, index(ui, ITEMS, 'Every equipment and blessing there is. Expeditions bring them back.')) });
 
 /** The cards that share a squad card's slot, as cardEl wants them. */
 const slotCards = (save, link) => (link ? { creature: save.cards[link.creature] || null, equipment: save.cards[link.equipment] || null, blessing: save.cards[link.blessing] || null } : null);
 
-function mine(ui) {
+/** The cards the player owns, with filters and sorting. The chest shows it. */
+export function mineView(ui) {
     const s = ui.store.save;
     const links = squadLinks(s);
     const away = new Set(awayUids(s));
@@ -54,7 +49,7 @@ function mine(ui) {
         .sort(SORTS[view.sort][1]);
     const set = (key) => (value) => { view[key] = value; view.shown = 60; ui.refresh(); };
     if (!Object.keys(s.cards).length) {
-        return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You have no cards yet. Open your starter pack to get your first creatures.'), button('Open packs', () => ui.go('shop'), { cls: 'btn--go' }));
+        return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You have no cards yet. Packs hold creatures: your first one is a gift, and the shop sells more.'));
     }
     return h('div', null,
         h('div', { class: 'filters' },

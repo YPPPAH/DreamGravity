@@ -7,7 +7,7 @@ export function settingsScreen(ui) {
     const reset = async () => {
         if (!await ui.confirm('Start over? Every card and all progress in this game will be erased.', 'Erase everything')) return;
         if (!await ui.confirm('Are you sure? This cannot be undone.', 'Yes, erase')) return;
-        if (await ui.ask({ type: 'restart' })) { ui.toast('A new game has started.'); ui.go('home'); }
+        if (await ui.ask({ type: 'restart' })) { ui.toast('A new game has started.'); ui.go(''); }
     };
 
     // ---- account: a guest can add an email, which keeps this game and lets it be played anywhere
@@ -45,7 +45,6 @@ export function settingsScreen(ui) {
 
     return {
         el: h('section', { class: 'screen settings' },
-            h('h1', { class: 'title' }, 'Settings'),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Battle speed'),
                 h('div', { class: 'row' }, speed(1, 'Normal'), speed(2, 'Fast'))),
@@ -56,7 +55,6 @@ export function settingsScreen(ui) {
                 button('Erase my game', reset, { cls: 'btn--danger' })),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'About'),
-                h('p', { class: 'plain' }, `DreamGravity ${VERSION}. Fonts: Silkscreen by Jason Kottke and Rubik by the Rubik Project Authors, under the SIL Open Font License (see assets/fonts).`)),
-            h('div', { class: 'row' }, button('Back', () => ui.go('home')))),
+                h('p', { class: 'plain' }, `DreamGravity ${VERSION}. Fonts: Silkscreen by Jason Kottke and Rubik by the Rubik Project Authors, under the SIL Open Font License (see assets/fonts).`))),
     };
 }

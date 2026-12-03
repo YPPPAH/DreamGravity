@@ -5,13 +5,14 @@ import { CARDS } from '../../data/cards.js';
 import { levelOf, valueOf, uidOf } from '../../game/cards.js';
 import { squadUids } from '../../game/ops.js';
 import { tierOf, returnsAt, awayUids } from '../../game/expeditions.js';
-import { h, button, icon, pix, num, duration, fill } from '../dom.js';
+import { h, button, icon, pix, num, duration } from '../dom.js';
 import { now } from '../platform.js';
 import { cardEl, socket } from '../card.js';
 
 const pick = { tier: T.expedition.tiers[0].id, cards: new Set() };
 
-const left = (ms) => (ms < 60000 ? `${Math.max(1, Math.ceil(ms / 1000))} s` : duration(ms));
+/** "12 s", "25 min", "1 h 20 min": how long is left. */
+export const timeLeft = (ms) => (ms < 60000 ? `${Math.max(1, Math.ceil(ms / 1000))} s` : duration(ms));
 
 function showLoot(ui, cards) {
     const save = ui.store.save;
@@ -22,7 +23,13 @@ function showLoot(ui, cards) {
     { cls: 'sheet--wide' });
 }
 
-export function expeditionsPart(ui) {
+/** The signpost: expeditions. */
+export function tripsScreen(ui) {
+    const part = expeditionsPart(ui);
+    return { el: h('section', { class: 'screen play' }, part.el), onTick: part.onTick };
+}
+
+function expeditionsPart(ui) {
     const s = ui.store.save;
     const busy = new Set([...squadUids(s), ...awayUids(s)]);
     const spare = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'creature' && !busy.has(uidOf(c))).sort((a, b) => valueOf(a) - valueOf(b));
@@ -37,7 +44,7 @@ export function expeditionsPart(ui) {
             const ms = returnsAt(e) - now();
             claim.hidden = ms > 0;
             time.hidden = ms <= 0;
-            time.textContent = `${left(ms)} left`;
+            time.textContent = `${timeLeft(ms)} left`;
         };
         timers.push(update);
         update();
@@ -85,5 +92,3 @@ export function expeditionsPart(ui) {
     };
 }
 
-/** Expeditions that are back and waiting to be collected. */
-export const expeditionsBack = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;

@@ -1,6 +1,7 @@
-// Browser walk-through: takes a brand-new save through the whole loop and saves a screenshot of every
-// step to build/shots/. Fails on any console error, failed request or uncaught exception.
-//   DG_NODE_MODULES=<folder with playwright-core and @sparticuz/chromium> node tools/e2e/run.mjs [phone|desktop]
+// Browser walk-through: takes a brand-new player through the whole game, walking the outpost from
+// place to place, and saves a screenshot of every step to build/shots/. Fails on any console error,
+// failed request or uncaught exception.
+//   DG_NODE_MODULES=<folder with playwright-core and @sparticuz/chromium> node tools/e2e/run.mjs [phone|desktop|server]
 import { launchBrowser, openPage, shoot, ROOT } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
@@ -10,11 +11,29 @@ const server = await startServer(ROOT, { test: true });
 const browser = await launchBrowser();
 let failed = false;
 
+/** What both walk-throughs use to get about: press a place, wait for its menu; leave it again. */
+function outpost(page) {
+    const click = (text) => page.getByRole('button', { name: text, exact: true }).first().click();
+    const leave = async () => {
+        if (await page.locator('.placewrap').isHidden()) return;
+        await page.locator('.place-close').click();
+        await page.waitForSelector('.placewrap', { state: 'hidden' });
+    };
+    /** Walks to a place (from the world, or straight from another place's menu) and waits for its menu. */
+    const visit = async (place) => {
+        await leave();
+        await page.locator(`.place[data-place="${place}"]`).click();
+        await page.waitForSelector(`.placepanel[data-place="${place}"]`);
+    };
+    const tab = (text) => page.locator('.placebody .seg-b', { hasText: text }).click();
+    return { click, leave, visit, tab };
+}
+
 async function walk(name) {
     const { page, problems } = await openPage(browser, `${server.url}/index.html`, SIZES[name]);
     let n = 0;
     const shot = async (label) => { await page.waitForTimeout(250); await shoot(page, `${name}-${String(++n).padStart(2, '0')}-${label}`); };
-    const click = (text) => page.getByRole('button', { name: text, exact: true }).first().click();
+    const { click, leave, visit, tab } = outpost(page);
     const dg = (code) => page.evaluate(code);
     const note = (text) => console.log(`  [${name}] ${text}`);
     const toastGone = () => page.waitForSelector('.toast', { state: 'detached', timeout: 8000 });
@@ -29,11 +48,51 @@ async function walk(name) {
         return state.winner == null && state.units[state.active].side === 0 ? carefulAction(state) : null;
     });
     const check = (ok, text) => { if (!ok) { failed = true; console.log(`  [${name}] FAILED: ${text}`); } };
+    const hero = () => page.evaluate(() => window.__dg.world.hero);
 
+    await page.waitForSelector('.worldview');
     await page.evaluate(() => document.fonts.ready);
-    await shot('home-new');
+    await page.waitForTimeout(400);
+    await shot('world-new');
 
-    // ---- starter pack
+    // ---- the world: seven places, a hint for the new player, and a hero that walks
+    check(await page.locator('.place').count() === 7, 'the outpost should have seven places');
+    check(await page.locator('.actor').count() === 1, 'the hero should be standing in the outpost');
+    check(/chest/i.test(await page.locator('.world-hint').innerText()), 'a new player should be pointed to the chest');
+    check(/^v\d+\.\d+\.\d+$/.test(await page.locator('.version').innerText()), 'the version should show in the top bar');
+    const places = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.place, in: b.left >= -1 && b.top >= 0 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1 }; }));
+    check(places.every((p) => p.in), `every place should be on screen without scrolling (off screen: ${places.filter((p) => !p.in).map((p) => p.id).join(', ')})`);
+    const labels = await page.evaluate(() => [...document.querySelectorAll('.place-label')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.place, l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
+    const clash = labels.flatMap((a, i) => labels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.id}/${b.id}`));
+    check(!clash.length, `name plates should not cover each other (${clash.join(', ')})`);
+    const cut = labels.filter((l) => l.l < 0 || l.t < 0 || l.r > SIZES[name].width);
+    check(!cut.length, `every name plate should be whole on screen (cut: ${cut.map((l) => l.id).join(', ')})`);
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page should not be wider than the screen');
+    const start = await hero();
+    await page.keyboard.down('ArrowLeft');
+    await page.waitForTimeout(160);
+    await page.keyboard.up('ArrowLeft');
+    await page.waitForTimeout(80);
+    const afterKeys = await hero();
+    check(afterKeys.x < start.x - 2, `the arrow keys should walk the hero (x ${start.x} -> ${afterKeys.x})`);
+    // a tap on open ground walks there; a tap on something solid walks to the nearest open ground instead
+    const box = await page.locator('.world').boundingBox();
+    const k = Number(await page.evaluate(() => getComputedStyle(document.querySelector('.world')).getPropertyValue('--k')));
+    const spawn = await page.evaluate(async () => (await import('./js/data/outpost.js')).OUTPOST.spawn);
+    await page.mouse.click(box.x + spawn[0] * k, box.y + spawn[1] * k);
+    await page.waitForFunction(([x, y]) => Math.hypot(window.__dg.world.hero.x - x, window.__dg.world.hero.y - y) < 3 && !window.__dg.world.hero.moving, spawn, { timeout: 5000 })
+        .catch(async () => check(false, `a tap on the ground should walk the hero there (it is at ${JSON.stringify(await hero())}, the tap was on ${spawn})`));
+
+    // a tapped place lights up at once and stays lit until the hero is there
+    check(await page.evaluate(() => { document.querySelector('.place[data-place="forge"]').click(); return document.querySelectorAll('.place.is-goal[data-place="forge"]').length; }) === 1, 'a tapped place should light up while the hero walks to it');
+    await page.waitForSelector('.placepanel[data-place="forge"]');
+    check(await page.locator('.place.is-goal').count() === 0, 'and stop being lit once the hero is there');
+    await leave();
+
+    // ---- the chest: the starter pack
+    await visit('chest');
+    check((await hero()).moving === false, 'the menu should open once the hero has arrived');
+    await shot('chest-new');
     await click('Open');
     await shot('pack-offer');
     await page.locator('.pack-open').click();
@@ -42,48 +101,77 @@ async function walk(name) {
     await page.waitForTimeout(900);
     await shot('pack-opened');
     await click('Done');
-    await shot('home');
     await toastGone();
     check(await dg('Object.keys(__dg.store.save.cards).length') === 3, 'the starter pack should give 3 creatures');
-    check(/^v\d+\.\d+\.\d+$/.test(await page.locator('.version').innerText()), 'the version should show in the header');
     check(await dg('__dg.store.save.squad.filter((s) => s.c).length') === 3, 'the first pack should fill the squad');
 
-    // ---- cards, detail, index
-    await click('Cards');
-    await shot('cards');
+    // ---- the chest: cards, a card's details, the squad
+    await shot('chest-cards');
     await page.locator('.grid .card[data-kind="creature"]').first().click();
     await shot('card-detail');
     check(await page.locator('.detail .wheel').count() === 1, 'a creature\'s details should show the element wheel');
     check(await page.locator('.detail .statchip').count() === 3, 'a creature\'s details should show quality, damage and health as three short chips');
     check(await page.locator('.grid .card .card-q').count() === 3, 'every card should show its quality');
-    await click('Close');
+    // the browser's Back with a card's details open closes the details and keeps the menu under them
+    await page.goBack();
+    await page.waitForSelector('.detail', { state: 'detached' });
+    await page.waitForTimeout(150);
+    check(await page.locator('.placepanel[data-place="chest"]').isVisible(), 'the browser\'s Back should close a card\'s details and leave the chest open');
+    check(await page.evaluate(() => location.hash) === '#/chest', 'and the address should still be the chest\'s');
     check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock.is-empty').count() === 6, 'each squad creature should show an empty equipment and blessing place');
-    await page.getByRole('button', { name: /^Index/ }).click();
-    await shot('index');
-    check(await page.locator('.grid .card').count() === 24, 'the index should hold the 24 creatures');
-    await page.locator('.grid button.card').first().click();
-    await shot('index-detail');
-    await click('Close');
-    await page.getByRole('button', { name: /^Forge/ }).click();
-    await page.waitForTimeout(100);
-    await shot('forge');
-    check(await page.locator('.grid .card').count() === 28, 'the forge should hold the 28 equipment and blessings');
-
-    // ---- squad
-    await click('Squad');
-    await shot('squad');
+    await tab('Squad');
+    await shot('chest-squad');
     await page.locator('.part--c .part-main').first().click();
     await shot('squad-pick');
     await click('Close');
 
-    // ---- a hand-played battle on the Trail
-    await click('Play');
-    await shot('trail');
+    // ---- leaving a menu: the Back button, Escape and the browser's back button all return to the world
+    await leave();
+    await shot('world');
+    check(/cave/i.test(await page.locator('.world-hint').innerText()), 'with a squad, the hint should point to the cave');
+    check(/Stage 1 · Hunt/.test(await page.locator('.place-label[data-place="cave"]').innerText()), 'the cave\'s name plate should say the Daily Hunt is open');
+    const steps = await page.evaluate(() => history.length);
+    await visit('book');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.placewrap', { state: 'hidden' });
+    check(await page.evaluate(() => document.activeElement?.dataset.place) === 'book', 'closing a menu should put the keyboard back on its place');
+    // however many menus and tabs are gone through, the browser's Back returns to the world in one step
+    await visit('chest');
+    await tab('Squad');
+    await page.locator('.wallet--btn').first().click();
+    await page.waitForSelector('.placepanel[data-place="chest"] .grid');
+    await page.goBack();
+    await page.waitForSelector('.placewrap', { state: 'hidden' });
+    check(await page.evaluate(() => location.hash) === '' || await page.evaluate(() => location.hash) === '#/', 'one step back from a menu should be the world');
+    await visit('book');
+    await leave();
+    check(await page.evaluate(() => history.length) <= steps + 1, 'visiting places should not pile up steps in the browser\'s history');
+
+    // ---- the book and the forge
+    await visit('book');
+    await shot('book');
+    check(await page.locator('.grid .card').count() === 24, 'the book should hold the 24 creatures');
+    await page.locator('.grid button.card').first().click();
+    await shot('book-detail');
+    await click('Close');
+    await visit('forge');
+    await shot('forge');
+    check(await page.locator('.grid .card').count() === 28, 'the forge should hold the 28 equipment and blessings');
+
+    // ---- the cave: a hand-played battle on the Trail
+    await visit('cave');
+    await shot('cave-trail');
     let won = false;
     for (let attempt = 1; attempt <= 4 && !won; attempt++) {
         await click('Fight');
         await page.waitForSelector('.battle');
-        if (attempt === 1) await shot('battle-start');
+        if (attempt === 1) {
+            await shot('battle-start');
+            // a battle cannot be left with the browser's Back: it stays, and so does the cave under it
+            await page.goBack();
+            await page.waitForTimeout(300);
+            check(await page.locator('.battle').count() === 1 && await page.evaluate(() => location.hash) === '#/cave', 'the browser\'s Back should not leave a battle');
+        }
         await page.getByRole('button', { name: /^Speed/ }).click();
         let shotMid = attempt > 1;
         for (let i = 0; i < 900; i++) {
@@ -113,33 +201,38 @@ async function walk(name) {
         await click('Done');
     }
 
-    // ---- an expedition: a spare creature goes, comes back after the wait, and its item is put to use
+    // ---- the signpost: an expedition goes, comes back after the wait, and its items are put to use
     if (won) {
-        await click('Play');
-        await click('Trips');
-        await shot('expeditions');
+        await visit('trips');
+        await shot('trips');
         await page.locator('.pick-row').first().click();
         await page.locator('.pick-row').nth(1).click();
-        await shot('expedition-chosen');
+        await shot('trips-chosen');
         await click('Send');
         const cardsOut = await dg('Object.keys(__dg.store.save.cards).length');
         check(await dg('__dg.store.save.expeditions.length') === 1, 'an expedition should be out');
-        await shot('expedition-out');
         check(await page.getByRole('button', { name: 'Collect', exact: true }).isHidden(), 'it should not be collectable before it is back');
+        await leave();
+        await shot('world-trip-out');
+        check(/min/.test(await page.locator('.place-label[data-place="trips"]').innerText()), 'the signpost should show the time left');
         await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(31 * 60 * 1000); await __dg.store.sync(); })()');
+        await page.waitForFunction(() => /Back/.test(document.querySelector('.place-label[data-place="trips"]').innerText));
+        check(await page.locator('.place-label[data-place="trips"].is-alert').count() === 1, 'the signpost should wave when an expedition is back');
+        await visit('trips');
         await click('Collect');
         await page.waitForTimeout(400);
-        await shot('expedition-loot');
+        await shot('trips-loot');
         check(await dg('Object.keys(__dg.store.save.cards).length') === cardsOut + 2, 'two creatures should bring back two items');
         await click('Done');
-        await click('Squad');
+        await visit('chest');
+        await tab('Squad');
         await click('Best squad');
         await shot('squad-geared');
         await page.locator('.part:not(.is-empty).part--e .part-main, .part:not(.is-empty).part--b .part-main').first().click();
         await shot('squad-pick-item');
         check(await page.locator('.pick-row .pick-where').count() >= 1, 'the picker should mark the item that is in use');
         await click('Close');
-        await click('Cards');
+        await tab('Cards');
         await page.waitForSelector('.grid');
         check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock:not(.is-empty)').count() === 2, 'the two items should show on their creatures');
         await shot('cards-geared');
@@ -151,7 +244,7 @@ async function walk(name) {
 
     // ---- the info mode of the battle, on a practice fight with Auto
     if (won) {
-        await click('Play');
+        await visit('cave');
         await click('Practise');
         await page.waitForSelector('.battle');
         await click('Info');
@@ -164,9 +257,9 @@ async function walk(name) {
     }
 
     // ---- the Daily Hunt, and giving up a battle
-    await click('Play');
-    await click('Hunt');
-    await shot('daily');
+    await visit('cave');
+    await tab('Daily Hunt');
+    await shot('cave-hunt');
     await click('Fight');
     await page.waitForSelector('.battle');
     await click('Give up');
@@ -176,7 +269,7 @@ async function walk(name) {
     check(await dg('__dg.store.save.daily.done') === false, 'giving up should not count as a win');
 
     // ---- feeding
-    await click('Cards');
+    await visit('chest');
     const before = await dg('Object.keys(__dg.store.save.cards).length');
     await page.locator('.grid .card').first().click();
     await click('Feed cards to it');
@@ -195,17 +288,15 @@ async function walk(name) {
     }
     await click('Close');
 
-    // ---- the Farm: 25 seconds of open time, fed to the clock by hand
+    // ---- the training ring: the Farm, which runs on the server's clock
     if (won) {
-        await click('Play');
-        await page.getByRole('button', { name: 'Farm', exact: true }).first().click();
+        await visit('farm');
         await shot('farm');
         await click('Start');
         // the fight on the board should be moving straight away, not only from the second fight on
         await page.waitForSelector('.farm-arena .board');
         const log0 = await page.locator('.farm-arena .board-log').innerText();
-        await page.waitForFunction((before) => document.querySelector('.farm-arena .board-log')?.innerText !== before, log0, { timeout: 8000 }).catch(() => check(false, 'the Farm board should start playing the fight as soon as the Farm starts'));
-        check(await page.locator('.play .xp-bar--wide').count() === 0, 'the Farm should have no progress line');
+        await page.waitForFunction((was) => document.querySelector('.farm-arena .board-log')?.innerText !== was, log0, { timeout: 8000 }).catch(() => check(false, 'the Farm board should start playing the fight as soon as the Farm starts'));
         const xp0 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
         await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(90 * 1000); await __dg.store.sync(); })()');
         await page.waitForTimeout(1500);
@@ -215,6 +306,10 @@ async function walk(name) {
         const xp1 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
         check(f.wins === 0 || xp1 > xp0, 'a Farm win should give XP');
         note(`farm: ${f.wins} won, ${f.losses} lost, XP ${xp0} -> ${xp1}`);
+        await leave();
+        await shot('world-farming');
+        check(await page.locator('.mini--mine').count() >= 1 && await page.locator('.mini--foe').count() >= 1, 'with the Farm on, the squad should be seen sparring in the training ring');
+        check(/On, stage 1/.test(await page.locator('.place-label[data-place="farm"]').innerText()), 'the ring\'s name plate should say the Farm is on');
     }
 
     // ---- five hours away
@@ -229,8 +324,8 @@ async function walk(name) {
     check(await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)') > xpAway0, 'and XP');
     note(`away: coins ${coins0} -> ${coins1}`);
 
-    // ---- shop
-    await click('Shop');
+    // ---- the shop
+    await visit('shop');
     await shot('shop');
     check(await page.locator('.offer').count() === 1, 'the shop should sell one kind of pack');
     const buy = page.getByRole('button', { name: 'Buy', exact: true });
@@ -241,21 +336,24 @@ async function walk(name) {
         await shot('shop-bought');
         check(await dg('__dg.store.save.coins') < coins1, 'buying a pack should cost coins');
         check(await dg('__dg.store.save.packs.starter') === packs0 + 1, 'and add a Starter Pack');
+        await leave();
+        check(await page.locator('.place-label[data-place="chest"].is-alert').count() === 1, 'the chest should wave while a pack is waiting');
     }
 
-    // ---- settings, and the save surviving a reload
-    await click('Home');
+    // ---- settings (the gear), and the game surviving a reload
+    await leave();
     await click('Settings');
+    await page.waitForSelector('.placepanel[data-place="settings"]');
     await shot('settings');
-    check(await page.getByText('Move your save').count() === 0, 'there should be no save codes any more');
     const snapshot = await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])');
     await dg('__dg.store.sync()');
     await page.reload({ waitUntil: 'load' });
-    await page.waitForSelector('.tabs');
-    check(await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])') === snapshot, 'the save should survive a reload');
+    await page.waitForSelector('.worldview');
+    check(await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])') === snapshot, 'the game should survive a reload');
+    check(await page.locator('.placepanel[data-place="settings"]').count() === 1, 'a reload should come back to the menu that was open');
     await shot('after-reload');
 
-    // ---- a perfect roll (made by hand) gets its mark
+    // ---- a perfect card (made by hand) gets its mark
     await page.evaluate(async () => {
         const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         const save = state.db.saves[state.user.id].data;
@@ -263,10 +361,10 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(state));
         await window.__dg.store.sync();
     });
-    await click('Cards');
+    await visit('chest');
     await page.waitForTimeout(150);
-    // (an item with a single stat can roll perfect by itself, so there may be more than one)
-    check(await page.locator('.grid .card--perfect[data-kind="creature"] .card-star').count() >= 1, 'a perfect roll should carry a star');
+    // (an item can roll perfect by itself, so there may be more than one)
+    check(await page.locator('.grid .card--perfect[data-kind="creature"] .card-star').count() >= 1, 'a perfect card should carry a star');
     await shot('perfect');
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
@@ -278,12 +376,12 @@ async function walk(name) {
 // no cards without a connection, an email added to a guest, signing out and back in, and two tabs.
 async function cloudWalk() {
     const { page, problems } = await openPage(browser, `${server.url}/index.html`, SIZES.phone);
-    const click = (text) => page.getByRole('button', { name: text, exact: true }).first().click();
+    const { click, leave, visit } = outpost(page);
     const dg = (code) => page.evaluate(code);
     const fake = () => page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')));
     const check = (ok, text) => { if (!ok) { failed = true; console.log(`  [server] FAILED: ${text}`); } };
-    const settings = async () => { await click('Home'); await click('Settings'); };
-    await page.waitForSelector('.tabs');
+    const settings = async () => { await leave(); await click('Settings'); await page.waitForSelector('.placepanel[data-place="settings"]'); };
+    await page.waitForSelector('.worldview');
     // other players have already taken the first 100 of every creature
     await page.evaluate(() => {
         const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
@@ -291,6 +389,7 @@ async function cloudWalk() {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(state));
     });
     // no connection: a pack cannot be opened, and nothing is lost
+    await visit('chest');
     await page.evaluate(() => { window.__dgOffline = true; });
     await click('Open'); await page.locator('.pack-open').click();
     await page.getByText(/That needs the server/).waitFor();
@@ -308,7 +407,7 @@ async function cloudWalk() {
         localStorage.setItem('dreamgravity.test.save', JSON.stringify(cache));
     });
     await page.reload({ waitUntil: 'load' });
-    await page.waitForSelector('.tabs');
+    await page.waitForSelector('.worldview');
     await page.waitForFunction(() => window.__dg.store.save.coins !== 999999);
     check(await dg('__dg.store.save.coins') === (await fake()).db.saves[guestId].data.coins, 'coins edited in the browser should be put back by the server');
     // and a move the rules do not allow is refused by the server even when asked for directly
@@ -320,7 +419,7 @@ async function cloudWalk() {
     await shoot(page, 'server-01-guest');
     await page.locator('.field').fill('friend@example.com');
     await click('Send me a link');
-    await page.waitForSelector('.tabs');
+    await page.waitForSelector('.worldview');
     await page.getByText(/Signed in as friend@example.com/).waitFor();
     await shoot(page, 'server-02-signed-in');
     check((await fake()).user.id === guestId && await dg('Object.keys(__dg.store.save.cards).length') >= 3, 'adding an email should keep the guest\'s game');
@@ -331,6 +430,7 @@ async function cloudWalk() {
     await page.locator('.confirm').getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.waitForFunction(() => window.__dg && Object.keys(window.__dg.store.save.cards).length === 0);
     check((await fake()).user.id !== guestId, 'signing out should start a new guest');
+    await page.waitForSelector('.worldview');
     await settings();
     await page.locator('.field').fill('friend@example.com');
     await click('Send me a link');
@@ -341,7 +441,7 @@ async function cloudWalk() {
     // the game opened in a second tab (as a sign-in link does): the new tab plays on, the old one stops
     const second = await page.context().newPage();
     await second.goto(`${server.url}/index.html`, { waitUntil: 'load' });
-    await second.waitForSelector('.tabs');
+    await second.waitForSelector('.worldview');
     await page.getByText('Continued in another tab').waitFor();
     check(await second.evaluate((want) => JSON.stringify(Object.keys(window.__dg.store.save.cards).sort()) === want, mine), 'the newer tab should carry on with the same game');
     check(await page.evaluate(() => window.__dg.store.frozen) === true, 'the older tab should have stopped');

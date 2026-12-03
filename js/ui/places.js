@@ -1,0 +1,73 @@
+// What each place in the outpost opens, what its name plate says, and the one-line hint under the world.
+import { T } from '../data/tuning.js';
+import { CARDS, CARD_IDS } from '../data/cards.js';
+import { stageInfo, stageEnemies, dailyReward } from '../game/stages.js';
+import { squadUnits } from '../game/ops.js';
+import { returnsAt } from '../game/expeditions.js';
+import { num } from './dom.js';
+import { now, dateKey } from './platform.js';
+import { shopScreen } from './screens/shop.js';
+import { chestScreen } from './screens/chest.js';
+import { bookScreen, forgeScreen } from './screens/cards.js';
+import { caveScreen, farmScreen } from './screens/play.js';
+import { tripsScreen, timeLeft } from './screens/expeditions.js';
+import { settingsScreen } from './screens/settings.js';
+
+// The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
+// js/data/outpost.js; settings is the gear in the top bar.
+export const PLACES = {
+    shop: { title: 'Shop', screen: shopScreen },
+    forge: { title: 'Forge', screen: forgeScreen },
+    cave: { title: 'Cave', screen: caveScreen },
+    trips: { title: 'Trips', screen: tripsScreen },
+    book: { title: 'Index', screen: bookScreen },
+    chest: { title: 'Chest', screen: chestScreen },
+    farm: { title: 'Farm', screen: farmScreen },
+    settings: { title: 'Settings', screen: settingsScreen },
+};
+
+const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
+const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');
+const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);
+const found = (save, ids) => `${ids.filter((id) => save.index[id]).length}/${ids.length}`;
+const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;
+const hasSquad = (save) => squadUnits(save).some(Boolean);
+/** Whether today's Daily Hunt is still to be won. */
+const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && save.daily.done);
+
+/** The second line of each place's name plate, and whether it should wave for attention. */
+export function worldInfo(save) {
+    const packs = packsHeld(save);
+    const next = stageInfo(save.progress.cleared + 1);
+    const back = backNow(save);
+    const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
+    const price = Math.min(...Object.values(T.packs).filter((p) => p.price != null).map((p) => p.price));
+    return {
+        shop: { status: `${num(price)} coins a pack` },
+        chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards`, alert: packs > 0 },
+        cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? ' · Hunt' : ''}` },
+        trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out', alert: back > 0 },
+        book: { status: found(save, CREATURES) },
+        forge: { status: found(save, ITEMS) },
+        farm: { status: save.farm.on ? `On, stage ${num(save.farm.stage)}` : 'Stopped' },
+    };
+}
+
+/** The next thing worth doing, in one line, or null. It stands in for a tutorial. */
+export function worldHint(save) {
+    if (!Object.keys(save.cards).length) return packsHeld(save) ? 'Your first pack is in the chest. Tap the chest.' : 'The shop sells packs of creatures.';
+    if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest.';
+    if (packsHeld(save)) return 'A pack is waiting in the chest.';
+    if (!save.progress.cleared) return 'The cave is where you fight. Stage 1 is waiting.';
+    if (backNow(save)) return 'An expedition is back. Collect it at the signpost.';
+    if (!save.farm.on) return 'Start the Farm at the training ring: it earns XP and coins all the time.';
+    if (huntOpen(save)) return `Today's Daily Hunt is open in the cave: a win gives ${dailyReward().count === 1 ? 'a pack' : `${num(dailyReward().count)} packs`}.`;
+    return null;
+}
+
+/** Who is seen in the training ring: the squad against the stage being farmed. */
+export function ringOf(save) {
+    const mine = save.squad.map((slot) => save.cards[slot.c]?.id).filter(Boolean);
+    if (!save.farm.on || !mine.length || save.farm.stage < 1) return { on: false };
+    return { on: true, mine, foes: stageEnemies(save.farm.stage).filter(Boolean).map((u) => u.cardId) };
+}

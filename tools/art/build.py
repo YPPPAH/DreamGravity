@@ -3,11 +3,14 @@
 
     python3 tools/art/build.py
 
-Writes native-size PNGs under assets/ (the game scales them up in CSS) and 4x contact sheets
-under build/sheets/ (ignored by git). Python 3 standard library only.
+Writes native-size PNGs under assets/ (the game scales them up in CSS) and contact sheets under
+build/sheets/ (ignored by git). The outpost (world.py) also writes js/data/outpost.js, which tells the
+game where everything in it stands. Python 3 standard library only.
 """
+import functools
 import os
 import sys
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -22,6 +25,7 @@ import items              # noqa: E402
 import packs              # noqa: E402
 import scenes             # noqa: E402
 import sprite as _sprite   # noqa: E402
+import world              # noqa: E402
 from px import Img, hx, sheet  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -43,6 +47,10 @@ ORDER = [
 
 # Silhouettes for the index: while a picture is drawn, remember every pixel a sprite was pasted on.
 _mask = None
+# The same record without what the backdrop helpers paste (a volcano, clouds, lily pads): the creature
+# alone, which the outpost cuts out of its card picture for the training ring.
+_subject = None
+_backdrop = 0
 _onto = _sprite.Sprite.onto
 
 
@@ -52,6 +60,8 @@ def _recording_onto(self, scene, dx=0, dy=0):
             for x, p in enumerate(row):
                 if p[3] and 0 <= x + dx < 48 and 0 <= y + dy < 36:
                     _mask[y + dy][x + dx] = True
+                    if not _backdrop:
+                        _subject[y + dy][x + dx] = True
     return _onto(self, scene, dx, dy)
 
 
@@ -70,14 +80,33 @@ def _recording_blit(self, grid, pal_, ox, oy, scale=1, flip=False):
                         x, y = ox + gx * scale + dx, oy + gy * scale + dy
                         if 0 <= x < 48 and 0 <= y < 36:
                             _mask[y][x] = True
+                            if not _backdrop:
+                                _subject[y][x] = True
     return _blit(self, grid, pal_, ox, oy, scale, flip)
 
 
 Img.blit = _recording_blit
 
 
+def _as_backdrop(fn):
+    @functools.wraps(fn)
+    def wrapped(*args, **kw):
+        global _backdrop
+        _backdrop += 1
+        try:
+            return fn(*args, **kw)
+        finally:
+            _backdrop -= 1
+    return wrapped
+
+
+for _name, _fn in list(vars(scenes).items()):
+    if isinstance(_fn, types.FunctionType) and _fn.__module__ == scenes.__name__:
+        setattr(scenes, _name, _as_backdrop(_fn))
+
+
 def main():
-    global _mask
+    global _mask, _subject
     for sub in ('art', 'sil', 'frame', 'icon', 'pack'):
         os.makedirs(os.path.join(ASSETS, sub), exist_ok=True)
     os.makedirs(SHEETS, exist_ok=True)
@@ -91,8 +120,10 @@ def main():
 
     arts = {}
     sils = {}
+    subjects = {}
     for cid in ORDER:
         _mask = [[False] * 48 for _ in range(36)]
+        _subject = subjects[cid] = [[False] * 48 for _ in range(36)]
         img = cards[cid]()
         if (img.w, img.h) != (48, 36) or not img.opaque():
             sys.exit(f'{cid}: picture must be 48x36 and fully opaque')
@@ -109,7 +140,7 @@ def main():
             sys.exit(f'{cid}: no subject found for its silhouette ({count} pixels)')
         sil.save(os.path.join(ASSETS, 'sil', f'{cid}.png'))
         sils[cid] = sil
-    _mask = None
+    _mask = _subject = None
 
     fr = {}
     for name, _ in frames.TIERS:
@@ -150,7 +181,12 @@ def main():
     pn = list(pk)
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
+    # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
+    creatures = [c for c in ORDER if c not in items.CARDS]
+    outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
+
     print(f'{len(arts)} pictures 48x36, {len(fr)} frames 72x94, card back 72x94, {len(ic)} icons, {len(pk)} packs 40x52')
+    print(outpost)
     print('sheets in', SHEETS)
 
 

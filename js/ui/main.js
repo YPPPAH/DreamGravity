@@ -1,22 +1,17 @@
-// Start-up, the page shell (header, tabs, overlays), the once-a-second clock tick and screen switching.
+// Start-up and the page shell: the top bar, the world, the menu a place opens, overlays, and the
+// once-a-second tick.
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
 import { migrate } from '../game/save.js';
 import { createStore } from './store.js';
 import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, TEST } from './platform.js';
-import { h, fill, icon, num, duration, button } from './dom.js';
-import { homeScreen } from './screens/home.js';
-import { cardsScreen } from './screens/cards.js';
-import { squadScreen } from './screens/squad.js';
-import { playScreen } from './screens/play.js';
-import { shopScreen } from './screens/shop.js';
-import { settingsScreen } from './screens/settings.js';
+import { OUTPOST } from '../data/outpost.js';
+import { h, fill, icon, pix, num, duration, button } from './dom.js';
+import { createWorld } from './world.js';
+import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
 import { connectCloud } from './cloud.js';
 import { preloadImages } from './preload.js';
-
-const SCREENS = { home: homeScreen, cards: cardsScreen, squad: squadScreen, play: playScreen, shop: shopScreen, settings: settingsScreen };
-const TABS = [['home', 'Home'], ['cards', 'Cards'], ['squad', 'Squad'], ['play', 'Play'], ['shop', 'Shop']];
 
 const SYNC_SECONDS = 30;
 const app = document.getElementById('app');
@@ -61,21 +56,45 @@ async function boot() {
 function start(save, backend) {
     keepStorage();
     const store = createStore(save, backend);
-    const view = h('main', { class: 'view', id: 'view' });
     const coins = h('span', { class: 'wallet-n' });
     const packs = h('span', { class: 'wallet-n' });
     const net = h('span', { class: 'net', hidden: true, title: 'The server cannot be reached. Your moves are kept and sent when it can.' }, 'offline');
-    const tabs = h('nav', { class: 'tabs', 'aria-label': 'Sections' });
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
-    let current = null;                       // { el, onTick?, onSync?, unmount? }
+    const layers = [];                        // the sheets lying over everything, the top one last: { close, dismissable }
+    let current = null;                       // the screen in the open menu: { el, onTick?, onSync?, unmount? }
+    let shown = null;                         // the place whose menu is open
     let awayOpen = false;
+
+    // ---- the menu a place opens: a framed sheet over the world
+    const placeTitle = h('h1', { class: 'placehead-title', id: 'place-title' });
+    const placeIcon = pix('', '', 'placehead-icon');
+    const placeBody = h('div', { class: 'placebody' });
+    const placeClose = button('Back', () => closePlace(), { cls: 'place-close' });
+    const placePanel = h('section', { class: 'placepanel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'place-title' },
+        h('header', { class: 'placehead' }, placeIcon, placeTitle, placeClose), placeBody);
+    const placeWrap = h('div', { class: 'placewrap', hidden: true }, placePanel);
+    placeWrap.addEventListener('click', (e) => { if (e.target === placeWrap) closePlace(); });
 
     const ui = {
         store,
         cloud: backend,
-        get route() { return (location.hash.replace(/^#\/?/, '') || 'home').split('/'); },
-        go(path) { if (location.hash === `#/${path}`) render(); else location.hash = `#/${path}`; },
+        /** The address, in parts: [''] is the world, ['chest', 'squad'] a place's menu and what it shows. */
+        get route() { return location.hash.replace(/^#\/?/, '').split('/'); },
+        /**
+         * Opens a place's menu, or another view of the one that is open. A menu is always exactly one
+         * step above the world in the browser's history, however many menus and tabs were gone through,
+         * so the browser's Back button always returns to the world.
+         */
+        go(path) {
+            if (!path) { closePlace(); return; }
+            const url = `#/${path}`;
+            if (location.hash !== url) {
+                if (shown) history.replaceState(history.state, '', url);
+                else history.pushState({ menu: true }, '', url);
+            }
+            render();
+        },
         refresh: () => render(),
         get busy() { return overlays.childElementCount > 0; },
 
@@ -107,13 +126,15 @@ function start(save, backend) {
             return r;
         },
 
-        /** Shows a sheet over the screen. @returns a function that closes it */
+        /** Shows a sheet over everything. @returns a function that closes it */
         modal(content, { cls = '', dismissable = true, onClose = null } = {}) {
             const sheet = h('div', { class: `sheet ${cls}`.trim(), role: 'dialog', 'aria-modal': 'true' }, content);
             const wrap = h('div', { class: 'overlay' }, sheet);
+            const layer = { dismissable, close: () => close() };
             const close = () => {
                 if (!wrap.isConnected) return;
                 wrap.remove();
+                layers.splice(layers.indexOf(layer), 1);
                 document.removeEventListener('keydown', onKey);
                 if (onClose) onClose();
                 if (!ui.busy) render();
@@ -122,6 +143,8 @@ function start(save, backend) {
             if (dismissable) wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
             document.addEventListener('keydown', onKey);
             overlays.append(wrap);
+            layers.push(layer);
+            world.setActive(false);
             (sheet.querySelector('[autofocus]') || sheet.querySelector('button'))?.focus();
             return close;
         },
@@ -139,23 +162,73 @@ function start(save, backend) {
         },
     };
 
+    // ---- the world: walking to a place opens its menu
+    const world = createWorld({ onVisit: (id) => ui.go(id) });
+
     function header() {
         coins.textContent = num(store.save.coins);
         packs.textContent = num(Object.values(store.save.packs).reduce((a, b) => a + b, 0));
         net.hidden = store.online;
-        const active = ui.route[0];
-        for (const b of tabs.children) b.classList.toggle('is-on', b.dataset.tab === active);
     }
 
-    function render({ keepScroll = false } = {}) {
-        const scroll = view.scrollTop;
-        if (current?.unmount) current.unmount();
-        const name = SCREENS[ui.route[0]] ? ui.route[0] : 'home';
-        current = SCREENS[name](ui);
-        fill(view, current.el);
-        view.scrollTop = keepScroll ? scroll : 0;
-        header();
+    /** Brings the world in step with the game: name plates, the hint, the training ring, and whether it listens. */
+    function outpost() {
+        world.update(worldInfo(store.save));
+        world.setHint(worldHint(store.save));
+        world.setRing(ringOf(store.save));
+        world.setOpen(shown && OUTPOST.places[shown] ? shown : null);
+        world.setActive(!shown && !ui.busy);
     }
+
+    let drawn = null;                         // the address the screen shows
+    let closing = false;                      // a step back to the world is on its way
+    function render({ keepScroll = false } = {}) {
+        drawn = location.hash;
+        const scroll = placeBody.scrollTop;
+        if (current?.unmount) current.unmount();
+        current = null;
+        const name = ui.route[0];
+        const place = PLACES[name];
+        const was = shown;
+        shown = place ? name : null;
+        if (!place) {
+            placeWrap.hidden = true;
+            fill(placeBody);
+        } else {
+            current = place.screen(ui);
+            fill(placeBody, current.el);
+            placeTitle.textContent = place.title;
+            const sprite = OUTPOST.places[name]?.sprite;
+            placeIcon.hidden = !sprite;
+            if (sprite) placeIcon.src = `assets/world/${sprite}.png`;
+            placePanel.dataset.place = name;
+            placeWrap.hidden = false;
+            placeBody.scrollTop = keepScroll && was === name ? scroll : 0;
+            if (was !== name) {
+                world.put(name);                       // opened some other way than by walking there
+                placeClose.focus({ preventScroll: true });
+            }
+        }
+        outpost();
+        header();
+        // back in the world: the keyboard is put where the menu was opened from
+        if (was && !shown && !ui.busy) { if (OUTPOST.places[was]) world.focus(was); else gear.focus({ preventScroll: true }); }
+    }
+
+    /** Back to the world: one step back in the browser's history when the menu was opened from the world. */
+    function closePlace() {
+        if (!shown || closing) return;
+        if (history.state?.menu) {
+            closing = true;
+            history.back();                                   // 'popstate' redraws
+            // should the browser not take the step, the menu still closes
+            setTimeout(() => { if (closing) { closing = false; history.replaceState(null, '', '#/'); render(); } }, 600);
+            return;
+        }
+        history.replaceState(null, '', '#/');
+        render();
+    }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shown && !ui.busy) closePlace(); });
 
     function showAway() {
         const away = store.save.away;
@@ -175,20 +248,25 @@ function start(save, backend) {
     let seconds = 0;
     function tick() {
         if (current?.onTick) current.onTick();
+        world.update(worldInfo(store.save));          // the signpost counts down
         showAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
     }
 
-    for (const [id, label] of TABS) tabs.append(h('button', { type: 'button', class: 'tab', data: { tab: id }, onClick: () => ui.go(id) }, label));
+    const brand = h('button', { type: 'button', class: 'brand', onClick: () => closePlace() }, 'DreamGravity');
+    const brandBox = h('div', { class: 'brandbox' }, brand, h('span', { class: 'version', title: 'The version of the game you are playing' }, `v${VERSION}`));
+    // the name gives way when the coins need its room
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => brandBox.classList.toggle('is-tight', brand.offsetWidth > brandBox.clientWidth + 1)).observe(brandBox);
+    const gear = h('button', { type: 'button', class: 'wallet wallet--btn gear', title: 'Settings', 'aria-label': 'Settings', onClick: () => ui.go('settings') }, icon('gear', ''));
     fill(app,
         h('header', { class: 'top' },
-            h('div', { class: 'brandbox' },
-                h('button', { type: 'button', class: 'brand', onClick: () => ui.go('home') }, 'DreamGravity'),
-                h('span', { class: 'version', title: 'The version of the game you are playing' }, `v${VERSION}`)),
+            brandBox,
             net,
             h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
-            h('button', { type: 'button', class: 'wallet wallet--btn', title: 'Packs to open', onClick: () => ui.go('shop') }, icon('pack', 'Packs to open'), packs)),
-        view, tabs, overlays, toasts);
+            h('button', { type: 'button', class: 'wallet wallet--btn', title: 'Packs to open: they are in the chest', onClick: () => (shown ? ui.go('chest') : world.visit('chest')) }, icon('pack', 'Packs to open'), packs),
+            gear),
+        h('main', { class: 'stage' }, world.el, placeWrap),
+        overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
     const look = () => { const v = store.save; return JSON.stringify([v.coins, v.packs, v.cards, v.squad, v.progress, v.farm.on, v.farm.stage, v.expeditions, v.daily, v.index]); };
@@ -204,22 +282,49 @@ function start(save, backend) {
             // an answer from the server: screens that can update in place do, the others are redrawn where they are
             if (current?.onSync) current.onSync();
             else if (changed && !ui.busy) render({ keepScroll: true });
+            outpost();
             showAway();
             return;
         }
         if (op.type !== 'dismissAway' && op.type !== 'battleAction' && !ui.busy) render();
+        else outpost();
         if (!store.storageOk && !start.warned) {
             start.warned = true;
             ui.toast('This browser is not keeping a copy of the game, so it will need a connection every time it opens.');
         }
     });
-    window.addEventListener('hashchange', () => render());
+    // The browser's Back and Forward, or an address typed by hand (both events may come for one change).
+    // Back with a sheet lying over a menu (a card's details, say) closes the sheet and leaves the menu: the
+    // step back is undone with a step forward, and only then is the sheet closed. A sheet that cannot be
+    // dismissed (a battle) stays, and so does the menu under it.
+    let undoing = false;
+    const moved = () => {
+        closing = false;
+        if (undoing) {
+            if (location.hash !== drawn) return;          // still the step back; the step forward is on its way
+            undoing = false;
+            const top = layers.at(-1);
+            if (top?.dismissable) top.close();
+            return;
+        }
+        if (location.hash === drawn) return;
+        if (shown && layers.length) {
+            undoing = true;
+            history.forward();
+            // should the browser not take the step, the screen follows the address after all
+            setTimeout(() => { if (undoing) { undoing = false; if (location.hash !== drawn) render(); } }, 600);
+            return;
+        }
+        render();
+    };
+    window.addEventListener('popstate', moved);
+    window.addEventListener('hashchange', moved);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) store.sync(); });
     backend.onChange(() => location.reload());            // another player, or an email was added: start from the server's word
     const timer = setInterval(tick, 1000);
-    running = { stop() { clearInterval(timer); store.freeze(); } };
+    running = { stop() { clearInterval(timer); world.stop(); store.freeze(); } };
 
-    if (TEST) window.__dg = { store, ui, shiftClock, now, tick };
+    if (TEST) window.__dg = { store, ui, world, shiftClock, now, tick };
 
     render();
     preloadImages();

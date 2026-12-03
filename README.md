@@ -1,7 +1,8 @@
 # DreamGravity
 
 A 2D card game for the browser. Collect creature cards from packs, build a squad of three, and fight
-turn-based battles. First build: single-player, saved in your browser.
+turn-based battles. You get around by walking a small character through an outpost: each place in it
+opens one part of the game.
 
 ## Play it
 
@@ -12,6 +13,41 @@ python3 -m http.server 8123 --directory /path/to/this/folder
 ```
 
 Then open `http://localhost:8123`. Any static web host works the same way (all links are relative).
+
+## The outpost
+
+The game opens on a small world seen a little from above. Tap a place (or walk there with the arrow
+keys or WASD and press Enter) and the character walks to it and its menu opens. Tap the place a
+second time and the character runs. A tap on the ground just walks there. The menu's Back button,
+Escape and the browser's own Back all return to the world.
+
+| Place | Opens |
+|---|---|
+| Cave | The Trail and the Daily Hunt: the fights you play yourself |
+| Training ring | The Farm. While it runs, one of your squad is seen sparring there with one of the stage's creatures, and the pair changes every few seconds |
+| Signpost | Trips (expeditions). Its name plate shows the time left |
+| Chest | Your cards, your squad, and packs waiting to be opened |
+| Book | The index of every creature |
+| Forge | The index of every equipment and blessing |
+| Cottage | The shop |
+
+The gear in the top bar opens the settings. Each place has a name plate with a second line that
+changes with the game ("Stage 7 · Hunt", "2 packs to open", "29 min", "Back!"), and a one-line hint
+under the world tells a new player what to do next.
+
+On a phone held upright the whole outpost fits the screen and stays still. On a screen too small for
+that (a phone on its side) the view follows the character instead.
+
+The world is data: `js/data/outpost.js` holds the size, where each place stands, where the character
+stops to use it, and the grid of ground that can be walked on. That file and every picture of the
+world are written by `tools/art/world.py` (run through `tools/art/build.py`), so the pictures and the
+places can never drift apart. To move a place, change it there and run the build. `js/ui/world.js`
+draws the world and moves the character, `js/ui/path.js` finds the way, and `js/ui/places.js` says
+what each place opens and what its name plate shows.
+
+The character comes in six cloak colours (`assets/world/hero-<colour>.png`); the game uses the first
+for now. `world.js` treats the character as one "actor" among possibly many, which is what showing
+other players in the outpost would build on.
 
 ## How the game works
 
@@ -117,10 +153,11 @@ packs start rolling a rarity as soon as one card has it.
 
 ```
 index.html        the one page
-css/              base.css, card.css, screens.css
+css/              base.css, card.css, screens.css, world.css
 js/data/          tuning.js, cards.js, statuses.js       numbers and card definitions
+                  outpost.js                             the world's layout (written by the art build)
 js/game/          the rules: pure functions, no page, clock, storage or Math.random
-js/ui/            the screens, built on the rules
+js/ui/            world.js (the outpost), places.js (what each place opens), screens/ (the menus)
 server/           the server's side: moves in, save out (bundled into supabase/functions/play)
 assets/           pictures, frames, icons, packs, fonts
 tools/art/        Python generators that draw every image (standard library only)
@@ -136,7 +173,7 @@ can run on a server later, which is what shared serial numbers, trading and frie
 ## Browser walk-through
 
 `tools/e2e/run.mjs` plays a new save through the whole loop in a headless browser at phone and
-desktop size and saves screenshots to `build/shots/`. The repo has no dependencies, so point it at a
+desktop size, walking the outpost from place to place, and saves screenshots to `build/shots/`. The repo has no dependencies, so point it at a
 `node_modules` folder that has `playwright-core` and `@sparticuz/chromium`:
 
 ```

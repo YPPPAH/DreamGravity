@@ -1,4 +1,5 @@
-// Play: the Trail (you fight), the Daily Hunt (you fight, once a day) and the Farm (Auto fights for XP).
+// The cave: the Trail (you fight) and the Daily Hunt (you fight, once a day). The training ring: the
+// Farm (Auto fights for XP and coins).
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { levelInfo, isMaxLevel } from '../../game/cards.js';
@@ -12,19 +13,22 @@ import { dateKey } from '../platform.js';
 import { createBoard, unitChip } from '../board.js';
 import { openBattle } from './battle.js';
 import { packsText } from './packs.js';
-import { expeditionsPart } from './expeditions.js';
 import { coinsPerHour } from '../../game/idle.js';
 
 let practiceStage = null;
 
-export function playScreen(ui) {
-    const sub = ['daily', 'farm', 'expeditions'].includes(ui.route[1]) ? ui.route[1] : 'trail';
-    const tab = (id, label) => h('button', { type: 'button', class: `seg-b ${sub === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'trail' ? 'play' : `play/${id}`) }, label);
-    const part = sub === 'farm' ? farm(ui) : sub === 'daily' ? daily(ui) : sub === 'expeditions' ? expeditionsPart(ui) : trail(ui);
-    return {
-        el: h('section', { class: 'screen play' }, h('div', { class: 'seg' }, tab('trail', 'Trail'), tab('daily', 'Hunt'), tab('farm', 'Farm'), tab('expeditions', 'Trips')), part.el),
-        onTick: part.onTick, onSync: part.onSync, unmount: part.unmount,
-    };
+/** The cave: the Trail, and the Daily Hunt. */
+export function caveScreen(ui) {
+    const sub = ui.route[1] === 'hunt' ? 'hunt' : 'trail';
+    const tab = (id, label) => h('button', { type: 'button', class: `seg-b ${sub === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'trail' ? 'cave' : 'cave/hunt') }, label);
+    const part = sub === 'hunt' ? daily(ui) : trail(ui);
+    return { el: h('section', { class: 'screen play' }, h('div', { class: 'seg' }, tab('trail', 'Trail'), tab('hunt', 'Daily Hunt')), part.el) };
+}
+
+/** The training ring: the Farm. */
+export function farmScreen(ui) {
+    const part = farm(ui);
+    return { el: h('section', { class: 'screen play' }, part.el), onTick: part.onTick, onSync: part.onSync, unmount: part.unmount };
 }
 
 // a battle starts on the server, so both sides are exactly what the server will check against
@@ -37,7 +41,7 @@ async function fight(ui, op) {
     if (r) openBattle(ui);
 }
 
-const noSquad = (ui) => h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, 'Your squad is empty'), button('Build a squad', () => ui.go('squad'), { cls: 'btn--go' }));
+const noSquad = (ui) => h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, 'Your squad is empty'), button('Build a squad', () => ui.go('chest/squad'), { cls: 'btn--go' }));
 
 function trail(ui) {
     const s = ui.store.save;
@@ -64,7 +68,7 @@ function trail(ui) {
                 stepper,
                 h('div', { class: 'row row--wrap' },
                     button('Practise', () => fight(ui, { type: 'startBattle', mode: 'trail', stage: practiceStage }), { disabled: !hasSquad }),
-                    button('Farm it', () => { if (ui.act({ type: 'farm', on: false, stage: practiceStage })) ui.go('play/farm'); }))) : null),
+                    button('Farm it', () => { if (ui.act({ type: 'farm', on: false, stage: practiceStage })) ui.go('farm'); }))) : null),
     };
 }
 
@@ -89,9 +93,9 @@ function daily(ui) {
 function farm(ui) {
     const s = ui.store.save;
     if (!s.progress.cleared) {
-        return { el: h('div', { class: 'panel' }, h('h1', { class: 'title' }, 'Farm'),
+        return { el: h('div', { class: 'panel' },
             h('p', { class: 'plain' }, 'On the Farm, Auto replays a stage you have beaten, all the time, even with the game closed. Wins give XP and coins. Beat stage 1 on the Trail to open it.'),
-            button('To the Trail', () => ui.go('play'), { cls: 'btn--go' })) };
+            button('To the cave', () => ui.go('cave'), { cls: 'btn--go' })) };
     }
     const stage = s.farm.stage || s.progress.cleared;
     const squad = squadUnits(s);
@@ -165,7 +169,6 @@ function farm(ui) {
             squad.some(Boolean) ? null : noSquad(ui),
             h('div', { class: 'panel' },
                 h('p', { class: 'mode-when' }, s.farm.on ? 'Running, also while you are away' : 'Stopped'),
-                h('h1', { class: 'title' }, 'Farm'),
                 h('p', { class: 'plain' }, 'Auto fights the stage again and again with no wait, for up to ', duration(T.farm.capMs), ' while the game is closed. A win gives each squad card ', icon('xp', 'XP'), ` ${num(farmXp(stage))}; an hour of wins gives `, icon('coin', 'coins'), ` ${num(coinsPerHour(stage))}.`),
                 h('div', { class: 'stepper' },
                     button('-', () => set(s.farm.on, stage - 1), { disabled: stage <= 1, title: 'Earlier stage' }),

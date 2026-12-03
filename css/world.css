@@ -1,0 +1,129 @@
+/* The outpost: the world the player walks around in, and the framed menu a place opens.
+   Everything in the world is placed in art pixels; --k is how many screen pixels one art pixel
+   takes (set by js/ui/world.js to fit the screen), so --px is one art pixel as a length. */
+
+/* ---------------------------------------------------------------- the stage */
+.stage { position: relative; min-height: 0; overflow: hidden; }
+.worldbox { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.worldview {
+    position: relative; overflow: hidden; cursor: default; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    background: #16301f url('../assets/world/canopy.png'); background-size: calc(32px * var(--k, 3)); image-rendering: pixelated;
+}
+.world {
+    --k: 3; --px: calc(var(--k) * 1px);
+    position: absolute; left: 0; top: 0; width: calc(var(--W) * var(--px)); height: calc(var(--H) * var(--px));
+}
+.worldview { --k: 3; }
+.world-ground, .world-front { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.world-front { z-index: 2000; }
+.world-things { position: absolute; inset: 0; }
+.world-labels { position: absolute; inset: 0; z-index: 3000; pointer-events: none; }
+
+/* ---------------------------------------------------------------- things standing in the world */
+.thing {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px));
+    width: calc(var(--w) * var(--px)); height: calc(var(--h) * var(--px));
+}
+.thing > img { display: block; width: 100%; height: 100%; max-width: none; }
+.prop { pointer-events: none; }
+.strip { overflow: hidden; }
+@keyframes strip-run { to { transform: translateX(-100%); } }
+
+button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit-tap-highlight-color: transparent; }
+/* a one-art-pixel white edge round the place the pointer or the keyboard is on, the place the hero
+   is walking to, and (for someone walking with the keys) the place the hero is standing at */
+.place.is-hover > img, .place.is-goal > img, .place:focus-visible > img, .uses-keys .place.is-near > img {
+    filter: drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff);
+}
+.place:focus-visible { outline: none; }
+/* a picture that did not load still leaves a place that can be used */
+.place.is-missing { background: rgba(13, 15, 31, .55); box-shadow: inset 0 0 0 2px #fff1c8; }
+.place.is-missing > img { visibility: hidden; }
+.place.is-missing::after { content: attr(data-name); position: absolute; inset: 0; display: grid; place-items: center; color: #fff1c8; font-family: var(--read); font-weight: 700; font-size: 12px; }
+
+/* ---------------------------------------------------------------- the hero (and, later, other players) */
+.actor {
+    position: absolute; left: 0; top: 0; width: calc(var(--fw) * var(--px)); height: calc(var(--fh) * var(--px));
+    pointer-events: none; will-change: transform;
+}
+.actor-shadow { position: absolute; left: 12.5%; bottom: calc(-2 * var(--px)); width: 75%; height: calc(5 * var(--px)); opacity: .45; }
+.actor-clip { position: absolute; inset: 0; overflow: hidden; }
+.actor-clip.is-flipped { transform: scaleX(-1); }
+.actor-sheet { position: absolute; width: calc(var(--cols) * 100%); height: calc(var(--rows) * 100%); max-width: none; }
+
+.tapmark {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); width: calc(8 * var(--px)); height: calc(4 * var(--px));
+    margin: calc(-2 * var(--px)) 0 0 calc(-4 * var(--px)); border: var(--px) solid #fff; border-radius: 50%; opacity: 0; pointer-events: none;
+}
+.tapmark.is-on { animation: tapmark .5s steps(5) forwards; }
+@keyframes tapmark { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(1.3); } }
+
+/* ---------------------------------------------------------------- the training ring */
+.ring-life { position: absolute; inset: 0; pointer-events: none; }
+.mini { pointer-events: none; }
+.mini--mine { animation: spar-right 1.6s steps(8) infinite; }
+.mini--foe { animation: spar-left 1.6s steps(8) infinite; }
+.mini--foe > img { transform: scaleX(-1); }
+@keyframes spar-right { 0%, 55%, 100% { transform: translate(0, 0); } 20% { transform: translate(calc(3 * var(--px)), calc(-1 * var(--px))); } 70% { transform: translate(calc(-1 * var(--px)), 0); } }
+@keyframes spar-left { 0%, 45%, 100% { transform: translate(0, 0); } 70% { transform: translate(calc(-3 * var(--px)), calc(-1 * var(--px))); } 20% { transform: translate(calc(1 * var(--px)), 0); } }
+
+/* ---------------------------------------------------------------- name plates */
+.place-label {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -100%);
+    display: flex; flex-direction: column; align-items: center; padding: 1px 6px 2px; border: 0; cursor: pointer; pointer-events: auto;
+    background: rgba(13, 15, 31, .86); color: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f;
+    font-family: var(--read); line-height: 1.15; white-space: nowrap;
+}
+.place-label b { font-weight: 700; font-size: 12px; letter-spacing: .5px; text-transform: uppercase; }
+.place-label i { font-style: normal; font-weight: 600; font-size: 11px; color: #cfd3ea; }
+.place-label i:empty { display: none; }
+.uses-keys .place-label.is-near { box-shadow: 0 0 0 2px #fff; }
+.place-label.is-alert { background: var(--gold); color: #1a1020; animation: label-bob .9s steps(2) infinite; }
+.place-label.is-alert i { color: #3a2a08; }
+@keyframes label-bob { 50% { transform: translate(-50%, calc(-100% - 4px)); } }
+/* with the keys in use, the plate of the place the hero is at says how to open it */
+.uses-keys .place-label.is-near::after { content: 'Enter'; margin-top: 1px; padding: 0 4px; background: #fff1c8; color: #1a1020; font-weight: 700; font-size: 10px; }
+
+.world-hint {
+    margin: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); text-align: center;
+    background: var(--line); color: #fff1c8; border-top: 2px solid var(--gold); font-weight: 600; font-size: 14px; line-height: 1.3;
+}
+
+/* ---------------------------------------------------------------- the menu a place opens */
+:root { --wood: #8f5d36; --wood-hi: #bd8650; --wood-lo: #5a3820; }
+.placewrap { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 10px; background: rgba(8, 9, 20, .6); }
+.placewrap[hidden] { display: none; }
+.placepanel {
+    display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(100%, 960px); height: 100%; max-height: 100%;
+    background-color: var(--bg);
+    background-image: linear-gradient(45deg, var(--bg2) 25%, transparent 25%, transparent 75%, var(--bg2) 75%), linear-gradient(45deg, var(--bg2) 25%, transparent 25%, transparent 75%, var(--bg2) 75%);
+    background-size: 40px 40px; background-position: 0 0, 20px 20px;
+    border: 6px solid var(--wood);
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--wood-lo), inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    animation: place-in .16s steps(4);
+}
+@keyframes place-in { from { transform: translateY(18px); opacity: 0; } }
+.placehead {
+    display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px 6px;
+    background: var(--wood) repeating-linear-gradient(0deg, transparent 0 10px, rgba(0, 0, 0, .12) 10px 12px);
+    box-shadow: inset 0 2px 0 var(--wood-hi), inset 0 -4px 0 var(--wood-lo);
+}
+.placehead-icon { height: 40px; width: auto; max-width: 72px; image-rendering: pixelated; flex: none; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .4)); }
+.placehead-title { margin: 0 auto 0 0; font-family: var(--pixel); font-weight: 700; font-size: 24px; line-height: 1.1; text-transform: uppercase; color: #fff1c8; text-shadow: 2px 2px 0 var(--wood-lo); }
+.place-close { min-height: 40px; padding: 6px 12px 10px; background: var(--wood-lo); color: #fff1c8; }
+.placebody { overflow-y: auto; padding: 12px 12px 24px; -webkit-overflow-scrolling: touch; }
+@media (max-width: 520px) {
+    .placewrap { padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+    .placepanel { border-width: 4px; }
+    .placebody { padding: 10px 8px 20px; }
+}
+@media (min-width: 900px) and (min-height: 700px) { .placepanel { height: auto; min-height: 60%; max-height: 94%; } }
+
+/* every sheet that pops up over the game gets the same wooden frame */
+.sheet { border: 4px solid var(--wood); box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--wood-lo), inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45); }
+
+@media (prefers-reduced-motion: reduce) {
+    .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on { animation: none; }
+    .strip > img { animation: none !important; }
+}

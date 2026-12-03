@@ -2,7 +2,7 @@
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { levelOf, statsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
-import { squadValue, squadLinks } from '../../game/ops.js';
+import { squadLinks } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num } from '../dom.js';
 import { socket, bonusText } from '../card.js';
@@ -15,8 +15,8 @@ export function squadScreen(ui) {
     const s = ui.store.save;
     const owned = Object.values(s.cards);
     if (!owned.some((c) => CARDS[c.id].kind === 'creature')) {
-        return { el: h('section', { class: 'screen' }, h('h1', { class: 'title' }, 'Squad'),
-            h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You need a creature first. Open your starter pack.'), button('Open packs', () => ui.go('shop'), { cls: 'btn--go' }))) };
+        return { el: h('section', { class: 'screen' },
+            h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You need a creature first. Packs hold them.'))) };
     }
 
     const part = (slotNo, role) => {
@@ -45,9 +45,8 @@ export function squadScreen(ui) {
     return {
         el: h('section', { class: 'screen squad' },
             h('div', { class: 'row row--split' },
-                h('h1', { class: 'title' }, 'Squad'),
+                h('p', { class: 'plain' }, `Slot 1 acts first. Equipment and blessings count x${T.attach.matchPct / 100} on a creature of their own element.`),
                 button('Best squad', () => { if (ui.act({ type: 'autoSquad' })) ui.toast('Your strongest cards are in.'); })),
-            h('p', { class: 'plain' }, `Squad value ${num(squadValue(s))}. Slot 1 acts first. Equipment and blessings count x${T.attach.matchPct / 100} on a creature of their own element.`),
             h('div', { class: 'slots' }, [0, 1, 2].map(slotEl))),
     };
 }
