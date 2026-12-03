@@ -1,7 +1,7 @@
 // Cards: everything you own, the index of all designs, a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bestStatsOf, isPerfect, isMaxLevel, valueOf, unitOf, uidOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, isPerfect, isMaxLevel, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks } from '../../game/ops.js';
@@ -13,13 +13,11 @@ import { elementWheel } from '../elements.js';
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
     value: ['Value', (a, b) => valueOf(b) - valueOf(a)],
+    quality: ['Quality', (a, b) => b.q - a.q || valueOf(b) - valueOf(a)],
     level: ['Level', (a, b) => b.xp - a.xp || valueOf(b) - valueOf(a)],
     newest: ['Newest', (a, b) => b.at - a.at || b.n - a.n],
 };
-const rollValue = (card) => {
-    const def = CARDS[card.id];
-    return def.kind === 'blessing' ? card.r.power : (card.r.damage || 0) * T.value.damage + (card.r.health || 0) * T.value.health;
-};
+const rollValue = (card) => card.q;
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');
@@ -183,9 +181,12 @@ export function openCard(ui, uid) {
                     h('span', { class: 'xpline-lv' }, `LV ${lv.level}`),
                     h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: isMaxLevel(card) ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })),
                     h('span', { class: 'xpline-n' }, isMaxLevel(card) ? 'Max level' : `${num(lv.into)}/${num(lv.need)} XP`)),
-                h('div', { class: 'statchips' }, STATS.map((key) => (def.stats[key] ? statChip(def, key, stats[key], best[key], plus[key] || 0) : null))),
+                h('div', { class: 'statchips' },
+                    h('span', { class: `statchip ${card.q >= 100 ? 'is-max' : ''}`.trim(), title: `Quality: this card adds ${bonusPct(card).toFixed(1)}% to its base stats (nothing at 0, 30% at 100)` },
+                        h('span', { class: 'statchip-word' }, 'Quality'), h('strong', null, card.q), h('span', { class: 'soft' }, 'of 100')),
+                    STATS.map((key) => (def.stats[key] ? statChip(def, key, stats[key], best[key], plus[key] || 0) : null))),
                 ...rulesText(def, card),
-                isPerfect(card) ? h('p', { class: 'perfect-note' }, 'Perfect roll: every number is the best there is.') : null,
+                isPerfect(card) ? h('p', { class: 'perfect-note' }, 'A perfect card: quality 100.') : null,
                 h('h3', { class: 'head head--small' }, isAway ? 'Out on an expedition' : link ? `In your squad, slot ${link.slot + 1}` : 'Put in your squad'),
                 carry ? h('div', { class: 'carry' }, carry) : null,
                 isAway ? null : h('div', { class: 'row row--wrap' },

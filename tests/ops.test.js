@@ -26,9 +26,9 @@ function started(seed = 5) {
 }
 
 /** Adds a card straight into a save, for tests. */
-function give(save, id, n, r, xp = 0) {
+function give(save, id, n, q = 50, xp = 0) {
     const s = structuredClone(save);
-    s.cards[`${id}#${n}`] = { id, n, r, xp, at: NOW };
+    s.cards[`${id}#${n}`] = { id, n, q, xp, at: NOW };
     return s;
 }
 
@@ -116,10 +116,10 @@ test('the squad: right kind per slot, one place per card, best squad on request'
     assert.ok(b.c);
     // the best squad gives a matching attachment to the creature of its element
     let s = newSave(1, NOW);
-    s = give(s, 'ember_fox', 1, { damage: 14, health: 43 });
-    s = give(s, 'river_otter', 1, { damage: 12, health: 47 });
-    s = give(s, 'coral_shield', 1, { health: 17 });
-    s = give(s, 'torch', 1, { damage: 5 });
+    s = give(s, 'ember_fox', 1, 50);
+    s = give(s, 'river_otter', 1, 50);
+    s = give(s, 'coral_shield', 1, 50);
+    s = give(s, 'torch', 1, 50);
     s = op(s, { type: 'autoSquad' }).save;
     const slotOf = (uid) => s.squad.find((x) => x.c === uid);
     assert.equal(slotOf('ember_fox#1').e, 'torch#1');
@@ -149,9 +149,9 @@ test('squadLinks says where each squad card sits and what shares its slot', () =
 
 test('feeding moves all XP plus a bonus, is refused for squad cards, and removes the fed cards', () => {
     let save = newSave(1, NOW);
-    save = give(save, 'ember_fox', 1, { damage: 12, health: 38 }, totalXpFor(6));
-    save = give(save, 'ember_fox', 2, { damage: 16, health: 48 });
-    save = give(save, 'torch', 1, { damage: 4 }, 30);
+    save = give(save, 'ember_fox', 1, 50, totalXpFor(6));
+    save = give(save, 'ember_fox', 2, 50);
+    save = give(save, 'torch', 1, 50, 30);
     save.index.ember_fox = { n: 2, first: NOW, best: 0 };
     const fed = op(save, { type: 'feed', target: 'ember_fox#2', fodder: ['ember_fox#1', 'torch#1'] });
     assert.equal(fed.result.gain, totalXpFor(6) + 30 + 2 * feedBonus(0));
@@ -329,7 +329,7 @@ test('the Farm keeps going while the game is away, up to its cap, and reports wh
 });
 
 test('levels stop at the limit of the card\'s rarity', () => {
-    const fox = { id: 'ember_fox', n: 1, r: { damage: 25, health: 80 }, xp: 0, at: 0 };
+    const fox = { id: 'ember_fox', n: 1, q: 50, xp: 0, at: 0 };
     assert.deepEqual([maxLevelOf(fox), maxLevelOf({ id: 'sun_lion' })], [T.level.max.common, T.level.max.rare]);
     assert.ok(T.level.max.rare > T.level.max.common);
     assert.equal(xpCapOf(fox), totalXpFor(T.level.max.common));
@@ -341,7 +341,7 @@ test('levels stop at the limit of the card\'s rarity', () => {
     assert.equal(unitOf({ ...fox, xp: 10 ** 9 }).level, T.level.max.common);
     // feeding and farming stop there too, and an old save is brought into line
     let save = started();
-    save = give(save, 'pike', 9, { damage: 27, health: 80 }, 10 ** 6);
+    save = give(save, 'pike', 9, 50, 10 ** 6);
     const target = save.squad[0].c;
     save.cards[target].xp = xpCapOf(save.cards[target]) - 5;
     const fed = op(save, { type: 'feed', target, fodder: ['pike#9'] });
@@ -353,9 +353,9 @@ test('levels stop at the limit of the card\'s rarity', () => {
 
 test('expeditions: spare creatures go, come back after the wait, and bring one item each', () => {
     let save = started();
-    save = give(save, 'ember_fox', 9, { damage: 22, health: 75 });
-    save = give(save, 'pike', 9, { damage: 27, health: 80 });
-    save = give(save, 'torch', 9, { damage: 5 });
+    save = give(save, 'ember_fox', 9, 50);
+    save = give(save, 'pike', 9, 50);
+    save = give(save, 'torch', 9, 50);
     const squadCard = save.squad[0].c;
     const send = (cards, tier = 'short', s = save, c = ctx) => op(s, { type: 'startExpedition', tier, cards }, c);
     assert.throws(() => send([]), /at least one/);
@@ -385,7 +385,7 @@ test('expeditions: spare creatures go, come back after the wait, and bring one i
     // only so many at once
     let full = save;
     for (let i = 0; i < T.expedition.slots; i++) {
-        full = give(full, 'badger', 20 + i, { damage: 25, health: 90 });
+        full = give(full, 'badger', 20 + i, 50);
         full = send([`badger#${20 + i}`], 'far', full).save;
     }
     assert.throws(() => send(['pike#9'], 'short', full), /All your expeditions/);
@@ -450,6 +450,22 @@ test('an older save is brought up to date one version at a time, when there is a
     assert.equal(upgraded.coins, 777);
     assert.deepEqual(upgraded.cards, current.cards);
     assert.throws(() => migrate(old, { [before]: (s) => s }), /broken/);
+});
+
+test('a version 3 save keeps its cards: their stat rolls become one quality', () => {
+    const v3 = structuredClone(started());
+    v3.v = 3;
+    const base = CARDS.ember_fox.base;
+    for (const card of Object.values(v3.cards)) { delete card.q; card.r = Object.fromEntries(Object.keys(CARDS[card.id].base).map((k) => [k, CARDS[card.id].stats[k][0]])); }
+    v3.cards['ember_fox#77'] = { id: 'ember_fox', n: 77, r: { damage: Math.floor(base.damage * 1.3), health: Math.floor(base.health * 1.3) }, xp: 40, at: NOW };
+    v3.cards['ember_fox#78'] = { id: 'ember_fox', n: 78, r: { damage: Math.floor(base.damage * 1.15), health: Math.floor(base.health * 1.15) }, xp: 0, at: NOW };
+    const up = migrate(JSON.stringify(v3));
+    assert.equal(up.v, SAVE_VERSION);
+    assert.ok(Object.values(up.cards).every((c) => Number.isInteger(c.q) && c.q >= 0 && c.q <= 99 && c.r === undefined));
+    assert.ok(up.cards['ember_fox#77'].q >= 90, 'the best old rolls become a high quality');
+    assert.ok(up.cards['ember_fox#78'].q > 35 && up.cards['ember_fox#78'].q < 65, 'middling rolls stay middling');
+    assert.ok(Object.entries(up.cards).filter(([uid]) => !/#7[78]$/.test(uid)).every(([, c]) => c.q <= 10), 'the worst rolls become a low one');
+    assert.equal(up.cards['ember_fox#77'].xp, 40);
 });
 
 test('saves from before the shared card numbers are refused, and say why', () => {

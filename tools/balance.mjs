@@ -75,10 +75,7 @@ if (on('mirror')) {
 }
 
 // ------------------------------------------------------------------ a scripted player
-const rollValue = (card) => {
-    const def = CARDS[card.id];
-    return def.kind === 'blessing' ? card.r.power * def.valueW : (card.r.damage || 0) * T.value.damage + (card.r.health || 0);
-};
+const rollValue = (card) => card.q;
 
 function journey({ seed, days, sessions = 2, log = false }) {
     let save = newSave(seed, T0);
@@ -205,7 +202,7 @@ if (on('journey')) {
 
 // ------------------------------------------------------------------ growth of the grind
 function referenceSquad(level) {
-    const card = (id, n = 1) => ({ id, n, r: Object.fromEntries(Object.entries(CARDS[id].stats).map(([k, [lo, hi]]) => [k, Math.floor((lo + hi) / 2)])), xp: totalXpFor(level), at: 0 });
+    const card = (id, n = 1) => ({ id, n, q: 50, xp: totalXpFor(level), at: 0 });
     return [
         unitOf(card('river_otter'), card('coral_shield'), card('tide_blessing')),
         unitOf(card('wild_boar'), card('oak_club'), card('root_blessing')),

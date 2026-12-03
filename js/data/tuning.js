@@ -23,6 +23,10 @@ export const T = {
         max: { common: 20, rare: 30 },   // the highest level a card of that rarity reaches; a rarity not listed has none
     },
 
+    // Every copy of a card rolls one quality, 0 to 100. Its stats are the card's base plus minPct (at 0)
+    // to maxPct (at 100). Middle qualities are the most common; a perfect 100 is one card in `perfectOdds`.
+    roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
+
     value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
 

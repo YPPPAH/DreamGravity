@@ -83,12 +83,14 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         with_ = `, carried by ${CARDS[links.creature.id].name}`;
     }
     if (badge) el.append(h('span', { class: 'card-badge' }, badge));
+    // the card's quality, 0 to 100, on the corner of its picture
+    el.append(h('span', { class: `card-q card-q--${card.q >= 100 ? 'max' : card.q >= 75 ? 'high' : card.q >= 40 ? 'mid' : 'low'}`, title: 'Quality, 0 to 100' }, card.q));
     const perfect = isPerfect(card);
     if (perfect) {
         el.classList.add('card--perfect');
         el.append(h('span', { class: 'card-shine', 'aria-hidden': 'true' }), h('span', { class: 'card-star', title: 'Perfect roll' }));
     }
-    el.setAttribute('aria-label', `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${perfect ? ', perfect roll' : ''}${with_}`);
+    el.setAttribute('aria-label', `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}, quality ${card.q} of 100${perfect ? ', a perfect card' : ''}${with_}`);
     return el;
 }
 

@@ -24,7 +24,8 @@ There are three ways to play, and each gives something different:
 | Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt |
 
 - **Cards.** 52 cards: for each of Fire, Water, Earth and Air, five Common creatures and a Rare one,
-  three Common equipment and a Rare one, and three blessings. Every card you get rolls its own stats inside its design's range. The top of a card
+  three Common equipment and a Rare one, and three blessings. Every card you get rolls one quality from 0 to 100: its stats are the design's base (at 0) up to
+  the base plus 30% (at 100), and 100 is a perfect card, about one in 500. The top of a card
   shows its value, its level and its serial number. The value is the roll and the rarity; it does not
   change when the card levels up.
 - **Packs.** There is one kind for now, the Starter Pack: three creatures of different elements. You

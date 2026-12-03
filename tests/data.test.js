@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T, RARITY, elementPct } from '../js/data/tuning.js';
-import { CARDS, CARD_IDS } from '../js/data/cards.js';
+import { CARDS, CARD_IDS, rolledStat } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, statsOf, bestStatsOf, isPerfect, valueOf, levelOf, levelInfo, xpForNext, totalXpFor, unitOf, wildUnit, uidOf } from '../js/game/cards.js';
+import { mint, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, valueOf, levelOf, levelInfo, xpForNext, totalXpFor, unitOf, wildUnit, uidOf } from '../js/game/cards.js';
 import { openPack, packSize } from '../js/game/packs.js';
 import { expeditionLoot, tierOf, returnsAt } from '../js/game/expeditions.js';
 import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
@@ -47,13 +47,22 @@ test('the first set, per element: five Common creatures and a Rare one, three Co
     }
 });
 
-test('a perfect roll is every stat at the top of its range', () => {
-    const top = (id) => Object.fromEntries(Object.entries(CARDS[id].stats).map(([k, [, hi]]) => [k, hi]));
+test('a card is its base plus 0% to 30%, by one quality from 0 to 100, and 100 is perfect', () => {
+    assert.deepEqual([T.roll.minPct, T.roll.maxPct], [0, 30]);
     for (const id of CARD_IDS) {
-        assert.equal(isPerfect({ id, n: 1, r: top(id), xp: 500, at: 0 }), true, id);
-        const [key, [lo]] = Object.entries(CARDS[id].stats)[0];
-        assert.equal(isPerfect({ id, n: 1, r: { ...top(id), [key]: lo }, xp: 0, at: 0 }), false, id);
+        const def = CARDS[id];
+        for (const [key, base] of Object.entries(def.base)) {
+            assert.equal(rolledStat(base, 0), base, `${id} ${key}: quality 0 is the base itself`);
+            assert.equal(rolledStat(base, 100), Math.floor(base * 1.30), `${id} ${key}`);
+            assert.deepEqual(def.stats[key], [rolledStat(base, 0), rolledStat(base, 100)], 'the range shown is what the qualities give');
+            for (let q = 1; q <= 100; q++) assert.ok(rolledStat(base, q) >= rolledStat(base, q - 1), 'a better quality is never worse');
+        }
+        assert.equal(isPerfect({ id, n: 1, q: 100, xp: 500, at: 0 }), true, id);
+        assert.equal(isPerfect({ id, n: 1, q: 99, xp: 0, at: 0 }), false, id);
     }
+    const fox = { id: 'ember_fox', n: 1, q: 50, xp: 0, at: 0 };
+    assert.equal(bonusPct(fox), 15);
+    assert.deepEqual(rolledStats(fox), { damage: Math.floor(CARDS.ember_fox.base.damage * 1.15), health: Math.floor(CARDS.ember_fox.base.health * 1.15) });
 });
 
 test('expeditions: one item per creature, of its element, rarer on longer ones, the same for the same seed', () => {
@@ -128,20 +137,21 @@ test('the element wheel is a closed loop with one strong and one weak matchup ea
     assert.equal(elementPct('fire', 'fire'), 100);
 });
 
-test('rolls stay inside the range and middle values are the most common', () => {
+test('quality is 0 to 100, the middle is the most common, and a perfect card is rare', () => {
     const rng = makeRng(5);
-    const [lo, hi] = CARDS.ember_fox.stats.damage;
-    const [hlo, hhi] = CARDS.ember_fox.stats.health;
-    const counts = {};
-    for (let i = 0; i < 9000; i++) {
+    const counts = new Array(101).fill(0);
+    const n = 60000;
+    for (let i = 0; i < n; i++) {
         const card = mint('ember_fox', rng, i + 1, 0);
-        assert.ok(card.r.damage >= lo && card.r.damage <= hi);
-        assert.ok(card.r.health >= hlo && card.r.health <= hhi);
-        counts[card.r.damage] = (counts[card.r.damage] || 0) + 1;
+        assert.ok(Number.isInteger(card.q) && card.q >= 0 && card.q <= 100);
+        assert.deepEqual(Object.keys(card), ['id', 'n', 'q', 'xp', 'at']);
+        counts[card.q]++;
     }
-    assert.equal(Object.keys(counts).length, hi - lo + 1, 'every value in the range can be rolled');
-    const mid = Math.floor((lo + hi) / 2);
-    assert.ok(counts[mid] > counts[lo] * 2 && counts[mid] > counts[hi] * 2, 'the middle is the most common');
+    const band = (lo, hi) => counts.slice(lo, hi + 1).reduce((a, b) => a + b, 0);
+    assert.ok(counts.slice(0, 100).every((c) => c > 0), 'every quality below 100 can be rolled');
+    assert.ok(band(40, 59) > band(0, 19) * 3 && band(40, 59) > band(80, 99) * 3, 'the middle is the most common');
+    const perfect = counts[100] / n;
+    assert.ok(perfect > 0.5 / T.roll.perfectOdds && perfect < 2 / T.roll.perfectOdds, `about one card in ${T.roll.perfectOdds} is perfect (got one in ${Math.round(1 / perfect)})`);
 });
 
 test('levels: XP per level follows the power curve and never caps', () => {
@@ -158,23 +168,24 @@ test('levels: XP per level follows the power curve and never caps', () => {
     assert.ok(xpForNext(100) < xpForNext(50) * 4, 'slower than doubling');
 });
 
-test('stats grow 8% of the roll per level and the value follows', () => {
-    const fox = { id: 'ember_fox', n: 1, r: { damage: 14, health: 43 }, xp: 0, at: 0 };
-    assert.deepEqual(statsOf(fox), { damage: 14, health: 43 });
-    assert.equal(valueOf(fox), Math.floor(14 * T.value.damage + 43 * T.value.health));
+test('stats grow 8% of the roll per level, and the value is the roll and the rarity', () => {
+    const fox = { id: 'ember_fox', n: 1, q: 40, xp: 0, at: 0 };
+    const rolled = rolledStats(fox);
+    assert.deepEqual(statsOf(fox), rolled);
+    assert.equal(valueOf(fox), Math.floor(rolled.damage * T.value.damage + rolled.health * T.value.health));
     const fox11 = { ...fox, xp: totalXpFor(11) };
-    assert.deepEqual(statsOf(fox11), { damage: Math.floor(14 * 1.8), health: Math.floor(43 * 1.8) });
-    assert.equal(valueOf(fox11), valueOf(fox), 'the value is the roll and the rarity: levels do not move it');
+    assert.deepEqual(statsOf(fox11), { damage: Math.floor(rolled.damage * 1.8), health: Math.floor(rolled.health * 1.8) });
+    assert.equal(valueOf(fox11), valueOf(fox), 'levels do not move the value');
+    assert.ok(valueOf({ ...fox, q: 90 }) > valueOf(fox), 'a better quality is worth more');
     // "31 of 32": the best roll there is, at the card's own level
     const { damage: [, dhi], health: [, hhi] } = CARDS.ember_fox.stats;
     assert.deepEqual(bestStatsOf(fox), { damage: dhi, health: hhi });
     assert.deepEqual(bestStatsOf(fox11), { damage: Math.floor(dhi * 1.8), health: Math.floor(hhi * 1.8) });
-    assert.deepEqual(bestStatsOf({ ...fox, r: { damage: dhi, health: hhi } }), statsOf({ ...fox, r: { damage: dhi, health: hhi } }));
+    assert.deepEqual(bestStatsOf({ ...fox, q: 100 }), statsOf({ ...fox, q: 100 }));
     for (const id of CARD_IDS) {
         const card = mint(id, makeRng(3), 1, 0);
         for (const [key, value] of Object.entries(statsOf(card))) assert.ok(value <= bestStatsOf(card)[key], `${id} ${key}`);
     }
-    assert.equal(uidOf(fox), 'ember_fox#1');
 });
 
 test('a fresh Common creature is worth about 100', () => {
@@ -188,16 +199,17 @@ test('a fresh Common creature is worth about 100', () => {
 });
 
 test('attachments add to their creature, half as much again when the element matches', () => {
-    const fox = { id: 'ember_fox', n: 1, r: { damage: 14, health: 43 }, xp: 0, at: 0 };
-    const otter = { id: 'river_otter', n: 1, r: { damage: 12, health: 47 }, xp: 0, at: 0 };
-    const torch = { id: 'torch', n: 1, r: { damage: 4 }, xp: 0, at: 0 };
-    const tide = { id: 'tide_blessing', n: 1, r: { power: 6 }, xp: 0, at: 0 };
-    assert.equal(unitOf(fox).dmg, 14);
-    assert.equal(unitOf(fox, torch).dmg, 14 + 6, 'fire torch on a fire creature');
-    assert.equal(unitOf(otter, torch).dmg, 12 + 4);
+    const fox = { id: 'ember_fox', n: 1, q: 50, xp: 0, at: 0 };
+    const otter = { id: 'river_otter', n: 1, q: 50, xp: 0, at: 0 };
+    const torch = { id: 'torch', n: 1, q: 50, xp: 0, at: 0 };
+    const tide = { id: 'tide_blessing', n: 1, q: 50, xp: 0, at: 0 };
+    const [f, o, t, p] = [statsOf(fox).damage, statsOf(otter).damage, statsOf(torch).damage, statsOf(tide).power];
+    assert.equal(unitOf(fox).dmg, f);
+    assert.equal(unitOf(fox, torch).dmg, f + Math.floor(t * 1.5), 'fire torch on a fire creature');
+    assert.equal(unitOf(otter, torch).dmg, o + t);
     const blessed = unitOf(otter, null, tide);
-    assert.equal(blessed.passives.at(-1).triggers[0].effects[0].pctMax, 9, 'water blessing on a water creature');
-    assert.equal(unitOf(fox, null, tide).passives.at(-1).triggers[0].effects[0].pctMax, 6);
+    assert.equal(blessed.passives.at(-1).triggers[0].effects[0].pctMax, Math.floor(p * 1.5), 'water blessing on a water creature');
+    assert.equal(unitOf(fox, null, tide).passives.at(-1).triggers[0].effects[0].pctMax, p);
     assert.throws(() => unitOf(torch));
     assert.throws(() => unitOf(fox, tide));
     assert.equal(unitOf(null), null);
@@ -248,7 +260,7 @@ test('a made-up Rare card works with no code change', () => {
     CARD_IDS.push('test_lynx');
     try {
         const card = mint('test_lynx', makeRng(1), 1, 0);
-        assert.equal(valueOf(card), Math.floor((card.r.damage * T.value.damage + card.r.health * T.value.health) * RARITY.rare.valuePct / 100));
+        assert.equal(valueOf(card), Math.floor((rolledStats(card).damage * T.value.damage + rolledStats(card).health * T.value.health) * RARITY.rare.valuePct / 100));
         let rare = 0;
         let total = 0;
         for (let i = 0; i < 1500; i++) {

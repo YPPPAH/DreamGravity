@@ -13,6 +13,7 @@
 //   signIn(email)      sends a sign-in link for an account that exists
 //   signOut()          leaves the account; a new guest starts
 import { CLOUD } from '../data/cloud.js';
+import { SAVE_VERSION } from '../game/save.js';
 import { TEST } from './platform.js';
 
 function loadScript(src) {
@@ -96,5 +97,13 @@ async function supabaseBackend({ url, anonKey }) {
 export async function connectCloud() {
     const backend = TEST ? TEST.cloud : await supabaseBackend(CLOUD);
     await backend.start();
+    // The page and the server are updated separately. If the server still plays by other rules, say
+    // so plainly instead of showing a game the page cannot read.
+    const play = backend.play;
+    backend.play = async (ops) => {
+        const body = await play(ops);
+        if (body.save?.v !== SAVE_VERSION) throw new Error('The game is being updated: this page and the server are on different versions. Try again in a few minutes.');
+        return body;
+    };
     return backend;
 }

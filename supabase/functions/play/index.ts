@@ -25,6 +25,9 @@ var T = {
     max: { common: 20, rare: 30 }
     // the highest level a card of that rarity reaches; a rarity not listed has none
   },
+  // Every copy of a card rolls one quality, 0 to 100. Its stats are the card's base plus minPct (at 0)
+  // to maxPct (at 100). Middle qualities are the most common; a perfect 100 is one card in `perfectOdds`.
+  roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
   value: { damage: 2, health: 0.5 },
   // card value = (damage * 2 + health / 2) * rarity %
   attach: { matchPct: 150 },
@@ -139,9 +142,11 @@ function elementPct(attacker, defender) {
 }
 
 // js/data/cards.js
-var creature = (id, name, element, damage2, health, ability, passive = null, rarity = "common") => ({ id, kind: "creature", name, element, rarity, stats: { damage: damage2, health }, ability, passive });
-var equipment = (id, name, element, stats, rarity = "common") => ({ id, kind: "equipment", name, element, rarity, stats });
-var blessing = (id, name, element, power, valueW, short, grant) => ({ id, kind: "blessing", name, element, rarity: "common", stats: { power }, valueW, short, grant });
+var rolledStat = (base, quality) => Math.floor(base * (100 + T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100);
+var ranged = (base) => ({ base, stats: Object.fromEntries(Object.entries(base).map(([key, b]) => [key, [rolledStat(b, 0), rolledStat(b, 100)]])) });
+var creature = (id, name, element, damage2, health, ability, passive = null, rarity = "common") => ({ id, kind: "creature", name, element, rarity, ...ranged({ damage: damage2, health }), ability, passive });
+var equipment = (id, name, element, base, rarity = "common") => ({ id, kind: "equipment", name, element, rarity, ...ranged(base) });
+var blessing = (id, name, element, power, valueW, short, grant) => ({ id, kind: "blessing", name, element, rarity: "common", ...ranged({ power }), valueW, short, grant });
 var hit = (pct, extra = {}) => ({ op: "damage", to: "target", pct, ...extra });
 var LIST = [
   // ---------------------------------------------------------------- fire: burst and burning
@@ -149,8 +154,8 @@ var LIST = [
     "ember_fox",
     "Ember Fox",
     "fire",
-    [21, 29],
-    [72, 88],
+    22,
+    69,
     { name: "Pounce", cost: 3, target: "enemy", ai: "always", effects: [hit(180)] },
     { name: "First Strike", mods: [{ mod: "dealPct", pct: 50, when: "firstAttack" }] }
   ),
@@ -158,8 +163,8 @@ var LIST = [
     "fire_salamander",
     "Fire Salamander",
     "fire",
-    [18, 24],
-    [102, 122],
+    18,
+    97,
     { name: "Scald", cost: 3, target: "enemy", ai: "always", effects: [{ op: "status", to: "target", id: "burn", turns: 3, power: 60 }] },
     { name: "Regrow", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 6 }] }] }
   ),
@@ -167,8 +172,8 @@ var LIST = [
     "cinder_moth",
     "Cinder Moth",
     "fire",
-    [23, 29],
-    [92, 108],
+    23,
+    87,
     { name: "Ash Cloud", cost: 3, target: "none", ai: "twoEnemies", effects: [{ op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 40 }] },
     { name: "Drawn to Flame", mods: [{ mod: "dealPct", pct: 40, when: "targetBurning" }] }
   ),
@@ -176,16 +181,16 @@ var LIST = [
     "fire_ant",
     "Fire Ant",
     "fire",
-    [23, 29],
-    [80, 96],
+    23,
+    76,
     { name: "Swarm", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "randomEnemy", pct: 75, hits: 3 }] }
   ),
   creature(
     "lava_toad",
     "Lava Toad",
     "fire",
-    [17, 23],
-    [112, 132],
+    17,
+    106,
     { name: "Magma Spit", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 90 }] },
     { name: "Molten Skin", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 2, power: 30 }] }] }
   ),
@@ -193,30 +198,30 @@ var LIST = [
     "sun_lion",
     "Sun Lion",
     "fire",
-    [26, 34],
-    [92, 110],
+    26,
+    87,
     { name: "Roar", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 80 }, { op: "status", to: "allEnemies", id: "burn", turns: 2, power: 30 }] },
     { name: "Pride", mods: [{ mod: "dealPct", pct: 20, when: "targetBelowHalf" }] },
     "rare"
   ),
-  equipment("torch", "Torch", "fire", { damage: [4, 6] }),
+  equipment("torch", "Torch", "fire", { damage: 4 }),
   blessing(
     "hearth_blessing",
     "Hearth Blessing",
     "fire",
-    [15, 22],
+    16,
     1.2,
     "Burn",
     { name: "Hearth", triggers: [{ on: "attack", effects: [{ op: "status", to: "target", id: "burn", turns: 2, power: "$" }] }] }
   ),
-  equipment("coal_gauntlet", "Coal Gauntlet", "fire", { damage: [3, 4], health: [6, 9] }),
-  equipment("ash_cloak", "Ash Cloak", "fire", { health: [15, 21] }),
-  equipment("phoenix_plume", "Phoenix Plume", "fire", { damage: [6, 8], health: [10, 14] }, "rare"),
+  equipment("coal_gauntlet", "Coal Gauntlet", "fire", { damage: 3, health: 6 }),
+  equipment("ash_cloak", "Ash Cloak", "fire", { health: 16 }),
+  equipment("phoenix_plume", "Phoenix Plume", "fire", { damage: 6, health: 10 }, "rare"),
   blessing(
     "fury_blessing",
     "Fury Blessing",
     "fire",
-    [20, 30],
+    22,
     0.9,
     "Fury",
     { name: "Fury", mods: [{ mod: "dealPct", pct: "$", when: "selfBelowHalf" }] }
@@ -225,7 +230,7 @@ var LIST = [
     "cinder_blessing",
     "Cinder Blessing",
     "fire",
-    [15, 22],
+    16,
     1.2,
     "Scorch",
     { name: "Cinder", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 2, power: "$" }] }] }
@@ -235,16 +240,16 @@ var LIST = [
     "river_otter",
     "River Otter",
     "water",
-    [22, 28],
-    [88, 104],
+    22,
+    83,
     { name: "Splash", cost: 3, target: "enemy", ai: "always", effects: [hit(120), { op: "heal", to: "weakestAlly", pctMax: 20 }] }
   ),
   creature(
     "reef_crab",
     "Reef Crab",
     "water",
-    [16, 22],
-    [122, 146],
+    16,
+    116,
     { name: "Shell Up", cost: 4, target: "none", ai: "noShield", effects: [{ op: "shield", to: "self", pctMax: 35 }, { op: "status", to: "self", id: "taunt", turns: 2 }] },
     { name: "Hard Shell", mods: [{ mod: "takePct", pct: -10 }] }
   ),
@@ -252,24 +257,24 @@ var LIST = [
     "snapping_turtle",
     "Snapping Turtle",
     "water",
-    [23, 31],
-    [98, 118],
+    23,
+    94,
     { name: "Snap", cost: 4, target: "enemy", ai: "always", effects: [hit(230)] }
   ),
   creature(
     "pond_frog",
     "Pond Frog",
     "water",
-    [22, 28],
-    [94, 110],
+    22,
+    88,
     { name: "Tongue Lash", cost: 4, target: "enemy", ai: "always", effects: [hit(120), { op: "status", to: "target", id: "stun", turns: 1 }] }
   ),
   creature(
     "pike",
     "Pike",
     "water",
-    [26, 32],
-    [74, 90],
+    25,
+    71,
     { name: "Ambush", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "weakestEnemy", pct: 160 }] },
     { name: "Predator", mods: [{ mod: "dealPct", pct: 30, when: "targetBelowHalf" }] }
   ),
@@ -277,30 +282,30 @@ var LIST = [
     "tide_orca",
     "Tide Orca",
     "water",
-    [25, 33],
-    [108, 128],
+    25,
+    102,
     { name: "Breach", cost: 4, target: "enemy", ai: "always", effects: [hit(200), { op: "status", to: "target", id: "stun", turns: 1 }] },
     { name: "Hunter", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: 20 }] }] },
     "rare"
   ),
-  equipment("coral_shield", "Coral Shield", "water", { health: [14, 20] }),
+  equipment("coral_shield", "Coral Shield", "water", { health: 15 }),
   blessing(
     "tide_blessing",
     "Tide Blessing",
     "water",
-    [5, 8],
+    6,
     3.5,
     "Heal",
     { name: "Tide", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] }
   ),
-  equipment("shell_blade", "Shell Blade", "water", { damage: [4, 6] }),
-  equipment("kelp_wrap", "Kelp Wrap", "water", { damage: [2, 3], health: [8, 12] }),
-  equipment("tidal_trident", "Tidal Trident", "water", { damage: [7, 9], health: [6, 10] }, "rare"),
+  equipment("shell_blade", "Shell Blade", "water", { damage: 4 }),
+  equipment("kelp_wrap", "Kelp Wrap", "water", { damage: 2, health: 9 }),
+  equipment("tidal_trident", "Tidal Trident", "water", { damage: 7, health: 7 }, "rare"),
   blessing(
     "feast_blessing",
     "Feast Blessing",
     "water",
-    [15, 22],
+    16,
     1.2,
     "Feast",
     { name: "Feast", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] }
@@ -309,7 +314,7 @@ var LIST = [
     "mend_blessing",
     "Mend Blessing",
     "water",
-    [3, 5],
+    3,
     5.5,
     "Mend",
     { name: "Mend", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "weakestAlly", pctMax: "$" }] }] }
@@ -319,8 +324,8 @@ var LIST = [
     "wild_boar",
     "Wild Boar",
     "earth",
-    [20, 26],
-    [96, 116],
+    20,
+    92,
     { name: "Charge", cost: 3, target: "enemy", ai: "always", effects: [hit(170)] },
     { name: "Enrage", mods: [{ mod: "dealPct", pct: 30, when: "selfBelowHalf" }] }
   ),
@@ -328,8 +333,8 @@ var LIST = [
     "stag_beetle",
     "Stag Beetle",
     "earth",
-    [19, 25],
-    [106, 126],
+    19,
+    100,
     { name: "Pincer", cost: 4, target: "enemy", ai: "always", effects: [hit(120), { op: "status", to: "target", id: "weaken", turns: 2, power: 40 }] },
     { name: "Carapace", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 20 }] }] }
   ),
@@ -337,16 +342,16 @@ var LIST = [
     "burrow_mole",
     "Burrow Mole",
     "earth",
-    [22, 28],
-    [94, 110],
+    22,
+    88,
     { name: "Burrow", cost: 3, target: "none", ai: "noShield", effects: [{ op: "shield", to: "self", pctMax: 30 }, { op: "status", to: "self", id: "primed", turns: 3 }] }
   ),
   creature(
     "badger",
     "Badger",
     "earth",
-    [23, 29],
-    [86, 102],
+    23,
+    81,
     { name: "Maul", cost: 3, target: "enemy", ai: "always", effects: [hit(95, { hits: 2 })] },
     { name: "Fearless", mods: [{ mod: "dealPct", pct: 25, when: "targetMoreHealth" }] }
   ),
@@ -354,8 +359,8 @@ var LIST = [
     "hedgehog",
     "Hedgehog",
     "earth",
-    [18, 24],
-    [100, 120],
+    18,
+    95,
     { name: "Quill Burst", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 80 }] },
     { name: "Spines", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: 50 }] }] }
   ),
@@ -363,30 +368,30 @@ var LIST = [
     "moss_bear",
     "Moss Bear",
     "earth",
-    [22, 28],
-    [128, 150],
+    22,
+    120,
     { name: "Hunker", cost: 4, target: "none", ai: "noShield", effects: [{ op: "heal", to: "self", pctMax: 25 }, { op: "shield", to: "self", pctMax: 25 }] },
     { name: "Thick Hide", mods: [{ mod: "takePct", pct: -15 }] },
     "rare"
   ),
-  equipment("oak_club", "Oak Club", "earth", { damage: [3, 4], health: [5, 8] }),
+  equipment("oak_club", "Oak Club", "earth", { damage: 3, health: 6 }),
   blessing(
     "root_blessing",
     "Root Blessing",
     "earth",
-    [18, 26],
+    19,
     1,
     "Shield",
     { name: "Root", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] }
   ),
-  equipment("stone_helm", "Stone Helm", "earth", { health: [15, 21] }),
-  equipment("thorn_whip", "Thorn Whip", "earth", { damage: [4, 6] }),
-  equipment("ironbark_shield", "Ironbark Shield", "earth", { damage: [3, 4], health: [24, 30] }, "rare"),
+  equipment("stone_helm", "Stone Helm", "earth", { health: 16 }),
+  equipment("thorn_whip", "Thorn Whip", "earth", { damage: 4 }),
+  equipment("ironbark_shield", "Ironbark Shield", "earth", { damage: 3, health: 23 }, "rare"),
   blessing(
     "thorn_blessing",
     "Thorn Blessing",
     "earth",
-    [25, 35],
+    26,
     0.75,
     "Thorns",
     { name: "Thorn", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: "$" }] }] }
@@ -395,7 +400,7 @@ var LIST = [
     "stone_blessing",
     "Stone Blessing",
     "earth",
-    [20, 30],
+    22,
     0.9,
     "Stone",
     { name: "Stone", mods: [{ mod: "evadeFirstHit", pct: "$" }] }
@@ -405,16 +410,16 @@ var LIST = [
     "gale_hawk",
     "Gale Hawk",
     "air",
-    [26, 34],
-    [72, 88],
+    26,
+    69,
     { name: "Dive", cost: 3, target: "enemy", ai: "always", effects: [hit(170, { pierce: true })] }
   ),
   creature(
     "storm_owl",
     "Storm Owl",
     "air",
-    [21, 27],
-    [90, 106],
+    21,
+    85,
     { name: "Thunderclap", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 70 }, { op: "status", to: "allEnemies", id: "weaken", turns: 1, power: 20 }] },
     { name: "Watchful", mods: [{ mod: "auraDealPct", pct: 10 }] }
   ),
@@ -422,8 +427,8 @@ var LIST = [
     "dragonfly",
     "Dragonfly",
     "air",
-    [19, 25],
-    [68, 84],
+    19,
+    66,
     { name: "Dart", cost: 2, target: "none", ai: "always", effects: [{ op: "damage", to: "randomEnemy", pct: 85, hits: 2 }] },
     { name: "Evasive", mods: [{ mod: "evadeFirstHit", pct: 50 }] }
   ),
@@ -431,46 +436,46 @@ var LIST = [
     "dusk_bat",
     "Dusk Bat",
     "air",
-    [22, 28],
-    [80, 96],
+    22,
+    76,
     { name: "Drain", cost: 3, target: "enemy", ai: "always", effects: [hit(130, { leech: 100 })] }
   ),
   creature(
     "cloud_swift",
     "Cloud Swift",
     "air",
-    [25, 31],
-    [88, 104],
+    24,
+    83,
     { name: "Tailwind", cost: 3, target: "none", ai: "twoAllies", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 2, power: 40 }] }
   ),
   creature(
     "thunder_eagle",
     "Thunder Eagle",
     "air",
-    [29, 37],
-    [82, 98],
+    29,
+    78,
     { name: "Skystrike", cost: 3, target: "enemy", ai: "always", effects: [hit(190, { pierce: true })] },
     { name: "Swift", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
     "rare"
   ),
-  equipment("feather_cloak", "Feather Cloak", "air", { damage: [1, 2], health: [10, 14] }),
+  equipment("feather_cloak", "Feather Cloak", "air", { damage: 1, health: 10 }),
   blessing(
     "gale_blessing",
     "Gale Blessing",
     "air",
-    [45, 65],
+    48,
     0.4,
     "First hit",
     { name: "Gale", mods: [{ mod: "dealPct", pct: "$", when: "firstAttack" }] }
   ),
-  equipment("talon_blade", "Talon Blade", "air", { damage: [4, 6] }),
-  equipment("cloud_charm", "Cloud Charm", "air", { health: [14, 20] }),
-  equipment("storm_crown", "Storm Crown", "air", { damage: [5, 7], health: [14, 20] }, "rare"),
+  equipment("talon_blade", "Talon Blade", "air", { damage: 4 }),
+  equipment("cloud_charm", "Cloud Charm", "air", { health: 15 }),
+  equipment("storm_crown", "Storm Crown", "air", { damage: 5, health: 15 }, "rare"),
   blessing(
     "rally_blessing",
     "Rally Blessing",
     "air",
-    [5, 8],
+    6,
     3.5,
     "Rally",
     { name: "Rally", mods: [{ mod: "auraDealPct", pct: "$" }] }
@@ -479,7 +484,7 @@ var LIST = [
     "finish_blessing",
     "Finish Blessing",
     "air",
-    [18, 26],
+    19,
     1,
     "Finish",
     { name: "Finish", mods: [{ mod: "dealPct", pct: "$", when: "targetBelowHalf" }] }
@@ -587,26 +592,23 @@ function serialGiver(counters, given = null) {
   };
 }
 function mint(id, rng, serial, now) {
-  const def = CARDS[id];
-  if (!def) throw new Error(`unknown card: ${id}`);
-  const r = {};
-  for (const [key, [lo, hi]] of Object.entries(def.stats)) {
-    r[key] = lo + Math.min(hi - lo, Math.floor(rng.triangular() * (hi - lo + 1)));
-  }
-  return { id, n: serial, r, xp: 0, at: now };
+  if (!CARDS[id]) throw new Error(`unknown card: ${id}`);
+  const q = rng.int(T.roll.perfectOdds) === 0 ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
+  return { id, n: serial, q, xp: 0, at: now };
 }
+var rolledStats = (card) => Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, rolledStat(base, card.q)]));
 var grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) / 100);
 function statsOf(card) {
   const def = CARDS[card.id];
   const level = cardLevel(card);
   const pct = def.kind === "blessing" ? T.level.blessingPct : T.level.statPct;
   const out = {};
-  for (const key of Object.keys(def.stats)) out[key] = grow(card.r[key], level, pct);
+  for (const [key, rolled] of Object.entries(rolledStats(card))) out[key] = grow(rolled, level, pct);
   return out;
 }
 function valueOf(card) {
   const def = CARDS[card.id];
-  const s = card.r;
+  const s = rolledStats(card);
   const raw = def.kind === "blessing" ? s.power * def.valueW : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
   return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
@@ -1521,7 +1523,7 @@ function run2(s, op, ctx) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 3;
+var SAVE_VERSION = 4;
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -1530,7 +1532,7 @@ function newSave(seed, now) {
     coins: T.start.coins,
     packs: { ...T.start.packs },
     cards: {},
-    // uid -> { id, n, r, xp, at }
+    // uid -> { id, n, q, xp, at }
     serials: {},
     // card id -> copies created so far
     index: {},
@@ -1550,7 +1552,21 @@ function newSave(seed, now) {
     settings: { speed: 1 }
   };
 }
-var MIGRATIONS = {};
+var MIGRATIONS = {
+  // 3 -> 4: a card's separate stat rolls become one quality, 0 to 100, as near to the old rolls as it gets
+  3: (s) => ({
+    ...s,
+    v: 4,
+    cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => {
+      const { r, ...rest } = card;
+      const base = CARDS[card.id]?.base || {};
+      const span = T.roll.maxPct - T.roll.minPct;
+      const each = Object.keys(base).filter((key) => Number.isFinite(r?.[key])).map((key) => ((r[key] + 0.5) / base[key] * 100 - 100 - T.roll.minPct) * 100 / span);
+      const q = each.length ? Math.round(each.reduce((a, b) => a + b, 0) / each.length) : 50;
+      return [uid, { ...rest, q: Math.max(0, Math.min(99, q)) }];
+    }))
+  })
+};
 function fail(why) {
   throw new Error(`This save cannot be used: ${why}.`);
 }
@@ -1571,7 +1587,7 @@ function validate(save) {
     if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
     if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
     card.xp = Math.min(card.xp, xpCapOf(card));
-    for (const key of Object.keys(def.stats)) if (!Number.isFinite(card.r?.[key])) fail(`card ${uid} has no ${key}`);
+    if (!Number.isInteger(card.q) || card.q < 0 || card.q > 100) fail(`card ${uid} has no quality`);
   }
   for (const [id, n] of Object.entries(save.packs)) {
     if (T.packs[id]) continue;

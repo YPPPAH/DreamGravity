@@ -54,7 +54,8 @@ async function walk(name) {
     await page.locator('.grid .card[data-kind="creature"]').first().click();
     await shot('card-detail');
     check(await page.locator('.detail .wheel').count() === 1, 'a creature\'s details should show the element wheel');
-    check(await page.locator('.detail .statchip').count() === 2, 'a creature\'s details should show damage and health as two short chips');
+    check(await page.locator('.detail .statchip').count() === 3, 'a creature\'s details should show quality, damage and health as three short chips');
+    check(await page.locator('.grid .card .card-q').count() === 3, 'every card should show its quality');
     await click('Close');
     check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock.is-empty').count() === 6, 'each squad creature should show an empty equipment and blessing place');
     await page.getByRole('button', { name: /^Index/ }).click();
@@ -258,7 +259,7 @@ async function walk(name) {
     await page.evaluate(async () => {
         const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         const save = state.db.saves[state.user.id].data;
-        save.cards[save.squad[0].c].r = { damage: 999, health: 999 };
+        save.cards[save.squad[0].c].q = 100;
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(state));
         await window.__dg.store.sync();
     });

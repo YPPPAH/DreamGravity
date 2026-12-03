@@ -77,7 +77,7 @@ test('time is the server\'s: the Farm earns by its clock, and an expedition cann
     const save = db.saves.ana.data;
     save.progress.cleared = 3;
     for (const slot of save.squad) save.cards[slot.c].xp = totalXpFor(8);
-    save.cards['pike#900'] = { id: 'pike', n: 900, r: { damage: 27, health: 80 }, xp: 0, at: NOW };
+    save.cards['pike#900'] = { id: 'pike', n: 900, q: 50, xp: 0, at: NOW };
     w.store.set(db);
     r = await w.send('ana', [{ type: 'farm', on: true, stage: 2 }, { type: 'startExpedition', tier: 'short', cards: ['pike#900'] }]);
     assert.deepEqual(r.body.results.map((x) => !!x.result), [true, true]);

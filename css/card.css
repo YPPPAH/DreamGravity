@@ -57,6 +57,15 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
     background: #ffd24a; color: #1a1020; font-size: 12px; font-weight: 700; text-transform: uppercase; box-shadow: 0 0 0 2px #0d0f1f;
 }
 
+/* Quality, 0 to 100, on the bottom right corner of the picture. */
+.card-q {
+    position: absolute; right: calc(4 * var(--u)); top: calc(40 * var(--u)); min-width: calc(9 * var(--u)); height: calc(7 * var(--u)); padding: 0 calc(1 * var(--u));
+    display: grid; place-items: center; font-size: var(--f-name); font-weight: 700; line-height: 1; color: #1a1020; background: #c9ced8; box-shadow: 0 0 0 2px #0d0f1f;
+}
+.card-q--mid { background: #8ae89a; }
+.card-q--high { background: #86c0ff; }
+.card-q--max { background: #ffd24a; }
+
 /* A perfect roll: every stat at the top of its range. A gold star, a glow, and a band of light that
    crosses the whole card every few seconds. */
 .card--perfect { filter: drop-shadow(0 calc(2 * var(--u)) 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 calc(2 * var(--u)) rgba(255, 210, 74, .85)); }

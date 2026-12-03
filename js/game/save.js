@@ -3,7 +3,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { xpCapOf } from './cards.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export function newSave(seed, now) {
     return {
@@ -12,7 +12,7 @@ export function newSave(seed, now) {
         createdAt: now,
         coins: T.start.coins,
         packs: { ...T.start.packs },
-        cards: {},                       // uid -> { id, n, r, xp, at }
+        cards: {},                       // uid -> { id, n, q, xp, at }
         serials: {},                     // card id -> copies created so far
         index: {},                       // card id -> { n, first, best }
         counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
@@ -31,7 +31,20 @@ export function newSave(seed, now) {
 // MIGRATIONS[n] turns a version n save into version n + 1. Add one whenever the shape changes.
 // Version 3 is where card numbers became one shared count for all players. Everyone started again
 // then, so no earlier save can be brought forward.
-const MIGRATIONS = {};
+const MIGRATIONS = {
+    // 3 -> 4: a card's separate stat rolls become one quality, 0 to 100, as near to the old rolls as it gets
+    3: (s) => ({
+        ...s, v: 4,
+        cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => {
+            const { r, ...rest } = card;
+            const base = CARDS[card.id]?.base || {};
+            const span = T.roll.maxPct - T.roll.minPct;
+            const each = Object.keys(base).filter((key) => Number.isFinite(r?.[key])).map((key) => ((r[key] + 0.5) / base[key] * 100 - 100 - T.roll.minPct) * 100 / span);
+            const q = each.length ? Math.round(each.reduce((a, b) => a + b, 0) / each.length) : 50;
+            return [uid, { ...rest, q: Math.max(0, Math.min(99, q)) }];
+        })),
+    }),
+};
 
 function fail(why) {
     throw new Error(`This save cannot be used: ${why}.`);
@@ -55,7 +68,7 @@ export function validate(save) {
         if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
         if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
         card.xp = Math.min(card.xp, xpCapOf(card));          // a level limit added later applies to old cards too
-        for (const key of Object.keys(def.stats)) if (!Number.isFinite(card.r?.[key])) fail(`card ${uid} has no ${key}`);
+        if (!Number.isInteger(card.q) || card.q < 0 || card.q > 100) fail(`card ${uid} has no quality`);
     }
     // packs of a kind the game no longer has become the pack it gives now, one for one
     for (const [id, n] of Object.entries(save.packs)) {
