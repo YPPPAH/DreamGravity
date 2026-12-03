@@ -1,5 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
+// sources: {"sha256":"763421aac1da7c4e8c895733c0ce31fe8bf014be811d32520bdbd94dfaea1807","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -25,8 +26,9 @@ var T = {
     max: { common: 20, rare: 30 }
     // the highest level a card of that rarity reaches; a rarity not listed has none
   },
-  // Every copy of a card rolls one quality, 0 to 100. Its stats are the card's base plus minPct (at 0)
-  // to maxPct (at 100). Middle qualities are the most common; a perfect 100 is one card in `perfectOdds`.
+  // Every stat of every copy of a card rolls a quality of its own, 0 to 100. The stat is the card's
+  // base plus minPct (at 0) to maxPct (at 100). Middle qualities are the most common. One card in
+  // `perfectOdds` is perfect: every stat at 100, which no stat reaches any other way.
   roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
   value: { damage: 2, health: 0.5 },
   // card value = (damage * 2 + health / 2) * rarity %
@@ -601,12 +603,16 @@ function serialGiver(counters, given = null) {
     }
   };
 }
+var statKeys = (id) => Object.keys(CARDS[id].base);
+var evenQuality = (id, quality) => Object.fromEntries(statKeys(id).map((key) => [key, quality]));
 function mint(id, rng, serial, now) {
   if (!CARDS[id]) throw new Error(`unknown card: ${id}`);
-  const q = rng.int(T.roll.perfectOdds) === 0 ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
+  const perfect = rng.int(T.roll.perfectOdds) === 0;
+  const q = {};
+  for (const key of statKeys(id)) q[key] = perfect ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
   return { id, n: serial, q, xp: 0, at: now };
 }
-var rolledStats = (card) => Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, rolledStat(base, card.q)]));
+var rolledStats = (card) => Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, rolledStat(base, card.q[key])]));
 var grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) / 100);
 function statsOf(card) {
   const def = CARDS[card.id];
@@ -1568,7 +1574,7 @@ function run2(s, op, ctx) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 4;
+var SAVE_VERSION = 5;
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -1577,7 +1583,7 @@ function newSave(seed, now) {
     coins: T.start.coins,
     packs: { ...T.start.packs },
     cards: {},
-    // uid -> { id, n, q, xp, at }
+    // uid -> { id, n, q, xp, at }, see js/game/cards.js
     serials: {},
     // card id -> copies created so far
     index: {},
@@ -1610,6 +1616,13 @@ var MIGRATIONS = {
       const q = each.length ? Math.round(each.reduce((a, b) => a + b, 0) / each.length) : 50;
       return [uid, { ...rest, q: Math.max(0, Math.min(99, q)) }];
     }))
+  }),
+  // 4 -> 5: every stat has a quality of its own. A card from before keeps the stats it had: each of
+  // its stats takes the one quality the card rolled
+  4: (s) => ({
+    ...s,
+    v: 5,
+    cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => [uid, CARDS[card?.id] ? { ...card, q: evenQuality(card.id, card.q) } : card]))
   })
 };
 function fail(why) {
@@ -1632,7 +1645,11 @@ function validate(save) {
     if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
     if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
     card.xp = Math.min(card.xp, xpCapOf(card));
-    if (!Number.isInteger(card.q) || card.q < 0 || card.q > 100) fail(`card ${uid} has no quality`);
+    const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
+    const rolled = isObj(card.q) ? statKeys(card.id).filter((key) => isQ(card.q[key])) : [];
+    if (!rolled.length) fail(`card ${uid} has no quality`);
+    const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);
+    card.q = Object.fromEntries(statKeys(card.id).map((key) => [key, isQ(card.q[key]) ? card.q[key] : even]));
   }
   for (const [id, n] of Object.entries(save.packs)) {
     if (T.packs[id]) continue;

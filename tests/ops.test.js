@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { levelOf, totalXpFor, valueOf, statsOf, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp } from '../js/game/cards.js';
+import { levelOf, totalXpFor, valueOf, statsOf, rolledStats, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp, evenQuality, isPerfect } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan } from '../js/game/ops.js';
 import { advanceClock, coinsPerHour } from '../js/game/idle.js';
@@ -26,10 +26,10 @@ function started(seed = 5) {
     return op(save, { type: 'autoSquad' }).save;
 }
 
-/** Adds a card straight into a save, for tests. */
+/** Adds a card straight into a save, for tests. `q` is one quality for all its stats, or one per stat. */
 function give(save, id, n, q = 50, xp = 0) {
     const s = structuredClone(save);
-    s.cards[`${id}#${n}`] = { id, n, q, xp, at: NOW };
+    s.cards[`${id}#${n}`] = { id, n, q: typeof q === 'number' ? evenQuality(id, q) : q, xp, at: NOW };
     return s;
 }
 
@@ -330,7 +330,7 @@ test('the Farm keeps going while the game is away, up to its cap, and reports wh
 });
 
 test('levels stop at the limit of the card\'s rarity', () => {
-    const fox = { id: 'ember_fox', n: 1, q: 50, xp: 0, at: 0 };
+    const fox = { id: 'ember_fox', n: 1, q: evenQuality('ember_fox', 50), xp: 0, at: 0 };
     assert.deepEqual([maxLevelOf(fox), maxLevelOf({ id: 'sun_lion' })], [T.level.max.common, T.level.max.rare]);
     assert.ok(T.level.max.rare > T.level.max.common);
     assert.equal(xpCapOf(fox), totalXpFor(T.level.max.common));
@@ -477,7 +477,7 @@ test('an older save is brought up to date one version at a time, when there is a
     assert.throws(() => migrate(old, { [before]: (s) => s }), /broken/);
 });
 
-test('a version 3 save keeps its cards: their stat rolls become one quality', () => {
+test('a version 3 save keeps its cards: their stat rolls become qualities', () => {
     const v3 = structuredClone(started());
     v3.v = 3;
     const base = CARDS.ember_fox.base;
@@ -486,11 +486,52 @@ test('a version 3 save keeps its cards: their stat rolls become one quality', ()
     v3.cards['ember_fox#78'] = { id: 'ember_fox', n: 78, r: { damage: Math.floor(base.damage * 1.15), health: Math.floor(base.health * 1.15) }, xp: 0, at: NOW };
     const up = migrate(JSON.stringify(v3));
     assert.equal(up.v, SAVE_VERSION);
-    assert.ok(Object.values(up.cards).every((c) => Number.isInteger(c.q) && c.q >= 0 && c.q <= 99 && c.r === undefined));
-    assert.ok(up.cards['ember_fox#77'].q >= 90, 'the best old rolls become a high quality');
-    assert.ok(up.cards['ember_fox#78'].q > 35 && up.cards['ember_fox#78'].q < 65, 'middling rolls stay middling');
-    assert.ok(Object.entries(up.cards).filter(([uid]) => !/#7[78]$/.test(uid)).every(([, c]) => c.q <= 10), 'the worst rolls become a low one');
+    const qs = (c) => Object.values(c.q);
+    assert.ok(Object.values(up.cards).every((c) => qs(c).length === Object.keys(CARDS[c.id].base).length && qs(c).every((q) => Number.isInteger(q) && q >= 0 && q <= 99) && c.r === undefined));
+    assert.ok(qs(up.cards['ember_fox#77']).every((q) => q >= 90), 'the best old rolls become a high quality');
+    assert.ok(qs(up.cards['ember_fox#78']).every((q) => q > 35 && q < 65), 'middling rolls stay middling');
+    assert.ok(Object.entries(up.cards).filter(([uid]) => !/#7[78]$/.test(uid)).every(([, c]) => qs(c).every((q) => q <= 10)), 'the worst rolls become a low one');
     assert.equal(up.cards['ember_fox#77'].xp, 40);
+});
+
+test('a version 4 save keeps its cards as they were: every stat takes the one quality the card had', () => {
+    const now5 = started();
+    // the same game as version 4 held it: one quality per card
+    const v4 = structuredClone(now5);
+    v4.v = 4;
+    const one = { 'ember_fox#70': 0, 'ember_fox#71': 37, 'ember_fox#72': 100, 'torch#5': 64, 'oak_club#6': 99, 'tide_blessing#7': 12 };
+    for (const [uid, q] of Object.entries(one)) v4.cards[uid] = { id: uid.split('#')[0], n: Number(uid.split('#')[1]), q, xp: 120, at: NOW };
+    for (const card of Object.values(v4.cards)) if (typeof card.q !== 'number') card.q = 50;
+    const before = Object.fromEntries(Object.entries(v4.cards).map(([uid, c]) => [uid, Object.fromEntries(Object.entries(CARDS[c.id].base).map(([key, b]) => [key, Math.floor(b * (100 + c.q * 0.3) / 100)]))]));
+    const up = migrate(JSON.stringify(v4));
+    assert.equal(up.v, SAVE_VERSION);
+    assert.deepEqual(Object.keys(up.cards).sort(), Object.keys(v4.cards).sort());
+    assert.deepEqual(up.cards['ember_fox#71'], { id: 'ember_fox', n: 71, q: { damage: 37, health: 37 }, xp: 120, at: NOW });
+    assert.deepEqual([up.cards['torch#5'].q, up.cards['oak_club#6'].q, up.cards['tide_blessing#7'].q], [{ damage: 64 }, { damage: 99, health: 99 }, { power: 12 }]);
+    for (const [uid, card] of Object.entries(up.cards)) assert.deepEqual(rolledStats(card), before[uid], `${uid} keeps its stats`);
+    assert.deepEqual([isPerfect(up.cards['ember_fox#72']), isPerfect(up.cards['oak_club#6']), isPerfect(up.cards['ember_fox#70'])], [true, false, false], 'a perfect card stays perfect, and no other becomes one');
+    assert.deepEqual([up.squad, up.coins, up.progress, up.index], [v4.squad, v4.coins, v4.progress, v4.index]);
+    // bringing it up to date twice changes nothing more
+    assert.deepEqual(migrate(up), up);
+    // a version 4 card with no usable quality still stops the save, as before
+    const broken = structuredClone(v4);
+    broken.cards['ember_fox#71'].q = 'high';
+    assert.throws(() => migrate(broken), /has no quality/);
+});
+
+test('a card\'s qualities are checked stat by stat, and a stat its design gained later takes the average of the others', () => {
+    const save = started();
+    const uid = Object.keys(save.cards)[0];
+    for (const bad of [50, null, [50, 50], {}, { damage: 'x', health: 'y' }, { damage: -1, health: 101 }, { damage: 5.5, health: 200 }]) {
+        const broken = structuredClone(save);
+        broken.cards[uid].q = bad;
+        assert.throws(() => validate(broken), /has no quality/, JSON.stringify(bad));
+    }
+    const part = give(save, 'oak_club', 900, { damage: 71 });
+    assert.deepEqual(validate(part).cards['oak_club#900'].q, { damage: 71, health: 71 });
+    const mixed = give(save, 'ember_fox', 901, { health: 20, damage: 80, luck: 99 });
+    assert.deepEqual(validate(mixed).cards['ember_fox#901'].q, { damage: 80, health: 20 }, 'only the design\'s own stats are kept, in its order');
+    assert.deepEqual(Object.keys(validate(mixed).cards['ember_fox#901'].q), ['damage', 'health']);
 });
 
 test('saves from before the shared card numbers are refused, and say why', () => {
@@ -529,8 +570,7 @@ test('every card in the set can be put in a squad and fought with', () => {
     let save = newSave(9, NOW);
     let n = 0;
     for (const def of Object.values(CARDS)) {
-        const r = Object.fromEntries(Object.entries(def.stats).map(([k, [lo]]) => [k, lo]));
-        save = give(save, def.id, 1, r);
+        save = give(save, def.id, 1, 0);          // the worst copy there is
         n++;
     }
     assert.equal(Object.keys(save.cards).length, n);

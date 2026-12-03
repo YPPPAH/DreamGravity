@@ -7,6 +7,11 @@
 //   request(ops)   for moves only the server can make (new cards, starting and ending a battle):
 //                  waits for the server and returns its results
 //   sync()         sends what is queued and takes the server's save
+//
+// The page and the server are brought up to date one after the other. While they are on different
+// versions the server's answer cannot be read here (`updating`; `stale` when it is this page that is
+// behind). Until it can, no move is played here or sent: the server would play it by its own rules
+// without the page seeing the result.
 import { applyOp } from '../game/ops.js';
 import { now, dateKey, storeCache, syncClock } from './platform.js';
 
@@ -20,6 +25,8 @@ export function createStore(initial, backend) {
     const tell = (op, result) => { for (const f of listeners) f(op, result); };
     const local = (op) => applyOp(save, op, { now: now(), dateKey: dateKey() });
     const cache = () => { store.storageOk = storeCache(backend.user()?.id, save); };
+    /** Notes whether the page and the server are on the same version: `e` is what the backend threw, or null when they are. */
+    const versions = (e) => { store.updating = e ? e.message : ''; store.stale = e?.stale === true; };
 
     /** Sends `extra` after everything queued, and takes the server's save. @returns the results for `extra` */
     function send(extra = []) {
@@ -27,14 +34,29 @@ export function createStore(initial, backend) {
             if (frozen) throw new Error('The game is open in another tab.');
             const sent = queue.length;
             let body;
+            let moved = false;                // whether the moves went out in a request
             try {
-                body = await backend.play([...queue.slice(0, sent), ...extra]);
+                // known to be on another version: first only ask, and stop here while it still is
+                let asked = null;
+                if (store.updating) {
+                    asked = await backend.play([]);
+                    versions(null);
+                }
+                moved = true;
+                body = asked && !sent && !extra.length ? asked : await backend.play([...queue.slice(0, sent), ...extra]);
             } catch (e) {
                 store.online = false;
+                if (e?.updating === true) {
+                    // The server answered, in a form this page cannot read. It has dealt with the moves
+                    // it was sent, so they are not sent a second time.
+                    if (moved) queue = queue.slice(sent);
+                    versions(e);
+                }
                 tell({ type: 'offline' }, {});
                 throw e;
             }
             store.online = true;
+            versions(null);
             syncClock(body.now);
             const refused = body.results.slice(0, sent).find((r) => r.error);
             const later = refused ? [] : queue.slice(sent);
@@ -56,11 +78,16 @@ export function createStore(initial, backend) {
     const store = {
         storageOk: true,
         online: true,
+        /** Why the server's answers cannot be read (it is on another version than this page), or '' */
+        updating: '',
+        /** With `updating`: it is this page that is behind, so it has to be loaded again */
+        stale: false,
         get save() { return save; },
         get frozen() { return frozen; },
         /** @returns the move's result, or { error } with a message for the player when it is not allowed */
         dispatch(op) {
             if (frozen) return { error: 'The game is open in another tab.' };
+            if (store.updating) return { error: store.updating };
             let out;
             try {
                 out = local(op);

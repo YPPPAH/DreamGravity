@@ -170,12 +170,19 @@ async function supabaseBackend({ url, anonKey }) {
 export async function connectCloud() {
     const backend = TEST ? TEST.cloud : await supabaseBackend(CLOUD);
     await backend.start();
-    // The page and the server are updated separately. If the server still plays by other rules, say
-    // so plainly instead of showing a game the page cannot read.
+    // The page and the server are updated separately, one after the other. While the two are on
+    // different versions of the save, say so plainly instead of showing a game the page cannot read.
+    // `stale` when it is this page that is behind: it will not pass until the page is loaded again.
     const play = backend.play;
     backend.play = async (ops) => {
         const body = await play(ops);
-        if (body.save?.v !== SAVE_VERSION) throw new Error('The game is being updated: this page and the server are on different versions. Try again in a few minutes.');
+        const v = body.save?.v;
+        if (v !== SAVE_VERSION) {
+            const stale = v > SAVE_VERSION;
+            throw Object.assign(new Error(stale
+                ? 'The game was updated. Reload this page to play on.'
+                : 'The game is being updated: this page and the server are on different versions. Try again in a few minutes.'), { updating: true, stale });
+        }
         return body;
     };
     return backend;

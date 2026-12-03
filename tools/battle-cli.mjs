@@ -1,7 +1,7 @@
 // Plays one battle as text, to read how the rules behave.
 //   node tools/battle-cli.mjs [stage=1] [seed=1] [policy=auto|careful] [level=1] [cards=a,b,c]
 import { CARDS } from '../js/data/cards.js';
-import { totalXpFor, unitOf } from '../js/game/cards.js';
+import { totalXpFor, unitOf, evenQuality } from '../js/game/cards.js';
 import { playOut } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { stageEnemies, stageInfo } from '../js/game/stages.js';
@@ -9,7 +9,7 @@ import { stageEnemies, stageInfo } from '../js/game/stages.js';
 const [stage = '1', seed = '1', policy = 'auto', level = '1', cards = 'ember_fox,river_otter,wild_boar'] = process.argv.slice(2);
 const squad = cards.split(',').map((id) => {
     if (!CARDS[id]) throw new Error(`unknown card: ${id}`);
-    return unitOf({ id, n: 1, q: 50, xp: totalXpFor(Number(level)), at: 0 });       // a middling copy
+    return unitOf({ id, n: 1, q: evenQuality(id, 50), xp: totalXpFor(Number(level)), at: 0 });       // a middling copy
 });
 const foes = stageEnemies(Number(stage));
 const { state, events } = playOut({ seed: Number(seed), sides: [squad, foes], policies: [policy === 'careful' ? carefulAction : autoAction, autoAction] });

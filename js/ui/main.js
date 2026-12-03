@@ -52,7 +52,8 @@ async function boot() {
             syncClock(first.now);
             save = first.save;
         } catch (e) {
-            fatal('No connection', `The game's server could not be reached. (${e.message})`, retry);
+            if (e?.updating) fatal(e.stale ? 'The game was updated' : 'The game is being updated', e.message, retry);
+            else fatal('No connection', `The game's server could not be reached. (${e.message})`, retry);
             return;
         }
     }
@@ -64,7 +65,7 @@ function start(save, backend) {
     const store = createStore(save, backend);
     const coins = h('span', { class: 'wallet-n' });
     const packs = h('span', { class: 'wallet-n' });
-    const net = h('span', { class: 'net', hidden: true, title: 'The server cannot be reached. Your moves are kept and sent when it can.' }, 'offline');
+    const net = h('span', { class: 'net', hidden: true }, 'offline');
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     const layers = [];                        // the sheets lying over everything, the top one last: { close, dismissable }
@@ -123,7 +124,7 @@ function start(save, backend) {
                 if (r?.result) shout(op, r.result);
                 return r?.result ?? null;
             } catch (e) {
-                ui.toast(`That needs the server: ${e.message}`);
+                ui.toast(e?.updating ? e.message : `That needs the server: ${e.message}`);
                 return null;
             }
         },
@@ -224,6 +225,9 @@ function start(save, backend) {
         coins.textContent = num(store.save.coins);
         packs.textContent = num(Object.values(store.save.packs).reduce((a, b) => a + b, 0));
         net.hidden = store.online;
+        // (the page and the server are brought up to date one after the other: in between, that is not "offline")
+        net.textContent = store.stale ? 'reload' : store.updating ? 'updating' : 'offline';
+        net.title = store.updating || 'The server cannot be reached. Your moves are kept and sent when it can.';
     }
 
     /** Brings the world in step with the game: name plates, the hint, the training ring, and whether it listens. */

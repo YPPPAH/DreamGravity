@@ -92,10 +92,13 @@ There are three ways to play, and each gives something different:
 | Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt |
 
 - **Cards.** 52 cards: for each of Fire, Water, Earth and Air, five Common creatures and a Rare one,
-  three Common equipment and a Rare one, and three blessings. Every card you get rolls one quality from 0 to 100: its stats are the design's base (at 0) up to
-  the base plus 30% (at 100), and 100 is a perfect card, about one in 500. The top of a card
-  shows its value, its level and its serial number. The value is the roll and the rarity; it does not
-  change when the card levels up.
+  three Common equipment and a Rare one, and three blessings. Every stat of every card you get rolls
+  a quality of its own, from 0 to 100: the stat is the design's base (at 0) up to the base plus 30%
+  (at 100). So one copy of a creature can hit hard and be frail, and the next the other way round.
+  About one card in 500 is perfect: every stat at 100, which no stat reaches any other way. A card's
+  face does not show the qualities; its details do, stat by stat. The top of a card shows its value,
+  its level and its serial number, and a creature's damage and health stand beside its name. The
+  value is the rolls and the rarity; it does not change when the card levels up.
 - **Packs.** There is one kind for now, the Starter Pack: three creatures of different elements. You
   win them by playing and buy them with coins. Equipment and blessings only come from expeditions.
 - **Version.** The number under the game's name comes from `js/data/version.js`. Raise it with every
@@ -142,11 +145,18 @@ The server is a Supabase project (free tier):
 4. Put the project's URL and public key in [`js/data/cloud.js`](js/data/cloud.js).
 
 After any change to `js/game`, `js/data` or `server/`, build the function again and deploy it,
-otherwise the server plays by the old rules (a test fails when the built file is stale):
+otherwise the server plays by the old rules. The built file names the files it was made from and
+carries a fingerprint of them, and a test fails as soon as one of them has changed since the build:
 
 ```
 DG_NODE_MODULES=/path/to/node_modules node tools/build-server.mjs     # needs esbuild
 ```
+
+The page and the function are brought up to date one after the other, in either order. While they
+are on different versions of the save, the page plays no move and sends none (the server would play
+it by its own rules, unseen). When the server is the one behind, the top bar shows "updating" and
+the page carries on by itself once the function is deployed. A page somebody still has open from
+before the update shows "reload", and has to be loaded again.
 
 [`tools/supabase/reset.sql`](tools/supabase/reset.sql) erases every save, card and number. It is for
 the one time the game moves to the server, never after.
@@ -159,8 +169,8 @@ rules would not.
 
 Every economy and balance number is in [`js/data/tuning.js`](js/data/tuning.js): pack prices, coin
 rates, XP curves, how fast stages get harder, the rarity table. The cards themselves are in
-[`js/data/cards.js`](js/data/cards.js). Saves never store levels or values, only XP and rolled stats,
-so changing a number takes effect on reload without breaking anyone's save.
+[`js/data/cards.js`](js/data/cards.js). Saves never store levels, stats or values, only XP and the
+quality each stat rolled, so changing a number takes effect on reload without breaking anyone's save.
 
 After a change, run the tests and the balance report:
 

@@ -30,7 +30,12 @@ export function fakeBackend() {
             if (window.__dgOffline) throw new Error('The server could not be reached.');
             const out = await play({ user: user().id, ops: JSON.parse(JSON.stringify(ops)), db, now: now(), seed: () => seeds++ });
             if (out.status !== 200) throw new Error(out.body.error);
-            return JSON.parse(JSON.stringify(out.body));
+            const body = JSON.parse(JSON.stringify(out.body));
+            // the page and the server on different versions of the save: a server that was not deployed
+            // again yet, and a server that was while this page stayed open
+            if (window.__dgOldServer) body.save.v -= 1;
+            if (window.__dgNewServer) body.save.v += 1;
+            return body;
         },
         async addEmail(email) {
             const state = read();

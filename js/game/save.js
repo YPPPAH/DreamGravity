@@ -1,10 +1,10 @@
 // The save file: one plain object. Creating it, checking it, and bringing old versions up to date.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { xpCapOf } from './cards.js';
+import { xpCapOf, statKeys, evenQuality } from './cards.js';
 import { cleanName, isLook } from './profile.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export function newSave(seed, now) {
     return {
@@ -13,7 +13,7 @@ export function newSave(seed, now) {
         createdAt: now,
         coins: T.start.coins,
         packs: { ...T.start.packs },
-        cards: {},                       // uid -> { id, n, q, xp, at }
+        cards: {},                       // uid -> { id, n, q, xp, at }, see js/game/cards.js
         serials: {},                     // card id -> copies created so far
         index: {},                       // card id -> { n, first, best }
         counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
@@ -45,6 +45,13 @@ const MIGRATIONS = {
             return [uid, { ...rest, q: Math.max(0, Math.min(99, q)) }];
         })),
     }),
+    // 4 -> 5: every stat has a quality of its own. A card from before keeps the stats it had: each of
+    // its stats takes the one quality the card rolled
+    4: (s) => ({
+        ...s, v: 5,
+        cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) =>
+            [uid, CARDS[card?.id] ? { ...card, q: evenQuality(card.id, card.q) } : card])),
+    }),
 };
 
 function fail(why) {
@@ -69,7 +76,12 @@ export function validate(save) {
         if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
         if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
         card.xp = Math.min(card.xp, xpCapOf(card));          // a level limit added later applies to old cards too
-        if (!Number.isInteger(card.q) || card.q < 0 || card.q > 100) fail(`card ${uid} has no quality`);
+        // a quality per stat. A stat the design gained after the card was made takes the average of the others
+        const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
+        const rolled = isObj(card.q) ? statKeys(card.id).filter((key) => isQ(card.q[key])) : [];
+        if (!rolled.length) fail(`card ${uid} has no quality`);
+        const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);
+        card.q = Object.fromEntries(statKeys(card.id).map((key) => [key, isQ(card.q[key]) ? card.q[key] : even]));
     }
     // packs of a kind the game no longer has become the pack it gives now, one for one
     for (const [id, n] of Object.entries(save.packs)) {

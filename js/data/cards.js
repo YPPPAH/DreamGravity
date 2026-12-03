@@ -1,7 +1,7 @@
 // The first set, per element: five Common creatures and a Rare one, three Common equipment and one Rare, three Common
 // blessings. Creatures come from packs; equipment and blessings come back from expeditions.
 //
-// A creature has base stats (each copy adds 0% to 30% to them, by its quality), one ability (ready every `cost` turns) and maybe a passive.
+// A creature has base stats (each copy adds 0% to 30% to each of them, by that stat's quality), one ability (ready every `cost` turns) and maybe a passive.
 // Abilities and passives are plain data built from a few blocks (see js/game/effects.js):
 //   ops        damage, heal, shield, status, charge, cleanse
 //   targets    self, target, attacker, allEnemies, allAllies, randomEnemy, weakestEnemy, weakestAlly
@@ -14,7 +14,7 @@ import { T } from './tuning.js';
 
 /**
  * A card's stat for a quality of 0 to 100: the base itself (quality 0) up to the base plus 30% (quality 100).
- * Every copy of a card rolls one quality when it is created; 100 is a perfect card.
+ * Every stat of a card rolls its own quality when the card is created; a card with all of them at 100 is perfect.
  */
 export const rolledStat = (base, quality) => Math.floor(base * (100 + T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100);
 // `base` is what the card is built from; `stats` is the range that gives, [worst, best], for showing

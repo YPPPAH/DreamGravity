@@ -8,7 +8,7 @@
 import { T } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { makeRng } from '../js/game/rng.js';
-import { levelOf, totalXpFor, unitOf, wildUnit, xpForNext } from '../js/game/cards.js';
+import { levelOf, totalXpFor, unitOf, wildUnit, xpForNext, qualityOf, evenQuality } from '../js/game/cards.js';
 import { playOut, replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { stageEnemies, stageInfo, stageMult, farmXp } from '../js/game/stages.js';
@@ -75,7 +75,7 @@ if (on('mirror')) {
 }
 
 // ------------------------------------------------------------------ a scripted player
-const rollValue = (card) => card.q;
+const rollValue = (card) => qualityOf(card);
 
 function journey({ seed, days, sessions = 2, log = false }) {
     let save = newSave(seed, T0);
@@ -202,7 +202,7 @@ if (on('journey')) {
 
 // ------------------------------------------------------------------ growth of the grind
 function referenceSquad(level) {
-    const card = (id, n = 1) => ({ id, n, q: 50, xp: totalXpFor(level), at: 0 });
+    const card = (id, n = 1) => ({ id, n, q: evenQuality(id, 50), xp: totalXpFor(level), at: 0 });
     return [
         unitOf(card('river_otter'), card('coral_shield'), card('tide_blessing')),
         unitOf(card('wild_boar'), card('oak_club'), card('root_blessing')),

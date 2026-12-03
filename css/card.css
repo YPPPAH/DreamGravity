@@ -3,7 +3,7 @@
    so crowns and wings of rarer frames can stick out. Text sizes are multiples of 8px, where the
    Silkscreen font is sharp. */
 .card {
-    --u: 3px; --f-big: 19px; --f-name: 13px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px;
+    --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px;
     position: relative; flex: none; display: block; padding: 0; border: 0; background: none; text-align: left;
     width: calc(56 * var(--u)); height: calc(78 * var(--u)); margin: calc(1 * var(--u)) 0 calc(3 * var(--u));
     font-family: var(--read); font-weight: 700; color: var(--c-top, #e6e9f0);
@@ -11,10 +11,10 @@
 }
 button.card { cursor: pointer; }
 button.card:hover { transform: translateY(calc(-1 * var(--u))); }
-.card--full { --u: 5px; --f-big: 30px; --f-name: 21px; --f-small: 19px; --f-meta: 17px; --f-tag: 16px; }
-@media (max-width: 340px) { .card--full { --u: 4px; --f-big: 24px; --f-name: 17px; --f-small: 15px; --f-meta: 14px; --f-tag: 13px; } }
+.card--full { --u: 5px; --f-big: 30px; --f-name: 21px; --f-bar: 20px; --f-small: 19px; --f-meta: 17px; --f-tag: 16px; }
+@media (max-width: 340px) { .card--full { --u: 4px; --f-big: 24px; --f-name: 17px; --f-bar: 16px; --f-small: 15px; --f-meta: 14px; --f-tag: 13px; } }
 /* with room to spare, small cards grow one step and their text with them */
-@media (min-width: 720px) { .card--tile { --u: 4px; --f-big: 24px; --f-name: 17px; --f-small: 15px; --f-meta: 14px; --f-tag: 13px; } }
+@media (min-width: 720px) { .card--tile { --u: 4px; --f-big: 24px; --f-name: 17px; --f-bar: 16px; --f-small: 15px; --f-meta: 14px; --f-tag: 13px; } }
 
 .card-art { position: absolute; left: calc(4 * var(--u)); top: calc(11 * var(--u)); width: calc(48 * var(--u)); height: calc(36 * var(--u)); }
 .card-frame { position: absolute; left: calc(-8 * var(--u)); top: calc(-12 * var(--u)); width: calc(72 * var(--u)); height: calc(94 * var(--u)); pointer-events: none; }
@@ -31,9 +31,22 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
     font-size: var(--f-meta); line-height: calc(3 * var(--u)); white-space: nowrap;
 }
 .card-name {
-    position: absolute; left: calc(4 * var(--u)); top: calc(48 * var(--u)); width: calc(48 * var(--u)); height: calc(6 * var(--u)); line-height: calc(6 * var(--u));
-    text-align: center; white-space: nowrap; overflow: hidden; font-size: var(--f-name); color: var(--c-bar, #c9ced8);
+    position: absolute; left: calc(4 * var(--u)); top: calc(48 * var(--u)); box-sizing: border-box; width: calc(48 * var(--u)); height: calc(6 * var(--u));
+    display: flex; align-items: center; justify-content: center; gap: calc(0.67 * var(--u)); padding: 0 calc(0.67 * var(--u));
+    line-height: calc(6 * var(--u)); white-space: nowrap; overflow: hidden; font-size: var(--f-name); color: var(--c-bar, #c9ced8);
 }
+.card-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A creature: its name on the left, damage and health on the right. The numbers keep their size; a
+   long name is set smaller until it fits (--fit, measured by js/ui/card.js). */
+.card-name--stats { justify-content: space-between; }
+.card-name--stats .card-name-text { flex: 1 1 0; font-size: calc(var(--f-name) * var(--fit, 1)); }
+.card-name-stats { flex: none; display: inline-flex; align-items: center; gap: calc(1 * var(--u)); font-size: var(--f-bar); line-height: 1; color: #fff1c8; }
+.card-name-stats .card-stat { gap: 1px; }
+/* the icons are 7 art pixels: one and a half screen pixels each on a small card, two and three on larger ones */
+.card-name .card-name-stats .card-stat .ico { height: 10.5px; }
+@media (min-width: 720px) { .card--tile .card-name-stats .card-stat .ico { height: 14px; } }
+.card--full .card-name-stats .card-stat .ico { height: 21px; }
+@media (max-width: 340px) { .card--full .card-name-stats .card-stat .ico { height: 14px; } }
 .card-body {
     position: absolute; left: calc(5 * var(--u)); top: calc(55.5 * var(--u)); width: calc(46 * var(--u)); height: calc(17 * var(--u));
     display: flex; flex-direction: column; justify-content: space-evenly; overflow: hidden;
@@ -48,6 +61,8 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
 .card-line { white-space: nowrap; overflow: hidden; }
 .card-line { font-weight: 600; }
 .card-line--soft { opacity: .78; }
+/* a creature's box holds the names of its ability and its passive, and nothing else */
+.card[data-kind='creature']:not(.card--design) .card-body { justify-content: center; gap: calc(1 * var(--u)); font-size: var(--f-name); }
 .card-tag {
     position: absolute; left: 0; top: calc(73 * var(--u)); width: 100%; height: calc(7 * var(--u)); line-height: calc(7 * var(--u));
     text-align: center; font-size: var(--f-tag); letter-spacing: 1px; text-transform: uppercase; color: var(--c-tag, #c9ced8);
@@ -57,20 +72,11 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
     background: #ffd24a; color: #1a1020; font-size: 12px; font-weight: 700; text-transform: uppercase; box-shadow: 0 0 0 2px #0d0f1f;
 }
 
-/* Quality, 0 to 100, on the bottom right corner of the picture. */
-.card-q {
-    position: absolute; right: calc(4 * var(--u)); top: calc(40 * var(--u)); min-width: calc(9 * var(--u)); height: calc(7 * var(--u)); padding: 0 calc(1 * var(--u));
-    display: grid; place-items: center; font-size: var(--f-name); font-weight: 700; line-height: 1; color: #1a1020; background: #c9ced8; box-shadow: 0 0 0 2px #0d0f1f;
-}
-.card-q--mid { background: #8ae89a; }
-.card-q--high { background: #86c0ff; }
-.card-q--max { background: #ffd24a; }
-
 /* A perfect roll: every stat at the top of its range. A gold star, a glow, and a band of light that
    crosses the whole card every few seconds. */
 .card--perfect { filter: drop-shadow(0 calc(2 * var(--u)) 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 calc(2 * var(--u)) rgba(255, 210, 74, .85)); }
 .card-star {
-    position: absolute; left: calc(-2 * var(--u)); top: calc(-3 * var(--u)); width: calc(8 * var(--u)); height: calc(8 * var(--u));
+    position: absolute; left: calc(-3.5 * var(--u)); top: calc(-4.5 * var(--u)); width: calc(8 * var(--u)); height: calc(8 * var(--u));
     display: grid; place-items: center; background: #ffd24a; color: #1a1020; font-family: var(--sans); font-size: calc(5.5 * var(--u)); line-height: 1;
     box-shadow: 0 0 0 2px #0d0f1f; animation: star-pulse 1.6s steps(4) infinite;
 }

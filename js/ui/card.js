@@ -3,7 +3,7 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { levelOf, statsOf, valueOf, isPerfect } from '../game/cards.js';
-import { h, pix, icon, num } from './dom.js';
+import { h, append, pix, icon, num } from './dom.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing' };
 
@@ -22,13 +22,34 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
         pix(art, '', 'card-art'),
         pix(`assets/frame/${def.rarity}.png`, '', 'card-frame'),
         pix(`assets/icon/el-${def.element}.png`, T.elementNames[def.element], 'card-el'),
-        h('span', { class: 'card-name' }, def.name),
+        h('span', { class: 'card-name' }, h('span', { class: 'card-name-text' }, def.name)),
         h('span', { class: 'card-tag' }, rarity.name),
     );
     return el;
 }
 
 const stat = (name, alt, value) => h('span', { class: 'card-stat' }, icon(name, alt), h('span', null, value));
+
+// A creature's name shares its bar with the damage and health numbers, which keep their size. A name
+// too long for what is left of the bar is set smaller until it fits. That can only be measured on the
+// page, so each such bar is watched: it is fitted when it first shows and whenever its size changes.
+const FIT_MIN = 0.5;
+function fitNames(bars) {
+    const live = bars.filter((bar) => bar.isConnected && bar.clientWidth > 0);
+    for (const bar of live) bar.style.setProperty('--fit', '1');
+    const fits = live.map((bar) => {
+        const text = bar.firstElementChild;
+        // (scrollWidth is the name's full width when it does not fit, clientWidth the room it has)
+        return text.scrollWidth > text.clientWidth ? Math.max(FIT_MIN, Math.floor(text.clientWidth / text.scrollWidth * 97) / 100) : 1;
+    });
+    live.forEach((bar, i) => { if (fits[i] < 1) bar.style.setProperty('--fit', String(fits[i])); });
+}
+const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
+    fitNames(entries.map((e) => e.target));
+    for (const e of entries) if (!e.target.isConnected) watcher.unobserve(e.target);
+}) : null;
+// (text is measured in the font it is drawn in: when a font arrives later, measure again)
+if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => fitNames([...document.querySelectorAll('.card-name--stats')]));
 
 /**
  * A small square with another card's picture in it: what a creature carries, or the creature that
@@ -56,11 +77,15 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     );
     const body = h('div', { class: 'card-body' });
     if (def.kind === 'creature') {
-        body.append(
-            h('div', { class: 'card-stats' }, stat('dmg', 'Damage', s.damage), stat('hp', 'Health', s.health)),
+        // damage and health sit in the name's bar, to the right of the name
+        const bar = el.querySelector('.card-name');
+        bar.classList.add('card-name--stats');
+        bar.append(h('span', { class: 'card-name-stats' }, stat('dmg', 'Damage', s.damage), stat('hp', 'Health', s.health)));
+        watcher?.observe(bar);
+        append(body, [
             h('div', { class: 'card-line' }, def.ability.name),
-            h('div', { class: 'card-line card-line--soft' }, def.passive ? def.passive.name : ''),
-        );
+            def.passive ? h('div', { class: 'card-line card-line--soft' }, def.passive.name) : null,
+        ]);
     } else if (def.kind === 'equipment') {
         body.append(
             h('div', { class: 'card-stats' }, s.damage ? stat('dmg', 'Damage', `+${s.damage}`) : null, s.health ? stat('hp', 'Health', `+${s.health}`) : null),
@@ -83,14 +108,12 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         with_ = `, carried by ${CARDS[links.creature.id].name}`;
     }
     if (badge) el.append(h('span', { class: 'card-badge' }, badge));
-    // the card's quality, 0 to 100, on the corner of its picture
-    el.append(h('span', { class: `card-q card-q--${card.q >= 100 ? 'max' : card.q >= 75 ? 'high' : card.q >= 40 ? 'mid' : 'low'}`, title: 'Quality, 0 to 100' }, card.q));
     const perfect = isPerfect(card);
     if (perfect) {
         el.classList.add('card--perfect');
         el.append(h('span', { class: 'card-shine', 'aria-hidden': 'true' }), h('span', { class: 'card-star', title: 'Perfect roll' }));
     }
-    el.setAttribute('aria-label', `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}, quality ${card.q} of 100${perfect ? ', a perfect card' : ''}${with_}`);
+    el.setAttribute('aria-label', `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
     return el;
 }
 
@@ -101,7 +124,7 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
     const range = (key) => `${def.stats[key][0]}-${def.stats[key][1]}`;
     const body = h('div', { class: 'card-body' });
     if (!found) {
-        el.querySelector('.card-name').textContent = '???';
+        el.querySelector('.card-name-text').textContent = '???';
         body.append(h('div', { class: 'card-line' }, 'Not found yet'));
     } else if (def.kind === 'creature') {
         body.append(
@@ -109,11 +132,12 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
             h('div', { class: 'card-stats' }, stat('hp', 'Health', range('health'))),
         );
     } else if (def.kind === 'equipment') {
-        body.append(
+        // (an equipment has damage, health or both: `append` leaves out the one it does not have)
+        append(body, [
             def.stats.damage ? h('div', { class: 'card-stats' }, stat('dmg', 'Damage', `+${range('damage')}`)) : null,
             def.stats.health ? h('div', { class: 'card-stats' }, stat('hp', 'Health', `+${range('health')}`)) : null,
             h('div', { class: 'card-line' }, 'Equipment'),
-        );
+        ]);
     } else {
         body.append(h('div', { class: 'card-stats card-stats--text' }, h('span', { class: 'card-stat' }, `${def.short} ${range('power')}%`)), h('div', { class: 'card-line' }, 'Blessing'));
     }

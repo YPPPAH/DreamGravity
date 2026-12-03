@@ -2,7 +2,9 @@
 // place to place, and saves a screenshot of every step to build/shots/. Fails on any console error,
 // failed request or uncaught exception.
 //   DG_NODE_MODULES=<folder with playwright-core and @sparticuz/chromium> node tools/e2e/run.mjs [phone|desktop|server|lobby]
-import { launchBrowser, openPage, shoot, ROOT } from './browser.mjs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { launchBrowser, openPage, shoot, ROOT, SHOTS } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
 const SIZES = { phone: { width: 390, height: 844, scale: 2 }, desktop: { width: 1280, height: 800, scale: 1 } };
@@ -30,9 +32,17 @@ function outpost(page) {
 }
 
 async function walk(name) {
+    // the screenshots of an earlier run go first: a step added since then moves the numbers of all that follow
+    if (existsSync(SHOTS)) for (const file of readdirSync(SHOTS)) if (file.startsWith(`${name}-`) && file.endsWith('.png')) rmSync(join(SHOTS, file));
     const { page, problems } = await openPage(browser, `${server.url}/index.html`, SIZES[name]);
     let n = 0;
-    const shot = async (label) => { await page.waitForTimeout(250); await shoot(page, `${name}-${String(++n).padStart(2, '0')}-${label}`); };
+    // every screenshot is also read: a value that was never filled in shows as one of these words
+    const shot = async (label) => {
+        await page.waitForTimeout(250);
+        await shoot(page, `${name}-${String(++n).padStart(2, '0')}-${label}`);
+        const junk = await page.evaluate(() => document.body.innerText.match(/\b(null|undefined|NaN)\b/g) || []);
+        if (junk.length) { failed = true; console.log(`  [${name}] FAILED: "${junk[0]}" is written on the screen at ${label}`); }
+    };
     const { click, leave, visit, tab } = outpost(page);
     const dg = (code) => page.evaluate(code);
     const note = (text) => console.log(`  [${name}] ${text}`);
@@ -110,8 +120,12 @@ async function walk(name) {
     await page.locator('.grid .card[data-kind="creature"]').first().click();
     await shot('card-detail');
     check(await page.locator('.detail .wheel').count() === 1, 'a creature\'s details should show the element wheel');
-    check(await page.locator('.detail .statchip').count() === 3, 'a creature\'s details should show quality, damage and health as three short chips');
-    check(await page.locator('.grid .card .card-q').count() === 3, 'every card should show its quality');
+    check(await page.locator('.detail .statchip').count() === 2, 'a creature\'s details should show damage and health as two short chips');
+    check(await page.locator('.detail .statchip .quality').count() === 2, 'and each of the two should show its own quality');
+    check(await page.locator('.card .card-q').count() === 0 && !/quality/i.test(await page.locator('.grid').innerText()), 'no card should show a quality on its face');
+    const twoStats = await page.evaluate(() => Object.values(window.__dg.store.save.cards).every((c) => Number.isInteger(c.q.damage) && Number.isInteger(c.q.health)));
+    check(twoStats, 'every creature should have a quality for its damage and one for its health');
+    const chestCard = await page.evaluate(() => document.querySelector('.grid .card').getBoundingClientRect().width);
     // the browser's Back with a card's details open closes the details and keeps the menu under them
     await page.goBack();
     await page.waitForSelector('.detail', { state: 'detached' });
@@ -119,6 +133,33 @@ async function walk(name) {
     check(await page.locator('.placepanel[data-place="chest"]').isVisible(), 'the browser\'s Back should close a card\'s details and leave the chest open');
     check(await page.evaluate(() => location.hash) === '#/chest', 'and the address should still be the chest\'s');
     check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock.is-empty').count() === 6, 'each squad creature should show an empty equipment and blessing place');
+    // a creature's damage and health sit in the bar with its name, to the right of it, and nothing is cut off
+    const bars = await page.evaluate(() => [...document.querySelectorAll('.grid .card[data-kind="creature"]')].map((card) => {
+        const box = (el) => el.getBoundingClientRect();
+        const [bar, text, stats] = ['.card-name', '.card-name-text', '.card-name-stats'].map((q) => card.querySelector(q));
+        return {
+            name: text.textContent, numbers: stats ? stats.innerText.trim().split(/\s+/).join(' ') : '', icons: stats ? stats.querySelectorAll('img').length : 0,
+            right: !!stats && box(stats).left >= box(text).left + 4 && box(stats).right <= box(bar).right + 0.5 && box(stats).top >= box(bar).top - 0.5 && box(stats).bottom <= box(bar).bottom + 0.5,
+            cut: text.scrollWidth > text.clientWidth, px: parseFloat(getComputedStyle(text).fontSize),
+            inBody: card.querySelectorAll('.card-body .card-stat').length,
+        };
+    }));
+    check(bars.length === 3 && bars.every((b) => b.right && b.icons === 2 && /^\d+ \d+$/.test(b.numbers)), `damage and health should be in the name's bar, right of the name (${JSON.stringify(bars)})`);
+    check(bars.every((b) => !b.cut && b.px >= 8), `a creature's name should be whole and readable beside its numbers (${JSON.stringify(bars)})`);
+    check(bars.every((b) => b.inBody === 0), 'and they should not be written a second time under it');
+    // sorting by quality goes by the average of a card's stats
+    await page.locator('.chips .chip', { hasText: 'Quality' }).click();
+    const byQuality = await page.evaluate(async () => {
+        const { CARDS } = await import('./js/data/cards.js');
+        const { qualityOf } = await import('./js/game/cards.js');
+        const cards = Object.values(window.__dg.store.save.cards);
+        return [...document.querySelectorAll('.grid .card')].map((el) => {
+            const label = el.getAttribute('aria-label');
+            return qualityOf(cards.find((c) => label.startsWith(`${CARDS[c.id].name},`) && label.includes(`number ${c.n}`)));
+        });
+    });
+    check(byQuality.length === 3 && byQuality.every((q, i) => i === 0 || q <= byQuality[i - 1]), `the Quality order should put the best rolls first (${byQuality})`);
+    await page.locator('.chips .chip', { hasText: 'Value' }).click();
     await tab('Squad');
     await shot('chest-squad');
     await page.locator('.part--c .part-main').first().click();
@@ -157,6 +198,9 @@ async function walk(name) {
     await visit('forge');
     await shot('forge');
     check(await page.locator('.grid .card').count() === 28, 'the forge should hold the 28 equipment and blessings');
+    // the cards of the book and the forge are a size smaller than the cards in the chest, and more than one fits a row
+    const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
+    check(small.w < chestCard && small.perRow >= 2, `the forge's cards should be smaller than the chest's (${small.w} against ${chestCard}) and stand side by side (${small.perRow} a row)`);
 
     // ---- the cave: a hand-played battle on the Trail
     await visit('cave');
@@ -239,7 +283,30 @@ async function walk(name) {
         await page.locator('.grid .card:not([data-kind="creature"])').first().click();
         await shot('item-detail');
         check(await page.locator('.detail .carry-item').count() === 1, 'an item in use should show its creature');
+        const itemStats = await page.evaluate(async () => {
+            const { CARDS } = await import('./js/data/cards.js');
+            const name = document.querySelector('.detail .card-name-text').textContent;
+            return Object.keys(Object.values(CARDS).find((def) => def.name === name).base).length;
+        });
+        check(await page.locator('.detail .statchip .quality').count() === itemStats, `an item's details should show a quality for each of its stats (${itemStats})`);
         await click('Close');
+        // found items in the forge: an equipment shows one line per stat it has, and nothing for a stat it has not
+        await visit('forge');
+        await page.locator('.index .card:not(.card--hidden)').first().scrollIntoViewIfNeeded();
+        await shot('forge-found');
+        const found = await page.evaluate(async () => {
+            const { CARDS } = await import('./js/data/cards.js');
+            const defs = Object.values(CARDS);
+            return {
+                want: Object.keys(window.__dg.store.save.index).filter((id) => CARDS[id].kind !== 'creature').length,
+                cards: [...document.querySelectorAll('.index .card:not(.card--hidden)')].map((el) => {
+                    const def = defs.find((d) => d.name === el.querySelector('.card-name-text').textContent);
+                    return { name: def.name, kind: def.kind, stats: Object.keys(def.base).length, lines: el.querySelectorAll('.card-body .card-stat').length, text: el.querySelector('.card-body').innerText.replace(/\n/g, ' / ') };
+                }),
+            };
+        });
+        check(found.cards.length === found.want && found.want >= 1, `the forge should show the ${found.want} items found so far (${found.cards.length})`);
+        check(found.cards.every((c) => c.lines === c.stats && !/null|undefined/.test(c.text)), `a found item should show each of its stats once and nothing else (${JSON.stringify(found.cards)})`);
     }
 
     // ---- the info mode of the battle, on a practice fight with Auto
@@ -357,7 +424,8 @@ async function walk(name) {
     await page.evaluate(async () => {
         const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         const save = state.db.saves[state.user.id].data;
-        save.cards[save.squad[0].c].q = 100;
+        const card = save.cards[save.squad[0].c];
+        for (const key of Object.keys(card.q)) card.q[key] = 100;
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(state));
         await window.__dg.store.sync();
     });
@@ -365,6 +433,14 @@ async function walk(name) {
     await page.waitForTimeout(150);
     // (an item can roll perfect by itself, so there may be more than one)
     check(await page.locator('.grid .card--perfect[data-kind="creature"] .card-star').count() >= 1, 'a perfect card should carry a star');
+    const starOnValue = await page.evaluate(() => [...document.querySelectorAll('.grid .card--perfect')].some((card) => {
+        const [a, b] = [card.querySelector('.card-star').getBoundingClientRect(), card.querySelector('.card-value').getBoundingClientRect()];
+        return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    }));
+    check(!starOnValue, 'the star of a perfect card should not cover its value');
+    await page.locator('.grid .card--perfect[data-kind="creature"]').first().click();
+    check(await page.locator('.detail .quality--max').count() === 2 && /perfect/i.test(await page.locator('.detail .perfect-note').innerText()), 'a perfect creature\'s details should show 100 for both stats');
+    await click('Close');
     await shot('perfect');
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
@@ -395,6 +471,44 @@ async function cloudWalk() {
     await page.getByText(/That needs the server/).waitFor();
     check(await dg('Object.keys(__dg.store.save.cards).length') === 0 && await dg('__dg.store.save.packs.starter') === 1, 'without a connection a pack should stay unopened');
     await page.evaluate(() => { window.__dgOffline = false; });
+    // A server that was not deployed again after the page changed (or the other way round). It plays what
+    // it is sent, by its own rules, and answers in a form the page cannot read. So: what was on its way
+    // when that was found out is not sent twice, nothing more is sent, and the page says what is going on.
+    await page.getByText(/That needs the server/).waitFor({ state: 'detached', timeout: 8000 });
+    await dg('__dg.store.sync()');
+    const serverSave = async () => { const state = await fake(); return state.db.saves[state.user.id].data; };
+    await page.evaluate(() => {
+        const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        state.db.saves[state.user.id].data.coins = 450;
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(state));
+    });
+    await dg('__dg.store.sync()');
+    await page.evaluate(() => { window.__dgOldServer = true; });
+    check((await dg('__dg.store.dispatch({ type: "buyPack", pack: "starter" })')).error === undefined, 'a move made before the page knows about the other version is played at once, as always');
+    check(await dg('__dg.store.sync()') === false, 'the answer of a server on another version should not be taken');
+    check((await serverSave()).coins === 300 && (await serverSave()).packs.starter === 2, 'the server has played the move that was on its way');
+    check(await page.locator('.net').innerText() === 'updating' && await page.locator('.net').isVisible(), 'a server on another version should show as "updating" in the top bar, not as "offline"');
+    await dg('__dg.store.sync()');
+    await dg('__dg.store.sync()');
+    check((await serverSave()).coins === 300 && (await serverSave()).packs.starter === 2, 'and that move should not be sent to it a second time');
+    check(/being updated/.test((await dg('__dg.store.dispatch({ type: "buyPack", pack: "starter" })')).error || ''), 'while the versions differ a move should be refused with the reason');
+    await click('Open'); await page.locator('.pack-open').click();
+    await page.getByText(/being updated: this page and the server are on different versions/).waitFor();
+    check((await serverSave()).packs.starter === 2 && Object.keys((await serverSave()).cards).length === 0, 'and nothing more should reach the server: the pack stays unopened there');
+    await page.evaluate(() => { window.__dgOldServer = false; });
+    check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'once the versions agree the mark should go');
+    check(await dg('__dg.store.save.coins') === 300 && await dg('__dg.store.save.packs.starter') === 2, 'and the page should show the game as the server has it');
+    await page.getByText(/being updated/).waitFor({ state: 'detached', timeout: 8000 });
+    // the other way round: the server was brought up to date while this page stayed open. Only loading
+    // the page again helps, so that is what it says
+    await page.evaluate(() => { window.__dgNewServer = true; });
+    check(await dg('__dg.store.sync()') === false && await page.locator('.net').innerText() === 'reload', 'a page from before an update should say "reload" in the top bar');
+    await click('Open'); await page.locator('.pack-open').click();
+    await page.getByText('The game was updated. Reload this page to play on.').waitFor();
+    check((await serverSave()).packs.starter === 2 && Object.keys((await serverSave()).cards).length === 0, 'and it should not open a pack it could not show');
+    await page.evaluate(() => { window.__dgNewServer = false; });
+    check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'the mark should go when the versions agree again');
+    await page.getByText(/The game was updated/).waitFor({ state: 'detached', timeout: 8000 });
     await click('Open'); await page.locator('.pack-open').click(); await click('Turn all over'); await page.waitForTimeout(700); await click('Done');
     check(await dg('Object.values(__dg.store.save.cards).every((c) => c.n === 101)'), 'a guest\'s cards should take their numbers from the shared count');
     const guestId = (await fake()).user.id;

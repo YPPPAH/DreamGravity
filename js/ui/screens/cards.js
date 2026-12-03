@@ -2,7 +2,7 @@
 // equipment and blessings (the forge), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, isPerfect, isMaxLevel, valueOf, unitOf, uidOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks } from '../../game/ops.js';
@@ -14,11 +14,12 @@ import { elementWheel } from '../elements.js';
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
     value: ['Value', (a, b) => valueOf(b) - valueOf(a)],
-    quality: ['Quality', (a, b) => b.q - a.q || valueOf(b) - valueOf(a)],
+    quality: ['Quality', (a, b) => qualityOf(b) - qualityOf(a) || valueOf(b) - valueOf(a)],
     level: ['Level', (a, b) => b.xp - a.xp || valueOf(b) - valueOf(a)],
     newest: ['Newest', (a, b) => b.at - a.at || b.n - a.n],
 };
-const rollValue = (card) => card.q;
+/** Which of two copies of a design is the better one: by value (the rolls, weighed), then by the rolls themselves. */
+const betterCopy = (a, b) => valueOf(a) - valueOf(b) || qualityOf(a) - qualityOf(b);
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');
@@ -66,7 +67,7 @@ export function mineView(ui) {
 
 function index(ui, all, about) {
     const s = ui.store.save;
-    return h('div', null, h('p', { class: 'plain index-about' }, about), T.elements.map((el) => {
+    return h('div', { class: 'index' }, h('p', { class: 'plain index-about' }, about), T.elements.map((el) => {
         // rarest first; cards of the same rarity keep the set's order
         const ids = all.filter((id) => CARDS[id].element === el).sort((a, b) => RARITY[CARDS[b].rarity].order - RARITY[CARDS[a].rarity].order);
         const have = ids.filter((id) => s.index[id]).length;
@@ -82,12 +83,22 @@ function index(ui, all, about) {
 const STAT_ICON = { damage: ['dmg', 'Damage'], health: ['hp', 'Health'] };
 const statLabel = (def, key) => (STAT_ICON[key] ? icon(...STAT_ICON[key]) : h('span', { class: 'statchip-word' }, def.short));
 
-/** One number of a card, short: "31 of 32" is the card's own value and what the best roll would give. */
-function statChip(def, key, value, best, plus = 0) {
+const qualityTier = (quality) => (quality >= 100 ? 'max' : quality >= 75 ? 'high' : quality >= 40 ? 'mid' : 'low');
+
+/**
+ * One stat of a card, short. "31 of 32" is the card's own number and what the best roll would give
+ * at its level; under it, the quality that stat rolled, 0 to 100, as a bar.
+ */
+function statChip(def, key, value, best, quality, plus = 0) {
     const unit = key === 'power' ? '%' : '';
     const sign = def.kind === 'equipment' ? '+' : '';
-    return h('span', { class: `statchip ${value >= best ? 'is-max' : ''}`.trim() }, statLabel(def, key), h('strong', null, `${sign}${value}${unit}`), h('span', { class: 'soft' }, `of ${best}${unit}`),
-        plus > 0 ? h('span', { class: 'statchip-plus', title: 'From what it carries' }, `+${plus}`) : null);
+    return h('div', { class: `statchip statchip--rolled ${value >= best ? 'is-max' : ''}`.trim(), data: { stat: key } },
+        h('span', { class: 'statchip-main' }, statLabel(def, key), h('strong', null, `${sign}${value}${unit}`), h('span', { class: 'soft' }, `of ${best}${unit}`),
+            plus > 0 ? h('span', { class: 'statchip-plus', title: 'From what it carries' }, `+${plus}`) : null),
+        h('span', { class: `quality quality--${qualityTier(quality)}`, title: `Quality ${quality} of 100: this stat is its base plus ${bonusPct(quality).toFixed(1)}%` },
+            h('span', { class: 'quality-word' }, 'Quality'),
+            h('span', { class: 'quality-bar' }, h('span', { class: 'quality-fill', style: { width: `${quality}%` } })),
+            h('strong', { class: 'quality-n' }, quality)));
 }
 
 /** The same for a design in the index, which has a range and no roll. */
@@ -176,12 +187,9 @@ export function openCard(ui, uid) {
                     h('span', { class: 'xpline-lv' }, `LV ${lv.level}`),
                     h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: isMaxLevel(card) ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })),
                     h('span', { class: 'xpline-n' }, isMaxLevel(card) ? 'Max level' : `${num(lv.into)}/${num(lv.need)} XP`)),
-                h('div', { class: 'statchips' },
-                    h('span', { class: `statchip ${card.q >= 100 ? 'is-max' : ''}`.trim(), title: `Quality: this card adds ${bonusPct(card).toFixed(1)}% to its base stats (nothing at 0, 30% at 100)` },
-                        h('span', { class: 'statchip-word' }, 'Quality'), h('strong', null, card.q), h('span', { class: 'soft' }, 'of 100')),
-                    STATS.map((key) => (def.stats[key] ? statChip(def, key, stats[key], best[key], plus[key] || 0) : null))),
+                h('div', { class: 'statchips' }, statKeys(card.id).map((key) => statChip(def, key, stats[key], best[key], card.q[key], plus[key] || 0))),
                 ...rulesText(def, card),
-                isPerfect(card) ? h('p', { class: 'perfect-note' }, 'A perfect card: quality 100.') : null,
+                isPerfect(card) ? h('p', { class: 'perfect-note' }, `A perfect card: quality 100${statKeys(card.id).length > 1 ? ' on every stat' : ''}.`) : null,
                 h('h3', { class: 'head head--small' }, isAway ? 'Out on an expedition' : link ? `In your squad, slot ${link.slot + 1}` : 'Put in your squad'),
                 carry ? h('div', { class: 'carry' }, carry) : null,
                 isAway ? null : h('div', { class: 'row row--wrap' },
@@ -202,10 +210,10 @@ function openFeed(ui, targetUid, after) {
     const bonus = feedBonus(s.progress.cleared);
     const list = Object.entries(s.cards).filter(([uid]) => uid !== targetUid && !busy.has(uid)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
     const chosen = new Set();
-    // a spare copy is any copy that is not the best roll of its design
+    // a spare copy is any copy that is not the best one of its design
     const best = {};
     for (const [uid, c] of Object.entries(s.cards)) {
-        if (!best[c.id] || rollValue(c) > rollValue(s.cards[best[c.id]])) best[c.id] = uid;
+        if (!best[c.id] || betterCopy(c, s.cards[best[c.id]]) > 0) best[c.id] = uid;
     }
     const summary = h('p', { class: 'plain' });
     const go = button('Feed', () => feed(), { cls: 'btn--go', disabled: true });

@@ -1,8 +1,9 @@
 // Card instances: creating them, and working out level, stats and value from what is stored.
 //
-// A stored card is tiny: { id, n, r, xp, at }
-//   id  card design          n   serial number (the nth copy of that design created in this save)
-//   q   its quality, 0-100   xp  experience     at  when it was created
+// A stored card is tiny: { id, n, q, xp, at }
+//   id  card design          n   serial number (one count per design, for everybody)
+//   q   the quality of each of its stats, 0-100: { damage, health } or { power }
+//   xp  experience           at  when it was created
 // Level, effective stats and value are always derived here, never stored, so retuning the curves in
 // tuning.js never needs a save conversion.
 import { T, RARITY } from '../data/tuning.js';
@@ -65,19 +66,34 @@ export function serialGiver(counters, given = null) {
     };
 }
 
-/** Creates a card of design `id` with its own quality. `rng` comes from js/game/rng.js. */
+/** The stats a card of this design has, in the order they are rolled and shown. */
+export const statKeys = (id) => Object.keys(CARDS[id].base);
+
+/** A quality for every stat of a design, all the same: what a card with even rolls holds. */
+export const evenQuality = (id, quality) => Object.fromEntries(statKeys(id).map((key) => [key, quality]));
+
+/** Creates a card of design `id`. Each of its stats rolls a quality of its own. `rng` comes from js/game/rng.js. */
 export function mint(id, rng, serial, now) {
     if (!CARDS[id]) throw new Error(`unknown card: ${id}`);
-    // one card in perfectOdds is perfect; the rest lean towards the middle and stop at 99
-    const q = rng.int(T.roll.perfectOdds) === 0 ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
+    // one card in perfectOdds is perfect: every stat at 100. On every other card each stat rolls by
+    // itself, leans towards the middle and stops at 99
+    const perfect = rng.int(T.roll.perfectOdds) === 0;
+    const q = {};
+    for (const key of statKeys(id)) q[key] = perfect ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
     return { id, n: serial, q, xp: 0, at: now };
 }
 
-/** The share of its base a card's quality adds, in percent: 0 to 30. */
-export const bonusPct = (card) => T.roll.minPct + card.q * (T.roll.maxPct - T.roll.minPct) / 100;
+/** The share of its base a stat's quality adds, in percent: 0 to 30. */
+export const bonusPct = (quality) => T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100;
+
+/** The card's qualities weighed as one number, 0 to 100: for putting cards in order. */
+export function qualityOf(card) {
+    const keys = statKeys(card.id);
+    return keys.reduce((sum, key) => sum + card.q[key], 0) / keys.length;
+}
 
 /** The card's stats as rolled, before any level. */
-export const rolledStats = (card) => Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, rolledStat(base, card.q)]));
+export const rolledStats = (card) => Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, rolledStat(base, card.q[key])]));
 
 const grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) / 100);
 
@@ -104,12 +120,12 @@ export function valueOf(card) {
     return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
 
-/** A perfect card: quality 100. */
-export const isPerfect = (card) => card.q >= 100;
+/** A perfect card: every stat at quality 100. */
+export const isPerfect = (card) => statKeys(card.id).every((key) => card.q[key] >= 100);
 
 /** The stats this card would have at its level with the best roll there is: the "of 32" beside its "31". */
 export function bestStatsOf(card) {
-    return statsOf({ ...card, q: 100 });
+    return statsOf({ ...card, q: evenQuality(card.id, 100) });
 }
 
 function fill(node, power) {

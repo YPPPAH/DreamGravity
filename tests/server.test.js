@@ -77,7 +77,7 @@ test('time is the server\'s: the Farm earns by its clock, and an expedition cann
     const save = db.saves.ana.data;
     save.progress.cleared = 3;
     for (const slot of save.squad) save.cards[slot.c].xp = totalXpFor(8);
-    save.cards['pike#900'] = { id: 'pike', n: 900, q: 50, xp: 0, at: NOW };
+    save.cards['pike#900'] = { id: 'pike', n: 900, q: { damage: 50, health: 50 }, xp: 0, at: NOW };
     w.store.set(db);
     r = await w.send('ana', [{ type: 'farm', on: true, stage: 2 }, { type: 'startExpedition', tier: 'short', cards: ['pike#900'] }]);
     assert.deepEqual(r.body.results.map((x) => !!x.result), [true, true]);
@@ -146,12 +146,22 @@ test('starting over makes a new game on the server, and the built bundle is the 
     const r = await w.send('ana', [{ type: 'restart' }]);
     assert.deepEqual([Object.keys(r.body.save.cards).length, r.body.save.packs, r.body.save.coins], [0, { starter: 1 }, T.start.coins]);
     assert.equal(w.data().cards.length, 3, 'the ledger keeps what was created');
-    // supabase/functions/play/index.ts is built from the sources; a stale one would run old rules
+});
+
+test('the built server file is the current code', async () => {
+    // supabase/functions/play/index.ts is built from the sources, and it is what gets deployed: a stale
+    // one would run old rules. It names the files it was built from and carries one fingerprint over
+    // them; any change to one of them since the build shows here.
     const { readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const { stampOf, stampIn } = await import('../tools/server-stamp.mjs');
+    const stale = 'supabase/functions/play/index.ts is out of date: run tools/build-server.mjs (see the README), then deploy the function again';
     const built = readFileSync(new URL('../supabase/functions/play/index.ts', import.meta.url), 'utf8');
-    for (const file of ['../js/data/tuning.js', '../js/data/cards.js']) {
-        const src = readFileSync(new URL(file, import.meta.url), 'utf8');
-        for (const m of src.matchAll(/(?:creature|equipment|blessing)\('([a-z_]+)'/g)) assert.ok(built.includes(m[1]), `the server bundle is missing ${m[1]}: run tools/build-server.mjs`);
-    }
-    assert.ok(built.includes(`growA: ${T.stage.growA}`) && built.includes('restart') && built.includes('setProfile'), 'the server bundle is out of date: run tools/build-server.mjs');
+    const stamp = stampIn(built);
+    assert.ok(stamp && Array.isArray(stamp.files) && stamp.files.length > 5, stale);
+    for (const file of ['server/edge.js', 'server/play.js', 'js/game/ops.js', 'js/game/cards.js', 'js/game/save.js', 'js/data/cards.js', 'js/data/tuning.js']) assert.ok(stamp.files.includes(file), `${file} is not in the built server file`);
+    assert.ok(stamp.files.every((file) => /^(server|js\/game|js\/data)\/[a-z-]+\.js$/.test(file)), 'the server is built from server/, js/game and js/data only');
+    let now;
+    try { now = stampOf(fileURLToPath(new URL('..', import.meta.url)), stamp.files); } catch { now = 'a file it was built from is gone'; }
+    assert.equal(now, stamp.sha256, stale);
 });
