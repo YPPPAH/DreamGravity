@@ -26,14 +26,15 @@ export function createBattle({ seed, sides, first = 0 }) {
     if (!units.slice(0, 3).some(Boolean) || !units.slice(3).some(Boolean)) throw new Error('both sides need a creature');
     // turns alternate between the sides, each side going through its creatures in slot order;
     // an empty slot does not cost a side its place in the queue
-    const lists = [0, 1].map((side) => units.filter((u) => u && u.side === side).map((u) => u.id));
+    // a unit with `turns` (a boss) takes that many places in its side's queue
+    const lists = [0, 1].map((side) => units.filter((u) => u && u.side === side).flatMap((u) => new Array(u.turns || 1).fill(u.id)).slice(0, 3));
     const order = [];
     for (let i = 0; i < 3; i++) {
         for (const side of [first, 1 - first]) if (lists[side][i] != null) order.push(lists[side][i]);
     }
     const s = { seed: seed >>> 0, rng: seed >>> 0, round: 1, order, ptr: -1, turnOf: null, active: null, winner: null, units };
     const ev = [{ t: 'start', first }];
-    for (const id of order) fire(s, s.units[id], 'battleStart', {}, ev);
+    for (const id of new Set(order)) fire(s, s.units[id], 'battleStart', {}, ev);
     nextTurn(s, ev);
     return { state: s, events: ev };
 }

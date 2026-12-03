@@ -34,7 +34,8 @@ There are three ways to play, and each gives something different:
   change that goes out.
 - **Elements.** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water. Hitting the
   element you beat does 1.5x damage; hitting the one that beats you does 0.75x.
-- **Battles.** Three against three, taking turns. A creature attacks, or uses its ability when it is
+- **Battles.** Three against three, taking turns. A boss stage is one Elder alone: it takes a turn
+  after each of yours and has about two creatures' health. A creature attacks, or uses its ability when it is
   charged. Auto can play for you, but only on stages you have already beaten.
 - **Levels.** XP comes from the Farm and from feeding spare cards to a card. Each level adds 8% to a
   card's stats. A Common card stops at level 20 and a Rare one at level 30.

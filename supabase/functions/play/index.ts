@@ -50,10 +50,11 @@ var T = {
     growPow: 1.25,
     areaSize: 5,
     // stages per element block; the last one of a block is the boss
-    elderHealthPct: 170,
-    // the boss creature's health
-    elderDamagePct: 100,
-    // and its damage
+    // A boss stage is one Elder alone against the squad. It is worth three creatures: it acts after
+    // each of the squad's turns, and has several creatures' health.
+    bossTurns: 3,
+    bossHealthPct: 210,
+    bossDamagePct: 75,
     dailyPct: 95
     // Daily Hunt strength relative to your next stage
   },
@@ -655,19 +656,21 @@ function unitOf(creature2, equip = null, bless = null) {
 function wildUnit(id, mult = 1, { elder = false } = {}) {
   const def = CARDS[id];
   const mid = ([lo, hi]) => Math.floor((lo + hi) / 2);
-  const maxHp = Math.max(1, Math.round(mid(def.stats.health) * mult * (elder ? T.stage.elderHealthPct / 100 : 1)));
-  return {
+  const maxHp = Math.max(1, Math.round(mid(def.stats.health) * mult * (elder ? T.stage.bossHealthPct / 100 : 1)));
+  const unit = {
     cardId: def.id,
     name: elder ? `Elder ${def.name}` : def.name,
     element: def.element,
-    level: 1 + Math.round((mult - 1) * 100 / T.level.statPct),
-    dmg: Math.max(1, Math.round(mid(def.stats.damage) * mult * (elder ? T.stage.elderDamagePct / 100 : 1))),
+    level: Math.max(1, 1 + Math.round((mult - 1) * 100 / T.level.statPct)),
+    dmg: Math.max(1, Math.round(mid(def.stats.damage) * mult * (elder ? T.stage.bossDamagePct / 100 : 1))),
     maxHp,
     cost: def.ability.cost,
     ability: def.ability,
     passives: def.passive ? [def.passive] : [],
     elder
   };
+  if (elder) unit.turns = T.stage.bossTurns;
+  return unit;
 }
 
 // js/game/packs.js
@@ -954,14 +957,14 @@ function createBattle({ seed, sides, first = 0 }) {
     }
   });
   if (!units.slice(0, 3).some(Boolean) || !units.slice(3).some(Boolean)) throw new Error("both sides need a creature");
-  const lists = [0, 1].map((side) => units.filter((u) => u && u.side === side).map((u) => u.id));
+  const lists = [0, 1].map((side) => units.filter((u) => u && u.side === side).flatMap((u) => new Array(u.turns || 1).fill(u.id)).slice(0, 3));
   const order = [];
   for (let i = 0; i < 3; i++) {
     for (const side of [first, 1 - first]) if (lists[side][i] != null) order.push(lists[side][i]);
   }
   const s = { seed: seed >>> 0, rng: seed >>> 0, round: 1, order, ptr: -1, turnOf: null, active: null, winner: null, units };
   const ev = [{ t: "start", first }];
-  for (const id of order) fire(s, s.units[id], "battleStart", {}, ev);
+  for (const id of new Set(order)) fire(s, s.units[id], "battleStart", {}, ev);
   nextTurn(s, ev);
   return { state: s, events: ev };
 }
@@ -1160,7 +1163,8 @@ function stageEnemies(n) {
   const of = (element) => rng.pick(CREATURES.filter((id) => CARDS[id].element === element));
   const [a, b] = rng.shuffle(T.elements.filter((el) => el !== info.element));
   const ids = [of(a), of(info.element), of(b)];
-  return ids.map((id, slot) => wildUnit(id, info.mult, { elder: info.boss && slot === 1 }));
+  if (info.boss) return [null, wildUnit(ids[1], info.mult, { elder: true }), null];
+  return ids.map((id) => wildUnit(id, info.mult));
 }
 var stageReward = (n) => ({ pack: T.rewards.pack, count: stageInfo(n).boss ? T.rewards.boss : T.rewards.stage });
 var dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });

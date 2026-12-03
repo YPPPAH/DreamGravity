@@ -7,14 +7,16 @@ import { autoAction, carefulAction } from '../js/game/ai.js';
 import { stageEnemies, stageInfo } from '../js/game/stages.js';
 
 const [stage = '1', seed = '1', policy = 'auto', level = '1', cards = 'ember_fox,river_otter,wild_boar'] = process.argv.slice(2);
-const mid = (id) => Object.fromEntries(Object.entries(CARDS[id].stats).map(([k, [lo, hi]]) => [k, Math.floor((lo + hi) / 2)]));
-const squad = cards.split(',').map((id) => unitOf({ id, n: 1, r: mid(id), xp: totalXpFor(Number(level)), at: 0 }));
+const squad = cards.split(',').map((id) => {
+    if (!CARDS[id]) throw new Error(`unknown card: ${id}`);
+    return unitOf({ id, n: 1, q: 50, xp: totalXpFor(Number(level)), at: 0 });       // a middling copy
+});
 const foes = stageEnemies(Number(stage));
 const { state, events } = playOut({ seed: Number(seed), sides: [squad, foes], policies: [policy === 'careful' ? carefulAction : autoAction, autoAction] });
 
 const name = (id) => `${id < 3 ? 'you' : 'foe'}:${state.units[id].name}`;
 console.log(`Stage ${stage}`, stageInfo(Number(stage)));
-for (const side of [squad, foes]) console.log(side.map((u) => `${u.name} ${u.dmg}/${u.maxHp}`).join('  |  '));
+for (const side of [squad, foes]) console.log(side.filter(Boolean).map((u) => `${u.name} ${u.dmg}/${u.maxHp}${u.turns > 1 ? ` (${u.turns} turns a round)` : ''}`).join('  |  '));
 for (const e of events) {
     switch (e.t) {
         case 'round': console.log(`--- round ${e.round}`); break;

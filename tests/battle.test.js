@@ -396,3 +396,18 @@ test('the careful player beats Auto more often than Auto beats itself', () => {
     }
     assert.ok(careful > auto + n * 0.08, `careful ${careful} vs auto ${auto} of ${n}`);
 });
+
+test('a boss alone takes three turns a round, one after each of the squad\'s', () => {
+    const squad = () => [wildUnit('ember_fox'), wildUnit('pike'), wildUnit('badger')];
+    const boss = wildUnit('stag_beetle', 1, { elder: true });
+    assert.equal(boss.turns, T.stage.bossTurns);
+    const { state, events } = playOut({ seed: 3, sides: [squad(), [null, boss, null]], policies: [autoAction, autoAction] });
+    assert.deepEqual(events.filter((e) => e.t === 'turn' && e.round === 1).map((e) => e.unit), [0, 4, 1, 4, 2, 4]);
+    assert.equal(events.filter((e) => e.t === 'shield' && e.unit === 4).length, 1, 'what it does at the start of battle happens once, not once per turn');
+    assert.ok(state.winner === 0 || state.winner === 1);
+    // with one of the squad down, the boss still takes its three turns
+    const weak = squad();
+    weak[0].maxHp = 1;
+    const r = playOut({ seed: 4, sides: [weak, [null, { ...boss, maxHp: 5000 }, null]], policies: [autoAction, autoAction] });
+    assert.equal(r.events.filter((e) => e.t === 'turn' && e.round === 3 && e.unit === 4).length, 3);
+});

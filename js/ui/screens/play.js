@@ -55,7 +55,7 @@ function trail(ui) {
             h('div', { class: 'panel' },
                 h('p', { class: 'mode-when' }, `${T.elementNames[next.element]} area${next.lap > 1 ? `, lap ${next.lap}` : ''}`),
                 h('h1', { class: 'title' }, `Stage ${next.n}`, next.boss ? h('span', { class: 'boss-tag' }, icon('elder', ''), ' Boss') : null),
-                h('div', { class: 'chips-units' }, stageEnemies(next.n).map(unitChip)),
+                h('div', { class: 'chips-units' }, stageEnemies(next.n).filter(Boolean).map(unitChip)),
                 h('p', { class: 'plain' }, `You play this one yourself. First win: ${packsText(reward.pack, reward.count)}.`),
                 button('Fight', () => fight(ui, { type: 'startBattle', mode: 'trail' }), { cls: 'btn--go btn--big', disabled: !hasSquad })),
             s.progress.cleared ? h('div', { class: 'panel' },

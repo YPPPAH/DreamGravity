@@ -204,7 +204,7 @@ test('a boss gives more packs than a plain stage, and losing gives nothing', () 
     for (const uid of squadUids(save)) save.cards[uid].xp = totalXpFor(30);
     save.progress.cleared = 4;
     save = op(save, { type: 'startBattle', mode: 'trail' }).save;
-    assert.ok(save.battle.sides[1].some((u) => u.elder));
+    assert.deepEqual(save.battle.sides[1].map((u) => (u ? u.elder : null)), [null, true, null], 'a boss stage is one Elder alone');
     const won = op(fight(save).save, { type: 'finishBattle' });
     assert.deepEqual([won.result.pack, won.result.count], ['starter', T.rewards.boss]);
     assert.equal(won.save.packs.starter, T.rewards.boss);

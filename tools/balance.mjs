@@ -233,7 +233,7 @@ if (on('blocks')) {
     let most = 0;
     for (let stage = 5; stage <= 100; stage += 5) {
         const mult = stageMult(stage);
-        const levels = Array.from({ length: 10 }, () => need(lineUp(stage).map((id, slot) => wildUnit(id, mult, { elder: slot === 1 })), prevTrend * 0.6));
+        const levels = Array.from({ length: 10 }, () => need([null, wildUnit(lineUp(stage)[1], mult, { elder: true }), null], prevTrend * 0.6));
         const trend = Math.max(prevTrend, Math.round(levels.reduce((a, b) => a + b, 0) / levels.length));
         const actual = need(stageEnemies(stage), prevTrend * 0.6);
         const xpPerMinute = 3 * farmXp(Math.max(1, stage - 4));     // about three fights a minute

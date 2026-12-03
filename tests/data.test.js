@@ -294,10 +294,14 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
         const foes = stageEnemies(n);
         assert.equal(foes.length, 3);
         assert.deepEqual(foes, stageEnemies(n), 'a stage is decided by its number');
-        assert.equal(foes.filter((f) => f.elder).length, n % 5 === 0 ? 1 : 0);
-        assert.equal(new Set(foes.map((f) => f.element)).size, 3, 'three different elements');
         assert.equal(foes[1].element, stageInfo(n).element, 'the middle one belongs to the block');
-        if (n % 5 === 0) assert.ok(foes[1].elder);
+        if (n % 5 === 0) {
+            assert.deepEqual([foes[0], foes[2]], [null, null], 'a boss stands alone');
+            assert.deepEqual([foes[1].elder, foes[1].turns], [true, T.stage.bossTurns]);
+        } else {
+            assert.equal(new Set(foes.map((f) => f.element)).size, 3, 'three different elements');
+            assert.ok(foes.every((f) => !f.elder && f.turns === undefined));
+        }
         assert.deepEqual(stageReward(n), { pack: T.rewards.pack, count: n % 5 === 0 ? T.rewards.boss : T.rewards.stage });
         assert.ok(stageMult(n + 1) > stageMult(n));
         assert.ok(stageMult(n + 5) < stageMult(n) * 2 || n < 3, 'never doubles within a block after the first steps');
@@ -305,11 +309,11 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
     assert.ok(T.packs[T.rewards.pack], 'rewards are paid in a pack that exists');
     assert.ok(T.rewards.boss > T.rewards.stage, 'a boss pays more than a plain stage');
     assert.deepEqual(dailyReward(), { pack: T.rewards.pack, count: T.rewards.daily });
-    const elder = stageEnemies(5).find((f) => f.elder);
+    const elder = stageEnemies(5).find((f) => f?.elder);
     const plain = wildUnit(elder.cardId, stageMult(5));
     assert.ok(elder.name.startsWith('Elder '));
-    assert.ok(Math.abs(elder.maxHp - plain.maxHp * T.stage.elderHealthPct / 100) <= 2, 'an Elder has extra health');
-    assert.equal(elder.dmg, plain.dmg);
+    assert.ok(Math.abs(elder.maxHp - plain.maxHp * T.stage.bossHealthPct / 100) <= 2, 'an Elder has several creatures\' health');
+    assert.ok(Math.abs(elder.dmg - plain.dmg * T.stage.bossDamagePct / 100) <= 1, 'each of its three hits is a little lighter');
     assert.equal(farmXp(1), Math.round(T.farm.xpBase + T.farm.xpPerStage));
     assert.ok(farmXp(10) >= farmXp(9) && farmXp(20) > farmXp(10));
     assert.equal(feedBonus(0), T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(0)));

@@ -21,9 +21,9 @@ export function stageInfo(n) {
 }
 
 /**
- * The three enemies of stage n: always three different elements, so no squad meets a stage that is all
- * strong or all weak against it. The middle one is from the block's own element, and is the Elder on a
- * boss stage.
+ * The enemies of stage n, by slot. A plain stage has three, always of three different elements, so no
+ * squad meets a stage that is all strong or all weak against it; the middle one is from the block's
+ * own element. A boss stage has that middle one alone, as an Elder worth three creatures.
  */
 export function stageEnemies(n) {
     const info = stageInfo(n);
@@ -31,7 +31,8 @@ export function stageEnemies(n) {
     const of = (element) => rng.pick(CREATURES.filter((id) => CARDS[id].element === element));
     const [a, b] = rng.shuffle(T.elements.filter((el) => el !== info.element));
     const ids = [of(a), of(info.element), of(b)];
-    return ids.map((id, slot) => wildUnit(id, info.mult, { elder: info.boss && slot === 1 }));
+    if (info.boss) return [null, wildUnit(ids[1], info.mult, { elder: true }), null];
+    return ids.map((id) => wildUnit(id, info.mult));
 }
 
 /** What beating stage n for the first time gives: so many packs, more for a boss. */

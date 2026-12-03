@@ -155,11 +155,13 @@ export function unitOf(creature, equip = null, bless = null) {
 export function wildUnit(id, mult = 1, { elder = false } = {}) {
     const def = CARDS[id];
     const mid = ([lo, hi]) => Math.floor((lo + hi) / 2);
-    const maxHp = Math.max(1, Math.round(mid(def.stats.health) * mult * (elder ? T.stage.elderHealthPct / 100 : 1)));
-    return {
+    const maxHp = Math.max(1, Math.round(mid(def.stats.health) * mult * (elder ? T.stage.bossHealthPct / 100 : 1)));
+    const unit = {
         cardId: def.id, name: elder ? `Elder ${def.name}` : def.name, element: def.element,
-        level: 1 + Math.round((mult - 1) * 100 / T.level.statPct),
-        dmg: Math.max(1, Math.round(mid(def.stats.damage) * mult * (elder ? T.stage.elderDamagePct / 100 : 1))), maxHp,
+        level: Math.max(1, 1 + Math.round((mult - 1) * 100 / T.level.statPct)),
+        dmg: Math.max(1, Math.round(mid(def.stats.damage) * mult * (elder ? T.stage.bossDamagePct / 100 : 1))), maxHp,
         cost: def.ability.cost, ability: def.ability, passives: def.passive ? [def.passive] : [], elder,
     };
+    if (elder) unit.turns = T.stage.bossTurns;           // a boss fights alone and takes this many turns a round
+    return unit;
 }

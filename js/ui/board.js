@@ -157,8 +157,12 @@ export function createBoard(initial, { onPick = null } = {}) {
         }
     }
 
-    const row = (side) => h('div', { class: `board-row board-row--${side === 0 ? 'mine' : 'foe'}` },
-        state.units.filter((u) => u && u.side === side).map((u) => (tiles[u.id] = tile(u)).el));
+    const row = (side) => {
+        const units = state.units.filter((u) => u && u.side === side);
+        // a boss stands alone, in the middle and larger
+        const solo = units.length === 1 && units[0].turns > 1;
+        return h('div', { class: `board-row board-row--${side === 0 ? 'mine' : 'foe'} ${solo ? 'board-row--boss' : ''}`.trim() }, units.map((u) => (tiles[u.id] = tile(u)).el));
+    };
     const el = h('div', { class: 'board' }, row(1), logEl, row(0));
     sync(state);
 

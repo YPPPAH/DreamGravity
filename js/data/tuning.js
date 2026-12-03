@@ -46,8 +46,11 @@ export const T = {
         growA: 0.118,         // enemy stats at stage n = fresh cards * (start + growA * (n - 1) ^ growPow)
         growPow: 1.25,
         areaSize: 5,         // stages per element block; the last one of a block is the boss
-        elderHealthPct: 170, // the boss creature's health
-        elderDamagePct: 100, // and its damage
+        // A boss stage is one Elder alone against the squad. It is worth three creatures: it acts after
+        // each of the squad's turns, and has several creatures' health.
+        bossTurns: 3,
+        bossHealthPct: 210,
+        bossDamagePct: 75,
         dailyPct: 95,        // Daily Hunt strength relative to your next stage
     },
 
