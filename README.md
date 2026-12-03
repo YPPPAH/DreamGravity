@@ -2,7 +2,7 @@
 
 A 2D card game for the browser. Collect creature cards from packs, build a squad of three, and fight
 turn-based battles. You get around by walking a small character through an outpost: each place in it
-opens one part of the game.
+opens one part of the game, and everybody else who is playing walks about in it too.
 
 ## Play it
 
@@ -45,9 +45,41 @@ places can never drift apart. To move a place, change it there and run the build
 draws the world and moves the character, `js/ui/path.js` finds the way, and `js/ui/places.js` says
 what each place opens and what its name plate shows.
 
-The character comes in six cloak colours (`assets/world/hero-<colour>.png`); the game uses the first
-for now. `world.js` treats the character as one "actor" among possibly many, which is what showing
-other players in the outpost would build on.
+## Other players
+
+Everybody who has the game open is in the same outpost, and you see each other walk about. There is
+nothing to switch on.
+
+- **What you see of the others.** Their character walking and standing at places, their name over
+  its head, and for a moment a small picture when something good happened to them: a pack when they
+  opened one, a star for a perfect card, a crown for a boss beaten for the first time. A count in the
+  corner ("3 here") shows while somebody else is there. There is no chat.
+- **Your name and cloak.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
+  and six cloak colours (`assets/world/hero-<colour>.png`). Until you choose, you are an animal and
+  a number ("Otter 142") in a colour, both made from your game. The server checks the name like any
+  other move, and both stay with you when you start over.
+- **Coming and going.** You are in the outpost while the game is on screen. Half a minute after it
+  goes out of sight (another tab, a locked phone) you are gone for the others, and back when you
+  look again. The same account open on two devices is two characters.
+- **It is for show only.** Nothing another player sends can touch your cards, coins or battles: it
+  is only ever used to draw a character, and names and places are checked before they are drawn. But
+  the server does not check who says what there, so somebody who changes their browser's code could
+  make a character stand where its player is not, or wear another player's name.
+
+How it works: one private channel of Supabase Realtime, called `outpost`, which only signed-in
+players can join (the two rules at the end of `tools/supabase/schema.sql`). A walk is one small
+message that says where the player is going; every browser finds the way and plays the walk itself.
+Who is here is the channel's presence: one record per player with name, cloak and place, written
+when the player arrives or changes name or cloak, and never for walking (Supabase allows five such
+writes per half minute). A newcomer says hi and one player answers with where everybody is.
+Players are known there by a short random-looking key, never by their account. `js/ui/lobby.js` has
+the rules and what is believed of what arrives, `outpostLink` in `js/ui/cloud.js` is the connection,
+and `js/ui/world.js` draws the others with the same code as your own character, a step to one side
+of where they stand so that a crowd at one place is a group and not a pile. At most 40 others are
+drawn.
+
+On the free plan Supabase allows 200 players connected at once and 2 million messages a month. A
+walk seen by five players counts as five messages.
 
 ## How the game works
 
@@ -96,7 +128,10 @@ back. The browser only keeps a copy for showing the game at once.
 The server is a Supabase project (free tier):
 
 1. Create a project at supabase.com and run [`tools/supabase/schema.sql`](tools/supabase/schema.sql)
-   in its SQL editor.
+   in its SQL editor. (Run it again whenever it has changed: it is safe to repeat. Its last part
+   lets players see each other; without it the game still works, and everybody plays alone.) Then,
+   under Realtime > Settings, switch **off** "Allow public access", so the project carries the
+   game's one channel and no others.
 2. In Authentication > Sign In / Providers, switch on **anonymous sign-ins** (guests). In
    Authentication > URL Configuration, set the Site URL to where the game is hosted and add that
    address (and `http://localhost:8123`) to the redirect URLs.
@@ -157,7 +192,8 @@ css/              base.css, card.css, screens.css, world.css
 js/data/          tuning.js, cards.js, statuses.js       numbers and card definitions
                   outpost.js                             the world's layout (written by the art build)
 js/game/          the rules: pure functions, no page, clock, storage or Math.random
-js/ui/            world.js (the outpost), places.js (what each place opens), screens/ (the menus)
+js/ui/            world.js (the outpost), places.js (what each place opens), screens/ (the menus),
+                  lobby.js (the other players), cloud.js (the link to the server)
 server/           the server's side: moves in, save out (bundled into supabase/functions/play)
 assets/           pictures, frames, icons, packs, fonts
 tools/art/        Python generators that draw every image (standard library only)
@@ -173,16 +209,24 @@ can run on a server later, which is what shared serial numbers, trading and frie
 ## Browser walk-through
 
 `tools/e2e/run.mjs` plays a new save through the whole loop in a headless browser at phone and
-desktop size, walking the outpost from place to place, and saves screenshots to `build/shots/`. The repo has no dependencies, so point it at a
+desktop size, walking the outpost from place to place, and saves screenshots to `build/shots/`. It
+then checks the server side, and last puts three players in the outpost at once, each in a browser of
+their own. The repo has no dependencies, so point it at a
 `node_modules` folder that has `playwright-core` and `@sparticuz/chromium`:
 
 ```
-DG_NODE_MODULES=/path/to/node_modules node tools/e2e/run.mjs
+DG_NODE_MODULES=/path/to/node_modules node tools/e2e/run.mjs                # everything
+DG_NODE_MODULES=/path/to/node_modules node tools/e2e/run.mjs lobby          # one part: phone, desktop, server or lobby
 ```
+
+The walk-through never touches the real server. It gets a stand-in for it (`tools/e2e/cloud-fake.js`:
+the real server code on a database inside the browser) and a stand-in for the live channel (a relay
+in `tools/e2e/serve.mjs` that keeps to Supabase Realtime's ways, and fails the run if the game does
+something the real service would punish).
 
 ## Not in this build
 
-Friend duels and trading; cards rarer than Rare; sound.
+Friend duels and trading; chat; cards rarer than Rare; sound.
 
 ## Credits
 

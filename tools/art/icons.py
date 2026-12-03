@@ -48,6 +48,9 @@ SEVEN = {
     'xp': (["...o...", "..oyo..", "ooyyyoo", "oyWyyno", ".oyyno.", "oyyonno", "ooo.ooo"], P_COIN),
     'pack': ([".ooooo.", "opppqqo", "oyyyyyo", "opWpqqo", "opppqqo", "opqqqqo", ".ooooo."],
              pal(o=O, p='#8a5ad0', q='#5a3a9a', y='#ffd24a', W='#ffffff')),
+    # a perfect card, as shown over a player's head in the outpost: the XP star, but white-hot
+    'star': (["...o...", "..oWo..", "ooWWWoo", "oWWWWyo", ".oWWyo.", "oWWoyyo", "ooo.ooo"],
+             pal(o=O, W='#ffffff', y='#ffd24a')),
     'gear': (["..g.g..", ".ggggg.", "ggsssgg", ".gsosg.", "ggsssgg", ".ggggg.", "..g.g.."],
              pal(o=O, g='#e6e9f0', s='#8a94b0')),
     'kind-creature': ([".o.o.o.", "obobobo", ".o.o.o.", "..ooo..", ".obbbo.", "obbbbbo", ".ooooo."],

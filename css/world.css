@@ -42,7 +42,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .place.is-missing > img { visibility: hidden; }
 .place.is-missing::after { content: attr(data-name); position: absolute; inset: 0; display: grid; place-items: center; color: #fff1c8; font-family: var(--read); font-weight: 700; font-size: 12px; }
 
-/* ---------------------------------------------------------------- the hero (and, later, other players) */
+/* ---------------------------------------------------------------- the hero and the other players */
 .actor {
     position: absolute; left: 0; top: 0; width: calc(var(--fw) * var(--px)); height: calc(var(--fh) * var(--px));
     pointer-events: none; will-change: transform;
@@ -51,6 +51,38 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .actor-clip { position: absolute; inset: 0; overflow: hidden; }
 .actor-clip.is-flipped { transform: scaleX(-1); }
 .actor-sheet { position: absolute; width: calc(var(--cols) * 100%); height: calc(var(--rows) * 100%); max-width: none; }
+
+/* A player's name rides above the head, over everything else in the world (a name plate it passes
+   is still there when the player has walked on). The hero's own shows only when somebody else is here. */
+.world-tags { position: absolute; inset: 0; z-index: 3500; pointer-events: none; }
+.nametag {
+    position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; will-change: transform;
+    font-family: var(--read); font-weight: 700; font-size: 11px; line-height: 1.2; white-space: nowrap; color: #fff;
+}
+.nametag-name { padding: 0 4px 1px; background: rgba(13, 15, 31, .78); max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
+.nametag--me .nametag-name { color: var(--gold); }
+.world:not(.has-others) .nametag--me { display: none; }
+/* what a player just did, in a little speech bubble: a pack opened, a boss beaten, a perfect card */
+.nametag-said {
+    position: relative; display: grid; place-items: center; margin-bottom: 5px; padding: 4px 5px;
+    background: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f;
+}
+.nametag-said[hidden] { display: none; }
+.nametag-said::after { content: ''; position: absolute; left: 50%; top: 100%; width: 6px; height: 6px; margin: -1px 0 0 -3px; background: #fff1c8; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(45deg); }
+.nametag-said .ico { position: relative; z-index: 1; display: block; height: 21px; }
+.nametag-said.is-on { animation: said-in .32s steps(4); }
+@keyframes said-in { from { transform: translateY(6px) scale(.5); opacity: 0; } }
+
+/* how many players are in the outpost: in a corner of the view, never over a place */
+.world-crowd {
+    position: absolute; right: 6px; bottom: 6px; z-index: 4; margin: 0; padding: 1px 6px 2px; pointer-events: none;
+    background: rgba(13, 15, 31, .86); color: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f;
+    font-family: var(--read); font-weight: 700; font-size: 12px; line-height: 1.3;
+}
+
+/* one standing frame of the character, for menus */
+.heropic { position: relative; display: block; overflow: hidden; width: calc(var(--fw) * var(--s, 3) * 1px); height: calc(var(--fh) * var(--s, 3) * 1px); }
+.heropic > .actor-sheet { left: 0; top: 0; }
 
 .tapmark {
     position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); width: calc(8 * var(--px)); height: calc(4 * var(--px));
@@ -124,6 +156,6 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .sheet { border: 4px solid var(--wood); box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--wood-lo), inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45); }
 
 @media (prefers-reduced-motion: reduce) {
-    .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on { animation: none; }
+    .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on, .nametag-said.is-on { animation: none; }
     .strip > img { animation: none !important; }
 }

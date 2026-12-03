@@ -1,6 +1,9 @@
-// Settings: battle speed, the account, starting over, and credits.
+// Settings: the player's name and cloak, battle speed, the account, starting over, and credits.
+import { T } from '../../data/tuning.js';
 import { VERSION } from '../../data/version.js';
+import { profileOf } from '../../game/profile.js';
 import { h, button } from '../dom.js';
+import { heroPicture } from '../world.js';
 
 export function settingsScreen(ui) {
     const s = ui.store.save;
@@ -41,10 +44,40 @@ export function settingsScreen(ui) {
             : [h('p', { class: 'plain' }, `Signed in as ${me.email}. Your game is saved on the server after every move.`),
                 h('div', { class: 'row' }, button('Sign out', signOut))]);
 
+    // ---- you: the name and the cloak the other players see in the outpost
+    const mine = profileOf(s);
+    const name = h('input', { class: 'field', type: 'text', value: mine.name, maxlength: String(T.profile.nameMax), autocomplete: 'nickname', spellcheck: 'false', 'aria-label': 'Your name' });
+    const rename = (e) => {
+        e.preventDefault();
+        if (name.value.trim() !== mine.name && ui.act({ type: 'setProfile', name: name.value })) ui.toast('Saved.');
+    };
+    const cloak = (look) => h('button', {
+        type: 'button', class: `cloak ${look === mine.look ? 'is-on' : ''}`.trim(), title: `${look[0].toUpperCase()}${look.slice(1)} cloak`,
+        'aria-label': `${look} cloak`, 'aria-pressed': String(look === mine.look), data: { look },
+        onClick: () => { if (look !== mine.look) ui.act({ type: 'setProfile', look }); },
+    }, heroPicture(look));
+    const crowd = h('p', { class: 'plain lobby-note', role: 'status' });
+    const tellCrowd = () => {
+        const { state, why, others } = ui.lobby;
+        crowd.dataset.state = state;
+        if (state === 'on') crowd.textContent = !others ? 'Nobody else is in the outpost right now.' : others === 1 ? '1 other player is in the outpost right now.' : `${others} other players are in the outpost right now.`;
+        else if (state === 'joining') crowd.textContent = 'Looking for the other players...';
+        else crowd.textContent = `The other players cannot be seen right now.${why ? ` (${why})` : ''}`;
+    };
+    tellCrowd();
+    const you = h('div', { class: 'panel' },
+        h('h2', { class: 'head' }, 'You'),
+        h('form', { class: 'row row--wrap', onSubmit: rename }, name, h('button', { type: 'submit', class: 'btn btn--go' }, 'Save')),
+        h('div', { class: 'cloaks' }, T.profile.looks.map(cloak)),
+        crowd);
+
     const speed = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'speed', value }), { cls: (s.settings.speed === 2 ? 2 : 1) === value ? 'btn--go is-on' : '' });
 
     return {
+        /** The other players came, went, or the link to them changed. */
+        onLobby: tellCrowd,
         el: h('section', { class: 'screen settings' },
+            you,
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Battle speed'),
                 h('div', { class: 'row' }, speed(1, 'Normal'), speed(2, 'Fast'))),

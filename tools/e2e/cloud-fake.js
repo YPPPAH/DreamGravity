@@ -2,6 +2,11 @@
 // (tools/e2e/serve.mjs puts it in). It runs the real server code (server/play.js) against a database
 // kept in localStorage, and keeps the same promises about accounts: a guest is a real player, adding
 // an email keeps the game, and signing out starts a new guest. "Sending a link" works at once.
+//
+// The outpost's live channel is stood in for by a relay on the test server (tools/e2e/serve.mjs), so
+// that two browsers can meet. It keeps to the ways of the real one (Supabase Realtime): a message goes
+// to everybody but its sender, presence is one record per player, and it counts what the real one
+// would punish, so the walk-through can fail on it.
 import { play } from '../../server/play.js';
 import { memoryDb } from '../../server/memory-db.js';
 import { now } from '../../js/ui/platform.js';
@@ -44,5 +49,21 @@ export function fakeBackend() {
             tell();
         },
         async signOut() { write(guest(read())); tell(); },
+        lobby({ key, onStatus, onPresence, onMessage }) {
+            const id = `${key}-${Math.random().toString(36).slice(2, 10)}`;
+            const source = new EventSource(`/__lobby/listen?id=${id}&key=${key}`);
+            let closed = false;
+            let line = Promise.resolve();                     // one thing at a time, so things arrive in the order they were said
+            const post = (body) => { line = line.then(() => fetch('/__lobby/say', { method: 'POST', body: JSON.stringify({ id, ...body }) })).then((r) => r.text()).catch(() => {}); };
+            source.addEventListener('ready', () => { if (!closed) onStatus('on'); });
+            source.addEventListener('presence', (e) => { if (!closed) onPresence(JSON.parse(e.data)); });
+            source.addEventListener('said', (e) => { if (!closed) { const m = JSON.parse(e.data); onMessage(m.event, m.payload); } });
+            source.onerror = () => { if (!closed) onStatus('off', 'The connection to the other players broke.'); };
+            return {
+                track(record) { if (!closed) post({ track: record }); },
+                send(event, payload) { if (!closed) post({ event, payload }); },
+                close() { closed = true; source.close(); },
+            };
+        },
     };
 }

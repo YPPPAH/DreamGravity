@@ -1,0 +1,308 @@
+// The live outpost's logic, with players joined through a stand-in channel that keeps to the real
+// one's ways: presence is one record per player and every change of it goes to everybody; a message
+// goes to everybody but its sender.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createLobby, publicKey, MOMENTS, MAX_PLAYERS } from '../js/ui/lobby.js';
+
+const SIZE = [240, 260];
+
+/** A clock and timers that only move when the test says so. */
+function clockwork(start = 1_800_000_000_000) {
+    let t = start;
+    let seq = 0;
+    const due = [];
+    return {
+        now: () => t,
+        later(fn, ms) {
+            const job = { at: t + Math.max(0, ms), seq: seq++, fn };
+            due.push(job);
+            return () => { const i = due.indexOf(job); if (i >= 0) due.splice(i, 1); };
+        },
+        /** Lets `ms` pass, running whatever falls due, in order. */
+        pass(ms) {
+            const end = t + ms;
+            for (;;) {
+                due.sort((a, b) => a.at - b.at || a.seq - b.seq);
+                if (!due.length || due[0].at > end) break;
+                const job = due.shift();
+                t = job.at;
+                job.fn();
+            }
+            t = end;
+        },
+    };
+}
+
+/** The channel. `lag` is how long anything takes to arrive. */
+function hub(clock, lag = 0) {
+    const clients = new Map();              // handlers -> { key, record }
+    const log = [];                         // everything sent: ['track' | event, key, when]
+    const deliver = (fn) => (lag ? clock.later(fn, lag) : fn());
+    const records = () => {
+        const out = {};
+        for (const c of clients.values()) if (c.record) (out[c.key] ||= []).push({ presence_ref: 'x', ...c.record });
+        return out;
+    };
+    const sync = () => { for (const h of [...clients.keys()]) deliver(() => { if (clients.has(h)) h.onPresence(records()); }); };
+    return {
+        log,
+        count: (what) => log.filter(([w]) => w === what).length,
+        open(handlers) {
+            const me = { key: handlers.key, record: null };
+            clients.set(handlers, me);
+            deliver(() => handlers.onStatus('on'));
+            return {
+                track(record) { log.push(['track', me.key, clock.now()]); me.record = structuredClone(record); sync(); },
+                send(event, payload) {
+                    log.push([event, me.key, clock.now()]);
+                    const copy = JSON.stringify(payload);
+                    for (const h of [...clients.keys()]) if (h !== handlers) deliver(() => { if (clients.has(h)) h.onMessage(event, JSON.parse(copy)); });
+                },
+                close() { clients.delete(handlers); sync(); },
+            };
+        },
+        /** Sends something no honest player would: it reaches everybody, as if one more player had sent it. */
+        forge(event, payload) { for (const h of [...clients.keys()]) h.onMessage(event, structuredClone(payload)); },
+        /** Puts raw presence records in front of everybody. */
+        forgePresence(extra) { for (const h of [...clients.keys()]) h.onPresence({ ...records(), ...extra }); },
+        /** The connection of one player breaks and comes back. */
+        blip(lobbyKey) {
+            for (const [h, c] of clients) if (c.key === lobbyKey) { c.record = null; h.onStatus('off', 'the connection broke'); sync(); h.onStatus('on'); }
+        },
+    };
+}
+
+function player(clock, net, name, at = [126, 158]) {
+    const key = publicKey(`user-${name}`, 'tab-1');
+    const seen = { moments: [], changes: 0 };
+    const profile = { name, look: 'teal' };
+    const lobby = createLobby({
+        key, me: () => ({ ...profile }), at, size: SIZE, open: (h) => net.open(h), now: clock.now, later: clock.later,
+        onChange: () => { seen.changes++; }, onMoment: (k, what) => seen.moments.push([k, what]),
+    });
+    return { key, lobby, seen, profile, at: (other) => { const p = lobby.players.find((q) => q.key === (other.key || other)); return p ? [p.x, p.y] : null; } };
+}
+
+test('a public key is short, steady, and not the account id', () => {
+    const id = '3b0d5c1e-aaaa-bbbb-cccc-1234567890ab';
+    const k = publicKey(id, 'tab-1');
+    assert.match(k, /^[0-9a-f]{8}$/);
+    assert.equal(publicKey(id, 'tab-1'), k);
+    assert.notEqual(publicKey('3b0d5c1e-aaaa-bbbb-cccc-1234567890ac', 'tab-1'), k);
+    assert.notEqual(publicKey(id, 'tab-2'), k, 'the same account opened twice is two characters');
+});
+
+test('players see each other arrive, walk and leave', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben', [80, 87]);
+    ana.lobby.join();
+    assert.deepEqual(ana.lobby.status, { state: 'on', why: '', others: 0 });
+    ben.lobby.join();
+    assert.deepEqual(ana.lobby.players.map((p) => [p.name, p.look, p.x, p.y]), [['Ben', 'teal', 80, 87]]);
+    assert.deepEqual(ben.at(ana), [126, 158]);
+    clock.pass(5000);
+    ben.lobby.go(160.4, 150.2, true);
+    assert.deepEqual([ana.at(ben), ana.lobby.players[0].run], [[160, 150], true], 'a walk is one message, to whole pixels');
+    ben.lobby.go(160.4, 150.2, true);
+    assert.equal(net.count('go'), 1, 'standing still says nothing');
+    // taps in quick succession: the last one is what the others get, in few messages
+    for (let i = 0; i < 10; i++) { ben.lobby.go(100 + i, 200); clock.pass(20); }
+    clock.pass(400);
+    assert.deepEqual(ana.at(ben), [109, 200]);
+    assert.ok(net.count('go') <= 4, `${net.count('go')} messages for ten quick taps`);
+    ben.lobby.leave();
+    assert.deepEqual([ana.lobby.players, ben.lobby.players, ben.lobby.status.state], [[], [], 'off']);
+});
+
+test('a newcomer learns where everybody is from one answer, however many are here', () => {
+    for (const lag of [0, 60]) {
+        const clock = clockwork();
+        const net = hub(clock, lag);
+        const old = ['Ana', 'Ben', 'Cho', 'Dee', 'Eli', 'Fay', 'Gus'].map((name, i) => player(clock, net, name, [70 + i * 10, 100]));
+        for (const p of old) { p.lobby.join(); clock.pass(200); }
+        clock.pass(5000);
+        // they have all walked since they arrived, so what presence says of them is old news
+        old.forEach((p, i) => { p.lobby.go(100 + i * 12, 200); clock.pass(300); });
+        clock.pass(5000);
+        const before = net.count('all');
+        const zoe = player(clock, net, 'Zoe');
+        zoe.lobby.join();
+        clock.pass(lag * 2 + 5);
+        assert.equal(zoe.lobby.players.length, old.length);
+        clock.pass(4000);
+        assert.deepEqual(old.map((p) => zoe.at(p)), old.map((_, i) => [100 + i * 12, 200]), `the newcomer has everybody where they are now (lag ${lag})`);
+        assert.equal(net.count('all') - before, 1, `one answer, not one per player (lag ${lag})`);
+        assert.deepEqual(old[0].at(zoe), [126, 158], 'and those who were here see the newcomer');
+    }
+});
+
+test('for each player the newest word wins: late or repeated news changes nothing', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben');
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(4000);
+    ben.lobby.go(90, 90);                   // his move 2
+    clock.pass(500);
+    ben.lobby.go(100, 200);                 // and 3
+    clock.pass(500);
+    net.forge('go', { k: ben.key, x: 70, y: 90, n: 2, r: 0 });
+    net.forge('all', { who: { [ben.key]: [70, 90, 1] } });
+    net.forge('hi', { k: ben.key, x: 70, y: 90, n: 3 });
+    clock.pass(3000);
+    assert.deepEqual(ana.at(ben), [100, 200]);
+    // news about somebody presence has not shown yet is kept for when it does
+    const cho = player(clock, net, 'Cho');
+    net.forge('go', { k: cho.key, x: 150, y: 220, n: 5, r: 0 });
+    assert.equal(ana.at(cho), null);
+    cho.lobby.join();
+    assert.deepEqual(ana.at(cho), [150, 220]);
+});
+
+test('nothing another player sends is taken as it comes', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben');
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(4000);
+    const junk = [null, 7, 'x', [], {}, { k: 5 }, { k: ben.key }, { k: ben.key, x: 'a', y: 1, n: 9 }, { k: ben.key, x: NaN, y: 1, n: 9 }, { k: ben.key, x: 10, y: Infinity, n: 9 },
+        { k: ben.key, x: 10, y: 10, n: 2.5 }, { k: ben.key, x: 10, y: 10, n: 0 }, { k: ben.key, x: 10, y: 10, n: -4 }, { k: ben.key, x: 10, y: 10, n: '9' }, { k: ben.key, x: 10, y: 10, n: 1e12 },
+        { k: '<b>', x: 1, y: 1, n: 9 }, { who: 5 }, { who: { [ben.key]: 'x' } }, { who: { [ben.key]: [1] } }, { who: { [ben.key]: [1, 2, 'x'] } }];
+    const sent = net.log.length;
+    for (const event of ['go', 'hi', 'all', 'did', 'nonsense']) for (const payload of junk) net.forge(event, payload);
+    clock.pass(3000);
+    assert.deepEqual([ana.at(ben), net.log.length], [[126, 158], sent], 'junk moves nobody, and nobody answers it');
+    // presence records: a bad name becomes a plain one, an unknown cloak the first, a record without a place nobody
+    const forged = {
+        aaaa1111: [{ name: '<img src=x onerror=alert(1)>', look: 'pink', x: 50, y: 60, n: 1 }],
+        bbbb2222: [{ name: 'Nowhere' }],
+        'cc cc': [{ name: 'Badkey', look: 'teal', x: 1, y: 1, n: 1 }],
+        dddd4444: 'not a list',
+        eeee5555: [{ name: 'Two', look: 'red', x: 10, y: 10, n: 3 }, { name: 'Two', look: 'red', x: 20, y: 20, n: 4 }],
+    };
+    net.forgePresence(forged);
+    const byKey = () => Object.fromEntries(ana.lobby.players.map((p) => [p.key, p]));
+    assert.deepEqual([byKey().aaaa1111.name, byKey().aaaa1111.look], ['Player', 'teal']);
+    assert.deepEqual([byKey().bbbb2222, byKey()['cc cc'], byKey().dddd4444], [undefined, undefined, undefined]);
+    assert.deepEqual([byKey().eeee5555.x, byKey().eeee5555.y], [20, 20], 'of two records for one player the newest counts');
+    net.forge('go', { k: 'aaaa1111', x: -500, y: 9999, n: 2, r: 1 });
+    assert.deepEqual(ana.at('aaaa1111'), [0, 260], 'a place outside the world becomes its edge');
+    // far more players than can be drawn
+    const crowd = {};
+    for (let i = 0; i < 300; i++) crowd[`f${String(i).padStart(7, '0')}`] = [{ name: `P${i}`, look: 'blue', x: 5, y: 5, n: 1 }];
+    net.forgePresence(crowd);
+    assert.equal(ana.lobby.players.length, MAX_PLAYERS, 'only so many are kept');
+    for (let i = 0; i < 1000; i++) net.forge('go', { k: `e${String(i).padStart(7, '0')}`, x: 5, y: 5, n: 1, r: 0 });
+    assert.equal(ana.lobby.players.length, MAX_PLAYERS, 'and news about strangers does not pile up');
+});
+
+test('a player\'s own word about where it is stays the last one', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben');
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(4000);
+    ana.lobby.go(100, 200);
+    // somebody pretends Ana walked off, with a count ahead of hers
+    net.forge('go', { k: ana.key, x: 60, y: 90, n: 50, r: 0 });
+    assert.deepEqual(ben.at(ana), [60, 90]);
+    clock.pass(500);
+    assert.deepEqual(ben.at(ana), [100, 200], 'she says where she is again, and that is newer');
+    net.forge('all', { who: { [ana.key]: [61, 91, 900] } });
+    clock.pass(500);
+    assert.deepEqual(ben.at(ana), [100, 200]);
+    // her own news coming back to her (as it would with an echo) starts nothing
+    const sent = net.count('go');
+    net.forge('go', { k: ana.key, x: 100, y: 200, n: 901, r: 0 });
+    net.forge('go', { k: ana.key, x: 100, y: 200, n: 3, r: 0 });
+    clock.pass(2000);
+    assert.equal(net.count('go'), sent);
+});
+
+test('a name or a cloak changes for everybody, and presence is never written too often', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben');
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(4000);
+    // a player trying every cloak, twice, in a few seconds
+    for (const look of ['red', 'blue', 'green', 'purple', 'gold', 'teal', 'red', 'blue', 'green', 'purple', 'gold']) {
+        ben.profile.look = look;
+        ben.lobby.refresh();
+        clock.pass(700);
+    }
+    ben.profile.name = 'Benito';
+    ben.lobby.refresh();
+    // and a connection that keeps breaking meanwhile
+    for (let i = 0; i < 6; i++) { net.blip(ben.key); clock.pass(900); }
+    clock.pass(60000);
+    const him = ana.lobby.players[0];
+    assert.deepEqual([him.name, him.look], ['Benito', 'gold'], 'the last choice arrives');
+    const times = net.log.filter(([what, key]) => what === 'track' && key === ben.key).map(([, , at]) => at);
+    for (const t of times) assert.ok(times.filter((u) => u >= t && u < t + 30000).length <= 4, 'at most four records in any half minute (the server allows five)');
+    assert.ok(times.length >= 3, 'and the changes were written');
+});
+
+test('a moment shows over a head for the others, and only what is on the list', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben');
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(4000);
+    assert.deepEqual(MOMENTS, ['pack', 'boss', 'perfect']);
+    ben.lobby.say('pack');
+    ben.lobby.say('boss');                  // too soon after the first: dropped
+    ben.lobby.say('<script>');
+    clock.pass(2000);
+    ben.lobby.say('perfect');
+    assert.deepEqual(ana.seen.moments, [[ben.key, 'pack'], [ben.key, 'perfect']]);
+    net.forge('did', { k: 'zzzz9999', w: 'pack' });
+    net.forge('did', { k: ben.key, w: 'explode' });
+    assert.equal(ana.seen.moments.length, 2, 'not from somebody who is not here, and nothing off the list');
+});
+
+test('with no channel, a broken one, or one that gives up, the game just has nobody else in it', () => {
+    const clock = clockwork();
+    const alone = createLobby({ key: 'aaaa0000', me: () => ({ name: 'Ana', look: 'teal' }), at: [1, 1], size: SIZE, open: () => null, now: clock.now, later: clock.later });
+    alone.join();
+    alone.go(5, 5); alone.say('pack'); alone.refresh();
+    assert.deepEqual([alone.status.state, alone.players], ['off', []]);
+    alone.leave();
+    // a connection that breaks and comes back: this player says hi again and is told where the others are
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben');
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(4000);
+    ben.lobby.go(100, 200);
+    ana.lobby.go(70, 120);
+    net.blip(ana.key);
+    assert.equal(ana.lobby.status.state, 'on');
+    clock.pass(2000);
+    assert.deepEqual([ana.at(ben), ben.at(ana)], [[100, 200], [70, 120]], 'both see each other again, where they are');
+    // a link that gives up (the server said no too often): the lobby is off, says why, and can be tried again
+    let handlers = null;
+    let opened = 0;
+    const cho = createLobby({ key: 'cccc0000', me: () => ({ name: 'Cho', look: 'red' }), at: [1, 1], size: SIZE, now: clock.now, later: clock.later,
+        open: (h) => { handlers = h; opened++; return { track() {}, send() {}, close() {} }; } });
+    cho.join();
+    cho.join();
+    assert.deepEqual([cho.status.state, opened], ['joining', 1]);
+    handlers.onStatus('off', 'no permission');
+    assert.equal(cho.status.state, 'joining', 'the link is still trying');
+    handlers.onStatus('gone', 'no permission');
+    assert.deepEqual(cho.status, { state: 'off', why: 'no permission', others: 0 });
+    cho.go(9, 9); cho.say('pack');
+    cho.join();
+    assert.equal(opened, 2);
+    handlers.onStatus('on');
+    assert.equal(cho.status.state, 'on');
+});

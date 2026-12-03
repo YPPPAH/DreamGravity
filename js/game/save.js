@@ -2,6 +2,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { xpCapOf } from './cards.js';
+import { cleanName, isLook } from './profile.js';
 
 export const SAVE_VERSION = 4;
 
@@ -88,6 +89,13 @@ export function validate(save) {
     save.expeditions = save.expeditions.filter((e) => e.cards.length && T.expedition.tiers.some((t) => t.id === e.tier) && Number.isFinite(e.start));
     const out = new Set(save.expeditions.flatMap((e) => e.cards));
     for (const slot of save.squad) if (out.has(slot.c)) slot.c = null;
+    // what others see of the player is optional; a broken one is dropped and the made-up one shows again
+    if (save.profile !== undefined) {
+        let ok = isObj(save.profile) && isLook(save.profile.look);
+        try { ok = ok && cleanName(save.profile.name) === save.profile.name; } catch { ok = false; }
+        if (ok) save.profile = { name: save.profile.name, look: save.profile.look };
+        else delete save.profile;
+    }
     if (!Number.isFinite(save.clock.lastSeen)) fail('the clock is broken');
     if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail('the progress is broken');
     save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);

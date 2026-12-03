@@ -1,10 +1,14 @@
-// Start-up and the page shell: the top bar, the world, the menu a place opens, overlays, and the
-// once-a-second tick.
+// Start-up and the page shell: the top bar, the world and the other players in it, the menu a place
+// opens, overlays, and the once-a-second tick.
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
 import { migrate } from '../game/save.js';
+import { isPerfect } from '../game/cards.js';
+import { stageInfo } from '../game/stages.js';
+import { profileOf } from '../game/profile.js';
 import { createStore } from './store.js';
-import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, TEST } from './platform.js';
+import { createLobby, publicKey } from './lobby.js';
+import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, randomSeed, TEST } from './platform.js';
 import { OUTPOST } from '../data/outpost.js';
 import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
@@ -14,6 +18,8 @@ import { connectCloud } from './cloud.js';
 import { preloadImages } from './preload.js';
 
 const SYNC_SECONDS = 30;
+const LOBBY_AWAY_MS = 30000;                  // out of sight this long, the player leaves the outpost for the others
+const LOBBY_RETRY_MS = [20000, 60000, 180000, 300000];     // the live channel gave up: it is asked again after this long, then this, ...
 const app = document.getElementById('app');
 let running = null;                           // { stop() } once the game has started
 
@@ -97,6 +103,8 @@ function start(save, backend) {
         },
         refresh: () => render(),
         get busy() { return overlays.childElementCount > 0; },
+        /** The other players: { state: 'on' | 'joining' | 'off', why, others } */
+        get lobby() { return lobby.status; },
 
         toast(text) {
             const el = h('div', { class: 'toast' }, text);
@@ -112,6 +120,7 @@ function start(save, backend) {
             try {
                 const [r] = await store.request([op]);
                 if (r?.error) { ui.toast(r.error); return null; }
+                if (r?.result) shout(op, r.result);
                 return r?.result ?? null;
             } catch (e) {
                 ui.toast(`That needs the server: ${e.message}`);
@@ -163,7 +172,53 @@ function start(save, backend) {
     };
 
     // ---- the world: walking to a place opens its menu
-    const world = createWorld({ onVisit: (id) => ui.go(id) });
+    const world = createWorld({ onVisit: (id) => ui.go(id), onGo: (x, y, run) => lobby.go(x, y, run), me: profileOf(store.save) });
+
+    // ---- the other players. They are only ever drawn: nothing they send touches this game (js/ui/lobby.js).
+    // The player is in the outpost's live channel while the game is on screen.
+    let stopped = false;
+    let lobbyTries = 0;
+    let lobbyRetry = 0;                       // a timer: the channel gave up and is asked again
+    let lobbyAway = 0;                        // a timer: the game went out of sight
+    const lobby = createLobby({
+        key: publicKey(backend.user().id, randomSeed()),
+        me: () => profileOf(store.save),
+        at: [world.hero.x, world.hero.y],
+        size: OUTPOST.size,
+        open: (handlers) => (backend.lobby ? backend.lobby(handlers) : null),
+        onMoment: (key, what) => world.showMoment(key, what),
+        onChange() {
+            world.setPlayers(lobby.players);
+            const { state } = lobby.status;
+            if (state === 'on') lobbyTries = 0;
+            else if (state === 'off' && backend.lobby && !stopped && !document.hidden && !lobbyRetry) {
+                // no connection, or the server said no: ask again, later each time
+                lobbyRetry = setTimeout(() => { lobbyRetry = 0; enter(); }, LOBBY_RETRY_MS[Math.min(lobbyTries++, LOBBY_RETRY_MS.length - 1)]);
+            }
+            if (current?.onLobby) current.onLobby();
+        },
+    });
+    function enter() {
+        clearTimeout(lobbyAway);
+        lobbyAway = 0;
+        if (!stopped && !document.hidden) lobby.join();
+    }
+
+    /** A big moment is shown over the player's head on everybody else's screen. */
+    function shout(op, result) {
+        if (op.type === 'openPack') lobby.say(result.cards?.some((c) => store.save.cards[c.uid] && isPerfect(store.save.cards[c.uid])) ? 'perfect' : 'pack');
+        else if (op.type === 'finishBattle' && result.won && result.firstClear && stageInfo(result.stage).boss) lobby.say('boss');
+    }
+
+    /** The player's name or cloak changed (by choice, or because the server put the game back in step). */
+    let wearing = JSON.stringify(profileOf(store.save));
+    function dressed() {
+        const mine = profileOf(store.save);
+        if (JSON.stringify(mine) === wearing) return;
+        wearing = JSON.stringify(mine);
+        world.setMe(mine);
+        lobby.refresh();
+    }
 
     function header() {
         coins.textContent = num(store.save.coins);
@@ -273,6 +328,7 @@ function start(save, backend) {
     let seen = look();
     store.subscribe((op, result) => {
         header();
+        dressed();
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);
         if (op.type === 'offline') return;
         const now_ = look();
@@ -319,14 +375,37 @@ function start(save, backend) {
     };
     window.addEventListener('popstate', moved);
     window.addEventListener('hashchange', moved);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) store.sync(); });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) { store.sync(); enter(); }
+        else if (!lobbyAway) lobbyAway = setTimeout(() => { lobbyAway = 0; lobby.leave(); }, LOBBY_AWAY_MS);
+    });
+    window.addEventListener('pagehide', () => lobby.leave());
+    window.addEventListener('pageshow', (e) => { if (e.persisted) enter(); });
+    window.addEventListener('online', () => {
+        if (lobby.status.state !== 'off') return;
+        clearTimeout(lobbyRetry);
+        lobbyRetry = 0;
+        lobbyTries = 0;
+        enter();
+    });
     backend.onChange(() => location.reload());            // another player, or an email was added: start from the server's word
     const timer = setInterval(tick, 1000);
-    running = { stop() { clearInterval(timer); world.stop(); store.freeze(); } };
+    running = {
+        stop() {
+            stopped = true;
+            clearInterval(timer);
+            clearTimeout(lobbyRetry);
+            clearTimeout(lobbyAway);
+            lobby.leave();
+            world.stop();
+            store.freeze();
+        },
+    };
 
-    if (TEST) window.__dg = { store, ui, world, shiftClock, now, tick };
+    if (TEST) window.__dg = { store, ui, world, lobby, shiftClock, now, tick };
 
     render();
+    enter();
     preloadImages();
     store.sync().then(() => { if (store.save.battle && !ui.busy) openBattle(ui); });
     if (store.save.battle) openBattle(ui);

@@ -100,6 +100,15 @@ var T = {
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
   feed: { bonusXp: 20, farmWins: 6 },
+  // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
+  // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a
+  // number, made from the game's seed.
+  profile: {
+    nameMin: 2,
+    nameMax: 14,
+    looks: ["teal", "red", "blue", "green", "purple", "gold"],
+    words: ["Fox", "Otter", "Boar", "Hawk", "Owl", "Crab", "Frog", "Mole", "Badger", "Pike", "Moth", "Toad", "Bat", "Swift", "Beetle", "Turtle"]
+  },
   battle: {
     fatigueFrom: 12,
     // from this round on, all damage rises each round so no battle can stall
@@ -1211,6 +1220,27 @@ function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }
 }
 var lootDesigns = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => c.id);
 
+// js/game/profile.js
+function cleanName(raw) {
+  if (typeof raw !== "string" || raw.length > 64) throw new Error("That name cannot be used.");
+  const name = raw.normalize("NFC").replace(/\s+/g, " ").trim();
+  const length = [...name].length;
+  if (length < T.profile.nameMin) throw new Error(`A name needs at least ${T.profile.nameMin} characters.`);
+  if (length > T.profile.nameMax) throw new Error(`A name can be ${T.profile.nameMax} characters at most.`);
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(name)) throw new Error("A name is made of letters, digits, spaces and . _ - ' and starts with a letter or a digit.");
+  return name;
+}
+var isLook = (look) => T.profile.looks.includes(look);
+function defaultProfile(seed) {
+  const h = hashSeed("profile", seed);
+  const { words, looks } = T.profile;
+  return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: looks[(h >>> 20) % looks.length] };
+}
+function profileOf(save) {
+  const made = defaultProfile(save.seed);
+  return { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
+}
+
 // js/game/ops.js
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
 function squadUnits(save) {
@@ -1521,6 +1551,17 @@ function run2(s, op, ctx) {
       s.settings[op.key] = op.value;
       return {};
     }
+    // the name and the cloak other players see: either or both may be given
+    case "setProfile": {
+      const next = profileOf(s);
+      if (op.name !== void 0) next.name = cleanName(op.name);
+      if (op.look !== void 0) {
+        if (!isLook(op.look)) throw new Error("There is no such cloak.");
+        next.look = op.look;
+      }
+      s.profile = next;
+      return {};
+    }
     default:
       throw new Error(`unknown op: ${op.type}`);
   }
@@ -1609,6 +1650,16 @@ function validate(save) {
   save.expeditions = save.expeditions.filter((e) => e.cards.length && T.expedition.tiers.some((t) => t.id === e.tier) && Number.isFinite(e.start));
   const out = new Set(save.expeditions.flatMap((e) => e.cards));
   for (const slot of save.squad) if (out.has(slot.c)) slot.c = null;
+  if (save.profile !== void 0) {
+    let ok = isObj(save.profile) && isLook(save.profile.look);
+    try {
+      ok = ok && cleanName(save.profile.name) === save.profile.name;
+    } catch {
+      ok = false;
+    }
+    if (ok) save.profile = { name: save.profile.name, look: save.profile.look };
+    else delete save.profile;
+  }
   if (!Number.isFinite(save.clock.lastSeen)) fail("the clock is broken");
   if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail("the progress is broken");
   save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
@@ -1650,7 +1701,8 @@ var MOVES = {
   startExpedition: ["tier", "cards"],
   claimExpedition: ["no"],
   dismissAway: [],
-  setting: ["key", "value"]
+  setting: ["key", "value"],
+  setProfile: ["name", "look"]
 };
 var MINTS = ["openPack", "claimExpedition"];
 var MAX_MOVES = 400;
@@ -1674,7 +1726,9 @@ async function play({ user, ops, db, now, seed }) {
     const results = [];
     for (const raw of ops) {
       if (raw?.type === "restart") {
+        const profile = save.profile;
         save = newSave(seed(), now);
+        if (profile) save.profile = profile;
         results.push({ result: {} });
         continue;
       }

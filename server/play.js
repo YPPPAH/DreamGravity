@@ -30,6 +30,7 @@ const MOVES = {
     claimExpedition: ['no'],
     dismissAway: [],
     setting: ['key', 'value'],
+    setProfile: ['name', 'look'],
 };
 const MINTS = ['openPack', 'claimExpedition'];
 const MAX_MOVES = 400;
@@ -64,7 +65,14 @@ export async function play({ user, ops, db, now, seed }) {
         for (const raw of ops) {
             // starting over is the one move that is not in the rules: the save is simply made anew.
             // Cards the old game held stay in the ledger under the player's name; they are gone from play.
-            if (raw?.type === 'restart') { save = newSave(seed(), now); results.push({ result: {} }); continue; }
+            // The player stays who they were: a chosen name and cloak go over to the new game.
+            if (raw?.type === 'restart') {
+                const profile = save.profile;
+                save = newSave(seed(), now);
+                if (profile) save.profile = profile;
+                results.push({ result: {} });
+                continue;
+            }
             const op = clean(raw);
             if (!op) { results.push({ error: 'That move is not allowed.' }); break; }
             try {

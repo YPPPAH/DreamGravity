@@ -12,6 +12,7 @@ import { tierOf } from '../js/game/expeditions.js';
 import { replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { farmXp, feedBonus } from '../js/game/stages.js';
+import { cleanName, defaultProfile, profileOf } from '../js/game/profile.js';
 
 const H = 3600 * 1000;
 const NOW = 1_800_000_000_000;
@@ -411,6 +412,30 @@ test('levels come from XP alone, so a card levels up the moment its XP crosses t
     assert.equal(r.result.fights[0].won, true);
     assert.ok(r.result.fights.some((f) => f.levelUps.some((x) => x.uid === uid && x.level >= 2)));
     assert.ok(levelOf(r.save.cards[uid].xp) >= 2);
+});
+
+test('a player has a name and a cloak from the start, and can choose both', () => {
+    const save = newSave(5, NOW);
+    const made = profileOf(save);
+    assert.deepEqual(made, defaultProfile(5));
+    assert.equal(save.profile, undefined, 'nothing is stored until the player chooses');
+    assert.notDeepEqual(defaultProfile(6), made, 'another game, another made-up player');
+    for (let seed = 1; seed < 500; seed++) {
+        const p = defaultProfile(seed);
+        assert.equal(cleanName(p.name), p.name, 'a made-up name is one a player could have chosen');
+        assert.ok(T.profile.looks.includes(p.look));
+    }
+    let s = op(save, { type: 'setProfile', name: '  José   María ' }).save;
+    assert.deepEqual(s.profile, { name: 'José María', look: made.look }, 'spaces are tidied, the cloak stays');
+    s = op(s, { type: 'setProfile', look: 'gold' }).save;
+    assert.deepEqual(profileOf(s), { name: 'José María', look: 'gold' });
+    for (const bad of [{ name: 'x' }, { name: 'a'.repeat(T.profile.nameMax + 1) }, { name: '<b>hi</b>' }, { name: 7 }, { name: 'a'.repeat(5000) }, { look: 'pink' }, { look: 3 }]) {
+        assert.throws(() => op(s, { type: 'setProfile', ...bad }), Error, JSON.stringify(bad).slice(0, 40));
+    }
+    // a save is checked when it is read: a broken profile is dropped, a good one kept as it is
+    assert.equal(migrate({ ...s, profile: { name: '<script>', look: 'gold' } }).profile, undefined);
+    assert.equal(migrate({ ...s, profile: 'Ana' }).profile, undefined);
+    assert.deepEqual(migrate({ ...s, profile: { ...s.profile, admin: true } }).profile, { name: 'José María', look: 'gold' });
 });
 
 test('a save survives a round trip through text, and bad saves are refused with a reason', () => {

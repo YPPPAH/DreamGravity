@@ -4,10 +4,11 @@
 // pixel, the same way the cards are. Places are real buttons, so they work with a keyboard and a
 // screen reader as well as a finger: pressing one walks the hero to it and then opens it.
 //
-// The hero is an "actor". Nothing here assumes there is only one, so other players can be added later
-// with the same code.
+// The hero is an "actor", and so is every other player who is in the outpost right now. The hero is
+// moved by taps and keys; the others by what js/ui/lobby.js hears, each finding its own way here.
 import { OUTPOST as O } from '../data/outpost.js';
-import { h, pix } from './dom.js';
+import { hashSeed } from '../game/rng.js';
+import { h, pix, icon } from './dom.js';
 import { makeGrid, findPath, nearestOpen } from './path.js';
 import { TEST } from './platform.js';
 
@@ -20,6 +21,13 @@ const NEAR = 13;                        // this close to a place's spot counts a
 const PLATE_PX = 36;                    // screen pixels kept free above the top places for their name plates
 const HINT_PX = 56;                     // screen pixels the hint under the world may take (two lines)
 const SLACK = 2;                        // a tap this many art pixels beside a place's picture still counts
+const KEY_TELL_MS = 700;                // walking with the keys, the others are told where the hero is this often
+const MOMENT_MS = 3200;                 // how long a picture stays over a player's head
+const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star' };       // what happened -> the icon shown for it
+// Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
+// down so the names do not cover each other. A crowd at the cave is a group, not a pile, and nobody
+// stands inside the hero, who is always exactly on the spot.
+const ASIDE = [[16, 7], [-16, 7], [15, -7], [-15, -7], [29, 1], [-29, 1], [3, 14], [-3, 14]];
 const KEYS = {
     ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0],
     ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
@@ -42,7 +50,20 @@ function picture(name, frames = 1, ms = 0) {
     return img;
 }
 
-export function createWorld({ onVisit, look = O.hero.looks[0] }) {
+/** One standing frame of the walking character, in a cloak colour: for menus. `--s` in CSS is its scale. */
+export function heroPicture(look) {
+    const [fw, fh] = O.hero.frame;
+    return h('span', { class: 'heropic', 'aria-hidden': 'true', style: { '--fw': fw, '--fh': fh, '--cols': O.hero.idle.length + O.hero.walk.length, '--rows': O.hero.rows.length } },
+        pix(sprite(`hero-${look}`), '', 'actor-sheet'));
+}
+
+/**
+ * @param {object} o
+ * @param {(id: string) => void} o.onVisit   the hero has walked to a place
+ * @param {(x: number, y: number, run: boolean) => void} [o.onGo]   the hero sets off for (x, y), or is put there
+ * @param {{ name: string, look: string }} [o.me]   the player's name and cloak
+ */
+export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O.hero.looks[0] } }) {
     const grid = makeGrid(O);
     const [W, H] = O.size;
     const [fw, fh] = O.hero.frame;
@@ -50,10 +71,13 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
 
     const things = h('div', { class: 'world-things' });
     const labels = h('div', { class: 'world-labels' });
+    const tags = h('div', { class: 'world-tags', 'aria-hidden': 'true' });        // the players' names, over everything else in the world
     const tapMark = h('span', { class: 'tapmark', hidden: true, 'aria-hidden': 'true' });
     const world = h('div', { class: 'world', style: { '--W': W, '--H': H, '--fw': fw, '--fh': fh, '--cols': O.hero.idle.length + O.hero.walk.length, '--rows': O.hero.rows.length } },
-        pix(sprite('ground'), '', 'world-ground'), things, tapMark, pix(sprite('front'), '', 'world-front'), labels);
-    const view = h('div', { class: 'worldview' }, world);
+        pix(sprite('ground'), '', 'world-ground'), things, tapMark, pix(sprite('front'), '', 'world-front'), labels, tags);
+    // how many players are in the outpost; it shows only when somebody else is
+    const crowd = h('p', { class: 'world-crowd', hidden: true });
+    const view = h('div', { class: 'worldview' }, world, crowd);
     // the hint has its own strip under the world, so it never covers a place
     const hint = h('p', { class: 'world-hint', role: 'status', hidden: true });
     const box = h('div', { class: 'worldbox' }, view, hint);
@@ -143,15 +167,32 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
     }
 
     // ------------------------------------------------------------ actors
-    function makeActor(actorLook, [x, y]) {
+    function makeActor(actorLook, [x, y], name, kind) {
         const sheet = pix(sprite(`hero-${actorLook}`), '', 'actor-sheet');
         const clip = h('span', { class: 'actor-clip' }, sheet);
-        const el = h('span', { class: 'actor', 'aria-hidden': 'true' }, pix(sprite('shadow'), '', 'actor-shadow'), clip);
-        const actor = { el, clip, sheet, x, y, dir: 'down', flip: false, path: [], moving: false, run: false, frame: 0, frameAt: 0, onArrive: null };
+        const el = h('span', { class: `actor actor--${kind}`, 'aria-hidden': 'true' }, pix(sprite('shadow'), '', 'actor-shadow'), clip);
+        // the name goes with the actor, and so does what is shown over its head for a moment
+        const said = h('span', { class: 'nametag-said', hidden: true });
+        const named = h('span', { class: 'nametag-name' }, name);
+        const tag = h('span', { class: `nametag nametag--${kind}` }, said, named);
+        const actor = { el, clip, sheet, tag, said, named, look: actorLook, x, y, dir: 'down', flip: false, path: [], moving: false, run: false, frame: 0, frameAt: 0, onArrive: null, saidTimer: 0 };
         things.append(el);
+        tags.append(tag);
         actors.push(actor);
         draw(actor);
         return actor;
+    }
+
+    function dropActor(a) {
+        clearTimeout(a.saidTimer);
+        a.el.remove();
+        a.tag.remove();
+        actors.splice(actors.indexOf(a), 1);
+    }
+
+    function dress(a, name, actorLook) {
+        if (a.look !== actorLook) { a.look = actorLook; a.sheet.src = sprite(`hero-${actorLook}`); }
+        if (a.named.textContent !== name) a.named.textContent = name;
     }
 
     function draw(a) {
@@ -162,6 +203,7 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
         a.clip.classList.toggle('is-flipped', a.flip);
         a.el.style.transform = `translate3d(${(Math.round(a.x) - O.hero.feet[0]) * k}px, ${(Math.round(a.y) - O.hero.feet[1]) * k}px, 0)`;
         a.el.style.zIndex = String(Math.round(a.y));
+        a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - O.hero.feet[1] - 1) * k}px, 0) translate(-50%, -100%)`;
     }
 
     function face(a, dx, dy) {
@@ -189,6 +231,7 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
                 if (grid.openAt(nx, ny)) { a.x = nx; a.y = ny; moved = true; }
                 else if (grid.openAt(nx, a.y)) { a.x = nx; moved = true; }
                 else if (grid.openAt(a.x, ny)) { a.y = ny; moved = true; }
+                keysMoved = keysMoved || moved;
             }
         } else if (a.path.length) {
             let left = SPEED * (a.run ? RUN : 1) * dt;
@@ -212,7 +255,105 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
         return moved;
     }
 
-    const hero = makeActor(look, O.spawn);
+    const hero = makeActor(me.look, O.spawn, me.name, 'me');
+
+    // ------------------------------------------------------------ other players
+    const others = new Map();            // key -> { actor, n }: n counts the player's moves (see js/ui/lobby.js)
+
+    function beside(key, x, y) {
+        const [dx, dy] = ASIDE[hashSeed('aside', key) % ASIDE.length];
+        return nearestOpen(grid, x + dx, y + dy) || nearestOpen(grid, x, y) || O.spawn;
+    }
+
+    /** A player who has come to a place looks at it, as the hero does. */
+    function settle(a, x, y) {
+        const p = Object.values(places).find((q) => Math.hypot(q.spot[0] - x, q.spot[1] - y) <= NEAR);
+        if (!p) return;
+        a.dir = p.face;
+        a.flip = false;
+        draw(a);
+    }
+
+    /** Sets an actor walking to a point; it is just put there when it cannot be seen walking anyway. */
+    function send(a, point, run, then) {
+        const way = calm || document.hidden ? null : findPath(grid, [a.x, a.y], point);
+        if (way === null) {
+            a.x = point[0];
+            a.y = point[1];
+            a.path = [];
+        } else {
+            a.path = way;
+        }
+        a.run = !!run;
+        a.onArrive = then;
+        wake();
+    }
+
+    /** Everybody else who is in the outpost: [{ key, name, look, x, y, n, run }]. Asked again whenever anything about them changes. */
+    function setPlayers(list) {
+        const here = new Set();
+        for (const p of list) {
+            here.add(p.key);
+            const at = beside(p.key, p.x, p.y);
+            let o = others.get(p.key);
+            if (!o) {
+                // somebody new is simply there: nobody saw them walk in
+                o = { actor: makeActor(p.look, at, p.name, 'other'), n: p.n };
+                others.set(p.key, o);
+                settle(o.actor, p.x, p.y);
+                continue;
+            }
+            dress(o.actor, p.name, p.look);
+            if (o.n === p.n) continue;
+            o.n = p.n;
+            const a = o.actor;
+            send(a, at, p.run, () => { a.run = false; settle(a, p.x, p.y); });
+        }
+        for (const [key, o] of others) {
+            if (here.has(key)) continue;
+            dropActor(o.actor);
+            others.delete(key);
+        }
+        world.classList.toggle('has-others', others.size > 0);
+        crowd.hidden = !others.size;
+        crowd.textContent = `${others.size + 1} here`;
+        crowd.title = `${others.size + 1} players are in the outpost right now`;
+    }
+
+    /** Shows a picture over a player's head for a moment: they opened a pack, beat a boss, found a perfect card. */
+    function showMoment(key, what) {
+        const a = others.get(key)?.actor;
+        if (!a || !MOMENTS[what]) return;
+        a.said.replaceChildren(icon(MOMENTS[what], ''));
+        a.said.hidden = false;
+        a.said.classList.remove('is-on');
+        void a.said.offsetWidth;
+        a.said.classList.add('is-on');
+        clearTimeout(a.saidTimer);
+        a.saidTimer = setTimeout(() => { a.said.hidden = true; }, MOMENT_MS);
+    }
+
+    // A tab that was out of sight draws nothing meanwhile: back on screen, everybody is where they have got to.
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        for (const { actor: a } of others.values()) {
+            if (!a.path.length) continue;
+            [a.x, a.y] = a.path.at(-1);
+            a.path = [];
+        }
+        wake();
+    });
+
+    // ------------------------------------------------------------ telling the others where the hero goes
+    let told = [hero.x, hero.y, false];
+    function tell(x, y, run = false) {
+        if (told[0] === x && told[1] === y && told[2] === run) return;
+        told = [x, y, run];
+        onGo(x, y, run);
+    }
+    let keysMoved = false;               // the keys moved the hero in this frame
+    let keyed = false;                   // ... and the others have not been told yet where it stopped
+    let keyedAt = 0;
 
     // ------------------------------------------------------------ the loop: runs only while something moves
     let raf = 0;
@@ -222,10 +363,20 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
         const dt = Math.min(0.05, Math.max(0, (t - last) / 1000));
         last = t;
         let busy = false;
+        keysMoved = false;
         for (const a of actors) busy = step(a, dt, t) || busy;
         camera();
         nearby();
-        if (busy || (held.size && active)) raf = requestAnimationFrame(loop);
+        if (keysMoved) {
+            // walking with the keys has no goal to tell of: the others get where the hero is, now and then
+            if (!keyed || t - keyedAt >= KEY_TELL_MS) { keyedAt = t; tell(Math.round(hero.x), Math.round(hero.y)); }
+            keyed = true;
+        } else if (keyed) {
+            // ... and where it stopped (unless a tap has sent it off meanwhile: that was told already)
+            keyed = false;
+            if (!hero.path.length) tell(Math.round(hero.x), Math.round(hero.y));
+        }
+        if (busy || keyed || (held.size && active)) raf = requestAnimationFrame(loop);
     }
     function wake() {
         if (raf) return;
@@ -287,8 +438,7 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
         for (const p of Object.values(places)) p.btn.classList.toggle('is-goal', p.id === id);
     }
 
-    function walkTo(point, then = null) {
-        hero.run = false;
+    function walkTo(point, then = null, run = false) {
         setGoal(null);
         const way = findPath(grid, [hero.x, hero.y], point);
         if (way === null || calm) {
@@ -300,7 +450,10 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
         } else {
             hero.path = way;
         }
+        hero.run = run && hero.path.length > 0;
         hero.onArrive = then;
+        const [gx, gy] = hero.path.length ? hero.path.at(-1) : [hero.x, hero.y];
+        tell(Math.round(gx), Math.round(gy), hero.run);
         wake();
     }
 
@@ -315,8 +468,7 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
             hero.flip = false;
             draw(hero);
             onVisit(id);
-        });
-        hero.run = hurry;
+        }, hurry);
         setGoal(id);
     }
 
@@ -452,15 +604,28 @@ export function createWorld({ onVisit, look = O.hero.looks[0] }) {
             hero.y = p.spot[1];
             hero.path = [];
             hero.onArrive = null;
+            hero.run = false;
             hero.dir = p.face;
             hero.flip = false;
             draw(hero);
             camera();
             nearby();
+            tell(Math.round(hero.x), Math.round(hero.y));
         },
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
+        /** The player's own name and cloak changed. */
+        setMe({ name, look }) { dress(hero, name, look); },
+        setPlayers,
+        showMoment,
         get near() { return near; },
         get hero() { return { x: hero.x, y: hero.y, moving: hero.moving }; },
-        stop() { clearInterval(idle); clearInterval(ringTimer); if (raf) cancelAnimationFrame(raf); },
+        /** The other players as they are drawn: [{ key, name, look, x, y, moving }] */
+        get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving })); },
+        stop() {
+            clearInterval(idle);
+            clearInterval(ringTimer);
+            for (const a of actors) clearTimeout(a.saidTimer);
+            if (raf) cancelAnimationFrame(raf);
+        },
     };
 }

@@ -15,11 +15,84 @@ const TYPES = {
 // drives it with. The real site never has this.
 const TEST_MODE = `<script>window.__dgTest = {};</script>\n    <script type="module">import { fakeBackend } from './tools/e2e/cloud-fake.js'; window.__dgTest.cloud = fakeBackend();</script>\n    `;
 
+/**
+ * The outpost's live channel for the walk-through: what Supabase Realtime is to the real game. One
+ * channel; a message goes to everybody but its sender, at once; presence is one record per
+ * connection, and a change of it reaches the others only after a moment (the real service was
+ * measured at 1 to 3 seconds; whoever joins gets the state as it is at once). It also counts what
+ * was said, and what the real server would have punished (`broken`), for the walk-through to look at
+ * (GET /__lobby/stats).
+ */
+const PRESENCE_LAG_MS = 1200;
+function lobbyRelay() {
+    const clients = new Map();                  // id -> { key, res, record, tracks: [when] }
+    const stats = { said: {}, tracks: 0, joins: 0, broken: [], log: [] };        // log: the last things said, word for word
+    const emit = (c, event, data) => c.res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    const presence = () => {
+        const out = {};
+        for (const c of clients.values()) if (c.record) (out[c.key] ||= []).push(c.record);
+        return out;
+    };
+    let pending = null;
+    /** Tells everybody who is here: `first` (who caused the change) at once, the others a moment later. */
+    const sync = (first = null) => {
+        if (first) emit(first, 'presence', presence());
+        pending ||= setTimeout(() => { pending = null; const all = presence(); for (const c of clients.values()) emit(c, 'presence', all); }, PRESENCE_LAG_MS);
+    };
+    return {
+        stats,
+        listen(req, res, query) {
+            const id = query.get('id');
+            const client = { key: query.get('key'), res, record: null, tracks: [] };
+            res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+            clients.set(id, client);
+            stats.joins++;
+            emit(client, 'ready', {});
+            emit(client, 'presence', presence());
+            req.on('close', () => { if (clients.delete(id)) sync(); });
+        },
+        say(body) {
+            const client = clients.get(body.id);
+            if (!client) return;
+            stats.log.push(JSON.stringify(body.track ? { track: body.track } : { event: body.event, payload: body.payload }));
+            if (stats.log.length > 400) stats.log.shift();
+            if (body.track) {
+                // Supabase Realtime: at most 5 presence calls per client in 30 seconds, and 10 keys in a record
+                const t = Date.now();
+                client.tracks = client.tracks.filter((when) => t - when < 30000);
+                client.tracks.push(t);
+                if (client.tracks.length > 5) stats.broken.push(`${client.key} wrote its presence ${client.tracks.length} times in 30 seconds`);
+                if (Object.keys(body.track).length > 10) stats.broken.push(`${client.key} has a presence record of ${Object.keys(body.track).length} keys`);
+                stats.tracks++;
+                client.record = body.track;
+                sync(client);
+                return;
+            }
+            stats.said[body.event] = (stats.said[body.event] || 0) + 1;
+            for (const other of clients.values()) if (other !== client) emit(other, 'said', { event: body.event, payload: body.payload });
+        },
+        close() { clearTimeout(pending); for (const c of clients.values()) c.res.end(); clients.clear(); },
+    };
+}
+
 export function startServer(root, { test = false } = {}) {
     const base = resolve(root);
+    const relay = test ? lobbyRelay() : null;
     const server = createServer(async (req, res) => {
         try {
-            let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+            const url = new URL(req.url, 'http://x');
+            if (relay && url.pathname.startsWith('/__lobby/')) {
+                if (url.pathname === '/__lobby/listen') { relay.listen(req, res, url.searchParams); return; }
+                if (url.pathname === '/__lobby/say') {
+                    let text = '';
+                    for await (const chunk of req) text += chunk;
+                    relay.say(JSON.parse(text));
+                }
+                res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+                res.end(JSON.stringify(url.pathname === '/__lobby/stats' ? relay.stats : {}));
+                return;
+            }
+            let path = decodeURIComponent(url.pathname);
             if (path.endsWith('/')) path += 'index.html';
             const file = normalize(join(base, path));
             if (file !== base && !file.startsWith(base + sep)) throw Object.assign(new Error('outside root'), { code: 'ENOENT' });
@@ -34,6 +107,6 @@ export function startServer(root, { test = false } = {}) {
     });
     return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({
         url: `http://127.0.0.1:${server.address().port}`,
-        close: () => new Promise((done) => server.close(done)),
+        close: () => new Promise((done) => { relay?.close(); server.close(done); server.closeAllConnections?.(); }),
     })));
 }

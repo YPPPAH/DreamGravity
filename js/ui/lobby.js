@@ -1,0 +1,299 @@
+// The live outpost: who else is here, and where they are walking.
+//
+// It is only for show. Nothing in here touches a save, and nothing another player sends is believed
+// further than "draw a character there": cards, coins and battles stay with the server (server/play.js).
+//
+// How it talks, over one channel all players share (a `link`, see js/ui/cloud.js):
+//   presence      who is here. Each player keeps one small record there: { name, look, x, y, n }.
+//                 The server allows only a few changes of it per half minute, so it is written when a
+//                 player arrives and when their name or cloak changes, never for walking.
+//   'hi'          { k, x, y, n }: "I am player k, at (x, y). Where is everybody?" Said once on arriving.
+//   'all'         { who: { k: [x, y, n] } }: the answer: where everybody stands, as far as the sender
+//                 knows. ONE player answers: each waits a moment that depends on its place among the
+//                 keys, and stays quiet when an answer that has it right was given meanwhile. So a
+//                 newcomer costs one message, not one per player.
+//   'go'          { k, x, y, n, r }: player k walks (r: runs) to (x, y). One per tap; every browser
+//                 finds the way and plays the walk itself.
+//   'did'         { k, w }: something to show over k's head for a moment (a pack opened, a boss beaten).
+//
+// `n` counts a player's moves. For each player the highest `n` wins, so news that arrives late or
+// twice never puts anybody back where they were.
+import { T } from '../data/tuning.js';
+import { hashSeed } from '../game/rng.js';
+import { cleanName, isLook } from '../game/profile.js';
+
+export const MOMENTS = ['pack', 'boss', 'perfect'];      // what can be shown over a head
+export const MAX_PLAYERS = 40;          // more than this are not drawn
+const MAX_N = 1e9;
+const TRACKS = 4;                       // presence records written per TRACK_WINDOW at most (the server closes the channel at more than 5)
+const TRACK_WINDOW = 30000;
+const GO_GAP = 250;                     // at least this long between two 'go' messages
+const SAY_GAP = 1500;
+const ANSWER_MS = 150;                  // the first in line answers a 'hi' after this long,
+const ANSWER_STEP = 250;                // the next ones this much later each, if it is still needed
+
+/**
+ * What other players know a player by: short, and never the account's own id. (It is made from the
+ * id and something that differs with every opening of the game, so the same account on two devices
+ * is two characters, not two devices pulling at one.)
+ */
+export const publicKey = (...parts) => hashSeed('outpost', ...parts).toString(16).padStart(8, '0');
+
+const timer = (fn, ms) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); };
+
+/**
+ * @param {object} o
+ * @param {string} o.key          this player's public key
+ * @param {() => {name: string, look: string}} o.me   this player's name and cloak, as they are now
+ * @param {[number, number]} o.at     where this player stands at the start
+ * @param {[number, number]} o.size   the size of the world; a place outside it becomes its edge
+ * @param {(handlers: object) => ?object} o.open   opens the link: ({ key, onStatus, onPresence, onMessage })
+ *        -> { track(record), send(event, payload), close() }, or null when there is no live channel.
+ *        onStatus('on') when it is ready, ('off', why) while it is not, ('gone', why) when it has given up and closed.
+ * @param {() => number} [o.now]
+ * @param {() => void} [o.onChange]   the players, or the state of the link, changed
+ * @param {(key: string, what: string) => void} [o.onMoment]
+ * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
+ */
+export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, later = timer }) {
+    const players = new Map();          // key -> { key, name, look, x, y, n, run }: everybody but this player
+    const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
+    let link = null;
+    let opening = false;
+    let gone = false;
+    let state = 'off';                  // 'off' | 'joining' | 'on'
+    let why = '';                       // what the link said when it last went off
+    let mine = { x: Math.round(at[0]), y: Math.round(at[1]), n: 1, run: false };
+    let tracks = [];                    // when the presence record was last written
+    let cancelTrack = null;
+    let cancelTell = null;
+    let cancelGo = null;
+    let goAt = -Infinity;
+    let saidAt = -Infinity;
+    const live = () => state === 'on' && link !== null;
+
+    // ---- reading what others send: nothing is taken as it comes
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    function spot(x, y, n) {
+        x = num(x);
+        y = num(y);
+        if (x === null || y === null || !Number.isInteger(n) || n < 1 || n > MAX_N) return null;
+        return { x: Math.max(0, Math.min(size[0], Math.round(x))), y: Math.max(0, Math.min(size[1], Math.round(y))), n };
+    }
+    function nameOf(raw) {
+        try { return cleanName(raw); } catch { return 'Player'; }
+    }
+    const isKey = (k) => typeof k === 'string' && /^[0-9a-z-]{4,40}$/i.test(k);
+    const isMine = (pos) => pos.n === mine.n && pos.x === mine.x && pos.y === mine.y;
+
+    /** Takes a position for a player if it is newer than what is known. @returns whether it changed anything */
+    function place(k, pos, run) {
+        const p = players.get(k);
+        if (!p) {
+            // heard about before presence has shown them: kept for when it does
+            if (!(early.get(k)?.n >= pos.n)) {
+                early.delete(k);
+                if (early.size >= MAX_PLAYERS * 2) early.delete(early.keys().next().value);
+                early.set(k, { ...pos, run });
+            }
+            return false;
+        }
+        if (pos.n <= p.n) return false;
+        Object.assign(p, pos, { run });
+        return true;
+    }
+
+    /**
+     * Something on the channel puts this player where it is not. Only this player's own browser says
+     * where it is, so that is not honest news; it says where it is again, with a higher count.
+     */
+    function heal(n) {
+        if (n < mine.n || n >= MAX_N) return;
+        mine = { ...mine, n: n + 1 };
+        sendGo();
+    }
+
+    // ---- telling
+    function track() {
+        cancelTrack?.();
+        cancelTrack = null;
+        if (!live()) return;
+        const t = now();
+        tracks = tracks.filter((when) => t - when < TRACK_WINDOW);
+        if (tracks.length >= TRACKS) {
+            cancelTrack = later(track, tracks[0] + TRACK_WINDOW - t + 100);
+            return;
+        }
+        tracks.push(t);
+        const { name, look } = me();
+        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n });
+    }
+
+    function sendGo() {
+        cancelGo?.();
+        cancelGo = null;
+        if (!live()) return;
+        const wait = goAt + GO_GAP - now();
+        if (wait > 0) { cancelGo = later(sendGo, wait); return; }
+        goAt = now();
+        link.send('go', { k: key, x: mine.x, y: mine.y, n: mine.n, r: mine.run ? 1 : 0 });
+    }
+
+    function tellAll() {
+        cancelTell = null;
+        if (!live()) return;
+        const who = { [key]: [mine.x, mine.y, mine.n] };
+        for (const p of players.values()) who[p.key] = [p.x, p.y, p.n];
+        link.send('all', { who });
+    }
+
+    /** Somebody asked where everybody is. The lower this player's key among those here, the sooner it answers. */
+    function answerSoon(asker) {
+        if (!live() || cancelTell) return;
+        const ahead = [...players.keys()].filter((k) => k !== asker && k < key).length;
+        cancelTell = later(tellAll, ANSWER_MS + Math.min(ahead, 8) * ANSWER_STEP);
+    }
+
+    function stopTimers() {
+        for (const cancel of [cancelTrack, cancelTell, cancelGo]) cancel?.();
+        cancelTrack = cancelTell = cancelGo = null;
+    }
+
+    /** The link is ready (for the first time, or again after a break): say who and where this player is. */
+    function arrive() {
+        track();
+        link.send('hi', { k: key, x: mine.x, y: mine.y, n: mine.n });
+    }
+
+    // ---- what the link reports
+    function onStatus(next, reason = '') {
+        if (next === 'on') {
+            state = 'on';
+            why = '';
+            if (link) arrive();         // (a link that is ready before join() has it arrives there)
+        } else {
+            if (next === 'gone') { link = null; gone = true; }
+            state = link || (opening && !gone) ? 'joining' : 'off';
+            why = String(reason || '').slice(0, 200);
+            players.clear();
+            stopTimers();
+        }
+        onChange();
+    }
+
+    function onPresence(records) {
+        if (!records || typeof records !== 'object') return;
+        const here = new Set();
+        for (const k of Object.keys(records).filter((k) => k !== key && isKey(k)).sort().slice(0, MAX_PLAYERS)) {
+            // one record per connection; should a key ever have two, the newest counts
+            let best = null;
+            for (const meta of Array.isArray(records[k]) ? records[k] : []) {
+                const pos = meta && typeof meta === 'object' ? spot(meta.x, meta.y, meta.n) : null;
+                if (pos && (!best || pos.n > best.pos.n)) best = { pos, meta };
+            }
+            if (!best) continue;
+            here.add(k);
+            const name = nameOf(best.meta.name);
+            const look = isLook(best.meta.look) ? best.meta.look : T.profile.looks[0];
+            const p = players.get(k);
+            if (!p) {
+                players.set(k, { key: k, name, look, ...best.pos, run: false });
+                const heard = early.get(k);
+                early.delete(k);
+                if (heard) place(k, heard, heard.run);
+            } else {
+                p.name = name;
+                p.look = look;
+                place(k, best.pos, false);
+            }
+        }
+        for (const k of [...players.keys()]) if (!here.has(k)) players.delete(k);
+        onChange();
+    }
+
+    function onMessage(event, payload) {
+        if (!payload || typeof payload !== 'object') return;
+        if (event === 'go' || event === 'hi') {
+            const pos = isKey(payload.k) ? spot(payload.x, payload.y, payload.n) : null;
+            if (!pos) return;
+            if (payload.k === key) {
+                if (!isMine(pos)) heal(pos.n);
+                return;
+            }
+            const moved = place(payload.k, pos, event === 'go' && payload.r === 1);
+            if (event === 'hi') answerSoon(payload.k);
+            if (moved) onChange();
+        } else if (event === 'all') {
+            const who = payload.who && typeof payload.who === 'object' ? payload.who : {};
+            let moved = false;
+            for (const k of Object.keys(who).slice(0, MAX_PLAYERS * 2)) {
+                const pos = isKey(k) && Array.isArray(who[k]) ? spot(who[k][0], who[k][1], who[k][2]) : null;
+                if (!pos) continue;
+                if (k !== key) moved = place(k, pos, false) || moved;
+                else if (isMine(pos)) {
+                    // whoever asked has been told where this player is: no need to say it again
+                    cancelTell?.();
+                    cancelTell = null;
+                } else heal(pos.n);
+            }
+            if (moved) onChange();
+        } else if (event === 'did') {
+            if (players.has(payload.k) && MOMENTS.includes(payload.w)) onMoment(payload.k, payload.w);
+        }
+    }
+
+    return {
+        key,
+        /** Enters the outpost's channel. Does nothing when already in it (or on the way), or when there is none. */
+        join() {
+            if (link || opening) return;
+            state = 'joining';
+            why = '';
+            gone = false;
+            opening = true;
+            const made = open({ key, onStatus, onPresence, onMessage }) || null;
+            opening = false;
+            link = gone ? null : made;
+            if (!link) {
+                state = 'off';
+                why ||= 'This game has no live channel.';
+            } else if (state === 'on') arrive();
+            onChange();
+        },
+        /** Leaves it: for the others, this player is gone. */
+        leave() {
+            stopTimers();
+            const was = link;
+            link = null;
+            state = 'off';
+            why = '';
+            players.clear();
+            early.clear();
+            was?.close();
+            onChange();
+        },
+        /** This player walks (or is put) somewhere. */
+        go(x, y, run = false) {
+            x = Math.round(x);
+            y = Math.round(y);
+            if (x === mine.x && y === mine.y && !!run === mine.run) return;
+            mine = { x, y, n: mine.n + 1, run: !!run };
+            sendGo();
+        },
+        /** This player's name or cloak changed. */
+        refresh() {
+            if (!live() || cancelTrack) return;
+            cancelTrack = later(track, 1000);         // several changes in a row are written once
+        },
+        /** Shows something over this player's head on everybody else's screen. */
+        say(what) {
+            if (!live() || !MOMENTS.includes(what) || now() - saidAt < SAY_GAP) return;
+            saidAt = now();
+            link.send('did', { k: key, w: what });
+        },
+        /** Everybody else who is here: [{ key, name, look, x, y, n, run }] */
+        get players() { return [...players.values()].map((p) => ({ ...p })); },
+        /** state: 'on' | 'joining' | 'off'; why: what the link said when it went off; others: how many else are here */
+        get status() { return { state, why, others: players.size }; },
+    };
+}

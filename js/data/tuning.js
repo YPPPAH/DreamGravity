@@ -91,6 +91,16 @@ export const T = {
     // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
     feed: { bonusXp: 20, farmWins: 6 },
 
+    // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
+    // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a
+    // number, made from the game's seed.
+    profile: {
+        nameMin: 2,
+        nameMax: 14,
+        looks: ['teal', 'red', 'blue', 'green', 'purple', 'gold'],
+        words: ['Fox', 'Otter', 'Boar', 'Hawk', 'Owl', 'Crab', 'Frog', 'Mole', 'Badger', 'Pike', 'Moth', 'Toad', 'Bat', 'Swift', 'Beetle', 'Turtle'],
+    },
+
     battle: {
         fatigueFrom: 12,     // from this round on, all damage rises each round so no battle can stall
         fatiguePct: 15,

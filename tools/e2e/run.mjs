@@ -1,12 +1,12 @@
 // Browser walk-through: takes a brand-new player through the whole game, walking the outpost from
 // place to place, and saves a screenshot of every step to build/shots/. Fails on any console error,
 // failed request or uncaught exception.
-//   DG_NODE_MODULES=<folder with playwright-core and @sparticuz/chromium> node tools/e2e/run.mjs [phone|desktop|server]
+//   DG_NODE_MODULES=<folder with playwright-core and @sparticuz/chromium> node tools/e2e/run.mjs [phone|desktop|server|lobby]
 import { launchBrowser, openPage, shoot, ROOT } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
 const SIZES = { phone: { width: 390, height: 844, scale: 2 }, desktop: { width: 1280, height: 800, scale: 1 } };
-const which = process.argv[2] === 'server' ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
+const which = ['server', 'lobby'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
 const server = await startServer(ROOT, { test: true });
 const browser = await launchBrowser();
 let failed = false;
@@ -417,7 +417,7 @@ async function cloudWalk() {
     // a guest adds an email: same player, same game
     await settings();
     await shoot(page, 'server-01-guest');
-    await page.locator('.field').fill('friend@example.com');
+    await page.locator('.field[type="email"]').fill('friend@example.com');
     await click('Send me a link');
     await page.waitForSelector('.worldview');
     await page.getByText(/Signed in as friend@example.com/).waitFor();
@@ -432,7 +432,7 @@ async function cloudWalk() {
     check((await fake()).user.id !== guestId, 'signing out should start a new guest');
     await page.waitForSelector('.worldview');
     await settings();
-    await page.locator('.field').fill('friend@example.com');
+    await page.locator('.field[type="email"]').fill('friend@example.com');
     await click('Send me a link');
     await page.locator('.confirm').getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.waitForFunction((want) => window.__dg && JSON.stringify(Object.keys(window.__dg.store.save.cards).sort()) === want, mine);
@@ -450,6 +450,133 @@ async function cloudWalk() {
     await page.context().close();
 }
 
+// The other players, against the stand-in channel: three players, each in a browser of their own, see
+// each other arrive, walk, change their name and cloak, open a pack, and leave.
+async function lobbyWalk() {
+    const check = (ok, text) => { if (!ok) { failed = true; console.log(`  [lobby] FAILED: ${text}`); } };
+    const stats = async () => (await fetch(`${server.url}/__lobby/stats`)).json();
+    const said = async (event) => (await stats()).said[event] || 0;
+    const players = [];
+    const join = async (who, size) => {
+        const p = await openPage(browser, `${server.url}/index.html`, size);
+        await p.page.waitForSelector('.worldview');
+        await p.page.waitForFunction(() => window.__dg.lobby.status.state === 'on');
+        const me = { who, ...p, ...outpost(p.page), key: await p.page.evaluate(() => window.__dg.lobby.key), others: () => p.page.evaluate(() => window.__dg.world.players) };
+        players.push(me);
+        return me;
+    };
+    /** Waits until `who` sees `n` other players. */
+    const sees = (who, n) => who.page.waitForFunction((want) => window.__dg.world.players.length === want, n, { timeout: 6000 }).then(() => true, () => false);
+    /** Waits until, on `who`'s screen, the player `key` stands still beside `spot` (others are drawn a step aside). */
+    const seesAt = (who, key, spot, far = 34) => who.page.waitForFunction(([k, [x, y], d]) => {
+        const p = window.__dg.world.players.find((q) => q.key === k);
+        return !!p && !p.moving && Math.hypot(p.x - x, p.y - y) <= d;
+    }, [key, spot, far], { timeout: 6000 }).then(() => true, () => false);
+
+    const ana = await join('ana', SIZES.phone);
+    const spots = await ana.page.evaluate(async () => { const { OUTPOST } = await import('./js/data/outpost.js'); return { spawn: OUTPOST.spawn, ...Object.fromEntries(Object.entries(OUTPOST.places).map(([id, p]) => [id, p.spot])) }; });
+    check((await ana.others()).length === 0 && await ana.page.locator('.world-crowd').isHidden() && await ana.page.locator('.nametag--me').isHidden(),
+        'alone in the outpost, a player should see nobody else, no count, and no name over their own head');
+
+    // ---- a second player arrives: both see each other, by a key that is not the account
+    const ben = await join('ben', SIZES.desktop);
+    check(await sees(ana, 1) && await sees(ben, 1), 'two players in the outpost should see each other');
+    check(await ana.page.locator('.world-crowd').innerText() === '2 here', 'the count should say two are here');
+    check(await ana.page.locator('.nametag--me').isVisible() && await ana.page.locator('.nametag--other').isVisible(), 'with somebody else here, both names should show');
+    check(await ana.page.locator('.actor--other').count() === 1 && await ana.page.locator('.actor').count() === 2, 'the other player should be drawn once');
+    check((await ana.others())[0].key === ben.key && /^[0-9a-f]{8}$/.test(ben.key) && ben.key !== ana.key, `players should be known by a short key of their own (${ana.key}, ${ben.key})`);
+    check(await seesAt(ana, ben.key, spots.spawn) && await seesAt(ben, ana.key, spots.spawn), 'a player who has just arrived should stand where players arrive');
+    await shoot(ana.page, 'lobby-01-two-here');
+
+    // ---- walking: one message, and the other player's screen plays the walk
+    const goes = await said('go');
+    await ben.visit('forge');
+    check(await seesAt(ana, ben.key, spots.forge), `a player who walks to the forge should be seen standing at it (${JSON.stringify((await ana.others())[0])})`);
+    check(await said('go') - goes === 1, `a walk to a place should be one message (it was ${await said('go') - goes})`);
+    await ben.leave();
+    // with the keys there is no goal to tell of: the others get where the player is, now and then
+    const fromX = (await ben.others())[0].x;
+    const keyGoes = await said('go');
+    await ana.page.keyboard.down('ArrowLeft');
+    await ana.page.waitForTimeout(260);
+    await ana.page.keyboard.up('ArrowLeft');
+    check(await ben.page.waitForFunction((x) => { const p = window.__dg.world.players[0]; return p && !p.moving && p.x < x - 10; }, fromX, { timeout: 6000 }).then(() => true, () => false),
+        'a player walking with the keys should be seen walking');
+    await ana.page.waitForTimeout(400);
+    const hero = await ana.page.evaluate(() => window.__dg.world.hero);
+    check(await seesAt(ben, ana.key, [hero.x, hero.y]), 'and seen stopping where they stopped');
+    check(await said('go') - keyGoes <= 3, `a short walk with the keys should be a few messages (it was ${await said('go') - keyGoes})`);
+
+    // ---- a name and a cloak: chosen in Settings, checked by the server, seen by the others
+    await ben.click('Settings');
+    await ben.page.waitForSelector('.placepanel[data-place="settings"]');
+    check(/1 other player/.test(await ben.page.locator('.lobby-note').innerText()), 'Settings should say how many other players are here');
+    const first = await ben.page.getByLabel('Your name').inputValue();
+    await ben.page.getByLabel('Your name').fill('<b>Ben</b>');
+    await ben.click('Save');
+    await ben.page.getByText(/A name is made of letters/).waitFor();
+    check(await ben.page.evaluate(() => window.__dg.store.save.profile) === undefined, 'a name that cannot be shown should be refused');
+    await ben.page.getByLabel('Your name').fill('  Zoë   B ');
+    await ben.click('Save');
+    await ben.page.locator('.cloak[data-look="gold"]').click();
+    await ben.page.waitForSelector('.cloak.is-on[data-look="gold"]');
+    await ben.page.waitForTimeout(250);
+    await shoot(ben.page, 'lobby-02-settings');
+    check(await ben.page.getByLabel('Your name').inputValue() === 'Zoë B' && first !== 'Zoë B', 'the name field should show the new name, tidied');
+    check(await ana.page.waitForFunction(() => { const p = window.__dg.world.players[0]; return p && p.name === 'Zoë B' && p.look === 'gold'; }, null, { timeout: 8000 }).then(() => true, () => false),
+        `the others should see the new name and cloak (${JSON.stringify((await ana.others())[0])})`);
+    check(await ana.page.locator('.nametag--other .nametag-name').innerText() === 'Zoë B' && /hero-gold\.png$/.test(await ana.page.locator('.actor--other .actor-sheet').getAttribute('src')), 'on screen too: the name over the head, and the gold cloak');
+    check(/hero-gold\.png$/.test(await ben.page.locator('.actor--me .actor-sheet').getAttribute('src')), 'the player\'s own character should wear the new cloak');
+    await ben.page.waitForFunction(() => window.__dg.store.online && JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.saves['guest-1'].data.profile?.name === 'Zoë B', null, { timeout: 5000 })
+        .catch(() => check(false, 'the server should keep the name'));
+    await ben.leave();
+
+    // ---- a big moment: a pack opened shows over the head on the other screen
+    await ben.page.waitForSelector('.toast', { state: 'detached', timeout: 8000 });
+    await ana.visit('chest');
+    await ana.click('Open');
+    await ana.page.locator('.pack-open').click();
+    await ben.page.waitForSelector('.nametag--other .nametag-said:not([hidden]) img', { timeout: 6000 }).catch(() => check(false, 'a pack opened by one player should show over their head for the others'));
+    check(/icon\/(pack|star)\.png$/.test(await ben.page.locator('.nametag--other .nametag-said img').getAttribute('src').catch(() => '')), 'and it should be the picture of a pack (or a star for a perfect card)');
+    await ben.page.waitForTimeout(350);
+    await shoot(ben.page, 'lobby-03-pack-opened');
+    await ana.click('Turn all over');
+    await ana.page.waitForTimeout(700);
+    await ana.click('Done');
+    await ben.page.waitForSelector('.nametag--other .nametag-said', { state: 'hidden', timeout: 8000 }).catch(() => check(false, 'the picture over the head should go away again'));
+
+    // ---- a third player arrives late: one answer tells them where everybody really is
+    const answers = await said('all');
+    const cho = await join('cho', SIZES.phone);
+    check(await sees(cho, 2) && await sees(ana, 2) && await sees(ben, 2), 'a third player should see the two who were here, and be seen by them');
+    check(await seesAt(cho, ana.key, spots.chest), `the newcomer should see a player at the chest who walked there before they came (${JSON.stringify(await cho.others())})`);
+    check(await seesAt(cho, ben.key, spots.forge), 'and the other one at the forge');
+    const told = await said('all') - answers;
+    check(told >= 1 && told <= 2, `the newcomer should be answered once, not by everybody (${told} answers)`);
+    check(await cho.page.locator('.world-crowd').innerText() === '3 here', 'the count should say three are here');
+    check((await cho.others()).some((p) => p.name === 'Zoë B' && p.look === 'gold'), 'the newcomer should see the chosen name and cloak');
+    await cho.page.waitForTimeout(300);
+    await shoot(cho.page, 'lobby-04-three-here');
+
+    // ---- leaving: closing the game takes the player out of the others' outpost
+    await ben.context.close();
+    check(await sees(ana, 1) && await sees(cho, 1), 'a player who closes the game should vanish from the others\' outpost');
+    await cho.context.close();
+    check(await sees(ana, 0) && await ana.page.locator('.world-crowd').isHidden() && await ana.page.locator('.actor').count() === 1, 'and the last one should be alone again');
+
+    // ---- what went over the wire: nothing the real server would punish, and nothing but what is drawn
+    const end = await stats();
+    check(!end.broken.length, `the channel's limits should be kept (${end.broken.join('; ')})`);
+    const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
+    check(records.length >= 4 && records.every((keys) => keys === 'look,n,name,x,y'), `a presence record should hold a name, a cloak and a place, nothing else (${[...new Set(records)].join(' | ')})`);
+    check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');
+    console.log(`  [lobby] said in all: ${JSON.stringify(end.said)}, ${end.tracks} presence records, ${end.joins} joins`);
+    const problems = players.flatMap((p) => p.problems.map((text) => `${p.who}: ${text}`));
+    if (problems.length) { failed = true; console.log(`  [lobby] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
+    console.log(`  [lobby] done, ${problems.length} page problems`);
+    await ana.context.close();
+}
+
 try {
     for (const name of which) {
         console.log(`walk-through: ${name}`);
@@ -458,6 +585,10 @@ try {
     if (!process.argv[2] || process.argv[2] === 'server') {
         console.log('walk-through: the server side (stand-in server)');
         await cloudWalk();
+    }
+    if (!process.argv[2] || process.argv[2] === 'lobby') {
+        console.log('walk-through: the other players (stand-in channel)');
+        await lobbyWalk();
     }
 } catch (e) {
     failed = true;

@@ -4,7 +4,7 @@ import { T } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { OUTPOST } from '../data/outpost.js';
 
-const ICONS = ['arrow', 'arrow-strong', 'arrow-weak', 'coin', 'dmg', 'hp', 'xp', 'pack', 'gear', 'elder', 'kind-creature', 'kind-equipment', 'kind-blessing',
+const ICONS = ['arrow', 'arrow-strong', 'arrow-weak', 'coin', 'dmg', 'hp', 'xp', 'pack', 'gear', 'elder', 'star', 'kind-creature', 'kind-equipment', 'kind-blessing',
     'st-boost', 'st-burn', 'st-regen', 'st-shield', 'st-stun', 'st-taunt', 'st-weaken'];
 
 const kept = [];                              // holding the images keeps the browser from dropping them
@@ -21,6 +21,7 @@ export function preloadImages() {
         ...Object.values(OUTPOST.places).map((p) => p.open).filter(Boolean).map((name) => `assets/world/${name}.png`),
         ...Object.keys(OUTPOST.minis).map((id) => `assets/mini/${id}.png`),
         ...(OUTPOST.farm.dummySize ? ['assets/world/dummy.png'] : []),
+        ...OUTPOST.hero.looks.map((look) => `assets/world/hero-${look}.png`),      // the cloaks other players wear
     ];
     for (const url of urls) {
         const img = new Image();

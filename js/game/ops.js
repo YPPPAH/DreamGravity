@@ -13,6 +13,7 @@ import { autoAction } from './ai.js';
 import { stageEnemies, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootDesigns, tierOf, returnsAt, awayUids } from './expeditions.js';
+import { cleanName, isLook, profileOf } from './profile.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -365,6 +366,17 @@ function run(s, op, ctx) {
         }
         case 'setting': {
             s.settings[op.key] = op.value;
+            return {};
+        }
+        // the name and the cloak other players see: either or both may be given
+        case 'setProfile': {
+            const next = profileOf(s);
+            if (op.name !== undefined) next.name = cleanName(op.name);
+            if (op.look !== undefined) {
+                if (!isLook(op.look)) throw new Error('There is no such cloak.');
+                next.look = op.look;
+            }
+            s.profile = next;
             return {};
         }
         default:

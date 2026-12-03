@@ -12,6 +12,8 @@
 //                      email already has an account
 //   signIn(email)      sends a sign-in link for an account that exists
 //   signOut()          leaves the account; a new guest starts
+//   lobby(handlers)    opens the outpost's live channel, where players see each other (optional: a
+//                      backend without it is a game with nobody else in it). See outpostLink below.
 import { CLOUD } from '../data/cloud.js';
 import { SAVE_VERSION } from '../game/save.js';
 import { TEST } from './platform.js';
@@ -27,6 +29,76 @@ function loadScript(src) {
 }
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+const LOBBY_EVENTS = ['hi', 'all', 'go', 'did'];
+const LOBBY_TRIES = 5;                  // broken this often in a row, the link gives up (the game asks again later)
+let lobbyLeft = Promise.resolve();      // the last channel being left: the next one waits for it, since both have the same name
+
+/**
+ * The outpost's live channel on Supabase Realtime: one channel that every player joins. What is said
+ * on it, and how little of it is believed, is in js/ui/lobby.js.
+ *
+ * The channel is private: only signed-in players (guests are signed in too) can join, and only when
+ * the policies in tools/supabase/schema.sql allow it. Walking and the pictures over heads go as
+ * broadcast messages; who is here is the channel's presence, one small record per player.
+ *
+ * @param client   the Supabase client
+ * @param handlers { key, onStatus, onPresence, onMessage }: `key` is what the player is known by here.
+ *        onStatus('on') each time the channel is joined (also after a break), ('off', why) while it is
+ *        not, ('gone', why) once, when it has been closed for good.
+ * @returns {{ track(record), send(event, payload), close() }}
+ */
+export function outpostLink(client, { key, onStatus, onPresence, onMessage }, { topic = 'outpost', isPrivate = true } = {}) {
+    let channel = null;
+    let closed = false;
+    let joined = false;
+    let failures = 0;
+    const drop = () => {
+        closed = true;
+        joined = false;
+        if (!channel) return;
+        const gone = channel;
+        lobbyLeft = lobbyLeft.then(() => client.removeChannel(gone)).catch(() => {});
+    };
+    const giveUp = (why) => {
+        if (closed) return;
+        drop();
+        onStatus('gone', why);
+    };
+    const safely = (f) => { try { f(); } catch (e) { console.warn('The outpost channel sent something the game could not read.', e); } };
+    (async () => {
+        await lobbyLeft;
+        // a private channel asks who is joining: the player's token has to be with the socket first
+        try { await client.realtime.setAuth(); } catch { /* joins as nobody, and is told no */ }
+        if (closed) return;
+        channel = client.channel(topic, { config: { private: isPrivate, broadcast: { self: false, ack: false }, presence: { key } } });
+        channel.on('presence', { event: 'sync' }, () => { if (!closed) safely(() => onPresence(channel.presenceState())); });
+        for (const event of LOBBY_EVENTS) channel.on('broadcast', { event }, (message) => { if (!closed) safely(() => onMessage(event, message?.payload)); });
+        channel.subscribe((status, error) => {
+            if (closed) return;
+            if (status === 'SUBSCRIBED') {
+                failures = 0;
+                joined = true;
+                onStatus('on');
+                return;
+            }
+            joined = false;
+            const why = error?.message || { CHANNEL_ERROR: 'The connection to the other players broke.', TIMED_OUT: 'The server took too long to answer.', CLOSED: 'The server closed the channel.' }[status] || String(status);
+            // The client tries again by itself after an error, a little later each time, and never
+            // stops. So this link ends itself: at once when the server says no in so many words (the
+            // rules in tools/supabase/schema.sql are missing: asking again changes nothing), after a
+            // few tries when the connection keeps breaking, and when the channel was closed, which
+            // is not tried again at all. The game opens a new link later (js/ui/main.js).
+            if (status === 'CLOSED' || /unauthori[sz]ed|permission/i.test(why) || ++failures >= LOBBY_TRIES) giveUp(why);
+            else onStatus('off', why);
+        });
+    })();
+    return {
+        track(record) { if (joined) channel.track(record).catch(() => {}); },
+        send(event, payload) { if (joined && client.realtime.isConnected()) channel.send({ type: 'broadcast', event, payload }).catch(() => {}); },
+        close() { if (!closed) drop(); },
+    };
+}
 
 async function supabaseBackend({ url, anonKey }) {
     if (!window.supabase) await loadScript('assets/vendor/supabase.js');
@@ -90,6 +162,7 @@ async function supabaseBackend({ url, anonKey }) {
             check(made.error);
             set(made.data.session);
         },
+        lobby: (handlers) => outpostLink(client, handlers),
     };
 }
 

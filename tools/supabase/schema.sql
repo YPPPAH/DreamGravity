@@ -90,3 +90,19 @@ grant select, insert, update, delete on public.saves, public.serials, public.car
 
 -- the old way of taking numbers straight from the browser is gone
 drop function if exists public.take_serials(text[]);
+
+-- ---------------------------------------------------------------- the outpost: players see each other
+-- The game has one live channel, "outpost" (Supabase Realtime). It is private: only signed-in players
+-- may listen to it and speak on it (a guest is signed in too), and these two rules open no other
+-- channel. Nothing said there is stored, and nothing said there can change a save: it only tells the
+-- other browsers where to draw a player's character (js/ui/lobby.js).
+--
+-- Row level security is already on for realtime.messages; these rules are all that is needed. To
+-- keep the project to this one channel, also switch off "Allow public access" under Realtime >
+-- Settings in the dashboard.
+drop policy if exists "outpost: listen" on realtime.messages;
+create policy "outpost: listen" on realtime.messages for select to authenticated
+    using ((select realtime.topic()) = 'outpost' and realtime.messages.extension in ('broadcast', 'presence'));
+drop policy if exists "outpost: speak" on realtime.messages;
+create policy "outpost: speak" on realtime.messages for insert to authenticated
+    with check ((select realtime.topic()) = 'outpost' and realtime.messages.extension in ('broadcast', 'presence'));
