@@ -4,6 +4,17 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.19.0', date: '2026-12-05', title: 'Inside the Library',
+        notes: [
+            'The Library in the Plaza can be walked into. The index stands there now.',
+            'The index has a tab for golden and one for rainbow cards.',
+            'The Forge crafts: one of each material makes an Elemental Totem.',
+            'A wiki in the Library: odds, tiers, combos, the Farm and expeditions.',
+            'A crystal ball there shows which creatures anybody has found.',
+            'A mailbox stands in the outpost where the index was. It opens later.',
+        ],
+    },
+    {
         v: '0.18.1', date: '2026-12-04', title: 'Twice the coins from the Farm',
         notes: [
             'The Farm pays twice the coins at every stage.',
@@ -46,14 +57,6 @@ export const CHANGELOG = [
             'Daily Hunt: every second win gives a Mutated Pack instead: three golden or rainbow creatures.',
             'Chest: the new Items tab keeps your packs and materials. A pack you buy goes there.',
             'Basic cards are sand yellow, so they are easy to tell from Common.',
-        ],
-    },
-    {
-        v: '0.14.2', date: '2026-12-04', title: 'Tidier Farm, chest and shop',
-        notes: [
-            'Farm: each creature shows its level and XP bar on its own tile.',
-            'Chest: the cards are smaller, so more fit on the screen.',
-            'Shop: the name plate says only "Shop", and a pack shows its odds as a list.',
         ],
     },
 ];

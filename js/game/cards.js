@@ -17,6 +17,9 @@ import { CARDS, rolledStat } from '../data/cards.js';
  */
 export const countOf = (id, m = null) => (m ? `${id}__${m}` : id);
 
+/** Whether an equipment or blessing is of its creature's element, and so counts for more. A thing of every element fits them all. */
+export const fits = (attachDef, creatureDef) => attachDef.element === creatureDef.element || attachDef.element === 'any';
+
 /** The key a card is kept under: its count and its number in it. */
 export const uidOf = (card) => `${countOf(card.id, card.m)}#${card.n}`;
 
@@ -205,7 +208,7 @@ export function unitOf(creature, equip = null, bless = null) {
     let maxHp = s.health;
     const passives = [];
     if (def.passive) passives.push(def.passive);
-    const match = (d) => (d.element === def.element ? T.attach.matchPct : 100);
+    const match = (d) => (fits(d, def) ? T.attach.matchPct : 100);
     if (equip) {
         const ed = CARDS[equip.id];
         if (ed.kind !== 'equipment') throw new Error(`${ed.name} is not equipment`);

@@ -5,9 +5,9 @@
 // A wrong move throws an Error whose message can be shown to the player.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { hashSeed } from './rng.js';
+import { hashSeed, makeRng } from './rng.js';
 import { emptySquad } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, topLevel, gainFarmXp, feedXpOf } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, topLevel, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -74,6 +74,7 @@ function addCards(s, cards, now) {
         const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
         const isNew = ix.n === 0;
         ix.n++;
+        if (card.m) ix[card.m] = (ix[card.m] || 0) + 1;         // how many of them were golden, and how many rainbow
         ix.best = Math.max(ix.best, valueOf(card));
         return { uid, isNew };
     });
@@ -91,7 +92,7 @@ function bestSquad(s) {
         for (const card of spare[role]) {
             const open = squad.filter((slot) => slot.c && !slot[role]);
             if (!open.length) break;
-            const match = open.find((slot) => CARDS[s.cards[slot.c].id].element === CARDS[card.id].element);
+            const match = open.find((slot) => fits(CARDS[card.id], CARDS[s.cards[slot.c].id]));
             (match || open[0])[role] = uidOf(card);
         }
     }
@@ -176,6 +177,14 @@ function farmRun(s) {
     return out;
 }
 
+/** How a recipe of the Forge stands: what it needs, how many of each the player holds, and whether it can be made. */
+export function recipeState(save, recipeId) {
+    const recipe = T.recipes[recipeId];
+    const held = Object.values(save.cards);
+    const needs = Object.entries(recipe.needs).map(([id, need]) => ({ id, need, have: held.filter((c) => c.id === id).length }));
+    return { makes: recipe.makes, needs, ok: needs.every((n) => n.have >= n.need) };
+}
+
 /**
  * The counts the cards an op is about to create are numbered in, in order ([] for an op that creates
  * none): a card's design, or for a golden or rainbow card that design's own count of the variation
@@ -184,6 +193,7 @@ function farmRun(s) {
  */
 export function mintPlan(save, op) {
     if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
+    if (op.type === 'craft') return T.recipes[op.recipe] ? [countOf(T.recipes[op.recipe].makes)] : [];
     if (op.type === 'claimExpedition') {
         const e = save.expeditions.find((x) => x.no === op.no);
         if (!e) return [];
@@ -249,6 +259,25 @@ function run(s, op, ctx) {
             noBattle(s);
             s.squad = bestSquad(s);
             return {};
+        }
+        // The Forge: the cards a recipe needs are used up, the oldest of each design first, and the card
+        // it makes is created. (Materials are in no squad and on no expedition, so nothing is left hanging.)
+        case 'craft': {
+            const recipe = T.recipes[op.recipe];
+            if (!recipe) throw new Error('There is no such recipe.');
+            const used = [];
+            for (const [id, n] of Object.entries(recipe.needs)) {
+                const have = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n);
+                if (have.length < n) throw new Error(`You need ${n === 1 ? 'a' : n} ${CARDS[id].name} for that.`);
+                used.push(...have.slice(0, n));
+            }
+            for (const card of used) delete s.cards[uidOf(card)];
+            const rng = makeRng(hashSeed(s.seed, 'craft', s.counters.craft || 0));
+            s.counters.craft = (s.counters.craft || 0) + 1;
+            const giver = serialGiver(s.serials, op.serials || null);
+            const made = mint(recipe.makes, rng, giver.next(countOf(recipe.makes)), ctx.now);
+            s.serials = giver.counters;
+            return { cards: addCards(s, [made], ctx.now), used: used.map(uidOf) };
         }
         // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
         case 'setTeam': {

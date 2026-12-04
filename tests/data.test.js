@@ -41,7 +41,10 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of four rarities, three Common equipment and a Rare one, three blessings, one material', () => {
-    assert.equal(CARD_IDS.length, 76);
+    assert.equal(CARD_IDS.length, 77);
+    // one card is of every element: what the Forge makes of the four materials
+    assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element)).map((id) => [id, CARDS[id].element, CARDS[id].kind]), [['elemental_totem', 'any', 'equipment']]);
+    assert.deepEqual(T.recipes.totem, { makes: 'elemental_totem', needs: Object.fromEntries(CARD_IDS.filter((id) => CARDS[id].kind === 'material').map((id) => [id, 1])) }, 'it takes one of each material');
     for (const el of T.elements) {
         const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el);
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
@@ -131,7 +134,8 @@ test('expeditions: one item per creature, of its element, rarer on longer ones, 
             for (const c of r.cards) { seen.add(c.id); if (CARDS[c.id].rarity === 'rare') rares[tier.id]++; }
         }
     }
-    assert.equal(seen.size, CARD_IDS.filter((id) => ['equipment', 'blessing'].includes(CARDS[id].kind)).length, 'every equipment and blessing can come back');
+    assert.equal(seen.size, CARD_IDS.filter((id) => ['equipment', 'blessing'].includes(CARDS[id].kind) && T.elements.includes(CARDS[id].element)).length, 'every equipment and blessing of an element can come back');
+    assert.ok(!seen.has('elemental_totem'), 'what the Forge makes comes from the Forge only');
     assert.ok([...seen].every((id) => ['equipment', 'blessing'].includes(CARDS[id].kind)), 'and nothing else does');
     const ids = T.expedition.tiers.map((t) => t.id);
     for (let i = 1; i < ids.length; i++) assert.ok(rares[ids[i]] > rares[ids[i - 1]], `${ids[i]} finds more Rares than ${ids[i - 1]}`);
@@ -161,7 +165,7 @@ test('every card is built only from known blocks', () => {
     };
     for (const c of Object.values(CARDS)) {
         assert.ok(c.name.length <= 16, `${c.name} is too long for the name bar`);
-        assert.ok(T.elements.includes(c.element));
+        assert.ok(T.elements.includes(c.element) || (c.element === 'any' && c.kind === 'equipment'), c.id);
         for (const [lo, hi] of Object.values(c.stats)) assert.ok(Number.isInteger(lo) && Number.isInteger(hi) && lo > 0 && hi >= lo, c.id);
         if (c.kind === 'creature') {
             assert.ok(c.ability.cost >= 1 && ['enemy', 'none'].includes(c.ability.target), c.id);

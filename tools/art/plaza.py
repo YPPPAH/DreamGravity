@@ -34,12 +34,13 @@ GATE = (OX + 146, OX + 174)            # the gap in the south wall
 
 #        id        name            sprite      canvas at   stands at   faces    not built yet
 PLACES = (
-    ('library', 'Library', 'library', (OX + 100, 40), (OX + 127, 110), 'up', True),
+    ('library', 'Library', 'library', (OX + 100, 40), (OX + 127, 110), 'up', False),
     ('sell', 'Sell shop', 'sellshop', (OX + 170, 40), (OX + 204, 110), 'up', True),
     ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', True),
     ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', True),
     ('map', 'Signpost', 'signpost', (OX + 176, 276), (OX + 184, 306), 'up', False),
 )
+TO = {'library': 'library'}            # a place that leads to another place to walk around in (js/data/library.js)
 ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], 228), 'up', False)
 # The houses people live in: canvas at, mirrored. Two at the ends of the top row, then a row down each side.
 HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
@@ -657,6 +658,8 @@ def placed(row, img, sprite=None):
         p.update(frames=frames, ms=ms)
     if soon:
         p['soon'] = True
+    if pid in TO:
+        p['to'] = TO[pid]
     return p
 
 
@@ -768,6 +771,7 @@ HEADER = """\
 //   view      [width, height]: what a screen shows of it at least. The Plaza is larger than that, so
 //             the view follows the character (the outpost is scaled to show all of its `core`)
 //   soon      on a place: it is drawn and can be walked to, but opens nothing yet
+//   to        on a place: it opens no menu, it leads to that place to walk around in (the Library's inside)
 //   seasons   everything that depends on the season (`season` in js/data/tuning.js): the pictures of
 //             the ground, of what goes over the walkers (`front`) and of the forest round it (`tile`),
 //             and its places and props. In winter the Christmas tree in the middle is a place (the
@@ -788,6 +792,8 @@ def _place(p):
         entry.update(frames=p['frames'], ms=p['ms'])
     if p.get('soon'):
         entry['soon'] = True
+    if p.get('to'):
+        entry['to'] = p['to']
     return entry
 
 

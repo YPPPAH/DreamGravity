@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { OUTPOST as O } from '../js/data/outpost.js';
 import { WORLDMAP as M } from '../js/data/worldmap.js';
+import { LIBRARY as L } from '../js/data/library.js';
+import { PLAZA } from '../js/data/plaza.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { makeGrid, nearestOpen, lineOpen, findPath, reachable } from '../js/ui/path.js';
 
@@ -45,7 +47,9 @@ test('the outpost: every place is inside the core and can be walked to', () => {
     assert.ok(O.walk.every((row) => row.length === grid.cols && /^[01]+$/.test(row)));
     assert.equal(grid.openAt(...O.spawn), true, 'the character starts on open ground');
     const [x0, y0, x1, y1] = O.core;
-    assert.deepEqual(Object.keys(O.places).sort(), ['book', 'cave', 'chest', 'farm', 'forge', 'map', 'shop', 'trips']);
+    assert.deepEqual(Object.keys(O.places).sort(), ['cave', 'chest', 'farm', 'forge', 'mail', 'map', 'shop', 'trips']);
+    // the index went to the Library: a mailbox stands where it was, and opens nothing yet
+    assert.deepEqual([O.places.mail.name, O.places.mail.sprite, O.places.mail.soon], ['Mailbox', 'mailbox', true]);
     const spots = [];
     for (const [id, p] of Object.entries(O.places)) {
         assert.ok(p.name && p.sprite && ['up', 'down', 'left', 'right'].includes(p.face), id);
@@ -74,6 +78,35 @@ test('the outpost: every place is inside the core and can be walked to', () => {
     assert.ok(O.farm.duel[0][0] < O.farm.duel[1][0], 'ours on the left, theirs on the right');
     assert.deepEqual(O.hero.rows, ['down', 'up', 'side']);
     assert.ok(O.hero.looks.length >= 1 && O.hero.idle.length && O.hero.walk.length);
+});
+
+test('the Library: a room with the two indexes, the wiki and the crystal ball, and a door back to the Plaza', () => {
+    const grid = makeGrid(L);
+    assert.deepEqual([grid.cols * L.cell, grid.rows * L.cell], L.size);
+    assert.equal(grid.openAt(...L.spawn), true, 'the character starts on open floor');
+    assert.deepEqual(Object.keys(L.places).sort(), ['book', 'door', 'forgebook', 'orb', 'wiki']);
+    const [x0, y0, x1, y1] = L.core;
+    const spots = [];
+    for (const [id, p] of Object.entries(L.places)) {
+        assert.ok(p.name && p.sprite && ['up', 'down', 'left', 'right'].includes(p.face), id);
+        assert.equal(grid.openAt(...p.spot), true, `${id}: the standing spot is open floor`);
+        const way = findPath(grid, L.spawn, p.spot);
+        assert.ok(way && way.length, `${id}: there is a way from the start`);
+        assert.deepEqual(way.at(-1), p.spot, `${id}: the way ends exactly on the spot`);
+        for (const [x, y] of [p.spot, p.at, [p.at[0] + p.size[0], p.at[1] + p.size[1]]]) assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, `${id}: (${x}, ${y}) is inside the room`);
+        assert.ok(existsSync(asset(`library/${p.sprite}.png`)), `assets/library/${p.sprite}.png`);
+        spots.push([id, p.spot]);
+    }
+    for (const [a, pa] of spots) for (const [b, pb] of spots) if (a < b) assert.ok(Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) >= 16, `${a} and ${b} have separate spots`);
+    for (const name of [L.ground, L.front, L.tile, ...L.props.map((p) => p.sprite)]) assert.ok(existsSync(asset(`library/${name}.png`)), `assets/library/${name}.png`);
+    // the ways in and out: a place with `to` leads to another place to walk around in, and opens no menu
+    assert.equal(L.places.door.to, 'plaza');
+    assert.ok(L.places.door.base <= L.places.door.spot[1], 'the mat lies under whoever stands on it');
+    for (const season of Object.values(PLAZA.seasons)) {
+        assert.equal(season.places.library.to, 'library');
+        assert.ok(!season.places.library.soon, 'the Library is open');
+    }
+    assert.ok(Object.values(L.places).filter((p) => p.to).length === 1 && !Object.values(O.places).some((p) => p.to));
 });
 
 test('the outpost: every picture the data names is there', { skip: !existsSync(asset('world/ground.png')) && 'the world pictures have not been drawn yet' }, () => {

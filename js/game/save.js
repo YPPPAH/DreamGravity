@@ -7,7 +7,7 @@ import { cleanName, isLook } from './profile.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -24,8 +24,8 @@ export function newSave(seed, now) {
         packs: { ...T.start.packs },
         cards: {},                       // uid -> { id, n, q, xp, at }, see js/game/cards.js
         serials: {},                     // count (a design, or a design's variation) -> cards created so far
-        index: {},                       // card id -> { n, first, best }
-        counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
+        index: {},                       // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
+        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0 },
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
@@ -80,6 +80,16 @@ const MIGRATIONS = {
     },
     // 7 -> 8: teams. The squad becomes the first of them, and the others start empty
     7: (s) => ({ ...s, v: 8, team: 0, teams: Array.from({ length: T.teams.count }, () => null) }),
+    // 8 -> 9: the Forge makes a card (a new design, and a count of what was made), and the index says
+    // which golden and rainbow cards were found. Before, it did not keep that: the cards held now are counted
+    8: (s) => {
+        const index = Object.fromEntries(Object.entries(s.index || {}).map(([id, ix]) => [id, { ...ix }]));
+        for (const card of Object.values(s.cards || {})) {
+            const m = variationOf(card);
+            if (m && index[card.id]) index[card.id][m] = (index[card.id][m] || 0) + 1;
+        }
+        return { ...s, v: 9, index, counters: { ...(s.counters || {}), craft: 0 } };
+    },
 };
 
 /** The variation a stored card really is: one the game knows, on a card that has stats. Else null. */

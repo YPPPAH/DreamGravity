@@ -12,6 +12,8 @@
 //                      email already has an account
 //   signIn(email)      sends a sign-in link for an account that exists
 //   signOut()          leaves the account; a new guest starts
+//   found()            how many cards of each count exist in the whole game, { count: number } (the crystal
+//                      ball shows it; a count is a design, or its golden or rainbow cards)
 //   lobby(handlers)    opens the outpost's live channel, where players see each other (optional: a
 //                      backend without it is a game with nobody else in it). See outpostLink below.
 import { CLOUD } from '../data/cloud.js';
@@ -224,6 +226,12 @@ async function supabaseBackend({ url, anonKey }) {
             const made = await client.auth.signInAnonymously();
             check(made.error);
             set(made.data.session);
+        },
+        // (everybody may read the counts: see the policy on `serials` in tools/supabase/schema.sql)
+        async found() {
+            const { data, error } = await client.from('serials').select('card_id, n');
+            check(error);
+            return Object.fromEntries((data || []).map((row) => [row.card_id, Number(row.n)]));
         },
         lobby: (handlers) => outpostLink(client, handlers),
     };

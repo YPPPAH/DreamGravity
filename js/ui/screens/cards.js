@@ -1,5 +1,5 @@
-// Cards: the list of what you own (in the chest), the index of all creatures (the book) and of all
-// equipment, blessings and materials (the forge), a card's details, and feeding.
+// Cards: the list of what you own (in the chest), the two indexes in the Library (every creature, with
+// its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, topLevel, isCatchingUp, feedXpOf, valueOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
@@ -29,11 +29,26 @@ function chips(options, current, pick) {
         h('button', { type: 'button', class: `chip ${id === current ? 'is-on' : ''}`, 'aria-pressed': String(id === current), onClick: () => pick(id) }, label)));
 }
 
-/** The book: every creature there is, found or not. */
-export const bookScreen = (ui) => ({ el: h('section', { class: 'screen cards' }, index(ui, CREATURES, 'Every creature there is. Packs hold them.')) });
+const bookView = { m: '' };            // which cards the creature index shows: plain ones ('') or a variation
 
-/** The forge: every equipment, blessing and material there is, found or not. */
-export const forgeScreen = (ui) => ({ el: h('section', { class: 'screen cards' }, index(ui, ITEMS, 'Expeditions bring back equipment and blessings. A material is a rare extra in a Beginner Pack.')) });
+/**
+ * The Library's index: every creature there is, found or not. The tabs show the same creatures as
+ * golden and as rainbow cards: found ones in their colours, the others as outlines.
+ */
+export function bookScreen(ui) {
+    const s = ui.store.save;
+    const got = (m) => CREATURES.filter((id) => (m ? s.index[id]?.[m] : s.index[id])).length;
+    const tabs = [['', 'Normal'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name])];
+    return { el: h('section', { class: 'screen cards' },
+        h('div', { class: 'chips index-kinds' }, tabs.map(([id, name]) => h('button', {
+            type: 'button', class: `chip chip--kind ${id === bookView.m ? 'is-on' : ''}`.trim(), 'aria-pressed': String(id === bookView.m), data: { mutation: id || 'none' },
+            onClick: () => { bookView.m = id; ui.refresh(); },
+        }, name, h('span', { class: 'chip-n' }, `${got(id)}/${CREATURES.length}`)))),
+        index(ui, CREATURES, { mutation: bookView.m || null })) };
+}
+
+/** The Library's other index: every equipment, blessing and material there is, found or not. */
+export const forgeBookScreen = (ui) => ({ el: h('section', { class: 'screen cards' }, index(ui, ITEMS)) });
 
 /** The cards that share a squad card's slot, as cardEl wants them. */
 const slotCards = (save, link) => (link ? { creature: save.cards[link.creature] || null, equipment: save.cards[link.equipment] || null, blessing: save.cards[link.blessing] || null } : null);
@@ -67,17 +82,21 @@ export function mineView(ui) {
         list.length > view.shown ? h('div', { class: 'row row--center' }, button(`Show more (${list.length - view.shown} left)`, () => { view.shown += 60; ui.refresh(); })) : null);
 }
 
-function index(ui, all, about) {
+/** The designs in `all`, a row per element. With `mutation`, as that variation: found is then "found as a golden card". */
+function index(ui, all, { mutation = null } = {}) {
     const s = ui.store.save;
-    return h('div', { class: 'index' }, h('p', { class: 'plain index-about' }, about), T.elements.map((el) => {
+    const times = (id) => (mutation ? s.index[id]?.[mutation] : s.index[id]?.n) || 0;
+    // (what the Forge makes is of every element: it has a row of its own, after the four)
+    return h('div', { class: 'index' }, [...T.elements, 'any'].map((el) => {
         // rarest first; cards of the same rarity keep the set's order
         const ids = all.filter((id) => CARDS[id].element === el).sort((a, b) => RARITY[CARDS[b].rarity].order - RARITY[CARDS[a].rarity].order);
-        const have = ids.filter((id) => s.index[id]).length;
+        if (!ids.length) return null;
+        const have = ids.filter(times).length;
         return h('div', { class: 'index-row' },
             h('h2', { class: 'head head--row' }, icon(`el-${el}-lg`, ''), ` ${T.elementNames[el]} `, h('span', { class: 'soft' }, `${have}/${ids.length}`)),
             h('div', { class: 'grid' }, ids.map((id) => {
-                const ix = s.index[id];
-                return designEl(CARDS[id], { found: !!ix, note: ix ? `x${ix.n}` : '', onClick: ix ? () => openDesign(ui, id) : null });
+                const n = times(id);
+                return designEl(CARDS[id], { found: n > 0, mutation, named: !!s.index[id], note: n ? `x${n}` : '', onClick: n ? () => openDesign(ui, id, mutation) : null });
             })));
     }));
 }
@@ -122,11 +141,11 @@ export function catchUpNote(save, card) {
 }
 
 function rulesText(def, card = null) {
-    if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. Nothing is made from it yet: keep it for later.')];
+    if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. The Forge makes things of it.')];
     if (def.kind !== 'creature') {
         return [
             def.kind === 'blessing' ? h('p', { class: 'plain' }, attachmentText(def, card)) : null,     // an equipment's numbers say it all
-            h('p', { class: 'plain soft' }, `x${T.attach.matchPct / 100} on `, icon(`el-${def.element}-lg`, T.elementNames[def.element]), ' creatures.'),
+            h('p', { class: 'plain soft' }, `x${T.attach.matchPct / 100} on `, icon(`el-${def.element}-lg`, T.elementNames[def.element]), def.element === 'any' ? ' every creature.' : ' creatures.'),
         ];
     }
     const t = creatureText(def);
@@ -139,14 +158,16 @@ function rulesText(def, card = null) {
 
 const STATS = ['damage', 'health', 'power'];
 
-function openDesign(ui, id) {
+function openDesign(ui, id, mutation = null) {
     const def = CARDS[id];
     const ix = ui.store.save.index[id];
+    const m = mutation ? T.mutations[mutation] : null;
+    const n = m ? ix[mutation] : ix.n;
     const close = ui.modal(h('div', { class: 'detail' },
-        h('div', { class: 'detail-card' }, designEl(def, { size: 'full', note: `x${ix.n}` })),
+        h('div', { class: 'detail-card' }, designEl(def, { size: 'full', mutation, note: `x${n}` })),
         h('div', { class: 'detail-text' },
-            h('h2', { class: 'head' }, def.name),
-            h('p', { class: 'plain soft' }, def.kind === 'material' ? `Found ${num(ix.n)}.` : `Found ${num(ix.n)}. Best value ${num(ix.best)}.`),
+            h('h2', { class: 'head' }, m ? `${m.name} ${def.name}` : def.name),
+            h('p', { class: 'plain soft' }, m ? `Found ${num(n)}. Its stats count x${m.statPct / 100}.` : def.kind === 'material' ? `Found ${num(n)}.` : `Found ${num(n)}. Best value ${num(ix.best)}.`),
             h('div', { class: 'statchips' }, STATS.map((key) => (def.stats[key] ? rangeChip(def, key) : null))),
             ...rulesText(def),
             h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' })))),

@@ -5,6 +5,7 @@
 //   view      [width, height]: what a screen shows of it at least. The Plaza is larger than that, so
 //             the view follows the character (the outpost is scaled to show all of its `core`)
 //   soon      on a place: it is drawn and can be walked to, but opens nothing yet
+//   to        on a place: it opens no menu, it leads to that place to walk around in (the Library's inside)
 //   seasons   everything that depends on the season (`season` in js/data/tuning.js): the pictures of
 //             the ground, of what goes over the walkers (`front`) and of the forest round it (`tile`),
 //             and its places and props. In winter the Christmas tree in the middle is a place (the
@@ -117,7 +118,7 @@ export const PLAZA = {
             "front": "front",
             "tile": "tile",
             "places": {
-                "library": {"name": "Library", "sprite": "library", "at": [141, 45], "size": [52, 53], "base": 97, "spot": [167, 110], "face": "up", "label": [167, 44], "soon": true},
+                "library": {"name": "Library", "sprite": "library", "at": [141, 45], "size": [52, 53], "base": 97, "spot": [167, 110], "face": "up", "label": [167, 44], "to": "library"},
                 "sell": {"name": "Sell shop", "sprite": "sellshop", "at": [211, 40], "size": [48, 58], "base": 97, "spot": [244, 110], "face": "up", "label": [235, 39], "soon": true},
                 "market": {"name": "Market", "sprite": "stall", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172], "soon": true},
                 "ranks": {"name": "Leaderboards", "sprite": "board", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},
@@ -149,7 +150,7 @@ export const PLAZA = {
             "front": "front-winter",
             "tile": "tile-winter",
             "places": {
-                "library": {"name": "Library", "sprite": "library-snow", "at": [141, 45], "size": [52, 53], "base": 97, "spot": [167, 110], "face": "up", "label": [167, 44], "soon": true},
+                "library": {"name": "Library", "sprite": "library-snow", "at": [141, 45], "size": [52, 53], "base": 97, "spot": [167, 110], "face": "up", "label": [167, 44], "to": "library"},
                 "sell": {"name": "Sell shop", "sprite": "sellshop-snow", "at": [211, 40], "size": [48, 58], "base": 97, "spot": [244, 110], "face": "up", "label": [235, 39], "soon": true},
                 "market": {"name": "Market", "sprite": "stall-snow", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172], "soon": true},
                 "ranks": {"name": "Leaderboards", "sprite": "board-snow", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},

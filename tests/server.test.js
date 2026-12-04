@@ -123,7 +123,7 @@ test('a save from before the separate counts: its golden and rainbow cards get n
     const a = await w.send('ana', []);
     assert.equal(a.status, 200);
     const id = old.ana.card.id;
-    assert.equal(a.body.save.v, 8);
+    assert.equal(a.body.save.v, 9);
     assert.deepEqual(Object.keys(a.body.save.cards).filter((uid) => uid.includes('__')).sort(), [`${id}__gold#1`, `${id}__gold#2`, `${id}__rainbow#1`]);
     assert.deepEqual(a.body.save.cards[`${id}__gold#1`], { ...old.ana.card, n: 1, m: 'gold' }, 'the oldest takes the first number; the card itself is as it was');
     assert.equal(a.body.save.cards[`${id}__gold#2`].at, NOW + 5);
@@ -281,4 +281,19 @@ test('the built server file is the current code', async () => {
     let now;
     try { now = stampOf(fileURLToPath(new URL('..', import.meta.url)), stamp.files); } catch { now = 'a file it was built from is gone'; }
     assert.equal(now, stamp.sha256, stale);
+});
+
+test('the Forge on the server: the card it makes takes the next number of its count, and only when the recipe can be made', async () => {
+    const w = world();
+    await w.send('ana', []);
+    const refused = await w.send('ana', [{ type: 'craft', recipe: 'totem', serials: [1] }]);
+    assert.match(refused.body.results[0].error, /You need a Charcoal/);
+    assert.equal(w.data().serials.elemental_totem, undefined, 'a refused recipe uses no number up');
+    const v = w.data();
+    for (const [i, id] of Object.keys(T.recipes.totem.needs).entries()) v.saves.ana.data.cards[`${id}#${i + 1}`] = { id, n: i + 1, q: {}, xp: 0, at: NOW };
+    w.store.set(v);
+    const made = await w.send('ana', [{ type: 'craft', recipe: 'totem', serials: [77], junk: true }]);
+    assert.equal(made.status, 200);
+    assert.deepEqual(Object.keys(made.body.save.cards), ['elemental_totem#1'], 'the materials are gone, and the number is the server\'s, not the one sent');
+    assert.deepEqual([w.data().serials.elemental_totem, w.data().cards.at(-1)], [1, { card: 'elemental_totem', n: 1, owner: 'ana' }]);
 });

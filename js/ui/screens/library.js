@@ -1,0 +1,204 @@
+// The Library's wiki (what is worth knowing, in numbers taken from the rules themselves, so it is
+// never out of date) and its crystal ball (which creatures anybody has found, in the whole game).
+import { T, RARITY } from '../../data/tuning.js';
+import { CARDS, CARD_IDS } from '../../data/cards.js';
+import { packOdds, packSize } from '../../game/packs.js';
+import { farmXp } from '../../game/stages.js';
+import { coinsPerHour } from '../../game/idle.js';
+import { countOf } from '../../game/cards.js';
+import { h, icon, pix, num, fill, duration } from '../dom.js';
+import { designEl } from '../card.js';
+import { packImg } from './packs.js';
+
+const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
+const times = (pct) => `x${pct / 100}`;
+const share = (pct) => (pct < 0.5 ? 'under 1%' : `${Math.round(pct)}%`);
+const tag = (rarity, text = RARITY[rarity].name) => h('span', { class: 'odds-tag', style: { '--c': RARITY[rarity].colors.tag } }, text);
+const el = (id) => icon(`el-${id}-lg`, T.elementNames[id]);
+const fact = (...kids) => h('li', { class: 'fact' }, ...kids);
+const big = (text) => h('strong', { class: 'fact-n' }, text);
+const part = (title, ...kids) => h('div', { class: 'panel wiki-part' }, h('h2', { class: 'head head--small' }, title), ...kids);
+
+// ------------------------------------------------------------------ packs
+function packsTab() {
+    const from = {
+        starter: [`A stage won: ${T.rewards.stage}. A boss: ${T.rewards.boss}. The Daily Hunt: ${T.rewards.daily}.`],
+        mutated: [`The Daily Hunt, in ${T.rewards.dailyBonus.pct} of 100 days, in place of its usual pack.`],
+    };
+    return Object.entries(T.packs).map(([id, pack]) => h('div', { class: 'panel wiki-pack', data: { pack: id } },
+        packImg(id),
+        h('div', { class: 'wiki-pack-text' },
+            h('h2', { class: 'head head--small' }, pack.name),
+            h('p', { class: 'fact-line' }, big(packSize(id)), ' creatures, each of another element',
+                pack.price != null ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)}`] : ' · not sold'),
+            h('div', { class: 'wiki-odds' }, packOdds(id).map(([r, pct]) => tag(r, `${RARITY[r].name} ${share(pct)}`))),
+            pack.mutation ? h('div', { class: 'wiki-odds' }, Object.entries(pack.mutation).map(([m, pct]) => h('span', { class: `odds-tag odds-tag--${m}` }, `${T.mutations[m].name} ${pct}%`))) : null,
+            pack.extra ? h('p', { class: 'fact-line' }, tag(pack.extra.rarity), ` one extra card in ${pack.extra.pct} of 100 packs`) : null,
+            (from[id] || []).map((line) => h('p', { class: 'fact-line soft' }, line)),
+            T.advent.packs.includes(id) ? h('p', { class: 'fact-line soft' }, 'The advent calendar holds it.') : null)));
+}
+
+// --------------------------------------------------------------- elements
+function elementsTab() {
+    return [
+        part('Who beats whom',
+            h('ul', { class: 'facts' }, Object.entries(T.beats).map(([a, b]) => fact(el(a), h('span', { class: 'fact-arrow' }, 'beats'), el(b), big(times(T.strongPct)), h('span', { class: 'soft' }, `and takes ${times(T.weakPct)} back`))))),
+        part('Equipment and blessings',
+            h('ul', { class: 'facts' },
+                fact(big(times(T.attach.matchPct)), 'on a creature of their own element'),
+                fact(el('any'), 'what the Forge makes fits every creature'))),
+    ];
+}
+
+// ------------------------------------------------------------------ cards
+function cardsTab() {
+    const tiers = Object.keys(T.level.max).filter((r) => CARD_IDS.some((id) => CARDS[id].rarity === r && CARDS[id].kind === 'creature'));
+    return [
+        part('Tiers',
+            h('table', { class: 'wiki-table' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Highest level'), h('th', null, 'Value'))),
+                h('tbody', null, tiers.map((r) => h('tr', null, h('td', null, tag(r)), h('td', null, num(T.level.max[r])), h('td', null, times(RARITY[r].valuePct))))))),
+        part('What a card rolls',
+            h('ul', { class: 'facts' },
+                fact('Each stat has a quality of its own,', big('0 to 100')),
+                fact('Quality 100 is the base', big(`+${T.roll.maxPct}%`)),
+                fact(icon('star', ''), 'A perfect card, every stat at 100:', big(`1 in ${num(T.roll.perfectOdds)}`)))),
+        part('Stronger cards',
+            h('ul', { class: 'facts' },
+                fact('A level', big(`+${T.level.statPct}%`), 'of its stats'),
+                Object.entries(T.mutations).map(([m, v]) => fact(h('span', { class: `odds-tag odds-tag--${m}` }, v.name), big(times(v.statPct)), 'stats')),
+                fact(icon('xp', ''), 'Below your highest level, Farm XP counts', big(times(T.catchUp.xpPct))))),
+    ];
+}
+
+// ----------------------------------------------------------------- combos
+const ENEMIES = ['target', 'allEnemies', 'attacker', 'randomEnemy', 'weakestEnemy'];
+const ALLIES = ['weakestAlly', 'allAllies'];
+const effects = (def) => [...def.ability.effects, ...(def.passive?.triggers || []).flatMap((t) => t.effects)];
+const mods = (def) => def.passive?.mods || [];
+const gives = (id, to) => (def) => effects(def).some((e) => e.op === 'status' && e.id === id && to.includes(e.to));
+const likes = (when) => (def) => mods(def).some((m) => m.mod === 'dealPct' && m.when === when);
+const hitsBack = (def) => (def.passive?.triggers || []).some((t) => t.on === 'damaged' && t.effects.some((e) => e.to === 'attacker'));
+// Each pairs the creatures that set something up with the creatures that make use of it: both lists
+// are read off the cards, so a new card joins the combos it fits by itself.
+const COMBOS = [
+    { name: 'Burn', line: 'Set them on fire, then hit what burns.', a: gives('burn', ENEMIES), b: likes('targetBurning') },
+    { name: 'Finish', line: 'Hurt them all, then finish the weak.', a: (d) => d.ability.effects.some((e) => e.op === 'damage' && e.to === 'allEnemies'),
+        b: (d) => likes('targetBelowHalf')(d) || d.ability.effects.some((e) => e.op === 'damage' && e.to === 'weakestEnemy') },
+    { name: 'Wall', line: 'One draws the hits, the others keep it standing.', a: gives('taunt', ['self']), b: (d) => effects(d).some((e) => (e.op === 'heal' || e.op === 'shield') && ALLIES.includes(e.to)) },
+    { name: 'Thorns', line: 'Draw the hits and hand them back.', a: gives('taunt', ['self']), b: hitsBack },
+    { name: 'Rally', line: 'More damage for everyone, spent on many hits.', a: (d) => mods(d).some((m) => m.mod === 'auraDealPct') || gives('boost', ALLIES)(d),
+        b: (d) => d.ability.effects.some((e) => e.op === 'damage' && (e.hits > 1 || e.to === 'allEnemies')) },
+    { name: 'Lock', line: 'Who skips a turn or hits weakly cannot win.', a: gives('stun', ENEMIES), b: gives('weaken', ENEMIES) },
+];
+
+/**
+ * The creatures of one side of a combo: those the player has found, each with its picture and name.
+ * The others are only counted, so the wiki gives no creature away (and nobody can use one they do not have).
+ */
+function faces(save, ids) {
+    const known = ids.filter((id) => save.index[id]);
+    const more = ids.length - known.length;
+    return h('div', { class: 'wiki-faces' },
+        known.map((id) => h('span', { class: 'wiki-face', data: { card: id } }, pix(`assets/art/${id}.png`, ''), h('b', null, CARDS[id].name))),
+        more ? h('span', { class: 'wiki-more' }, known.length ? `+${more} not found yet` : `${more} not found yet`) : null);
+}
+
+function combosTab(save) {
+    const pick = (test) => CREATURES.filter((id) => test(CARDS[id]));
+    return COMBOS.map((c) => h('div', { class: 'panel wiki-part wiki-combo', data: { combo: c.name } },
+        h('h2', { class: 'head head--small' }, c.name),
+        h('p', { class: 'fact-line soft' }, c.line),
+        faces(save, pick(c.a)),
+        h('span', { class: 'wiki-plus', 'aria-hidden': 'true' }, '+'),
+        faces(save, pick(c.b))));
+}
+
+// ------------------------------------------------------- the Farm and trips
+/** In how many of a hundred items an expedition of that length brings something rarer than Common. */
+function rareShare(tier) {
+    const common = RARITY.common.order;
+    let out = 0;
+    for (const kind of ['equipment', 'blessing']) {
+        const pool = CARD_IDS.filter((id) => CARDS[id].kind === kind && CARDS[id].element === T.elements[0]);
+        const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0);
+        const weight = (r) => RARITY[r].weight * (RARITY[r].order > common ? tier.rarePct / 100 : 1);
+        const total = rarities.reduce((sum, r) => sum + weight(r), 0);
+        out += 50 * rarities.filter((r) => RARITY[r].order > common).reduce((sum, r) => sum + weight(r), 0) / (total || 1);
+    }
+    return out;
+}
+
+function idleTab(save) {
+    const top = Math.max(1, save.progress.cleared);
+    const stages = [...new Set([1, 5, 10, 20, 30, 50, top])].sort((a, b) => a - b);
+    return [
+        part('The Farm',
+            h('table', { class: 'wiki-table' },
+                h('thead', null, h('tr', null, h('th', null, 'Stage'), h('th', null, icon('xp', 'XP'), ' a win'), h('th', null, icon('coin', 'Coins'), ' an hour'))),
+                h('tbody', null, stages.map((n) => h('tr', { class: n === top ? 'is-mine' : '' }, h('td', null, num(n)), h('td', null, num(farmXp(n))), h('td', null, num(coinsPerHour(n))))))),
+            h('p', { class: 'fact-line soft' }, `It runs while you are away, for up to ${duration(T.farm.capMs)} at a time.`)),
+        part('Expeditions',
+            h('table', { class: 'wiki-table' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Away'), h('th', null, tag('rare'), ' item'))),
+                h('tbody', null, T.expedition.tiers.map((t) => h('tr', null, h('td', null, t.name), h('td', null, duration(t.ms)), h('td', null, share(rareShare(t))))))),
+            h('p', { class: 'fact-line soft' }, `One item for each creature sent, of its element. ${T.expedition.slots} expeditions at a time, ${T.expedition.maxCards} creatures each.`)),
+        part('Fights',
+            h('ul', { class: 'facts' },
+                fact('From round', big(num(T.battle.fatigueFrom)), 'all damage rises', big(`+${T.battle.fatiguePct}%`), 'a round'),
+                fact(icon('elder', ''), 'A boss, every', big(num(T.stage.areaSize)), 'stages, acts', big(`${T.stage.bossTurns} times`), 'a round'))),
+    ];
+}
+
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['combos', 'Combos', combosTab], ['idle', 'Farm and trips', idleTab]];
+
+/** The wiki: its tab is the second part of the address (#/wiki/combos). */
+export function wikiScreen(ui) {
+    const tab = TABS.find(([id]) => id === ui.route[1]) || TABS[0];
+    return { el: h('section', { class: 'screen wiki', data: { tab: tab[0] } },
+        h('div', { class: 'chips wiki-tabs' }, TABS.map(([id, name]) => h('button', {
+            type: 'button', class: `chip ${id === tab[0] ? 'is-on' : ''}`.trim(), 'aria-pressed': String(id === tab[0]), onClick: () => ui.go(`wiki/${id}`),
+        }, name))),
+        tab[2](ui.store.save)) };
+}
+
+// --------------------------------------------------------- the crystal ball
+/**
+ * Every creature there is, and how many of it exist in the whole game: plain, golden and rainbow. A
+ * creature this player has not found is an outline here too, so the ball gives nothing away: it only
+ * says that somebody has it. Nobody is named.
+ */
+export function orbScreen(ui) {
+    const save = ui.store.save;
+    const body = h('div', { class: 'orb-body' }, h('p', { class: 'plain center orb-wait', role: 'status' }, 'The ball clears...'));
+    const screen = h('section', { class: 'screen cards orb' }, body);
+    let alive = true;
+    const draw = (counts) => {
+        const of = (id, m = null) => counts[countOf(id, m)] || 0;
+        const all = (id) => of(id) + Object.keys(T.mutations).reduce((sum, m) => sum + of(id, m), 0);
+        const pip = (cls, n, label) => h('span', { class: `orb-pip ${cls} ${n ? '' : 'is-none'}`.trim(), title: label, 'aria-label': `${label}: ${num(n)}` }, h('i'), num(n));
+        const seen = CREATURES.filter((id) => all(id) > 0).length;
+        fill(body,
+            h('p', { class: 'orb-total', role: 'status' }, h('strong', null, `${seen}/${CREATURES.length}`), ' creatures found by anybody'),
+            T.elements.map((element) => {
+                // those somebody has first, then the rarest first
+                const ids = CREATURES.filter((id) => CARDS[id].element === element).sort((a, b) => (all(b) > 0) - (all(a) > 0) || RARITY[CARDS[b].rarity].order - RARITY[CARDS[a].rarity].order);
+                return h('div', { class: 'index-row' },
+                    h('h2', { class: 'head head--row' }, icon(`el-${element}-lg`, ''), ` ${T.elementNames[element]} `, h('span', { class: 'soft' }, `${ids.filter((id) => all(id) > 0).length}/${ids.length}`)),
+                    h('div', { class: 'grid' }, ids.map((id) => {
+                        const card = designEl(CARDS[id], { found: !!save.index[id] });
+                        // (an outline says "Not found yet", which here would be about this player: say whether anybody has it)
+                        if (!save.index[id]) card.querySelector('.card-line').textContent = all(id) ? 'Somebody has it' : 'Nobody yet';
+                        return h('div', { class: `orb-tile ${all(id) ? '' : 'is-none'}`.trim(), data: { card: id, found: all(id) ? '1' : '0' } },
+                            card,
+                            h('div', { class: 'orb-pips' },
+                                pip('orb-pip--plain', of(id), 'Normal cards in the world'),
+                                Object.entries(T.mutations).map(([m, v]) => pip(`orb-pip--${m}`, of(id, m), `${v.name} cards in the world`))));
+                    })));
+            }));
+    };
+    const fail = () => fill(body, h('p', { class: 'plain center orb-wait', role: 'status' }, 'The ball stays dark: the server cannot be reached now.'));
+    if (!ui.cloud.found) fail();
+    else ui.cloud.found().then((counts) => { if (alive) draw(counts || {}); }, () => { if (alive) fail(); });
+    return { el: screen, unmount() { alive = false; } };
+}

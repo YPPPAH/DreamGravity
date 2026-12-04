@@ -303,3 +303,100 @@ button.unit { cursor: default; }
 .door--open > b { background: #2f8f4a; color: #fff; }
 .advent-got { display: grid; justify-items: center; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .placepanel[data-place="advent"] { animation: none; } .door--ready .door-gift { animation: none; } }
+
+/* ------------------------------------------------------------------ the Library
+   Its menus are not wooden shop signs: the indexes and the wiki are a book bound in blue leather with
+   gold at its edges, the crystal ball a night sky. */
+.placepanel[data-place="book"], .placepanel[data-place="forgebook"], .placepanel[data-place="wiki"] {
+    border-color: #2a3f78;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #d9a52c, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: #1c2340;
+}
+.placepanel[data-place="book"] .placehead, .placepanel[data-place="forgebook"] .placehead, .placepanel[data-place="wiki"] .placehead {
+    background: #2a3f78 repeating-linear-gradient(90deg, transparent 0 22px, rgba(0, 0, 0, .14) 22px 24px);
+    box-shadow: inset 0 2px 0 #4a66b0, inset 0 -3px 0 #d9a52c;
+}
+.placepanel[data-place="book"] .placehead-title, .placepanel[data-place="forgebook"] .placehead-title, .placepanel[data-place="wiki"] .placehead-title { text-shadow: 2px 2px 0 #16213a; }
+.placepanel[data-place="book"] .place-close, .placepanel[data-place="forgebook"] .place-close, .placepanel[data-place="wiki"] .place-close { background: #16213a; }
+.placepanel[data-place="orb"] {
+    border-color: #4a2f8a;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #b08ae0, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background:
+        radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0 / 62px 54px,
+        radial-gradient(circle, #cfc0ff 0 1px, transparent 1.5px) 31px 23px / 84px 70px,
+        linear-gradient(#14102c, #241a4a 70%, #3a2a70);
+}
+.placepanel[data-place="orb"] .placehead { background: #4a2f8a; box-shadow: inset 0 2px 0 #7a5ac0, inset 0 -3px 0 #b08ae0; }
+.placepanel[data-place="orb"] .placehead-title { text-shadow: 2px 2px 0 #20143f; }
+.placepanel[data-place="orb"] .place-close { background: #20143f; }
+
+/* the index's tabs: plain, golden and rainbow cards, each with how many of them are found */
+.index-kinds { justify-content: center; }
+.chip--kind { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; }
+.chip-n { font-family: var(--read); font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.chip--kind[data-mutation="gold"] { box-shadow: 0 0 0 2px #c8861e; color: #ffe07a; }
+.chip--kind[data-mutation="rainbow"] { box-shadow: 0 0 0 2px #8a7aff; color: #cfe0ff; }
+.chip--kind.is-on { box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px var(--line); }
+
+/* the crystal ball: under each creature, how many of it exist anywhere: plain, golden, rainbow */
+.orb-total { margin: 4px 0 0; text-align: center; color: var(--plain); font-weight: 600; }
+.orb-total strong { font-family: var(--read); font-weight: 800; font-size: 22px; color: #dfd0ff; margin-right: 4px; }
+.orb-wait { margin: 40px 0; }
+.orb-tile { display: flex; flex-direction: column; align-items: center; }
+.orb-tile.is-none > .card { filter: brightness(.5) saturate(.5); }
+.orb-tile.is-none > .orb-pips { visibility: hidden; }
+.orb-pips { display: flex; gap: 10px; margin-top: -2px; font-family: var(--read); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text); }
+.orb-pip { display: inline-flex; align-items: center; gap: 4px; }
+.orb-pip > i { width: 10px; height: 10px; box-shadow: 0 0 0 2px var(--line); background: #e6e9f0; }
+.orb-pip--gold > i { background: linear-gradient(160deg, #fff1b0, #ffd24a 45%, #c8861e); }
+.orb-pip--rainbow > i { background: linear-gradient(115deg, #ff5a5a, #ffe84a, #5ae87a, #4ad0ff, #d06aff); }
+.orb-pip.is-none { color: #7d82a6; }
+.orb-pip.is-none > i { background: #3a4068; }
+
+/* the wiki */
+.wiki-tabs { justify-content: center; }
+.wiki-part > .head:first-child, .wiki-pack-text > .head:first-child { margin-top: 0; }
+.wiki-pack { display: flex; align-items: flex-start; gap: 14px; }
+.wiki-pack > .pack-img { flex: none; width: 60px; height: auto; }
+.wiki-pack-text { min-width: 0; flex: 1; }
+.wiki-odds { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.wiki-odds .odds-tag { min-width: 0; }
+.odds-tag--gold { background: linear-gradient(160deg, #fff1b0, #ffd24a 45%, #c8861e); }
+.odds-tag--rainbow { background: linear-gradient(115deg, #ff8a8a, #ffe07a, #8af0a0, #8ad8ff, #d8a0ff); }
+.fact-line { margin: 4px 0 0; color: var(--plain); }
+.fact-line .ico { height: 14px; vertical-align: -2px; }
+.facts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fact { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--plain); }
+.fact .ico { height: 20px; }
+.fact-n { font-family: var(--read); font-weight: 800; font-size: 18px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.fact-arrow { color: var(--soft); }
+.wiki-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.wiki-table th { padding: 4px 6px; text-align: left; font-weight: 600; font-size: 13px; color: var(--soft); border-bottom: 2px solid var(--line); }
+.wiki-table th .ico { height: 14px; vertical-align: -2px; }
+.wiki-table th .odds-tag { display: inline-block; min-width: 0; }
+.wiki-table td { padding: 6px; color: var(--plain); font-weight: 600; border-bottom: 2px solid rgba(13, 15, 31, .45); }
+.wiki-table td .odds-tag { display: inline-block; }
+.wiki-table tr.is-mine td { color: var(--gold); }
+.wiki-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.wiki-face { display: grid; justify-items: center; gap: 2px; width: 100px; padding: 2px 2px 3px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.wiki-face > .pix { width: 96px; height: 72px; }
+.wiki-face > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--plain); }
+.wiki-more { padding: 4px 10px; color: var(--soft); font-size: 13px; font-weight: 600; box-shadow: 0 0 0 2px var(--panel-hi); }
+.wiki-plus { display: block; margin: 6px 0 -2px; font-family: var(--pixel); font-size: 16px; color: var(--gold); }
+
+/* the Forge: what a recipe needs, an arrow, what it makes */
+.recipe { display: grid; justify-items: center; gap: 10px; padding: 14px 10px; background: var(--panel); border: 2px solid var(--line); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .06); }
+.recipe-needs { display: grid; grid-template-columns: repeat(2, auto); gap: 10px; }
+.recipe-need { position: relative; display: grid; justify-items: center; gap: 2px; padding: 4px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.recipe-need > .pix { width: 96px; height: 72px; filter: grayscale(1) brightness(.55); }
+.recipe-need.is-ok { box-shadow: 0 0 0 2px #5fd85a; }
+.recipe-need.is-ok > .pix { filter: none; }
+.recipe-name { font-size: 13px; font-weight: 600; color: var(--plain); }
+.recipe-count { position: absolute; right: 2px; top: 2px; padding: 0 6px; background: var(--line); font-family: var(--read); font-weight: 800; font-size: 14px; color: #ff8a8a; font-variant-numeric: tabular-nums; }
+.recipe-need.is-ok .recipe-count { color: #8af0a0; }
+.recipe-arrow { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 16px solid var(--gold); filter: drop-shadow(0 2px 0 var(--line)); }
+.recipe-makes { display: grid; justify-items: center; gap: 8px; }
+@media (min-width: 720px) {
+    .recipe { grid-template-columns: auto auto auto; justify-content: center; align-items: center; gap: 24px; }
+    .recipe-arrow { border-top: 14px solid transparent; border-bottom: 14px solid transparent; border-left: 16px solid var(--gold); border-right: 0; }
+}

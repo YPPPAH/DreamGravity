@@ -27,8 +27,8 @@ Escape and the browser's own Back all return to the world.
 | Training ring | The Farm. While it runs, one of your squad is seen sparring there with one of the stage's creatures, and the pair changes every few seconds |
 | Signpost | Trips (expeditions) |
 | Chest | Your cards, your squad with its five teams, and your items: the packs waiting to be opened and your materials |
-| Book | The index of every creature |
-| Forge | The index of every equipment, blessing and material |
+| Forge | Crafting: a recipe is shown as its materials, an arrow and the card it makes. There is one so far (`recipes` in `js/data/tuning.js`) |
+| Mailbox | Nothing yet (`soon` in the data): it stands where the index was, which is in the Library now |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
 | Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, and two places that are still to come, the Fishing Pond and the Neighborhood |
 
@@ -59,9 +59,22 @@ the build writes `js/data/worldmap.js`. Which places can be visited is one line 
 The Plaza is a second place to walk around in, a walled town square reached by the world map. It is
 larger than a phone's screen, so the view follows the character there (`view` in its data). Its
 signpost opens the map again, which leads back. `tools/art/plaza.py` draws it and writes `js/data/plaza.js`;
-`js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Library, the
-Leaderboards, the Market and the Sell shop stand there and can be walked to, but open nothing yet
-(`soon` in the data).
+`js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Leaderboards, the
+Market and the Sell shop stand there and can be walked to, but open nothing yet (`soon` in the data).
+
+### The Library
+
+Walking to the Library leads inside: a room of its own, the third place to walk around in
+(`tools/art/library.py` draws it and writes `js/data/library.js`). A place with `to` in its data opens no
+menu, it leads to another place: the Library of the Plaza leads into the room, and the mat at the
+room's door leads back, to the spot in front of the Library. Players in the room see each other there.
+
+| In the room | Opens |
+|---|---|
+| Lectern | The index of every creature, with a tab for the golden and one for the rainbow cards: found ones in their colours, the others as outlines. The save's index counts them (`gold`, `rainbow` beside `n`) |
+| Iron stand | The Forge index: every equipment, blessing and material, and what the Forge makes |
+| Desk with the question mark | The wiki: packs and their odds, elements, tiers and rolls, combos, the Farm and expeditions. Every number is read from the rules (`js/data/tuning.js`, the cards), so it cannot go out of date; a combo lists the creatures that fit it by what they do, shows those you have found and only counts the rest |
+| Crystal ball | How many of each creature exist in the whole game: plain, golden and rainbow. A creature you have not found stays an outline, and nobody is named. The numbers are the shared card counts (`serials` in the database, which everybody may read: no change on the server) |
 
 The whole square follows the season, **one word in `js/data/tuning.js`: `season`**.
 
@@ -190,7 +203,11 @@ There are three ways to play, and each gives something different:
   (`.card--gold`, `.card--rainbow` in `css/card.css`), so it needs no pictures of its own.
 - **Materials.** Charcoal, Driftwood, Pebble and Feather: Junk cards with a number like any other
   card and no stats or levels. They cannot fight, be carried, be fed or be fed to. They are for
-  crafting, which is not in the game yet. In the chest they lie under Items, with the packs.
+  crafting. In the chest they lie under Items, with the packs.
+- **Crafting.** The Forge makes one thing so far: one of each material gives an **Elemental Totem**, a
+  Rare equipment of every element (`element: 'any'`), so it counts x1.5 on any creature (`fits` in
+  `js/game/cards.js`). It comes from no pack and no expedition. The materials used are the oldest held;
+  the totem rolls its stats like any card and takes the next number of its count from the server.
 - **Version and what is new.** The number under the game's name comes from `js/data/version.js`.
   Raise it with every change that goes out, and add an entry at the top of `js/data/changelog.js`
   (a test fails when the newest entry is not the version). The number is a button: it opens the
@@ -322,10 +339,10 @@ tier a highest level there too (`level.max`); a tier without one has no limit.
 index.html        the one page
 css/              base.css, card.css, screens.css, world.css
 js/data/          tuning.js, cards.js, statuses.js       numbers and card definitions
-                  outpost.js, plaza.js, worldmap.js      the two places' and the map's layout (written by the art build)
+                  outpost.js, plaza.js, library.js, worldmap.js   the places' and the map's layout (written by the art build)
                   version.js, changelog.js               the version, and what changed in the last ones
 js/game/          the rules: pure functions, no page, clock, storage or Math.random
-js/ui/            world.js (the outpost and the Plaza), scenes.js (which of them, and its season),
+js/ui/            world.js (the outpost, the Plaza and the Library's room), scenes.js (which of them, and its season),
                   places.js (what each place opens), screens/ (the menus),
                   lobby.js (the other players), cloud.js (the link to the server)
 server/           the server's side: moves in, save out (bundled into supabase/functions/play)
@@ -366,9 +383,8 @@ a newer client library into `assets/vendor/`.
 
 ## Not in this build
 
-Friend duels and trading; chat; cards rarer than Rare; crafting (materials can only be collected);
-the Fishing Pond and the Neighborhood; what the Plaza's Library, Leaderboards, Market and Sell shop
-open; sound.
+Friend duels and trading; chat; cards rarer than Rare; more than one crafting recipe; the mailbox;
+the Fishing Pond and the Neighborhood; what the Plaza's Leaderboards, Market and Sell shop open; sound.
 
 ## Credits
 

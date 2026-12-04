@@ -24,6 +24,7 @@ const MOVES = {
     setSquad: ['slot', 'role', 'uid'],
     autoSquad: [],
     setTeam: ['team'],
+    craft: ['recipe'],
     feed: ['target', 'fodder'],
     startBattle: ['mode', 'stage'],
     battleAction: ['action'],
@@ -36,7 +37,7 @@ const MOVES = {
     setting: ['key', 'value'],
     setProfile: ['name', 'look'],
 };
-const MINTS = ['openPack', 'claimExpedition'];
+const MINTS = ['openPack', 'claimExpedition', 'craft'];
 const MAX_MOVES = 400;
 const MINT_MAX = 12;                 // numbers the database hands out in one call
 

@@ -5,7 +5,7 @@ import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { levelOf, totalXpFor, valueOf, statsOf, rolledStats, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp, evenQuality, isPerfect, topLevel, isCatchingUp, catchUpXp, gainFarmXp, feedXpOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
-import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan, teamsOf, teamUids, teamsWith } from '../js/game/ops.js';
+import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan, teamsOf, teamUids, teamsWith, recipeState } from '../js/game/ops.js';
 
 const empty = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 import { advanceClock, coinsPerHour } from '../js/game/idle.js';
@@ -886,7 +886,6 @@ test('the advent calendar: a door for each day up to today, a pack of four kinds
 });
 
 test('teams: five squads are kept, one is in use, and a card may be in several', () => {
-    assert.equal(SAVE_VERSION, 8);
     assert.equal(T.teams.count, 5);
     const fresh = newSave(1, NOW);
     assert.deepEqual([fresh.team, fresh.teams], [0, [null, null, null, null, null]]);
@@ -955,4 +954,63 @@ test('teams in a save: one from before them gets empty ones, and a broken list i
     assert.deepEqual([fixed.team, fixed.squad], [2, now8.squad]);
     assert.deepEqual(validate(structuredClone(fixed)), fixed);
     for (const team of [-1, 5, 'x', 1.5]) assert.equal(validate({ ...structuredClone(now8), team }).team, 0);
+});
+
+test('the Forge: one of each material makes an Elemental Totem, which fits every creature', () => {
+    assert.equal(SAVE_VERSION, 9);
+    const junk = Object.keys(T.recipes.totem.needs);
+    let s = started();
+    assert.deepEqual([recipeState(s, 'totem').ok, recipeState(s, 'totem').needs.map((n) => n.have)], [false, [0, 0, 0, 0]]);
+    assert.throws(() => op(s, { type: 'craft', recipe: 'totem' }), /You need a Charcoal/);
+    assert.throws(() => op(s, { type: 'craft', recipe: 'nothing' }), /no such recipe/);
+    for (const id of junk.slice(0, 3)) s = give(s, id, 2, {});
+    assert.throws(() => op(s, { type: 'craft', recipe: 'totem' }), /You need a Feather/);
+    assert.equal(Object.keys(s.cards).filter((uid) => junk.includes(s.cards[uid].id)).length, 3, 'a refused recipe uses nothing up');
+    s = give(s, 'feather', 2, {});
+    s = give(s, 'feather', 7, {});                       // a second feather, found later
+    s.cards['feather#7'].at = NOW + 50;
+    assert.equal(recipeState(s, 'totem').ok, true);
+    assert.deepEqual(mintPlan(s, { type: 'craft', recipe: 'totem' }), ['elemental_totem']);
+    const out = op(s, { type: 'craft', recipe: 'totem', serials: [41] });
+    const made = out.save.cards['elemental_totem#41'];
+    assert.ok(made && out.result.cards[0].uid === 'elemental_totem#41' && out.result.cards[0].isNew);
+    assert.deepEqual(Object.values(out.save.cards).filter((c) => junk.includes(c.id)).map((c) => `${c.id}#${c.n}`), ['feather#7'], 'the oldest of each is used up; a spare stays');
+    assert.deepEqual(out.result.used.sort(), ['charcoal#2', 'driftwood#2', 'feather#2', 'pebble#2']);
+    assert.deepEqual([out.save.counters.craft, out.save.index.elemental_totem.n], [1, 1]);
+    assert.deepEqual(Object.keys(made.q).sort(), ['damage', 'health'], 'it rolls like any equipment');
+    assert.deepEqual(op(s, { type: 'craft', recipe: 'totem', serials: [41] }).save, out.save, 'the same save makes the same card');
+    assert.throws(() => op(out.save, { type: 'craft', recipe: 'totem' }), /You need a Charcoal/);
+    // on a creature of any element it counts as a match, as a Torch does on a fire creature only
+    const fire = Object.values(out.save.cards).find((c) => CARDS[c.id].kind === 'creature' && CARDS[c.id].element !== 'fire');
+    const stats = statsOf(made);
+    const bare = unitOf(fire, null, null);
+    const worn = unitOf(fire, made, null);
+    assert.deepEqual([worn.dmg - bare.dmg, worn.maxHp - bare.maxHp], [Math.floor(stats.damage * T.attach.matchPct / 100), Math.floor(stats.health * T.attach.matchPct / 100)]);
+    const torch = give(out.save, 'torch', 5).cards['torch#5'];
+    assert.equal(unitOf(fire, torch, null).dmg - bare.dmg, statsOf(torch).damage, 'a Torch is no match for it');
+});
+
+test('the index counts golden and rainbow cards apart, and a save from before starts from the cards it holds', () => {
+    let s = started();
+    s.packs.mutated = 2;
+    s = op(s, { type: 'openPack', pack: 'mutated' }).save;
+    s = op(s, { type: 'openPack', pack: 'mutated' }).save;
+    const mutated = Object.values(s.cards).filter((c) => c.m);
+    assert.equal(mutated.length, 6);
+    for (const card of mutated) {
+        const same = mutated.filter((c) => c.id === card.id && c.m === card.m).length;
+        assert.equal(s.index[card.id][card.m], same, `${card.id}: ${card.m}`);
+        assert.ok(s.index[card.id].n >= same);
+    }
+    const plain = Object.values(s.cards).find((c) => !c.m && !mutated.some((m) => m.id === c.id));
+    if (plain) assert.deepEqual([s.index[plain.id].gold, s.index[plain.id].rainbow], [undefined, undefined]);
+    // version 8 kept no such counts: they are made from the cards held
+    const old = structuredClone(s);
+    old.v = 8;
+    delete old.counters.craft;
+    for (const ix of Object.values(old.index)) { delete ix.gold; delete ix.rainbow; }
+    const up = migrate(old);
+    assert.equal(up.v, SAVE_VERSION);
+    assert.deepEqual(up.index, s.index);
+    assert.equal(up.counters.craft, 0);
 });

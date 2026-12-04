@@ -54,6 +54,10 @@ export function fakeBackend() {
             tell();
         },
         async signOut() { write(guest(read())); tell(); },
+        async found() {
+            if (window.__dgOffline) throw new Error('The server could not be reached.');
+            return { ...(read().db?.serials || {}) };
+        },
         lobby({ key, onStatus, onPresence, onMessage }) {
             const id = `${key}-${Math.random().toString(36).slice(2, 10)}`;
             const source = new EventSource(`/__lobby/listen?id=${id}&key=${key}`);

@@ -46,6 +46,8 @@ async function walk(name) {
     };
     const { click, leave, visit, tab } = outpost(page);
     const dg = (code) => page.evaluate(code);
+    /** Opens a menu by its address, for one whose place is somewhere else than where the player stands. */
+    const menu = async (place) => { await leave(); await page.evaluate((id) => window.__dg.ui.go(id), place); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
     const note = (text) => console.log(`  [${name}] ${text}`);
     const toastGone = () => page.waitForSelector('.toast', { state: 'detached', timeout: 8000 });
     // The move a careful player would make now, or null while it is not the player's turn. The walk-through
@@ -181,18 +183,18 @@ async function walk(name) {
     await leave();
     await shot('world');
     check(/cave/i.test(await page.locator('.world-hint').innerText()), 'with a squad, the hint should point to the cave');
-    // over the places: only the cave's next stage and the Farm's mark (stopped: z's). No other words
+    // over the places: only the cave's next stage, the Farm's mark (stopped: z's) and the plate of the mailbox, which is not open yet. No other words
     const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.replace(/\s+/g, ' ').trim().toLowerCase()}:${el.dataset.mark}`));
     const mouth = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const c = r(document.querySelector('.place[data-place="cave"]')); const el = document.querySelector('.place-label[data-place="cave"]'); const t = r(el); return { in: t.left >= c.left + c.width * 0.18 && t.right <= c.right - c.width * 0.15 && t.top >= c.top + c.height * 0.3 && t.bottom <= c.bottom - c.height * 0.15, bg: getComputedStyle(el).backgroundColor, t: [t.left - c.left, t.top - c.top, t.width, t.height].map(Math.round), c: [c.width, c.height].map(Math.round) }; });
     check(mouth.in && mouth.bg === 'rgba(0, 0, 0, 0)', `the cave's stage should stand in the black of its mouth, with no plate behind it (${JSON.stringify(mouth)})`);
-    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep', `only the cave (its stage) and the Farm (asleep) should have something over them (${floating.join(' | ')})`);
+    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | mail:mailbox coming soon:', `only the cave (its stage), the Farm (asleep) and the mailbox (coming soon) should have something over them (${floating.join(' | ')})`);
     check(/mark-sleep\.png$/.test(await page.locator('.place-label[data-place="farm"] img').getAttribute('src')), 'a stopped Farm should show z\'s');
     check(/Daily Hunt is open/.test(await page.locator('.place[data-place="cave"]').getAttribute('aria-label')) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), 'what a place holds should still be said to a screen reader');
     const steps = await page.evaluate(() => history.length);
-    await visit('book');
+    await visit('shop');
     await page.keyboard.press('Escape');
     await page.waitForSelector('.placewrap', { state: 'hidden' });
-    check(await page.evaluate(() => document.activeElement?.dataset.place) === 'book', 'closing a menu should put the keyboard back on its place');
+    check(await page.evaluate(() => document.activeElement?.dataset.place) === 'shop', 'closing a menu should put the keyboard back on its place');
     // however many menus and tabs are gone through, the browser's Back returns to the world in one step
     await visit('chest');
     await tab('Squad');
@@ -201,23 +203,47 @@ async function walk(name) {
     await page.goBack();
     await page.waitForSelector('.placewrap', { state: 'hidden' });
     check(await page.evaluate(() => location.hash) === '' || await page.evaluate(() => location.hash) === '#/', 'one step back from a menu should be the world');
-    await visit('book');
+    await visit('shop');
     await leave();
     check(await page.evaluate(() => history.length) <= steps + 1, 'visiting places should not pile up steps in the browser\'s history');
 
-    // ---- the book and the forge
-    await visit('book');
+    // ---- where the index stood: a mailbox, which opens nothing yet
+    check(await page.locator('.place[data-place="book"]').count() === 0 && await page.locator('.place[data-place="mail"]').count() === 1, 'the outpost should have a mailbox where the index stood');
+    await page.locator('.place[data-place="mail"]').click();
+    await page.getByText('Mailbox: coming soon.').waitFor({ timeout: 6000 }).catch(() => check(false, 'the mailbox should say it is not open yet'));
+    check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
+    await toastGone().catch(() => {});
+
+    // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
+    await menu('book');
     await shot('book');
     check(await page.locator('.grid .card').count() === 44, `the book should hold the 44 creatures (it holds ${await page.locator('.grid .card').count()})`);
+    // its tabs: the same creatures as golden and as rainbow cards, none of them found yet
+    const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
+    const known = await dg('Object.keys(__dg.store.save.index).length');
+    check(kinds.length === 3 && kinds[0] === `Normal ${known}/44` && kinds[1] === 'Golden 0/44' && kinds[2] === 'Rainbow 0/44', `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
+    await page.locator('.index-kinds .chip[data-mutation="gold"]').click();
+    const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.grid .card').length, hidden: document.querySelectorAll('.grid .card--hidden').length, named: [...document.querySelectorAll('.grid .card-name-text')].filter((el) => el.textContent !== '???').length }));
+    check(golden.all === 44 && golden.hidden === 44 && golden.named === known, `with no golden card found, the Golden tab should show 44 outlines, named where the creature is known (${JSON.stringify(golden)})`);
+    await shot('book-golden');
+    await page.locator('.index-kinds .chip[data-mutation="none"]').click();
+    check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(42, 63, 120)', 'the index should have a frame of its own, not the wooden one');
     await page.locator('.grid button.card').first().click();
     await shot('book-detail');
     await click('Close');
-    await visit('forge');
-    await shot('forge');
-    check(await page.locator('.grid .card').count() === 32, `the forge should hold the 28 equipment and blessings and the 4 materials (it holds ${await page.locator('.grid .card').count()})`);
-    // the cards of the book and the forge are the size of the cards in the chest, and more than one fits a row
+    await menu('forgebook');
+    await shot('forgebook');
+    check(await page.locator('.grid .card').count() === 33, `the Forge index should hold the 28 equipment and blessings, the 4 materials and what the Forge makes (it holds ${await page.locator('.grid .card').count()})`);
+    check(/Every element/i.test(await page.locator('.index-row').last().innerText()), 'what the Forge makes should have a row of its own, after the four elements');
+    // the cards of the indexes are the size of the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
-    check(small.w === chestCard && small.perRow >= 2, `the forge's cards should be the size of the chest's (${small.w} against ${chestCard}) and stand side by side (${small.perRow} a row)`);
+    check(small.w === chestCard && small.perRow >= 2, `the index's cards should be the size of the chest's (${small.w} against ${chestCard}) and stand side by side (${small.perRow} a row)`);
+    // the Forge makes things: one recipe, which needs a material of each element, none of them held yet
+    await visit('forge');
+    const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.recipe-need')].map((el) => `${el.dataset.card}:${el.querySelector('.recipe-count').innerText}:${el.classList.contains('is-ok')}`), off: document.querySelector('.recipe .btn').disabled, makes: document.querySelector('.recipe-makes .card-name-text').textContent, fits: document.querySelector('.recipe').scrollWidth <= document.querySelector('.placebody').clientWidth }));
+    check(recipe0.needs.join() === 'charcoal:0/1:false,driftwood:0/1:false,pebble:0/1:false,feather:0/1:false' && recipe0.off && recipe0.makes === 'Elemental Totem' && recipe0.fits, `the Forge should show its recipe, not to be made yet (${JSON.stringify(recipe0)})`);
+    await shot('forge');
+    await leave();
 
     // ---- the cave: a hand-played battle on the Trail
     await visit('cave');
@@ -343,10 +369,10 @@ async function walk(name) {
         });
         check(await page.locator('.detail .statchip .quality').count() === itemStats, `an item's details should show a quality for each of its stats (${itemStats})`);
         await click('Close');
-        // found items in the forge: an equipment shows one line per stat it has, and nothing for a stat it has not
-        await visit('forge');
+        // found items in the Forge index: an equipment shows one line per stat it has, and nothing for a stat it has not
+        await menu('forgebook');
         await page.locator('.index .card:not(.card--hidden)').first().scrollIntoViewIfNeeded();
-        await shot('forge-found');
+        await shot('forgebook-found');
         const found = await page.evaluate(async () => {
             const { CARDS } = await import('./js/data/cards.js');
             const defs = Object.values(CARDS);
@@ -358,7 +384,7 @@ async function walk(name) {
                 }),
             };
         });
-        check(found.cards.length === found.want && found.want >= 1, `the forge should show the ${found.want} items found so far (${found.cards.length})`);
+        check(found.cards.length === found.want && found.want >= 1, `the Forge index should show the ${found.want} items found so far (${found.cards.length})`);
         check(found.cards.every((c) => c.lines === c.stats && !/null|undefined/.test(c.text)), `a found item should show each of its stats once and nothing else (${JSON.stringify(found.cards)})`);
     }
 
@@ -623,6 +649,67 @@ async function walk(name) {
         await page.evaluate((uid) => window.__dg.ui.act({ type: 'setSquad', slot: 0, role: 'c', uid }), was);
         await dg('__dg.store.sync()');
         check(await dg('__dg.store.save.squad[0].c') === was, 'and the squad should be as it was again');
+        // the index knows them: each is shown in its colours under its own tab, with how often it was found
+        await menu('book');
+        for (const m of ['gold', 'rainbow']) {
+            const mine = got.filter((c) => c.m === m);
+            await page.locator(`.index-kinds .chip[data-mutation="${m}"]`).click();
+            const shown = await page.evaluate((cls) => ({ found: [...document.querySelectorAll(`.grid .card.card--${cls}`)].map((el) => `${el.querySelector('.card-name-text').textContent}:${el.querySelector('.card-value--note').textContent}`), hidden: document.querySelectorAll('.grid .card--hidden').length, tab: document.querySelector('.index-kinds .chip.is-on .chip-n').textContent }), m);
+            const ids = new Set(mine.map((c) => c.id));
+            check(shown.found.length === ids.size && shown.hidden === 44 - ids.size && shown.tab === `${ids.size}/44` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
+            if (mine.length) {
+                await shot(`book-${m}-found`);
+                await page.locator(`.grid button.card--${m}`).first().click();
+                check(/^(golden|rainbow) /i.test(await page.locator('.detail .head').first().innerText()) && await page.locator(`.detail .card--${m}`).count() === 1, `a ${m} card of the index should open as that card`);
+                await click('Close');
+            }
+        }
+        await page.locator('.index-kinds .chip[data-mutation="none"]').click();
+        await leave();
+    }
+
+    // ---- the Forge: with a material of each element in hand, it makes an Elemental Totem of them
+    {
+        const junk = ['charcoal', 'driftwood', 'pebble', 'feather'];
+        await page.evaluate((ids) => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            const data = cloud.db.saves[cloud.user.id].data;
+            ids.forEach((id, i) => { if (i < 3) data.cards[`${id}#900`] = { id, n: 900, q: {}, xp: 0, at: data.started || 1 }; });
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+        }, junk);
+        await dg('__dg.store.sync()');
+        await visit('forge');
+        check(await page.locator('.recipe-need.is-ok').count() === 3 && await page.locator('.recipe .btn').isDisabled(), 'with three of the four materials the recipe should still be closed');
+        await leave();
+        await page.evaluate(() => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            const data = cloud.db.saves[cloud.user.id].data;
+            data.cards['feather#900'] = { id: 'feather', n: 900, q: {}, xp: 0, at: data.started || 1 };
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+        });
+        await dg('__dg.store.sync()');
+        await visit('forge');
+        check(await page.locator('.recipe-need.is-ok').count() === 4 && await page.locator('.recipe .btn').isEnabled(), 'with all four materials the recipe should be open');
+        await shot('forge-ready');
+        await page.locator('.recipe .btn').click();
+        await page.waitForSelector('.opening-cards .card');
+        await page.waitForTimeout(300);
+        await shot('forge-made');
+        const made = await page.evaluate((ids) => { const cards = Object.values(window.__dg.store.save.cards); return { totem: cards.filter((c) => c.id === 'elemental_totem').map((c) => c.n), junk: cards.filter((c) => ids.includes(c.id)).length, label: document.querySelector('.opening-cards .card').getAttribute('aria-label') }; }, junk);
+        check(made.totem.join() === '1' && made.junk === 0 && /Elemental Totem, Rare equipment/.test(made.label), `crafting should use the four materials up and give the first Elemental Totem (${JSON.stringify(made)})`);
+        check((await page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.serials.elemental_totem)) === 1, 'and the server should have numbered it');
+        await page.locator('.opening').getByRole('button', { name: 'Done' }).click();
+        check(await page.locator('.recipe-need.is-ok').count() === 0 && await page.locator('.recipe .btn').isDisabled(), 'after that the recipe should be closed again');
+        // the totem counts as a match on a creature of any element
+        const fit = await page.evaluate(async () => {
+            const { unitOf, statsOf } = await import('./js/game/cards.js');
+            const { T } = await import('./js/data/tuning.js');
+            const s = window.__dg.store.save;
+            const totem = Object.values(s.cards).find((c) => c.id === 'elemental_totem');
+            return s.squad.filter((slot) => slot.c).map((slot) => unitOf(s.cards[slot.c], totem, null).dmg - unitOf(s.cards[slot.c], null, null).dmg === Math.floor(statsOf(totem).damage * T.attach.matchPct / 100));
+        });
+        check(fit.length >= 1 && fit.every(Boolean), `the totem should count in full on every creature of the squad (${fit})`);
+        await leave();
     }
 
     // ---- the campfire: the world map, with the Outpost and three places still to come
@@ -663,7 +750,7 @@ async function walk(name) {
     check(await page.locator('.world-ground').getAttribute('src') === `assets/plaza/${season === 'winter' ? 'ground-winter' : 'ground'}.png`, 'the ground should be the season\'s');
     check((await page.locator('.worldview').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(`assets/plaza/tile${season === 'winter' ? '-winter' : ''}.png`), 'and so should the forest round the Plaza');
     const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'library coming soon', 'market coming soon', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate (${plates.map((p) => p.text).join(' | ')})`);
+    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'market coming soon', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate (${plates.map((p) => p.text).join(' | ')})`);
     const plateClash = plates.flatMap((a, i) => plates.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
     // the Plaza is larger than a phone's screen: the view goes with the character
@@ -674,12 +761,83 @@ async function walk(name) {
     const seen = async () => page.evaluate(() => { const b = document.querySelector('.actor--me').getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom; });
     check(await seen(), 'the character should be on screen where it arrives');
     await toastGone().catch(() => {});
-    await dg('__dg.world.visit("library")');
-    await page.getByText('Library: coming soon.').waitFor({ timeout: 6000 }).catch(() => check(false, 'a place of the Plaza that is not built should say so when walked to'));
+    await dg('__dg.world.visit("market")');
+    await page.getByText('Market: coming soon.').waitFor({ timeout: 6000 }).catch(() => check(false, 'a place of the Plaza that is not built should say so when walked to'));
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
-    check(await seen(), 'the view should have gone with the character to the Library');
-    await shot('plaza-library');
+    check(await seen(), 'the view should have gone with the character to the Market');
+    await toastGone().catch(() => {});
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
+
+    // ---- the Library: walking to it leads inside, a room of its own
+    await dg('__dg.world.visit("library")');
+    await page.waitForSelector('.world-ground[src="assets/library/ground.png"]', { timeout: 8000 }).catch(() => check(false, 'walking to the Library should lead inside'));
+    await page.waitForTimeout(300);
+    const room = await page.evaluate(() => ({ scene: window.__dg.ui.scene, worlds: document.querySelectorAll('.world').length, places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join(), hero: [window.__dg.world.hero.x, window.__dg.world.hero.y], menu: !document.querySelector('.placewrap').hidden,
+        broken: [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')), plates: document.querySelectorAll('.world .place-label:not(.is-bare)').length }));
+    const doorSpot = await page.evaluate(async () => (await import('./js/data/library.js')).LIBRARY.places.door.spot);
+    check(room.scene === 'library' && room.worlds === 1 && room.places === 'book,door,forgebook,orb,wiki' && !room.menu, `the Library's inside should be a place to walk around in, with its five places (${JSON.stringify(room)})`);
+    check(Math.hypot(room.hero[0] - doorSpot[0], room.hero[1] - doorSpot[1]) < 6, `who comes in should stand at the door (${room.hero} against ${doorSpot})`);
+    check(!room.broken.length && room.plates === 0, `every picture of the room should load, and nothing should float over its places (${JSON.stringify(room)})`);
+    const whole = await page.evaluate(() => { const v = document.querySelector('.worldview').getBoundingClientRect(); const r = (el) => el.getBoundingClientRect(); return [...document.querySelectorAll('.place')].every((el) => r(el).left >= v.left && r(el).right <= v.right && r(el).top >= v.top && r(el).bottom <= v.bottom); });
+    check(whole, 'the whole room should be on screen at once');
+    await shot('library');
+    // the index
+    await go('book');
+    check(await page.locator('.grid .card').count() === 44 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
+    await go('forgebook');
+    check(await page.locator('.grid .card').count() === 33, 'the iron stand should open the Forge index');
+    // the wiki: five tabs, each with numbers taken from the rules
+    await go('wiki');
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
+    check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips', `the wiki should have its tabs (${tabs.join()})`);
+    const packsText = await page.locator('.wiki').innerText();
+    check(await page.locator('.wiki-pack').count() === 4 && /Common 60%/.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /4 of 100 packs/.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
+    await shot('wiki-packs');
+    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Combos', /burn/i, 'the combos'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions']]) {
+        await page.locator('.wiki-tabs .chip', { hasText: label }).click();
+        await page.waitForFunction((l) => document.querySelector('.wiki-tabs .chip.is-on')?.innerText.trim() === l, label);
+        const body = await page.locator('.wiki').innerText();
+        check(want.test(body) && !/\b(null|undefined|NaN)\b/.test(body), `the ${label} tab should say ${text}`);
+        const wide = await page.evaluate(() => document.querySelector('.placebody').scrollWidth <= document.querySelector('.placebody').clientWidth + 1);
+        check(wide, `the ${label} tab should fit the menu's width`);
+        await shot(`wiki-${label.split(' ')[0].toLowerCase()}`);
+    }
+    // (a combo shows the creatures the player has found and only counts the others: the wiki gives no creature away)
+    await page.locator('.wiki-tabs .chip', { hasText: 'Combos' }).click();
+    const faces = await page.evaluate(() => { const known = window.__dg.store.save.index; const all = [...document.querySelectorAll('.wiki-face')]; return { n: all.length, mine: all.every((el) => known[el.dataset.card] && el.querySelector('b').textContent), more: document.querySelectorAll('.wiki-more').length, sil: document.querySelectorAll('.wiki img[src*="/sil/"]').length }; });
+    check(faces.n >= 1 && faces.mine && faces.more >= 1 && faces.sil === 0 && await page.locator('.wiki-combo').count() === 6, `the combos should show the creatures found, with their names, and count the others (${JSON.stringify(faces)})`);
+    check(await page.evaluate(() => location.hash) === '#/wiki/combos', 'a tab of the wiki should have an address of its own');
+    // the crystal ball: how many of each creature exist in the whole game, with nothing given away
+    await go('orb');
+    await page.waitForSelector('.orb-tile', { timeout: 5000 }).catch(() => check(false, 'the crystal ball should show the world\'s creatures'));
+    const ball = await page.evaluate(() => {
+        const world = JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.serials;
+        const known = window.__dg.store.save.index;
+        const tiles = [...document.querySelectorAll('.orb-tile')].map((el) => { const id = el.dataset.card; const pips = [...el.querySelectorAll('.orb-pip')].map((p) => Number(p.innerText)); return { id, pips, hidden: el.querySelector('.card').classList.contains('card--hidden'), none: el.classList.contains('is-none') }; });
+        return { n: tiles.length, total: document.querySelector('.orb-total strong').innerText,
+            right: tiles.every((t) => t.pips.join() === [world[t.id] || 0, world[`${t.id}__gold`] || 0, world[`${t.id}__rainbow`] || 0].join()),
+            secret: tiles.every((t) => t.hidden === !known[t.id]), dim: tiles.every((t) => t.none === (t.pips.reduce((a, b) => a + b, 0) === 0)),
+            seen: tiles.filter((t) => !t.none).length, names: document.querySelector('.orb').innerText.includes('guest') };
+    });
+    check(ball.n === 44 && ball.right && ball.dim && ball.total === `${ball.seen}/44` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
+    check(ball.secret && !ball.names, 'it should show a creature the player has not found as an outline, and name nobody');
+    check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(74, 47, 138)', 'the ball should have a frame of its own');
+    await shot('orb');
+    // a server that cannot be reached: the ball says so instead of staying empty
+    await leave();
+    await page.evaluate(() => { window.__dgOffline = true; });
+    await go('orb');
+    await page.getByText(/stays dark/).waitFor({ timeout: 4000 }).catch(() => check(false, 'the ball should say when the server cannot be reached'));
+    await page.evaluate(() => { window.__dgOffline = false; });
+    await leave();
+    // out by the door: back in the Plaza, in front of the Library
+    await dg('__dg.world.visit("door")');
+    await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 8000 }).catch(() => check(false, 'the door should lead back to the Plaza'));
+    await page.waitForTimeout(300);
+    const outside = await page.evaluate(async () => { const { SCENES } = await import('./js/ui/scenes.js'); const spot = SCENES.plaza.places.library.spot; const hero = window.__dg.world.hero; return { scene: window.__dg.ui.scene, far: Math.hypot(hero.x - spot[0], hero.y - spot[1]), menu: !document.querySelector('.placewrap').hidden }; });
+    check(outside.scene === 'plaza' && outside.far < 6 && !outside.menu, `who leaves the Library should stand in front of it in the Plaza (${JSON.stringify(outside)})`);
+    check(await seen(), 'and be on screen there');
+    await shot('plaza-library');
     if (season === 'winter') {
         await go('advent');
         const doorsNow = () => page.evaluate(() => Object.fromEntries(['open', 'ready', 'today', 'shut'].map((s) => [s, document.querySelectorAll(`.door--${s}`).length])));
@@ -968,8 +1126,8 @@ async function lobbyWalk() {
     check(await afkOn(ben, true), 'a player whose game goes out of sight should be seen as away');
     await ana.page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
     const walks = await said('go');
-    await ana.visit('book');
-    check(await afkOn(ben, false) && await seesAt(ben, ana.key, spots.book), 'a player who is back and walks should be seen awake and walking');
+    await ana.visit('shop');
+    check(await afkOn(ben, false) && await seesAt(ben, ana.key, spots.shop), 'a player who is back and walks should be seen awake and walking');
     check(await said('go') - walks === 1, 'with one message for the walk, as always');
     await ana.leave();
 

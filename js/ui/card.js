@@ -2,7 +2,7 @@
 // One CSS value (--u, the size of one art pixel) scales the whole thing; see css/card.css.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { levelOf, statsOf, valueOf, isPerfect, mutationOf } from '../game/cards.js';
+import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material' };
@@ -119,30 +119,37 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     // a golden or rainbow card: two layers of colour between the frame and the text, one over the
     // frame and one over the picture. A golden one also has the band of light and a few sparkles.
     const mutation = mutationOf(card);
-    if (mutation) {
-        el.classList.add(`card--${mutation.id}`);
-        el.dataset.mutation = mutation.id;
-        el.querySelector('.card-frame').after(
-            h('span', { class: 'card-fx card-fx--frame', 'aria-hidden': 'true' }),
-            h('span', { class: 'card-fx card-fx--art', 'aria-hidden': 'true' }));
-        if (mutation.id === 'gold') {
-            if (!perfect) el.append(h('span', { class: 'card-shine', 'aria-hidden': 'true' }));
-            el.append(h('span', { class: 'card-sparks', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')));
-        }
-    }
+    if (mutation) tint(el, mutation.id, !perfect);
     el.setAttribute('aria-label', plain ? `${def.name}, a crafting material, number ${card.n}`
         : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
     return el;
 }
 
-/** A card design in the index: shows the range instead of a roll, or a silhouette when not found yet. */
-export function designEl(def, { found = true, size = 'tile', onClick = null, note = '' } = {}) {
+/** Gives a card the look of a variation ('gold' or 'rainbow'). `shine`: the band of light, unless the card has one already. */
+function tint(el, id, shine = true) {
+    el.classList.add(`card--${id}`);
+    el.dataset.mutation = id;
+    el.querySelector('.card-frame').after(
+        h('span', { class: 'card-fx card-fx--frame', 'aria-hidden': 'true' }),
+        h('span', { class: 'card-fx card-fx--art', 'aria-hidden': 'true' }));
+    if (id === 'gold') {
+        if (shine) el.append(h('span', { class: 'card-shine', 'aria-hidden': 'true' }));
+        el.append(h('span', { class: 'card-sparks', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')));
+    }
+}
+
+/**
+ * A card design in the index: shows the range instead of a roll, or a silhouette when not found yet.
+ * `mutation` ('gold' or 'rainbow'): the design as that variation. `named`: a design not found (as that
+ * variation) whose name the player knows all the same.
+ */
+export function designEl(def, { found = true, size = 'tile', onClick = null, note = '', mutation = null, named = false } = {}) {
     // a card not found yet shows only its outline (assets/sil is drawn by tools/art/build.py)
     const el = shell(def, { size, onClick, cls: found ? 'card--design' : 'card--design card--hidden', art: found ? undefined : `assets/sil/${def.id}.png` });
     const range = (key) => `${def.stats[key][0]}-${def.stats[key][1]}`;
     const body = h('div', { class: 'card-body' });
     if (!found) {
-        el.querySelector('.card-name-text').textContent = '???';
+        if (!named) el.querySelector('.card-name-text').textContent = '???';
         body.append(h('div', { class: 'card-line' }, 'Not found yet'));
     } else if (def.kind === 'creature') {
         body.append(
@@ -162,7 +169,10 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
         body.append(h('div', { class: 'card-stats card-stats--text' }, h('span', { class: 'card-stat' }, `${def.short} ${range('power')}%`)), h('div', { class: 'card-line' }, 'Blessing'));
     }
     el.append(h('span', { class: 'card-value card-value--note' }, note), body);
-    el.setAttribute('aria-label', found ? `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}` : 'A card you have not found yet');
+    const variation = mutation ? `${T.mutations[mutation].name} ` : '';
+    if (mutation && found) tint(el, mutation);
+    el.setAttribute('aria-label', found ? `${variation}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}`
+        : named ? `${variation}${def.name}, not found yet` : 'A card you have not found yet');
     return el;
 }
 
@@ -170,7 +180,7 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
 export function bonusText(card, creature = null) {
     const def = CARDS[card.id];
     const s = statsOf(card);
-    const match = creature && CARDS[creature.id].element === def.element;
+    const match = creature && fits(def, CARDS[creature.id]);
     const up = (n) => Math.floor(n * (match ? T.attach.matchPct : 100) / 100);
     const text = def.kind === 'equipment'
         ? [s.damage ? `+${up(s.damage)} damage` : '', s.health ? `+${up(s.health)} health` : ''].filter(Boolean).join(', ')

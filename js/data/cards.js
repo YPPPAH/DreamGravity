@@ -1,6 +1,7 @@
 // The set, per element: creatures (five Common, two Basic, two Uncommon, two Rare), three Common equipment and
 // one Rare, three Common blessings, and one crafting material (Junk). Creatures come from packs; equipment and
-// blessings come back from expeditions; a material is a rare extra in some packs, and nothing is made from it yet.
+// blessings come back from expeditions; a material is a rare extra in some packs, and the Forge makes one
+// piece of equipment from the four of them.
 // The theme is fantasy very close to real things: every creature is a real animal with a touch of its element
 // (a lion with a mane like the sun, a falcon with fire on its wings), not a beast out of a myth.
 //
@@ -211,6 +212,10 @@ const LIST = [
     blessing('finish_blessing', 'Finish Blessing', 'air', 19, 1, 'Finish',
         { name: 'Finish', mods: [{ mod: 'dealPct', pct: '$', when: 'targetBelowHalf' }] }),
     material('feather', 'Feather', 'air'),
+
+    // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
+    // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
+    equipment('elemental_totem', 'Elemental Totem', 'any', { damage: 5, health: 12 }, 'rare'),
 ];
 
 export const CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));

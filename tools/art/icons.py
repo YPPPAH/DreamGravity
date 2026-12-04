@@ -22,6 +22,9 @@ EL_SMALL = {
               pal(g='#2f8a3a', G='#7fd85a'), '#12241a'),
     'air': ([".www..", "w...w.", "..w..w", ".w.c.w", ".w...c", "..wcc."],
             pal(w='#ffffff', c='#a8d8ff'), '#1c2c4a'),
+    # every element at once (what the Forge makes): a gem cut in four, a quarter each
+    'any': (["..rb..", ".rrbb.", "rrrbbb", "gggwww", ".ggww.", "..gw.."],
+            pal(r='#f0562c', b='#6fc3ff', g='#7fd85a', w='#ffffff'), '#241d3a'),
 }
 
 # --------------------------------------------- elements, 12x12, transparent
@@ -35,6 +38,9 @@ EL_LARGE = {
     'earth': ([".......oooo.", ".....ooGGGGo", "....oGGGGGgo", "...oGGGgGGgo", "..oGGGgGGgo.", "..oGGgGGGgo.",
                ".oGGgGGGgo..", ".oGgGGGgo...", ".ogGGggo....", "oogggoo.....", "obo.........", "oo.........."],
               pal(o=O, G='#7fd85a', g='#2f8a3a', b='#8f5d36')),
+    'any': ([".....oo.....", "....orbo....", "...orrbbo...", "..orRrbBbo..", ".orrRrbBbbo.", "orrrrrbbbbbo",
+             "oggggGwwwwwo", ".ogggGwWwwo.", "..oggGwWwo..", "...oggwwo...", "....ogwo....", ".....oo....."],
+            pal(o=O, r='#e0402a', R='#ff9a6a', b='#2f7fd0', B='#9fd8ff', g='#2f8a3a', G='#7fd85a', w='#dfe8f6', W='#ffffff')),
 }
 
 # ------------------------------------------------------------ 7x7 icons

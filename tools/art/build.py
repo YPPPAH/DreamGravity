@@ -46,6 +46,7 @@ ORDER = [
     'gale_hawk', 'storm_owl', 'dragonfly', 'dusk_bat', 'cloud_swift', 'thunder_eagle',
     'sky_squirrel', 'swallowtail', 'mist_crane', 'storm_raven', 'tempest_condor', 'feather_cloak', 'gale_blessing',
     'talon_blade', 'cloud_charm', 'storm_crown', 'rally_blessing', 'finish_blessing', 'feather',
+    'elemental_totem',
 ]
 
 
@@ -293,10 +294,13 @@ def main():
     print(f'{len(arts)} pictures 48x36, {len(fr)} frames 72x94, card back 72x94, {len(ic)} icons, {len(pk)} packs 40x52')
     import plaza
     square = plaza.build(ROOT, SHEETS)                 # the Plaza: its pictures and js/data/plaza.js
+    import library
+    room = library.build(ROOT, SHEETS)                 # the Library's inside: its pictures and js/data/library.js
 
     print(outpost)
     print(land)
     print(square)
+    print(room)
     print('sheets in', SHEETS)
 
 

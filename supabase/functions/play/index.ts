@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6ecdfc13c42c86533e00b36c98a54a93abeb40aff38d3baf6fc6778dd4035771","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"5c29c306132c6342ef111ff3a0d89ab262167031464041cb6c7eabf03e958849","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -8,7 +8,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
   elements: ["fire", "water", "earth", "air"],
-  elementNames: { fire: "Fire", water: "Water", earth: "Earth", air: "Air" },
+  // (`any` is not an element a creature has: it is what a thing made of all four is, and it fits every creature)
+  elementNames: { fire: "Fire", water: "Water", earth: "Earth", air: "Air", any: "Every element" },
   // key beats value: water douses fire, fire burns up air, air wears down earth, earth soaks up water
   beats: { water: "fire", fire: "air", air: "earth", earth: "water" },
   strongPct: 150,
@@ -39,6 +40,11 @@ var T = {
   // card value = (damage * 2 + health / 2) * rarity %
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
+  // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
+  // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.
+  recipes: {
+    totem: { makes: "elemental_totem", needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } }
+  },
   // Teams: squads that are kept, so there can be one for each kind of enemy. One of them is in use
   // (it is the squad); a card may be in several.
   teams: { count: 5 },
@@ -740,7 +746,10 @@ var LIST = [
     "Finish",
     { name: "Finish", mods: [{ mod: "dealPct", pct: "$", when: "targetBelowHalf" }] }
   ),
-  material("feather", "Feather", "air")
+  material("feather", "Feather", "air"),
+  // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
+  // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
+  equipment("elemental_totem", "Elemental Totem", "any", { damage: 5, health: 12 }, "rare")
 ];
 var CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));
 var CARD_IDS = LIST.map((c) => c.id);
@@ -802,6 +811,7 @@ function makeRng(seed) {
 
 // js/game/cards.js
 var countOf = (id, m = null) => m ? `${id}__${m}` : id;
+var fits = (attachDef, creatureDef) => attachDef.element === creatureDef.element || attachDef.element === "any";
 var uidOf = (card) => `${countOf(card.id, card.m)}#${card.n}`;
 var need = [0];
 function xpForNext(L) {
@@ -906,7 +916,7 @@ function unitOf(creature2, equip = null, bless = null) {
   let maxHp = s.health;
   const passives = [];
   if (def.passive) passives.push(def.passive);
-  const match = (d) => d.element === def.element ? T.attach.matchPct : 100;
+  const match = (d) => fits(d, def) ? T.attach.matchPct : 100;
   if (equip) {
     const ed = CARDS[equip.id];
     if (ed.kind !== "equipment") throw new Error(`${ed.name} is not equipment`);
@@ -974,7 +984,7 @@ function profileOf(save) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 8;
+var SAVE_VERSION = 9;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 function newSave(seed, now) {
@@ -989,8 +999,8 @@ function newSave(seed, now) {
     serials: {},
     // count (a design, or a design's variation) -> cards created so far
     index: {},
-    // card id -> { n, first, best }
-    counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
+    // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
+    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0 },
     squad: emptySquad(),
     // the team in use: three slots of { c, e, b }, uids or null
     team: 0,
@@ -1048,7 +1058,17 @@ var MIGRATIONS = {
     return rekey(out);
   },
   // 7 -> 8: teams. The squad becomes the first of them, and the others start empty
-  7: (s) => ({ ...s, v: 8, team: 0, teams: Array.from({ length: T.teams.count }, () => null) })
+  7: (s) => ({ ...s, v: 8, team: 0, teams: Array.from({ length: T.teams.count }, () => null) }),
+  // 8 -> 9: the Forge makes a card (a new design, and a count of what was made), and the index says
+  // which golden and rainbow cards were found. Before, it did not keep that: the cards held now are counted
+  8: (s) => {
+    const index = Object.fromEntries(Object.entries(s.index || {}).map(([id, ix]) => [id, { ...ix }]));
+    for (const card of Object.values(s.cards || {})) {
+      const m = variationOf(card);
+      if (m && index[card.id]) index[card.id][m] = (index[card.id][m] || 0) + 1;
+    }
+    return { ...s, v: 9, index, counters: { ...s.counters || {}, craft: 0 } };
+  }
 };
 var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;
 function rekey(save) {
@@ -1783,6 +1803,7 @@ function addCards(s, cards, now) {
     const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
     const isNew = ix.n === 0;
     ix.n++;
+    if (card.m) ix[card.m] = (ix[card.m] || 0) + 1;
     ix.best = Math.max(ix.best, valueOf(card));
     return { uid, isNew };
   });
@@ -1798,7 +1819,7 @@ function bestSquad(s) {
     for (const card of spare[role]) {
       const open = squad.filter((slot) => slot.c && !slot[role]);
       if (!open.length) break;
-      const match = open.find((slot) => CARDS[s.cards[slot.c].id].element === CARDS[card.id].element);
+      const match = open.find((slot) => fits(CARDS[card.id], CARDS[s.cards[slot.c].id]));
       (match || open[0])[role] = uidOf(card);
     }
   }
@@ -1870,6 +1891,7 @@ function farmRun(s) {
 }
 function mintPlan(save, op) {
   if (op.type === "openPack" && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
+  if (op.type === "craft") return T.recipes[op.recipe] ? [countOf(T.recipes[op.recipe].makes)] : [];
   if (op.type === "claimExpedition") {
     const e = save.expeditions.find((x) => x.no === op.no);
     if (!e) return [];
@@ -1932,6 +1954,25 @@ function run2(s, op, ctx) {
       noBattle(s);
       s.squad = bestSquad(s);
       return {};
+    }
+    // The Forge: the cards a recipe needs are used up, the oldest of each design first, and the card
+    // it makes is created. (Materials are in no squad and on no expedition, so nothing is left hanging.)
+    case "craft": {
+      const recipe = T.recipes[op.recipe];
+      if (!recipe) throw new Error("There is no such recipe.");
+      const used = [];
+      for (const [id, n] of Object.entries(recipe.needs)) {
+        const have = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n);
+        if (have.length < n) throw new Error(`You need ${n === 1 ? "a" : n} ${CARDS[id].name} for that.`);
+        used.push(...have.slice(0, n));
+      }
+      for (const card of used) delete s.cards[uidOf(card)];
+      const rng = makeRng(hashSeed(s.seed, "craft", s.counters.craft || 0));
+      s.counters.craft = (s.counters.craft || 0) + 1;
+      const giver = serialGiver(s.serials, op.serials || null);
+      const made = mint(recipe.makes, rng, giver.next(countOf(recipe.makes)), ctx.now);
+      s.serials = giver.counters;
+      return { cards: addCards(s, [made], ctx.now), used: used.map(uidOf) };
     }
     // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
     case "setTeam": {
@@ -2129,6 +2170,7 @@ var MOVES = {
   setSquad: ["slot", "role", "uid"],
   autoSquad: [],
   setTeam: ["team"],
+  craft: ["recipe"],
   feed: ["target", "fodder"],
   startBattle: ["mode", "stage"],
   battleAction: ["action"],
@@ -2141,7 +2183,7 @@ var MOVES = {
   setting: ["key", "value"],
   setProfile: ["name", "look"]
 };
-var MINTS = ["openPack", "claimExpedition"];
+var MINTS = ["openPack", "claimExpedition", "craft"];
 var MAX_MOVES = 400;
 var MINT_MAX = 12;
 var dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);

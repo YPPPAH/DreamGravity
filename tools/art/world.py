@@ -440,6 +440,26 @@ def lectern():
     return outline(im)
 
 
+def mailbox():
+    """A letter box on a post, its flag up."""
+    im = Img(18, 26)
+    blue, blue_l, blue_d = '#3f6fb8', '#6f9be0', '#274a82'
+    paint(im, rect(7, 13, 9, 23), WOOD)                                      # the post
+    paint(im, rect(7, 13, 7, 23), WOOD_L)
+    paint(im, rect(9, 13, 9, 23), WOOD_D)
+    paint(im, rect(5, 24, 11, 24), WOOD_D)
+    box = rect(2, 5, 13, 12) | rect(3, 3, 12, 4) | rect(4, 2, 11, 2)         # a round-topped box
+    shade(im, box, blue, blue_l, blue_d)
+    paint(im, rect(2, 12, 13, 12), blue_d)
+    paint(im, rect(4, 7, 11, 7), '#16213a')                                  # the slot
+    paint(im, rect(4, 8, 11, 8), blue_l)
+    paint(im, rect(5, 6, 9, 6), '#fff4d6')                                   # a letter sticking out of it
+    paint(im, rect(14, 3, 14, 9), STEEL_L)                                   # the flag, up
+    paint(im, rect(15, 3, 16, 5), '#e0402a')
+    paint(im, {(15, 3), (16, 3)}, '#ff8a6a')
+    return outline(im)
+
+
 def _chest_body(im):
     paint(im, rect(1, 14, 26, 23), WOOD)
     paint(im, rect(1, 14, 26, 14), WOOD_D)
@@ -948,11 +968,12 @@ PLACES = (
     ('trips', 'Trips', 'signpost', (97, 79), (105, 112), 'up'),
     ('shop', 'Shop', 'cottage', (132, 30), (147, 96), 'up'),
     ('forge', 'Forge', 'forge', (146, 110), (160, 150), 'up'),
-    ('book', 'Index', 'lectern', (62, 106), (72, 142), 'up'),
+    ('mail', 'Mailbox', 'mailbox', (63, 108), (72, 142), 'up'),
     ('farm', 'Farm', 'ring', (RING[0] - 40, RING[1] - 35), (97, 222), 'up'),
     ('chest', 'Chest', 'chest', (150, 184), (164, 219), 'up'),
     ('map', 'Campfire', 'campfire', (HUB[0] - 8, HUB[1] - 16), (135, 134), 'left'),     # stood at from beside it, so the fire stays in view
 )
+SOON = {'mail'}             # drawn, and it can be walked to, but it opens nothing yet
 LABEL_X = {'shop': 147}    # a name plate sits over the middle of its picture unless said here
 # A place with a dark opening that words can be written in: the middle of that opening, counted from
 # the picture's top left corner. The cave's next stage stands there, in the black of its mouth.
@@ -969,7 +990,7 @@ FARM = {
 # they stand, so the character can walk behind them.
 FEET = {
     'cottage': (133, 78, 181, 89), 'signpost': (103, 101, 106, 104), 'forge': (147, 132, 181, 141),
-    'lectern': (66, 128, 77, 133), 'chest': (151, 201, 176, 209), 'campfire': (114, 129, 125, 135),
+    'mailbox': (68, 128, 75, 133), 'chest': (151, 201, 176, 209), 'campfire': (114, 129, 125, 135),
     'log': (98, 127, 112, 131), 'lantern': (129, 88, 132, 91), 'crate': (176, 201, 187, 207),
     'sack': (170, 212, 178, 217),
 }
@@ -983,7 +1004,7 @@ MEADOW = ((46, 74), (202, 74), (207, 100), (206, 126), (214, 146), (221, 168), (
 
 def scene():
     """Everything that stands in the clearing. Returns (places, props): each entry has its trimmed picture."""
-    pictures = {'cave': cave(), 'signpost': signpost(), 'cottage': cottage(), 'forge': forge(), 'lectern': lectern(), 'ring': ring(), 'campfire': campfire()}
+    pictures = {'cave': cave(), 'signpost': signpost(), 'cottage': cottage(), 'forge': forge(), 'mailbox': mailbox(), 'ring': ring(), 'campfire': campfire()}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
         if sprite in STRIPS:                        # a strip keeps its canvas: every frame is the same box
@@ -1219,7 +1240,7 @@ def land(places):
         [(118, 104), spot['trips']],
         [HUB, (135, 116), (146, 100), (147, 88)],
         [HUB, (141, 147), spot['forge']],
-        [HUB, (97, 143), spot['book']],
+        [HUB, (97, 143), spot['mail']],
         [HUB, (126, 152), (140, 176), (143, 210)],
         [(143, 208), (124, 224), spot['farm']],
         [(143, 208), (152, 219), spot['chest']],
@@ -1546,6 +1567,8 @@ def build(root, sheets, arts, subjects):
     for pid, p in places.items():
         entry = {'name': p['name'], 'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base'],
                  'spot': list(p['spot']), 'face': p['face'], 'label': list(p['label'])}
+        if pid in SOON:
+            entry['soon'] = True
         if pid in INSIDE:
             entry['inside'] = [p['at'][0] + INSIDE[pid][0], p['at'][1] + INSIDE[pid][1]]
         if 'open' in p:

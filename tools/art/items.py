@@ -777,6 +777,42 @@ def feather():
     return s
 
 
+# ------------------------------------------------------------ Elemental Totem
+def elemental_totem():
+    """What the Forge makes of the four materials: a driftwood post with a pebble for a head, charcoal
+    eyes that glow and a feather on top. The four elements light the dark behind it, one a corner."""
+    s = scenes.Img(48, 36)
+    s.bands([(0, '#1c1830'), (14, '#241d3a'), (26, '#2c2440')])
+    for cx, cy, c in ((4, 4, '#7a2a3c'), (44, 4, '#234a80'), (4, 32, '#2c5a38'), (44, 32, '#5a6688')):
+        scenes.halo(s, cx, cy, 15, c)
+    for cx, cy, c in ((3, 3, '#c8482e'), (45, 3, '#3f86d0'), (3, 33, '#4f9a48'), (45, 33, '#b8c8e8')):
+        scenes.halo(s, cx, cy, 7, c)
+    s.rect(0, 33, 47, 35, '#15121f')
+    scenes.halo(s, 24, 17, 12, '#3a3054')
+    sp = Sprite(48, 36, 0, 0, 1)
+    DW = ('#a58a6a', '#cdb690', '#6f5a44')
+    sp.blob(["17,33 31,33 30,35 18,35"], '#4a4656', '#7a7590', '#2a2733')                                # iron foot
+    sp.blob(["19.6,17 28.4,17 29.4,33 18.6,33"], *DW, hd=2)                                              # the driftwood post
+    sp.blob(["12,21 19.6,19.6 19.6,23.6 12.6,24.6"], *DW)                                                # its arms
+    sp.blob(["28.4,19.6 36,21 35.4,24.6 28.4,23.6"], *DW)
+    sp.blob([_oval(24, 11.6, 8.2, 6.4, 0)], '#a19da8', '#cbc7d1', '#66616f', hd=2)                       # the pebble head
+    sp.blob(["23,1 26.4,0.4 27.6,3.4 26,7 23.6,7.4"], '#f4f6fa', '#ffffff', '#aab4c8')                   # the feather
+    sp.outline(OUT)
+    _lines(sp, ((20, 21, 28, 21), (20, 26, 28, 26), (21, 30, 27, 30)), DW[2])                            # carved rings
+    sp.img.line(25, 1, 25, 7, col('#8f97ac'))
+    for x in (20, 26):                                                                                   # charcoal eyes, lit from inside
+        sp.img.rect(x, 10, x + 2, 12, col('#1a1020'))
+        sp.img.put(x + 1, 11, FIRE['y'])
+        sp.img.put(x + 1, 12, FIRE['n'])
+    sp.img.rect(22, 15, 26, 15, col('#484552'))                                                          # a set mouth
+    for (x, y), c in (((16, 22), '#e0402a'), ((32, 22), '#6fc3ff'), ((24, 24), '#7fd85a'), ((24, 28), '#ffffff')):   # a gem of each element
+        sp.img.put(x, y, col(c))
+    sp.onto(s, 0, 0)
+    for x, y in ((9, 12), (39, 13), (11, 28), (37, 27)):
+        sparkle(s, x, y, hx('#ffffff'), hx('#b8a8e8'))
+    return s
+
+
 CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': coral_shield, 'tide_blessing': tide_blessing,
          'oak_club': oak_club, 'root_blessing': root_blessing, 'feather_cloak': feather_cloak, 'gale_blessing': gale_blessing,
          'coal_gauntlet': coal_gauntlet, 'ash_cloak': ash_cloak, 'phoenix_plume': phoenix_plume, 'fury_blessing': fury_blessing,
@@ -785,4 +821,5 @@ CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': cor
          'ironbark_shield': ironbark_shield, 'thorn_blessing': thorn_blessing, 'stone_blessing': stone_blessing,
          'talon_blade': talon_blade, 'cloud_charm': cloud_charm, 'storm_crown': storm_crown, 'rally_blessing': rally_blessing,
          'finish_blessing': finish_blessing,
-         'charcoal': charcoal, 'driftwood': driftwood, 'pebble': pebble, 'feather': feather}
+         'charcoal': charcoal, 'driftwood': driftwood, 'pebble': pebble, 'feather': feather,
+         'elemental_totem': elemental_totem}

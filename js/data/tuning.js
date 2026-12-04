@@ -9,7 +9,8 @@ const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, we
 
 export const T = {
     elements: ['fire', 'water', 'earth', 'air'],
-    elementNames: { fire: 'Fire', water: 'Water', earth: 'Earth', air: 'Air' },
+    // (`any` is not an element a creature has: it is what a thing made of all four is, and it fits every creature)
+    elementNames: { fire: 'Fire', water: 'Water', earth: 'Earth', air: 'Air', any: 'Every element' },
     // key beats value: water douses fire, fire burns up air, air wears down earth, earth soaks up water
     beats: { water: 'fire', fire: 'air', air: 'earth', earth: 'water' },
     strongPct: 150,          // damage against the element you beat
@@ -37,6 +38,11 @@ export const T = {
 
     value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
+    // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
+    // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.
+    recipes: {
+        totem: { makes: 'elemental_totem', needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } },
+    },
     // Teams: squads that are kept, so there can be one for each kind of enemy. One of them is in use
     // (it is the squad); a card may be in several.
     teams: { count: 5 },

@@ -12,7 +12,7 @@ import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, randomSee
 import { OUTPOST } from '../data/outpost.js';
 import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
-import { SCENES, HOME, WORLD_SIZE, sceneArt } from './scenes.js';
+import { SCENES, HOME, WORLD_SIZE, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
@@ -182,11 +182,17 @@ function start(save, backend) {
     };
 
     // ---- the world: walking to a place opens its menu
-    let sceneId = HOME;                       // the place the player walks around in: the outpost or the Plaza
-    const makeWorld = () => createWorld({
-        scene: SCENES[sceneId],
-        // a place that is not built yet can be walked to, and says so
-        onVisit: (id) => { const p = SCENES[sceneId].places[id]; if (p?.soon) ui.toast(`${p.name}: coming soon.`); else ui.go(id); },
+    let sceneId = HOME;                       // the place the player walks around in: the outpost, the Plaza or the Library's inside
+    const makeWorld = (from = null) => createWorld({
+        // (somebody who came through a door stands at that door, not where the others start)
+        scene: { ...SCENES[sceneId], spawn: arrival(SCENES[sceneId], from) },
+        // a place that is not built yet can be walked to, and says so; a door leads to another place to walk around in
+        onVisit: (id) => {
+            const p = SCENES[sceneId].places[id];
+            if (p?.soon) ui.toast(`${p.name}: coming soon.`);
+            else if (p?.to) travel(p.to);
+            else ui.go(id);
+        },
         onGo: (x, y, run) => lobby.go(x, y, run),
         me: profileOf(store.save),
     });
@@ -196,9 +202,10 @@ function start(save, backend) {
         if (!SCENES[id]) return;
         if (id !== sceneId) {
             const old = world;
+            const from = sceneId;
             sceneId = id;
             old.stop();
-            world = makeWorld();
+            world = makeWorld(from);
             old.el.replaceWith(world.el);
             world.setAway(lobby.away);
             lobby.setRoom(id, world.hero.x, world.hero.y);
