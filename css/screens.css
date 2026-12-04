@@ -151,7 +151,8 @@ button.carry-item { cursor: pointer; }
 .farm-arena .board { background: var(--panel); border: 2px solid var(--line); padding: 8px; }
 /* "12 games won in stage 3", and what a win and an hour of wins give */
 .farm-won { margin: 0 0 6px; font-weight: 600; font-size: 17px; color: var(--plain); }
-.farm-won strong { font-family: var(--pixel); font-size: 24px; color: var(--gold); }
+/* the count is in the font of the words round it: in the pixel font a 5 reads as an S */
+.farm-won strong { font-family: var(--read); font-weight: 800; font-size: 22px; color: var(--gold); font-variant-numeric: tabular-nums; }
 .farm-rates { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 4px; font-weight: 600; color: var(--soft); }
 .farm-rates .ico { height: 21px; vertical-align: -5px; }
 /* a card below the player's highest level gains Farm XP faster */
