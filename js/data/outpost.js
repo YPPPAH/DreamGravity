@@ -115,7 +115,7 @@ export const OUTPOST = {
         "book": {"name": "Index", "sprite": "lectern", "at": [62, 109], "size": [20, 25], "base": 133, "spot": [72, 142], "face": "up", "label": [72, 108]},
         "farm": {"name": "Farm", "sprite": "ring", "at": [59, 156], "size": [77, 58], "base": 213, "spot": [97, 222], "face": "up", "label": [97, 155]},
         "chest": {"name": "Chest", "sprite": "chest", "at": [150, 184], "size": [28, 26], "base": 209, "spot": [164, 219], "face": "up", "label": [164, 189], "open": "chest-open"},
-        "map": {"name": "Campfire", "sprite": "campfire", "at": [112, 119], "size": [16, 18], "base": 136, "spot": [135, 134], "face": "left", "label": [124, 119], "frames": 4, "ms": 140}
+        "map": {"name": "Campfire", "sprite": "campfire", "at": [112, 119], "size": [16, 18], "base": 136, "spot": [135, 134], "face": "left", "label": [120, 119], "frames": 4, "ms": 140}
     },
     "props": [
         {"sprite": "torch", "at": [61, 53], "size": [7, 13], "base": 78, "frames": 3, "ms": 160},

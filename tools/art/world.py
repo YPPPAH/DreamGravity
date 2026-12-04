@@ -953,7 +953,7 @@ PLACES = (
     ('chest', 'Chest', 'chest', (150, 184), (164, 219), 'up'),
     ('map', 'Campfire', 'campfire', (HUB[0] - 8, HUB[1] - 16), (135, 134), 'left'),     # stood at from beside it, so the fire stays in view
 )
-LABEL_X = {'shop': 147, 'map': 124}    # a name plate sits over the middle of its picture unless said here
+LABEL_X = {'shop': 147}    # a name plate sits over the middle of its picture unless said here
 STRIPS = {'campfire': (4, 140)}        # a place whose picture moves: its frames side by side, each shown this long (ms)
 # Three against three is a heap in a ring this size, so the game shows one of the squad sparring with
 # one of the stage, and changes the pair every few seconds.
