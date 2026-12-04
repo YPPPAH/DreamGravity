@@ -1,5 +1,4 @@
 // What each place in the outpost opens, what its name plate says, and the one-line hint under the world.
-import { T } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { stageInfo, stageEnemies, dailyReward } from '../game/stages.js';
 import { squadUnits } from '../game/ops.js';
@@ -43,9 +42,7 @@ export function worldInfo(save) {
     const next = stageInfo(save.progress.cleared + 1);
     const back = backNow(save);
     const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
-    const price = Math.min(...Object.values(T.packs).filter((p) => p.price != null).map((p) => p.price));
     return {
-        shop: { status: `Packs from ${num(price)}` },
         chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards`, alert: packs > 0 },
         cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? ' · Hunt' : ''}` },
         trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out', alert: back > 0 },
