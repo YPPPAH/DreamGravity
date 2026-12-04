@@ -25,7 +25,7 @@ export function preloadImages() {
         ...(OUTPOST.farm.dummySize ? ['assets/world/dummy.png'] : []),
         ...OUTPOST.hero.looks.map((look) => `assets/world/hero-${look}.png`),      // the cloaks other players wear
         // the Plaza is one step away: its pictures are fetched ahead, so it is there at once
-        ...[SCENES.plaza.ground, 'front', ...Object.values(SCENES.plaza.places).map((p) => p.sprite), ...SCENES.plaza.props.map((p) => p.sprite)].map((name) => sceneArt(SCENES.plaza, name)),
+        ...[SCENES.plaza.ground, SCENES.plaza.front, SCENES.plaza.tile, ...Object.values(SCENES.plaza.places).map((p) => p.sprite), ...SCENES.plaza.props.map((p) => p.sprite)].map((name) => sceneArt(SCENES.plaza, name)),
         'assets/map/ground.png', ...Object.keys(WORLDMAP.places).map((id) => `assets/map/${id}.png`),        // the world map
     ];
     for (const url of urls) {

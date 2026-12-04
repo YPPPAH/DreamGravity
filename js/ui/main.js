@@ -12,7 +12,7 @@ import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, randomSee
 import { OUTPOST } from '../data/outpost.js';
 import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
-import { SCENES, HOME, sceneArt } from './scenes.js';
+import { SCENES, HOME, WORLD_SIZE, sceneArt } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
@@ -217,7 +217,7 @@ function start(save, backend) {
         key: publicKey(backend.user().id, randomSeed()),
         me: () => profileOf(store.save),
         at: [world.hero.x, world.hero.y],
-        size: OUTPOST.size,
+        size: WORLD_SIZE,
         open: (handlers) => (backend.lobby ? backend.lobby(handlers) : null),
         onMoment: (key, what) => world.showMoment(key, what),
         onChange() {

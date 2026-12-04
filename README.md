@@ -52,18 +52,19 @@ the build writes `js/data/worldmap.js`. Which places can be visited is one line 
 
 ### The Plaza and its seasons
 
-The Plaza is a second place to walk around in, a paved square reached by the world map. Its signpost
-opens the map again, which leads back. `tools/art/plaza.py` draws it and writes `js/data/plaza.js`;
+The Plaza is a second place to walk around in, a walled town square reached by the world map. It is
+larger than a phone's screen, so the view follows the character there (`view` in its data). Its
+signpost opens the map again, which leads back. `tools/art/plaza.py` draws it and writes `js/data/plaza.js`;
 `js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Library, the
 Leaderboards, the Market and the Sell shop stand there and can be walked to, but open nothing yet
 (`soon` in the data).
 
-The middle of the square follows the season, **one word in `js/data/tuning.js`: `season`**.
+The whole square follows the season, **one word in `js/data/tuning.js`: `season`**.
 
-| `season` | The middle of the square | The ground |
+| `season` | The middle of the square | Everything else |
 |---|---|---|
-| `'normal'` | A fountain | Grass |
-| `'winter'` | A Christmas tree with presents: the advent calendar | Snow |
+| `'normal'` | A fountain | Grass, green firs |
+| `'winter'` | A Christmas tree with presents: the advent calendar | Snow on the ground, the roofs, the firs and the forest round it; a snowman |
 
 Both are always drawn by the art build, so changing the word needs no new pictures: change it,
 rebuild the server file (the advent calendar's rule reads it too) and put both live.
@@ -71,7 +72,8 @@ rebuild the server file (the advent calendar's rule reads it too) and put both l
 **The advent calendar** (`advent` in the tuning file, `js/game/advent.js`): in winter, on each of
 the first 24 days of December, that day's door can be opened, on that day only. Behind it is one
 pack of the four the game has (Starter, Beginner, Mutated Starter, Mutated Beginner), each as likely
-as the others; which one is fixed by the save's seed and the date. A missed door stays shut.
+as the others; which one is fixed by the save's seed and the date. A missed door stays shut. On
+screen each door is a small present (`assets/plaza/gift-*.png`).
 
 ## Other players
 

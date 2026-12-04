@@ -6,10 +6,12 @@ import { PLAZA } from '../data/plaza.js';
 /** The Plaza as it is in the season the game is set to (`season` in js/data/tuning.js). */
 function plaza() {
     const season = PLAZA.seasons[T.season] || PLAZA.seasons.normal;
-    return { ...PLAZA, ground: season.ground, places: { ...PLAZA.places, ...season.places }, props: [...PLAZA.props, ...season.props] };
+    return { ...PLAZA, ground: season.ground, front: season.front, tile: season.tile, places: season.places, props: season.props };
 }
 
 export const SCENES = { outpost: OUTPOST, plaza: plaza() };
 export const HOME = 'outpost';
+/** Room for the largest of them: where a player can be, [width, height]. */
+export const WORLD_SIZE = [0, 1].map((i) => Math.max(...Object.values(SCENES).map((s) => s.size[i])));
 /** The picture of something in a scene. */
 export const sceneArt = (scene, name) => `assets/${scene.dir || 'world'}/${name}.png`;

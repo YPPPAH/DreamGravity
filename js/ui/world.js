@@ -60,7 +60,9 @@ export function heroPicture(look) {
 /**
  * @param {object} o
  * @param {object} [o.scene]   the place to walk around in: the outpost (js/data/outpost.js) or one shaped like it.
- *        Its pictures are in assets/<scene.dir>/ ('world' when it names none); `scene.ground` names the ground's.
+ *        Its pictures are in assets/<scene.dir>/ ('world' when it names none); `scene.ground`, `scene.front` and
+ *        `scene.tile` (what fills the screen round it) name pictures of their own. A scene with a `view` is shown
+ *        at the scale that fits that much of it, and the view follows the hero; the others show all of their `core`.
  * @param {(id: string) => void} o.onVisit   the hero has walked to a place
  * @param {(x: number, y: number, run: boolean) => void} [o.onGo]   the hero sets off for (x, y), or is put there
  * @param {{ name: string, look: string }} [o.me]   the player's name and cloak
@@ -78,10 +80,11 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
     const tags = h('div', { class: 'world-tags', 'aria-hidden': 'true' });        // the players' names, over everything else in the world
     const tapMark = h('span', { class: 'tapmark', hidden: true, 'aria-hidden': 'true' });
     const world = h('div', { class: 'world', style: { '--W': W, '--H': H, '--fw': fw, '--fh': fh, '--cols': O.hero.idle.length + O.hero.walk.length, '--rows': O.hero.rows.length } },
-        pix(art(S.ground || 'ground'), '', 'world-ground'), things, tapMark, pix(art('front'), '', 'world-front'), labels, tags);
+        pix(art(S.ground || 'ground'), '', 'world-ground'), things, tapMark, pix(art(S.front || 'front'), '', 'world-front'), labels, tags);
     // how many players are in the outpost; it shows only when somebody else is
     const crowd = h('p', { class: 'world-crowd', hidden: true });
     const view = h('div', { class: 'worldview' }, world, crowd);
+    if (S.tile) view.style.backgroundImage = `url('${art(S.tile)}')`;
     // the hint has its own strip under the world, so it never covers a place
     const hint = h('p', { class: 'world-hint', role: 'status', hidden: true });
     const box = h('div', { class: 'worldbox' }, view, hint);
@@ -443,7 +446,8 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         // as large as shows every place, in steps the screen can draw as whole pixels
         const dpr = Math.round(window.devicePixelRatio || 1);
         const unit = dpr > 1 && Math.abs((window.devicePixelRatio || 1) - dpr) < 0.01 ? 1 / dpr : 1;
-        const fit = Math.min(vw / (S.core[2] - S.core[0]), (vh - PLATE_PX) / (S.core[3] - S.core[1]));
+        const [seeW, seeH] = S.view || [S.core[2] - S.core[0], S.core[3] - S.core[1]];
+        const fit = Math.min(vw / seeW, (vh - PLATE_PX) / seeH);
         k = clamp(Math.floor(fit / unit) * unit, 2, 6);
         world.style.setProperty('--k', String(k));
         for (const a of actors) draw(a);

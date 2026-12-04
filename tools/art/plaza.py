@@ -1,11 +1,13 @@
-"""The Plaza: a paved town square in the forest, the second place the player can walk around in.
+"""The Plaza: a walled town square, the second place the player can walk around in.
 
 Draws assets/plaza/*.png and writes js/data/plaza.js. It is built like the outpost (world.py) and with
-its tools; the page shows it with the same code (js/ui/world.js).
+its tools; the page shows it with the same code (js/ui/world.js). It is larger than a phone's screen:
+the view follows the character there.
 
-The middle of the square changes with the season (js/data/tuning.js, `season`): a fountain, or in
-winter a Christmas tree with presents, which is a place of its own (the advent calendar), and snow on
-the grass. Both are drawn here every time; the game picks one.
+Everything follows the season (js/data/tuning.js, `season`). Normal: grass, green firs, a fountain in
+the middle. Winter: snow on the ground, the roofs and the firs, a snowman, and in the fountain's place
+a Christmas tree with presents, which is a place of its own (the advent calendar). Both are drawn
+here every time; the game picks one.
 """
 import json
 import math
@@ -13,36 +15,47 @@ import os
 import sys
 
 from px import D, Img, blend, col, hx, lcg, sheet, text
-from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, GRASS_DD, GRASS_L, STEEL_D, STONE, STONE_D, STONE_DD, STONE_L, WATER, WATER_D,
-                   WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, FAR_LINE, canopy, cast, crop, darken, dither, edge, ell, fit, hero_sheet, lantern,
-                   lawn, outline, over, paint, plant, poly, rect, shade, shadow, signpost, strip)
+from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, STONE_D, STONE_DD, STONE_L, WATER, WATER_D,
+                   WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, canopy, cast, crop, darken, dither, edge, ell, fit, hero_sheet, lantern,
+                   lawn, outline, over, paint, poly, rect, shade, shadow, signpost, strip)
 
-W, H = 240, 260
-CORE = (58, 30, 182, 230)
-SPAWN = (116, 218)
-MID = (120, 154)                       # the middle of the square: the fountain's basin, or the foot of the tree
+W, H = 320, 360
+CORE = (46, 34, 274, 326)              # every place is in here
+VIEW = (124, 200)                      # what a screen shows of it at least: the scale is the outpost's
+SPAWN = (160, 300)
+MID = (160, 206)                       # the middle of the square: the fountain's basin, or the foot of the tree
 MID_R = (23, 10)                       # what it takes of the ground
-FLOOR = (62, 92, 180, 235)             # the character's feet stay inside this box
-MEADOW = ((46, 40), (194, 40), (203, 80), (207, 140), (205, 200), (199, 247), (120, 250), (41, 247), (35, 200), (33, 140), (37, 80))
-PAVING = ((71, 94), (169, 94), (178, 103), (178, 228), (169, 237), (71, 237), (62, 228), (62, 103))
+FLOOR = (64, 104, 256, 318)            # the character's feet stay inside this box
+MEADOW = ((30, 36), (290, 36), (297, 110), (299, 220), (296, 334), (160, 338), (24, 334), (21, 220), (23, 110))
+PAVING = ((70, 102), (250, 102), (258, 110), (258, 310), (250, 318), (70, 318), (62, 310), (62, 110))
+GATE = (146, 174)                      # the gap in the south wall
 
 #        id        name            sprite      canvas at   stands at   faces    not built yet
 PLACES = (
-    ('library', 'Library', 'library', (58, 32), (84, 99), 'up', True),
-    ('sell', 'Sell shop', 'sellshop', (132, 32), (166, 99), 'up', True),
-    ('market', 'Market', 'stall', (62, 172), (84, 220), 'up', True),
-    ('ranks', 'Leaderboards', 'board', (146, 170), (161, 220), 'up', True),
-    ('map', 'Signpost', 'signpost', (126, 198), (134, 226), 'up', False),
+    ('library', 'Library', 'library', (100, 40), (127, 110), 'up', True),
+    ('sell', 'Sell shop', 'sellshop', (170, 40), (204, 110), 'up', True),
+    ('market', 'Market', 'stall', (68, 172), (90, 222), 'up', True),
+    ('ranks', 'Leaderboards', 'board', (222, 170), (237, 222), 'up', True),
+    ('map', 'Signpost', 'signpost', (176, 276), (184, 306), 'up', False),
 )
-ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (120, 176), 'up', False)
+ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (160, 228), 'up', False)
+HOUSES = ((50, 42, False), (224, 42, True))                                    # the two houses at the ends of the row: canvas at, mirrored
+BENCHES = ((98, 150), (204, 150), (98, 262), (204, 262))
+LAMPS = ((66, 108), (244, 108), (66, 286), (244, 286), (157, 74))
+SNOWMAN = (228, 132)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {
-    'library': (62, 78, 107, 90), 'sellshop': (136, 78, 177, 90), 'stall': (64, 196, 104, 209), 'board': (149, 204, 173, 210),
-    'signpost': (132, 220, 135, 223), 'lamp-a': (120, 90, 123, 93), 'lamp-b': (67, 159, 70, 162), 'lamp-c': (173, 159, 176, 162),
-    'bench-a': (71, 130, 86, 135), 'bench-b': (153, 130, 168, 135),
+    'row': (54, 84, 268, 100), 'stall': (70, 196, 110, 209), 'board': (225, 204, 249, 210), 'signpost': (182, 298, 185, 301),
+    'snowman': (228, 144, 241, 151),
 }
-EDGE_TREES = ((48, 122, 13), (46, 184, 12), (47, 240, 13), (194, 122, 13), (196, 184, 12), (195, 238, 13))
-NEAR_TREES = ((32, 256, 12), (57, 258, 13.5), (84, 255, 12), (109, 258, 13.5), (137, 256, 12), (163, 258, 13.5), (190, 255, 12), (213, 257, 12.5))
+for _i, (_x, _y) in enumerate(BENCHES):
+    FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)
+for _i, (_x, _y) in enumerate(LAMPS):
+    FEET[f'lamp-{_i}'] = (_x + 3, _y + 19, _x + 6, _y + 22)
+SIDE_FIRS = tuple((x + (i * 7) % 5, y, 30 + (i * 5) % 7) for i, (x, y) in enumerate(
+    [(40, 150), (36, 196), (42, 244), (37, 292), (280, 150), (284, 198), (279, 246), (283, 294), (46, 112), (274, 112)]))
+BACK_FIRS = tuple((x, 60 + (i * 5) % 9, 30 + (i * 3) % 8) for i, x in enumerate(range(34, 290, 15)))
+FRONT_FIRS = tuple((x, 357 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, 300, 17)))
 SNOW, SNOW_L, SNOW_D = '#e4ecf6', '#ffffff', '#b9c8dc'
 
 
@@ -61,81 +74,121 @@ def cobbles(img, pts, warm=0.0, grassy=True):
             if y % 4 == 0 and tone != 0:
                 c = blend(c, col('#ffffff'), .1)
         img.put(x, y, c)
-    if grassy:                                                                # it lies in grass: a dark lower edge, grass creeping in above
+    if grassy:
         paint(img, edge(pts, 0, 1) | edge(pts, 1, 0), blend(base, col('#3d384c'), .6))
-        dither(img, edge(pts, 0, -1) | edge(pts, -1, 0), GRASS_D)
 
 
-def land():
-    """The ground and the layer that goes over the walkers (tree tops)."""
-    g = Img(W, H)
+def snowfield(img, pts, seed=7):
+    """Snow lying deep: nearly one colour, with soft hollows and a few glints."""
+    paint(img, pts, SNOW)
+    rnd = lcg(seed)
+    xs, ys = [x for x, _ in pts], [y for _, y in pts]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    for _ in range(46):
+        cx, cy = x0 + next(rnd) * (x1 - x0), y0 + next(rnd) * (y1 - y0)
+        blob = ell(cx, cy, 8 + next(rnd) * 12, 2.5 + next(rnd) * 4) & pts
+        paint(img, blob, SNOW_L if next(rnd) < .6 else blend(col(SNOW), col(SNOW_D), .45))
+    for _ in range(150):
+        x, y = int(x0 + next(rnd) * (x1 - x0)), int(y0 + next(rnd) * (y1 - y0))
+        if (x, y) in pts:
+            img.put(x, y, SNOW_L if next(rnd) < .7 else SNOW_D)
+
+
+def forest_tile(snow):
+    """What lies round the Plaza and fills the page beyond it: tree tops, white in winter."""
     tile = canopy()
+    if not snow:
+        return tile
+    swap = {col('#357c40'): col('#f6f9fd'), col('#2a6a3a'): col('#d3deec'), col('#215433'): col('#7f9ab0'), col('#17402a'): col('#2c4a52'), col('#143623'): col('#1f3640')}
+    for y in range(tile.h):
+        tile.p[y] = [swap.get(c, c) for c in tile.p[y]]
+    return tile
+
+
+def wall(g, snow):
+    """A low stone wall round the square, with a gate to the south."""
+    x0, y0, x1, y1 = 58, 100, 261, 322
+    top = SNOW_L if snow else STONE_L
+    for xs in (range(x0, x0 + 4), range(x1 - 3, x1 + 1)):                       # the two sides, seen from above
+        for x in xs:
+            for y in range(y0, y1 + 1):
+                g.put(x, y, top if x in (x0, x0 + 1, x1 - 3, x1 - 2) else STONE if (y // 5) % 2 else STONE_D)
+        paint(g, {(xs[-1] + 1, y) for y in range(y0 + 2, y1 + 3)}, blend(col('#b7b0a2'), col('#3d384c'), .5))
+    for x in range(x0, x1 + 1):                                                  # the south wall, seen from the front
+        if GATE[0] <= x <= GATE[1]:
+            continue
+        g.put(x, y1 - 5, top)
+        g.put(x, y1 - 4, top)
+        for y in range(y1 - 3, y1 + 2):
+            g.put(x, y, STONE_D if (x + (y % 2) * 4) % 8 == 0 or y == y1 + 1 else STONE)
+        g.put(x, y1 + 2, STONE_DD)
+    for x in (GATE[0] - 5, GATE[1] + 1):                                         # the gate's two posts
+        shade(g, rect(x, y1 - 9, x + 4, y1 + 1), STONE, STONE_L, STONE_D)
+        paint(g, rect(x - 1, y1 - 11, x + 5, y1 - 10), top)
+        paint(g, rect(x - 1, y1 + 2, x + 5, y1 + 2), STONE_DD)
+
+
+def land(snow):
+    """The ground and the layer that goes over the walkers, in one season."""
+    g = Img(W, H)
+    tile = forest_tile(snow)
     for y in range(H):
         for x in range(W):
             g.p[y][x] = tile.p[y % 32][x % 32]
     front = Img(W, H)
     meadow = poly(MEADOW)
-    lawn(g, meadow, 23)
-    near = {(x, y) for x, y in meadow if any((x + dx, y + dy) not in meadow for dx, dy in ((-9, 0), (9, 0), (0, 9), (0, -9), (-6, -6), (6, -6), (-6, 6), (6, 6)))}
-    darken(g, near, .2, '#123a2a')
+    if snow:
+        snowfield(g, meadow)
+    else:
+        lawn(g, meadow, 23)
+    near = {(x, y) for x, y in meadow if any((x + dx, y + dy) not in meadow for dx, dy in ((-7, 0), (7, 0), (0, 7), (0, -7), (-5, -5), (5, -5), (-5, 5), (5, 5)))}
+    darken(g, near, .16, '#2c4a52' if snow else '#123a2a')
     square = poly(PAVING)
-    doors = rect(74, 88, 94, 96) | rect(158, 88, 174, 96)                    # up to the two doors
-    cobbles(g, square | doors)
-    ring = ell(MID[0], MID[1], 37, 21)                                        # round the middle, a paler ring
-    cobbles(g, ring - ell(MID[0], MID[1], 30, 16), .75, grassy=False)
-    way = rect(111, 236, 129, 247)                                            # the way out, south
+    cobbles(g, square)
+    ring = ell(MID[0], MID[1], 44, 25)                                           # round the middle, two paler rings
+    cobbles(g, ring - ell(MID[0], MID[1], 37, 20), .75, grassy=False)
+    cobbles(g, ell(MID[0], MID[1], 30, 15), .4, grassy=False)
+    for cx in (110, 210):                                                        # a paler band from each door down the square
+        cobbles(g, rect(cx - 5, 102, cx + 5, 104), .5, grassy=False)
+    way = rect(GATE[0], 318, GATE[1], 336)                                       # the way out, south
     cobbles(g, way, .35)
-    for x0, y0, x1, y1 in (FEET['library'], FEET['sellshop']):                # the houses' shade
-        darken(g, rect(x0 + 2, y1 - 1, x1 + 3, y1 + 2), .28)
-    cast(g, 84, 208, 22, 5)
-    cast(g, 161, 210, 14, 3.5)
-    cast(g, 134, 223, 5, 2)
-    cast(g, 122, 93, 4, 2)
-    cast(g, 69, 162, 4, 2)
-    cast(g, 175, 162, 4, 2)
-    cast(g, 79, 135, 9, 2.5)
-    cast(g, 161, 135, 9, 2.5)
+    if snow:                                                                     # snow blown onto the stones, thickest by the walls
+        rnd = lcg(404)
+        for x, y in sorted(square | way):
+            d = min(x - 62, 258 - x, y - 102, 318 - y) if (x, y) in square else 3
+            if next(rnd) < (.5 if d < 2 else .2 if d < 5 else .03):
+                g.put(x, y, SNOW if d < 5 else SNOW_L)
+    darken(g, rect(56, 99, 268, 103), .26)                                       # the houses' shade
+    wall(g, snow)
+    for x, y, tall in BACK_FIRS:
+        im = fir(300 + x, tall, snow)
+        g.paste(im, x - im.w // 2, y - im.h)
+    for x, y, tall in sorted(SIDE_FIRS, key=lambda t: t[1]):
+        im = fir(500 + x + y, tall, snow)
+        cast(g, x + 2, y - 1, 9, 3, .22)
+        g.paste(im, x - im.w // 2, y - im.h)
+    for x, y, tall in FRONT_FIRS:
+        im = fir(700 + x, tall, snow)
+        front.paste(im, x - im.w // 2, y - im.h)
+    cast(g, 90, 208, 22, 5)
+    cast(g, 237, 210, 14, 3.5)
+    cast(g, 184, 301, 5, 2)
+    for x, y in LAMPS:
+        cast(g, x + 5, y + 22, 4, 2)
+    for x, y in BENCHES:
+        cast(g, x + 9, y + 9, 9, 2.5)
     cast(g, MID[0] + 2, MID[1] + 3, MID_R[0] + 3, MID_R[1] + 1)
-    rnd = lcg(61)
-    for i, x in enumerate(range(26, 216, 17)):                                # the row of trees behind the houses
-        plant(g, g, x + (i * 5) % 3, 46 + (i * 7) % 4, 300 + i, 10 + (i * 3) % 2, .32 + next(rnd) * .1, FAR_LINE, stem=0)
-    for i, (x, y, r) in enumerate(EDGE_TREES):
-        plant(g, front, x, y, 720 + i * 13, r)
-    for i, (x, y, r) in enumerate(NEAR_TREES):
-        plant(g, front, x, y, 930 + i * 7, r, stem=0)
-    return g, front
-
-
-def snowed(ground):
-    """The same ground in winter: snow lies on the grass, and a little on the stones."""
-    out = ground.copy()
-    meadow = poly(MEADOW)
-    grass = [col(c)[:3] for c in (GRASS, GRASS_L, GRASS_D, GRASS_DD)]
-    rnd = lcg(404)
-
-    def near(c, tones, d=58):
-        return any(sum(abs(c[i] - t[i]) for i in range(3)) < d for t in tones)
-
-    for y in range(H):
-        for x in range(W):
-            c = out.p[y][x]
-            v = next(rnd)
-            if (x, y) not in meadow:
-                continue
-            if near(c, grass):
-                light = c[1] > 180                                             # the lawn's lighter patches stay lighter
-                out.p[y][x] = col(SNOW_L if light or v < .08 else SNOW_D if v > .975 else SNOW)
-            elif c[0] > 150 and abs(c[0] - c[1]) < 26 and v < .05:            # a speck on a paving stone
-                out.p[y][x] = col(SNOW)
-    square = poly(PAVING)
-    drift = {(x, y) for x, y in square if any((x + dx, y + dy) not in square for dx, dy in ((-2, 0), (2, 0), (0, 2), (0, -2)))}
-    paint(out, {(x, y) for x, y in drift if (x * 7 + y * 3) % 5 < 3 and (x, y) in meadow}, SNOW)
-    return out
+    return g, front, tile
 
 
 # ------------------------------------------------------------------- houses
-def tiles(im, pts, top, c, light, dark, edge_c, lit_to=14):
+def tiles(im, pts, top, c, light, dark, edge_c, lit_to=14, snow=False):
     for x, y in pts:
+        if snow and y - top < 7 + ((x * 5) % 7 > 3) + ((x * 3) % 11 > 7) * 2:      # snow lies on the upper part, with a ragged hem
+            im.put(x, y, SNOW_L if (x + y) % 5 else SNOW)
+            if (x, y + 1) in pts and not (y + 1 - top < 7 + ((x * 5) % 7 > 3) + ((x * 3) % 11 > 7) * 2):
+                im.put(x, y, SNOW_D)
+            continue
         row, dy = (y - top) // 4, (y - top) % 4
         t = light if dy == 0 else dark if dy == 3 else c
         if dy and (x + (row % 2) * 3) % 6 == 0:
@@ -166,7 +219,7 @@ def signboard(im, x0, y0, word, wide=None):
     text(im, x0 + 2, y0 + 2, word, '#3a2416')
 
 
-def library():
+def library(snow=False):
     """Stone walls, a slate roof, a double door under a round arch and two windows full of books."""
     im = Img(54, 60)
     WL, WL_D, WL_L = '#cdc6d6', '#a59eb2', '#e4def0'
@@ -206,13 +259,13 @@ def library():
         paint(im, rect(x0 - 2, 50, x0 + 9, 50), WL_L)                        # the sill
     # roof
     roof = poly([(1.5, 30), (52.5, 30), (47.5, 8), (6.5, 8)])
-    tiles(im, roof, 8, '#4a6fa5', '#7399cc', '#34507c', '#22385a', 18)
-    paint(im, rect(6, 6, 47, 6), '#a9c4e8')
-    paint(im, rect(6, 7, 47, 7), '#7399cc')
+    tiles(im, roof, 8, '#4a6fa5', '#7399cc', '#34507c', '#22385a', 18, snow)
+    paint(im, rect(6, 6, 47, 6), SNOW_L if snow else '#a9c4e8')
+    paint(im, rect(6, 7, 47, 7), SNOW if snow else '#7399cc')
     # a small gable with a round window, over the door
     gable = poly([(17, 22), (37, 22), (27, 9.5)])
     paint(im, gable, WL)
-    paint(im, edge(gable, -1, 0) | edge(gable, 1, 0) | edge(gable, 0, -1), '#22385a')
+    paint(im, edge(gable, -1, 0) | edge(gable, 1, 0) | edge(gable, 0, -1), SNOW_L if snow else '#22385a')
     paint(im, ell(27, 18, 2.6), '#22385a')
     paint(im, ell(27, 18, 1.7), '#86c8e4')
     im.put(26, 17, '#e2f6ff')
@@ -220,7 +273,7 @@ def library():
     return outline(im)
 
 
-def sellshop():
+def sellshop(snow=False):
     """Plaster walls and a green roof: a counter under a striped awning, coins on it, and a door."""
     im = Img(50, 60)
     PL, PL_D = '#eadcb6', '#c9b68a'
@@ -258,12 +311,12 @@ def sellshop():
     paint(im, rect(6, 33, 26, 33), WOOD_D)
     # roof
     roof = poly([(1.5, 30), (48.5, 30), (44.5, 8), (5.5, 8)])
-    tiles(im, roof, 8, '#4f9a5a', '#7cc584', '#357046', '#224a2e', 16)
-    paint(im, rect(5, 6, 44, 6), '#b4e2b0')
-    paint(im, rect(5, 7, 44, 7), '#7cc584')
+    tiles(im, roof, 8, '#4f9a5a', '#7cc584', '#357046', '#224a2e', 16, snow)
+    paint(im, rect(5, 6, 44, 6), SNOW_L if snow else '#b4e2b0')
+    paint(im, rect(5, 7, 44, 7), SNOW if snow else '#7cc584')
     shade(im, rect(9, 3, 14, 13), STONE, STONE_L, STONE_D)                    # chimney
     paint(im, rect(8, 1, 15, 3), STONE_D)
-    paint(im, rect(8, 1, 15, 1), STONE_L)
+    paint(im, rect(8, 1, 15, 1), SNOW_L if snow else STONE_L)
     signboard(im, 26, 26, 'SELL')
     paint(im, ell(21, 21, 3.4), GOLD_D)                                        # a coin on the roof's front
     paint(im, ell(21, 21, 2.5), GOLD_L)
@@ -271,7 +324,7 @@ def sellshop():
     return outline(im)
 
 
-def stall():
+def stall(snow=False):
     """The market: a counter under a red and white awning, with crates of goods."""
     im = Img(44, 40)
     for x in (3, 39):                                                         # posts
@@ -288,7 +341,9 @@ def stall():
         if x % 4 in (1, 2):
             im.put(x, 11, c)
             im.put(x, 12, '#8a2424' if red else '#cfc4ac')
-    paint(im, rect(1, 2, 42, 2), WOOD_D)
+    paint(im, rect(1, 2, 42, 2), SNOW_L if snow else WOOD_D)
+    if snow:
+        paint(im, {(x, 3) for x in range(2, 42) if x % 5 != 2}, SNOW)
     # the counter
     paint(im, rect(2, 25, 41, 36), WOOD)
     paint(im, rect(2, 25, 41, 26), WOOD_L)
@@ -308,7 +363,7 @@ def stall():
     return outline(im)
 
 
-def board():
+def board(snow=False):
     """The leaderboards: a board on two posts with three rows, and a cup on top."""
     im = Img(30, 42)
     for x in (5, 23):
@@ -334,10 +389,12 @@ def board():
     paint(im, rect(11, 2, 12, 6) | {(12, 7), (14, 8), (12, 10)}, GOLD_L)
     paint(im, rect(17, 3, 18, 6) | {(17, 7), (17, 10)}, GOLD_D)
     paint(im, {(9, 3), (9, 4), (10, 5), (10, 2), (20, 3), (20, 4), (19, 5), (19, 2)}, GOLD)       # its two ears
+    if snow:
+        paint(im, rect(2, 10, 9, 10) | rect(20, 10, 27, 10), SNOW_L)
     return outline(im)
 
 
-def bench():
+def bench(snow=False):
     im = Img(18, 11)
     paint(im, rect(1, 1, 16, 4), WOOD)
     paint(im, rect(1, 1, 16, 1), WOOD_L)
@@ -346,6 +403,8 @@ def bench():
     paint(im, rect(1, 7, 16, 7), WOOD)
     for x in (2, 14):
         paint(im, rect(x, 4, x + 1, 9), WOOD_D)
+    if snow:
+        paint(im, rect(1, 0, 16, 0) | rect(2, 5, 15, 5), SNOW_L)
     return outline(im)
 
 
@@ -479,11 +538,105 @@ def snowman():
     paint(im, rect(5, 1, 9, 1), '#c8382a')
     return outline(im)
 
+def townhouse(wall, wall_d, roof, snow=False, mirror=False):
+    """A house people live in: it is only there to make the square a square. A door, two lit windows, a chimney."""
+    im = Img(46, 58)
+    paint(im, rect(5, 27, 40, 52), wall)
+    paint(im, rect(5, 27, 40, 29), wall_d)
+    dither(im, rect(5, 30, 40, 30), wall_d)
+    for x in (5, 39):
+        paint(im, rect(x, 27, x + 1, 52), WOOD_D)
+        paint(im, rect(x, 30, x, 52), WOOD)
+    foundation(im, 4, 41, 49)
+    paint(im, rect(17, 36, 28, 52), WOOD_DD)                                 # door
+    paint(im, rect(18, 37, 27, 52), '#7a4a2c')
+    paint(im, rect(18, 38, 18, 52), WOOD_L)
+    paint(im, rect(23, 38, 23, 52), WOOD_D)
+    paint(im, {(26, 45), (26, 46)}, GOLD_L)
+    paint(im, rect(15, 53, 30, 53), STONE_L)
+    paint(im, rect(15, 54, 30, 54), STONE)
+    for x0 in (8, 31):                                                       # windows, with the lamp on inside
+        paint(im, rect(x0 - 1, 34, x0 + 6, 43), WOOD_DD)
+        paint(im, rect(x0, 35, x0 + 5, 42), '#ffd76b')
+        paint(im, rect(x0, 35, x0 + 5, 36), '#fff1c8')
+        paint(im, rect(x0 + 2, 35, x0 + 3, 42) & rect(x0 + 3, 35, x0 + 3, 42), WOOD_DD)
+        paint(im, rect(x0, 39, x0 + 5, 39), WOOD_DD)
+        paint(im, rect(x0 - 1, 44, x0 + 6, 44), SNOW_L if snow else WOOD_L)
+    pts = poly([(1.5, 28), (44.5, 28), (40.5, 8), (5.5, 8)])
+    tiles(im, pts, 8, *roof, 15, snow)
+    paint(im, rect(5, 6, 40, 6), SNOW_L if snow else blend(col(roof[1]), col('#ffffff'), .4))
+    paint(im, rect(5, 7, 40, 7), SNOW if snow else roof[1])
+    shade(im, rect(30, 2, 35, 12), STONE, STONE_L, STONE_D)
+    paint(im, rect(29, 0, 36, 2), STONE_D)
+    paint(im, rect(29, 0, 36, 0), SNOW_L if snow else STONE_L)
+    if mirror:
+        im.p = [row[::-1] for row in im.p]
+    return outline(im)
+
+
+def fir(seed, tall=34, snow=False):
+    """A fir: three skirts of boughs on a short trunk. In winter snow lies on each of them."""
+    rnd = lcg(seed)
+    half = tall * .34 + next(rnd) * 1.5
+    w = int(half * 2) + 6
+    im = Img(w, tall + 3)
+    cx = w / 2
+    FIR, FIR_L, FIR_D, FIR_DD = '#2f7f4c', '#4aa35f', '#1f5f3a', '#143f28'
+    paint(im, rect(int(cx) - 1, tall - 4, int(cx), tall), WOOD)
+    paint(im, rect(int(cx), tall - 4, int(cx), tall), WOOD_D)
+    n = 3
+    for k in range(n):
+        foot = tall - 4 - k * (tall - 6) * .27
+        top = foot - (tall - 4) * .5
+        hw = half * (1 - k * .24)
+        body = poly([(cx, top), (cx - hw, foot), (cx + hw, foot)])
+        paint(im, body, FIR)
+        paint(im, {(x, y) for x, y in body if x < cx - (y - top) * .2 and (x + y) % 2 == 0}, FIR_L)
+        paint(im, {(x, y) for x, y in body if x > cx + (y - top) * .3}, FIR_D)
+        paint(im, {(x, y) for x, y in body if y >= foot - 1}, FIR_DD)
+        if snow:
+            for x, y in sorted(body):
+                up = (x, y - 1) not in body
+                if (up or ((x, y - 2) not in body and x < cx + 1)) and (x * 7 + y) % 6 != 0:
+                    im.put(x, y, SNOW_L if up else SNOW)
+    return fit(outline(im))[0]
+
+
+def gift(c, ribbon, state='shut'):
+    """A present, 16x16, for a door of the advent calendar. Open: the lid is off and the box is empty."""
+    im = Img(16, 16)
+    lit, dark = blend(col(c), col('#ffffff'), .35), blend(col(c), col('#141a2c'), .35)
+    if state == 'open':
+        paint(im, rect(2, 7, 13, 14), c)
+        paint(im, rect(13, 8, 13, 14), dark)
+        paint(im, rect(2, 7, 13, 8), blend(col(c), col('#141a2c'), .7))        # the inside
+        paint(im, rect(7, 9, 8, 14), ribbon)
+        lid = poly([(1, 5.5), (9, 1.5), (11, 3.5), (3, 7.5)])                    # the lid, pushed up and aside
+        paint(im, lid, lit)
+        paint(im, edge(lid, 0, 1), c)
+        return outline(im)
+    paint(im, rect(2, 7, 13, 14), c)
+    paint(im, rect(13, 8, 13, 14), dark)
+    paint(im, rect(1, 5, 14, 7), lit)                                          # the lid
+    paint(im, rect(1, 7, 14, 7), c)
+    paint(im, rect(14, 6, 14, 7), dark)
+    paint(im, rect(7, 5, 8, 14), ribbon)
+    paint(im, rect(2, 10, 13, 10), ribbon)
+    paint(im, {(5, 3), (6, 2), (6, 4), (5, 4), (7, 4), (8, 4), (9, 2), (10, 3), (10, 4), (9, 4), (6, 3), (9, 3)}, ribbon)     # the bow
+    paint(im, {(7, 3), (8, 3)}, blend(col(ribbon), col('#141a2c'), .3))
+    return outline(im)
+
+
+GIFTS = (('#c8382a', '#ffd24a'), ('#2f8f4a', '#f6ecd8'), ('#2f6fc8', '#e6ecf8'), ('#8a4fc0', '#ffd24a'), ('#e6ecf8', '#c8382a'), ('#f0a03a', '#2f8f4a'))
+
 
 # ------------------------------------------------------------- putting it down
-def placed(row, pictures):
-    pid, name, sprite, at, spot, face, soon = row
-    img = pictures[sprite]
+STRIPS = {'tree': (2, 520), 'fountain': (3, 170)}
+
+
+def placed(row, img, sprite=None):
+    pid, name, base_sprite, at, spot, face, soon = row
+    sprite = sprite or base_sprite
     frames, ms = STRIPS.get(sprite, (1, 0))
     if frames == 1:
         img, at = fit(img, at)
@@ -498,44 +651,46 @@ def placed(row, pictures):
     return p
 
 
-STRIPS = {'tree': (2, 520), 'fountain': (3, 170)}
-
-
-def scene():
-    pictures = {'library': library(), 'sellshop': sellshop(), 'stall': stall(), 'board': board(), 'signpost': signpost(), 'tree': tree()}
-    places = {row[0]: placed(row, pictures) for row in PLACES}
-    advent = placed(ADVENT, pictures)
+def scene(snow):
+    """One season's places and props. A thing that looks different in winter has a picture of its own ('<name>-snow')."""
+    tag = '-snow' if snow else ''
+    draw = {'library': library, 'sellshop': sellshop, 'stall': stall, 'board': board}
+    places = {}
+    for row in PLACES:
+        sprite = row[2]
+        places[row[0]] = placed(row, draw[sprite](snow), sprite + tag) if sprite in draw else placed(row, signpost())
     props = []
 
-    def prop(sprite, img, at, frames=1, ms=0, into=props):
+    def prop(sprite, img, at, frames=1, ms=0):
         if frames == 1:
             img, at = fit(img, at)
         entry = {'sprite': sprite, 'img': img, 'at': at, 'size': (img.w // frames, img.h), 'base': at[1] + img.h - 1}
         if frames > 1:
             entry.update(frames=frames, ms=ms)
-        into.append(entry)
+        props.append(entry)
 
-    prop('lantern', lantern(), (117, 71))
-    prop('lantern', lantern(), (64, 140))
-    prop('lantern', lantern(), (170, 140))
-    prop('bench', bench(), (70, 126))
-    prop('bench', bench(), (152, 126))
-    normal, winter = [], []
-    prop('fountain', fountain(), (MID[0] - 23, MID[1] - 30), 3, 170, normal)
-    prop('snowman', snowman(), (166, 104), into=winter)
-    return places, props, {'normal': {'ground': 'ground', 'places': {}, 'props': normal},
-                           'winter': {'ground': 'ground-winter', 'places': {'advent': advent}, 'props': winter}}
+    roofs = (('#b5523a', '#d9805c', '#8a3a2a', '#5f2620'), ('#7a5a9a', '#a184c4', '#573f72', '#3a2a50'))
+    walls = (('#eadcb6', '#c9b68a'), ('#e6d0c4', '#c4a898'))
+    for i, (x, y, mirrored) in enumerate(HOUSES):
+        prop(f'house-{i}{tag}', townhouse(*walls[i], roofs[i], snow, mirrored), (x, y))
+    for x, y in LAMPS:
+        prop('lantern', lantern(), (x, y))
+    for x, y in BENCHES:
+        prop(f'bench{tag}', bench(snow), (x, y))
+    if snow:
+        places['advent'] = placed(ADVENT, tree())
+        prop('snowman', snowman(), SNOWMAN)
+    else:
+        prop('fountain', fountain(), (MID[0] - 23, MID[1] - 30), 3, 170)
+    return places, props
 
 
 def walk_rows():
-    ground = {(x, y) for x, y in poly(MEADOW) if y > 90}
+    ground = poly(PAVING)
     solid = set()
     for x0, y0, x1, y1 in FEET.values():
         solid |= rect(x0, y0, x1, y1)
     solid |= ell(MID[0], MID[1], MID_R[0] + 2, MID_R[1] + 2)
-    solid |= rect(166, 116, 179, 123)                                          # the snowman's place is kept clear all year
-    for x, y, _ in EDGE_TREES:
-        solid |= rect(x - 3, y - 4, x + 3, y)
     fx0, fy0, fx1, fy1 = FLOOR
     rows = []
     for cy in range(H // CELL):
@@ -597,13 +752,16 @@ def check_layout(rows, places, front):
 
 HEADER = """\
 // The Plaza: the town square, the second place the player walks around in. It is read like the outpost
-// (js/data/outpost.js says what each part means), with three things more:
+// (js/data/outpost.js says what each part means), with these things more:
 //
 //   dir       the folder its pictures are in (assets/<dir>/<sprite>.png)
+//   view      [width, height]: what a screen shows of it at least. The Plaza is larger than that, so
+//             the view follows the character (the outpost is scaled to show all of its `core`)
 //   soon      on a place: it is drawn and can be walked to, but opens nothing yet
-//   seasons   what changes with the season (`season` in js/data/tuning.js): the ground's picture, and
-//             the places and props that are there only then. In winter the Christmas tree in the middle
-//             is a place (the advent calendar); otherwise a fountain stands there, as a prop.
+//   seasons   everything that depends on the season (`season` in js/data/tuning.js): the pictures of
+//             the ground, of what goes over the walkers (`front`) and of the forest round it (`tile`),
+//             and its places and props. In winter the Christmas tree in the middle is a place (the
+//             advent calendar); otherwise a fountain stands there, as a prop.
 //
 // Written by tools/art/build.py (tools/art/plaza.py), which also draws the pictures: change it there.
 """
@@ -648,71 +806,47 @@ def build(root, sheets):
     """Draws everything, writes js/data/plaza.js, and returns one line saying what was made."""
     out_dir = os.path.join(root, 'assets', 'plaza')
     os.makedirs(out_dir, exist_ok=True)
-    places, props, seasons = scene()
-    ground, front = land()
-    winter_ground = snowed(ground)
-    tile = canopy()
-    for g in (ground, winter_ground):
-        if not g.opaque():
-            sys.exit('plaza: the ground must be a full picture with no holes')
-        for x in range(W):
-            for y in (0, H - 1):
-                if g.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]:
-                    sys.exit(f'plaza: something reaches the edge of the world at ({x}, {y})')
-        for y in range(H):
-            for x in (0, W - 1):
-                if g.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]:
-                    sys.exit(f'plaza: something reaches the edge of the world at ({x}, {y})')
     rows = walk_rows()
-    reached = 0
-    for season in seasons.values():                         # every season's own places must be usable too
-        reached = check_layout(rows, {**places, **season['places']}, front)
-    wanted = {'ground.png': ground, 'ground-winter.png': winter_ground, 'front.png': front}
-    for p in list(places.values()) + props + [q for s in seasons.values() for q in list(s['places'].values()) + s['props']]:
-        wanted[f'{p["sprite"]}.png'] = p['img']
+    hero, shade_ = hero_sheet('teal'), shadow()
+    wanted, seasons, reached = {}, {}, 0
+    for sid, snow in (('normal', False), ('winter', True)):
+        tag = '-winter' if snow else ''
+        places, props = scene(snow)
+        ground, front, tile = land(snow)
+        if not ground.opaque():
+            sys.exit('plaza: the ground must be a full picture with no holes')
+        rim = [(x, y) for x in range(W) for y in (0, H - 1)] + [(x, y) for y in range(H) for x in (0, W - 1)]
+        for x, y in rim:
+            if ground.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]:
+                sys.exit(f'plaza: something reaches the edge of the world at ({x}, {y})')
+        reached = check_layout(rows, places, front)
+        wanted[f'ground{tag}.png'], wanted[f'front{tag}.png'], wanted[f'tile{tag}.png'] = ground, front, tile
+        for p in list(places.values()) + props:
+            wanted[f'{p["sprite"]}.png'] = p['img']
+        seasons[sid] = {'ground': f'ground{tag}', 'front': f'front{tag}', 'tile': f'tile{tag}', 'places': places, 'props': props}
+        compose(ground, front, places, props, hero, shade_).save(os.path.join(sheets, f'plaza-{sid}.png'), 2)
+    for i, (c, ribbon) in enumerate(GIFTS):                 # the advent calendar's doors
+        wanted[f'gift-{i}.png'] = gift(c, ribbon)
+        wanted[f'gift-{i}-open.png'] = gift(c, ribbon, 'open')
     for name, img in wanted.items():
         img.save(os.path.join(out_dir, name))
     for name in os.listdir(out_dir):                        # a picture nothing uses any more
         if name.endswith('.png') and name not in wanted:
             os.remove(os.path.join(out_dir, name))
 
-    data = {
-        'dir': 'plaza', 'size': [W, H], 'core': list(CORE), 'spawn': list(SPAWN), 'cell': CELL, 'walk': rows,
-        'places': {pid: _place(p) for pid, p in places.items()},
-        'props': [_prop(p) for p in props],
-    }
-    lines = []
-    for key, value in data.items():
-        if key == 'places':
-            lines.append('    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(v)}' for k, v in value.items()) + '\n    }')
-        elif key in ('walk', 'props'):
-            lines.append(f'    {json.dumps(key)}: [\n' + ',\n'.join(f'        {_flat(v)}' for v in value) + '\n    ]')
-        else:
-            lines.append(f'    {json.dumps(key)}: {_flat(value)}')
+    lines = [f'    "dir": "plaza"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(CORE))}', f'    "view": {_flat(list(VIEW))}',
+             f'    "spawn": {_flat(list(SPAWN))}', f'    "cell": {CELL}', f'    "gifts": {len(GIFTS)}',
+             '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]']
     parts = []
     for sid, s in seasons.items():
-        inner = [f'            "ground": {json.dumps(s["ground"])}',
-                 '            "places": {' + ', '.join(f'{json.dumps(k)}: {_flat(_place(v))}' for k, v in s['places'].items()) + '}',
-                 '            "props": [' + ', '.join(_flat(_prop(v)) for v in s['props']) + ']']
+        inner = [f'            "ground": {json.dumps(s["ground"])}', f'            "front": {json.dumps(s["front"])}', f'            "tile": {json.dumps(s["tile"])}',
+                 '            "places": {\n' + ',\n'.join(f'                {json.dumps(k)}: {_flat(_place(v))}' for k, v in s['places'].items()) + '\n            }',
+                 '            "props": [\n' + ',\n'.join(f'                {_flat(_prop(v))}' for v in s['props']) + '\n            ]']
         parts.append(f'        {json.dumps(sid)}: {{\n' + ',\n'.join(inner) + '\n        }')
     lines.append('    "seasons": {\n' + ',\n'.join(parts) + '\n    }')
     with open(os.path.join(root, 'js', 'data', 'plaza.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const PLAZA = {\n' + ',\n'.join(lines) + '\n};\n')
 
-    hero, shade_ = hero_sheet('teal'), shadow()
-    for sid, s in seasons.items():
-        g = winter_ground if s['ground'] != 'ground' else ground
-        whole = compose(g, front, {**places, **s['places']}, props + s['props'], hero, shade_)
-        whole.save(os.path.join(sheets, f'plaza-{sid}.png'), 3)
-        if sid == 'normal':
-            check = whole.copy()
-            red = hx('#ff3a4a')
-            for cy, row in enumerate(rows):
-                for cx, ch in enumerate(row):
-                    if ch == '0':
-                        for i in range(CELL):
-                            check.put(cx * CELL + i, cy * CELL + i, red)
-            check.save(os.path.join(sheets, 'plaza-check.png'), 3)
-    names = [n[:-4] for n in wanted if not n.startswith(('ground', 'front'))]
-    sheet([wanted[f'{n}.png'] for n in names], 4, pad=4, bg=GRASS, labels=names).save(os.path.join(sheets, 'plaza-things.png'), 4)
-    return f'plaza {W}x{H}: {len(places)} places, {len(seasons)} seasons, {reached} open squares'
+    names = [n[:-4] for n in wanted if not n.startswith(('ground', 'front', 'tile'))]
+    sheet([wanted[f'{n}.png'] for n in names], 6, pad=4, bg=GRASS, labels=[n[:10] for n in names]).save(os.path.join(sheets, 'plaza-things.png'), 3)
+    return f'plaza {W}x{H}: {len(seasons["winter"]["places"])} places in winter, {len(seasons)} seasons, {reached} open squares'
