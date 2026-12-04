@@ -19,43 +19,50 @@ from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, S
                    WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, canopy, cast, crop, darken, dither, edge, ell, fit, hero_sheet, lantern,
                    lawn, outline, over, paint, poly, rect, shade, shadow, signpost, strip)
 
-W, H = 320, 360
-CORE = (46, 34, 274, 326)              # every place is in here
+W, H = 400, 360
+OX = 40                                # the square's left wall is this far in: room for a row of houses on each side
+CORE = (OX + 2, 34, OX + 318, 326)     # every place is in here
 VIEW = (124, 200)                      # what a screen shows of it at least: the scale is the outpost's
-SPAWN = (160, 300)
-MID = (160, 206)                       # the middle of the square: the fountain's basin, or the foot of the tree
+SPAWN = (OX + 160, 300)
+MID = (OX + 160, 206)                  # the middle of the square: the fountain's basin, or the foot of the tree
 MID_R = (23, 10)                       # what it takes of the ground
-FLOOR = (64, 104, 256, 318)            # the character's feet stay inside this box
-MEADOW = ((30, 36), (290, 36), (297, 110), (299, 220), (296, 334), (160, 338), (24, 334), (21, 220), (23, 110))
-PAVING = ((70, 102), (250, 102), (258, 110), (258, 310), (250, 318), (70, 318), (62, 310), (62, 110))
-GATE = (146, 174)                      # the gap in the south wall
+SQUARE = (OX + 62, 102, OX + 258, 318)                                         # the paving: x0, y0, x1, y1
+FLOOR = (SQUARE[0] + 2, 104, SQUARE[2] - 2, 318)                               # the character's feet stay inside this box
+MEADOW = ((26, 36), (W - 26, 36), (W - 19, 110), (W - 17, 220), (W - 20, 334), (W // 2, 338), (20, 334), (17, 220), (19, 110))
+PAVING = ((SQUARE[0] + 8, 102), (SQUARE[2] - 8, 102), (SQUARE[2], 110), (SQUARE[2], 310), (SQUARE[2] - 8, 318), (SQUARE[0] + 8, 318), (SQUARE[0], 310), (SQUARE[0], 110))
+GATE = (OX + 146, OX + 174)            # the gap in the south wall
 
 #        id        name            sprite      canvas at   stands at   faces    not built yet
 PLACES = (
-    ('library', 'Library', 'library', (100, 40), (127, 110), 'up', True),
-    ('sell', 'Sell shop', 'sellshop', (170, 40), (204, 110), 'up', True),
-    ('market', 'Market', 'stall', (68, 172), (90, 222), 'up', True),
-    ('ranks', 'Leaderboards', 'board', (222, 170), (237, 222), 'up', True),
-    ('map', 'Signpost', 'signpost', (176, 276), (184, 306), 'up', False),
+    ('library', 'Library', 'library', (OX + 100, 40), (OX + 127, 110), 'up', True),
+    ('sell', 'Sell shop', 'sellshop', (OX + 170, 40), (OX + 204, 110), 'up', True),
+    ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', True),
+    ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', True),
+    ('map', 'Signpost', 'signpost', (OX + 176, 276), (OX + 184, 306), 'up', False),
 )
-ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (160, 228), 'up', False)
-HOUSES = ((50, 42, False), (224, 42, True))                                    # the two houses at the ends of the row: canvas at, mirrored
-BENCHES = ((98, 150), (204, 150), (98, 262), (204, 262))
-LAMPS = ((66, 108), (244, 108), (66, 286), (244, 286), (157, 74))
-SNOWMAN = (228, 132)
+ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], 228), 'up', False)
+# The houses people live in: canvas at, mirrored. Two at the ends of the top row, then a row down each side.
+HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
+          (46, 104, False), (40, 168, True), (46, 232, False),
+          (W - 92, 104, True), (W - 86, 168, False), (W - 92, 232, True))
+BENCHES = tuple((OX + x, y) for x, y in ((98, 150), (204, 150), (98, 262), (204, 262)))
+LAMPS = tuple((OX + x, y) for x, y in ((66, 108), (244, 108), (66, 286), (244, 286), (157, 74)))
+SNOWMAN = (OX + 228, 132)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {
-    'row': (54, 84, 268, 100), 'stall': (70, 196, 110, 209), 'board': (225, 204, 249, 210), 'signpost': (182, 298, 185, 301),
-    'snowman': (228, 144, 241, 151),
+    'row': (OX + 54, 84, OX + 268, 100), 'stall': (OX + 70, 196, OX + 110, 209), 'board': (OX + 225, 204, OX + 249, 210),
+    'signpost': (OX + 182, 298, OX + 185, 301), 'snowman': (OX + 228, 144, OX + 241, 151),
 }
 for _i, (_x, _y) in enumerate(BENCHES):
     FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)
 for _i, (_x, _y) in enumerate(LAMPS):
     FEET[f'lamp-{_i}'] = (_x + 3, _y + 19, _x + 6, _y + 22)
-SIDE_FIRS = tuple((x + (i * 7) % 5, y, 30 + (i * 5) % 7) for i, (x, y) in enumerate(
-    [(40, 150), (36, 196), (42, 244), (37, 292), (280, 150), (284, 198), (279, 246), (283, 294), (46, 112), (274, 112)]))
-BACK_FIRS = tuple((x, 60 + (i * 5) % 9, 30 + (i * 3) % 8) for i, x in enumerate(range(34, 290, 15)))
-FRONT_FIRS = tuple((x, 357 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, 300, 17)))
+# firs: where the trunk meets the ground, how tall. Behind and between the side houses, behind the top row, along the bottom.
+SIDE_FIRS = tuple((x, y, 28 + (i * 5) % 7) for i, (x, y) in enumerate(
+    [(34, 120), (88, 166), (30, 196), (90, 232), (36, 268), (60, 318), (30, 316), (88, 304),
+     (W - 34, 120), (W - 88, 166), (W - 30, 196), (W - 90, 232), (W - 36, 268), (W - 60, 318), (W - 30, 316), (W - 88, 304), (62, 100), (W - 62, 100)]))
+BACK_FIRS = tuple((x, 60 + (i * 5) % 9, 30 + (i * 3) % 8) for i, x in enumerate(range(30, W - 26, 15)))
+FRONT_FIRS = tuple((x, 357 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, W - 18, 17)))
 SNOW, SNOW_L, SNOW_D = '#e4ecf6', '#ffffff', '#b9c8dc'
 
 
@@ -107,7 +114,7 @@ def forest_tile(snow):
 
 def wall(g, snow):
     """A low stone wall round the square, with a gate to the south."""
-    x0, y0, x1, y1 = 58, 100, 261, 322
+    x0, y0, x1, y1 = SQUARE[0] - 4, 100, SQUARE[2] + 3, 322
     top = SNOW_L if snow else STONE_L
     for xs in (range(x0, x0 + 4), range(x1 - 3, x1 + 1)):                       # the two sides, seen from above
         for x in xs:
@@ -148,17 +155,17 @@ def land(snow):
     ring = ell(MID[0], MID[1], 44, 25)                                           # round the middle, two paler rings
     cobbles(g, ring - ell(MID[0], MID[1], 37, 20), .75, grassy=False)
     cobbles(g, ell(MID[0], MID[1], 30, 15), .4, grassy=False)
-    for cx in (110, 210):                                                        # a paler band from each door down the square
+    for cx in (OX + 127, OX + 204):                                                        # a paler band from each door down the square
         cobbles(g, rect(cx - 5, 102, cx + 5, 104), .5, grassy=False)
     way = rect(GATE[0], 318, GATE[1], 336)                                       # the way out, south
     cobbles(g, way, .35)
     if snow:                                                                     # snow blown onto the stones, thickest by the walls
         rnd = lcg(404)
         for x, y in sorted(square | way):
-            d = min(x - 62, 258 - x, y - 102, 318 - y) if (x, y) in square else 3
+            d = min(x - SQUARE[0], SQUARE[2] - x, y - 102, 318 - y) if (x, y) in square else 3
             if next(rnd) < (.5 if d < 2 else .2 if d < 5 else .03):
                 g.put(x, y, SNOW if d < 5 else SNOW_L)
-    darken(g, rect(56, 99, 268, 103), .26)                                       # the houses' shade
+    darken(g, rect(OX + 56, 99, OX + 268, 103), .26)                                       # the houses' shade
     wall(g, snow)
     for x, y, tall in BACK_FIRS:
         im = fir(300 + x, tall, snow)
@@ -170,9 +177,11 @@ def land(snow):
     for x, y, tall in FRONT_FIRS:
         im = fir(700 + x, tall, snow)
         front.paste(im, x - im.w // 2, y - im.h)
-    cast(g, 90, 208, 22, 5)
-    cast(g, 237, 210, 14, 3.5)
-    cast(g, 184, 301, 5, 2)
+    cast(g, OX + 90, 208, 22, 5)
+    cast(g, OX + 237, 210, 14, 3.5)
+    cast(g, OX + 184, 301, 5, 2)
+    for x, y, _ in HOUSES[2:]:                                                   # the side houses' shade on the snow or grass
+        darken(g, rect(x + 6, y + 55, x + 44, y + 58), .22)
     for x, y in LAMPS:
         cast(g, x + 5, y + 22, 4, 2)
     for x, y in BENCHES:
@@ -669,10 +678,11 @@ def scene(snow):
             entry.update(frames=frames, ms=ms)
         props.append(entry)
 
-    roofs = (('#b5523a', '#d9805c', '#8a3a2a', '#5f2620'), ('#7a5a9a', '#a184c4', '#573f72', '#3a2a50'))
-    walls = (('#eadcb6', '#c9b68a'), ('#e6d0c4', '#c4a898'))
+    roofs = (('#b5523a', '#d9805c', '#8a3a2a', '#5f2620'), ('#7a5a9a', '#a184c4', '#573f72', '#3a2a50'), ('#3f7f8a', '#66aab4', '#2c5c66', '#1c3f48'),
+             ('#b58a3a', '#dcb866', '#86642a', '#5a431c'), ('#8a4a4a', '#b87070', '#643434', '#442222'), ('#4a6fa5', '#7399cc', '#34507c', '#22385a'))
+    walls = (('#eadcb6', '#c9b68a'), ('#e6d0c4', '#c4a898'), ('#dcd6c8', '#b4ac9c'), ('#e8d4b0', '#c8ae84'))
     for i, (x, y, mirrored) in enumerate(HOUSES):
-        prop(f'house-{i}{tag}', townhouse(*walls[i], roofs[i], snow, mirrored), (x, y))
+        prop(f'house-{i}{tag}', townhouse(*walls[(i * 3) % len(walls)], roofs[(i * 5) % len(roofs)], snow, mirrored), (x, y))
     for x, y in LAMPS:
         prop('lantern', lantern(), (x, y))
     for x, y in BENCHES:
