@@ -130,7 +130,7 @@ export const T = {
         R('junk', 'Junk', 60, 0, { top: '#c9b8a0', bar: '#b08a6a', tag: '#b08a6a', text: '#2a2018' }),
         R('worn', 'Worn', 90, 0, { top: '#d8dce4', bar: '#aab0bb', tag: '#aab0bb' }),
         R('common', 'Common', 100, 100, { top: '#e6e9f0', bar: '#c9ced8', tag: '#c9ced8' }),
-        R('basic', 'Basic', 110, 70, { top: '#f4f4ee', bar: '#e8e8e0', tag: '#e8e8e0' }),
+        R('basic', 'Basic', 110, 70, { top: '#fff6d2', bar: '#e6cf80', tag: '#e6cf80' }),
         R('uncommon', 'Uncommon', 120, 50, { top: '#e8ffe8', bar: '#8ae89a', tag: '#8ae89a' }),
         R('rare', 'Rare', 130, 36, { top: '#fff1c8', bar: '#86c0ff', tag: '#86c0ff' }),
         R('exotic', 'Exotic', 150, 22, { top: '#e8fffa', bar: '#7ff0e0', tag: '#7ff0e0' }),
