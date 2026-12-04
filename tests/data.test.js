@@ -538,16 +538,19 @@ test('the list of what is new starts with the version being played, and stays sh
     assert.ok(text.includes(`${T.packs.beginner.price} coins`));
 });
 
-test('a Mutated Pack holds one creature that is golden or rainbow, golden far more often', () => {
+test('a Mutated Pack is a Starter Pack whose three creatures are golden or rainbow, golden far more often', () => {
     const seen = { gold: 0, rainbow: 0 };
     for (let seed = 0; seed < 600; seed++) {
         const { cards } = openPack('mutated', { seed, packNo: 0, serials: {}, now: 0 });
-        assert.equal(cards.length, 1);
-        assert.equal(CARDS[cards[0].id].kind, 'creature');
-        assert.ok(cards[0].m in seen, `a variation the game knows (${cards[0].m})`);
-        seen[cards[0].m]++;
+        assert.equal(cards.length, 3);
+        for (const card of cards) {
+            assert.equal(CARDS[card.id].kind, 'creature');
+            assert.ok(card.m in seen, `a variation the game knows (${card.m})`);
+            seen[card.m]++;
+        }
     }
-    assert.ok(seen.rainbow > 40 && seen.gold > seen.rainbow * 3, JSON.stringify(seen));
+    assert.deepEqual([T.packs.mutated.holds, T.packs.mutated.odds], [T.packs.starter.holds, T.packs.starter.odds]);
+    assert.ok(seen.rainbow > 120 && seen.gold > seen.rainbow * 3, JSON.stringify(seen));
     // the packs that are sold never hold one
     for (let seed = 0; seed < 200; seed++) {
         for (const id of ['starter', 'beginner']) assert.ok(openPack(id, { seed, packNo: 0, serials: {}, now: 0 }).cards.every((c) => c.m === undefined));

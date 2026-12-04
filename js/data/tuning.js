@@ -45,11 +45,12 @@ export const T = {
     // Pack's Exotic counts for nothing today and starts coming out of it when the first Exotic creature
     // is added. `extra` is one more card, on top of what the pack holds, in `pct` packs of a hundred:
     // a crafting material. A pack with no price cannot be bought.
-    // `mutation`: every card of that pack is a variation, golden or rainbow, by these odds in a hundred.
+    // `mutation`: every card of that pack is a variation, golden or rainbow, by these odds in a hundred,
+    // rolled for each card. The Mutated Pack is the Starter Pack mutated: the same cards and tiers.
     packs: {
         starter: { name: 'Starter Pack', price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 } },
         beginner: { name: 'Beginner Pack', price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, extra: { rarity: 'junk', pct: 4 } },
-        mutated: { name: 'Mutated Pack', price: null, holds: { creature: 1 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated: { name: 'Mutated Pack', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } },
     },
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.

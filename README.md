@@ -142,8 +142,8 @@ There are three ways to play, and each gives something different:
 - **Golden and rainbow cards.** A variation of a card is the same design with stronger stats and a
   look of its own: a golden card's stats count 1.25 times, a rainbow card's 1.5 times
   (`mutations` in the tuning file), and its value number rises with them. The card holds it as
-  `m` (`gold` or `rainbow`). Only the Mutated Pack holds them: one creature, by the Starter Pack's
-  tiers, golden 85 times in 100 and rainbow 15. That pack is not sold. The day's first Daily Hunt
+  `m` (`gold` or `rainbow`). Only the Mutated Pack holds them. It is the Starter Pack mutated: three creatures by the
+  same tiers, each golden 85 times in 100 and rainbow 15. That pack is not sold. The day's first Daily Hunt
   win gives one in place of its Starter Pack, 50 times in 100 (`rewards.dailyBonus`); which days
   is fixed by the save's seed and the date. The look is drawn in CSS over the card
   (`.card--gold`, `.card--rainbow` in `css/card.css`), so it needs no pictures of its own.

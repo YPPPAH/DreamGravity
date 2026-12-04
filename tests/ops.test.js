@@ -439,8 +439,8 @@ test('about every second Daily Hunt win gives a Mutated Pack in place of the Sta
     assert.deepEqual([no.result.won, no.result.pack, no.save.packs.mutated || 0, no.save.packs.starter], [true, 'starter', 0, T.rewards.daily]);
     // the pack opens like any other, and what comes out is golden or rainbow
     const opened = op(yes.save, { type: 'openPack', pack: 'mutated' });
-    assert.equal(opened.result.cards.length, 1);
-    assert.ok(['gold', 'rainbow'].includes(opened.save.cards[opened.result.cards[0].uid].m));
+    assert.equal(opened.result.cards.length, 3);
+    assert.ok(opened.result.cards.every((c) => ['gold', 'rainbow'].includes(opened.save.cards[c.uid].m)));
     assert.equal(opened.save.packs.mutated, 0);
     assert.throws(() => op(yes.save, { type: 'buyPack', pack: 'mutated' }), /not for sale/);
     // a save keeps the variation, and drops one it does not know or that sits on a material

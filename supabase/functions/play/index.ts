@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7fbce41b25d4af6f61a4b2b1753e32fbf33088e5ac8f55bf18aac800be214833","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"67dc7ba51eecebf959bec3be8052deaee6e7b0e42e5b163efbe322dc3407f2bc","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -46,11 +46,12 @@ var T = {
   // Pack's Exotic counts for nothing today and starts coming out of it when the first Exotic creature
   // is added. `extra` is one more card, on top of what the pack holds, in `pct` packs of a hundred:
   // a crafting material. A pack with no price cannot be bought.
-  // `mutation`: every card of that pack is a variation, golden or rainbow, by these odds in a hundred.
+  // `mutation`: every card of that pack is a variation, golden or rainbow, by these odds in a hundred,
+  // rolled for each card. The Mutated Pack is the Starter Pack mutated: the same cards and tiers.
   packs: {
     starter: { name: "Starter Pack", price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 } },
     beginner: { name: "Beginner Pack", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, extra: { rarity: "junk", pct: 4 } },
-    mutated: { name: "Mutated Pack", price: null, holds: { creature: 1 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } }
+    mutated: { name: "Mutated Pack", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } }
   },
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.

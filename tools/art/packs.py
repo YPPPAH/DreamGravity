@@ -113,7 +113,7 @@ def build():
         'basic': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#f6c14a', _emblem_star),
         'beginner': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#f6c14a', _emblem_star),
         'starter': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', '#e6ecf8', _emblem_sun, '#ffe07a', '#ffb347'),
-        'mutated': lambda: pack('#2c2548', '#161228', '#5a4c8a', '#ffd24a', _emblem_mutation),
+        'mutated': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', '#ffd24a', _emblem_mutation),
         'fire': lambda: pack('#c8382a', '#7a1c1c', '#f0704a', '#ffd24a', _emblem_flame),
         'water': lambda: pack('#2f6fc8', '#1b3f86', '#6fb0ff', '#d8f6ff', _emblem_drop),
         'earth': lambda: pack('#3f8a3a', '#1f5a2a', '#7fc85a', '#e8d8a0', _emblem_leaf),
