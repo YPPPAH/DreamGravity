@@ -1,14 +1,15 @@
 // Browser walk-through: takes a brand-new player through the whole game, walking the outpost from
 // place to place, and saves a screenshot of every step to build/shots/. Fails on any console error,
 // failed request or uncaught exception.
-//   DG_NODE_MODULES=<folder with playwright-core and @sparticuz/chromium> node tools/e2e/run.mjs [phone|desktop|server|lobby]
+//   DG_NODE_MODULES=<folder with playwright-core and @sparticuz/chromium> node tools/e2e/run.mjs [phone|desktop|server|lobby|link]
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser, openPage, shoot, ROOT, SHOTS } from './browser.mjs';
 import { startServer } from './serve.mjs';
+import { startRealtime } from './realtime-fake.mjs';
 
 const SIZES = { phone: { width: 390, height: 844, scale: 2 }, desktop: { width: 1280, height: 800, scale: 1 } };
-const which = ['server', 'lobby'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
+const which = ['server', 'lobby', 'link'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
 const server = await startServer(ROOT, { test: true });
 const browser = await launchBrowser();
 let failed = false;
@@ -65,11 +66,21 @@ async function walk(name) {
     await page.waitForTimeout(400);
     await shot('world-new');
 
-    // ---- the world: seven places, a hint for the new player, and a hero that walks
-    check(await page.locator('.place').count() === 7, 'the outpost should have seven places');
+    // ---- the world: eight places, a hint for the new player, and a hero that walks
+    check(await page.locator('.place').count() === 8, 'the outpost should have eight places');
     check(await page.locator('.actor').count() === 1, 'the hero should be standing in the outpost');
     check(/chest/i.test(await page.locator('.world-hint').innerText()), 'a new player should be pointed to the chest');
     check(/^v\d+\.\d+\.\d+$/.test(await page.locator('.version').innerText()), 'the version should show in the top bar');
+    // ---- what is new: the version is a button, marked until the list has been looked at
+    check(await page.locator('.version.has-news').count() === 1, 'a version the player has not read about should be marked as new');
+    await page.locator('.version').click();
+    await page.waitForSelector('.news');
+    const newest = await page.locator('.news-entry').first().innerText();
+    check(newest.includes(await page.locator('.top .version').innerText()), `the list of what is new should start with the version being played (${newest.split('\n')[0]})`);
+    check(await page.locator('.news-entry').count() >= 2 && await page.locator('.news-entry.is-latest .news-notes li').count() >= 3, 'and go on with the updates before it');
+    await shot('whats-new');
+    await click('Close');
+    check(await page.locator('.version.has-news').count() === 0, 'once looked at, the mark should go');
     const places = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.place, in: b.left >= -1 && b.top >= 0 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1 }; }));
     check(places.every((p) => p.in), `every place should be on screen without scrolling (off screen: ${places.filter((p) => !p.in).map((p) => p.id).join(', ')})`);
     const labels = await page.evaluate(() => [...document.querySelectorAll('.place-label')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.place, l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
@@ -191,13 +202,13 @@ async function walk(name) {
     // ---- the book and the forge
     await visit('book');
     await shot('book');
-    check(await page.locator('.grid .card').count() === 24, 'the book should hold the 24 creatures');
+    check(await page.locator('.grid .card').count() === 44, `the book should hold the 44 creatures (it holds ${await page.locator('.grid .card').count()})`);
     await page.locator('.grid button.card').first().click();
     await shot('book-detail');
     await click('Close');
     await visit('forge');
     await shot('forge');
-    check(await page.locator('.grid .card').count() === 28, 'the forge should hold the 28 equipment and blessings');
+    check(await page.locator('.grid .card').count() === 32, `the forge should hold the 28 equipment and blessings and the 4 materials (it holds ${await page.locator('.grid .card').count()})`);
     // the cards of the book and the forge are a size smaller than the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
     check(small.w < chestCard && small.perRow >= 2, `the forge's cards should be smaller than the chest's (${small.w} against ${chestCard}) and stand side by side (${small.perRow} a row)`);
@@ -369,6 +380,8 @@ async function walk(name) {
         await page.waitForTimeout(1500);
         await shot('farm-running');
         const f = await dg('__dg.store.save.farm');
+        const farmSays = (await page.locator('.farm-won').innerText()).replace(/\s+/g, ' ').trim();
+        check(farmSays === `${f.wins} ${f.wins === 1 ? 'game' : 'games'} won in stage 1`, `the Farm should say how many games were won in the stage (it says "${farmSays}")`);
         check(f.wins + f.losses >= 1, 'the Farm should have fought at least once');
         const xp1 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
         check(f.wins === 0 || xp1 > xp0, 'a Farm win should give XP');
@@ -376,7 +389,8 @@ async function walk(name) {
         await leave();
         await shot('world-farming');
         check(await page.locator('.mini--mine').count() >= 1 && await page.locator('.mini--foe').count() >= 1, 'with the Farm on, the squad should be seen sparring in the training ring');
-        check(/On, stage 1/.test(await page.locator('.place-label[data-place="farm"]').innerText()), 'the ring\'s name plate should say the Farm is on');
+        const wonText = `${f.wins} ${f.wins === 1 ? 'game' : 'games'} won in stage 1`;
+        check((await page.locator('.place-label[data-place="farm"]').innerText()).includes(wonText), `the ring's name plate should say "${wonText}" (it says "${(await page.locator('.place-label[data-place="farm"]').innerText()).replace(/\n/g, ' / ')}")`);
     }
 
     // ---- five hours away
@@ -391,21 +405,91 @@ async function walk(name) {
     check(await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)') > xpAway0, 'and XP');
     note(`away: coins ${coins0} -> ${coins1}`);
 
-    // ---- the shop
+    // ---- the shop: nothing but each pack's picture, its name, and its price on the button
     await visit('shop');
     await shot('shop');
-    check(await page.locator('.offer').count() === 1, 'the shop should sell one kind of pack');
-    const buy = page.getByRole('button', { name: 'Buy', exact: true });
-    check(await buy.count() === 1, 'five hours of coins should be enough for a pack');
-    if (await buy.count()) {
+    check(await page.locator('.offer').count() === 2, 'the shop should sell two kinds of pack');
+    const offers = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => ({ pack: el.dataset.pack, text: el.innerText.replace(/\s+/g, ' ').trim(), off: el.querySelector('.offer-buy').disabled })));
+    // (what is read off the screen is in capitals where the page draws it so)
+    check(JSON.stringify(offers.map((o) => [o.pack, o.text.toUpperCase()])) === JSON.stringify([['starter', 'STARTER PACK 150'], ['beginner', 'BEGINNER PACK 200']]), `an offer should be a name and a price and nothing else (${JSON.stringify(offers)})`);
+    check((await page.locator('.screen.shop').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'STARTER PACK 150 BEGINNER PACK 200', `and the shop should say nothing else (${JSON.stringify(await page.locator('.screen.shop').innerText())})`);
+    // a press on the pack's picture shows what is in it
+    await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
+    await page.waitForSelector('.odds');
+    const odds = (await page.locator('.odds-list').innerText()).replace(/\s+/g, ' ').trim();
+    check(odds === 'Basic 60% Uncommon 30% Rare 10% Junk 4% one extra card', `the Beginner Pack's sheet should give its odds (${odds})`);
+    await shot('shop-odds');
+    await click('Close');
+    const buy = page.locator('.offer[data-pack="starter"] .offer-buy');
+    check(await buy.isEnabled(), 'five hours of coins should be enough for a Starter Pack');
+    if (await buy.isEnabled()) {
         const packs0 = await dg('__dg.store.save.packs.starter');
-        await buy.first().click();
+        await buy.click();
         await shot('shop-bought');
-        check(await dg('__dg.store.save.coins') < coins1, 'buying a pack should cost coins');
+        check(await dg('__dg.store.save.coins') === coins1 - 150, 'buying a pack should cost its price');
         check(await dg('__dg.store.save.packs.starter') === packs0 + 1, 'and add a Starter Pack');
+        check(await page.locator('.held-pack').count() === 1 && /x1/.test(await page.locator('.held-n').innerText()), 'the pack bought should lie in the shop, ready to open');
         await leave();
         check(await page.locator('.place-label[data-place="chest"].is-alert').count() === 1, 'the chest should wave while a pack is waiting');
     }
+    // ---- the Beginner Pack: too dear at first; after more Farm it is bought, and holds nothing Common
+    await visit('shop');
+    if (await dg('__dg.store.save.coins') < 200) check(await page.locator('.offer[data-pack="beginner"] .offer-buy').isDisabled(), 'a pack the coins do not pay for cannot be bought');
+    await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(8 * 3600 * 1000); await __dg.store.sync(); })()');
+    await page.waitForSelector('.away');
+    await click('Collect');
+    const rich = await dg('__dg.store.save.coins');
+    const dear = page.locator('.offer[data-pack="beginner"] .offer-buy');
+    check(rich >= 200 && await dear.isEnabled(), `eight more hours of Farm should pay for a Beginner Pack (${rich} coins)`);
+    if (await dear.isEnabled()) {
+        await dear.click();
+        check(await dg('__dg.store.save.coins') === rich - 200 && await dg('__dg.store.save.packs.beginner') === 1, 'a Beginner Pack should cost 200 coins');
+        await toastGone().catch(() => {});
+        await page.locator('.held-pack[aria-label^="Open Beginner Pack"]').click();
+        await page.waitForSelector('.pack-open');
+        const before = await dg('Object.keys(__dg.store.save.cards)');
+        await page.locator('.pack-open').click();
+        await page.waitForSelector('.opening-cards .card--back');
+        await click('Turn all over');
+        await page.waitForFunction(() => !document.querySelector('.opening-cards .card--back'), null, { timeout: 5000 });
+        await page.waitForTimeout(300);
+        const got = await page.evaluate(async (had) => {
+            const { CARDS } = await import('./js/data/cards.js');
+            return Object.keys(window.__dg.store.save.cards).filter((uid) => !had.includes(uid)).map((uid) => { const d = CARDS[window.__dg.store.save.cards[uid].id]; return { name: d.name, kind: d.kind, rarity: d.rarity }; });
+        }, before);
+        await shot('beginner-opened');
+        const fighters = got.filter((c) => c.kind === 'creature');
+        check(fighters.length === 3 && fighters.every((c) => ['basic', 'uncommon', 'rare'].includes(c.rarity)), `a Beginner Pack should hold three creatures, none of them Common (${JSON.stringify(got)})`);
+        check(got.length === 3 || (got.length === 4 && got.filter((c) => c.kind === 'material').length === 1), `and at most one extra card, a material (${JSON.stringify(got)})`);
+        check(await page.locator('.opening-cards .card').count() === got.length, 'every card of the pack should be shown');
+        note(`beginner pack: ${got.map((c) => `${c.name} (${c.rarity})`).join(', ')}`);
+        await page.locator('.opening').getByRole('button', { name: /^(Done|Open next)/ }).last().click();
+    }
+    await leave();
+
+    // ---- the campfire: the world map, with the Outpost and three places still to come
+    await visit('map');
+    await page.waitForSelector('.map-land img');
+    await page.waitForTimeout(200);
+    const heroAtFire = await page.evaluate(() => ({ flipped: !!document.querySelector('.actor--me .actor-clip.is-flipped'), hero: window.__dg.world.hero }));
+    check(heroAtFire.flipped, 'at the campfire the hero should stand beside it and look at it');
+    const mapPlaces = await page.evaluate(() => [...document.querySelectorAll('.map-place')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.place, soon: el.classList.contains('is-soon'), here: el.classList.contains('is-here'), in: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, w: b.width }; }));
+    check(JSON.stringify(mapPlaces.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['pond', false, true], ['plaza', false, true], ['neighborhood', false, true]]), `the map should show the Village, and three places as coming soon (${JSON.stringify(mapPlaces)})`);
+    check(mapPlaces.every((p) => p.in && p.w >= 30), `every place of the map should be on screen and large enough to press (${JSON.stringify(mapPlaces)})`);
+    const mapLabels = await page.evaluate(() => [...document.querySelectorAll('.map-label')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
+    check(JSON.stringify(mapLabels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'FISHING POND COMING SOON', 'PLAZA COMING SOON', 'NEIGHBORHOOD COMING SOON']), `each place of the map should have its name plate (${JSON.stringify(mapLabels.map((l) => l.text))})`);
+    const mapClash = mapLabels.flatMap((a, i) => mapLabels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
+    check(!mapClash.length, `the map's name plates should not cover each other (${mapClash.join(', ')})`);
+    check(mapLabels.every((l) => l.l >= 0 && l.r <= SIZES[name].width), `and should be whole on screen (${JSON.stringify(mapLabels.filter((l) => l.l < 0 || l.r > SIZES[name].width).map((l) => l.text))})`);
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the map should not make the page wider than the screen');
+    await shot('world-map');
+    await toastGone().catch(() => {});
+    await page.locator('.map-place[data-place="pond"]').click();
+    await page.getByText('Fishing Pond: coming soon.').waitFor({ timeout: 3000 }).catch(() => check(false, 'a place that is not there yet should say so when pressed'));
+    check(await page.locator('.placepanel[data-place="map"]').isVisible(), 'and the map should stay open');
+    await page.locator('.map-place[data-place="outpost"]').click();
+    await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'a press on the Outpost should go back to it'));
+    check(/World map/i.test(await page.locator('.place-label[data-place="map"]').innerText()), 'the campfire\'s name plate should say what it opens');
 
     // ---- settings (the gear), and the game surviving a reload
     await leave();
@@ -574,7 +658,8 @@ async function lobbyWalk() {
     const join = async (who, size) => {
         const p = await openPage(browser, `${server.url}/index.html`, size);
         await p.page.waitForSelector('.worldview');
-        await p.page.waitForFunction(() => window.__dg.lobby.status.state === 'on');
+        const on = await p.page.waitForFunction(() => window.__dg.lobby.status.state === 'on', null, { timeout: 10000 }).then(() => true, () => false);
+        check(on, `${who} should arrive in the outpost's channel`);
         const me = { who, ...p, ...outpost(p.page), key: await p.page.evaluate(() => window.__dg.lobby.key), others: () => p.page.evaluate(() => window.__dg.world.players) };
         players.push(me);
         return me;
@@ -621,6 +706,40 @@ async function lobbyWalk() {
     check(await seesAt(ben, ana.key, [hero.x, hero.y]), 'and seen stopping where they stopped');
     check(await said('go') - keyGoes <= 3, `a short walk with the keys should be a few messages (it was ${await said('go') - keyGoes})`);
 
+    // ---- away from the game: nobody touches it for two minutes, and the others see "AFK zzz" over the head, the z's moving
+    const afkOn = (who, want) => who.page.waitForFunction((w) => window.__dg.world.players[0]?.afk === w, want, { timeout: 8000 }).then(() => true, () => false);
+    check((await ben.others())[0].afk === false && await ben.page.locator('.nametag--other .nametag-afk').isHidden(), 'a player who is playing should not be marked as away');
+    await ana.page.evaluate(() => window.__dg.idle(130000));
+    check(await afkOn(ben, true), 'a player nobody has touched the game of for two minutes should be seen as away');
+    const mark = ben.page.locator('.nametag--other .nametag-afk');
+    check(await mark.isVisible() && /^AFK\s*zzz$/i.test((await mark.innerText()).trim()), `and the mark over the head should say "AFK zzz" (${JSON.stringify(await mark.innerText().catch(() => ''))})`);
+    // the z's are not still: each rises and lights up in its turn, one after the other
+    const zs = await mark.locator('.zzz > i').evaluateAll((els) => els.map((el) => { const s = getComputedStyle(el); return [s.animationName, s.animationDuration, s.animationIterationCount, s.animationDelay, s.animationPlayState]; }));
+    check(zs.length === 3 && zs.every((z) => z[0] === 'zzz' && z[1] === '2.4s' && z[2] === 'infinite' && z[4] === 'running') && new Set(zs.map((z) => z[3])).size === 3,
+        `and its three z's should move, one after the other (${JSON.stringify(zs)})`);
+    const lift = async () => mark.locator('.zzz > i').evaluateAll((els) => els.map((el) => `${getComputedStyle(el).transform}|${getComputedStyle(el).opacity}`).join(' '));
+    const poses = new Set();
+    for (let i = 0; i < 8; i++) { poses.add(await lift()); await ben.page.waitForTimeout(150); }
+    check(poses.size >= 3, `(seen moving: ${poses.size} different poses in a second)`);
+    check(await ben.page.locator('.actor--other.is-afk').count() === 1, 'and the character should be drawn as resting');
+    check(await ana.page.locator('.nametag--me .nametag-afk').isVisible(), 'the player\'s own character should show it too');
+    await ben.page.waitForTimeout(600);
+    await shoot(ben.page, 'lobby-02-afk');
+    // a touch of the game brings the player back
+    await ana.page.mouse.move(180, 400);
+    await ana.page.mouse.move(190, 410);
+    check(await ana.page.locator('.nametag--me .nametag-afk').isHidden(), 'touching the game should take the mark off the player\'s own character at once');
+    check(await afkOn(ben, false), 'and off it for the others a moment later');
+    // out of sight (another tab, a locked phone): told at once; and a player who then walks is awake at once
+    await ana.page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    check(await afkOn(ben, true), 'a player whose game goes out of sight should be seen as away');
+    await ana.page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+    const walks = await said('go');
+    await ana.visit('book');
+    check(await afkOn(ben, false) && await seesAt(ben, ana.key, spots.book), 'a player who is back and walks should be seen awake and walking');
+    check(await said('go') - walks === 1, 'with one message for the walk, as always');
+    await ana.leave();
+
     // ---- a name and a cloak: chosen in Settings, checked by the server, seen by the others
     await ben.click('Settings');
     await ben.page.waitForSelector('.placepanel[data-place="settings"]');
@@ -635,7 +754,7 @@ async function lobbyWalk() {
     await ben.page.locator('.cloak[data-look="gold"]').click();
     await ben.page.waitForSelector('.cloak.is-on[data-look="gold"]');
     await ben.page.waitForTimeout(250);
-    await shoot(ben.page, 'lobby-02-settings');
+    await shoot(ben.page, 'lobby-03-settings');
     check(await ben.page.getByLabel('Your name').inputValue() === 'Zoë B' && first !== 'Zoë B', 'the name field should show the new name, tidied');
     check(await ana.page.waitForFunction(() => { const p = window.__dg.world.players[0]; return p && p.name === 'Zoë B' && p.look === 'gold'; }, null, { timeout: 8000 }).then(() => true, () => false),
         `the others should see the new name and cloak (${JSON.stringify((await ana.others())[0])})`);
@@ -653,7 +772,7 @@ async function lobbyWalk() {
     await ben.page.waitForSelector('.nametag--other .nametag-said:not([hidden]) img', { timeout: 6000 }).catch(() => check(false, 'a pack opened by one player should show over their head for the others'));
     check(/icon\/(pack|star)\.png$/.test(await ben.page.locator('.nametag--other .nametag-said img').getAttribute('src').catch(() => '')), 'and it should be the picture of a pack (or a star for a perfect card)');
     await ben.page.waitForTimeout(350);
-    await shoot(ben.page, 'lobby-03-pack-opened');
+    await shoot(ben.page, 'lobby-04-pack-opened');
     await ana.click('Turn all over');
     await ana.page.waitForTimeout(700);
     await ana.click('Done');
@@ -670,25 +789,153 @@ async function lobbyWalk() {
     check(await cho.page.locator('.world-crowd').innerText() === '3 here', 'the count should say three are here');
     check((await cho.others()).some((p) => p.name === 'Zoë B' && p.look === 'gold'), 'the newcomer should see the chosen name and cloak');
     await cho.page.waitForTimeout(300);
-    await shoot(cho.page, 'lobby-04-three-here');
+    await shoot(cho.page, 'lobby-05-three-here');
 
-    // ---- leaving: closing the game takes the player out of the others' outpost
+    // ---- out of sight for long (another tab, a window behind others): the player stays in the outpost,
+    // marked as away, for as long as the game is open. Ten minutes pass on that page's clock at once.
+    const seen = (who, key) => who.page.evaluate((k) => window.__dg.world.players.find((p) => p.key === k) || null, key);
+    const seenAway = (who, key) => who.page.waitForFunction((k) => window.__dg.world.players.find((p) => p.key === k)?.afk === true, key, { timeout: 8000 }).then(() => true, () => false);
+    await cho.page.clock.install();
+    await cho.page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    });
+    check(await seenAway(ana, cho.key) && await seenAway(ben, cho.key), 'a player whose game goes out of sight should be seen as away by everybody');
+    await cho.page.clock.fastForward(10 * 60 * 1000);
+    await ana.page.waitForTimeout(2000);                 // (longer than a change of presence takes to arrive)
+    check((await seen(ana, cho.key))?.afk === true && (await seen(ben, cho.key))?.afk === true && (await ana.others()).length === 2,
+        `ten minutes out of sight, the player should still be in the outpost, marked as away (${JSON.stringify(await seen(ana, cho.key))})`);
+    check(await ana.page.locator('.world-crowd').innerText() === '3 here' && await ana.page.locator('.actor--other.is-afk').count() === 1, 'and still be counted and drawn, resting');
+    check(await cho.page.evaluate(() => window.__dg.lobby.status.state) === 'on', 'its own game should still be in the channel');
+    await ana.leave();
+    await ana.page.waitForTimeout(400);
+    await shoot(ana.page, 'lobby-06-out-of-sight');
+
+    // ---- a game opened out of sight (a tab opened in the background) arrives all the same, with the mark
+    const dee = await openPage(browser, `${server.url}/index.html`, { ...SIZES.phone, init: () => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    } });
+    players.push({ who: 'dee', ...dee });
+    await dee.page.waitForSelector('.worldview');
+    check(await dee.page.waitForFunction(() => window.__dg.lobby.status.state === 'on', null, { timeout: 10000 }).then(() => true, () => false), 'a game opened out of sight should arrive in the outpost too');
+    const deeKey = await dee.page.evaluate(() => window.__dg.lobby.key);
+    check(await sees(ana, 3) && await seenAway(ana, deeKey), 'and the others should see that player, marked as away');
+    check(await ana.page.locator('.actor--other.is-afk').count() === 2, 'two characters should be resting now');
+
+    // ---- leaving: closing the game takes the player out of the others' outpost, on screen or not
     await ben.context.close();
-    check(await sees(ana, 1) && await sees(cho, 1), 'a player who closes the game should vanish from the others\' outpost');
+    check(await sees(ana, 2), 'a player who closes the game should vanish from the others\' outpost');
     await cho.context.close();
+    check(await sees(ana, 1) && (await ana.others())[0].key === deeKey, 'and so should one whose game was out of sight when it was closed');
+    await dee.context.close();
     check(await sees(ana, 0) && await ana.page.locator('.world-crowd').isHidden() && await ana.page.locator('.actor').count() === 1, 'and the last one should be alone again');
 
     // ---- what went over the wire: nothing the real server would punish, and nothing but what is drawn
     const end = await stats();
     check(!end.broken.length, `the channel's limits should be kept (${end.broken.join('; ')})`);
     const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
-    check(records.length >= 4 && records.every((keys) => keys === 'look,n,name,x,y'), `a presence record should hold a name, a cloak and a place, nothing else (${[...new Set(records)].join(' | ')})`);
+    check(records.length >= 4 && records.every((keys) => keys === 'look,n,name,x,y' || keys === 'look,n,name,x,y,z'), `a presence record should hold a name, a cloak, a place and whether the player is away, nothing else (${[...new Set(records)].join(' | ')})`);
+    check(records.includes('look,n,name,x,y,z'), 'and a player who was away should have said so in it');
     check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');
     console.log(`  [lobby] said in all: ${JSON.stringify(end.said)}, ${end.tracks} presence records, ${end.joins} joins`);
     const problems = players.flatMap((p) => p.problems.map((text) => `${p.who}: ${text}`));
     if (problems.length) { failed = true; console.log(`  [lobby] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
     console.log(`  [lobby] done, ${problems.length} page problems`);
     await ana.context.close();
+}
+
+// The game's live link itself (outpostLink and openClient in js/ui/cloud.js) with the real client
+// library, against a stand-in for the live service (realtime-fake.mjs). A player whose game is open but
+// out of sight stays in the outpost, so the link has to live on in a hidden page: its connection must
+// be kept alive though the page's timers are slowed, and must come back by itself when it is cut.
+// Beside the link runs the same library with nothing done for it (`plain`): it shows what a browser
+// does to a hidden page, so that these checks cannot pass by doing nothing.
+async function linkWalk() {
+    const check = (ok, text) => { if (!ok) { failed = true; console.log(`  [link] FAILED: ${text}`); } };
+    const rt = await startRealtime();
+    const { page, context, problems } = await openPage(browser, `${server.url}/tools/e2e/blank.html`, SIZES.desktop);
+    try {
+        await page.evaluate(async (url) => {
+            const { openClient, outpostLink } = await import('./js/ui/cloud.js');
+            const L = window.__link = { status: [], seen: [], plainStatus: [] };
+            L.client = await openClient(url, 'test-key', { heartbeatIntervalMs: 1000 });
+            // as the outpost does (js/ui/lobby.js): each time the channel is joined, the player's record is written
+            const record = () => ({ name: 'Ana', look: 'red', x: 10, y: 20, n: L.status.length, z: 1 });
+            L.link = outpostLink(L.client, {
+                key: 'abcd1234',
+                onStatus: (state) => { L.status.push(state); if (state === 'on') L.link.track(record()); },
+                onPresence: (records) => { L.seen.push(records); },
+                onMessage: () => {},
+            });
+            L.plain = window.supabase.createClient(url, 'test-key', { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'plain' }, realtime: { heartbeatIntervalMs: 1000 } });
+            L.plain.channel('plain').subscribe((status) => L.plainStatus.push(status));
+        }, rt.url);
+        const both = await page.waitForFunction(() => window.__link.status.at(-1) === 'on' && window.__link.plainStatus.at(-1) === 'SUBSCRIBED', null, { timeout: 10000 }).then(() => true, () => false);
+        check(both, `the link should join the channel of the stand-in service (${JSON.stringify(await page.evaluate(() => [window.__link.status, window.__link.plainStatus]))})`);
+        if (!both) return;
+        /** The connections (numbered by the stand-in) on which a channel was joined, oldest first. */
+        const joins = (topic) => rt.heard.filter((m) => m.event === 'phx_join' && m.topic === topic);
+        const tracks = () => rt.heard.filter((m) => m.event === 'presence' && m.payload?.event === 'track').map((m) => m.payload.payload);
+        const beats = (conn) => rt.heard.filter((m) => m.event === 'heartbeat' && m.conn === conn).length;
+        const join = joins('realtime:outpost')[0];
+        check(joins('realtime:outpost').length === 1 && join.payload?.config?.private === true && join.payload.config.presence?.key === 'abcd1234',
+            `the outpost's channel should be joined once, as a private one, under the player's key (${JSON.stringify(join?.payload?.config)})`);
+        await page.waitForFunction(() => window.__link.seen.at(-1)?.abcd1234?.[0]?.name === 'Ana', null, { timeout: 5000 }).catch(() => check(false, 'the player\'s record should come back from the channel as presence'));
+        check(tracks().length === 1 && tracks()[0].z === 1 && tracks()[0].name === 'Ana', `and the record should have been written once (${JSON.stringify(tracks())})`);
+
+        // ---- timers slowed as a hidden page's are (at worst one a minute): the connection is still kept alive
+        const mine = join.conn;
+        const other = joins('realtime:plain')[0].conn;
+        await page.evaluate(() => {
+            window.__real = { setTimeout: window.setTimeout, setInterval: window.setInterval };
+            const slow = (real) => (fn, ms, ...rest) => real.call(window, fn, ms >= 500 ? Math.max(ms, 60000) : ms, ...rest);
+            window.setTimeout = slow(window.__real.setTimeout);
+            window.setInterval = slow(window.__real.setInterval);
+        });
+        const before = [beats(mine), beats(other)];
+        await page.waitForTimeout(4500);
+        const sent = [beats(mine) - before[0], beats(other) - before[1]];
+        check(sent[0] >= 3, `with the page's timers slowed, the link should still say every second that it is there (it did ${sent[0]} times in 4.5 seconds)`);
+        check(sent[1] <= 2, `(the check itself: the library on the page's own timers should fall silent then, and it spoke ${sent[1]} times)`);
+        await page.evaluate(() => { window.setTimeout = window.__real.setTimeout; window.setInterval = window.__real.setInterval; });
+
+        // ---- out of sight, and the connection is cut: the link comes back by itself, and says again who is here
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+            document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+        });
+        await page.waitForTimeout(200);
+        rt.cut();
+        const lost = await page.waitForFunction(() => window.__link.status.includes('off') && window.__link.plainStatus.includes('CHANNEL_ERROR'), null, { timeout: 5000 }).then(() => true, () => false);
+        check(lost, 'a cut connection should be noticed');
+        const back = await page.waitForFunction(() => window.__link.status.at(-1) === 'on' && window.__link.status.includes('off'), null, { timeout: 15000 }).then(() => true, () => false);
+        check(back, `a hidden page whose connection was cut should be back in the channel by itself (${JSON.stringify(await page.evaluate(() => window.__link.status))})`);
+        await page.waitForTimeout(500);
+        check(joins('realtime:outpost').length === 2 && joins('realtime:outpost')[1].conn !== mine, 'over a new connection, joined once more');
+        check(tracks().length === 2 && tracks()[1].z === 1, `and it should say again that the player is here, and away (${JSON.stringify(tracks())})`);
+        check(await page.evaluate(() => window.__link.plain.realtime.isConnected()) === false && joins('realtime:plain').length === 1,
+            '(the check itself: the library alone should still be waiting for the page to be looked at)');
+
+        // ---- on screen again: here the library mends itself, and the link leaves it to that
+        await page.evaluate(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); });
+        check(await page.waitForFunction(() => window.__link.plainStatus.at(-1) === 'SUBSCRIBED', null, { timeout: 8000 }).then(() => true, () => false), 'a page that is looked at again should mend its connection by itself');
+        await page.waitForTimeout(1500);
+        check(joins('realtime:outpost').length === 2 && await page.evaluate(() => window.__link.status.at(-1)) === 'on', 'and the link, which was back already, should not join again');
+
+        // ---- the game is closed: the connection ends at once, which is when the character goes
+        check(rt.open() === 2, `both connections should be open until the page is closed (${rt.open()})`);
+        await page.close();
+        for (let i = 0; i < 30 && rt.open(); i++) await new Promise((done) => setTimeout(done, 100));
+        check(rt.open() === 0, `closing the game should end its connection at once (${rt.open()} still open)`);
+        if (problems.length) { failed = true; console.log(`  [link] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
+        console.log(`  [link] done: ${rt.heard.filter((m) => m.event === 'heartbeat').length} heartbeats, ${joins('realtime:outpost').length} joins, ${tracks().length} presence records, ${problems.length} page problems`);
+    } finally {
+        await context.close();
+        await rt.close();
+    }
 }
 
 try {
@@ -703,6 +950,10 @@ try {
     if (!process.argv[2] || process.argv[2] === 'lobby') {
         console.log('walk-through: the other players (stand-in channel)');
         await lobbyWalk();
+    }
+    if (!process.argv[2] || process.argv[2] === 'link') {
+        console.log('walk-through: the live link, out of sight (real client library, stand-in service)');
+        await linkWalk();
     }
 } catch (e) {
     failed = true;

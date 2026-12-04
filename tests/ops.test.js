@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { levelOf, totalXpFor, valueOf, statsOf, rolledStats, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp, evenQuality, isPerfect } from '../js/game/cards.js';
+import { levelOf, totalXpFor, valueOf, statsOf, rolledStats, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp, evenQuality, isPerfect, topLevel, isCatchingUp, catchUpXp, gainFarmXp, feedXpOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan } from '../js/game/ops.js';
 import { advanceClock, coinsPerHour } from '../js/game/idle.js';
@@ -98,6 +98,186 @@ test('buying packs costs coins', () => {
     assert.equal(save.packs.starter, T.start.packs.starter + 1);
     assert.throws(() => op(save, { type: 'buyPack', pack: 'starter' }), new RegExp(`${price - 10} more coins`));
     assert.throws(() => op(save, { type: 'buyPack', pack: 'gold' }), /not for sale/);
+});
+
+test('the Beginner Pack: 200 coins, three creatures that are never Common, and now and then a material on top', () => {
+    let save = newSave(1, NOW);
+    assert.throws(() => op(save, { type: 'buyPack', pack: 'beginner' }), /50 more coins/, 'a new player cannot afford it yet');
+    assert.throws(() => op(save, { type: 'openPack', pack: 'beginner' }), /no pack of that kind/);
+    save.coins = 450;
+    save = op(save, { type: 'buyPack', pack: 'beginner' }).save;
+    save = op(save, { type: 'buyPack', pack: 'beginner' }).save;
+    assert.deepEqual([save.coins, save.packs], [50, { starter: 1, beginner: 2 }]);
+    const opened = op(save, { type: 'openPack', pack: 'beginner' });
+    assert.equal(opened.save.packs.beginner, 1);
+    const design = (s0, c) => CARDS[s0.cards[c.uid].id];
+    assert.ok(opened.result.cards.slice(0, 3).every((c) => design(opened.save, c).kind === 'creature' && ['basic', 'uncommon', 'rare'].includes(design(opened.save, c).rarity)));
+    // over many packs: every one gives its three creatures; a few give a fourth card, a material the player keeps
+    let extras = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+        let s = newSave(seed, NOW);
+        s.packs.beginner = 1;
+        const r = op(s, { type: 'openPack', pack: 'beginner' });
+        s = r.save;
+        assert.deepEqual(mintPlan(newSaveWith(seed), { type: 'openPack', pack: 'beginner' }), r.result.cards.map((c) => s.cards[c.uid].id), 'the server asks for a number for every card, the extra one too');
+        assert.ok(r.result.cards.length === 3 || r.result.cards.length === 4);
+        if (r.result.cards.length < 4) continue;
+        extras++;
+        const extra = s.cards[r.result.cards[3].uid];
+        assert.deepEqual([CARDS[extra.id].kind, CARDS[extra.id].rarity, extra.q, extra.xp], ['material', 'junk', {}, 0]);
+        assert.equal(s.index[extra.id].n, 1, 'it is in the index like any other card');
+        assert.doesNotThrow(() => validate(structuredClone(s)));
+        assert.deepEqual(migrate(JSON.stringify(s)).cards, s.cards, 'and survives being saved and read again');
+        // a material is no fighter and no food: it stays out of the squad, and Auto squad never picks it
+        const s2 = op(s, { type: 'autoSquad' }).save;
+        assert.ok(!squadUids(s2).includes(r.result.cards[3].uid));
+        for (const role of ['c', 'e', 'b']) assert.throws(() => op(s, { type: 'setSquad', slot: 0, role, uid: r.result.cards[3].uid }), /That slot takes/);
+        const eater = r.result.cards[0].uid;
+        assert.throws(() => op(s, { type: 'feed', target: eater, fodder: [r.result.cards[3].uid] }), /kept for crafting/);
+        assert.throws(() => op(s, { type: 'feed', target: r.result.cards[3].uid, fodder: [eater] }), /no levels/);
+        assert.throws(() => op(s, { type: 'startExpedition', tier: 'short', cards: [r.result.cards[3].uid] }), /Only creatures/);
+    }
+    assert.ok(extras >= 4 && extras <= 40, `a material came in ${extras} of 400 packs (the pack says ${T.packs.beginner.extra.pct}%)`);
+    function newSaveWith(seed) { const s = newSave(seed, NOW); s.packs.beginner = 1; return s; }
+});
+
+test('catching up: a card below the highest level the player has gains Farm XP several times as fast, up to that level', () => {
+    const pct = T.catchUp.xpPct;
+    assert.ok(pct >= 200 && pct <= 600, 'clearly faster, not instant');
+    const card = (id, level, more = 0) => ({ id, n: 1, q: evenQuality(id, 50), xp: totalXpFor(level) + more, at: NOW });
+    // ---- the rule by itself
+    assert.equal(topLevel({ a: card('ember_fox', 3), b: card('torch', 9), c: card('pike', 1) }), 9);
+    assert.equal(topLevel({}), 1);
+    const low = card('ember_fox', 2);
+    assert.equal(isCatchingUp(low, 9), true);
+    assert.equal(isCatchingUp(card('ember_fox', 9), 9), false, 'level with it: nothing to catch up');
+    assert.equal(isCatchingUp(card('ember_fox', 12), 9), false);
+    assert.equal(isCatchingUp(card('ember_fox', T.level.max.common), 30), false, 'a card at its own limit cannot go further');
+    assert.equal(isCatchingUp({ id: 'pebble', n: 1, q: {}, xp: 0, at: NOW }, 30), false, 'a material has no levels');
+    assert.equal(catchUpXp(low, 10, 9), Math.floor(10 * pct / 100), 'far below: every point counts several times');
+    assert.equal(catchUpXp(card('ember_fox', 9), 10, 9), 10, 'level with it: as it is');
+    assert.equal(catchUpXp(card('ember_fox', 12), 10, 9), 10);
+    assert.equal(catchUpXp(low, 0, 9), 0);
+    // crossing the line: fast up to it, plain after it
+    const short = 40;
+    const near = card('ember_fox', 9, -short);
+    assert.equal(catchUpXp(near, 100, 9), short + 100 - Math.ceil(short * 100 / pct));
+    assert.equal(catchUpXp(near, Math.ceil(short * 100 / pct), 9), short, 'exactly enough to get level');
+    // a Common chasing a level it can never reach is fast up to its own limit, and gainXp stops it there
+    const capped = card('ember_fox', T.level.max.common, -30);
+    assert.ok(catchUpXp(capped, 1000, 30) >= 1000);
+    for (const c of [low, near, capped, card('sun_lion', 5)]) {
+        let before = 0;
+        for (let xp = 0; xp <= 600; xp += 7) {
+            const got = catchUpXp(c, xp, 9);
+            assert.ok(got >= xp && got <= Math.floor(xp * pct / 100) && got >= before, `never less than the XP itself, never more than ${pct}%, never less for more (${xp} -> ${got})`);
+            before = got;
+        }
+    }
+    // ---- on the Farm: one of the squad is far ahead, the others chase it
+    let save = started();
+    save.progress.cleared = 3;
+    const [lead, ...rest] = squadUids(save);
+    save.cards[lead].xp = totalXpFor(8);
+    save = op(save, { type: 'farm', on: true, stage: 2 }).save;
+    const start = Object.fromEntries(squadUids(save).map((uid) => [uid, save.cards[uid].xp]));
+    let wall = NOW;
+    let wins = 0;
+    for (let i = 0; i < 60 && wins < 3; i++) {
+        wall += 1000;
+        const r = op(save, { type: 'tick', wall, visible: true });
+        save = r.save;
+        wins += r.result.fights.filter((f) => f.won).length;
+    }
+    assert.ok(wins >= 1, 'the squad won on the Farm');
+    assert.equal(save.cards[lead].xp, start[lead] + wins * farmXp(2), 'the card that is ahead gains what a win gives');
+    for (const uid of rest) assert.equal(save.cards[uid].xp, start[uid] + wins * Math.floor(farmXp(2) * pct / 100), `${uid} gains ${pct}% of it`);
+    // a long absence, settled in one go: the others end up level with the leader was, and no further ahead of it
+    const back = op(save, { type: 'tick', wall: wall + 6 * H, visible: true }).save;
+    for (const uid of rest) {
+        assert.ok(levelOf(back.cards[uid].xp) >= Math.min(8, maxLevelOf(back.cards[uid])), `${uid} caught up to level 8`);
+        assert.ok(back.cards[uid].xp <= back.cards[lead].xp, 'catching up never overtakes');
+    }
+    // a card that is not in the squad gains nothing, however far behind it is
+    let spare = give(save, 'pike', 9, 50, 0);
+    spare = op(spare, { type: 'tick', wall: wall + 2 * H, visible: true }).save;
+    assert.equal(spare.cards['pike#9'].xp, 0);
+});
+
+test('what catching up gives stays with the card: feeding passes on only the XP the wins themselves gave', () => {
+    const pct = T.catchUp.xpPct;
+    const card = (id, n, xp = 0) => ({ id, n, q: evenQuality(id, 50), xp, at: NOW });
+    // ---- the rule by itself
+    const low = card('ember_fox', 1);
+    assert.equal(gainFarmXp(low, 10, 9), Math.floor(10 * pct / 100));
+    assert.deepEqual([low.xp, low.cx, feedXpOf(low)], [10 * pct / 100, 10 * pct / 100 - 10, 10], 'of 40 XP, 10 came from the win and 30 from catching up');
+    gainFarmXp(low, 5, 9);
+    assert.deepEqual([low.xp, feedXpOf(low)], [15 * pct / 100, 15], 'and it adds up over the wins');
+    const level = card('ember_fox', 2, totalXpFor(9));
+    assert.equal(gainFarmXp(level, 10, 9), 10);
+    assert.deepEqual([level.cx, feedXpOf(level)], [undefined, totalXpFor(9) + 10], 'a card that is not catching up passes on all it has');
+    // crossing the line, and stopping at the card's limit: never more counted than was taken
+    const near = card('ember_fox', 3, totalXpFor(9) - 40);
+    const took = gainFarmXp(near, 100, 9);
+    assert.deepEqual([took, near.cx, feedXpOf(near)], [catchUpXp(card('ember_fox', 3, totalXpFor(9) - 40), 100, 9), took - 100, totalXpFor(9) - 40 + 100]);
+    const full = card('ember_fox', 4, xpCapOf(card('ember_fox', 4)) - 6);
+    assert.equal(gainFarmXp(full, 100, 30), 6);
+    assert.equal(full.cx, undefined, 'it took less than the wins gave: nothing came from catching up');
+    assert.equal(gainFarmXp(card('pebble', 1), 50, 9), 0, 'a material gains nothing');
+    // ---- in the game: a new card farms beside a strong one, catches up, and is then fed to another
+    let save = started();
+    save.progress.cleared = 3;
+    const [lead, pupil] = squadUids(save);
+    save.cards[lead].xp = totalXpFor(8);
+    save = op(save, { type: 'farm', on: true, stage: 2 }).save;
+    const before = save.cards[pupil].xp;
+    let wall = NOW;
+    let wins = 0;
+    for (let i = 0; i < 90 && wins < 4; i++) {
+        wall += 1000;
+        const r = op(save, { type: 'tick', wall, visible: true });
+        save = r.save;
+        wins += r.result.fights.filter((f) => f.won).length;
+    }
+    assert.ok(wins >= 1);
+    const earned = wins * farmXp(2);
+    assert.deepEqual([save.cards[pupil].xp - before, save.cards[pupil].cx, save.cards[lead].cx], [wins * Math.floor(farmXp(2) * pct / 100), wins * (Math.floor(farmXp(2) * pct / 100) - farmXp(2)), undefined]);
+    assert.doesNotThrow(() => validate(structuredClone(save)));
+    assert.deepEqual(migrate(JSON.stringify(save)).cards, save.cards, 'the count is kept when the game is saved and read again');
+    // the pupil leaves the squad and is fed to a card that has nothing: that card gets what the wins gave, not four times it
+    save = give(save, 'pike', 9, 50, 0);
+    save = give(save, 'pike', 10, 50, 0);
+    const slot = save.squad.findIndex((s) => s.c === pupil);
+    save = op(save, { type: 'setSquad', slot, role: 'c', uid: 'pike#9' }).save;
+    const fed = op(save, { type: 'feed', target: 'pike#10', fodder: [pupil] });
+    assert.equal(fed.result.gain, before + earned + feedBonus(save.progress.cleared));
+    assert.equal(fed.save.cards['pike#10'].cx, undefined, 'and XP that was fed is plain XP');
+    // so feeding cannot turn catching up into XP for the strongest card
+    const boost = op(save, { type: 'feed', target: lead, fodder: [pupil] });
+    assert.equal(boost.result.gain, before + earned + feedBonus(save.progress.cleared));
+    // ---- a save that claims more than can be: the count is cut down to what the card has, or dropped
+    const forged = structuredClone(save);
+    forged.cards[pupil].cx = 10 ** 9;
+    forged.cards[lead].cx = -5;
+    forged.cards['pike#9'].cx = 2.5;
+    forged.cards['pike#10'].cx = 'all';
+    const read = validate(forged);
+    assert.deepEqual([read.cards[pupil].cx, read.cards[lead].cx, read.cards['pike#9'].cx, read.cards['pike#10'].cx], [read.cards[pupil].xp, undefined, undefined, undefined]);
+    assert.equal(feedXpOf(read.cards[pupil]), 0);
+});
+
+test('a version 5 save comes over as it is: the new cards and the second pack are all that changed', () => {
+    const now6 = started();
+    const v5 = { ...structuredClone(now6), v: 5 };
+    const up = migrate(JSON.stringify(v5));
+    assert.equal(SAVE_VERSION, 6);
+    assert.deepEqual(up, now6);
+    // a Rare card that was at the old limit of level 30 may now go on to 35
+    const lion = { id: 'sun_lion', n: 1, q: evenQuality('sun_lion', 50), xp: totalXpFor(30), at: NOW };
+    assert.deepEqual([maxLevelOf(lion), isMaxLevel(lion)], [35, false]);
+    const old = structuredClone(v5);
+    old.cards['sun_lion#1'] = lion;
+    assert.equal(migrate(JSON.stringify(old)).cards['sun_lion#1'].xp, totalXpFor(30), 'and keeps what it had');
 });
 
 test('the squad: right kind per slot, one place per card, best squad on request', () => {

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { OUTPOST as O } from '../js/data/outpost.js';
+import { WORLDMAP as M } from '../js/data/worldmap.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { makeGrid, nearestOpen, lineOpen, findPath, reachable } from '../js/ui/path.js';
 
@@ -44,10 +45,12 @@ test('the outpost: every place is inside the core and can be walked to', () => {
     assert.ok(O.walk.every((row) => row.length === grid.cols && /^[01]+$/.test(row)));
     assert.equal(grid.openAt(...O.spawn), true, 'the character starts on open ground');
     const [x0, y0, x1, y1] = O.core;
-    assert.deepEqual(Object.keys(O.places).sort(), ['book', 'cave', 'chest', 'farm', 'forge', 'shop', 'trips']);
+    assert.deepEqual(Object.keys(O.places).sort(), ['book', 'cave', 'chest', 'farm', 'forge', 'map', 'shop', 'trips']);
     const spots = [];
     for (const [id, p] of Object.entries(O.places)) {
-        assert.ok(p.name && p.sprite && ['up', 'down', 'side'].includes(p.face), id);
+        assert.ok(p.name && p.sprite && ['up', 'down', 'left', 'right'].includes(p.face), id);
+        // a place whose picture moves is a strip of frames; `size` is one frame
+        assert.ok(p.frames === undefined || (Number.isInteger(p.frames) && p.frames > 1 && p.ms > 0), `${id}: a strip has frames and a time for each`);
         assert.equal(grid.openAt(...p.spot), true, `${id}: the standing spot is open ground`);
         const way = findPath(grid, O.spawn, p.spot);
         assert.ok(way && way.length, `${id}: there is a way from the start`);
@@ -61,6 +64,12 @@ test('the outpost: every place is inside the core and can be walked to', () => {
     }
     for (const [a, pa] of spots) for (const [b, pb] of spots) if (a < b) assert.ok(Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) >= 16, `${a} and ${b} have separate spots`);
     for (const p of O.props) assert.ok(p.sprite && p.size.length === 2 && p.base >= p.at[1], p.sprite);
+    // the campfire is a place (it opens the world map), not scenery: it is stood at from beside it, looking at it
+    const fire = O.places.map;
+    assert.deepEqual([fire.name, fire.sprite, fire.frames > 1], ['Campfire', 'campfire', true]);
+    assert.ok(!O.props.some((p) => p.sprite === 'campfire'), 'and it is not drawn twice');
+    assert.ok(fire.face === (fire.spot[0] > fire.at[0] + fire.size[0] / 2 ? 'left' : 'right'), 'the character looks at the fire');
+    assert.ok(fire.spot[0] > fire.at[0] + fire.size[0] + 4 || fire.spot[0] < fire.at[0] - 4, 'and does not stand in front of it');
     assert.equal(O.farm.duel.length, 2, 'one of the squad and one of the stage spar in the ring');
     assert.ok(O.farm.duel[0][0] < O.farm.duel[1][0], 'ours on the left, theirs on the right');
     assert.deepEqual(O.hero.rows, ['down', 'up', 'side']);
@@ -75,4 +84,24 @@ test('the outpost: every picture the data names is there', { skip: !existsSync(a
     for (const id of creatures) {
         assert.ok(Array.isArray(O.minis[id]) && existsSync(asset(`mini/${id}.png`)), `a small picture of ${id} for the training ring`);
     }
+});
+
+test('the world map: four places on the land, each with room for its name plate', () => {
+    const [W, H] = M.size;
+    assert.deepEqual(Object.keys(M.places), ['outpost', 'pond', 'plaza', 'neighborhood']);
+    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Fishing Pond', 'Plaza', 'Neighborhood']);
+    const list = Object.entries(M.places);
+    for (const [id, p] of list) {
+        assert.ok(p.at[0] >= 0 && p.at[1] >= 12 && p.at[0] + p.size[0] <= W && p.at[1] + p.size[1] <= H, `${id} is on the land, with room above it`);
+        assert.ok(p.size[0] >= 16 && p.size[1] >= 12, `${id} is large enough to press`);
+        for (const [other, q] of list) {
+            if (other <= id) continue;
+            const dx = Math.abs(p.at[0] + p.size[0] / 2 - q.at[0] - q.size[0] / 2);
+            assert.ok(dx >= 50 || Math.abs(p.at[1] - q.at[1]) >= 14, `the name plates of ${id} and ${other} do not meet`);
+        }
+    }
+});
+
+test('the world map: every picture the data names is there', { skip: !existsSync(asset('map/ground.png')) && 'the map has not been drawn yet' }, () => {
+    for (const name of ['ground', ...Object.keys(M.places)]) assert.ok(existsSync(asset(`map/${name}.png`)), `assets/map/${name}.png`);
 });

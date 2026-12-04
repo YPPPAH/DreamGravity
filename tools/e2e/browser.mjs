@@ -36,9 +36,13 @@ export async function launchBrowser() {
     return playwright.launch({ executablePath, args, headless: true });
 }
 
-/** Opens a page and collects everything that went wrong on it. Callers assert `problems` is empty. */
-export async function openPage(browser, url, { width = 390, height = 844, scale = 1 } = {}) {
+/**
+ * Opens a page and collects everything that went wrong on it. Callers assert `problems` is empty.
+ * `init`, if given, is a function that runs in the page before anything of the page itself does.
+ */
+export async function openPage(browser, url, { width = 390, height = 844, scale = 1, init = null } = {}) {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale });
+    if (init) await context.addInitScript(init);
     const page = await context.newPage();
     const problems = [];
     page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });

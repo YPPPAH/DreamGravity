@@ -28,8 +28,9 @@ Escape and the browser's own Back all return to the world.
 | Signpost | Trips (expeditions). Its name plate shows the time left |
 | Chest | Your cards, your squad, and packs waiting to be opened |
 | Book | The index of every creature |
-| Forge | The index of every equipment and blessing |
-| Cottage | The shop |
+| Forge | The index of every equipment, blessing and material |
+| Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds |
+| Campfire | The world map: the Outpost (where you are) and three places that are still to come, the Fishing Pond, the Plaza and the Neighborhood |
 
 The gear in the top bar opens the settings. Each place has a name plate with a second line that
 changes with the game ("Stage 7 · Hunt", "2 packs to open", "29 min", "Back!"), and a one-line hint
@@ -45,6 +46,10 @@ places can never drift apart. To move a place, change it there and run the build
 draws the world and moves the character, `js/ui/path.js` finds the way, and `js/ui/places.js` says
 what each place opens and what its name plate shows.
 
+The world map is made the same way: `tools/art/worldmap.py` draws the land and each place on it and
+the build writes `js/data/worldmap.js`. Which places can be visited is one line in
+`js/ui/screens/map.js` (`OPEN`); a place not in it shows grey, with "Coming soon" on its name plate.
+
 ## Other players
 
 Everybody who has the game open is in the same outpost, and you see each other walk about. There is
@@ -58,9 +63,19 @@ nothing to switch on.
   and six cloak colours (`assets/world/hero-<colour>.png`). Until you choose, you are an animal and
   a number ("Otter 142") in a colour, both made from your game. The server checks the name like any
   other move, and both stay with you when you start over.
-- **Coming and going.** You are in the outpost while the game is on screen. Half a minute after it
-  goes out of sight (another tab, a locked phone) you are gone for the others, and back when you
-  look again. The same account open on two devices is two characters.
+- **Away.** A player who has not touched the game for two minutes, or whose game has gone out of
+  sight (another tab, a window behind others), has "AFK zzz" over the head, the z's moving, and
+  stands still and pale, on their own screen too. A touch, a key or a walk ends it.
+- **Coming and going.** You are in the outpost for as long as the game is open, on screen or not:
+  a game left open in the background keeps its character there, with the mark, and only closing the
+  tab takes it away. The same account open on two devices is two characters.
+- **Staying connected out of sight.** A browser does two things to a hidden page that would cut a
+  character off, and `js/ui/cloud.js` sees to both. It slows the page's timers, so the word that
+  keeps the connection open is sent from a worker instead. And the client library does not mend a
+  broken connection while its page is hidden, so the link asks for it itself. What no page can do
+  anything about: a phone that is locked, a computer that sleeps or a browser that puts the tab to
+  sleep stops the game itself. The connection then ends after a short while, the character goes,
+  and it is back as soon as the game runs again.
 - **It is for show only.** Nothing another player sends can touch your cards, coins or battles: it
   is only ever used to draw a character, and names and places are checked before they are drawn. But
   the server does not check who says what there, so somebody who changes their browser's code could
@@ -69,9 +84,10 @@ nothing to switch on.
 How it works: one private channel of Supabase Realtime, called `outpost`, which only signed-in
 players can join (the two rules at the end of `tools/supabase/schema.sql`). A walk is one small
 message that says where the player is going; every browser finds the way and plays the walk itself.
-Who is here is the channel's presence: one record per player with name, cloak and place, written
-when the player arrives or changes name or cloak, and never for walking (Supabase allows five such
-writes per half minute). A newcomer says hi and one player answers with where everybody is.
+Who is here is the channel's presence: one record per player with name, cloak, place and whether
+the player is away, written when the player arrives, changes name or cloak, or goes away or comes
+back, and never for walking (Supabase allows five such writes per half minute; the game makes four
+at most, and a walk seen after an "away" record counts as being back). A newcomer says hi and one player answers with where everybody is.
 Players are known there by a short random-looking key, never by their account. `js/ui/lobby.js` has
 the rules and what is believed of what arrives, `outpostLink` in `js/ui/cloud.js` is the connection,
 and `js/ui/world.js` draws the others with the same code as your own character, a step to one side
@@ -91,25 +107,58 @@ There are three ways to play, and each gives something different:
 | Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element. Longer trips find more Rares. |
 | Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt |
 
-- **Cards.** 52 cards: for each of Fire, Water, Earth and Air, five Common creatures and a Rare one,
-  three Common equipment and a Rare one, and three blessings. Every stat of every card you get rolls
-  a quality of its own, from 0 to 100: the stat is the design's base (at 0) up to the base plus 30%
-  (at 100). So one copy of a creature can hit hard and be frail, and the next the other way round.
-  About one card in 500 is perfect: every stat at 100, which no stat reaches any other way. A card's
-  face does not show the qualities; its details do, stat by stat. The top of a card shows its value,
-  its level and its serial number, and a creature's damage and health stand beside its name. The
-  value is the rolls and the rarity; it does not change when the card levels up.
-- **Packs.** There is one kind for now, the Starter Pack: three creatures of different elements. You
-  win them by playing and buy them with coins. Equipment and blessings only come from expeditions.
-- **Version.** The number under the game's name comes from `js/data/version.js`. Raise it with every
-  change that goes out.
+- **Cards.** 76 cards. For each of Fire, Water, Earth and Air: eleven creatures (five Common, two
+  Basic, two Uncommon, two Rare), three Common equipment and a Rare one, three blessings, and one
+  material. Every stat of every card you get rolls a quality of its own, from 0 to 100: the stat is
+  the design's base (at 0) up to the base plus 30% (at 100). So one copy of a creature can hit hard
+  and be frail, and the next the other way round. About one card in 500 is perfect: every stat at
+  100, which no stat reaches any other way. A card's face does not show the qualities; its details
+  do, stat by stat. The top of a card shows its value, its level and its serial number, and a
+  creature's damage and health stand beside its name. The value is the rolls and the rarity; it does
+  not change when the card levels up.
+- **Tiers.** A rarer creature is a stronger design, counts for more, and can reach a higher level:
+
+  | Tier | Value | Highest level |
+  |---|---|---|
+  | Common | x1.0 | 20 |
+  | Basic | x1.1 | 25 |
+  | Uncommon | x1.2 | 30 |
+  | Rare | x1.3 | 35 |
+
+  Below them is Junk, the tier of the materials. The tiers above Rare have frames and no cards yet.
+- **Packs.** Two kinds, each three creatures of different elements. Each of the three rolls its
+  tier by the pack's odds:
+
+  | Pack | Coins | Common | Basic | Uncommon | Rare | On top |
+  |---|---|---|---|---|---|---|
+  | Starter Pack | 150 | 60% | 27% | 11% | 2% | |
+  | Beginner Pack | 200 | | 60% | 30% | 10% | 4%: one material as a fourth card |
+
+  Starter Packs are also won by playing; the Beginner Pack is only sold. A press on a pack's
+  picture in the shop shows these odds. Equipment and blessings only come from expeditions.
+  The Beginner Pack's odds also name the tier after Rare (Exotic), at 1 against the 100 of the
+  others. No creature is Exotic yet, so it counts for nothing; the first Exotic creature added
+  to the card list starts coming out of that pack with no other change.
+- **Materials.** Charcoal, Driftwood, Pebble and Feather: Junk cards with a number like any other
+  card and no stats or levels. They cannot fight, be carried, be fed or be fed to. They are for
+  crafting, which is not in the game yet.
+- **Version and what is new.** The number under the game's name comes from `js/data/version.js`.
+  Raise it with every change that goes out, and add an entry at the top of `js/data/changelog.js`
+  (a test fails when the newest entry is not the version). The number is a button: it opens the
+  list of the last updates, and is marked NEW until the player has looked.
 - **Elements.** Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water. Hitting the
   element you beat does 1.5x damage; hitting the one that beats you does 0.75x.
 - **Battles.** Three against three, taking turns. A boss stage is one Elder alone: it takes a turn
   after each of yours and has about two creatures' health. A creature attacks, or uses its ability when it is
   charged. Auto can play for you, but only on stages you have already beaten.
 - **Levels.** XP comes from the Farm and from feeding spare cards to a card. Each level adds 8% to a
-  card's stats. A Common card stops at level 20 and a Rare one at level 30.
+  card's stats. A card stops at the highest level of its tier (the table above).
+- **Catching up.** A card in the squad whose level is below the highest level among all your cards
+  gains Farm XP four times as fast (`catchUp.xpPct` in the tuning file) until it is level with that
+  card, or at its own limit. So a new card swapped into the squad draws level with the others in
+  about a quarter of the Farm time. The squad list and the card's details say when it applies.
+  What catching up adds stays with the card (`cx` in the save): fed to another card, it passes on
+  only the XP its wins gave by themselves, so catching up cannot be used to make XP for other cards.
 - **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus. It is permanent.
 
 ## The server
@@ -167,8 +216,8 @@ rules would not.
 
 ## Changing the numbers
 
-Every economy and balance number is in [`js/data/tuning.js`](js/data/tuning.js): pack prices, coin
-rates, XP curves, how fast stages get harder, the rarity table. The cards themselves are in
+Every economy and balance number is in [`js/data/tuning.js`](js/data/tuning.js): pack prices and
+odds, coin rates, XP curves and level limits, how fast stages get harder, the rarity table. The cards themselves are in
 [`js/data/cards.js`](js/data/cards.js). Saves never store levels, stats or values, only XP and the
 quality each stat rolled, so changing a number takes effect on reload without breaking anyone's save.
 
@@ -187,12 +236,14 @@ node tools/battle-cli.mjs 5 1 careful 6 ember_fox,river_otter,wild_boar    # rea
 1. Add an entry to `js/data/cards.js`. Abilities and passives are built from a small set of blocks
    listed at the top of that file.
 2. Draw its picture in `tools/art/` (see the creature files there) and add its id to `ORDER` in
-   `tools/art/build.py`.
+   `tools/art/build.py`. While drawing, `python3 tools/art/preview.py <id>` puts the picture, the
+   picture in a card frame and its outline into `build/preview/`, without touching `assets/`.
 3. Run `python3 tools/art/build.py`. It redraws every image under `assets/` and writes contact sheets
    to `build/sheets/` for looking at them.
 
-A card of a rarer tier needs nothing else: all 24 rarity frames are already in `assets/frame/`, and
-packs start rolling a rarity as soon as one card has it.
+A card of a rarer tier needs a frame, which all 24 tiers already have in `assets/frame/`, and a
+pack that gives it: a pack only holds the tiers its `odds` in the tuning file name. Give the new
+tier a highest level there too (`level.max`); a tier without one has no limit.
 
 ## Layout
 
@@ -200,7 +251,8 @@ packs start rolling a rarity as soon as one card has it.
 index.html        the one page
 css/              base.css, card.css, screens.css, world.css
 js/data/          tuning.js, cards.js, statuses.js       numbers and card definitions
-                  outpost.js                             the world's layout (written by the art build)
+                  outpost.js, worldmap.js                the world's and the map's layout (written by the art build)
+                  version.js, changelog.js               the version, and what changed in the last ones
 js/game/          the rules: pure functions, no page, clock, storage or Math.random
 js/ui/            world.js (the outpost), places.js (what each place opens), screens/ (the menus),
                   lobby.js (the other players), cloud.js (the link to the server)
@@ -220,13 +272,13 @@ can run on a server later, which is what shared serial numbers, trading and frie
 
 `tools/e2e/run.mjs` plays a new save through the whole loop in a headless browser at phone and
 desktop size, walking the outpost from place to place, and saves screenshots to `build/shots/`. It
-then checks the server side, and last puts three players in the outpost at once, each in a browser of
-their own. The repo has no dependencies, so point it at a
+then checks the server side, puts several players in the outpost at once, each in a browser of
+their own, and last checks the live link by itself. The repo has no dependencies, so point it at a
 `node_modules` folder that has `playwright-core` and `@sparticuz/chromium`:
 
 ```
 DG_NODE_MODULES=/path/to/node_modules node tools/e2e/run.mjs                # everything
-DG_NODE_MODULES=/path/to/node_modules node tools/e2e/run.mjs lobby          # one part: phone, desktop, server or lobby
+DG_NODE_MODULES=/path/to/node_modules node tools/e2e/run.mjs lobby          # one part: phone, desktop, server, lobby or link
 ```
 
 The walk-through never touches the real server. It gets a stand-in for it (`tools/e2e/cloud-fake.js`:
@@ -234,9 +286,16 @@ the real server code on a database inside the browser) and a stand-in for the li
 in `tools/e2e/serve.mjs` that keeps to Supabase Realtime's ways, and fails the run if the game does
 something the real service would punish).
 
+The `link` part is the one check that runs the real client library (`assets/vendor/supabase.js`): the
+game's own link code joins a channel of `tools/e2e/realtime-fake.mjs`, a small server that speaks the
+live service's protocol. It checks that a hidden page keeps its connection alive while its timers
+are slowed, and is back in the channel by itself after the connection is cut. Run it after putting
+a newer client library into `assets/vendor/`.
+
 ## Not in this build
 
-Friend duels and trading; chat; cards rarer than Rare; sound.
+Friend duels and trading; chat; cards rarer than Rare; crafting (materials can only be collected);
+the Fishing Pond, the Plaza and the Neighborhood; sound.
 
 ## Credits
 

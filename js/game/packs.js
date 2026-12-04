@@ -1,5 +1,5 @@
 // Opening packs. Pure: the same seed and pack number always give the same cards.
-import { T, RARITY } from '../data/tuning.js';
+import { T } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { mint, serialGiver } from './cards.js';
@@ -12,25 +12,45 @@ function packOf(packId) {
     return pack;
 }
 
-/** How many cards a pack holds. */
+/** How many cards a pack holds (its extra card, when there is one, comes on top). */
 export const packSize = (packId) => KINDS.reduce((sum, kind) => sum + (packOf(packId).holds[kind] || 0), 0);
 
-function rollDesign(rng, pool, rarePct = 100) {
-    // rarity first (by weight, among the rarities this pool has cards for), then a design of that rarity
-    const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0);
-    const rarity = rarities[rng.weighted(rarities.map((r) => RARITY[r].weight * (RARITY[r].order > RARITY.common.order ? rarePct / 100 : 1)))];
+/**
+ * A pack's odds as they are today, the most common rarity first: [[rarity, percent], ...], the percents
+ * adding up to 100. A rarity the pack names that none of its cards has yet is left out.
+ */
+export function packOdds(packId) {
+    const pack = packOf(packId);
+    const held = CARD_IDS.filter((id) => pack.holds[CARDS[id].kind] > 0);
+    const live = Object.keys(pack.odds).filter((r) => pack.odds[r] > 0 && held.some((id) => CARDS[id].rarity === r));
+    const total = live.reduce((sum, r) => sum + pack.odds[r], 0);
+    return live.map((r) => [r, pack.odds[r] * 100 / total]);
+}
+
+/** The rarity first (by the pack's odds, among the rarities this pool has cards for), then a design of that rarity. */
+function rollDesign(rng, pool, odds) {
+    const rarities = Object.keys(odds).filter((r) => odds[r] > 0 && pool.some((id) => CARDS[id].rarity === r));
+    if (!rarities.length) throw new Error('That pack has nothing to give.');
+    const rarity = rarities[rng.weighted(rarities.map((r) => odds[r]))];
     return rng.pick(pool.filter((id) => CARDS[id].rarity === rarity));
 }
 
-/** Creatures first, each of a different element while the elements last, then equipment, then blessings. */
+/**
+ * Creatures first, each of a different element while the elements last, then equipment, then blessings.
+ * Last, in a few packs, the extra card: it comes on top of what the pack holds.
+ */
 function rollDesigns(pack, rng) {
     const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (!element || CARDS[id].element === element));
     const elements = rng.shuffle(T.elements);
     const out = [];
     for (const kind of KINDS) {
         for (let i = 0; i < (pack.holds[kind] || 0); i++) {
-            out.push(rollDesign(rng, of(kind, kind === 'creature' ? elements[i % elements.length] : null), pack.rarePct ?? 100));
+            out.push(rollDesign(rng, of(kind, kind === 'creature' ? elements[i % elements.length] : null), pack.odds));
         }
+    }
+    if (pack.extra && rng.next() * 100 < pack.extra.pct) {
+        const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity);
+        if (pool.length) out.push(rng.pick(pool));
     }
     return out;
 }

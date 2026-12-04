@@ -5,11 +5,11 @@ import { T, RARITY, elementPct } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS, rolledStat } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, qualityOf, evenQuality, statKeys, valueOf, levelOf, levelInfo, xpForNext, totalXpFor, unitOf, wildUnit, uidOf } from '../js/game/cards.js';
+import { mint, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit } from '../js/game/cards.js';
 
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
-import { openPack, packSize } from '../js/game/packs.js';
+import { openPack, packSize, packDesigns, packOdds } from '../js/game/packs.js';
 import { expeditionLoot, tierOf, returnsAt } from '../js/game/expeditions.js';
 import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
 import { creatureText, attachmentText, elementLine, beatenBy } from '../js/game/describe.js';
@@ -40,14 +40,44 @@ test('the random generator is even enough', () => {
     for (const n of buckets) assert.ok(n > 1800 && n < 2200, `bucket ${n}`);
 });
 
-test('the first set, per element: five Common creatures and a Rare one, three Common equipment and a Rare one, three blessings', () => {
-    assert.equal(CARD_IDS.length, 52);
+test('the set, per element: creatures of four rarities, three Common equipment and a Rare one, three blessings, one material', () => {
+    assert.equal(CARD_IDS.length, 76);
     for (const el of T.elements) {
         const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el);
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
-        assert.deepEqual([count('creature', 'common'), count('creature', 'rare'), count('equipment', 'common'), count('equipment', 'rare'), count('blessing', 'common')], [5, 1, 3, 1, 3], el);
-        assert.equal(mine.length, 13, el);
+        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('creature', r)), [5, 2, 2, 2], el);
+        assert.deepEqual([count('equipment', 'common'), count('equipment', 'rare'), count('blessing', 'common'), count('material', 'junk')], [3, 1, 3, 1], el);
+        assert.equal(mine.length, 19, el);
     }
+    // the ladder, the most common first: what a pack's odds and a card's highest level go by
+    const ladder = ['common', 'basic', 'uncommon', 'rare'];
+    for (let i = 1; i < ladder.length; i++) {
+        assert.ok(RARITY[ladder[i]].order > RARITY[ladder[i - 1]].order, `${ladder[i]} is rarer than ${ladder[i - 1]}`);
+        assert.ok(RARITY[ladder[i]].valuePct > RARITY[ladder[i - 1]].valuePct, `${ladder[i]} is worth more`);
+        assert.equal(T.level.max[ladder[i]], T.level.max[ladder[i - 1]] + 5, `${ladder[i]} goes five levels higher`);
+    }
+    assert.deepEqual([T.level.max.common, T.level.max.basic, T.level.max.uncommon], [20, 25, 30]);
+    assert.ok(RARITY.junk.order < RARITY.common.order, 'Junk is below everything that fights');
+    for (const id of CARD_IDS) assert.ok(/^[a-z][a-z_]{1,40}$/.test(id), `${id}: the database takes ids of this shape only`);
+});
+
+test('a material is a card with nothing to roll: no stats, no levels, never perfect', () => {
+    const ids = CARD_IDS.filter((id) => CARDS[id].kind === 'material');
+    assert.deepEqual(ids, ['charcoal', 'driftwood', 'pebble', 'feather']);
+    const rng = makeRng(8);
+    for (const id of ids) {
+        assert.deepEqual([CARDS[id].rarity, CARDS[id].base, CARDS[id].stats], ['junk', {}, {}], id);
+        for (let n = 1; n <= 600; n++) {
+            const card = mint(id, rng, n, 0);
+            assert.deepEqual(card, { id, n, q: {}, xp: 0, at: 0 });
+            assert.equal(isPerfect(card), false, 'nothing rolled, nothing perfect');
+        }
+        const card = mint(id, rng, 1, 0);
+        assert.deepEqual([hasLevels(card), qualityOf(card), valueOf(card), statsOf(card), xpCapOf(card)], [false, 0, 0, {}, 0], id);
+        assert.deepEqual([gainXp(card, 500), card.xp], [0, 0], 'it takes no XP');
+        assert.throws(() => unitOf(card), /not a creature/);
+    }
+    assert.equal(hasLevels(made('ember_fox', 50)), true);
 });
 
 test('a stat is its base plus 0% to 30%, by its own quality from 0 to 100, and a card with every stat at 100 is perfect', () => {
@@ -61,6 +91,7 @@ test('a stat is its base plus 0% to 30%, by its own quality from 0 to 100, and a
             for (let q = 1; q <= 100; q++) assert.ok(rolledStat(base, q) >= rolledStat(base, q - 1), 'a better quality is never worse');
         }
         assert.deepEqual(statKeys(id), Object.keys(def.base));
+        if (!statKeys(id).length) continue;                   // a material: see its own test
         assert.equal(isPerfect(made(id, 100, { xp: 500 })), true, id);
         assert.equal(isPerfect(made(id, 99)), false, id);
         // one stat short of 100 is not perfect
@@ -100,7 +131,8 @@ test('expeditions: one item per creature, of its element, rarer on longer ones, 
             for (const c of r.cards) { seen.add(c.id); if (CARDS[c.id].rarity === 'rare') rares[tier.id]++; }
         }
     }
-    assert.equal(seen.size, CARD_IDS.filter((id) => CARDS[id].kind !== 'creature').length, 'every equipment and blessing can come back');
+    assert.equal(seen.size, CARD_IDS.filter((id) => ['equipment', 'blessing'].includes(CARDS[id].kind)).length, 'every equipment and blessing can come back');
+    assert.ok([...seen].every((id) => ['equipment', 'blessing'].includes(CARDS[id].kind)), 'and nothing else does');
     const ids = T.expedition.tiers.map((t) => t.id);
     for (let i = 1; i < ids.length; i++) assert.ok(rares[ids[i]] > rares[ids[i - 1]], `${ids[i]} finds more Rares than ${ids[i - 1]}`);
     assert.ok(rares[ids[0]] > 0);
@@ -230,6 +262,10 @@ test('a fresh Common creature is worth about 100', () => {
     const rng = makeRng(1);
     const of = (rarity) => CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity === rarity).map((id) => valueOf(mint(id, rng, 1, 0)));
     for (const v of of('rare')) assert.ok(v > 130 && v < 200, `a Rare creature is clearly worth more: ${v}`);
+    // each step up the ladder is worth more on average
+    const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+    const steps = ['common', 'basic', 'uncommon', 'rare'].map((r) => mean(of(r)));
+    for (let i = 1; i < steps.length; i++) assert.ok(steps[i] > steps[i - 1] + 5, `the ladder climbs in value: ${steps.map(Math.round)}`);
     const values = of('common');
     for (const v of values) assert.ok(v >= 60 && v <= 140, `value ${v}`);
     const avg = values.reduce((a, b) => a + b, 0) / values.length;
@@ -253,43 +289,100 @@ test('attachments add to their creature, half as much again when the element mat
     assert.equal(unitOf(null), null);
 });
 
-test('packs: one kind for now, its size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter'], 'the Starter Pack is the only pack');
-    assert.ok(T.packs.starter.price > 0, 'and it can be bought');
-    const ctx = { seed: 42, packNo: 0, serials: {}, now: 1000 };
-    const a = openPack('starter', ctx);
-    assert.equal(packSize('starter'), Object.values(T.packs.starter.holds).reduce((x, y) => x + y, 0));
-    assert.equal(a.cards.length, packSize('starter'));
-    assert.deepEqual(a, openPack('starter', ctx), 'same seed and pack number, same cards');
-    assert.notDeepEqual(a.cards, openPack('starter', { ...ctx, packNo: 1 }).cards);
-    assert.deepEqual(ctx.serials, {}, 'the counters passed in are not changed');
+test('packs: two kinds, their size, serial numbers and repeatability', () => {
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner']);
+    assert.deepEqual([T.packs.starter.name, T.packs.beginner.name, T.packs.beginner.price], ['Starter Pack', 'Beginner Pack', 200]);
+    assert.ok(T.packs.starter.price > 0 && T.packs.starter.price < T.packs.beginner.price, 'both can be bought, the better one for more');
+    for (const id of Object.keys(T.packs)) {
+        const ctx = { seed: 42, packNo: 0, serials: {}, now: 1000 };
+        const a = openPack(id, ctx);
+        assert.equal(packSize(id), Object.values(T.packs[id].holds).reduce((x, y) => x + y, 0));
+        assert.ok(a.cards.length === packSize(id) || (T.packs[id].extra && a.cards.length === packSize(id) + 1));
+        assert.deepEqual(a, openPack(id, ctx), 'same seed and pack number, same cards');
+        assert.notDeepEqual(a.cards, openPack(id, { ...ctx, packNo: 1 }).cards);
+        assert.deepEqual(ctx.serials, {}, 'the counters passed in are not changed');
+        assert.deepEqual(packDesigns(id, ctx), a.cards.map((c) => c.id), 'what a pack holds can be asked before it is opened');
+    }
     let serials = {};
     const seen = {};
-    for (let i = 0; i < 400; i++) {
-        const r = openPack('starter', { seed: 7, packNo: i, serials, now: 0 });
+    for (let i = 0; i < 600; i++) {
+        const r = openPack(i % 2 ? 'beginner' : 'starter', { seed: 7, packNo: i, serials, now: 0 });
         for (const c of r.cards) {
             seen[c.id] = (seen[c.id] || 0) + 1;
             assert.equal(c.n, seen[c.id], 'serials count up from 1 per design');
         }
         serials = r.serials;
     }
-    assert.equal(Object.keys(seen).length, 24, 'every creature can drop, the Rare ones too');
-    const rareDrops = Object.entries(seen).filter(([id]) => CARDS[id].rarity === 'rare').reduce((sum, [, n]) => sum + n, 0);
-    assert.ok(rareDrops > 0 && rareDrops < 1200 * 0.2, `Rare creatures are a small share of what packs hold (${rareDrops} of 1200)`);
-    assert.ok(Object.keys(seen).every((id) => CARDS[id].kind === 'creature'), 'packs hold only creatures');
-    assert.throws(() => openPack('nope', ctx));
+    const creatures = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
+    assert.ok(creatures.every((id) => seen[id] > 0), 'every creature can drop');
+    assert.ok(Object.keys(seen).every((id) => ['creature', 'material'].includes(CARDS[id].kind)), 'packs hold creatures, and now and then a material');
+    assert.throws(() => openPack('nope', { seed: 1, packNo: 0, serials: {}, now: 0 }));
     assert.throws(() => packSize('nope'));
 });
 
+test('a pack\'s odds: each rarity as often as the pack says, the most common first', () => {
+    const tally = (id, n) => {
+        const got = { cards: 0, extra: 0, packs: n };
+        for (let i = 0; i < n; i++) {
+            const { cards } = openPack(id, { seed: 23, packNo: i, serials: {}, now: 0 });
+            cards.forEach((c, at) => {
+                if (at >= packSize(id)) { got.extra++; assert.equal(CARDS[c.id].rarity, T.packs[id].extra.rarity); return; }
+                got.cards++;
+                got[CARDS[c.id].rarity] = (got[CARDS[c.id].rarity] || 0) + 1;
+            });
+        }
+        return got;
+    };
+    for (const [id, pack] of Object.entries(T.packs)) {
+        const written = Object.entries(pack.odds);
+        for (let i = 1; i < written.length; i++) {
+            assert.ok(written[i][1] < written[i - 1][1], `${id}: ${written[i][0]} is harder to get than ${written[i - 1][0]}`);
+            assert.ok(RARITY[written[i][0]].order > RARITY[written[i - 1][0]].order, `${id}: the odds are listed from the most common rarity up`);
+        }
+        // what the shop shows: the rarities that have a creature today, as written, in parts of a hundred
+        const odds = packOdds(id);
+        assert.deepEqual(odds, written.filter(([r]) => CARD_IDS.some((c) => CARDS[c].kind === 'creature' && CARDS[c].rarity === r)), `${id}: the odds of the rarities that exist are parts of a hundred as they are written`);
+        assert.equal(odds.reduce((sum, [, pct]) => sum + pct, 0), 100);
+        const got = tally(id, 4000);
+        for (const [rarity, pct] of odds) {
+            const share = (got[rarity] || 0) / got.cards * 100;
+            assert.ok(Math.abs(share - pct) < 1.5, `${id}: ${rarity} came ${share.toFixed(1)}% of the time, the pack says ${pct}%`);
+        }
+        assert.deepEqual(Object.keys(got).filter((k) => !['cards', 'extra', 'packs'].includes(k)).sort(), odds.map(([r]) => r).sort(), `${id}: nothing else is in it`);
+        if (pack.extra) {
+            const share = got.extra / got.packs * 100;
+            assert.ok(share > pack.extra.pct / 2 && share < pack.extra.pct * 1.5, `${id}: the extra card came in ${share.toFixed(1)}% of packs, the pack says ${pack.extra.pct}%`);
+            assert.ok(pack.extra.pct <= 5, 'a very low chance');
+        } else assert.equal(got.extra, 0);
+    }
+    // what the two packs are for
+    assert.deepEqual(Object.keys(T.packs.starter.odds), ['common', 'basic', 'uncommon', 'rare']);
+    assert.deepEqual(Object.keys(T.packs.beginner.odds), ['basic', 'uncommon', 'rare', 'exotic']);
+    assert.ok(T.packs.starter.odds.rare <= 3, 'a Rare from a Starter Pack is a very low chance');
+    assert.ok(T.packs.beginner.odds.exotic <= 2, 'and so is the rarity after Rare from a Beginner Pack, once it has cards');
+    assert.deepEqual(packOdds('starter'), [['common', 60], ['basic', 27], ['uncommon', 11], ['rare', 2]]);
+    assert.deepEqual(packOdds('beginner'), [['basic', 60], ['uncommon', 30], ['rare', 10]], 'no creature is Exotic yet: the pack gives none and its odds say so');
+    assert.throws(() => packOdds('nope'));
+    assert.equal(T.packs.starter.extra, undefined);
+    assert.equal(T.packs.beginner.extra.rarity, 'junk');
+});
+
 test('a pack holds what its recipe says, and its creatures are of different elements', () => {
-    const { holds } = T.packs.starter;
-    const want = ['creature', 'equipment', 'blessing'].flatMap((kind) => Array(holds[kind] || 0).fill(kind));
-    assert.ok(holds.creature >= 3, 'the first pack has to fill a squad');
-    for (let seed = 0; seed < 200; seed++) {
-        const { cards } = openPack('starter', { seed, packNo: 0, serials: {}, now: 0 });
-        assert.deepEqual(cards.map((c) => CARDS[c.id].kind), want);
-        const creatures = cards.filter((c) => CARDS[c.id].kind === 'creature');
-        assert.equal(new Set(creatures.map((c) => CARDS[c.id].element)).size, Math.min(creatures.length, T.elements.length));
+    for (const id of Object.keys(T.packs)) {
+        const { holds } = T.packs[id];
+        const want = ['creature', 'equipment', 'blessing'].flatMap((kind) => Array(holds[kind] || 0).fill(kind));
+        assert.ok(holds.creature >= 3, 'a pack has to fill a squad');
+        let extras = 0;
+        for (let seed = 0; seed < 300; seed++) {
+            const { cards } = openPack(id, { seed, packNo: 0, serials: {}, now: 0 });
+            assert.deepEqual(cards.slice(0, want.length).map((c) => CARDS[c.id].kind), want);
+            const creatures = cards.filter((c) => CARDS[c.id].kind === 'creature');
+            assert.equal(new Set(creatures.map((c) => CARDS[c.id].element)).size, Math.min(creatures.length, T.elements.length));
+            // the extra card comes on top: it never takes the place of one of the pack's own
+            assert.ok(cards.length - want.length <= 1);
+            if (cards.length > want.length) { extras++; assert.equal(CARDS[cards.at(-1).id].kind, 'material'); }
+        }
+        assert.equal(extras > 0, !!T.packs[id].extra, `${id}: an extra card ${T.packs[id].extra ? 'now and then' : 'never'}`);
     }
 });
 
@@ -301,22 +394,53 @@ test('a made-up Rare card works with no code change', () => {
         assert.equal(valueOf(card), Math.floor((rolledStats(card).damage * T.value.damage + rolledStats(card).health * T.value.health) * RARITY.rare.valuePct / 100));
         let rare = 0;
         let total = 0;
-        for (let i = 0; i < 1500; i++) {
-            for (const c of openPack('starter', { seed: 11, packNo: i, serials: {}, now: 0 }).cards) {
+        for (let i = 0; i < 3000; i++) {
+            for (const c of openPack('beginner', { seed: 11, packNo: i, serials: {}, now: 0 }).cards) {
                 if (CARDS[c.id].kind !== 'creature' || CARDS[c.id].element !== 'fire') continue;      // the places the lynx can drop in
                 total++;
                 if (c.id === 'test_lynx') rare++;
             }
         }
-        // the Rare weight, scaled by the pack, against the Common weight; then shared with the other Rare fire creature
-        const weight = RARITY.rare.weight * T.packs.starter.rarePct / 100;
-        const share = weight / (weight + RARITY.common.weight) / 2;
-        assert.ok(Math.abs(rare / total - share) < 0.02, `rare share ${rare / total} vs ${share}`);
+        // the pack's odds for a Rare, shared with the other Rare fire creatures
+        const mates = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].element === 'fire' && CARDS[id].rarity === 'rare').length;
+        const share = T.packs.beginner.odds.rare / 100 / mates;
+        assert.ok(rare > 0 && Math.abs(rare / total - share) < 0.012, `rare share ${rare / total} vs ${share}`);
         assert.equal(unitOf(card).name, 'Test Lynx');
     } finally {
         delete CARDS.test_lynx;
         CARD_IDS.pop();
     }
+});
+
+test('the first card of the rarity after Rare starts coming out of the Beginner Pack, rarely, with no code change', () => {
+    assert.equal(T.rarities[RARITY.rare.order + 1].id, 'exotic', 'Exotic is the rarity after Rare');
+    CARDS.test_drake = { ...CARDS.ember_fox, id: 'test_drake', name: 'Test Drake', rarity: 'exotic' };
+    CARD_IDS.push('test_drake');
+    try {
+        const odds = packOdds('beginner');
+        assert.deepEqual(odds.map(([r]) => r), ['basic', 'uncommon', 'rare', 'exotic']);
+        assert.ok(Math.abs(odds.reduce((sum, [, pct]) => sum + pct, 0) - 100) < 1e-9 && odds[3][1] > 0.5 && odds[3][1] < 2, `a very low chance: ${odds[3][1].toFixed(2)}%`);
+        assert.deepEqual(packOdds('starter').map(([r]) => r), ['common', 'basic', 'uncommon', 'rare'], 'the Starter Pack never holds one');
+        let drakes = 0;
+        let fire = 0;
+        for (let i = 0; i < 6000; i++) {
+            for (const c of openPack('beginner', { seed: 31, packNo: i, serials: {}, now: 0 }).cards) {
+                if (CARDS[c.id].kind !== 'creature' || CARDS[c.id].element !== 'fire') continue;      // the drake is a fire creature
+                fire++;
+                if (c.id === 'test_drake') drakes++;
+            }
+            assert.ok(openPack('starter', { seed: 31, packNo: i, serials: {}, now: 0 }).cards.every((c) => c.id !== 'test_drake'));
+        }
+        assert.ok(drakes > 0 && drakes / fire < 0.03, `${drakes} of ${fire} fire creatures were the Exotic one`);
+        // and it is a card like any other: a value by its rarity, a level, and no limit until the tuning file gives its rarity one
+        const card = mint('test_drake', makeRng(1), 1, 0);
+        assert.equal(valueOf(card), Math.floor((rolledStats(card).damage * T.value.damage + rolledStats(card).health * T.value.health) * RARITY.exotic.valuePct / 100));
+        assert.equal(xpCapOf(card), Infinity);
+    } finally {
+        delete CARDS.test_drake;
+        CARD_IDS.pop();
+    }
+    assert.deepEqual(packOdds('beginner').map(([r]) => r), ['basic', 'uncommon', 'rare']);
 });
 
 test('stages: blocks of five per element, a boss at the end of each, growing on a power curve', () => {
@@ -363,6 +487,7 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
 test('rules text is written from the data and reads as sentences', () => {
     for (const id of CARD_IDS) {
         const def = CARDS[id];
+        if (def.kind === 'material') continue;                // nothing to say: it does nothing yet
         const texts = def.kind === 'creature'
             ? [creatureText(def).ability.text, creatureText(def).passive?.text].filter(Boolean)
             : [attachmentText(def), attachmentText(def, mint(id, makeRng(1), 1, 0))];
@@ -375,7 +500,39 @@ test('rules text is written from the data and reads as sentences', () => {
     assert.equal(creatureText(CARDS.ember_fox).passive.text, '+50% damage on its first attack.');
     assert.equal(creatureText(CARDS.pond_frog).ability.text, 'Hits one enemy for 120% damage. The target skips its next turn.');
     assert.equal(creatureText(CARDS.lava_toad).passive.text, 'When hit: burns the attacker for 30% damage a turn, for 2 turns.');
+    // the wordings the second set needed
+    assert.equal(creatureText(CARDS.dusk_bat).ability.text, 'Hits one enemy for 130% damage and heals itself by that much.');
+    assert.equal(creatureText(CARDS.timber_wolf).ability.text, 'Hits one enemy for 160% damage and heals itself by half of that.');
+    assert.equal(creatureText(CARDS.abyss_shark).ability.text, 'Hits one enemy for 105% damage, twice, and heals itself by half of that.');
+    assert.equal(creatureText(CARDS.ash_viper).passive.text, 'On a kill: its ability is ready 2 turns sooner.');
+    assert.equal(creatureText(CARDS.storm_raven).passive.text, 'On a kill: heals itself for 25% of its health, and its ability is ready 1 turn sooner.');
+    assert.equal(creatureText(CARDS.mammoth).passive.text, 'Takes 10% less damage. At battle start: enemies must target it for 2 turns.');
+    assert.equal(creatureText(CARDS.flame_falcon).passive.text, 'When it falls: burns all enemies for 50% damage a turn, for 3 turns.');
     assert.equal(attachmentText(CARDS.torch), `+${CARDS.torch.stats.damage[0]} to ${CARDS.torch.stats.damage[1]} damage for its creature.`);
     assert.equal(elementLine('water'), 'Water: strong against Fire, weak against Earth.');
     for (const el of T.elements) assert.equal(T.beats[beatenBy(el)], el, 'beatenBy is the other direction of beats');
+});
+
+test('the list of what is new starts with the version being played, and stays short', async () => {
+    const { VERSION } = await import('../js/data/version.js');
+    const { CHANGELOG } = await import('../js/data/changelog.js');
+    assert.equal(CHANGELOG[0].v, VERSION, 'the newest entry is this version: add one with every update');
+    assert.ok(CHANGELOG.length >= 2 && CHANGELOG.length <= 6, 'the last updates, not all of them');
+    const part = (v) => v.split('.').map(Number);
+    for (let i = 0; i < CHANGELOG.length; i++) {
+        const e = CHANGELOG[i];
+        assert.match(e.v, /^\d+\.\d+\.\d+$/);
+        assert.match(e.date, /^\d{4}-\d{2}-\d{2}$/);
+        assert.ok(e.title.length > 3 && e.title.length <= 60 && e.notes.length >= 1 && e.notes.length <= 10, e.v);
+        for (const note of e.notes) assert.ok(note.length > 10 && note.length <= 130 && note.endsWith('.'), `${e.v}: ${note}`);
+        if (i) {
+            const [a, b] = [part(CHANGELOG[i - 1].v), part(e.v)];
+            assert.ok(a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))), `${CHANGELOG[i - 1].v} comes before ${e.v}: the newest first`);
+            assert.ok(CHANGELOG[i - 1].date >= e.date);
+        }
+    }
+    // what it says of the packs and the levels is what the game does
+    const text = CHANGELOG[0].notes.join(' ');
+    for (const [rarity, max] of Object.entries(T.level.max)) if (rarity !== 'junk') assert.ok(text.includes(`${RARITY[rarity].name} ${max}`), `${RARITY[rarity].name} ${max}`);
+    assert.ok(text.includes(`${T.packs.beginner.price} coins`));
 });

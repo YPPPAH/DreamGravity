@@ -39,6 +39,33 @@ test('a first request makes a new game, and packs get their numbers from the sha
     assert.deepEqual(w.data().cards.filter((c) => c.owner === 'ana').map((c) => `${c.card}#${c.n}`).sort(), cards.map((c) => `${c.id}#${c.n}`).sort());
 });
 
+test('a Beginner Pack is bought and opened on the server, and its extra card gets a number like the rest', async () => {
+    const w = world();
+    const poor = await w.send('ana', [{ type: 'buyPack', pack: 'beginner' }]);
+    assert.match(poor.body.results[0].error, /more coins/, 'a new player cannot afford one');
+    let extras = 0;
+    let made = 0;
+    for (let i = 0; i < 120; i++) {
+        const user = `p${i}`;
+        await w.send(user, []);
+        const v = w.data();
+        v.saves[user].data.coins = T.packs.beginner.price;          // as if earned on the Farm
+        w.store.set(v);
+        const r = await w.send(user, [{ type: 'buyPack', pack: 'beginner' }, { type: 'openPack', pack: 'beginner' }]);
+        assert.deepEqual(r.body.results.map((x) => x.error), [undefined, undefined]);
+        const cards = r.body.results[1].result.cards.map((c) => r.body.save.cards[c.uid]);
+        assert.ok(cards.length === 3 || cards.length === 4);
+        assert.ok(cards.slice(0, 3).every((c) => CARDS[c.id].kind === 'creature' && CARDS[c.id].rarity !== 'common'));
+        if (cards.length === 4) { extras++; assert.equal(CARDS[cards[3].id].kind, 'material'); }
+        made += cards.length;
+        assert.deepEqual([r.body.save.coins, r.body.save.packs.beginner], [0, 0]);
+    }
+    assert.ok(extras > 0, 'some of 120 packs held a material');
+    const ledger = w.data().cards.map((c) => `${c.card}#${c.n}`);
+    assert.deepEqual([ledger.length, new Set(ledger).size], [made, made], 'every card, the materials too, has a number nobody else has');
+    for (const [card, top] of Object.entries(w.data().serials)) assert.equal(ledger.filter((x) => x.startsWith(`${card}#`)).length, top, `${card}: numbered 1 to ${top} with none left out`);
+});
+
 test('what the browser sends cannot give a player anything', async () => {
     const w = world();
     await w.send('ana', [{ type: 'openPack', pack: 'starter' }]);

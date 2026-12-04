@@ -14,11 +14,15 @@ import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
+import { openChangelog, hasNews } from './screens/changelog.js';
 import { connectCloud } from './cloud.js';
 import { preloadImages } from './preload.js';
 
 const SYNC_SECONDS = 30;
-const LOBBY_AWAY_MS = 30000;                  // out of sight this long, the player leaves the outpost for the others
+// Away from the game (AFK): the others see it over the player's head. That is nobody touching the game
+// for a while, or the game out of sight (another tab, a window behind others, a locked phone). The player
+// stays in the outpost all the while, with the mark: only closing the game takes the character away.
+const AFK_IDLE_MS = 120000;
 const LOBBY_RETRY_MS = [20000, 60000, 180000, 300000];     // the live channel gave up: it is asked again after this long, then this, ...
 const app = document.getElementById('app');
 let running = null;                           // { stop() } once the game has started
@@ -176,11 +180,10 @@ function start(save, backend) {
     const world = createWorld({ onVisit: (id) => ui.go(id), onGo: (x, y, run) => lobby.go(x, y, run), me: profileOf(store.save) });
 
     // ---- the other players. They are only ever drawn: nothing they send touches this game (js/ui/lobby.js).
-    // The player is in the outpost's live channel while the game is on screen.
+    // The player is in the outpost's live channel for as long as the game is open, on screen or not.
     let stopped = false;
     let lobbyTries = 0;
     let lobbyRetry = 0;                       // a timer: the channel gave up and is asked again
-    let lobbyAway = 0;                        // a timer: the game went out of sight
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
         me: () => profileOf(store.save),
@@ -192,18 +195,27 @@ function start(save, backend) {
             world.setPlayers(lobby.players);
             const { state } = lobby.status;
             if (state === 'on') lobbyTries = 0;
-            else if (state === 'off' && backend.lobby && !stopped && !document.hidden && !lobbyRetry) {
-                // no connection, or the server said no: ask again, later each time
+            else if (state === 'off' && backend.lobby && !stopped && !lobbyRetry) {
+                // no connection, or the server said no: ask again, later each time (out of sight too)
                 lobbyRetry = setTimeout(() => { lobbyRetry = 0; enter(); }, LOBBY_RETRY_MS[Math.min(lobbyTries++, LOBBY_RETRY_MS.length - 1)]);
             }
             if (current?.onLobby) current.onLobby();
         },
     });
     function enter() {
-        clearTimeout(lobbyAway);
-        lobbyAway = 0;
-        if (!stopped && !document.hidden) lobby.join();
+        if (!stopped) lobby.join();
     }
+
+    // ---- away from the game: nobody has touched it for a while, or it is out of sight
+    let touchedAt = performance.now();
+    function setAway(on) {
+        if (lobby.away === on) return;
+        lobby.setAway(on);
+        world.setAway(on);
+    }
+    const here = () => { touchedAt = performance.now(); if (!document.hidden) setAway(false); };
+    for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel']) window.addEventListener(type, here, { passive: true, capture: true });
+    const checkAway = () => { if (!stopped && (document.hidden || performance.now() - touchedAt >= AFK_IDLE_MS)) setAway(true); };
 
     /** A big moment is shown over the player's head on everybody else's screen. */
     function shout(op, result) {
@@ -257,9 +269,13 @@ function start(save, backend) {
             current = place.screen(ui);
             fill(placeBody, current.el);
             placeTitle.textContent = place.title;
-            const sprite = OUTPOST.places[name]?.sprite;
+            const spot = OUTPOST.places[name];
+            const sprite = spot?.sprite;
             placeIcon.hidden = !sprite;
             if (sprite) placeIcon.src = `assets/world/${sprite}.png`;
+            // (a picture that moves is a strip of frames: the head shows the first of them)
+            placeIcon.classList.toggle('is-strip', spot?.frames > 1);
+            placeIcon.style.setProperty('--ratio', spot?.frames > 1 ? `${spot.size[0]} / ${spot.size[1]}` : 'auto');
             placePanel.dataset.place = name;
             placeWrap.hidden = false;
             placeBody.scrollTop = keepScroll && was === name ? scroll : 0;
@@ -309,11 +325,15 @@ function start(save, backend) {
         if (current?.onTick) current.onTick();
         world.update(worldInfo(store.save));          // the signpost counts down
         showAway();
+        checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
     }
 
     const brand = h('button', { type: 'button', class: 'brand', onClick: () => closePlace() }, 'DreamGravity');
-    const brandBox = h('div', { class: 'brandbox' }, brand, h('span', { class: 'version', title: 'The version of the game you are playing' }, `v${VERSION}`));
+    // the version is a button: it opens the list of what changed, and says NEW until that was looked at
+    const version = h('button', { type: 'button', class: `version ${hasNews() ? 'has-news' : ''}`.trim(), title: 'The version you are playing. Press to see what is new.',
+        'aria-label': `Version ${VERSION}: what is new`, onClick: () => openChangelog(ui, () => version.classList.remove('has-news')) }, `v${VERSION}`);
+    const brandBox = h('div', { class: 'brandbox' }, brand, version);
     // the name gives way when the coins need its room
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => brandBox.classList.toggle('is-tight', brand.offsetWidth > brandBox.clientWidth + 1)).observe(brandBox);
     const gear = h('button', { type: 'button', class: 'wallet wallet--btn gear', title: 'Settings', 'aria-label': 'Settings', onClick: () => ui.go('settings') }, icon('gear', ''));
@@ -359,6 +379,7 @@ function start(save, backend) {
     // dismissed (a battle) stays, and so does the menu under it.
     let undoing = false;
     const moved = () => {
+        here();                                           // going back or forward is the player's doing, like a tap
         closing = false;
         if (undoing) {
             if (location.hash !== drawn) return;          // still the step back; the step forward is on its way
@@ -380,10 +401,12 @@ function start(save, backend) {
     window.addEventListener('popstate', moved);
     window.addEventListener('hashchange', moved);
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) { store.sync(); enter(); }
-        else if (!lobbyAway) lobbyAway = setTimeout(() => { lobbyAway = 0; lobby.leave(); }, LOBBY_AWAY_MS);
+        if (document.hidden) { setAway(true); return; }       // out of sight: still in the outpost, marked as away
+        store.sync();
+        enter();
+        here();
     });
-    window.addEventListener('pagehide', () => lobby.leave());
+    window.addEventListener('pagehide', () => lobby.leave());         // the game is closed: the character goes
     window.addEventListener('pageshow', (e) => { if (e.persisted) enter(); });
     window.addEventListener('online', () => {
         if (lobby.status.state !== 'off') return;
@@ -399,16 +422,17 @@ function start(save, backend) {
             stopped = true;
             clearInterval(timer);
             clearTimeout(lobbyRetry);
-            clearTimeout(lobbyAway);
             lobby.leave();
             world.stop();
             store.freeze();
         },
     };
 
-    if (TEST) window.__dg = { store, ui, world, lobby, shiftClock, now, tick };
+    // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
+    if (TEST) window.__dg = { store, ui, world, lobby, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
+    checkAway();                              // (a game opened out of sight arrives with the mark)
     enter();
     preloadImages();
     store.sync().then(() => { if (store.save.battle && !ui.busy) openBattle(ui); });

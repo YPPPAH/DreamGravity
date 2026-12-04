@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"763421aac1da7c4e8c895733c0ce31fe8bf014be811d32520bdbd94dfaea1807","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"394cd1afc905676ff353dd783059422a32de7ae1315cc6d5daab08c2c866e480","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -23,9 +23,14 @@ var T = {
     xpBase: 20,
     // XP from level L to L+1 = round(xpBase * L ^ xpPow)
     xpPow: 1.5,
-    max: { common: 20, rare: 30 }
-    // the highest level a card of that rarity reaches; a rarity not listed has none
+    // the highest level a card of that rarity reaches; a rarity not listed has none. (Junk is the
+    // crafting materials, which have no levels at all.)
+    max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35 }
   },
+  // Catching up. A card that fights in the squad while its level is below the highest level any of
+  // the player's cards has reached takes this share of the Farm's XP until it is level with it. So a
+  // card put in the squad late does not have to make the whole way again.
+  catchUp: { xpPct: 400 },
   // Every stat of every copy of a card rolls a quality of its own, 0 to 100. The stat is the card's
   // base plus minPct (at 0) to maxPct (at 100). Middle qualities are the most common. One card in
   // `perfectOdds` is perfect: every stat at 100, which no stat reaches any other way.
@@ -34,12 +39,16 @@ var T = {
   // card value = (damage * 2 + health / 2) * rarity %
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
-  // One kind of pack for now, and packs only hold creatures (equipment and blessings come from
-  // expeditions). `holds` is how many; they are always of different elements. A pack with no price
-  // cannot be bought.
+  // Packs only hold creatures (equipment and blessings come back from expeditions). `holds` is how
+  // many; they are always of different elements. `odds` is how likely each rarity is for each of them,
+  // the most common first: three rarities that make up the pack, in parts of a hundred, and last a
+  // very low chance of the one after them. A rarity no creature has yet is passed over: the Beginner
+  // Pack's Exotic counts for nothing today and starts coming out of it when the first Exotic creature
+  // is added. `extra` is one more card, on top of what the pack holds, in `pct` packs of a hundred:
+  // a crafting material. A pack with no price cannot be bought.
   packs: {
-    starter: { name: "Starter Pack", price: 150, holds: { creature: 3 }, rarePct: 25 }
-    // rarePct scales the odds of anything rarer than Common
+    starter: { name: "Starter Pack", price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 } },
+    beginner: { name: "Beginner Pack", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, extra: { rarity: "junk", pct: 4 } }
   },
   // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
   rewards: { pack: "starter", stage: 1, boss: 2, daily: 1 },
@@ -117,14 +126,18 @@ var T = {
     fatiguePct: 15,
     maxRounds: 40
   },
-  // The rarity ladder. Only Common has cards in the first set; the rest are ready for later.
+  // The rarity ladder, the most common first. Common, Basic, Uncommon and Rare have cards; Junk is the
+  // crafting materials; the rest are ready for later.
+  //   valuePct  what a card's value is multiplied by
+  //   weight    how often an expedition brings that rarity back, against the others (0: never; packs
+  //             have odds of their own, see `packs`)
   // colors: top = value/level/serial strip, bar = name bar, text = text panel, tag = rarity plate.
   rarities: [
-    R("junk", "Junk", 60, 160, { top: "#c9b8a0", bar: "#b08a6a", tag: "#b08a6a", text: "#2a2018" }),
-    R("basic", "Basic", 75, 140, { top: "#e6e6e0", bar: "#d0d0c8", tag: "#d0d0c8" }),
-    R("worn", "Worn", 90, 120, { top: "#d8dce4", bar: "#aab0bb", tag: "#aab0bb" }),
+    R("junk", "Junk", 60, 0, { top: "#c9b8a0", bar: "#b08a6a", tag: "#b08a6a", text: "#2a2018" }),
+    R("worn", "Worn", 90, 0, { top: "#d8dce4", bar: "#aab0bb", tag: "#aab0bb" }),
     R("common", "Common", 100, 100, { top: "#e6e9f0", bar: "#c9ced8", tag: "#c9ced8" }),
-    R("superior", "Superior", 115, 60, { top: "#e8ffe8", bar: "#8ae89a", tag: "#8ae89a" }),
+    R("basic", "Basic", 110, 70, { top: "#f4f4ee", bar: "#e8e8e0", tag: "#e8e8e0" }),
+    R("uncommon", "Uncommon", 120, 50, { top: "#e8ffe8", bar: "#8ae89a", tag: "#8ae89a" }),
     R("rare", "Rare", 130, 36, { top: "#fff1c8", bar: "#86c0ff", tag: "#86c0ff" }),
     R("exotic", "Exotic", 150, 22, { top: "#e8fffa", bar: "#7ff0e0", tag: "#7ff0e0" }),
     R("epic", "Epic", 175, 13, { top: "#f4dcff", bar: "#e0a8ff", tag: "#e0a8ff" }),
@@ -159,6 +172,7 @@ var ranged = (base) => ({ base, stats: Object.fromEntries(Object.entries(base).m
 var creature = (id, name, element, damage2, health, ability, passive = null, rarity = "common") => ({ id, kind: "creature", name, element, rarity, ...ranged({ damage: damage2, health }), ability, passive });
 var equipment = (id, name, element, base, rarity = "common") => ({ id, kind: "equipment", name, element, rarity, ...ranged(base) });
 var blessing = (id, name, element, power, valueW, short, grant) => ({ id, kind: "blessing", name, element, rarity: "common", ...ranged({ power }), valueW, short, grant });
+var material = (id, name, element) => ({ id, kind: "material", name, element, rarity: "junk", ...ranged({}) });
 var hit = (pct, extra = {}) => ({ op: "damage", to: "target", pct, ...extra });
 var LIST = [
   // ---------------------------------------------------------------- fire: burst and burning
@@ -216,6 +230,56 @@ var LIST = [
     { name: "Pride", mods: [{ mod: "dealPct", pct: 20, when: "targetBelowHalf" }] },
     "rare"
   ),
+  creature(
+    "coal_scorpion",
+    "Coal Scorpion",
+    "fire",
+    25,
+    84,
+    { name: "Sting", cost: 3, target: "enemy", ai: "always", effects: [hit(130), { op: "status", to: "target", id: "burn", turns: 2, power: 50 }] },
+    { name: "Hot Venom", mods: [{ mod: "dealPct", pct: 25, when: "targetBurning" }] },
+    "basic"
+  ),
+  creature(
+    "lava_snail",
+    "Lava Snail",
+    "fire",
+    18,
+    118,
+    { name: "Slag Trail", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 55 }, { op: "status", to: "allEnemies", id: "burn", turns: 2, power: 30 }] },
+    { name: "Rock Shell", mods: [{ mod: "takePct", pct: -10 }] },
+    "basic"
+  ),
+  creature(
+    "ash_viper",
+    "Ash Viper",
+    "fire",
+    27,
+    86,
+    { name: "Searing Bite", cost: 3, target: "enemy", ai: "always", effects: [hit(150), { op: "status", to: "target", id: "burn", turns: 3, power: 50 }] },
+    { name: "Coiled", triggers: [{ on: "kill", effects: [{ op: "charge", to: "self", n: 2 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "cinder_bull",
+    "Cinder Bull",
+    "fire",
+    23,
+    106,
+    { name: "Stampede", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 85 }] },
+    { name: "Hot Blood", triggers: [{ on: "damaged", effects: [{ op: "status", to: "self", id: "boost", turns: 2, power: 20 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "flame_falcon",
+    "Flame Falcon",
+    "fire",
+    26,
+    88,
+    { name: "Flame Dive", cost: 3, target: "enemy", ai: "always", effects: [hit(170, { pierce: true })] },
+    { name: "Wildfire", triggers: [{ on: "death", effects: [{ op: "status", to: "allEnemies", id: "burn", turns: 3, power: 50 }] }] },
+    "rare"
+  ),
   equipment("torch", "Torch", "fire", { damage: 4 }),
   blessing(
     "hearth_blessing",
@@ -247,6 +311,7 @@ var LIST = [
     "Scorch",
     { name: "Cinder", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 2, power: "$" }] }] }
   ),
+  material("charcoal", "Charcoal", "fire"),
   // ---------------------------------------------------------------- water: healing and control
   creature(
     "river_otter",
@@ -300,6 +365,56 @@ var LIST = [
     { name: "Hunter", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: 20 }] }] },
     "rare"
   ),
+  creature(
+    "moon_jelly",
+    "Moon Jelly",
+    "water",
+    21,
+    104,
+    { name: "Soothing Glow", cost: 3, target: "none", ai: "allyHurt", effects: [{ op: "heal", to: "allAllies", pctMax: 15 }] },
+    { name: "Drift", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "basic"
+  ),
+  creature(
+    "seahorse",
+    "Seahorse",
+    "water",
+    23,
+    92,
+    { name: "Bubble", cost: 3, target: "none", ai: "allyHurt", effects: [{ op: "shield", to: "weakestAlly", pctMax: 30 }] },
+    { name: "Caretaker", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "weakestAlly", pctMax: 4 }] }] },
+    "basic"
+  ),
+  creature(
+    "ink_octopus",
+    "Ink Octopus",
+    "water",
+    25,
+    104,
+    { name: "Ink Cloud", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 55 }, { op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 35 }] },
+    { name: "Grip", mods: [{ mod: "dealPct", pct: 25, when: "targetBelowHalf" }] },
+    "uncommon"
+  ),
+  creature(
+    "manta_ray",
+    "Manta Ray",
+    "water",
+    25,
+    92,
+    { name: "Tidal Sweep", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 70 }, { op: "heal", to: "allAllies", pctMax: 8 }] },
+    { name: "Glide", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "uncommon"
+  ),
+  creature(
+    "abyss_shark",
+    "Abyss Shark",
+    "water",
+    29,
+    94,
+    { name: "Rend", cost: 3, target: "enemy", ai: "always", effects: [hit(105, { hits: 2, leech: 50 })] },
+    { name: "Blood Scent", mods: [{ mod: "dealPct", pct: 35, when: "targetBelowHalf" }] },
+    "rare"
+  ),
   equipment("coral_shield", "Coral Shield", "water", { health: 15 }),
   blessing(
     "tide_blessing",
@@ -331,6 +446,7 @@ var LIST = [
     "Mend",
     { name: "Mend", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "weakestAlly", pctMax: "$" }] }] }
   ),
+  material("driftwood", "Driftwood", "water"),
   // ---------------------------------------------------------------- earth: shields and staying power
   creature(
     "wild_boar",
@@ -386,6 +502,56 @@ var LIST = [
     { name: "Thick Hide", mods: [{ mod: "takePct", pct: -15 }] },
     "rare"
   ),
+  creature(
+    "armadillo",
+    "Armadillo",
+    "earth",
+    18,
+    112,
+    { name: "Rollout", cost: 3, target: "enemy", ai: "always", effects: [hit(140), { op: "shield", to: "self", pctMax: 20 }] },
+    { name: "Plates", mods: [{ mod: "takePct", pct: -10 }] },
+    "basic"
+  ),
+  creature(
+    "rock_goat",
+    "Rock Goat",
+    "earth",
+    23,
+    82,
+    { name: "Headbutt", cost: 4, target: "enemy", ai: "always", effects: [hit(140), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "Sure-footed", mods: [{ mod: "evadeFirstHit", pct: 30 }] },
+    "basic"
+  ),
+  creature(
+    "timber_wolf",
+    "Timber Wolf",
+    "earth",
+    26,
+    90,
+    { name: "Savage Bite", cost: 3, target: "enemy", ai: "always", effects: [hit(160, { leech: 50 })] },
+    { name: "Pack Hunter", mods: [{ mod: "auraDealPct", pct: 12 }] },
+    "uncommon"
+  ),
+  creature(
+    "bramble_stag",
+    "Bramble Stag",
+    "earth",
+    22,
+    110,
+    { name: "Thorn Guard", cost: 4, target: "none", ai: "twoAllies", effects: [{ op: "shield", to: "allAllies", pctMax: 18 }] },
+    { name: "Antlers", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: 40 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "mammoth",
+    "Mammoth",
+    "earth",
+    20,
+    114,
+    { name: "Trample", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 75 }] },
+    { name: "Bulwark", mods: [{ mod: "takePct", pct: -10 }], triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "taunt", turns: 2 }] }] },
+    "rare"
+  ),
   equipment("oak_club", "Oak Club", "earth", { damage: 3, health: 6 }),
   blessing(
     "root_blessing",
@@ -417,6 +583,7 @@ var LIST = [
     "Stone",
     { name: "Stone", mods: [{ mod: "evadeFirstHit", pct: "$" }] }
   ),
+  material("pebble", "Pebble", "earth"),
   // ---------------------------------------------------------------- air: speed and support
   creature(
     "gale_hawk",
@@ -470,6 +637,56 @@ var LIST = [
     { name: "Swift", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
     "rare"
   ),
+  creature(
+    "sky_squirrel",
+    "Sky Squirrel",
+    "air",
+    24,
+    84,
+    { name: "Acorn Toss", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "weakestEnemy", pct: 150 }] },
+    { name: "Stash", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 5 }] }] },
+    "basic"
+  ),
+  creature(
+    "swallowtail",
+    "Swallowtail",
+    "air",
+    21,
+    88,
+    { name: "Pollen Cloud", cost: 3, target: "none", ai: "twoEnemies", effects: [{ op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 25 }, { op: "heal", to: "allAllies", pctMax: 6 }] },
+    { name: "Flutter", mods: [{ mod: "evadeFirstHit", pct: 50 }] },
+    "basic"
+  ),
+  creature(
+    "mist_crane",
+    "Mist Crane",
+    "air",
+    24,
+    86,
+    { name: "Spear Beak", cost: 3, target: "enemy", ai: "always", effects: [hit(160, { pierce: true })] },
+    { name: "Mist Veil", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "allAllies", pctMax: 10 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "storm_raven",
+    "Storm Raven",
+    "air",
+    27,
+    80,
+    { name: "Hex", cost: 3, target: "enemy", ai: "always", effects: [hit(125), { op: "status", to: "target", id: "weaken", turns: 2, power: 35 }] },
+    { name: "Scavenger", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: 25 }, { op: "charge", to: "self", n: 1 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "tempest_condor",
+    "Tempest Condor",
+    "air",
+    28,
+    98,
+    { name: "Wingbeat", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 80, pierce: true }] },
+    { name: "Majesty", mods: [{ mod: "auraDealPct", pct: 15 }] },
+    "rare"
+  ),
   equipment("feather_cloak", "Feather Cloak", "air", { damage: 1, health: 10 }),
   blessing(
     "gale_blessing",
@@ -500,7 +717,8 @@ var LIST = [
     1,
     "Finish",
     { name: "Finish", mods: [{ mod: "dealPct", pct: "$", when: "targetBelowHalf" }] }
-  )
+  ),
+  material("feather", "Feather", "air")
 ];
 var CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));
 var CARD_IDS = LIST.map((c) => c.id);
@@ -590,6 +808,24 @@ function totalXpFor(L) {
   for (let i = 1; i < L; i++) sum += xpForNext(i);
   return sum;
 }
+var topLevel = (cards) => Object.values(cards).reduce((top, card) => Math.max(top, cardLevel(card)), 1);
+var levelWith = (card, top) => Math.min(totalXpFor(top), xpCapOf(card));
+function catchUpXp(card, xp, top) {
+  xp = Math.max(0, Math.floor(xp));
+  const short = levelWith(card, top) - card.xp;
+  if (!(short > 0) || !xp) return xp;
+  const pct = T.catchUp.xpPct;
+  const fast = Math.floor(xp * pct / 100);
+  if (fast <= short) return fast;
+  return short + xp - Math.ceil(short * 100 / pct);
+}
+function gainFarmXp(card, xp, top) {
+  const plain = Math.max(0, Math.floor(xp));
+  const took = gainXp(card, catchUpXp(card, plain, top));
+  if (took > plain) card.cx = (card.cx || 0) + took - plain;
+  return took;
+}
+var feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
 function serialGiver(counters, given = null) {
   const out = { ...counters };
   let i = 0;
@@ -607,7 +843,7 @@ var statKeys = (id) => Object.keys(CARDS[id].base);
 var evenQuality = (id, quality) => Object.fromEntries(statKeys(id).map((key) => [key, quality]));
 function mint(id, rng, serial, now) {
   if (!CARDS[id]) throw new Error(`unknown card: ${id}`);
-  const perfect = rng.int(T.roll.perfectOdds) === 0;
+  const perfect = statKeys(id).length > 0 && rng.int(T.roll.perfectOdds) === 0;
   const q = {};
   for (const key of statKeys(id)) q[key] = perfect ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
   return { id, n: serial, q, xp: 0, at: now };
@@ -628,6 +864,7 @@ function valueOf(card) {
   const raw = def.kind === "blessing" ? s.power * def.valueW : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
   return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
+var hasLevels = (card) => statKeys(card.id).length > 0;
 function fill(node, power) {
   if (Array.isArray(node)) return node.map((x) => fill(x, power));
   if (node && typeof node === "object") return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, fill(v, power)]));
@@ -695,9 +932,10 @@ function packOf(packId) {
   if (!pack) throw new Error(`unknown pack: ${packId}`);
   return pack;
 }
-function rollDesign(rng, pool, rarePct = 100) {
-  const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0);
-  const rarity = rarities[rng.weighted(rarities.map((r) => RARITY[r].weight * (RARITY[r].order > RARITY.common.order ? rarePct / 100 : 1)))];
+function rollDesign(rng, pool, odds) {
+  const rarities = Object.keys(odds).filter((r) => odds[r] > 0 && pool.some((id) => CARDS[id].rarity === r));
+  if (!rarities.length) throw new Error("That pack has nothing to give.");
+  const rarity = rarities[rng.weighted(rarities.map((r) => odds[r]))];
   return rng.pick(pool.filter((id) => CARDS[id].rarity === rarity));
 }
 function rollDesigns(pack, rng) {
@@ -706,8 +944,12 @@ function rollDesigns(pack, rng) {
   const out = [];
   for (const kind of KINDS) {
     for (let i = 0; i < (pack.holds[kind] || 0); i++) {
-      out.push(rollDesign(rng, of(kind, kind === "creature" ? elements[i % elements.length] : null), pack.rarePct ?? 100));
+      out.push(rollDesign(rng, of(kind, kind === "creature" ? elements[i % elements.length] : null), pack.odds));
     }
+  }
+  if (pack.extra && rng.next() * 100 < pack.extra.pct) {
+    const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity);
+    if (pool.length) out.push(rng.pick(pool));
   }
   return out;
 }
@@ -1124,6 +1366,9 @@ function wants(s, u) {
       return enemies(s, u).length >= 2;
     case "twoAllies":
       return allies(s, u).length >= 2;
+    case "allyHurt":
+      return allies(s, u).some((a) => a.hp * 5 < a.maxHp * 4);
+    // somebody is below four fifths
     default:
       return true;
   }
@@ -1338,9 +1583,10 @@ function farmRun(s) {
   out.xp = out.wins * each;
   if (out.wins) {
     const levelUps = [];
+    const top = topLevel(s.cards);
     for (const uid of fightingUids(s)) {
       const before = levelOf(s.cards[uid].xp);
-      gainXp(s.cards[uid], out.xp);
+      gainFarmXp(s.cards[uid], out.xp, top);
       const after = levelOf(s.cards[uid].xp);
       if (after > before) levelUps.push({ uid, level: after });
     }
@@ -1409,6 +1655,7 @@ function run2(s, op, ctx) {
       noBattle(s);
       const target = s.cards[op.target];
       if (!target) throw new Error("You do not have that card.");
+      if (!hasLevels(target)) throw new Error("That card has no levels to gain.");
       const fodder = [...new Set(op.fodder || [])];
       if (!fodder.length) throw new Error("Choose at least one card to feed.");
       const busy = new Set(squadUids(s));
@@ -1419,7 +1666,8 @@ function run2(s, op, ctx) {
         if (!s.cards[uid]) throw new Error("You do not have that card.");
         if (busy.has(uid)) throw new Error("Cards in your squad cannot be fed. Take them out first.");
         if (out.has(uid)) throw new Error("Cards on an expedition cannot be fed.");
-        gain += s.cards[uid].xp + feedBonus(s.progress.cleared);
+        if (!hasLevels(s.cards[uid])) throw new Error("Materials are kept for crafting.");
+        gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);
       }
       for (const uid of fodder) delete s.cards[uid];
       const before = levelOf(target.xp);
@@ -1574,7 +1822,7 @@ function run2(s, op, ctx) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 5;
+var SAVE_VERSION = 6;
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -1623,7 +1871,9 @@ var MIGRATIONS = {
     ...s,
     v: 5,
     cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => [uid, CARDS[card?.id] ? { ...card, q: evenQuality(card.id, card.q) } : card]))
-  })
+  }),
+  // 5 -> 6: the shape is the same. New cards (Basic and Uncommon creatures, materials) and a second pack
+  5: (s) => ({ ...s, v: 6 })
 };
 function fail(why) {
   throw new Error(`This save cannot be used: ${why}.`);
@@ -1645,7 +1895,14 @@ function validate(save) {
     if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
     if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
     card.xp = Math.min(card.xp, xpCapOf(card));
+    if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
+    else delete card.cx;
     const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
+    if (!statKeys(card.id).length) {
+      card.q = {};
+      card.xp = 0;
+      continue;
+    }
     const rolled = isObj(card.q) ? statKeys(card.id).filter((key) => isQ(card.q[key])) : [];
     if (!rolled.length) fail(`card ${uid} has no quality`);
     const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);

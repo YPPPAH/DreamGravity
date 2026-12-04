@@ -38,6 +38,11 @@ img { max-width: none; }
 /* the name gives way before the coins, the packs or the gear do */
 .brandbox { flex: 1 1 0; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; overflow: hidden; }
 .version { padding: 0 6px 1px; background: var(--gold); color: var(--line); font-family: var(--read); font-weight: 700; font-size: 12px; line-height: 1.2; white-space: nowrap; }
+/* in the top bar it is a button: it opens the list of what changed, and says NEW until that was looked at */
+button.version { border: 0; cursor: pointer; }
+button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4px; background: var(--line); color: var(--gold); font-size: 10px; letter-spacing: .5px; animation: news-blink 1.2s steps(2) infinite; }
+@keyframes news-blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { button.version.has-news::after { animation: none; } }
 .net { padding: 1px 6px 2px; background: var(--danger); color: #fff; font-family: var(--read); font-weight: 700; font-size: 12px; }
 .wallet { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; background: var(--panel); border: 2px solid var(--panel-hi); font-family: var(--pixel); font-size: 16px; }
 .wallet .ico { height: 21px; vertical-align: 0; }

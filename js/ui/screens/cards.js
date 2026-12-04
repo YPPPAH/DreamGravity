@@ -1,8 +1,8 @@
 // Cards: the list of what you own (in the chest), the index of all creatures (the book) and of all
-// equipment and blessings (the forge), a card's details, and feeding.
+// equipment, blessings and materials (the forge), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, valueOf, unitOf, uidOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, topLevel, isCatchingUp, feedXpOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks } from '../../game/ops.js';
@@ -32,8 +32,8 @@ function chips(options, current, pick) {
 /** The book: every creature there is, found or not. */
 export const bookScreen = (ui) => ({ el: h('section', { class: 'screen cards' }, index(ui, CREATURES, 'Every creature there is. Packs hold them.')) });
 
-/** The forge: every equipment and blessing there is, found or not. */
-export const forgeScreen = (ui) => ({ el: h('section', { class: 'screen cards' }, index(ui, ITEMS, 'Every equipment and blessing there is. Expeditions bring them back.')) });
+/** The forge: every equipment, blessing and material there is, found or not. */
+export const forgeScreen = (ui) => ({ el: h('section', { class: 'screen cards' }, index(ui, ITEMS, 'Expeditions bring back equipment and blessings. A material is a rare extra in a Beginner Pack.')) });
 
 /** The cards that share a squad card's slot, as cardEl wants them. */
 const slotCards = (save, link) => (link ? { creature: save.cards[link.creature] || null, equipment: save.cards[link.equipment] || null, blessing: save.cards[link.blessing] || null } : null);
@@ -45,6 +45,8 @@ export function mineView(ui) {
     const away = new Set(awayUids(s));
     const elementChips = [['all', 'All'], ...T.elements.map((el) => [el, icon(`el-${el}-lg`, T.elementNames[el])])];
     const kindChips = [['all', 'All'], ['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings']];
+    // (materials are rare: they get a filter of their own once the player has one)
+    if (view.kind === 'material' || Object.values(s.cards).some((c) => CARDS[c.id].kind === 'material')) kindChips.push(['material', 'Materials']);
     const list = Object.values(s.cards)
         .filter((c) => (view.element === 'all' || CARDS[c.id].element === view.element) && (view.kind === 'all' || CARDS[c.id].kind === view.kind))
         .sort(SORTS[view.sort][1]);
@@ -111,7 +113,16 @@ const rule = (name, tag, text) => h('div', { class: 'rule' },
     h('p', { class: 'rule-head' }, name, h('span', { class: 'rule-tag' }, tag)),
     h('p', { class: 'plain' }, text));
 
+/** "Farm XP x4 up to LV 12", for a card that is below the highest level the player has. */
+export function catchUpNote(save, card) {
+    const top = topLevel(save.cards);
+    if (!isCatchingUp(card, top)) return null;
+    return h('p', { class: 'catchup', title: 'A card below your highest level gains Farm XP faster until it has caught up.' },
+        icon('xp', ''), ` Catching up: Farm XP x${T.catchUp.xpPct / 100} up to LV ${Math.min(top, maxLevelOf(card))}`);
+}
+
 function rulesText(def, card = null) {
+    if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. Nothing is made from it yet: keep it for later.')];
     if (def.kind !== 'creature') {
         return [
             def.kind === 'blessing' ? h('p', { class: 'plain' }, attachmentText(def, card)) : null,     // an equipment's numbers say it all
@@ -135,7 +146,7 @@ function openDesign(ui, id) {
         h('div', { class: 'detail-card' }, designEl(def, { size: 'full', note: `x${ix.n}` })),
         h('div', { class: 'detail-text' },
             h('h2', { class: 'head' }, def.name),
-            h('p', { class: 'plain soft' }, `Found ${num(ix.n)}. Best value ${num(ix.best)}.`),
+            h('p', { class: 'plain soft' }, def.kind === 'material' ? `Found ${num(ix.n)}.` : `Found ${num(ix.n)}. Best value ${num(ix.best)}.`),
             h('div', { class: 'statchips' }, STATS.map((key) => (def.stats[key] ? rangeChip(def, key) : null))),
             ...rulesText(def),
             h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' })))),
@@ -150,6 +161,15 @@ export function openCard(ui, uid) {
         const card = s.cards[uid];
         if (!card) { close(); return; }
         const def = CARDS[card.id];
+        if (!hasLevels(card)) {                              // a material: nothing to level, carry or feed
+            fill(body,
+                h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
+                h('div', { class: 'detail-text' },
+                    h('h2', { class: 'head' }, def.name),
+                    ...rulesText(def, card),
+                    h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' }))));
+            return;
+        }
         const lv = levelInfo(card.xp);
         const stats = statsOf(card);
         const best = bestStatsOf(card);
@@ -187,6 +207,7 @@ export function openCard(ui, uid) {
                     h('span', { class: 'xpline-lv' }, `LV ${lv.level}`),
                     h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: isMaxLevel(card) ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })),
                     h('span', { class: 'xpline-n' }, isMaxLevel(card) ? 'Max level' : `${num(lv.into)}/${num(lv.need)} XP`)),
+                catchUpNote(s, card),
                 h('div', { class: 'statchips' }, statKeys(card.id).map((key) => statChip(def, key, stats[key], best[key], card.q[key], plus[key] || 0))),
                 ...rulesText(def, card),
                 isPerfect(card) ? h('p', { class: 'perfect-note' }, `A perfect card: quality 100${statKeys(card.id).length > 1 ? ' on every stat' : ''}.`) : null,
@@ -208,7 +229,8 @@ function openFeed(ui, targetUid, after) {
     const target = s.cards[targetUid];
     const busy = new Set([...squadUids(s), ...awayUids(s)]);
     const bonus = feedBonus(s.progress.cleared);
-    const list = Object.entries(s.cards).filter(([uid]) => uid !== targetUid && !busy.has(uid)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
+    // (materials are kept for crafting: they are not food)
+    const list = Object.entries(s.cards).filter(([uid, c]) => uid !== targetUid && !busy.has(uid) && hasLevels(c)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
     const chosen = new Set();
     // a spare copy is any copy that is not the best one of its design
     const best = {};
@@ -219,11 +241,11 @@ function openFeed(ui, targetUid, after) {
     const go = button('Feed', () => feed(), { cls: 'btn--go', disabled: true });
     const rows = h('div', { class: 'feed-list' });
     const update = () => {
-        const gain = [...chosen].reduce((sum, uid) => sum + s.cards[uid].xp + bonus, 0);
+        const gain = [...chosen].reduce((sum, uid) => sum + feedXpOf(s.cards[uid]) + bonus, 0);
         const after2 = levelOf(target.xp + gain);
         summary.textContent = chosen.size
             ? `${chosen.size} chosen: +${num(gain)} XP. ${CARDS[target.id].name} goes from level ${levelOf(target.xp)} to ${after2}.`
-            : `Each card gives the XP it has, plus ${num(bonus)}. Fed cards are gone for good.`;
+            : 'Each card gives the XP shown beside it. Fed cards are gone for good.';
         go.disabled = !chosen.size;
         go.textContent = chosen.size ? `Feed ${chosen.size}` : 'Feed';
         for (const row of rows.children) row.classList.toggle('is-on', chosen.has(row.dataset.uid));
@@ -236,7 +258,7 @@ function openFeed(ui, targetUid, after) {
             h('span', { class: 'feed-name' }, def.name, h('span', { class: 'soft' }, ` #${c.n}`)),
             h('span', { class: 'feed-meta' }, `LV ${levelOf(c.xp)}`),
             h('span', { class: 'feed-meta' }, `Value ${num(valueOf(c))}`),
-            h('span', { class: 'feed-xp' }, `+${num(c.xp + bonus)} XP`)));
+            h('span', { class: 'feed-xp' }, `+${num(feedXpOf(c) + bonus)} XP`)));
     }
     const spare = list.filter(([uid, c]) => best[c.id] !== uid).map(([uid]) => uid);
     async function feed() {

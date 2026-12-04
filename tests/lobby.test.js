@@ -269,6 +269,83 @@ test('a moment shows over a head for the others, and only what is on the list', 
     assert.equal(ana.seen.moments.length, 2, 'not from somebody who is not here, and nothing off the list');
 });
 
+test('a player who is away shows as AFK to everybody, until they move or come back', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben', [80, 87]);
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(4000);
+    const benAt = (who) => who.lobby.players.find((p) => p.key === ben.key);
+    assert.deepEqual([benAt(ana).afk, ben.lobby.away], [false, false]);
+    const tracks = () => net.log.filter(([what, key]) => what === 'track' && key === ben.key).length;
+    const before = tracks();
+    ben.lobby.setAway(true);
+    assert.deepEqual([tracks() - before, benAt(ana).afk, ben.lobby.away], [1, true, true], 'going away is told at once: a page being put away may get no second chance');
+    ben.lobby.setAway(true);
+    assert.equal(tracks() - before, 1, 'saying it again writes nothing');
+    // somebody who arrives now sees it too: it is part of who is here, not a message that was missed
+    const cho = player(clock, net, 'Cho');
+    cho.lobby.join();
+    clock.pass(1000);
+    assert.equal(benAt(cho).afk, true);
+    // coming back waits a moment, like any other change, and is then told
+    ben.lobby.setAway(false);
+    assert.equal(benAt(ana).afk, true);
+    clock.pass(1100);
+    assert.deepEqual([benAt(ana).afk, benAt(cho).afk, tracks() - before], [false, false, 2]);
+    // a player who walks is not away, whatever the record says: the walk arrives at once, the record later
+    ben.lobby.setAway(true);
+    assert.equal(benAt(ana).afk, true);
+    const written = tracks();
+    ben.lobby.go(100, 200);
+    assert.deepEqual([benAt(ana).afk, ana.at(ben), tracks()], [false, [100, 200], written], 'seen walking: awake, with nothing written');
+    cho.profile.look = 'red';
+    cho.lobby.refresh();                     // somebody else's record changes, so everybody's is read again
+    clock.pass(1100);
+    assert.equal(benAt(ana).afk, false, 'the old record does not put Ben back to sleep');
+    assert.equal(benAt(cho).afk, false);
+});
+
+test('away and back in quick succession: few records, and the last word arrives', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben');
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(40000);
+    // a player flicking between two tabs
+    for (let i = 0; i < 12; i++) { ben.lobby.setAway(i % 2 === 0); clock.pass(400); }
+    clock.pass(60000);
+    assert.equal(ana.lobby.players[0].afk, false, 'the last of the twelve was "back"');
+    ben.lobby.setAway(true);
+    clock.pass(60000);
+    assert.equal(ana.lobby.players[0].afk, true);
+    const times = net.log.filter(([what, key]) => what === 'track' && key === ben.key).map(([, , at]) => at);
+    for (const t of times) assert.ok(times.filter((u) => u >= t && u < t + 30000).length <= 4, 'at most four records in any half minute (the server allows five)');
+    // away before the channel is there: the first record says so
+    const cho = player(clock, net, 'Cho');
+    cho.lobby.setAway(true);
+    cho.lobby.join();
+    clock.pass(1000);
+    assert.equal(ana.lobby.players.find((p) => p.key === cho.key).afk, true);
+    // a connection that breaks and comes back writes the record again, still away
+    net.blip(cho.key);
+    clock.pass(2000);
+    assert.equal(ana.lobby.players.find((p) => p.key === cho.key).afk, true);
+});
+
+test('only the number one in a record means away', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    ana.lobby.join();
+    const record = (z) => [{ name: 'Dee', look: 'red', x: 90, y: 100, n: 3, z }];
+    net.forgePresence({ dddd0001: record(1), dddd0002: record(true), dddd0003: record('1'), dddd0004: record(2), dddd0005: record({}), dddd0006: record(undefined) });
+    assert.deepEqual(ana.lobby.players.map((p) => [p.key, p.afk]), [['dddd0001', true], ['dddd0002', false], ['dddd0003', false], ['dddd0004', false], ['dddd0005', false], ['dddd0006', false]]);
+    assert.ok(ana.lobby.players.every((p) => !('awayAt' in p) && !('z' in p)), 'what the world is handed says only afk or not');
+});
+
 test('with no channel, a broken one, or one that gives up, the game just has nobody else in it', () => {
     const clock = clockwork();
     const alone = createLobby({ key: 'aaaa0000', me: () => ({ name: 'Ana', look: 'teal' }), at: [1, 1], size: SIZE, open: () => null, now: clock.now, later: clock.later });

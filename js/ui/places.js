@@ -12,6 +12,7 @@ import { bookScreen, forgeScreen } from './screens/cards.js';
 import { caveScreen, farmScreen } from './screens/play.js';
 import { tripsScreen, timeLeft } from './screens/expeditions.js';
 import { settingsScreen } from './screens/settings.js';
+import { mapScreen } from './screens/map.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
 // js/data/outpost.js; settings is the gear in the top bar.
@@ -23,11 +24,12 @@ export const PLACES = {
     book: { title: 'Index', screen: bookScreen },
     chest: { title: 'Chest', screen: chestScreen },
     farm: { title: 'Farm', screen: farmScreen },
+    map: { title: 'World map', screen: mapScreen },
     settings: { title: 'Settings', screen: settingsScreen },
 };
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
-const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');
+const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');        // equipment, blessings and materials: what the Forge lists
 const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);
 const found = (save, ids) => `${ids.filter((id) => save.index[id]).length}/${ids.length}`;
 const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;
@@ -43,13 +45,15 @@ export function worldInfo(save) {
     const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
     const price = Math.min(...Object.values(T.packs).filter((p) => p.price != null).map((p) => p.price));
     return {
-        shop: { status: `${num(price)} coins a pack` },
+        shop: { status: `Packs from ${num(price)}` },
         chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards`, alert: packs > 0 },
         cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? ' · Hunt' : ''}` },
         trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out', alert: back > 0 },
         book: { status: found(save, CREATURES) },
         forge: { status: found(save, ITEMS) },
-        farm: { status: save.farm.on ? `On, stage ${num(save.farm.stage)}` : 'Stopped' },
+        // "12 games won in stage 3" while it runs (the count starts again when the stage is changed)
+        farm: { status: save.farm.on ? `${num(save.farm.wins)} ${save.farm.wins === 1 ? 'game' : 'games'} won in stage ${num(save.farm.stage)}` : 'Stopped' },
+        map: { status: 'World map' },
     };
 }
 

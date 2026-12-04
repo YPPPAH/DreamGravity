@@ -3,6 +3,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { OUTPOST } from '../data/outpost.js';
+import { WORLDMAP } from '../data/worldmap.js';
 
 const ICONS = ['arrow', 'arrow-strong', 'arrow-weak', 'coin', 'dmg', 'hp', 'xp', 'pack', 'gear', 'elder', 'star', 'kind-creature', 'kind-equipment', 'kind-blessing',
     'st-boost', 'st-burn', 'st-regen', 'st-shield', 'st-stun', 'st-taunt', 'st-weaken'];
@@ -22,6 +23,7 @@ export function preloadImages() {
         ...Object.keys(OUTPOST.minis).map((id) => `assets/mini/${id}.png`),
         ...(OUTPOST.farm.dummySize ? ['assets/world/dummy.png'] : []),
         ...OUTPOST.hero.looks.map((look) => `assets/world/hero-${look}.png`),      // the cloaks other players wear
+        'assets/map/ground.png', ...Object.keys(WORLDMAP.places).map((id) => `assets/map/${id}.png`),        // the world map
     ];
     for (const url of urls) {
         const img = new Image();

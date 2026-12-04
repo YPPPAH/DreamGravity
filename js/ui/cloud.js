@@ -32,6 +32,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const LOBBY_EVENTS = ['hi', 'all', 'go', 'did'];
 const LOBBY_TRIES = 5;                  // broken this often in a row, the link gives up (the game asks again later)
+const LOBBY_WAKE_MS = [5000, 15000, 30000, 60000];     // cut off while out of sight: the connection is asked for after this long, then this, ...
 let lobbyLeft = Promise.resolve();      // the last channel being left: the next one waits for it, since both have the same name
 
 /**
@@ -41,6 +42,11 @@ let lobbyLeft = Promise.resolve();      // the last channel being left: the next
  * The channel is private: only signed-in players (guests are signed in too) can join, and only when
  * the policies in tools/supabase/schema.sql allow it. Walking and the pictures over heads go as
  * broadcast messages; who is here is the channel's presence, one small record per player.
+ *
+ * A player whose game is open but out of sight (another tab, a window behind others) stays in the
+ * outpost, so the channel has to live on in a hidden page. Two things in a browser work against that,
+ * and both are seen to here: the timers of a hidden page are slowed (openClient below), and the client
+ * does not mend a broken connection while its page is hidden (`revive`).
  *
  * @param client   the Supabase client
  * @param handlers { key, onStatus, onPresence, onMessage }: `key` is what the player is known by here.
@@ -53,9 +59,26 @@ export function outpostLink(client, { key, onStatus, onPresence, onMessage }, { 
     let closed = false;
     let joined = false;
     let failures = 0;
+    let wake = 0;                           // a timer, while the channel is broken: see `revive`
+    let wakes = 0;
+    const rest = () => { clearTimeout(wake); wake = 0; wakes = 0; };
+    const snooze = () => { wake = setTimeout(revive, LOBBY_WAKE_MS[Math.min(wakes++, LOBBY_WAKE_MS.length - 1)]); };
+    // The client mends a broken connection by itself, except while its page is out of sight: then it
+    // waits until the page is looked at again. For a hidden page this link asks for the connection
+    // itself, a little later each time. Once it is back the client joins the channel again, as after
+    // any break. (While the page is on screen this only waits: two menders would undo each other.)
+    function revive() {
+        wake = 0;
+        if (closed || joined) return;
+        if (document.hidden && !client.realtime.isConnected()) {
+            try { client.realtime.connect(); } catch { /* no connection to be had now: asked again below */ }
+        }
+        snooze();
+    }
     const drop = () => {
         closed = true;
         joined = false;
+        rest();
         if (!channel) return;
         const gone = channel;
         lobbyLeft = lobbyLeft.then(() => client.removeChannel(gone)).catch(() => {});
@@ -79,6 +102,7 @@ export function outpostLink(client, { key, onStatus, onPresence, onMessage }, { 
             if (status === 'SUBSCRIBED') {
                 failures = 0;
                 joined = true;
+                rest();
                 onStatus('on');
                 return;
             }
@@ -90,7 +114,10 @@ export function outpostLink(client, { key, onStatus, onPresence, onMessage }, { 
             // few tries when the connection keeps breaking, and when the channel was closed, which
             // is not tried again at all. The game opens a new link later (js/ui/main.js).
             if (status === 'CLOSED' || /unauthori[sz]ed|permission/i.test(why) || ++failures >= LOBBY_TRIES) giveUp(why);
-            else onStatus('off', why);
+            else {
+                if (!wake) snooze();
+                onStatus('off', why);
+            }
         });
     })();
     return {
@@ -100,9 +127,45 @@ export function outpostLink(client, { key, onStatus, onPresence, onMessage }, { 
     };
 }
 
-async function supabaseBackend({ url, anonKey }) {
+/** Whether this browser runs a small worker made on the spot (asked once, before the client is made). */
+function workerRuns() {
+    return new Promise((done) => {
+        let worker = null;
+        let src = '';
+        const end = (ok) => {
+            clearTimeout(timer);
+            try { worker?.terminate(); } catch { /* it never started */ }
+            if (src) URL.revokeObjectURL(src);
+            done(ok);
+        };
+        const timer = setTimeout(() => end(false), 1500);
+        try {
+            src = URL.createObjectURL(new Blob(['postMessage(1)'], { type: 'application/javascript' }));
+            worker = new Worker(src);
+            worker.onmessage = () => end(true);
+            worker.onerror = () => end(false);
+        } catch { end(false); }
+    });
+}
+
+/**
+ * The Supabase client. The server keeps a live connection open only while it hears from the client
+ * every half minute or so, and a browser slows the timers of a page that is out of sight until that
+ * word comes too late. So the client sends it from a worker (`worker`), which is not slowed: this is
+ * what keeps a player whose game is open in the background in the outpost. Where a worker cannot run,
+ * the client uses the page's own timers, as it did before.
+ * @param {object} [realtime]   more settings for the live connection (the checks use a faster heartbeat)
+ */
+export async function openClient(url, anonKey, realtime = {}) {
     if (!window.supabase) await loadScript('assets/vendor/supabase.js');
-    const client = window.supabase.createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
+    return window.supabase.createClient(url, anonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
+        realtime: { worker: await workerRuns(), ...realtime },
+    });
+}
+
+async function supabaseBackend({ url, anonKey }) {
+    const client = await openClient(url, anonKey);
     let user = null;
     const listeners = new Set();
     const set = (session) => {

@@ -4,9 +4,10 @@
 // further than "draw a character there": cards, coins and battles stay with the server (server/play.js).
 //
 // How it talks, over one channel all players share (a `link`, see js/ui/cloud.js):
-//   presence      who is here. Each player keeps one small record there: { name, look, x, y, n }.
-//                 The server allows only a few changes of it per half minute, so it is written when a
-//                 player arrives and when their name or cloak changes, never for walking.
+//   presence      who is here. Each player keeps one small record there: { name, look, x, y, n }, and
+//                 z: 1 while the player is away from the game (AFK). The server allows only a few
+//                 changes of it per half minute, so it is written when a player arrives, when their
+//                 name or cloak changes and when they go away or come back, never for walking.
 //   'hi'          { k, x, y, n }: "I am player k, at (x, y). Where is everybody?" Said once on arriving.
 //   'all'         { who: { k: [x, y, n] } }: the answer: where everybody stands, as far as the sender
 //                 knows. ONE player answers: each waits a moment that depends on its place among the
@@ -17,7 +18,8 @@
 //   'did'         { k, w }: something to show over k's head for a moment (a pack opened, a boss beaten).
 //
 // `n` counts a player's moves. For each player the highest `n` wins, so news that arrives late or
-// twice never puts anybody back where they were.
+// twice never puts anybody back where they were. A player who has moved since the record that says
+// "away" was written is not away any more, whatever the record still says.
 import { T } from '../data/tuning.js';
 import { hashSeed } from '../game/rng.js';
 import { cleanName, isLook } from '../game/profile.js';
@@ -56,7 +58,7 @@ const timer = (fn, ms) => { const id = setTimeout(fn, ms); return () => clearTim
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  */
 export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, later = timer }) {
-    const players = new Map();          // key -> { key, name, look, x, y, n, run }: everybody but this player
+    const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
     let opening = false;
@@ -64,6 +66,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
     let state = 'off';                  // 'off' | 'joining' | 'on'
     let why = '';                       // what the link said when it last went off
     let mine = { x: Math.round(at[0]), y: Math.round(at[1]), n: 1, run: false };
+    let away = false;                   // this player is away from the game
     let tracks = [];                    // when the presence record was last written
     let cancelTrack = null;
     let cancelTell = null;
@@ -126,7 +129,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         }
         tracks.push(t);
         const { name, look } = me();
-        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n });
+        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}) });
     }
 
     function sendGo() {
@@ -195,15 +198,18 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             here.add(k);
             const name = nameOf(best.meta.name);
             const look = isLook(best.meta.look) ? best.meta.look : T.profile.looks[0];
+            // away since the move this record was written at (0: not away)
+            const awayAt = best.meta.z === 1 ? best.pos.n : 0;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run);
             } else {
                 p.name = name;
                 p.look = look;
+                p.awayAt = awayAt;
                 place(k, best.pos, false);
             }
         }
@@ -285,14 +291,27 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (!live() || cancelTrack) return;
             cancelTrack = later(track, 1000);         // several changes in a row are written once
         },
+        /**
+         * This player went away from the game (nobody at it, or it is out of sight), or came back. The
+         * others see "AFK" over the head. Going away is told at once, because a page that is put away
+         * may not get another chance; coming back waits a moment like any other change.
+         */
+        setAway(on) {
+            on = !!on;
+            if (on === away) return;
+            away = on;
+            if (!live()) return;
+            if (on) track(); else if (!cancelTrack) cancelTrack = later(track, 1000);
+        },
+        get away() { return away; },
         /** Shows something over this player's head on everybody else's screen. */
         say(what) {
             if (!live() || !MOMENTS.includes(what) || now() - saidAt < SAY_GAP) return;
             saidAt = now();
             link.send('did', { k: key, w: what });
         },
-        /** Everybody else who is here: [{ key, name, look, x, y, n, run }] */
-        get players() { return [...players.values()].map((p) => ({ ...p })); },
+        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk }] */
+        get players() { return [...players.values()].map(({ awayAt, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
         /** state: 'on' | 'joining' | 'off'; why: what the link said when it went off; others: how many else are here */
         get status() { return { state, why, others: players.size }; },
     };

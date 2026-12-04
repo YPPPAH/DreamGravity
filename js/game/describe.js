@@ -19,7 +19,7 @@ function effect(e) {
             else s = `Hits ${who} for ${e.pct}% damage`;
             if (e.hits > 1) s += `, ${times(e.hits)}`;
             if (e.pierce) s += ', through shields';
-            if (e.leech) s += ' and heals itself by that much';
+            if (e.leech) s += `${e.hits > 1 || e.pierce ? ',' : ''} and heals itself by ${e.leech === 100 ? 'that much' : e.leech === 50 ? 'half of that' : `${e.leech}% of that`}`;
             return s;
         }
         case 'heal': return e.to === 'self' ? `Heals itself for ${e.pctMax}% of its health` : `Heals ${who} for ${e.pctMax}% of their health`;
@@ -34,13 +34,17 @@ function effect(e) {
                 case 'primed': return 'Its next attack hits double';
                 default: return `Applies ${e.id}`;
             }
-        case 'charge': return e.n > 0 ? `${cap(who)} gains ${e.n} charge` : `${cap(who)} loses ${-e.n} charge`;
+        case 'charge': {        // a charge is one turn of waiting for the ability
+            const whose = e.to === 'self' ? 'Its ability is' : `The abilities of ${who} are`;
+            return `${whose} ready ${turns(Math.abs(e.n))} ${e.n > 0 ? 'sooner' : 'later'}`;
+        }
         case 'cleanse': return `Clears burns and other bad effects from ${who}`;
         default: return '';
     }
 }
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const join = (parts) => parts.filter(Boolean).join('. ') + '.';
 
 function mod(m) {
@@ -66,8 +70,8 @@ const WHEN = { battleStart: 'At battle start', turnStart: 'Each turn', attack: '
 function passive(p) {
     const parts = (p.mods || []).map(mod);
     for (const tr of p.triggers || []) {
-        const body = tr.effects.map(effect).join(', and ');
-        parts.push(`${WHEN[tr.on]}: ${body.charAt(0).toLowerCase() + body.slice(1)}`);
+        const body = tr.effects.map(effect).map(low).join(', and ');
+        parts.push(`${WHEN[tr.on]}: ${body}`);
     }
     return join(parts);
 }

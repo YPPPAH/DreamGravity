@@ -4,6 +4,7 @@ import { VERSION } from '../../data/version.js';
 import { profileOf } from '../../game/profile.js';
 import { h, button } from '../dom.js';
 import { heroPicture } from '../world.js';
+import { openChangelog } from './changelog.js';
 
 export function settingsScreen(ui) {
     const s = ui.store.save;
@@ -88,6 +89,7 @@ export function settingsScreen(ui) {
                 button('Erase my game', reset, { cls: 'btn--danger' })),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'About'),
-                h('p', { class: 'plain' }, `DreamGravity ${VERSION}. Fonts: Silkscreen by Jason Kottke and Rubik by the Rubik Project Authors, under the SIL Open Font License (see assets/fonts).`))),
+                h('p', { class: 'plain' }, `DreamGravity ${VERSION}. Fonts: Silkscreen by Jason Kottke and Rubik by the Rubik Project Authors, under the SIL Open Font License (see assets/fonts).`),
+                button('What is new', () => openChangelog(ui, () => document.querySelector('button.version')?.classList.remove('has-news'))))),
     };
 }

@@ -6,14 +6,28 @@
 .pack-open { display: block; margin: 12px auto; padding: 8px; background: none; border: 0; cursor: pointer; animation: pack-bob 1.2s steps(4) infinite; }
 @keyframes pack-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .opening-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 6px; padding: 14px 0; }
-.offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
-.offer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; background: var(--panel); border: 2px solid var(--line); }
-.offer-text { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
-.offer .head { white-space: normal; }
-.offer-text .head { margin: 0 0 2px; }
-.offer-text .plain { margin: 0 0 4px; }
-.price { margin: 0; font-family: var(--pixel); font-size: 16px; color: var(--gold); }
-.price .ico { height: 21px; vertical-align: -4px; }
+.offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 220px)); justify-content: center; gap: 12px; }
+/* a pack for sale: its picture, its name, and its price on the button. Nothing else. */
+.offer { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 10px 12px; background: var(--panel); border: 2px solid var(--line); text-align: center; }
+.offer-pack { padding: 0; border: 0; background: none; cursor: pointer; }
+.offer-pack:hover .pack-img, .offer-pack:focus-visible .pack-img { transform: translateY(-3px); }
+.offer-pack:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.offer-name { margin: 0; white-space: normal; }
+.offer-buy { width: 100%; white-space: nowrap; }
+.offer-buy .ico { height: 21px; vertical-align: -4px; }
+.offer-buy:disabled .ico { opacity: .55; }
+.held-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* what a pack holds: a bar with a slice per rarity, as wide as its odds */
+.odds-top { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; }
+.odds-count { margin: 0; font-weight: 600; color: var(--plain); }
+.odds-count strong { font-family: var(--pixel); font-size: 24px; color: var(--text); }
+.odds-bar { display: flex; height: 16px; margin: 0 0 10px; box-shadow: 0 0 0 2px var(--line); }
+.odds-bar > span { flex: 0 0 0; min-width: 3px; background: var(--c); box-shadow: inset -1px 0 0 rgba(13, 15, 31, .55); }
+.odds-list { display: grid; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+.odds-list li { display: flex; align-items: center; gap: 10px; }
+.odds-list strong { font-family: var(--pixel); font-size: 16px; min-width: 52px; }
+.odds-tag { min-width: 96px; padding: 1px 8px 2px; background: var(--c); color: #1a1020; font-family: var(--read); font-weight: 700; font-size: 13px; text-align: center; box-shadow: 0 0 0 2px var(--line); }
+.odds-extra { margin-top: 4px; padding-top: 8px; border-top: 2px dashed var(--panel-hi); }
 .held { display: flex; flex-wrap: wrap; gap: 10px; }
 .held-pack { position: relative; padding: 0; background: none; border: 0; cursor: pointer; }
 .held-pack .pack-img { width: 40px; height: 52px; }
@@ -126,7 +140,28 @@ button.carry-item { cursor: pointer; }
 .boss-tag .ico { height: 14px; vertical-align: -1px; }
 .farm-arena { min-height: 40px; }
 .farm-arena .board { background: var(--panel); border: 2px solid var(--line); padding: 8px; }
-.farm-status { margin-top: 0; font-weight: 600; }
+/* "12 games won in stage 3", and what a win and an hour of wins give */
+.farm-won { margin: 0 0 6px; font-weight: 600; font-size: 17px; color: var(--plain); }
+.farm-won strong { font-family: var(--pixel); font-size: 24px; color: var(--gold); }
+.farm-rates { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 4px; font-weight: 600; color: var(--soft); }
+.farm-rates .ico { height: 21px; vertical-align: -5px; }
+/* a card below the player's highest level gains Farm XP faster */
+.catchup-tag { margin-left: 8px; padding: 0 6px 1px; background: var(--gold); color: #1a1020; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.catchup-tag .ico { height: 14px; vertical-align: -2px; }
+.catchup { margin: -4px 0 10px; font-weight: 600; font-size: 13px; color: var(--gold); }
+.catchup .ico { height: 14px; vertical-align: -2px; }
+/* what changed in the last updates */
+/* the list scrolls between its heading and the Close button, which stay where they are */
+.news { display: flex; flex-direction: column; max-height: calc(100dvh - 64px); }
+.news > .head, .news > .row { flex: none; }
+.news-list { display: grid; gap: 14px; margin: 0 0 14px; padding-right: 4px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.news-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 6px; font-family: var(--read); font-weight: 700; font-size: 16px; color: var(--text); }
+.news-title { flex: 1 1 0; min-width: 0; }
+.news-date { font-weight: 600; font-size: 12px; color: var(--soft); white-space: nowrap; }
+.news-notes { margin: 0; padding: 0 0 0 20px; color: var(--plain); line-height: 1.4; }
+.news-notes li { margin: 0 0 3px; }
+.news-entry:not(.is-latest) .news-head { font-size: 14px; color: var(--plain); }
+.news-entry:not(.is-latest) .news-notes { font-size: 14px; color: var(--soft); }
 
 /* ---------------------------------------------------------------- the battle board */
 .battle-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -161,7 +196,9 @@ button.unit { cursor: default; }
 .unit-hpfill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #4fbf5f; transition: width .2s steps(4); }
 .unit-hpfill.is-low { background: #e0483c; }
 .unit-hpnum { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 1px 1px 0 #000; }
-.unit-row { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; min-height: 16px; }
+/* (on a narrow tile a shield does not fit beside the rest: the turn marks then go to a line of their own) */
+.unit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 12px; font-weight: 700; min-height: 16px; }
+.unit-dmg { white-space: nowrap; }
 .unit-shield { color: #9fd8ff; white-space: nowrap; }
 .unit-pips { margin-left: auto; display: inline-flex; gap: 2px; }
 .pip { width: 7px; height: 7px; background: var(--line); box-shadow: 0 0 0 1px #6b7099; }

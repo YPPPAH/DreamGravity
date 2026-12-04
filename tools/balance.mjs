@@ -5,7 +5,7 @@
 // mirror   how often each creature's side wins even fights (should be near 50%)
 // journey  a scripted player over 30 days who leaves the Farm running, using the game's real ops
 // blocks   how the farming needed per block of five stages grows up to stage 100
-import { T } from '../js/data/tuning.js';
+import { T, RARITY } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { makeRng } from '../js/game/rng.js';
 import { levelOf, totalXpFor, unitOf, wildUnit, xpForNext, qualityOf, evenQuality } from '../js/game/cards.js';
@@ -69,9 +69,18 @@ if (on('mirror')) {
     }
     console.log(`the side that moves first wins ${pct(firstWins / n)}`);
     const rows = CREATURES.map((id) => [id, stat[id].wins / stat[id].games]).sort((a, b) => b[1] - a[1]);
-    for (const [id, r] of rows) console.log(`  ${CARDS[id].name.padEnd(16)} ${CARDS[id].element.padEnd(6)} ${pct(r)} ${'#'.repeat(Math.round(r * 40))}`);
-    const worst = Math.max(...rows.map(([, r]) => Math.abs(r - 0.5)));
-    console.log(`largest distance from 50%: ${(worst * 100).toFixed(1)} points (target: under 6)`);
+    for (const [id, r] of rows) {
+        const { name, element, rarity, base } = CARDS[id];
+        console.log(`  ${name.padEnd(16)} ${element.padEnd(6)} ${rarity.padEnd(9)} ${String(base.damage).padStart(2)}/${String(base.health).padEnd(3)} ${pct(r)} ${'#'.repeat(Math.round(r * 40))}`);
+    }
+    // a rarer creature should win more often, and creatures of one rarity should be close to each other
+    console.log('by rarity (a rarer creature should win more; within a rarity the spread should stay under 12 points):');
+    for (const rarity of T.rarities.map((r) => r.id)) {
+        const mine = rows.filter(([id]) => CARDS[id].rarity === rarity).map(([, r]) => r);
+        if (!mine.length) continue;
+        const avg = mine.reduce((a, b) => a + b, 0) / mine.length;
+        console.log(`  ${RARITY[rarity].name.padEnd(9)} ${String(mine.length).padStart(2)} creatures  average ${pct(avg)}  from ${pct(Math.min(...mine))} to ${pct(Math.max(...mine))}`);
+    }
 }
 
 // ------------------------------------------------------------------ a scripted player

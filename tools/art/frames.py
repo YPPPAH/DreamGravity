@@ -582,7 +582,7 @@ def t_prismatic():
 
 
 TIERS = [('junk', t_junk), ('basic', t_basic), ('worn', t_worn), ('common', t_common),
-         ('superior', t_superior), ('rare', t_rare), ('exotic', t_exotic), ('epic', t_epic), ('heroic', t_heroic), ('elite', t_elite),
+         ('uncommon', t_superior), ('rare', t_rare), ('exotic', t_exotic), ('epic', t_epic), ('heroic', t_heroic), ('elite', t_elite),
          ('legendary', t_legendary), ('mythic', t_mythic), ('ancient', t_ancient), ('divine', t_divine),
          ('celestial', t_celestial), ('transcendent', t_transcendent), ('godly', t_godly),
          ('unique', t_unique), ('secret', t_secret), ('limited', t_limited), ('event', t_event), ('cursed', t_cursed),

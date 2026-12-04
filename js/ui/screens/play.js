@@ -2,13 +2,13 @@
 // Farm (Auto fights for XP and coins).
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { levelInfo, isMaxLevel } from '../../game/cards.js';
+import { levelInfo, isMaxLevel, isCatchingUp, topLevel } from '../../game/cards.js';
 import { playOut } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
 import { stageInfo, stageEnemies, stageReward, dailyReward, farmXp, dailyEnemies } from '../../game/stages.js';
 import { squadUnits, fightMs } from '../../game/ops.js';
 import { hashSeed } from '../../game/rng.js';
-import { h, button, fill, icon, num, duration } from '../dom.js';
+import { h, button, fill, icon, num } from '../dom.js';
 import { dateKey } from '../platform.js';
 import { createBoard, unitChip } from '../board.js';
 import { openBattle } from './battle.js';
@@ -99,7 +99,7 @@ function farm(ui) {
     }
     const stage = s.farm.stage || s.progress.cleared;
     const squad = squadUnits(s);
-    const status = h('p', { class: 'plain farm-status' });
+    const status = h('p', { class: 'farm-won', role: 'status' });
     const levels = h('div', { class: 'farm-levels' });
     const arena = h('div', { class: 'farm-arena' });
     let token = 0;
@@ -127,20 +127,23 @@ function farm(ui) {
     const set = (on, st = stage) => { ui.act({ type: 'farm', on, stage: st }); };
     const drawLevels = () => {
         const save = ui.store.save;
+        const top = topLevel(save.cards);
         fill(levels, save.squad.map((slot) => {
             const card = save.cards[slot.c];
             if (!card) return null;
             const lv = levelInfo(card.xp);
             const max = isMaxLevel(card);
             return h('div', { class: 'xp' },
-                h('span', { class: 'xp-name' }, `${CARDS[card.id].name}  LV ${lv.level}${max ? ' (max)' : ''}`),
+                h('span', { class: 'xp-name' }, `${CARDS[card.id].name}  LV ${lv.level}${max ? ' (max)' : ''}`,
+                    // a card below the player's highest level catches up: its Farm XP counts several times
+                    isCatchingUp(card, top) ? h('span', { class: 'catchup-tag', title: `Catching up: Farm XP x${T.catchUp.xpPct / 100} until it is level ${Math.min(top, T.level.max[CARDS[card.id].rarity] ?? top)}` }, icon('xp', ''), ` x${T.catchUp.xpPct / 100}`) : null),
                 h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: max ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })));
         }));
     };
+    // "12 games won in stage 3": the count starts again when the stage is changed
     const drawStatus = () => {
         const f = ui.store.save.farm;
-        const record = f.wins + f.losses ? `Won ${num(f.wins)} of ${num(f.wins + f.losses)} on this stage.` : '';
-        status.textContent = f.on ? `Running, one fight after another. ${record}` : `Stopped. ${record}`;
+        fill(status, h('strong', null, num(f.wins)), ` ${f.wins === 1 ? 'game' : 'games'} won in stage ${num(f.stage || stage)}`);
     };
     const watch = () => {
         if (!base || !arena.isConnected) return;         // nothing to show, or the screen is not on the page yet
@@ -169,13 +172,15 @@ function farm(ui) {
             squad.some(Boolean) ? null : noSquad(ui),
             h('div', { class: 'panel' },
                 h('p', { class: 'mode-when' }, s.farm.on ? 'Running, also while you are away' : 'Stopped'),
-                h('p', { class: 'plain' }, 'Auto fights the stage again and again with no wait, for up to ', duration(T.farm.capMs), ' while the game is closed. A win gives each squad card ', icon('xp', 'XP'), ` ${num(farmXp(stage))}; an hour of wins gives `, icon('coin', 'coins'), ` ${num(coinsPerHour(stage))}.`),
+                status,
+                h('p', { class: 'farm-rates' },
+                    h('span', { title: 'XP for each squad card, per win' }, icon('xp', 'XP'), ` ${num(farmXp(stage))} a win`),
+                    h('span', { title: 'Coins for an hour of wins' }, icon('coin', 'Coins'), ` ${num(coinsPerHour(stage))} an hour`)),
                 h('div', { class: 'stepper' },
                     button('-', () => set(s.farm.on, stage - 1), { disabled: stage <= 1, title: 'Earlier stage' }),
                     h('span', { class: 'stepper-n' }, `Stage ${stage}`),
                     button('+', () => set(s.farm.on, stage + 1), { disabled: stage >= s.progress.cleared, title: 'Later stage' }),
                     button('Max', () => set(s.farm.on, s.progress.cleared), { disabled: stage >= s.progress.cleared, title: 'The highest stage you have beaten' })),
-                status,
                 button(s.farm.on ? 'Stop' : 'Start', () => set(!s.farm.on), { cls: s.farm.on ? 'btn--big' : 'btn--go btn--big', disabled: !squad.some(Boolean) })),
             arena,
             h('div', { class: 'panel' }, h('h2', { class: 'head' }, 'Your squad'), levels)),

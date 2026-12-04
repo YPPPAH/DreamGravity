@@ -1,0 +1,51 @@
+// What changed in the last updates, the newest first. The game shows it when the version in the top
+// bar is pressed (js/ui/screens/changelog.js). With every update: add an entry at the top, keep each
+// line short, and drop the oldest entry once there are more than six. A test checks that the first
+// entry is the version in js/data/version.js.
+export const CHANGELOG = [
+    {
+        v: '0.14.0', date: '2026-12-04', title: 'New creatures, a second pack, the world map',
+        notes: [
+            '20 new creatures: Basic, Uncommon and Rare ones for every element.',
+            'Highest level: Common 20, Basic 25, Uncommon 30, Rare 35.',
+            'Beginner Pack, 200 coins: Basic, Uncommon and Rare creatures. Now and then an extra card on top: a crafting material.',
+            'Starter Pack: mostly Common, sometimes Basic or Uncommon, a Rare once in a long while.',
+            'Catching up: a squad card below your highest level gains Farm XP four times as fast.',
+            'The campfire opens the world map. Fishing Pond, Plaza and Neighborhood are coming soon.',
+            'A player who is away, or has the game open in another tab, stays in the outpost and shows "AFK zzz".',
+            'Shop: only the packs and their prices. Tap a pack to see what is in it.',
+            'Farm: how many games you won in the stage.',
+        ],
+    },
+    {
+        v: '0.13.0', date: '2026-12-03', title: 'A quality for every stat',
+        notes: [
+            'Every stat of a card rolls its own quality, 0 to 100.',
+            'Attack and health sit beside the card\'s name.',
+            'The top bar says when the game is being updated.',
+        ],
+    },
+    {
+        v: '0.12.0', date: '2026-12-03', title: 'Everybody in the same outpost',
+        notes: [
+            'You see the other players walk around.',
+            'A name and a cloak colour, in Settings.',
+            'A pack, a boss or a perfect card shows over your head.',
+        ],
+    },
+    {
+        v: '0.11.0', date: '2026-12-03', title: 'The outpost',
+        notes: [
+            'The game is a small world you walk around in.',
+            'Every place has a name plate that says what is going on there.',
+        ],
+    },
+    {
+        v: '0.10.0', date: '2026-12-03', title: 'Bosses',
+        notes: ['A boss is one Elder against your whole squad.'],
+    },
+    {
+        v: '0.9.0', date: '2026-12-03', title: 'Quality',
+        notes: ['Every card rolls a quality from 0 to 100. One in 500 is perfect.'],
+    },
+];

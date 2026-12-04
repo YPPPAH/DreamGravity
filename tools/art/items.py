@@ -650,6 +650,133 @@ def finish_blessing():
     return s
 
 
+# =====================================================================================================
+# Crafting materials (the Junk tier): one humble thing per element, lying where it was found.
+COAL = ('#0f0c14', '#1f1b27', '#2e2a37', '#474254', '#6f697d')          # crack, shade, body, lit face, edge
+
+
+def _oval(cx, cy, rx, ry, deg=0.0):
+    """A tilted ellipse, as points for `blob`."""
+    ca, sa = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return [(cx + rx * math.cos(t) * ca - ry * math.sin(t) * sa, cy + rx * math.cos(t) * sa + ry * math.sin(t) * ca)
+            for t in (i * math.pi / 10 for i in range(20))]
+
+
+# ------------------------------------------------------------------- Charcoal
+def charcoal():
+    s = scenes.fire(7, volcano=None)
+    s.disc(24, 31, 21, '#5a4f60', ry=5.4)                                                                # a heap of ash
+    s.disc(23, 30, 17, '#7d7284', ry=3.6)
+    for x in range(9, 38):                                                                               # the last glow on it
+        for y in range(27, 36):
+            d = ((x - 23.5) / 12) ** 2 + ((y - 32) / 3.4) ** 2
+            if d <= .5 or (d <= 1 and (x + y) % 2 == 0):
+                s.put(x, y, '#96545a')
+    K0, K1, K2, K3, K4 = COAL
+    for body, top, side, grain, cracks, hot in (
+            ("7,27 8,20 13,15 24,11 28,13 29,19 25,25 15,30 9,30", "8,20 13,15 24,11 28,13 24,17 13,21", "24,17 28,13 29,19 25,25",
+             ((9, 24, 23, 19), (10, 27, 23, 22)), ((13, 22, 13, 24), (18, 21, 18, 23), (15, 25, 15, 29), (21, 22, 21, 26), (17, 14, 19, 18)), ()),
+            ("31,30 31,24 34,19 39,18 42,22 42,28 38,31", "31,24 34,19 39,18 42,22 38,23 34,25", "38,23 42,22 42,28 38,31",
+             ((32, 28, 37, 26),), ((35, 25, 35, 29), (36, 19, 37, 22)), ()),
+            ("15,34 16,29 20,26 27,25 31,28 32,32 30,35 20,35.4", "16,29 20,26 27,25 31,28 27,29.6 21,30.4", "27,29.6 31,28 32,32 30,35 26,35.4 27,32",
+             (), (), ((17, 32, 20, 31), (20, 31, 23, 33), (23, 33, 26, 32), (20, 31, 19, 34), (26, 32, 29, 33), (24, 27, 25, 30)))):
+        sp = Sprite(48, 36, 0, 0, 1)
+        sp.blob([body], K2)
+        sp.poly(side, K1)
+        sp.blob([top], K3, K4, None)
+        sp.outline(OUT)
+        _lines(sp, grain, K1)                                                                            # split along the grain and across it
+        _lines(sp, cracks, K0)
+        _lines(sp, hot, FIRE['n'])
+        for x, y in [(x, y) for y in range(36) for x in range(48) if sp.img.p[y][x] == FIRE['n']]:      # a hot crack warms the lump round it
+            for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if sp.img.get(*q) in (col(K1), col(K2), col(K3)):
+                    sp.img.put(q[0], q[1], '#6a1c2c')
+        sp.onto(s, 0, -1)
+    for x, y, k in ((20, 30, 'y'), (23, 32, 'y'), (17, 31, 'r'), (29, 32, 'r'), (19, 33, 'r'), (24, 26, 'r'),   # the crack's hot heart and cool ends
+                    (30, 21, 'y'), (33, 15, 'n'), (29, 9, 'r'), (12, 31, 'n'), (37, 32, 'r')):           # sparks, and embers in the ash
+        s.put(x, y, FIRE[k])
+    return s
+
+
+# ------------------------------------------------------------------ Driftwood
+def driftwood():
+    s = scenes.water(7, 'shore')
+    for x in range(12, 48):                                                                              # the last wave still runs back round it
+        edge = min(35, int(20.5 + (x - 12) * .5 + math.sin(x * .7) * .8))
+        s.rect(x, 20, x, edge - 1, '#a8d2cc')
+        for y in range(20, edge - 1):
+            if (x * 3 + y * 5) % 11 == 0:
+                s.put(x, y, '#c4e4de')
+        s.put(x, edge, '#ffffff' if x % 6 else '#a8d2cc')
+        if x % 2 == 0 and edge > 21:
+            s.put(x, edge - 1, '#eaf8f6')
+    scenes.shadow(s, 18, 33, 13, '#bfa670')
+    sp = Sprite(48, 36, 0, 0, 1)
+    DW = ('#d2c7b4', '#f1eadb', '#a39078')
+    sp.blob(["19,22.4 22.6,17.6 26.6,13.6 30,9.6 32.2,9 32.6,10.8 29.6,15.6 26.6,19.6 25,22", "36,21.2 37,18 38.6,18.2 38.4,21.4"], *DW)   # broken branches
+    sp.blob(["5,22.6 10,22 16,22.6 22,22 28,21 34,21 40,21.6 44.6,23 45.4,24.2 44,25.4 39,26.4 33,27.6 26,29 18,30 10,30.4 5.6,30", E(5.6, 26.3, 2.6, 4)],
+            *DW, hd=2, ld=2)
+    sp.blob([E(5.6, 26.3, 2.4, 3.8)], '#e6dcc8', '#f8f2e6', '#b8a98f')                                   # the broken end, gone hollow
+    sp.blob([E(5.8, 26.6, 1.2, 2)], '#5a4a40')
+    sp.blob([E(31, 24.4, 3, 2.2)], DW[2], None, DW[1])                                                   # the knot hole
+    sp.blob([E(31, 24.4, 1.8, 1.2)], '#4a3c34')
+    sp.outline(OUT)
+    _lines(sp, ((9, 25, 17, 25), (12, 28, 22, 27), (20, 24, 26, 23), (35, 23, 42, 23), (35, 25, 39, 25), (24, 17, 28, 12), (10, 23, 14, 23), (22, 26, 27, 25)), '#9a8468')   # grain
+    sp.img.put(31, 24, col('#2c211c'))
+    sp.onto(s, 0, 2)
+    return s
+
+
+# --------------------------------------------------------------------- Pebble
+def pebble():
+    s = scenes.earth(7, light=(24, 18, 15, '#5f8a48'))
+    s.disc(24, 31.5, 20, '#3f7239', ry=3.4)                                                              # moss
+    s.disc(22, 30.6, 16, '#5a9a44', ry=1.8)
+    s.dots(((4, 30), (9, 32), (16, 33), (28, 34), (38, 32), (42, 31), (19, 34)), '#7fbf5a')
+    GREY, SLATE, BROWN, TAN = ('#a19da8', '#cbc7d1', '#66616f'), ('#73707f', '#9c99a9', '#484552'), ('#9a7354', '#c49c78', '#664832'), ('#c2a98a', '#e6d5ba', '#8a7458')
+    for cx, cy, rx, ry, deg, tones in ((25, 15.6, 4.8, 3.4, -10, TAN), (17.6, 21.2, 5.6, 3.9, 14, SLATE), (30.4, 21.6, 6, 4, -12, BROWN),
+                                       (11.6, 28, 5.2, 3.7, -8, BROWN), (35.8, 28.2, 5.4, 3.7, 10, SLATE), (23.6, 28.2, 6.8, 4.4, 0, GREY),
+                                       (31, 32.2, 2.6, 1.8, 0, TAN), (6, 31.4, 2.2, 1.6, 0, GREY)):
+        sp = Sprite(48, 36, 0, 0, 1)
+        sp.blob([_oval(cx, cy, rx, ry, deg)], *tones, hd=2)
+        sp.outline(OUT)
+        sp.img.put(int(cx - rx * .45), int(cy - ry * .5), col('#ffffff'))                                # each one worn smooth
+        sp.onto(s, 0, 0)
+    return s
+
+
+# -------------------------------------------------------------------- Feather
+def feather():
+    s = scenes.air(7, clouds=False)
+    sp = Sprite(48, 36, 0, 0, 1)
+    sp.blob(["6,25 13,25 13,26 6,26"], '#e4e8f0', None, None)                                            # quill
+    sp.blob([E(13.4, 23.6, 1.3, 1.1), E(15.6, 28.2, 1.5, 1.2), E(12.8, 27, 1.2, 1)], '#f4f6fa')         # down at its foot
+    up = sp.blob(["14.1,22 19.5,19 25.6,16 32.6,12.1 38.1,9.1 42.5,7.5 39.5,10.6 34.9,14.8 27.9,19.8 21.1,23.2 14.5,25 12.8,25.2"], '#f4f6fa', '#ffffff', '#cdd4e0')
+    low = sp.blob(["12.8,25.2 14.5,25 21.1,23.2 27.9,19.8 34.9,14.8 39.5,10.6 42.5,7.5 41.6,12.7 38.1,18.6 31.1,24.9 23.1,28.4 14.9,28.4"], '#dfe4ee', '#f4f6fa', '#a9b3c6')
+    for x, y in up | low:                                                                                # grey toward the tip
+        t = (x - 13) * .76 - (y - 25) * .65
+        if t > 26 or (t > 22 and (x + y) % 2 == 0):
+            sp.img.p[y][x] = col('#aab4c8' if (x, y) in low else '#c6cedc')
+    split = sp.mask(["34,23.4 35.4,21.8 31,20.4", "26.6,14 28.4,13 27.4,18.4", "24.6,28.6 26.2,27.6 22.6,25"])   # where the vane has parted
+    for x, y in split:
+        sp.img.clear(x, y)
+    sp.outline(OUT)
+    for x, y in up - low - split:                                                                        # barbs
+        if x % 3 == 0:
+            sp.img.p[y][x] = col('#cdd4e0')
+    for x, y in low - split:
+        if (x - 2 * y) % 6 == 0:
+            sp.img.p[y][x] = col('#b9c2d2')
+    p = _pts("12.8,25.2 14.5,25 21.1,23.2 27.9,19.8 34.9,14.8 39.5,10.6 42.5,7.5")
+    for a, b in zip(p, p[1:]):
+        sp.img.line(a[0], a[1], b[0], b[1], col('#8792a8'))                                              # shaft
+    sp.onto(s, 0, -5)
+    for x0, y0, n in ((4, 9, 6), (7, 13, 4), (36, 21, 6)):                                               # the wind it rides
+        s.rect(x0, y0, x0 + n, y0, '#ffffff')
+    return s
+
+
 CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': coral_shield, 'tide_blessing': tide_blessing,
          'oak_club': oak_club, 'root_blessing': root_blessing, 'feather_cloak': feather_cloak, 'gale_blessing': gale_blessing,
          'coal_gauntlet': coal_gauntlet, 'ash_cloak': ash_cloak, 'phoenix_plume': phoenix_plume, 'fury_blessing': fury_blessing,
@@ -657,4 +784,5 @@ CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': cor
          'feast_blessing': feast_blessing, 'mend_blessing': mend_blessing, 'stone_helm': stone_helm, 'thorn_whip': thorn_whip,
          'ironbark_shield': ironbark_shield, 'thorn_blessing': thorn_blessing, 'stone_blessing': stone_blessing,
          'talon_blade': talon_blade, 'cloud_charm': cloud_charm, 'storm_crown': storm_crown, 'rally_blessing': rally_blessing,
-         'finish_blessing': finish_blessing}
+         'finish_blessing': finish_blessing,
+         'charcoal': charcoal, 'driftwood': driftwood, 'pebble': pebble, 'feather': feather}

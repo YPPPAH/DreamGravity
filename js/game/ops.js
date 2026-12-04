@@ -6,7 +6,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, topLevel, gainFarmXp, feedXpOf } from './cards.js';
 import { openPack, packDesigns } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -146,9 +146,10 @@ function farmRun(s) {
     out.xp = out.wins * each;
     if (out.wins) {
         const levelUps = [];
+        const top = topLevel(s.cards);         // a card below the player's highest level catches up faster
         for (const uid of fightingUids(s)) {
             const before = levelOf(s.cards[uid].xp);
-            gainXp(s.cards[uid], out.xp);
+            gainFarmXp(s.cards[uid], out.xp, top);
             const after = levelOf(s.cards[uid].xp);
             if (after > before) levelUps.push({ uid, level: after });
         }
@@ -225,6 +226,7 @@ function run(s, op, ctx) {
             noBattle(s);
             const target = s.cards[op.target];
             if (!target) throw new Error('You do not have that card.');
+            if (!hasLevels(target)) throw new Error('That card has no levels to gain.');
             const fodder = [...new Set(op.fodder || [])];
             if (!fodder.length) throw new Error('Choose at least one card to feed.');
             const busy = new Set(squadUids(s));
@@ -235,7 +237,8 @@ function run(s, op, ctx) {
                 if (!s.cards[uid]) throw new Error('You do not have that card.');
                 if (busy.has(uid)) throw new Error('Cards in your squad cannot be fed. Take them out first.');
                 if (out.has(uid)) throw new Error('Cards on an expedition cannot be fed.');
-                gain += s.cards[uid].xp + feedBonus(s.progress.cleared);
+                if (!hasLevels(s.cards[uid])) throw new Error('Materials are kept for crafting.');
+                gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);       // (not what catching up gave it)
             }
             for (const uid of fodder) delete s.cards[uid];
             const before = levelOf(target.xp);

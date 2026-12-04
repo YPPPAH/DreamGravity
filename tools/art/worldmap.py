@@ -1,0 +1,542 @@
+"""The world map the campfire opens: the land round the outpost, and the four places on it.
+
+`build()` draws the land (grass, forest, hills, the river and its pond, the shore, the paths) and one
+small picture for each place, to be set on the land with its top left at `at`. The game puts a name plate
+over each place, so nothing here has writing on it. Everything is in art pixels, (0, 0) at the top left of
+the land; light comes from the upper left, and the colours and the helpers are the outpost's (world.py).
+
+    python3 tools/art/worldmap.py      # build/preview/worldmap.png and worldmap-parts.png, to look at
+"""
+import math
+import os
+import sys
+
+from px import D, FIRE, Img, blend, hx, lcg, sheet
+from world import (DIRT, DIRT_D, DIRT_L, FAR_LINE, GOLD_L, GRASS, GRASS_D, GRASS_DD, GRASS_L, LEAF, LEAF_D, LEAF_DD,
+                   LEAF_L, LEAF_LL, ROCK, ROCK_D, ROCK_DD, ROCK_L, SAND, SAND_D, SAND_L, STONE, STONE_D, STONE_DD,
+                   STONE_L, WATER, WATER_D, WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L,
+                   cast, darken, dither, edge, ell, fit, grid, lawn, outline, paint, poly, rect, shade, stroke)
+
+W, H = 176, 128
+
+# ----------------------------------------------------------------- the layout
+POND = (124, 38, 21, 11.5)                                           # the pond's water: its middle, its radii
+STREAM = [(160, -2), (154, 6), (147, 12), (142, 18), (138, 24), (135, 29)]     # down from the hills into the pond
+RIVER = [(118, 49), (113, 54), (106, 59), (100, 65), (97, 73), (99, 82), (100, 91), (102, 100), (100, 108), (99, 116), (98, 127)]
+BRIDGE = (100, 91)
+WAYS = (                                                              # the paths: each joins two places, clear of the name plates
+    [(40, 50), (38, 57), (34, 64), (32, 73), (33, 82), (38, 89), (47, 92)],              # outpost - plaza
+    [(46, 47), (56, 50), (66, 50), (76, 47), (86, 44), (95, 41), (103, 40)],             # outpost - the pond's pier
+    [(128, 50), (121, 55), (113, 60), (107, 66), (105, 74), (107, 82), (112, 88), (120, 90)],   # pond - neighborhood, down the river
+    [(84, 92), (93, 92), (100, 91), (107, 90), (117, 90), (130, 91), (146, 90), (158, 91)],     # plaza - neighborhood, over the bridge, and on as its lane
+)
+WOODS = (                                                             # forest, as outlines
+    [(0, 0), (130, 0), (124, 7), (112, 11), (100, 14), (90, 12), (80, 15), (73, 22), (71, 32), (66, 38), (40, 40), (17, 52), (13, 62), (0, 70)],
+    [(176, 22), (166, 24), (158, 30), (155, 40), (157, 52), (153, 62), (160, 70), (176, 74)],
+    [(0, 87), (10, 85), (19, 89), (25, 97), (24, 105), (15, 110), (0, 111)],
+)
+CLEARING = (40, 39, 26, 17)                                           # the outpost's, cut out of the forest
+HILLS = ((85, 32, 10, 8), (16, 82, 9, 7), (168, 98, 8, 7))            # middle, foot, half as wide, high
+PEAKS = ((136, 17, 16, 13), (170, 19, 18, 15), (152, 18, 20, 16))     # middle, foot, width, height: the back ones first
+TREES = ((70, 37, 4.6), (90, 57, 4.2), (111, 104, 4.2), (91, 106, 4.4), (166, 110, 4.2), (5, 76, 4.4), (24, 64, 4.2),
+         (168, 82, 4.4), (150, 58, 4.2), (80, 20, 4.2), (99, 19, 4.0), (115, 15, 4.2), (160, 77, 4.2), (28, 101, 4.2))
+BITS = ((98, 26, 'rock'), (71, 62, 'shrub'), (12, 70, 'rock'), (27, 79, 'shrub'), (151, 70, 'shrub'),
+        (47, 58, 'sign'), (30, 119, 'rock'), (141, 120, 'rock'), (62, 117, 'log'))
+
+
+def coast(x):
+    """Where the sea begins, in each column."""
+    return 119.5 + 2.2 * math.sin(x * .05 + .6) + 1.1 * math.sin(x * .14 + 2)
+
+
+# ------------------------------------------------------------------ the land
+def grow(pts, n=1):
+    """A shape with the pixels beside it."""
+    out = set(pts)
+    for _ in range(n):
+        out |= {(x + dx, y + dy) for x, y in out for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))}
+    return out
+
+
+def woods(g, pts, seed):
+    """Forest from above: the outpost's canopy at the map's size, one round top beside the next."""
+    rnd = lcg(seed)
+    tops = []
+    xs, ys = [x for x, _ in pts], [y for _, y in pts]
+    for row, cy in enumerate(range(min(ys) - 1, max(ys) + 3, 4)):
+        for cx in range(min(xs) - 2 + (row % 2) * 3, max(xs) + 4, 6):
+            x, y = cx + next(rnd) * 2.4 - 1.2, cy + next(rnd) * 2 - 1
+            if (int(x), int(y)) in pts:
+                tops.append((y, x, 3.1 + next(rnd) * .9))
+    whole = set(pts)
+    paint(g, pts, '#17402a')
+    for y, x, r in sorted(tops):
+        body = ell(x, y, r)
+        whole |= body
+        paint(g, body, '#215433')
+        paint(g, body & ell(x - .7, y - .8, r - 1), '#2a6a3a')
+        paint(g, body & ell(x - 1.2, y - 1.4, r - 2), '#357c40')
+        paint(g, edge(body, 1, 1) | edge(body, 0, 1), '#143623')
+    return whole
+
+
+def tree(seed, r=4.5, dark=0.0, line=D, stem=2):
+    """A small round tree, lit from the upper left, on a stub of trunk."""
+    rnd = lcg(seed)
+    w = int(r * 2) + 6
+    im = Img(w, int(r * 2) + 6 + stem)
+    cx, cy = w / 2, r + 2
+    deep, low, mid, high, sun = [blend(c, '#143623', dark) for c in (LEAF_DD, LEAF_D, LEAF, LEAF_L, LEAF_LL)]
+    whole = set()
+    for dx, dy, rr in ((0, -.4, .62), (-.42, .1, .6), (.42, .14, .6), (0, .32, .64)):
+        whole |= ell(cx + dx * r + (next(rnd) - .5) * .8, cy + dy * r + (next(rnd) - .5) * .6, rr * r)
+    foot = max(y for _, y in whole)
+    if stem:
+        x0 = int(cx) - 1
+        paint(im, rect(x0, foot, x0 + 1, foot + stem), WOOD)
+        paint(im, rect(x0 + 1, foot, x0 + 1, foot + stem), WOOD_D)
+    paint(im, whole, mid)
+    paint(im, whole & ell(cx - r * .26, cy - r * .3, r * .62), high)
+    paint(im, whole & ell(cx - r * .42, cy - r * .48, r * .24), sun)
+    paint(im, edge(whole, 1, 1) | edge(whole, 0, 1) | edge(whole, 1, 0), low)
+    dither(im, {(x, y) for x, y in whole if (x + 1, y + 2) not in whole}, deep)
+    return fit(outline(im, line))[0]
+
+
+def stand(g, im, x, y, shadow=True):
+    """Sets a picture on the land with the middle of its foot at (x, y)."""
+    if shadow:
+        cast(g, x + 1, y, im.w * .42, im.w * .16, .26)
+    g.paste(im, x - im.w // 2, y - im.h + 1)
+
+
+def hill(g, cx, foot, rx, h):
+    """A grassy knoll: a dome with the sun on its upper left, its far side in shade, and a dark line over its back."""
+    dome = {(x, y) for x, y in ell(cx, foot, rx, h) if y <= foot} | ell(cx, foot, rx, h * .3)
+    cast(g, cx + 2.5, foot + h * .3, rx + 1, 2.6, .24)
+    paint(g, dome, GRASS_L)
+    paint(g, dome & ell(cx - rx * .3, foot - h * .5, rx * .5, h * .34), LEAF_LL)
+    paint(g, dome & ell(cx - rx * .4, foot - h * .62, rx * .22, h * .13), '#b9e88c')
+    far = dome - ell(cx - rx * .4, foot - h * .55, rx * 1.02, h * 1.05)
+    paint(g, far, GRASS_D)
+    dither(g, (grow(far, 2) & dome) - far, GRASS)
+    paint(g, {(x, y) for x, y in far if (x + 1, y + 1) not in dome or (x + 2, y + 1) not in dome}, GRASS_DD)
+    rim = grow(dome) - dome
+    paint(g, {(x, y) for x, y in rim if y <= foot}, LEAF_D)
+    paint(g, {(x, y) for x, y in rim if y > foot}, GRASS_DD)
+    for dx, dy in ((-.5, -.2), (.1, -.62), (.3, -.25)):                      # tufts
+        x, y = int(cx + dx * rx), int(foot + dy * h)
+        paint(g, {(x, y), (x + 1, y - 1)}, GRASS)
+
+
+def track(g, pts, seed=5):
+    """A dirt path, as the outpost's are, but thin: pale earth with a darker lower edge."""
+    rnd = lcg(seed)
+    paint(g, pts, DIRT)
+    paint(g, edge(pts, 0, 1) | edge(pts, 1, 0), DIRT_D)
+    for x, y in sorted(pts):
+        if next(rnd) < .08 and {(x + 1, y), (x, y + 1), (x - 1, y), (x, y - 1)} <= pts:
+            g.put(x, y, DIRT_L)
+
+
+def peak(g, cx, foot, w, h, seed):
+    """A rocky height: the left face in the light, the right in shade."""
+    rnd = lcg(seed)
+    body = poly([(cx - w / 2, foot), (cx - w * .3, foot - h * .45), (cx - w * .1, foot - h * .78), (cx, foot - h),
+                 (cx + w * .16, foot - h * .7), (cx + w * .32, foot - h * .36), (cx + w / 2, foot)])
+    paint(g, {(x, y) for x, y in grow(body) - body if y < foot}, ROCK_DD)
+    for x, y in body:
+        ridge = cx + (y - (foot - h)) * .22 + math.sin(y * 1.3 + seed) * .8       # the edge between the two faces
+        c = ROCK_L if x < ridge - 2.5 - (foot - y) * .1 else ROCK if x < ridge else ROCK_D
+        if y < foot - h * .72 and x < ridge:
+            c = '#d9d5e2'                                                         # the top catches the sun
+        g.put(x, y, c)
+    for _ in range(int(w * h / 26)):
+        x, y = int(cx - w / 2 + next(rnd) * w), int(foot - next(rnd) * h * .7)
+        if (x, y) in body and (x + 1, y + 1) in body:
+            g.put(x, y, ROCK_D)
+            g.put(x + 1, y + 1, ROCK_DD)
+    for x in range(int(cx - w / 2) - 1, int(cx + w / 2) + 2):                 # grass grown up its foot
+        paint(g, rect(x, foot - (x * 7 + seed) % 3, x, foot), GRASS_D if (x + seed) % 3 else GRASS_DD)
+
+
+def boulder(seed=0):
+    im = Img(8, 7)
+    shade(im, poly([(1, 5.5), (1.6, 3), (3.4, 1), (5.6, 1.6), (7, 4), (6.6, 6), (1.6, 6)]), ROCK, ROCK_L, ROCK_D)
+    if seed % 2:
+        im.put(4, 3, ROCK_D)
+    return fit(outline(im))[0]
+
+
+def shrub(seed=0):
+    im = Img(8, 7)
+    body = ell(3, 3.6, 2.2, 1.9) | ell(5, 3.8, 2.2, 1.9) | ell(4, 2.6, 2, 1.6)
+    paint(im, body, LEAF)
+    paint(im, body & ell(3.2, 2.6, 2, 1.3), LEAF_L)
+    paint(im, edge(body, 0, 1) | edge(body, 1, 0), LEAF_D)
+    im.put(3 + seed % 3, 3, ('#ff9ac0', '#fff4d6', '#ffd24a')[seed % 3])
+    return fit(outline(im))[0]
+
+
+def water(g, pts):
+    """Water in the outpost pond's colours: dark under the far bank, lighter in the middle."""
+    paint(g, pts, WATER)
+    paint(g, {(x, y) for x, y in pts if all((x + dx, y + dy) in pts for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)))}, blend(WATER, WATER_L, .35))
+    paint(g, edge(pts, 0, -1) | edge(pts, -1, 0), WATER_D)
+
+
+def bridge(g, cx, cy, n=11):
+    """A plank bridge over the river, from left to right."""
+    x0, x1 = cx - n // 2, cx + n // 2
+    deck = rect(x0, cy - 2, x1, cy + 2)
+    paint(g, grow(deck), D)
+    paint(g, deck, WOOD_L)
+    paint(g, {(x, y) for x, y in deck if (x - x0) % 2}, WOOD)
+    paint(g, rect(x0, cy - 2, x1, cy - 2), '#e8c692')
+    paint(g, rect(x0, cy + 2, x1, cy + 2), WOOD_D)
+    for x in (x0, x1):
+        paint(g, {(x, cy - 3), (x, cy + 3)}, WOOD_DD)
+
+
+def land():
+    """The ground: everything but the places themselves."""
+    g = Img(W, H, GRASS)
+    lawn(g, rect(0, 0, W - 1, H - 1), 11)
+    for cx, foot, rx, h in HILLS:
+        hill(g, cx, foot, rx, h)
+
+    # the shore along the bottom: a beach, then the sea
+    rnd = lcg(23)
+    for x in range(W):
+        top = int(coast(x) - 5.5 - 1.5 * math.sin(x * .08 + 1))
+        for y in range(top, H):
+            v = next(rnd)
+            g.put(x, y, SAND_D if v < .06 else SAND_L if v > .95 else SAND)
+        if (x + top) % 2:
+            g.put(x, top - 1, SAND)
+        g.put(x, top, SAND_D if x % 3 else SAND)
+
+    # the river: a stream out of the hills, the pond, and the river down to the sea
+    px_, py_, pa, pb = POND
+    still = ell(px_, py_, pa, pb) | ell(px_ + 9, py_ - 7, 8, 5)
+    wet = stroke(STREAM, 1.5) | still | stroke(RIVER[:6], 2.1) | stroke(RIVER[5:], 2.7)
+    sand = {(x, y) for x in range(W) for y in range(H) if g.p[y][x] in (hx(SAND), hx(SAND_D), hx(SAND_L))}
+    paint(g, (grow(wet) | grow(still, 2)) - wet - sand, DIRT_D)
+    dither(g, grow(still, 3) - grow(still, 2) - wet, DIRT_D)
+    water(g, wet)
+    for x, y in ((128, 30), (121, 47)):                                      # fish
+        paint(g, {(x, y), (x + 1, y), (x + 2, y), (x + 3, y - 1), (x + 3, y + 1)}, blend(WATER, WATER_D, .8))
+    for x in range(W):                                                       # the sea over the river's mouth
+        top = int(coast(x))
+        for y in range(top, H):
+            d = y - top
+            g.put(x, y, WATER_L if d < 2 and (x + y) % 2 else WATER if d < 6 or (d == 6 and (x + y) % 2) else WATER_D)
+        g.put(x, top, '#eaf8ff' if (x * 7) % 11 < 8 else WATER_L)
+        if (x * 5) % 17 < 5:
+            g.put(x, top + 4 + (x // 17) % 3, WATER_L)                       # a line of swell
+    rnd = lcg(31)
+    for _ in range(46):                                                      # glints on the water
+        x, y = int(next(rnd) * W), int(next(rnd) * H)
+        n = 1 + int(next(rnd) * 3)
+        if all(g.get(x + i, y) in (hx(WATER), blend(WATER, WATER_L, .35)) for i in range(-1, n + 2)) and y < 112:
+            paint(g, rect(x, y, x + n, y), WATER_L)
+
+    # the paths, and the bridge
+    dirt = set()
+    for way in WAYS:
+        dirt |= stroke(way, 2)
+    track(g, dirt - wet)
+    bridge(g, *BRIDGE)
+
+    # forest: the canopy, a dark line round it and its shade on the grass
+    trees = set()
+    clearing = ell(*CLEARING)
+    for i, outline_ in enumerate(WOODS):
+        trees |= woods(g, poly(outline_) - clearing - grow(dirt, 3), 40 + i)
+    paint(g, grow(trees) - trees, FAR_LINE)
+    shade_ = {(x + dx, y + dy) for x, y in trees for dx, dy in ((1, 2), (2, 3), (0, 3))} - grow(trees)
+    darken(g, shade_, .2, '#123a2a')
+
+    # the hills the stream comes from
+    for i, (cx, foot, w, h) in enumerate(PEAKS):
+        peak(g, cx, foot, w, h, i * 5 + 2)
+
+    # single trees, shrubs and stones
+    for i, (x, y, r) in enumerate(sorted(TREES, key=lambda t: t[1])):
+        stand(g, tree(60 + i * 7, r), x, y)
+    for i, (x, y, what) in enumerate(BITS):
+        stand(g, {'rock': boulder(i), 'shrub': shrub(i), 'sign': SIGN, 'log': LOG}[what], x, y)
+    return g
+
+
+# ----------------------------------------------------------------- the places
+PLASTER, PLASTER_D = '#eadcb6', '#c9b68a'
+ROOFS = {                                                             # tiles: main, lit, shaded, the eaves' edge
+    'red': ('#c4563c', '#e3825a', '#963a2c', '#6b2420'), 'blue': ('#3f6fb8', '#6f9fe0', '#2a4a86', '#1b3160'),
+    'teal': ('#2f8a8a', '#6fd0c8', '#1a5a62', '#123f46'), 'gold': ('#d9a52c', '#ffd76b', '#a8761c', '#6b4a12'),
+    'purple': ('#7a4fb0', '#b08ae0', '#553580', '#3d2a6b'),
+}
+
+
+def lined(rows, palette, w):
+    """A small picture from rows of letters, with the outline every standing thing has."""
+    im = Img(w + 2, len(rows) + 2)
+    im.paste(grid(rows, palette, w), 1, 1)
+    return outline(im)
+
+
+CAMPFIRE = lined([
+    "...r...",
+    "..rnr..",
+    "..nyn..",
+    ".rnynr.",
+    ".rnynr.",
+    "sbrnrbs",
+    "SbbbbbS",
+], dict(FIRE, b=WOOD, s=STONE_L, S=STONE), 7)
+LOG = lined(["llllc", "wwwwc"], dict(l=WOOD_L, w=WOOD, c='#dcb983'), 5)
+BARREL = lined(["ttt", "lwd", "hhh", "lwd"], dict(t='#d7a56b', l=WOOD_L, w=WOOD, d=WOOD_D, h=STONE_D), 3)
+CRATE = lined(["tttt", "cwwc", "cccc"], dict(t='#dcb983', c='#b98a56', w=WOOD), 4)
+LAMP = lined([".y.", "yWy", ".p.", ".p.", ".p.", ".p."], dict(y='#ffd24a', W='#fff6c8', p=WOOD_D), 3)
+SIGN = lined(["bbbb.", "bbbbb", "bbbb.", "..p..", "..p..", "..p.."], dict(b='#e2c088', p=WOOD), 5)
+BOAT = lined([
+    "...rrrrrrrr....",
+    "..riisiiisiir..",
+    ".riiisiiisiiirr",
+    "..rrrrrrrrrrr..",
+    "...hhhhhhhhh...",
+], dict(r='#e8c692', i=WOOD, s=WOOD_L, h=WOOD_D), 15)
+
+
+def house(w, roof, tall=6, pitch=6, gable=False, chimney=None, door=2, smoke=False):
+    """A small house from the front: plaster between two posts, a tiled roof, a door and a window.
+
+    `w` is how wide the wall is; the eaves stand out a pixel on each side. With `gable` the roof's end faces us.
+    """
+    rf, rf_l, rf_d, rf_dd = ROOFS[roof]
+    if gable:
+        pitch = (w + 1) // 2
+    im = Img(w + 4, pitch + tall + 10)
+    x0, x1, ridge, top = 2, w + 1, 6, pitch + 7
+    foot = top + tall - 1
+    paint(im, rect(x0, top, x1, foot), PLASTER)
+    paint(im, rect(x0, top, x1, top), PLASTER_D)                              # the eaves' shadow
+    paint(im, rect(x0, top, x0, foot) | rect(x1, top, x1, foot), WOOD)        # corner posts
+    paint(im, rect(x0, foot, x1, foot), STONE)
+    dx = x0 + door                                                            # the door
+    paint(im, rect(dx, foot - 3, dx + 2, foot), WOOD)
+    paint(im, rect(dx, foot - 3, dx + 2, foot - 3), WOOD_DD)
+    paint(im, rect(dx + 2, foot - 2, dx + 2, foot), WOOD_D)
+    im.put(dx + 1, foot - 1, GOLD_L)
+    wx = x1 - 4 if door < w // 2 else x0 + 1                                  # the window, on the other side
+    paint(im, rect(wx, top + 1, wx + 3, top + 4), WOOD_DD)
+    paint(im, rect(wx + 1, top + 2, wx + 2, top + 3), '#86c8e4')
+    im.put(wx + 1, top + 2, '#e2f6ff')
+    if chimney is not None:
+        cx = x0 + chimney
+        paint(im, rect(cx, ridge - 2, cx + 1, ridge + 2), STONE)
+        paint(im, rect(cx, ridge - 2, cx, ridge + 2), STONE_L)
+        paint(im, rect(cx, ridge - 2, cx + 1, ridge - 2), STONE_D)
+    if gable:
+        mid = (x0 + x1) / 2
+        for y in range(ridge, top + 1):
+            half = (y - ridge) + 1.5
+            for x in range(x0 - 1, x1 + 2):
+                d = abs(x - mid)
+                if d <= half - 2 and y > ridge + 1:
+                    im.put(x, y, PLASTER if y > ridge + 2 else PLASTER_D)
+                elif d <= half:
+                    im.put(x, y, rf_l if x < mid - .5 else rf_d if x > mid + .5 else rf)
+        im.put(int(mid), top - 2, WOOD_DD)                                    # a window under the ridge
+    else:
+        for i, y in enumerate(range(ridge, top)):
+            inset = 1 if i < pitch // 2 else 0
+            for x in range(x0 - 1 + inset, x1 + 2 - inset):
+                c = blend(rf_l, '#ffffff', .3) if i == 0 else rf_dd if y == top - 1 else rf_l if i % 2 else rf
+                if c == rf and (x + i) % 3 == 0:
+                    c = rf_d
+                if c == rf_l and x > x1 - 2:
+                    c = rf
+                im.put(x, y, c)
+    outline(im)
+    if smoke and chimney is not None:
+        paint(im, {(cx + 1, 2), (cx + 1, 1), (cx + 2, 1), (cx + 2, 0)}, '#eeeef5')
+        im.put(cx + 1, 2, '#c9c9d8')
+    return fit(im)[0]
+
+
+def outpost():
+    """The outpost in small: the cottage, the campfire, and trees round the clearing."""
+    im = Img(W, H)
+    x0, y0 = 18, 21
+    track(im, ell(x0 + 22, y0 + 26, 12, 5), 7)                                # trodden earth round the fire
+    dither(im, ell(x0 + 22, y0 + 26, 7, 3) - ell(x0 + 22, y0 + 26, 4, 1.6), '#ecd096')
+    for i, (x, y, r) in enumerate(((7, 15, 5), (37, 16, 5.2), (16, 10, 4.5))):       # the trees behind
+        stand(im, tree(11 + i * 5, r), x0 + x, y0 + y, False)
+    stand(im, house(15, 'red', tall=7, pitch=7, chimney=10, door=2, smoke=True), x0 + 25, y0 + 21, False)
+    stand(im, LOG, x0 + 13, y0 + 27, False)
+    stand(im, CAMPFIRE, x0 + 22, y0 + 29, False)
+    for i, (x, y, r) in enumerate(((4, 30, 4.5), (40, 31, 4.8))):                   # and those in front
+        stand(im, tree(31 + i * 5, r), x0 + x, y0 + y, False)
+    return im
+
+
+def reeds(im, x, y, tall):
+    """Bulrushes standing in the shallows at (x, y): one stalk for each height given."""
+    for i, t in enumerate(tall):
+        sx = x + i * 2
+        paint(im, rect(sx, y - t, sx, y), LEAF_D)
+        paint(im, rect(sx, y - t - 2, sx, y - t), WOOD_D)
+        im.put(sx, y - t - 3, LEAF)
+        if i % 2 == 0:
+            paint(im, {(sx - 1, y - 2), (sx - 1, y - 3), (sx - 2, y - 4)}, LEAF)       # a blade bending away
+    im.put(x + 1, y, LEAF_DD)
+
+
+def pond():
+    """What stands on the pond: a pier, a rowing boat, reeds along the bank. The water is the land's."""
+    im = Img(W, H)
+    reeds(im, 104, 35, (8, 10, 7))
+    reeds(im, 139, 31, (9, 11, 8))
+    reeds(im, 143, 41, (6, 8))
+    for cx, cy, flower in ((112, 31, False), (135, 36, True), (118, 47, False)):      # lily pads
+        paint(im, ell(cx, cy, 2.6, 1.6), LEAF_L)
+        paint(im, {(int(cx), int(cy)), (int(cx) + 1, int(cy))}, LEAF)
+        im.put(int(cx) + 1, int(cy) - 1, LEAF_D)
+        if flower:
+            im.put(int(cx) - 1, int(cy) - 1, '#ff9ac0')
+    # the pier, out from the west bank on three pairs of posts
+    deck = rect(100, 38, 118, 41)
+    posts = set().union(*[rect(x, 42, x, 44) | rect(x, 35, x, 37) for x in (102, 110, 117)])
+    paint(im, grow(deck | posts), D)
+    paint(im, deck, WOOD_L)
+    paint(im, {(x, y) for x, y in deck if x % 3 == 0}, WOOD)
+    paint(im, rect(100, 38, 118, 38), '#e8c692')
+    paint(im, rect(100, 41, 118, 41), WOOD_D)
+    paint(im, posts, WOOD_D)
+    paint(im, {(x, 35) for x in (102, 110, 117)}, WOOD_L)
+    im.line(113, 37, 120, 29, WOOD_DD)                                        # a rod left leaning on the rail, its float out
+    paint(im, rect(120, 30, 120, 34), '#e8f8ff')
+    im.put(120, 35, '#e0483a')
+    # the boat, moored off the pier's end, its oars shipped
+    im.line(119, 41, 123, 42, '#e8c692')
+    stand(im, BOAT, 131, 44, False)
+    for side, y in ((-1, 37), (1, 45)):
+        paint(im, {(130, y), (129, y + side)}, WOOD_DD)
+        paint(im, {(128, y + side * 2), (127, y + side * 3)}, '#e8c692')
+    return im
+
+
+def fountain():
+    im = Img(19, 18)
+    cx, cy = 9.5, 11.5
+    rim = ell(cx, cy, 8, 4)
+    paint(im, {(x, y + d) for x, y in rim for d in (1, 2)}, STONE)                     # the basin's wall
+    paint(im, {(x, y + 2) for x, y in edge(rim, 0, 1)}, STONE_D)
+    paint(im, rim, STONE_L)
+    paint(im, edge(rim, 0, 1), STONE)
+    pool = ell(cx, cy, 6.2, 2.6)
+    paint(im, pool, WATER)
+    paint(im, edge(pool, 0, -1), WATER_D)
+    paint(im, rect(9, 5, 10, 11), STONE)                                      # the column, and the bowl on it
+    paint(im, rect(9, 5, 9, 11), STONE_L)
+    paint(im, rect(7, 5, 12, 5), STONE_L)
+    paint(im, rect(8, 6, 11, 6), STONE_D)
+    outline(im)
+    paint(im, {(9, 3), (10, 3), (9, 4), (10, 4), (9, 2)}, '#e8f8ff')                   # water leaping, and falling to both sides
+    for sx in (-1, 1):
+        for dx, y in ((3, 5), (4, 6), (5, 7), (5, 8), (5, 9)):
+            im.put(int(cx + sx * dx - (.5 if sx > 0 else -.5)), y, '#e8f8ff')
+        im.put(int(cx + sx * 4), 11, WATER_L)
+        im.put(int(cx + sx * 3), 12, WATER_L)
+    return im
+
+
+def stall(colour, shift=0):
+    """A market stall: a counter of wares under a striped awning."""
+    st = Img(15, 15)
+    paint(st, rect(2, 4, 2, 12) | rect(12, 4, 12, 12), WOOD)
+    paint(st, rect(2, 8, 12, 11), WOOD_L)
+    paint(st, rect(2, 10, 12, 11), WOOD)
+    for k, gx in enumerate((4, 6, 8, 10)):
+        st.put(gx, 7, ('#e0483a', '#ffd24a', '#5fb04e', '#ff9ac0')[(k + shift) % 4])
+    for x in range(1, 14):
+        c = colour if ((x - 1) // 2) % 2 == 0 else '#fff4d6'
+        paint(st, rect(x, 2, x, 4), c)
+        if ((x - 1) // 2) % 2 == 0:
+            st.put(x, 5, c)
+    return fit(outline(st))[0]
+
+
+def plaza():
+    """A paved square: the fountain in the middle, two market stalls behind it."""
+    im = Img(W, H)
+    x0, y0 = 44, 76
+    cx, cy = x0 + 21, y0 + 19
+    floor = rect(x0 + 2, y0 + 9, x0 + 39, y0 + 28) | rect(x0, y0 + 11, x0 + 41, y0 + 26)
+    paint(im, floor, STONE_L)
+    for x, y in floor:
+        if (y - y0) % 4 == 1 or (x + ((y - y0) // 4) * 3) % 6 == 0:
+            im.put(x, y, STONE)
+    paint(im, floor & (ell(cx, cy + 1, 13, 7) - ell(cx, cy + 1, 11.4, 5.6)), STONE)    # a round of darker stones
+    paint(im, edge(floor, 0, 1) | edge(floor, 1, 0), STONE_D)
+    paint(im, grow(floor) - floor, STONE_DD)
+    stand(im, stall('#e0483a'), x0 + 10, y0 + 14, False)
+    stand(im, stall('#3f6fb8', 1), x0 + 32, y0 + 14, False)
+    stand(im, CRATE, x0 + 4, y0 + 19, False)
+    stand(im, BARREL, x0 + 38, y0 + 19, False)
+    stand(im, fountain(), cx, cy + 5, False)
+    stand(im, LAMP, x0 + 5, y0 + 27, False)
+    stand(im, LAMP, x0 + 37, y0 + 27, False)
+    return im
+
+
+def neighborhood():
+    """Five small houses along a lane, each with a roof of its own colour. The lane is the land's, like every path."""
+    im = Img(W, H)
+    x0, y0 = 116, 73
+    stand(im, house(11, 'blue', gable=True), x0 + 9, y0 + 14, False)                     # the back row
+    stand(im, tree(83, 4.6), x0 + 23, y0 + 13, False)
+    stand(im, house(12, 'red', chimney=8), x0 + 37, y0 + 14, False)
+    stand(im, house(11, 'gold', door=6), x0 + 6, y0 + 32, False)                         # and the front one
+    stand(im, shrub(1), x0 + 14, y0 + 33, False)
+    stand(im, house(11, 'purple', gable=True, door=6), x0 + 22, y0 + 33, False)
+    stand(im, shrub(2), x0 + 30, y0 + 33, False)
+    stand(im, house(11, 'teal', chimney=2), x0 + 38, y0 + 32, False)
+    return im
+
+
+# ------------------------------------------------------------------ the whole
+def check(places):
+    """Stops if a place leaves no room for the name plate the game sets over its middle."""
+    boxes = {pid: (p['at'][0], p['at'][1], p['img'].w, p['img'].h) for pid, p in places.items()}
+    for pid, (x, y, w, h) in boxes.items():
+        mid = x + w / 2
+        if x < 0 or x + w > W or y + h > H or y < 14 or not 28 <= mid <= W - 28:
+            sys.exit(f'world map: {pid} at {(x, y)}, {w}x{h}, leaves no room for its name plate')
+        for other, (ox, oy, ow, _) in boxes.items():
+            if other > pid and abs(mid - (ox + ow / 2)) < 52 and abs(y - oy) < 26:
+                sys.exit(f'world map: the name plates of {pid} and {other} would overlap')
+
+
+def build():
+    """The land and the four places: {'size', 'ground', 'places': {id: {'name', 'img', 'at'}}}."""
+    places = {}
+    for pid, name, draw in (('outpost', 'Outpost', outpost), ('pond', 'Fishing Pond', pond), ('plaza', 'Plaza', plaza),
+                            ('neighborhood', 'Neighborhood', neighborhood)):
+        img, at = fit(draw())
+        places[pid] = {'name': name, 'img': img, 'at': at}
+    check(places)
+    return {'size': (W, H), 'ground': land(), 'places': places}
+
+
+if __name__ == '__main__':
+    made = build()
+    out = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'build', 'preview'))
+    whole = made['ground'].copy()
+    for pid, p in made['places'].items():
+        whole.paste(p['img'], *p['at'])
+        print(f"{pid}: at {p['at']}, {p['img'].w}x{p['img'].h}")
+    whole.save(os.path.join(out, 'worldmap.png'), 4)
+    sheet([p['img'] for p in made['places'].values()], 4, pad=4, bg='#7d8fa0', labels=list(made['places']), cell=(48, 36)).save(os.path.join(out, 'worldmap-parts.png'), 6)
+    print('written to', out)

@@ -951,8 +951,10 @@ PLACES = (
     ('book', 'Index', 'lectern', (62, 106), (72, 142), 'up'),
     ('farm', 'Farm', 'ring', (RING[0] - 40, RING[1] - 35), (97, 222), 'up'),
     ('chest', 'Chest', 'chest', (150, 184), (164, 219), 'up'),
+    ('map', 'Campfire', 'campfire', (HUB[0] - 8, HUB[1] - 16), (135, 134), 'left'),     # stood at from beside it, so the fire stays in view
 )
-LABEL_X = {'shop': 147}                # a name plate sits over the middle of its picture unless said here
+LABEL_X = {'shop': 147, 'map': 124}    # a name plate sits over the middle of its picture unless said here
+STRIPS = {'campfire': (4, 140)}        # a place whose picture moves: its frames side by side, each shown this long (ms)
 # Three against three is a heap in a ring this size, so the game shows one of the squad sparring with
 # one of the stage, and changes the pair every few seconds.
 FARM = {
@@ -978,10 +980,14 @@ MEADOW = ((46, 74), (202, 74), (207, 100), (206, 126), (214, 146), (221, 168), (
 
 def scene():
     """Everything that stands in the clearing. Returns (places, props): each entry has its trimmed picture."""
-    pictures = {'cave': cave(), 'signpost': signpost(), 'cottage': cottage(), 'forge': forge(), 'lectern': lectern(), 'ring': ring()}
+    pictures = {'cave': cave(), 'signpost': signpost(), 'cottage': cottage(), 'forge': forge(), 'lectern': lectern(), 'ring': ring(), 'campfire': campfire()}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
-        if sprite == 'chest':                       # shut and open share one box, so one can stand in for the other
+        if sprite in STRIPS:                        # a strip keeps its canvas: every frame is the same box
+            frames, ms = STRIPS[sprite]
+            img = pictures[sprite]
+            places[pid] = {'name': name, 'sprite': sprite, 'img': img, 'at': at, 'frames': frames, 'ms': ms}
+        elif sprite == 'chest':                     # shut and open share one box, so one can stand in for the other
             img, at2 = fit(chest(True), at)
             dx, dy = at2[0] - at[0], at2[1] - at[1]
             places[pid] = {'name': name, 'sprite': sprite, 'img': crop(chest(False), dx, dy, dx + img.w - 1, dy + img.h - 1), 'at': at2,
@@ -991,8 +997,9 @@ def scene():
             places[pid] = {'name': name, 'sprite': sprite, 'img': img, 'at': at2}
         p = places[pid]
         top = next(y for y, row in enumerate(p['img'].p) if any(c[3] for c in row))     # the shut chest starts lower in its box
-        p.update(size=(p['img'].w, p['img'].h), base=p['at'][1] + p['img'].h - 1, spot=spot, face=face,
-                 label=(LABEL_X.get(pid, p['at'][0] + p['img'].w // 2), p['at'][1] + top - 1))
+        wide = p['img'].w // p.get('frames', 1)
+        p.update(size=(wide, p['img'].h), base=p['at'][1] + p['img'].h - 1, spot=spot, face=face,
+                 label=(LABEL_X.get(pid, p['at'][0] + wide // 2), p['at'][1] + top - 1))
 
     props = []
 
@@ -1008,7 +1015,6 @@ def scene():
     # The moving parts of a place are props drawn one line in front of it. They are placed on its canvas:
     # the torches on the cave's two pillars, the smoke on the chimney, the glow in the furnace's mouth.
     canvas = {pid: at for pid, _, _, at, _, _ in PLACES}
-    prop('campfire', campfire(), (HUB[0] - 8, HUB[1] - 16), frames=4, ms=140)
     for dx in (1, 32):
         prop('torch', torch(), (canvas['cave'][0] + dx, canvas['cave'][1] + 11), base=places['cave']['base'] + 1, frames=3, ms=160)
     prop('smoke', smoke(), (canvas['shop'][0] + 33, canvas['shop'][1] - 15), base=places['shop']['base'] + 1, frames=4, ms=260)
@@ -1393,17 +1399,18 @@ HEADER = """\
 //            in it, the rows (the way it faces; 'side' looks right) and the columns for standing and walking
 //   places   what can be visited, by id. `sprite` is assets/world/<sprite>.png, drawn with its top left
 //            at `at`; `base` is the y of its foot line (what is lower on the screen is drawn in front);
-//            `spot` is where the character stands to use it and `face` the way it then looks; `label` is
-//            where the name plate sits (centre x, bottom y); `open`, if there, is the sprite shown while
-//            its menu is open
-//   props    scenery drawn in the same depth order. An animated one is a strip of `frames` pictures side
-//            by side, each shown for `ms`
+//            `spot` is where the character stands to use it and `face` the way it then looks ('up',
+//            'down', 'left' or 'right'); `label` is where the name plate sits (centre x, bottom y);
+//            `open`, if there, is the sprite shown while its menu is open
+//   props    scenery drawn in the same depth order
+//   A place or a prop whose picture moves is a strip of `frames` pictures side by side, each shown for
+//   `ms`; its `size` is the size of one frame.
 //   farm     the training ring: `duel` is where the two creatures seen sparring stand (their feet; one of
 //            the squad, then one of the stage) and `dummy` where the dummy stands while the Farm is off
 //   minis    the small creature pictures (assets/mini/<id>.png), cut out of the card pictures,
 //            [width, height] each
 //
-// A prop's `size` is the size of one frame. `farm.dummySize` is the size of the dummy's picture
+// `farm.dummySize` is the size of the dummy's picture
 // (assets/world/dummy.png); the dummy and the creatures stand with the middle of their bottom edge on
 // their position. Every creature looks right or straight out of the picture, so one mirrored looks left.
 """
@@ -1435,7 +1442,7 @@ def compose(g, front, places, props, hero, shade, ring_life):
     out = g.copy()
     todo = []
     for p in places.values():
-        todo.append((p['base'], len(todo), p['img'], p['at'], 1))
+        todo.append((p['base'], len(todo), p['img'], p['at'], p.get('frames', 1)))
     for p in props:
         todo.append((p['base'], len(todo), p['img'], p['at'], p.get('frames', 1)))
     stand = crop(hero, 0, 0, 15, 21)
@@ -1537,6 +1544,8 @@ def build(root, sheets, arts, subjects):
                  'spot': list(p['spot']), 'face': p['face'], 'label': list(p['label'])}
         if 'open' in p:
             entry['open'] = p['open']
+        if 'frames' in p:
+            entry.update(frames=p['frames'], ms=p['ms'])
         data['places'][pid] = entry
     for p in props:
         entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base']}

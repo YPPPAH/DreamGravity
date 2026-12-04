@@ -14,6 +14,7 @@ function wants(s, u) {
         case 'noShield': return u.shield === 0;
         case 'twoEnemies': return enemies(s, u).length >= 2;
         case 'twoAllies': return allies(s, u).length >= 2;
+        case 'allyHurt': return allies(s, u).some((a) => a.hp * 5 < a.maxHp * 4);       // somebody is below four fifths
         default: return true;
     }
 }

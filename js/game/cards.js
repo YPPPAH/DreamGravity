@@ -47,6 +47,46 @@ export function totalXpFor(L) {
     return sum;
 }
 
+// ---- catching up
+/** The highest level any of these cards has reached: what a card that fights below it catches up to. */
+export const topLevel = (cards) => Object.values(cards).reduce((top, card) => Math.max(top, cardLevel(card)), 1);
+
+/** The XP at which a card is level with `top` (or at its own limit, when that comes first). */
+const levelWith = (card, top) => Math.min(totalXpFor(top), xpCapOf(card));
+
+/** Whether a card is below the highest level the player has (`top`) and can still get there or nearer. */
+export const isCatchingUp = (card, top) => statKeys(card.id).length > 0 && card.xp < levelWith(card, top);
+
+/**
+ * What `xp` from the Farm is worth to this card. While it is below `top`, every point counts
+ * T.catchUp.xpPct percent; from where it is level with it, points count as they are.
+ */
+export function catchUpXp(card, xp, top) {
+    xp = Math.max(0, Math.floor(xp));
+    const short = levelWith(card, top) - card.xp;
+    if (!(short > 0) || !xp) return xp;
+    const pct = T.catchUp.xpPct;
+    const fast = Math.floor(xp * pct / 100);
+    if (fast <= short) return fast;
+    return short + xp - Math.ceil(short * 100 / pct);        // the points it took to get level, then the rest as they are
+}
+
+/**
+ * Gives a card the XP of Farm wins, faster while it is catching up. What catching up gave it on top of
+ * the wins' own XP is counted in `cx`: that part stays with the card. It is not passed on when the card
+ * is fed to another (see feedXpOf), or catching up would be a way to make XP for any card.
+ * @returns {number} the XP the card took
+ */
+export function gainFarmXp(card, xp, top) {
+    const plain = Math.max(0, Math.floor(xp));
+    const took = gainXp(card, catchUpXp(card, plain, top));
+    if (took > plain) card.cx = (card.cx || 0) + took - plain;
+    return took;
+}
+
+/** The XP a card passes on when it is fed to another: what it has, less what catching up gave it on top. */
+export const feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
+
 /**
  * Hands out serial numbers for new cards. With `given` (numbers from the shared count in the
  * database, one per card in order) those are used; without, the save's own counters count up.
@@ -76,8 +116,8 @@ export const evenQuality = (id, quality) => Object.fromEntries(statKeys(id).map(
 export function mint(id, rng, serial, now) {
     if (!CARDS[id]) throw new Error(`unknown card: ${id}`);
     // one card in perfectOdds is perfect: every stat at 100. On every other card each stat rolls by
-    // itself, leans towards the middle and stops at 99
-    const perfect = rng.int(T.roll.perfectOdds) === 0;
+    // itself, leans towards the middle and stops at 99. (A material has no stats: nothing is rolled.)
+    const perfect = statKeys(id).length > 0 && rng.int(T.roll.perfectOdds) === 0;
     const q = {};
     for (const key of statKeys(id)) q[key] = perfect ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
     return { id, n: serial, q, xp: 0, at: now };
@@ -89,7 +129,7 @@ export const bonusPct = (quality) => T.roll.minPct + quality * (T.roll.maxPct - 
 /** The card's qualities weighed as one number, 0 to 100: for putting cards in order. */
 export function qualityOf(card) {
     const keys = statKeys(card.id);
-    return keys.reduce((sum, key) => sum + card.q[key], 0) / keys.length;
+    return keys.length ? keys.reduce((sum, key) => sum + card.q[key], 0) / keys.length : 0;
 }
 
 /** The card's stats as rolled, before any level. */
@@ -120,8 +160,11 @@ export function valueOf(card) {
     return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
 
-/** A perfect card: every stat at quality 100. */
-export const isPerfect = (card) => statKeys(card.id).every((key) => card.q[key] >= 100);
+/** A perfect card: every stat at quality 100. (A card with no stats, a material, never is.) */
+export const isPerfect = (card) => statKeys(card.id).length > 0 && statKeys(card.id).every((key) => card.q[key] >= 100);
+
+/** Whether a card can gain levels: everything that has stats. */
+export const hasLevels = (card) => statKeys(card.id).length > 0;
 
 /** The stats this card would have at its level with the best roll there is: the "of 32" beside its "31". */
 export function bestStatsOf(card) {

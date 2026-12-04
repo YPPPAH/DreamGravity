@@ -5,7 +5,7 @@ import { CARDS } from '../data/cards.js';
 import { levelOf, statsOf, valueOf, isPerfect } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
 
-const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing' };
+const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material' };
 
 function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` }) {
     const rarity = RARITY[def.rarity];
@@ -71,9 +71,10 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     const level = levelOf(card.xp);
     const value = valueOf(card);
     const el = shell(def, { size, onClick, cls });
+    const plain = def.kind === 'material';           // nothing rolled, no levels: only its number
     el.append(
-        h('span', { class: 'card-value' }, num(value)),
-        h('span', { class: 'card-meta' }, h('span', null, `LV ${level}`), h('span', null, `#${card.n}`)),
+        h('span', { class: 'card-value' }, plain ? '' : num(value)),
+        h('span', { class: 'card-meta' }, plain ? null : h('span', null, `LV ${level}`), h('span', null, `#${card.n}`)),
     );
     const body = h('div', { class: 'card-body' });
     if (def.kind === 'creature') {
@@ -91,6 +92,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
             h('div', { class: 'card-stats' }, s.damage ? stat('dmg', 'Damage', `+${s.damage}`) : null, s.health ? stat('hp', 'Health', `+${s.health}`) : null),
             h('div', { class: 'card-line' }, 'Equipment'),
         );
+    } else if (plain) {
+        body.append(h('div', { class: 'card-line' }, 'Material'), h('div', { class: 'card-line card-line--soft' }, 'For crafting'));
     } else {
         body.append(
             h('div', { class: 'card-stats card-stats--text' }, h('span', { class: 'card-stat' }, `${def.short} ${s.power}%`)),
@@ -113,7 +116,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         el.classList.add('card--perfect');
         el.append(h('span', { class: 'card-shine', 'aria-hidden': 'true' }), h('span', { class: 'card-star', title: 'Perfect roll' }));
     }
-    el.setAttribute('aria-label', `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
+    el.setAttribute('aria-label', plain ? `${def.name}, a crafting material, number ${card.n}`
+        : `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
     return el;
 }
 
@@ -138,6 +142,8 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
             def.stats.health ? h('div', { class: 'card-stats' }, stat('hp', 'Health', `+${range('health')}`)) : null,
             h('div', { class: 'card-line' }, 'Equipment'),
         ]);
+    } else if (def.kind === 'material') {
+        body.append(h('div', { class: 'card-line' }, 'Material'), h('div', { class: 'card-line card-line--soft' }, 'For crafting'));
     } else {
         body.append(h('div', { class: 'card-stats card-stats--text' }, h('span', { class: 'card-stat' }, `${def.short} ${range('power')}%`)), h('div', { class: 'card-line' }, 'Blessing'));
     }

@@ -368,6 +368,23 @@ test('battles end under any legal play, and both code players only make legal mo
     }
 });
 
+test('Auto keeps an ability that mends until somebody is hurt', () => {
+    const mender = unit({ name: 'Mender', ability: { name: 'Mend', cost: 1, target: 'none', ai: 'allyHurt', effects: [{ op: 'heal', to: 'allAllies', pctMax: 20 }] } });
+    const { state: s0 } = start([mender, unit({ name: 'Friend' })], [unit({ dmg: 30 })]);
+    assert.equal(legalActions(s0).some((a) => a.type === 'ability'), true, 'the ability is ready');
+    assert.equal(autoAction(s0).type, 'attack', 'nobody is hurt: it attacks');
+    // their turn: the enemy hits one of ours for more than a fifth of its health
+    let s = applyAction(s0, autoAction(s0)).state;
+    s = applyAction(s, autoAction(s)).state;
+    while (s.units[s.active].name !== 'Mender') s = applyAction(s, autoAction(s)).state;
+    assert.ok(s.units.some((u) => u && u.side === 0 && u.hp < u.maxHp * 0.8), 'one of ours is hurt now');
+    assert.deepEqual(autoAction(s), { type: 'ability', target: null });
+    // every hint a card uses is one Auto knows: an unknown one would quietly mean "always"
+    const hints = new Set(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').map((id) => CARDS[id].ability.ai));
+    for (const hint of hints) assert.ok(['always', 'noShield', 'twoEnemies', 'twoAllies', 'allyHurt'].includes(hint), hint);
+    assert.ok(hints.has('allyHurt'));
+});
+
 test('a recorded battle replays exactly and can be resumed half way', () => {
     const sides = [['ember_fox', 'river_otter', 'wild_boar'].map((id) => wildUnit(id)), ['fire_ant', 'dragonfly', 'pike'].map((id) => wildUnit(id))];
     const actions = [];

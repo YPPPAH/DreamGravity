@@ -20,8 +20,15 @@ export const T = {
         blessingPct: 2,      // blessings work in % of their creature's stats, so they grow slowly
         xpBase: 20,          // XP from level L to L+1 = round(xpBase * L ^ xpPow)
         xpPow: 1.5,
-        max: { common: 20, rare: 30 },   // the highest level a card of that rarity reaches; a rarity not listed has none
+        // the highest level a card of that rarity reaches; a rarity not listed has none. (Junk is the
+        // crafting materials, which have no levels at all.)
+        max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35 },
     },
+
+    // Catching up. A card that fights in the squad while its level is below the highest level any of
+    // the player's cards has reached takes this share of the Farm's XP until it is level with it. So a
+    // card put in the squad late does not have to make the whole way again.
+    catchUp: { xpPct: 400 },
 
     // Every stat of every copy of a card rolls a quality of its own, 0 to 100. The stat is the card's
     // base plus minPct (at 0) to maxPct (at 100). Middle qualities are the most common. One card in
@@ -31,11 +38,16 @@ export const T = {
     value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
 
-    // One kind of pack for now, and packs only hold creatures (equipment and blessings come from
-    // expeditions). `holds` is how many; they are always of different elements. A pack with no price
-    // cannot be bought.
+    // Packs only hold creatures (equipment and blessings come back from expeditions). `holds` is how
+    // many; they are always of different elements. `odds` is how likely each rarity is for each of them,
+    // the most common first: three rarities that make up the pack, in parts of a hundred, and last a
+    // very low chance of the one after them. A rarity no creature has yet is passed over: the Beginner
+    // Pack's Exotic counts for nothing today and starts coming out of it when the first Exotic creature
+    // is added. `extra` is one more card, on top of what the pack holds, in `pct` packs of a hundred:
+    // a crafting material. A pack with no price cannot be bought.
     packs: {
-        starter: { name: 'Starter Pack', price: 150, holds: { creature: 3 }, rarePct: 25 },   // rarePct scales the odds of anything rarer than Common
+        starter: { name: 'Starter Pack', price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 } },
+        beginner: { name: 'Beginner Pack', price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, extra: { rarity: 'junk', pct: 4 } },
     },
     // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
     rewards: { pack: 'starter', stage: 1, boss: 2, daily: 1 },
@@ -108,14 +120,18 @@ export const T = {
         maxRounds: 40,
     },
 
-    // The rarity ladder. Only Common has cards in the first set; the rest are ready for later.
+    // The rarity ladder, the most common first. Common, Basic, Uncommon and Rare have cards; Junk is the
+    // crafting materials; the rest are ready for later.
+    //   valuePct  what a card's value is multiplied by
+    //   weight    how often an expedition brings that rarity back, against the others (0: never; packs
+    //             have odds of their own, see `packs`)
     // colors: top = value/level/serial strip, bar = name bar, text = text panel, tag = rarity plate.
     rarities: [
-        R('junk', 'Junk', 60, 160, { top: '#c9b8a0', bar: '#b08a6a', tag: '#b08a6a', text: '#2a2018' }),
-        R('basic', 'Basic', 75, 140, { top: '#e6e6e0', bar: '#d0d0c8', tag: '#d0d0c8' }),
-        R('worn', 'Worn', 90, 120, { top: '#d8dce4', bar: '#aab0bb', tag: '#aab0bb' }),
+        R('junk', 'Junk', 60, 0, { top: '#c9b8a0', bar: '#b08a6a', tag: '#b08a6a', text: '#2a2018' }),
+        R('worn', 'Worn', 90, 0, { top: '#d8dce4', bar: '#aab0bb', tag: '#aab0bb' }),
         R('common', 'Common', 100, 100, { top: '#e6e9f0', bar: '#c9ced8', tag: '#c9ced8' }),
-        R('superior', 'Superior', 115, 60, { top: '#e8ffe8', bar: '#8ae89a', tag: '#8ae89a' }),
+        R('basic', 'Basic', 110, 70, { top: '#f4f4ee', bar: '#e8e8e0', tag: '#e8e8e0' }),
+        R('uncommon', 'Uncommon', 120, 50, { top: '#e8ffe8', bar: '#8ae89a', tag: '#8ae89a' }),
         R('rare', 'Rare', 130, 36, { top: '#fff1c8', bar: '#86c0ff', tag: '#86c0ff' }),
         R('exotic', 'Exotic', 150, 22, { top: '#e8fffa', bar: '#7ff0e0', tag: '#7ff0e0' }),
         R('epic', 'Epic', 175, 13, { top: '#f4dcff', bar: '#e0a8ff', tag: '#e0a8ff' }),

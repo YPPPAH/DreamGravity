@@ -92,11 +92,12 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
     // ------------------------------------------------------------ places, scenery, labels
     const places = {};
     for (const [id, p] of Object.entries(O.places)) {
-        const img = picture(p.sprite);
+        const img = picture(p.sprite, p.frames, p.ms);
         const btn = thing('button', 'place', p.at, p.size, p.base, { type: 'button', data: { place: id, name: p.name }, 'aria-label': p.name });
         img.addEventListener('error', () => btn.classList.add('is-missing'));
-        img.addEventListener('load', () => { places[id].solid = solidPixels(img); });
-        btn.append(img);
+        img.addEventListener('load', () => { places[id].solid = solidPixels(img, p.frames); });
+        // a picture that moves is a strip seen through a window one frame wide; the window is what lights up
+        btn.append(p.frames > 1 ? h('span', { class: 'strip' }, img) : img);
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (e.detail === 0) { visit(id); return; }             // pressed with the keyboard
@@ -119,20 +120,30 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         things.append(el);
     }
 
-    /** Which pixels of a picture are drawn (not see-through), or null when the browser will not say. */
-    function solidPixels(img) {
+    /**
+     * Which pixels of a picture are drawn (not see-through), or null when the browser will not say.
+     * Of a strip of `frames`, a pixel counts when any frame draws it.
+     */
+    function solidPixels(img, frames = 1) {
         try {
-            const w = img.naturalWidth;
+            const full = img.naturalWidth;
+            const w = Math.floor(full / frames);
             const ht = img.naturalHeight;
             const canvas = document.createElement('canvas');
-            canvas.width = w;
+            canvas.width = full;
             canvas.height = ht;
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             ctx.drawImage(img, 0, 0);
-            const data = ctx.getImageData(0, 0, w, ht).data;
+            const data = ctx.getImageData(0, 0, full, ht).data;
             const solid = new Uint8Array(w * ht);
             let any = 0;
-            for (let i = 0; i < solid.length; i++) if (data[i * 4 + 3] > 60) { solid[i] = 1; any++; }
+            for (let y = 0; y < ht; y++) {
+                for (let x = 0; x < w; x++) {
+                    for (let f = 0; f < frames; f++) {
+                        if (data[(y * full + f * w + x) * 4 + 3] > 60) { solid[y * w + x] = 1; any++; break; }
+                    }
+                }
+            }
             // a browser that hides picture data hands back a blank or a full sheet: then the box has to do
             return any && any < solid.length ? { w, h: ht, solid } : null;
         } catch {
@@ -174,8 +185,10 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         // the name goes with the actor, and so does what is shown over its head for a moment
         const said = h('span', { class: 'nametag-said', hidden: true });
         const named = h('span', { class: 'nametag-name' }, name);
-        const tag = h('span', { class: `nametag nametag--${kind}` }, said, named);
-        const actor = { el, clip, sheet, tag, said, named, look: actorLook, x, y, dir: 'down', flip: false, path: [], moving: false, run: false, frame: 0, frameAt: 0, onArrive: null, saidTimer: 0 };
+        // away from the game: "AFK" and three z's that drift up, one after another
+        const afk = h('span', { class: 'nametag-afk', hidden: true }, 'AFK ', h('span', { class: 'zzz' }, h('i', null, 'z'), h('i', null, 'z'), h('i', null, 'z')));
+        const tag = h('span', { class: `nametag nametag--${kind}` }, said, afk, named);
+        const actor = { el, clip, sheet, tag, said, afk, named, look: actorLook, x, y, dir: 'down', flip: false, away: false, path: [], moving: false, run: false, frame: 0, frameAt: 0, onArrive: null, saidTimer: 0 };
         things.append(el);
         tags.append(tag);
         actors.push(actor);
@@ -193,6 +206,22 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
     function dress(a, name, actorLook) {
         if (a.look !== actorLook) { a.look = actorLook; a.sheet.src = sprite(`hero-${actorLook}`); }
         if (a.named.textContent !== name) a.named.textContent = name;
+    }
+
+    /** Marks an actor as away from the game (or back): "AFK zzz" over the head, the z's moving, and it stands still and a little faded. */
+    function rest(a, away) {
+        away = !!away;
+        if (a.away === away) return;
+        a.away = away;
+        a.afk.hidden = !away;
+        a.el.classList.toggle('is-afk', away);
+        if (away) { a.frame = 0; draw(a); }
+    }
+
+    /** Turns an actor the way a place is looked at from its spot: 'up', 'down', 'left' or 'right'. */
+    function turn(a, way) {
+        a.dir = way === 'left' || way === 'right' ? 'side' : way;
+        a.flip = way === 'left';
     }
 
     function draw(a) {
@@ -269,8 +298,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
     function settle(a, x, y) {
         const p = Object.values(places).find((q) => Math.hypot(q.spot[0] - x, q.spot[1] - y) <= NEAR);
         if (!p) return;
-        a.dir = p.face;
-        a.flip = false;
+        turn(a, p.face);
         draw(a);
     }
 
@@ -289,7 +317,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         wake();
     }
 
-    /** Everybody else who is in the outpost: [{ key, name, look, x, y, n, run }]. Asked again whenever anything about them changes. */
+    /** Everybody else who is in the outpost: [{ key, name, look, x, y, n, run, afk }]. Asked again whenever anything about them changes. */
     function setPlayers(list) {
         const here = new Set();
         for (const p of list) {
@@ -301,9 +329,11 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
                 o = { actor: makeActor(p.look, at, p.name, 'other'), n: p.n };
                 others.set(p.key, o);
                 settle(o.actor, p.x, p.y);
+                rest(o.actor, p.afk);
                 continue;
             }
             dress(o.actor, p.name, p.look);
+            rest(o.actor, p.afk);
             if (o.n === p.n) continue;
             o.n = p.n;
             const a = o.actor;
@@ -384,7 +414,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         raf = requestAnimationFrame(loop);
     }
     const idle = setInterval(() => {
-        for (const a of actors) if (!a.moving) { a.frame++; draw(a); }
+        for (const a of actors) if (!a.moving && !a.away) { a.frame++; draw(a); }
     }, IDLE_MS);
 
     // ------------------------------------------------------------ the camera and the scale
@@ -464,8 +494,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         walkTo(p.spot, () => {
             setGoal(null);
             hero.run = false;
-            hero.dir = p.face;
-            hero.flip = false;
+            turn(hero, p.face);
             draw(hero);
             onVisit(id);
         }, hurry);
@@ -605,8 +634,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
             hero.path = [];
             hero.onArrive = null;
             hero.run = false;
-            hero.dir = p.face;
-            hero.flip = false;
+            turn(hero, p.face);
             draw(hero);
             camera();
             nearby();
@@ -615,12 +643,14 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
         /** The player's own name and cloak changed. */
         setMe({ name, look }) { dress(hero, name, look); },
+        /** The player went away from the game, or came back: the hero shows it as everybody else's does. */
+        setAway(away) { rest(hero, away); },
         setPlayers,
         showMoment,
         get near() { return near; },
         get hero() { return { x: hero.x, y: hero.y, moving: hero.moving }; },
-        /** The other players as they are drawn: [{ key, name, look, x, y, moving }] */
-        get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving })); },
+        /** The other players as they are drawn: [{ key, name, look, x, y, moving, afk }] */
+        get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving, afk: a.away })); },
         stop() {
             clearInterval(idle);
             clearInterval(ringTimer);

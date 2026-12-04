@@ -8,6 +8,7 @@ build/sheets/ (ignored by git). The outpost (world.py) also writes js/data/outpo
 game where everything in it stands. Python 3 standard library only.
 """
 import functools
+import importlib
 import os
 import sys
 import types
@@ -15,33 +16,36 @@ import types
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import creatures_air      # noqa: E402
-import creatures_earth    # noqa: E402
-import creatures_fire     # noqa: E402
-import creatures_water    # noqa: E402
 import frames             # noqa: E402
 import icons              # noqa: E402
-import items              # noqa: E402
-import packs              # noqa: E402
 import scenes             # noqa: E402
 import sprite as _sprite   # noqa: E402
-import world              # noqa: E402
 from px import Img, hx, sheet  # noqa: E402
+
+# The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
+# that tools/art/preview.py can show one card while another file is being worked on.
+CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
 SHEETS = os.path.join(ROOT, 'build', 'sheets')
 
-# One row per element: five creatures, the first equipment and blessing, then the second batch of items.
+# One row per element: its creatures (the first six, then the ones that came later), the first equipment
+# and blessing, the second batch of items, and its crafting material.
+ROW = 19
 ORDER = [
-    'ember_fox', 'fire_salamander', 'cinder_moth', 'fire_ant', 'lava_toad', 'sun_lion', 'torch', 'hearth_blessing',
-    'coal_gauntlet', 'ash_cloak', 'phoenix_plume', 'fury_blessing', 'cinder_blessing',
-    'river_otter', 'reef_crab', 'snapping_turtle', 'pond_frog', 'pike', 'tide_orca', 'coral_shield', 'tide_blessing',
-    'shell_blade', 'kelp_wrap', 'tidal_trident', 'feast_blessing', 'mend_blessing',
-    'wild_boar', 'stag_beetle', 'burrow_mole', 'badger', 'hedgehog', 'moss_bear', 'oak_club', 'root_blessing',
-    'stone_helm', 'thorn_whip', 'ironbark_shield', 'thorn_blessing', 'stone_blessing',
-    'gale_hawk', 'storm_owl', 'dragonfly', 'dusk_bat', 'cloud_swift', 'thunder_eagle', 'feather_cloak', 'gale_blessing',
-    'talon_blade', 'cloud_charm', 'storm_crown', 'rally_blessing', 'finish_blessing',
+    'ember_fox', 'fire_salamander', 'cinder_moth', 'fire_ant', 'lava_toad', 'sun_lion',
+    'coal_scorpion', 'lava_snail', 'ash_viper', 'cinder_bull', 'flame_falcon', 'torch', 'hearth_blessing',
+    'coal_gauntlet', 'ash_cloak', 'phoenix_plume', 'fury_blessing', 'cinder_blessing', 'charcoal',
+    'river_otter', 'reef_crab', 'snapping_turtle', 'pond_frog', 'pike', 'tide_orca',
+    'moon_jelly', 'seahorse', 'ink_octopus', 'manta_ray', 'abyss_shark', 'coral_shield', 'tide_blessing',
+    'shell_blade', 'kelp_wrap', 'tidal_trident', 'feast_blessing', 'mend_blessing', 'driftwood',
+    'wild_boar', 'stag_beetle', 'burrow_mole', 'badger', 'hedgehog', 'moss_bear',
+    'armadillo', 'rock_goat', 'timber_wolf', 'bramble_stag', 'mammoth', 'oak_club', 'root_blessing',
+    'stone_helm', 'thorn_whip', 'ironbark_shield', 'thorn_blessing', 'stone_blessing', 'pebble',
+    'gale_hawk', 'storm_owl', 'dragonfly', 'dusk_bat', 'cloud_swift', 'thunder_eagle',
+    'sky_squirrel', 'swallowtail', 'mist_crane', 'storm_raven', 'tempest_condor', 'feather_cloak', 'gale_blessing',
+    'talon_blade', 'cloud_charm', 'storm_crown', 'rally_blessing', 'finish_blessing', 'feather',
 ]
 
 
@@ -105,42 +109,143 @@ for _name, _fn in list(vars(scenes).items()):
         setattr(scenes, _name, _as_backdrop(_fn))
 
 
-def main():
+def all_cards(broken=None):
+    """Every card's drawing function, by id. With `broken` (a dict), a file that cannot be loaded is
+    noted there (file -> error) and left out; without, it stops the run."""
+    cards = {}
+    for name in CARD_FILES:
+        try:
+            cards.update(importlib.import_module(name).CARDS)
+        except Exception as e:          # noqa: BLE001 (any error in a file under work)
+            if broken is None:
+                raise
+            broken[name] = e
+    return cards
+
+
+def draw(cid, fn):
+    """Draws one card's picture and notes where its subject is.
+
+    Returns (picture, silhouette, subject): the silhouette is what the index shows of a card not found
+    yet, and `subject` marks the pixels of the creature itself, which the outpost cuts out.
+    """
     global _mask, _subject
+    _mask = [[False] * 48 for _ in range(36)]
+    _subject = [[False] * 48 for _ in range(36)]
+    try:
+        img = fn()
+        mask, subject = _mask, _subject
+    finally:
+        _mask = _subject = None
+    if (img.w, img.h) != (48, 36) or not img.opaque():
+        sys.exit(f'{cid}: picture must be 48x36 and fully opaque')
+    sil = Img(48, 36, hx('#262b47'))
+    count = 0
+    for y in range(36):
+        for x in range(48):
+            if mask[y][x]:
+                sil.put(x, y, hx('#0b0d1a'))
+                count += 1
+    if count < 60:
+        sys.exit(f'{cid}: no subject found for its silhouette ({count} pixels). Draw it with a Sprite and put it on the scene with .onto()')
+    return img, sil, subject
+
+
+def framed(picture, frame):
+    """A picture in a card frame, as on a card."""
+    im = Img(72, 94)
+    im.paste(picture, 12, 23)
+    im.paste(frame)
+    return im
+
+
+MAP_HEADER = """\
+// The world map the campfire opens: the land around the outpost and the places on it. Everything is in
+// art pixels, with (0, 0) at the top left of the land.
+//
+// Written by tools/art/build.py from tools/art/worldmap.py, which draws the pictures: change the map
+// there, not here. Which of the places can be visited is the game's business (js/ui/screens/map.js).
+//
+//   size     the land (assets/map/ground.png), [width, height]
+//   places   by id: `name` as the name plate says it, and its picture (assets/map/<id>.png), drawn with
+//            its top left at `at`, `size` wide and high
+"""
+
+
+def build_map(sheets):
+    """Draws the world map, writes js/data/worldmap.js, and returns one line saying what was made."""
+    import json
+    import worldmap
+    made = worldmap.build()
+    w, h = made['size']
+    ground = made['ground']
+    if (ground.w, ground.h) != (w, h) or not ground.opaque():
+        sys.exit(f'world map: the land must be a full {w}x{h} picture with no holes')
+    os.makedirs(os.path.join(ASSETS, 'map'), exist_ok=True)
+    ground.save(os.path.join(ASSETS, 'map', 'ground.png'))
+    whole = ground.copy()
+    lines = []
+    boxes = {}
+    for pid, place in made['places'].items():
+        img, (x, y) = place['img'], place['at']
+        if not (0 <= x and 0 <= y and x + img.w <= w and y + img.h <= h):
+            sys.exit(f'world map: {pid} does not fit on the land: at {(x, y)}, {img.w}x{img.h}')
+        if y < 12:
+            sys.exit(f'world map: {pid} is too near the top for its name plate')
+        for other, (ox, oy, ow, oh) in boxes.items():
+            # two name plates (each sits over the middle of its place) must not meet
+            if abs((x + img.w / 2) - (ox + ow / 2)) < 50 and abs(y - oy) < 14:
+                sys.exit(f'world map: the name plates of {pid} and {other} would overlap')
+        boxes[pid] = (x, y, img.w, img.h)
+        img.save(os.path.join(ASSETS, 'map', f'{pid}.png'))
+        whole.paste(img, x, y)
+        entry = {'name': place['name'], 'at': [x, y], 'size': [img.w, img.h]}
+        lines.append(f'        {json.dumps(pid)}: {json.dumps(entry, separators=(", ", ": "))}')
+    # a place that has left the map, or changed its name, leaves no picture behind
+    keep = {'ground.png'} | {f'{pid}.png' for pid in made['places']}
+    for name in sorted(os.listdir(os.path.join(ASSETS, 'map'))):
+        if name.endswith('.png') and name not in keep:
+            os.remove(os.path.join(ASSETS, 'map', name))
+            print(f'removed assets/map/{name}: there is no place of that name any more')
+    with open(os.path.join(ROOT, 'js', 'data', 'worldmap.js'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(MAP_HEADER + 'export const WORLDMAP = {\n    "size": ' + json.dumps([w, h]) + ',\n    "places": {\n' + ',\n'.join(lines) + '\n    }\n};\n')
+    whole.save(os.path.join(sheets, 'worldmap.png'), 4)
+    return f'world map {w}x{h}: {len(boxes)} places'
+
+
+def main():
+    import items
+    import packs
+    import world
     for sub in ('art', 'sil', 'frame', 'icon', 'pack'):
         os.makedirs(os.path.join(ASSETS, sub), exist_ok=True)
     os.makedirs(SHEETS, exist_ok=True)
-    cards = {}
-    for mod in (creatures_fire, creatures_water, creatures_earth, creatures_air, items):
-        cards.update(mod.CARDS)
+    cards = all_cards()
     missing = [c for c in ORDER if c not in cards]
     extra = [c for c in cards if c not in ORDER]
-    if missing or extra:
+    # --allow-missing: cards that are listed but not drawn yet are left out (for work in progress only)
+    if extra or (missing and '--allow-missing' not in sys.argv):
         sys.exit(f'card list mismatch: missing {missing}, unexpected {extra}')
+    if missing:
+        print(f'NOT DRAWN YET, left out: {missing}')
+    order = [c for c in ORDER if c in cards]
 
     arts = {}
     sils = {}
     subjects = {}
-    for cid in ORDER:
-        _mask = [[False] * 48 for _ in range(36)]
-        _subject = subjects[cid] = [[False] * 48 for _ in range(36)]
-        img = cards[cid]()
-        if (img.w, img.h) != (48, 36) or not img.opaque():
-            sys.exit(f'{cid}: picture must be 48x36 and fully opaque')
-        img.save(os.path.join(ASSETS, 'art', f'{cid}.png'))
-        arts[cid] = img
-        sil = Img(48, 36, hx('#262b47'))
-        count = 0
-        for y in range(36):
-            for x in range(48):
-                if _mask[y][x]:
-                    sil.put(x, y, hx('#0b0d1a'))
-                    count += 1
-        if count < 60:
-            sys.exit(f'{cid}: no subject found for its silhouette ({count} pixels)')
-        sil.save(os.path.join(ASSETS, 'sil', f'{cid}.png'))
-        sils[cid] = sil
-    _mask = _subject = None
+    for cid in order:
+        arts[cid], sils[cid], subjects[cid] = draw(cid, cards[cid])
+        arts[cid].save(os.path.join(ASSETS, 'art', f'{cid}.png'))
+        sils[cid].save(os.path.join(ASSETS, 'sil', f'{cid}.png'))
+    # a card that has left the list leaves no picture behind. (Only when every card was drawn: with
+    # --allow-missing a card that is not there may just not be drawn yet.)
+    if not missing:
+        for sub in ('art', 'sil', 'mini'):
+            folder = os.path.join(ASSETS, sub)
+            for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+                if name.endswith('.png') and name[:-4] not in cards:
+                    os.remove(os.path.join(folder, name))
+                    print(f'removed assets/{sub}/{name}: there is no card of that name any more')
 
     fr = {}
     for name, _ in frames.TIERS:
@@ -164,15 +269,9 @@ def main():
         img.save(os.path.join(ASSETS, 'pack', f'{name}.png'))
 
     # ---- contact sheets
-    def framed(picture, frame):
-        im = Img(72, 94)
-        im.paste(picture, 12, 23)
-        im.paste(frame)
-        return im
-
-    sheet([arts[c] for c in ORDER], 13, labels=ORDER).save(os.path.join(SHEETS, 'arts.png'), 4)
-    sheet([framed(arts[c], fr['common']) for c in ORDER], 13, labels=ORDER).save(os.path.join(SHEETS, 'cards.png'), 4)
-    sheet([sils[c] for c in ORDER], 13, labels=ORDER).save(os.path.join(SHEETS, 'sils.png'), 4)
+    sheet([arts[c] for c in order], ROW, labels=order).save(os.path.join(SHEETS, 'arts.png'), 4)
+    sheet([framed(arts[c], fr['common']) for c in order], ROW, labels=order).save(os.path.join(SHEETS, 'cards.png'), 4)
+    sheet([sils[c] for c in order], ROW, labels=order).save(os.path.join(SHEETS, 'sils.png'), 4)
     neutral = scenes.neutral()
     sheet([framed(neutral, fr[n]) for n, _ in frames.TIERS] + [back], 6,
           labels=[n for n, _ in frames.TIERS] + ['card-back']).save(os.path.join(SHEETS, 'frames.png'), 4)
@@ -182,11 +281,18 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    creatures = [c for c in ORDER if c not in items.CARDS]
+    creatures = [c for c in order if c not in items.CARDS]
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
+
+    # ---- the world map the campfire opens
+    if os.path.exists(os.path.join(HERE, 'worldmap.py')) or '--allow-missing' not in sys.argv:
+        land = build_map(SHEETS)
+    else:
+        land = 'NOT DRAWN YET, left out: the world map'
 
     print(f'{len(arts)} pictures 48x36, {len(fr)} frames 72x94, card back 72x94, {len(ic)} icons, {len(pk)} packs 40x52')
     print(outpost)
+    print(land)
     print('sheets in', SHEETS)
 
 
