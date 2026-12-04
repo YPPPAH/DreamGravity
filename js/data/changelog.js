@@ -4,6 +4,14 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.14.1', date: '2026-12-04', title: 'Small fixes',
+        notes: [
+            'The percent sign in the menus can be read.',
+            'The name over the campfire sits in the middle.',
+            'World map: the grey rocks that looked like arrows are gone. Pebbles and shells lie on the beach.',
+        ],
+    },
+    {
         v: '0.14.0', date: '2026-12-04', title: 'New creatures, a second pack, the world map',
         notes: [
             '20 new creatures: Basic, Uncommon and Rare ones for every element.',
@@ -43,9 +51,5 @@ export const CHANGELOG = [
     {
         v: '0.10.0', date: '2026-12-03', title: 'Bosses',
         notes: ['A boss is one Elder against your whole squad.'],
-    },
-    {
-        v: '0.9.0', date: '2026-12-03', title: 'Quality',
-        notes: ['Every card rolls a quality from 0 to 100. One in 500 is perfect.'],
     },
 ];

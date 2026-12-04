@@ -266,6 +266,25 @@ def land():
         stand(g, tree(60 + i * 7, r), x, y)
     for i, (x, y, what) in enumerate(BITS):
         stand(g, {'rock': boulder(i), 'shrub': shrub(i), 'sign': SIGN, 'log': LOG}[what], x, y)
+
+    # the beach: pebbles and shells lying flat on the sand, each two pixels wide with a line of shade under it
+    sand = {hx(SAND), hx(SAND_L), hx(SAND_D)}
+    rnd = lcg(77)
+    lying = []
+    for _ in range(3000):
+        x, y = int(next(rnd) * (W - 3)) + 1, int(next(rnd) * 26) + H - 28
+        kind = next(rnd)
+        free = all(g.get(x + dx, y + dy) in sand for dx in (-1, 0, 1, 2) for dy in (0, 1))
+        if not free or y + 2 >= coast(x) or any(abs(x - ox) < 7 for ox, oy in lying):
+            continue
+        lying.append((x, y))
+        a, b = (STONE_L, STONE) if kind < .55 else ('#fff6ee', '#f2a79c') if kind < .85 else ('#ffd9a0', '#e98a4a')
+        g.put(x, y, a)
+        g.put(x + 1, y, b)
+        g.put(x, y + 1, SAND_D)
+        g.put(x + 1, y + 1, SAND_D)
+        if len(lying) >= 16:
+            break
     return g
 
 
