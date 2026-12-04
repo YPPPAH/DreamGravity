@@ -15,6 +15,7 @@
 //            at `at`; `base` is the y of its foot line (what is lower on the screen is drawn in front);
 //            `spot` is where the character stands to use it and `face` the way it then looks ('up',
 //            'down', 'left' or 'right'); `label` is where the name plate sits (centre x, bottom y);
+//            `inside`, if there, is the middle of a dark opening in the picture that words fit in;
 //            `open`, if there, is the sprite shown while its menu is open
 //   props    scenery drawn in the same depth order
 //   A place or a prop whose picture moves is a strip of `frames` pictures side by side, each shown for
@@ -108,7 +109,7 @@ export const OUTPOST = {
         "looks": ["teal", "red", "blue", "green", "purple", "gold"]
     },
     "places": {
-        "cave": {"name": "Cave", "sprite": "cave", "at": [61, 43], "size": [39, 35], "base": 77, "spot": [80, 87], "face": "up", "label": [80, 42]},
+        "cave": {"name": "Cave", "sprite": "cave", "at": [61, 43], "size": [39, 35], "base": 77, "spot": [80, 87], "face": "up", "label": [80, 42], "inside": [80.5, 61.5]},
         "trips": {"name": "Trips", "sprite": "signpost", "at": [97, 80], "size": [16, 25], "base": 104, "spot": [105, 112], "face": "up", "label": [105, 79]},
         "shop": {"name": "Shop", "sprite": "cottage", "at": [133, 30], "size": [48, 58], "base": 87, "spot": [147, 96], "face": "up", "label": [147, 29]},
         "forge": {"name": "Forge", "sprite": "forge", "at": [146, 110], "size": [36, 32], "base": 141, "spot": [160, 150], "face": "up", "label": [164, 109]},

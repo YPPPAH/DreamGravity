@@ -182,7 +182,9 @@ async function walk(name) {
     await shot('world');
     check(/cave/i.test(await page.locator('.world-hint').innerText()), 'with a squad, the hint should point to the cave');
     // over the places: only the cave's next stage and the Farm's mark (stopped: z's). No other words
-    const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.trim().toLowerCase()}:${el.dataset.mark}`));
+    const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.replace(/\s+/g, ' ').trim().toLowerCase()}:${el.dataset.mark}`));
+    const mouth = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const c = r(document.querySelector('.place[data-place="cave"]')); const el = document.querySelector('.place-label[data-place="cave"]'); const t = r(el); return { in: t.left >= c.left + c.width * 0.18 && t.right <= c.right - c.width * 0.15 && t.top >= c.top + c.height * 0.3 && t.bottom <= c.bottom - c.height * 0.15, bg: getComputedStyle(el).backgroundColor, t: [t.left - c.left, t.top - c.top, t.width, t.height].map(Math.round), c: [c.width, c.height].map(Math.round) }; });
+    check(mouth.in && mouth.bg === 'rgba(0, 0, 0, 0)', `the cave's stage should stand in the black of its mouth, with no plate behind it (${JSON.stringify(mouth)})`);
     check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep', `only the cave (its stage) and the Farm (asleep) should have something over them (${floating.join(' | ')})`);
     check(/mark-sleep\.png$/.test(await page.locator('.place-label[data-place="farm"] img').getAttribute('src')), 'a stopped Farm should show z\'s');
     check(/Daily Hunt is open/.test(await page.locator('.place[data-place="cave"]').getAttribute('aria-label')) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), 'what a place holds should still be said to a screen reader');

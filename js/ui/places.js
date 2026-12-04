@@ -43,7 +43,7 @@ const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && 
 /**
  * How each place stands. `status` is for a screen reader, read with the place's name. `plate` is what
  * floats over the place in the world, and only three kinds of place have one: the cave says the next
- * stage, the Farm shows swords while it runs and z's while it is stopped, and a place that is not open
+ * stage (in the black of its mouth), the Farm shows swords while it runs and z's while it is stopped, and a place that is not open
  * yet says so. The others are known by their pictures; what waits in them is told by the hint.
  */
 export function worldInfo(save) {
@@ -54,7 +54,7 @@ export function worldInfo(save) {
     const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
     return {
         chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards` },
-        cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? '. The Daily Hunt is open' : ''}`, plate: { text: `Stage ${num(next.n)}` } },
+        cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? '. The Daily Hunt is open' : ''}`, plate: { head: 'Stage', text: num(next.n), inside: true } },
         trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out' },
         book: { status: found(save, CREATURES) },
         forge: { status: found(save, ITEMS) },

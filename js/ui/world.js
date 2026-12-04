@@ -125,7 +125,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         label.addEventListener('click', (e) => { e.stopPropagation(); visit(id); });
         things.append(btn);
         labels.append(label);
-        places[id] = { ...p, id, btn, img, label, mark, named, status };
+        places[id] = { ...p, id, btn, img, label, over: p.label, mark, named, status };       // `over`: where a plate sits over the place
     }
     for (const p of S.props) {
         const el = thing('span', `prop ${p.frames > 1 ? 'strip' : ''}`.trim(), p.at, p.size, p.base, { 'aria-hidden': 'true' });
@@ -615,7 +615,9 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         /**
          * How each place stands: { [id]: { status, plate } }. `status` is said to a screen reader with
          * the place's name. `plate` is what floats over the place, for the few that show anything:
-         * { text } a line of words, { name: true, text } the place's name over them, { mark } one of MARKS.
+         * { text } a line of words, { name: true, text } the place's name over them, { head, text } other
+         * words over them, { mark } one of MARKS. With `inside`, the words stand in the picture's dark
+         * opening instead of over it.
          */
         update(info) {
             for (const p of Object.values(places)) {
@@ -631,7 +633,13 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
                 p.shown = shown;
                 p.label.classList.toggle('is-bare', !plate);
                 p.label.classList.toggle('place-label--mark', !!plate?.mark);
-                p.named.textContent = plate?.name ? p.name : '';
+                // words written in the picture's own dark opening, when the plate asks for it and the place has one
+                const inside = !!(plate?.inside && p.inside);
+                p.label.classList.toggle('place-label--inside', inside);
+                const [x, y] = inside ? p.inside : p.over;
+                p.label.style.setProperty('--x', x);
+                p.label.style.setProperty('--y', y);
+                p.named.textContent = plate?.name ? p.name : plate?.head || '';
                 p.status.textContent = plate?.text || '';
                 const m = MARKS[plate?.mark];
                 p.label.dataset.mark = m ? plate.mark : '';

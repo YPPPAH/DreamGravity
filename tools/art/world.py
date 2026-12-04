@@ -954,6 +954,9 @@ PLACES = (
     ('map', 'Campfire', 'campfire', (HUB[0] - 8, HUB[1] - 16), (135, 134), 'left'),     # stood at from beside it, so the fire stays in view
 )
 LABEL_X = {'shop': 147}    # a name plate sits over the middle of its picture unless said here
+# A place with a dark opening that words can be written in: the middle of that opening, counted from
+# the picture's top left corner. The cave's next stage stands there, in the black of its mouth.
+INSIDE = {'cave': (19.5, 18.5)}
 STRIPS = {'campfire': (4, 140)}        # a place whose picture moves: its frames side by side, each shown this long (ms)
 # Three against three is a heap in a ring this size, so the game shows one of the squad sparring with
 # one of the stage, and changes the pair every few seconds.
@@ -1401,6 +1404,7 @@ HEADER = """\
 //            at `at`; `base` is the y of its foot line (what is lower on the screen is drawn in front);
 //            `spot` is where the character stands to use it and `face` the way it then looks ('up',
 //            'down', 'left' or 'right'); `label` is where the name plate sits (centre x, bottom y);
+//            `inside`, if there, is the middle of a dark opening in the picture that words fit in;
 //            `open`, if there, is the sprite shown while its menu is open
 //   props    scenery drawn in the same depth order
 //   A place or a prop whose picture moves is a strip of `frames` pictures side by side, each shown for
@@ -1542,6 +1546,8 @@ def build(root, sheets, arts, subjects):
     for pid, p in places.items():
         entry = {'name': p['name'], 'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base'],
                  'spot': list(p['spot']), 'face': p['face'], 'label': list(p['label'])}
+        if pid in INSIDE:
+            entry['inside'] = [p['at'][0] + INSIDE[pid][0], p['at'][1] + INSIDE[pid][1]]
         if 'open' in p:
             entry['open'] = p['open']
         if 'frames' in p:
