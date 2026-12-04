@@ -2,7 +2,7 @@
 // equipment, blessings and materials (the forge), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, topLevel, isCatchingUp, feedXpOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, topLevel, isCatchingUp, feedXpOf, valueOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks } from '../../game/ops.js';
@@ -45,13 +45,13 @@ export function mineView(ui) {
     const away = new Set(awayUids(s));
     const elementChips = [['all', 'All'], ...T.elements.map((el) => [el, icon(`el-${el}-lg`, T.elementNames[el])])];
     const kindChips = [['all', 'All'], ['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings']];
-    // (materials are rare: they get a filter of their own once the player has one)
-    if (view.kind === 'material' || Object.values(s.cards).some((c) => CARDS[c.id].kind === 'material')) kindChips.push(['material', 'Materials']);
+    // (materials are not listed here: they lie under Items, with the packs)
+    if (!kindChips.some(([id]) => id === view.kind)) view.kind = 'all';
     const list = Object.values(s.cards)
-        .filter((c) => (view.element === 'all' || CARDS[c.id].element === view.element) && (view.kind === 'all' || CARDS[c.id].kind === view.kind))
+        .filter((c) => CARDS[c.id].kind !== 'material' && (view.element === 'all' || CARDS[c.id].element === view.element) && (view.kind === 'all' || CARDS[c.id].kind === view.kind))
         .sort(SORTS[view.sort][1]);
     const set = (key) => (value) => { view[key] = value; view.shown = 60; ui.refresh(); };
-    if (!Object.keys(s.cards).length) {
+    if (!Object.values(s.cards).some((c) => CARDS[c.id].kind !== 'material')) {
         return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You have no cards yet. Packs hold creatures: your first one is a gift, and the shop sells more.'));
     }
     return h('div', null,
@@ -210,6 +210,7 @@ export function openCard(ui, uid) {
                 catchUpNote(s, card),
                 h('div', { class: 'statchips' }, statKeys(card.id).map((key) => statChip(def, key, stats[key], best[key], card.q[key], plus[key] || 0))),
                 ...rulesText(def, card),
+                mutationOf(card) ? h('p', { class: 'perfect-note', data: { mutation: card.m } }, `${mutationOf(card).name}: stats x${mutationOf(card).statPct / 100}`) : null,
                 isPerfect(card) ? h('p', { class: 'perfect-note' }, `A perfect card: quality 100${statKeys(card.id).length > 1 ? ' on every stat' : ''}.`) : null,
                 h('h3', { class: 'head head--small' }, isAway ? 'Out on an expedition' : link ? `In your squad, slot ${link.slot + 1}` : 'Put in your squad'),
                 carry ? h('div', { class: 'carry' }, carry) : null,

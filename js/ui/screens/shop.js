@@ -1,8 +1,8 @@
-// Shop: spend coins on packs, and open the packs you hold.
+// Shop: spend coins on packs. What is bought lies in the chest, under Items.
 import { T, RARITY } from '../../data/tuning.js';
 import { h, button, icon, num } from '../dom.js';
 import { packSize, packOdds } from '../../game/packs.js';
-import { openPacks, packImg, packName } from './packs.js';
+import { packImg } from './packs.js';
 
 const FOR_SALE = Object.keys(T.packs).filter((id) => T.packs[id].price != null);
 
@@ -24,7 +24,6 @@ function openOdds(ui, id) {
 
 export function shopScreen(ui) {
     const s = ui.store.save;
-    const held = Object.entries(s.packs).filter(([, n]) => n > 0);
     // a pack for sale: its picture (press it to see what is in it), its name, and its price on the button
     const offer = (id) => {
         const pack = T.packs[id];
@@ -32,14 +31,11 @@ export function shopScreen(ui) {
         return h('div', { class: 'offer', data: { pack: id } },
             h('button', { type: 'button', class: 'offer-pack', onClick: () => openOdds(ui, id), 'aria-label': `${pack.name}: what is in it` }, packImg(id)),
             h('h3', { class: 'head head--small offer-name' }, pack.name),
-            button([icon('coin', 'Coins'), ` ${num(pack.price)}`], () => { if (ui.act({ type: 'buyPack', pack: id })) ui.toast(`${pack.name} bought.`); },
+            button([icon('coin', 'Coins'), ` ${num(pack.price)}`], () => { if (ui.act({ type: 'buyPack', pack: id })) ui.toast(`${pack.name} bought. It is in the chest.`); },
                 { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(pack.price - s.coins)} coins short` : `Buy a ${pack.name}` }));
     };
     return {
         el: h('section', { class: 'screen shop' },
-            held.length ? h('div', { class: 'panel panel--call held-row' },
-                h('div', { class: 'held' }, held.map(([id, n]) => h('button', { type: 'button', class: 'held-pack', onClick: () => openPacks(ui, id), 'aria-label': `Open ${packName(id)}, ${n} held` }, packImg(id), h('span', { class: 'held-n' }, `x${n}`)))),
-                button('Open', () => openPacks(ui), { cls: 'btn--go' })) : null,
             h('div', { class: 'offers' }, FOR_SALE.map(offer))),
     };
 }

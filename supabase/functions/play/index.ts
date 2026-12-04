@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"75456685458b3a817f4f048c2a9061faf59f2e9548eb3e24162d1d55c4a85f97","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"0cccc8b8e45ff908dd230f03f9246df398d705a8bc37ad58a9f65df0e89dbd40","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -46,12 +46,21 @@ var T = {
   // Pack's Exotic counts for nothing today and starts coming out of it when the first Exotic creature
   // is added. `extra` is one more card, on top of what the pack holds, in `pct` packs of a hundred:
   // a crafting material. A pack with no price cannot be bought.
+  // `mutation`: every card of that pack is a variation, golden or rainbow, by these odds in a hundred.
   packs: {
     starter: { name: "Starter Pack", price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 } },
-    beginner: { name: "Beginner Pack", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, extra: { rarity: "junk", pct: 4 } }
+    beginner: { name: "Beginner Pack", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, extra: { rarity: "junk", pct: 4 } },
+    mutated: { name: "Mutated Pack", price: null, holds: { creature: 1 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } }
+  },
+  // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
+  // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
+  mutations: {
+    gold: { name: "Golden", statPct: 125 },
+    rainbow: { name: "Rainbow", statPct: 150 }
   },
   // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
-  rewards: { pack: "starter", stage: 1, boss: 2, daily: 1 },
+  // `dailyBonus`: on top of its pack, the day's first Daily Hunt win gives this pack too, in `pct` wins of a hundred.
+  rewards: { pack: "starter", stage: 1, boss: 2, daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
   start: { coins: 150, packs: { starter: 1 } },
   stage: {
     start: 0.88,
@@ -848,7 +857,11 @@ function mint(id, rng, serial, now) {
   for (const key of statKeys(id)) q[key] = perfect ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
   return { id, n: serial, q, xp: 0, at: now };
 }
-var rolledStats = (card) => Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, rolledStat(base, card.q[key])]));
+var mutationOf = (card) => card.m && T.mutations[card.m] ? { id: card.m, ...T.mutations[card.m] } : null;
+function rolledStats(card) {
+  const pct = mutationOf(card)?.statPct ?? 100;
+  return Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, Math.floor(rolledStat(base, card.q[key]) * pct / 100)]));
+}
 var grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) / 100);
 function statsOf(card) {
   const def = CARDS[card.id];
@@ -956,7 +969,12 @@ function rollDesigns(pack, rng) {
 function openPack(packId, { seed, packNo, serials, given = null, now }) {
   const rng = makeRng(hashSeed(seed, "pack", packNo));
   const giver = serialGiver(serials, given);
-  const cards = rollDesigns(packOf(packId), rng).map((id) => mint(id, rng, giver.next(id), now));
+  const pack = packOf(packId);
+  const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, giver.next(id), now));
+  if (pack.mutation) {
+    const kinds = Object.keys(pack.mutation);
+    for (const card of cards) card.m = kinds[rng.weighted(kinds.map((kind) => pack.mutation[kind]))];
+  }
   return { cards, serials: giver.counters };
 }
 var packDesigns = (packId, { seed, packNo }) => openPack(packId, { seed, packNo, serials: {}, now: 0 }).cards.map((c) => c.id);
@@ -1428,6 +1446,11 @@ function stageEnemies(n) {
 }
 var stageReward = (n) => ({ pack: T.rewards.pack, count: stageInfo(n).boss ? T.rewards.boss : T.rewards.stage });
 var dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
+function dailyBonus(seed, dateKey) {
+  const bonus = T.rewards.dailyBonus;
+  if (!bonus || !T.packs[bonus.pack]) return null;
+  return makeRng(hashSeed(seed, "daily-bonus", dateKey)).next() * 100 < bonus.pct ? { pack: bonus.pack, count: 1 } : null;
+}
 var farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);
 var feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));
 function dailyEnemies(seed, dateKey, cleared) {
@@ -1716,7 +1739,7 @@ function run2(s, op, ctx) {
       if (winner == null) throw new Error("The battle is not over yet.");
       s.battle = null;
       const won = winner === 0;
-      const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0 };
+      const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0, bonus: null };
       let reward = null;
       if (won && b.mode === "trail" && b.stage === s.progress.cleared + 1) {
         s.progress.cleared = b.stage;
@@ -1725,6 +1748,11 @@ function run2(s, op, ctx) {
       } else if (won && b.mode === "daily" && !(s.daily.date === b.date && s.daily.done)) {
         s.daily = { date: b.date, done: true };
         reward = dailyReward();
+        const bonus = dailyBonus(s.seed, b.date);
+        if (bonus) {
+          out.bonus = bonus.pack;
+          s.packs[bonus.pack] = (s.packs[bonus.pack] || 0) + bonus.count;
+        }
       }
       if (reward && reward.count > 0) {
         out.pack = reward.pack;
@@ -1897,6 +1925,7 @@ function validate(save) {
     card.xp = Math.min(card.xp, xpCapOf(card));
     if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
     else delete card.cx;
+    if (!(typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && statKeys(card.id).length)) delete card.m;
     const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
     if (!statKeys(card.id).length) {
       card.q = {};

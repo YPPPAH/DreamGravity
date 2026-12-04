@@ -438,7 +438,7 @@ async function walk(name) {
         await shot('shop-bought');
         check(await dg('__dg.store.save.coins') === coins1 - 150, 'buying a pack should cost its price');
         check(await dg('__dg.store.save.packs.starter') === packs0 + 1, 'and add a Starter Pack');
-        check(await page.locator('.held-pack').count() === 1 && /x1/.test(await page.locator('.held-n').innerText()), 'the pack bought should lie in the shop, ready to open');
+        check(await page.locator('.shop .held-pack').count() === 0 && await page.locator('.shop').getByRole('button', { name: 'Open' }).count() === 0, 'a pack bought should not lie in the shop: it goes to the chest');
         await leave();
         check(await page.locator('.place-label[data-place="chest"].is-alert').count() === 1, 'the chest should wave while a pack is waiting');
     }
@@ -455,7 +455,44 @@ async function walk(name) {
         await dear.click();
         check(await dg('__dg.store.save.coins') === rich - 200 && await dg('__dg.store.save.packs.beginner') === 1, 'a Beginner Pack should cost 200 coins');
         await toastGone().catch(() => {});
-        await page.locator('.held-pack[aria-label^="Open Beginner Pack"]').click();
+        // what was bought lies in the chest, under Items, with a count on each kind of pack
+        await leave();
+        await visit('chest');
+        await tab('Items');
+        await page.waitForSelector('.items .held-pack');
+        const lying = await page.evaluate(() => [...document.querySelectorAll('.items .held-pack')].map((b) => `${b.dataset.pack} ${b.querySelector('.held-n').textContent}`));
+        const packsNow = await dg('__dg.store.save.packs');
+        check(lying.join() === ['starter', 'beginner', 'mutated'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
+        check(await page.locator('.chest .panel--call').count() === 0, 'the Items tab needs no second "a pack is waiting" above it');
+        // a golden and a rainbow card beside a plain one of the same rolls: drawn here to look at, never put in the save
+        const looks = await page.evaluate(async () => {
+            const { cardEl } = await import('./js/ui/card.js');
+            const row = document.createElement('div');
+            row.className = 'grid';
+            row.id = 'variations';
+            const card = (m) => ({ id: 'ember_fox', n: 9000, q: { damage: 50, health: 50 }, xp: 0, at: 0, ...(m ? { m } : {}) });
+            row.append(cardEl(card()), cardEl(card('gold')), cardEl(card('rainbow')));
+            document.querySelector('.items').append(row);
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            return [...row.children].map((el) => ({
+                m: el.dataset.mutation || '',
+                stats: [...el.querySelectorAll('.card-name-stats .card-stat')].map((x) => Number(x.textContent)),
+                layers: el.querySelectorAll('.card-fx').length,
+                blend: el.querySelector('.card-fx--frame') ? getComputedStyle(el.querySelector('.card-fx--frame')).mixBlendMode : '',
+                moves: el.querySelector('.card-fx') ? getComputedStyle(el.querySelector('.card-fx')).animationName : '',
+                shine: el.querySelectorAll('.card-shine').length, sparks: el.querySelectorAll('.card-sparks > i').length,
+                label: el.getAttribute('aria-label'),
+            }));
+        });
+        await shot('chest-items');
+        const [plain, gold, rainbow] = looks;
+        check(plain.layers === 0 && gold.layers === 2 && rainbow.layers === 2 && gold.blend === 'color', `a golden and a rainbow card should each have two layers of colour, a plain card none (${JSON.stringify(looks.map((l) => [l.m, l.layers, l.blend]))})`);
+        check(gold.stats.every((n, i) => n === Math.floor(plain.stats[i] * 1.25)) && rainbow.stats.every((n, i) => n === Math.floor(plain.stats[i] * 1.5)), `golden stats should be 1.25 times and rainbow 1.5 times the plain card's (${JSON.stringify(looks.map((l) => l.stats))})`);
+        check(gold.shine === 1 && gold.sparks === 4 && gold.moves === 'none', 'a golden card should have its band of light and sparkles, and colours that stay as they are');
+        check(rainbow.moves === 'card-hue' && rainbow.shine === 0 && rainbow.sparks === 0, `a rainbow card's colours should turn in place, with nothing crossing it (${rainbow.moves})`);
+        check(/^Golden Ember Fox/.test(gold.label) && /^Rainbow Ember Fox/.test(rainbow.label) && /^Ember Fox/.test(plain.label), 'a variation should say so in its label');
+        await page.evaluate(() => document.getElementById('variations').remove());
+        await page.locator('.held-pack[data-pack="beginner"]').click();
         await page.waitForSelector('.pack-open');
         const before = await dg('Object.keys(__dg.store.save.cards)');
         await page.locator('.pack-open').click();

@@ -16,7 +16,6 @@
 .offer-buy { width: 100%; white-space: nowrap; }
 .offer-buy .ico { height: 21px; vertical-align: -4px; }
 .offer-buy:disabled .ico { opacity: .55; }
-.held-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* what a pack holds: a bar with a slice per rarity, as wide as its odds */
 .odds-top { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; }
 .odds-count { margin: 0; font-weight: 600; color: var(--plain); }
@@ -26,10 +25,11 @@
 .odds-list strong { font-family: var(--pixel); font-size: 16px; min-width: 52px; }
 .odds-tag { min-width: 96px; padding: 1px 8px 2px; background: var(--c); color: #1a1020; font-family: var(--read); font-weight: 700; font-size: 13px; text-align: center; box-shadow: 0 0 0 2px var(--line); }
 .odds-extra { margin-top: 4px; padding-top: 8px; border-top: 2px dashed var(--panel-hi); }
-.held { display: flex; flex-wrap: wrap; gap: 10px; }
-.held-pack { position: relative; padding: 0; background: none; border: 0; cursor: pointer; }
-.held-pack .pack-img { width: 40px; height: 52px; }
-.held-n { position: absolute; right: -6px; bottom: -6px; padding: 0 4px; background: var(--line); color: var(--gold); font-family: var(--read); font-weight: 700; font-size: 13px; }
+.held { display: flex; flex-wrap: wrap; gap: 18px 22px; padding: 10px 6px 14px; }
+.held-pack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--plain); }
+.held-name { font-family: var(--read); font-weight: 600; font-size: 13px; }
+.held-pack .pack-img { width: 80px; height: 104px; }
+.held-n { position: absolute; right: -8px; top: -6px; padding: 0 4px; background: var(--line); color: var(--gold); font-family: var(--read); font-weight: 700; font-size: 13px; }
 .win-pack { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
 
 /* ---------------------------------------------------------------- cards */

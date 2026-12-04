@@ -72,6 +72,29 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
     background: #ffd24a; color: #1a1020; font-size: var(--f-meta); font-weight: 700; text-transform: uppercase; box-shadow: 0 0 0 2px #0d0f1f;
 }
 
+/* A golden or a rainbow card. Colour is laid over the card, under its text: one layer over the frame
+   (the card without its picture window), which takes the layer's colour, and one over the picture,
+   which only gets a light of it. Gold has a band of light crossing it and sparkles; the rainbow stays
+   where it is while every colour turns into the next, so nothing ever crosses the card. */
+.card-fx { position: absolute; inset: 0; pointer-events: none; }
+.card-fx--frame { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 7.14% 14.1%, 7.14% 60.3%, 92.86% 60.3%, 92.86% 14.1%, 7.14% 14.1%); mix-blend-mode: color; opacity: .95; }
+.card-fx--art { clip-path: inset(14.1% 7.14% 39.7% 7.14%); mix-blend-mode: soft-light; }
+.card--gold { filter: drop-shadow(0 calc(2 * var(--u)) 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 calc(2 * var(--u)) rgba(255, 210, 74, .8)); }
+.card--gold .card-fx--frame { background: linear-gradient(160deg, #fff1b0, #ffd24a 35%, #c8861e 70%, #ffd24a); }
+.card--gold .card-fx--art { background: linear-gradient(160deg, #fff1b0, #ffb53a); opacity: .55; }
+.card--rainbow { filter: drop-shadow(0 calc(2 * var(--u)) 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 calc(2 * var(--u)) rgba(160, 200, 255, .7)); }
+.card--rainbow .card-fx { background: linear-gradient(115deg, #ff5a5a, #ffb03a, #ffe84a, #5ae87a, #4ad0ff, #6a7aff, #d06aff); animation: card-hue 6s linear infinite; }
+.card--rainbow .card-fx--art { opacity: .6; }
+@keyframes card-hue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+.card-sparks { position: absolute; inset: 0; pointer-events: none; }
+.card-sparks > i { position: absolute; width: calc(2 * var(--u)); height: calc(2 * var(--u)); background: #fffbe0; box-shadow: 0 0 0 1px #ffd24a; opacity: 0; animation: card-twinkle 2.4s steps(4) infinite; }
+.card-sparks > i:nth-child(1) { left: 6%; top: 4%; }
+.card-sparks > i:nth-child(2) { left: 88%; top: 30%; animation-delay: .6s; }
+.card-sparks > i:nth-child(3) { left: 14%; top: 66%; animation-delay: 1.2s; }
+.card-sparks > i:nth-child(4) { left: 78%; top: 88%; animation-delay: 1.8s; }
+@keyframes card-twinkle { 0%, 60%, 100% { opacity: 0; transform: scale(.4) rotate(45deg); } 75% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { .card--rainbow .card-fx, .card-sparks > i { animation: none; } }
+
 /* A perfect roll: every stat at the top of its range. A gold star, a glow, and a band of light that
    crosses the whole card every few seconds. */
 .card--perfect { filter: drop-shadow(0 calc(2 * var(--u)) 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 calc(2 * var(--u)) rgba(255, 210, 74, .85)); }

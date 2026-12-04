@@ -5,7 +5,7 @@ import { T, RARITY, elementPct } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS, rolledStat } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit } from '../js/game/cards.js';
+import { mint, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
 
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
@@ -289,8 +289,9 @@ test('attachments add to their creature, half as much again when the element mat
     assert.equal(unitOf(null), null);
 });
 
-test('packs: two kinds, their size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner']);
+test('packs: two for sale and one that is won, their size, serial numbers and repeatability', () => {
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'mutated']);
+    assert.equal(T.packs.mutated.price, null, 'the Mutated Pack cannot be bought');
     assert.deepEqual([T.packs.starter.name, T.packs.beginner.name, T.packs.beginner.price], ['Starter Pack', 'Beginner Pack', 200]);
     assert.ok(T.packs.starter.price > 0 && T.packs.starter.price < T.packs.beginner.price, 'both can be bought, the better one for more');
     for (const id of Object.keys(T.packs)) {
@@ -371,7 +372,7 @@ test('a pack holds what its recipe says, and its creatures are of different elem
     for (const id of Object.keys(T.packs)) {
         const { holds } = T.packs[id];
         const want = ['creature', 'equipment', 'blessing'].flatMap((kind) => Array(holds[kind] || 0).fill(kind));
-        assert.ok(holds.creature >= 3, 'a pack has to fill a squad');
+        if (T.packs[id].price != null) assert.ok(holds.creature >= 3, 'a pack that is sold has to fill a squad');
         let extras = 0;
         for (let seed = 0; seed < 300; seed++) {
             const { cards } = openPack(id, { seed, packNo: 0, serials: {}, now: 0 });
@@ -535,4 +536,38 @@ test('the list of what is new starts with the version being played, and stays sh
     const text = CHANGELOG.find((e) => e.v === '0.14.0').notes.join(' ');
     for (const [rarity, max] of Object.entries(T.level.max)) if (rarity !== 'junk') assert.ok(text.includes(`${RARITY[rarity].name} ${max}`), `${RARITY[rarity].name} ${max}`);
     assert.ok(text.includes(`${T.packs.beginner.price} coins`));
+});
+
+test('a Mutated Pack holds one creature that is golden or rainbow, golden far more often', () => {
+    const seen = { gold: 0, rainbow: 0 };
+    for (let seed = 0; seed < 600; seed++) {
+        const { cards } = openPack('mutated', { seed, packNo: 0, serials: {}, now: 0 });
+        assert.equal(cards.length, 1);
+        assert.equal(CARDS[cards[0].id].kind, 'creature');
+        assert.ok(cards[0].m in seen, `a variation the game knows (${cards[0].m})`);
+        seen[cards[0].m]++;
+    }
+    assert.ok(seen.rainbow > 40 && seen.gold > seen.rainbow * 3, JSON.stringify(seen));
+    // the packs that are sold never hold one
+    for (let seed = 0; seed < 200; seed++) {
+        for (const id of ['starter', 'beginner']) assert.ok(openPack(id, { seed, packNo: 0, serials: {}, now: 0 }).cards.every((c) => c.m === undefined));
+    }
+});
+
+test('a golden card has 1.25 times a plain card\'s stats and a rainbow card 1.5 times, at every level', () => {
+    assert.deepEqual([T.mutations.gold.statPct, T.mutations.rainbow.statPct], [125, 150]);
+    for (const xp of [0, totalXpFor(7)]) {
+        const plain = { id: 'ember_fox', n: 1, q: { damage: 40, health: 70 }, xp, at: 0 };
+        const base = rolledStats(plain);
+        for (const [m, pct] of [['gold', 125], ['rainbow', 150]]) {
+            const card = { ...plain, m };
+            assert.deepEqual(rolledStats(card), { damage: Math.floor(base.damage * pct / 100), health: Math.floor(base.health * pct / 100) });
+            assert.ok(statsOf(card).damage > statsOf(plain).damage && statsOf(card).health > statsOf(plain).health);
+            assert.ok(valueOf(card) > valueOf(plain), 'its value number says so too');
+            assert.ok(unitOf(card).maxHp > unitOf(plain).maxHp && unitOf(card).dmg > unitOf(plain).dmg, 'and it fights with them');
+            assert.equal(mutationOf(card).name, T.mutations[m].name);
+        }
+        assert.equal(mutationOf(plain), null);
+        assert.equal(mutationOf({ ...plain, m: 'shiny' }), null, 'an unknown variation counts for nothing');
+    }
 });

@@ -10,7 +10,7 @@ import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, topLevel, gainFarmX
 import { openPack, packDesigns } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
-import { stageEnemies, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from './stages.js';
+import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootDesigns, tierOf, returnsAt, awayUids } from './expeditions.js';
 import { cleanName, isLook, profileOf } from './profile.js';
@@ -284,7 +284,7 @@ function run(s, op, ctx) {
             if (winner == null) throw new Error('The battle is not over yet.');
             s.battle = null;
             const won = winner === 0;
-            const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0 };
+            const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0, bonus: null };
             let reward = null;
             if (won && b.mode === 'trail' && b.stage === s.progress.cleared + 1) {
                 s.progress.cleared = b.stage;
@@ -293,6 +293,11 @@ function run(s, op, ctx) {
             } else if (won && b.mode === 'daily' && !(s.daily.date === b.date && s.daily.done)) {
                 s.daily = { date: b.date, done: true };
                 reward = dailyReward();
+                const bonus = dailyBonus(s.seed, b.date);          // some days the hunt drops a second, rarer pack
+                if (bonus) {
+                    out.bonus = bonus.pack;
+                    s.packs[bonus.pack] = (s.packs[bonus.pack] || 0) + bonus.count;
+                }
             }
             if (reward && reward.count > 0) {
                 out.pack = reward.pack;

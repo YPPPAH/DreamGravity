@@ -2,7 +2,7 @@
 // One CSS value (--u, the size of one art pixel) scales the whole thing; see css/card.css.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { levelOf, statsOf, valueOf, isPerfect } from '../game/cards.js';
+import { levelOf, statsOf, valueOf, isPerfect, mutationOf } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material' };
@@ -116,8 +116,22 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         el.classList.add('card--perfect');
         el.append(h('span', { class: 'card-shine', 'aria-hidden': 'true' }), h('span', { class: 'card-star', title: 'Perfect roll' }));
     }
+    // a golden or rainbow card: two layers of colour between the frame and the text, one over the
+    // frame and one over the picture. A golden one also has the band of light and a few sparkles.
+    const mutation = mutationOf(card);
+    if (mutation) {
+        el.classList.add(`card--${mutation.id}`);
+        el.dataset.mutation = mutation.id;
+        el.querySelector('.card-frame').after(
+            h('span', { class: 'card-fx card-fx--frame', 'aria-hidden': 'true' }),
+            h('span', { class: 'card-fx card-fx--art', 'aria-hidden': 'true' }));
+        if (mutation.id === 'gold') {
+            if (!perfect) el.append(h('span', { class: 'card-shine', 'aria-hidden': 'true' }));
+            el.append(h('span', { class: 'card-sparks', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')));
+        }
+    }
     el.setAttribute('aria-label', plain ? `${def.name}, a crafting material, number ${card.n}`
-        : `${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
+        : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
     return el;
 }
 

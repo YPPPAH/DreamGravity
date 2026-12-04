@@ -64,7 +64,12 @@ function rollDesigns(pack, rng) {
 export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     const rng = makeRng(hashSeed(seed, 'pack', packNo));
     const giver = serialGiver(serials, given);
-    const cards = rollDesigns(packOf(packId), rng).map((id) => mint(id, rng, giver.next(id), now));
+    const pack = packOf(packId);
+    const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, giver.next(id), now));
+    if (pack.mutation) {                                 // every card of such a pack is a variation
+        const kinds = Object.keys(pack.mutation);
+        for (const card of cards) card.m = kinds[rng.weighted(kinds.map((kind) => pack.mutation[kind]))];
+    }
     return { cards, serials: giver.counters };
 }
 

@@ -84,6 +84,8 @@ export function validate(save) {
         // `cx` is the part of its XP that catching up gave the card: a whole number, never more than the XP itself
         if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
         else delete card.cx;
+        // `m` is a variation the game knows, on a card that has stats; anything else is dropped
+        if (!(typeof card.m === 'string' && Object.hasOwn(T.mutations, card.m) && statKeys(card.id).length)) delete card.m;
         // a quality per stat. A stat the design gained after the card was made takes the average of the others
         const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
         if (!statKeys(card.id).length) { card.q = {}; card.xp = 0; continue; }       // a material: no stats, no levels

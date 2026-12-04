@@ -1,6 +1,6 @@
 // Card instances: creating them, and working out level, stats and value from what is stored.
 //
-// A stored card is tiny: { id, n, q, xp, at }
+// A stored card is tiny: { id, n, q, xp, at }, and a variation also holds m ('gold' or 'rainbow')
 //   id  card design          n   serial number (one count per design, for everybody)
 //   q   the quality of each of its stats, 0-100: { damage, health } or { power }
 //   xp  experience           at  when it was created
@@ -132,8 +132,14 @@ export function qualityOf(card) {
     return keys.length ? keys.reduce((sum, key) => sum + card.q[key], 0) / keys.length : 0;
 }
 
-/** The card's stats as rolled, before any level. */
-export const rolledStats = (card) => Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, rolledStat(base, card.q[key])]));
+/** The card's variation, { id, name, statPct }, or null for a plain card. */
+export const mutationOf = (card) => (card.m && T.mutations[card.m] ? { id: card.m, ...T.mutations[card.m] } : null);
+
+/** The card's stats as rolled, before any level. A golden or rainbow card's count for more. */
+export function rolledStats(card) {
+    const pct = mutationOf(card)?.statPct ?? 100;
+    return Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, Math.floor(rolledStat(base, card.q[key]) * pct / 100)]));
+}
 
 const grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) / 100);
 

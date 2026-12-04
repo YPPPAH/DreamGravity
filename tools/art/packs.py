@@ -47,6 +47,18 @@ def _emblem_sun(img, cx, cy, c1, c2):
     img.put(cx - 1, cy - 1, '#ffffff')
 
 
+def _emblem_mutation(img, cx, cy, *_):
+    """A star whose four arms are four colours, gold in the middle: what is inside is not plain."""
+    arms = (((1, 0), '#ff5a5a'), ((0, 1), '#5ae87a'), ((-1, 0), '#4ad0ff'), ((0, -1), '#d06aff'))
+    for (dx, dy), c in arms:
+        for r in range(1, 7):
+            img.put(cx + dx * r, cy + dy * r, c if r < 5 else blend(hx(c), hx('#ffffff'), .45))
+    for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        img.put(cx + dx, cy + dy, '#ffd24a')
+        img.put(cx + 2 * dx, cy + 2 * dy, '#e89a2c')
+    img.put(cx, cy, '#ffffff')
+
+
 def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
     img = Img(W, H)
     body_c, dark_c, light_c, trim_c = hx(body), hx(dark), hx(light), hx(trim)
@@ -93,7 +105,7 @@ def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner']
+IN_GAME = ['starter', 'beginner', 'mutated']
 
 
 def build():
@@ -101,6 +113,7 @@ def build():
         'basic': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#f6c14a', _emblem_star),
         'beginner': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#f6c14a', _emblem_star),
         'starter': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', '#e6ecf8', _emblem_sun, '#ffe07a', '#ffb347'),
+        'mutated': lambda: pack('#2c2548', '#161228', '#5a4c8a', '#ffd24a', _emblem_mutation),
         'fire': lambda: pack('#c8382a', '#7a1c1c', '#f0704a', '#ffd24a', _emblem_flame),
         'water': lambda: pack('#2f6fc8', '#1b3f86', '#6fb0ff', '#d8f6ff', _emblem_drop),
         'earth': lambda: pack('#3f8a3a', '#1f5a2a', '#7fc85a', '#e8d8a0', _emblem_leaf),

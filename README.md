@@ -26,10 +26,10 @@ Escape and the browser's own Back all return to the world.
 | Cave | The Trail and the Daily Hunt: the fights you play yourself |
 | Training ring | The Farm. While it runs, one of your squad is seen sparring there with one of the stage's creatures, and the pair changes every few seconds |
 | Signpost | Trips (expeditions). Its name plate shows the time left |
-| Chest | Your cards, your squad, and packs waiting to be opened |
+| Chest | Your cards, your squad, and your items: the packs waiting to be opened and your materials |
 | Book | The index of every creature |
 | Forge | The index of every equipment, blessing and material |
-| Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds |
+| Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
 | Campfire | The world map: the Outpost (where you are) and three places that are still to come, the Fishing Pond, the Plaza and the Neighborhood |
 
 The gear in the top bar opens the settings. Each place has a name plate with a second line that
@@ -105,7 +105,7 @@ There are three ways to play, and each gives something different:
 |---|---|---|
 | Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight straight after another. Coins buy packs. |
 | Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element. Longer trips find more Rares. |
-| Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt |
+| Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt. Every second Daily Hunt win drops a Mutated Pack too |
 
 - **Cards.** 76 cards. For each of Fire, Water, Earth and Air: eleven creatures (five Common, two
   Basic, two Uncommon, two Rare), three Common equipment and a Rare one, three blessings, and one
@@ -139,9 +139,17 @@ There are three ways to play, and each gives something different:
   The Beginner Pack's odds also name the tier after Rare (Exotic), at 1 against the 100 of the
   others. No creature is Exotic yet, so it counts for nothing; the first Exotic creature added
   to the card list starts coming out of that pack with no other change.
+- **Golden and rainbow cards.** A variation of a card is the same design with stronger stats and a
+  look of its own: a golden card's stats count 1.25 times, a rainbow card's 1.5 times
+  (`mutations` in the tuning file), and its value number rises with them. The card holds it as
+  `m` (`gold` or `rainbow`). Only the Mutated Pack holds them: one creature, by the Starter Pack's
+  tiers, golden 85 times in 100 and rainbow 15. That pack is not sold. The day's first Daily Hunt
+  win drops one on top of its Starter Pack, 50 times in 100 (`rewards.dailyBonus`); which days
+  is fixed by the save's seed and the date. The look is drawn in CSS over the card
+  (`.card--gold`, `.card--rainbow` in `css/card.css`), so it needs no pictures of its own.
 - **Materials.** Charcoal, Driftwood, Pebble and Feather: Junk cards with a number like any other
   card and no stats or levels. They cannot fight, be carried, be fed or be fed to. They are for
-  crafting, which is not in the game yet.
+  crafting, which is not in the game yet. In the chest they lie under Items, with the packs.
 - **Version and what is new.** The number under the game's name comes from `js/data/version.js`.
   Raise it with every change that goes out, and add an entry at the top of `js/data/changelog.js`
   (a test fails when the newest entry is not the version). The number is a button: it opens the
