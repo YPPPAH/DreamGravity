@@ -40,8 +40,8 @@ HILLS = ((85, 32, 10, 8), (16, 82, 9, 7), (168, 98, 8, 7))            # middle, 
 PEAKS = ((136, 17, 16, 13), (170, 19, 18, 15), (152, 18, 20, 16))     # middle, foot, width, height: the back ones first
 TREES = ((70, 37, 4.6), (90, 57, 4.2), (111, 104, 4.2), (91, 106, 4.4), (166, 110, 4.2), (5, 76, 4.4), (24, 64, 4.2),
          (168, 82, 4.4), (150, 58, 4.2), (80, 20, 4.2), (99, 19, 4.0), (115, 15, 4.2), (160, 77, 4.2), (28, 101, 4.2))
-BITS = ((98, 26, 'rock'), (71, 62, 'shrub'), (12, 70, 'rock'), (27, 79, 'shrub'), (151, 70, 'shrub'),
-        (47, 58, 'sign'), (30, 119, 'rock'), (141, 120, 'rock'), (62, 117, 'log'))
+# (no single rocks: at this size a pointed grey stone reads as an arrow, as if it marked something)
+BITS = ((71, 62, 'shrub'), (27, 79, 'shrub'), (151, 70, 'shrub'), (47, 58, 'sign'), (62, 117, 'log'))
 
 
 def coast(x):
