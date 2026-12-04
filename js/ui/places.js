@@ -45,6 +45,7 @@ export function worldInfo(save) {
     const packs = packsHeld(save);
     const next = stageInfo(save.progress.cleared + 1);
     const back = backNow(save);
+    const waiting = adventWaiting(save, dateKey()).length;
     const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
     return {
         chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards`, alert: packs > 0 },
@@ -57,13 +58,13 @@ export function worldInfo(save) {
         map: { status: 'World map' },
         // the Plaza
         library: SOON, sell: SOON, market: SOON, ranks: SOON,
-        advent: adventDay(dateKey()) ? { status: adventWaiting(save, dateKey()) ? `Door ${adventDay(dateKey()).day}` : 'Opened today', alert: adventWaiting(save, dateKey()) } : { status: 'Closed' },
+        advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened', alert: waiting > 0 } : { status: 'Closed' },
     };
 }
 
 /** The next thing worth doing, in one line, or null. It stands in for a tutorial. `scene` is where the player is. */
 export function worldHint(save, scene = 'outpost') {
-    if (scene !== 'outpost') return adventWaiting(save, dateKey()) ? 'Today\'s door of the advent calendar is waiting under the tree.' : null;
+    if (scene !== 'outpost') return adventWaiting(save, dateKey()).length ? 'A present of the advent calendar is waiting under the tree.' : null;
     if (!Object.keys(save.cards).length) return packsHeld(save) ? 'Your first pack is in the chest. Tap the chest.' : 'The shop sells packs of creatures.';
     if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest.';
     if (packsHeld(save)) return 'A pack is waiting in the chest.';
@@ -71,7 +72,7 @@ export function worldHint(save, scene = 'outpost') {
     if (backNow(save)) return 'An expedition is back. Collect it at the signpost.';
     if (!save.farm.on) return 'Start the Farm at the training ring: it earns XP and coins all the time.';
     if (huntOpen(save)) return `Today's Daily Hunt is open in the cave: a win gives ${dailyReward().count === 1 ? 'a pack' : `${num(dailyReward().count)} packs`}.`;
-    if (adventWaiting(save, dateKey())) return 'The advent calendar in the Plaza has a pack for you today. The campfire\'s map leads there.';
+    if (adventWaiting(save, dateKey()).length) return 'The advent calendar in the Plaza has a pack for you. The campfire\'s map leads there.';
     return null;
 }
 

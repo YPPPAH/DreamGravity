@@ -69,11 +69,12 @@ The whole square follows the season, **one word in `js/data/tuning.js`: `season`
 Both are always drawn by the art build, so changing the word needs no new pictures: change it,
 rebuild the server file (the advent calendar's rule reads it too) and put both live.
 
-**The advent calendar** (`advent` in the tuning file, `js/game/advent.js`): in winter, on each of
-the first 24 days of December, that day's door can be opened, on that day only. Behind it is one
-pack of the four the game has (Starter, Beginner, Mutated Starter, Mutated Beginner), each as likely
-as the others; which one is fixed by the save's seed and the date. A missed door stays shut. On
-screen each door is a small present (`assets/plaza/gift-*.png`).
+**The advent calendar** (`advent` in the tuning file, `js/game/advent.js`): in winter, each of the
+first 24 days of December has a present. It can be opened on its day or on any later day of the
+calendar, so a missed day is not lost. Inside is one pack of the four the game has (Starter,
+Beginner, Mutated Starter, Mutated Beginner), each as likely as the others; which one is fixed by
+the save's seed and that day's date. Its menu has a frame of its own (not the wooden one of the
+other places) and the whole sheet is the calendar: the presents are `assets/plaza/gift-*.png`.
 
 ## Other players
 

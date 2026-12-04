@@ -19,8 +19,13 @@ export function adventPack(seed, dateKey) {
 /** The doors a save has opened this year. */
 export const adventOpened = (save, year) => (save.advent && save.advent.year === year ? save.advent.days : []);
 
-/** Whether today's door is still shut. */
+/** The date of a door of the calendar that is open on `dateKey`: day 4 -> '2026-12-04'. */
+export const adventDate = (dateKey, day) => `${dateKey.slice(0, 8)}${String(day).padStart(2, '0')}`;
+
+/** The doors that can be opened now: today's, and those of the days before that were missed. */
 export function adventWaiting(save, dateKey) {
     const today = adventDay(dateKey);
-    return !!today && !adventOpened(save, today.year).includes(today.day);
+    if (!today) return [];
+    const opened = adventOpened(save, today.year);
+    return Array.from({ length: today.day }, (_, i) => i + 1).filter((day) => !opened.includes(day));
 }

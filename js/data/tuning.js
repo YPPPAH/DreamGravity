@@ -67,8 +67,9 @@ export const T = {
     // The season the Plaza is dressed for: 'normal' (a fountain in the middle of the square) or 'winter'
     // (snow, and a Christmas tree in its place, which is the advent calendar). Change this one word.
     season: 'winter',
-    // The advent calendar, open while the season is winter: on each of the first `days` days of `month`
-    // one door can be opened, on its own day only. It holds one of `packs`, each as likely as the others.
+    // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
+    // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`,
+    // each as likely as the others.
     advent: { month: 12, days: 24, packs: ['starter', 'beginner', 'mutated', 'mutated_beginner'] },
 
     stage: {

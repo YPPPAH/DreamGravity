@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"fad82b0fc53da68aa78c89f1d0322f8148a9c2e59dfaa5fd1be065039c96bc02","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"7a878e29ba2abd9489c69cd15999329680c69e2c782df15d413fa86063f240da","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -67,8 +67,9 @@ var T = {
   // The season the Plaza is dressed for: 'normal' (a fountain in the middle of the square) or 'winter'
   // (snow, and a Christmas tree in its place, which is the advent calendar). Change this one word.
   season: "winter",
-  // The advent calendar, open while the season is winter: on each of the first `days` days of `month`
-  // one door can be opened, on its own day only. It holds one of `packs`, each as likely as the others.
+  // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
+  // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`,
+  // each as likely as the others.
   advent: { month: 12, days: 24, packs: ["starter", "beginner", "mutated", "mutated_beginner"] },
   stage: {
     start: 0.88,
@@ -1440,6 +1441,7 @@ function adventPack(seed, dateKey) {
   return packs[Math.floor(makeRng(hashSeed(seed, "advent", dateKey)).next() * packs.length)];
 }
 var adventOpened = (save, year) => save.advent && save.advent.year === year ? save.advent.days : [];
+var adventDate = (dateKey, day) => `${dateKey.slice(0, 8)}${String(day).padStart(2, "0")}`;
 
 // js/game/stages.js
 var CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === "creature" && CARDS[id].rarity === "common");
@@ -1671,12 +1673,15 @@ function run2(s, op, ctx) {
     case "openAdvent": {
       const today = adventDay(ctx.dateKey);
       if (!today) throw new Error("The advent calendar is not open today.");
+      const day = op.day ?? today.day;
+      if (!Number.isInteger(day) || day < 1 || day > T.advent.days) throw new Error("The calendar has no such door.");
+      if (day > today.day) throw new Error("That door cannot be opened yet.");
       const opened = adventOpened(s, today.year);
-      if (opened.includes(today.day)) throw new Error("You opened today's door. Come back tomorrow.");
-      const pack = adventPack(s.seed, ctx.dateKey);
-      s.advent = { year: today.year, days: [...opened, today.day] };
+      if (opened.includes(day)) throw new Error("You have opened that door.");
+      const pack = adventPack(s.seed, adventDate(ctx.dateKey, day));
+      s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b) };
       s.packs[pack] = (s.packs[pack] || 0) + 1;
-      return { pack, day: today.day };
+      return { pack, day };
     }
     case "buyPack": {
       const pack = T.packs[op.pack];
@@ -2026,7 +2031,7 @@ function migrate(raw, extra = {}) {
 var MOVES = {
   openPack: ["pack"],
   buyPack: ["pack"],
-  openAdvent: [],
+  openAdvent: ["day"],
   setSquad: ["slot", "role", "uid"],
   autoSquad: [],
   feed: ["target", "fodder"],

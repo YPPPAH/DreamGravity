@@ -10,7 +10,7 @@ import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, topLevel, gainFarmX
 import { openPack, packDesigns } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
-import { adventDay, adventPack, adventOpened } from './advent.js';
+import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootDesigns, tierOf, returnsAt, awayUids } from './expeditions.js';
@@ -199,12 +199,16 @@ function run(s, op, ctx) {
         case 'openAdvent': {
             const today = adventDay(ctx.dateKey);
             if (!today) throw new Error('The advent calendar is not open today.');
+            // (a door that was missed can still be opened on a later day; one of a day to come cannot)
+            const day = op.day ?? today.day;
+            if (!Number.isInteger(day) || day < 1 || day > T.advent.days) throw new Error('The calendar has no such door.');
+            if (day > today.day) throw new Error('That door cannot be opened yet.');
             const opened = adventOpened(s, today.year);
-            if (opened.includes(today.day)) throw new Error('You opened today\'s door. Come back tomorrow.');
-            const pack = adventPack(s.seed, ctx.dateKey);
-            s.advent = { year: today.year, days: [...opened, today.day] };
+            if (opened.includes(day)) throw new Error('You have opened that door.');
+            const pack = adventPack(s.seed, adventDate(ctx.dateKey, day));
+            s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b) };
             s.packs[pack] = (s.packs[pack] || 0) + 1;
-            return { pack, day: today.day };
+            return { pack, day };
         }
         case 'buyPack': {
             const pack = T.packs[op.pack];

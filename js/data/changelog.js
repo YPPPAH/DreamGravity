@@ -7,7 +7,7 @@ export const CHANGELOG = [
         v: '0.16.0', date: '2026-12-04', title: 'The Plaza, and an advent calendar',
         notes: [
             'The Plaza is open: the campfire\'s map takes you there, and its signpost brings you back.',
-            'Under its Christmas tree is an advent calendar: one pack a day until the 24th.',
+            'Under its Christmas tree is an advent calendar: a pack a day until the 24th. Missed days can be opened later.',
             'A fourth pack: the Mutated Beginner Pack. The calendar gives any of the four.',
             'Library, Leaderboards, Market and Sell shop stand in the Plaza. They open later.',
         ],

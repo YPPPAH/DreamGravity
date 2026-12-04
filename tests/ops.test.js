@@ -809,22 +809,29 @@ test('every card in the set can be put in a squad and fought with', () => {
     }
 });
 
-test('the advent calendar: one door a day in winter, a pack of four kinds behind it, on its own day only', () => {
+test('the advent calendar: a door for each day up to today, a pack of four kinds behind it, missed days included', () => {
     assert.equal(T.season, 'winter');
     assert.deepEqual(T.advent.packs, ['starter', 'beginner', 'mutated', 'mutated_beginner']);
     assert.deepEqual(adventDay('2026-12-04'), { year: 2026, day: 4 });
     assert.deepEqual([adventDay('2026-12-25'), adventDay('2026-11-30'), adventDay(undefined)], [null, null, null]);
     const base = started();
     const on = (day) => ({ now: NOW, dateKey: day });
-    assert.equal(adventWaiting(base, '2026-12-04'), true);
-    const a = op(base, { type: 'openAdvent' }, on('2026-12-04'));
+    assert.deepEqual(adventWaiting(base, '2026-12-04'), [1, 2, 3, 4], 'the days before today can be opened too');
+    const a = op(base, { type: 'openAdvent' }, on('2026-12-04'));                 // no day named: today's
     assert.deepEqual(a.result, { pack: adventPack(base.seed, '2026-12-04'), day: 4 });
     assert.equal(a.save.packs[a.result.pack], (base.packs[a.result.pack] || 0) + 1);
     assert.deepEqual(a.save.advent, { year: 2026, days: [4] });
-    assert.equal(adventWaiting(a.save, '2026-12-04'), false);
-    assert.throws(() => op(a.save, { type: 'openAdvent' }, on('2026-12-04')), /tomorrow/);
-    const b = op(a.save, { type: 'openAdvent' }, on('2026-12-06'));               // the 5th was missed: its door stays shut
-    assert.deepEqual(b.save.advent, { year: 2026, days: [4, 6] });
+    assert.throws(() => op(a.save, { type: 'openAdvent' }, on('2026-12-04')), /have opened/);
+    // a missed day: its own pack, whenever it is opened
+    const b = op(a.save, { type: 'openAdvent', day: 2 }, on('2026-12-06'));
+    assert.deepEqual([b.result, b.save.advent], [{ pack: adventPack(base.seed, '2026-12-02'), day: 2 }, { year: 2026, days: [2, 4] }]);
+    assert.deepEqual(adventWaiting(b.save, '2026-12-06'), [1, 3, 5, 6]);
+    assert.throws(() => op(b.save, { type: 'openAdvent', day: 2 }, on('2026-12-06')), /have opened/);
+    assert.throws(() => op(b.save, { type: 'openAdvent', day: 7 }, on('2026-12-06')), /not be opened yet|cannot be opened yet/);
+    for (const day of [0, 25, 2.5, '3']) assert.throws(() => op(b.save, { type: 'openAdvent', day }, on('2026-12-06')), /no such door/);
+    let all = b.save;
+    for (const day of adventWaiting(b.save, '2026-12-24')) all = op(all, { type: 'openAdvent', day }, on('2026-12-24')).save;
+    assert.deepEqual([all.advent.days.length, adventWaiting(all, '2026-12-24')], [24, []]);
     assert.throws(() => op(b.save, { type: 'openAdvent' }, on('2026-12-25')), /not open/);
     assert.deepEqual(op(b.save, { type: 'openAdvent' }, on('2027-12-01')).save.advent, { year: 2027, days: [1] }, 'a new year, a new calendar');
     // each of the four packs about as often as the others

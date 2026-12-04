@@ -242,31 +242,51 @@ button.unit { cursor: default; }
 .cloak .heropic { --s: 2; }
 .lobby-note { margin-top: 12px; }
 
-/* The advent calendar: a board in the night with snow falling, and a small present for each day. An
-   opened present stands open with its pack over it; a missed one is grey; today's hops. */
-.calendar {
-    width: max-content; max-width: 100%; margin: 6px auto 14px; padding: 8px 10px 14px;
+/* The advent calendar. Its menu is not a wooden shop sign like the others: the whole sheet is the
+   calendar, a winter night with snow falling, in a red and gold frame with snow lying on its head.
+   A present for each day: one that can be opened hops, an opened one stands open with its pack over
+   it, one of a day to come is dim. */
+.placepanel[data-place="advent"] {
+    border-color: #8a2c2c;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #d9a52c, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
     background:
         radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0 / 46px 38px,
         radial-gradient(circle, #cfe0ff 0 1px, transparent 1.5px) 21px 17px / 58px 46px,
-        linear-gradient(#141a3c, #23305e 70%, #3a4a80);
-    border: 3px solid #0d0f1f; box-shadow: inset 0 0 0 2px #d9a52c, inset 0 0 0 4px #8a2c2c, 0 4px 0 rgba(0, 0, 0, .35);
-    animation: snow-fall 9s linear infinite;
+        radial-gradient(circle, #fff 0 1.5px, transparent 2px) 9px 30px / 90px 74px,
+        linear-gradient(#10152f, #1d2850 60%, #33457c);
+    animation: place-in .16s steps(4), snow-fall 9s linear infinite;
 }
-@keyframes snow-fall { to { background-position: 0 38px, 21px 63px, 0 0; } }
-.calendar-head { margin: 4px 0 12px; text-align: center; font-family: var(--pixel); font-size: 16px; color: #ffe9b8; text-shadow: 0 2px 0 #0d0f1f; text-transform: uppercase; letter-spacing: 2px; }
-.doors { --g: 48px; display: grid; grid-template-columns: repeat(6, calc(var(--g) + 4px)); gap: 12px 4px; justify-content: center; }
-@media (max-width: 379px) { .doors { --g: 32px; } .door > b { font-size: 8px; } }
-.door { position: relative; display: grid; justify-items: center; gap: 1px; padding: 0; border: 0; background: none; color: #ffe9b8; }
-.door-gift { width: var(--g); height: var(--g); image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .4)); }
+@keyframes snow-fall { to { background-position: 0 38px, 21px 63px, 9px 104px, 0 0; } }
+.placepanel[data-place="advent"] .placehead {
+    position: relative; margin-bottom: 8px;
+    background: #8a2c2c repeating-linear-gradient(135deg, transparent 0 12px, rgba(255, 255, 255, .07) 12px 24px);
+    box-shadow: inset 0 2px 0 #b8423c, inset 0 -3px 0 #d9a52c;
+}
+/* snow lying along the lower edge of the head, in soft heaps */
+.placepanel[data-place="advent"] .placehead::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; pointer-events: none;
+    background: radial-gradient(ellipse 14px 8px at 50% 0, #fff 0 98%, transparent 100%) 0 0 / 28px 8px, radial-gradient(ellipse 9px 5px at 50% 0, #e4ecf6 0 98%, transparent 100%) 11px 0 / 18px 8px;
+}
+.placepanel[data-place="advent"] .placehead-title { color: #fff; text-shadow: 2px 2px 0 #5a1a1c; }
+.placepanel[data-place="advent"] .place-close { background: #5a1a1c; }
+.placebody > .screen.advent { min-height: 100%; display: grid; align-content: center; }
+/* a phone held upright is tall and narrow: four in a row there, six where there is width for them */
+.doors { --g: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 2px; justify-items: center; width: 100%; max-width: 900px; margin: 0 auto; padding: 8px 0; }
+@media (max-width: 339px) { .doors { --g: 48px; } }
+@media (min-width: 560px) { .doors { grid-template-columns: repeat(6, 1fr); gap: 24px 4px; } }
+@media (min-width: 700px) { .doors { --g: 80px; gap: 30px 8px; } .doors .door > b { font-size: 24px; } }
+@media (max-height: 760px) and (max-width: 559px) { .doors { --g: 48px; gap: 12px 2px; } }
+.door { position: relative; display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none; color: #ffe9b8; }
+.door-gift { width: var(--g); height: var(--g); image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
 .door > b { font-family: var(--pixel); font-weight: 400; font-size: 16px; line-height: 1; padding: 2px 4px 1px; background: #0d0f1f; color: #ffe9b8; }
-.door--missed .door-gift { filter: grayscale(1) brightness(.55); }
-.door--missed > b { color: #7f86a8; }
-.door--today { cursor: pointer; }
-.door--today .door-gift { animation: gift-hop .9s steps(3) infinite; filter: drop-shadow(0 0 3px #ffd76b) drop-shadow(0 2px 0 rgba(0, 0, 0, .4)); }
-.door--today > b { background: #ffd24a; color: #3a2416; }
+.door--shut .door-gift { filter: brightness(.5) saturate(.6); }
+.door--shut > b { color: #7f86a8; }
+.door--ready { cursor: pointer; }
+.door--ready .door-gift { animation: gift-hop .9s steps(3) infinite; filter: drop-shadow(0 0 3px #ffd76b) drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
+.door--ready:nth-child(odd) .door-gift { animation-delay: -.45s; }
+.door--ready > b { background: #ffd24a; color: #3a2416; }
 @keyframes gift-hop { 50% { transform: translateY(-4px); } }
 .door--open .pack-img { position: absolute; left: 50%; top: -4px; width: calc(var(--g) * .44); height: auto; transform: translateX(-50%); image-rendering: pixelated; }
 .door--open > b { background: #2f8f4a; color: #fff; }
 .advent-got { display: grid; justify-items: center; gap: 8px; }
-@media (prefers-reduced-motion: reduce) { .calendar, .door--today .door-gift { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .placepanel[data-place="advent"] { animation: none; } .door--ready .door-gift { animation: none; } }

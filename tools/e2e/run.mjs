@@ -570,26 +570,36 @@ async function walk(name) {
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
     if (season === 'winter') {
         await go('advent');
-        const doorsNow = () => page.evaluate(() => Object.fromEntries(['open', 'today', 'missed', 'shut'].map((s) => [s, document.querySelectorAll(`.door--${s}`).length])));
+        const doorsNow = () => page.evaluate(() => Object.fromEntries(['open', 'ready', 'today', 'shut'].map((s) => [s, document.querySelectorAll(`.door--${s}`).length])));
         const doors = await doorsNow();
         const today = await page.evaluate(async () => (await import('./js/game/advent.js')).adventDay(new Date(window.__dg.now()).toISOString().slice(0, 10)));
         if (!today) {
             check(/closed/i.test(await page.locator('.advent').innerText()), 'outside its days the advent calendar should say it is closed');
         } else {
-            check(doors.open + doors.today + doors.missed + doors.shut === 24 && doors.today === 1 && doors.missed === today.day - 1, `the calendar should have 24 doors, today's ready and the earlier ones missed (${JSON.stringify(doors)})`);
+            check(doors.open + doors.ready + doors.shut === 24 && doors.today === 1 && doors.ready === today.day, `the calendar should have 24 presents, and every day up to today ready to open (${JSON.stringify(doors)})`);
+            check(await page.locator('.advent').getByRole('button', { name: /^Open door/ }).count() === 0 && await page.locator('.advent .calendar').count() === 0, 'there should be no button under the calendar and no board inside the menu');
+            const frame = await page.evaluate(() => { const p = document.querySelector('.placepanel'); const g = document.querySelector('.doors').getBoundingClientRect(); const b = document.querySelector('.placebody').getBoundingClientRect(); return { border: getComputedStyle(p).borderTopColor, share: g.width / b.width, gift: document.querySelector('.door-gift').getBoundingClientRect().width }; });
+            check(frame.border === 'rgb(138, 44, 44)', `the calendar's menu should have its own frame, not the wooden one (${frame.border})`);
+            check(frame.share > 0.85 && frame.gift >= 48, `the presents should use the whole menu (${JSON.stringify(frame)})`);
             await shot('advent');
             const held0 = await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)');
             await page.locator('.door--today').click();
             await page.waitForSelector('.advent-got');
             await shot('advent-door');
-            check(await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)') === held0 + 1, 'today\'s door should give one pack');
+            check(await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)') === held0 + 1, 'today\'s present should give one pack');
             check(JSON.stringify(await dg('__dg.store.save.advent.days')) === JSON.stringify([today.day]), 'and be marked as opened');
             await page.locator('.advent-got').getByRole('button', { name: 'Later' }).click();
             const after = await doorsNow();
-            check(after.open === 1 && after.today === 0 && await page.locator('.door--open .pack-img').count() === 1 && /-open\.png$/.test(await page.locator('.door--open .door-gift').getAttribute('src')), `the opened door should show its pack, with no door left to open today (${JSON.stringify(after)})`);
-            check(await page.locator('.advent').getByRole('button', { name: /^Open door/ }).count() === 0, 'and the button should be gone');
+            check(after.open === 1 && after.today === 0 && await page.locator('.door--open .pack-img').count() === 1 && /-open\.png$/.test(await page.locator('.door--open .door-gift').getAttribute('src')), `the opened present should stand open with its pack (${JSON.stringify(after)})`);
+            if (today.day > 1) {                                  // a day that was missed can still be opened
+                await page.locator('.door--ready[data-day="1"]').click();
+                await page.waitForSelector('.advent-got');
+                await page.locator('.advent-got').getByRole('button', { name: 'Later' }).click();
+                check(JSON.stringify(await dg('__dg.store.save.advent.days')) === JSON.stringify([1, today.day]) && await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)') === held0 + 2, 'a missed day\'s present should give its pack too');
+            }
             await leave();
-            check(/Opened today/i.test(await page.locator('.place-label[data-place="advent"]').innerText()), 'the tree\'s name plate should say today\'s door is open');
+            const left = today.day - (today.day > 1 ? 2 : 1);
+            check(new RegExp(left ? `^${left} present` : 'All opened', 'i').test((await page.locator('.place-label[data-place="advent"] i').innerText()).trim()), `the tree's name plate should count the presents still to open (${await page.locator('.place-label[data-place="advent"]').innerText()})`);
         }
     }
     // back to the outpost by the Plaza's signpost
