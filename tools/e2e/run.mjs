@@ -423,6 +423,19 @@ async function walk(name) {
         await click('Start');
         // the fight on the board should be moving straight away, not only from the second fight on
         await page.waitForSelector('.farm-arena .board');
+        // every fight the board takes up is noted, with whether the one before it was played to its end
+        await page.evaluate(() => {
+            const arena = document.querySelector('.farm-arena');
+            window.__fights = [{ no: arena.dataset.fight, cut: false }];
+            let ended = arena.dataset.ended;
+            // (the changes come in batches, in order: each is read with the value it replaced)
+            new MutationObserver((records) => {
+                for (const r of records) {
+                    if (r.attributeName === 'data-ended') ended = r.oldValue === '1' ? '0' : '1';
+                    else window.__fights.push({ no: arena.dataset.fight, was: r.oldValue, cut: ended !== '1' });
+                }
+            }).observe(arena, { attributes: true, attributeFilter: ['data-fight', 'data-ended'], attributeOldValue: true });
+        });
         const log0 = await page.locator('.farm-arena .board-log').innerText();
         await page.waitForFunction((was) => document.querySelector('.farm-arena .board-log')?.innerText !== was, log0, { timeout: 8000 }).catch(() => check(false, 'the Farm board should start playing the fight as soon as the Farm starts'));
         const xp0 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
@@ -438,6 +451,17 @@ async function walk(name) {
         const xp1 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
         check(f.wins === 0 || xp1 > xp0, 'a Farm win should give XP');
         note(`farm: ${f.wins} won, ${f.losses} lost, XP ${xp0} -> ${xp1}`);
+        // The clock went on by a minute and a half in the middle of the first fight, and the server answered:
+        // that fight is still played to its end, with one side down, before the board takes up another.
+        const firstNo = await page.evaluate(() => window.__fights[0].no);
+        check(await page.evaluate((no) => document.querySelector('.farm-arena').dataset.fight === no, firstNo), 'the fight on the board should go on when the server answers in the middle of it');
+        await page.waitForFunction(() => document.querySelector('.farm-arena').dataset.ended === '1', null, { timeout: 45000 }).catch(() => check(false, 'the fight on the Farm\'s board should come to its end'));
+        const ending = await page.evaluate(() => ['mine', 'foe'].map((side) => { const u = [...document.querySelectorAll(`.farm-arena .unit--${side}`)]; return u.length > 0 && u.every((x) => x.classList.contains('is-down')); }));
+        check(ending.filter(Boolean).length === 1, `at its end, one side of the fight should be down (${JSON.stringify(ending)})`);
+        await shot('farm-fight-ended');
+        await page.waitForFunction(() => window.__fights.length >= 2, null, { timeout: 45000 }).catch(() => check(false, 'the board should take up the next fight after the one it showed'));
+        const fights = await page.evaluate(() => window.__fights);
+        check(fights.every((x) => !x.cut), `no fight on the Farm's board should be cut short (${JSON.stringify(fights)})`);
         await leave();
         await shot('world-farming');
         check(await page.locator('.mini--mine').count() >= 1 && await page.locator('.mini--foe').count() >= 1, 'with the Farm on, the squad should be seen sparring in the training ring');

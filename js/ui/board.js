@@ -6,6 +6,9 @@ import { h, pix, icon, num, wait } from './dom.js';
 
 const STEP = { action: 420, damage: 330, heal: 260, shield: 220, status: 220, death: 380, skip: 420, trigger: 160, evade: 120, round: 200 };
 
+/** How long play() takes to show these events at speed 1: the pauses it makes, added up. */
+export const replayMs = (events) => events.reduce((sum, e) => sum + (STEP[e.t] || 0), 0);
+
 export function unitLabel(u) {
     return u.side === 0 ? u.name : `Enemy ${u.name}`;
 }

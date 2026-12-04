@@ -11,7 +11,7 @@ import { teamTabs } from './squad.js';
 import { hashSeed } from '../../game/rng.js';
 import { h, button, fill, icon, num } from '../dom.js';
 import { dateKey } from '../platform.js';
-import { createBoard, unitChip } from '../board.js';
+import { createBoard, unitChip, replayMs } from '../board.js';
 import { openBattle } from './battle.js';
 import { packsText } from './packs.js';
 import { coinsPerHour } from '../../game/idle.js';
@@ -111,8 +111,12 @@ function farm(ui) {
     let token = 0;
     // The Farm really runs on the server, which answers every half minute. Between answers the board
     // plays the fights that are going on there: the same seeds, at the pace they take.
+    // A fight on the board is always played to its end. Nothing cuts it short: not the clock moving on
+    // to the next fight, not an answer from the server. Only then does the board take up the fight
+    // that is going on by then.
     let base = null;                     // { no, doneMs, at }: where the server was at its last answer
     let showing = -1;
+    let playing = false;                 // a fight is being played on the board
     const lengths = new Map();           // fight number -> { ms, events, sides }
     const fightNo = (no) => {
         if (!lengths.has(no)) {
@@ -158,24 +162,36 @@ function farm(ui) {
             const save = ui.store.save;
             if (showing === STILL || !squadUnits(save).some(Boolean)) return;
             showing = STILL;
+            playing = false;
             token++;
             const board = createBoard(replayStart({ sides: [squadUnits(save), stageEnemies(stage)] }), { under });
             board.log('Stopped');
             fill(arena, board.el);
             return;
         }
+        if (playing) return;                             // the fight on the board goes on to its end
         let left = base.doneMs + performance.now() - base.at;
         let no = base.no;
         for (let guard = 0; guard < 500 && left >= fightNo(no).ms; guard++) left -= fightNo(no++).ms;
         const fight = fightNo(no);
-        if (no === showing) return;
+        if (no === showing) return;                      // played to its end already: the pause before the next one
         showing = no;
+        playing = true;
         const mine = ++token;
         const board = createBoard(replayStart(fight), { under });
         fill(arena, board.el);
-        const actions = fight.events.filter((e) => e.t === 'action').length || 1;
-        const seconds = Math.max(1, (fight.ms - left) / 1000);
-        board.play(fight.events, { speed: Math.max(0.5, actions * 0.9 / (seconds * 0.85)), alive: () => mine === token && arena.isConnected });
+        arena.dataset.fight = String(no);
+        arena.dataset.ended = '0';
+        // The pace is fitted to the fight: all its pauses, added up, into the time it has left, with a
+        // short rest at the end. (Counting only its moves, as was done before, came out too slow for a
+        // fight with many hits to a move, and its end was never seen.)
+        const room = Math.max(1000, (fight.ms - left) * 0.85);
+        board.play(fight.events, { speed: Math.max(0.5, replayMs(fight.events) / room), alive: () => mine === token && arena.isConnected }).then(() => {
+            if (mine !== token) return;                  // stopped, or the screen is gone
+            arena.dataset.ended = '1';
+            playing = false;
+            watch();
+        });
     };
 
     rebase();
