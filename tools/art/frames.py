@@ -181,6 +181,7 @@ def t_junk():
 def t_basic():
     c = Card()
     base(c, '#b8b8b0', '#b8b8b0', '#33343a', text=('#e0ddd4', '#e0ddd4'), cost=('#a8a8a0', '#a8a8a0', '#a8a8a0'))
+    studs(c, pal(L='#f4f4ee', m='#b8b8b0', D='#7c7c76'))      # a stud on each corner, in the frame's own grey
     tag(c, 'BASIC', D, '#b8b8b0', PEBBLE, pal(o=D, b='#d0d0c8'))
     return c
 
