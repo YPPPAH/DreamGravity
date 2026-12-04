@@ -33,10 +33,11 @@ Escape and the browser's own Back all return to the world.
 | Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, and two places that are still to come, the Fishing Pond and the Neighborhood |
 
 The gear in the top bar opens the settings. Nothing is written over most places: the pictures say
-what they are. Three kinds have something. The cave says the next stage ("Stage 7"), written in the black of its mouth. The
+what they are. A few have something. The cave says the next stage ("Stage 7"), written in the black of its mouth. The
 Farm shows two swords meeting while it runs and z's while it is stopped (`mark-fight.png` and
 `mark-sleep.png` in `assets/icon`, drawn by `tools/art/icons.py`). A place that is not open yet
-says "Coming soon" under its name. A one-line hint under the world tells what to do next, and it is
+says "Coming soon" under its name. And the signpost shows the time until the first expedition is
+back ("29 min"), then an exclamation mark (`mark-alert.png`) until it is collected. A one-line hint under the world tells what to do next, and it is
 what says that a pack, an expedition or a present is waiting.
 
 On a phone held upright the whole outpost fits the screen and stays still. On a screen too small for

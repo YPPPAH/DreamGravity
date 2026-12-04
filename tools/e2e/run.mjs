@@ -276,9 +276,14 @@ async function walk(name) {
         await leave();
         await shot('world-trip-out');
         check(/min/.test(await page.locator('.place[data-place="trips"]').getAttribute('aria-label')), 'the signpost should know the time left');
+        const timer = await page.evaluate(() => { const el = document.querySelector('.place-label[data-place="trips"]'); return { text: el.innerText.trim(), shown: getComputedStyle(el).display !== 'none' && !el.classList.contains('is-bare'), mark: el.dataset.mark }; });
+        check(timer.shown && /^\d+ min$/i.test(timer.text) && !timer.mark, `while an expedition is out, the signpost should show the time left (${JSON.stringify(timer)})`);
         await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(31 * 60 * 1000); await __dg.store.sync(); })()');
         await page.waitForFunction(() => /Back/.test(document.querySelector('.place[data-place="trips"]').getAttribute('aria-label')));
         check(/expedition is back/i.test(await page.locator('.world-hint').innerText()), 'the hint should say when an expedition is back');
+        const back = await page.evaluate(() => { const el = document.querySelector('.place-label[data-place="trips"]'); const img = el.querySelector('img'); return { text: el.innerText.trim(), mark: el.dataset.mark, src: img && img.getAttribute('src'), moves: img && getComputedStyle(img).animationName }; });
+        check(back.mark === 'alert' && /mark-alert\.png$/.test(back.src) && back.text === '' && back.moves === 'strip-run', `when it is back, the signpost should show a hopping exclamation mark and no words (${JSON.stringify(back)})`);
+        await shot('world-trip-back');
         await visit('trips');
         await click('Collect');
         await page.waitForTimeout(400);

@@ -110,10 +110,10 @@ def _swirl_large():
 
 
 # ------------------------------------------------- marks over the training ring
-# What floats over the Farm in the outpost in place of words: two swords meeting while it runs, a row of
-# z's while it is stopped. Each is a strip of frames side by side (MARKS says how many and how wide;
+# What floats over a place in the outpost in place of words: over the Farm two swords meeting while it
+# runs and a row of z's while it is stopped, over the signpost an exclamation mark when an expedition is back. Each is a strip of frames side by side (MARKS says how many and how wide;
 # js/ui/world.js shows one frame at a time).
-MARKS = {'mark-fight': (17, 16, 4), 'mark-sleep': (20, 15, 4)}        # name: frame width, height, frames
+MARKS = {'mark-fight': (17, 16, 4), 'mark-sleep': (20, 15, 4), 'mark-alert': (9, 16, 4)}        # name: frame width, height, frames
 
 
 def _strip(frames, w, h):
@@ -166,6 +166,29 @@ def _fight():
     ], w, h)
 
 
+def _alert():
+    """A golden exclamation mark that hops: something is waiting here (an expedition is back)."""
+    from sprite import Sprite
+    w, h, n = MARKS['mark-alert']
+    Y, W, N = '#ffd24a', '#fff6c8', '#e89a2c'
+
+    def frame(up, squash=0):
+        sp = Sprite(w, h, 0, 0, 1)
+        top = 4 - up + squash
+        for y in range(top, 11 - up):                    # the stroke: three wide, a light left edge, a shaded right one
+            for x, c in ((3, W), (4, Y), (5, N)):
+                sp.dot(x, y, c)
+        for x in (2, 6):                                 # wider at the top
+            for y in range(top, top + 3):
+                sp.dot(x, y, W if x == 2 else N)
+        for y in (12 - up, 13 - up):                     # the dot
+            for x, c in ((3, W), (4, Y), (5, N)):
+                sp.dot(x, y, c)
+        sp.outline(O)
+        return sp
+    return _strip([[frame(0, 1)], [frame(1)], [frame(3)], [frame(1)]], w, h)
+
+
 def _sleep():
     """z, then z Z, then z Z Z rising to the right, then the first one gone: someone is asleep."""
     from sprite import Sprite
@@ -200,4 +223,5 @@ def build():
     out['favicon'] = _icon(FAVICON[0], FAVICON[1], 16)
     out['mark-fight'] = _fight()
     out['mark-sleep'] = _sleep()
+    out['mark-alert'] = _alert()
     return out

@@ -42,9 +42,11 @@ const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && 
 
 /**
  * How each place stands. `status` is for a screen reader, read with the place's name. `plate` is what
- * floats over the place in the world, and only three kinds of place have one: the cave says the next
- * stage (in the black of its mouth), the Farm shows swords while it runs and z's while it is stopped, and a place that is not open
- * yet says so. The others are known by their pictures; what waits in them is told by the hint.
+ * floats over the place in the world, and only a few kinds of place have one: the cave says the next
+ * stage (in the black of its mouth), the Farm shows swords while it runs and z's while it is stopped,
+ * the signpost shows the time until an expedition is back and then an exclamation mark, and a place
+ * that is not open yet says so. The others are known by their pictures; what waits in them is told
+ * by the hint.
  */
 export function worldInfo(save) {
     const packs = packsHeld(save);
@@ -55,7 +57,8 @@ export function worldInfo(save) {
     return {
         chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards` },
         cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? '. The Daily Hunt is open' : ''}`, plate: { head: 'Stage', text: num(next.n), inside: true } },
-        trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out' },
+        // the signpost: the time until the first expedition is back, then an exclamation mark; nothing while nobody is out
+        trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out', plate: back ? { mark: 'alert' } : soonest ? { text: timeLeft(soonest - now()) } : null },
         book: { status: found(save, CREATURES) },
         forge: { status: found(save, ITEMS) },
         // "12 games won in stage 3" while it runs (the count starts again when the stage is changed)
