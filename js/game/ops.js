@@ -284,7 +284,7 @@ function run(s, op, ctx) {
             if (winner == null) throw new Error('The battle is not over yet.');
             s.battle = null;
             const won = winner === 0;
-            const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0, bonus: null };
+            const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0 };
             let reward = null;
             if (won && b.mode === 'trail' && b.stage === s.progress.cleared + 1) {
                 s.progress.cleared = b.stage;
@@ -292,12 +292,7 @@ function run(s, op, ctx) {
                 reward = stageReward(b.stage);
             } else if (won && b.mode === 'daily' && !(s.daily.date === b.date && s.daily.done)) {
                 s.daily = { date: b.date, done: true };
-                reward = dailyReward();
-                const bonus = dailyBonus(s.seed, b.date);          // some days the hunt drops a second, rarer pack
-                if (bonus) {
-                    out.bonus = bonus.pack;
-                    s.packs[bonus.pack] = (s.packs[bonus.pack] || 0) + bonus.count;
-                }
+                reward = dailyBonus(s.seed, b.date) || dailyReward();     // some days the hunt gives the rarer pack instead
             }
             if (reward && reward.count > 0) {
                 out.pack = reward.pack;

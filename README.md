@@ -105,7 +105,7 @@ There are three ways to play, and each gives something different:
 |---|---|---|
 | Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight straight after another. Coins buy packs. |
 | Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element. Longer trips find more Rares. |
-| Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt. Every second Daily Hunt win drops a Mutated Pack too |
+| Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt. Every second Daily Hunt win gives a Mutated Pack instead |
 
 - **Cards.** 76 cards. For each of Fire, Water, Earth and Air: eleven creatures (five Common, two
   Basic, two Uncommon, two Rare), three Common equipment and a Rare one, three blessings, and one
@@ -144,7 +144,7 @@ There are three ways to play, and each gives something different:
   (`mutations` in the tuning file), and its value number rises with them. The card holds it as
   `m` (`gold` or `rainbow`). Only the Mutated Pack holds them: one creature, by the Starter Pack's
   tiers, golden 85 times in 100 and rainbow 15. That pack is not sold. The day's first Daily Hunt
-  win drops one on top of its Starter Pack, 50 times in 100 (`rewards.dailyBonus`); which days
+  win gives one in place of its Starter Pack, 50 times in 100 (`rewards.dailyBonus`); which days
   is fixed by the save's seed and the date. The look is drawn in CSS over the card
   (`.card--gold`, `.card--rainbow` in `css/card.css`), so it needs no pictures of its own.
 - **Materials.** Charcoal, Driftwood, Pebble and Feather: Junk cards with a number like any other

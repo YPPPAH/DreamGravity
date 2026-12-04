@@ -58,7 +58,7 @@ export const T = {
         rainbow: { name: 'Rainbow', statPct: 150 },
     },
     // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
-    // `dailyBonus`: on top of its pack, the day's first Daily Hunt win gives this pack too, in `pct` wins of a hundred.
+    // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
     rewards: { pack: 'starter', stage: 1, boss: 2, daily: 1, dailyBonus: { pack: 'mutated', pct: 50 } },
 
     start: { coins: 150, packs: { starter: 1 } },

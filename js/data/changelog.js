@@ -7,7 +7,7 @@ export const CHANGELOG = [
         v: '0.15.0', date: '2026-12-04', title: 'Golden and rainbow cards',
         notes: [
             'Golden and rainbow cards: the same creature with stats x1.25 and x1.5, and a look of its own.',
-            'Daily Hunt: every second win also drops a Mutated Pack. It holds one golden or rainbow creature.',
+            'Daily Hunt: every second win gives a Mutated Pack instead. It holds one golden or rainbow creature.',
             'Chest: the new Items tab keeps your packs and materials. A pack you buy goes there.',
             'Basic cards are sand yellow, so they are easy to tell from Common.',
         ],

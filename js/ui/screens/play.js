@@ -85,7 +85,7 @@ function daily(ui) {
                 h('h1', { class: 'title' }, 'Daily Hunt'),
                 done ? h('p', { class: 'plain' }, 'You won today\'s hunt. A new one starts at midnight.')
                     : [h('div', { class: 'chips-units' }, dailyEnemies(s.seed, today, s.progress.cleared).map(unitChip)),
-                        h('p', { class: 'plain' }, `A random squad about as strong as your next stage. You play it yourself. A win gives ${packsText(dailyReward().pack, dailyReward().count)}${T.rewards.dailyBonus ? `, and ${T.rewards.dailyBonus.pct}% of the time ${packsText(T.rewards.dailyBonus.pack)} too` : ''}. You can retry until you win.`)],
+                        h('p', { class: 'plain' }, `A random squad about as strong as your next stage. You play it yourself. A win gives ${packsText(dailyReward().pack, dailyReward().count)}${T.rewards.dailyBonus ? `, or ${T.rewards.dailyBonus.pct}% of the time ${packsText(T.rewards.dailyBonus.pack)} instead` : ''}. You can retry until you win.`)],
                 button(done ? 'Done for today' : 'Fight', () => fight(ui, { type: 'startBattle', mode: 'daily' }), { cls: 'btn--go btn--big', disabled: done || !hasSquad }))),
     };
 }

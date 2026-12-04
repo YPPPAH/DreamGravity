@@ -42,7 +42,7 @@ export const stageReward = (n) => ({ pack: T.rewards.pack, count: stageInfo(n).b
 export const dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
 
 /**
- * The pack the day's first Daily Hunt win gives on top, or null: it comes in some wins only. Which
+ * The pack the day's first Daily Hunt win gives in place of its usual one, or null: some wins only. Which
  * days it comes is fixed by the save's seed and the date, so asking twice gives the same answer.
  */
 export function dailyBonus(seed, dateKey) {

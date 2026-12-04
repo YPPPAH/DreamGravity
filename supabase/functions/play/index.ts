@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0cccc8b8e45ff908dd230f03f9246df398d705a8bc37ad58a9f65df0e89dbd40","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"7fbce41b25d4af6f61a4b2b1753e32fbf33088e5ac8f55bf18aac800be214833","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -59,7 +59,7 @@ var T = {
     rainbow: { name: "Rainbow", statPct: 150 }
   },
   // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
-  // `dailyBonus`: on top of its pack, the day's first Daily Hunt win gives this pack too, in `pct` wins of a hundred.
+  // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
   rewards: { pack: "starter", stage: 1, boss: 2, daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
   start: { coins: 150, packs: { starter: 1 } },
   stage: {
@@ -1739,7 +1739,7 @@ function run2(s, op, ctx) {
       if (winner == null) throw new Error("The battle is not over yet.");
       s.battle = null;
       const won = winner === 0;
-      const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0, bonus: null };
+      const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0 };
       let reward = null;
       if (won && b.mode === "trail" && b.stage === s.progress.cleared + 1) {
         s.progress.cleared = b.stage;
@@ -1747,12 +1747,7 @@ function run2(s, op, ctx) {
         reward = stageReward(b.stage);
       } else if (won && b.mode === "daily" && !(s.daily.date === b.date && s.daily.done)) {
         s.daily = { date: b.date, done: true };
-        reward = dailyReward();
-        const bonus = dailyBonus(s.seed, b.date);
-        if (bonus) {
-          out.bonus = bonus.pack;
-          s.packs[bonus.pack] = (s.packs[bonus.pack] || 0) + bonus.count;
-        }
+        reward = dailyBonus(s.seed, b.date) || dailyReward();
       }
       if (reward && reward.count > 0) {
         out.pack = reward.pack;

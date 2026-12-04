@@ -366,7 +366,7 @@ test('a Trail battle: recorded moves, first-clear pack, no reward for a replay',
     assert.equal(fought.winner, 0);
     assert.throws(() => op(fought.save, { type: 'battleAction', action: { type: 'attack', target: 3 } }));
     const done = op(fought.save, { type: 'finishBattle' });
-    assert.deepEqual(done.result, { won: true, mode: 'trail', stage: 1, firstClear: true, pack: 'starter', count: T.rewards.stage, bonus: null });
+    assert.deepEqual(done.result, { won: true, mode: 'trail', stage: 1, firstClear: true, pack: 'starter', count: T.rewards.stage });
     assert.equal(done.save.progress.cleared, 1);
     assert.equal(done.save.packs.starter, T.rewards.stage);
     assert.equal(done.save.battle, null);
@@ -415,7 +415,7 @@ test('the Daily Hunt pays one pack per day', () => {
     assert.throws(() => op(won.save, { type: 'startBattle', mode: 'arena' }), /no such battle/);
 });
 
-test('about every second Daily Hunt win drops a Mutated Pack on top, and its card is a variation', () => {
+test('about every second Daily Hunt win gives a Mutated Pack in place of the Starter Pack, and its card is a variation', () => {
     assert.deepEqual(T.rewards.dailyBonus, { pack: 'mutated', pct: 50 });
     const days = Array.from({ length: 400 }, (_, i) => `day-${i}`);
     const lucky = days.filter((day) => dailyBonus(5, day)).length;
@@ -434,9 +434,9 @@ test('about every second Daily Hunt win drops a Mutated Pack on top, and its car
         return op(save, { type: 'finishBattle' }, c);
     };
     const yes = hunt(days.find((day) => dailyBonus(base.seed, day)));
-    assert.deepEqual([yes.result.won, yes.result.pack, yes.result.bonus, yes.save.packs.mutated, yes.save.packs.starter], [true, 'starter', 'mutated', 1, T.rewards.daily]);
+    assert.deepEqual([yes.result.won, yes.result.pack, yes.result.count, yes.save.packs.mutated, yes.save.packs.starter], [true, 'mutated', 1, 1, 0]);
     const no = hunt(days.find((day) => !dailyBonus(base.seed, day)));
-    assert.deepEqual([no.result.won, no.result.bonus, no.save.packs.mutated || 0], [true, null, 0]);
+    assert.deepEqual([no.result.won, no.result.pack, no.save.packs.mutated || 0, no.save.packs.starter], [true, 'starter', 0, T.rewards.daily]);
     // the pack opens like any other, and what comes out is golden or rainbow
     const opened = op(yes.save, { type: 'openPack', pack: 'mutated' });
     assert.equal(opened.result.cards.length, 1);
