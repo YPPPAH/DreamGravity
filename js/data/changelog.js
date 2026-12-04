@@ -4,6 +4,14 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.14.2', date: '2026-12-04', title: 'Tidier Farm, chest and shop',
+        notes: [
+            'Farm: each creature shows its level and XP bar on its own tile.',
+            'Chest: the cards are smaller, so more fit on the screen.',
+            'Shop: the name plate says only "Shop", and a pack shows its odds as a list.',
+        ],
+    },
+    {
         v: '0.14.1', date: '2026-12-04', title: 'Small fixes',
         notes: [
             'The percent sign in the menus can be read.',
@@ -47,9 +55,5 @@ export const CHANGELOG = [
             'The game is a small world you walk around in.',
             'Every place has a name plate that says what is going on there.',
         ],
-    },
-    {
-        v: '0.10.0', date: '2026-12-03', title: 'Bosses',
-        notes: ['A boss is one Elder against your whole squad.'],
     },
 ];

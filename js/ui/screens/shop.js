@@ -15,8 +15,6 @@ function openOdds(ui, id) {
     const close = ui.modal(h('div', { class: 'odds' },
         h('h2', { class: 'head' }, pack.name),
         h('div', { class: 'odds-top' }, packImg(id), h('p', { class: 'odds-count' }, h('strong', null, packSize(id)), ' creatures')),
-        h('div', { class: 'odds-bar', role: 'img', 'aria-label': odds.map(([r, share]) => `${RARITY[r].name} ${pct(share)}`).join(', ') },
-            odds.map(([r, share]) => h('span', { style: { 'flex-grow': share, '--c': RARITY[r].colors.tag } }))),
         h('ul', { class: 'odds-list' },
             odds.map(([r, share]) => h('li', null, plate(r), h('strong', null, pct(share)))),
             pack.extra ? h('li', { class: 'odds-extra' }, plate(pack.extra.rarity), h('strong', null, `${pack.extra.pct}%`), h('span', { class: 'soft' }, 'one extra card')) : null),

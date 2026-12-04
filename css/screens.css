@@ -21,8 +21,6 @@
 .odds-top { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; }
 .odds-count { margin: 0; font-weight: 600; color: var(--plain); }
 .odds-count strong { font-family: var(--pixel); font-size: 24px; color: var(--text); }
-.odds-bar { display: flex; height: 16px; margin: 0 0 10px; box-shadow: 0 0 0 2px var(--line); }
-.odds-bar > span { flex: 0 0 0; min-width: 3px; background: var(--c); box-shadow: inset -1px 0 0 rgba(13, 15, 31, .55); }
 .odds-list { display: grid; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
 .odds-list li { display: flex; align-items: center; gap: 10px; }
 .odds-list strong { font-family: var(--pixel); font-size: 16px; min-width: 52px; }
