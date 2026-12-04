@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"e5cf1a9247385710e3de21e68439fd74d54c2f343e3b75d1eb9e1ec3c05f65c6","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"4163471b4ee7b5246dfe7ea7f167f593c64a83e1757f412365e56d6207e3a0b7","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -39,6 +39,9 @@ var T = {
   // card value = (damage * 2 + health / 2) * rarity %
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
+  // Teams: squads that are kept, so there can be one for each kind of enemy. One of them is in use
+  // (it is the squad); a card may be in several.
+  teams: { count: 5 },
   // Packs only hold creatures (equipment and blessings come back from expeditions). `holds` is how
   // many; they are always of different elements. `odds` is how likely each rarity is for each of them,
   // the most common first: three rarities that make up the pack, in parts of a hundred, and last a
@@ -948,6 +951,240 @@ function wildUnit(id, mult = 1, { elder = false } = {}) {
   return unit;
 }
 
+// js/game/profile.js
+function cleanName(raw) {
+  if (typeof raw !== "string" || raw.length > 64) throw new Error("That name cannot be used.");
+  const name = raw.normalize("NFC").replace(/\s+/g, " ").trim();
+  const length = [...name].length;
+  if (length < T.profile.nameMin) throw new Error(`A name needs at least ${T.profile.nameMin} characters.`);
+  if (length > T.profile.nameMax) throw new Error(`A name can be ${T.profile.nameMax} characters at most.`);
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(name)) throw new Error("A name is made of letters, digits, spaces and . _ - ' and starts with a letter or a digit.");
+  return name;
+}
+var isLook = (look) => T.profile.looks.includes(look);
+function defaultProfile(seed) {
+  const h = hashSeed("profile", seed);
+  const { words, looks } = T.profile;
+  return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: looks[(h >>> 20) % looks.length] };
+}
+function profileOf(save) {
+  const made = defaultProfile(save.seed);
+  return { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
+}
+
+// js/game/save.js
+var SAVE_VERSION = 8;
+var OWN_COUNTS = 7;
+var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
+function newSave(seed, now) {
+  return {
+    v: SAVE_VERSION,
+    seed: seed >>> 0,
+    createdAt: now,
+    coins: T.start.coins,
+    packs: { ...T.start.packs },
+    cards: {},
+    // uid -> { id, n, q, xp, at }, see js/game/cards.js
+    serials: {},
+    // count (a design, or a design's variation) -> cards created so far
+    index: {},
+    // card id -> { n, first, best }
+    counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
+    squad: emptySquad(),
+    // the team in use: three slots of { c, e, b }, uids or null
+    team: 0,
+    // which of the teams the squad is
+    teams: Array.from({ length: T.teams.count }, () => null),
+    // the other teams, as they were left; null for an empty one and where the squad is
+    progress: { cleared: 0 },
+    farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
+    expeditions: [],
+    // { no, tier, start, cards: [uid] }
+    daily: { date: null, done: false },
+    advent: { year: null, days: [] },
+    // the advent calendar's doors opened in that year (days of the month)
+    clock: { lastSeen: now },
+    away: null,
+    // { ms, fights, wins, xp, coins }: what the Farm did while away, waiting to be shown
+    battle: null,
+    // { mode, stage, date, seed, sides, actions }
+    settings: { speed: 1 }
+  };
+}
+var MIGRATIONS = {
+  // 3 -> 4: a card's separate stat rolls become one quality, 0 to 100, as near to the old rolls as it gets
+  3: (s) => ({
+    ...s,
+    v: 4,
+    cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => {
+      const { r, ...rest } = card;
+      const base = CARDS[card.id]?.base || {};
+      const span = T.roll.maxPct - T.roll.minPct;
+      const each = Object.keys(base).filter((key) => Number.isFinite(r?.[key])).map((key) => ((r[key] + 0.5) / base[key] * 100 - 100 - T.roll.minPct) * 100 / span);
+      const q = each.length ? Math.round(each.reduce((a, b) => a + b, 0) / each.length) : 50;
+      return [uid, { ...rest, q: Math.max(0, Math.min(99, q)) }];
+    }))
+  }),
+  // 4 -> 5: every stat has a quality of its own. A card from before keeps the stats it had: each of
+  // its stats takes the one quality the card rolled
+  4: (s) => ({
+    ...s,
+    v: 5,
+    cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => [uid, CARDS[card?.id] ? { ...card, q: evenQuality(card.id, card.q) } : card]))
+  }),
+  // 5 -> 6: the shape is the same. New cards (Basic and Uncommon creatures, materials) and a second pack
+  5: (s) => ({ ...s, v: 6 }),
+  // 6 -> 7: a golden or rainbow card goes under a key of its own count ('ember_fox__gold#4'), and the
+  // squad and the expeditions follow. It keeps its number here; the server gives it one of the new
+  // count (server/play.js), so that every count runs from 1 with none twice.
+  6: (s) => {
+    const out = { ...s, v: 7, serials: { ...s.serials || {} } };
+    for (const card of Object.values(out.cards || {})) {
+      if (!variationOf(card)) continue;
+      const count = countOf(card.id, card.m);
+      if (Number.isInteger(card.n)) out.serials[count] = Math.max(out.serials[count] || 0, card.n);
+    }
+    return rekey(out);
+  },
+  // 7 -> 8: teams. The squad becomes the first of them, and the others start empty
+  7: (s) => ({ ...s, v: 8, team: 0, teams: Array.from({ length: T.teams.count }, () => null) })
+};
+var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;
+function rekey(save) {
+  const to = {};
+  const cards = {};
+  for (const [uid, card] of Object.entries(save.cards || {})) {
+    if (card && !variationOf(card)) delete card.m;
+    const key = card && CARDS[card.id] ? uidOf(card) : uid;
+    if (cards[key]) fail(`two of its cards are ${key}`);
+    cards[key] = card;
+    to[uid] = key;
+  }
+  save.cards = cards;
+  if (Array.isArray(save.squad)) {
+    for (const slot of save.squad) for (const role of ["c", "e", "b"]) if (slot && slot[role] != null) slot[role] = to[slot[role]] ?? null;
+  }
+  if (Array.isArray(save.teams)) {
+    for (const team of save.teams) {
+      if (Array.isArray(team)) {
+        for (const slot of team) for (const role of ["c", "e", "b"]) if (slot && slot[role] != null) slot[role] = to[slot[role]] ?? null;
+      }
+    }
+  }
+  if (Array.isArray(save.expeditions)) {
+    for (const e of save.expeditions) if (e && Array.isArray(e.cards)) e.cards = e.cards.map((uid) => to[uid]).filter(Boolean);
+  }
+  return save;
+}
+function fail(why) {
+  throw new Error(`This save cannot be used: ${why}.`);
+}
+function validate(save) {
+  const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (!isObj(save)) fail("it is not a save");
+  if (save.v !== SAVE_VERSION) fail("its version is not supported");
+  if (!Number.isFinite(save.seed)) fail("the seed is missing");
+  if (!Number.isFinite(save.coins) || save.coins < 0) fail("the coin count is broken");
+  for (const key of ["packs", "cards", "serials", "index", "counters", "progress", "farm", "daily", "clock", "settings"]) {
+    if (!isObj(save[key])) fail(`"${key}" is missing`);
+  }
+  if (!Array.isArray(save.squad) || save.squad.length !== 3) fail("the squad is broken");
+  if (!Array.isArray(save.expeditions)) fail("the expeditions are broken");
+  for (const [uid, card] of Object.entries(save.cards)) {
+    const def = CARDS[card?.id];
+    if (!def) fail(`it holds an unknown card (${uid})`);
+    if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
+    card.xp = Math.min(card.xp, xpCapOf(card));
+    if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
+    else delete card.cx;
+    if (!variationOf(card)) delete card.m;
+    if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
+    const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
+    if (!statKeys(card.id).length) {
+      card.q = {};
+      card.xp = 0;
+      continue;
+    }
+    const rolled = isObj(card.q) ? statKeys(card.id).filter((key) => isQ(card.q[key])) : [];
+    if (!rolled.length) fail(`card ${uid} has no quality`);
+    const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);
+    card.q = Object.fromEntries(statKeys(card.id).map((key) => [key, isQ(card.q[key]) ? card.q[key] : even]));
+  }
+  const adv = isObj(save.advent) ? save.advent : {};
+  save.advent = {
+    year: Number.isInteger(adv.year) ? adv.year : null,
+    days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : []
+  };
+  for (const [id, n] of Object.entries(save.packs)) {
+    if (T.packs[id]) continue;
+    delete save.packs[id];
+    if (Number.isInteger(n) && n > 0) save.packs[T.rewards.pack] = (save.packs[T.rewards.pack] || 0) + n;
+  }
+  const kinds = { c: "creature", e: "equipment", b: "blessing" };
+  for (const slot of save.squad) {
+    for (const role of Object.keys(kinds)) {
+      const card = save.cards[slot[role]];
+      if (!card || CARDS[card.id].kind !== kinds[role]) slot[role] = null;
+    }
+  }
+  save.team = Number.isInteger(save.team) && save.team >= 0 && save.team < T.teams.count ? save.team : 0;
+  const kept = Array.isArray(save.teams) ? save.teams : [];
+  save.teams = Array.from({ length: T.teams.count }, (_, i) => {
+    if (i === save.team) return null;
+    const seen = /* @__PURE__ */ new Set();
+    const team = emptySquad().map((slot, n) => {
+      for (const role of Object.keys(kinds)) {
+        const uid = Array.isArray(kept[i]) && isObj(kept[i][n]) ? kept[i][n][role] : null;
+        const card = typeof uid === "string" ? save.cards[uid] : null;
+        if (card && CARDS[card.id].kind === kinds[role] && !seen.has(uid)) {
+          slot[role] = uid;
+          seen.add(uid);
+        }
+      }
+      return slot;
+    });
+    return seen.size ? team : null;
+  });
+  for (const e of save.expeditions) e.cards = (e.cards || []).filter((uid) => save.cards[uid] && CARDS[save.cards[uid].id].kind === "creature");
+  save.expeditions = save.expeditions.filter((e) => e.cards.length && T.expedition.tiers.some((t) => t.id === e.tier) && Number.isFinite(e.start));
+  const out = new Set(save.expeditions.flatMap((e) => e.cards));
+  for (const slot of save.squad) if (out.has(slot.c)) slot.c = null;
+  if (save.profile !== void 0) {
+    let ok = isObj(save.profile) && isLook(save.profile.look);
+    try {
+      ok = ok && cleanName(save.profile.name) === save.profile.name;
+    } catch {
+      ok = false;
+    }
+    if (ok) save.profile = { name: save.profile.name, look: save.profile.look };
+    else delete save.profile;
+  }
+  if (!Number.isFinite(save.clock.lastSeen)) fail("the clock is broken");
+  if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail("the progress is broken");
+  save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
+  if (save.farm.stage < 1) save.farm.on = false;
+  return save;
+}
+function migrate(raw, extra = {}) {
+  const migrations = { ...MIGRATIONS, ...extra };
+  let save;
+  try {
+    save = typeof raw === "string" ? JSON.parse(raw) : structuredClone(raw);
+  } catch {
+    fail("it is not readable");
+  }
+  if (!save || typeof save !== "object" || !Number.isInteger(save.v)) fail("it is not a DreamGravity save");
+  if (save.v > SAVE_VERSION) fail("it comes from a newer version of the game");
+  while (save.v < SAVE_VERSION) {
+    const step2 = migrations[save.v];
+    if (!step2) throw Object.assign(new Error("This save cannot be used: it is from before card numbers were shared, when everyone started again."), { tooOld: true });
+    const from = save.v;
+    save = step2(save);
+    if (save.v !== from + 1) fail(`the step from version ${from} is broken`);
+  }
+  return validate(save);
+}
+
 // js/game/packs.js
 var KINDS = ["creature", "equipment", "blessing"];
 function packOf(packId) {
@@ -1519,27 +1756,6 @@ function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }
 }
 var lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
-// js/game/profile.js
-function cleanName(raw) {
-  if (typeof raw !== "string" || raw.length > 64) throw new Error("That name cannot be used.");
-  const name = raw.normalize("NFC").replace(/\s+/g, " ").trim();
-  const length = [...name].length;
-  if (length < T.profile.nameMin) throw new Error(`A name needs at least ${T.profile.nameMin} characters.`);
-  if (length > T.profile.nameMax) throw new Error(`A name can be ${T.profile.nameMax} characters at most.`);
-  if (!/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(name)) throw new Error("A name is made of letters, digits, spaces and . _ - ' and starts with a letter or a digit.");
-  return name;
-}
-var isLook = (look) => T.profile.looks.includes(look);
-function defaultProfile(seed) {
-  const h = hashSeed("profile", seed);
-  const { words, looks } = T.profile;
-  return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: looks[(h >>> 20) % looks.length] };
-}
-function profileOf(save) {
-  const made = defaultProfile(save.seed);
-  return { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
-}
-
 // js/game/ops.js
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
 function squadUnits(save) {
@@ -1547,6 +1763,10 @@ function squadUnits(save) {
 }
 function squadUids(save) {
   return save.squad.flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
+}
+var teamsOf = (save) => save.teams.map((team, i) => i === save.team ? save.squad : team || emptySquad());
+function teamUids(save) {
+  return [...new Set(teamsOf(save).flatMap((team) => team.flatMap((slot) => [slot.c, slot.e, slot.b])))].filter((uid) => uid && save.cards[uid]);
 }
 function fightingUids(save) {
   return save.squad.filter((slot) => save.cards[slot.c]).flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
@@ -1712,6 +1932,22 @@ function run2(s, op, ctx) {
       s.squad = bestSquad(s);
       return {};
     }
+    // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
+    case "setTeam": {
+      noBattle(s);
+      const to = op.team;
+      if (!Number.isInteger(to) || to < 0 || to >= T.teams.count) throw new Error("There is no such team.");
+      if (to === s.team) return {};
+      const next = (s.teams[to] || emptySquad()).map((slot) => Object.fromEntries(Object.keys(KIND).map((role) => [role, s.cards[slot[role]] ? slot[role] : null])));
+      const away = awayUids(s);
+      const gone = next.map((slot) => slot.c).find((uid) => away.includes(uid));
+      if (gone) throw new Error(`${CARDS[s.cards[gone].id].name} of that team is out on an expedition.`);
+      s.teams[s.team] = s.squad.some((slot) => slot.c || slot.e || slot.b) ? s.squad : null;
+      s.teams[to] = null;
+      s.squad = next;
+      s.team = to;
+      return {};
+    }
     case "feed": {
       noBattle(s);
       const target = s.cards[op.target];
@@ -1720,12 +1956,14 @@ function run2(s, op, ctx) {
       const fodder = [...new Set(op.fodder || [])];
       if (!fodder.length) throw new Error("Choose at least one card to feed.");
       const busy = new Set(squadUids(s));
+      const kept = new Set(teamUids(s));
       const out = new Set(awayUids(s));
       let gain = 0;
       for (const uid of fodder) {
         if (uid === op.target) throw new Error("A card cannot be fed to itself.");
         if (!s.cards[uid]) throw new Error("You do not have that card.");
         if (busy.has(uid)) throw new Error("Cards in your squad cannot be fed. Take them out first.");
+        if (kept.has(uid)) throw new Error("Cards in one of your teams cannot be fed. Take them out first.");
         if (out.has(uid)) throw new Error("Cards on an expedition cannot be fed.");
         if (!hasLevels(s.cards[uid])) throw new Error("Materials are kept for crafting.");
         gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);
@@ -1882,186 +2120,6 @@ function run2(s, op, ctx) {
   }
 }
 
-// js/game/save.js
-var SAVE_VERSION = 7;
-var OWN_COUNTS = 7;
-function newSave(seed, now) {
-  return {
-    v: SAVE_VERSION,
-    seed: seed >>> 0,
-    createdAt: now,
-    coins: T.start.coins,
-    packs: { ...T.start.packs },
-    cards: {},
-    // uid -> { id, n, q, xp, at }, see js/game/cards.js
-    serials: {},
-    // count (a design, or a design's variation) -> cards created so far
-    index: {},
-    // card id -> { n, first, best }
-    counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
-    squad: [0, 1, 2].map(() => ({ c: null, e: null, b: null })),
-    progress: { cleared: 0 },
-    farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
-    expeditions: [],
-    // { no, tier, start, cards: [uid] }
-    daily: { date: null, done: false },
-    advent: { year: null, days: [] },
-    // the advent calendar's doors opened in that year (days of the month)
-    clock: { lastSeen: now },
-    away: null,
-    // { ms, fights, wins, xp, coins }: what the Farm did while away, waiting to be shown
-    battle: null,
-    // { mode, stage, date, seed, sides, actions }
-    settings: { speed: 1 }
-  };
-}
-var MIGRATIONS = {
-  // 3 -> 4: a card's separate stat rolls become one quality, 0 to 100, as near to the old rolls as it gets
-  3: (s) => ({
-    ...s,
-    v: 4,
-    cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => {
-      const { r, ...rest } = card;
-      const base = CARDS[card.id]?.base || {};
-      const span = T.roll.maxPct - T.roll.minPct;
-      const each = Object.keys(base).filter((key) => Number.isFinite(r?.[key])).map((key) => ((r[key] + 0.5) / base[key] * 100 - 100 - T.roll.minPct) * 100 / span);
-      const q = each.length ? Math.round(each.reduce((a, b) => a + b, 0) / each.length) : 50;
-      return [uid, { ...rest, q: Math.max(0, Math.min(99, q)) }];
-    }))
-  }),
-  // 4 -> 5: every stat has a quality of its own. A card from before keeps the stats it had: each of
-  // its stats takes the one quality the card rolled
-  4: (s) => ({
-    ...s,
-    v: 5,
-    cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => [uid, CARDS[card?.id] ? { ...card, q: evenQuality(card.id, card.q) } : card]))
-  }),
-  // 5 -> 6: the shape is the same. New cards (Basic and Uncommon creatures, materials) and a second pack
-  5: (s) => ({ ...s, v: 6 }),
-  // 6 -> 7: a golden or rainbow card goes under a key of its own count ('ember_fox__gold#4'), and the
-  // squad and the expeditions follow. It keeps its number here; the server gives it one of the new
-  // count (server/play.js), so that every count runs from 1 with none twice.
-  6: (s) => {
-    const out = { ...s, v: 7, serials: { ...s.serials || {} } };
-    for (const card of Object.values(out.cards || {})) {
-      if (!variationOf(card)) continue;
-      const count = countOf(card.id, card.m);
-      if (Number.isInteger(card.n)) out.serials[count] = Math.max(out.serials[count] || 0, card.n);
-    }
-    return rekey(out);
-  }
-};
-var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;
-function rekey(save) {
-  const to = {};
-  const cards = {};
-  for (const [uid, card] of Object.entries(save.cards || {})) {
-    if (card && !variationOf(card)) delete card.m;
-    const key = card && CARDS[card.id] ? uidOf(card) : uid;
-    if (cards[key]) fail(`two of its cards are ${key}`);
-    cards[key] = card;
-    to[uid] = key;
-  }
-  save.cards = cards;
-  if (Array.isArray(save.squad)) {
-    for (const slot of save.squad) for (const role of ["c", "e", "b"]) if (slot && slot[role] != null) slot[role] = to[slot[role]] ?? null;
-  }
-  if (Array.isArray(save.expeditions)) {
-    for (const e of save.expeditions) if (e && Array.isArray(e.cards)) e.cards = e.cards.map((uid) => to[uid]).filter(Boolean);
-  }
-  return save;
-}
-function fail(why) {
-  throw new Error(`This save cannot be used: ${why}.`);
-}
-function validate(save) {
-  const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
-  if (!isObj(save)) fail("it is not a save");
-  if (save.v !== SAVE_VERSION) fail("its version is not supported");
-  if (!Number.isFinite(save.seed)) fail("the seed is missing");
-  if (!Number.isFinite(save.coins) || save.coins < 0) fail("the coin count is broken");
-  for (const key of ["packs", "cards", "serials", "index", "counters", "progress", "farm", "daily", "clock", "settings"]) {
-    if (!isObj(save[key])) fail(`"${key}" is missing`);
-  }
-  if (!Array.isArray(save.squad) || save.squad.length !== 3) fail("the squad is broken");
-  if (!Array.isArray(save.expeditions)) fail("the expeditions are broken");
-  for (const [uid, card] of Object.entries(save.cards)) {
-    const def = CARDS[card?.id];
-    if (!def) fail(`it holds an unknown card (${uid})`);
-    if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
-    card.xp = Math.min(card.xp, xpCapOf(card));
-    if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
-    else delete card.cx;
-    if (!variationOf(card)) delete card.m;
-    if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
-    const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
-    if (!statKeys(card.id).length) {
-      card.q = {};
-      card.xp = 0;
-      continue;
-    }
-    const rolled = isObj(card.q) ? statKeys(card.id).filter((key) => isQ(card.q[key])) : [];
-    if (!rolled.length) fail(`card ${uid} has no quality`);
-    const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);
-    card.q = Object.fromEntries(statKeys(card.id).map((key) => [key, isQ(card.q[key]) ? card.q[key] : even]));
-  }
-  const adv = isObj(save.advent) ? save.advent : {};
-  save.advent = {
-    year: Number.isInteger(adv.year) ? adv.year : null,
-    days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : []
-  };
-  for (const [id, n] of Object.entries(save.packs)) {
-    if (T.packs[id]) continue;
-    delete save.packs[id];
-    if (Number.isInteger(n) && n > 0) save.packs[T.rewards.pack] = (save.packs[T.rewards.pack] || 0) + n;
-  }
-  const kinds = { c: "creature", e: "equipment", b: "blessing" };
-  for (const slot of save.squad) {
-    for (const role of Object.keys(kinds)) {
-      const card = save.cards[slot[role]];
-      if (!card || CARDS[card.id].kind !== kinds[role]) slot[role] = null;
-    }
-  }
-  for (const e of save.expeditions) e.cards = (e.cards || []).filter((uid) => save.cards[uid] && CARDS[save.cards[uid].id].kind === "creature");
-  save.expeditions = save.expeditions.filter((e) => e.cards.length && T.expedition.tiers.some((t) => t.id === e.tier) && Number.isFinite(e.start));
-  const out = new Set(save.expeditions.flatMap((e) => e.cards));
-  for (const slot of save.squad) if (out.has(slot.c)) slot.c = null;
-  if (save.profile !== void 0) {
-    let ok = isObj(save.profile) && isLook(save.profile.look);
-    try {
-      ok = ok && cleanName(save.profile.name) === save.profile.name;
-    } catch {
-      ok = false;
-    }
-    if (ok) save.profile = { name: save.profile.name, look: save.profile.look };
-    else delete save.profile;
-  }
-  if (!Number.isFinite(save.clock.lastSeen)) fail("the clock is broken");
-  if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail("the progress is broken");
-  save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
-  if (save.farm.stage < 1) save.farm.on = false;
-  return save;
-}
-function migrate(raw, extra = {}) {
-  const migrations = { ...MIGRATIONS, ...extra };
-  let save;
-  try {
-    save = typeof raw === "string" ? JSON.parse(raw) : structuredClone(raw);
-  } catch {
-    fail("it is not readable");
-  }
-  if (!save || typeof save !== "object" || !Number.isInteger(save.v)) fail("it is not a DreamGravity save");
-  if (save.v > SAVE_VERSION) fail("it comes from a newer version of the game");
-  while (save.v < SAVE_VERSION) {
-    const step2 = migrations[save.v];
-    if (!step2) throw Object.assign(new Error("This save cannot be used: it is from before card numbers were shared, when everyone started again."), { tooOld: true });
-    const from = save.v;
-    save = step2(save);
-    if (save.v !== from + 1) fail(`the step from version ${from} is broken`);
-  }
-  return validate(save);
-}
-
 // server/play.js
 var MOVES = {
   openPack: ["pack"],
@@ -2069,6 +2127,7 @@ var MOVES = {
   openAdvent: ["day"],
   setSquad: ["slot", "role", "uid"],
   autoSquad: [],
+  setTeam: ["team"],
   feed: ["target", "fodder"],
   startBattle: ["mode", "stage"],
   battleAction: ["action"],

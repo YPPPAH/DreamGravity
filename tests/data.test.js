@@ -533,10 +533,6 @@ test('the list of what is new starts with the version being played, and stays sh
             assert.ok(CHANGELOG[i - 1].date >= e.date);
         }
     }
-    // what it says of the packs and the levels is what the game does
-    const text = CHANGELOG.find((e) => e.v === '0.14.0').notes.join(' ');
-    for (const [rarity, max] of Object.entries(T.level.max)) if (rarity !== 'junk') assert.ok(text.includes(`${RARITY[rarity].name} ${max}`), `${RARITY[rarity].name} ${max}`);
-    assert.ok(text.includes(`${T.packs.beginner.price} coins`));
 });
 
 test('a Mutated Pack is a Starter Pack whose three creatures are golden or rainbow, golden far more often', () => {

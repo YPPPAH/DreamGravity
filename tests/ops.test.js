@@ -5,7 +5,9 @@ import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { levelOf, totalXpFor, valueOf, statsOf, rolledStats, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp, evenQuality, isPerfect, topLevel, isCatchingUp, catchUpXp, gainFarmXp, feedXpOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
-import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan } from '../js/game/ops.js';
+import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan, teamsOf, teamUids, teamsWith } from '../js/game/ops.js';
+
+const empty = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 import { advanceClock, coinsPerHour } from '../js/game/idle.js';
 import { packSize } from '../js/game/packs.js';
 import { tierOf } from '../js/game/expeditions.js';
@@ -464,7 +466,6 @@ test('about every second Daily Hunt win gives a Mutated Pack in place of the Sta
 });
 
 test('a version 6 save: its golden and rainbow cards go under keys of their own, and what names them follows', () => {
-    assert.equal(SAVE_VERSION, 7);
     const now7 = started();
     const [first] = now7.squad;
     const fox = now7.cards[first.c];
@@ -478,7 +479,7 @@ test('a version 6 save: its golden and rainbow cards go under keys of their own,
     v6.expeditions = [{ no: 0, tier: T.expedition.tiers[0].id, start: NOW, cards: ['ember_fox#40'] }];
     const up = migrate(JSON.stringify(v6));
     const golden = `${fox.id}__gold#${fox.n}`;
-    assert.equal(up.v, 7);
+    assert.equal(up.v, SAVE_VERSION);
     assert.deepEqual(up.cards[golden], { ...fox, m: 'gold' });
     assert.equal(up.squad[0].c, golden, 'the squad follows');
     assert.deepEqual(up.expeditions[0].cards, ['ember_fox__rainbow#40'], 'and so does an expedition');
@@ -882,4 +883,76 @@ test('the advent calendar: a door for each day up to today, a pack of four kinds
     assert.deepEqual(validate(old).advent, { year: null, days: [] });
     const odd = structuredClone(base); odd.advent = { year: 2026, days: [4, 4, 'x', 99, 7] };
     assert.deepEqual(validate(odd).advent, { year: 2026, days: [4, 7] });
+});
+
+test('teams: five squads are kept, one is in use, and a card may be in several', () => {
+    assert.equal(SAVE_VERSION, 8);
+    assert.equal(T.teams.count, 5);
+    const fresh = newSave(1, NOW);
+    assert.deepEqual([fresh.team, fresh.teams], [0, [null, null, null, null, null]]);
+    let s = give(give(give(started(), 'pike', 9), 'torch', 3), 'gale_hawk', 4);
+    const first = structuredClone(s.squad);
+    assert.deepEqual(teamsOf(s), [first, empty(), empty(), empty(), empty()]);
+    // the second team is built from nothing; the first is put away as it was
+    s = op(s, { type: 'setTeam', team: 1 }).save;
+    assert.deepEqual([s.team, s.squad, s.teams], [1, empty(), [first, null, null, null, null]]);
+    assert.deepEqual(squadUnits(s), [null, null, null]);
+    s = op(s, { type: 'setSquad', slot: 0, role: 'c', uid: 'pike#9' }).save;
+    s = op(s, { type: 'setSquad', slot: 0, role: 'e', uid: 'torch#3' }).save;
+    s = op(s, { type: 'setSquad', slot: 1, role: 'c', uid: first[0].c }).save;         // a creature of the first team, too
+    const second = structuredClone(s.squad);
+    assert.deepEqual(s.teams[0], first, 'putting a card into one team takes it out of no other');
+    assert.deepEqual(teamsWith(s, first[0].c), [0, 1]);
+    assert.deepEqual(teamsWith(s, 'pike#9'), [1]);
+    assert.deepEqual(teamsWith(s, 'gale_hawk#4'), []);
+    assert.deepEqual(teamUids(s).sort(), [...new Set([...first, ...second].flatMap((slot) => [slot.c, slot.e, slot.b]).filter(Boolean))].sort());
+    // back and forth: each team is as it was left
+    s = op(s, { type: 'setTeam', team: 0 }).save;
+    assert.deepEqual([s.team, s.squad, s.teams[1], s.teams[0]], [0, first, second, null]);
+    assert.deepEqual(op(s, { type: 'setTeam', team: 0 }).save, s, 'the team in use, chosen again: nothing changes');
+    s = op(s, { type: 'setTeam', team: 4 }).save;
+    assert.deepEqual([s.team, s.squad, s.teams], [4, empty(), [first, second, null, null, null]]);
+    s = op(s, { type: 'setTeam', team: 1 }).save;
+    assert.deepEqual([s.team, s.squad, s.teams], [1, second, [first, null, null, null, null]], 'an empty team that is left takes no room');
+    for (const team of [-1, 5, 1.5, '2', null, undefined]) assert.throws(() => op(s, { type: 'setTeam', team }), /no such team/);
+    // the battle is fought by the team in use
+    const fighting = op(s, { type: 'startBattle', mode: 'trail' }).save;
+    assert.deepEqual(fighting.battle.sides[0].map((u) => u && u.cardId), ['pike', CARDS[s.cards[first[0].c].id].id, null]);
+    assert.throws(() => op(fighting, { type: 'setTeam', team: 0 }), /Finish the battle/);
+    // a card in a team that is not in use is not fed away, and one in no team is
+    assert.throws(() => op(s, { type: 'feed', target: 'pike#9', fodder: [first[1].c] }), /one of your teams/);
+    assert.throws(() => op(s, { type: 'feed', target: 'gale_hawk#4', fodder: ['pike#9'] }), /in your squad/);
+    assert.ok(!('gale_hawk#4' in op(s, { type: 'feed', target: 'pike#9', fodder: ['gale_hawk#4'] }).save.cards));
+    // a creature of a team that is not in use may go on an expedition; its team waits for it
+    const out = op(s, { type: 'startExpedition', tier: T.expedition.tiers[0].id, cards: [first[1].c] }).save;
+    assert.throws(() => op(out, { type: 'setTeam', team: 0 }), new RegExp(`${CARDS[s.cards[first[1].c].id].name} of that team is out on an expedition`));
+    assert.equal(op(out, { type: 'setTeam', team: 2 }).save.team, 2);
+});
+
+test('teams in a save: one from before them gets empty ones, and a broken list is repaired', () => {
+    const now8 = started();
+    const v7 = { ...structuredClone(now8), v: 7 };
+    delete v7.team;
+    delete v7.teams;
+    assert.deepEqual(migrate(JSON.stringify(v7)), now8, 'the squad becomes the first team');
+    const [a, b, c] = now8.squad.map((slot) => slot.c);
+    const odd = structuredClone(now8);
+    odd.team = 2;
+    odd.teams = [
+        [{ c: a, e: null, b: null }, { c: a, e: b, b: 'nobody#1' }, { c: c, e: null, b: null }],     // one card twice, a creature as equipment, a card that is not there
+        'junk',
+        [{ c: b, e: null, b: null }, { c: null, e: null, b: null }, { c: null, e: null, b: null }],  // the place of the team in use
+        [{ c: null, e: null, b: null }, { c: null, e: null, b: null }, { c: null, e: null, b: null }],
+        [{ c: c }],
+        [{ c: a, e: null, b: null }, { c: null, e: null, b: null }, { c: null, e: null, b: null }],  // a sixth
+    ];
+    const fixed = validate(odd);
+    assert.deepEqual(fixed.teams, [
+        [{ c: a, e: null, b: null }, { c: null, e: null, b: null }, { c: c, e: null, b: null }],
+        null, null, null,
+        [{ c: c, e: null, b: null }, { c: null, e: null, b: null }, { c: null, e: null, b: null }],
+    ]);
+    assert.deepEqual([fixed.team, fixed.squad], [2, now8.squad]);
+    assert.deepEqual(validate(structuredClone(fixed)), fixed);
+    for (const team of [-1, 5, 'x', 1.5]) assert.equal(validate({ ...structuredClone(now8), team }).team, 0);
 });

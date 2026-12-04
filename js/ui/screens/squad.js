@@ -1,8 +1,9 @@
-// Squad: three creatures, each carrying one equipment and one blessing.
+// Squad: three creatures, each carrying one equipment and one blessing. There are several teams
+// (T.teams.count): the squad is the one in use, and the row of numbers at the top changes it.
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { levelOf, statsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
-import { squadLinks } from '../../game/ops.js';
+import { squadLinks, teamsOf } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num } from '../dom.js';
 import { socket, bonusText } from '../card.js';
@@ -10,6 +11,26 @@ import { openCard } from './cards.js';
 
 const ROLE = { c: 'creature', e: 'equipment', b: 'blessing' };
 const ROLE_NAME = { c: 'Creature', e: 'Equipment', b: 'Blessing' };
+
+/**
+ * The teams as a row of buttons, the one in use lit. Each shows the elements of its three creatures,
+ * so the team for an enemy can be found without opening it. Pressing one puts that team into use.
+ */
+export function teamTabs(ui) {
+    const s = ui.store.save;
+    return h('div', { class: 'teams', role: 'group', 'aria-label': 'Teams' }, teamsOf(s).map((team, i) => {
+        const on = i === s.team;
+        const creatures = team.map((slot) => s.cards[slot.c] || null);
+        const names = creatures.filter(Boolean).map((c) => CARDS[c.id].name);
+        return h('button', {
+            type: 'button', class: `team-tab ${on ? 'is-on' : ''}`.trim(), data: { team: i }, 'aria-pressed': String(on),
+            'aria-label': `Team ${i + 1}${on ? ', in use' : ''}: ${names.length ? names.join(', ') : 'empty'}`,
+            onClick: () => { if (!on) ui.act({ type: 'setTeam', team: i }); },
+        },
+        h('b', null, String(i + 1)),
+        h('span', { class: 'team-pips' }, creatures.map((c) => (c ? icon(`el-${CARDS[c.id].element}`, '') : h('i', { class: 'team-pip' })))));
+    }));
+}
 
 export function squadScreen(ui) {
     const s = ui.store.save;
@@ -44,9 +65,8 @@ export function squadScreen(ui) {
 
     return {
         el: h('section', { class: 'screen squad' },
-            h('div', { class: 'row row--split' },
-                h('p', { class: 'plain' }, `Slot 1 acts first. Equipment and blessings count x${T.attach.matchPct / 100} on a creature of their own element.`),
-                button('Best squad', () => { if (ui.act({ type: 'autoSquad' })) ui.toast('Your strongest cards are in.'); })),
+            teamTabs(ui),
+            h('p', { class: 'plain' }, `Slot 1 acts first. Equipment and blessings count x${T.attach.matchPct / 100} on a creature of their own element.`),
             h('div', { class: 'slots' }, [0, 1, 2].map(slotEl))),
     };
 }

@@ -4,6 +4,15 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.18.0', date: '2026-12-04', title: 'Teams',
+        notes: [
+            'Five teams: build one for each kind of enemy. The numbers on the Squad tab and in the cave change team.',
+            'A card can be in several teams. The Best squad button is gone.',
+            'The outpost is tidier: only the cave shows words, its next stage.',
+            'The Farm shows swords while it runs and z\'s while it is stopped.',
+        ],
+    },
+    {
         v: '0.17.0', date: '2026-12-04', title: 'Own numbers for golden and rainbow cards',
         notes: [
             'Golden and rainbow cards are numbered by themselves: a design has a plain #1, a golden #1 and a rainbow #1.',
@@ -44,20 +53,6 @@ export const CHANGELOG = [
             'The percent sign in the menus can be read.',
             'The name over the campfire sits in the middle.',
             'World map: the grey rocks that looked like arrows are gone. Pebbles and shells lie on the beach.',
-        ],
-    },
-    {
-        v: '0.14.0', date: '2026-12-04', title: 'New creatures, a second pack, the world map',
-        notes: [
-            '20 new creatures: Basic, Uncommon and Rare ones for every element.',
-            'Highest level: Common 20, Basic 25, Uncommon 30, Rare 35.',
-            'Beginner Pack, 200 coins: Basic, Uncommon and Rare creatures. Now and then an extra card on top: a crafting material.',
-            'Starter Pack: mostly Common, sometimes Basic or Uncommon, a Rare once in a long while.',
-            'Catching up: a squad card below your highest level gains Farm XP four times as fast.',
-            'The campfire opens the world map. Fishing Pond, Plaza and Neighborhood are coming soon.',
-            'A player who is away, or has the game open in another tab, stays in the outpost and shows "AFK zzz".',
-            'Shop: only the packs and their prices. Tap a pack to see what is in it.',
-            'Farm: how many games you won in the stage.',
         ],
     },
 ];

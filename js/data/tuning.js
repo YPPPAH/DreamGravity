@@ -37,6 +37,9 @@ export const T = {
 
     value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
+    // Teams: squads that are kept, so there can be one for each kind of enemy. One of them is in use
+    // (it is the squad); a card may be in several.
+    teams: { count: 5 },
 
     // Packs only hold creatures (equipment and blessings come back from expeditions). `holds` is how
     // many; they are always of different elements. `odds` is how likely each rarity is for each of them,

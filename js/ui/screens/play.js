@@ -6,7 +6,8 @@ import { levelInfo, isMaxLevel, isCatchingUp, topLevel } from '../../game/cards.
 import { playOut } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
 import { stageInfo, stageEnemies, stageReward, dailyReward, farmXp, dailyEnemies } from '../../game/stages.js';
-import { squadUnits, fightMs } from '../../game/ops.js';
+import { squadUnits, fightMs, teamUids } from '../../game/ops.js';
+import { teamTabs } from './squad.js';
 import { hashSeed } from '../../game/rng.js';
 import { h, button, fill, icon, num } from '../dom.js';
 import { dateKey } from '../platform.js';
@@ -60,6 +61,7 @@ function trail(ui) {
                 h('p', { class: 'mode-when' }, `${T.elementNames[next.element]} area${next.lap > 1 ? `, lap ${next.lap}` : ''}`),
                 h('h1', { class: 'title' }, `Stage ${next.n}`, next.boss ? h('span', { class: 'boss-tag' }, icon('elder', ''), ' Boss') : null),
                 h('div', { class: 'chips-units' }, stageEnemies(next.n).filter(Boolean).map(unitChip)),
+                hasSquad || teamUids(s).length ? teamTabs(ui) : null,
                 h('p', { class: 'plain' }, `You play this one yourself. First win: ${packsText(reward.pack, reward.count)}.`),
                 button('Fight', () => fight(ui, { type: 'startBattle', mode: 'trail' }), { cls: 'btn--go btn--big', disabled: !hasSquad })),
             s.progress.cleared ? h('div', { class: 'panel' },
@@ -85,6 +87,7 @@ function daily(ui) {
                 h('h1', { class: 'title' }, 'Daily Hunt'),
                 done ? h('p', { class: 'plain' }, 'You won today\'s hunt. A new one starts at midnight.')
                     : [h('div', { class: 'chips-units' }, dailyEnemies(s.seed, today, s.progress.cleared).map(unitChip)),
+                        hasSquad || teamUids(s).length ? teamTabs(ui) : null,
                         h('p', { class: 'plain' }, `A random squad about as strong as your next stage. You play it yourself. A win gives ${packsText(dailyReward().pack, dailyReward().count)}${T.rewards.dailyBonus ? `, or ${T.rewards.dailyBonus.pct}% of the time ${packsText(T.rewards.dailyBonus.pack)} instead` : ''}. You can retry until you win.`)],
                 button(done ? 'Done for today' : 'Fight', () => fight(ui, { type: 'startBattle', mode: 'daily' }), { cls: 'btn--go btn--big', disabled: done || !hasSquad }))),
     };

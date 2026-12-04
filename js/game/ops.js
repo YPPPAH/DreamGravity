@@ -6,6 +6,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
+import { emptySquad } from './save.js';
 import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, topLevel, gainFarmXp, feedXpOf } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
@@ -27,6 +28,17 @@ export function squadUnits(save) {
 export function squadUids(save) {
     return save.squad.flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
 }
+
+/** Every team in order, the one in use (the squad) in its place: [[{ c, e, b } x 3] x T.teams.count]. */
+export const teamsOf = (save) => save.teams.map((team, i) => (i === save.team ? save.squad : team || emptySquad()));
+
+/** Uids of every card that is in a team, the one in use or another. A card in several is named once. */
+export function teamUids(save) {
+    return [...new Set(teamsOf(save).flatMap((team) => team.flatMap((slot) => [slot.c, slot.e, slot.b])))].filter((uid) => uid && save.cards[uid]);
+}
+
+/** The teams a card is in, by number from 0 (the one in use too). */
+export const teamsWith = (save, uid) => teamsOf(save).map((team, i) => (team.some((slot) => slot.c === uid || slot.e === uid || slot.b === uid) ? i : -1)).filter((i) => i >= 0);
 
 /**
  * Where each squad card sits and what shares its slot: uid -> { slot, role, creature, equipment, blessing }.
@@ -238,6 +250,22 @@ function run(s, op, ctx) {
             s.squad = bestSquad(s);
             return {};
         }
+        // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
+        case 'setTeam': {
+            noBattle(s);
+            const to = op.team;
+            if (!Number.isInteger(to) || to < 0 || to >= T.teams.count) throw new Error('There is no such team.');
+            if (to === s.team) return {};
+            const next = (s.teams[to] || emptySquad()).map((slot) => Object.fromEntries(Object.keys(KIND).map((role) => [role, s.cards[slot[role]] ? slot[role] : null])));
+            const away = awayUids(s);
+            const gone = next.map((slot) => slot.c).find((uid) => away.includes(uid));
+            if (gone) throw new Error(`${CARDS[s.cards[gone].id].name} of that team is out on an expedition.`);
+            s.teams[s.team] = s.squad.some((slot) => slot.c || slot.e || slot.b) ? s.squad : null;
+            s.teams[to] = null;
+            s.squad = next;
+            s.team = to;
+            return {};
+        }
         case 'feed': {
             noBattle(s);
             const target = s.cards[op.target];
@@ -246,12 +274,14 @@ function run(s, op, ctx) {
             const fodder = [...new Set(op.fodder || [])];
             if (!fodder.length) throw new Error('Choose at least one card to feed.');
             const busy = new Set(squadUids(s));
+            const kept = new Set(teamUids(s));            // in a team that is not in use: it would leave a gap there
             const out = new Set(awayUids(s));
             let gain = 0;
             for (const uid of fodder) {
                 if (uid === op.target) throw new Error('A card cannot be fed to itself.');
                 if (!s.cards[uid]) throw new Error('You do not have that card.');
                 if (busy.has(uid)) throw new Error('Cards in your squad cannot be fed. Take them out first.');
+                if (kept.has(uid)) throw new Error('Cards in one of your teams cannot be fed. Take them out first.');
                 if (out.has(uid)) throw new Error('Cards on an expedition cannot be fed.');
                 if (!hasLevels(s.cards[uid])) throw new Error('Materials are kept for crafting.');
                 gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);       // (not what catching up gave it)

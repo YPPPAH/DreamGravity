@@ -181,7 +181,11 @@ async function walk(name) {
     await leave();
     await shot('world');
     check(/cave/i.test(await page.locator('.world-hint').innerText()), 'with a squad, the hint should point to the cave');
-    check(/Stage 1 · Hunt/.test(await page.locator('.place-label[data-place="cave"]').innerText()), 'the cave\'s name plate should say the Daily Hunt is open');
+    // over the places: only the cave's next stage and the Farm's mark (stopped: z's). No other words
+    const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.trim().toLowerCase()}:${el.dataset.mark}`));
+    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep', `only the cave (its stage) and the Farm (asleep) should have something over them (${floating.join(' | ')})`);
+    check(/mark-sleep\.png$/.test(await page.locator('.place-label[data-place="farm"] img').getAttribute('src')), 'a stopped Farm should show z\'s');
+    check(/Daily Hunt is open/.test(await page.locator('.place[data-place="cave"]').getAttribute('aria-label')) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), 'what a place holds should still be said to a screen reader');
     const steps = await page.evaluate(() => history.length);
     await visit('book');
     await page.keyboard.press('Escape');
@@ -269,10 +273,10 @@ async function walk(name) {
         check(await page.getByRole('button', { name: 'Collect', exact: true }).isHidden(), 'it should not be collectable before it is back');
         await leave();
         await shot('world-trip-out');
-        check(/min/.test(await page.locator('.place-label[data-place="trips"]').innerText()), 'the signpost should show the time left');
+        check(/min/.test(await page.locator('.place[data-place="trips"]').getAttribute('aria-label')), 'the signpost should know the time left');
         await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(31 * 60 * 1000); await __dg.store.sync(); })()');
-        await page.waitForFunction(() => /Back/.test(document.querySelector('.place-label[data-place="trips"]').innerText));
-        check(await page.locator('.place-label[data-place="trips"].is-alert').count() === 1, 'the signpost should wave when an expedition is back');
+        await page.waitForFunction(() => /Back/.test(document.querySelector('.place[data-place="trips"]').getAttribute('aria-label')));
+        check(/expedition is back/i.test(await page.locator('.world-hint').innerText()), 'the hint should say when an expedition is back');
         await visit('trips');
         await click('Collect');
         await page.waitForTimeout(400);
@@ -281,12 +285,43 @@ async function walk(name) {
         await click('Done');
         await visit('chest');
         await tab('Squad');
-        await click('Best squad');
+        check(await page.getByRole('button', { name: 'Best squad' }).count() === 0, 'the Best squad button should be gone');
+        await page.evaluate(() => window.__dg.ui.act({ type: 'autoSquad' }));          // (the items go on by hand in the game)
+        await page.waitForSelector('.part--e:not(.is-empty), .part--b:not(.is-empty)');
         await shot('squad-geared');
         await page.locator('.part:not(.is-empty).part--e .part-main, .part:not(.is-empty).part--b .part-main').first().click();
         await shot('squad-pick-item');
         check(await page.locator('.pick-row .pick-where').count() >= 1, 'the picker should mark the item that is in use');
         await click('Close');
+        // ---- teams: five squads are kept; the second is built here and the first is as it was left
+        {
+            const tabs = () => page.evaluate(() => [...document.querySelectorAll('.squad .team-tab')].map((el) => ({ on: el.classList.contains('is-on'), pips: el.querySelectorAll('.team-pips img').length, label: el.getAttribute('aria-label') })));
+            const before = await tabs();
+            const first = await dg('__dg.store.save.squad');
+            check(before.length === 5 && before[0].on && before.filter((t) => t.on).length === 1 && before[0].pips === first.filter((slot) => slot.c).length && before.slice(1).every((t) => t.pips === 0 && /empty$/.test(t.label)), `there should be five teams, the first in use with its creatures' elements (${JSON.stringify(before)})`);
+            await page.locator('.squad .team-tab[data-team="1"]').click();
+            await page.waitForSelector('.squad .team-tab[data-team="1"].is-on');
+            check(await page.locator('.squad .part:not(.is-empty)').count() === 0 && await dg('__dg.store.save.team') === 1, 'the second team should start empty');
+            await page.locator('.squad .slot').first().locator('.part--c .part-main').click();
+            await page.locator('.pick-row').first().click();
+            await page.waitForSelector('.squad .part--c:not(.is-empty)');
+            await shot('squad-team-2');
+            const second = await dg('__dg.store.save.squad');
+            check(JSON.stringify(await dg('__dg.store.save.teams[0]')) === JSON.stringify(first), 'the first team should be kept as it was');
+            await dg('__dg.store.sync()');
+            check(await dg('__dg.store.save.team') === 1 && JSON.stringify(await dg('__dg.store.save.squad')) === JSON.stringify(second), 'and the server should keep the teams the same way');
+            // the cave has the same row, to change team in front of the enemy
+            await leave();
+            await visit('cave');
+            check(await page.locator('.placebody .team-tab').count() === 5 && await page.locator('.placebody .team-tab.is-on[data-team="1"]').count() === 1, 'the cave should offer the teams too');
+            await page.locator('.placebody .team-tab[data-team="0"]').click();
+            await page.waitForSelector('.placebody .team-tab[data-team="0"].is-on');
+            await shot('cave-teams');
+            check(JSON.stringify(await dg('__dg.store.save.squad')) === JSON.stringify(first) && JSON.stringify(await dg('__dg.store.save.teams[1]')) === JSON.stringify(second), 'back on the first team, both should be as they were left');
+            await leave();
+            await visit('chest');
+            await tab('Squad');
+        }
         await tab('Cards');
         await page.waitForSelector('.grid');
         check(await page.locator('.grid .card[data-kind="creature"] .card-socks .sock:not(.is-empty)').count() === 2, 'the two items should show on their creatures');
@@ -400,7 +435,10 @@ async function walk(name) {
         await shot('world-farming');
         check(await page.locator('.mini--mine').count() >= 1 && await page.locator('.mini--foe').count() >= 1, 'with the Farm on, the squad should be seen sparring in the training ring');
         const wonText = `${f.wins} ${f.wins === 1 ? 'game' : 'games'} won in stage 1`;
-        check((await page.locator('.place-label[data-place="farm"]').innerText()).includes(wonText), `the ring's name plate should say "${wonText}" (it says "${(await page.locator('.place-label[data-place="farm"]').innerText()).replace(/\n/g, ' / ')}")`);
+        check((await page.locator('.place[data-place="farm"]').getAttribute('aria-label')).includes(wonText), `the ring should know "${wonText}" (${await page.locator('.place[data-place="farm"]').getAttribute('aria-label')})`);
+        const mark = await page.evaluate(() => { const el = document.querySelector('.place-label[data-place="farm"]'); const img = el.querySelector('img'); const b = el.querySelector('.strip').getBoundingClientRect(); return { src: img.getAttribute('src'), text: el.innerText.trim(), w: b.width, h: b.height, moves: getComputedStyle(img).animationName, k: Number(getComputedStyle(document.querySelector('.world')).getPropertyValue('--k')) }; });
+        check(/mark-fight\.png$/.test(mark.src) && mark.text === '' && mark.moves === 'strip-run', `a running Farm should show swords meeting, and no words (${JSON.stringify(mark)})`);
+        check(mark.w > 20 && mark.h > 20, `and the mark should be large enough to see (${mark.w}x${mark.h})`);
     }
 
     // ---- five hours away
@@ -440,7 +478,7 @@ async function walk(name) {
         check(await dg('__dg.store.save.packs.starter') === packs0 + 1, 'and add a Starter Pack');
         check(await page.locator('.shop .held-pack').count() === 0 && await page.locator('.shop').getByRole('button', { name: 'Open' }).count() === 0, 'a pack bought should not lie in the shop: it goes to the chest');
         await leave();
-        check(await page.locator('.place-label[data-place="chest"].is-alert').count() === 1, 'the chest should wave while a pack is waiting');
+        check(/pack is waiting in the chest/i.test(await page.locator('.world-hint').innerText()), 'the hint should say that a pack is waiting');
     }
     // ---- the Beginner Pack: too dear at first; after more Farm it is bought, and holds nothing Common
     await visit('shop');
@@ -578,7 +616,7 @@ async function walk(name) {
     check(await page.locator('.placepanel[data-place="map"]').isVisible(), 'and the map should stay open');
     await page.locator('.map-place[data-place="outpost"]').click();
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'a press on the Outpost should go back to it'));
-    check(/World map/i.test(await page.locator('.place-label[data-place="map"]').innerText()), 'the campfire\'s name plate should say what it opens');
+    check(/World map/i.test(await page.locator('.place[data-place="map"]').getAttribute('aria-label')), 'the campfire should say what it opens');
 
     // ---- the Plaza: gone to by the map; four places still to come, and in winter the tree with the advent calendar
     await visit('map');
@@ -593,7 +631,8 @@ async function walk(name) {
     check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
     check(await page.locator('.world-ground').getAttribute('src') === `assets/plaza/${season === 'winter' ? 'ground-winter' : 'ground'}.png`, 'the ground should be the season\'s');
     check((await page.locator('.worldview').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(`assets/plaza/tile${season === 'winter' ? '-winter' : ''}.png`), 'and so should the forest round the Plaza');
-    const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
+    const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
+    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'library coming soon', 'market coming soon', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate (${plates.map((p) => p.text).join(' | ')})`);
     const plateClash = plates.flatMap((a, i) => plates.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
     // the Plaza is larger than a phone's screen: the view goes with the character
@@ -641,7 +680,8 @@ async function walk(name) {
             }
             await leave();
             const left = today.day - (today.day > 1 ? 2 : 1);
-            check(new RegExp(left ? `^${left} present` : 'All opened', 'i').test((await page.locator('.place-label[data-place="advent"] i').innerText()).trim()), `the tree's name plate should count the presents still to open (${await page.locator('.place-label[data-place="advent"]').innerText()})`);
+            const tree = await page.locator('.place[data-place="advent"]').getAttribute('aria-label');
+            check(new RegExp(left ? `\\. ${left} present` : 'All opened', 'i').test(tree), `the tree should know how many presents are still to open (${tree})`);
         }
     }
     // back to the outpost by the Plaza's signpost

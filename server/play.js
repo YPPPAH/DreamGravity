@@ -23,6 +23,7 @@ const MOVES = {
     openAdvent: ['day'],
     setSquad: ['slot', 'role', 'uid'],
     autoSquad: [],
+    setTeam: ['team'],
     feed: ['target', 'fodder'],
     startBattle: ['mode', 'stage'],
     battleAction: ['action'],

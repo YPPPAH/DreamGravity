@@ -1,4 +1,4 @@
-// What each place in the outpost opens, what its name plate says, and the one-line hint under the world.
+// What each place in the outpost opens, what (if anything) floats over it, and the one-line hint under the world.
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { stageInfo, stageEnemies, dailyReward } from '../game/stages.js';
 import { squadUnits } from '../game/ops.js';
@@ -30,7 +30,7 @@ export const PLACES = {
     settings: { title: 'Settings', screen: settingsScreen },
 };
 
-const SOON = { status: 'Coming soon' };
+const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');        // equipment, blessings and materials: what the Forge lists
 const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);
@@ -40,7 +40,12 @@ const hasSquad = (save) => squadUnits(save).some(Boolean);
 /** Whether today's Daily Hunt is still to be won. */
 const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && save.daily.done);
 
-/** The second line of each place's name plate, and whether it should wave for attention. */
+/**
+ * How each place stands. `status` is for a screen reader, read with the place's name. `plate` is what
+ * floats over the place in the world, and only three kinds of place have one: the cave says the next
+ * stage, the Farm shows swords while it runs and z's while it is stopped, and a place that is not open
+ * yet says so. The others are known by their pictures; what waits in them is told by the hint.
+ */
 export function worldInfo(save) {
     const packs = packsHeld(save);
     const next = stageInfo(save.progress.cleared + 1);
@@ -48,17 +53,17 @@ export function worldInfo(save) {
     const waiting = adventWaiting(save, dateKey()).length;
     const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
     return {
-        chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards`, alert: packs > 0 },
-        cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? ' · Hunt' : ''}` },
-        trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out', alert: back > 0 },
+        chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards` },
+        cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? '. The Daily Hunt is open' : ''}`, plate: { text: `Stage ${num(next.n)}` } },
+        trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out' },
         book: { status: found(save, CREATURES) },
         forge: { status: found(save, ITEMS) },
         // "12 games won in stage 3" while it runs (the count starts again when the stage is changed)
-        farm: { status: save.farm.on ? `${num(save.farm.wins)} ${save.farm.wins === 1 ? 'game' : 'games'} won in stage ${num(save.farm.stage)}` : 'Stopped' },
+        farm: { status: save.farm.on ? `${num(save.farm.wins)} ${save.farm.wins === 1 ? 'game' : 'games'} won in stage ${num(save.farm.stage)}` : 'Stopped', plate: { mark: save.farm.on ? 'fight' : 'sleep' } },
         map: { status: 'World map' },
         // the Plaza
         library: SOON, sell: SOON, market: SOON, ranks: SOON,
-        advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened', alert: waiting > 0 } : { status: 'Closed' },
+        advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened' } : { status: 'Closed' },
     };
 }
 

@@ -5,7 +5,7 @@ import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, topLevel, isCatchingUp, feedXpOf, valueOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
-import { squadUids, squadLinks } from '../../game/ops.js';
+import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, fill } from '../dom.js';
 import { cardEl, designEl, socket, bonusText } from '../card.js';
@@ -228,7 +228,7 @@ export function openCard(ui, uid) {
 function openFeed(ui, targetUid, after) {
     const s = ui.store.save;
     const target = s.cards[targetUid];
-    const busy = new Set([...squadUids(s), ...awayUids(s)]);
+    const busy = new Set([...teamUids(s), ...awayUids(s)]);          // in any team, the one in use or another
     const bonus = feedBonus(s.progress.cleared);
     // (materials are kept for crafting: they are not food)
     const list = Object.entries(s.cards).filter(([uid, c]) => uid !== targetUid && !busy.has(uid) && hasLevels(c)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
@@ -274,7 +274,7 @@ function openFeed(ui, targetUid, after) {
     const close = ui.modal(h('div', { class: 'feed' },
         h('h2', { class: 'head' }, `Feed ${CARDS[target.id].name}`),
         summary,
-        list.length ? null : h('p', { class: 'plain' }, 'You have no spare cards. Cards in your squad or on an expedition cannot be fed.'),
+        list.length ? null : h('p', { class: 'plain' }, 'You have no spare cards. Cards in a team or on an expedition cannot be fed.'),
         h('div', { class: 'row row--wrap' },
             spare.length ? button(`Choose spare copies (${spare.length})`, () => { spare.forEach((uid) => chosen.add(uid)); update(); }) : null,
             chosen.size || list.length ? button('Choose none', () => { chosen.clear(); update(); }, { cls: 'btn--quiet' }) : null),

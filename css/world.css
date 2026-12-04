@@ -115,7 +115,9 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 @keyframes spar-right { 0%, 55%, 100% { transform: translate(0, 0); } 20% { transform: translate(calc(3 * var(--px)), calc(-1 * var(--px))); } 70% { transform: translate(calc(-1 * var(--px)), 0); } }
 @keyframes spar-left { 0%, 45%, 100% { transform: translate(0, 0); } 70% { transform: translate(calc(-3 * var(--px)), calc(-1 * var(--px))); } 20% { transform: translate(calc(1 * var(--px)), 0); } }
 
-/* ---------------------------------------------------------------- name plates */
+/* ---------------------------------------------------------------- what floats over a place */
+/* Most places have nothing over them. A few have a plate of words (the cave's next stage, "coming
+   soon"), and the Farm a small moving mark: swords while it runs, z's while it is stopped. */
 .place-label {
     position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -100%);
     display: flex; flex-direction: column; align-items: center; padding: 1px 6px 2px; border: 0; cursor: pointer; pointer-events: auto;
@@ -124,13 +126,22 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 }
 .place-label b { font-weight: 700; font-size: 12px; letter-spacing: .5px; text-transform: uppercase; }
 .place-label i { font-style: normal; font-weight: 600; font-size: 11px; color: #cfd3ea; }
-.place-label i:empty { display: none; }
-.uses-keys .place-label.is-near { box-shadow: 0 0 0 2px #fff; }
+.place-label b:empty, .place-label i:empty, .place-mark:empty { display: none; }
+.place-label b:empty + i { font-weight: 700; font-size: 12px; letter-spacing: .5px; text-transform: uppercase; color: #fff1c8; }
+.place-label.is-bare { display: none; }
+/* a plate that stands out (the world map's "you are here") */
 .place-label.is-alert { background: var(--gold); color: #1a1020; animation: label-bob .9s steps(2) infinite; }
 .place-label.is-alert i { color: #3a2a08; }
 @keyframes label-bob { 50% { transform: translate(-50%, calc(-100% - 4px)); } }
-/* with the keys in use, the plate of the place the hero is at says how to open it */
+.place-label--mark { padding: 0; background: none; box-shadow: none; }
+.place-mark > .strip { display: block; overflow: hidden; width: calc(var(--w) * var(--px)); height: calc(var(--h) * var(--px)); filter: drop-shadow(0 calc(1 * var(--px)) 0 rgba(0, 0, 0, .35)); }
+.place-mark img { display: block; height: 100%; max-width: none; image-rendering: pixelated; }
+.place-label[data-mark="sleep"] { opacity: .9; }
+.uses-keys .place-label.is-near:not(.is-bare):not(.place-label--mark) { box-shadow: 0 0 0 2px #fff; }
+/* with the keys in use, the place the hero is at says how to open it (also a place that shows nothing else) */
 .uses-keys .place-label.is-near::after { content: 'Enter'; margin-top: 1px; padding: 0 4px; background: #fff1c8; color: #1a1020; font-weight: 700; font-size: 10px; }
+.uses-keys .place-label.is-bare.is-near { display: flex; padding: 0; background: none; box-shadow: none; }
+.uses-keys .place-label.is-bare.is-near::after, .uses-keys .place-label--mark.is-near::after { box-shadow: 0 0 0 2px #0d0f1f; }
 
 .world-hint {
     margin: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); text-align: center;

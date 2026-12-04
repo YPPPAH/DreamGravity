@@ -123,7 +123,7 @@ test('a save from before the separate counts: its golden and rainbow cards get n
     const a = await w.send('ana', []);
     assert.equal(a.status, 200);
     const id = old.ana.card.id;
-    assert.equal(a.body.save.v, 7);
+    assert.equal(a.body.save.v, 8);
     assert.deepEqual(Object.keys(a.body.save.cards).filter((uid) => uid.includes('__')).sort(), [`${id}__gold#1`, `${id}__gold#2`, `${id}__rainbow#1`]);
     assert.deepEqual(a.body.save.cards[`${id}__gold#1`], { ...old.ana.card, n: 1, m: 'gold' }, 'the oldest takes the first number; the card itself is as it was');
     assert.equal(a.body.save.cards[`${id}__gold#2`].at, NOW + 5);
@@ -143,6 +143,17 @@ test('a save from before the separate counts: its golden and rainbow cards get n
     const all = [...Object.keys(a.body.save.cards), ...Object.keys(b.body.save.cards)];
     assert.equal(new Set(all).size, all.length);
     assert.equal(w.data().serials[`${id}__gold`], sameDesign ? 4 : 2);
+});
+
+test('teams are changed on the server like the squad', async () => {
+    const w = world();
+    const r = await w.send('ana', [{ type: 'openPack', pack: 'starter' }, { type: 'autoSquad' }, { type: 'setTeam', team: 3, squad: [{ c: 'x' }] }]);
+    assert.deepEqual(r.body.results.map((x) => x.error), [undefined, undefined, undefined]);
+    const first = r.body.save.teams[0];
+    assert.deepEqual([r.body.save.team, r.body.save.squad.map((slot) => slot.c), first.every((slot) => r.body.save.cards[slot.c])], [3, [null, null, null], true], 'only the team\'s number is listened to');
+    const back = await w.send('ana', [{ type: 'setSquad', slot: 0, role: 'c', uid: first[2].c }, { type: 'setTeam', team: 0 }, { type: 'setTeam', team: 9 }]);
+    assert.deepEqual(back.body.results.map((x) => x.error), [undefined, undefined, 'There is no such team.']);
+    assert.deepEqual([back.body.save.team, back.body.save.squad, back.body.save.teams[3]], [0, first, [{ c: first[2].c, e: null, b: null }, { c: null, e: null, b: null }, { c: null, e: null, b: null }]]);
 });
 
 test('what the browser sends cannot give a player anything', async () => {

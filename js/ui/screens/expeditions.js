@@ -3,7 +3,7 @@
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { levelOf, valueOf, uidOf } from '../../game/cards.js';
-import { squadUids } from '../../game/ops.js';
+import { squadUids, teamsWith } from '../../game/ops.js';
 import { tierOf, returnsAt, awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
 import { now } from '../platform.js';
@@ -71,7 +71,8 @@ function expeditionsPart(ui) {
         h('span', { class: 'pick-text' },
             h('span', { class: 'pick-name' }, icon(`el-${def.element}-lg`, T.elementNames[def.element]), ` ${def.name}`, h('span', { class: 'soft' }, ` #${c.n}`)),
             h('span', { class: 'pick-sub' }, `LV ${levelOf(c.xp)}  Value ${num(valueOf(c))}`)),
-        pick.cards.has(uid) ? h('span', { class: 'pick-where' }, 'Going') : null);
+        // a creature of a team that is not in use may go: its team waits for it
+        pick.cards.has(uid) ? h('span', { class: 'pick-where' }, 'Going') : teamsWith(s, uid).length ? h('span', { class: 'pick-where pick-where--soft' }, `Team ${teamsWith(s, uid).map((i) => i + 1).join(', ')}`) : null);
     }));
 
     return {

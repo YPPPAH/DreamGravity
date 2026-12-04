@@ -41,6 +41,10 @@ function thing(tag, cls, [x, y], [w, ht], z, attrs = {}) {
 }
 
 /** A picture that may be a strip of frames side by side. */
+// The marks that can float over a place (drawn by tools/art/icons.py, MARKS there): a strip of frames,
+// each `size` pixels, shown `ms` long.
+const MARKS = { fight: { size: [17, 16], frames: 4, ms: 170 }, sleep: { size: [20, 15], frames: 4, ms: 520 } };
+
 function picture(src, frames = 1, ms = 0) {
     const img = pix(src, '');
     if (frames > 1) {
@@ -114,12 +118,14 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
             const hit = placeAt(x, y);
             if (hit) visit(hit); else tapGround(x, y);
         });
-        const status = h('i');
-        const label = h('button', { type: 'button', class: 'place-label', tabindex: '-1', 'aria-hidden': 'true', data: { place: id }, style: { '--x': p.label[0], '--y': p.label[1] } }, h('b', null, p.name), status);
+        // What floats over a place: nothing for most (the picture says what it is), a line or two of
+        // words for a few, a small moving mark for the Farm. update() fills it in.
+        const [mark, named, status] = [h('span', { class: 'place-mark' }), h('b'), h('i')];
+        const label = h('button', { type: 'button', class: 'place-label is-bare', tabindex: '-1', 'aria-hidden': 'true', data: { place: id }, style: { '--x': p.label[0], '--y': p.label[1] } }, mark, named, status);
         label.addEventListener('click', (e) => { e.stopPropagation(); visit(id); });
         things.append(btn);
         labels.append(label);
-        places[id] = { ...p, id, btn, img, label, status };
+        places[id] = { ...p, id, btn, img, label, mark, named, status };
     }
     for (const p of S.props) {
         const el = thing('span', `prop ${p.frames > 1 ? 'strip' : ''}`.trim(), p.at, p.size, p.base, { 'aria-hidden': 'true' });
@@ -606,17 +612,30 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
             box.classList.toggle('is-quiet', !active);
             box.inert = !active;                       // nothing behind an open menu can be reached by the keyboard
         },
-        /** What each place's name plate says: { [id]: { status, alert } } */
+        /**
+         * How each place stands: { [id]: { status, plate } }. `status` is said to a screen reader with
+         * the place's name. `plate` is what floats over the place, for the few that show anything:
+         * { text } a line of words, { name: true, text } the place's name over them, { mark } one of MARKS.
+         */
         update(info) {
             for (const p of Object.values(places)) {
                 const now = info[p.id] || {};
                 const text = now.status || '';
                 if (text !== p.said) {                     // asked every second: only what changed is touched
                     p.said = text;
-                    p.status.textContent = text;
                     p.btn.setAttribute('aria-label', text ? `${p.name}. ${text}` : p.name);
                 }
-                p.label.classList.toggle('is-alert', !!now.alert);
+                const plate = now.plate || null;
+                const shown = JSON.stringify(plate);
+                if (shown === p.shown) continue;
+                p.shown = shown;
+                p.label.classList.toggle('is-bare', !plate);
+                p.label.classList.toggle('place-label--mark', !!plate?.mark);
+                p.named.textContent = plate?.name ? p.name : '';
+                p.status.textContent = plate?.text || '';
+                const m = MARKS[plate?.mark];
+                p.label.dataset.mark = m ? plate.mark : '';
+                p.mark.replaceChildren(...(m ? [h('span', { class: 'strip', style: { '--w': m.size[0], '--h': m.size[1] } }, picture(`assets/icon/mark-${plate.mark}.png`, m.frames, m.ms))] : []));
             }
         },
         setHint(text) {

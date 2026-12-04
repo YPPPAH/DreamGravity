@@ -25,16 +25,19 @@ Escape and the browser's own Back all return to the world.
 |---|---|
 | Cave | The Trail and the Daily Hunt: the fights you play yourself |
 | Training ring | The Farm. While it runs, one of your squad is seen sparring there with one of the stage's creatures, and the pair changes every few seconds |
-| Signpost | Trips (expeditions). Its name plate shows the time left |
-| Chest | Your cards, your squad, and your items: the packs waiting to be opened and your materials |
+| Signpost | Trips (expeditions) |
+| Chest | Your cards, your squad with its five teams, and your items: the packs waiting to be opened and your materials |
 | Book | The index of every creature |
 | Forge | The index of every equipment, blessing and material |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
 | Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, and two places that are still to come, the Fishing Pond and the Neighborhood |
 
-The gear in the top bar opens the settings. Each place has a name plate with a second line that
-changes with the game ("Stage 7 · Hunt", "2 packs to open", "29 min", "Back!"), and a one-line hint
-under the world tells a new player what to do next.
+The gear in the top bar opens the settings. Nothing is written over most places: the pictures say
+what they are. Three kinds have something over them. The cave says the next stage ("Stage 7"). The
+Farm shows two swords meeting while it runs and z's while it is stopped (`mark-fight.png` and
+`mark-sleep.png` in `assets/icon`, drawn by `tools/art/icons.py`). A place that is not open yet
+says "Coming soon" under its name. A one-line hint under the world tells what to do next, and it is
+what says that a pack, an expedition or a present is waiting.
 
 On a phone held upright the whole outpost fits the screen and stays still. On a screen too small for
 that (a phone on its side) the view follows the character instead.
@@ -44,7 +47,7 @@ stops to use it, and the grid of ground that can be walked on. That file and eve
 world are written by `tools/art/world.py` (run through `tools/art/build.py`), so the pictures and the
 places can never drift apart. To move a place, change it there and run the build. `js/ui/world.js`
 draws the world and moves the character, `js/ui/path.js` finds the way, and `js/ui/places.js` says
-what each place opens and what its name plate shows.
+what each place opens and what floats over it (`worldInfo`).
 
 The world map is made the same way: `tools/art/worldmap.py` draws the land and each place on it and
 the build writes `js/data/worldmap.js`. Which places can be visited is one line in
@@ -143,6 +146,12 @@ There are three ways to play, and each gives something different:
   do, stat by stat. The top of a card shows its value, its level and its serial number, and a
   creature's damage and health stand beside its name. The value is the rolls and the rarity; it does
   not change when the card levels up.
+- **Teams.** Five squads are kept (`teams.count` in the tuning file), so there can be one for each
+  kind of enemy. One is in use: it is the squad that fights and farms. The row of numbers on the
+  Squad tab and in the cave changes it; each number shows the elements of that team's creatures. A
+  card may be in several teams. A card in any team cannot be fed away. A creature of a team that is
+  not in use may go on an expedition, and that team cannot be taken into use until it is back. In
+  the save, `squad` is the team in use, `team` its number, and `teams` the others.
 - **Tiers.** A rarer creature is a stronger design, counts for more, and can reach a higher level:
 
   | Tier | Value | Highest level |

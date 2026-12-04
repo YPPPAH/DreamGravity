@@ -109,6 +109,81 @@ def _swirl_large():
     return sp.img
 
 
+# ------------------------------------------------- marks over the training ring
+# What floats over the Farm in the outpost in place of words: two swords meeting while it runs, a row of
+# z's while it is stopped. Each is a strip of frames side by side (MARKS says how many and how wide;
+# js/ui/world.js shows one frame at a time).
+MARKS = {'mark-fight': (17, 16, 4), 'mark-sleep': (20, 15, 4)}        # name: frame width, height, frames
+
+
+def _strip(frames, w, h):
+    img = Img(w * len(frames), h)
+    for i, layers in enumerate(frames):
+        for sp in layers:                          # a frame is one or more drawings, the later over the earlier
+            for y in range(h):
+                for x in range(w):
+                    c = sp.img.get(x, y)
+                    if c[3]:
+                        img.put(i * w + x, y, c)
+    return img
+
+
+def _fight():
+    """Two crossed swords that knock together: a spark flies where they meet, and they spring apart a little."""
+    from sprite import Sprite
+    w, h, n = MARKS['mark-fight']
+
+    def sword(flip, dx):
+        """One sword from a lower corner to the far upper one, outlined. `dx` moves it sideways."""
+        sp = Sprite(w, h, 0, 0, 1)
+        at = lambda i, ox=0, oy=0: ((w - 1 - (3 + i + ox) if flip else 3 + i + ox) + dx, 14 - i + oy)
+        sp.dot(*at(0), '#ffd24a')                                   # pommel
+        for i in (1, 2):
+            sp.dot(*at(i), '#a86a1e')                               # grip
+        for k in (-2, -1, 0, 1, 2):
+            sp.dot(*at(3, k, k), '#ffd24a' if abs(k) < 2 else '#e89a2c')   # guard, across the blade
+        for i in range(4, 11):
+            sp.dot(*at(i), '#f4f8fc')                               # blade
+            sp.dot(*at(i, 1, 0), '#a8b8c8')                         # its shaded edge
+        sp.dot(*at(11), '#f4f8fc')                                  # tip
+        sp.outline(O)
+        return sp
+
+    def spark(dots):
+        sp = Sprite(w, h, 0, 0, 1)
+        for (x, y, c) in dots:
+            sp.dot(x, y, c)
+        return sp
+    Y, W, N = '#ffd24a', '#fffbe0', '#e89a2c'
+    big = [(8, 7, W), (8, 6, W), (8, 5, Y), (8, 4, Y), (8, 8, W), (7, 7, W), (9, 7, W), (6, 7, Y), (10, 7, Y), (5, 7, Y), (11, 7, Y),
+           (6, 5, Y), (10, 5, Y), (5, 4, N), (11, 4, N), (8, 2, N), (8, 9, Y)]
+    small = [(8, 7, W), (8, 6, Y), (7, 7, Y), (9, 7, Y), (8, 8, Y), (5, 3, N), (11, 3, N), (8, 3, N)]
+    return _strip([
+        [sword(True, 0), sword(False, 0)],
+        [sword(True, 0), sword(False, 0), spark(big)],
+        [sword(True, 1), sword(False, -1), spark(small)],
+        [sword(True, 1), sword(False, -1)],
+    ], w, h)
+
+
+def _sleep():
+    """z, then z Z, then z Z Z rising to the right, then the first one gone: someone is asleep."""
+    from sprite import Sprite
+    w, h, n = MARKS['mark-sleep']
+
+    def zed(x, y, size, c):
+        sp = Sprite(w, h, 0, 0, 1)
+        for i in range(size):
+            sp.dot(x + i, y, c)
+            sp.dot(x + i, y + size - 1, c)
+        for i in range(1, size - 1):
+            sp.dot(x + size - 1 - i, y + i, c)
+        sp.outline(O)
+        return sp
+    a, b, c = (1, 10, 4, '#9fd4ff'), (7, 5, 5, '#cfe6ff'), (13, 1, 6, '#ffffff')
+    return _strip([[zed(*a)], [zed(*a), zed(*b)], [zed(*a), zed(*b), zed(*c)], [zed(*b), zed(*c)]], w, h)
+
+
 def build():
     """{file name without .png: Img}"""
     out = {}
@@ -123,4 +198,6 @@ def build():
         out[name] = _icon(ARROW, pal(a=colour), 7)
     out['elder'] = _icon(ELDER[0], ELDER[1], 9)
     out['favicon'] = _icon(FAVICON[0], FAVICON[1], 16)
+    out['mark-fight'] = _fight()
+    out['mark-sleep'] = _sleep()
     return out

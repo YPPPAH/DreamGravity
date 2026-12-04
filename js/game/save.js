@@ -7,10 +7,13 @@ import { cleanName, isLook } from './profile.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
+
+/** A squad with nobody in it. */
+export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 
 export function newSave(seed, now) {
     return {
@@ -23,7 +26,9 @@ export function newSave(seed, now) {
         serials: {},                     // count (a design, or a design's variation) -> cards created so far
         index: {},                       // card id -> { n, first, best }
         counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
-        squad: [0, 1, 2].map(() => ({ c: null, e: null, b: null })),
+        squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
+        team: 0,                         // which of the teams the squad is
+        teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
         progress: { cleared: 0 },
         farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
         expeditions: [],                 // { no, tier, start, cards: [uid] }
@@ -73,6 +78,8 @@ const MIGRATIONS = {
         }
         return rekey(out);
     },
+    // 7 -> 8: teams. The squad becomes the first of them, and the others start empty
+    7: (s) => ({ ...s, v: 8, team: 0, teams: Array.from({ length: T.teams.count }, () => null) }),
 };
 
 /** The variation a stored card really is: one the game knows, on a card that has stats. Else null. */
@@ -95,6 +102,11 @@ export function rekey(save) {
     save.cards = cards;
     if (Array.isArray(save.squad)) {
         for (const slot of save.squad) for (const role of ['c', 'e', 'b']) if (slot && slot[role] != null) slot[role] = to[slot[role]] ?? null;
+    }
+    if (Array.isArray(save.teams)) {
+        for (const team of save.teams) {
+            if (Array.isArray(team)) for (const slot of team) for (const role of ['c', 'e', 'b']) if (slot && slot[role] != null) slot[role] = to[slot[role]] ?? null;
+        }
     }
     if (Array.isArray(save.expeditions)) {
         for (const e of save.expeditions) if (e && Array.isArray(e.cards)) e.cards = e.cards.map((uid) => to[uid]).filter(Boolean);
@@ -154,6 +166,24 @@ export function validate(save) {
             if (!card || CARDS[card.id].kind !== kinds[role]) slot[role] = null;
         }
     }
+    // The teams. `team` is the one in use: it is the squad, and its place in `teams` is null. Every
+    // other team is null while it is empty, or three slots like the squad's, holding cards that exist, each once in that team.
+    // (A card may be in several teams.) A save from before teams, or a broken list, gets empty ones.
+    save.team = Number.isInteger(save.team) && save.team >= 0 && save.team < T.teams.count ? save.team : 0;
+    const kept = Array.isArray(save.teams) ? save.teams : [];
+    save.teams = Array.from({ length: T.teams.count }, (_, i) => {
+        if (i === save.team) return null;
+        const seen = new Set();
+        const team = emptySquad().map((slot, n) => {
+            for (const role of Object.keys(kinds)) {
+                const uid = Array.isArray(kept[i]) && isObj(kept[i][n]) ? kept[i][n][role] : null;
+                const card = typeof uid === 'string' ? save.cards[uid] : null;
+                if (card && CARDS[card.id].kind === kinds[role] && !seen.has(uid)) { slot[role] = uid; seen.add(uid); }
+            }
+            return slot;
+        });
+        return seen.size ? team : null;                 // a team with nobody in it takes no room
+    });
     // an expedition keeps only creatures that still exist, and nothing can be out and in the squad at once
     for (const e of save.expeditions) e.cards = (e.cards || []).filter((uid) => save.cards[uid] && CARDS[save.cards[uid].id].kind === 'creature');
     save.expeditions = save.expeditions.filter((e) => e.cards.length && T.expedition.tiers.some((t) => t.id === e.tier) && Number.isFinite(e.start));
