@@ -209,9 +209,9 @@ async function walk(name) {
     await visit('forge');
     await shot('forge');
     check(await page.locator('.grid .card').count() === 32, `the forge should hold the 28 equipment and blessings and the 4 materials (it holds ${await page.locator('.grid .card').count()})`);
-    // the cards of the book and the forge are a size smaller than the cards in the chest, and more than one fits a row
+    // the cards of the book and the forge are the size of the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
-    check(small.w < chestCard && small.perRow >= 2, `the forge's cards should be smaller than the chest's (${small.w} against ${chestCard}) and stand side by side (${small.perRow} a row)`);
+    check(small.w === chestCard && small.perRow >= 2, `the forge's cards should be the size of the chest's (${small.w} against ${chestCard}) and stand side by side (${small.perRow} a row)`);
 
     // ---- the cave: a hand-played battle on the Trail
     await visit('cave');

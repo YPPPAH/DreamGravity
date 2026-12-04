@@ -36,18 +36,17 @@
 
 /* ---------------------------------------------------------------- cards */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 14px 4px; justify-items: center; padding: 6px 0; }
-@media (min-width: 720px) { .grid { grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 18px 6px; } }
 .index-row { margin-top: 14px; }
-/* The book and the forge show every design there is, so their cards are a size smaller than the
-   cards you own: more of them fit a row. (On a phone that is 2.5 screen pixels to the art pixel,
-   which is only even where the screen is dense enough.) */
+/* Cards in a grid (the chest, the book, the forge) are a size smaller than a card on its own, so
+   that more of them fit a row. (On a phone that is 2.5 screen pixels to the art pixel, which is
+   only even where the screen is dense enough.) */
 @media (min-width: 720px) {
-    .index .card--tile { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; }
-    .index .grid { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 14px 4px; }
+    .grid .card--tile { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 14px 4px; }
 }
 @media (max-width: 719.98px) and (min-resolution: 1.5dppx) {
-    .index .card--tile { --u: 2.5px; --f-big: 16px; --f-name: 11px; --f-bar: 10px; --f-small: 10px; --f-meta: 9px; --f-tag: 8px; }
-    .index .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 4px; }
+    .grid .card--tile { --u: 2.5px; --f-big: 16px; --f-name: 11px; --f-bar: 10px; --f-small: 10px; --f-meta: 9px; --f-tag: 8px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 4px; }
 }
 .index-about { margin: 12px 0 0; }
 .detail { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
