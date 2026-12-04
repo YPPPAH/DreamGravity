@@ -90,6 +90,8 @@ function daily(ui) {
     };
 }
 
+const STILL = -2;                        // what the Farm's board shows while the Farm is stopped
+
 function farm(ui) {
     const s = ui.store.save;
     if (!s.progress.cleared) {
@@ -100,7 +102,8 @@ function farm(ui) {
     const stage = s.farm.stage || s.progress.cleared;
     const squad = squadUnits(s);
     const status = h('p', { class: 'farm-won', role: 'status' });
-    const levels = h('div', { class: 'farm-levels' });
+    const levels = s.squad.map(() => h('span', { class: 'unit-xp' }));     // one for each squad place: it sits in that creature's tile on the board
+    const under = (u) => (u.side === 0 ? levels[u.slot] : null);
     const arena = h('div', { class: 'farm-arena' });
     let token = 0;
     // The Farm really runs on the server, which answers every half minute. Between answers the board
@@ -128,17 +131,18 @@ function farm(ui) {
     const drawLevels = () => {
         const save = ui.store.save;
         const top = topLevel(save.cards);
-        fill(levels, save.squad.map((slot) => {
+        save.squad.forEach((slot, i) => {
             const card = save.cards[slot.c];
-            if (!card) return null;
+            if (!card || !levels[i]) return;
             const lv = levelInfo(card.xp);
             const max = isMaxLevel(card);
-            return h('div', { class: 'xp' },
-                h('span', { class: 'xp-name' }, `${CARDS[card.id].name}  LV ${lv.level}${max ? ' (max)' : ''}`,
-                    // a card below the player's highest level catches up: its Farm XP counts several times
-                    isCatchingUp(card, top) ? h('span', { class: 'catchup-tag', title: `Catching up: Farm XP x${T.catchUp.xpPct / 100} until it is level ${Math.min(top, T.level.max[CARDS[card.id].rarity] ?? top)}` }, icon('xp', ''), ` x${T.catchUp.xpPct / 100}`) : null),
-                h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: max ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })));
-        }));
+            levels[i].title = max ? `Level ${lv.level}, its highest` : `Level ${lv.level}: ${num(lv.into)}/${num(lv.need)} XP`;
+            fill(levels[i],
+                h('span', { class: 'unit-lv' }, `LV ${lv.level}`),
+                h('span', { class: `xp-bar ${max ? 'is-max' : ''}`.trim() }, h('span', { class: 'xp-fill', style: { width: max ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } }), max ? h('span', { class: 'xp-max' }, 'MAX') : null),
+                // a card below the player's highest level catches up: its Farm XP counts several times
+                isCatchingUp(card, top) ? h('span', { class: 'catchup-tag', title: `Catching up: Farm XP x${T.catchUp.xpPct / 100} until it is level ${Math.min(top, T.level.max[CARDS[card.id].rarity] ?? top)}` }, `x${T.catchUp.xpPct / 100}`) : null);
+        });
     };
     // "12 games won in stage 3": the count starts again when the stage is changed
     const drawStatus = () => {
@@ -146,7 +150,17 @@ function farm(ui) {
         fill(status, h('strong', null, num(f.wins)), ` ${f.wins === 1 ? 'game' : 'games'} won in stage ${num(f.stage || stage)}`);
     };
     const watch = () => {
-        if (!base || !arena.isConnected) return;         // nothing to show, or the screen is not on the page yet
+        if (!arena.isConnected) return;                  // the screen is not on the page yet
+        if (!base) {                                     // stopped: the squad stands ready, so each level has its creature
+            const save = ui.store.save;
+            if (showing === STILL || !squadUnits(save).some(Boolean)) return;
+            showing = STILL;
+            token++;
+            const board = createBoard(replayStart({ sides: [squadUnits(save), stageEnemies(stage)] }), { under });
+            board.log('Stopped');
+            fill(arena, board.el);
+            return;
+        }
         let left = base.doneMs + performance.now() - base.at;
         let no = base.no;
         for (let guard = 0; guard < 500 && left >= fightNo(no).ms; guard++) left -= fightNo(no++).ms;
@@ -154,7 +168,7 @@ function farm(ui) {
         if (no === showing) return;
         showing = no;
         const mine = ++token;
-        const board = createBoard(replayStart(fight));
+        const board = createBoard(replayStart(fight), { under });
         fill(arena, board.el);
         const actions = fight.events.filter((e) => e.t === 'action').length || 1;
         const seconds = Math.max(1, (fight.ms - left) / 1000);
@@ -182,8 +196,7 @@ function farm(ui) {
                     button('+', () => set(s.farm.on, stage + 1), { disabled: stage >= s.progress.cleared, title: 'Later stage' }),
                     button('Max', () => set(s.farm.on, s.progress.cleared), { disabled: stage >= s.progress.cleared, title: 'The highest stage you have beaten' })),
                 button(s.farm.on ? 'Stop' : 'Start', () => set(!s.farm.on), { cls: s.farm.on ? 'btn--big' : 'btn--go btn--big', disabled: !squad.some(Boolean) })),
-            arena,
-            h('div', { class: 'panel' }, h('h2', { class: 'head' }, 'Your squad'), levels)),
+            arena),
         onTick() { watch(); },
         onSync() {
             const f = ui.store.save.farm;

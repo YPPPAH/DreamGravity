@@ -369,6 +369,14 @@ async function walk(name) {
     // ---- the training ring: the Farm, which runs on the server's clock
     if (won) {
         await visit('farm');
+        // each creature's level and XP sit in its own tile on the board, also while the Farm is stopped
+        const levelsOn = () => page.evaluate(() => ({
+            mine: [...document.querySelectorAll('.farm-arena .unit--mine')].map((u) => /^LV \d+$/.test(u.querySelector('.unit-xp .unit-lv')?.textContent || '') && !!u.querySelector('.unit-xp .xp-fill')),
+            foes: document.querySelectorAll('.farm-arena .unit--foe .unit-xp').length,
+            loose: document.querySelectorAll('.unit-xp').length - document.querySelectorAll('.farm-arena .unit--mine > .unit-xp').length,
+        }));
+        const still = await levelsOn();
+        check(still.mine.length >= 1 && still.mine.every(Boolean) && still.foes === 0 && still.loose === 0, `a stopped Farm should show the squad with each level under its creature (${JSON.stringify(still)})`);
         await shot('farm');
         await click('Start');
         // the fight on the board should be moving straight away, not only from the second fight on
@@ -379,6 +387,8 @@ async function walk(name) {
         await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(90 * 1000); await __dg.store.sync(); })()');
         await page.waitForTimeout(1500);
         await shot('farm-running');
+        const running = await levelsOn();
+        check(running.mine.length >= 1 && running.mine.every(Boolean) && running.foes === 0 && running.loose === 0, `a running Farm should show each level under its creature (${JSON.stringify(running)})`);
         const f = await dg('__dg.store.save.farm');
         const farmSays = (await page.locator('.farm-won').innerText()).replace(/\s+/g, ' ').trim();
         check(farmSays === `${f.wins} ${f.wins === 1 ? 'game' : 'games'} won in stage 1`, `the Farm should say how many games were won in the stage (it says "${farmSays}")`);

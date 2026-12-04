@@ -20,7 +20,10 @@ export function unitChip(u) {
             h('span', { class: 'chip-sub soft' }, u.ability.name)));
 }
 
-export function createBoard(initial, { onPick = null } = {}) {
+/**
+ * `under(unit)` may give something to show right under a unit's health: the Farm puts the creature's level there.
+ */
+export function createBoard(initial, { onPick = null, under = null } = {}) {
     const tiles = {};
     let state = initial;
     const logEl = h('div', { class: 'board-log', role: 'log', 'aria-live': 'polite' });
@@ -39,6 +42,7 @@ export function createBoard(initial, { onPick = null } = {}) {
         h('span', { class: 'unit-top' }, icon(`el-${u.element}-lg`, T.elementNames[u.element]), h('span', { class: 'unit-name' }, u.name)),
         h('span', { class: 'unit-art' }, pix(`assets/art/${u.cardId}.png`, ''), u.elder ? icon('elder', 'Boss', 'unit-elder') : null, floats),
         h('span', { class: 'unit-hp' }, hpFill, hpNum),
+        under ? under(u) : null,
         h('span', { class: 'unit-row' }, h('span', { class: 'unit-dmg' }, icon('dmg', 'Damage'), ` ${num(u.dmg)}`), shield, pips),
         st);
         return { el, hpFill, hpNum, shield, pips, st, floats, maxHp: u.maxHp, cost: u.cost, name: u.name, side: u.side };
