@@ -3,7 +3,7 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { mint, serialGiver } from './cards.js';
+import { mint, serialGiver, countOf } from './cards.js';
 
 export const tierOf = (id) => T.expedition.tiers.find((t) => t.id === id) || null;
 
@@ -38,4 +38,4 @@ export function expeditionLoot({ seed, no, tier, elements, serials, given = null
 }
 
 /** The designs that expedition will bring back, in order, so their numbers can be fetched first. */
-export const lootDesigns = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => c.id);
+export const lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));

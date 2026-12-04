@@ -35,8 +35,10 @@ drop trigger if exists saves_touch on public.saves;
 create trigger saves_touch before update on public.saves for each row execute function public.saves_touch();
 
 -- ---------------------------------------------------------------- card numbers and the ledger
--- serials: how many of each card design exist. cards: every card ever created and who it was created
--- for. A card is real only if it is in this ledger. Only the server can add to either.
+-- serials: how many cards of each count exist. A count is a card design ('ember_fox') or the golden or
+-- rainbow cards of one ('ember_fox__gold'): each is numbered from 1 by itself. cards: every card ever
+-- created (card_id is its count) and who it was created for. A card is real only if it is in this
+-- ledger. Only the server can add to either.
 create table if not exists public.serials (
     card_id text primary key,
     n       bigint not null default 0

@@ -271,7 +271,6 @@ test('a version 5 save comes over as it is: the new cards and the second pack ar
     const now6 = started();
     const v5 = { ...structuredClone(now6), v: 5 };
     const up = migrate(JSON.stringify(v5));
-    assert.equal(SAVE_VERSION, 6);
     assert.deepEqual(up, now6);
     // a Rare card that was at the old limit of level 30 may now go on to 35
     const lion = { id: 'sun_lion', n: 1, q: evenQuality('sun_lion', 50), xp: totalXpFor(30), at: NOW };
@@ -442,6 +441,12 @@ test('about every second Daily Hunt win gives a Mutated Pack in place of the Sta
     const opened = op(yes.save, { type: 'openPack', pack: 'mutated' });
     assert.equal(opened.result.cards.length, 3);
     assert.ok(opened.result.cards.every((c) => ['gold', 'rainbow'].includes(opened.save.cards[c.uid].m)));
+    // each is the first of its own count, whatever number the plain cards of its design have reached
+    for (const { uid } of opened.result.cards) {
+        const card = opened.save.cards[uid];
+        assert.deepEqual([uid, card.n, opened.save.serials[`${card.id}__${card.m}`]], [`${card.id}__${card.m}#1`, 1, 1]);
+        assert.equal(opened.save.serials[card.id], yes.save.serials[card.id], 'the plain count is not touched');
+    }
     assert.equal(opened.save.packs.mutated, 0);
     assert.throws(() => op(yes.save, { type: 'buyPack', pack: 'mutated' }), /not for sale/);
     // a save keeps the variation, and drops one it does not know or that sits on a material
@@ -452,6 +457,36 @@ test('about every second Daily Hunt win gives a Mutated Pack in place of the Sta
     odd.cards['pebble#901'].m = 'gold';
     const cleaned = validate(odd);
     assert.deepEqual(['m' in cleaned.cards['ember_fox#900'], 'm' in cleaned.cards['pebble#901']], [false, false]);
+    // a golden card under a plain card's key is not let through
+    const wrong = give(opened.save, 'ember_fox', 902);
+    wrong.cards['ember_fox#902'].m = 'gold';
+    assert.throws(() => validate(wrong), /mislabelled/);
+});
+
+test('a version 6 save: its golden and rainbow cards go under keys of their own, and what names them follows', () => {
+    assert.equal(SAVE_VERSION, 7);
+    const now7 = started();
+    const [first] = now7.squad;
+    const fox = now7.cards[first.c];
+    // as version 6 held it: variations under the plain key, numbered in the plain count
+    const v6 = { ...structuredClone(now7), v: 6 };
+    v6.cards[first.c].m = 'gold';
+    v6.cards['ember_fox#40'] = { id: 'ember_fox', n: 40, q: evenQuality('ember_fox', 50), xp: 0, at: NOW, m: 'rainbow' };
+    v6.cards['ember_fox#41'] = { id: 'ember_fox', n: 41, q: evenQuality('ember_fox', 50), xp: 0, at: NOW, m: 'rainbow' };
+    v6.cards['ember_fox#42'] = { id: 'ember_fox', n: 42, q: evenQuality('ember_fox', 50), xp: 0, at: NOW };
+    v6.cards['pebble#7'] = { id: 'pebble', n: 7, q: {}, xp: 0, at: NOW, m: 'gold' };             // not a variation: a material has none
+    v6.expeditions = [{ no: 0, tier: T.expedition.tiers[0].id, start: NOW, cards: ['ember_fox#40'] }];
+    const up = migrate(JSON.stringify(v6));
+    const golden = `${fox.id}__gold#${fox.n}`;
+    assert.equal(up.v, 7);
+    assert.deepEqual(up.cards[golden], { ...fox, m: 'gold' });
+    assert.equal(up.squad[0].c, golden, 'the squad follows');
+    assert.deepEqual(up.expeditions[0].cards, ['ember_fox__rainbow#40'], 'and so does an expedition');
+    assert.deepEqual([first.c in up.cards, 'ember_fox#40' in up.cards, 'ember_fox#42' in up.cards, up.cards['pebble#7']], [false, false, true, { id: 'pebble', n: 7, q: {}, xp: 0, at: NOW }]);
+    assert.equal(Object.keys(up.cards).length, Object.keys(v6.cards).length, 'no card is lost');
+    // played by itself (no shared count), the next rainbow fox takes the number after the highest there is
+    assert.deepEqual([up.serials.ember_fox__rainbow, up.serials[`${fox.id}__gold`], up.serials[fox.id]], [41, fox.n, now7.serials[fox.id]]);
+    assert.deepEqual(migrate(up), up, 'a second time changes nothing');
 });
 
 test('the clock: open time, away time, and no reward for moving the clock', () => {

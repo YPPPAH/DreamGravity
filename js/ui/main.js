@@ -2,7 +2,7 @@
 // opens, overlays, and the once-a-second tick.
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
-import { migrate } from '../game/save.js';
+import { migrate, SAVE_VERSION } from '../game/save.js';
 import { isPerfect } from '../game/cards.js';
 import { stageInfo } from '../game/stages.js';
 import { profileOf } from '../game/profile.js';
@@ -50,7 +50,8 @@ async function boot() {
     }
     // the copy this browser kept shows the game at once; without one, the first answer from the server does
     let save = null;
-    try { const cached = loadCache(backend.user().id); if (cached) save = migrate(cached); } catch { /* an old copy: ask the server */ }
+    // (a copy of an earlier save version is not shown: the server may give its cards other keys)
+    try { const cached = loadCache(backend.user().id); if (cached && cached.v === SAVE_VERSION) save = migrate(cached); } catch { /* an old copy: ask the server */ }
     if (!save) {
         try {
             const first = await backend.play([]);

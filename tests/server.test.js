@@ -66,6 +66,85 @@ test('a Beginner Pack is bought and opened on the server, and its extra card get
     for (const [card, top] of Object.entries(w.data().serials)) assert.equal(ledger.filter((x) => x.startsWith(`${card}#`)).length, top, `${card}: numbered 1 to ${top} with none left out`);
 });
 
+test('golden and rainbow cards take their numbers from counts of their own, shared by everyone', async () => {
+    const w = world();
+    const made = {};                                   // count -> the numbers handed out, in order
+    const plainBefore = {};
+    for (let i = 0; i < 40; i++) {
+        const user = `p${i}`;
+        const first = await w.send(user, [{ type: 'openPack', pack: 'starter' }]);
+        for (const c of Object.values(first.body.save.cards)) plainBefore[c.id] = Math.max(plainBefore[c.id] || 0, c.n);
+        const v = w.data();
+        v.saves[user].data.packs.mutated = 1;                        // as if won in the Daily Hunt
+        w.store.set(v);
+        const r = await w.send(user, [{ type: 'openPack', pack: 'mutated' }]);
+        assert.equal(r.body.results[0].error, undefined);
+        for (const { uid } of r.body.results[0].result.cards) {
+            const card = r.body.save.cards[uid];
+            const count = `${card.id}__${card.m}`;
+            assert.ok(['gold', 'rainbow'].includes(card.m));
+            assert.equal(uid, `${count}#${card.n}`);
+            (made[count] ||= []).push(card.n);
+        }
+    }
+    for (const [count, numbers] of Object.entries(made)) {
+        assert.deepEqual(numbers, numbers.map((_, i) => i + 1), `${count}: 1, 2, 3 with none left out, whoever opened the pack`);
+        assert.equal(w.data().serials[count], numbers.length);
+    }
+    assert.ok(Object.keys(made).some((c) => c.endsWith('__gold')) && Object.keys(made).some((c) => c.endsWith('__rainbow')));
+    // the plain count of a design went no further than the Starter Packs took it
+    for (const [id, top] of Object.entries(plainBefore)) assert.equal(w.data().serials[id], top);
+    const ledger = w.data().cards.map((c) => `${c.card}#${c.n}`);
+    assert.equal(new Set(ledger).size, ledger.length, 'no two cards in the game are the same card');
+    for (const user of ['p0', 'p39']) {
+        assert.deepEqual(w.data().cards.filter((c) => c.owner === user).map((c) => `${c.card}#${c.n}`).sort(), Object.keys(w.data().saves[user].data.cards).sort(), 'a card\'s key is its entry in the ledger');
+    }
+});
+
+test('a save from before the separate counts: its golden and rainbow cards get numbers of the new counts, once', async () => {
+    const w = world();
+    // two players as version 6 held them: a golden card under the plain key, with a number of the plain count
+    const old = {};
+    for (const user of ['ana', 'ben']) {
+        const r = await w.send(user, [{ type: 'openPack', pack: 'starter' }, { type: 'autoSquad' }]);
+        const uid = r.body.save.squad[0].c;
+        old[user] = { uid, card: r.body.save.cards[uid] };
+        const v = w.data();
+        const data = v.saves[user].data;
+        data.v = 6;
+        data.cards[uid].m = 'gold';
+        // a second golden one of the same design, made later, and a rainbow one
+        data.cards[`${old[user].card.id}#90`] = { ...old[user].card, n: 90, at: NOW + 5, m: 'gold' };
+        data.cards[`${old[user].card.id}#91`] = { ...old[user].card, n: 91, at: NOW + 6, m: 'rainbow' };
+        w.store.set(v);
+    }
+    const sameDesign = old.ana.card.id === old.ben.card.id;
+    const ledgerBefore = w.data().cards.length;
+    const a = await w.send('ana', []);
+    assert.equal(a.status, 200);
+    const id = old.ana.card.id;
+    assert.equal(a.body.save.v, 7);
+    assert.deepEqual(Object.keys(a.body.save.cards).filter((uid) => uid.includes('__')).sort(), [`${id}__gold#1`, `${id}__gold#2`, `${id}__rainbow#1`]);
+    assert.deepEqual(a.body.save.cards[`${id}__gold#1`], { ...old.ana.card, n: 1, m: 'gold' }, 'the oldest takes the first number; the card itself is as it was');
+    assert.equal(a.body.save.cards[`${id}__gold#2`].at, NOW + 5);
+    assert.equal(a.body.save.squad[0].c, `${id}__gold#1`, 'the squad follows the card');
+    assert.ok(!(old.ana.uid in a.body.save.cards) && !(`${id}#90` in a.body.save.cards));
+    assert.equal(w.data().cards.length, ledgerBefore + 3);
+    assert.ok([`${id}__gold#1`, `${id}__gold#2`, `${id}__rainbow#1`].every((uid) => w.data().cards.some((c) => `${c.card}#${c.n}` === uid && c.owner === 'ana')));
+    // asked again, nothing is numbered a second time
+    const again = await w.send('ana', []);
+    assert.deepEqual(again.body.save.cards, a.body.save.cards);
+    assert.equal(w.data().cards.length, ledgerBefore + 3);
+    // the other player's cards go on from there when they are of the same design
+    const b = await w.send('ben', []);
+    const golden = Object.keys(b.body.save.cards).filter((uid) => uid.startsWith(`${old.ben.card.id}__gold#`)).sort();
+    assert.deepEqual(golden, sameDesign ? [`${id}__gold#3`, `${id}__gold#4`] : [`${old.ben.card.id}__gold#1`, `${old.ben.card.id}__gold#2`]);
+    // and a golden card opened afterwards takes the next number of that count
+    const all = [...Object.keys(a.body.save.cards), ...Object.keys(b.body.save.cards)];
+    assert.equal(new Set(all).size, all.length);
+    assert.equal(w.data().serials[`${id}__gold`], sameDesign ? 4 : 2);
+});
+
 test('what the browser sends cannot give a player anything', async () => {
     const w = world();
     await w.send('ana', [{ type: 'openPack', pack: 'starter' }]);

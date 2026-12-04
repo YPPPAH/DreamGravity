@@ -14,9 +14,9 @@ export function memoryDb(store) {
             store.set(db);
             return { data: structuredClone(row.data), rev: row.rev };
         },
-        async mint(user, designs) {
+        async mint(user, counts) {
             const db = read();
-            const out = designs.map((id) => {
+            const out = counts.map((id) => {
                 const n = db.serials[id] = (db.serials[id] || 0) + 1;
                 db.cards.push({ card: id, n, owner: user });
                 return n;

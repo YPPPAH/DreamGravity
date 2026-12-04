@@ -514,6 +514,48 @@ async function walk(name) {
     }
     await leave();
 
+    // ---- a Mutated Pack (handed over by the stand-in server, as the Daily Hunt would): golden and rainbow
+    //      cards, each numbered in a count of its own and kept under a key that says so
+    {
+        await page.evaluate(() => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            const data = cloud.db.saves[cloud.user.id].data;
+            data.packs.mutated = (data.packs.mutated || 0) + 1;
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+        });
+        await dg('__dg.store.sync()');
+        await visit('chest');
+        await tab('Items');
+        const before = await dg('Object.keys(__dg.store.save.cards)');
+        const plainCounts = await page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.serials);
+        await page.locator('.held-pack[data-pack="mutated"]').click();
+        await page.waitForSelector('.pack-open');
+        await page.locator('.pack-open').click();
+        await page.waitForSelector('.opening-cards .card--back');
+        await click('Turn all over');
+        await page.waitForFunction(() => !document.querySelector('.opening-cards .card--back'), null, { timeout: 5000 });
+        await page.waitForTimeout(300);
+        await shot('mutated-opened');
+        const got = await page.evaluate((had) => Object.entries(window.__dg.store.save.cards).filter(([uid]) => !had.includes(uid)).map(([uid, c]) => ({ uid, id: c.id, n: c.n, m: c.m })), before);
+        check(got.length === 3 && got.every((c) => ['gold', 'rainbow'].includes(c.m)), `a Mutated Pack should hold three golden or rainbow cards (${JSON.stringify(got)})`);
+        check(got.every((c) => c.uid === `${c.id}__${c.m}#${c.n}` && c.n === 1), `each should be the first of its own count, under a key that names it (${JSON.stringify(got)})`);
+        const ledger = await page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db);
+        check(got.every((c) => ledger.serials[`${c.id}__${c.m}`] === 1 && (ledger.serials[c.id] || 0) === (plainCounts[c.id] || 0)), 'the server should count them apart from the plain cards of their design');
+        check(await page.locator('.opening-cards .card--gold, .opening-cards .card--rainbow').count() === 3, 'and all three should be shown with their look');
+        check((await page.locator('.opening-cards .card').first().getAttribute('aria-label')).includes('number 1'), 'a golden card should show its own number');
+        await page.locator('.opening').getByRole('button', { name: /^(Done|Open next)/ }).last().click();
+        await leave();
+        // one of them goes into the squad like any card, and the server takes its key
+        const mine = got[0].uid;
+        const was = await dg('__dg.store.save.squad[0].c');
+        await page.evaluate((uid) => window.__dg.ui.act({ type: 'setSquad', slot: 0, role: 'c', uid }), mine);
+        await dg('__dg.store.sync()');
+        check(await dg('__dg.store.save.squad[0].c') === mine, `a golden card should go into the squad under its key (${await dg('__dg.store.save.squad[0].c')})`);
+        await page.evaluate((uid) => window.__dg.ui.act({ type: 'setSquad', slot: 0, role: 'c', uid }), was);
+        await dg('__dg.store.sync()');
+        check(await dg('__dg.store.save.squad[0].c') === was, 'and the squad should be as it was again');
+    }
+
     // ---- the campfire: the world map, with the Outpost and three places still to come
     await visit('map');
     await page.waitForSelector('.map-land img');

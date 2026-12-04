@@ -5,11 +5,11 @@ import { T, RARITY, elementPct } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS, rolledStat } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
+import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
 
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
-import { openPack, packSize, packDesigns, packOdds } from '../js/game/packs.js';
+import { openPack, packSize, packCounts, packOdds } from '../js/game/packs.js';
 import { expeditionLoot, tierOf, returnsAt } from '../js/game/expeditions.js';
 import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
 import { creatureText, attachmentText, elementLine, beatenBy } from '../js/game/describe.js';
@@ -302,7 +302,8 @@ test('packs: two for sale and one that is won, their size, serial numbers and re
         assert.deepEqual(a, openPack(id, ctx), 'same seed and pack number, same cards');
         assert.notDeepEqual(a.cards, openPack(id, { ...ctx, packNo: 1 }).cards);
         assert.deepEqual(ctx.serials, {}, 'the counters passed in are not changed');
-        assert.deepEqual(packDesigns(id, ctx), a.cards.map((c) => c.id), 'what a pack holds can be asked before it is opened');
+        assert.deepEqual(packCounts(id, ctx), a.cards.map((c) => countOf(c.id, c.m)), 'the counts its cards are numbered in can be asked before it is opened');
+        assert.deepEqual(packCounts(id, ctx).map((count) => count.split('__')[0]), a.cards.map((c) => c.id));
     }
     let serials = {};
     const seen = {};
@@ -578,4 +579,32 @@ test('a golden card has 1.25 times a plain card\'s stats and a rainbow card 1.5 
         assert.equal(mutationOf(plain), null);
         assert.equal(mutationOf({ ...plain, m: 'shiny' }), null, 'an unknown variation counts for nothing');
     }
+});
+
+test('a golden or rainbow card is numbered in a count of its own, apart from the plain cards and from each other', () => {
+    assert.deepEqual([countOf('ember_fox'), countOf('ember_fox', null), countOf('ember_fox', 'gold'), countOf('ember_fox', 'rainbow')], ['ember_fox', 'ember_fox', 'ember_fox__gold', 'ember_fox__rainbow']);
+    assert.deepEqual([uidOf({ id: 'ember_fox', n: 4 }), uidOf({ id: 'ember_fox', n: 4, m: 'gold' }), uidOf({ id: 'ember_fox', n: 4, m: 'rainbow' })], ['ember_fox#4', 'ember_fox__gold#4', 'ember_fox__rainbow#4']);
+    // no count can be taken for another, and every one is a name the database takes (tools/supabase/schema.sql)
+    const counts = CARD_IDS.flatMap((id) => [null, ...Object.keys(T.mutations)].map((m) => countOf(id, m)));
+    assert.equal(new Set(counts).size, counts.length);
+    for (const id of CARD_IDS) assert.ok(!id.includes('__'), `${id}: two underscores in a row are kept for variations`);
+    for (const m of Object.keys(T.mutations)) assert.match(m, /^[a-z]+$/);
+    for (const count of counts) assert.match(count, /^[a-z][a-z_]{1,40}$/, `${count} is a name the database takes`);
+    // packs opened one after another: every count runs 1, 2, 3 by itself
+    let serials = {};
+    const got = {};
+    for (let packNo = 0; packNo < 60; packNo++) {
+        const pack = ['starter', 'mutated', 'mutated_beginner'][packNo % 3];
+        const opened = openPack(pack, { seed: 9, packNo, serials, now: 0 });
+        serials = opened.serials;
+        for (const card of opened.cards) {
+            const count = countOf(card.id, card.m);
+            assert.equal(card.n, (got[count] || 0) + 1, `${count}: the next number of its own count`);
+            got[count] = card.n;
+        }
+    }
+    assert.deepEqual(serials, got);
+    const designs = Object.keys(got).filter((count) => !count.includes('__'));
+    assert.ok(designs.some((id) => got[`${id}__gold`] && got[`${id}__rainbow`]), 'some design came out plain, golden and rainbow');
+    assert.ok(Object.keys(got).every((count) => CARDS[count.split('__')[0]]));
 });

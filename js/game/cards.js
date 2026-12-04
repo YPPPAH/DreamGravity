@@ -1,7 +1,7 @@
 // Card instances: creating them, and working out level, stats and value from what is stored.
 //
 // A stored card is tiny: { id, n, q, xp, at }, and a variation also holds m ('gold' or 'rainbow')
-//   id  card design          n   serial number (one count per design, for everybody)
+//   id  card design          n   serial number, from the count countOf() names (one for everybody)
 //   q   the quality of each of its stats, 0-100: { damage, health } or { power }
 //   xp  experience           at  when it was created
 // Level, effective stats and value are always derived here, never stored, so retuning the curves in
@@ -9,7 +9,16 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, rolledStat } from '../data/cards.js';
 
-export const uidOf = (card) => `${card.id}#${card.n}`;
+/**
+ * The count a card's number comes from. A plain card is numbered among all plain cards of its design,
+ * a variation among the cards of that design with that variation: there is an Ember Fox #1, a Golden
+ * Ember Fox #1 and a Rainbow Ember Fox #1. (No design has two underscores in a row in its id, and the
+ * name fits what the database takes as a card id: tests/data.test.js checks both.)
+ */
+export const countOf = (id, m = null) => (m ? `${id}__${m}` : id);
+
+/** The key a card is kept under: its count and its number in it. */
+export const uidOf = (card) => `${countOf(card.id, card.m)}#${card.n}`;
 
 const need = [0];
 /** XP needed to go from level L to L + 1. */

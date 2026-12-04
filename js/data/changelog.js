@@ -4,6 +4,15 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.17.0', date: '2026-12-04', title: 'Own numbers for golden and rainbow cards',
+        notes: [
+            'Golden and rainbow cards are numbered by themselves: a design has a plain #1, a golden #1 and a rainbow #1.',
+            'The golden and rainbow cards you have got new numbers, counted from 1.',
+            'The Plaza is a village now, with houses round the square.',
+            'The advent calendar fills its whole menu, and its presents are pressed to open them.',
+        ],
+    },
+    {
         v: '0.16.0', date: '2026-12-04', title: 'The Plaza, and an advent calendar',
         notes: [
             'The Plaza is open: the campfire\'s map takes you there, and its signpost brings you back.',
@@ -49,14 +58,6 @@ export const CHANGELOG = [
             'A player who is away, or has the game open in another tab, stays in the outpost and shows "AFK zzz".',
             'Shop: only the packs and their prices. Tap a pack to see what is in it.',
             'Farm: how many games you won in the stage.',
-        ],
-    },
-    {
-        v: '0.13.0', date: '2026-12-03', title: 'A quality for every stat',
-        notes: [
-            'Every stat of a card rolls its own quality, 0 to 100.',
-            'Attack and health sit beside the card\'s name.',
-            'The top bar says when the game is being updated.',
         ],
     },
 ];

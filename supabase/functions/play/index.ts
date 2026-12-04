@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7a878e29ba2abd9489c69cd15999329680c69e2c782df15d413fa86063f240da","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"e5cf1a9247385710e3de21e68439fd74d54c2f343e3b75d1eb9e1ec3c05f65c6","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -797,7 +797,8 @@ function makeRng(seed) {
 }
 
 // js/game/cards.js
-var uidOf = (card) => `${card.id}#${card.n}`;
+var countOf = (id, m = null) => m ? `${id}__${m}` : id;
+var uidOf = (card) => `${countOf(card.id, card.m)}#${card.n}`;
 var need = [0];
 function xpForNext(L) {
   for (let i = need.length; i <= L; i++) need[i] = Math.round(T.level.xpBase * Math.pow(i, T.level.xpPow));
@@ -979,14 +980,15 @@ function openPack(packId, { seed, packNo, serials, given = null, now }) {
   const rng = makeRng(hashSeed(seed, "pack", packNo));
   const giver = serialGiver(serials, given);
   const pack = packOf(packId);
-  const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, giver.next(id), now));
+  const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, 0, now));
   if (pack.mutation) {
     const kinds = Object.keys(pack.mutation);
-    for (const card of cards) card.m = kinds[rng.weighted(kinds.map((kind) => pack.mutation[kind]))];
+    for (const card of cards) if (statKeys(card.id).length) card.m = kinds[rng.weighted(kinds.map((kind) => pack.mutation[kind]))];
   }
+  for (const card of cards) card.n = giver.next(countOf(card.id, card.m));
   return { cards, serials: giver.counters };
 }
-var packDesigns = (packId, { seed, packNo }) => openPack(packId, { seed, packNo, serials: {}, now: 0 }).cards.map((c) => c.id);
+var packCounts = (packId, { seed, packNo }) => openPack(packId, { seed, packNo, serials: {}, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
 // js/data/statuses.js
 var STATUSES = {
@@ -1515,7 +1517,7 @@ function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }
   });
   return { cards, serials: giver.counters };
 }
-var lootDesigns = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => c.id);
+var lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
 // js/game/profile.js
 function cleanName(raw) {
@@ -1646,12 +1648,12 @@ function farmRun(s) {
   return out;
 }
 function mintPlan(save, op) {
-  if (op.type === "openPack" && T.packs[op.pack]) return packDesigns(op.pack, { seed: save.seed, packNo: save.counters.pack });
+  if (op.type === "openPack" && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
   if (op.type === "claimExpedition") {
     const e = save.expeditions.find((x) => x.no === op.no);
     if (!e) return [];
     const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
-    return lootDesigns({ seed: save.seed, no: e.no, tier: e.tier, elements });
+    return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements });
   }
   return [];
 }
@@ -1881,7 +1883,8 @@ function run2(s, op, ctx) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 6;
+var SAVE_VERSION = 7;
+var OWN_COUNTS = 7;
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -1892,7 +1895,7 @@ function newSave(seed, now) {
     cards: {},
     // uid -> { id, n, q, xp, at }, see js/game/cards.js
     serials: {},
-    // card id -> copies created so far
+    // count (a design, or a design's variation) -> cards created so far
     index: {},
     // card id -> { n, first, best }
     counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
@@ -1934,8 +1937,40 @@ var MIGRATIONS = {
     cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => [uid, CARDS[card?.id] ? { ...card, q: evenQuality(card.id, card.q) } : card]))
   }),
   // 5 -> 6: the shape is the same. New cards (Basic and Uncommon creatures, materials) and a second pack
-  5: (s) => ({ ...s, v: 6 })
+  5: (s) => ({ ...s, v: 6 }),
+  // 6 -> 7: a golden or rainbow card goes under a key of its own count ('ember_fox__gold#4'), and the
+  // squad and the expeditions follow. It keeps its number here; the server gives it one of the new
+  // count (server/play.js), so that every count runs from 1 with none twice.
+  6: (s) => {
+    const out = { ...s, v: 7, serials: { ...s.serials || {} } };
+    for (const card of Object.values(out.cards || {})) {
+      if (!variationOf(card)) continue;
+      const count = countOf(card.id, card.m);
+      if (Number.isInteger(card.n)) out.serials[count] = Math.max(out.serials[count] || 0, card.n);
+    }
+    return rekey(out);
+  }
 };
+var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;
+function rekey(save) {
+  const to = {};
+  const cards = {};
+  for (const [uid, card] of Object.entries(save.cards || {})) {
+    if (card && !variationOf(card)) delete card.m;
+    const key = card && CARDS[card.id] ? uidOf(card) : uid;
+    if (cards[key]) fail(`two of its cards are ${key}`);
+    cards[key] = card;
+    to[uid] = key;
+  }
+  save.cards = cards;
+  if (Array.isArray(save.squad)) {
+    for (const slot of save.squad) for (const role of ["c", "e", "b"]) if (slot && slot[role] != null) slot[role] = to[slot[role]] ?? null;
+  }
+  if (Array.isArray(save.expeditions)) {
+    for (const e of save.expeditions) if (e && Array.isArray(e.cards)) e.cards = e.cards.map((uid) => to[uid]).filter(Boolean);
+  }
+  return save;
+}
 function fail(why) {
   throw new Error(`This save cannot be used: ${why}.`);
 }
@@ -1953,12 +1988,12 @@ function validate(save) {
   for (const [uid, card] of Object.entries(save.cards)) {
     const def = CARDS[card?.id];
     if (!def) fail(`it holds an unknown card (${uid})`);
-    if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
     if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
     card.xp = Math.min(card.xp, xpCapOf(card));
     if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
     else delete card.cx;
-    if (!(typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && statKeys(card.id).length)) delete card.m;
+    if (!variationOf(card)) delete card.m;
+    if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
     const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
     if (!statKeys(card.id).length) {
       card.q = {};
@@ -2048,6 +2083,7 @@ var MOVES = {
 };
 var MINTS = ["openPack", "claimExpedition"];
 var MAX_MOVES = 400;
+var MINT_MAX = 12;
 var dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);
 function clean(op) {
   const fields = MOVES[op?.type];
@@ -2063,6 +2099,7 @@ async function play({ user, ops, db, now, seed }) {
   if (!row) return { status: 409, body: { error: "Another move is still being worked on. Try again." } };
   try {
     let save = migrate(row.data);
+    if (row.data?.v < OWN_COUNTS) save = await recount(save, user, db);
     const ctx = { now, dateKey: dateKeyOf(now) };
     save = applyOp(save, { type: "tick", wall: now, visible: true, exact: true }, ctx).save;
     const results = [];
@@ -2081,9 +2118,9 @@ async function play({ user, ops, db, now, seed }) {
       }
       try {
         if (MINTS.includes(op.type)) {
-          const designs = mintPlan(save, op);
-          applyOp(save, { ...op, serials: designs.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
-          op.serials = designs.length ? await db.mint(user, designs) : [];
+          const counts = mintPlan(save, op);
+          applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+          op.serials = counts.length ? await db.mint(user, counts) : [];
         }
         const out = applyOp(save, op, ctx);
         save = out.save;
@@ -2100,6 +2137,17 @@ async function play({ user, ops, db, now, seed }) {
     await db.unlock(user);
     throw e;
   }
+}
+async function recount(save, user, db) {
+  const cards = Object.values(save.cards).filter((card) => card.m).sort((a, b) => a.at - b.at || a.n - b.n || (a.id < b.id ? -1 : 1));
+  for (let i = 0; i < cards.length; i += MINT_MAX) {
+    const part = cards.slice(i, i + MINT_MAX);
+    const numbers = await db.mint(user, part.map((card) => countOf(card.id, card.m)));
+    part.forEach((card, j) => {
+      card.n = numbers[j];
+    });
+  }
+  return rekey(save);
 }
 var LOCK_MS = 15e3;
 
@@ -2128,8 +2176,8 @@ function database(admin) {
       }
       return { data: made.data[0].data, rev: 1 };
     },
-    async mint(user, designs) {
-      return must(await admin.rpc("mint_cards", { owner: user, ids: designs })).map(Number);
+    async mint(user, counts) {
+      return must(await admin.rpc("mint_cards", { owner: user, ids: counts })).map(Number);
     },
     async write(user, data, rev) {
       must(await admin.from("saves").update({ data, rev: rev + 1, lock_until: null }).eq("user_id", user).select("rev"));

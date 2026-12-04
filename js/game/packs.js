@@ -2,7 +2,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { mint, serialGiver } from './cards.js';
+import { mint, serialGiver, countOf, statKeys } from './cards.js';
 
 const KINDS = ['creature', 'equipment', 'blessing'];
 
@@ -60,18 +60,21 @@ function rollDesigns(pack, rng) {
  * @param {{ seed: number, packNo: number, serials: Record<string, number>, given?: number[], now: number }} ctx
  *   `given` are numbers from the shared count, one per card; without them the save's own counters are used
  * @returns {{ cards: object[], serials: Record<string, number> }} the new cards and the updated serial counters
+ *   (a counter per count: see countOf in js/game/cards.js)
  */
 export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     const rng = makeRng(hashSeed(seed, 'pack', packNo));
     const giver = serialGiver(serials, given);
     const pack = packOf(packId);
-    const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, giver.next(id), now));
+    const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, 0, now));
     if (pack.mutation) {                                 // every card of such a pack is a variation
         const kinds = Object.keys(pack.mutation);
-        for (const card of cards) card.m = kinds[rng.weighted(kinds.map((kind) => pack.mutation[kind]))];
+        for (const card of cards) if (statKeys(card.id).length) card.m = kinds[rng.weighted(kinds.map((kind) => pack.mutation[kind]))];
     }
+    // numbers last: a variation is numbered in a count of its own
+    for (const card of cards) card.n = giver.next(countOf(card.id, card.m));
     return { cards, serials: giver.counters };
 }
 
-/** The designs that pack will hold, in order, so their numbers can be fetched before it is opened. */
-export const packDesigns = (packId, { seed, packNo }) => openPack(packId, { seed, packNo, serials: {}, now: 0 }).cards.map((c) => c.id);
+/** The counts that pack's cards will be numbered in, in order, so their numbers can be fetched before it is opened. */
+export const packCounts = (packId, { seed, packNo }) => openPack(packId, { seed, packNo, serials: {}, now: 0 }).cards.map((c) => countOf(c.id, c.m));

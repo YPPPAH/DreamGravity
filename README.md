@@ -174,7 +174,9 @@ There are three ways to play, and each gives something different:
   tiers, each golden 85 times in 100 and rainbow 15. They are not sold. The day's first Daily Hunt
   win gives a Mutated Starter Pack in place of its Starter Pack, 50 times in 100
   (`rewards.dailyBonus`); which days
-  is fixed by the save's seed and the date. The look is drawn in CSS over the card
+  is fixed by the save's seed and the date. A variation is numbered in a count of its own (`countOf`
+  in `js/game/cards.js`): a design has a plain #1, a golden #1 and a rainbow #1, and the card's key
+  says which (`ember_fox#1`, `ember_fox__gold#1`, `ember_fox__rainbow#1`). The look is drawn in CSS over the card
   (`.card--gold`, `.card--rainbow` in `css/card.css`), so it needs no pictures of its own.
 - **Materials.** Charcoal, Driftwood, Pebble and Feather: Junk cards with a number like any other
   card and no stats or levels. They cannot fight, be carried, be fed or be fed to. They are for
@@ -207,8 +209,12 @@ back. The browser only keeps a copy for showing the game at once.
 
 - **Players.** Everyone has an account from the first moment. A new player is a guest; adding an
   email in Settings keeps the same game and lets it be played anywhere. Sign-in is a link by email.
-- **Card numbers.** One count per card for the whole game, so there is a single #1 of each. Every
-  card ever created is in a ledger (`cards`) with the player it was created for.
+- **Card numbers.** One count per card for the whole game, so there is a single #1 of each. The
+  golden cards of a design have a count of their own, and so have the rainbow ones. Every card ever
+  created is in a ledger (`cards`) with the player it was created for, under its count
+  (`ember_fox`, `ember_fox__gold`). A save from before the separate counts (version 6) has its
+  golden and rainbow cards numbered anew by the server the first time it is opened; the numbers
+  they held in the plain count are not given again.
 - **Time.** The Farm, expeditions and the Daily Hunt go by the server's clock. The day changes at
   midnight UTC for everyone.
 - **Offline.** The game opens and can be looked at, and squad changes are kept and sent later. New

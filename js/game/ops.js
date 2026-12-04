@@ -7,13 +7,13 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
 import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, topLevel, gainFarmXp, feedXpOf } from './cards.js';
-import { openPack, packDesigns } from './packs.js';
+import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
 import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
-import { expeditionLoot, lootDesigns, tierOf, returnsAt, awayUids } from './expeditions.js';
+import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
 import { cleanName, isLook, profileOf } from './profile.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -165,17 +165,18 @@ function farmRun(s) {
 }
 
 /**
- * The designs an op is about to create, in order ([] for an op that creates none). When card numbers
- * come from the shared count, the page fetches one number per design and sends them along as
- * `op.serials`.
+ * The counts the cards an op is about to create are numbered in, in order ([] for an op that creates
+ * none): a card's design, or for a golden or rainbow card that design's own count of the variation
+ * (countOf in js/game/cards.js). When card numbers come from the shared counts, the server fetches one
+ * number per entry and passes them on as `op.serials`.
  */
 export function mintPlan(save, op) {
-    if (op.type === 'openPack' && T.packs[op.pack]) return packDesigns(op.pack, { seed: save.seed, packNo: save.counters.pack });
+    if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
     if (op.type === 'claimExpedition') {
         const e = save.expeditions.find((x) => x.no === op.no);
         if (!e) return [];
         const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
-        return lootDesigns({ seed: save.seed, no: e.no, tier: e.tier, elements });
+        return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements });
     }
     return [];
 }

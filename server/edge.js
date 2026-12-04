@@ -26,8 +26,8 @@ function database(admin) {
             }
             return { data: made.data[0].data, rev: 1 };
         },
-        async mint(user, designs) {
-            return must(await admin.rpc('mint_cards', { owner: user, ids: designs })).map(Number);
+        async mint(user, counts) {
+            return must(await admin.rpc('mint_cards', { owner: user, ids: counts })).map(Number);
         },
         async write(user, data, rev) {
             must(await admin.from('saves').update({ data, rev: rev + 1, lock_until: null }).eq('user_id', user).select('rev'));

@@ -1,13 +1,16 @@
 // The save file: one plain object. Creating it, checking it, and bringing old versions up to date.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { xpCapOf, statKeys, evenQuality } from './cards.js';
+import { xpCapOf, statKeys, evenQuality, uidOf, countOf } from './cards.js';
 import { cleanName, isLook } from './profile.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
+// From this version on a golden or rainbow card is numbered in a count of its own (countOf in
+// js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
+export const OWN_COUNTS = 7;
 
 export function newSave(seed, now) {
     return {
@@ -17,7 +20,7 @@ export function newSave(seed, now) {
         coins: T.start.coins,
         packs: { ...T.start.packs },
         cards: {},                       // uid -> { id, n, q, xp, at }, see js/game/cards.js
-        serials: {},                     // card id -> copies created so far
+        serials: {},                     // count (a design, or a design's variation) -> cards created so far
         index: {},                       // card id -> { n, first, best }
         counters: { pack: 0, battle: 0, farm: 0, expedition: 0 },
         squad: [0, 1, 2].map(() => ({ c: null, e: null, b: null })),
@@ -58,7 +61,46 @@ const MIGRATIONS = {
     }),
     // 5 -> 6: the shape is the same. New cards (Basic and Uncommon creatures, materials) and a second pack
     5: (s) => ({ ...s, v: 6 }),
+    // 6 -> 7: a golden or rainbow card goes under a key of its own count ('ember_fox__gold#4'), and the
+    // squad and the expeditions follow. It keeps its number here; the server gives it one of the new
+    // count (server/play.js), so that every count runs from 1 with none twice.
+    6: (s) => {
+        const out = { ...s, v: 7, serials: { ...(s.serials || {}) } };
+        for (const card of Object.values(out.cards || {})) {
+            if (!variationOf(card)) continue;
+            const count = countOf(card.id, card.m);
+            if (Number.isInteger(card.n)) out.serials[count] = Math.max(out.serials[count] || 0, card.n);
+        }
+        return rekey(out);
+    },
 };
+
+/** The variation a stored card really is: one the game knows, on a card that has stats. Else null. */
+const variationOf = (card) => (card && typeof card.m === 'string' && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null);
+
+/**
+ * Puts every card under the key its design, variation and number give it, and has all that names a
+ * card (the squad, the expeditions) follow. For when a key is made differently or a number changed.
+ */
+export function rekey(save) {
+    const to = {};
+    const cards = {};
+    for (const [uid, card] of Object.entries(save.cards || {})) {
+        if (card && !variationOf(card)) delete card.m;
+        const key = card && CARDS[card.id] ? uidOf(card) : uid;
+        if (cards[key]) fail(`two of its cards are ${key}`);
+        cards[key] = card;
+        to[uid] = key;
+    }
+    save.cards = cards;
+    if (Array.isArray(save.squad)) {
+        for (const slot of save.squad) for (const role of ['c', 'e', 'b']) if (slot && slot[role] != null) slot[role] = to[slot[role]] ?? null;
+    }
+    if (Array.isArray(save.expeditions)) {
+        for (const e of save.expeditions) if (e && Array.isArray(e.cards)) e.cards = e.cards.map((uid) => to[uid]).filter(Boolean);
+    }
+    return save;
+}
 
 function fail(why) {
     throw new Error(`This save cannot be used: ${why}.`);
@@ -79,14 +121,14 @@ export function validate(save) {
     for (const [uid, card] of Object.entries(save.cards)) {
         const def = CARDS[card?.id];
         if (!def) fail(`it holds an unknown card (${uid})`);
-        if (uid !== `${card.id}#${card.n}`) fail(`card ${uid} is mislabelled`);
         if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
         card.xp = Math.min(card.xp, xpCapOf(card));          // a level limit added later applies to old cards too
         // `cx` is the part of its XP that catching up gave the card: a whole number, never more than the XP itself
         if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
         else delete card.cx;
         // `m` is a variation the game knows, on a card that has stats; anything else is dropped
-        if (!(typeof card.m === 'string' && Object.hasOwn(T.mutations, card.m) && statKeys(card.id).length)) delete card.m;
+        if (!variationOf(card)) delete card.m;
+        if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
         // a quality per stat. A stat the design gained after the card was made takes the average of the others
         const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
         if (!statKeys(card.id).length) { card.q = {}; card.xp = 0; continue; }       // a material: no stats, no levels
