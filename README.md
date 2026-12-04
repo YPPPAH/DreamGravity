@@ -241,6 +241,24 @@ node tools/battle-cli.mjs 5 1 careful 6 ember_fox,river_otter,wild_boar    # rea
 3. Run `python3 tools/art/build.py`. It redraws every image under `assets/` and writes contact sheets
    to `build/sheets/` for looking at them.
 
+### A first draft of a picture from the Claude API
+
+`tools/art/draft.mjs` asks the Claude API to write a picture's drawing function, shows it what the
+code drew, and lets it improve the picture for a few rounds:
+
+```
+DG_AI_MODULES=<a node_modules folder with @anthropic-ai/sdk> ANTHROPIC_API_KEY=<your key> \
+    node tools/art/draft.mjs briefs.json --rounds 3
+```
+
+`briefs.json` is a list of `{ "id", "name", "element", "rarity", "look" }`, where `look` says what is
+in the picture. Every round's code and picture land in `build/drafts/`, which git ignores; nothing in
+`assets/` or in the creature files changes. A draft worth keeping is copied into its
+`creatures_<element>.py` by hand and finished there. A run of four creatures, three rounds each, cost
+about $1.60 with Claude Opus 5.5. The key is read from the environment only: keep it out of the repo.
+The code that comes back is read before it runs (`tools/art/draft.py`): it may import nothing but
+`math` and may not touch files or the system.
+
 A card of a rarer tier needs a frame, which all 24 tiers already have in `assets/frame/`, and a
 pack that gives it: a pack only holds the tiers its `odds` in the tuning file name. Give the new
 tier a highest level there too (`level.max`); a tier without one has no limit.
