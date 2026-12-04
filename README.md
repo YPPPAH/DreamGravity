@@ -30,7 +30,7 @@ Escape and the browser's own Back all return to the world.
 | Book | The index of every creature |
 | Forge | The index of every equipment, blessing and material |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
-| Campfire | The world map: the Outpost (where you are) and three places that are still to come, the Fishing Pond, the Plaza and the Neighborhood |
+| Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, and two places that are still to come, the Fishing Pond and the Neighborhood |
 
 The gear in the top bar opens the settings. Each place has a name plate with a second line that
 changes with the game ("Stage 7 · Hunt", "2 packs to open", "29 min", "Back!"), and a one-line hint
@@ -50,10 +50,34 @@ The world map is made the same way: `tools/art/worldmap.py` draws the land and e
 the build writes `js/data/worldmap.js`. Which places can be visited is one line in
 `js/ui/screens/map.js` (`OPEN`); a place not in it shows grey, with "Coming soon" on its name plate.
 
+### The Plaza and its seasons
+
+The Plaza is a second place to walk around in, a paved square reached by the world map. Its signpost
+opens the map again, which leads back. `tools/art/plaza.py` draws it and writes `js/data/plaza.js`;
+`js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Library, the
+Leaderboards, the Market and the Sell shop stand there and can be walked to, but open nothing yet
+(`soon` in the data).
+
+The middle of the square follows the season, **one word in `js/data/tuning.js`: `season`**.
+
+| `season` | The middle of the square | The ground |
+|---|---|---|
+| `'normal'` | A fountain | Grass |
+| `'winter'` | A Christmas tree with presents: the advent calendar | Snow |
+
+Both are always drawn by the art build, so changing the word needs no new pictures: change it,
+rebuild the server file (the advent calendar's rule reads it too) and put both live.
+
+**The advent calendar** (`advent` in the tuning file, `js/game/advent.js`): in winter, on each of
+the first 24 days of December, that day's door can be opened, on that day only. Behind it is one
+pack of the four the game has (Starter, Beginner, Mutated Starter, Mutated Beginner), each as likely
+as the others; which one is fixed by the save's seed and the date. A missed door stays shut.
+
 ## Other players
 
 Everybody who has the game open is in the same outpost, and you see each other walk about. There is
-nothing to switch on.
+nothing to switch on. Players in the Plaza see each other there, and not those in the outpost: a
+player's record in the live channel says which of the two they are in (`s`, absent for the outpost).
 
 - **What you see of the others.** Their character walking and standing at places, their name over
   its head, and for a moment a small picture when something good happened to them: a pack when they
@@ -105,7 +129,7 @@ There are three ways to play, and each gives something different:
 |---|---|---|
 | Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight straight after another. Coins buy packs. |
 | Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element. Longer trips find more Rares. |
-| Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt. Every second Daily Hunt win gives a Mutated Pack instead |
+| Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt. Every second Daily Hunt win gives a Mutated Starter Pack instead |
 
 - **Cards.** 76 cards. For each of Fire, Water, Earth and Air: eleven creatures (five Common, two
   Basic, two Uncommon, two Rare), three Common equipment and a Rare one, three blessings, and one
@@ -142,9 +166,11 @@ There are three ways to play, and each gives something different:
 - **Golden and rainbow cards.** A variation of a card is the same design with stronger stats and a
   look of its own: a golden card's stats count 1.25 times, a rainbow card's 1.5 times
   (`mutations` in the tuning file), and its value number rises with them. The card holds it as
-  `m` (`gold` or `rainbow`). Only the Mutated Pack holds them. It is the Starter Pack mutated: three creatures by the
-  same tiers, each golden 85 times in 100 and rainbow 15. That pack is not sold. The day's first Daily Hunt
-  win gives one in place of its Starter Pack, 50 times in 100 (`rewards.dailyBonus`); which days
+  `m` (`gold` or `rainbow`). Only the two mutated packs hold them. Each is a pack that is sold,
+  mutated (the Mutated Starter Pack and the Mutated Beginner Pack): three creatures by the same
+  tiers, each golden 85 times in 100 and rainbow 15. They are not sold. The day's first Daily Hunt
+  win gives a Mutated Starter Pack in place of its Starter Pack, 50 times in 100
+  (`rewards.dailyBonus`); which days
   is fixed by the save's seed and the date. The look is drawn in CSS over the card
   (`.card--gold`, `.card--rainbow` in `css/card.css`), so it needs no pictures of its own.
 - **Materials.** Charcoal, Driftwood, Pebble and Feather: Junk cards with a number like any other
@@ -277,10 +303,11 @@ tier a highest level there too (`level.max`); a tier without one has no limit.
 index.html        the one page
 css/              base.css, card.css, screens.css, world.css
 js/data/          tuning.js, cards.js, statuses.js       numbers and card definitions
-                  outpost.js, worldmap.js                the world's and the map's layout (written by the art build)
+                  outpost.js, plaza.js, worldmap.js      the two places' and the map's layout (written by the art build)
                   version.js, changelog.js               the version, and what changed in the last ones
 js/game/          the rules: pure functions, no page, clock, storage or Math.random
-js/ui/            world.js (the outpost), places.js (what each place opens), screens/ (the menus),
+js/ui/            world.js (the outpost and the Plaza), scenes.js (which of them, and its season),
+                  places.js (what each place opens), screens/ (the menus),
                   lobby.js (the other players), cloud.js (the link to the server)
 server/           the server's side: moves in, save out (bundled into supabase/functions/play)
 assets/           pictures, frames, icons, packs, fonts
@@ -321,7 +348,8 @@ a newer client library into `assets/vendor/`.
 ## Not in this build
 
 Friend duels and trading; chat; cards rarer than Rare; crafting (materials can only be collected);
-the Fishing Pond, the Plaza and the Neighborhood; sound.
+the Fishing Pond and the Neighborhood; what the Plaza's Library, Leaderboards, Market and Sell shop
+open; sound.
 
 ## Credits
 

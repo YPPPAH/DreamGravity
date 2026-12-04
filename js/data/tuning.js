@@ -46,11 +46,12 @@ export const T = {
     // is added. `extra` is one more card, on top of what the pack holds, in `pct` packs of a hundred:
     // a crafting material. A pack with no price cannot be bought.
     // `mutation`: every card of that pack is a variation, golden or rainbow, by these odds in a hundred,
-    // rolled for each card. The Mutated Pack is the Starter Pack mutated: the same cards and tiers.
+    // rolled for each card. A mutated pack is one of the packs that are sold, mutated: the same cards and tiers.
     packs: {
         starter: { name: 'Starter Pack', price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 } },
         beginner: { name: 'Beginner Pack', price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, extra: { rarity: 'junk', pct: 4 } },
-        mutated: { name: 'Mutated Pack', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated: { name: 'Mutated Starter Pack', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated_beginner: { name: 'Mutated Beginner Pack', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, mutation: { gold: 85, rainbow: 15 } },
     },
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -63,6 +64,12 @@ export const T = {
     rewards: { pack: 'starter', stage: 1, boss: 2, daily: 1, dailyBonus: { pack: 'mutated', pct: 50 } },
 
     start: { coins: 150, packs: { starter: 1 } },
+    // The season the Plaza is dressed for: 'normal' (a fountain in the middle of the square) or 'winter'
+    // (snow, and a Christmas tree in its place, which is the advent calendar). Change this one word.
+    season: 'winter',
+    // The advent calendar, open while the season is winter: on each of the first `days` days of `month`
+    // one door can be opened, on its own day only. It holds one of `packs`, each as likely as the others.
+    advent: { month: 12, days: 24, packs: ['starter', 'beginner', 'mutated', 'mutated_beginner'] },
 
     stage: {
         start: 0.88,         // stage 1 is a little weaker than fresh cards: a new squad has no equipment yet

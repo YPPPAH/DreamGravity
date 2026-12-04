@@ -12,6 +12,7 @@ import { tierOf } from '../js/game/expeditions.js';
 import { replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { farmXp, feedBonus, dailyBonus } from '../js/game/stages.js';
+import { adventDay, adventPack, adventWaiting } from '../js/game/advent.js';
 import { cleanName, defaultProfile, profileOf } from '../js/game/profile.js';
 
 const H = 3600 * 1000;
@@ -806,4 +807,37 @@ test('every card in the set can be put in a squad and fought with', () => {
         const end = fight(s, autoAction);
         assert.ok(end.winner === 0 || end.winner === 1);
     }
+});
+
+test('the advent calendar: one door a day in winter, a pack of four kinds behind it, on its own day only', () => {
+    assert.equal(T.season, 'winter');
+    assert.deepEqual(T.advent.packs, ['starter', 'beginner', 'mutated', 'mutated_beginner']);
+    assert.deepEqual(adventDay('2026-12-04'), { year: 2026, day: 4 });
+    assert.deepEqual([adventDay('2026-12-25'), adventDay('2026-11-30'), adventDay(undefined)], [null, null, null]);
+    const base = started();
+    const on = (day) => ({ now: NOW, dateKey: day });
+    assert.equal(adventWaiting(base, '2026-12-04'), true);
+    const a = op(base, { type: 'openAdvent' }, on('2026-12-04'));
+    assert.deepEqual(a.result, { pack: adventPack(base.seed, '2026-12-04'), day: 4 });
+    assert.equal(a.save.packs[a.result.pack], (base.packs[a.result.pack] || 0) + 1);
+    assert.deepEqual(a.save.advent, { year: 2026, days: [4] });
+    assert.equal(adventWaiting(a.save, '2026-12-04'), false);
+    assert.throws(() => op(a.save, { type: 'openAdvent' }, on('2026-12-04')), /tomorrow/);
+    const b = op(a.save, { type: 'openAdvent' }, on('2026-12-06'));               // the 5th was missed: its door stays shut
+    assert.deepEqual(b.save.advent, { year: 2026, days: [4, 6] });
+    assert.throws(() => op(b.save, { type: 'openAdvent' }, on('2026-12-25')), /not open/);
+    assert.deepEqual(op(b.save, { type: 'openAdvent' }, on('2027-12-01')).save.advent, { year: 2027, days: [1] }, 'a new year, a new calendar');
+    // each of the four packs about as often as the others
+    const seen = {};
+    for (let seed = 0; seed < 2000; seed++) { const p = adventPack(seed, '2026-12-04'); seen[p] = (seen[p] || 0) + 1; }
+    assert.deepEqual(Object.keys(seen).sort(), [...T.advent.packs].sort());
+    for (const n of Object.values(seen)) assert.ok(n > 420 && n < 580, JSON.stringify(seen));
+    // out of season there is no calendar
+    T.season = 'normal';
+    try { assert.throws(() => op(base, { type: 'openAdvent' }, on('2026-12-04')), /not open/); } finally { T.season = 'winter'; }
+    // a save from before the calendar gets an empty one, and a broken one is cleaned
+    const old = structuredClone(base); delete old.advent;
+    assert.deepEqual(validate(old).advent, { year: null, days: [] });
+    const odd = structuredClone(base); odd.advent = { year: 2026, days: [4, 4, 'x', 99, 7] };
+    assert.deepEqual(validate(odd).advent, { year: 2026, days: [4, 7] });
 });

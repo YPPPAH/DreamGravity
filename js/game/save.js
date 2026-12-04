@@ -25,6 +25,7 @@ export function newSave(seed, now) {
         farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
         expeditions: [],                 // { no, tier, start, cards: [uid] }
         daily: { date: null, done: false },
+        advent: { year: null, days: [] },   // the advent calendar's doors opened in that year (days of the month)
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, coins }: what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
@@ -94,6 +95,10 @@ export function validate(save) {
         const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);
         card.q = Object.fromEntries(statKeys(card.id).map((key) => [key, isQ(card.q[key]) ? card.q[key] : even]));
     }
+    // the advent calendar: a save from before it has none; days are whole numbers, each once
+    const adv = isObj(save.advent) ? save.advent : {};
+    save.advent = { year: Number.isInteger(adv.year) ? adv.year : null,
+        days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : [] };
     // packs of a kind the game no longer has become the pack it gives now, one for one
     for (const [id, n] of Object.entries(save.packs)) {
         if (T.packs[id]) continue;

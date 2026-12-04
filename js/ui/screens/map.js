@@ -1,21 +1,21 @@
-// The world map the campfire opens: the land around the outpost, and the places on it. Only the
-// Outpost (where the player is) is there yet; the others are shown as coming soon.
+// The world map: the land around the outpost, and the places on it. The Outpost and the Plaza can be
+// gone to (a press takes the player there); the others are shown as coming soon.
 import { WORLDMAP as M } from '../../data/worldmap.js';
 import { h, pix } from '../dom.js';
 
-const HERE = 'outpost';                 // the place the player is in
-const OPEN = new Set([HERE]);           // the places that can be visited: the rest are coming soon
+const OPEN = new Set(['outpost', 'plaza']);     // the places that can be gone to: the rest are coming soon
 const ROOM = 130;                       // screen pixels the menu keeps for its own head and edges
 const SHARE = 0.94;                     // how much of the screen under the top bar a menu may take (css/world.css)
 
 export function mapScreen(ui) {
+    const HERE = ui.scene;                  // the place the player is in
     const [W, H] = M.size;
     const land = h('div', { class: 'map-land', style: { '--W': W, '--H': H } }, pix('assets/map/ground.png', '', 'map-ground'));
     for (const [id, p] of Object.entries(M.places)) {
         const here = id === HERE;
         const soon = !OPEN.has(id);
-        const say = () => { if (here) ui.go(''); else ui.toast(`${p.name}: coming soon.`); };
-        const state = here ? 'You are here' : soon ? 'Coming soon' : '';
+        const say = () => { if (here) ui.go(''); else if (soon) ui.toast(`${p.name}: coming soon.`); else ui.travel(id); };
+        const state = here ? 'You are here' : soon ? 'Coming soon' : 'Go there';
         land.append(
             h('button', {
                 type: 'button', class: `map-place ${here ? 'is-here' : ''} ${soon ? 'is-soon' : ''}`.trim(), data: { place: id }, 'aria-label': `${p.name}. ${state}`, onClick: say,

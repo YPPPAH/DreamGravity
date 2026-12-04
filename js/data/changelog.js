@@ -4,6 +4,15 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.16.0', date: '2026-12-04', title: 'The Plaza, and an advent calendar',
+        notes: [
+            'The Plaza is open: the campfire\'s map takes you there, and its signpost brings you back.',
+            'Under its Christmas tree is an advent calendar: one pack a day until the 24th.',
+            'A fourth pack: the Mutated Beginner Pack. The calendar gives any of the four.',
+            'Library, Leaderboards, Market and Sell shop stand in the Plaza. They open later.',
+        ],
+    },
+    {
         v: '0.15.0', date: '2026-12-04', title: 'Golden and rainbow cards',
         notes: [
             'Golden and rainbow cards: the same creature with stats x1.25 and x1.5, and a look of its own.',
@@ -48,14 +57,6 @@ export const CHANGELOG = [
             'Every stat of a card rolls its own quality, 0 to 100.',
             'Attack and health sit beside the card\'s name.',
             'The top bar says when the game is being updated.',
-        ],
-    },
-    {
-        v: '0.12.0', date: '2026-12-03', title: 'Everybody in the same outpost',
-        notes: [
-            'You see the other players walk around.',
-            'A name and a cloak colour, in Settings.',
-            'A pack, a boss or a perfect card shows over your head.',
         ],
     },
 ];

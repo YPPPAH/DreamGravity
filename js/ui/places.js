@@ -3,6 +3,7 @@ import { CARDS, CARD_IDS } from '../data/cards.js';
 import { stageInfo, stageEnemies, dailyReward } from '../game/stages.js';
 import { squadUnits } from '../game/ops.js';
 import { returnsAt } from '../game/expeditions.js';
+import { adventDay, adventWaiting } from '../game/advent.js';
 import { num } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { shopScreen } from './screens/shop.js';
@@ -12,9 +13,10 @@ import { caveScreen, farmScreen } from './screens/play.js';
 import { tripsScreen, timeLeft } from './screens/expeditions.js';
 import { settingsScreen } from './screens/settings.js';
 import { mapScreen } from './screens/map.js';
+import { adventScreen } from './screens/advent.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
-// js/data/outpost.js; settings is the gear in the top bar.
+// js/data/outpost.js or js/data/plaza.js; settings is the gear in the top bar.
 export const PLACES = {
     shop: { title: 'Shop', screen: shopScreen },
     forge: { title: 'Forge', screen: forgeScreen },
@@ -24,9 +26,11 @@ export const PLACES = {
     chest: { title: 'Chest', screen: chestScreen },
     farm: { title: 'Farm', screen: farmScreen },
     map: { title: 'World map', screen: mapScreen },
+    advent: { title: 'Advent', screen: adventScreen },
     settings: { title: 'Settings', screen: settingsScreen },
 };
 
+const SOON = { status: 'Coming soon' };
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');        // equipment, blessings and materials: what the Forge lists
 const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);
@@ -51,11 +55,15 @@ export function worldInfo(save) {
         // "12 games won in stage 3" while it runs (the count starts again when the stage is changed)
         farm: { status: save.farm.on ? `${num(save.farm.wins)} ${save.farm.wins === 1 ? 'game' : 'games'} won in stage ${num(save.farm.stage)}` : 'Stopped' },
         map: { status: 'World map' },
+        // the Plaza
+        library: SOON, sell: SOON, market: SOON, ranks: SOON,
+        advent: adventDay(dateKey()) ? { status: adventWaiting(save, dateKey()) ? `Door ${adventDay(dateKey()).day}` : 'Opened today', alert: adventWaiting(save, dateKey()) } : { status: 'Closed' },
     };
 }
 
-/** The next thing worth doing, in one line, or null. It stands in for a tutorial. */
-export function worldHint(save) {
+/** The next thing worth doing, in one line, or null. It stands in for a tutorial. `scene` is where the player is. */
+export function worldHint(save, scene = 'outpost') {
+    if (scene !== 'outpost') return adventWaiting(save, dateKey()) ? 'Today\'s door of the advent calendar is waiting under the tree.' : null;
     if (!Object.keys(save.cards).length) return packsHeld(save) ? 'Your first pack is in the chest. Tap the chest.' : 'The shop sells packs of creatures.';
     if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest.';
     if (packsHeld(save)) return 'A pack is waiting in the chest.';
@@ -63,6 +71,7 @@ export function worldHint(save) {
     if (backNow(save)) return 'An expedition is back. Collect it at the signpost.';
     if (!save.farm.on) return 'Start the Farm at the training ring: it earns XP and coins all the time.';
     if (huntOpen(save)) return `Today's Daily Hunt is open in the cave: a win gives ${dailyReward().count === 1 ? 'a pack' : `${num(dailyReward().count)} packs`}.`;
+    if (adventWaiting(save, dateKey())) return 'The advent calendar in the Plaza has a pack for you today. The campfire\'s map leads there.';
     return null;
 }
 

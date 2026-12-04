@@ -291,8 +291,12 @@ def main():
         land = 'NOT DRAWN YET, left out: the world map'
 
     print(f'{len(arts)} pictures 48x36, {len(fr)} frames 72x94, card back 72x94, {len(ic)} icons, {len(pk)} packs 40x52')
+    import plaza
+    square = plaza.build(ROOT, SHEETS)                 # the Plaza: its pictures and js/data/plaza.js
+
     print(outpost)
     print(land)
+    print(square)
     print('sheets in', SHEETS)
 
 

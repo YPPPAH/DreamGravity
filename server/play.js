@@ -18,6 +18,7 @@ import { newSave, migrate } from '../js/game/save.js';
 const MOVES = {
     openPack: ['pack'],
     buyPack: ['pack'],
+    openAdvent: [],
     setSquad: ['slot', 'role', 'uid'],
     autoSquad: [],
     feed: ['target', 'fodder'],

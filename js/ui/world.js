@@ -41,8 +41,8 @@ function thing(tag, cls, [x, y], [w, ht], z, attrs = {}) {
 }
 
 /** A picture that may be a strip of frames side by side. */
-function picture(name, frames = 1, ms = 0) {
-    const img = pix(sprite(name), '');
+function picture(src, frames = 1, ms = 0) {
+    const img = pix(src, '');
     if (frames > 1) {
         img.style.width = `${frames * 100}%`;
         img.style.animation = `strip-run ${frames * ms}ms steps(${frames}) infinite`;
@@ -59,13 +59,17 @@ export function heroPicture(look) {
 
 /**
  * @param {object} o
+ * @param {object} [o.scene]   the place to walk around in: the outpost (js/data/outpost.js) or one shaped like it.
+ *        Its pictures are in assets/<scene.dir>/ ('world' when it names none); `scene.ground` names the ground's.
  * @param {(id: string) => void} o.onVisit   the hero has walked to a place
  * @param {(x: number, y: number, run: boolean) => void} [o.onGo]   the hero sets off for (x, y), or is put there
  * @param {{ name: string, look: string }} [o.me]   the player's name and cloak
  */
-export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O.hero.looks[0] } }) {
-    const grid = makeGrid(O);
-    const [W, H] = O.size;
+export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { name: '', look: O.hero.looks[0] } }) {
+    const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
+    const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
+    const grid = makeGrid(S);
+    const [W, H] = S.size;
     const [fw, fh] = O.hero.frame;
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -74,7 +78,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
     const tags = h('div', { class: 'world-tags', 'aria-hidden': 'true' });        // the players' names, over everything else in the world
     const tapMark = h('span', { class: 'tapmark', hidden: true, 'aria-hidden': 'true' });
     const world = h('div', { class: 'world', style: { '--W': W, '--H': H, '--fw': fw, '--fh': fh, '--cols': O.hero.idle.length + O.hero.walk.length, '--rows': O.hero.rows.length } },
-        pix(sprite('ground'), '', 'world-ground'), things, tapMark, pix(sprite('front'), '', 'world-front'), labels, tags);
+        pix(art(S.ground || 'ground'), '', 'world-ground'), things, tapMark, pix(art('front'), '', 'world-front'), labels, tags);
     // how many players are in the outpost; it shows only when somebody else is
     const crowd = h('p', { class: 'world-crowd', hidden: true });
     const view = h('div', { class: 'worldview' }, world, crowd);
@@ -91,8 +95,8 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
 
     // ------------------------------------------------------------ places, scenery, labels
     const places = {};
-    for (const [id, p] of Object.entries(O.places)) {
-        const img = picture(p.sprite, p.frames, p.ms);
+    for (const [id, p] of Object.entries(S.places)) {
+        const img = picture(art(p.sprite), p.frames, p.ms);
         const btn = thing('button', 'place', p.at, p.size, p.base, { type: 'button', data: { place: id, name: p.name }, 'aria-label': p.name });
         img.addEventListener('error', () => btn.classList.add('is-missing'));
         img.addEventListener('load', () => { places[id].solid = solidPixels(img, p.frames); });
@@ -114,9 +118,9 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         labels.append(label);
         places[id] = { ...p, id, btn, img, label, status };
     }
-    for (const p of O.props) {
+    for (const p of S.props) {
         const el = thing('span', `prop ${p.frames > 1 ? 'strip' : ''}`.trim(), p.at, p.size, p.base, { 'aria-hidden': 'true' });
-        el.append(picture(p.sprite, p.frames, p.ms));
+        el.append(picture(art(p.sprite), p.frames, p.ms));
         things.append(el);
     }
 
@@ -284,14 +288,14 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         return moved;
     }
 
-    const hero = makeActor(me.look, O.spawn, me.name, 'me');
+    const hero = makeActor(me.look, S.spawn, me.name, 'me');
 
     // ------------------------------------------------------------ other players
     const others = new Map();            // key -> { actor, n }: n counts the player's moves (see js/ui/lobby.js)
 
     function beside(key, x, y) {
         const [dx, dy] = ASIDE[hashSeed('aside', key) % ASIDE.length];
-        return nearestOpen(grid, x + dx, y + dy) || nearestOpen(grid, x, y) || O.spawn;
+        return nearestOpen(grid, x + dx, y + dy) || nearestOpen(grid, x, y) || S.spawn;
     }
 
     /** A player who has come to a place looks at it, as the hero does. */
@@ -347,7 +351,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         world.classList.toggle('has-others', others.size > 0);
         crowd.hidden = !others.size;
         crowd.textContent = `${others.size + 1} here`;
-        crowd.title = `${others.size + 1} players are in the outpost right now`;
+        crowd.title = `${others.size + 1} players are here right now`;
     }
 
     /** Shows a picture over a player's head for a moment: they opened a pack, beat a boss, found a perfect card. */
@@ -372,7 +376,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
             a.path = [];
         }
         wake();
-    });
+    }, { signal: off.signal });
 
     // ------------------------------------------------------------ telling the others where the hero goes
     let told = [hero.x, hero.y, false];
@@ -427,8 +431,8 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
     function camera() {
         const vw = view.clientWidth / k;
         const vh = view.clientHeight / k;
-        const cx = Math.round(axis(hero.x, vw, W, O.core[0], O.core[2]));
-        const cy = Math.round(axis(hero.y - fh / 2, vh, H, O.core[1] - PLATE_PX / k, O.core[3]));     // with room for the name plates above the top places
+        const cx = Math.round(axis(hero.x, vw, W, S.core[0], S.core[2]));
+        const cy = Math.round(axis(hero.y - fh / 2, vh, H, S.core[1] - PLATE_PX / k, S.core[3]));     // with room for the name plates above the top places
         world.style.transform = `translate3d(${-cx * k}px, ${-cy * k}px, 0)`;
         view.style.backgroundPosition = `${-cx * k}px ${-cy * k}px`;
     }
@@ -439,14 +443,15 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         // as large as shows every place, in steps the screen can draw as whole pixels
         const dpr = Math.round(window.devicePixelRatio || 1);
         const unit = dpr > 1 && Math.abs((window.devicePixelRatio || 1) - dpr) < 0.01 ? 1 / dpr : 1;
-        const fit = Math.min(vw / (O.core[2] - O.core[0]), (vh - PLATE_PX) / (O.core[3] - O.core[1]));
+        const fit = Math.min(vw / (S.core[2] - S.core[0]), (vh - PLATE_PX) / (S.core[3] - S.core[1]));
         k = clamp(Math.floor(fit / unit) * unit, 2, 6);
         world.style.setProperty('--k', String(k));
         for (const a of actors) draw(a);
         camera();
     }
-    if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(view);     // the screen, or the hint under the world, changed size
-    window.addEventListener('resize', resize);
+    const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+    watcher?.observe(view);     // the screen, or the hint under the world, changed size
+    window.addEventListener('resize', resize, { signal: off.signal });
 
     // ------------------------------------------------------------ walking and visiting
     function nearby() {
@@ -473,7 +478,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         const way = findPath(grid, [hero.x, hero.y], point);
         if (way === null || calm) {
             // no way (should not happen) or the player asked for no motion: just be there
-            const [x, y] = nearestOpen(grid, point[0], point[1]) || O.spawn;
+            const [x, y] = nearestOpen(grid, point[0], point[1]) || S.spawn;
             hero.x = x;
             hero.y = y;
             hero.path = [];
@@ -545,9 +550,9 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
             e.preventDefault();
             visit(near);
         }
-    });
-    document.addEventListener('keyup', (e) => { held.delete(e.key); });
-    window.addEventListener('blur', () => held.clear());
+    }, { signal: off.signal });
+    document.addEventListener('keyup', (e) => { held.delete(e.key); }, { signal: off.signal });
+    window.addEventListener('blur', () => held.clear(), { signal: off.signal });
 
     // ------------------------------------------------------------ the training ring
     // Three against three would be a heap in a ring this size, so one of each side spars at a time
@@ -561,7 +566,8 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
         if (key === ringKey) return;
         ringKey = key;
         clearInterval(ringTimer);
-        const z = (O.places.farm?.base ?? 0) + 1;                 // always in front of the ring's own picture
+        if (!S.places.farm) return;                               // only the outpost has a training ring
+        const z = S.places.farm.base + 1;                 // always in front of the ring's own picture
         const stand = (cls, src, [w, ht], [x, y]) => {
             const el = thing('span', cls, [x - w / 2, y - ht], [w, ht], z);
             el.append(pix(src, ''));
@@ -620,7 +626,7 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
             if (id === openPlace) return;
             for (const key of [openPlace, id]) {
                 const p = places[key];
-                if (p?.open) p.img.src = sprite(key === id ? p.open : p.sprite);
+                if (p?.open) p.img.src = art(key === id ? p.open : p.sprite);
             }
             openPlace = id;
         },
@@ -656,6 +662,8 @@ export function createWorld({ onVisit, onGo = () => {}, me = { name: '', look: O
             clearInterval(ringTimer);
             for (const a of actors) clearTimeout(a.saidTimer);
             if (raf) cancelAnimationFrame(raf);
+            off.abort();
+            watcher?.disconnect();
         },
     };
 }

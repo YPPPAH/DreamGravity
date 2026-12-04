@@ -12,6 +12,7 @@ import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, randomSee
 import { OUTPOST } from '../data/outpost.js';
 import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
+import { SCENES, HOME, sceneArt } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
@@ -110,6 +111,9 @@ function start(save, backend) {
         get busy() { return overlays.childElementCount > 0; },
         /** The other players: { state: 'on' | 'joining' | 'off', why, others } */
         get lobby() { return lobby.status; },
+        /** The place the player walks around in ('outpost' or 'plaza'), and going to another. */
+        get scene() { return sceneId; },
+        travel: (id) => travel(id),
 
         toast(text) {
             const el = h('div', { class: 'toast' }, text);
@@ -177,7 +181,32 @@ function start(save, backend) {
     };
 
     // ---- the world: walking to a place opens its menu
-    const world = createWorld({ onVisit: (id) => ui.go(id), onGo: (x, y, run) => lobby.go(x, y, run), me: profileOf(store.save) });
+    let sceneId = HOME;                       // the place the player walks around in: the outpost or the Plaza
+    const makeWorld = () => createWorld({
+        scene: SCENES[sceneId],
+        // a place that is not built yet can be walked to, and says so
+        onVisit: (id) => { const p = SCENES[sceneId].places[id]; if (p?.soon) ui.toast(`${p.name}: coming soon.`); else ui.go(id); },
+        onGo: (x, y, run) => lobby.go(x, y, run),
+        me: profileOf(store.save),
+    });
+    let world = makeWorld();
+    /** Goes to another place: the world is drawn anew, and the others are told where this player now is. */
+    function travel(id) {
+        if (!SCENES[id]) return;
+        if (id !== sceneId) {
+            const old = world;
+            sceneId = id;
+            old.stop();
+            world = makeWorld();
+            old.el.replaceWith(world.el);
+            world.setAway(lobby.away);
+            lobby.setRoom(id, world.hero.x, world.hero.y);
+            world.setPlayers(lobby.players);
+            outpost();
+        }
+        closePlace();
+        if (!shown) render();
+    }
 
     // ---- the other players. They are only ever drawn: nothing they send touches this game (js/ui/lobby.js).
     // The player is in the outpost's live channel for as long as the game is open, on screen or not.
@@ -245,9 +274,9 @@ function start(save, backend) {
     /** Brings the world in step with the game: name plates, the hint, the training ring, and whether it listens. */
     function outpost() {
         world.update(worldInfo(store.save));
-        world.setHint(worldHint(store.save));
+        world.setHint(worldHint(store.save, sceneId));
         world.setRing(ringOf(store.save));
-        world.setOpen(shown && OUTPOST.places[shown] ? shown : null);
+        world.setOpen(shown && SCENES[sceneId].places[shown] ? shown : null);
         world.setActive(!shown && !ui.busy);
     }
 
@@ -269,10 +298,10 @@ function start(save, backend) {
             current = place.screen(ui);
             fill(placeBody, current.el);
             placeTitle.textContent = place.title;
-            const spot = OUTPOST.places[name];
+            const spot = SCENES[sceneId].places[name];
             const sprite = spot?.sprite;
             placeIcon.hidden = !sprite;
-            if (sprite) placeIcon.src = `assets/world/${sprite}.png`;
+            if (sprite) placeIcon.src = sceneArt(SCENES[sceneId], sprite);
             // (a picture that moves is a strip of frames: the head shows the first of them)
             placeIcon.classList.toggle('is-strip', spot?.frames > 1);
             placeIcon.style.setProperty('--ratio', spot?.frames > 1 ? `${spot.size[0]} / ${spot.size[1]}` : 'auto');
@@ -287,7 +316,7 @@ function start(save, backend) {
         outpost();
         header();
         // back in the world: the keyboard is put where the menu was opened from
-        if (was && !shown && !ui.busy) { if (OUTPOST.places[was]) world.focus(was); else gear.focus({ preventScroll: true }); }
+        if (was && !shown && !ui.busy) { if (SCENES[sceneId].places[was]) world.focus(was); else gear.focus({ preventScroll: true }); }
     }
 
     /** Back to the world: one step back in the browser's history when the menu was opened from the world. */
@@ -342,7 +371,7 @@ function start(save, backend) {
             brandBox,
             net,
             h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
-            h('button', { type: 'button', class: 'wallet wallet--btn', title: 'Packs to open: they are in the chest', onClick: () => (shown ? ui.go('chest') : world.visit('chest')) }, icon('pack', 'Packs to open'), packs),
+            h('button', { type: 'button', class: 'wallet wallet--btn', title: 'Packs to open: they are in the chest', onClick: () => (shown || !SCENES[sceneId].places.chest ? ui.go('chest') : world.visit('chest')) }, icon('pack', 'Packs to open'), packs),
             gear),
         h('main', { class: 'stage' }, world.el, placeWrap),
         overlays, toasts);
@@ -429,7 +458,7 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, world, lobby, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, get world() { return world; }, lobby, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     checkAway();                              // (a game opened out of sight arrives with the mark)

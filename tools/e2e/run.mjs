@@ -462,7 +462,7 @@ async function walk(name) {
         await page.waitForSelector('.items .held-pack');
         const lying = await page.evaluate(() => [...document.querySelectorAll('.items .held-pack')].map((b) => `${b.dataset.pack} ${b.querySelector('.held-n').textContent}`));
         const packsNow = await dg('__dg.store.save.packs');
-        check(lying.join() === ['starter', 'beginner', 'mutated'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
+        check(lying.join() === ['starter', 'beginner', 'mutated', 'mutated_beginner'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
         check(await page.locator('.chest .panel--call').count() === 0, 'the Items tab needs no second "a pack is waiting" above it');
         // a golden and a rainbow card beside a plain one of the same rolls: drawn here to look at, never put in the save
         const looks = await page.evaluate(async () => {
@@ -521,10 +521,10 @@ async function walk(name) {
     const heroAtFire = await page.evaluate(() => ({ flipped: !!document.querySelector('.actor--me .actor-clip.is-flipped'), hero: window.__dg.world.hero }));
     check(heroAtFire.flipped, 'at the campfire the hero should stand beside it and look at it');
     const mapPlaces = await page.evaluate(() => [...document.querySelectorAll('.map-place')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.place, soon: el.classList.contains('is-soon'), here: el.classList.contains('is-here'), in: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, w: b.width }; }));
-    check(JSON.stringify(mapPlaces.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['pond', false, true], ['plaza', false, true], ['neighborhood', false, true]]), `the map should show the Village, and three places as coming soon (${JSON.stringify(mapPlaces)})`);
+    check(JSON.stringify(mapPlaces.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['pond', false, true], ['plaza', false, false], ['neighborhood', false, true]]), `the map should show the Outpost, the Plaza to go to, and two places as coming soon (${JSON.stringify(mapPlaces)})`);
     check(mapPlaces.every((p) => p.in && p.w >= 30), `every place of the map should be on screen and large enough to press (${JSON.stringify(mapPlaces)})`);
     const mapLabels = await page.evaluate(() => [...document.querySelectorAll('.map-label')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(JSON.stringify(mapLabels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'FISHING POND COMING SOON', 'PLAZA COMING SOON', 'NEIGHBORHOOD COMING SOON']), `each place of the map should have its name plate (${JSON.stringify(mapLabels.map((l) => l.text))})`);
+    check(JSON.stringify(mapLabels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'FISHING POND COMING SOON', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON']), `each place of the map should have its name plate (${JSON.stringify(mapLabels.map((l) => l.text))})`);
     const mapClash = mapLabels.flatMap((a, i) => mapLabels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!mapClash.length, `the map's name plates should not cover each other (${mapClash.join(', ')})`);
     check(mapLabels.every((l) => l.l >= 0 && l.r <= SIZES[name].width), `and should be whole on screen (${JSON.stringify(mapLabels.filter((l) => l.l < 0 || l.r > SIZES[name].width).map((l) => l.text))})`);
@@ -537,6 +537,61 @@ async function walk(name) {
     await page.locator('.map-place[data-place="outpost"]').click();
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'a press on the Outpost should go back to it'));
     check(/World map/i.test(await page.locator('.place-label[data-place="map"]').innerText()), 'the campfire\'s name plate should say what it opens');
+
+    // ---- the Plaza: gone to by the map; four places still to come, and in winter the tree with the advent calendar
+    await visit('map');
+    await page.locator('.map-place[data-place="plaza"]').click();
+    await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Plaza should take the player there'));
+    await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the map should close'));
+    const season = await page.evaluate(async () => (await import('./js/data/tuning.js')).T.season);
+    const plazaPlaces = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort());
+    check(plazaPlaces.join() === ['library', 'map', 'market', 'ranks', 'sell', ...(season === 'winter' ? ['advent'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
+    check(await dg('__dg.ui.scene') === 'plaza' && await page.locator('.world').count() === 1, 'there should be one world on the page, the Plaza');
+    const plazaBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
+    check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
+    check(await page.locator('.world-ground').getAttribute('src') === `assets/plaza/${season === 'winter' ? 'ground-winter' : 'ground'}.png`, 'the ground should be the season\'s');
+    const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
+    const plateClash = plates.flatMap((a, i) => plates.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
+    check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
+    check(plates.every((l) => l.l >= 0 && l.r <= SIZES[name].width), `and should be whole on screen (${JSON.stringify(plates.filter((l) => l.l < 0 || l.r > SIZES[name].width).map((l) => l.text))})`);
+    await page.waitForTimeout(300);
+    await shot('plaza');
+    await toastGone().catch(() => {});
+    await page.locator('.place[data-place="library"]').click();
+    await page.getByText('Library: coming soon.').waitFor({ timeout: 6000 }).catch(() => check(false, 'a place of the Plaza that is not built should say so when walked to'));
+    check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
+    if (season === 'winter') {
+        await visit('advent');
+        const doorsNow = () => page.evaluate(() => Object.fromEntries(['open', 'today', 'missed', 'shut'].map((s) => [s, document.querySelectorAll(`.door--${s}`).length])));
+        const doors = await doorsNow();
+        const today = await page.evaluate(async () => (await import('./js/game/advent.js')).adventDay(new Date(window.__dg.now()).toISOString().slice(0, 10)));
+        if (!today) {
+            check(/closed/i.test(await page.locator('.advent').innerText()), 'outside its days the advent calendar should say it is closed');
+        } else {
+            check(doors.open + doors.today + doors.missed + doors.shut === 24 && doors.today === 1 && doors.missed === today.day - 1, `the calendar should have 24 doors, today's ready and the earlier ones missed (${JSON.stringify(doors)})`);
+            await shot('advent');
+            const held0 = await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)');
+            await page.locator('.door--today').click();
+            await page.waitForSelector('.advent-got');
+            await shot('advent-door');
+            check(await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)') === held0 + 1, 'today\'s door should give one pack');
+            check(JSON.stringify(await dg('__dg.store.save.advent.days')) === JSON.stringify([today.day]), 'and be marked as opened');
+            await page.locator('.advent-got').getByRole('button', { name: 'Later' }).click();
+            const after = await doorsNow();
+            check(after.open === 1 && after.today === 0 && await page.locator('.door--open .pack-img').count() === 1, `the opened door should show its pack, with no door left to open today (${JSON.stringify(after)})`);
+            check(await page.locator('.advent').getByRole('button', { name: /^Open door/ }).count() === 0, 'and the button should be gone');
+            await leave();
+            check(/Opened today/i.test(await page.locator('.place-label[data-place="advent"]').innerText()), 'the tree\'s name plate should say today\'s door is open');
+        }
+    }
+    // back to the outpost by the Plaza's signpost
+    await visit('map');
+    check(await page.locator('.map-place.is-here').getAttribute('data-place') === 'plaza', 'on the map the Plaza should be where the player is');
+    await page.locator('.map-place[data-place="outpost"]').click();
+    await page.waitForSelector('.world-ground[src="assets/world/ground.png"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Outpost should take the player back'));
+    await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+    check(await dg('__dg.ui.scene') === 'outpost' && await page.locator('.place[data-place="chest"]').count() === 1 && await page.locator('.world').count() === 1, 'and the outpost should be whole again');
+    await dg('__dg.store.sync()');
 
     // ---- settings (the gear), and the game surviving a reload
     await leave();

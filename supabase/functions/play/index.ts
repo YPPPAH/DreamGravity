@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"67dc7ba51eecebf959bec3be8052deaee6e7b0e42e5b163efbe322dc3407f2bc","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"fad82b0fc53da68aa78c89f1d0322f8148a9c2e59dfaa5fd1be065039c96bc02","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -47,11 +47,12 @@ var T = {
   // is added. `extra` is one more card, on top of what the pack holds, in `pct` packs of a hundred:
   // a crafting material. A pack with no price cannot be bought.
   // `mutation`: every card of that pack is a variation, golden or rainbow, by these odds in a hundred,
-  // rolled for each card. The Mutated Pack is the Starter Pack mutated: the same cards and tiers.
+  // rolled for each card. A mutated pack is one of the packs that are sold, mutated: the same cards and tiers.
   packs: {
     starter: { name: "Starter Pack", price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 } },
     beginner: { name: "Beginner Pack", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, extra: { rarity: "junk", pct: 4 } },
-    mutated: { name: "Mutated Pack", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } }
+    mutated: { name: "Mutated Starter Pack", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } },
+    mutated_beginner: { name: "Mutated Beginner Pack", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, mutation: { gold: 85, rainbow: 15 } }
   },
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -63,6 +64,12 @@ var T = {
   // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
   rewards: { pack: "starter", stage: 1, boss: 2, daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
   start: { coins: 150, packs: { starter: 1 } },
+  // The season the Plaza is dressed for: 'normal' (a fountain in the middle of the square) or 'winter'
+  // (snow, and a Christmas tree in its place, which is the advent calendar). Change this one word.
+  season: "winter",
+  // The advent calendar, open while the season is winter: on each of the first `days` days of `month`
+  // one door can be opened, on its own day only. It holds one of `packs`, each as likely as the others.
+  advent: { month: 12, days: 24, packs: ["starter", "beginner", "mutated", "mutated_beginner"] },
   stage: {
     start: 0.88,
     // stage 1 is a little weaker than fresh cards: a new squad has no equipment yet
@@ -1421,6 +1428,19 @@ function autoAction(s) {
   return bestTarget(s, u, legal.filter((a) => a.type === "attack"), 100);
 }
 
+// js/game/advent.js
+function adventDay(dateKey) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || "");
+  if (!m || T.season !== "winter" || Number(m[2]) !== T.advent.month) return null;
+  const day = Number(m[3]);
+  return day >= 1 && day <= T.advent.days ? { year: Number(m[1]), day } : null;
+}
+function adventPack(seed, dateKey) {
+  const packs = T.advent.packs.filter((id) => T.packs[id]);
+  return packs[Math.floor(makeRng(hashSeed(seed, "advent", dateKey)).next() * packs.length)];
+}
+var adventOpened = (save, year) => save.advent && save.advent.year === year ? save.advent.days : [];
+
 // js/game/stages.js
 var CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === "creature" && CARDS[id].rarity === "common");
 var stageMult = (n) => T.stage.start + T.stage.growA * Math.pow(Math.max(0, n - 1), T.stage.growPow);
@@ -1648,6 +1668,16 @@ function run2(s, op, ctx) {
       s.serials = opened.serials;
       return { cards: addCards(s, opened.cards, ctx.now) };
     }
+    case "openAdvent": {
+      const today = adventDay(ctx.dateKey);
+      if (!today) throw new Error("The advent calendar is not open today.");
+      const opened = adventOpened(s, today.year);
+      if (opened.includes(today.day)) throw new Error("You opened today's door. Come back tomorrow.");
+      const pack = adventPack(s.seed, ctx.dateKey);
+      s.advent = { year: today.year, days: [...opened, today.day] };
+      s.packs[pack] = (s.packs[pack] || 0) + 1;
+      return { pack, day: today.day };
+    }
     case "buyPack": {
       const pack = T.packs[op.pack];
       if (!pack || pack.price == null) throw new Error("That pack is not for sale.");
@@ -1867,6 +1897,8 @@ function newSave(seed, now) {
     expeditions: [],
     // { no, tier, start, cards: [uid] }
     daily: { date: null, done: false },
+    advent: { year: null, days: [] },
+    // the advent calendar's doors opened in that year (days of the month)
     clock: { lastSeen: now },
     away: null,
     // { ms, fights, wins, xp, coins }: what the Farm did while away, waiting to be shown
@@ -1933,6 +1965,11 @@ function validate(save) {
     const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);
     card.q = Object.fromEntries(statKeys(card.id).map((key) => [key, isQ(card.q[key]) ? card.q[key] : even]));
   }
+  const adv = isObj(save.advent) ? save.advent : {};
+  save.advent = {
+    year: Number.isInteger(adv.year) ? adv.year : null,
+    days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : []
+  };
   for (const [id, n] of Object.entries(save.packs)) {
     if (T.packs[id]) continue;
     delete save.packs[id];
@@ -1989,6 +2026,7 @@ function migrate(raw, extra = {}) {
 var MOVES = {
   openPack: ["pack"],
   buyPack: ["pack"],
+  openAdvent: [],
   setSquad: ["slot", "role", "uid"],
   autoSquad: [],
   feed: ["target", "fodder"],

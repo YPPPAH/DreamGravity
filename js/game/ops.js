@@ -10,6 +10,7 @@ import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, topLevel, gainFarmX
 import { openPack, packDesigns } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
+import { adventDay, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootDesigns, tierOf, returnsAt, awayUids } from './expeditions.js';
@@ -194,6 +195,16 @@ function run(s, op, ctx) {
             const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = opened.serials;
             return { cards: addCards(s, opened.cards, ctx.now) };
+        }
+        case 'openAdvent': {
+            const today = adventDay(ctx.dateKey);
+            if (!today) throw new Error('The advent calendar is not open today.');
+            const opened = adventOpened(s, today.year);
+            if (opened.includes(today.day)) throw new Error('You opened today\'s door. Come back tomorrow.');
+            const pack = adventPack(s.seed, ctx.dateKey);
+            s.advent = { year: today.year, days: [...opened, today.day] };
+            s.packs[pack] = (s.packs[pack] || 0) + 1;
+            return { pack, day: today.day };
         }
         case 'buyPack': {
             const pack = T.packs[op.pack];

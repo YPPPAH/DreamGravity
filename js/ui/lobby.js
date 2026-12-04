@@ -43,6 +43,8 @@ export const publicKey = (...parts) => hashSeed('outpost', ...parts).toString(16
 
 const timer = (fn, ms) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); };
 
+const HOME = 'outpost';                 // the place everybody starts in
+
 /**
  * @param {object} o
  * @param {string} o.key          this player's public key
@@ -67,6 +69,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
     let why = '';                       // what the link said when it last went off
     let mine = { x: Math.round(at[0]), y: Math.round(at[1]), n: 1, run: false };
     let away = false;                   // this player is away from the game
+    let room = HOME;                    // the place this player walks around in: only those in the same one are shown
     let tracks = [];                    // when the presence record was last written
     let cancelTrack = null;
     let cancelTell = null;
@@ -129,7 +132,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         }
         tracks.push(t);
         const { name, look } = me();
-        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}) });
+        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}) });
     }
 
     function sendGo() {
@@ -200,9 +203,11 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             const look = isLook(best.meta.look) ? best.meta.look : T.profile.looks[0];
             // away since the move this record was written at (0: not away)
             const awayAt = best.meta.z === 1 ? best.pos.n : 0;
+            // the place they are in (a game from before there were two says nothing: the outpost)
+            const where = typeof best.meta.s === 'string' && /^[a-z]{1,16}$/.test(best.meta.s) ? best.meta.s : HOME;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run);
@@ -210,6 +215,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
                 p.name = name;
                 p.look = look;
                 p.awayAt = awayAt;
+                p.room = where;
                 place(k, best.pos, false);
             }
         }
@@ -244,7 +250,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             }
             if (moved) onChange();
         } else if (event === 'did') {
-            if (players.has(payload.k) && MOMENTS.includes(payload.w)) onMoment(payload.k, payload.w);
+            if (players.get(payload.k)?.room === room && MOMENTS.includes(payload.w)) onMoment(payload.k, payload.w);
         }
     }
 
@@ -304,6 +310,18 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (on) track(); else if (!cancelTrack) cancelTrack = later(track, 1000);
         },
         get away() { return away; },
+        /**
+         * This player went to another place (the Plaza, or back to the outpost) and stands at (x, y)
+         * there. The others are told at once; from now on only those in the same place are listed.
+         */
+        setRoom(id, x, y) {
+            room = id;
+            mine = { x: Math.round(x), y: Math.round(y), n: mine.n + 1, run: false };
+            sendGo();
+            track();
+            onChange();
+        },
+        get room() { return room; },
         /** Shows something over this player's head on everybody else's screen. */
         say(what) {
             if (!live() || !MOMENTS.includes(what) || now() - saidAt < SAY_GAP) return;
@@ -311,8 +329,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             link.send('did', { k: key, w: what });
         },
         /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk }] */
-        get players() { return [...players.values()].map(({ awayAt, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
+        get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
         /** state: 'on' | 'joining' | 'off'; why: what the link said when it went off; others: how many else are here */
-        get status() { return { state, why, others: players.size }; },
+        get status() { return { state, why, others: [...players.values()].filter((p) => p.room === room).length }; },
     };
 }

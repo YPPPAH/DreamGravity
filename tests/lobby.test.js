@@ -383,3 +383,31 @@ test('with no channel, a broken one, or one that gives up, the game just has nob
     handlers.onStatus('on');
     assert.equal(cho.status.state, 'on');
 });
+
+test('players in the Plaza and players in the outpost do not see each other', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const [ana, ben, cy] = ['Ana', 'Ben', 'Cy'].map((name) => player(clock, net, name));
+    for (const p of [ana, ben, cy]) p.lobby.join();
+    assert.equal(ana.lobby.status.others, 2);
+    ben.lobby.setRoom('plaza', 116, 218);
+    assert.equal(ben.lobby.room, 'plaza');
+    assert.deepEqual([ana.lobby.players.map((p) => p.name), ben.lobby.players, cy.lobby.status.others], [['Cy'], [], 1], 'gone for those who stayed, and alone there');
+    clock.pass(5000);
+    cy.lobby.setRoom('plaza', 120, 176);
+    assert.deepEqual([ben.at(cy), cy.at(ben), ana.lobby.players], [[120, 176], [116, 218], []]);
+    ben.lobby.go(84, 220);
+    clock.pass(500);
+    assert.deepEqual(cy.at(ben), [84, 220], 'walking is seen in the Plaza as in the outpost');
+    // a moment over a head shows only for those in the same place
+    clock.pass(60000);
+    ben.lobby.say('pack');
+    assert.deepEqual([cy.seen.moments, ana.seen.moments], [[[ben.key, 'pack']], []]);
+    // a record that names no place, or a broken one, is somebody in the outpost
+    net.forgePresence({ 'old-game-1': [{ name: 'Old', look: 'teal', x: 100, y: 100, n: 1 }], 'odd-game-1': [{ name: 'Odd', look: 'teal', x: 100, y: 100, n: 1, s: '../x' }] });
+    assert.deepEqual(ana.lobby.players.map((p) => p.name).sort(), ['Odd', 'Old']);
+    assert.ok(!('room' in ana.lobby.players[0]), 'the place is not part of what is drawn');
+    clock.pass(5000);
+    ben.lobby.setRoom('outpost', 126, 158);
+    assert.deepEqual([ana.at(ben), cy.lobby.players], [[126, 158], []]);
+});

@@ -241,3 +241,21 @@ button.unit { cursor: default; }
 .cloak.is-on { box-shadow: 0 0 0 3px var(--gold); }
 .cloak .heropic { --s: 2; }
 .lobby-note { margin-top: 12px; }
+
+/* The advent calendar: a door a day. Opened doors show the pack that was behind them. */
+.doors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 4px 0 12px; }
+.door {
+    position: relative; aspect-ratio: 3 / 4; display: grid; place-items: center; padding: 0; min-width: 0;
+    background: #8a2c2c; border: 2px solid #5a1a1c; box-shadow: inset 0 2px 0 #b8423c, inset 0 -3px 0 #6b2020; color: #ffe9b8;
+    font-family: var(--pixel); font-size: 16px;
+}
+.door > b { font-weight: 400; }
+.door--shut:nth-child(even), .door--missed:nth-child(even) { background: #2f6a44; border-color: #1c4a2e; box-shadow: inset 0 2px 0 #4a9060, inset 0 -3px 0 #245236; }
+.door--missed { filter: grayscale(.7) brightness(.62); }
+.door--today { cursor: pointer; background: #d9a52c; border-color: #8a5f12; box-shadow: inset 0 2px 0 #ffd76b, inset 0 -3px 0 #a87a1c; color: #3a2416; animation: door-call 1.2s steps(2) infinite; }
+@keyframes door-call { 50% { box-shadow: inset 0 2px 0 #ffd76b, inset 0 -3px 0 #a87a1c, 0 0 0 3px #fff1c8; } }
+.door--open { background: #1c1f38; border-color: #0d0f1f; box-shadow: inset 0 3px 0 #0d0f1f; }
+.door--open .pack-img { width: 62%; height: auto; }
+.door--open > i { position: absolute; left: 3px; top: 1px; font-style: normal; font-family: var(--read); font-weight: 700; font-size: 11px; color: #9aa0c0; }
+.advent-got { display: grid; justify-items: center; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .door--today { animation: none; } }

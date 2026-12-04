@@ -290,8 +290,8 @@ test('attachments add to their creature, half as much again when the element mat
 });
 
 test('packs: two for sale and one that is won, their size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'mutated']);
-    assert.equal(T.packs.mutated.price, null, 'the Mutated Pack cannot be bought');
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'mutated', 'mutated_beginner']);
+    assert.deepEqual([T.packs.mutated.price, T.packs.mutated_beginner.price], [null, null], 'a mutated pack cannot be bought');
     assert.deepEqual([T.packs.starter.name, T.packs.beginner.name, T.packs.beginner.price], ['Starter Pack', 'Beginner Pack', 200]);
     assert.ok(T.packs.starter.price > 0 && T.packs.starter.price < T.packs.beginner.price, 'both can be bought, the better one for more');
     for (const id of Object.keys(T.packs)) {
@@ -550,6 +550,11 @@ test('a Mutated Pack is a Starter Pack whose three creatures are golden or rainb
         }
     }
     assert.deepEqual([T.packs.mutated.holds, T.packs.mutated.odds], [T.packs.starter.holds, T.packs.starter.odds]);
+    assert.deepEqual([T.packs.mutated_beginner.holds, T.packs.mutated_beginner.odds, T.packs.mutated_beginner.mutation], [T.packs.beginner.holds, T.packs.beginner.odds, T.packs.mutated.mutation]);
+    for (let seed = 0; seed < 100; seed++) {
+        const { cards } = openPack('mutated_beginner', { seed, packNo: 0, serials: {}, now: 0 });
+        assert.ok(cards.length === 3 && cards.every((c) => c.m && CARDS[c.id].rarity !== 'common'), 'a Beginner Pack mutated: no Common, every card a variation');
+    }
     assert.ok(seen.rainbow > 120 && seen.gold > seen.rainbow * 3, JSON.stringify(seen));
     // the packs that are sold never hold one
     for (let seed = 0; seed < 200; seed++) {
