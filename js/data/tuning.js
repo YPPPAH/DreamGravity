@@ -98,8 +98,8 @@ export const T = {
         sample: 24,          // a long absence is settled by really fighting this many and scaling up
         xpBase: 3,           // XP per Farm win = xpBase + xpPerStage * stage, rounded
         xpPerStage: 0.2,
-        coinBase: 30,        // coins per hour of won fights = coinBase + coinMul * stage ^ coinPow
-        coinMul: 1.2,
+        coinBase: 60,        // coins per hour of won fights = coinBase + coinMul * stage ^ coinPow
+        coinMul: 2.4,        // (both doubled in 0.18.1: twice the coins at every stage)
         coinPow: 1.1,
     },
 

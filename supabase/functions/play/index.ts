@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4163471b4ee7b5246dfe7ea7f167f593c64a83e1757f412365e56d6207e3a0b7","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"6ecdfc13c42c86533e00b36c98a54a93abeb40aff38d3baf6fc6778dd4035771","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -103,9 +103,10 @@ var T = {
     xpBase: 3,
     // XP per Farm win = xpBase + xpPerStage * stage, rounded
     xpPerStage: 0.2,
-    coinBase: 30,
+    coinBase: 60,
     // coins per hour of won fights = coinBase + coinMul * stage ^ coinPow
-    coinMul: 1.2,
+    coinMul: 2.4,
+    // (both doubled in 0.18.1: twice the coins at every stage)
     coinPow: 1.1
   },
   clock: {

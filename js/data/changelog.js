@@ -4,6 +4,15 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.18.1', date: '2026-12-04', title: 'Twice the coins from the Farm',
+        notes: [
+            'The Farm pays twice the coins at every stage.',
+            'A fight on the Farm\'s board is always shown to its end.',
+            'The cave\'s stage is written in its mouth.',
+            'The signpost shows the time until an expedition is back, then an exclamation mark.',
+        ],
+    },
+    {
         v: '0.18.0', date: '2026-12-04', title: 'Teams',
         notes: [
             'Five teams: build one for each kind of enemy. The numbers on the Squad tab and in the cave change team.',
@@ -45,14 +54,6 @@ export const CHANGELOG = [
             'Farm: each creature shows its level and XP bar on its own tile.',
             'Chest: the cards are smaller, so more fit on the screen.',
             'Shop: the name plate says only "Shop", and a pack shows its odds as a list.',
-        ],
-    },
-    {
-        v: '0.14.1', date: '2026-12-04', title: 'Small fixes',
-        notes: [
-            'The percent sign in the menus can be read.',
-            'The name over the campfire sits in the middle.',
-            'World map: the grey rocks that looked like arrows are gone. Pebbles and shells lie on the beach.',
         ],
     },
 ];
