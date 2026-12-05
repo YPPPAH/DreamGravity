@@ -3,12 +3,13 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { xpCapOf, statKeys, evenQuality, uidOf, countOf } from './cards.js';
 import { earlierXp } from './player.js';
+import { adventPackBefore } from './advent.js';
 import { cleanName, isLook } from './profile.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -35,7 +36,7 @@ export function newSave(seed, now) {
         farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
         expeditions: [],                 // { no, tier, start, cards: [uid] }
         daily: { date: null, done: false },
-        advent: { year: null, days: [] },   // the advent calendar's doors opened in that year (days of the month)
+        advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
@@ -103,6 +104,14 @@ const MIGRATIONS = {
     },    // 10 -> 11: the player has a level of their own. A save from before starts with the XP of the stages
     // it has beaten and of the Farm fights it has had (earlierXp in js/game/player.js).
     10: (s) => ({ ...s, v: 11, player: { xp: earlierXp(s) } }),
+    // 11 -> 12: the advent calendar's chances changed, so a door no longer works out what it held: the
+    // save keeps the pack each door gave. A save from before gets what its doors held then.
+    11: (s) => {
+        const adv = s.advent && typeof s.advent === 'object' ? s.advent : {};
+        const days = Number.isInteger(adv.year) && Array.isArray(adv.days) ? adv.days.filter((d) => Number.isInteger(d)) : [];
+        const date = (day) => `${adv.year}-${String(T.advent.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        return { ...s, v: 12, advent: { ...adv, got: Object.fromEntries(days.map((day) => [day, adventPackBefore(s.seed, date(day))])) } };
+    },
 };
 
 /** The variation a stored card really is: one the game knows, on a card that has stats. Else null. */
@@ -176,6 +185,9 @@ export function validate(save) {
     const adv = isObj(save.advent) ? save.advent : {};
     save.advent = { year: Number.isInteger(adv.year) ? adv.year : null,
         days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : [] };
+    // the pack each opened door gave: only of a door that is open, and of a pack the game has
+    const got = isObj(adv.got) ? adv.got : {};
+    save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));
     // packs of a kind the game no longer has become the pack it gives now, one for one
     for (const [id, n] of Object.entries(save.packs)) {
         if (T.packs[id]) continue;

@@ -12,6 +12,9 @@ export const CHANGELOG = [
             '24 new items from expeditions: 3 Basic and 3 Uncommon equipment and blessings an element.',
             'The Beginner Pack is sold from level 4.',
             'The Starter Pack no longer holds Rare creatures.',
+            'New: the Mutated Advanced Pack, found in the advent calendar.',
+            'The advent calendar shows the chance of each pack. It holds all six now.',
+            'Packs have white ends, mutated packs yellow ones.',
         ],
     },
     {

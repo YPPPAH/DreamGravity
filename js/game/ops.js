@@ -231,7 +231,8 @@ function run(s, op, ctx) {
             const opened = adventOpened(s, today.year);
             if (opened.includes(day)) throw new Error('You have opened that door.');
             const pack = adventPack(s.seed, adventDate(ctx.dateKey, day));
-            s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b) };
+            const got = s.advent.year === today.year ? s.advent.got : {};
+            s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
             s.packs[pack] = (s.packs[pack] || 0) + 1;
             return { pack, day };
         }

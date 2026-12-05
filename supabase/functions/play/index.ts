@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"445e97e38a82f68b7aa318a41fa7158efa7a584d16ea76caf7d223babb358f23","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"95a18f61bed17265642966e137a1d8e1102da9c4c49dc22b122cb8418eb2b2f0","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -67,7 +67,8 @@ var T = {
     // (the only pack that holds Superior creatures)
     advanced: { name: "Advanced Pack", price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: "junk", pct: 4 } },
     mutated: { name: "Mutated Starter Pack", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
-    mutated_beginner: { name: "Mutated Beginner Pack", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } }
+    mutated_beginner: { name: "Mutated Beginner Pack", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
+    mutated_advanced: { name: "Mutated Advanced Pack", price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } }
   },
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -83,9 +84,13 @@ var T = {
   // (snow, and a Christmas tree in its place, which is the advent calendar). Change this one word.
   season: "winter",
   // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
-  // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`,
-  // each as likely as the others.
-  advent: { month: 12, days: 24, packs: ["starter", "beginner", "mutated", "mutated_beginner"] },
+  // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
+  // in how many doors of a hundred each pack is. The calendar shows these chances.
+  advent: {
+    month: 12,
+    days: 24,
+    packs: { starter: 30, beginner: 25, advanced: 10, mutated: 15, mutated_beginner: 12, mutated_advanced: 8 }
+  },
   stage: {
     start: 0.88,
     // stage 1 is a little weaker than fresh cards: a new squad has no equipment yet
@@ -1590,6 +1595,29 @@ function earlierXp(save) {
   return xp + (cleared ? fights * winXp.farm(Math.ceil(cleared / 2)) : 0);
 }
 
+// js/game/advent.js
+function adventDay(dateKey) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || "");
+  if (!m || T.season !== "winter" || Number(m[2]) !== T.advent.month) return null;
+  const day = Number(m[3]);
+  return day >= 1 && day <= T.advent.days ? { year: Number(m[1]), day } : null;
+}
+var adventOdds = () => {
+  const list = Object.entries(T.advent.packs).filter(([id, n]) => T.packs[id] && n > 0);
+  const all = list.reduce((sum, [, n]) => sum + n, 0);
+  return list.map(([id, n]) => [id, n * 100 / all]);
+};
+function adventPack(seed, dateKey) {
+  const odds = adventOdds();
+  return odds[makeRng(hashSeed(seed, "advent", dateKey)).weighted(odds.map(([, pct]) => pct))][0];
+}
+function adventPackBefore(seed, dateKey) {
+  const packs = ["starter", "beginner", "mutated", "mutated_beginner"];
+  return packs[Math.floor(makeRng(hashSeed(seed, "advent", dateKey)).next() * packs.length)];
+}
+var adventOpened = (save, year) => save.advent && save.advent.year === year ? save.advent.days : [];
+var adventDate = (dateKey, day) => `${dateKey.slice(0, 8)}${String(day).padStart(2, "0")}`;
+
 // js/game/profile.js
 function cleanName(raw) {
   if (typeof raw !== "string" || raw.length > 64) throw new Error("That name cannot be used.");
@@ -1612,7 +1640,7 @@ function profileOf(save) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 11;
+var SAVE_VERSION = 12;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 function newSave(seed, now) {
@@ -1642,8 +1670,8 @@ function newSave(seed, now) {
     expeditions: [],
     // { no, tier, start, cards: [uid] }
     daily: { date: null, done: false },
-    advent: { year: null, days: [] },
-    // the advent calendar's doors opened in that year (days of the month)
+    advent: { year: null, days: [], got: {} },
+    // the advent calendar's doors opened in that year (days of the month), and the pack each gave
     clock: { lastSeen: now },
     away: null,
     // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
@@ -1709,7 +1737,15 @@ var MIGRATIONS = {
   },
   // 10 -> 11: the player has a level of their own. A save from before starts with the XP of the stages
   // it has beaten and of the Farm fights it has had (earlierXp in js/game/player.js).
-  10: (s) => ({ ...s, v: 11, player: { xp: earlierXp(s) } })
+  10: (s) => ({ ...s, v: 11, player: { xp: earlierXp(s) } }),
+  // 11 -> 12: the advent calendar's chances changed, so a door no longer works out what it held: the
+  // save keeps the pack each door gave. A save from before gets what its doors held then.
+  11: (s) => {
+    const adv = s.advent && typeof s.advent === "object" ? s.advent : {};
+    const days = Number.isInteger(adv.year) && Array.isArray(adv.days) ? adv.days.filter((d) => Number.isInteger(d)) : [];
+    const date = (day) => `${adv.year}-${String(T.advent.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    return { ...s, v: 12, advent: { ...adv, got: Object.fromEntries(days.map((day) => [day, adventPackBefore(s.seed, date(day))])) } };
+  }
 };
 var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;
 function rekey(save) {
@@ -1777,6 +1813,8 @@ function validate(save) {
     year: Number.isInteger(adv.year) ? adv.year : null,
     days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : []
   };
+  const got = isObj(adv.got) ? adv.got : {};
+  save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));
   for (const [id, n] of Object.entries(save.packs)) {
     if (T.packs[id]) continue;
     delete save.packs[id];
@@ -2331,20 +2369,6 @@ function autoAction(s) {
   return bestTarget(s, u, legal.filter((a) => a.type === "attack"), 100);
 }
 
-// js/game/advent.js
-function adventDay(dateKey) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || "");
-  if (!m || T.season !== "winter" || Number(m[2]) !== T.advent.month) return null;
-  const day = Number(m[3]);
-  return day >= 1 && day <= T.advent.days ? { year: Number(m[1]), day } : null;
-}
-function adventPack(seed, dateKey) {
-  const packs = T.advent.packs.filter((id) => T.packs[id]);
-  return packs[Math.floor(makeRng(hashSeed(seed, "advent", dateKey)).next() * packs.length)];
-}
-var adventOpened = (save, year) => save.advent && save.advent.year === year ? save.advent.days : [];
-var adventDate = (dateKey, day) => `${dateKey.slice(0, 8)}${String(day).padStart(2, "0")}`;
-
 // js/game/stages.js
 var CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === "creature" && CARDS[id].rarity === "common");
 var stageMult = (n) => T.stage.start + T.stage.growA * Math.pow(Math.max(0, n - 1), T.stage.growPow);
@@ -2567,7 +2591,8 @@ function run2(s, op, ctx) {
       const opened = adventOpened(s, today.year);
       if (opened.includes(day)) throw new Error("You have opened that door.");
       const pack = adventPack(s.seed, adventDate(ctx.dateKey, day));
-      s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b) };
+      const got = s.advent.year === today.year ? s.advent.got : {};
+      s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
       s.packs[pack] = (s.packs[pack] || 0) + 1;
       return { pack, day };
     }

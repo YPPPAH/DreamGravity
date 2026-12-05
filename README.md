@@ -88,10 +88,13 @@ rebuild the server file (the advent calendar's rule reads it too) and put both l
 
 **The advent calendar** (`advent` in the tuning file, `js/game/advent.js`): in winter, each of the
 first 24 days of December has a present. It can be opened on its day or on any later day of the
-calendar, so a missed day is not lost. Inside is one pack of the four the game has (Starter,
-Beginner, Mutated Starter, Mutated Beginner), each as likely as the others; which one is fixed by
-the save's seed and that day's date. Its menu has a frame of its own (not the wooden one of the
-other places) and the whole sheet is the calendar: the presents are `assets/plaza/gift-*.png`.
+calendar, so a missed day is not lost. Inside is one of the game's six packs, by the chances in
+`advent.packs` (in how many presents of a hundred: Starter 30, Beginner 25, Advanced 10, Mutated
+Starter 15, Mutated Beginner 12, Mutated Advanced 8), shown in a row over the presents. Which pack
+a day holds is fixed by the save's seed and that day's date, and the save keeps the pack each
+opened door gave (`advent.got`), so changing the chances never changes a door already opened.
+Its menu has a frame of its own (not the wooden one of the other places) and the whole sheet is
+the calendar: the presents are `assets/plaza/gift-*.png`.
 
 ## Other players
 
@@ -200,9 +203,11 @@ There are three ways to play, and each gives something different:
 - **Golden and rainbow cards.** A variation of a card is the same design with stronger stats and a
   look of its own: a golden card's stats count 1.25 times, a rainbow card's 1.5 times
   (`mutations` in the tuning file), and its value number rises with them. The card holds it as
-  `m` (`gold` or `rainbow`). Only the two mutated packs hold them. Each is a pack that is sold,
-  mutated (the Mutated Starter Pack and the Mutated Beginner Pack): three creatures by the same
-  tiers, each golden 85 times in 100 and rainbow 15. They are not sold. The day's first Daily Hunt
+  `m` (`gold` or `rainbow`). Only the three mutated packs hold them. Each is a pack that is sold,
+  mutated (the Mutated Starter, Beginner and Advanced Pack): three creatures by the same tiers,
+  each golden 85 times in 100 and rainbow 15, and no material on top. They are not sold. The
+  Mutated Advanced Pack comes only from the advent calendar. Every pack's ends and ring are white,
+  a mutated pack's yellow (`PLAIN` and `MUTATED` in `tools/art/packs.py`). The day's first Daily Hunt
   win gives a Mutated Starter Pack in place of its Starter Pack, 50 times in 100
   (`rewards.dailyBonus`); which days
   is fixed by the save's seed and the date. A variation is numbered in a count of its own (`countOf`

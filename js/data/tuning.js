@@ -68,6 +68,7 @@ export const T = {
         advanced: { name: 'Advanced Pack', price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: 'junk', pct: 4 } },
         mutated: { name: 'Mutated Starter Pack', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
         mutated_beginner: { name: 'Mutated Beginner Pack', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated_advanced: { name: 'Mutated Advanced Pack', price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
     },
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -84,9 +85,13 @@ export const T = {
     // (snow, and a Christmas tree in its place, which is the advent calendar). Change this one word.
     season: 'winter',
     // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
-    // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`,
-    // each as likely as the others.
-    advent: { month: 12, days: 24, packs: ['starter', 'beginner', 'mutated', 'mutated_beginner'] },
+    // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
+    // in how many doors of a hundred each pack is. The calendar shows these chances.
+    advent: {
+        month: 12,
+        days: 24,
+        packs: { starter: 30, beginner: 25, advanced: 10, mutated: 15, mutated_beginner: 12, mutated_advanced: 8 },
+    },
 
     stage: {
         start: 0.88,         // stage 1 is a little weaker than fresh cards: a new squad has no equipment yet

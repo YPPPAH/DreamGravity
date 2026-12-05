@@ -330,6 +330,8 @@ async function walk(name) {
     check(won, 'stage 1 should be beatable within four tries');
     if (won) {
         check(await dg('__dg.store.save.progress.cleared') === 1, 'stage 1 should count as beaten');
+        const you = (await page.locator('.reward--you').innerText()).replace(/\s+/g, ' ').trim();
+        check(/^\+[\d,]+ XP$/.test(you), `the player's XP should read as its number and nothing more (${you})`);
         await click('Open it');
         await page.locator('.pack-open').click();
         await click('Turn all over');
@@ -618,7 +620,7 @@ async function walk(name) {
         await page.waitForSelector('.items .held-pack');
         const lying = await page.evaluate(() => [...document.querySelectorAll('.items .held-pack')].map((b) => `${b.dataset.pack} ${b.querySelector('.held-n').textContent}`));
         const packsNow = await dg('__dg.store.save.packs');
-        check(lying.join() === ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
+        check(lying.join() === ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
         check(await page.locator('.chest .panel--call').count() === 0, 'the Items tab needs no second "a pack is waiting" above it');
         // a golden and a rainbow card beside a plain one of the same rolls: drawn here to look at, never put in the save
         const looks = await page.evaluate(async () => {
@@ -852,7 +854,7 @@ async function walk(name) {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
     check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
-    check(await page.locator('.wiki-pack').count() === 5 && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Junk 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
+    check(await page.locator('.wiki-pack').count() === 6 && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Junk 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
     for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Combos', /burn/i, 'the combos'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
@@ -915,6 +917,12 @@ async function walk(name) {
             check(frame.border === 'rgb(138, 44, 44)', `the calendar's menu should have its own frame, not the wooden one (${frame.border})`);
             check(frame.share > 0.85 && frame.gift >= 48, `the presents should use the whole menu (${JSON.stringify(frame)})`);
             await shot('advent');
+            // under the presents: every pack a present may hold, with its chance
+            const odds = await page.evaluate(() => [...document.querySelectorAll('.advent-odds li')].map((li) => `${li.dataset.pack} ${li.innerText.trim()}`));
+            check(odds.join(', ') === 'starter 30%, beginner 25%, advanced 10%, mutated 15%, mutated_beginner 12%, mutated_advanced 8%', `the calendar should show what a present may hold, and how likely (${odds.join(', ')})`);
+            const fits = await page.evaluate(() => { const b = document.querySelector('.placebody').getBoundingClientRect(); const o = document.querySelector('.advent-odds').getBoundingClientRect(); const last = document.querySelector('.door[data-day="24"]').getBoundingClientRect(); return { wide: o.width <= b.width + 1, top: o.top >= b.top - 1 && o.bottom <= b.bottom, all: last.bottom <= b.bottom + 1 }; });
+            check(fits.wide && fits.top, `the chances should be in sight at the top of the menu (${JSON.stringify(fits)})`);
+            if (SIZES[name].width >= 700) check(fits.all, 'on a wide screen the chances and all 24 presents should fit without scrolling');
             const held0 = await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)');
             await page.locator('.door--today').click();
             await page.waitForSelector('.advent-got');

@@ -301,12 +301,12 @@ test('attachments add to their creature, half as much again when the element mat
     assert.equal(unitOf(null), null);
 });
 
-test('packs: three for sale and two that are won, their size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner']);
+test('packs: three for sale and three that are won, their size, serial numbers and repeatability', () => {
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced']);
     assert.deepEqual([T.packs.advanced.name, T.packs.advanced.price > T.packs.beginner.price], ['Advanced Pack', true]);
     // the better packs open with the player's level, the second one early; the first is open from the start
     assert.deepEqual([T.player.unlocks.starter, T.player.unlocks.beginner < T.player.unlocks.advanced, T.player.unlocks.beginner <= 5], [undefined, true, true]);
-    assert.deepEqual([T.packs.mutated.price, T.packs.mutated_beginner.price], [null, null], 'a mutated pack cannot be bought');
+    assert.deepEqual([T.packs.mutated.price, T.packs.mutated_beginner.price, T.packs.mutated_advanced.price], [null, null, null], 'a mutated pack cannot be bought');
     assert.deepEqual([T.packs.starter.name, T.packs.beginner.name, T.packs.beginner.price], ['Starter Pack', 'Beginner Pack', 200]);
     assert.ok(T.packs.starter.price > 0 && T.packs.starter.price < T.packs.beginner.price, 'both can be bought, the better one for more');
     for (const id of Object.keys(T.packs)) {
@@ -381,7 +381,7 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
     assert.deepEqual(T.packs.advanced.extra, T.packs.beginner.extra, 'a material comes as often from the Advanced Pack as from the Beginner Pack');
     assert.deepEqual(packOdds('advanced'), [['uncommon', 60], ['rare', 30], ['superior', 10]]);
     assert.deepEqual(Object.keys(T.packs.beginner.odds), ['basic', 'uncommon', 'rare']);
-    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.superior), ['advanced'], 'Superior creatures come from the Advanced Pack only');
+    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.superior), ['advanced', 'mutated_advanced'], 'Superior creatures come from the Advanced Pack only, and its mutated one');
     assert.equal(T.packs.starter.odds.rare, undefined, 'no Rare comes from a Starter Pack');
     assert.deepEqual(packOdds('starter'), [['common', 60], ['basic', 27], ['uncommon', 13]]);
     assert.deepEqual(packOdds('beginner'), [['basic', 60], ['uncommon', 30], ['rare', 10]]);
@@ -574,6 +574,11 @@ test('a Mutated Pack is a Starter Pack whose three creatures are golden or rainb
     }
     assert.deepEqual([T.packs.mutated.holds, T.packs.mutated.odds], [T.packs.starter.holds, T.packs.starter.odds]);
     assert.deepEqual([T.packs.mutated_beginner.holds, T.packs.mutated_beginner.odds, T.packs.mutated_beginner.mutation], [T.packs.beginner.holds, T.packs.beginner.odds, T.packs.mutated.mutation]);
+    assert.deepEqual([T.packs.mutated_advanced.holds, T.packs.mutated_advanced.odds, T.packs.mutated_advanced.mutation, T.packs.mutated_advanced.extra], [T.packs.advanced.holds, T.packs.advanced.odds, T.packs.mutated.mutation, undefined], 'the Advanced Pack mutated, with no material on top, like the other mutated packs');
+    for (let seed = 0; seed < 100; seed++) {
+        const { cards } = openPack('mutated_advanced', { seed, packNo: 0, serials: {}, now: 0 });
+        assert.ok(cards.length === 3 && cards.every((c) => c.m && ['uncommon', 'rare', 'superior'].includes(CARDS[c.id].rarity)), 'an Advanced Pack mutated: Uncommon and up, every card a variation');
+    }
     for (let seed = 0; seed < 100; seed++) {
         const { cards } = openPack('mutated_beginner', { seed, packNo: 0, serials: {}, now: 0 });
         assert.ok(cards.length === 3 && cards.every((c) => c.m && CARDS[c.id].rarity !== 'common'), 'a Beginner Pack mutated: no Common, every card a variation');
@@ -581,7 +586,7 @@ test('a Mutated Pack is a Starter Pack whose three creatures are golden or rainb
     assert.ok(seen.rainbow > 120 && seen.gold > seen.rainbow * 3, JSON.stringify(seen));
     // the packs that are sold never hold one
     for (let seed = 0; seed < 200; seed++) {
-        for (const id of ['starter', 'beginner']) assert.ok(openPack(id, { seed, packNo: 0, serials: {}, now: 0 }).cards.every((c) => c.m === undefined));
+        for (const id of ['starter', 'beginner', 'advanced']) assert.ok(openPack(id, { seed, packNo: 0, serials: {}, now: 0 }).cards.every((c) => c.m === undefined));
     }
 });
 
