@@ -40,8 +40,8 @@ test('the random generator is even enough', () => {
     for (const n of buckets) assert.ok(n > 1800 && n < 2200, `bucket ${n}`);
 });
 
-test('the set, per element: creatures of five rarities, three Common equipment and a Rare one, three blessings, one material', () => {
-    assert.equal(CARD_IDS.length, 119);
+test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
+    assert.equal(CARD_IDS.length, 143);
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 86);
     // one card is of every element: what the Forge makes of the four materials
     assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element)).map((id) => [id, CARDS[id].element, CARDS[id].kind]), [['elemental_totem', 'any', 'equipment']]);
@@ -52,8 +52,11 @@ test('the set, per element: creatures of five rarities, three Common equipment a
         // (the Advanced Pack's creatures came as drafts and two were dropped: earth has a Superior less, air a Rare less)
         assert.deepEqual(['common', 'basic', 'uncommon', 'rare', 'superior'].map((r) => count('creature', r)),
             { fire: [5, 4, 4, 5, 4], water: [5, 4, 4, 5, 4], earth: [5, 4, 4, 5, 3], air: [5, 4, 4, 4, 4] }[el], el);
-        assert.deepEqual([count('equipment', 'common'), count('equipment', 'rare'), count('blessing', 'common'), count('material', 'junk')], [3, 1, 3, 1], el);
-        assert.equal(mine.length, { fire: 30, water: 30, earth: 29, air: 29 }[el], el);
+        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('equipment', r)), [3, 2, 1, 1], el);
+        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('blessing', r)), [3, 1, 2, 0], el);
+        assert.equal(count('equipment', 'basic') + count('blessing', 'basic') + count('equipment', 'uncommon') + count('blessing', 'uncommon'), 6, `${el}: three Basic and three Uncommon items`);
+        assert.equal(count('material', 'junk'), 1, el);
+        assert.equal(mine.length, { fire: 36, water: 36, earth: 35, air: 35 }[el], el);
     }
     // the ladder, the most common first: what a pack's odds and a card's highest level go by
     const ladder = ['common', 'basic', 'uncommon', 'rare', 'superior'];

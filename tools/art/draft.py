@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Draws a draft card picture that tools/art/draft.mjs was given by the Claude API.
 
-    python3 tools/art/draft.py <element> <id> <file.py> <out name> [rarity]
+    python3 tools/art/draft.py <element> <id> <file.py> <out name> [rarity] [kind]
 
 `file.py` holds one function, `def <id>():`, written the way the functions in creatures_<element>.py
-are, and it is run with that file's names at hand (scenes, Sprite, hx, blend, _pts, _paint, ...).
+are (or, for a kind of equipment or blessing, the ones in items.py), and it is run with that file's
+names at hand (scenes, Sprite, hx, _pts, ...).
 Written beside it: <out name>.png (the 48x36 picture, 8 times its size) and <out name>-card.png (in
 a card frame, 6 times). One line on standard output says how much of the picture the creature covers.
 
@@ -55,6 +56,7 @@ def main():
         sys.exit(__doc__)
     element, cid, path, out = sys.argv[1:5]
     rarity = sys.argv[5] if len(sys.argv) > 5 else 'common'
+    kind = sys.argv[6] if len(sys.argv) > 6 else 'creature'
     if element not in ('fire', 'water', 'earth', 'air'):
         sys.exit(f'no such element: {element}')
     with open(path, encoding='utf-8') as f:
@@ -62,14 +64,14 @@ def main():
     why = refuse(code, cid)
     if why:
         sys.exit(f'not run: {why}')
-    names = dict(vars(importlib.import_module(f'creatures_{element}')))
+    names = dict(vars(importlib.import_module(f'creatures_{element}' if kind == 'creature' else 'items')))
     names['math'] = math
     exec(compile(code, os.path.basename(path), 'exec'), names)     # noqa: S102 (read by refuse() above)
     img, _sil, subject = build.draw(cid, names[cid])
     own = sum(1 for row in subject for on in row if on)
     img.save(out + '.png', 8)
     build.framed(img, frames.frame(rarity)).save(out + '-card.png', 6)
-    print(f'the creature itself covers {own} of 1728 pixels ({round(own * 100 / 1728)}%)')
+    print(f'the {"creature" if kind == "creature" else "subject"} itself covers {own} of 1728 pixels ({round(own * 100 / 1728)}%)')
 
 
 if __name__ == '__main__':

@@ -56,6 +56,11 @@ ORDER = [
     'cinder_hare', 'ember_firefly',
     'reed_duck', 'tide_starfish',
     'dust_meerkat', 'leaf_ladybug',
+    # the Basic and Uncommon items, an element a row
+    'ember_dagger', 'magma_plate', 'kindle_blessing', 'flame_lash', 'pyre_blessing', 'blaze_blessing',
+    'pearl_ring', 'wave_buckler', 'spring_blessing', 'frost_spear', 'frost_blessing', 'rain_blessing',
+    'flint_axe', 'bark_vest', 'boulder_blessing', 'crystal_mace', 'quake_blessing', 'bastion_blessing',
+    'sky_bow', 'cloud_cape', 'updraft_blessing', 'lightning_rod', 'storm_blessing', 'squall_blessing',
     'elemental_totem',
 ]
 

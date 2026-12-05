@@ -812,6 +812,993 @@ def elemental_totem():
         sparkle(s, x, y, hx('#ffffff'), hx('#b8a8e8'))
     return s
 
+# ---------------------------------------------------------------- the Basic and Uncommon items
+# (drafted with tools/art/draft.mjs)
+def ember_dagger():
+    s = scenes.fire(8, volcano=None)
+    scenes.halo(s, 27, 15, 14, '#7a2a3c')
+    sp = Sprite(48, 36, 0, 0, 1)
+
+    def P(t, w):
+        return (10 + .743 * t + .669 * w, 31 - .669 * t + .743 * w)
+
+    def T(x, y):
+        return (x + .5 - 10) * .743 - (y + .5 - 31) * .669
+
+    def L(a, b, c):
+        sp.img.line(round(a[0]), round(a[1]), round(b[0]), round(b[1]), col(c))
+
+    BL = ('#5a5668', '#8a8598', '#34303f')
+    BR = ('#9a6630', '#d89a4a', '#5a3216')
+    blade = [P(14, -4.1), P(28, -3.5), P(40.5, 0), P(28, 3.5), P(14, 4.1)]
+    guard = [P(12.3, -6.8), P(14.5, -6.8), P(14.5, 6.8), P(12.3, 6.8)]
+    grip = [P(2, -2.4), P(12.4, -2.4), P(12.4, 2.4), P(2, 2.4)]
+    sp.blob([blade], *BL, hd=1, ld=1)                                                                    # iron blade
+    gm = sp.blob([guard, E(*P(13.4, -6.8), 1.6, 1.6), E(*P(13.4, 6.8), 1.6, 1.6)], *BR)                 # slim bronze guard
+    pm = sp.blob([grip], '#5d3b2c', '#84584a', '#35211a')                                                # leather grip
+    for x, y in pm:                                                                                      # the wrap, in even bands
+        if int(T(x, y)) % 3 == 0:
+            sp.img.p[y][x] = col('#35211a')
+    sp.blob([E(*P(.2, 0), 3.0, 3.0)], '#4a4656', '#8a8598', '#2a2733')                                   # round pommel
+    bm = sp.mask([blade])
+    near = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    edge = {(x, y) for x, y in bm - gm if any((x + dx, y + dy) not in bm and (x + dx, y + dy) not in gm for dx, dy in near)}
+    for x, y in bm - gm - edge:                                                                          # heat bleeding inward
+        if any((x + dx, y + dy) in edge for dx, dy in near) and (x + y) % 2 == 0:
+            sp.img.p[y][x] = col(FIRE['R'])
+    for x, y in edge:                                                                                    # the ember edge
+        hot = T(x, y) > 34 or (x * 2 + y) % 5 == 0
+        sp.img.p[y][x] = col(FIRE['y'] if hot else FIRE['n'])
+    sp.outline(OUT)
+    L(P(16.5, 0), P(32, 0), BL[2])                                                                       # fuller
+    L(P(17, -1.4), P(31, -1.2), BL[1])
+    gx, gy = P(13.4, 0)
+    sp.img.put(round(gx), round(gy), FIRE['n'])                                                          # an ember set in the guard
+    px_, py_ = P(.2, 0)
+    sp.img.put(int(px_) - 1, int(py_) - 1, col('#c8c4d4'))                                              # glint on the pommel
+    sp.onto(s, 0, 0)
+    for x, y, k in ((43, 9, 'y'), (36, 1, 'n'), (44, 4, 'W'), (33, 4, 'r'), (41, 15, 'n'), (12, 14, 'y'), (8, 20, 'r')):
+        s.put(x, y, FIRE[k])
+    sparkle(s, 44, 12, col('#ffffff'), FIRE['y'])
+    return s
+
+
+def magma_plate():
+    s = scenes.fire(5, volcano=None)
+    scenes.halo(s, 24, 17, 16, '#7a2a40')
+    scenes.halo(s, 24, 17, 11, '#9a3446')
+    sc = .86
+    sp = Sprite(48, 36, 24, 18, sc)
+    K0, K1, K2, K3, K4 = COAL
+    torso = "0,-10 5,-10 9,-7 9.6,-1 8.6,6 7.6,11 5,14 0,15"
+    paul = "6,-10.6 11.6,-11.4 15.8,-8.6 16.6,-3.4 13,-2.4 8,-4"
+    collar = "0,-14 3.2,-14.6 6.4,-12.8 6.4,-9 0,-8.4"
+    sp.blob([torso], K2, K3, K1, hd=2, ld=2, both=True)                                                  # the breastplate
+    sp.blob([paul], K2, K4, K1, hd=1, ld=2, both=True)                                                   # wide shoulders
+    sp.blob([collar], K2, K4, K1, both=True)                                                             # raised collar
+    sp.blob([E(0, -11.6, 3, 1.6)], '#120c14')                                                            # the neck opening
+    sp.outline(OUT)
+    body = {col(K1), col(K2), col(K3), col(K4)}
+    g = Sprite(48, 36, 24, 18, sc)
+    for seg in ("0,-8 0,14", "0,-1 3.5,1.2 8.6,-2", "0,6.4 3,7.6 7.6,5", "3.5,1.2 4.6,4",
+                "6.6,-9.6 8.4,-3.8", "0,-8.6 5.6,-8.6"):
+        p = _pts(seg)
+        for a, b in zip(p, p[1:]):
+            g.line(a[0], a[1], b[0], b[1], FIRE['n'], both=True)
+    hot = [(x, y) for y in range(36) for x in range(48) if g.img.p[y][x][3] and sp.img.p[y][x] in body]
+    for x, y in hot:                                                                                     # magma in the seams
+        sp.img.p[y][x] = FIRE['n']
+    for x, y in hot:
+        if (x * 3 + y) % 5 == 0:
+            sp.img.put(x, y, FIRE['y'])
+    for x, y in hot:                                                                                     # the seam's lower lip glows faintly
+        if sp.img.get(x, y + 1) in body:
+            sp.img.put(x, y + 1, '#5a1c2c')
+    sp.onto(s, 0, 0)
+    for x, y, k in ((6, 8, 'y'), (41, 6, 'n'), (8, 20, 'r'), (40, 19, 'y'), (19, 2, 'n'), (30, 1, 'r'), (43, 13, 'r')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def kindle_blessing():
+    s = scenes.fire(6, volcano=None)
+    _aura(s, [(8, '#f08a4a'), (12, '#b8402e'), (15, '#6a2234')], '#ffe9a8', '#ffb347')
+    sp = Sprite(48, 36, 0, 0, 1)
+    WD, WH, WL = WOOD
+    sp.blob(["13.6,30.6 33.4,21.6 34.6,23.8 14.8,32.8"], WD, WH, WL)                                    # two crossed sticks
+    sp.blob(["34.4,30.6 14.6,21.6 13.4,23.8 33.2,32.8"], WD, WH, WL)
+    sp.blob(["24,7 27,11 29.4,15 30,19 28.6,22.6 25.6,24.6 22.4,24.6 19.4,22.6 18,19 18.6,15 20.4,12 21.6,14.4 22.6,10"],
+            FIRE['r'], '#ff7a5a', FIRE['R'])                                                            # the small flame they feed
+    sp.blob(["24,11.4 26.4,15 27.6,18.4 27,21.6 25,23.2 23,23.2 21,21.6 20.4,18.6 21.6,16.4 22.6,17.4 23,14"], FIRE['n'])
+    sp.blob(["24,16 25.8,18.8 26,21.2 24.8,22.6 23.2,22.6 22,21.2 22.2,18.8"], FIRE['y'])
+    sp.blob([E(24, 21.2, 1, 1.2)], FIRE['W'])
+    sp.outline(OUT)
+    for x, y in ((14, 31), (33, 31), (33, 22), (14, 22)):                                               # pale cut ends
+        sp.img.put(x, y, col('#e0b880'))
+    sp.onto(s, 0, 0)
+    for x, y, k in ((20, 6, 'y'), (28, 4, 'n'), (17, 10, 'r'), (31, 9, 'y'), (24, 3, 'W')):             # sparks
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def flame_lash():
+    s = scenes.fire(3, volcano='left')
+    scenes.halo(s, 25, 17, 16, '#3a1840')
+    BANDS = (('#e0402a', '#ff7a3a', '#8a1c2a'), ('#f6602a', '#ffa040', '#a82a2a'),
+             ('#f68a2c', '#ffd24a', '#c0402a'), ('#ffd24a', '#fff6c8', '#e0702a'))
+
+    def lash(path, tongue_every=0):
+        sp = Sprite(48, 36, 0, 0, 1)
+        tmap = {}
+        for i, (x, y, t) in enumerate(path):
+            if t < .3:
+                offs = ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1))
+            elif t < .92:
+                offs = ((0, 0), (1, 0), (0, 1), (1, 1))
+            else:
+                offs = ((0, 0), (1, 0)) if t < .97 else ((0, 0),)
+            bx, by = int(math.floor(x)), int(math.floor(y))
+            for dx, dy in offs:
+                tmap[(bx + dx, by + dy)] = t
+            if tongue_every and i % tongue_every == 12 and t < .55:       # a few flames licking up
+                tmap[(bx, by - 2)] = min(1, t + .3)
+                tmap[(bx, by - 3)] = min(1, t + .4)
+        m = set(tmap)
+        for (x, y), t in tmap.items():
+            base, hi, lo = BANDS[min(3, int(t * 4))]
+            dl = (x - 1, y - 1) not in m
+            dd = (x + 1, y + 1) not in m
+            c = base if (dl and dd) else hi if dl else lo if dd else base
+            sp.img.put(x, y, hx(c))
+        sp.outline(OUT)
+        return sp
+
+    coil = []
+    for i in range(301):                                                   # the loose coil, spiralling inward
+        u = i / 300
+        a = math.radians(150 - 490 * u)
+        r = 13.5 - 10 * u
+        coil.append((23 + 1.1 * r * math.cos(a), 18.5 + .78 * r * math.sin(a), .7 * u))
+    x0, y0 = coil[-1][0], coil[-1][1]
+    P = ((x0, y0), (x0 + 1.4, y0 - 3.8), (40, 15), (43, 4))
+    tail = []
+    for i in range(1, 101):                                                # the tail flicking up and out
+        v = i / 100
+        b = ((1 - v) ** 3, 3 * (1 - v) ** 2 * v, 3 * (1 - v) * v * v, v ** 3)
+        tail.append((sum(b[k] * P[k][0] for k in range(4)), sum(b[k] * P[k][1] for k in range(4)), .7 + .3 * v))
+
+    lash(coil, tongue_every=34).onto(s, 0, 0)
+
+    h = Sprite(48, 36, 0, 0, 1)
+    h.blob(["1.2,32.2 3.8,34.8 11.8,26.8 9.2,24.2"], '#5d3b2c', '#84584a', '#35211a')   # leather handle
+    h.blob(["8.2,25.4 10.4,23.2 12.6,25.4 10.4,27.6"], *GOLD)                              # brass ring
+    h.blob([E(2.2, 34, 1.5, 1.5)], *GOLD)                                                  # pommel
+    h.outline(OUT)
+    h.img.line(9, 27, 12, 24, col('#c8861e'))
+    _lines(h, ((3, 30, 5, 32), (5, 28, 7, 30)), '#35211a')
+    h.onto(s, 0, 0)
+
+    lash(tail).onto(s, 0, 0)
+
+    sparkle(s, 44, 2, hx('#ffffff'), FIRE['y'])
+    for x, y, k in ((40, 7, 'n'), (46, 6, 'y'), (38, 3, 'r'), (36, 8, 'y'), (8, 12, 'n'), (20, 5, 'r')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def pyre_blessing():
+    s = scenes.fire(6, volcano=None)
+    _aura(s, [(8, '#f0a060'), (12, '#9a3040'), (15, '#561830')], '#ffd8a0', '#ffb347')
+    fl = Sprite(48, 36, 0, 0, 1)
+    fl.blob(["18.4,27 16.2,24.4 15.6,21 16,17.6 15.4,13.6 14.8,9.6 17.6,12.4 20.4,15.4 21,11.6 22.6,7.4 24,3.4 25.4,7.4 27,11.6 27.6,15.4 30.4,12.4 33.2,9.6 32.6,13.6 32,17.6 32.4,21 31.8,24.4 29.6,27"],
+            FIRE['r'], '#ff6a4a', FIRE['R'])                                                             # three-tongued flame
+    fl.blob(["19.8,27 18.2,24 18,20.6 18.4,17.4 21,19.4 22.4,14.6 24,9 25.6,14.6 27,19.4 29.6,17.4 30,20.6 29.8,24 28.2,27"],
+            FIRE['n'], FIRE['y'], FIRE['r'])
+    fl.blob(["21.4,27 20.6,23.6 22.4,19.6 24,15 25.6,19.6 27.4,23.6 26.6,27"], FIRE['y'], FIRE['W'], FIRE['n'])
+    fl.blob([E(24, 24, 1.6, 2)], FIRE['W'])                                                              # white-hot heart
+    fl.outline(OUT)
+    fl.onto(s, 0, 0)
+    BARK = ('#7a4a2a', '#a8703f', '#4a2c18')
+    END = ('#e6c08a', '#fff0c8', '#b07c48')
+    for x0, x1, y0, y1 in ((18, 30, 24.4, 28.4), (15, 33, 28.2, 32.2)):                                  # upper log, then the lower one in front
+        lg = Sprite(48, 36, 0, 0, 1)
+        lg.blob([f"{x0},{y0} {x1},{y0} {x1},{y1} {x0},{y1}"], *BARK)
+        cy = (y0 + y1) / 2
+        for cx in (x0 - .6, x1 + .6):
+            lg.blob([E(cx, cy, 2.1, 2.1)], *END)                                                         # round cut ends
+        lg.outline(OUT)
+        yy = int(cy)
+        lg.img.line(int(x0) + 3, yy, int(x1) - 3, yy, col(BARK[2]))                                      # bark grain
+        for cx in (x0 - .6, x1 + .6):
+            lg.img.put(int(cx), yy, col('#6a3c1e'))                                                      # heart of the wood
+        lg.onto(s, 0, 0)
+    for x, y, k in ((19, 5, 'y'), (29, 4, 'n'), (21, 2, 'r'), (27, 6, 'y'), (13, 7, 'n'), (35, 7, 'r')):  # sparks
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def blaze_blessing():
+    s = scenes.fire(6, volcano=None)
+    _aura(s, [(8, '#7a2a3c'), (12, '#5c1d48'), (15, '#3a1644')], '#ffc890', '#ffb04a')
+    sp = Sprite(48, 36, 0, 0, 1)
+    sp.blob(["27,7.4 22,9.6 16.6,12.6 19.4,13.8 12.6,17.6 16.4,18.8 10,24.6 14,24.6 10,29.4 16,26.6 18.6,27.2 21.4,24 25,22 30,18.6 34.8,14.4"],
+            FIRE['r'], '#ff6a4a', FIRE['R'], hd=1, ld=2)                                              # the tail: three tongues of flame
+    sp.blob(["28,8.6 23,11.6 19,15.4 21.4,15.8 15.4,22 19.6,20.8 17,25 22,21.6 27,19 32,16"],
+            FIRE['n'], FIRE['y'], FIRE['r'])                                                          # its hotter core
+    sp.blob(["29,9.8 25,12.6 21.6,17 26,16.4 30.4,15"], FIRE['y'], FIRE['W'], FIRE['n'])
+    sp.blob([E(30.4, 12, 4.8, 4.8)], FIRE['y'], FIRE['W'], FIRE['n'], hd=2, ld=1)                     # the blazing head
+    sp.blob([E(29.8, 11.4, 2.6, 2.6)], FIRE['W'], '#ffffff', FIRE['W'])
+    sp.outline(OUT)
+    sp.img.put(29, 10, hx('#ffffff'))
+    sp.img.put(28, 11, hx('#ffffff'))
+    sp.onto(s, 1, 1)
+    for x, y, k in ((12, 22, 'n'), (14, 30, 'y'), (37, 10, 'y'), (38, 18, 'n'), (20, 11, 'y')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def pearl_ring():
+    s = scenes.water(4, 'under')
+    scenes.halo(s, 24, 15, 14, '#2a7aa0')
+    scenes.shadow(s, 24, 33, 10, '#a8946a')
+    sp = Sprite(48, 36, 0, 0, 1)
+    AG, AGH, AGL = '#b8c0d0', '#eef2fa', '#6e7690'
+    sp.blob([E(24, 24, 11.6, 9.4)], AG, AGH, AGL, hd=2, ld=1)                                          # the band
+    sp.blob([E(24, 24.4, 9, 7)], '#7e86a0', None, None)                                                # its inside, seen from above
+    sp.erase([E(24, 23.4, 8.2, 5.8)])                                                                  # the hole
+    sp.blob(["20,12.6 28,12.6 26.8,16.4 21.2,16.4"], '#8a92a8', '#c8cede', '#575e74')                  # the cup of the setting
+    sp.outline(OUT)
+    for x, y in ((15, 20), (14, 22), (16, 19)):                                                         # shine on the band
+        sp.img.put(x, y, col('#ffffff'))
+    sp.onto(s, 0, 0)
+    pe = Sprite(48, 36, 0, 0, 1)
+    pe.blob([E(24, 7.6, 5.8, 5.8)], '#ece8f0', '#ffffff', '#b4aac4', hd=2, ld=2)                       # the pearl
+    pe.outline(OUT)
+    for x, y in ((26, 10), (27, 9), (25, 11)):                                                          # a pink sheen low on it
+        pe.img.put(x, y, col('#f0d4e2'))
+    for x, y in ((21, 4), (22, 4), (21, 5)):                                                            # soft highlight
+        pe.img.put(x, y, col('#ffffff'))
+    pe.onto(s, 0, 0)
+    for x, y in ((19, 12), (28, 12)):                                                                   # claws over its sides
+        s.put(x, y, '#c8cede')
+        s.put(x, y - 1, '#8a92a8')
+    sparkle(s, 37, 14, col('#ffffff'), col('#d8f6ff'))
+    for bx, by in ((9, 7), (11, 3), (39, 5), (41, 9), (8, 20)):
+        s.put(bx, by, '#e6fbff')
+    return s
+
+
+def wave_buckler():
+    s = scenes.water(5, 'under')
+    sp = Sprite()
+    R, RH, RL = '#5878a8', '#9ab8e0', '#2c4470'
+    sp.blob([E(0, 0, 12.6, 12.6)], R, RH, RL, hd=2, ld=2)                                              # blue steel rim
+    face = sp.blob([E(0, 0, 9.8, 9.8)], '#163a78', '#1f4a90', '#0f2a5a', hd=1, ld=1)                   # deep blue face
+    base = _pts("-11,2 -11,-1 -9,-5 -6,-7.6 -2,-7.8 1.4,-6 2.4,-3.4 0.8,-1.8 -0.4,-3.6 -2.6,-3.8 -4.4,-2.6 "
+                "-4.8,-0.6 -3.8,1.6 -1,3 3,3 8,1.2 11,0 11,11 -11,11")
+    WAVE = [(x - 1, y - 1) for x, y in base]
+    wave = sp.mask([WAVE]) & face
+    for x, y in wave:                                                                                  # blue water under a white crest
+        if (x, y - 1) not in wave or (x, y - 2) not in wave:
+            c = '#ffffff'
+        elif (x, y - 3) not in wave:
+            c = '#a8d0f8'
+        elif (x + 1, y + 1) not in wave:
+            c = '#2a5aa8'
+        else:
+            c = '#3a72c4'
+        sp.img.p[y][x] = hx(c)
+    sp.outline(OUT)
+    for x, y in sp.mask([E(0, 0, 10.4, 10.4)]) - sp.mask([E(0, 0, 9.8, 9.8)]):                         # groove between rim and face
+        sp.img.p[y][x] = hx('#1c2c4c')
+    for a in range(0, 360, 45):                                                                        # rivets on the rim
+        ca, sa = math.cos(math.radians(a + 22.5)), math.sin(math.radians(a + 22.5))
+        sp.dot(11.5 * ca, 11.5 * sa, '#e8f4ff')
+    _lines(sp, ((15, 26, 19, 25), (21, 27, 26, 26), (28, 25, 32, 23)), '#7aa8e8')                     # swells in the water
+    sp.dots(((-2.4, -2.8), (-1.4, -2)), '#ffffff')                                                    # foam claw at the tip
+    sp.onto(s, 0, 0)
+    b = Sprite()
+    b.blob([E(2.4, 1.4, 3.2, 3.2)], '#9ab0d0', '#eef6ff', '#40587e')                                   # the boss
+    b.outline(OUT)
+    b.dot(1.2, 0.2, '#ffffff')
+    b.onto(s, 0, 0)
+    for bx, by in ((6, 8), (41, 6), (8, 26), (40, 24), (42, 14)):
+        s.put(bx, by, '#e6fbff')
+    return s
+
+
+def spring_blessing():
+    s = scenes.water(6, 'under')
+    _aura(s, [(8, '#b8e6f8'), (12, '#6fc0e8'), (15, '#2f86c8')], '#e9fbff', '#9fe6ff')
+    sp = Sprite(48, 36, 0, 0, 1)
+    W1, W2, W3 = '#2f8fdc', '#a8e4ff', '#1b5fa6'
+    ARC = '#3f9fe8'
+    sp.blob([E(24, 28.4, 10, 2.6)], W1, W2, W3)                                                         # the pool it falls into
+    for sd in (-1, 1):                                                                                   # the jet curling over to both sides
+        prev = None
+        for i in range(28):
+            t = i / 27
+            x, y = 23.5 + sd * (1 + 9 * t), 7.6 - 4 * t + 12 * t * t
+            if prev:
+                if t < .6:
+                    offs = ((0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2))
+                elif t < .9:
+                    offs = ((0, 0), (1, 0), (0, 1), (1, 1))
+                else:
+                    offs = ((0, 0), (1, 0), (0, 1))
+                for dx, dy in offs:
+                    sp.line(prev[0] + dx, prev[1] + dy, x + dx, y + dy, ARC)
+            prev = (x, y)
+    arc = {(x, y) for y in range(36) for x in range(48) if sp.img.p[y][x] == hx(ARC)}
+    for x, y in arc:                                                                                     # white crest on top, shade beneath
+        if (x, y - 1) not in arc:
+            sp.img.p[y][x] = hx('#ffffff')
+        elif (x, y + 1) not in arc:
+            sp.img.p[y][x] = hx(W3)
+    sp.blob(["22.2,27 25.8,27 25.2,8 22.8,8"], ARC, '#ffffff', W3)                                      # the rising jet
+    sp.blob([E(24, 7, 3.2, 2.2)], '#ffffff', '#ffffff', '#bfe8ff')                                      # its crown of foam
+    sp.blob([E(14, 19.6, 1, 1.3), E(34, 19.6, 1, 1.3),
+             E(14.4, 23, .8, 1), E(33.6, 23, .8, 1)], W2, '#ffffff', W1)                                # drops falling
+    sp.outline(OUT)
+    for x, y in ((13, 26), (16, 26), (14, 25), (32, 26), (35, 26), (34, 25)):                            # where they splash
+        sp.img.put(x, y, hx('#ffffff'))
+    for a in range(25, 156, 8):                                                                          # a ripple spreading
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        sp.img.put(round(23.5 + 6.8 * ca), round(28.4 + 1.5 * sa), hx(W2))
+    sp.img.put(23, 13, hx('#ffffff'))
+    sp.img.put(23, 18, hx('#ffffff'))
+    sp.onto(s, 0, 0)
+    return s
+
+
+def frost_spear():
+    s = scenes.water(6, 'under')
+    for y in range(36):                                                                                  # sink it into cold deep water
+        for x in range(48):
+            s.p[y][x] = scenes.blend(s.p[y][x], '#0b1838', .58)
+    scenes.halo(s, 35, 11, 13, '#1f3f74')
+    scenes.halo(s, 36, 10, 7, '#2a5594')
+
+    sx, sy, ex, ey = 3.5, 33.5, 45.0, 2.5
+    L = math.hypot(ex - sx, ey - sy)
+    dx, dy = (ex - sx) / L, (ey - sy) / L
+    nx, ny = -dy, dx                                                                                     # perpendicular (points down-right)
+
+    def P(t, w=0.0):
+        return (sx + dx * t + nx * w, sy + dy * t + ny * w)
+
+    def band(t0, t1, w):
+        return [P(t0, -w), P(t1, -w), P(t1, w), P(t0, w)]
+
+    def seg(t0, w0, t1, w1, c):
+        a, b = P(t0, w0), P(t1, w1)
+        sp.img.line(round(a[0]), round(a[1]), round(b[0]), round(b[1]), col(c))
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    WD = ('#d8c49a', '#f4e8cc', '#a08a62')
+    CORD = ('#4f9cf0', '#b8e2ff', '#2058b0')
+    ICE = ('#5fb4ec', '#c8f0ff', '#2a6cb8')
+    sp.blob([band(0, 31, 1.9)], *WD)                                                                     # pale shaft
+    sp.blob([band(0, 2.6, 2.2)], '#9fc8e8', '#e4f8ff', '#4f7fae')                                        # ice-capped butt
+    head = [P(29.6, 0), P(32.4, -3.0), P(36, -5.0), P(41, -4.6), P(46, -3.0), P(50, -1.3), P(53, 0),
+            P(50, 1.3), P(46, 3.0), P(41, 4.6), P(36, 5.0), P(32.4, 3.0)]
+    sp.blob([head], *ICE, hd=1, ld=2)                                                                    # long leaf-shaped head of ice
+    sp.blob([[P(32.6, -1.1), P(36, -3.6), P(41, -3.4), P(46, -2.0), P(51, -.3), P(41, -1.1), P(36, -1.1)]], '#b4e6ff', '#eafaff', None)   # lit facet
+    sp.blob([band(21, 28.4, 2.3)], *CORD)                                                                # cord binding under the head
+    sp.blob([band(9, 13.5, 2.3)], *CORD)                                                                 # grip wrap
+    spikes = []
+    for t, w in ((28.6, -5.6), (31.2, -6.4), (33.4, -5.0), (28.6, 5.6), (31.2, 6.4), (33.4, 5.0)):      # frost crystals at the socket
+        side = -1 if w < 0 else 1
+        spikes.append([P(t - .8, side * 1.2), P(t, w), P(t + .8, side * 1.2)])
+    sp.blob(spikes, '#e8fbff', '#ffffff', '#9fd0ee')
+    sp.blob([E(*P(30.4), 1.9, 1.9)], '#e8fbff', '#ffffff', '#9fd0ee')
+    sp.outline(OUT)
+    for t in (22.5, 24.5, 26.5, 10.5, 12.5):                                                             # turns of the cord
+        seg(t, -1.8, t, 1.8, CORD[2])
+    seg(3, .5, 8.5, .5, WD[2])                                                                           # wood grain
+    seg(14.5, .5, 20.4, .5, WD[2])
+    seg(35, .5, 50.4, .2, '#3f88cc')                                                                     # the ridge down the blade
+    seg(36, -2, 44, -2, '#ffffff')
+    sp.onto(s, 0, 0)
+    for x, y in ((8, 7), (15, 4), (6, 16), (42, 22), (36, 28), (22, 9)):                                # drifting frost flecks
+        s.put(x, y, '#e6fbff')
+    sparkle(s, 26, 5, hx('#ffffff'), hx('#9fe6ff'))
+    sparkle(s, 43, 17, hx('#ffffff'), hx('#9fe6ff'))
+    return s
+
+
+def frost_blessing():
+    s = scenes.water(6, 'under')
+    _aura(s, [(8, '#8fcdee'), (12, '#62ade2'), (15, '#3a7fc0')], '#e9fbff', '#bfeeff')
+    sp = Sprite(48, 36, 0, 0, 1)
+    cx, cy = 24.0, 18.0
+
+    def bar(a, r0, r1, w, ox=cx, oy=cy):
+        ca, sa = math.cos(a), math.sin(a)
+        nx, ny = -sa * w, ca * w
+        x0, y0 = ox + ca * r0, oy + sa * r0
+        x1, y1 = ox + ca * r1, oy + sa * r1
+        return [(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)]
+
+    def tip(a, r0, r1, w):
+        ca, sa = math.cos(a), math.sin(a)
+        nx, ny = -sa * w, ca * w
+        m = r0 + (r1 - r0) * .4
+        return [(cx + ca * r0, cy + sa * r0), (cx + ca * m + nx, cy + sa * m + ny),
+                (cx + ca * r1, cy + sa * r1), (cx + ca * m - nx, cy + sa * m - ny)]
+
+    shapes = []
+    for k in range(6):
+        a = -math.pi / 2 + k * math.pi / 3
+        shapes.append(bar(a, 0, 10.6, 1.05))                                       # the arm
+        shapes.append(tip(a, 10.0, 13.0, 1.5))                                     # a slim pointed tip
+        bx, by = cx + math.cos(a) * 5.8, cy + math.sin(a) * 5.8
+        for d in (-1, 1):                                                          # short side branches
+            shapes.append(bar(a + d * math.pi / 4, 0, 3.4, .8, bx, by))
+    sp.blob(shapes, '#d8f0ff', '#ffffff', '#7fb8e8')
+    hexagon = [(cx + 3.4 * math.cos(math.pi / 6 + i * math.pi / 3), cy + 3.4 * math.sin(math.pi / 6 + i * math.pi / 3)) for i in range(6)]
+    sp.blob([hexagon], '#5fb4ea', '#b8e6ff', '#2f74c0')                            # the ice heart
+    sp.outline(OUT)
+    sp.img.rect(23, 17, 24, 18, col('#ffffff'))
+    sp.onto(s, 0, 0)
+    for x, y in ((10, 12), (38, 11), (11, 24), (37, 25)):
+        s.put(x, y, '#ffffff')
+    return s
+
+
+def rain_blessing():
+    s = scenes.water(6, 'under')
+    _aura(s, [(8, '#c8eeff'), (12, '#7fd0f0'), (15, '#3f9fd8')], '#e9fbff', '#9fe6ff')
+    sp = Sprite(48, 36, 0, 0, 1)
+    C, CH, CL = '#ffffff', '#ffffff', '#a8c8e8'
+    sp.blob([E(17.6, 13.2, 3.8, 3.4), E(23.6, 10.2, 4.8, 4.4), E(30, 11.8, 4.2, 3.8), E(24, 14.6, 9.8, 2.4)], C, CH, CL, ld=2)   # a cloud of three puffs
+    sp.outline(OUT)
+    sp.img.line(18, 12, 19, 11, col('#ffffff'))
+    sp.img.put(21, 8, col('#ffffff'))
+    sp.img.put(28, 10, col('#ffffff'))
+    sp.onto(s, 0, 0)
+
+    for x, y0, y1 in ((20, 20, 23), (28, 21, 24), (13, 21, 23), (35, 21, 23)):                          # rain streaks
+        s.rect(x, y0, x, y1, '#ffffff')
+
+    B, BH, BL = '#3f8cff', '#a8dcff', '#1b4f96'
+    d = Sprite(48, 36, 0, 0, 1)
+    spots = ((16.6, 21), (24.2, 22.6), (31.8, 21))
+    for cx, top in spots:
+        d.blob([[(cx, top), (cx + 2.2, top + 4), (cx - 2.2, top + 4)], E(cx, top + 5, 2.9, 2.7)], B, BH, BL)   # round-bottomed raindrops
+    d.outline(OUT)
+    for cx, top in spots:
+        d.img.put(int(cx) - 1, int(top) + 4, col('#ffffff'))
+        d.img.put(int(cx) - 1, int(top) + 5, col('#ffffff'))
+    d.onto(s, 0, 0)
+    return s
+
+
+def flint_axe():
+    s = scenes.earth(5, 'floor')
+    sp = Sprite(48, 36, 0, 0, 1)
+    J = (27.0, 10.0)                                  # where head meets handle
+    U = (0.62, -0.78)                                 # along the handle, toward the top
+    N = (0.78, 0.62)                                  # across it, toward the cutting edge
+
+    def P(a, b):
+        return (J[0] + a * U[0] + b * N[0], J[1] + a * U[1] + b * N[1])
+
+    def ab(x, y):
+        dx, dy = x + .5 - J[0], y + .5 - J[1]
+        return dx * U[0] + dy * U[1], dx * N[0] + dy * N[1]
+
+    def seg(a0, b0, a1, b1, c, keep=None):
+        x0, y0 = P(a0, b0)
+        x1, y1 = P(a1, b1)
+        tmp = Sprite(48, 36, 0, 0, 1)
+        tmp.img.line(x0, y0, x1, y1, col(c))
+        for y in range(36):
+            for x in range(48):
+                if tmp.img.p[y][x][3]:
+                    cur = sp.img.p[y][x]
+                    if cur[3] and cur != hx(OUT) and (keep is None or (x, y) in keep):
+                        sp.img.p[y][x] = col(c)
+
+    # handle
+    handle = [P(-30, -2.2), P(9, -2.2), P(9, 2.2), P(-30, 2.2)]
+    hm = sp.blob([handle, E(*P(-30, 0), 2.6, 2.6)], *WOOD, hd=1, ld=1)
+    # flint head
+    head = [P(a, b) for a, b in ((0, -5), (3.5, -3.5), (4.5, 0), (6, 5), (8.5, 11), (8, 13.5), (4, 15.2), (0, 15.8),
+                                 (-4, 15.2), (-8, 13.5), (-8.5, 11), (-6, 5), (-4.5, 0), (-3.5, -3.5))]
+    F, FH, FL = '#6e6a7a', '#a29db0', '#403c4c'
+    m = sp.blob([head], F, FH, FL, hd=1, ld=1)
+    # knapped flake scars: each a shallow dish, shaded on its far side, with light ridges between
+    seeds = [((-5, 3), '#76727f'), ((1, 1), '#686474'), ((5, 6), '#7c7888'), ((-6, 10), '#646070'),
+             ((0, 8), '#74707f'), ((5, 11.5), '#6a6676'), ((-2, 13), '#7a7686')]
+    for x, y in m:
+        if sp.img.p[y][x] != hx(F):
+            continue
+        a, b = ab(x, y)
+        d = sorted((math.hypot(a - sa, b - sb), c, sa, sb) for (sa, sb), c in seeds)
+        if d[1][0] - d[0][0] < .55:
+            sp.img.p[y][x] = hx('#aaa6b8')
+        elif (a - d[0][2]) * -.3 + (b - d[0][3]) * .95 > 1.6:
+            sp.img.p[y][x] = hx('#55515f')
+        else:
+            sp.img.p[y][x] = hx(d[0][1])
+    for x, y in m:                                    # the pale knapped edge, scalloped
+        a, b = ab(x, y)
+        lim = 12.4 + 1.0 * math.sin(a * 1.6)
+        if b > lim + 2.0:
+            sp.img.p[y][x] = hx('#f4f2f8')
+        elif b > lim:
+            sp.img.p[y][x] = hx('#cfcbd8')
+        elif b < -3.6 + 0.6 * math.sin(a * 2):
+            sp.img.p[y][x] = hx('#bdb8c6')
+    for a in (-6.5, -2, 2.5, 7):                      # chips knocked out of the edge
+        cx, cy = P(a, 15.9 - abs(a) * .22)
+        for x, y in sp.mask([E(cx, cy, 1.0, 1.0)]):
+            if (x, y) in m:
+                sp.img.clear(x, y)
+    sp.outline(OUT)
+    # wood grain
+    for a0, a1, b in ((-27, -19, -.6), (-17, -12, .8), (-24, -20, 1)):
+        seg(a0, b, a1, b, WOOD[2], hm)
+    # crossed sinew cord, on the handle below the head and wrapped round the stub above it
+    CORD, CORDL = '#ead7aa', '#a8885a'
+    bare = hm - m
+    seg(-11, -2.4, -5, 2.4, CORD, bare)
+    seg(-11, 2.4, -5, -2.4, CORD, bare)
+    seg(-11.5, -2.4, -11.5, 2.4, CORDL, bare)
+    seg(-4.8, -2.4, -4.8, 2.4, CORDL, bare)
+    for a, c in ((5.6, CORD), (6.8, CORDL), (8.0, CORD)):
+        seg(a, -2.4, a, 2.4, c, bare)
+    # drop shadow on the floor
+    for y in range(36):
+        for x in range(48):
+            if sp.img.p[y][x][3]:
+                s.put(x + 1, y + 2, '#3e2e1e')
+    sp.onto(s, 0, 0)
+    return s
+
+
+def bark_vest():
+    s = scenes.earth(4, light=(24, 17, 16, '#5f8a48'))
+    scenes.shadow(s, 24, 33, 12, '#33241a')
+    sp = Sprite()
+    B, BH, BL = '#7a5232', '#a87848', '#4a2f1c'
+    V, VH, VL = '#4fae3f', '#9be36c', '#2a742c'
+    sp.blob(["-4.8,-12.8 -2,-11.4 2,-11.4 4.8,-12.8 2.4,-1 -2.4,-1"], '#3e2717', None, '#2a1a10')   # the inside back, seen through the neck
+    half = "1,-1 1.6,-4 4,-13.4 8.6,-12.4 8.8,-9 9.8,-5.6 11.8,-3.4 11.2,5 11.6,12.6 7,13.4 1,13.8"
+    sp.blob([half], B, BH, BL, hd=1, ld=2, both=True)                                                 # the vest
+    m = sp.mask([half], both=True)
+    for x, y in m:                                                                                     # overlapping rows of bark plates
+        inner = all(q in m for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+        if not inner:
+            continue
+        if y < 15:                                                                                     # shoulder straps: long grain
+            if x in (18, 30) or (x * 7 + y * 13) % 17 == 0:
+                sp.img.p[y][x] = col(BL)
+            continue
+        r, v = (y - 15) // 4, (y - 15) % 4
+        off = 2 if r % 2 else 0
+        if v == 3:
+            sp.img.p[y][x] = col(BL)
+        elif v == 0:
+            sp.img.p[y][x] = col(BH)
+        elif (x + off) % 5 == 0:
+            sp.img.p[y][x] = col(BL)
+        elif (x * 7 + y * 13) % 19 == 0:
+            sp.img.p[y][x] = col('#5f3f26')
+    sp.outline(OUT)
+    for y in (17, 21, 25, 29):                                                                         # vine lacing across the opening
+        sp.img.line(22, y, 25, y + 2, col(V))
+        sp.img.line(25, y, 22, y + 2, col(V))
+        sp.img.put(22, y, col(VH))
+        sp.img.put(25, y, col(VH))
+    for x, y, c in ((26, 15, V), (27, 14, VH), (27, 15, V), (21, 31, V), (20, 32, VH)):                # little leaves on the vine
+        sp.img.put(x, y, col(c))
+    for x, y, c in ((16, 5, '#5fbf4a'), (17, 5, '#a6ea7a'), (18, 5, '#5fbf4a'),
+                    (16, 6, '#3f8a3a'), (17, 6, '#5fbf4a'), (15, 6, '#5fbf4a'), (16, 7, '#5fbf4a')):  # moss on one shoulder
+        sp.img.put(x, y, col(c))
+    sp.onto(s, 0, 0)
+    return s
+
+
+def boulder_blessing():
+    s = scenes.earth(6, light=None)
+    _aura(s, [(8, '#f4ecc8'), (12, '#c0b07a'), (15, '#6a7a48')], '#fff6d8', '#e8dc90')
+    sp = Sprite(48, 36, 0, 0, 1)
+    S, SH_, SL = '#9a96a0', '#c6c2cc', '#5f5a68'
+    body = "16,25.4 15.4,21 16.6,17 19.6,14.2 24,13 28.6,13.6 31.6,16.2 33,20.4 32.6,24.6 29.8,26.6 19,26.8"
+    sp.blob([body], S, SH_, SL, hd=2, ld=3)                                                              # the boulder
+    sp.blob([E(24, 27, 10.4, 1.4)], '#4fae3f', '#9be36c', '#2a742c')                                     # the grass it sits in
+    sp.blob(["19.6,14.6 18.6,10.4 20.6,12.4 21.6,8.4 23,12.2 25,9.4 24.8,14"], '#5fbf4a', '#a6ea7a', '#2f7f34')   # a tuft on top
+    sp.outline(OUT)
+    _lines(sp, ((25, 15, 24, 18), (24, 18, 26, 21), (26, 21, 25, 24), (26, 21, 28, 23)), '#2a2733')    # the crack
+    _lines(sp, ((24, 15, 23, 18), (25, 21, 24, 24)), SH_)                                                # its lit lip
+    for x, y in ((19, 17), (20, 16), (18, 19)):
+        sp.img.put(x, y, col('#e6e2ec'))
+    sp.onto(s, 0, 0)
+    return s
+
+
+def crystal_mace():
+    s = scenes.earth(8, mode='floor')
+    wall = scenes.Img(48, 36)
+    wall.bands([(0, '#1c130e'), (7, '#271a12'), (14, '#332317'), (21, '#3e2c1d')])
+    for y in range(36):
+        for x in range(48):
+            s.p[y][x] = wall.p[y][x]
+    scenes.halo(s, 32, 13, 14, '#4a3322')
+    scenes.halo(s, 32, 13, 8, '#583d27')
+    for x0, w, h in ((1, 5, 8), (9, 3, 4), (17, 4, 6), (39, 3, 4), (43, 5, 9)):      # stalactites
+        scenes.poly(s, [(x0, 0), (x0 + w, 0), (x0 + w / 2, h)], '#150e0a')
+        s.line(x0 + 1, 0, int(x0 + w / 2), h - 1, '#3a2818')
+    s.rect(0, 28, 47, 35, '#4a3424')                                                 # bare stone floor
+    s.rect(0, 27, 47, 27, '#2a1c14')
+    scenes.dith(s, 0, 28, 47, 28, '#5e4430')
+    for cx_, cy_, rx in ((6, 32, 3), (38, 33, 4), (22, 34, 2.5)):
+        scenes.ell(s, cx_, cy_, rx, rx * .45, '#5a4029')
+    for x, y in ((14, 31), (30, 30), (44, 31), (3, 34)):
+        s.dots(((x, y), (x + 1, y)), '#33241a')
+    for x, y in ((6, 18), (42, 24), (12, 12)):                                       # glints in the rock
+        s.put(x, y, '#5fdc8a')
+
+    WD = ('#5a3a24', '#7d5636', '#33200f')
+    BR = ('#b87a3a', '#e8b066', '#74461a')
+
+    def bar(x0, y0, x1, y1, w):
+        L = math.hypot(x1 - x0, y1 - y0)
+        px_, py_ = -(y1 - y0) / L * w, (x1 - x0) / L * w
+        return [(x0 + px_, y0 + py_), (x1 + px_, y1 + py_), (x1 - px_, y1 - py_), (x0 - px_, y0 - py_)]
+
+    X0, Y0, X1, Y1 = 8.0, 33.0, 29.0, 15.6
+
+    def at(t):
+        return X0 + (X1 - X0) * t, Y0 + (Y1 - Y0) * t
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    sp.blob([bar(X0, Y0, X1, Y1, 1.5)], *WD)                                         # shaft
+    c0, c1 = at(.86), at(1.02)
+    sp.blob([bar(c0[0], c0[1], c1[0], c1[1], 2.5)], *BR)                             # bronze collar
+    b0, b1 = at(.62), at(.68)
+    sp.blob([bar(b0[0], b0[1], b1[0], b1[1], 2.0)], *BR)                             # bronze band
+    g0, g1 = at(.08), at(.13)
+    sp.blob([bar(g0[0], g0[1], g1[0], g1[1], 1.9)], *BR)
+    sp.blob([E(7.4, 33.6, 1.8, 1.8)], *BR)                                           # pommel
+    sp.outline(OUT)
+    for t in (.25, .38, .5):                                                         # wood grain
+        x, y = at(t)
+        sp.img.put(int(x), int(y), hx(WD[2]))
+    sp.onto(s, 0, 0)
+
+    cx, cy = 32.0, 13.5
+    LIT, BASE, DARK, RIDGE = '#9af5b0', '#3fcf74', '#1f8a4c', '#e4fff0'
+    LIT2, BASE2, DARK2 = '#7fe0b6', '#2fae80', '#16664a'
+    shards = [(-130, 8, 2.4, 2), (-55, 9, 2.4, 2), (100, 8, 2.4, 2),
+              (-90, 10.5, 2.8, 1), (-22, 11, 2.8, 1), (25, 10.5, 2.8, 1), (68, 8.5, 2.6, 1)]
+    tips = []
+    for ang, L, w, tone in shards:
+        lit, base, dark = (LIT, BASE, DARK) if tone == 1 else (LIT2, BASE2, DARK2)
+        ux, uy = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        pxv, pyv = -uy, ux
+        bx, by = cx - ux * 1.5, cy - uy * 1.5
+        mx, my = cx + ux * L * .68, cy + uy * L * .68
+        pts = [(bx + pxv * w, by + pyv * w), (mx + pxv * w, my + pyv * w), (cx + ux * L, cy + uy * L),
+               (mx - pxv * w, my - pyv * w), (bx - pxv * w, by - pyv * w)]
+        c = Sprite(48, 36, 0, 0, 1)
+        m = c.mask([pts])
+        sgn = 1 if (pxv + pyv) > 0 else -1
+        for x, y in m:                                                               # two facets: one lit, one in shade
+            d = (x + .5 - cx) * pxv + (y + .5 - cy) * pyv
+            c.img.p[y][x] = hx(dark if d * sgn > .2 else lit if d * sgn < -1.2 else base)
+        c.line(cx + ux * 2, cy + uy * 2, cx + ux * (L - 1.2), cy + uy * (L - 1.2), RIDGE if tone == 1 else LIT2)
+        c.outline(OUT)
+        c.onto(s, 0, 0)
+        tips.append((cx + ux * (L - 1), cy + uy * (L - 1), tone))
+
+    for tx, ty, tone in tips:
+        if tone == 1:
+            s.put(int(tx), int(ty), '#ffffff')
+    sparkle(s, 44, 5, hx('#ffffff'), hx('#b4f8c4'))
+    sparkle(s, 24, 4, hx('#ffffff'), hx('#b4f8c4'))
+    return s
+
+
+def quake_blessing():
+    s = scenes.earth(6, light=None)
+    _aura(s, [(8, '#f4e4b0'), (12, '#c8a060'), (15, '#6f5232')], '#fff0c8', '#ffd88a')
+    sp = Sprite(48, 36, 0, 0, 1)
+    B = ('#8a5a34', '#a8703f', '#4a2f1c')
+    O = ('#d8a03a', '#f6d27a', '#9a6a22')
+    left = "10.4,19.4 23,19 20.5,21.5 23.5,24 20.5,26.5 22.5,29.6 17.6,29.2 13,25"
+    right = "27,16 37.8,16.4 35.4,22 30.4,26.4 26.5,26.6 24.6,23.5 27.5,21 24.5,18.5"
+    ms = []
+    for h in (left, right):                                                                              # the ground, torn in two
+        m = sp.blob([h], *B, hd=1, ld=2)
+        ms.append(m)
+        tops = {}
+        for x, y in m:
+            tops[x] = min(tops.get(x, 99), y)
+        for x, y in m:                                                                                   # ochre topsoil
+            d = y - tops[x]
+            if d == 0:
+                sp.img.p[y][x] = col(O[1])
+            elif d == 1:
+                sp.img.p[y][x] = col(O[0])
+            elif d == 2:
+                sp.img.p[y][x] = col(O[2])
+    ST = ('#a08a70', '#d4c2a4', '#62503e')
+    for pts in ("21.6,8.6 25,7.4 27.6,9.4 26.6,12.4 22.6,12.8 21,10.6",                                 # stones thrown up
+                "16.6,13.4 19,12.6 20.4,14.6 18.6,16.2 16.4,15.4",
+                "30.4,10 33,9.4 34.4,11.6 32.6,13.2 30.2,12.4",
+                "28,4.4 29.6,4 30.2,5.6 28.6,6.4"):
+        sp.blob([pts], *ST)
+    sp.outline(OUT)
+    lm, rm = ms
+    for y in range(36):                                                                                  # the dark split between them
+        lx = [x for x, yy in lm if yy == y]
+        rx = [x for x, yy in rm if yy == y]
+        if lx and rx:
+            for x in range(max(lx) + 1, min(rx)):
+                sp.img.put(x, y, col('#2a1812'))
+    _lines(sp, ((13, 23, 19, 23), (15, 26, 19, 26), (29, 20, 34, 20), (28, 23, 31, 23)), B[2])           # strata
+    _lines(sp, ((20, 22, 17, 21), (25, 19, 28, 18)), '#2a1812')                                          # hairline cracks
+    sp.onto(s, 0, 0)
+    for x, y0, y1 in ((18, 18, 19), (24, 14, 16), (32, 14, 15)):                                         # the leap
+        s.rect(x, y0, x, y1, '#fff6d8')
+    for x, y in ((22, 17), (27, 14), (14, 17), (36, 14)):                                               # dust thrown up
+        s.put(x, y, '#e6d5ba')
+    return s
+
+
+def bastion_blessing():
+    s = scenes.earth(6, light=None)
+    _aura(s, [(8, '#eef0d0'), (12, '#a8c080'), (15, '#5f7a4a')], '#f8ffe0', '#e0f0a0')
+    sp = Sprite(48, 36, 0, 0, 1)
+    S, SH_, SL = '#8a8692', '#bcb8c4', '#55505e'
+    L, LH, LL = '#4fae3f', '#9be36c', '#2a742c'
+    sp.blob(["19,13 29,13 29.6,28 18.4,28"], S, SH_, SL, hd=2, ld=2)                 # the tower
+    sp.blob(["17.6,10.6 30.4,10.6 30.4,13.6 17.6,13.6"], S, SH_, SL)                 # parapet
+    for x in (17.6, 22.5, 27.4):                                                     # three battlements
+        sp.blob([f"{x},7 {x+3},7 {x+3},11 {x},11"], S, SH_, SL)
+    sp.blob(["22.2,23 25.8,23 25.8,28 22.2,28", E(24, 23, 1.8, 2.4)], '#2e2028')     # arched door
+    sp.blob(["16,27.6 32,27.6 31,30 17,30"], '#3f8a3a', '#6fb052', '#2a5f2c')        # turf
+    sp.line(19, 27, 20, 14, LL)                                                      # ivy stem
+    for cx, cy in ((19.2, 14.8), (20.6, 17.2), (19, 19.8), (20.4, 22.6), (19.2, 25.2)):
+        sp.blob([E(cx, cy, 1.4, 1.1)], L, LH, LL)                                    # ivy leaves
+    sp.outline(OUT)
+    _lines(sp, ((22, 17, 28, 17), (23, 18, 23, 20), (27, 18, 27, 20),
+                (27, 22, 28, 22), (27, 25, 28, 25)), '#45404e')                      # mortar
+    sp.img.rect(24, 14, 24, 15, col('#2e2028'))                                      # arrow slit
+    sp.onto(s, 0, 0)
+    return s
+
+
+def sky_bow():
+    s = scenes.air(4, clouds=False)
+    scenes.cloud(s, 9, 6, 9)
+    scenes.halo(s, 26, 19, 18, '#3f6fc0')
+
+    M = (21.0, 17.5)
+    d = (0.15, -0.988)          # along the bow, bottom to top
+    n = (0.988, 0.15)           # the side it bulges to
+    L, B = 16.8, 10.5
+
+    def c(t):
+        k = (1 - t * t) * B
+        return (M[0] + t * L * d[0] + k * n[0], M[1] + t * L * d[1] + k * n[1])
+
+    def nrm(t):
+        dx = L * d[0] - 2 * t * B * n[0]
+        dy = L * d[1] - 2 * t * B * n[1]
+        l = math.hypot(dx, dy)
+        return (-dy / l, dx / l)
+
+    def w(t):
+        return 0.9 + 1.0 * (1 - t * t)
+
+    ts = [i / 20 - 1 for i in range(41)]
+    outer = [(c(t)[0] + w(t) * nrm(t)[0], c(t)[1] + w(t) * nrm(t)[1]) for t in ts]
+    inner = [(c(t)[0] - w(t) * nrm(t)[0], c(t)[1] - w(t) * nrm(t)[1]) for t in reversed(ts)]
+
+    WD = ('#e6cf9c', '#fff2cc', '#b08e5e')
+    CL = ('#8fd0f4', '#dcf4ff', '#4f98c8')
+    sp = Sprite(48, 36, 0, 0, 1)
+    sp.blob(["32.5,20.6 36,22.4 39,21.6 37.4,24 33.4,24"], *CL)                         # ribbon tail at the grip
+    m = sp.blob([outer + inner], *WD)                                                    # the bow
+    remap = {hx(WD[i]): hx(CL[i]) for i in range(3)}
+    for x, y in m:                                                                       # cloth wraps
+        u = abs(((x + .5 - M[0]) * d[0] + (y + .5 - M[1]) * d[1]) / L)
+        if u < .16 or .42 < u < .5 or .62 < u < .69:
+            cc = sp.img.p[y][x]
+            if cc in remap:
+                sp.img.p[y][x] = remap[cc]
+    sp.outline(OUT)
+    top, bot = c(1), c(-1)
+    sp.img.line(int(top[0]), int(top[1]) + 1, int(bot[0]), int(bot[1]) - 1, hx('#f4f8ff'))   # string
+    sp.onto(s, 0, 0)
+
+    a = (0.894, -0.447)
+    p = (0.447, 0.894)
+    N = (18.8, 23.7)
+
+    def P(k, o=0.0):
+        return (N[0] + k * a[0] + o * p[0], N[1] + k * a[1] + o * p[1])
+
+    ar = Sprite(48, 36, 0, 0, 1)
+    ar.blob([[P(.2), P(1.4, -2.4), P(6.5, -1.4), P(7.6)], [P(.2), P(1.4, 2.4), P(6.5, 1.4), P(7.6)]],
+            '#ffffff', '#ffffff', '#c4d2ea')                                             # fletching
+    s0, s1 = P(0), P(24.5)
+    ar.img.line(int(s0[0]), int(s0[1]), int(s1[0]), int(s1[1]), hx('#c8a070'))           # shaft
+    ar.blob([[P(29.5), P(23.5, -2.6), P(24.8), P(23.5, 2.6)]], '#dfe6f0', '#ffffff', '#8a94aa')   # head
+    ar.outline(OUT)
+    nx, ny = P(0)
+    ar.img.put(int(nx), int(ny), hx('#4f98c8'))
+    ar.onto(s, 0, 0)
+
+    for x0, y0, nn in ((2, 15, 5), (3, 19, 4), (41, 29, 5)):                             # wind
+        s.rect(x0, y0, x0 + nn, y0, '#ffffff')
+    return s
+
+
+def cloud_cape():
+    s = scenes.air(4, clouds=False)
+    scenes.halo(s, 26, 15, 15, '#3f6fc0')
+    sp = Sprite(48, 36, 0, 0, 1)
+    C, CH, CL = '#eaf1fb', '#ffffff', '#a3b8da'
+    LN = ('#5f86c8', '#8fabd8', '#3f62a0')
+    body = "15,9 18,6 28,6 31,9 34,15 38,19 43,21 40,24 33,25 28,27 22,29 16,29 12,27 13,20"
+    sp.blob([body], C, CH, CL, hd=2, ld=1)                                                           # the cape
+    sp.blob(["31,9.6 34,15 38,19 43,21 40,22.6 35,20 31.6,15"], *LN)                                 # lining, turned by the wind
+    sp.blob(["22,10 24.6,10 27,18 29,26 25,27.6 20.6,27 21,18"], *LN)                                # the front opening
+    puffs = [E(13.6, 27, 2.6, 2.2), E(19, 28.4, 3, 2.2), E(25, 27.8, 3, 2.2), E(31, 26, 3, 2),
+             E(36.6, 23.8, 2.6, 2), E(41.6, 21.8, 2, 1.8)]
+    sp.blob(puffs, '#d6e4f6', '#ffffff', '#93aad0')                                                  # cloud at the hem
+    sp.blob(["17,5 29,5 28.4,9 17.6,9"], '#d6e4f6', '#ffffff', '#93aad0')                            # standing collar
+    sp.outline(OUT)
+    for x0, y0, x1, y1 in ((19, 11, 16, 26), (27, 11, 31, 23)):                                      # folds
+        sp.img.line(x0, y0, x1, y1, col(CL))
+    sp.onto(s, 0, -2)
+    c = Sprite(48, 36, 0, 0, 1)
+    c.blob([E(23.4, 7.4, 3, 3)], '#c8d0e0', '#ffffff', '#6f7896')                                    # round silver clasp
+    c.outline(OUT)
+    c.img.put(23, 7, col('#3f8cff'))
+    c.img.put(22, 6, col('#ffffff'))
+    c.onto(s, 0, 0)
+    for x0, y0, n in ((2, 10, 6), (4, 15, 4), (1, 20, 5), (40, 9, 5), (42, 14, 4)):                  # the wind
+        s.rect(x0, y0, x0 + n, y0, '#ffffff')
+    return s
+
+
+def updraft_blessing():
+    s = scenes.air(6, clouds=False)
+    _aura(s, [(8, '#a9d8ff'), (12, '#6fb0f0'), (15, '#4a8fdc')], '#ffffff', '#e0f4ff')
+    sp = Sprite(48, 36, 0, 0, 1)
+    for cx, top, bot, bend, base, lo in ((14, 10, 29, -3.5, '#d8eeff', '#6fa8e4'),
+                                         (24, 4, 30, 0.0, '#ffffff', '#8fc4f4'),
+                                         (34, 10, 29, 3.5, '#d8eeff', '#6fa8e4')):
+        y0 = top + 4.5
+        left, right = [], []
+        for i in range(13):                                                                              # the stream, curling in from below
+            t = i / 12
+            y = y0 + (bot - y0) * t
+            x = cx + .5 + bend * t * t + (1.2 * math.sin(t * math.pi) if bend == 0 else 0)
+            left.append((x - 1.5, y))
+            right.append((x + 1.5, y))
+        shaft = left + right[::-1]
+        head = [(cx + .5 - 4.6, top + 6), (cx + .5, top), (cx + .5 + 4.6, top + 6)]                      # a broad arrowhead
+        sp.blob([shaft, head], base, '#ffffff', lo)
+    sp.outline(OUT)
+    sp.onto(s, 0, 0)
+    for x0, y0, n in ((3, 14, 3), (42, 16, 3), (4, 22, 2), (42, 22, 2)):                                 # little lifts of air
+        s.rect(x0, y0, x0 + n, y0, '#ffffff')
+    return s
+
+
+def lightning_rod():
+    s = scenes.air(5, 'storm')
+    scenes.halo(s, 29, 10, 9, '#3a4a90')
+    sp = Sprite(48, 36, 0, 0, 1)
+    Bx, By = 10.0, 36.5
+    L = math.hypot(17.5, 26)
+    dx, dy = 17.5 / L, -26 / L
+    nx, ny = 26 / L, 17.5 / L
+
+    def pt(t, w):
+        return (Bx + dx * t + nx * w, By + dy * t + ny * w)
+
+    def quad(t0, t1, w0, w1):
+        return [pt(t0, -w0), pt(t1, -w1), pt(t1, w1), pt(t0, w0)]
+
+    CU = ('#d2783c', '#f6b27a', '#8a4422')
+    ST = ('#8a8898', '#d4d2e0', '#4e4c5a')
+    sp.blob([quad(8, 23, 1.6, 1.6)], *ST)                                                 # bright iron shaft
+    sp.blob([quad(1, 8, 3.0, 3.0)], '#3a2a3e', '#5a4660', '#211726')                      # leather grip
+    sp.blob([E(*pt(0.8, 0), 2.7, 2.7)], *CU)                                              # pommel
+    sp.blob([quad(8, 9.8, 3.6, 3.6)], *CU)                                                # collar
+    sp.blob([E(*pt(16.4, 0), 3.4, 3.4)], *CU, hd=2)                                       # the ball
+    sp.blob([quad(21.4, 22.6, 2.4, 2.4)], *CU)                                            # spike socket
+    sp.blob([[pt(22.6, -2.2), pt(31.4, 0), pt(22.6, 2.2)]], *CU)                          # sharp copper spike
+    sp.outline(OUT)
+    for t in (2.0, 4.2, 6.4):                                                             # copper wire twisted round the grip
+        a, b = pt(t, -2.6), pt(t + 1.4, 2.6)
+        sp.img.line(round(a[0]), round(a[1]), round(b[0]), round(b[1]), col(CU[0]))
+    hx_, hy_ = pt(17.6, -1.6)
+    sp.img.put(int(hx_), int(hy_), col('#ffffff'))
+    sp.onto(s, 0, 0)
+
+    tx, ty = pt(31.4, 0)
+    b = Sprite(48, 36, 0, 0, 1)
+    path = [(47, -1), (35, 3), (42, 6), (tx + .5, ty)]
+    for (x0, y0), (x1, y1) in zip(path, path[1:]):
+        for ox, oy in ((0, 0), (0, 1), (1, 0), (1, 1)):
+            b.line(x0 + ox - .5, y0 + oy - .5, x1 + ox - .5, y1 + oy - .5, '#ffe07a')
+    for (x0, y0), (x1, y1) in zip(path, path[1:]):
+        b.line(x0, y0, x1, y1, '#ffffff')
+    b.outline('#5a3a9a')
+    b.onto(s, 0, 0)
+    sparkle(s, int(tx), int(ty), col('#ffffff'), col('#ffe07a'))
+    for x, y in ((int(tx) - 4, int(ty) - 1), (int(tx) + 2, int(ty) + 4), (int(tx) - 3, int(ty) - 4), (int(tx) - 4, int(ty) + 3)):
+        s.put(x, y, '#fff2a8')
+    return s
+
+
+def storm_blessing():
+    s = scenes.air(6, mode='storm')
+    _aura(s, [(8, '#d8d0f8'), (12, '#8a80d0'), (15, '#4a4a9a')], '#e8e0ff', '#ffe14a')
+    sp = Sprite(48, 36, 0, 0, 1)
+    Y, YH, YL = '#ffe14a', '#fff8c0', '#e0a020'
+    sp.blob(["23,13 27.6,13 24.6,20 29.4,20 20.6,32.6 22.8,24 18.8,24"], Y, YH, YL)                    # the bolt
+    sp.blob(["26.6,22.4 28.4,21 34,28"], Y, YH, YL)                                                     # its fork, a tapering spike
+    C, CH, CL = '#6c6490', '#a49cc8', '#3a3458'
+    sp.blob([E(16.6, 11.4, 3.8, 3.2), E(21, 8.2, 4.4, 4), E(27.4, 7.4, 4.8, 4.4), E(32, 10.8, 3.8, 3.2), E(24, 12.4, 10, 2.8)],
+            C, CH, CL, hd=2, ld=2)                                                                       # the storm cloud
+    sp.outline(OUT)
+    _lines(sp, ((17, 14, 31, 14),), CL)                                                                 # the cloud's heavy underside
+    sp.img.put(23, 16, col('#ffffff'))
+    sp.img.put(22, 18, col('#ffffff'))
+    sp.onto(s, 0, 0)
+    for x, y in ((15, 18), (16, 20), (14, 22), (34, 17), (35, 19)):                                     # a few drops of rain
+        s.put(x, y, '#a8c0f0')
+    return s
+
+
+def squall_blessing():
+    s = scenes.air(6, clouds=False)
+    _aura(s, [(8, '#a9d8ff'), (12, '#6fb0f0'), (15, '#4a8fdc')], '#ffffff', '#e0f4ff')
+    sp = Sprite(48, 36, 0, 0, 1)
+    n = 8
+    bands = []
+    for i in range(n):                                                                                   # the funnel, band by band
+        t = i / (n - 1)
+        cy = 9 + t * 17
+        rx = 9.0 - 6.8 * t
+        cx = 24 + 1.6 * math.sin(t * 3.4)
+        ry = 2.0 - .6 * t
+        bands.append((cx, cy, rx, ry))
+        sp.blob([E(cx, cy, rx, ry)], '#ffffff' if i % 2 == 0 else '#e4f2ff', '#ffffff', '#b8d6f4')
+    lx, ly = bands[-1][0], bands[-1][1]
+    sp.blob([E(lx + .4, ly + 1.4, 1.5, 1.5)], '#e4f2ff', '#ffffff', '#b8d6f4')                          # the tip, joined on
+    cx, cy, rx, ry = bands[0]
+    sp.blob([E(cx, cy - .2, rx - 2.2, ry - .9)], '#b8d6f4', None, '#e4f2ff')                            # the open mouth at the top
+    sp.outline(OUT, diag=True)
+    for i, (cx, cy, rx, ry) in enumerate(bands[:-1]):                                                    # spiral strokes round each band
+        x0, x1 = int(cx - rx + 1.5), int(cx + rx * .55)
+        for x in range(x0, x1 + 1):
+            k = max(0.0, 1 - ((x + .5 - cx) / rx) ** 2)
+            y = int(cy + ry * .7 * math.sqrt(k))
+            sp.img.put(x, y, col('#7fb0e8' if i % 2 == 0 else '#5f94d8'))
+    sp.onto(s, 0, 0)
+    lf = Sprite(48, 36, 0, 0, 1)
+    L = ('#5fbf4a', '#a6ea7a', '#2f7f34')
+    lf.blob(["11.6,10 14,7.6 17.6,7.4 15.8,10.4 12.8,11.2"], *L)                                        # two leaves caught in it
+    lf.blob(["30,21 32.6,18.6 36.2,19 34.4,22 31.2,22.6"], *L)
+    lf.outline(OUT)
+    lf.img.line(13, 10, 16, 8, col('#2f7f34'))
+    lf.img.line(31, 21, 34, 19, col('#2f7f34'))
+    lf.onto(s, 0, 0)
+    for x0, y0, nn in ((5, 15, 4), (39, 13, 4), (8, 24, 3)):                                            # gusts
+        s.rect(x0, y0, x0 + nn, y0, '#ffffff')
+    return s
+
 
 CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': coral_shield, 'tide_blessing': tide_blessing,
          'oak_club': oak_club, 'root_blessing': root_blessing, 'feather_cloak': feather_cloak, 'gale_blessing': gale_blessing,
@@ -822,4 +1809,28 @@ CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': cor
          'talon_blade': talon_blade, 'cloud_charm': cloud_charm, 'storm_crown': storm_crown, 'rally_blessing': rally_blessing,
          'finish_blessing': finish_blessing,
          'charcoal': charcoal, 'driftwood': driftwood, 'pebble': pebble, 'feather': feather,
-         'elemental_totem': elemental_totem}
+         'elemental_totem': elemental_totem,
+         'ember_dagger': ember_dagger,
+         'magma_plate': magma_plate,
+         'kindle_blessing': kindle_blessing,
+         'flame_lash': flame_lash,
+         'pyre_blessing': pyre_blessing,
+         'blaze_blessing': blaze_blessing,
+         'pearl_ring': pearl_ring,
+         'wave_buckler': wave_buckler,
+         'spring_blessing': spring_blessing,
+         'frost_spear': frost_spear,
+         'frost_blessing': frost_blessing,
+         'rain_blessing': rain_blessing,
+         'flint_axe': flint_axe,
+         'bark_vest': bark_vest,
+         'boulder_blessing': boulder_blessing,
+         'crystal_mace': crystal_mace,
+         'quake_blessing': quake_blessing,
+         'bastion_blessing': bastion_blessing,
+         'sky_bow': sky_bow,
+         'cloud_cape': cloud_cape,
+         'updraft_blessing': updraft_blessing,
+         'lightning_rod': lightning_rod,
+         'storm_blessing': storm_blessing,
+         'squall_blessing': squall_blessing}

@@ -112,19 +112,21 @@ function combosTab(save) {
 }
 
 // ------------------------------------------------------- the Farm and trips
-/** In how many of a hundred items an expedition of that length brings something rarer than Common. */
-function rareShare(tier) {
+/** In how many of a hundred items an expedition of that length brings each rarity above Common: { rarity: share }. */
+function itemShares(tier) {
     const common = RARITY.common.order;
-    let out = 0;
+    const out = {};
     for (const kind of ['equipment', 'blessing']) {
         const pool = CARD_IDS.filter((id) => CARDS[id].kind === kind && CARDS[id].element === T.elements[0]);
         const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0);
         const weight = (r) => RARITY[r].weight * (RARITY[r].order > common ? tier.rarePct / 100 : 1);
         const total = rarities.reduce((sum, r) => sum + weight(r), 0);
-        out += 50 * rarities.filter((r) => RARITY[r].order > common).reduce((sum, r) => sum + weight(r), 0) / (total || 1);
+        for (const r of rarities) if (RARITY[r].order > common) out[r] = (out[r] || 0) + 50 * weight(r) / (total || 1);
     }
     return out;
 }
+// the rarities an expedition can bring above Common, the most common first
+const ITEM_TIERS = Object.keys(itemShares(T.expedition.tiers[0])).sort((a, b) => RARITY[a].order - RARITY[b].order);
 
 function idleTab(save) {
     const top = Math.max(1, save.progress.cleared);
@@ -137,8 +139,8 @@ function idleTab(save) {
             h('p', { class: 'fact-line soft' }, `It runs while you are away, for up to ${duration(T.farm.capMs)} at a time.`)),
         part('Expeditions',
             h('table', { class: 'wiki-table' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Away'), h('th', null, tag('rare'), ' item'))),
-                h('tbody', null, T.expedition.tiers.map((t) => h('tr', null, h('td', null, t.name), h('td', null, duration(t.ms)), h('td', null, share(rareShare(t))))))),
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Away'), ITEM_TIERS.map((r) => h('th', null, tag(r))))),
+                h('tbody', null, T.expedition.tiers.map((t) => h('tr', { data: { trip: t.id } }, h('td', null, t.name), h('td', null, duration(t.ms)), ITEM_TIERS.map((r) => h('td', null, share(itemShares(t)[r]))))))),
             h('p', { class: 'fact-line soft' }, `One item for each creature sent, of its element. ${T.expedition.slots} expeditions at a time, ${T.expedition.maxCards} creatures each.`)),
         part('Fights',
             h('ul', { class: 'facts' },

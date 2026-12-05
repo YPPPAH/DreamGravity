@@ -304,6 +304,40 @@ test('passives that answer a hit never set each other off', () => {
     assert.deepEqual(of(burnHit.events, 'status').map((e) => [e.unit, e.id, e.power]), [[4, 'burn', 50]]);
 });
 
+test('what the Basic and Uncommon blessings do: a last blow, a spark on every attack, a chill on the one who hits', () => {
+    const grant = (id, power) => JSON.parse(JSON.stringify(CARDS[id].grant).replaceAll('"$"', String(power)));
+    // Quake: when it falls it hits every enemy once, and a creature that fell does nothing else
+    const quake = unit({ maxHp: 10, dmg: 20, passives: [grant('quake_blessing', 50)] });
+    const a = start([unit({ dmg: 500 }), unit()], [quake, unit({ maxHp: 300 })]);
+    const fell = applyAction(a.state, attack(3));
+    assert.equal(of(fell.events, 'death')[0].unit, 3);
+    assert.deepEqual(of(fell.events, 'damage').filter((e) => e.unit < 3).map((e) => [e.unit, e.amount, e.kind]), [[0, 10, 'reflect'], [1, 10, 'reflect']]);
+    assert.equal(fell.state.units[3].hp, 0);
+    // Storm: every attack also hits a random enemy, and that hit sets nothing else off
+    const storm = unit({ dmg: 20, passives: [grant('storm_blessing', 50)] });
+    const spiny = () => unit({ maxHp: 200, passives: [{ name: 'Spines', triggers: [{ on: 'damaged', effects: [{ op: 'damage', to: 'attacker', pct: 40 }] }] }] });
+    const b = start([storm], [spiny(), spiny()]);
+    const hit = applyAction(b.state, attack(3));
+    const dealt = of(hit.events, 'damage');
+    assert.deepEqual(dealt.map((e) => [e.amount, e.kind]), [[20, 'hit'], [10, 'reflect'], [4, 'reflect']], 'the attack, the spark, and the spines of the one attacked');
+    assert.ok([3, 4].includes(dealt[1].unit) && dealt[2].unit === 0);
+    // Squall and Frost: the one who hits it, or the one it hits, deals less for a turn
+    const squall = unit({ maxHp: 200, passives: [grant('squall_blessing', 20)] });
+    const frost = unit({ dmg: 10, passives: [grant('frost_blessing', 18)] });
+    const c = start([frost], [squall]);
+    const first = applyAction(c.state, attack(3));
+    assert.deepEqual(of(first.events, 'status').map((e) => [e.unit, e.id, e.power]), [[3, 'weaken', 18], [0, 'weaken', 20]]);
+    // Spring, Bastion and Rain: mending and shields from being hit and from a kill
+    const spring = unit({ maxHp: 200, passives: [grant('spring_blessing', 5)] });
+    const d = start([unit({ dmg: 50 })], [spring]);
+    assert.equal(applyAction(d.state, attack(3)).state.units[3].hp, 200 - 50 + 10);
+    const keeper = unit({ dmg: 500, maxHp: 100, passives: [grant('bastion_blessing', 20), grant('rain_blessing', 8)] });
+    const e = start([keeper, unit({ maxHp: 100 })], [unit({ maxHp: 10 }), unit()]);
+    e.state.units[1].hp = 50;
+    const won = applyAction(e.state, attack(3));
+    assert.deepEqual([won.state.units[0].shield, won.state.units[1].hp], [20, 58]);
+});
+
 test('from round 12 damage rises each round, and a battle can never run forever', () => {
     assert.equal(fatiguePct(11), 100);
     assert.equal(fatiguePct(12), 115);

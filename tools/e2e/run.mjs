@@ -249,7 +249,7 @@ async function walk(name) {
     check(await page.evaluate(() => document.querySelector('.placebody').scrollTop) === 0, 'another menu should start at its top');
     await menu('forgebook');
     await shot('forgebook');
-    check(await page.locator('.grid .card').count() === 33, `the Forge index should hold the 28 equipment and blessings, the 4 materials and what the Forge makes (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 57, `the Forge index should hold the 52 equipment and blessings, the 4 materials and what the Forge makes (it holds ${await page.locator('.grid .card').count()})`);
     check(/Every element/i.test(await page.locator('.index-row').last().innerText()), 'what the Forge makes should have a row of its own, after the four elements');
     // the cards of the indexes are the size of the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
@@ -846,7 +846,7 @@ async function walk(name) {
     await go('book');
     check(await page.locator('.grid .card').count() === 86 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('forgebook');
-    check(await page.locator('.grid .card').count() === 33, 'the iron stand should open the Forge index');
+    check(await page.locator('.grid .card').count() === 57, 'the iron stand should open the Forge index');
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));

@@ -9,6 +9,7 @@ export const CHANGELOG = [
             'New: the Advanced Pack, sold from level 10: Uncommon, Rare and Superior creatures.',
             'New tier: Superior, above Rare, with an orange border. 15 creatures have it.',
             '42 new creatures: 8 Basic, 8 Uncommon, 11 Rare and 15 Superior.',
+            '24 new items from expeditions: 3 Basic and 3 Uncommon equipment and blessings an element.',
             'The Beginner Pack is sold from level 4.',
             'The Starter Pack no longer holds Rare creatures.',
         ],

@@ -27,7 +27,7 @@ function effect(e) {
         case 'status':
             switch (e.id) {
                 case 'burn': return `Burns ${who} for ${e.power}% damage a turn, for ${turns(e.turns)}`;
-                case 'weaken': return `${cap(who)} deal ${e.power}% less damage for ${turns(e.turns)}`.replace('The target deal', 'The target deals');
+                case 'weaken': return `${cap(who)} deal ${e.power}% less damage for ${turns(e.turns)}`.replace(/^The (target|attacker) deal /, 'The $1 deals ');
                 case 'boost': return `${cap(who)} deal ${e.power}% more damage for ${turns(e.turns)}`.replace('Itself deal', 'It deals');
                 case 'stun': return `${cap(who)} skips its next turn`;
                 case 'taunt': return `Enemies must target it for ${turns(e.turns)}`;

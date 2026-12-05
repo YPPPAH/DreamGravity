@@ -112,7 +112,8 @@ function select(s, to, ctx) {
 }
 
 function strike(s, src, tgt, e, ctx, ev) {
-    if (!alive(src) || !alive(tgt)) return;
+    // (a creature that has fallen strikes only from its own "when it falls" passive)
+    if ((!alive(src) && !ctx.posthumous) || !alive(tgt)) return;
     const el = elementPct(src.element, tgt.element);
     const amount = hitAmount(s, src, tgt, e.pct);
     if (!tgt.evaded && modsOf(tgt).some((m) => m.mod === 'evadeFirstHit')) {

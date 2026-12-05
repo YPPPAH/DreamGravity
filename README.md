@@ -148,13 +148,16 @@ There are three ways to play, and each gives something different:
 | Mode | Counts when | Gives |
 |---|---|---|
 | Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight straight after another. Coins buy packs. |
-| Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element. Longer trips find more Rares. |
+| Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element: Common, Basic, Uncommon or (equipment only) Rare. Longer trips find more of the rarer ones. |
 | Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt. Every second Daily Hunt win gives a Mutated Starter Pack instead |
 
-- **Cards.** 119 cards, 86 of them creatures. For each of Fire, Water, Earth and Air: five Common,
+- **Cards.** 143 cards, 86 of them creatures. For each of Fire, Water, Earth and Air: five Common,
   four Basic, four Uncommon, five Rare and four Superior creatures (Earth has three Superior, Air
-  four Rare), three Common equipment and a Rare one, three blessings, and one material. The 42
-  creatures added last were drafted with `tools/art/draft.mjs`. Every stat of every card you get rolls a quality of its own, from 0 to 100: the stat is
+  four Rare), seven equipment (three Common, two Basic, one Uncommon, one Rare), six blessings
+  (three Common, one Basic, two Uncommon) and one material. The 42 creatures and the 24 items
+  added last were drafted with `tools/art/draft.mjs`. Up to Superior a creature is a real animal
+  with a touch of its element; the tiers after it (Exotic and up, none has a card yet) are to be
+  far more fantasy and far less reality, and the draft tool asks for that by the brief's tier. Every stat of every card you get rolls a quality of its own, from 0 to 100: the stat is
   the design's base (at 0) up to the base plus 30% (at 100). So one copy of a creature can hit hard
   and be frail, and the next the other way round. About one card in 500 is perfect: every stat at
   100, which no stat reaches any other way. A card's face does not show the qualities; its details

@@ -1,10 +1,12 @@
 // The set, per element: creatures (five Common, four Basic, four Uncommon, four or five Rare and three or four
-// Superior; the later ones were drafted with tools/art/draft.mjs), three Common equipment and one Rare, three Common
-// blessings, and one crafting material (Junk). Creatures come from packs; equipment and blessings come back
+// Superior; the later ones were drafted with tools/art/draft.mjs), seven equipment (three Common, two Basic, one
+// Uncommon, one Rare), six blessings (three Common, one Basic, two Uncommon) and one crafting material (Junk). Creatures come from packs; equipment and blessings come back
 // from expeditions; a material is a rare extra in some packs, and the Forge makes one piece of equipment
 // from the four of them.
-// The theme is fantasy very close to real things: every creature is a real animal with a touch of its element
-// (a lion with a mane like the sun, a falcon with fire on its wings), not a beast out of a myth.
+// The theme, up to Superior, is fantasy very close to real things: every creature is a real animal with a touch
+// of its element (a lion with a mane like the sun, a falcon with fire on its wings), not a beast out of a myth.
+// The tiers after Superior (Exotic and up, none has a card yet) are to be the other way round: far more fantasy
+// and far less reality.
 //
 // A creature has base stats (each copy adds 0% to 30% to each of them, by that stat's quality), one ability (ready every `cost` turns) and maybe a passive.
 // Abilities and passives are plain data built from a few blocks (see js/game/effects.js):
@@ -30,8 +32,8 @@ const creature = (id, name, element, damage, health, ability, passive = null, ra
 const equipment = (id, name, element, base, rarity = 'common') =>
     ({ id, kind: 'equipment', name, element, rarity, ...ranged(base) });
 // `short` is the two-word label printed on the small card; the full text is written by js/game/describe.js
-const blessing = (id, name, element, power, valueW, short, grant) =>
-    ({ id, kind: 'blessing', name, element, rarity: 'common', ...ranged({ power }), valueW, short, grant });
+const blessing = (id, name, element, power, valueW, short, grant, rarity = 'common') =>
+    ({ id, kind: 'blessing', name, element, rarity, ...ranged({ power }), valueW, short, grant });
 // a crafting material has no stats, no level and no place in the squad
 const material = (id, name, element) => ({ id, kind: 'material', name, element, rarity: 'junk', ...ranged({}) });
 
@@ -115,6 +117,16 @@ const LIST = [
         { name: 'Fury', mods: [{ mod: 'dealPct', pct: '$', when: 'selfBelowHalf' }] }),
     blessing('cinder_blessing', 'Cinder Blessing', 'fire', 16, 1.2, 'Scorch',
         { name: 'Cinder', triggers: [{ on: 'damaged', effects: [{ op: 'status', to: 'attacker', id: 'burn', turns: 2, power: '$' }] }] }),
+    // the Basic and Uncommon items (three of each an element): a bigger pool for expeditions
+    equipment('ember_dagger', 'Ember Dagger', 'fire', { damage: 5 }, 'basic'),
+    equipment('magma_plate', 'Magma Plate', 'fire', { health: 21 }, 'basic'),
+    blessing('kindle_blessing', 'Kindle Blessing', 'fire', 22, 1, 'Kindle',
+        { name: 'Kindle', mods: [{ mod: 'dealPct', pct: '$', when: 'targetBurning' }] }, 'basic'),
+    equipment('flame_lash', 'Flame Lash', 'fire', { damage: 5, health: 6 }, 'uncommon'),
+    blessing('pyre_blessing', 'Pyre Blessing', 'fire', 45, 0.55, 'Pyre',
+        { name: 'Pyre', triggers: [{ on: 'death', effects: [{ op: 'status', to: 'allEnemies', id: 'burn', turns: 3, power: '$' }] }] }, 'uncommon'),
+    blessing('blaze_blessing', 'Blaze Blessing', 'fire', 26, 0.95, 'Blaze',
+        { name: 'Blaze', triggers: [{ on: 'kill', effects: [{ op: 'status', to: 'self', id: 'boost', turns: 2, power: '$' }] }] }, 'uncommon'),
     material('charcoal', 'Charcoal', 'fire'),
 
     // ---------------------------------------------------------------- water: healing and control
@@ -192,6 +204,16 @@ const LIST = [
         { name: 'Feast', triggers: [{ on: 'kill', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }),
     blessing('mend_blessing', 'Mend Blessing', 'water', 3, 5.5, 'Mend',
         { name: 'Mend', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'weakestAlly', pctMax: '$' }] }] }),
+    // the Basic and Uncommon items
+    equipment('pearl_ring', 'Pearl Ring', 'water', { damage: 2, health: 13 }, 'basic'),
+    equipment('wave_buckler', 'Wave Buckler', 'water', { health: 21 }, 'basic'),
+    blessing('spring_blessing', 'Spring Blessing', 'water', 5, 4.4, 'Spring',
+        { name: 'Spring', triggers: [{ on: 'damaged', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }, 'basic'),
+    equipment('frost_spear', 'Frost Spear', 'water', { damage: 6, health: 3 }, 'uncommon'),
+    blessing('frost_blessing', 'Frost Blessing', 'water', 18, 1.35, 'Chill',
+        { name: 'Frost', triggers: [{ on: 'attack', effects: [{ op: 'status', to: 'target', id: 'weaken', turns: 1, power: '$' }] }] }, 'uncommon'),
+    blessing('rain_blessing', 'Rain Blessing', 'water', 8, 3, 'Rain',
+        { name: 'Rain', triggers: [{ on: 'kill', effects: [{ op: 'heal', to: 'allAllies', pctMax: '$' }] }] }, 'uncommon'),
     material('driftwood', 'Driftwood', 'water'),
 
     // ---------------------------------------------------------------- earth: shields and staying power
@@ -268,6 +290,16 @@ const LIST = [
         { name: 'Thorn', triggers: [{ on: 'damaged', effects: [{ op: 'damage', to: 'attacker', pct: '$' }] }] }),
     blessing('stone_blessing', 'Stone Blessing', 'earth', 22, 0.9, 'Stone',
         { name: 'Stone', mods: [{ mod: 'evadeFirstHit', pct: '$' }] }),
+    // the Basic and Uncommon items
+    equipment('flint_axe', 'Flint Axe', 'earth', { damage: 5 }, 'basic'),
+    equipment('bark_vest', 'Bark Vest', 'earth', { damage: 1, health: 17 }, 'basic'),
+    blessing('boulder_blessing', 'Boulder Blessing', 'earth', 22, 1, 'Slayer',
+        { name: 'Boulder', mods: [{ mod: 'dealPct', pct: '$', when: 'targetMoreHealth' }] }, 'basic'),
+    equipment('crystal_mace', 'Crystal Mace', 'earth', { damage: 4, health: 10 }, 'uncommon'),
+    blessing('quake_blessing', 'Quake Blessing', 'earth', 55, 0.45, 'Quake',
+        { name: 'Quake', triggers: [{ on: 'death', effects: [{ op: 'damage', to: 'allEnemies', pct: '$' }] }] }, 'uncommon'),
+    blessing('bastion_blessing', 'Bastion Blessing', 'earth', 20, 1.25, 'Bastion',
+        { name: 'Bastion', triggers: [{ on: 'kill', effects: [{ op: 'shield', to: 'self', pctMax: '$' }] }] }, 'uncommon'),
     material('pebble', 'Pebble', 'earth'),
 
     // ---------------------------------------------------------------- air: speed and support
@@ -342,6 +374,16 @@ const LIST = [
         { name: 'Rally', mods: [{ mod: 'auraDealPct', pct: '$' }] }),
     blessing('finish_blessing', 'Finish Blessing', 'air', 19, 1, 'Finish',
         { name: 'Finish', mods: [{ mod: 'dealPct', pct: '$', when: 'targetBelowHalf' }] }),
+    // the Basic and Uncommon items
+    equipment('sky_bow', 'Sky Bow', 'air', { damage: 5 }, 'basic'),
+    equipment('cloud_cape', 'Cloud Cape', 'air', { damage: 2, health: 13 }, 'basic'),
+    blessing('updraft_blessing', 'Updraft Blessing', 'air', 8, 2.75, 'Updraft',
+        { name: 'Updraft', triggers: [{ on: 'battleStart', effects: [{ op: 'shield', to: 'allAllies', pctMax: '$' }] }] }, 'basic'),
+    equipment('lightning_rod', 'Lightning Rod', 'air', { damage: 6, health: 3 }, 'uncommon'),
+    blessing('storm_blessing', 'Storm Blessing', 'air', 22, 1.1, 'Spark',
+        { name: 'Storm', triggers: [{ on: 'attack', effects: [{ op: 'damage', to: 'randomEnemy', pct: '$' }] }] }, 'uncommon'),
+    blessing('squall_blessing', 'Squall Blessing', 'air', 20, 1.25, 'Squall',
+        { name: 'Squall', triggers: [{ on: 'damaged', effects: [{ op: 'status', to: 'attacker', id: 'weaken', turns: 1, power: '$' }] }] }, 'uncommon'),
     material('feather', 'Feather', 'air'),
 
     // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)

@@ -6,7 +6,9 @@
 //       node tools/art/draft.mjs <briefs.json> [--rounds 3] [--model claude-opus-5-5]
 //
 // briefs.json: [{ "id": "storm_roc", "name": "Storm Roc", "element": "air", "rarity": "exotic",
-//                 "look": "what is in the picture" }, ...]
+//                 "look": "what is in the picture", "kind": "creature" }, ...]
+// `kind` is creature (when left out), equipment or blessing. Creatures up to Superior are real animals
+// with a touch of their element; from Exotic up they are creatures of fantasy.
 //
 // For every creature and every round, build/drafts/ (ignored by git) gets <id>-r<n>.py, <id>-r<n>.png
 // and <id>-r<n>-card.png. Nothing under assets/ or in the creature files changes: a draft worth keeping
@@ -37,10 +39,11 @@ if (!process.env.DG_AI_MODULES) {
 const { default: Anthropic } = await import(pathToFileURL(join(process.env.DG_AI_MODULES, '@anthropic-ai', 'sdk', 'index.mjs')).href);
 const client = new Anthropic();
 
+const kindOf = (brief) => brief.kind || 'creature';
 const briefs = JSON.parse(await readFile(args[0], 'utf8'));
 for (const b of briefs) {
-    if (!/^[a-z][a-z0-9_]*$/.test(b.id || '') || !ELEMENTS.includes(b.element) || !b.name || !b.look) {
-        console.error(`a brief needs id (snake_case), name, element (${ELEMENTS.join(', ')}) and look: ${JSON.stringify(b)}`);
+    if (!/^[a-z][a-z0-9_]*$/.test(b.id || '') || !ELEMENTS.includes(b.element) || !b.name || !b.look || !['creature', 'equipment', 'blessing'].includes(kindOf(b))) {
+        console.error(`a brief needs id (snake_case), name, element (${ELEMENTS.join(', ')}) and look, and its kind is creature, equipment or blessing: ${JSON.stringify(b)}`);
         process.exit(2);
     }
 }
@@ -49,17 +52,31 @@ await mkdir(OUT, { recursive: true });
 const source = (name) => readFile(join(HERE, name), 'utf8');
 const [px, sprite, scenes] = await Promise.all(['px.py', 'sprite.py', 'scenes.py'].map(source));
 
-const RULES = `You draw the card pictures of DreamGravity, a collectible card game in pixel art. A picture is 48x36 pixels and is written as a Python function, not painted: the function builds a backdrop from scenes.py, draws the creature as a Sprite on it and returns the picture. You are given the three library files and, as the standard to reach, the finished creatures of one element.
+// The tiers whose creatures are real animals. Every tier after them is fantasy: the user's direction of 2026-12-05.
+const REAL = ['junk', 'worn', 'common', 'basic', 'uncommon', 'rare', 'superior'];
+const fantasy = (brief) => kindOf(brief) === 'creature' && !REAL.includes(brief.rarity || 'common');
+const subject = (brief) => (kindOf(brief) === 'creature' ? 'creature' : kindOf(brief) === 'equipment' ? 'object' : 'emblem');
+
+const GOOD = {
+    real: `- It shows a real animal with a touch of its element, and the animal is recognisable at once at this tiny size. One clear pose, a readable outline, an eye.
+- The creature fills the picture: about a third to a half of its pixels, not a small figure lost in scenery.`,
+    fantasy: `- It shows a creature of fantasy, not an animal that exists: a beast out of a myth or one nobody has seen, made of or wielding its element. It may borrow parts of real animals, but nobody should take it for one. It still reads at once at this tiny size: one clear pose, a readable outline, an eye.
+- The creature fills the picture: about a third to a half of its pixels, not a small figure lost in scenery.`,
+    equipment: `- It shows one object and nothing else: a weapon, a piece of armour or a charm, lying or standing alone, with no creature and no hand holding it. It is recognisable at once at this tiny size.
+- The object fills the picture: about a fifth to a third of its pixels, set at a slant where that reads better.`,
+    blessing: `- It shows a glowing emblem inside a ring of light, the way the examples' blessings do: call _aura(...) for the light, then draw one simple emblem in the middle that says what the blessing does.
+- The emblem is bold and simple: a tenth to a fifth of the picture's pixels, readable as a shape before any detail.`,
+};
+const rules = (brief) => `You draw the card pictures of DreamGravity, a collectible card game in pixel art. A picture is 48x36 pixels and is written as a Python function, not painted: the function builds a backdrop from scenes.py, draws the ${subject(brief)} as a Sprite on it and returns the picture. You are given the three library files and, as the standard to reach, ${kindOf(brief) === 'creature' ? 'the finished creatures of one element' : 'the finished equipment and blessings'}.
 
 What makes a picture good here:
-- It shows a real animal with a touch of its element, and the animal is recognisable at once at this tiny size. One clear pose, a readable outline, an eye.
-- The creature fills the picture: about a third to a half of its pixels, not a small figure lost in scenery.
-- Few colours used with intent: a base, a light and a shade for each material, a dark outline (OUT) round the creature.
-- The backdrop is quiet and of the element, and darker or paler than the creature so the creature stands out.
+${GOOD[fantasy(brief) ? 'fantasy' : kindOf(brief) === 'creature' ? 'real' : kindOf(brief)]}
+- Few colours used with intent: a base, a light and a shade for each material, a dark outline (OUT) round the ${subject(brief)}.
+- The backdrop is quiet and of the element, and darker or paler than the ${subject(brief)} so the ${subject(brief)} stands out.
 
 How to write it:
 - One top-level function named exactly as the id you are given, with no arguments, returning the 48x36 picture. Helpers may be defined inside it.
-- Write it like the examples: start from a scenes.<element>(...) backdrop, build the creature with Sprite (blob, line, outline, erase, img.blit, img.rect ...), then sp.onto(s, 0, 0) and return s. Everything the examples' file has at hand is at hand for you too (scenes, Sprite, E, hx, blend, OUT, _pts, _recolour, _paint and the file's other helpers), and math. Import nothing else, and do not read or write files.
+- Write it like the examples: start from a scenes.<element>(...) backdrop, build the ${subject(brief)} with Sprite (blob, line, outline, erase, img.blit, img.rect ...), then sp.onto(s, 0, 0) and return s. Everything the examples' file has at hand is at hand for you too (scenes, Sprite, E, hx, OUT, _pts and the file's other helpers and names), and math. Import nothing else, and do not read or write files.
 - The picture must come out fully opaque and exactly 48x36.
 - Coordinates are easy to get wrong blind. You will be shown what your code drew and asked to improve it, so look at the render honestly: say in a sentence or two what reads badly, then fix that.
 
@@ -91,15 +108,16 @@ async function ask(system, messages) {
 }
 
 async function draft(brief) {
-    const examples = await source(`creatures_${brief.element}.py`);
+    const file = kindOf(brief) === 'creature' ? `creatures_${brief.element}.py` : 'items.py';
+    const examples = await source(file);
     const system = [
-        { type: 'text', text: RULES },
+        { type: 'text', text: rules(brief) },
         { type: 'text', text: `px.py:\n\n${px}\n\nsprite.py:\n\n${sprite}\n\nscenes.py:\n\n${scenes}` },
-        { type: 'text', text: `The finished ${brief.element} creatures, creatures_${brief.element}.py:\n\n${examples}` },
+        { type: 'text', text: `${kindOf(brief) === 'creature' ? `The finished ${brief.element} creatures` : 'The finished equipment and blessings'}, ${file}:\n\n${examples}` },
     ];
     const messages = [{
         role: 'user',
-        content: `Draw this card.\n\nid: ${brief.id}\nname: ${brief.name}\nelement: ${brief.element}\ntier: ${brief.rarity || 'common'}\nin the picture: ${brief.look}`,
+        content: `Draw this card.\n\nid: ${brief.id}\nname: ${brief.name}\nkind: ${kindOf(brief)}\nelement: ${brief.element}\ntier: ${brief.rarity || 'common'}\nin the picture: ${brief.look}`,
     }];
     let best = null;
     for (let round = 1; round <= rounds; round++) {
@@ -118,7 +136,7 @@ async function draft(brief) {
             console.log(`${brief.id} round ${round}: no code in the answer`);
         } else {
             await writeFile(`${base}.py`, blocks[blocks.length - 1][1]);
-            const drawn = await run('python3', [join(HERE, 'draft.py'), brief.element, brief.id, `${base}.py`, base, brief.rarity || 'common']);
+            const drawn = await run('python3', [join(HERE, 'draft.py'), brief.element, brief.id, `${base}.py`, base, brief.rarity || 'common', kindOf(brief)]);
             if (drawn.ok) {
                 best = round;
                 console.log(`${brief.id} round ${round}: drawn, ${drawn.out}`);
@@ -126,7 +144,7 @@ async function draft(brief) {
                 feedback = [
                     await image(`${base}.png`),
                     await image(`${base}-card.png`),
-                    { type: 'text', text: `That is what your code drew: the picture 8 times its size, then as it sits on a card. ${drawn.out}. Look at it as a player would at card size. Is it at once a ${brief.name}? What reads badly: the outline, the proportions, the pose, the colours against the backdrop, stray pixels? Name it briefly, then send the complete improved function.` },
+                    { type: 'text', text: `That is what your code drew: the picture 8 times its size, then as it sits on a card. ${drawn.out}. Look at it as a player would at card size. Is it at once a ${brief.name}? What reads badly: the outline, the proportions, the ${kindOf(brief) === 'creature' ? 'pose' : 'shape'}, the colours against the backdrop, stray pixels? Name it briefly, then send the complete improved function.` },
                 ];
             } else {
                 const why = drawn.err.split('\n').slice(-12).join('\n');

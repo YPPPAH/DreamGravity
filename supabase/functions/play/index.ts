@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"aa31b251a4b09abb794e667704996f467cad713b0729bfdd097209ae62340fe6","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"445e97e38a82f68b7aa318a41fa7158efa7a584d16ea76caf7d223babb358f23","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -227,7 +227,7 @@ var rolledStat = (base, quality) => Math.floor(base * (100 + T.roll.minPct + qua
 var ranged = (base) => ({ base, stats: Object.fromEntries(Object.entries(base).map(([key, b]) => [key, [rolledStat(b, 0), rolledStat(b, 100)]])) });
 var creature = (id, name, element, damage2, health, ability, passive = null, rarity = "common") => ({ id, kind: "creature", name, element, rarity, ...ranged({ damage: damage2, health }), ability, passive });
 var equipment = (id, name, element, base, rarity = "common") => ({ id, kind: "equipment", name, element, rarity, ...ranged(base) });
-var blessing = (id, name, element, power, valueW, short, grant) => ({ id, kind: "blessing", name, element, rarity: "common", ...ranged({ power }), valueW, short, grant });
+var blessing = (id, name, element, power, valueW, short, grant, rarity = "common") => ({ id, kind: "blessing", name, element, rarity, ...ranged({ power }), valueW, short, grant });
 var material = (id, name, element) => ({ id, kind: "material", name, element, rarity: "junk", ...ranged({}) });
 var hit = (pct, extra = {}) => ({ op: "damage", to: "target", pct, ...extra });
 var LIST = [
@@ -478,6 +478,40 @@ var LIST = [
     "Scorch",
     { name: "Cinder", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 2, power: "$" }] }] }
   ),
+  // the Basic and Uncommon items (three of each an element): a bigger pool for expeditions
+  equipment("ember_dagger", "Ember Dagger", "fire", { damage: 5 }, "basic"),
+  equipment("magma_plate", "Magma Plate", "fire", { health: 21 }, "basic"),
+  blessing(
+    "kindle_blessing",
+    "Kindle Blessing",
+    "fire",
+    22,
+    1,
+    "Kindle",
+    { name: "Kindle", mods: [{ mod: "dealPct", pct: "$", when: "targetBurning" }] },
+    "basic"
+  ),
+  equipment("flame_lash", "Flame Lash", "fire", { damage: 5, health: 6 }, "uncommon"),
+  blessing(
+    "pyre_blessing",
+    "Pyre Blessing",
+    "fire",
+    45,
+    0.55,
+    "Pyre",
+    { name: "Pyre", triggers: [{ on: "death", effects: [{ op: "status", to: "allEnemies", id: "burn", turns: 3, power: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "blaze_blessing",
+    "Blaze Blessing",
+    "fire",
+    26,
+    0.95,
+    "Blaze",
+    { name: "Blaze", triggers: [{ on: "kill", effects: [{ op: "status", to: "self", id: "boost", turns: 2, power: "$" }] }] },
+    "uncommon"
+  ),
   material("charcoal", "Charcoal", "fire"),
   // ---------------------------------------------------------------- water: healing and control
   creature(
@@ -724,6 +758,40 @@ var LIST = [
     "Mend",
     { name: "Mend", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "weakestAlly", pctMax: "$" }] }] }
   ),
+  // the Basic and Uncommon items
+  equipment("pearl_ring", "Pearl Ring", "water", { damage: 2, health: 13 }, "basic"),
+  equipment("wave_buckler", "Wave Buckler", "water", { health: 21 }, "basic"),
+  blessing(
+    "spring_blessing",
+    "Spring Blessing",
+    "water",
+    5,
+    4.4,
+    "Spring",
+    { name: "Spring", triggers: [{ on: "damaged", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] },
+    "basic"
+  ),
+  equipment("frost_spear", "Frost Spear", "water", { damage: 6, health: 3 }, "uncommon"),
+  blessing(
+    "frost_blessing",
+    "Frost Blessing",
+    "water",
+    18,
+    1.35,
+    "Chill",
+    { name: "Frost", triggers: [{ on: "attack", effects: [{ op: "status", to: "target", id: "weaken", turns: 1, power: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "rain_blessing",
+    "Rain Blessing",
+    "water",
+    8,
+    3,
+    "Rain",
+    { name: "Rain", triggers: [{ on: "kill", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
+    "uncommon"
+  ),
   material("driftwood", "Driftwood", "water"),
   // ---------------------------------------------------------------- earth: shields and staying power
   creature(
@@ -962,6 +1030,40 @@ var LIST = [
     "Stone",
     { name: "Stone", mods: [{ mod: "evadeFirstHit", pct: "$" }] }
   ),
+  // the Basic and Uncommon items
+  equipment("flint_axe", "Flint Axe", "earth", { damage: 5 }, "basic"),
+  equipment("bark_vest", "Bark Vest", "earth", { damage: 1, health: 17 }, "basic"),
+  blessing(
+    "boulder_blessing",
+    "Boulder Blessing",
+    "earth",
+    22,
+    1,
+    "Slayer",
+    { name: "Boulder", mods: [{ mod: "dealPct", pct: "$", when: "targetMoreHealth" }] },
+    "basic"
+  ),
+  equipment("crystal_mace", "Crystal Mace", "earth", { damage: 4, health: 10 }, "uncommon"),
+  blessing(
+    "quake_blessing",
+    "Quake Blessing",
+    "earth",
+    55,
+    0.45,
+    "Quake",
+    { name: "Quake", triggers: [{ on: "death", effects: [{ op: "damage", to: "allEnemies", pct: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "bastion_blessing",
+    "Bastion Blessing",
+    "earth",
+    20,
+    1.25,
+    "Bastion",
+    { name: "Bastion", triggers: [{ on: "kill", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
+    "uncommon"
+  ),
   material("pebble", "Pebble", "earth"),
   // ---------------------------------------------------------------- air: speed and support
   creature(
@@ -1197,6 +1299,40 @@ var LIST = [
     1,
     "Finish",
     { name: "Finish", mods: [{ mod: "dealPct", pct: "$", when: "targetBelowHalf" }] }
+  ),
+  // the Basic and Uncommon items
+  equipment("sky_bow", "Sky Bow", "air", { damage: 5 }, "basic"),
+  equipment("cloud_cape", "Cloud Cape", "air", { damage: 2, health: 13 }, "basic"),
+  blessing(
+    "updraft_blessing",
+    "Updraft Blessing",
+    "air",
+    8,
+    2.75,
+    "Updraft",
+    { name: "Updraft", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "allAllies", pctMax: "$" }] }] },
+    "basic"
+  ),
+  equipment("lightning_rod", "Lightning Rod", "air", { damage: 6, health: 3 }, "uncommon"),
+  blessing(
+    "storm_blessing",
+    "Storm Blessing",
+    "air",
+    22,
+    1.1,
+    "Spark",
+    { name: "Storm", triggers: [{ on: "attack", effects: [{ op: "damage", to: "randomEnemy", pct: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "squall_blessing",
+    "Squall Blessing",
+    "air",
+    20,
+    1.25,
+    "Squall",
+    { name: "Squall", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "weaken", turns: 1, power: "$" }] }] },
+    "uncommon"
   ),
   material("feather", "Feather", "air"),
   // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
@@ -1873,7 +2009,7 @@ function select(s, to, ctx) {
   }
 }
 function strike(s, src, tgt, e, ctx, ev) {
-  if (!alive(src) || !alive(tgt)) return;
+  if (!alive(src) && !ctx.posthumous || !alive(tgt)) return;
   const el = elementPct(src.element, tgt.element);
   const amount = hitAmount(s, src, tgt, e.pct);
   if (!tgt.evaded && modsOf(tgt).some((m) => m.mod === "evadeFirstHit")) {
