@@ -400,3 +400,18 @@ button.unit { cursor: default; }
     .recipe { grid-template-columns: auto auto auto; justify-content: center; align-items: center; gap: 24px; }
     .recipe-arrow { border-top: 14px solid transparent; border-bottom: 14px solid transparent; border-left: 16px solid var(--gold); border-right: 0; }
 }
+
+/* ---------------------------------------------------------------- the player's own level */
+.xp-bar--you .xp-fill { background: #5fb4ff; }
+.level-line { margin: 10px 0 6px; }
+.level-line .xpline-lv { color: #8fcaff; }
+.level-table { margin-top: 10px; }
+.level-table td .ico, .level-table th .ico { height: 16px; vertical-align: -3px; }
+.level-xp { white-space: nowrap; text-align: right; }
+.level-table th:last-child { text-align: right; }
+.level-table[data-table="opens"] th:last-child { text-align: left; }
+.wiki-table td.level-at { width: 1%; padding-right: 14px; white-space: nowrap; font-family: var(--pixel); font-weight: 400; color: #8fcaff; }
+.level-table tr.is-shut td { color: var(--soft); }
+.level-table tr.is-shut td.level-at { color: var(--soft); }
+.level-tick { color: #7fd85a; font-weight: 700; }
+.level-sheet .row { margin-top: 14px; }

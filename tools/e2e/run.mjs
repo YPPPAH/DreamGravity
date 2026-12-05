@@ -108,8 +108,9 @@ async function walk(name) {
 
     // a tapped place lights up at once and stays lit until the hero is there
     check(await page.evaluate(() => { document.querySelector('.place[data-place="forge"]').click(); return document.querySelectorAll('.place.is-goal[data-place="forge"]').length; }) === 1, 'a tapped place should light up while the hero walks to it');
-    await page.waitForSelector('.placepanel[data-place="forge"]');
-    check(await page.locator('.place.is-goal').count() === 0, 'and stop being lit once the hero is there');
+    // (the Forge opens at a level of the player's own: until then the walk ends with a word about it, and no menu)
+    await page.getByText(/^Forge: opens at level \d+\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a place the player\'s level has not opened should say at which level it opens'));
+    check(await page.locator('.place.is-goal').count() === 0 && await page.evaluate(() => document.querySelector('.placewrap').hidden), 'and stop being lit once the hero is there, with no menu opened');
     await leave();
 
     // ---- the chest: the starter pack
@@ -187,7 +188,7 @@ async function walk(name) {
     const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.replace(/\s+/g, ' ').trim().toLowerCase()}:${el.dataset.mark}`));
     const mouth = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const c = r(document.querySelector('.place[data-place="cave"]')); const el = document.querySelector('.place-label[data-place="cave"]'); const t = r(el); return { in: t.left >= c.left + c.width * 0.18 && t.right <= c.right - c.width * 0.15 && t.top >= c.top + c.height * 0.3 && t.bottom <= c.bottom - c.height * 0.15, bg: getComputedStyle(el).backgroundColor, t: [t.left - c.left, t.top - c.top, t.width, t.height].map(Math.round), c: [c.width, c.height].map(Math.round) }; });
     check(mouth.in && mouth.bg === 'rgba(0, 0, 0, 0)', `the cave's stage should stand in the black of its mouth, with no plate behind it (${JSON.stringify(mouth)})`);
-    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | mail:mailbox coming soon:', `only the cave (its stage), the Farm (asleep) and the mailbox (coming soon) should have something over them (${floating.join(' | ')})`);
+    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:forge level 15: | mail:mailbox coming soon:', `only the cave (its stage), the Farm (asleep), the Forge (its level) and the mailbox (coming soon) should have something over them (${floating.join(' | ')})`);
     check(/mark-sleep\.png$/.test(await page.locator('.place-label[data-place="farm"] img').getAttribute('src')), 'a stopped Farm should show z\'s');
     check(/Daily Hunt is open/.test(await page.locator('.place[data-place="cave"]').getAttribute('aria-label')) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), 'what a place holds should still be said to a screen reader');
     const steps = await page.evaluate(() => history.length);
@@ -198,7 +199,7 @@ async function walk(name) {
     // however many menus and tabs are gone through, the browser's Back returns to the world in one step
     await visit('chest');
     await tab('Squad');
-    await page.locator('.wallet--btn').first().click();
+    await page.locator('.wallet--btn[title^="Packs"]').click();
     await page.waitForSelector('.placepanel[data-place="chest"] .grid');
     await page.goBack();
     await page.waitForSelector('.placewrap', { state: 'hidden' });
@@ -253,6 +254,33 @@ async function walk(name) {
     // the cards of the indexes are the size of the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
     check(small.w === chestCard && small.perRow >= 2, `the index's cards should be the size of the chest's (${small.w} against ${chestCard}) and stand side by side (${small.perRow} a row)`);
+    // ---- the player's own level: in the top bar, with a sheet that says what gives XP and what the levels open
+    await leave();
+    check((await page.locator('.top .lvl').innerText()).trim() === 'LV 1', `a new player should be level 1 (${await page.locator('.top .lvl').innerText()})`);
+    await page.locator('.top .lvl').click();
+    await page.waitForSelector('.level-sheet');
+    const sheet0 = await page.evaluate(() => ({
+        wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
+        opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
+    check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
+    check(sheet0.opens.join(' | ') === 'catchUp:is-shut:LV 5 Catching up: Farm XP x4 | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    await shot('level');
+    await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
+    // the Forge's own address opens nothing either
+    await page.evaluate(() => window.__dg.ui.go('forge'));
+    check(await page.evaluate(() => document.querySelector('.placewrap').hidden && location.hash === '#/'), 'the address of a place that is not open yet should lead back to the world');
+    // the level the Forge opens at, given by the server: the new level is said once, with what it opened
+    await toastGone().catch(() => {});
+    await page.evaluate(async () => {
+        const { playerXpFor, unlockLevel } = await import('./js/game/player.js');
+        const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        cloud.db.saves[cloud.user.id].data.player = { xp: playerXpFor(unlockLevel('forge')) };
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+    });
+    await dg('__dg.store.sync()');
+    await page.getByText(/^Level 15! Now open: Catching up: Farm XP x4, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
+    await shot('level-up');
     // the Forge makes things: one recipe, which needs a material of each element, none of them held yet
     await visit('forge');
     const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.recipe-need')].map((el) => `${el.dataset.card}:${el.querySelector('.recipe-count').innerText}:${el.classList.contains('is-ok')}`), off: document.querySelector('.recipe .btn').disabled, makes: document.querySelector('.recipe-makes .card-name-text').textContent, fits: document.querySelector('.recipe').scrollWidth <= document.querySelector('.placebody').clientWidth }));
@@ -801,14 +829,14 @@ async function walk(name) {
     check(await page.locator('.grid .card').count() === 44 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('forgebook');
     check(await page.locator('.grid .card').count() === 33, 'the iron stand should open the Forge index');
-    // the wiki: five tabs, each with numbers taken from the rules
+    // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
-    check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips', `the wiki should have its tabs (${tabs.join()})`);
+    check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
     check(await page.locator('.wiki-pack').count() === 4 && /Common 60%/.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /4 of 100 packs/.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
-    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Combos', /burn/i, 'the combos'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions']]) {
+    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Combos', /burn/i, 'the combos'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
         await page.waitForFunction((l) => document.querySelector('.wiki-tabs .chip.is-on')?.innerText.trim() === l, label);
         const body = await page.locator('.wiki').innerText();
@@ -1095,8 +1123,8 @@ async function lobbyWalk() {
 
     // ---- walking: one message, and the other player's screen plays the walk
     const goes = await said('go');
-    await ben.visit('forge');
-    check(await seesAt(ana, ben.key, spots.forge), `a player who walks to the forge should be seen standing at it (${JSON.stringify((await ana.others())[0])})`);
+    await ben.visit('farm');
+    check(await seesAt(ana, ben.key, spots.farm), `a player who walks to the Farm should be seen standing at it (${JSON.stringify((await ana.others())[0])})`);
     check(await said('go') - goes === 1, `a walk to a place should be one message (it was ${await said('go') - goes})`);
     await ben.leave();
     // with the keys there is no goal to tell of: the others get where the player is, now and then
@@ -1189,7 +1217,7 @@ async function lobbyWalk() {
     const cho = await join('cho', SIZES.phone);
     check(await sees(cho, 2) && await sees(ana, 2) && await sees(ben, 2), 'a third player should see the two who were here, and be seen by them');
     check(await seesAt(cho, ana.key, spots.chest), `the newcomer should see a player at the chest who walked there before they came (${JSON.stringify(await cho.others())})`);
-    check(await seesAt(cho, ben.key, spots.forge), 'and the other one at the forge');
+    check(await seesAt(cho, ben.key, spots.farm), 'and the other one at the Farm');
     const told = await said('all') - answers;
     check(told >= 1 && told <= 2, `the newcomer should be answered once, not by everybody (${told} answers)`);
     check(await cho.page.locator('.world-crowd').innerText() === '3 here', 'the count should say three are here');

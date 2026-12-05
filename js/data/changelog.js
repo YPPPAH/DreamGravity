@@ -4,6 +4,15 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.20.0', date: '2026-12-05', title: 'Your own level',
+        notes: [
+            'You have a level of your own, in the top bar. Every fight won gives XP for it.',
+            'A fight won by hand gives far more than a Farm win. New stages and the Daily Hunt give the most.',
+            'Levels open things: catching up at level 5, the Forge at level 15.',
+            'Your level starts from the stages you have beaten and the Farm fights you have had.',
+        ],
+    },
+    {
         v: '0.19.1', date: '2026-12-05', title: 'More XP at every stage',
         notes: [
             'Farm: every stage gives more XP a win than the one before. No two give the same.',
@@ -48,15 +57,6 @@ export const CHANGELOG = [
             'The golden and rainbow cards you have got new numbers, counted from 1.',
             'The Plaza is a village now, with houses round the square.',
             'The advent calendar fills its whole menu, and its presents are pressed to open them.',
-        ],
-    },
-    {
-        v: '0.16.0', date: '2026-12-04', title: 'The Plaza, and an advent calendar',
-        notes: [
-            'The Plaza is open: the campfire\'s map takes you there, and its signpost brings you back.',
-            'Under its Christmas tree is an advent calendar: a pack a day until the 24th. Missed days can be opened later.',
-            'A fourth pack: the Mutated Beginner Pack. The calendar gives any of the four.',
-            'Library, Leaderboards, Market and Sell shop stand in the Plaza. They open later.',
         ],
     },
 ];

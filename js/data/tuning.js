@@ -132,6 +132,26 @@ export const T = {
         ],
     },
 
+    // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
+    // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
+    // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
+    // Daily Hunt win (times the player's next stage). The Farm wins some 4,000 fights a day, so one new
+    // stage is worth a few hours of it, and an hour of fighting by hand about a day of it.
+    // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
+    // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
+    // before; `catchUp` is the faster Farm XP for cards below the player's best one.
+    player: {
+        xpBase: 2500,
+        xpStep: 50,
+        xpPow: 1.4,
+        farmWin: 1,
+        handWin: 20,
+        newStage: 1000,
+        bossTimes: 2,
+        daily: 1500,
+        unlocks: { catchUp: 5, forge: 15 },
+    },
+
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
     // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
     feed: { bonusXp: 100, farmWins: 6 },

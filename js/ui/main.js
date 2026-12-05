@@ -6,6 +6,7 @@ import { migrate, SAVE_VERSION } from '../game/save.js';
 import { isPerfect } from '../game/cards.js';
 import { stageInfo } from '../game/stages.js';
 import { profileOf } from '../game/profile.js';
+import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList } from '../game/player.js';
 import { createStore } from './store.js';
 import { createLobby, publicKey } from './lobby.js';
 import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, randomSeed, TEST } from './platform.js';
@@ -16,6 +17,7 @@ import { SCENES, HOME, WORLD_SIZE, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
+import { showLevel, unlockName } from './screens/level.js';
 import { connectCloud } from './cloud.js';
 import { preloadImages } from './preload.js';
 
@@ -72,6 +74,10 @@ function start(save, backend) {
     const coins = h('span', { class: 'wallet-n' });
     const packs = h('span', { class: 'wallet-n' });
     const net = h('span', { class: 'net', hidden: true }, 'offline');
+    // the player's own level: "LV 12" over a thin bar that fills towards the next one; a press shows what gives XP and what opens
+    const levelN = h('span', { class: 'wallet-n' });
+    const levelBar = h('span', { class: 'lvl-fill' });
+    const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl', onClick: () => showLevel(ui) }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     const layers = [];                        // the sheets lying over everything, the top one last: { close, dismissable }
@@ -190,6 +196,7 @@ function start(save, backend) {
         onVisit: (id) => {
             const p = SCENES[sceneId].places[id];
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
+            else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (p?.to) travel(p.to);
             else ui.go(id);
         },
@@ -271,6 +278,10 @@ function start(save, backend) {
     }
 
     function header() {
+        const lv = playerLevelInfo(store.save.player.xp);
+        levelN.textContent = `LV ${lv.level}`;
+        levelBar.style.width = `${Math.floor(lv.into * 100 / lv.need)}%`;
+        levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
         coins.textContent = num(store.save.coins);
         packs.textContent = num(Object.values(store.save.packs).reduce((a, b) => a + b, 0));
         net.hidden = store.online;
@@ -296,6 +307,8 @@ function start(save, backend) {
      * menu, or another tab of it, starts at its top.
      */
     function render() {
+        // (a place the player's level has not opened has no menu yet, whatever the address says: back to the world)
+        if (PLACES[ui.route[0]] && !isOpen(store.save, ui.route[0])) history.replaceState(null, '', '#/');
         const same = drawn === location.hash;
         drawn = location.hash;
         const scroll = placeBody.scrollTop;
@@ -356,6 +369,7 @@ function start(save, backend) {
             h('h2', { class: 'head' }, 'While you were away'),
             h('p', { class: 'plain' }, `Gone ${duration(away.ms)}${away.ms > T.farm.capMs ? ` (the Farm counts ${duration(T.farm.capMs)} at most)` : ''}. Your squad won ${num(away.wins)} of ${num(away.fights)} Farm fights.`),
             h('p', { class: 'reward' }, icon('xp', ''), ` +${num(away.xp)} XP each`),
+            away.pxp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(away.pxp)}`, h('small', null, 'your XP')) : null,
             h('p', { class: 'reward' }, icon('coin', ''), ` +${num(away.coins)} coins`),
             button('Collect', () => close(), { cls: 'btn--go' })),
         { cls: 'sheet--small', onClose: () => { awayOpen = false; store.dispatch({ type: 'dismissAway' }); } });
@@ -384,6 +398,7 @@ function start(save, backend) {
         h('header', { class: 'top' },
             brandBox,
             net,
+            levelBtn,
             h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
             h('button', { type: 'button', class: 'wallet wallet--btn', title: 'Packs to open: they are in the chest', onClick: () => (shown || !SCENES[sceneId].places.chest ? ui.go('chest') : world.visit('chest')) }, icon('pack', 'Packs to open'), packs),
             gear),
@@ -393,9 +408,23 @@ function start(save, backend) {
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
     const look = () => { const v = store.save; return JSON.stringify([v.coins, v.packs, v.cards, v.squad, v.progress, v.farm.on, v.farm.stage, v.expeditions, v.daily, v.index]); };
     let seen = look();
+    // a new level is said once, with what it opened, however it came (a fight, the Farm, the server's count of the time away)
+    let level = playerLevel(store.save);
+    function levelled() {
+        const now_ = playerLevel(store.save);
+        if (now_ > level) {
+            const opened = unlockList().filter((u) => u.level > level && u.level <= now_).map((u) => unlockName(u.id));
+            ui.toast(`Level ${now_}!${opened.length ? ` Now open: ${opened.join(', ')}.` : ''}`);
+            levelBtn.classList.remove('is-up');
+            void levelBtn.offsetWidth;                // (so that the flash plays again)
+            levelBtn.classList.add('is-up');
+        }
+        level = now_;
+    }
     store.subscribe((op, result) => {
         header();
         dressed();
+        levelled();
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);
         if (op.type === 'offline') return;
         const now_ = look();

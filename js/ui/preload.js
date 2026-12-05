@@ -6,7 +6,7 @@ import { OUTPOST } from '../data/outpost.js';
 import { WORLDMAP } from '../data/worldmap.js';
 import { SCENES, sceneArt } from './scenes.js';
 
-const ICONS = ['arrow', 'arrow-strong', 'arrow-weak', 'coin', 'dmg', 'hp', 'xp', 'pack', 'gear', 'elder', 'star', 'kind-creature', 'kind-equipment', 'kind-blessing',
+const ICONS = ['arrow', 'arrow-strong', 'arrow-weak', 'coin', 'dmg', 'hp', 'xp', 'pxp', 'pack', 'gear', 'elder', 'star', 'kind-creature', 'kind-equipment', 'kind-blessing',
     'st-boost', 'st-burn', 'st-regen', 'st-shield', 'st-stun', 'st-taunt', 'st-weaken'];
 
 const kept = [];                              // holding the images keeps the browser from dropping them

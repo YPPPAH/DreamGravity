@@ -2,12 +2,13 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { xpCapOf, statKeys, evenQuality, uidOf, countOf } from './cards.js';
+import { earlierXp } from './player.js';
 import { cleanName, isLook } from './profile.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -30,12 +31,13 @@ export function newSave(seed, now) {
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
         progress: { cleared: 0 },
+        player: { xp: 0 },               // the player's own XP; the level is worked out from it (js/game/player.js)
         farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
         expeditions: [],                 // { no, tier, start, cards: [uid] }
         daily: { date: null, done: false },
         advent: { year: null, days: [] },   // the advent calendar's doors opened in that year (days of the month)
         clock: { lastSeen: now },
-        away: null,                      // { ms, fights, wins, xp, coins }: what the Farm did while away, waiting to be shown
+        away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
         settings: { speed: 1 },
     };
@@ -98,7 +100,9 @@ const MIGRATIONS = {
         const cards = Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => [uid, card && typeof card === 'object'
             ? { ...card, xp: five(card.xp), ...(card.cx !== undefined ? { cx: five(card.cx) } : {}) } : card]));
         return { ...s, v: 10, cards, away: s.away && typeof s.away === 'object' ? { ...s.away, xp: five(s.away.xp) } : s.away };
-    },
+    },    // 10 -> 11: the player has a level of their own. A save from before starts with the XP of the stages
+    // it has beaten and of the Farm fights it has had (earlierXp in js/game/player.js).
+    10: (s) => ({ ...s, v: 11, player: { xp: earlierXp(s) } }),
 };
 
 /** The variation a stored card really is: one the game knows, on a card that has stats. Else null. */
@@ -217,6 +221,7 @@ export function validate(save) {
     }
     if (!Number.isFinite(save.clock.lastSeen)) fail('the clock is broken');
     if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail('the progress is broken');
+    save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0 };
     save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
     if (save.farm.stage < 1) save.farm.on = false;
     return save;

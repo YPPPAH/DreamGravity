@@ -51,13 +51,20 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .wallet .ico { height: 21px; vertical-align: 0; }
 .wallet--btn { cursor: pointer; }
 .gear { padding: 0 6px; }
+/* the player's own level: "LV 12" over a thin bar that fills towards the next level */
+.lvl { position: relative; padding-bottom: 3px; color: #bfe0ff; }
+.lvl-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--line); }
+.lvl-fill { display: block; height: 100%; background: #5fb4ff; }
+.lvl.is-up { animation: lvl-up .9s steps(6) 1; }
+@keyframes lvl-up { 0%, 60% { background: #5fb4ff; color: var(--line); } }
+@media (prefers-reduced-motion: reduce) { .lvl.is-up { animation: none; } }
 .wallet, .net { flex: none; }
 @media (max-width: 440px) {
-    .top { gap: 6px; padding: 8px; }
-    .brand { font-size: clamp(11px, 3.4vw, 16px); }
+    .top { gap: 4px; padding: 8px; }
+    .brand { font-size: clamp(10px, 3vw, 16px); }
     .wallet { gap: 4px; padding: 0 6px; }
 }
-@media (max-width: 345px) { .brand { display: none; } }
+@media (max-width: 345px) { .brand { display: none; } .wallet { padding: 0 4px; font-size: 14px; } .top { padding: 8px 6px; } }
 /* no room for the whole name (a rich player on a narrow phone): no name rather than half of one */
 .brandbox.is-tight .brand { visibility: hidden; }
 
@@ -120,6 +127,9 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .thumb--empty { display: grid; place-items: center; font-family: var(--pixel); font-size: 24px; color: var(--soft); }
 .reward { font-family: var(--pixel); font-size: 24px; color: var(--gold); margin: 6px 0; }
 .reward .ico { height: 28px; vertical-align: -4px; }
+/* the player's own XP: blue, and in the readable font */
+.reward.reward--you { font-family: var(--read); font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; color: #8fcaff; }
+.reward--you small { margin-left: 6px; font-weight: 600; font-size: 14px; color: var(--soft); }
 
 /* The element wheel: each element points at the one it beats. The card's own element is ringed; its
    green arrow leads to what it beats and the red arrow comes from what beats it. */

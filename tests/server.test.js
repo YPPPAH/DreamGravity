@@ -1,5 +1,6 @@
 // The server's side: moves come in, the rules run on the server's save, and nothing the browser
 // sends can give a player coins, cards, numbers or time.
+import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
@@ -123,7 +124,7 @@ test('a save from before the separate counts: its golden and rainbow cards get n
     const a = await w.send('ana', []);
     assert.equal(a.status, 200);
     const id = old.ana.card.id;
-    assert.equal(a.body.save.v, 10);
+    assert.equal(a.body.save.v, 11);
     assert.deepEqual(Object.keys(a.body.save.cards).filter((uid) => uid.includes('__')).sort(), [`${id}__gold#1`, `${id}__gold#2`, `${id}__rainbow#1`]);
     assert.deepEqual(a.body.save.cards[`${id}__gold#1`], { ...old.ana.card, n: 1, m: 'gold' }, 'the oldest takes the first number; the card itself is as it was');
     assert.equal(a.body.save.cards[`${id}__gold#2`].at, NOW + 5);
@@ -286,6 +287,11 @@ test('the built server file is the current code', async () => {
 test('the Forge on the server: the card it makes takes the next number of its count, and only when the recipe can be made', async () => {
     const w = world();
     await w.send('ana', []);
+    const shut = await w.send('ana', [{ type: 'craft', recipe: 'totem', serials: [1] }]);
+    assert.match(shut.body.results[0].error, /The Forge opens at level \d+/, 'the player\'s level has not opened the Forge');
+    const lv = w.data();
+    lv.saves.ana.data.player = { xp: playerXpFor(unlockLevel('forge')) };
+    w.store.set(lv);
     const refused = await w.send('ana', [{ type: 'craft', recipe: 'totem', serials: [1] }]);
     assert.match(refused.body.results[0].error, /You need a Charcoal/);
     assert.equal(w.data().serials.elemental_totem, undefined, 'a refused recipe uses no number up');

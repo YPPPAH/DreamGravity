@@ -2,7 +2,8 @@
 // Farm (Auto fights for XP and coins).
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { levelInfo, isMaxLevel, isCatchingUp, topLevel } from '../../game/cards.js';
+import { levelInfo, isMaxLevel, isCatchingUp } from '../../game/cards.js';
+import { catchUpTop, winXp } from '../../game/player.js';
 import { playOut } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
 import { stageInfo, stageEnemies, stageReward, dailyReward, farmXp, dailyEnemies } from '../../game/stages.js';
@@ -137,7 +138,7 @@ function farm(ui) {
     const set = (on, st = stage) => { ui.act({ type: 'farm', on, stage: st }); };
     const drawLevels = () => {
         const save = ui.store.save;
-        const top = topLevel(save.cards);
+        const top = catchUpTop(save);
         save.squad.forEach((slot, i) => {
             const card = save.cards[slot.c];
             if (!card || !levels[i]) return;
@@ -208,6 +209,7 @@ function farm(ui) {
                 status,
                 h('p', { class: 'farm-rates' },
                     h('span', { title: 'XP for each squad card, per win' }, icon('xp', 'XP'), ` ${num(farmXp(stage))} a win`),
+                    h('span', { title: 'XP for your own level, per win' }, icon('pxp', 'Your XP'), ` ${num(winXp.farm(stage))} a win`),
                     h('span', { title: 'Coins for an hour of wins' }, icon('coin', 'Coins'), ` ${num(coinsPerHour(stage))} an hour`)),
                 h('div', { class: 'stepper' },
                     button('-', () => set(s.farm.on, stage - 1), { disabled: stage <= 1, title: 'Earlier stage' }),

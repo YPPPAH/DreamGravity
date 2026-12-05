@@ -8,6 +8,7 @@ import { coinsPerHour } from '../../game/idle.js';
 import { countOf } from '../../game/cards.js';
 import { h, icon, pix, num, fill, duration } from '../dom.js';
 import { designEl } from '../card.js';
+import { levelLine, levelFacts } from './level.js';
 import { packImg } from './packs.js';
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
@@ -150,7 +151,10 @@ function idleTab(save) {
     ];
 }
 
-const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['combos', 'Combos', combosTab], ['idle', 'Farm and trips', idleTab]];
+/** The player's own level: what a win gives, and what the levels open. */
+const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save))];
+
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['combos', 'Combos', combosTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab]];
 
 /** The wiki: its tab is the second part of the address (#/wiki/combos). */
 export function wikiScreen(ui) {

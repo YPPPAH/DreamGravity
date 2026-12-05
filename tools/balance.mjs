@@ -15,6 +15,7 @@ import { stageEnemies, stageInfo, stageMult, farmXp } from '../js/game/stages.js
 import { newSave } from '../js/game/save.js';
 import { applyOp, squadUnits, squadUids } from '../js/game/ops.js';
 import { coinsPerHour } from '../js/game/idle.js';
+import { playerLevel } from '../js/game/player.js';
 import { awayUids, returnsAt } from '../js/game/expeditions.js';
 
 const want = process.argv.slice(2);
@@ -187,8 +188,8 @@ function journey({ seed, days, sessions = 2, log = false }) {
             setFarm();
         }
         const levels = save.squad.map((slot) => (slot.c ? levelOf(save.cards[slot.c].xp) : 0));
-        rows.push({ day, cleared: save.progress.cleared });
-        if (log) console.log(`  day ${String(day).padStart(2)}: stage ${String(save.progress.cleared).padStart(3)}   squad levels ${levels.join('/').padEnd(11)} found ${String(Object.keys(save.index).length).padStart(2)}/${CARD_IDS.length}   packs ${String(stats.packs).padStart(3)}   items ${String(stats.items).padStart(3)}   coins ${save.coins}`);
+        rows.push({ day, cleared: save.progress.cleared, level: playerLevel(save) });
+        if (log) console.log(`  day ${String(day).padStart(2)}: stage ${String(save.progress.cleared).padStart(3)}   squad levels ${levels.join('/').padEnd(11)} player LV ${String(playerLevel(save)).padStart(2)} (${Math.round(save.player.xp / 1000)}k, farm fights ${save.counters.farm})   found ${String(Object.keys(save.index).length).padStart(2)}/${CARD_IDS.length}   packs ${String(stats.packs).padStart(3)}   items ${String(stats.items).padStart(3)}   coins ${save.coins}`);
     }
     return rows;
 }
@@ -200,12 +201,12 @@ if (on('journey')) {
     console.log('  across ' + seeds.length + ' players:');
     for (const day of [1, 2, 3, 5, 7, 10, 14, 21, 30]) {
         const stages = runs.map((r) => r[day - 1].cleared);
-        console.log(`  day ${String(day).padStart(2)}: stage ${stages.join(', ')}`);
+        console.log(`  day ${String(day).padStart(2)}: stage ${stages.join(', ')}   player level ${runs.map((r) => r[day - 1].level).join(', ')}`);
     }
     console.log('\n  the same player with other habits (stage after day 1 / 7 / 30):');
     for (const [label, opts] of [['once a day', { sessions: 1 }], ['four times a day', { sessions: 4 }]]) {
         const r = journey({ seed: 11, days: 30, ...opts });
-        console.log(`  ${label.padEnd(18)} ${r[0].cleared} / ${r[6].cleared} / ${r[29].cleared}`);
+        console.log(`  ${label.padEnd(18)} ${r[0].cleared} / ${r[6].cleared} / ${r[29].cleared}   player level ${r[0].level} / ${r[6].level} / ${r[29].level}`);
     }
 }
 

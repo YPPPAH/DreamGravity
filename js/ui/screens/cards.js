@@ -2,7 +2,8 @@
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, topLevel, isCatchingUp, feedXpOf, valueOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, isCatchingUp, feedXpOf, valueOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
+import { catchUpTop } from '../../game/player.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
@@ -134,7 +135,7 @@ const rule = (name, tag, text) => h('div', { class: 'rule' },
 
 /** "Farm XP x4 up to LV 12", for a card that is below the highest level the player has. */
 export function catchUpNote(save, card) {
-    const top = topLevel(save.cards);
+    const top = catchUpTop(save);
     if (!isCatchingUp(card, top)) return null;
     return h('p', { class: 'catchup', title: 'A card below your highest level gains Farm XP faster until it has caught up.' },
         icon('xp', ''), ` Catching up: Farm XP x${T.catchUp.xpPct / 100} up to LV ${Math.min(top, maxLevelOf(card))}`);

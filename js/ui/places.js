@@ -1,5 +1,6 @@
 // What each place in the outpost, the Plaza and the Library opens, what (if anything) floats over it,
 // and the one-line hint under the world.
+import { isOpen, unlockLevel } from '../game/player.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { stageInfo, stageEnemies, dailyReward } from '../game/stages.js';
 import { T } from '../data/tuning.js';
@@ -39,10 +40,12 @@ export const PLACES = {
 };
 
 const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };
+/** A place the player's level has not opened yet says the level it opens at. */
+const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { name: true, text: `Level ${unlockLevel(id)}` } });
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');        // equipment, blessings and materials: the Library's second index
 /** Whether the Forge can make something now. */
-const canCraft = (save) => Object.keys(T.recipes).some((id) => recipeState(save, id).ok);
+const canCraft = (save) => isOpen(save, 'forge') && Object.keys(T.recipes).some((id) => recipeState(save, id).ok);
 const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);
 const found = (save, ids) => `${ids.filter((id) => save.index[id]).length}/${ids.length}`;
 const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;
@@ -64,7 +67,7 @@ export function worldInfo(save) {
     const back = backNow(save);
     const waiting = adventWaiting(save, dateKey()).length;
     const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
-    return {
+    const info = {
         chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards` },
         cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? '. The Daily Hunt is open' : ''}`, plate: { head: 'Stage', text: num(next.n), inside: true } },
         // the signpost: the time until the first expedition is back, then an exclamation mark; nothing while nobody is out
@@ -84,6 +87,8 @@ export function worldInfo(save) {
         door: { status: 'To the Plaza' },
         advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened' } : { status: 'Closed' },
     };
+    for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
+    return info;
 }
 
 /** The next thing worth doing, in one line, or null. It stands in for a tutorial. `scene` is where the player is. */

@@ -54,6 +54,9 @@ SEVEN = {
     'xp': (["...o...", "..oyo..", "ooyyyoo", "oyWyyno", ".oyyno.", "oyyonno", "ooo.ooo"], P_COIN),
     'pack': ([".ooooo.", "opppqqo", "oyyyyyo", "opWpqqo", "opppqqo", "opqqqqo", ".ooooo."],
              pal(o=O, p='#8a5ad0', q='#5a3a9a', y='#ffd24a', W='#ffffff')),
+    # the player's own XP: the XP star in blue (the golden one is a card's XP)
+    'pxp': (["...o...", "..obo..", "oobbboo", "obWbbdo", ".obbdo.", "obboddo", "ooo.ooo"],
+            pal(o=O, b='#5fb4ff', d='#2f7fd0', W='#ffffff')),
     # a perfect card, as shown over a player's head in the outpost: the XP star, but white-hot
     'star': (["...o...", "..oWo..", "ooWWWoo", "oWWWWyo", ".oWWyo.", "oWWoyyo", "ooo.ooo"],
              pal(o=O, W='#ffffff', y='#ffd24a')),

@@ -14,6 +14,7 @@ import { tierOf } from '../js/game/expeditions.js';
 import { replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { farmXp, feedBonus, dailyBonus } from '../js/game/stages.js';
+import { playerXpFor, playerXpForNext, playerLevel, playerLevelInfo, winXp, unlockLevel, isOpen, gainPlayerXp, earlierXp, catchUpTop } from '../js/game/player.js';
 import { adventDay, adventPack, adventWaiting } from '../js/game/advent.js';
 import { cleanName, defaultProfile, profileOf } from '../js/game/profile.js';
 
@@ -180,6 +181,7 @@ test('catching up: a card below the highest level the player has gains Farm XP s
     // ---- on the Farm: one of the squad is far ahead, the others chase it
     let save = started();
     save.progress.cleared = 3;
+    save.player.xp = playerXpFor(unlockLevel('catchUp'));      // (the player's level has opened catching up)
     const [lead, ...rest] = squadUids(save);
     save.cards[lead].xp = totalXpFor(8);
     save = op(save, { type: 'farm', on: true, stage: 2 }).save;
@@ -230,6 +232,7 @@ test('what catching up gives stays with the card: feeding passes on only the XP 
     // ---- in the game: a new card farms beside a strong one, catches up, and is then fed to another
     let save = started();
     save.progress.cleared = 3;
+    save.player.xp = playerXpFor(unlockLevel('catchUp'));      // (the player's level has opened catching up)
     const [lead, pupil] = squadUids(save);
     save.cards[lead].xp = totalXpFor(8);
     save = op(save, { type: 'farm', on: true, stage: 2 }).save;
@@ -368,7 +371,7 @@ test('a Trail battle: recorded moves, first-clear pack, no reward for a replay',
     assert.equal(fought.winner, 0);
     assert.throws(() => op(fought.save, { type: 'battleAction', action: { type: 'attack', target: 3 } }));
     const done = op(fought.save, { type: 'finishBattle' });
-    assert.deepEqual(done.result, { won: true, mode: 'trail', stage: 1, firstClear: true, pack: 'starter', count: T.rewards.stage });
+    assert.deepEqual(done.result, { won: true, mode: 'trail', stage: 1, firstClear: true, pack: 'starter', count: T.rewards.stage, player: { xp: winXp.newStage(1), before: 1, level: 1, opened: [] } });
     assert.equal(done.save.progress.cleared, 1);
     assert.equal(done.save.packs.starter, T.rewards.stage);
     assert.equal(done.save.battle, null);
@@ -376,6 +379,8 @@ test('a Trail battle: recorded moves, first-clear pack, no reward for a replay',
     let again = op(done.save, { type: 'startBattle', mode: 'trail', stage: 1 }).save;
     const replayed = op(fight(again).save, { type: 'finishBattle' });
     assert.equal(replayed.result.won, true);
+    assert.equal(replayed.result.player.xp, winXp.hand(1), 'won again by hand: some XP for the player, far less than the first time');
+    assert.equal(replayed.save.player.xp, winXp.newStage(1) + winXp.hand(1));
     assert.deepEqual([replayed.result.pack, replayed.result.count], [null, 0]);
     assert.equal(replayed.save.progress.cleared, 1);
     assert.equal(replayed.save.packs.starter, T.rewards.stage);
@@ -565,7 +570,8 @@ test('the Farm keeps going while the game is away, up to its cap, and reports wh
     assert.equal(xp(back.save), xp(save) + fought * farmXp(2));
     assert.ok(Math.abs(back.result.coins - 3 * coinsPerHour(2)) <= 2, 'three hours of wins pay three hours of coins');
     assert.equal(back.save.coins, save.coins + back.result.coins);
-    assert.deepEqual(back.save.away, { ms: 3 * H, fights: fought, wins, xp: fought * farmXp(2), coins: back.result.coins });
+    assert.deepEqual(back.save.away, { ms: 3 * H, fights: fought, wins, xp: fought * farmXp(2), pxp: fought * winXp.farm(2), coins: back.result.coins });
+    assert.equal(back.save.player.xp, save.player.xp + fought * winXp.farm(2), 'every Farm win gives the player a little XP too');
     assert.equal(op(back.save, { type: 'dismissAway' }).save.away, null);
     // the cap
     const capped = op(save, { type: 'tick', wall: NOW + 100 * H, visible: true }).result.fought;
@@ -957,9 +963,11 @@ test('teams in a save: one from before them gets empty ones, and a broken list i
 });
 
 test('the Forge: one of each material makes an Elemental Totem, which fits every creature', () => {
-    assert.equal(SAVE_VERSION, 10);
+    assert.equal(SAVE_VERSION, 11);
     const junk = Object.keys(T.recipes.totem.needs);
     let s = started();
+    assert.throws(() => op(s, { type: 'craft', recipe: 'totem' }), /The Forge opens at level \d+/);
+    s.player.xp = playerXpFor(unlockLevel('forge'));
     assert.deepEqual([recipeState(s, 'totem').ok, recipeState(s, 'totem').needs.map((n) => n.have)], [false, [0, 0, 0, 0]]);
     assert.throws(() => op(s, { type: 'craft', recipe: 'totem' }), /You need a Charcoal/);
     assert.throws(() => op(s, { type: 'craft', recipe: 'nothing' }), /no such recipe/);
@@ -1037,4 +1045,73 @@ test('a version 9 save: its XP is counted five times finer, and every card is at
     assert.deepEqual(migrate(JSON.stringify(up)), up, 'and only once');
     // a win gives about what it gave (three to nine old points were fifteen to forty-five), and more every stage
     for (const n of [1, 5, 10, 20, 30]) assert.ok(Math.abs(farmXp(n) - 5 * (3 + 0.2 * n)) < 0.01, `stage ${n}`);
+});
+
+test('the player\'s level: every win gives XP, by hand far more than on the Farm, and levels open things', () => {
+    // the curve: every level costs more than the one before, in whole steps, and never stops
+    for (let L = 1; L < 200; L++) { assert.ok(playerXpForNext(L + 1) > playerXpForNext(L)); assert.equal(playerXpForNext(L) % T.player.xpStep, 0); }
+    assert.deepEqual(playerLevelInfo(0), { level: 1, into: 0, need: playerXpForNext(1) });
+    assert.deepEqual(playerLevelInfo(playerXpFor(7) + 3), { level: 7, into: 3, need: playerXpForNext(7) });
+    assert.equal(playerLevelInfo(playerXpFor(7) - 1).level, 6);
+    // what a win gives: more at every stage, and in this order at any one stage
+    for (let n = 1; n < 100; n++) {
+        assert.ok(winXp.farm(n + 1) > winXp.farm(n), `Farm, stage ${n + 1}`);
+        assert.ok(winXp.farm(n) * 10 <= winXp.hand(n) && winXp.hand(n) * 10 <= winXp.newStage(n) && winXp.hand(n) * 10 <= winXp.daily(n), `stage ${n}`);
+    }
+    assert.equal(winXp.newStage(5), 2 * 5 * T.player.newStage, 'a boss gives more');
+    // a new save is level 1 with everything that has a level shut
+    let save = started();
+    assert.deepEqual([save.player, playerLevel(save), isOpen(save, 'forge'), isOpen(save, 'catchUp'), isOpen(save, 'chest'), catchUpTop(save)], [{ xp: 0 }, 1, false, false, true, 1]);
+    // gaining: the levels crossed, and what they opened
+    const up = gainPlayerXp(save, playerXpFor(unlockLevel('forge')));
+    assert.deepEqual(up, { xp: playerXpFor(unlockLevel('forge')), before: 1, level: unlockLevel('forge'), opened: ['catchUp', 'forge'] });
+    assert.deepEqual(gainPlayerXp(save, 1), { xp: 1, before: unlockLevel('forge'), level: unlockLevel('forge'), opened: [] });
+    assert.equal(gainPlayerXp(save, -50).xp, 0, 'never less');
+    // the day's hunt, won: the most a fight gives
+    save = started();
+    for (const uid of squadUids(save)) save.cards[uid].xp = totalXpFor(15);
+    save = op(save, { type: 'startBattle', mode: 'daily' }, { dateKey: '2026-12-05' }).save;
+    const hunt = op(fight(save).save, { type: 'finishBattle' }, { dateKey: '2026-12-05' });
+    assert.deepEqual([hunt.result.won, hunt.result.player.xp], [true, winXp.daily(1)]);
+    // a lost fight gives nothing
+    let weak = started();
+    weak.progress.cleared = 40;
+    weak = op(weak, { type: 'startBattle', mode: 'trail', stage: 41 }).save;
+    const lost = op(fight(weak).save, { type: 'finishBattle' });
+    assert.deepEqual([lost.result.won, lost.result.player.xp, lost.save.player.xp], [false, 0, 0]);
+});
+
+test('catching up waits for the player\'s level: before it, a card behind the best one gains what a win gives', () => {
+    let save = started();
+    save.progress.cleared = 3;
+    const [lead, ...rest] = squadUids(save);
+    save.cards[lead].xp = totalXpFor(8);
+    save = op(save, { type: 'farm', on: true, stage: 2 }).save;
+    const start = Object.fromEntries(rest.map((uid) => [uid, save.cards[uid].xp]));
+    let wall = NOW;
+    let wins = 0;
+    for (let i = 0; i < 90 && wins < 2; i++) {
+        wall += 1000;
+        const r = op(save, { type: 'tick', wall, visible: true });
+        save = r.save;
+        wins += r.result.fights.filter((f) => f.won).length;
+    }
+    assert.ok(wins >= 1 && !isOpen(save, 'catchUp'));
+    for (const uid of rest) assert.deepEqual([save.cards[uid].xp, save.cards[uid].cx], [start[uid] + wins * farmXp(2), undefined], uid);
+});
+
+test('a version 10 save: the player starts with the XP of the stages beaten and the Farm fights had', () => {
+    const v10 = { ...structuredClone(started()), v: 10 };
+    delete v10.player;
+    assert.deepEqual(migrate(JSON.stringify(v10)).player, { xp: 0 }, 'nothing beaten: level 1');
+    v10.progress.cleared = 7;
+    v10.counters.farm = 1000;
+    const up = migrate(JSON.stringify(v10));
+    const stages = [1, 2, 3, 4, 5, 6, 7].reduce((sum, n) => sum + winXp.newStage(n), 0);
+    assert.deepEqual([up.v, up.player.xp, earlierXp(v10)], [SAVE_VERSION, stages + 1000 * winXp.farm(4), stages + 1000 * winXp.farm(4)]);
+    assert.ok(playerLevel(up) > 1);
+    assert.deepEqual(migrate(JSON.stringify(up)).player, up.player, 'and only once');
+    // a broken count is put right, never refused
+    for (const bad of [null, { xp: -5 }, { xp: 'x' }, 7]) assert.deepEqual(validate({ ...structuredClone(up), player: bad }).player, { xp: 0 });
+    assert.deepEqual(validate({ ...structuredClone(up), player: { xp: 12.9 } }).player, { xp: 12 });
 });

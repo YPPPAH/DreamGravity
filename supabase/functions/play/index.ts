@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d948df1437e2175805d9d338af4ab92116e5dd9cd0ece031311a02a2c1e9cfde","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"4c60890deb2892862055d14f2db60a0dbfc0d9e1a34361e0f113bd5151f62f77","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -140,6 +140,25 @@ var T = {
       { id: "long", name: "Long Trek", ms: 2 * 3600 * 1e3, rarePct: 100 },
       { id: "far", name: "Far Journey", ms: 8 * 3600 * 1e3, rarePct: 250 }
     ]
+  },
+  // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
+  // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
+  // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
+  // Daily Hunt win (times the player's next stage). The Farm wins some 4,000 fights a day, so one new
+  // stage is worth a few hours of it, and an hour of fighting by hand about a day of it.
+  // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
+  // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
+  // before; `catchUp` is the faster Farm XP for cards below the player's best one.
+  player: {
+    xpBase: 2500,
+    xpStep: 50,
+    xpPow: 1.4,
+    farmWin: 1,
+    handWin: 20,
+    newStage: 1e3,
+    bossTimes: 2,
+    daily: 1500,
+    unlocks: { catchUp: 5, forge: 15 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
@@ -967,6 +986,46 @@ function wildUnit(id, mult = 1, { elder = false } = {}) {
   return unit;
 }
 
+// js/game/player.js
+var need2 = [0];
+function playerXpForNext(L) {
+  const P = T.player;
+  for (let i = need2.length; i <= L; i++) need2[i] = P.xpStep * Math.round(P.xpBase / P.xpStep * Math.pow(i, P.xpPow));
+  return need2[L];
+}
+function playerLevelInfo(xp) {
+  let level = 1;
+  let into = Math.max(0, Math.floor(xp) || 0);
+  while (into >= playerXpForNext(level)) into -= playerXpForNext(level++);
+  return { level, into, need: playerXpForNext(level) };
+}
+var playerLevel = (save) => playerLevelInfo(save.player?.xp).level;
+var winXp = {
+  farm: (stage) => T.player.farmWin * Math.max(1, stage),
+  hand: (stage) => T.player.handWin * Math.max(1, stage),
+  newStage: (stage) => T.player.newStage * Math.max(1, stage) * (stage % T.stage.areaSize === 0 ? T.player.bossTimes : 1),
+  daily: (stage) => T.player.daily * Math.max(1, stage)
+};
+var unlockLevel = (what) => T.player.unlocks[what] || 1;
+var isOpen = (save, what) => playerLevel(save) >= unlockLevel(what);
+var unlockList = () => Object.entries(T.player.unlocks).map(([id, level]) => ({ id, level })).sort((a, b) => a.level - b.level);
+function gainPlayerXp(save, xp) {
+  xp = Math.max(0, Math.floor(xp) || 0);
+  if (!save.player) save.player = { xp: 0 };
+  const before = playerLevel(save);
+  save.player.xp += xp;
+  const level = playerLevel(save);
+  return { xp, before, level, opened: unlockList().filter((u) => u.level > before && u.level <= level).map((u) => u.id) };
+}
+var catchUpTop = (save) => isOpen(save, "catchUp") ? topLevel(save.cards) : 1;
+function earlierXp(save) {
+  const cleared = Math.max(0, save.progress?.cleared | 0);
+  let xp = 0;
+  for (let n = 1; n <= cleared; n++) xp += winXp.newStage(n);
+  const fights = Math.max(0, Math.floor(save.counters?.farm) || 0);
+  return xp + (cleared ? fights * winXp.farm(Math.ceil(cleared / 2)) : 0);
+}
+
 // js/game/profile.js
 function cleanName(raw) {
   if (typeof raw !== "string" || raw.length > 64) throw new Error("That name cannot be used.");
@@ -989,7 +1048,7 @@ function profileOf(save) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 10;
+var SAVE_VERSION = 11;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 function newSave(seed, now) {
@@ -1013,6 +1072,8 @@ function newSave(seed, now) {
     teams: Array.from({ length: T.teams.count }, () => null),
     // the other teams, as they were left; null for an empty one and where the squad is
     progress: { cleared: 0 },
+    player: { xp: 0 },
+    // the player's own XP; the level is worked out from it (js/game/player.js)
     farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
     expeditions: [],
     // { no, tier, start, cards: [uid] }
@@ -1021,7 +1082,7 @@ function newSave(seed, now) {
     // the advent calendar's doors opened in that year (days of the month)
     clock: { lastSeen: now },
     away: null,
-    // { ms, fights, wins, xp, coins }: what the Farm did while away, waiting to be shown
+    // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
     battle: null,
     // { mode, stage, date, seed, sides, actions }
     settings: { speed: 1 }
@@ -1081,7 +1142,10 @@ var MIGRATIONS = {
     const five = (n) => Number.isFinite(n) ? n * 5 : n;
     const cards = Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => [uid, card && typeof card === "object" ? { ...card, xp: five(card.xp), ...card.cx !== void 0 ? { cx: five(card.cx) } : {} } : card]));
     return { ...s, v: 10, cards, away: s.away && typeof s.away === "object" ? { ...s.away, xp: five(s.away.xp) } : s.away };
-  }
+  },
+  // 10 -> 11: the player has a level of their own. A save from before starts with the XP of the stages
+  // it has beaten and of the Farm fights it has had (earlierXp in js/game/player.js).
+  10: (s) => ({ ...s, v: 11, player: { xp: earlierXp(s) } })
 };
 var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;
 function rekey(save) {
@@ -1195,6 +1259,7 @@ function validate(save) {
   }
   if (!Number.isFinite(save.clock.lastSeen)) fail("the clock is broken");
   if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail("the progress is broken");
+  save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0 };
   save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
   if (save.farm.stage < 1) save.farm.on = false;
   return save;
@@ -1844,7 +1909,7 @@ function farmSides(s) {
   return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
 }
 function farmRun(s) {
-  const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [] };
+  const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [], player: gainPlayerXp(s, 0) };
   const sides = farmSides(s);
   if (!sides) {
     s.farm.on = false;
@@ -1886,7 +1951,7 @@ function farmRun(s) {
   out.xp = out.wins * each;
   if (out.wins) {
     const levelUps = [];
-    const top = topLevel(s.cards);
+    const top = catchUpTop(s);
     for (const uid of fightingUids(s)) {
       const before = levelOf(s.cards[uid].xp);
       gainFarmXp(s.cards[uid], out.xp, top);
@@ -1899,6 +1964,7 @@ function farmRun(s) {
     out.coins = Math.floor(s.farm.coinCarry);
     s.farm.coinCarry -= out.coins;
     s.coins += out.coins;
+    out.player = gainPlayerXp(s, out.wins * winXp.farm(stage));
   }
   return out;
 }
@@ -1973,6 +2039,7 @@ function run2(s, op, ctx) {
     case "craft": {
       const recipe = T.recipes[op.recipe];
       if (!recipe) throw new Error("There is no such recipe.");
+      if (!isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
       const used = [];
       for (const [id, n] of Object.entries(recipe.needs)) {
         const have = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n);
@@ -2070,16 +2137,20 @@ function run2(s, op, ctx) {
       if (winner == null) throw new Error("The battle is not over yet.");
       s.battle = null;
       const won = winner === 0;
-      const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0 };
+      const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0, player: null };
       let reward = null;
+      let pxp = won ? winXp.hand(b.mode === "trail" ? b.stage : s.progress.cleared + 1) : 0;
       if (won && b.mode === "trail" && b.stage === s.progress.cleared + 1) {
         s.progress.cleared = b.stage;
         out.firstClear = true;
         reward = stageReward(b.stage);
+        pxp = winXp.newStage(b.stage);
       } else if (won && b.mode === "daily" && !(s.daily.date === b.date && s.daily.done)) {
+        pxp = winXp.daily(s.progress.cleared + 1);
         s.daily = { date: b.date, done: true };
         reward = dailyBonus(s.seed, b.date) || dailyReward();
       }
+      out.player = gainPlayerXp(s, pxp);
       if (reward && reward.count > 0) {
         out.pack = reward.pack;
         out.count = reward.count;
@@ -2109,17 +2180,17 @@ function run2(s, op, ctx) {
     case "tick": {
       const r = advanceClock(s.clock, op.wall, op.visible, !!op.exact);
       s.clock = r.clock;
-      let done = { n: 0, wins: 0, xp: 0, coins: 0, fights: [] };
+      let done = { n: 0, wins: 0, xp: 0, coins: 0, fights: [], player: gainPlayerXp(s, 0) };
       const ms = r.openMs + Math.min(r.awayMs, T.farm.capMs);
       if (s.farm.on && ms > 0) {
         s.farm.creditMs += ms;
         done = farmRun(s);
         if (r.awayMs >= (op.exact ? T.clock.reportMs : 1) && done.n > 0) {
-          const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, coins: 0 };
-          s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, coins: a.coins + done.coins };
+          const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, pxp: 0, coins: 0 };
+          s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, pxp: (a.pxp || 0) + done.player.xp, coins: a.coins + done.coins };
         }
       }
-      return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp };
+      return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player };
     }
     case "startExpedition": {
       const tier = tierOf(op.tier);

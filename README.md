@@ -27,7 +27,7 @@ Escape and the browser's own Back all return to the world.
 | Training ring | The Farm. While it runs, one of your squad is seen sparring there with one of the stage's creatures, and the pair changes every few seconds |
 | Signpost | Trips (expeditions) |
 | Chest | Your cards, your squad with its five teams, and your items: the packs waiting to be opened and your materials |
-| Forge | Crafting: a recipe is shown as its materials, an arrow and the card it makes. There is one so far (`recipes` in `js/data/tuning.js`) |
+| Forge | Crafting: a recipe is shown as its materials, an arrow and the card it makes. There is one so far (`recipes` in `js/data/tuning.js`). It opens at player level 15: until then its plate says "Level 15" |
 | Mailbox | Nothing yet (`soon` in the data): it stands where the index was, which is in the Library now |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
 | Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, and two places that are still to come, the Fishing Pond and the Neighborhood |
@@ -224,7 +224,26 @@ There are three ways to play, and each gives something different:
   save version 9 XP was counted five times coarser and a win gave 3, 3, 4, 4, 4, 4, 4, 5...: several
   stages in a row gave the same. Version 10 multiplied every XP number by five, level costs included,
   so nobody's level moved.)
-- **Catching up.** A card in the squad whose level is below the highest level among all your cards
+- **The player's level.** The player has a level of their own, shown in the top bar ("LV 12" over a
+  bar that fills towards the next one; a press shows what gives XP and what the levels open). Every
+  fight won gives player XP, times the stage's number (`player` in the tuning file, the rules in
+  `js/game/player.js`):
+
+  | A win | Player XP at stage n |
+  |---|---|
+  | On the Farm | n |
+  | A beaten stage again, by hand | 20 x n |
+  | A stage for the first time | 1,000 x n (a boss: twice that) |
+  | The day's first Daily Hunt | 1,500 x the next stage |
+
+  A level costs 2,500 x L^1.4. The scripted player of `tools/balance.mjs` is level 4 to 5 after a day,
+  15 after a week and about 25 after a month; fighting by hand is much the faster way.
+  **What a level opens** is `player.unlocks`: `catchUp: 5` (the faster Farm XP below) and `forge: 15`.
+  A key that is a place's id shuts that place: its plate says the level, walking to it says so, its
+  address leads back to the world, and the server refuses its moves (`craft` for the Forge). To open
+  something else by level, add its id there. A save from before levels (version 10) starts with the
+  XP of the stages it has beaten and of the Farm fights it has had.
+- **Catching up.** (Open from player level 5.) A card in the squad whose level is below the highest level among all your cards
   gains Farm XP four times as fast (`catchUp.xpPct` in the tuning file) until it is level with that
   card, or at its own limit. So a new card swapped into the squad draws level with the others in
   about a quarter of the Farm time. The squad list and the card's details say when it applies.

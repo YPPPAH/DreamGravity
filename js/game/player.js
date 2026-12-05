@@ -1,0 +1,76 @@
+// The player's own level. Every fight won gives player XP: a Farm win a little, a fight won by hand
+// much more, a stage beaten for the first time and the day's hunt the most. The level opens things:
+// T.player.unlocks says what, and at which level. Like a card's level it is never stored: it is worked
+// out from the XP each time, so the curve can be retuned without touching anybody's save.
+import { T } from '../data/tuning.js';
+import { topLevel } from './cards.js';
+
+const need = [0];
+/** Player XP needed to go from level L to L + 1. */
+export function playerXpForNext(L) {
+    const P = T.player;
+    for (let i = need.length; i <= L; i++) need[i] = P.xpStep * Math.round(P.xpBase / P.xpStep * Math.pow(i, P.xpPow));
+    return need[L];
+}
+
+/** { level, into, need }: the level for a player XP total, XP into that level, and XP the level takes. */
+export function playerLevelInfo(xp) {
+    let level = 1;
+    let into = Math.max(0, Math.floor(xp) || 0);
+    while (into >= playerXpForNext(level)) into -= playerXpForNext(level++);
+    return { level, into, need: playerXpForNext(level) };
+}
+
+/** Player XP at which level L is reached. */
+export function playerXpFor(L) {
+    let xp = 0;
+    for (let i = 1; i < L; i++) xp += playerXpForNext(i);
+    return xp;
+}
+
+export const playerLevel = (save) => playerLevelInfo(save.player?.xp).level;
+
+/** What a fight won gives the player, by how it was won. `stage` is the stage fought (for the hunt: the player's next one). */
+export const winXp = {
+    farm: (stage) => T.player.farmWin * Math.max(1, stage),
+    hand: (stage) => T.player.handWin * Math.max(1, stage),
+    newStage: (stage) => T.player.newStage * Math.max(1, stage) * (stage % T.stage.areaSize === 0 ? T.player.bossTimes : 1),
+    daily: (stage) => T.player.daily * Math.max(1, stage),
+};
+
+/** The level something opens at (1 for what is open from the start). */
+export const unlockLevel = (what) => T.player.unlocks[what] || 1;
+export const isOpen = (save, what) => playerLevel(save) >= unlockLevel(what);
+
+/** Everything a level opens, the lowest level first: [{ id, level }]. */
+export const unlockList = () => Object.entries(T.player.unlocks).map(([id, level]) => ({ id, level })).sort((a, b) => a.level - b.level);
+
+/**
+ * Gives the player XP.
+ * @returns {{ xp: number, before: number, level: number, opened: string[] }} what was gained, the level
+ *   before and after, and what the new levels opened
+ */
+export function gainPlayerXp(save, xp) {
+    xp = Math.max(0, Math.floor(xp) || 0);
+    if (!save.player) save.player = { xp: 0 };
+    const before = playerLevel(save);
+    save.player.xp += xp;
+    const level = playerLevel(save);
+    return { xp, before, level, opened: unlockList().filter((u) => u.level > before && u.level <= level).map((u) => u.id) };
+}
+
+/** The level cards catch up to on the Farm: the highest any of the player's cards has, once catching up is open. */
+export const catchUpTop = (save) => (isOpen(save, 'catchUp') ? topLevel(save.cards) : 1);
+
+/**
+ * What a save from before player levels starts with: every stage it has beaten counts as beaten for the
+ * first time, and every Farm fight it has had as a win halfway up its stages. (Hunts won and stages
+ * played again by hand were never counted, so they give nothing.)
+ */
+export function earlierXp(save) {
+    const cleared = Math.max(0, save.progress?.cleared | 0);
+    let xp = 0;
+    for (let n = 1; n <= cleared; n++) xp += winXp.newStage(n);
+    const fights = Math.max(0, Math.floor(save.counters?.farm) || 0);
+    return xp + (cleared ? fights * winXp.farm(Math.ceil(cleared / 2)) : 0);
+}
