@@ -10,8 +10,16 @@
 //                              or rainbow cards: countOf in js/game/cards.js), recorded as that player's
 //   write(user, data, rev)  -> stores the save and frees the lock
 //   unlock(user)            -> frees the lock without storing
+//   forestSpots()           -> { spot: { gen, gone } } for every Forest spot that was ever fought (gone: ms)
+//   forestTake(spot, gen, now, respawnMs) -> true when this player got that creature, false when it is gone
+//   forestJoins(boss)       -> [{ attempt, user, name, unit, at }]: who joined that boss
+//   forestJoin({ boss, attempt, user, name, unit, now, party, waitMs }) -> true when the player is in that attempt
 import { T } from '../js/data/tuning.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
+import { awayUids } from '../js/game/expeditions.js';
+import { bossAt, bossById, bossState, nextBoss, buddyUnit } from '../js/game/forest.js';
+import { isOpen, unlockLevel } from '../js/game/player.js';
+import { profileOf } from '../js/game/profile.js';
 import { newSave, migrate, rekey, OWN_COUNTS } from '../js/game/save.js';
 import { countOf } from '../js/game/cards.js';
 
@@ -36,8 +44,11 @@ const MOVES = {
     dismissAway: [],
     setting: ['key', 'value'],
     setProfile: ['name', 'look'],
+    forestBuddy: ['uid'],
+    forestFight: ['spot', 'gen'],
+    forestClaim: ['boss', 'attempt'],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft'];
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim'];
 const MAX_MOVES = 400;
 const MINT_MAX = 12;                 // numbers the database hands out in one call
 
@@ -80,9 +91,36 @@ export async function play({ user, ops, db, now, seed }) {
                 results.push({ result: {} });
                 continue;
             }
+            // the Forest's shared things: what stands where, and the boss (they change no save)
+            if (raw?.type === 'forestLook' || raw?.type === 'forestJoin') {
+                try {
+                    if (raw.type === 'forestJoin') await forestJoin(save, user, raw.boss, db, now);
+                    results.push({ result: await forestLook(user, db, now) });
+                } catch (e) {
+                    if (e.constructor !== Error) throw e;
+                    results.push({ error: e.message });
+                    break;
+                }
+                continue;
+            }
             const op = clean(raw);
             if (!op) { results.push({ error: 'That move is not allowed.' }); break; }
             try {
+                // a wild creature is shared: the player takes it first (after the move is known to be
+                // allowed), and plays the fight only when nobody else got it
+                if (op.type === 'forestFight') {
+                    if (!Number.isInteger(op.spot) || !Number.isInteger(op.gen)) throw new Error('There is no such creature.');
+                    applyOp(save, { ...op, taken: true, serials: mintPlan(save, op).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+                    if (!(await db.forestTake(op.spot, op.gen, now, T.forest.respawnMs))) throw new Error('Someone else got to it first.');
+                    op.taken = true;
+                }
+                // a boss fight: the server says who was in it; only one of them takes its loot
+                if (op.type === 'forestClaim') {
+                    const boss = bossById(op.boss);
+                    const at = boss && bossState(boss, await db.forestJoins(boss.id), now).attempts.find((a) => a.attempt === op.attempt);
+                    if (!at || !at.started || !at.members.some((m) => m.user === user)) throw new Error('You were not in that fight.');
+                    op.party = at.members.map((m) => m.unit);
+                }
                 if (MINTS.includes(op.type)) {
                     const counts = mintPlan(save, op);
                     // make sure the move is allowed before any card number is used up
@@ -119,6 +157,46 @@ async function recount(save, user, db) {
         part.forEach((card, j) => { card.n = numbers[j]; });
     }
     return rekey(save);
+}
+
+/** Joins the boss that is out now with the player's Forest creature. Throws a message when it cannot. */
+async function forestJoin(save, user, bossId, db, now) {
+    const boss = bossAt(now);
+    if (!boss || String(bossId) !== boss.id) throw new Error('The boss is not here.');
+    if (!isOpen(save, 'forest')) throw new Error(`The Forest opens at level ${unlockLevel('forest')}.`);
+    const unit = buddyUnit(save, awayUids(save));
+    if (!unit) throw new Error('Bring a creature to the Forest first.');
+    const B = T.forest.boss;
+    // two tries: the attempt this player saw may start just before they get in
+    for (let tries = 0; tries < 2; tries++) {
+        const st = bossState(boss, await db.forestJoins(boss.id), now);
+        if (st.beaten) throw new Error('The boss was beaten already.');
+        if (st.attempts.some((a) => !a.started && a.members.some((m) => m.user === user))) return;
+        if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) return;
+    }
+    throw new Error('The fight is starting without you. Try the next one.');
+}
+
+/**
+ * What the Forest holds now, for one player: the spots ({ spot: { gen, back } }, only those ever
+ * fought), and the boss: who is out now and how the attempts on it stand (`me` marks the player's
+ * place; no other player's account is named), or when the next one comes.
+ */
+async function forestLook(user, db, now) {
+    const spots = Object.fromEntries(Object.entries(await db.forestSpots()).map(([spot, r]) => [spot, { gen: r.gen, back: r.gone == null ? 0 : r.gone + T.forest.respawnMs }]));
+    const boss = bossAt(now);
+    let fights = null;
+    if (boss) {
+        const st = bossState(boss, await db.forestJoins(boss.id), now);
+        fights = {
+            beaten: st.beaten, open: st.open,
+            attempts: st.attempts.map((a) => ({
+                attempt: a.attempt, startsAt: a.startsAt, started: a.started, won: a.won,
+                members: a.members.map((m) => ({ name: m.name, unit: m.unit, at: m.at, me: m.user === user })),
+            })),
+        };
+    }
+    return { now, spots, boss: boss && { ...boss, ...fights }, next: boss ? null : nextBoss(now) };
 }
 
 export const LOCK_MS = 15000;

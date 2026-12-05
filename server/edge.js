@@ -32,6 +32,23 @@ function database(admin) {
         async write(user, data, rev) {
             must(await admin.from('saves').update({ data, rev: rev + 1, lock_until: null }).eq('user_id', user).select('rev'));
         },
+        async forestSpots() {
+            const rows = must(await admin.from('forest_spots').select('spot, gen, gone_at'));
+            return Object.fromEntries(rows.map((r) => [r.spot, { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
+        },
+        async forestTake(spot, gen, now, respawnMs) {
+            return must(await admin.rpc('forest_take', { p_spot: spot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
+        },
+        async forestJoins(boss) {
+            const rows = must(await admin.from('forest_joins').select('attempt, user_id, name, unit, joined_at').eq('boss', boss));
+            return rows.map((r) => ({ attempt: Number(r.attempt), user: r.user_id, name: r.name, unit: r.unit, at: Date.parse(r.joined_at) }));
+        },
+        async forestJoin({ boss, attempt, user, name, unit, now, party, waitMs }) {
+            return must(await admin.rpc('forest_join', {
+                p_boss: boss, p_attempt: attempt, p_owner: user, p_name: name, p_unit: unit,
+                p_now: new Date(now).toISOString(), p_party: party, p_wait_ms: waitMs,
+            })) === true;
+        },
         async unlock(user) {
             await admin.from('saves').update({ lock_until: null }).eq('user_id', user);
         },

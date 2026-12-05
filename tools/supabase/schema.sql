@@ -108,3 +108,79 @@ create policy "outpost: listen" on realtime.messages for select to authenticated
 drop policy if exists "outpost: speak" on realtime.messages;
 create policy "outpost: speak" on realtime.messages for insert to authenticated
     with check ((select realtime.topic()) = 'outpost' and realtime.messages.extension in ('broadcast', 'presence'));
+
+-- ---------------------------------------------------------------- the Forest (version 0.22.0)
+-- Wild creatures stand in numbered spots that every player shares (js/game/forest.js). forest_spots
+-- keeps, for each spot that was ever fought, `gen`: how many times (the creature that stands there comes
+-- from the spot and gen), and when it was last fought; a new creature stands there respawn_ms later.
+-- forest_joins: who joined which attempt on a boss, with the creature they brought, as the server
+-- worked it out from their save. Only the server reads and writes both; the browsers learn of them
+-- through the "play" function.
+create table if not exists public.forest_spots (
+    spot    int primary key,
+    gen     int not null default 0,
+    gone_at timestamptz
+);
+create table if not exists public.forest_joins (
+    boss      text not null,
+    attempt   int not null,
+    user_id   uuid not null references auth.users (id) on delete cascade,
+    name      text not null,
+    unit      jsonb not null,
+    joined_at timestamptz not null,
+    primary key (boss, attempt, user_id)
+);
+alter table public.forest_spots enable row level security;
+alter table public.forest_joins enable row level security;
+revoke all on public.forest_spots, public.forest_joins from anon, authenticated;
+grant select, insert, update, delete on public.forest_spots, public.forest_joins to service_role;
+
+-- Takes the creature of a spot for one player: only if it is still the creature they saw (gen) and it
+-- stands there now. Two players asking at once: one gets true, the other false.
+create or replace function public.forest_take(p_spot int, p_gen int, p_now timestamptz, p_respawn_ms int) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+    if p_spot < 0 or p_spot > 999 or p_gen < 0 then
+        raise exception 'forest_take: no such spot';
+    end if;
+    insert into public.forest_spots (spot) values (p_spot) on conflict (spot) do nothing;
+    update public.forest_spots set gen = gen + 1, gone_at = p_now
+        where spot = p_spot and gen = p_gen
+          and (gone_at is null or gone_at + make_interval(secs => p_respawn_ms / 1000.0) <= p_now);
+    return found;
+end $$;
+revoke all on function public.forest_take(int, int, timestamptz, int) from public, anon, authenticated;
+grant execute on function public.forest_take(int, int, timestamptz, int) to service_role;
+
+-- Puts a player into an attempt on a boss: only while it has room and has not started (a full party,
+-- or wait_ms after the second joined, starts it). Joining one already joined is fine. One at a time
+-- per boss, so a party never grows past its size.
+create or replace function public.forest_join(p_boss text, p_attempt int, p_owner uuid, p_name text, p_unit jsonb, p_now timestamptz, p_party int, p_wait_ms int) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+    members int;
+    second  timestamptz;
+begin
+    if p_boss !~ '^[0-9]{1,9}$' or p_attempt < 0 or p_attempt > 9999 then
+        raise exception 'forest_join: no such boss';
+    end if;
+    perform pg_advisory_xact_lock(hashtext('forest:' || p_boss));
+    delete from public.forest_joins where joined_at < p_now - interval '2 days';
+    if exists (select 1 from public.forest_joins where boss = p_boss and attempt = p_attempt and user_id = p_owner) then
+        return true;
+    end if;
+    select count(*) into members from public.forest_joins where boss = p_boss and attempt = p_attempt;
+    if members >= p_party then
+        return false;
+    end if;
+    select joined_at into second from public.forest_joins where boss = p_boss and attempt = p_attempt
+        order by joined_at, user_id offset 1 limit 1;
+    if second is not null and second + make_interval(secs => p_wait_ms / 1000.0) <= p_now then
+        return false;
+    end if;
+    insert into public.forest_joins (boss, attempt, user_id, name, unit, joined_at)
+        values (p_boss, p_attempt, p_owner, left(p_name, 20), p_unit, p_now);
+    return true;
+end $$;
+revoke all on function public.forest_join(text, int, uuid, text, jsonb, timestamptz, int, int) from public, anon, authenticated;
+grant execute on function public.forest_join(text, int, uuid, text, jsonb, timestamptz, int, int) to service_role;

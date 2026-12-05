@@ -139,6 +139,52 @@ export const T = {
         ],
     },
 
+    // The Forest (js/game/forest.js): a place of the world where wild creatures stand, one in each of its
+    // spots, shared by every player. The player brings one creature and fights a wild one 1 against 1, on
+    // Auto, where it stands. Whoever fights a creature takes it, won or lost: it is gone for everybody, and
+    // `respawnMs` later a new one stands in its spot. Rings, from the edge in: `spots` spots each, wild
+    // creatures of a level from `levels` and a tier by `tiers` (weights).
+    // Loot for a win: coins = coinBase + coinPerLevel * level; the material of the creature's element at
+    // a chance in %, and a pack at a chance in %, both falling as the player's level rises: pct at player
+    // level `from`, less `perLevel` for each level above, never below `min`. Which pack: the first of
+    // `packs` whose `below` the creature's level is under.
+    // Card XP for the creature brought: `xpWins` Farm wins of the stage as strong as the wild creature.
+    forest: {
+        respawnMs: 5 * 60 * 1000,
+        rings: [
+            { spots: 14, levels: [1, 12], tiers: { common: 60, basic: 40 } },
+            { spots: 10, levels: [12, 25], tiers: { uncommon: 60, rare: 40 } },
+            { spots: 6, levels: [25, 40], tiers: { rare: 55, superior: 45 } },
+        ],
+        coinBase: 2,
+        coinPerLevel: 0.3,
+        junk: { from: 5, pct: 40, perLevel: 1.5, min: 10 },
+        pack: { from: 5, pct: 6, perLevel: 0.3, min: 1.5 },
+        packs: [{ below: 12, pack: 'starter' }, { below: 25, pack: 'beginner' }, { below: Infinity, pack: 'advanced' }],
+        xpWins: 3,
+        // The boss: in `share` of all hours one appears in the middle, at a random minute of the hour's
+        // first half, for `ms`. It is an Elder of a tier from `tiers`, of level `level`, with its health
+        // and damage times healthPct / damagePct on top of an Elder's. Players join it, `party` at most;
+        // the fight starts when the party is full, or `waitMs` after the second joined. One alone cannot
+        // start it. A win gives every one of them `pack` (`rarerPct` in a hundred: `rarer` instead),
+        // `coins`, `junk` materials of any element and the XP of a Daily Hunt of `level`'s stage.
+        boss: {
+            share: 0.5,
+            ms: 30 * 60 * 1000,
+            level: 40,
+            tiers: { rare: 40, superior: 60 },
+            healthPct: 100,      // with 80: one grown Rare or Superior alone wins about 1 in 100, two 1 in 4, three 3 in 4
+            damagePct: 80,
+            party: 3,
+            waitMs: 60 * 1000,
+            pack: 'advanced',
+            rarer: 'mutated_advanced',
+            rarerPct: 25,
+            coins: 150,
+            junk: 2,
+        },
+    },
+
     // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
     // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
     // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
@@ -157,7 +203,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, catchUp: 5, advanced: 10, forge: 15 },
+        unlocks: { beginner: 4, catchUp: 5, forest: 5, advanced: 10, forge: 15 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

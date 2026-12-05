@@ -9,7 +9,7 @@ import { cleanName, isLook } from './profile.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -27,7 +27,7 @@ export function newSave(seed, now) {
         cards: {},                       // uid -> { id, n, q, xp, at }, see js/game/cards.js
         serials: {},                     // count (a design, or a design's variation) -> cards created so far
         index: {},                       // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
-        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0 },
+        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0 },
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
@@ -37,6 +37,7 @@ export function newSave(seed, now) {
         expeditions: [],                 // { no, tier, start, cards: [uid] }
         daily: { date: null, done: false },
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
+        forest: { buddy: null, claimed: [] },  // the creature brought to the Forest (a uid; null: the squad's first), and the boss fights whose loot was taken ('<boss>.<attempt>')
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
@@ -112,6 +113,8 @@ const MIGRATIONS = {
         const date = (day) => `${adv.year}-${String(T.advent.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         return { ...s, v: 12, advent: { ...adv, got: Object.fromEntries(days.map((day) => [day, adventPackBefore(s.seed, date(day))])) } };
     },
+    // 12 -> 13: the Forest. A save from before has brought nobody there and taken nothing.
+    12: (s) => ({ ...s, v: 13, forest: { buddy: null, claimed: [] }, counters: { ...s.counters, forest: 0 } }),
 };
 
 /** The variation a stored card really is: one the game knows, on a card that has stats. Else null. */
@@ -185,6 +188,13 @@ export function validate(save) {
     const adv = isObj(save.advent) ? save.advent : {};
     save.advent = { year: Number.isInteger(adv.year) ? adv.year : null,
         days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : [] };
+    // the Forest: a buddy that is one of the save's creatures, and claimed fights as short text
+    const fo = isObj(save.forest) ? save.forest : {};
+    save.forest = {
+        buddy: typeof fo.buddy === 'string' && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === 'creature' ? fo.buddy : null,
+        claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === 'string' && /^\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : [],
+    };
+    if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
     // the pack each opened door gave: only of a door that is open, and of a pack the game has
     const got = isObj(adv.got) ? adv.got : {};
     save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));

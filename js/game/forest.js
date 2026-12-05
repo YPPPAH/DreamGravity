@@ -1,0 +1,215 @@
+// The Forest: wild creatures in spots that every player shares, fought 1 against 1 with one creature
+// the player brings, and now and then a boss in the middle that a party of players fights together.
+//
+// Shared things are decided so that every browser and the server agree without asking each other:
+//   - the creature in a spot comes from the spot's number and `gen`, how often that spot has been
+//     fought (the server keeps `gen` and when the spot was last fought: js/game/forest.js knows nothing
+//     of the database);
+//   - when a boss is out comes from the clock alone (the hour);
+//   - a boss fight comes from the boss, the attempt and the units of the party, in the order they joined.
+// Numbers are in T.forest (js/data/tuning.js).
+import { T, RARITY } from '../data/tuning.js';
+import { CARDS, CARD_IDS } from '../data/cards.js';
+import { hashSeed, makeRng } from './rng.js';
+import { wildUnit, unitOf, mint, serialGiver, countOf } from './cards.js';
+import { playOut } from './battle.js';
+import { autoAction } from './ai.js';
+import { stageInfo } from './stages.js';
+import { playerLevel } from './player.js';
+
+const HOUR = 3600 * 1000;
+
+/** The spots, in order: [{ spot, ring }]. Spot numbers count from 0, the outer ring first. */
+export const SPOTS = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
+
+const byTier = {};
+for (const id of CARD_IDS) {
+    const def = CARDS[id];
+    if (def.kind === 'creature') (byTier[def.rarity] ||= []).push(id);
+}
+
+/** How much stronger than fresh cards a wild creature of level L is (the inverse of wildUnit's level). */
+export const levelMult = (L) => 1 + (L - 1) * T.level.statPct / 100;
+
+/** The first stage whose enemies are at least level L: what a fight at that level is worth. */
+export function stageOfLevel(L) {
+    let n = 1;
+    while (n < 500 && stageInfo(n).level < L) n++;
+    return n;
+}
+
+function pickTier(rng, tiers) {
+    const names = Object.keys(tiers).filter((r) => byTier[r]?.length);
+    return names[rng.weighted(names.map((r) => tiers[r]))];
+}
+
+/**
+ * The wild creature that stands in a spot at its `gen`: { spot, gen, ring, id, level, unit }.
+ * The same for everybody.
+ */
+export function wildAt(spot, gen) {
+    const at = SPOTS[spot];
+    if (!at || !Number.isInteger(gen) || gen < 0) return null;
+    const ring = T.forest.rings[at.ring];
+    const rng = makeRng(hashSeed('forest', spot, gen));
+    const tier = pickTier(rng, ring.tiers);
+    const id = rng.pick(byTier[tier]);
+    const [lo, hi] = ring.levels;
+    const level = lo + Math.floor(rng.next() * (hi - lo + 1));
+    return { spot, gen, ring: at.ring, id, level, unit: wildUnit(id, levelMult(level)) };
+}
+
+/**
+ * What a spot holds now, from the shared record of it: `rec` is { gen, back } (back: when its creature
+ * stands again; 0 when it never was fought), or nothing for a spot never fought.
+ * @returns the wild creature, or null while the spot is empty
+ */
+export function standing(spot, rec, now) {
+    const gen = rec?.gen ?? 0;
+    if ((rec?.back ?? 0) > now) return null;
+    return wildAt(spot, gen);
+}
+
+/** The creature a save brings to the Forest, with what it carries: { c, e, b } (uids), or null. */
+export function buddyOf(save, away = []) {
+    const owned = (uid) => uid && save.cards[uid] && CARDS[save.cards[uid].id].kind === 'creature' && !away.includes(uid);
+    const c = owned(save.forest?.buddy) ? save.forest.buddy : save.squad.map((slot) => slot.c).find(owned) || null;
+    if (!c) return null;
+    // what it carries: as in the squad, or else as in the first team that has it
+    const teams = [save.squad, ...save.teams.filter(Boolean)];
+    const slot = teams.flat().find((x) => x.c === c);
+    const has = (uid) => (uid && save.cards[uid] ? uid : null);
+    return { c, e: has(slot?.e), b: has(slot?.b) };
+}
+
+/** The battle unit of a save's Forest creature, or null. */
+export function buddyUnit(save, away = []) {
+    const b = buddyOf(save, away);
+    return b ? unitOf(save.cards[b.c], save.cards[b.e] || null, save.cards[b.b] || null) : null;
+}
+
+/** A chance in % that falls with the player's level: { from, pct, perLevel, min }. */
+export const fallingPct = (rule, level) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, level - rule.from));
+
+const materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === element);
+const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material');
+
+/**
+ * A fight with the wild creature in a spot: who fought and what it won. Pure: it is the same on the
+ * server and here. `no` is the save's own count of Forest fights, so a save never sees the same dice twice.
+ * @returns {{ seed, sides, won, coins, pack, junk: string[], cards: object[], serials, xp, stage }}
+ */
+export function forestFight({ save, wild, unit, no, serials, given = null, now }) {
+    const seed = hashSeed(save.seed, 'forest', no);
+    const sides = [[unit], [wild.unit]];
+    const { state } = playOut({ seed, sides, policies: [autoAction, autoAction] });
+    const won = state.winner === 0;
+    const out = { seed, sides, won, coins: 0, pack: null, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild.level) };
+    if (!won) return out;
+    const F = T.forest;
+    const rng = makeRng(hashSeed(save.seed, 'forest-loot', no));
+    const level = playerLevel(save);
+    out.coins = Math.round(F.coinBase + F.coinPerLevel * wild.level);
+    if (rng.next() * 100 < fallingPct(F.junk, level)) out.junk.push(materialOf(CARDS[wild.id].element));
+    if (rng.next() * 100 < fallingPct(F.pack, level)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
+    const giver = serialGiver(serials, given);
+    out.cards = out.junk.map((id) => mint(id, rng, giver.next(countOf(id)), now));
+    out.serials = giver.counters;
+    return out;
+}
+
+/** The designs a Forest fight will create, in order, so their numbers can be fetched first. */
+export const forestCounts = (args) => forestFight({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
+
+// ------------------------------------------------------------------ the boss
+
+/** The boss of the hour that `now` falls in: { id, start, end, cardId } or null when that hour has none. */
+export function bossOfHour(hour) {
+    const B = T.forest.boss;
+    const rng = makeRng(hashSeed('forest-boss-hour', hour));
+    if (rng.next() >= B.share) return null;
+    const start = hour * HOUR + Math.floor(rng.next() * 30) * 60 * 1000;
+    const tier = pickTier(rng, B.tiers);
+    return { id: String(hour), start, end: start + B.ms, cardId: rng.pick(byTier[tier]) };
+}
+
+/** The boss that is out at `now`, or null. */
+export function bossAt(now) {
+    const hour = Math.floor(now / HOUR);
+    for (const h of [hour, hour - 1]) {
+        const b = bossOfHour(h);
+        if (b && now >= b.start && now < b.end) return b;
+    }
+    return null;
+}
+
+/** The next boss to come out after `now` (within two days), or null. */
+export function nextBoss(now) {
+    const hour = Math.floor(now / HOUR);
+    for (let h = hour; h < hour + 48; h++) {
+        const b = bossOfHour(h);
+        if (b && b.start > now) return b;
+    }
+    return null;
+}
+
+/** A boss by its id (the hour, as text), or null when that hour had none. */
+export const bossById = (id) => (/^\d{1,9}$/.test(String(id)) ? bossOfHour(Number(id)) : null);
+
+/** The boss as a battle unit: an Elder, made stronger still so it takes a party. */
+export function bossUnit(boss) {
+    const B = T.forest.boss;
+    const unit = wildUnit(boss.cardId, levelMult(B.level), { elder: true });
+    unit.maxHp = Math.round(unit.maxHp * B.healthPct / 100);
+    unit.dmg = Math.round(unit.dmg * B.damagePct / 100);
+    unit.level = B.level;
+    return unit;
+}
+
+/**
+ * How the attempts on a boss stand, from who joined: `joins` is [{ attempt, user, name, unit, at }] in
+ * any order. Each attempt: { attempt, members (in the order they joined), startsAt (null: not yet
+ * settled), started, won (null until started) }.
+ * @returns {{ attempts: object[], beaten: boolean, open: number }} `open` is the attempt a player who
+ *   joins now goes into
+ */
+export function bossState(boss, joins, now) {
+    const B = T.forest.boss;
+    const by = {};
+    for (const j of joins) (by[j.attempt] ||= []).push(j);
+    const attempts = Object.keys(by).map(Number).sort((a, b) => a - b).map((attempt) => {
+        const members = by[attempt].sort((a, b) => a.at - b.at || (a.user < b.user ? -1 : 1)).slice(0, B.party);
+        const startsAt = members.length >= B.party ? members[B.party - 1].at : members.length >= 2 ? members[1].at + B.waitMs : null;
+        const started = startsAt != null && now >= startsAt;
+        const won = started ? bossFight(boss, attempt, members.map((m) => m.unit)).won : null;
+        return { attempt, members, startsAt, started, won };
+    });
+    const beaten = attempts.some((a) => a.won);
+    const last = attempts[attempts.length - 1];
+    const open = !last ? 0 : last.started ? last.attempt + 1 : last.attempt;
+    return { attempts, beaten, open };
+}
+
+/** The fight of one attempt on a boss: the same for everybody who looks. */
+export function bossFight(boss, attempt, units) {
+    const seed = hashSeed('forest-boss', boss.id, attempt);
+    const sides = [units.slice(0, T.forest.boss.party), [bossUnit(boss)]];
+    const r = playOut({ seed, sides, policies: [autoAction, autoAction] });
+    return { seed, sides, won: r.state.winner === 0, events: r.events };
+}
+
+/** What a won boss fight gives one of its party. Pure. @returns {{ pack, coins, cards, serials, xp, stage }} */
+export function bossLoot({ save, boss, attempt, serials, given = null, now }) {
+    const B = T.forest.boss;
+    const rng = makeRng(hashSeed(save.seed, 'forest-boss-loot', boss.id, attempt));
+    const pack = rng.next() * 100 < B.rarerPct ? B.rarer : B.pack;
+    const giver = serialGiver(serials, given);
+    const ids = Array.from({ length: B.junk }, () => rng.pick(MATERIALS));
+    const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
+    return { pack, coins: B.coins, cards, serials: giver.counters, stage: stageOfLevel(B.level) };
+}
+
+export const bossCounts = (args) => bossLoot({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
+
+/** Whether a rarity has creatures to stand in the Forest (for the checks). */
+export const tierHasCreatures = (r) => Boolean(byTier[r]?.length) && Boolean(RARITY[r]);

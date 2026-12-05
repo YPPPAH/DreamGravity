@@ -17,6 +17,7 @@ import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
 import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, catchUpTop, isOpen, unlockLevel } from './player.js';
+import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -202,7 +203,27 @@ export function mintPlan(save, op) {
         const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
         return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements });
     }
+    if (op.type === 'forestFight') {
+        const wild = wildAt(op.spot, op.gen);
+        const unit = buddyUnit(save, awayUids(save));
+        return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
+    }
+    if (op.type === 'forestClaim') {
+        const boss = bossById(op.boss);
+        return boss && Number.isInteger(op.attempt) ? bossCounts({ save, boss, attempt: op.attempt }) : [];
+    }
     return [];
+}
+
+/** Gives the Forest creature (and what it carries) XP worth `wins` Farm wins of a stage. @returns the XP the creature got */
+function forestXp(s, stage, wins) {
+    const b = buddyOf(s, awayUids(s));
+    if (!b) return 0;
+    const top = catchUpTop(s);
+    const xp = farmXp(stage) * wins;
+    let got = 0;
+    for (const uid of [b.c, b.e, b.b]) if (uid) { const took = gainFarmXp(s.cards[uid], xp, top); if (uid === b.c) got = took; }
+    return got;
 }
 
 export function applyOp(save, op, ctx = {}) {
@@ -389,6 +410,58 @@ function run(s, op, ctx) {
         case 'leaveBattle': {
             s.battle = null;
             return {};
+        }
+        // ---- the Forest (js/game/forest.js)
+        case 'forestBuddy': {
+            const card = s.cards[op.uid];
+            if (!card || CARDS[card.id].kind !== 'creature') throw new Error('Pick one of your creatures.');
+            if (awayUids(s).includes(op.uid)) throw new Error('That creature is out on an expedition.');
+            s.forest.buddy = op.uid;
+            return {};
+        }
+        // A fight with a wild creature. Only the server can play it: it takes the creature for this
+        // player first (it is shared), and says so with `taken`. Won or lost, the creature is gone.
+        case 'forestFight': {
+            if (!isOpen(s, 'forest')) throw new Error(`The Forest opens at level ${unlockLevel('forest')}.`);
+            const wild = wildAt(op.spot, op.gen);
+            if (!wild) throw new Error('There is no such creature.');
+            const unit = buddyUnit(s, awayUids(s));
+            if (!unit) throw new Error('Bring a creature to the Forest first.');
+            if (!op.taken) throw new Error('That creature is not there any more.');
+            const no = s.counters.forest;
+            s.counters.forest = no + 1;
+            const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
+            const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
+            if (!f.won) return out;
+            s.serials = f.serials;
+            s.coins += f.coins;
+            out.coins = f.coins;
+            if (f.pack) {
+                s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
+                out.pack = f.pack;
+            }
+            out.cards = addCards(s, f.cards, ctx.now);
+            out.player = gainPlayerXp(s, winXp.hand(f.stage));
+            out.xp = forestXp(s, f.stage, T.forest.xpWins);
+            return out;
+        }
+        // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
+        // units in the order they joined) after checking the player was one of them and the fight is on.
+        case 'forestClaim': {
+            const boss = bossById(op.boss);
+            if (!boss || !Number.isInteger(op.attempt) || !Array.isArray(op.party) || !op.party.length) throw new Error('There is no such boss fight.');
+            const key = `${boss.id}.${op.attempt}`;
+            if (s.forest.claimed.includes(key)) throw new Error('You already took what that fight gave.');
+            if (!bossFight(boss, op.attempt, op.party).won) throw new Error('That fight was lost.');
+            s.forest.claimed = [...s.forest.claimed, key].slice(-50);
+            const loot = bossLoot({ save: s, boss, attempt: op.attempt, serials: s.serials, given: op.serials || null, now: ctx.now });
+            s.serials = loot.serials;
+            s.coins += loot.coins;
+            s.packs[loot.pack] = (s.packs[loot.pack] || 0) + 1;
+            return {
+                pack: loot.pack, coins: loot.coins, cards: addCards(s, loot.cards, ctx.now),
+                player: gainPlayerXp(s, winXp.daily(loot.stage)), xp: forestXp(s, loot.stage, T.forest.xpWins * 10),
+            };
         }
         case 'farm': {
             const stage = op.stage ?? s.farm.stage;

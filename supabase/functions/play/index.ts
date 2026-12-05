@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"95a18f61bed17265642966e137a1d8e1102da9c4c49dc22b122cb8418eb2b2f0","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"43a15e171aba07b9092f7fd8e74f1375b68f023dbd4f46cbddee348d81a3e0fa","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -148,6 +148,52 @@ var T = {
       { id: "far", name: "Far Journey", ms: 8 * 3600 * 1e3, rarePct: 250 }
     ]
   },
+  // The Forest (js/game/forest.js): a place of the world where wild creatures stand, one in each of its
+  // spots, shared by every player. The player brings one creature and fights a wild one 1 against 1, on
+  // Auto, where it stands. Whoever fights a creature takes it, won or lost: it is gone for everybody, and
+  // `respawnMs` later a new one stands in its spot. Rings, from the edge in: `spots` spots each, wild
+  // creatures of a level from `levels` and a tier by `tiers` (weights).
+  // Loot for a win: coins = coinBase + coinPerLevel * level; the material of the creature's element at
+  // a chance in %, and a pack at a chance in %, both falling as the player's level rises: pct at player
+  // level `from`, less `perLevel` for each level above, never below `min`. Which pack: the first of
+  // `packs` whose `below` the creature's level is under.
+  // Card XP for the creature brought: `xpWins` Farm wins of the stage as strong as the wild creature.
+  forest: {
+    respawnMs: 5 * 60 * 1e3,
+    rings: [
+      { spots: 14, levels: [1, 12], tiers: { common: 60, basic: 40 } },
+      { spots: 10, levels: [12, 25], tiers: { uncommon: 60, rare: 40 } },
+      { spots: 6, levels: [25, 40], tiers: { rare: 55, superior: 45 } }
+    ],
+    coinBase: 2,
+    coinPerLevel: 0.3,
+    junk: { from: 5, pct: 40, perLevel: 1.5, min: 10 },
+    pack: { from: 5, pct: 6, perLevel: 0.3, min: 1.5 },
+    packs: [{ below: 12, pack: "starter" }, { below: 25, pack: "beginner" }, { below: Infinity, pack: "advanced" }],
+    xpWins: 3,
+    // The boss: in `share` of all hours one appears in the middle, at a random minute of the hour's
+    // first half, for `ms`. It is an Elder of a tier from `tiers`, of level `level`, with its health
+    // and damage times healthPct / damagePct on top of an Elder's. Players join it, `party` at most;
+    // the fight starts when the party is full, or `waitMs` after the second joined. One alone cannot
+    // start it. A win gives every one of them `pack` (`rarerPct` in a hundred: `rarer` instead),
+    // `coins`, `junk` materials of any element and the XP of a Daily Hunt of `level`'s stage.
+    boss: {
+      share: 0.5,
+      ms: 30 * 60 * 1e3,
+      level: 40,
+      tiers: { rare: 40, superior: 60 },
+      healthPct: 100,
+      // with 80: one grown Rare or Superior alone wins about 1 in 100, two 1 in 4, three 3 in 4
+      damagePct: 80,
+      party: 3,
+      waitMs: 60 * 1e3,
+      pack: "advanced",
+      rarer: "mutated_advanced",
+      rarerPct: 25,
+      coins: 150,
+      junk: 2
+    }
+  },
   // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
   // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
   // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
@@ -166,7 +212,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, catchUp: 5, advanced: 10, forge: 15 }
+    unlocks: { beginner: 4, catchUp: 5, forest: 5, advanced: 10, forge: 15 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
@@ -1640,7 +1686,7 @@ function profileOf(save) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 12;
+var SAVE_VERSION = 13;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 function newSave(seed, now) {
@@ -1656,7 +1702,7 @@ function newSave(seed, now) {
     // count (a design, or a design's variation) -> cards created so far
     index: {},
     // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
-    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0 },
+    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0 },
     squad: emptySquad(),
     // the team in use: three slots of { c, e, b }, uids or null
     team: 0,
@@ -1672,6 +1718,8 @@ function newSave(seed, now) {
     daily: { date: null, done: false },
     advent: { year: null, days: [], got: {} },
     // the advent calendar's doors opened in that year (days of the month), and the pack each gave
+    forest: { buddy: null, claimed: [] },
+    // the creature brought to the Forest (a uid; null: the squad's first), and the boss fights whose loot was taken ('<boss>.<attempt>')
     clock: { lastSeen: now },
     away: null,
     // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
@@ -1745,7 +1793,9 @@ var MIGRATIONS = {
     const days = Number.isInteger(adv.year) && Array.isArray(adv.days) ? adv.days.filter((d) => Number.isInteger(d)) : [];
     const date = (day) => `${adv.year}-${String(T.advent.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     return { ...s, v: 12, advent: { ...adv, got: Object.fromEntries(days.map((day) => [day, adventPackBefore(s.seed, date(day))])) } };
-  }
+  },
+  // 12 -> 13: the Forest. A save from before has brought nobody there and taken nothing.
+  12: (s) => ({ ...s, v: 13, forest: { buddy: null, claimed: [] }, counters: { ...s.counters, forest: 0 } })
 };
 var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;
 function rekey(save) {
@@ -1813,6 +1863,12 @@ function validate(save) {
     year: Number.isInteger(adv.year) ? adv.year : null,
     days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : []
   };
+  const fo = isObj(save.forest) ? save.forest : {};
+  save.forest = {
+    buddy: typeof fo.buddy === "string" && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === "creature" ? fo.buddy : null,
+    claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === "string" && /^\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : []
+  };
+  if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
   const got = isObj(adv.got) ? adv.got : {};
   save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));
   for (const [id, n] of Object.entries(save.packs)) {
@@ -2443,6 +2499,136 @@ function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }
 }
 var lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
+// js/game/forest.js
+var HOUR = 3600 * 1e3;
+var SPOTS = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
+var byTier = {};
+for (const id of CARD_IDS) {
+  const def = CARDS[id];
+  if (def.kind === "creature") (byTier[def.rarity] ||= []).push(id);
+}
+var levelMult = (L) => 1 + (L - 1) * T.level.statPct / 100;
+function stageOfLevel(L) {
+  let n = 1;
+  while (n < 500 && stageInfo(n).level < L) n++;
+  return n;
+}
+function pickTier(rng, tiers) {
+  const names = Object.keys(tiers).filter((r) => byTier[r]?.length);
+  return names[rng.weighted(names.map((r) => tiers[r]))];
+}
+function wildAt(spot, gen) {
+  const at = SPOTS[spot];
+  if (!at || !Number.isInteger(gen) || gen < 0) return null;
+  const ring = T.forest.rings[at.ring];
+  const rng = makeRng(hashSeed("forest", spot, gen));
+  const tier = pickTier(rng, ring.tiers);
+  const id = rng.pick(byTier[tier]);
+  const [lo, hi] = ring.levels;
+  const level = lo + Math.floor(rng.next() * (hi - lo + 1));
+  return { spot, gen, ring: at.ring, id, level, unit: wildUnit(id, levelMult(level)) };
+}
+function buddyOf(save, away = []) {
+  const owned = (uid) => uid && save.cards[uid] && CARDS[save.cards[uid].id].kind === "creature" && !away.includes(uid);
+  const c = owned(save.forest?.buddy) ? save.forest.buddy : save.squad.map((slot2) => slot2.c).find(owned) || null;
+  if (!c) return null;
+  const teams = [save.squad, ...save.teams.filter(Boolean)];
+  const slot = teams.flat().find((x) => x.c === c);
+  const has = (uid) => uid && save.cards[uid] ? uid : null;
+  return { c, e: has(slot?.e), b: has(slot?.b) };
+}
+function buddyUnit(save, away = []) {
+  const b = buddyOf(save, away);
+  return b ? unitOf(save.cards[b.c], save.cards[b.e] || null, save.cards[b.b] || null) : null;
+}
+var fallingPct = (rule, level) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, level - rule.from));
+var materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === "material" && CARDS[id].element === element);
+var MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === "material");
+function forestFight({ save, wild, unit, no, serials, given = null, now }) {
+  const seed = hashSeed(save.seed, "forest", no);
+  const sides = [[unit], [wild.unit]];
+  const { state } = playOut({ seed, sides, policies: [autoAction, autoAction] });
+  const won = state.winner === 0;
+  const out = { seed, sides, won, coins: 0, pack: null, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild.level) };
+  if (!won) return out;
+  const F = T.forest;
+  const rng = makeRng(hashSeed(save.seed, "forest-loot", no));
+  const level = playerLevel(save);
+  out.coins = Math.round(F.coinBase + F.coinPerLevel * wild.level);
+  if (rng.next() * 100 < fallingPct(F.junk, level)) out.junk.push(materialOf(CARDS[wild.id].element));
+  if (rng.next() * 100 < fallingPct(F.pack, level)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
+  const giver = serialGiver(serials, given);
+  out.cards = out.junk.map((id) => mint(id, rng, giver.next(countOf(id)), now));
+  out.serials = giver.counters;
+  return out;
+}
+var forestCounts = (args) => forestFight({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
+function bossOfHour(hour) {
+  const B = T.forest.boss;
+  const rng = makeRng(hashSeed("forest-boss-hour", hour));
+  if (rng.next() >= B.share) return null;
+  const start = hour * HOUR + Math.floor(rng.next() * 30) * 60 * 1e3;
+  const tier = pickTier(rng, B.tiers);
+  return { id: String(hour), start, end: start + B.ms, cardId: rng.pick(byTier[tier]) };
+}
+function bossAt(now) {
+  const hour = Math.floor(now / HOUR);
+  for (const h of [hour, hour - 1]) {
+    const b = bossOfHour(h);
+    if (b && now >= b.start && now < b.end) return b;
+  }
+  return null;
+}
+function nextBoss(now) {
+  const hour = Math.floor(now / HOUR);
+  for (let h = hour; h < hour + 48; h++) {
+    const b = bossOfHour(h);
+    if (b && b.start > now) return b;
+  }
+  return null;
+}
+var bossById = (id) => /^\d{1,9}$/.test(String(id)) ? bossOfHour(Number(id)) : null;
+function bossUnit(boss) {
+  const B = T.forest.boss;
+  const unit = wildUnit(boss.cardId, levelMult(B.level), { elder: true });
+  unit.maxHp = Math.round(unit.maxHp * B.healthPct / 100);
+  unit.dmg = Math.round(unit.dmg * B.damagePct / 100);
+  unit.level = B.level;
+  return unit;
+}
+function bossState(boss, joins, now) {
+  const B = T.forest.boss;
+  const by = {};
+  for (const j of joins) (by[j.attempt] ||= []).push(j);
+  const attempts = Object.keys(by).map(Number).sort((a, b) => a - b).map((attempt) => {
+    const members = by[attempt].sort((a, b) => a.at - b.at || (a.user < b.user ? -1 : 1)).slice(0, B.party);
+    const startsAt = members.length >= B.party ? members[B.party - 1].at : members.length >= 2 ? members[1].at + B.waitMs : null;
+    const started = startsAt != null && now >= startsAt;
+    const won = started ? bossFight(boss, attempt, members.map((m) => m.unit)).won : null;
+    return { attempt, members, startsAt, started, won };
+  });
+  const beaten = attempts.some((a) => a.won);
+  const last = attempts[attempts.length - 1];
+  const open = !last ? 0 : last.started ? last.attempt + 1 : last.attempt;
+  return { attempts, beaten, open };
+}
+function bossFight(boss, attempt, units) {
+  const seed = hashSeed("forest-boss", boss.id, attempt);
+  const sides = [units.slice(0, T.forest.boss.party), [bossUnit(boss)]];
+  const r = playOut({ seed, sides, policies: [autoAction, autoAction] });
+  return { seed, sides, won: r.state.winner === 0, events: r.events };
+}
+function bossLoot({ save, boss, attempt, serials, given = null, now }) {
+  const B = T.forest.boss;
+  const rng = makeRng(hashSeed(save.seed, "forest-boss-loot", boss.id, attempt));
+  const pack = rng.next() * 100 < B.rarerPct ? B.rarer : B.pack;
+  const giver = serialGiver(serials, given);
+  const ids = Array.from({ length: B.junk }, () => rng.pick(MATERIALS));
+  const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
+  return { pack, coins: B.coins, cards, serials: giver.counters, stage: stageOfLevel(B.level) };
+}
+var bossCounts = (args) => bossLoot({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
+
 // js/game/ops.js
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
 function squadUnits(save) {
@@ -2565,7 +2751,28 @@ function mintPlan(save, op) {
     const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
     return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements });
   }
+  if (op.type === "forestFight") {
+    const wild = wildAt(op.spot, op.gen);
+    const unit = buddyUnit(save, awayUids(save));
+    return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
+  }
+  if (op.type === "forestClaim") {
+    const boss = bossById(op.boss);
+    return boss && Number.isInteger(op.attempt) ? bossCounts({ save, boss, attempt: op.attempt }) : [];
+  }
   return [];
+}
+function forestXp(s, stage, wins) {
+  const b = buddyOf(s, awayUids(s));
+  if (!b) return 0;
+  const top = catchUpTop(s);
+  const xp = farmXp(stage) * wins;
+  let got = 0;
+  for (const uid of [b.c, b.e, b.b]) if (uid) {
+    const took = gainFarmXp(s.cards[uid], xp, top);
+    if (uid === b.c) got = took;
+  }
+  return got;
 }
 function applyOp(save, op, ctx = {}) {
   const s = structuredClone(save);
@@ -2752,6 +2959,61 @@ function run2(s, op, ctx) {
       s.battle = null;
       return {};
     }
+    // ---- the Forest (js/game/forest.js)
+    case "forestBuddy": {
+      const card = s.cards[op.uid];
+      if (!card || CARDS[card.id].kind !== "creature") throw new Error("Pick one of your creatures.");
+      if (awayUids(s).includes(op.uid)) throw new Error("That creature is out on an expedition.");
+      s.forest.buddy = op.uid;
+      return {};
+    }
+    // A fight with a wild creature. Only the server can play it: it takes the creature for this
+    // player first (it is shared), and says so with `taken`. Won or lost, the creature is gone.
+    case "forestFight": {
+      if (!isOpen(s, "forest")) throw new Error(`The Forest opens at level ${unlockLevel("forest")}.`);
+      const wild = wildAt(op.spot, op.gen);
+      if (!wild) throw new Error("There is no such creature.");
+      const unit = buddyUnit(s, awayUids(s));
+      if (!unit) throw new Error("Bring a creature to the Forest first.");
+      if (!op.taken) throw new Error("That creature is not there any more.");
+      const no = s.counters.forest;
+      s.counters.forest = no + 1;
+      const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
+      const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
+      if (!f.won) return out;
+      s.serials = f.serials;
+      s.coins += f.coins;
+      out.coins = f.coins;
+      if (f.pack) {
+        s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
+        out.pack = f.pack;
+      }
+      out.cards = addCards(s, f.cards, ctx.now);
+      out.player = gainPlayerXp(s, winXp.hand(f.stage));
+      out.xp = forestXp(s, f.stage, T.forest.xpWins);
+      return out;
+    }
+    // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
+    // units in the order they joined) after checking the player was one of them and the fight is on.
+    case "forestClaim": {
+      const boss = bossById(op.boss);
+      if (!boss || !Number.isInteger(op.attempt) || !Array.isArray(op.party) || !op.party.length) throw new Error("There is no such boss fight.");
+      const key = `${boss.id}.${op.attempt}`;
+      if (s.forest.claimed.includes(key)) throw new Error("You already took what that fight gave.");
+      if (!bossFight(boss, op.attempt, op.party).won) throw new Error("That fight was lost.");
+      s.forest.claimed = [...s.forest.claimed, key].slice(-50);
+      const loot = bossLoot({ save: s, boss, attempt: op.attempt, serials: s.serials, given: op.serials || null, now: ctx.now });
+      s.serials = loot.serials;
+      s.coins += loot.coins;
+      s.packs[loot.pack] = (s.packs[loot.pack] || 0) + 1;
+      return {
+        pack: loot.pack,
+        coins: loot.coins,
+        cards: addCards(s, loot.cards, ctx.now),
+        player: gainPlayerXp(s, winXp.daily(loot.stage)),
+        xp: forestXp(s, loot.stage, T.forest.xpWins * 10)
+      };
+    }
     case "farm": {
       const stage = op.stage ?? s.farm.stage;
       if (op.on) {
@@ -2855,9 +3117,12 @@ var MOVES = {
   claimExpedition: ["no"],
   dismissAway: [],
   setting: ["key", "value"],
-  setProfile: ["name", "look"]
+  setProfile: ["name", "look"],
+  forestBuddy: ["uid"],
+  forestFight: ["spot", "gen"],
+  forestClaim: ["boss", "attempt"]
 };
-var MINTS = ["openPack", "claimExpedition", "craft"];
+var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim"];
 var MAX_MOVES = 400;
 var MINT_MAX = 12;
 var dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);
@@ -2887,12 +3152,35 @@ async function play({ user, ops, db, now, seed }) {
         results.push({ result: {} });
         continue;
       }
+      if (raw?.type === "forestLook" || raw?.type === "forestJoin") {
+        try {
+          if (raw.type === "forestJoin") await forestJoin(save, user, raw.boss, db, now);
+          results.push({ result: await forestLook(user, db, now) });
+        } catch (e) {
+          if (e.constructor !== Error) throw e;
+          results.push({ error: e.message });
+          break;
+        }
+        continue;
+      }
       const op = clean(raw);
       if (!op) {
         results.push({ error: "That move is not allowed." });
         break;
       }
       try {
+        if (op.type === "forestFight") {
+          if (!Number.isInteger(op.spot) || !Number.isInteger(op.gen)) throw new Error("There is no such creature.");
+          applyOp(save, { ...op, taken: true, serials: mintPlan(save, op).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+          if (!await db.forestTake(op.spot, op.gen, now, T.forest.respawnMs)) throw new Error("Someone else got to it first.");
+          op.taken = true;
+        }
+        if (op.type === "forestClaim") {
+          const boss = bossById(op.boss);
+          const at = boss && bossState(boss, await db.forestJoins(boss.id), now).attempts.find((a) => a.attempt === op.attempt);
+          if (!at || !at.started || !at.members.some((m) => m.user === user)) throw new Error("You were not in that fight.");
+          op.party = at.members.map((m) => m.unit);
+        }
         if (MINTS.includes(op.type)) {
           const counts = mintPlan(save, op);
           applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
@@ -2924,6 +3212,41 @@ async function recount(save, user, db) {
     });
   }
   return rekey(save);
+}
+async function forestJoin(save, user, bossId, db, now) {
+  const boss = bossAt(now);
+  if (!boss || String(bossId) !== boss.id) throw new Error("The boss is not here.");
+  if (!isOpen(save, "forest")) throw new Error(`The Forest opens at level ${unlockLevel("forest")}.`);
+  const unit = buddyUnit(save, awayUids(save));
+  if (!unit) throw new Error("Bring a creature to the Forest first.");
+  const B = T.forest.boss;
+  for (let tries = 0; tries < 2; tries++) {
+    const st = bossState(boss, await db.forestJoins(boss.id), now);
+    if (st.beaten) throw new Error("The boss was beaten already.");
+    if (st.attempts.some((a) => !a.started && a.members.some((m) => m.user === user))) return;
+    if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) return;
+  }
+  throw new Error("The fight is starting without you. Try the next one.");
+}
+async function forestLook(user, db, now) {
+  const spots = Object.fromEntries(Object.entries(await db.forestSpots()).map(([spot, r]) => [spot, { gen: r.gen, back: r.gone == null ? 0 : r.gone + T.forest.respawnMs }]));
+  const boss = bossAt(now);
+  let fights = null;
+  if (boss) {
+    const st = bossState(boss, await db.forestJoins(boss.id), now);
+    fights = {
+      beaten: st.beaten,
+      open: st.open,
+      attempts: st.attempts.map((a) => ({
+        attempt: a.attempt,
+        startsAt: a.startsAt,
+        started: a.started,
+        won: a.won,
+        members: a.members.map((m) => ({ name: m.name, unit: m.unit, at: m.at, me: m.user === user }))
+      }))
+    };
+  }
+  return { now, spots, boss: boss && { ...boss, ...fights }, next: boss ? null : nextBoss(now) };
 }
 var LOCK_MS = 15e3;
 
@@ -2957,6 +3280,29 @@ function database(admin) {
     },
     async write(user, data, rev) {
       must(await admin.from("saves").update({ data, rev: rev + 1, lock_until: null }).eq("user_id", user).select("rev"));
+    },
+    async forestSpots() {
+      const rows = must(await admin.from("forest_spots").select("spot, gen, gone_at"));
+      return Object.fromEntries(rows.map((r) => [r.spot, { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
+    },
+    async forestTake(spot, gen, now, respawnMs) {
+      return must(await admin.rpc("forest_take", { p_spot: spot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
+    },
+    async forestJoins(boss) {
+      const rows = must(await admin.from("forest_joins").select("attempt, user_id, name, unit, joined_at").eq("boss", boss));
+      return rows.map((r) => ({ attempt: Number(r.attempt), user: r.user_id, name: r.name, unit: r.unit, at: Date.parse(r.joined_at) }));
+    },
+    async forestJoin({ boss, attempt, user, name, unit, now, party, waitMs }) {
+      return must(await admin.rpc("forest_join", {
+        p_boss: boss,
+        p_attempt: attempt,
+        p_owner: user,
+        p_name: name,
+        p_unit: unit,
+        p_now: new Date(now).toISOString(),
+        p_party: party,
+        p_wait_ms: waitMs
+      })) === true;
     },
     async unlock(user) {
       await admin.from("saves").update({ lock_until: null }).eq("user_id", user);
