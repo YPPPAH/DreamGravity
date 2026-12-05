@@ -4,6 +4,15 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.19.1', date: '2026-12-05', title: 'More XP at every stage',
+        notes: [
+            'Farm: every stage gives more XP a win than the one before. No two give the same.',
+            'XP is counted in numbers five times larger. Every card is at the level it was.',
+            'A menu stays where you scrolled to when you close a card.',
+            'On a phone, a long menu scrolls inside itself instead of running off the screen.',
+        ],
+    },
+    {
         v: '0.19.0', date: '2026-12-05', title: 'Inside the Library',
         notes: [
             'The Library in the Plaza can be walked into. The index stands there now.',
@@ -48,15 +57,6 @@ export const CHANGELOG = [
             'Under its Christmas tree is an advent calendar: a pack a day until the 24th. Missed days can be opened later.',
             'A fourth pack: the Mutated Beginner Pack. The calendar gives any of the four.',
             'Library, Leaderboards, Market and Sell shop stand in the Plaza. They open later.',
-        ],
-    },
-    {
-        v: '0.15.0', date: '2026-12-04', title: 'Golden and rainbow cards',
-        notes: [
-            'Golden and rainbow cards: the same creature with stats x1.25 and x1.5, and a look of its own.',
-            'Daily Hunt: every second win gives a Mutated Pack instead: three golden or rainbow creatures.',
-            'Chest: the new Items tab keeps your packs and materials. A pack you buy goes there.',
-            'Basic cards are sand yellow, so they are easy to tell from Common.',
         ],
     },
 ];

@@ -227,12 +227,14 @@ test('every stat rolls a quality of its own: 0 to 99 with the middle the most co
 });
 
 test('levels: XP per level follows the power curve and never caps', () => {
-    assert.deepEqual([1, 2, 3, 4].map(xpForNext), [20, 57, 104, 160]);
+    assert.deepEqual([1, 2, 3, 4].map(xpForNext), [100, 285, 520, 800]);
     assert.equal(levelOf(0), 1);
-    assert.equal(levelOf(19), 1);
-    assert.equal(levelOf(20), 2);
-    assert.equal(levelOf(20 + 57), 3);
-    assert.deepEqual(levelInfo(25), { level: 2, into: 5, need: 57 });
+    assert.equal(levelOf(99), 1);
+    assert.equal(levelOf(100), 2);
+    assert.equal(levelOf(100 + 285), 3);
+    assert.deepEqual(levelInfo(125), { level: 2, into: 25, need: 285 });
+    // every level costs a whole number of steps, which is what let old saves keep their levels to the point
+    for (let L = 1; L < 200; L++) assert.equal(xpForNext(L) % T.level.xpStep, 0);
     assert.equal(levelOf(totalXpFor(60)), 60);
     assert.equal(levelOf(totalXpFor(60) - 1), 59);
     assert.ok(levelOf(1e9) > 500, 'there is no cap');
@@ -483,7 +485,7 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
     assert.ok(Math.abs(elder.maxHp - plain.maxHp * T.stage.bossHealthPct / 100) <= 2, 'an Elder has several creatures\' health');
     assert.ok(Math.abs(elder.dmg - plain.dmg * T.stage.bossDamagePct / 100) <= 1, 'each of its three hits is a little lighter');
     assert.equal(farmXp(1), Math.round(T.farm.xpBase + T.farm.xpPerStage));
-    assert.ok(farmXp(10) >= farmXp(9) && farmXp(20) > farmXp(10));
+    for (let n = 1; n < 300; n++) assert.ok(farmXp(n + 1) > farmXp(n), `stage ${n + 1} gives more XP a win than stage ${n}`);
     assert.equal(feedBonus(0), T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(0)));
     assert.ok(feedBonus(30) > feedBonus(3), 'a fed card is worth more the further you are');
     assert.deepEqual(dailyEnemies(1, '2026-12-02', 4), dailyEnemies(1, '2026-12-02', 4));

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"5c29c306132c6342ef111ff3a0d89ab262167031464041cb6c7eabf03e958849","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"d948df1437e2175805d9d338af4ab92116e5dd9cd0ece031311a02a2c1e9cfde","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -21,8 +21,12 @@ var T = {
     // each level adds this % of the rolled stat (creatures and equipment)
     blessingPct: 2,
     // blessings work in % of their creature's stats, so they grow slowly
-    xpBase: 20,
-    // XP from level L to L+1 = round(xpBase * L ^ xpPow)
+    // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep. (XP is counted
+    // five times finer than it was before save version 10, so that every Farm stage can give a whole
+    // point more than the one before. With costs in steps of five, no card's level moved when its XP
+    // was multiplied by five.)
+    xpBase: 100,
+    xpStep: 5,
     xpPow: 1.5,
     // the highest level a card of that rarity reaches; a rarity not listed has none. (Junk is the
     // crafting materials, which have no levels at all.)
@@ -106,9 +110,10 @@ var T = {
     // most away time one absence counts
     sample: 24,
     // a long absence is settled by really fighting this many and scaling up
-    xpBase: 3,
+    xpBase: 15,
     // XP per Farm win = xpBase + xpPerStage * stage, rounded
-    xpPerStage: 0.2,
+    xpPerStage: 1,
+    // a whole number, so that every stage gives more than the one before it
     coinBase: 60,
     // coins per hour of won fights = coinBase + coinMul * stage ^ coinPow
     coinMul: 2.4,
@@ -138,7 +143,7 @@ var T = {
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
-  feed: { bonusXp: 20, farmWins: 6 },
+  feed: { bonusXp: 100, farmWins: 6 },
   // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
   // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a
   // number, made from the game's seed.
@@ -815,7 +820,7 @@ var fits = (attachDef, creatureDef) => attachDef.element === creatureDef.element
 var uidOf = (card) => `${countOf(card.id, card.m)}#${card.n}`;
 var need = [0];
 function xpForNext(L) {
-  for (let i = need.length; i <= L; i++) need[i] = Math.round(T.level.xpBase * Math.pow(i, T.level.xpPow));
+  for (let i = need.length; i <= L; i++) need[i] = T.level.xpStep * Math.round(T.level.xpBase / T.level.xpStep * Math.pow(i, T.level.xpPow));
   return need[L];
 }
 function levelInfo(xp) {
@@ -984,7 +989,7 @@ function profileOf(save) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 9;
+var SAVE_VERSION = 10;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 function newSave(seed, now) {
@@ -1068,6 +1073,14 @@ var MIGRATIONS = {
       if (m && index[card.id]) index[card.id][m] = (index[card.id][m] || 0) + 1;
     }
     return { ...s, v: 9, index, counters: { ...s.counters || {}, craft: 0 } };
+  },
+  // 9 -> 10: XP is counted five times finer (so that every Farm stage gives a whole point more than the
+  // one before): every XP number in the save is multiplied by five. What a level costs was multiplied
+  // by five as well, so every card is at the level it was, as far into it as it was.
+  9: (s) => {
+    const five = (n) => Number.isFinite(n) ? n * 5 : n;
+    const cards = Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => [uid, card && typeof card === "object" ? { ...card, xp: five(card.xp), ...card.cx !== void 0 ? { cx: five(card.cx) } : {} } : card]));
+    return { ...s, v: 10, cards, away: s.away && typeof s.away === "object" ? { ...s.away, xp: five(s.away.xp) } : s.away };
   }
 };
 var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { levelOf, totalXpFor, valueOf, statsOf, rolledStats, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp, evenQuality, isPerfect, topLevel, isCatchingUp, catchUpXp, gainFarmXp, feedXpOf } from '../js/game/cards.js';
+import { levelOf, levelInfo, cardLevel, totalXpFor, valueOf, statsOf, rolledStats, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp, evenQuality, isPerfect, topLevel, isCatchingUp, catchUpXp, gainFarmXp, feedXpOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan, teamsOf, teamUids, teamsWith, recipeState } from '../js/game/ops.js';
 
@@ -278,7 +278,7 @@ test('a version 5 save comes over as it is: the new cards and the second pack ar
     const lion = { id: 'sun_lion', n: 1, q: evenQuality('sun_lion', 50), xp: totalXpFor(30), at: NOW };
     assert.deepEqual([maxLevelOf(lion), isMaxLevel(lion)], [35, false]);
     const old = structuredClone(v5);
-    old.cards['sun_lion#1'] = lion;
+    old.cards['sun_lion#1'] = { ...lion, xp: totalXpFor(30) / 5 };      // (XP was counted in fifths of today's then)
     assert.equal(migrate(JSON.stringify(old)).cards['sun_lion#1'].xp, totalXpFor(30), 'and keeps what it had');
 });
 
@@ -746,7 +746,7 @@ test('a version 3 save keeps its cards: their stat rolls become qualities', () =
     assert.ok(qs(up.cards['ember_fox#77']).every((q) => q >= 90), 'the best old rolls become a high quality');
     assert.ok(qs(up.cards['ember_fox#78']).every((q) => q > 35 && q < 65), 'middling rolls stay middling');
     assert.ok(Object.entries(up.cards).filter(([uid]) => !/#7[78]$/.test(uid)).every(([, c]) => qs(c).every((q) => q <= 10)), 'the worst rolls become a low one');
-    assert.equal(up.cards['ember_fox#77'].xp, 40);
+    assert.equal(up.cards['ember_fox#77'].xp, 200, 'XP is counted five times finer now');
 });
 
 test('a version 4 save keeps its cards as they were: every stat takes the one quality the card had', () => {
@@ -761,7 +761,7 @@ test('a version 4 save keeps its cards as they were: every stat takes the one qu
     const up = migrate(JSON.stringify(v4));
     assert.equal(up.v, SAVE_VERSION);
     assert.deepEqual(Object.keys(up.cards).sort(), Object.keys(v4.cards).sort());
-    assert.deepEqual(up.cards['ember_fox#71'], { id: 'ember_fox', n: 71, q: { damage: 37, health: 37 }, xp: 120, at: NOW });
+    assert.deepEqual(up.cards['ember_fox#71'], { id: 'ember_fox', n: 71, q: { damage: 37, health: 37 }, xp: 600, at: NOW });
     assert.deepEqual([up.cards['torch#5'].q, up.cards['oak_club#6'].q, up.cards['tide_blessing#7'].q], [{ damage: 64 }, { damage: 99, health: 99 }, { power: 12 }]);
     for (const [uid, card] of Object.entries(up.cards)) assert.deepEqual(rolledStats(card), before[uid], `${uid} keeps its stats`);
     assert.deepEqual([isPerfect(up.cards['ember_fox#72']), isPerfect(up.cards['oak_club#6']), isPerfect(up.cards['ember_fox#70'])], [true, false, false], 'a perfect card stays perfect, and no other becomes one');
@@ -957,7 +957,7 @@ test('teams in a save: one from before them gets empty ones, and a broken list i
 });
 
 test('the Forge: one of each material makes an Elemental Totem, which fits every creature', () => {
-    assert.equal(SAVE_VERSION, 9);
+    assert.equal(SAVE_VERSION, 10);
     const junk = Object.keys(T.recipes.totem.needs);
     let s = started();
     assert.deepEqual([recipeState(s, 'totem').ok, recipeState(s, 'totem').needs.map((n) => n.have)], [false, [0, 0, 0, 0]]);
@@ -1013,4 +1013,28 @@ test('the index counts golden and rainbow cards apart, and a save from before st
     assert.equal(up.v, SAVE_VERSION);
     assert.deepEqual(up.index, s.index);
     assert.equal(up.counters.craft, 0);
+});
+
+test('a version 9 save: its XP is counted five times finer, and every card is at the level it was', () => {
+    // what a level cost before, and what a Farm win gave
+    const oldNeed = (L) => Math.round(20 * Math.pow(L, 1.5));
+    const oldLevel = (xp) => { let L = 1; while (xp >= oldNeed(L)) { xp -= oldNeed(L); L++; } return { level: L, into: xp, need: oldNeed(L) }; };
+    const v9 = { ...structuredClone(started()), v: 9 };
+    const xps = [0, 1, 19, 20, 21, 76, 77, 78, 1234, 5000, 43210];
+    xps.forEach((xp, i) => { v9.cards[`pike#${100 + i}`] = { id: 'pike', n: 100 + i, q: evenQuality('pike', 50), xp, at: NOW, ...(i === 4 ? { cx: 7 } : {}) }; });
+    v9.away = { ms: 1000, fights: 4, wins: 3, xp: 9, coins: 12 };
+    const up = migrate(JSON.stringify(v9));
+    assert.equal(up.v, SAVE_VERSION);
+    xps.forEach((xp, i) => {
+        const card = up.cards[`pike#${100 + i}`];
+        const was = oldLevel(xp);
+        if (was.level >= maxLevelOf(card)) return assert.equal(cardLevel(card), maxLevelOf(card));
+        assert.equal(card.xp, xp * 5);
+        assert.deepEqual(levelInfo(card.xp), { level: was.level, into: was.into * 5, need: was.need * 5 }, `a card with ${xp} XP`);
+    });
+    assert.equal(up.cards['pike#104'].cx, 35);
+    assert.deepEqual(up.away, { ms: 1000, fights: 4, wins: 3, xp: 45, coins: 12 });
+    assert.deepEqual(migrate(JSON.stringify(up)), up, 'and only once');
+    // a win gives about what it gave (three to nine old points were fifteen to forty-five), and more every stage
+    for (const n of [1, 5, 10, 20, 30]) assert.ok(Math.abs(farmXp(n) - 5 * (3 + 0.2 * n)) < 0.01, `stage ${n}`);
 });

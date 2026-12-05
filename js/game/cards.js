@@ -26,7 +26,7 @@ export const uidOf = (card) => `${countOf(card.id, card.m)}#${card.n}`;
 const need = [0];
 /** XP needed to go from level L to L + 1. */
 export function xpForNext(L) {
-    for (let i = need.length; i <= L; i++) need[i] = Math.round(T.level.xpBase * Math.pow(i, T.level.xpPow));
+    for (let i = need.length; i <= L; i++) need[i] = T.level.xpStep * Math.round(T.level.xpBase / T.level.xpStep * Math.pow(i, T.level.xpPow));
     return need[L];
 }
 

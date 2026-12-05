@@ -19,7 +19,12 @@ export const T = {
     level: {
         statPct: 8,          // each level adds this % of the rolled stat (creatures and equipment)
         blessingPct: 2,      // blessings work in % of their creature's stats, so they grow slowly
-        xpBase: 20,          // XP from level L to L+1 = round(xpBase * L ^ xpPow)
+        // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep. (XP is counted
+        // five times finer than it was before save version 10, so that every Farm stage can give a whole
+        // point more than the one before. With costs in steps of five, no card's level moved when its XP
+        // was multiplied by five.)
+        xpBase: 100,
+        xpStep: 5,
         xpPow: 1.5,
         // the highest level a card of that rarity reaches; a rarity not listed has none. (Junk is the
         // crafting materials, which have no levels at all.)
@@ -102,8 +107,8 @@ export const T = {
         pauseMs: 2000,
         capMs: 8 * 3600 * 1000, // most away time one absence counts
         sample: 24,          // a long absence is settled by really fighting this many and scaling up
-        xpBase: 3,           // XP per Farm win = xpBase + xpPerStage * stage, rounded
-        xpPerStage: 0.2,
+        xpBase: 15,          // XP per Farm win = xpBase + xpPerStage * stage, rounded
+        xpPerStage: 1,       // a whole number, so that every stage gives more than the one before it
         coinBase: 60,        // coins per hour of won fights = coinBase + coinMul * stage ^ coinPow
         coinMul: 2.4,        // (both doubled in 0.18.1: twice the coins at every stage)
         coinPow: 1.1,
@@ -129,7 +134,7 @@ export const T = {
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
     // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
-    feed: { bonusXp: 20, farmWins: 6 },
+    feed: { bonusXp: 100, farmWins: 6 },
 
     // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
     // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a

@@ -7,7 +7,7 @@ import { cleanName, isLook } from './profile.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -89,6 +89,15 @@ const MIGRATIONS = {
             if (m && index[card.id]) index[card.id][m] = (index[card.id][m] || 0) + 1;
         }
         return { ...s, v: 9, index, counters: { ...(s.counters || {}), craft: 0 } };
+    },
+    // 9 -> 10: XP is counted five times finer (so that every Farm stage gives a whole point more than the
+    // one before): every XP number in the save is multiplied by five. What a level costs was multiplied
+    // by five as well, so every card is at the level it was, as far into it as it was.
+    9: (s) => {
+        const five = (n) => (Number.isFinite(n) ? n * 5 : n);
+        const cards = Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => [uid, card && typeof card === 'object'
+            ? { ...card, xp: five(card.xp), ...(card.cx !== undefined ? { cx: five(card.cx) } : {}) } : card]));
+        return { ...s, v: 10, cards, away: s.away && typeof s.away === 'object' ? { ...s.away, xp: five(s.away.xp) } : s.away };
     },
 };
 

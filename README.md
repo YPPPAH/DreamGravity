@@ -219,6 +219,11 @@ There are three ways to play, and each gives something different:
   charged. Auto can play for you, but only on stages you have already beaten.
 - **Levels.** XP comes from the Farm and from feeding spare cards to a card. Each level adds 8% to a
   card's stats. A card stops at the highest level of its tier (the table above).
+- **XP a win.** A Farm win gives 15 XP plus 1 for every stage (`farm.xpBase`, `farm.xpPerStage`), so
+  every stage gives more than the one before it. `xpPerStage` must stay a whole number for that. (Up to
+  save version 9 XP was counted five times coarser and a win gave 3, 3, 4, 4, 4, 4, 4, 5...: several
+  stages in a row gave the same. Version 10 multiplied every XP number by five, level costs included,
+  so nobody's level moved.)
 - **Catching up.** A card in the squad whose level is below the highest level among all your cards
   gains Farm XP four times as fast (`catchUp.xpPct` in the tuning file) until it is level with that
   card, or at its own limit. So a new card swapped into the squad draws level with the others in
