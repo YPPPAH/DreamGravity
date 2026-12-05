@@ -155,7 +155,9 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 
 /* ---------------------------------------------------------------- the menu a place opens */
 :root { --wood: #8f5d36; --wood-hi: #bd8650; --wood-lo: #5a3820; }
-.placewrap { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 10px; background: rgba(8, 9, 20, .6); }
+/* (one row and one column as large as the screen under the top bar, and no larger: the menu is held to
+   them, so a long list scrolls inside the menu instead of running out of the bottom of the screen) */
+.placewrap { position: absolute; inset: 0; z-index: 5; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 10px; background: rgba(8, 9, 20, .6); }
 .placewrap[hidden] { display: none; }
 .placepanel {
     display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(100%, 960px); height: 100%; max-height: 100%;

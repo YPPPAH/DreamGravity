@@ -231,6 +231,21 @@ async function walk(name) {
     await page.locator('.grid button.card').first().click();
     await shot('book-detail');
     await click('Close');
+    // a card that was looked at and closed leaves the list where it was scrolled to, and so does a filter
+    // (a long list scrolls inside its menu: the menu itself is never taller than the screen under the top bar)
+    const held = await page.evaluate(() => { const b = document.querySelector('.placebody'); return { panel: document.querySelector('.placepanel').getBoundingClientRect().height, wrap: document.querySelector('.placewrap').clientHeight, scrolls: b.scrollHeight > b.clientHeight + 200 }; });
+    check(held.panel <= held.wrap && held.scrolls, `a long menu should fit the screen and scroll inside itself (${JSON.stringify(held)})`);
+    const scrolled = await page.evaluate(() => { const b = document.querySelector('.placebody'); b.scrollTop = 420; document.querySelector('.grid button.card').click(); return b.scrollTop; });
+    await page.waitForSelector('.detail');
+    await click('Close');
+    await page.waitForSelector('.detail', { state: 'detached' });
+    const after = await page.evaluate(() => document.querySelector('.placebody').scrollTop);
+    check(scrolled >= 300 && after === scrolled, `closing a card should leave the menu scrolled where it was (${scrolled}, then ${after})`);
+    await page.locator('.index-kinds .chip[data-mutation="gold"]').evaluate((el) => el.click());
+    check(await page.evaluate(() => document.querySelector('.placebody').scrollTop) === scrolled, 'and so should a press on a tab of the index');
+    await page.locator('.index-kinds .chip[data-mutation="none"]').evaluate((el) => el.click());
+    await menu('forgebook');
+    check(await page.evaluate(() => document.querySelector('.placebody').scrollTop) === 0, 'another menu should start at its top');
     await menu('forgebook');
     await shot('forgebook');
     check(await page.locator('.grid .card').count() === 33, `the Forge index should hold the 28 equipment and blessings, the 4 materials and what the Forge makes (it holds ${await page.locator('.grid .card').count()})`);

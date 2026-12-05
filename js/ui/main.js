@@ -290,7 +290,13 @@ function start(save, backend) {
 
     let drawn = null;                         // the address the screen shows
     let closing = false;                      // a step back to the world is on its way
-    function render({ keepScroll = false } = {}) {
+    /**
+     * Draws what the address says. A menu that is drawn again at the same address (a card was looked at
+     * and closed, a filter was pressed, the server answered) stays scrolled where it was; only another
+     * menu, or another tab of it, starts at its top.
+     */
+    function render() {
+        const same = drawn === location.hash;
         drawn = location.hash;
         const scroll = placeBody.scrollTop;
         if (current?.unmount) current.unmount();
@@ -315,7 +321,7 @@ function start(save, backend) {
             placeIcon.style.setProperty('--ratio', spot?.frames > 1 ? `${spot.size[0]} / ${spot.size[1]}` : 'auto');
             placePanel.dataset.place = name;
             placeWrap.hidden = false;
-            placeBody.scrollTop = keepScroll && was === name ? scroll : 0;
+            placeBody.scrollTop = same && was === name ? scroll : 0;
             if (was !== name) {
                 world.put(name);                       // opened some other way than by walking there
                 placeClose.focus({ preventScroll: true });
@@ -398,7 +404,7 @@ function start(save, backend) {
         if (op.type === 'synced' || op.type === 'refused') {
             // an answer from the server: screens that can update in place do, the others are redrawn where they are
             if (current?.onSync) current.onSync();
-            else if (changed && !ui.busy) render({ keepScroll: true });
+            else if (changed && !ui.busy) render();
             outpost();
             showAway();
             return;
