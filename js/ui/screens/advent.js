@@ -2,7 +2,7 @@
 // The whole menu is the calendar (css/screens.css dresses its frame for it): there is no board in it.
 import { T } from '../../data/tuning.js';
 import { PLAZA } from '../../data/plaza.js';
-import { adventDay, adventOdds, adventOpened, adventGot } from '../../game/advent.js';
+import { adventDay, adventOpened, adventGot } from '../../game/advent.js';
 import { h, pix, button } from '../dom.js';
 import { dateKey } from '../platform.js';
 import { openPacks, packImg, packName } from './packs.js';
@@ -41,9 +41,5 @@ export function adventScreen(ui) {
             ? h('button', { type: 'button', class: `door door--ready ${day === today.day ? 'door--today' : ''}`.trim(), data: { day }, 'aria-label': label, onClick: () => open(day) }, face)
             : h('span', { class: `door door--${state}`, data: { day }, role: 'img', 'aria-label': label }, face));
     }
-    // over the presents: what one may hold, each pack and in how many presents of a hundred
-    const pct = (n) => `${Math.round(n)}%`;
-    const odds = h('ul', { class: 'advent-odds', 'aria-label': 'What a present may hold' },
-        adventOdds().map(([id, n]) => h('li', { data: { pack: id }, title: `${packName(id)}: ${pct(n)}` }, packImg(id), h('b', null, pct(n)))));
-    return { el: h('section', { class: 'screen advent' }, odds, h('div', { class: 'doors' }, doors)) };
+    return { el: h('section', { class: 'screen advent' }, h('div', { class: 'doors' }, doors)) };
 }

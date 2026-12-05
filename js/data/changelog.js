@@ -13,7 +13,7 @@ export const CHANGELOG = [
             'The Beginner Pack is sold from level 4.',
             'The Starter Pack no longer holds Rare creatures.',
             'New: the Mutated Advanced Pack, found in the advent calendar.',
-            'The advent calendar shows the chance of each pack. It holds all six now.',
+            'The advent calendar holds all six packs now.',
             'Packs have white ends, mutated packs yellow ones.',
         ],
     },

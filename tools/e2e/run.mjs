@@ -917,12 +917,9 @@ async function walk(name) {
             check(frame.border === 'rgb(138, 44, 44)', `the calendar's menu should have its own frame, not the wooden one (${frame.border})`);
             check(frame.share > 0.85 && frame.gift >= 48, `the presents should use the whole menu (${JSON.stringify(frame)})`);
             await shot('advent');
-            // under the presents: every pack a present may hold, with its chance
-            const odds = await page.evaluate(() => [...document.querySelectorAll('.advent-odds li')].map((li) => `${li.dataset.pack} ${li.innerText.trim()}`));
-            check(odds.join(', ') === 'starter 30%, beginner 25%, advanced 10%, mutated 15%, mutated_beginner 12%, mutated_advanced 8%', `the calendar should show what a present may hold, and how likely (${odds.join(', ')})`);
-            const fits = await page.evaluate(() => { const b = document.querySelector('.placebody').getBoundingClientRect(); const o = document.querySelector('.advent-odds').getBoundingClientRect(); const last = document.querySelector('.door[data-day="24"]').getBoundingClientRect(); return { wide: o.width <= b.width + 1, top: o.top >= b.top - 1 && o.bottom <= b.bottom, all: last.bottom <= b.bottom + 1 }; });
-            check(fits.wide && fits.top, `the chances should be in sight at the top of the menu (${JSON.stringify(fits)})`);
-            if (SIZES[name].width >= 700) check(fits.all, 'on a wide screen the chances and all 24 presents should fit without scrolling');
+            check(await page.locator('.advent-odds').count() === 0 && !/%/.test(await page.locator('.advent').innerText()), 'the calendar should show no chances');
+            const all = await page.evaluate(() => document.querySelector('.door[data-day="24"]').getBoundingClientRect().bottom <= document.querySelector('.placebody').getBoundingClientRect().bottom + 1);
+            if (SIZES[name].width >= 700) check(all, 'on a wide screen all 24 presents should fit without scrolling');
             const held0 = await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)');
             await page.locator('.door--today').click();
             await page.waitForSelector('.advent-got');

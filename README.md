@@ -90,7 +90,7 @@ rebuild the server file (the advent calendar's rule reads it too) and put both l
 first 24 days of December has a present. It can be opened on its day or on any later day of the
 calendar, so a missed day is not lost. Inside is one of the game's six packs, by the chances in
 `advent.packs` (in how many presents of a hundred: Starter 30, Beginner 25, Advanced 10, Mutated
-Starter 15, Mutated Beginner 12, Mutated Advanced 8), shown in a row over the presents. Which pack
+Starter 15, Mutated Beginner 12, Mutated Advanced 8); the calendar does not show them. Which pack
 a day holds is fixed by the save's seed and that day's date, and the save keeps the pack each
 opened door gave (`advent.got`), so changing the chances never changes a door already opened.
 Its menu has a frame of its own (not the wooden one of the other places) and the whole sheet is
