@@ -387,9 +387,9 @@ function start(save, backend) {
         const close = ui.modal(h('div', { class: 'away' },
             h('h2', { class: 'head' }, 'While you were away'),
             h('p', { class: 'plain' }, `Gone ${duration(away.ms)}${away.ms > T.farm.capMs ? ` (the Farm counts ${duration(T.farm.capMs)} at most)` : ''}. Your squad won ${num(away.wins)} of ${num(away.fights)} Farm fights.`),
-            h('p', { class: 'reward' }, icon('xp', ''), ` +${num(away.xp)} XP each`),
-            away.pxp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(away.pxp)} XP for you`) : null,
-            h('p', { class: 'reward' }, icon('coin', ''), ` +${num(away.coins)} coins`),
+            h('p', { class: 'reward', title: 'XP for each card of the squad' }, icon('xp', 'XP for each card of the squad'), ` +${num(away.xp)}`),
+            away.pxp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', 'XP for your own level'), ` +${num(away.pxp)}`) : null,
+            h('p', { class: 'reward', title: 'Coins' }, icon('coin', 'Coins'), ` +${num(away.coins)}`),
             button('Collect', () => close(), { cls: 'btn--go' })),
         { cls: 'sheet--small', onClose: () => { awayOpen = false; store.dispatch({ type: 'dismissAway' }); } });
     }
