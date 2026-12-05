@@ -165,7 +165,7 @@ export function openBattle(ui) {
                 h('h2', { class: 'head head--win' }, 'Victory'),
                 r.pack ? h('div', { class: 'win-pack' }, packImg(r.pack), h('p', { class: 'plain' }, r.firstClear ? `Stage ${r.stage} beaten for the first time. You won ${packsText(r.pack, r.count)}.` : `You won ${packsText(r.pack, r.count)}.`))
                     : h('p', { class: 'plain' }, r.mode === 'trail' ? 'You had already beaten this stage, so there is no new pack. The Farm can replay it for XP.' : 'Well fought.'),
-                r.player?.xp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(r.player.xp)}`, h('small', null, 'your XP')) : null,
+                r.player?.xp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(r.player.xp)} XP for you`) : null,
                 h('div', { class: 'row row--wrap' },
                     r.pack ? button(r.count > 1 ? 'Open them' : 'Open it', () => { close(); openPacks(ui, r.pack); }, { cls: 'btn--go' }) : null,
                     button('Continue', () => close(), { cls: r.pack ? '' : 'btn--go' })));

@@ -129,9 +129,8 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .thumb--empty { display: grid; place-items: center; font-family: var(--pixel); font-size: 24px; color: var(--soft); }
 .reward { font-family: var(--pixel); font-size: 24px; color: var(--gold); margin: 6px 0; }
 .reward .ico { height: 28px; vertical-align: -4px; }
-/* the player's own XP: blue, and in the readable font */
-.reward.reward--you { font-family: var(--read); font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; color: #8fcaff; }
-.reward--you small { margin-left: 6px; font-weight: 600; font-size: 14px; color: var(--soft); }
+/* the player's own XP: the same line as the other rewards, in blue */
+.reward.reward--you { color: #8fcaff; }
 
 /* The element wheel: each element points at the one it beats. The card's own element is ringed; its
    green arrow leads to what it beats and the red arrow comes from what beats it. */

@@ -388,7 +388,7 @@ function start(save, backend) {
             h('h2', { class: 'head' }, 'While you were away'),
             h('p', { class: 'plain' }, `Gone ${duration(away.ms)}${away.ms > T.farm.capMs ? ` (the Farm counts ${duration(T.farm.capMs)} at most)` : ''}. Your squad won ${num(away.wins)} of ${num(away.fights)} Farm fights.`),
             h('p', { class: 'reward' }, icon('xp', ''), ` +${num(away.xp)} XP each`),
-            away.pxp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(away.pxp)}`, h('small', null, 'your XP')) : null,
+            away.pxp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(away.pxp)} XP for you`) : null,
             h('p', { class: 'reward' }, icon('coin', ''), ` +${num(away.coins)} coins`),
             button('Collect', () => close(), { cls: 'btn--go' })),
         { cls: 'sheet--small', onClose: () => { awayOpen = false; store.dispatch({ type: 'dismissAway' }); } });
