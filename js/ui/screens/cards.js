@@ -202,13 +202,6 @@ export function openCard(ui, uid) {
         // what the creature gains from the equipment it carries
         const unit = def.kind === 'creature' && mates ? unitOf(card, mates.equipment, mates.blessing) : null;
         const plus = unit ? { damage: unit.dmg - stats.damage, health: unit.maxHp - stats.health } : {};
-        const put = (slot) => { if (ui.act({ type: 'setSquad', slot, role, uid })) { ui.toast(`${def.name} is in slot ${slot + 1}.`); draw(); } };
-        const slotLabel = (slot, i) => {
-            const holder = s.cards[def.kind === 'creature' ? slot.c : slot[role]];
-            const owner = s.cards[slot.c];
-            if (def.kind === 'creature') return `Slot ${i + 1}${holder ? `: replace ${CARDS[holder.id].name}` : ': empty'}`;
-            return `Slot ${i + 1}${owner ? `: ${CARDS[owner.id].name}` : ': no creature'}`;
-        };
         // another card in the same slot: a picture, its name, and a press to look at it
         const mate = (kind, sub) => {
             const other = mates[kind];
@@ -234,12 +227,11 @@ export function openCard(ui, uid) {
                 ...rulesText(def, card),
                 mutationOf(card) ? h('p', { class: 'perfect-note', data: { mutation: card.m } }, `${mutationOf(card).name}: stats x${mutationOf(card).statPct / 100}`) : null,
                 isPerfect(card) ? h('p', { class: 'perfect-note' }, `A perfect card: quality 100${statKeys(card.id).length > 1 ? ' on every stat' : ''}.`) : null,
-                h('h3', { class: 'head head--small' }, isAway ? 'Out on an expedition' : link ? `In your squad, slot ${link.slot + 1}` : 'Put in your squad'),
+                // where the card is, when it is somewhere: out, or in the squad with what shares its slot. (A card
+                // that is neither has nothing here: it is put in the squad on the Squad tab.)
+                isAway || link ? h('h3', { class: 'head head--small' }, isAway ? 'Out on an expedition' : `In your squad, slot ${link.slot + 1}`) : null,
                 carry ? h('div', { class: 'carry' }, carry) : null,
-                isAway ? null : h('div', { class: 'row row--wrap' },
-                    link
-                        ? button('Take out', () => { if (ui.act({ type: 'setSquad', slot: link.slot, role, uid: null })) draw(); })
-                        : s.squad.map((slot, i) => button(slotLabel(slot, i), () => put(i)))),
+                link && !isAway ? h('div', { class: 'row row--wrap' }, button('Take out', () => { if (ui.act({ type: 'setSquad', slot: link.slot, role, uid: null })) draw(); })) : null,
                 h('div', { class: 'row row--wrap' },
                     button('Feed cards to it', () => openFeed(ui, uid, draw)),
                     button('Close', () => close(), { cls: 'btn--go' }))));

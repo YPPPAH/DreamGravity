@@ -961,6 +961,22 @@ async function walk(name) {
     await click('Close');
     await shot('perfect');
 
+    // a card's details: a card of the squad says its slot and can be taken out; a spare one has no squad part at all
+    // (cards are put in the squad on the Squad tab)
+    {
+        const seen = [];
+        const cards = page.locator('.placebody .grid button.card');
+        for (let i = 0; i < Math.min(await cards.count(), 10); i++) {
+            await cards.nth(i).click();
+            await page.waitForSelector('.detail');
+            seen.push(await page.evaluate(() => ({ heads: [...document.querySelectorAll('.detail h3')].map((el) => el.innerText.trim()).join('|'), buttons: [...document.querySelectorAll('.detail button')].map((el) => el.innerText.trim()).join('|') })));
+            await click('Close');
+            await page.waitForSelector('.detail', { state: 'detached' });
+        }
+        check(seen.every((d) => !/put in your squad/i.test(d.heads) && !/Slot \d/i.test(d.buttons)), `a card's details should not offer the squad's slots (${JSON.stringify(seen.find((d) => /put in your squad/i.test(d.heads) || /Slot \d/i.test(d.buttons)))})`);
+        check(seen.some((d) => !/squad|expedition/i.test(d.heads) && /Feed cards to it/i.test(d.buttons) && !/Take out/i.test(d.buttons)), `a spare card should show no squad part, and still be fed (${JSON.stringify(seen.map((d) => d.heads))})`);
+    }
+
     // ---- a newer build on the host: the game loads it by itself, but not while something is open
     {
         await leave();
