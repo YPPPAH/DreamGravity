@@ -151,9 +151,10 @@ There are three ways to play, and each gives something different:
 | Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element. Longer trips find more Rares. |
 | Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt. Every second Daily Hunt win gives a Mutated Starter Pack instead |
 
-- **Cards.** 76 cards. For each of Fire, Water, Earth and Air: eleven creatures (five Common, two
-  Basic, two Uncommon, two Rare), three Common equipment and a Rare one, three blessings, and one
-  material. Every stat of every card you get rolls a quality of its own, from 0 to 100: the stat is
+- **Cards.** 119 cards, 86 of them creatures. For each of Fire, Water, Earth and Air: five Common,
+  four Basic, four Uncommon, five Rare and four Superior creatures (Earth has three Superior, Air
+  four Rare), three Common equipment and a Rare one, three blessings, and one material. The 42
+  creatures added last were drafted with `tools/art/draft.mjs`. Every stat of every card you get rolls a quality of its own, from 0 to 100: the stat is
   the design's base (at 0) up to the base plus 30% (at 100). So one copy of a creature can hit hard
   and be frail, and the next the other way round. About one card in 500 is perfect: every stat at
   100, which no stat reaches any other way. A card's face does not show the qualities; its details
@@ -182,7 +183,7 @@ There are three ways to play, and each gives something different:
   | Pack | Coins | Sold from player level | Common | Basic | Uncommon | Rare | Superior | On top |
   |---|---|---|---|---|---|---|---|---|
   | Starter Pack | 150 | 1 | 60% | 27% | 13% | | | |
-  | Beginner Pack | 200 | 4 | | 60% | 30% | 10% | (1) | 4%: one material as a fourth card |
+  | Beginner Pack | 200 | 4 | | 60% | 30% | 10% | | 4%: one material as a fourth card |
   | Advanced Pack | 400 | 10 | | | 60% | 30% | 10% | 4%: one material as a fourth card |
 
   Starter Packs are also won by playing; the other two are only sold, and only from their level
@@ -190,9 +191,8 @@ There are three ways to play, and each gives something different:
   A pack that is not open yet shows in the shop with its level in place of its price. A press on a
   pack's picture shows its odds. Equipment and blessings only come from expeditions.
   Superior is the tier after Rare (value x1.4, highest level 40, an orange border of its own in
-  `tools/art/frames.py`). No creature is Superior yet, so that share counts for nothing: the
-  Advanced Pack gives Uncommon and Rare, two to one, and the Beginner Pack's 1 against 100 is
-  nothing. The first Superior creature added to the card list starts coming out of both packs with
+  `tools/art/frames.py`); its creatures come from the Advanced Pack only. A share for a tier that
+  has no creature counts for nothing, and the first creature of that tier starts coming out with
   no other change.
 - **Golden and rainbow cards.** A variation of a card is the same design with stronger stats and a
   look of its own: a golden card's stats count 1.25 times, a rainbow card's 1.5 times

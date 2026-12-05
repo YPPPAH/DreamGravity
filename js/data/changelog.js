@@ -6,11 +6,11 @@ export const CHANGELOG = [
     {
         v: '0.21.0', date: '2026-12-05', title: 'A third pack',
         notes: [
-            'New: the Advanced Pack, sold from level 10. Uncommon and Rare creatures, and Superior ones once there are some.',
-            'New tier: Superior, above Rare, with a border of its own. No card has it yet.',
+            'New: the Advanced Pack, sold from level 10: Uncommon, Rare and Superior creatures.',
+            'New tier: Superior, above Rare, with an orange border. 15 creatures have it.',
+            '42 new creatures: 8 Basic, 8 Uncommon, 11 Rare and 15 Superior.',
             'The Beginner Pack is sold from level 4.',
             'The Starter Pack no longer holds Rare creatures.',
-            'A card\'s details no longer offer the squad\'s slots: that is done on the Squad tab.',
         ],
     },
     {

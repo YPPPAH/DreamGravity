@@ -63,11 +63,11 @@ export const T = {
     // rolled for each card. A mutated pack is one of the packs that are sold, mutated: the same cards and tiers.
     packs: {
         starter: { name: 'Starter Pack', price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 } },
-        beginner: { name: 'Beginner Pack', price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, superior: 1 }, extra: { rarity: 'junk', pct: 4 } },
-        // (Uncommon, Rare and Superior; no creature is Superior yet, so until one is it gives Uncommon and Rare, two to one)
+        beginner: { name: 'Beginner Pack', price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, extra: { rarity: 'junk', pct: 4 } },
+        // (the only pack that holds Superior creatures)
         advanced: { name: 'Advanced Pack', price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: 'junk', pct: 4 } },
         mutated: { name: 'Mutated Starter Pack', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
-        mutated_beginner: { name: 'Mutated Beginner Pack', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, superior: 1 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated_beginner: { name: 'Mutated Beginner Pack', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
     },
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -176,7 +176,7 @@ export const T = {
     },
 
     // The rarity ladder, the most common first. Common, Basic, Uncommon and Rare have cards; Junk is the
-    // crafting materials; Superior is what the Advanced Pack is for and has no card yet; the rest are ready for later.
+    // crafting materials; Superior comes from the Advanced Pack only; the rest are ready for later.
     //   valuePct  what a card's value is multiplied by
     //   weight    how often an expedition brings that rarity back, against the others (0: never; packs
     //             have odds of their own, see `packs`)

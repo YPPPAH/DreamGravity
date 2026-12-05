@@ -46,6 +46,16 @@ ORDER = [
     'gale_hawk', 'storm_owl', 'dragonfly', 'dusk_bat', 'cloud_swift', 'thunder_eagle',
     'sky_squirrel', 'swallowtail', 'mist_crane', 'storm_raven', 'tempest_condor', 'feather_cloak', 'gale_blessing',
     'talon_blade', 'cloud_charm', 'storm_crown', 'rally_blessing', 'finish_blessing', 'feather',
+    # the creatures of the Advanced Pack (drafted with tools/art/draft.mjs), an element a row
+    'spark_gecko', 'flare_hornet', 'blaze_tiger', 'scarlet_ibis', 'smoke_panther', 'inferno_ram', 'solar_scarab', 'lava_crocodile', 'magma_komodo',
+    'coral_axolotl', 'frost_penguin', 'storm_marlin', 'kelp_seadragon', 'pearl_walrus', 'lantern_angler', 'aurora_beluga', 'prism_shrimp', 'glacier_narwhal',
+    'thorn_porcupine', 'mud_hippo', 'granite_rhino', 'jade_mantis', 'oak_gorilla', 'geode_tortoise', 'bloom_chameleon', 'crystal_pangolin',
+    'zip_hummingbird', 'drift_pelican', 'zephyr_peacock', 'storm_petrel', 'gale_frigatebird', 'paradise_bird', 'gale_quetzal',
+    # the second Basic pair of every element, and the swan
+    'aurora_swan', 'breeze_sparrow', 'squall_gull',
+    'cinder_hare', 'ember_firefly',
+    'reed_duck', 'tide_starfish',
+    'dust_meerkat', 'leaf_ladybug',
     'elemental_totem',
 ]
 

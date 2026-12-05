@@ -218,14 +218,14 @@ async function walk(name) {
     // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
     await menu('book');
     await shot('book');
-    check(await page.locator('.grid .card').count() === 44, `the book should hold the 44 creatures (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 86, `the book should hold the 86 creatures (it holds ${await page.locator('.grid .card').count()})`);
     // its tabs: the same creatures as golden and as rainbow cards, none of them found yet
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
     const known = await dg('Object.keys(__dg.store.save.index).length');
-    check(kinds.length === 3 && kinds[0] === `Normal ${known}/44` && kinds[1] === 'Golden 0/44' && kinds[2] === 'Rainbow 0/44', `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
+    check(kinds.length === 3 && kinds[0] === `Normal ${known}/86` && kinds[1] === 'Golden 0/86' && kinds[2] === 'Rainbow 0/86', `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
     await page.locator('.index-kinds .chip[data-mutation="gold"]').click();
     const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.grid .card').length, hidden: document.querySelectorAll('.grid .card--hidden').length, named: [...document.querySelectorAll('.grid .card-name-text')].filter((el) => el.textContent !== '???').length }));
-    check(golden.all === 44 && golden.hidden === 44 && golden.named === known, `with no golden card found, the Golden tab should show 44 outlines, named where the creature is known (${JSON.stringify(golden)})`);
+    check(golden.all === 86 && golden.hidden === 86 && golden.named === known, `with no golden card found, the Golden tab should show 86 outlines, named where the creature is known (${JSON.stringify(golden)})`);
     await shot('book-golden');
     await page.locator('.index-kinds .chip[data-mutation="none"]').click();
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(42, 63, 120)', 'the index should have a frame of its own, not the wooden one');
@@ -541,7 +541,9 @@ async function walk(name) {
         await leave();
         await shot('world-farming');
         check(await page.locator('.mini--mine').count() >= 1 && await page.locator('.mini--foe').count() >= 1, 'with the Farm on, the squad should be seen sparring in the training ring');
-        const wonText = `${f.wins} ${f.wins === 1 ? 'game' : 'games'} won in stage 1`;
+        // (the Farm went on fighting while the board was watched: the count is read again)
+        const wonNow = await dg('__dg.store.save.farm.wins');
+        const wonText = `${wonNow} ${wonNow === 1 ? 'game' : 'games'} won in stage 1`;
         check((await page.locator('.place[data-place="farm"]').getAttribute('aria-label')).includes(wonText), `the ring should know "${wonText}" (${await page.locator('.place[data-place="farm"]').getAttribute('aria-label')})`);
         const mark = await page.evaluate(() => { const el = document.querySelector('.place-label[data-place="farm"]'); const img = el.querySelector('img'); const b = el.querySelector('.strip').getBoundingClientRect(); return { src: img.getAttribute('src'), text: el.innerText.trim(), w: b.width, h: b.height, moves: getComputedStyle(img).animationName, k: Number(getComputedStyle(document.querySelector('.world')).getPropertyValue('--k')) }; });
         check(/mark-fight\.png$/.test(mark.src) && mark.text === '' && mark.moves === 'strip-run', `a running Farm should show swords meeting, and no words (${JSON.stringify(mark)})`);
@@ -577,7 +579,7 @@ async function walk(name) {
     await page.locator('.offer[data-pack="advanced"] .offer-pack').click();
     await page.waitForSelector('.odds');
     const odds3 = (await page.locator('.odds-list').innerText()).replace(/\s+/g, ' ').trim();
-    check(odds3 === 'Uncommon 67% Rare 33% Junk 4%', `the Advanced Pack's sheet should give its odds (${odds3})`);
+    check(odds3 === 'Uncommon 60% Rare 30% Superior 10% Junk 4%', `the Advanced Pack's sheet should give its odds (${odds3})`);
     await shot('shop-odds-advanced');
     await click('Close');
     await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
@@ -715,7 +717,7 @@ async function walk(name) {
             await page.locator(`.index-kinds .chip[data-mutation="${m}"]`).click();
             const shown = await page.evaluate((cls) => ({ found: [...document.querySelectorAll(`.grid .card.card--${cls}`)].map((el) => `${el.querySelector('.card-name-text').textContent}:${el.querySelector('.card-value--note').textContent}`), hidden: document.querySelectorAll('.grid .card--hidden').length, tab: document.querySelector('.index-kinds .chip.is-on .chip-n').textContent }), m);
             const ids = new Set(mine.map((c) => c.id));
-            check(shown.found.length === ids.size && shown.hidden === 44 - ids.size && shown.tab === `${ids.size}/44` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
+            check(shown.found.length === ids.size && shown.hidden === 86 - ids.size && shown.tab === `${ids.size}/86` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
             if (mine.length) {
                 await shot(`book-${m}-found`);
                 await page.locator(`.grid button.card--${m}`).first().click();
@@ -842,7 +844,7 @@ async function walk(name) {
     await shot('library');
     // the index
     await go('book');
-    check(await page.locator('.grid .card').count() === 44 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
+    check(await page.locator('.grid .card').count() === 86 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('forgebook');
     check(await page.locator('.grid .card').count() === 33, 'the iron stand should open the Forge index');
     // the wiki: six tabs, each with numbers taken from the rules
@@ -878,7 +880,7 @@ async function walk(name) {
             secret: tiles.every((t) => t.hidden === !known[t.id]), dim: tiles.every((t) => t.none === (t.pips.reduce((a, b) => a + b, 0) === 0)),
             seen: tiles.filter((t) => !t.none).length, names: document.querySelector('.orb').innerText.includes('guest') };
     });
-    check(ball.n === 44 && ball.right && ball.dim && ball.total === `${ball.seen}/44` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
+    check(ball.n === 86 && ball.right && ball.dim && ball.total === `${ball.seen}/86` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
     check(ball.secret && !ball.names, 'it should show a creature the player has not found as an outline, and name nobody');
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(74, 47, 138)', 'the ball should have a frame of its own');
     await shot('orb');

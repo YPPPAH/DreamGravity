@@ -218,8 +218,8 @@ def t_superior():
 
 
 # The tier named Superior, above Rare. Its first border is the one Uncommon wears today (t_superior),
-# so this is that border edited: a second, dotted line inside the first, a stud on every corner and a
-# line round the picture, in colours no other tier has. `look` picks the colours.
+# so this is that border edited: a second, dotted line inside the first and a line round
+# the picture, in colours no other tier has. `look` picks the colours.
 SUPERIOR_LOOKS = {
     'ember': ('#ffb066', '#b8521a', '#2c1a10', '#ffe08a', ('#fff0c8', '#ff9a3a', '#a8441a')),
     'indigo': ('#a8a0ff', '#3a2f9a', '#181638', '#e6ecf8', ('#ecebff', '#7a6cf0', '#3a2f9a')),
@@ -234,7 +234,6 @@ def t_superior2(look=None):
     base(c, hi, lo, panel, artline=line)
     for i, (x, y) in enumerate(ring_pts(2)):
         c.put(x, y, line if i % 2 == 0 else lo)
-    studs(c, pal(L=gl, m=gm, D=gd))
     tag(c, 'SUPERIOR', D, lo, GEM5, gem(gl, gm, gd))
     return c
 

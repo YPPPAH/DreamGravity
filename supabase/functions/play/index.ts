@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"61b8a9b59913fa0270ce9d0026563a2948c9359c1339f9feae5f1207bcdeb8ef","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"aa31b251a4b09abb794e667704996f467cad713b0729bfdd097209ae62340fe6","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -63,11 +63,11 @@ var T = {
   // rolled for each card. A mutated pack is one of the packs that are sold, mutated: the same cards and tiers.
   packs: {
     starter: { name: "Starter Pack", price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 } },
-    beginner: { name: "Beginner Pack", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, superior: 1 }, extra: { rarity: "junk", pct: 4 } },
-    // (Uncommon, Rare and Superior; no creature is Superior yet, so until one is it gives Uncommon and Rare, two to one)
+    beginner: { name: "Beginner Pack", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, extra: { rarity: "junk", pct: 4 } },
+    // (the only pack that holds Superior creatures)
     advanced: { name: "Advanced Pack", price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: "junk", pct: 4 } },
     mutated: { name: "Mutated Starter Pack", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
-    mutated_beginner: { name: "Mutated Beginner Pack", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, superior: 1 }, mutation: { gold: 85, rainbow: 15 } }
+    mutated_beginner: { name: "Mutated Beginner Pack", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } }
   },
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -182,7 +182,7 @@ var T = {
     maxRounds: 40
   },
   // The rarity ladder, the most common first. Common, Basic, Uncommon and Rare have cards; Junk is the
-  // crafting materials; Superior is what the Advanced Pack is for and has no card yet; the rest are ready for later.
+  // crafting materials; Superior comes from the Advanced Pack only; the rest are ready for later.
   //   valuePct  what a card's value is multiplied by
   //   weight    how often an expedition brings that rarity back, against the others (0: never; packs
   //             have odds of their own, see `packs`)
@@ -336,6 +336,117 @@ var LIST = [
     { name: "Wildfire", triggers: [{ on: "death", effects: [{ op: "status", to: "allEnemies", id: "burn", turns: 3, power: 50 }] }] },
     "rare"
   ),
+  // the creatures of the Advanced Pack: Uncommon, Rare and the first Superior ones
+  creature(
+    "spark_gecko",
+    "Spark Gecko",
+    "fire",
+    25,
+    92,
+    { name: "Flicker", cost: 3, target: "enemy", ai: "always", effects: [hit(140), { op: "status", to: "target", id: "burn", turns: 2, power: 40 }] },
+    { name: "Slippery", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "uncommon"
+  ),
+  creature(
+    "flare_hornet",
+    "Flare Hornet",
+    "fire",
+    27,
+    90,
+    { name: "Flare Sting", cost: 3, target: "enemy", ai: "always", effects: [hit(95, { hits: 2 }), { op: "status", to: "target", id: "burn", turns: 2, power: 40 }] },
+    { name: "Stoked", mods: [{ mod: "dealPct", pct: 25, when: "targetBurning" }] },
+    "uncommon"
+  ),
+  creature(
+    "blaze_tiger",
+    "Blaze Tiger",
+    "fire",
+    29,
+    92,
+    { name: "Blazing Pounce", cost: 3, target: "enemy", ai: "always", effects: [hit(190), { op: "status", to: "target", id: "burn", turns: 2, power: 40 }] },
+    { name: "Ambusher", mods: [{ mod: "dealPct", pct: 60, when: "firstAttack" }] },
+    "rare"
+  ),
+  creature(
+    "scarlet_ibis",
+    "Scarlet Ibis",
+    "fire",
+    24,
+    100,
+    { name: "Ember Wings", cost: 4, target: "none", ai: "twoAllies", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 2, power: 35 }, { op: "heal", to: "allAllies", pctMax: 8 }] },
+    { name: "Warm Glow", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "weakestAlly", pctMax: 5 }] }] },
+    "rare"
+  ),
+  creature(
+    "smoke_panther",
+    "Smoke Panther",
+    "fire",
+    28,
+    90,
+    { name: "Smoke Screen", cost: 4, target: "enemy", ai: "always", effects: [hit(150), { op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 30 }] },
+    { name: "Shadow", mods: [{ mod: "evadeFirstHit", pct: 50 }] },
+    "rare"
+  ),
+  creature(
+    "inferno_ram",
+    "Inferno Ram",
+    "fire",
+    27,
+    112,
+    { name: "Fire Charge", cost: 4, target: "enemy", ai: "always", effects: [hit(220), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "Burning Horns", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 2, power: 40 }] }] },
+    "superior"
+  ),
+  creature(
+    "solar_scarab",
+    "Solar Scarab",
+    "fire",
+    24,
+    120,
+    { name: "Sunball", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 90 }, { op: "status", to: "allEnemies", id: "burn", turns: 3, power: 40 }] },
+    { name: "Sun Shell", mods: [{ mod: "takePct", pct: -15 }], triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 20 }] }] },
+    "superior"
+  ),
+  creature(
+    "lava_crocodile",
+    "Lava Crocodile",
+    "fire",
+    30,
+    108,
+    { name: "Magma Jaws", cost: 4, target: "enemy", ai: "always", effects: [hit(240), { op: "status", to: "target", id: "burn", turns: 3, power: 50 }] },
+    { name: "Armoured Back", mods: [{ mod: "takePct", pct: -15 }] },
+    "superior"
+  ),
+  creature(
+    "magma_komodo",
+    "Magma Komodo",
+    "fire",
+    29,
+    104,
+    { name: "Venom Bite", cost: 3, target: "enemy", ai: "always", effects: [hit(150), { op: "status", to: "target", id: "burn", turns: 3, power: 60 }] },
+    { name: "Patient Hunter", mods: [{ mod: "dealPct", pct: 40, when: "targetBurning" }] },
+    "superior"
+  ),
+  creature(
+    "cinder_hare",
+    "Cinder Hare",
+    "fire",
+    24,
+    80,
+    { name: "Quick Kick", cost: 2, target: "enemy", ai: "always", effects: [hit(130)] },
+    { name: "Skittish", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "basic"
+  ),
+  creature(
+    "ember_firefly",
+    "Ember Firefly",
+    "fire",
+    22,
+    94,
+    { name: "Glow", cost: 3, target: "none", ai: "twoEnemies", effects: [{ op: "status", to: "allEnemies", id: "burn", turns: 2, power: 45 }] },
+    { name: "Lantern", mods: [{ mod: "dealPct", pct: 20, when: "targetBurning" }] },
+    "basic"
+  ),
   equipment("torch", "Torch", "fire", { damage: 4 }),
   blessing(
     "hearth_blessing",
@@ -470,6 +581,117 @@ var LIST = [
     { name: "Rend", cost: 3, target: "enemy", ai: "always", effects: [hit(105, { hits: 2, leech: 50 })] },
     { name: "Blood Scent", mods: [{ mod: "dealPct", pct: 35, when: "targetBelowHalf" }] },
     "rare"
+  ),
+  // the creatures of the Advanced Pack
+  creature(
+    "coral_axolotl",
+    "Coral Axolotl",
+    "water",
+    23,
+    106,
+    { name: "Regrowth", cost: 3, target: "none", ai: "allyHurt", effects: [{ op: "heal", to: "allAllies", pctMax: 20 }] },
+    { name: "Renew", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 6 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "frost_penguin",
+    "Frost Penguin",
+    "water",
+    25,
+    94,
+    { name: "Ice Slide", cost: 4, target: "enemy", ai: "always", effects: [hit(140), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "Huddle", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "allAllies", pctMax: 10 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "storm_marlin",
+    "Storm Marlin",
+    "water",
+    30,
+    84,
+    { name: "Lance", cost: 3, target: "enemy", ai: "always", effects: [hit(180, { pierce: true })] },
+    { name: "Slipstream", mods: [{ mod: "dealPct", pct: 30, when: "targetBelowHalf" }], triggers: [{ on: "kill", effects: [{ op: "charge", to: "self", n: 1 }] }] },
+    "rare"
+  ),
+  creature(
+    "kelp_seadragon",
+    "Kelp Seadragon",
+    "water",
+    23,
+    108,
+    { name: "Kelp Veil", cost: 3, target: "none", ai: "twoAllies", effects: [{ op: "shield", to: "allAllies", pctMax: 24 }] },
+    { name: "Camouflage", mods: [{ mod: "evadeFirstHit", pct: 60 }] },
+    "rare"
+  ),
+  creature(
+    "pearl_walrus",
+    "Pearl Walrus",
+    "water",
+    24,
+    122,
+    { name: "Tusk Slam", cost: 4, target: "enemy", ai: "always", effects: [hit(170), { op: "status", to: "self", id: "taunt", turns: 2 }] },
+    { name: "Blubber", mods: [{ mod: "takePct", pct: -15 }] },
+    "rare"
+  ),
+  creature(
+    "lantern_angler",
+    "Lantern Angler",
+    "water",
+    30,
+    100,
+    { name: "Lure", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "weakestEnemy", pct: 190, leech: 50 }] },
+    { name: "Deep Light", mods: [{ mod: "dealPct", pct: 40, when: "targetBelowHalf" }] },
+    "superior"
+  ),
+  creature(
+    "aurora_beluga",
+    "Aurora Beluga",
+    "water",
+    24,
+    118,
+    { name: "Ice Song", cost: 3, target: "none", ai: "allyHurt", effects: [{ op: "heal", to: "allAllies", pctMax: 20 }, { op: "status", to: "allAllies", id: "boost", turns: 2, power: 20 }] },
+    { name: "Echo", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "weakestAlly", pctMax: 6 }] }] },
+    "superior"
+  ),
+  creature(
+    "prism_shrimp",
+    "Prism Shrimp",
+    "water",
+    31,
+    92,
+    { name: "Prism Punch", cost: 4, target: "enemy", ai: "always", effects: [hit(250, { pierce: true }), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "Quick Claws", mods: [{ mod: "dealPct", pct: 50, when: "firstAttack" }] },
+    "superior"
+  ),
+  creature(
+    "glacier_narwhal",
+    "Glacier Narwhal",
+    "water",
+    27,
+    110,
+    { name: "Ice Lance", cost: 3, target: "enemy", ai: "always", effects: [hit(180), { op: "status", to: "target", id: "weaken", turns: 2, power: 40 }] },
+    { name: "Cold Depths", triggers: [{ on: "kill", effects: [{ op: "heal", to: "allAllies", pctMax: 15 }] }] },
+    "superior"
+  ),
+  creature(
+    "reed_duck",
+    "Reed Duck",
+    "water",
+    22,
+    96,
+    { name: "Dabble", cost: 3, target: "enemy", ai: "always", effects: [hit(120), { op: "heal", to: "self", pctMax: 15 }] },
+    { name: "Waterproof", mods: [{ mod: "takePct", pct: -10 }] },
+    "basic"
+  ),
+  creature(
+    "tide_starfish",
+    "Tide Starfish",
+    "water",
+    19,
+    112,
+    { name: "Regrow Arm", cost: 3, target: "none", ai: "allyHurt", effects: [{ op: "heal", to: "weakestAlly", pctMax: 30 }] },
+    { name: "Rough Skin", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: 30 }] }] },
+    "basic"
   ),
   equipment("coral_shield", "Coral Shield", "water", { health: 15 }),
   blessing(
@@ -608,6 +830,107 @@ var LIST = [
     { name: "Bulwark", mods: [{ mod: "takePct", pct: -10 }], triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "taunt", turns: 2 }] }] },
     "rare"
   ),
+  // the creatures of the Advanced Pack
+  creature(
+    "thorn_porcupine",
+    "Thorn Porcupine",
+    "earth",
+    22,
+    104,
+    { name: "Quill Volley", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "randomEnemy", pct: 70, hits: 3 }] },
+    { name: "Barbs", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: 60 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "mud_hippo",
+    "Mud Hippo",
+    "earth",
+    23,
+    112,
+    { name: "Wallow", cost: 4, target: "enemy", ai: "always", effects: [hit(160), { op: "status", to: "self", id: "taunt", turns: 2 }] },
+    { name: "Mud Coat", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 25 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "granite_rhino",
+    "Granite Rhino",
+    "earth",
+    26,
+    112,
+    { name: "Horn Charge", cost: 4, target: "enemy", ai: "always", effects: [hit(210), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "Granite Hide", mods: [{ mod: "takePct", pct: -15 }] },
+    "rare"
+  ),
+  creature(
+    "jade_mantis",
+    "Jade Mantis",
+    "earth",
+    28,
+    80,
+    { name: "Twin Scythes", cost: 3, target: "enemy", ai: "always", effects: [hit(95, { hits: 2, pierce: true })] },
+    { name: "Still as Jade", mods: [{ mod: "evadeFirstHit", pct: 25 }, { mod: "dealPct", pct: 20, when: "targetMoreHealth" }] },
+    "rare"
+  ),
+  creature(
+    "oak_gorilla",
+    "Oak Gorilla",
+    "earth",
+    25,
+    116,
+    { name: "Chest Beat", cost: 4, target: "none", ai: "twoAllies", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 2, power: 30 }, { op: "shield", to: "allAllies", pctMax: 12 }] },
+    { name: "Silverback", mods: [{ mod: "auraDealPct", pct: 12 }] },
+    "rare"
+  ),
+  creature(
+    "geode_tortoise",
+    "Geode Tortoise",
+    "earth",
+    22,
+    136,
+    { name: "Crystal Shell", cost: 4, target: "none", ai: "noShield", effects: [{ op: "shield", to: "allAllies", pctMax: 22 }, { op: "status", to: "self", id: "taunt", turns: 2 }] },
+    { name: "Geode", mods: [{ mod: "takePct", pct: -12 }], triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: 30 }] }] },
+    "superior"
+  ),
+  creature(
+    "bloom_chameleon",
+    "Bloom Chameleon",
+    "earth",
+    27,
+    108,
+    { name: "Petal Burst", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 85 }, { op: "shield", to: "allAllies", pctMax: 15 }] },
+    { name: "Blend In", mods: [{ mod: "evadeFirstHit", pct: 45 }] },
+    "superior"
+  ),
+  creature(
+    "crystal_pangolin",
+    "Crystal Pangolin",
+    "earth",
+    26,
+    112,
+    { name: "Roll Up", cost: 3, target: "enemy", ai: "always", effects: [hit(150), { op: "shield", to: "self", pctMax: 20 }] },
+    { name: "Crystal Scales", mods: [{ mod: "takePct", pct: -10 }], triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 12 }] }] },
+    "superior"
+  ),
+  creature(
+    "dust_meerkat",
+    "Dust Meerkat",
+    "earth",
+    23,
+    88,
+    { name: "Lookout", cost: 3, target: "none", ai: "twoAllies", effects: [{ op: "shield", to: "allAllies", pctMax: 16 }] },
+    { name: "Sentry", mods: [{ mod: "auraDealPct", pct: 8 }] },
+    "basic"
+  ),
+  creature(
+    "leaf_ladybug",
+    "Leaf Ladybug",
+    "earth",
+    21,
+    98,
+    { name: "Nibble", cost: 3, target: "enemy", ai: "always", effects: [hit(130, { leech: 60 })] },
+    { name: "Spotted Shell", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 20 }] }] },
+    "basic"
+  ),
   equipment("oak_club", "Oak Club", "earth", { damage: 3, health: 6 }),
   blessing(
     "root_blessing",
@@ -742,6 +1065,107 @@ var LIST = [
     { name: "Wingbeat", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 80, pierce: true }] },
     { name: "Majesty", mods: [{ mod: "auraDealPct", pct: 15 }] },
     "rare"
+  ),
+  // the creatures of the Advanced Pack
+  creature(
+    "zip_hummingbird",
+    "Zip Hummingbird",
+    "air",
+    24,
+    78,
+    { name: "Needle", cost: 2, target: "enemy", ai: "always", effects: [hit(120, { pierce: true })] },
+    { name: "Blur", mods: [{ mod: "evadeFirstHit", pct: 60 }] },
+    "uncommon"
+  ),
+  creature(
+    "drift_pelican",
+    "Drift Pelican",
+    "air",
+    23,
+    102,
+    { name: "Scoop", cost: 3, target: "enemy", ai: "always", effects: [hit(130), { op: "heal", to: "weakestAlly", pctMax: 20 }] },
+    { name: "Big Bill", triggers: [{ on: "kill", effects: [{ op: "heal", to: "allAllies", pctMax: 10 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "zephyr_peacock",
+    "Zephyr Peacock",
+    "air",
+    24,
+    104,
+    { name: "Dazzle", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 35 }, { op: "status", to: "allAllies", id: "boost", turns: 2, power: 25 }] },
+    { name: "Fan", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "rare"
+  ),
+  creature(
+    "storm_petrel",
+    "Storm Petrel",
+    "air",
+    28,
+    86,
+    { name: "Storm Skim", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "randomEnemy", pct: 90, hits: 3 }] },
+    { name: "Stormborn", triggers: [{ on: "kill", effects: [{ op: "charge", to: "self", n: 1 }, { op: "status", to: "self", id: "boost", turns: 2, power: 25 }] }] },
+    "rare"
+  ),
+  creature(
+    "gale_frigatebird",
+    "Gale Frigatebird",
+    "air",
+    31,
+    94,
+    { name: "Plunder", cost: 3, target: "enemy", ai: "always", effects: [hit(170, { pierce: true, leech: 60 })] },
+    { name: "Sky Pirate", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: 15 }, { op: "charge", to: "self", n: 2 }] }] },
+    "superior"
+  ),
+  creature(
+    "paradise_bird",
+    "Paradise Bird",
+    "air",
+    26,
+    104,
+    { name: "Courtship Dance", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 85 }, { op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 35 }] },
+    { name: "Radiance", mods: [{ mod: "auraDealPct", pct: 18 }] },
+    "superior"
+  ),
+  creature(
+    "gale_quetzal",
+    "Gale Quetzal",
+    "air",
+    29,
+    98,
+    { name: "Emerald Dive", cost: 3, target: "enemy", ai: "always", effects: [hit(200, { pierce: true })] },
+    { name: "Long Tail", triggers: [{ on: "battleStart", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 2, power: 20 }] }] },
+    "superior"
+  ),
+  creature(
+    "aurora_swan",
+    "Aurora Swan",
+    "air",
+    25,
+    112,
+    { name: "Aurora", cost: 3, target: "none", ai: "twoAllies", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 2, power: 35 }, { op: "heal", to: "allAllies", pctMax: 10 }] },
+    { name: "Grace", mods: [{ mod: "evadeFirstHit", pct: 50 }] },
+    "superior"
+  ),
+  creature(
+    "breeze_sparrow",
+    "Breeze Sparrow",
+    "air",
+    23,
+    84,
+    { name: "Peck Peck", cost: 3, target: "enemy", ai: "always", effects: [hit(80, { hits: 2 }), { op: "status", to: "target", id: "weaken", turns: 1, power: 25 }] },
+    { name: "Nimble", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "basic"
+  ),
+  creature(
+    "squall_gull",
+    "Squall Gull",
+    "air",
+    25,
+    86,
+    { name: "Snatch", cost: 3, target: "enemy", ai: "always", effects: [hit(155, { pierce: true })] },
+    { name: "Scrounger", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: 20 }] }] },
+    "basic"
   ),
   equipment("feather_cloak", "Feather Cloak", "air", { damage: 1, health: 10 }),
   blessing(
