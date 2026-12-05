@@ -6,6 +6,7 @@ import { packOdds, packSize } from '../../game/packs.js';
 import { farmXp } from '../../game/stages.js';
 import { coinsPerHour } from '../../game/idle.js';
 import { countOf } from '../../game/cards.js';
+import { unlockLevel } from '../../game/player.js';
 import { h, icon, pix, num, fill, duration } from '../dom.js';
 import { designEl } from '../card.js';
 import { levelLine, levelFacts } from './level.js';
@@ -22,21 +23,16 @@ const part = (title, ...kids) => h('div', { class: 'panel wiki-part' }, h('h2', 
 
 // ------------------------------------------------------------------ packs
 function packsTab() {
-    const from = {
-        starter: [`A stage won: ${T.rewards.stage}. A boss: ${T.rewards.boss}. The Daily Hunt: ${T.rewards.daily}.`],
-        mutated: [`The Daily Hunt, in ${T.rewards.dailyBonus.pct} of 100 days, in place of its usual pack.`],
-    };
     return Object.entries(T.packs).map(([id, pack]) => h('div', { class: 'panel wiki-pack', data: { pack: id } },
         packImg(id),
         h('div', { class: 'wiki-pack-text' },
             h('h2', { class: 'head head--small' }, pack.name),
             h('p', { class: 'fact-line' }, big(packSize(id)), ' creatures, each of another element',
-                pack.price != null ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)}`] : ' · not sold'),
+                pack.price != null ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)}`, unlockLevel(id) > 1 ? ` · from level ${unlockLevel(id)}` : null] : ' · not sold'),
             h('div', { class: 'wiki-odds' }, packOdds(id).map(([r, pct]) => tag(r, `${RARITY[r].name} ${share(pct)}`))),
             pack.mutation ? h('div', { class: 'wiki-odds' }, Object.entries(pack.mutation).map(([m, pct]) => h('span', { class: `odds-tag odds-tag--${m}` }, `${T.mutations[m].name} ${pct}%`))) : null,
-            pack.extra ? h('p', { class: 'fact-line' }, tag(pack.extra.rarity), ` one extra card in ${pack.extra.pct} of 100 packs`) : null,
-            (from[id] || []).map((line) => h('p', { class: 'fact-line soft' }, line)),
-            T.advent.packs.includes(id) ? h('p', { class: 'fact-line soft' }, 'The advent calendar holds it.') : null)));
+            pack.extra ? h('div', { class: 'wiki-odds wiki-odds--extra', title: 'One extra card, in that many packs of a hundred' }, '+ ', tag(pack.extra.rarity, `${RARITY[pack.extra.rarity].name} ${pack.extra.pct}%`)) : null,
+)));
 }
 
 // --------------------------------------------------------------- elements

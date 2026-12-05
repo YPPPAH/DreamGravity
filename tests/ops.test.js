@@ -106,7 +106,13 @@ test('buying packs costs coins', () => {
 
 test('the Beginner Pack: 200 coins, three creatures that are never Common, and now and then a material on top', () => {
     let save = newSave(1, NOW);
-    assert.throws(() => op(save, { type: 'buyPack', pack: 'beginner' }), /50 more coins/, 'a new player cannot afford it yet');
+    assert.throws(() => op(save, { type: 'buyPack', pack: 'beginner' }), /The Beginner Pack opens at level \d+/, 'a new player\'s level has not opened it');
+    assert.throws(() => op({ ...save, coins: 5000 }, { type: 'buyPack', pack: 'advanced' }), /The Advanced Pack opens at level \d+/, 'nor the better one, whatever the coins');
+    assert.doesNotThrow(() => op(save, { type: 'buyPack', pack: 'starter' }), 'the first pack is for sale from the start');
+    save.player.xp = playerXpFor(unlockLevel('beginner'));
+    assert.throws(() => op(save, { type: 'buyPack', pack: 'beginner' }), /50 more coins/, 'at its level, it still has to be paid for');
+    assert.throws(() => op({ ...save, coins: 5000 }, { type: 'buyPack', pack: 'advanced' }), /opens at level/);
+    assert.equal(op({ ...save, coins: 5000, player: { xp: playerXpFor(unlockLevel('advanced')) } }, { type: 'buyPack', pack: 'advanced' }).save.packs.advanced, 1);
     assert.throws(() => op(save, { type: 'openPack', pack: 'beginner' }), /no pack of that kind/);
     save.coins = 450;
     save = op(save, { type: 'buyPack', pack: 'beginner' }).save;
@@ -1064,7 +1070,7 @@ test('the player\'s level: every win gives XP, by hand far more than on the Farm
     assert.deepEqual([save.player, playerLevel(save), isOpen(save, 'forge'), isOpen(save, 'catchUp'), isOpen(save, 'chest'), catchUpTop(save)], [{ xp: 0 }, 1, false, false, true, 1]);
     // gaining: the levels crossed, and what they opened
     const up = gainPlayerXp(save, playerXpFor(unlockLevel('forge')));
-    assert.deepEqual(up, { xp: playerXpFor(unlockLevel('forge')), before: 1, level: unlockLevel('forge'), opened: ['catchUp', 'forge'] });
+    assert.deepEqual(up, { xp: playerXpFor(unlockLevel('forge')), before: 1, level: unlockLevel('forge'), opened: ['beginner', 'catchUp', 'advanced', 'forge'] });
     assert.deepEqual(gainPlayerXp(save, 1), { xp: 1, before: unlockLevel('forge'), level: unlockLevel('forge'), opened: [] });
     assert.equal(gainPlayerXp(save, -50).xp, 0, 'never less');
     // the day's hunt, won: the most a fight gives

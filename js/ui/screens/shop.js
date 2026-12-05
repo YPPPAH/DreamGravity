@@ -3,6 +3,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { h, button, icon, num } from '../dom.js';
 import { packSize, packOdds } from '../../game/packs.js';
 import { packImg } from './packs.js';
+import { isOpen, unlockLevel } from '../../game/player.js';
 
 const FOR_SALE = Object.keys(T.packs).filter((id) => T.packs[id].price != null);
 
@@ -17,7 +18,7 @@ function openOdds(ui, id) {
         h('div', { class: 'odds-top' }, packImg(id), h('p', { class: 'odds-count' }, h('strong', null, packSize(id)), ' creatures')),
         h('ul', { class: 'odds-list' },
             odds.map(([r, share]) => h('li', null, plate(r), h('strong', null, pct(share)))),
-            pack.extra ? h('li', { class: 'odds-extra' }, plate(pack.extra.rarity), h('strong', null, `${pack.extra.pct}%`), h('span', { class: 'soft' }, 'one extra card')) : null),
+            pack.extra ? h('li', { class: 'odds-extra', title: 'One extra card, in that many packs of a hundred' }, plate(pack.extra.rarity), h('strong', null, `${pack.extra.pct}%`)) : null),
         h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' }))),
     { cls: 'sheet--small' });
 }
@@ -28,11 +29,13 @@ export function shopScreen(ui) {
     const offer = (id) => {
         const pack = T.packs[id];
         const short = pack.price > s.coins;
-        return h('div', { class: 'offer', data: { pack: id } },
+        const shut = !isOpen(s, id);                // the player's level has not opened it: it shows, with the level in place of the price
+        return h('div', { class: `offer ${shut ? 'is-shut' : ''}`.trim(), data: { pack: id } },
             h('button', { type: 'button', class: 'offer-pack', onClick: () => openOdds(ui, id), 'aria-label': `${pack.name}: what is in it` }, packImg(id)),
             h('h3', { class: 'head head--small offer-name' }, pack.name),
-            button([icon('coin', 'Coins'), ` ${num(pack.price)}`], () => { if (ui.act({ type: 'buyPack', pack: id })) ui.toast(`${pack.name} bought. It is in the chest.`); },
-                { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(pack.price - s.coins)} coins short` : `Buy a ${pack.name}` }));
+            shut ? button(`Level ${unlockLevel(id)}`, () => {}, { cls: 'offer-buy offer-level', disabled: true, title: `Opens at level ${unlockLevel(id)}` })
+                : button([icon('coin', 'Coins'), ` ${num(pack.price)}`], () => { if (ui.act({ type: 'buyPack', pack: id })) ui.toast(`${pack.name} bought. It is in the chest.`); },
+                    { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(pack.price - s.coins)} coins short` : `Buy a ${pack.name}` }));
     };
     return {
         el: h('section', { class: 'screen shop' },

@@ -217,6 +217,28 @@ def t_superior():
     return c
 
 
+# The tier named Superior, above Rare. Its first border is the one Uncommon wears today (t_superior),
+# so this is that border edited: a second, dotted line inside the first, a stud on every corner and a
+# line round the picture, in colours no other tier has. `look` picks the colours.
+SUPERIOR_LOOKS = {
+    'ember': ('#ffb066', '#b8521a', '#2c1a10', '#ffe08a', ('#fff0c8', '#ff9a3a', '#a8441a')),
+    'indigo': ('#a8a0ff', '#3a2f9a', '#181638', '#e6ecf8', ('#ecebff', '#7a6cf0', '#3a2f9a')),
+    'green': ('#8ae89a', '#2a8a44', '#16281c', '#ffd24a', ('#fff3c0', '#ffd24a', '#b8861a')),
+}
+SUPERIOR_LOOK = 'ember'
+
+
+def t_superior2(look=None):
+    hi, lo, panel, line, (gl, gm, gd) = SUPERIOR_LOOKS[look or SUPERIOR_LOOK]
+    c = Card()
+    base(c, hi, lo, panel, artline=line)
+    for i, (x, y) in enumerate(ring_pts(2)):
+        c.put(x, y, line if i % 2 == 0 else lo)
+    studs(c, pal(L=gl, m=gm, D=gd))
+    tag(c, 'SUPERIOR', D, lo, GEM5, gem(gl, gm, gd))
+    return c
+
+
 def t_rare():
     c = Card()
     base(c, '#86c0ff', '#2a5cc8', '#1c2748', artline='#2a5cc8')
@@ -583,7 +605,7 @@ def t_prismatic():
 
 
 TIERS = [('junk', t_junk), ('basic', t_basic), ('worn', t_worn), ('common', t_common),
-         ('uncommon', t_superior), ('rare', t_rare), ('exotic', t_exotic), ('epic', t_epic), ('heroic', t_heroic), ('elite', t_elite),
+         ('uncommon', t_superior), ('rare', t_rare), ('superior', t_superior2), ('exotic', t_exotic), ('epic', t_epic), ('heroic', t_heroic), ('elite', t_elite),
          ('legendary', t_legendary), ('mythic', t_mythic), ('ancient', t_ancient), ('divine', t_divine),
          ('celestial', t_celestial), ('transcendent', t_transcendent), ('godly', t_godly),
          ('unique', t_unique), ('secret', t_secret), ('limited', t_limited), ('event', t_event), ('cursed', t_cursed),

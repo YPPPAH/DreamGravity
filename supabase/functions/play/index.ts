@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4c60890deb2892862055d14f2db60a0dbfc0d9e1a34361e0f113bd5151f62f77","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"61b8a9b59913fa0270ce9d0026563a2948c9359c1339f9feae5f1207bcdeb8ef","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -30,7 +30,7 @@ var T = {
     xpPow: 1.5,
     // the highest level a card of that rarity reaches; a rarity not listed has none. (Junk is the
     // crafting materials, which have no levels at all.)
-    max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35 }
+    max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40 }
   },
   // Catching up. A card that fights in the squad while its level is below the highest level any of
   // the player's cards has reached takes this share of the Farm's XP until it is level with it. So a
@@ -62,10 +62,12 @@ var T = {
   // `mutation`: every card of that pack is a variation, golden or rainbow, by these odds in a hundred,
   // rolled for each card. A mutated pack is one of the packs that are sold, mutated: the same cards and tiers.
   packs: {
-    starter: { name: "Starter Pack", price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 } },
-    beginner: { name: "Beginner Pack", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, extra: { rarity: "junk", pct: 4 } },
-    mutated: { name: "Mutated Starter Pack", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 11, rare: 2 }, mutation: { gold: 85, rainbow: 15 } },
-    mutated_beginner: { name: "Mutated Beginner Pack", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, exotic: 1 }, mutation: { gold: 85, rainbow: 15 } }
+    starter: { name: "Starter Pack", price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 } },
+    beginner: { name: "Beginner Pack", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, superior: 1 }, extra: { rarity: "junk", pct: 4 } },
+    // (Uncommon, Rare and Superior; no creature is Superior yet, so until one is it gives Uncommon and Rare, two to one)
+    advanced: { name: "Advanced Pack", price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: "junk", pct: 4 } },
+    mutated: { name: "Mutated Starter Pack", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
+    mutated_beginner: { name: "Mutated Beginner Pack", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10, superior: 1 }, mutation: { gold: 85, rainbow: 15 } }
   },
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -148,7 +150,8 @@ var T = {
   // stage is worth a few hours of it, and an hour of fighting by hand about a day of it.
   // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
   // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
-  // before; `catchUp` is the faster Farm XP for cards below the player's best one.
+  // before; a pack (by its id) cannot be bought before, though one that was won or given can be
+  // opened; `catchUp` is the faster Farm XP for cards below the player's best one.
   player: {
     xpBase: 2500,
     xpStep: 50,
@@ -158,7 +161,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { catchUp: 5, forge: 15 }
+    unlocks: { beginner: 4, catchUp: 5, advanced: 10, forge: 15 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
@@ -179,7 +182,7 @@ var T = {
     maxRounds: 40
   },
   // The rarity ladder, the most common first. Common, Basic, Uncommon and Rare have cards; Junk is the
-  // crafting materials; the rest are ready for later.
+  // crafting materials; Superior is what the Advanced Pack is for and has no card yet; the rest are ready for later.
   //   valuePct  what a card's value is multiplied by
   //   weight    how often an expedition brings that rarity back, against the others (0: never; packs
   //             have odds of their own, see `packs`)
@@ -191,6 +194,7 @@ var T = {
     R("basic", "Basic", 110, 70, { top: "#fff6d2", bar: "#e6cf80", tag: "#e6cf80" }),
     R("uncommon", "Uncommon", 120, 50, { top: "#e8ffe8", bar: "#8ae89a", tag: "#8ae89a" }),
     R("rare", "Rare", 130, 36, { top: "#fff1c8", bar: "#86c0ff", tag: "#86c0ff" }),
+    R("superior", "Superior", 140, 28, { top: "#fff0dc", bar: "#ffb066", tag: "#ffb066" }),
     R("exotic", "Exotic", 150, 22, { top: "#e8fffa", bar: "#7ff0e0", tag: "#7ff0e0" }),
     R("epic", "Epic", 175, 13, { top: "#f4dcff", bar: "#e0a8ff", tag: "#e0a8ff" }),
     R("heroic", "Heroic", 200, 8, { top: "#fff1c8", topShadow: "#5a0812", bar: "#ff9a8a", tag: "#ff9a8a" }),
@@ -2010,6 +2014,7 @@ function run2(s, op, ctx) {
     case "buyPack": {
       const pack = T.packs[op.pack];
       if (!pack || pack.price == null) throw new Error("That pack is not for sale.");
+      if (!isOpen(s, op.pack)) throw new Error(`The ${pack.name} opens at level ${unlockLevel(op.pack)}.`);
       if (s.coins < pack.price) throw new Error(`You need ${pack.price - s.coins} more coins.`);
       s.coins -= pack.price;
       s.packs[op.pack] = (s.packs[op.pack] || 0) + 1;

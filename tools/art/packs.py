@@ -59,6 +59,12 @@ def _emblem_mutation(img, cx, cy, *_):
     img.put(cx, cy, '#ffffff')
 
 
+def _emblem_gem(img, cx, cy, *_):
+    """A cut gem in the colour of the tier after Rare: what the best pack may hold."""
+    g = ["..ooooooo..", ".oWWLLLLDo.", "oWWLLLLLDDo", "oLLLLLLDDDo", ".oLLLLDDDo.", "..oLLLDDo..", "...oLDDo...", "....oDo....", ".....o....."]
+    img.blit(g, pal(o='#0e3a3a', W='#ffffff', L='#7ff0e0', D='#2fa8a0'), cx - 5, cy - 4)
+
+
 def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
     img = Img(W, H)
     body_c, dark_c, light_c, trim_c = hx(body), hx(dark), hx(light), hx(trim)
@@ -105,13 +111,14 @@ def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner', 'mutated', 'mutated_beginner']
+IN_GAME = ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner']
 
 
 def build():
     designs = {
         'basic': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#f6c14a', _emblem_star),
         'beginner': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#f6c14a', _emblem_star),
+        'advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', '#ffd24a', _emblem_gem),
         'starter': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', '#e6ecf8', _emblem_sun, '#ffe07a', '#ffb347'),
         'mutated': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', '#ffd24a', _emblem_mutation),
         'mutated_beginner': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', '#e6ecf8', _emblem_mutation),

@@ -15,7 +15,7 @@ import { stageEnemies, stageInfo, stageMult, farmXp } from '../js/game/stages.js
 import { newSave } from '../js/game/save.js';
 import { applyOp, squadUnits, squadUids } from '../js/game/ops.js';
 import { coinsPerHour } from '../js/game/idle.js';
-import { playerLevel } from '../js/game/player.js';
+import { playerLevel, isOpen } from '../js/game/player.js';
 import { awayUids, returnsAt } from '../js/game/expeditions.js';
 
 const want = process.argv.slice(2);
@@ -136,7 +136,9 @@ function journey({ seed, days, sessions = 2, log = false }) {
 
     const openAll = () => {
         for (const e of [...save.expeditions]) if (returnsAt(e) <= wall) stats.items += op({ type: 'claimExpedition', no: e.no }).cards.length;
-        while (T.packs[PACK].price != null && save.coins >= T.packs[PACK].price) op({ type: 'buyPack', pack: PACK });
+        // coins go on the best pack the player's level has opened, as soon as there are enough for one
+        const best = Object.keys(T.packs).filter((id) => T.packs[id].price != null && isOpen(save, id)).sort((a, b) => T.packs[b].price - T.packs[a].price)[0];
+        while (best && save.coins >= T.packs[best].price) op({ type: 'buyPack', pack: best });
         for (const pack of Object.keys(T.packs)) {
             while (save.packs[pack] > 0) { op({ type: 'openPack', pack }); stats.packs++; }
         }

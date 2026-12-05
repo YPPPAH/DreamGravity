@@ -179,16 +179,21 @@ There are three ways to play, and each gives something different:
 - **Packs.** Two kinds, each three creatures of different elements. Each of the three rolls its
   tier by the pack's odds:
 
-  | Pack | Coins | Common | Basic | Uncommon | Rare | On top |
-  |---|---|---|---|---|---|---|
-  | Starter Pack | 150 | 60% | 27% | 11% | 2% | |
-  | Beginner Pack | 200 | | 60% | 30% | 10% | 4%: one material as a fourth card |
+  | Pack | Coins | Sold from player level | Common | Basic | Uncommon | Rare | Superior | On top |
+  |---|---|---|---|---|---|---|---|---|
+  | Starter Pack | 150 | 1 | 60% | 27% | 13% | | | |
+  | Beginner Pack | 200 | 4 | | 60% | 30% | 10% | (1) | 4%: one material as a fourth card |
+  | Advanced Pack | 400 | 10 | | | 60% | 30% | 10% | 4%: one material as a fourth card |
 
-  Starter Packs are also won by playing; the Beginner Pack is only sold. A press on a pack's
-  picture in the shop shows these odds. Equipment and blessings only come from expeditions.
-  The Beginner Pack's odds also name the tier after Rare (Exotic), at 1 against the 100 of the
-  others. No creature is Exotic yet, so it counts for nothing; the first Exotic creature added
-  to the card list starts coming out of that pack with no other change.
+  Starter Packs are also won by playing; the other two are only sold, and only from their level
+  (`player.unlocks`; a pack that was given, by the advent calendar say, can be opened at any level).
+  A pack that is not open yet shows in the shop with its level in place of its price. A press on a
+  pack's picture shows its odds. Equipment and blessings only come from expeditions.
+  Superior is the tier after Rare (value x1.4, highest level 40, an orange border of its own in
+  `tools/art/frames.py`). No creature is Superior yet, so that share counts for nothing: the
+  Advanced Pack gives Uncommon and Rare, two to one, and the Beginner Pack's 1 against 100 is
+  nothing. The first Superior creature added to the card list starts coming out of both packs with
+  no other change.
 - **Golden and rainbow cards.** A variation of a card is the same design with stronger stats and a
   look of its own: a golden card's stats count 1.25 times, a rainbow card's 1.5 times
   (`mutations` in the tuning file), and its value number rises with them. The card holds it as

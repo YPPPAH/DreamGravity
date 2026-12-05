@@ -238,6 +238,7 @@ function run(s, op, ctx) {
         case 'buyPack': {
             const pack = T.packs[op.pack];
             if (!pack || pack.price == null) throw new Error('That pack is not for sale.');
+            if (!isOpen(s, op.pack)) throw new Error(`The ${pack.name} opens at level ${unlockLevel(op.pack)}.`);
             if (s.coins < pack.price) throw new Error(`You need ${pack.price - s.coins} more coins.`);
             s.coins -= pack.price;
             s.packs[op.pack] = (s.packs[op.pack] || 0) + 1;

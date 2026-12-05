@@ -9,6 +9,7 @@ import { SCENES } from '../scenes.js';
 const PERKS = { catchUp: () => `Catching up: Farm XP x${T.catchUp.xpPct / 100}` };
 export function unlockName(id) {
     if (PERKS[id]) return PERKS[id]();
+    if (T.packs[id]) return T.packs[id].name;
     for (const scene of Object.values(SCENES)) if (scene.places[id]) return scene.places[id].name;
     return id;
 }

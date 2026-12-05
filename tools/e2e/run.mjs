@@ -188,7 +188,7 @@ async function walk(name) {
     const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.replace(/\s+/g, ' ').trim().toLowerCase()}:${el.dataset.mark}`));
     const mouth = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const c = r(document.querySelector('.place[data-place="cave"]')); const el = document.querySelector('.place-label[data-place="cave"]'); const t = r(el); return { in: t.left >= c.left + c.width * 0.18 && t.right <= c.right - c.width * 0.15 && t.top >= c.top + c.height * 0.3 && t.bottom <= c.bottom - c.height * 0.15, bg: getComputedStyle(el).backgroundColor, t: [t.left - c.left, t.top - c.top, t.width, t.height].map(Math.round), c: [c.width, c.height].map(Math.round) }; });
     check(mouth.in && mouth.bg === 'rgba(0, 0, 0, 0)', `the cave's stage should stand in the black of its mouth, with no plate behind it (${JSON.stringify(mouth)})`);
-    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:forge level 15: | mail:mailbox coming soon:', `only the cave (its stage), the Farm (asleep), the Forge (its level) and the mailbox (coming soon) should have something over them (${floating.join(' | ')})`);
+    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:level 15: | mail:mailbox coming soon:', `only the cave (its stage), the Farm (asleep), the Forge (its level) and the mailbox (coming soon) should have something over them (${floating.join(' | ')})`);
     check(/mark-sleep\.png$/.test(await page.locator('.place-label[data-place="farm"] img').getAttribute('src')), 'a stopped Farm should show z\'s');
     check(/Daily Hunt is open/.test(await page.locator('.place[data-place="cave"]').getAttribute('aria-label')) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), 'what a place holds should still be said to a screen reader');
     const steps = await page.evaluate(() => history.length);
@@ -263,9 +263,16 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'catchUp:is-shut:LV 5 Catching up: Farm XP x4 | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | catchUp:is-shut:LV 5 Catching up: Farm XP x4 | advanced:is-shut:LV 10 Advanced Pack | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
+    // the better packs are shut too: they show in the shop with their level in place of a price
+    await visit('shop');
+    const shut = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => `${el.dataset.pack}:${el.classList.contains('is-shut')}:${el.querySelector('.offer-buy').innerText.trim().toUpperCase()}:${el.querySelector('.offer-buy').disabled}`));
+    check(shut.join(' | ') === 'starter:false:150:false | beginner:true:LEVEL 4:true | advanced:true:LEVEL 10:true', `a new player should see the better packs shut, with their levels (${shut.join(' | ')})`);
+    check(/Beginner Pack opens at level 4/.test((await dg('__dg.store.dispatch({ type: "buyPack", pack: "beginner" })')).error || ''), 'and the rules should refuse to sell one');
+    await shot('shop-shut');
+    await leave();
     // the Forge's own address opens nothing either
     await page.evaluate(() => window.__dg.ui.go('forge'));
     check(await page.evaluate(() => document.querySelector('.placewrap').hidden && location.hash === '#/'), 'the address of a place that is not open yet should lead back to the world');
@@ -278,7 +285,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: Catching up: Farm XP x4, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: Beginner Pack, Catching up: Farm XP x4, Advanced Pack, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: one recipe, which needs a material of each element, none of them held yet
@@ -556,16 +563,25 @@ async function walk(name) {
     // ---- the shop: nothing but each pack's picture, its name, and its price on the button
     await visit('shop');
     await shot('shop');
-    check(await page.locator('.offer').count() === 2, 'the shop should sell two kinds of pack');
+    check(await page.locator('.offer').count() === 3 && await page.locator('.offer.is-shut').count() === 0, 'the shop should sell three kinds of pack, all open at this level');
     const offers = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => ({ pack: el.dataset.pack, text: el.innerText.replace(/\s+/g, ' ').trim(), off: el.querySelector('.offer-buy').disabled })));
     // (what is read off the screen is in capitals where the page draws it so)
-    check(JSON.stringify(offers.map((o) => [o.pack, o.text.toUpperCase()])) === JSON.stringify([['starter', 'STARTER PACK 150'], ['beginner', 'BEGINNER PACK 200']]), `an offer should be a name and a price and nothing else (${JSON.stringify(offers)})`);
-    check((await page.locator('.screen.shop').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'STARTER PACK 150 BEGINNER PACK 200', `and the shop should say nothing else (${JSON.stringify(await page.locator('.screen.shop').innerText())})`);
+    check(JSON.stringify(offers.map((o) => [o.pack, o.text.toUpperCase()])) === JSON.stringify([['starter', 'STARTER PACK 150'], ['beginner', 'BEGINNER PACK 200'], ['advanced', 'ADVANCED PACK 400']]), `an offer should be a name and a price and nothing else (${JSON.stringify(offers)})`);
+    check((await page.locator('.screen.shop').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'STARTER PACK 150 BEGINNER PACK 200 ADVANCED PACK 400', `and the shop should say nothing else (${JSON.stringify(await page.locator('.screen.shop').innerText())})`);
     // a press on the pack's picture shows what is in it
     await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
     await page.waitForSelector('.odds');
     const odds = (await page.locator('.odds-list').innerText()).replace(/\s+/g, ' ').trim();
-    check(odds === 'Basic 60% Uncommon 30% Rare 10% Junk 4% one extra card', `the Beginner Pack's sheet should give its odds (${odds})`);
+    check(odds === 'Basic 60% Uncommon 30% Rare 10% Junk 4%', `the Beginner Pack's sheet should give its odds, and no words (${odds})`);
+    await click('Close');
+    await page.locator('.offer[data-pack="advanced"] .offer-pack').click();
+    await page.waitForSelector('.odds');
+    const odds3 = (await page.locator('.odds-list').innerText()).replace(/\s+/g, ' ').trim();
+    check(odds3 === 'Uncommon 67% Rare 33% Junk 4%', `the Advanced Pack's sheet should give its odds (${odds3})`);
+    await shot('shop-odds-advanced');
+    await click('Close');
+    await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
+    await page.waitForSelector('.odds');
     await shot('shop-odds');
     await click('Close');
     const buy = page.locator('.offer[data-pack="starter"] .offer-buy');
@@ -600,7 +616,7 @@ async function walk(name) {
         await page.waitForSelector('.items .held-pack');
         const lying = await page.evaluate(() => [...document.querySelectorAll('.items .held-pack')].map((b) => `${b.dataset.pack} ${b.querySelector('.held-n').textContent}`));
         const packsNow = await dg('__dg.store.save.packs');
-        check(lying.join() === ['starter', 'beginner', 'mutated', 'mutated_beginner'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
+        check(lying.join() === ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
         check(await page.locator('.chest .panel--call').count() === 0, 'the Items tab needs no second "a pack is waiting" above it');
         // a golden and a rainbow card beside a plain one of the same rolls: drawn here to look at, never put in the save
         const looks = await page.evaluate(async () => {
@@ -834,7 +850,7 @@ async function walk(name) {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
     check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
-    check(await page.locator('.wiki-pack').count() === 4 && /Common 60%/.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /4 of 100 packs/.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
+    check(await page.locator('.wiki-pack').count() === 5 && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Junk 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
     for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Combos', /burn/i, 'the combos'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();

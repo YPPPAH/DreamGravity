@@ -42,8 +42,16 @@ test('a first request makes a new game, and packs get their numbers from the sha
 
 test('a Beginner Pack is bought and opened on the server, and its extra card gets a number like the rest', async () => {
     const w = world();
+    for (const [pack, name] of [['beginner', 'Beginner Pack'], ['advanced', 'Advanced Pack']]) {
+        const shut = await w.send('ana', [{ type: 'buyPack', pack }]);
+        assert.equal(shut.body.results[0].error, `The ${name} opens at level ${unlockLevel(pack)}.`, 'a new player\'s level has not opened it');
+    }
+    const lv = w.data();
+    lv.saves.ana.data.player = { xp: playerXpFor(unlockLevel('beginner')) };
+    w.store.set(lv);
     const poor = await w.send('ana', [{ type: 'buyPack', pack: 'beginner' }]);
-    assert.match(poor.body.results[0].error, /more coins/, 'a new player cannot afford one');
+    assert.match(poor.body.results[0].error, /more coins/, 'at its level, a player without the coins still cannot buy one');
+    assert.match((await w.send('ana', [{ type: 'buyPack', pack: 'advanced' }])).body.results[0].error, /Advanced Pack opens at level/, 'and the better pack stays shut');
     let extras = 0;
     let made = 0;
     for (let i = 0; i < 120; i++) {
@@ -51,6 +59,7 @@ test('a Beginner Pack is bought and opened on the server, and its extra card get
         await w.send(user, []);
         const v = w.data();
         v.saves[user].data.coins = T.packs.beginner.price;          // as if earned on the Farm
+        v.saves[user].data.player = { xp: playerXpFor(unlockLevel('beginner')) };
         w.store.set(v);
         const r = await w.send(user, [{ type: 'buyPack', pack: 'beginner' }, { type: 'openPack', pack: 'beginner' }]);
         assert.deepEqual(r.body.results.map((x) => x.error), [undefined, undefined]);

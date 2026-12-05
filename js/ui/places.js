@@ -41,7 +41,7 @@ export const PLACES = {
 
 const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };
 /** A place the player's level has not opened yet says the level it opens at. */
-const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { name: true, text: `Level ${unlockLevel(id)}` } });
+const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { text: `Level ${unlockLevel(id)}` } });
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');        // equipment, blessings and materials: the Library's second index
 /** Whether the Forge can make something now. */

@@ -4,6 +4,16 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.21.0', date: '2026-12-05', title: 'A third pack',
+        notes: [
+            'New: the Advanced Pack, sold from level 10. Uncommon and Rare creatures, and Superior ones once there are some.',
+            'New tier: Superior, above Rare, with a border of its own. No card has it yet.',
+            'The Beginner Pack is sold from level 4.',
+            'The Starter Pack no longer holds Rare creatures.',
+            'A card\'s details no longer offer the squad\'s slots: that is done on the Squad tab.',
+        ],
+    },
+    {
         v: '0.20.0', date: '2026-12-05', title: 'Your own level',
         notes: [
             'You have a level of your own, in the top bar. Every fight won gives XP for it.',
@@ -49,15 +59,6 @@ export const CHANGELOG = [
             'A card can be in several teams. The Best squad button is gone.',
             'The outpost is tidier: only the cave shows words, its next stage.',
             'The Farm shows swords while it runs and z\'s while it is stopped.',
-        ],
-    },
-    {
-        v: '0.17.0', date: '2026-12-04', title: 'Own numbers for golden and rainbow cards',
-        notes: [
-            'Golden and rainbow cards are numbered by themselves: a design has a plain #1, a golden #1 and a rainbow #1.',
-            'The golden and rainbow cards you have got new numbers, counted from 1.',
-            'The Plaza is a village now, with houses round the square.',
-            'The advent calendar fills its whole menu, and its presents are pressed to open them.',
         ],
     },
 ];

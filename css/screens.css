@@ -16,6 +16,9 @@
 .offer-buy { width: 100%; white-space: nowrap; }
 .offer-buy .ico { height: 21px; vertical-align: -4px; }
 .offer-buy:disabled .ico { opacity: .55; }
+/* a pack the player's level has not opened: its picture darker, the level in place of the price */
+.offer.is-shut .pack-img { filter: brightness(.55) saturate(.6); }
+.offer-level:disabled { color: #8fcaff; opacity: 1; }
 /* what a pack holds: a bar with a slice per rarity, as wide as its odds */
 .odds-top { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; }
 .odds-count { margin: 0; font-weight: 600; color: var(--plain); }
