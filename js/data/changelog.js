@@ -10,6 +10,7 @@ export const CHANGELOG = [
             'A fight won by hand gives far more than a Farm win. New stages and the Daily Hunt give the most.',
             'Levels open things: catching up at level 5, the Forge at level 15.',
             'Your level starts from the stages you have beaten and the Farm fights you have had.',
+            'From now on the game loads a new version by itself, once no battle or sheet is open.',
         ],
     },
     {

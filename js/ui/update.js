@@ -1,0 +1,121 @@
+// Keeps an open game on the newest build. The page asks its host for js/data/build.js now and then
+// (never from the browser's cache); when the build number there is higher than the one running (it goes
+// up with every change to the page: tools/stamp-page.mjs), the game
+// loads itself again: at once if nothing is open, else as soon as the battle or sheet in the way is
+// closed. Before it does, every file the page has loaded is fetched afresh, so the new page is not
+// put together from new and old files out of the browser's cache.
+// The server needs no part in this: it is the page's own files that say what the newest build is.
+import { BUILD } from '../data/build.js';
+
+const CHECK_MS = 5 * 60 * 1000;      // an open game asks this often
+const HURRY_MS = 30 * 1000;          // ... and this often while the server says this page is behind
+const SEEN_MS = 60 * 1000;           // coming back into sight asks too, at most this often
+const REFRESH_MS = 15 * 1000;        // the longest the new files are waited for
+const KEY = 'dreamgravity.updatedTo';
+const BASE = new URL('../../', import.meta.url).href;
+const FILES = /\.(js|css|png|html|json|woff2?|ttf|svg|ico)$/;
+
+// (the list of what the page has loaded is what gets fetched afresh: room for all of it)
+if (typeof performance.setResourceTimingBufferSize === 'function') performance.setResourceTimingBufferSize(4000);
+
+/** The build number the host serves now, or null when it cannot be told. */
+export async function latestBuild() {
+    const res = await fetch(new URL('js/data/build.js', BASE), { cache: 'no-store' });
+    if (!res.ok) return null;
+    const n = Number(/BUILD = (\d+);/.exec(await res.text())?.[1]);
+    return Number.isInteger(n) ? n : null;
+}
+
+/** Whether the host has a newer build than the one running. @returns {Promise<number|null>} its number, or null */
+export async function newerBuild() {
+    const n = await latestBuild();
+    return n != null && n > BUILD ? n : null;
+}
+
+/** Fetches the page and every file it has loaded past the browser's cache, which keeps the new copies. */
+export async function refreshFiles() {
+    const urls = new Set([location.href.split('#')[0]]);
+    for (const e of performance.getEntriesByType('resource')) {
+        const url = e.name.split(/[?#]/)[0];
+        if (url.startsWith(BASE) && FILES.test(url)) urls.add(url);
+    }
+    const all = Promise.allSettled([...urls].map((url) => fetch(url, { cache: 'reload' }).then((r) => r.arrayBuffer())));
+    await Promise.race([all, new Promise((done) => setTimeout(done, REFRESH_MS))]);
+    return urls.size;
+}
+
+/** Loads the game again as build `to`, with fresh files. */
+export async function loadAgain(to) {
+    await refreshFiles();
+    try { sessionStorage.setItem(KEY, String(to)); } catch { /* no storage: the reload still happens */ }
+    location.reload();
+}
+
+/** The build this tab has already loaded itself again for, if it is still not on it (else null). */
+export const triedFor = () => { try { return Number(sessionStorage.getItem(KEY)) || null; } catch { return null; } };
+try { if (triedFor() && triedFor() <= BUILD) sessionStorage.removeItem(KEY); } catch { /* no storage */ }
+
+/**
+ * Watches for a newer build while the game is open.
+ * @param {object} o
+ * @param {() => boolean} o.busy    something is open that a reload would break into (a battle, a sheet)
+ * @param {() => boolean} o.behind  the server has said this page is too old for it
+ * @param {() => Promise} o.sync    sends the moves still waiting
+ * @param {(text: string) => void} o.toast
+ * @param {(text: string) => void} o.cover   hides the game behind one line while the new files come
+ * @returns {{ tick(): void, check(): Promise<number|null>, readonly target: number|null }}
+ */
+export function watchBuild({ busy, behind, sync, toast, cover }) {
+    let target = null;                        // the newer build the host has
+    let askedAt = Date.now();
+    let asking = false;
+    let applying = false;
+    let told = null;                          // what the player was told, and for which build
+
+    async function check() {
+        if (asking || applying) return target;
+        asking = true;
+        askedAt = Date.now();
+        try {
+            const n = await newerBuild();
+            if (n && n > (target || 0)) target = n;
+        } catch { /* no connection: asked again later */ } finally { asking = false; }
+        step();
+        return target;
+    }
+
+    async function apply() {
+        applying = true;
+        cover('Updating the game');
+        try { await sync(); } catch { /* what could not be sent is sent by the new page's first request, or was never accepted */ }
+        await loadAgain(target);
+    }
+
+    /** With a newer version known: load it now, or say why not yet. */
+    function step() {
+        if (!target || applying) return;
+        if (triedFor() === target) {
+            // this tab has loaded itself again for it once and is still on the old build (the host gave
+            // old files): it does not go round in circles, the player is asked instead
+            if (told !== `${target}!`) { told = `${target}!`; toast('A new version is out. Reload the page to get it.'); }
+            return;
+        }
+        if (busy()) {
+            if (told !== `${target}`) { told = `${target}`; toast('A new version is out. The game loads it when you close this.'); }
+            return;
+        }
+        apply();
+    }
+
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - askedAt >= SEEN_MS) check(); });
+
+    return {
+        /** Once a second. */
+        tick() {
+            if (Date.now() - askedAt >= (behind() ? HURRY_MS : CHECK_MS)) check();
+            else step();
+        },
+        check,
+        get target() { return target; },
+    };
+}

@@ -36,6 +36,8 @@ img { max-width: none; }
 /* ---------------------------------------------------------------- shell */
 .app { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100vh; height: 100dvh; }
 .boot { margin: 40px 16px; font-family: var(--pixel); font-size: 16px; text-transform: uppercase; }
+/* over everything while a newer build is being loaded */
+.update-cover { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); text-align: center; }
 .top { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--line); border-bottom: 2px solid var(--panel-hi); }
 .brand { padding: 2px 0 3px; background: none; border: 0; cursor: pointer; font-family: var(--pixel); font-weight: 700; font-size: 16px; text-transform: uppercase; white-space: nowrap; color: var(--gold); }
 /* the name gives way before the coins, the packs or the gear do */

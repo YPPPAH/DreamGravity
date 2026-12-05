@@ -961,6 +961,40 @@ async function walk(name) {
     await click('Close');
     await shot('perfect');
 
+    // ---- a newer build on the host: the game loads it by itself, but not while something is open
+    {
+        await leave();
+        // (the host's answer to "which version is the newest" is made up; the page's own files stay as they are)
+        const route = (r) => (r.request().resourceType() === 'fetch' ? r.fulfill({ contentType: 'text/javascript', body: 'export const BUILD = 999999;\n' }) : r.continue());
+        await page.route('**/js/data/build.js', route);
+        await toastGone().catch(() => {});
+        await page.evaluate(() => { window.__sameLoad = true; });
+        await page.locator('.top .lvl').click();
+        await page.waitForSelector('.level-sheet');
+        check(await page.evaluate(() => window.__dg.build.check()) === 999999, 'the game should see that the host has a newer build');
+        await page.getByText('A new version is out. The game loads it when you close this.').waitFor({ timeout: 4000 }).catch(() => check(false, 'with a sheet open, the new version should be announced'));
+        await page.waitForTimeout(1500);
+        check(await page.evaluate(() => window.__sameLoad === true), 'and the game should not load itself again under an open sheet');
+        const fetched = [];
+        const seen = (r) => { if (r.resourceType() === 'fetch' && /\.(js|css|png|html)$/.test(r.url().split('?')[0])) fetched.push(r.url()); };
+        page.on('request', seen);
+        await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
+        await page.waitForFunction(() => window.__sameLoad !== true && window.__dg?.build, null, { timeout: 30000 }).catch(() => check(false, 'once the sheet is closed, the game should load itself again'));
+        page.off('request', seen);
+        const names = fetched.map((u) => u.replace(/^.*?\/\/[^/]+\//, ''));
+        check(['index.html', 'js/ui/main.js', 'js/game/ops.js', 'css/base.css', 'assets/icon/coin.png'].every((f) => names.includes(f)) && names.length > 60, `before that it should fetch its files afresh, code and pictures (${names.length} files)`);
+        await page.waitForSelector('.world');
+        // the page is still the old one here (the made-up host never had a newer one): it does not go round in circles
+        await page.evaluate(() => { window.__sameLoad = true; });
+        await page.evaluate(() => window.__dg.build.check());
+        await page.getByText('A new version is out. Reload the page to get it.').waitFor({ timeout: 4000 }).catch(() => check(false, 'a game that is still old after loading itself again should ask the player, once'));
+        await page.waitForTimeout(1500);
+        check(await page.evaluate(() => window.__sameLoad === true), 'and not load itself a second time');
+        await page.unroute('**/js/data/build.js', route);
+        // and a host that serves this very build, or an older one, changes nothing
+        check(await page.evaluate(async () => (await import('./js/ui/update.js')).newerBuild()) === null, 'the build the page is on should not count as newer');
+    }
+
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
     note(`${n} screenshots, ${problems.length} page problems`);
     await page.context().close();

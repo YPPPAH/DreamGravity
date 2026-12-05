@@ -243,6 +243,18 @@ There are three ways to play, and each gives something different:
   address leads back to the world, and the server refuses its moves (`craft` for the Forge). To open
   something else by level, add its id there. A save from before levels (version 10) starts with the
   XP of the stages it has beaten and of the Farm fights it has had.
+- **Staying on the newest build.** The page has a build number (`js/data/build.js`) that goes up by
+  one with every change to any of its files: `node tools/stamp-page.mjs` gives it, and a test fails
+  when the page changed and that was not run. An open game asks its host for that file every five
+  minutes and when it comes back into sight, never from the browser's cache (`js/ui/update.js`). When
+  the number there is higher than its own, the game loads itself again: at once if nothing is open, else as soon as
+  the battle or sheet in the way is closed (a line says so meanwhile). Before it does, it fetches the
+  page and every file it has loaded past the browser's cache, so the new page is not put together
+  from new and old files. A game that is still old after that (the host gave old files) does not try a
+  second time; it asks the player to reload. When the server says the page is behind, it asks every
+  half minute; and the start screen for "different versions" puts itself right the same way.
+  The version number has no part in it, so a small fix reaches open games without a new version.
+  (A game opened before this was in, 0.19.1 or older, has to be reloaded by hand one last time.)
 - **Catching up.** (Open from player level 5.) A card in the squad whose level is below the highest level among all your cards
   gains Farm XP four times as fast (`catchUp.xpPct` in the tuning file) until it is level with that
   card, or at its own limit. So a new card swapped into the squad draws level with the others in
@@ -319,6 +331,7 @@ After a change, run the tests and the balance report:
 
 ```
 node --test "tests/*.test.js"
+node tools/stamp-page.mjs         # after any change to the page: gives it its next build number (a test fails without it)
 node tools/balance.mjs            # early game, creature balance, a 30-day player, growth per block
 node tools/battle-cli.mjs 5 1 careful 6 ember_fox,river_otter,wild_boar    # read one battle as text
 ```

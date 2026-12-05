@@ -20,6 +20,7 @@ import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
 import { connectCloud } from './cloud.js';
 import { preloadImages } from './preload.js';
+import { watchBuild, newerBuild, loadAgain, triedFor } from './update.js';
 
 const SYNC_SECONDS = 30;
 // Away from the game (AFK): the others see it over the player's head. That is nobody touching the game
@@ -32,6 +33,24 @@ let running = null;                           // { stop() } once the game has st
 
 function fatal(title, text, ...extra) {
     fill(app, h('section', { class: 'screen fatal' }, h('h1', { class: 'title' }, title), h('p', { class: 'plain' }, text), ...extra));
+}
+
+/**
+ * The game cannot start because the page and the server are on different versions. It puts itself
+ * right without the player: a page that is behind loads the new one as soon as the host has it, and a
+ * page that is ahead asks the server again every half minute.
+ */
+function waitForVersions(stale) {
+    const again = async () => {
+        try {
+            if (!stale) { location.reload(); return; }
+            const n = await newerBuild();
+            if (n) { await loadAgain(n); return; }
+        } catch { /* no connection: asked again */ }
+        setTimeout(again, 30000);
+    };
+    // (a page that has just loaded itself again and is still behind waits before it tries once more)
+    setTimeout(again, stale && !triedFor() ? 0 : 30000);
 }
 
 async function boot() {
@@ -60,7 +79,7 @@ async function boot() {
             syncClock(first.now);
             save = first.save;
         } catch (e) {
-            if (e?.updating) fatal(e.stale ? 'The game was updated' : 'The game is being updated', e.message, retry);
+            if (e?.updating) { fatal(e.stale ? 'The game was updated' : 'The game is being updated', e.message, retry); waitForVersions(e.stale); }
             else fatal('No connection', `The game's server could not be reached. (${e.message})`, retry);
             return;
         }
@@ -384,7 +403,17 @@ function start(save, backend) {
         showAway();
         checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
+        build.tick();
     }
+
+    // a newer build on the host: the game loads it by itself, once nothing is open that a reload would break into
+    const build = watchBuild({
+        busy: () => ui.busy,
+        behind: () => store.stale,
+        sync: () => store.sync(),
+        toast: (text) => ui.toast(text),
+        cover: (text) => document.body.append(h('div', { class: 'update-cover', role: 'status' }, h('p', { class: 'boot' }, text))),
+    });
 
     const brand = h('button', { type: 'button', class: 'brand', onClick: () => closePlace() }, 'DreamGravity');
     // the version is a button: it opens the list of what changed, and says NEW until that was looked at
@@ -501,7 +530,7 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, get world() { return world; }, lobby, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     checkAway();                              // (a game opened out of sight arrives with the mark)
