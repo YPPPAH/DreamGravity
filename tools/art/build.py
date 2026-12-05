@@ -180,11 +180,12 @@ MAP_HEADER = """\
 // art pixels, with (0, 0) at the top left of the land.
 //
 // Written by tools/art/build.py from tools/art/worldmap.py, which draws the pictures: change the map
-// there, not here. Which of the places can be visited is the game's business (js/ui/screens/map.js).
+// there, not here.
 //
 //   size     the land (assets/map/ground.png), [width, height]
 //   places   by id: `name` as the name plate says it, and its picture (assets/map/<id>.png), drawn with
-//            its top left at `at`, `size` wide and high
+//            its top left at `at`, `size` wide and high; `open` when it can be gone to (the others are
+//            coming soon). Whether the player's level lets them go is the game's business (js/ui/screens/map.js).
 """
 
 
@@ -206,16 +207,10 @@ def build_map(sheets):
         img, (x, y) = place['img'], place['at']
         if not (0 <= x and 0 <= y and x + img.w <= w and y + img.h <= h):
             sys.exit(f'world map: {pid} does not fit on the land: at {(x, y)}, {img.w}x{img.h}')
-        if y < 12:
-            sys.exit(f'world map: {pid} is too near the top for its name plate')
-        for other, (ox, oy, ow, oh) in boxes.items():
-            # two name plates (each sits over the middle of its place) must not meet
-            if abs((x + img.w / 2) - (ox + ow / 2)) < 50 and abs(y - oy) < 14:
-                sys.exit(f'world map: the name plates of {pid} and {other} would overlap')
-        boxes[pid] = (x, y, img.w, img.h)
+        boxes[pid] = (x, y, img.w, img.h)            # (worldmap.check has seen that the name plates have room)
         img.save(os.path.join(ASSETS, 'map', f'{pid}.png'))
         whole.paste(img, x, y)
-        entry = {'name': place['name'], 'at': [x, y], 'size': [img.w, img.h]}
+        entry = {'name': place['name'], 'at': [x, y], 'size': [img.w, img.h], **({'open': True} if pid in worldmap.OPEN else {})}
         lines.append(f'        {json.dumps(pid)}: {json.dumps(entry, separators=(", ", ": "))}')
     # a place that has left the map, or changed its name, leaves no picture behind
     keep = {'ground.png'} | {f'{pid}.png' for pid in made['places']}
@@ -311,11 +306,14 @@ def main():
     square = plaza.build(ROOT, SHEETS)                 # the Plaza: its pictures and js/data/plaza.js
     import library
     room = library.build(ROOT, SHEETS)                 # the Library's inside: its pictures and js/data/library.js
+    import forest
+    wood = forest.build(ROOT, SHEETS)                  # the Forest: its pictures and js/data/forest-scene.js
 
     print(outpost)
     print(land)
     print(square)
     print(room)
+    print(wood)
     print('sheets in', SHEETS)
 
 

@@ -29,6 +29,7 @@ WAYS = (                                                              # the path
     [(46, 47), (56, 50), (66, 50), (76, 47), (86, 44), (95, 41), (103, 40)],             # outpost - the pond's pier
     [(128, 50), (121, 55), (113, 60), (107, 66), (105, 74), (107, 82), (112, 88), (120, 90)],   # pond - neighborhood, down the river
     [(84, 92), (93, 92), (100, 91), (107, 90), (117, 90), (130, 91), (146, 90), (158, 91)],     # plaza - neighborhood, over the bridge, and on as its lane
+    [(44, 99), (38, 98), (33, 96)],                                                       # plaza - forest, into the woods
 )
 WOODS = (                                                             # forest, as outlines
     [(0, 0), (130, 0), (124, 7), (112, 11), (100, 14), (90, 12), (80, 15), (73, 22), (71, 32), (66, 38), (40, 40), (17, 52), (13, 62), (0, 70)],
@@ -510,6 +511,28 @@ def plaza():
     return im
 
 
+def forest():
+    """The Forest: dark old trees round a mossy clearing, a ring of grey stones standing in it."""
+    im = Img(W, H)
+    x0, y0 = 4, 78
+    cx, cy = x0 + 19, y0 + 17
+    paint(im, ell(cx, cy, 14, 8), '#2f5e3a')                               # the clearing, in the trees' shade
+    paint(im, ell(cx, cy, 11.5, 6.4), '#4b8a47')
+    paint(im, ell(cx - 1, cy - 1, 7, 3.5), '#5ea052')
+    for dx, dy, r, seed in ((3, 8, 4.4, 301), (12, 5, 4.8, 302), (23, 4, 4.6, 303), (34, 7, 4.4, 308)):
+        stand(im, tree(seed, r, dark=.5), x0 + dx, y0 + dy, False)
+    ring = sorted((int(round(cx + math.cos(a) * 8.5)), int(round(cy + math.sin(a) * 4.6))) for a in (math.pi * 2 * (i + .5) / 6 for i in range(6)))
+    for x, y in sorted(ring, key=lambda q: q[1]):                          # the old stones, the far ones first
+        paint(im, rect(x - 1, y - 4, x + 2, y + 1), D)
+        paint(im, rect(x, y - 3, x + 1, y), STONE_L)
+        paint(im, rect(x + 1, y - 3, x + 1, y), STONE)
+    paint(im, rect(cx - 2, cy - 1, cx + 2, cy + 1), D)                     # the flat stone in the middle
+    paint(im, rect(cx - 1, cy, cx + 1, cy), STONE)
+    for dx, dy, r, seed in ((0, 22, 4.2, 304), (38, 22, 4.4, 305), (6, 31, 4.4, 306), (32, 31, 4.6, 307)):
+        stand(im, tree(seed, r, dark=.42), x0 + dx, y0 + dy, False)
+    return im
+
+
 def neighborhood():
     """Five small houses along a lane, each with a roof of its own colour. The lane is the land's, like every path."""
     im = Img(W, H)
@@ -526,23 +549,42 @@ def neighborhood():
 
 
 # ------------------------------------------------------------------ the whole
+def plate(pid, p):
+    """About where the game sets a place's name plate, in map pixels: (left, top, right, bottom). Two lines,
+    the name over a word or two; as wide as the longer at about 4 map pixels a letter."""
+    mid = p['at'][0] + p['img'].w / 2
+    wide = max(len(p['name']), len('Coming soon') if pid not in OPEN else len('Go there')) * 4 + 6
+    return (mid - wide / 2, p['at'][1] - 16, mid + wide / 2, p['at'][1] - 1)
+
+
 def check(places):
-    """Stops if a place leaves no room for the name plate the game sets over its middle."""
-    boxes = {pid: (p['at'][0], p['at'][1], p['img'].w, p['img'].h) for pid, p in places.items()}
-    for pid, (x, y, w, h) in boxes.items():
-        mid = x + w / 2
-        if x < 0 or x + w > W or y + h > H or y < 14 or not 28 <= mid <= W - 28:
+    """Stops if a place leaves no room for its name plate, or a plate would cover another plate or place."""
+    for pid, p in places.items():
+        (x, y), w, h = p['at'], p['img'].w, p['img'].h
+        l, t, r, b = plate(pid, p)
+        if x < 0 or x + w > W or y + h > H or t < 0 or l < 0 or r > W:
             sys.exit(f'world map: {pid} at {(x, y)}, {w}x{h}, leaves no room for its name plate')
-        for other, (ox, oy, ow, _) in boxes.items():
-            if other > pid and abs(mid - (ox + ow / 2)) < 52 and abs(y - oy) < 26:
+        for other, q in places.items():
+            if other == pid:
+                continue
+            ol, ot, orr, ob = plate(other, q)
+            if other > pid and l < orr and ol < r and t < ob and ot < b:
                 sys.exit(f'world map: the name plates of {pid} and {other} would overlap')
+            qx, qy = q['at']
+            # the middle of a place is what a finger presses: no plate may lie over it
+            cx, cy = qx + q['img'].w / 2, qy + q['img'].h / 2
+            if l - 2 <= cx <= r + 2 and t - 2 <= cy <= b + 2:
+                sys.exit(f'world map: the name plate of {pid} would cover {other}')
+
+
+OPEN = {'outpost', 'plaza', 'forest'}          # the places that can be gone to: the rest say "Coming soon" (js/ui/screens/map.js)
 
 
 def build():
-    """The land and the four places: {'size', 'ground', 'places': {id: {'name', 'img', 'at'}}}."""
+    """The land and the five places: {'size', 'ground', 'places': {id: {'name', 'img', 'at'}}}."""
     places = {}
     for pid, name, draw in (('outpost', 'Outpost', outpost), ('pond', 'Fishing Pond', pond), ('plaza', 'Plaza', plaza),
-                            ('neighborhood', 'Neighborhood', neighborhood)):
+                            ('neighborhood', 'Neighborhood', neighborhood), ('forest', 'Forest', forest)):
         img, at = fit(draw())
         places[pid] = {'name': name, 'img': img, 'at': at}
     check(places)

@@ -9,6 +9,7 @@
 import { OUTPOST as O } from '../data/outpost.js';
 import { hashSeed } from '../game/rng.js';
 import { h, pix, icon } from './dom.js';
+import { CARDS } from '../data/cards.js';
 import { makeGrid, findPath, nearestOpen } from './path.js';
 import { TEST } from './platform.js';
 
@@ -23,6 +24,9 @@ const HINT_PX = 56;                     // screen pixels the hint under the worl
 const SLACK = 2;                        // a tap this many art pixels beside a place's picture still counts
 const KEY_TELL_MS = 700;                // walking with the keys, the others are told where the hero is this often
 const MOMENT_MS = 3200;                 // how long a picture stays over a player's head
+const ACT_MS = TEST ? 60 : 520;         // a fight on the map: how long each move shows
+const END_MS = TEST ? 200 : 1300;       // ... and how long its end stays before it clears
+const BUBBLE_MS = TEST ? 5000 : 3600;   // how long a loot bubble stays (the walk-through looks at it)
 const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star' };       // what happened -> the icon shown for it
 // Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
 // down so the names do not cover each other. A crowd at the cave is a group, not a pile, and nobody
@@ -211,6 +215,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
 
     function dropActor(a) {
         clearTimeout(a.saidTimer);
+        a.pet?.el.remove();
         a.el.remove();
         a.tag.remove();
         actors.splice(actors.indexOf(a), 1);
@@ -343,10 +348,12 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
                 others.set(p.key, o);
                 settle(o.actor, p.x, p.y);
                 rest(o.actor, p.afk);
+                setPet(o.actor, p.pet);
                 continue;
             }
             dress(o.actor, p.name, p.look);
             rest(o.actor, p.afk);
+            setPet(o.actor, p.pet);
             if (o.n === p.n) continue;
             o.n = p.n;
             const a = o.actor;
@@ -408,6 +415,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         let busy = false;
         keysMoved = false;
         for (const a of actors) busy = step(a, dt, t) || busy;
+        busy = follow(dt) || busy;
         camera();
         nearby();
         if (keysMoved) {
@@ -564,6 +572,162 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
     document.addEventListener('keyup', (e) => { held.delete(e.key); }, { signal: off.signal });
     window.addEventListener('blur', () => held.clear(), { signal: off.signal });
 
+    // ------------------------------------------------------------ the Forest: wild creatures, the one brought, fights
+    const mini = (id) => O.minis[id] || [20, 16];
+    const wilds = new Map();             // key -> { el, id, x, y }
+    let onWild = () => {};
+    /**
+     * The creatures standing about: [{ key, cardId, x, y, level, big, plate }] (x, y: where the feet are).
+     * A tap on one calls the handler with its key. `big` draws it twice as large (the boss).
+     */
+    function setCreatures(list, onTap) {
+        onWild = onTap || onWild;
+        const keep = new Set();
+        for (const c of list) {
+            keep.add(c.key);
+            const sig = `${c.cardId}|${c.x}|${c.y}|${c.level}|${c.big ? 1 : 0}|${c.plate || ''}`;
+            const old = wilds.get(c.key);
+            if (old && old.sig === sig) continue;
+            old?.el.remove();
+            const [w, ht] = mini(c.cardId).map((v) => v * (c.big ? 2 : 1));
+            const el = thing('button', `wild ${c.big ? 'wild--big' : ''}`.trim(), [c.x - w / 2, c.y - ht], [w, ht], c.y,
+                { type: 'button', data: { wild: c.key, card: c.cardId }, 'aria-label': `${CARDS[c.cardId]?.name || 'A creature'}, level ${c.level}`, tabindex: '-1' });
+            el.append(pix(`assets/mini/${c.cardId}.png`, ''), h('span', { class: 'wild-plate' }, c.plate || `Lv ${c.level}`));
+            if (hashSeed('face', c.key) % 2) el.classList.add('is-turned');
+            el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onWild(c.key); });
+            things.append(el);
+            wilds.set(c.key, { el, sig, id: c.cardId, x: c.x, y: c.y });
+        }
+        for (const [key, w] of wilds) if (!keep.has(key)) { w.el.remove(); wilds.delete(key); }
+    }
+
+    // the creature a player brought walks a little behind them (each actor may have one: its `pet`)
+    function setPet(a, id) {
+        id = id && CARDS[id]?.kind === 'creature' && O.minis[id] ? id : null;
+        if ((a.pet?.id || null) === id) return;
+        a.pet?.el.remove();
+        a.pet = null;
+        if (!id) return;
+        const [w, ht] = mini(id);
+        const el = thing('span', 'buddy', [0, 0], [w, ht], 0, { 'aria-hidden': 'true' });
+        el.append(pix(`assets/mini/${id}.png`, ''));
+        things.append(el);
+        a.pet = { el, id, x: a.x - 14, y: a.y + 2, w, h: ht };
+        placePet(a);
+        wake();
+    }
+    function placePet(a) {
+        const b = a.pet;
+        b.el.style.setProperty('--x', Math.round(b.x - b.w / 2));
+        b.el.style.setProperty('--y', Math.round(b.y - b.h));
+        b.el.style.zIndex = String(Math.round(b.y));
+        b.el.classList.toggle('is-turned', b.x > a.x + 2);
+    }
+    /** Moves each creature brought towards its place behind its player. @returns whether one is still on its way */
+    function follow(dt) {
+        let busy = false;
+        for (const a of actors) {
+            const b = a.pet;
+            if (!b || b.el.hidden) continue;
+            const back = { down: [0, -11], up: [0, 9], side: [a.flip ? 15 : -15, 1] }[a.dir] || [-14, 2];
+            const [tx, ty] = [a.x + back[0], a.y + back[1]];
+            const d = Math.hypot(tx - b.x, ty - b.y);
+            if (d < 0.6) continue;
+            const go = Math.min(d, SPEED * 1.15 * dt + (d > 60 ? d - 60 : 0));       // never left far behind
+            b.x += (tx - b.x) / d * go;
+            b.y += (ty - b.y) / d * go;
+            placePet(a);
+            busy = true;
+        }
+        return busy;
+    }
+
+    /** Walks the hero up to `away` art pixels beside a point (a creature), then calls `then`, facing it. */
+    function approach([x, y], then, away = 40) {
+        const side = hero.x <= x ? -1 : 1;
+        const spot = nearestOpen(grid, x + side * away, y + 1) || nearestOpen(grid, x - side * away, y + 1) || nearestOpen(grid, x, y + 14);
+        if (!spot) return;
+        walkTo(spot, () => { hero.run = false; turn(hero, side < 0 ? 'right' : 'left'); draw(hero); then?.(); });
+    }
+
+    /**
+     * Plays a fight where it happens, from its events (js/game/battle.js): `units` are the fighters with
+     * where they stand, [{ id, cardId, maxHp, x, y, turned, big }] (id as in the events). Health bars and
+     * numbers rise over them; a creature that falls fades, and with `escape` the last one of side 1 left
+     * standing runs off instead. @returns a promise kept when it is over and cleared away
+     */
+    function playFight({ units, events, escape = false }) {
+        const stage = h('div', { class: 'fight-life', 'aria-hidden': 'true' });
+        things.append(stage);
+        const by = new Map();
+        for (const u of units) {
+            const [w, ht] = mini(u.cardId).map((v) => v * (u.big ? 2 : 1));
+            const fill = h('i');
+            const el = thing('span', `fighter ${u.side === 1 ? 'fighter--foe' : ''} ${u.turned ? 'is-turned' : ''} ${u.big ? 'fighter--big' : ''}`.replace(/\s+/g, ' ').trim(), [u.x - w / 2, u.y - ht], [w, ht], u.y + 1);
+            el.append(pix(`assets/mini/${u.cardId}.png`, ''), h('span', { class: 'fighter-hp' }, fill));
+            stage.append(el);
+            by.set(u.id, { ...u, el, fill, hp: u.maxHp });
+        }
+        const pop = (u, text, cls) => {
+            const n = h('span', { class: `fight-num ${cls}` }, text);
+            n.style.setProperty('--x', u.x);
+            n.style.setProperty('--y', u.y - mini(u.cardId)[1] * (u.big ? 2 : 1) - 2);
+            stage.append(n);
+            setTimeout(() => n.remove(), 900);
+        };
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        return (async () => {
+            let winner = null;
+            for (const e of events) {
+                const u = by.get(e.unit);
+                if (e.t === 'action' && u) {
+                    u.el.classList.remove('is-acting');
+                    void u.el.offsetWidth;
+                    u.el.classList.add('is-acting');
+                    await wait(ACT_MS);
+                } else if (e.t === 'damage' && u) {
+                    u.hp = e.hp;
+                    u.fill.style.width = `${Math.max(0, Math.round(e.hp * 100 / u.maxHp))}%`;
+                    if (e.lost > 0 || e.amount > 0) pop(u, `-${e.lost ?? e.amount}`, e.strong ? 'is-strong' : e.weak ? 'is-weak' : '');
+                    u.el.classList.remove('is-hit');
+                    void u.el.offsetWidth;
+                    u.el.classList.add('is-hit');
+                } else if (e.t === 'heal' && u) {
+                    u.hp = e.hp;
+                    u.fill.style.width = `${Math.max(0, Math.round(e.hp * 100 / u.maxHp))}%`;
+                    if (e.amount > 0) pop(u, `+${e.amount}`, 'is-heal');
+                } else if (e.t === 'death' && u) {
+                    u.el.classList.add('is-down');
+                } else if (e.t === 'end') {
+                    winner = e.winner;
+                }
+            }
+            if (escape && winner === 1) {
+                for (const u of by.values()) if (u.side === 1 && u.hp > 0) { u.el.classList.add('is-fleeing'); pop(u, 'Escaped!', 'is-word'); }
+            }
+            await wait(END_MS);
+            stage.remove();
+            return winner;
+        })();
+    }
+
+    /** Words (and pictures) floating up over a point for a moment: what a fight gave. */
+    function bubble([x, y], parts, { lost = false, ms = BUBBLE_MS } = {}) {
+        const el = h('div', { class: `loot-bubble ${lost ? 'is-lost' : ''}`.trim(), role: 'status' }, parts);
+        el.style.setProperty('--x', Math.round(x));
+        el.style.setProperty('--y', Math.round(y));
+        tags.append(el);
+        // over a creature at the edge of the screen it is moved in, to be read whole
+        // (measured by its middle and its own width: it is still small as it pops up)
+        const b = el.getBoundingClientRect();
+        const v = view.getBoundingClientRect();
+        const [left, right] = [b.left + b.width / 2 - el.offsetWidth / 2, b.left + b.width / 2 + el.offsetWidth / 2];
+        const shift = Math.max(0, v.left + 4 - left) - Math.max(0, right - (v.right - 4));
+        if (shift) el.style.marginLeft = `${Math.round(shift)}px`;
+        setTimeout(() => el.classList.add('is-going'), ms - 500);
+        setTimeout(() => el.remove(), ms);
+    }
+
     // ------------------------------------------------------------ the training ring
     // Three against three would be a heap in a ring this size, so one of each side spars at a time
     // and the fighters change every few seconds.
@@ -652,6 +816,24 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
             hint.textContent = text || '';
         },
         setRing,
+        setCreatures,
+        /** The creature the player brought to walk behind the hero (its design), or null. */
+        setBuddy(id) { setPet(hero, id); },
+        /** Hides a creature brought (while it fights): the hero's, or another player's by key. */
+        holdBuddy(on, key = null) {
+            const a = key ? others.get(key)?.actor : hero;
+            if (!a?.pet) return;
+            a.pet.el.hidden = !!on;
+            if (!on) { a.pet.x = a.x - 14; a.pet.y = a.y + 2; placePet(a); wake(); }
+        },
+        /** Where another player is drawn, by key, or null. */
+        playerAt(key) { const a = others.get(key)?.actor; return a ? [a.x, a.y] : null; },
+        approach,
+        playFight,
+        bubble,
+        /** The creatures standing about, as drawn: [{ key, cardId, x, y }] */
+        get creatures() { return [...wilds].map(([key, w]) => ({ key, cardId: w.id, x: w.x, y: w.y })); },
+        get buddy() { return hero.pet && { cardId: hero.pet.id, x: hero.pet.x, y: hero.pet.y, hidden: hero.pet.el.hidden }; },
         /** Which place's menu is open: its open picture shows meanwhile. */
         setOpen(id) {
             if (id === openPlace) return;
@@ -687,7 +869,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         get near() { return near; },
         get hero() { return { x: hero.x, y: hero.y, moving: hero.moving }; },
         /** The other players as they are drawn: [{ key, name, look, x, y, moving, afk }] */
-        get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving, afk: a.away })); },
+        get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving, afk: a.away, pet: a.pet?.id || null })); },
         stop() {
             clearInterval(idle);
             clearInterval(ringTimer);

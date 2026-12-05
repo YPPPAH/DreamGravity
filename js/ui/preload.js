@@ -25,15 +25,15 @@ export function preloadImages() {
         ...(OUTPOST.farm.dummySize ? ['assets/world/dummy.png'] : []),
         ...OUTPOST.hero.looks.map((look) => `assets/world/hero-${look}.png`),      // the cloaks other players wear
         // the Plaza and the Library are a step away: their pictures are fetched ahead, so they are there at once
-        ...[SCENES.plaza, SCENES.library].flatMap((scene) => [scene.ground, scene.front, scene.tile, ...Object.values(scene.places).map((p) => p.sprite), ...scene.props.map((p) => p.sprite)].map((name) => sceneArt(scene, name))),
+        ...[SCENES.plaza, SCENES.library, SCENES.forest].flatMap((scene) => [scene.ground, scene.front, scene.tile, ...Object.values(scene.places).map((p) => p.sprite), ...scene.props.map((p) => p.sprite)].map((name) => sceneArt(scene, name))),
         'assets/map/ground.png', ...Object.keys(WORLDMAP.places).map((id) => `assets/map/${id}.png`),        // the world map
     ];
-    for (const url of urls) {
+    for (const url of new Set(urls)) {          // (the Forest's trees are a few pictures used many times)
         const img = new Image();
         img.decoding = 'async';
         img.src = url;
         img.decode?.().catch(() => {});       // have it ready to draw, not only downloaded
         kept.push(img);
     }
-    return urls.length;
+    return new Set(urls).size;
 }

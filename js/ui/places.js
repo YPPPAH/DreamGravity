@@ -19,9 +19,12 @@ import { tripsScreen, timeLeft } from './screens/expeditions.js';
 import { settingsScreen } from './screens/settings.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
+import { campScreen } from './screens/camp.js';
+import { buddyOf } from '../game/forest.js';
+import { awayUids } from '../game/expeditions.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
-// js/data/outpost.js, js/data/plaza.js or js/data/library.js; settings is the gear in the top bar. (A place
+// js/data/outpost.js, js/data/plaza.js, js/data/library.js or js/data/forest-scene.js; settings is the gear in the top bar. (A place
 // that leads somewhere else to walk around in, like the Library's door, opens nothing and is not here.)
 export const PLACES = {
     shop: { title: 'Shop', screen: shopScreen },
@@ -36,6 +39,7 @@ export const PLACES = {
     farm: { title: 'Farm', screen: farmScreen },
     map: { title: 'World map', screen: mapScreen },
     advent: { title: 'Advent', screen: adventScreen },
+    camp: { title: 'Camp', screen: campScreen },
     settings: { title: 'Settings', screen: settingsScreen },
 };
 
@@ -66,6 +70,7 @@ export function worldInfo(save) {
     const next = stageInfo(save.progress.cleared + 1);
     const back = backNow(save);
     const waiting = adventWaiting(save, dateKey()).length;
+    const buddy = buddyOf(save, awayUids(save));
     const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
     const info = {
         chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards` },
@@ -85,6 +90,9 @@ export function worldInfo(save) {
         wiki: { status: 'What is worth knowing' },
         orb: { status: 'What anybody has found' },
         door: { status: 'To the Plaza' },
+        // the Forest
+        camp: { status: buddy ? CARDS[save.cards[buddy.c].id].name : 'No creature with you' },
+        den: { status: 'The boss comes here' },
         advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened' } : { status: 'Closed' },
     };
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
@@ -94,6 +102,7 @@ export function worldInfo(save) {
 /** The next thing worth doing, in one line, or null. It stands in for a tutorial. `scene` is where the player is. */
 export function worldHint(save, scene = 'outpost') {
     if (scene === 'library') return null;
+    if (scene === 'forest') return buddyOf(save, awayUids(save)) ? 'Tap a creature to fight it.' : 'Pick the creature you bring at the Camp.';
     if (scene !== 'outpost') return adventWaiting(save, dateKey()).length ? 'A present of the advent calendar is waiting under the tree.' : null;
     if (!Object.keys(save.cards).length) return packsHeld(save) ? 'Your first pack is in the chest. Tap the chest.' : 'The shop sells packs of creatures.';
     if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest.';

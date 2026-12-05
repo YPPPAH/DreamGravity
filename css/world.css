@@ -215,10 +215,65 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .map-label.is-soon { background: rgba(13, 15, 31, .8); color: #cfd3ea; }
 .map-label.is-soon i { color: #9aa0c0; }
 
+/* ---------------------------------------------------------------- the Forest
+   wild creatures standing about (each a button), the creature the player brought, fights played where they
+   happen, and what a won fight gave floating up */
+.wild { padding: 0; border: 0; background: none; cursor: pointer; }
+.wild > img, .buddy > img, .fighter > img { display: block; width: 100%; height: 100%; }
+.wild.is-turned > img, .fighter.is-turned > img, .buddy.is-turned > img { transform: scaleX(-1); }
+.wild::before {                                  /* its shadow */
+    content: ''; position: absolute; left: 15%; right: 15%; bottom: calc(-1 * var(--px)); height: calc(3 * var(--px));
+    border-radius: 50%; background: rgba(13, 15, 31, .3); z-index: -1;
+}
+.wild:hover > img, .wild:focus-visible > img { filter: drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff); }
+.wild-plate {
+    position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -2px); padding: 0 3px;
+    background: rgba(13, 15, 31, .78); color: #fff; font: 700 10px/1.25 var(--read); white-space: nowrap; pointer-events: none;
+}
+.wild--big .wild-plate { color: var(--gold); font-size: 11px; }
+.buddy { pointer-events: none; }
+.fight-life { position: absolute; inset: 0; pointer-events: none; }
+.fighter-hp {
+    position: absolute; left: 50%; bottom: calc(100% + 2px); width: max(28px, 100%); height: 5px; transform: translateX(-50%);
+    background: #2a1a24; box-shadow: 0 0 0 1px #0d0f1f;
+}
+.fighter-hp > i { display: block; width: 100%; height: 100%; background: #5fd36a; transition: width .25s steps(4); }
+.fighter--foe .fighter-hp > i { background: #ff6b5e; }
+.fighter.is-acting { animation: fighter-lunge .32s steps(4); }
+.fighter.is-turned.is-acting { animation-name: fighter-lunge-left; }
+.fighter.is-hit > img { animation: fighter-hit .3s steps(3); }
+.fighter.is-down { opacity: 0; transition: opacity .5s steps(4) .2s; }
+.fighter.is-fleeing { transform: translateX(calc(40 * var(--px))); opacity: 0; transition: transform .9s steps(9), opacity .9s steps(4) .3s; }
+@keyframes fighter-lunge { 50% { transform: translateX(calc(4 * var(--px))); } }
+@keyframes fighter-lunge-left { 50% { transform: translateX(calc(-4 * var(--px))); } }
+@keyframes fighter-hit { 0%, 66% { filter: brightness(2.2); } }
+.fight-num {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -100%);
+    font: 700 13px/1 var(--read); color: #fff; text-shadow: 1px 1px 0 #0d0f1f, -1px 1px 0 #0d0f1f, 1px -1px 0 #0d0f1f, -1px -1px 0 #0d0f1f;
+    animation: fight-num .9s steps(9) forwards; z-index: 3200;
+}
+.fight-num.is-strong { color: #ffd24a; font-size: 15px; }
+.fight-num.is-weak { color: #b9bdd6; }
+.fight-num.is-heal { color: #7cf08a; }
+.fight-num.is-word { color: #fff1c8; font-size: 12px; }
+@keyframes fight-num { to { transform: translate(-50%, calc(-100% - 18px)); opacity: 0; } }
+.loot-bubble {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, calc(-100% - 6px));
+    display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+    background: #fff1c8; color: #1d1a2a; box-shadow: 0 0 0 2px #0d0f1f; font: 700 12px/1.2 var(--read); white-space: nowrap;
+    animation: loot-in .32s steps(4);
+}
+@keyframes loot-in { from { transform: translate(-50%, -100%) scale(.5); opacity: 0; } }
+.loot-bubble .ico { height: 18px; }
+.loot-bubble .loot-art { height: 18px; width: auto; }
+.loot-bubble > span { display: inline-flex; align-items: center; gap: 2px; }
+.loot-bubble.is-going { opacity: 0; transition: opacity .5s steps(4); }
+.loot-bubble.is-lost { background: #d8dcef; }
+
 /* every sheet that pops up over the game gets the same wooden frame */
 .sheet { border: 4px solid var(--wood); box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--wood-lo), inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45); }
 
 @media (prefers-reduced-motion: reduce) {
-    .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on, .nametag-said.is-on, .zzz > i { animation: none; }
+    .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on, .nametag-said.is-on, .zzz > i, .fighter, .fighter > img, .fight-num, .loot-bubble { animation: none !important; }
     .strip > img { animation: none !important; }
 }

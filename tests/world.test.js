@@ -6,6 +6,9 @@ import { OUTPOST as O } from '../js/data/outpost.js';
 import { WORLDMAP as M } from '../js/data/worldmap.js';
 import { LIBRARY as L } from '../js/data/library.js';
 import { PLAZA } from '../js/data/plaza.js';
+import { FOREST as F } from '../js/data/forest-scene.js';
+import { SPOTS } from '../js/game/forest.js';
+import { T } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { makeGrid, nearestOpen, lineOpen, findPath, reachable } from '../js/ui/path.js';
 
@@ -119,22 +122,61 @@ test('the outpost: every picture the data names is there', { skip: !existsSync(a
     }
 });
 
-test('the world map: four places on the land, each with room for its name plate', () => {
+test('the world map: five places on the land, each with room for its name plate', () => {
     const [W, H] = M.size;
-    assert.deepEqual(Object.keys(M.places), ['outpost', 'pond', 'plaza', 'neighborhood']);
-    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Fishing Pond', 'Plaza', 'Neighborhood']);
+    assert.deepEqual(Object.keys(M.places), ['outpost', 'pond', 'plaza', 'neighborhood', 'forest']);
+    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Fishing Pond', 'Plaza', 'Neighborhood', 'Forest']);
+    assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'plaza', 'forest'], 'the places that can be gone to');
     const list = Object.entries(M.places);
     for (const [id, p] of list) {
         assert.ok(p.at[0] >= 0 && p.at[1] >= 12 && p.at[0] + p.size[0] <= W && p.at[1] + p.size[1] <= H, `${id} is on the land, with room above it`);
         assert.ok(p.size[0] >= 16 && p.size[1] >= 12, `${id} is large enough to press`);
+        // the name plate over the middle of its top: two lines, the name and "Go there" or "Coming soon"
+        const plate = (q) => { const mid = q.at[0] + q.size[0] / 2; const half = (Math.max(q.name.length, q.open ? 8 : 11) * 4 + 6) / 2; return [mid - half, q.at[1] - 16, mid + half, q.at[1] - 1]; };
+        const [l, t, r, b] = plate(p);
+        assert.ok(l >= 0 && r <= W, `${id}: its plate is on the land`);
         for (const [other, q] of list) {
-            if (other <= id) continue;
-            const dx = Math.abs(p.at[0] + p.size[0] / 2 - q.at[0] - q.size[0] / 2);
-            assert.ok(dx >= 50 || Math.abs(p.at[1] - q.at[1]) >= 14, `the name plates of ${id} and ${other} do not meet`);
+            if (other === id) continue;
+            const [ol, ot, or, ob] = plate(q);
+            if (other > id) assert.ok(!(l < or && ol < r && t < ob && ot < b), `the name plates of ${id} and ${other} do not meet`);
+            const [cx, cy] = [q.at[0] + q.size[0] / 2, q.at[1] + q.size[1] / 2];
+            assert.ok(!(cx >= l - 2 && cx <= r + 2 && cy >= t - 2 && cy <= b + 2), `the plate of ${id} leaves the middle of ${other} free to press`);
         }
     }
 });
 
 test('the world map: every picture the data names is there', { skip: !existsSync(asset('map/ground.png')) && 'the map has not been drawn yet' }, () => {
     for (const name of ['ground', ...Object.keys(M.places)]) assert.ok(existsSync(asset(`map/${name}.png`)), `assets/map/${name}.png`);
+});
+
+test('the Forest: ten Plazas large, and every spot of a wild creature and every place can be walked to', () => {
+    const grid = makeGrid(F);
+    assert.deepEqual([grid.cols * F.cell, grid.rows * F.cell], F.size);
+    assert.ok(F.size[0] * F.size[1] >= 9 * PLAZA.size[0] * PLAZA.size[1], 'about ten times the Plaza');
+    assert.deepEqual(F.view, PLAZA.view, 'seen at the scale of the Plaza, the view following the character');
+    assert.equal(F.spots.length, SPOTS.length, 'a spot for each the rules count');
+    assert.equal(F.spots.length, T.forest.rings.reduce((n, r) => n + r.spots, 0));
+    assert.deepEqual(Object.keys(F.places).sort(), ['camp', 'den', 'map']);
+    for (const [id, p] of Object.entries(F.places)) {
+        assert.ok(grid.openAt(...p.spot), `${id}: its spot is open`);
+        assert.ok(findPath(grid, F.spawn, p.spot), `${id}: it can be walked to`);
+        assert.ok(existsSync(asset(`forest/${p.sprite}.png`)), `assets/forest/${p.sprite}.png`);
+    }
+    // the rings grow stronger inwards: the outer spots stand farther from the middle than the inner ones
+    const far = (i) => Math.hypot(F.spots[i][0] - F.den[0], F.spots[i][1] - F.den[1]);
+    const ring = (r) => SPOTS.filter((s) => s.ring === r).map((s) => far(s.spot));
+    assert.ok(Math.min(...ring(0)) > Math.max(...ring(1)) && Math.min(...ring(1)) > Math.max(...ring(2)), 'outer, middle, inner');
+    for (const [i, [x, y]] of F.spots.entries()) {
+        assert.ok(findPath(grid, F.spawn, [x, y + 2]), `spot ${i} can be walked to`);
+        for (const [j, [u, v]] of F.spots.entries()) if (j < i) assert.ok(Math.hypot(x - u, y - v) >= 60, `spots ${j} and ${i} stand apart`);
+    }
+    for (const name of new Set([F.ground, F.front, F.tile, ...F.props.map((p) => p.sprite)])) assert.ok(existsSync(asset(`forest/${name}.png`)), `assets/forest/${name}.png`);
+});
+
+test('finding a way across the whole Forest is quick', () => {
+    const grid = makeGrid(F);
+    const t = performance.now();
+    for (const [x, y] of F.spots) assert.ok(findPath(grid, F.spawn, [x, y + 2]));
+    const ms = (performance.now() - t) / F.spots.length;
+    assert.ok(ms < 40, `one way takes ${ms.toFixed(1)} ms`);
 });

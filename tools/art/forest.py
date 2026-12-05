@@ -1,0 +1,442 @@
+"""The Forest: a wide wood the player walks through, where wild creatures stand and a boss now and then.
+
+Draws assets/forest/*.png and writes js/data/forest-scene.js. It is shown with the same code as the outpost
+and the Plaza (js/ui/world.js) and is far larger than a screen: the view follows the character. About ten
+times the Plaza's ground: three rings round a clearing with old standing stones in the middle (the boss's
+place), stronger towards it; the Camp (a tent and a campfire) by the way in, at the bottom.
+
+The trees are props, so a character walks in front of a trunk or behind a crown as they should. The
+spots where wild creatures stand (`spots`, the outer ring first, as js/game/forest.js counts them) are
+left clear of trees and can all be walked to.
+
+    python3 tools/art/build.py      # draws everything, this included
+"""
+import json
+import math
+import os
+import sys
+
+from px import D, Img, blend, col, lcg, sheet
+from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, GRASS_D, GRASS_L, LEAF, LEAF_D, LEAF_L, ROCK, ROCK_D, ROCK_L,
+                   STONE, STONE_D, STONE_DD, STONE_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, campfire, canopy, crop, crown, ell,
+                   fit, hero_sheet, outline, over, paint, poly, rect, shade, shadow, trunk)
+from plaza import fir
+
+W, H = 1264, 1136
+MID = (632, 540)                        # the middle of the boss's clearing
+RX, RY = 584, 500                       # the wood's floor: an egg this wide and high round the middle
+VIEW = (124, 200)                       # what a screen shows of it at least: the Plaza's scale
+SPAWN = (632, 968)
+RINGS = (14, 10, 6)                     # spots in each ring, from the edge in (T.forest.rings in js/data/tuning.js)
+RING_AT = (.82, .53, .27)               # how far out each ring's spots stand, 1 being the floor's edge
+INNER, MIDDLE = .38, .68                # where the rings meet, as far out
+CLEAR = .17                             # the boss's clearing
+STONES = 9                              # standing stones round it
+CAMP = (528, 926)                       # the tent's top left
+FIRE = (690, 936)                       # the campfire's top left
+GATE = ((592, 905), (676, 902))         # two of the outer ring's spots stand by the way in, in sight of whoever arrives
+PATH_W = 7                              # half a path's width
+
+
+def reach(x, y):
+    """How far out a point is: 1 on the floor's edge, which wobbles a little."""
+    dx, dy = (x - MID[0]) / RX, (y - MID[1]) / RY
+    a = math.atan2(dy, dx)
+    return math.hypot(dx, dy) / (1 + .035 * math.sin(3 * a + .7) + .025 * math.sin(7 * a + 2.1))
+
+
+def at(d, a):
+    """The point that far out, at that angle (0: right, pi/2: down)."""
+    return (MID[0] + math.cos(a) * d * RX, MID[1] + math.sin(a) * d * RY)
+
+
+def spots():
+    """Where the wild creatures stand: the outer ring first, each ring round from the left."""
+    out = []
+    for ring, (n, d) in enumerate(zip(RINGS, RING_AT)):
+        gap = 1.1 if ring == 0 else 0       # the outer ring leaves the way in to the two by the gate
+        if ring == 0:
+            out.append(GATE[0])
+            n -= 2
+        for i in range(n):
+            a = math.pi / 2 + gap / 2 + (2 * math.pi - gap) * (i + .5) / n + ring * .31
+            x, y = at(d * (1 + .05 * math.sin(i * 2.3 + ring)), a)
+            out.append((int(round(x / CELL)) * CELL + 2, int(round(y / CELL)) * CELL + 3))
+        if ring == 0:
+            out.append(GATE[1])
+    return out
+
+
+def stones():
+    return [(int(at(CLEAR * .86, a)[0]), int(at(CLEAR * .86, a)[1])) for a in (math.pi * 2 * (i + .5) / STONES - math.pi / 2 for i in range(STONES))]
+
+
+# ------------------------------------------------------------------ the paths
+def ways():
+    """The paths, as lines of points: the way in up to the stones, and a round in each ring."""
+    lines = [[(SPAWN[0], H - 60), (SPAWN[0] - 6, 900), (SPAWN[0] + 8, 780), (SPAWN[0] - 4, 680), (MID[0], MID[1] + CLEAR * RY)]]
+    for d in (MIDDLE - .02, INNER - .05):
+        lines.append([at(d, math.pi * 2 * k / 48) for k in range(49)])
+    for a in (-.4, math.pi + .4, -math.pi / 2 - .1):   # a way from each round in towards the middle
+        lines.append([at(MIDDLE - .02, a), at(INNER - .05, a + .05), at(CLEAR + .02, a + .1)])
+    return lines
+
+
+def path_mask():
+    """Which pixels are path: a bytearray, W per row, and the distance a pixel is from one."""
+    mask = bytearray(W * H)
+    for line in ways():
+        for (x0, y0), (x1, y1) in zip(line, line[1:]):
+            lo_x, hi_x = int(min(x0, x1)) - PATH_W - 2, int(max(x0, x1)) + PATH_W + 2
+            lo_y, hi_y = int(min(y0, y1)) - PATH_W - 2, int(max(y0, y1)) + PATH_W + 2
+            vx, vy = x1 - x0, y1 - y0
+            ll = vx * vx + vy * vy or 1
+            for y in range(max(0, lo_y), min(H, hi_y + 1)):
+                for x in range(max(0, lo_x), min(W, hi_x + 1)):
+                    t = max(0, min(1, ((x - x0) * vx + (y - y0) * vy) / ll))
+                    wob = 1.2 * math.sin(x * .09 + y * .05)
+                    if math.hypot(x - (x0 + t * vx), y - (y0 + t * vy)) <= PATH_W + wob:
+                        mask[y * W + x] = 1
+    return mask
+
+
+# ------------------------------------------------------------------ the ground
+def ground(paths, floor):
+    """The floor: grass that grows darker and mossier towards the middle, the paths, the clearing."""
+    tile = canopy()
+    g = Img(W, H)
+    outer, inner, moss = col(GRASS), col('#4f9447'), col('#3f7c48')
+    light, dark = col(GRASS_L), col(GRASS_D)
+    flower = [col(c) for c in ('#fff4d6', '#ffd24a', '#ff9ac0', '#cfe6ff')]
+    dirt, dirt_l, dirt_d, dirt_dd = col(DIRT), col(DIRT_L), col(DIRT_D), col(DIRT_DD)
+    stone, stone_l, stone_d = col(STONE), col(STONE_L), col(STONE_D)
+    for y in range(H):
+        row = g.p[y]
+        trow = tile.p[y % 32]
+        for x in range(W):
+            i = y * W + x
+            if not floor[i]:
+                row[x] = trow[x % 32]
+                continue
+            d = reach(x, y)
+            h = ((x * 73856093) ^ (y * 19349663) ^ ((x // 9) * 83492791)) & 1023
+            if d < CLEAR:                                                    # the clearing: old flagstones in moss
+                ring = (d / CLEAR)
+                fx, fy = (x - MID[0]) // 7, (y - MID[1]) // 5
+                edge_ = (x - MID[0]) % 7 == 0 or (y - MID[1]) % 5 == 0
+                if ring > .86 or h < 120:
+                    c = moss
+                elif edge_:
+                    c = stone_d
+                else:
+                    c = stone_l if ((fx * 31 + fy * 17) % 7) == 0 else stone
+                row[x] = c
+                continue
+            if paths[i]:
+                near = not (paths[i - 1] and paths[i + 1] and paths[i - W] and paths[i + W])
+                row[x] = dirt_d if near and h & 1 else dirt_dd if h < 6 else dirt_l if h > 1010 else dirt
+                continue
+            k = max(0, min(1, (1 - d) / (1 - INNER)))
+            c = blend(outer, inner, k * .8) if d > INNER else blend(inner, moss, min(1, (INNER - d) / (INNER - CLEAR)))
+            blob = math.sin(x * .031 + math.sin(y * .02)) + math.sin(y * .043 + x * .011)
+            if blob > 1.25:
+                c = blend(c, light, .3)
+            elif blob < -1.3:
+                c = blend(c, dark, .35)
+            if h < 18:
+                c = dark
+            elif h < 26:
+                c = light
+            elif h == 1000 and d > INNER:
+                c = flower[(x + y) % 4]
+            row[x] = c
+    # the floor's edge sinks into the trees round it
+    for y in range(H):
+        for x in range(W):
+            i = y * W + x
+            if floor[i] and not all(floor[j] for j in (i - 6, i + 6, i - 6 * W, i + 6 * W) if 0 <= j < W * H):
+                g.p[y][x] = blend(g.p[y][x], col('#123a2a'), .3)
+    return g, tile
+
+
+# ------------------------------------------------------------------- things
+def tent():
+    """The Camp's tent: canvas over a ridge pole, its door open."""
+    im = Img(40, 30)
+    body = poly([(3, 28), (20, 3), (37, 28)])
+    shade(im, body, '#d9b77a', '#f0d6a0', '#b08a52', hd=2)
+    door = poly([(15, 28), (20, 12), (25, 28)])
+    paint(im, door, '#3a2a20')
+    paint(im, poly([(20, 12), (25, 28), (27, 28)]), '#c8a066')
+    paint(im, rect(19, 1, 20, 4), WOOD_D)
+    for x, y in ((8, 22), (31, 22), (13, 15), (27, 15)):
+        im.put(x, y, '#b08a52')
+    paint(im, rect(0, 28, 39, 28), WOOD_D)
+    paint(im, {(1, 29), (38, 29)}, WOOD_DD)
+    return fit(outline(im))[0]
+
+
+def stone(seed):
+    """A standing stone, moss at its foot."""
+    rnd = lcg(seed)
+    tall = 17 + int(next(rnd) * 6)
+    im = Img(12, tall + 2)
+    lean = next(rnd) * 1.6 - .8
+    body = poly([(2, tall), (2.5 + lean, 3), (5 + lean, 1), (8 + lean, 2), (9.5, tall)])
+    shade(im, body, ROCK, ROCK_L, ROCK_D, hd=2)
+    paint(im, {(x, y) for x, y in body if y >= tall - 2 and (x + y) % 2 == 0}, LEAF_D)
+    for y in range(5, tall - 3, 4):
+        im.put(5 + (y % 3), y, ROCK_D)
+    return fit(outline(im))[0]
+
+
+def altar():
+    """The flat stone in the middle where the boss stands."""
+    im = Img(34, 16)
+    top = ell(17, 6, 15, 5)
+    paint(im, rect(3, 6, 31, 12) | ell(17, 12, 14, 3.5), STONE_D)
+    shade(im, top, STONE, STONE_L, STONE_D)
+    for x, y in ((9, 5), (17, 4), (24, 7), (13, 8)):
+        im.put(x, y, '#8fe0d0')                                              # old marks, faintly lit
+    paint(im, {(x, 12 + (x % 3 == 0)) for x in range(4, 31, 3)}, STONE_DD)
+    return fit(outline(im))[0]
+
+
+TREE_KINDS = 10
+
+
+def tree(kind):
+    """One of the wood's trees, trunk and crown as one picture; the foot of the trunk at its bottom middle."""
+    if kind >= 6:
+        return fir(900 + kind * 37, 30 + (kind - 6) * 5)
+    c = crown(120 + kind * 13, 10 + kind % 3 * 2.2, dark=.1 + kind % 2 * .15)
+    t = trunk(8 + kind % 3)
+    im = Img(max(c.w, t.w) + 2, c.h + t.h - 4)
+    im.paste(t, (im.w - t.w) // 2, im.h - t.h)
+    im.paste(c, (im.w - c.w) // 2, 0)
+    return fit(im)[0]
+
+
+# ------------------------------------------------------------- putting it down
+PLACES = (
+    #   id     name         sprite    picture's top left            stands at                        faces
+    ('camp', 'Camp', 'tent', CAMP, (CAMP[0] + 20, CAMP[1] + 36), 'up'),
+    ('map', 'Campfire', 'campfire', FIRE, (FIRE[0] + 8, FIRE[1] + 26), 'up'),
+    ('den', 'Old Stones', 'altar', (MID[0] - 17, MID[1] - 8), (MID[0], MID[1] + 22), 'up'),
+)
+STRIPS = {'campfire': (4, 140)}
+
+
+def layout(paths, floor):
+    """Trees, stones and their feet: (props, solid cells as a set of (cx, cy))."""
+    rnd = lcg(4242)
+    sp = spots()
+    kept = [(s[0], s[1]) for s in sp] + [p[4] for p in PLACES] + [SPAWN]
+    props = []
+    solid = set()
+
+    def block(x0, y0, x1, y1):
+        for cy in range(y0 // CELL, y1 // CELL + 1):
+            for cx in range(x0 // CELL, x1 // CELL + 1):
+                solid.add((cx, cy))
+
+    def clear_of(x, y):
+        for sx, sy in kept:
+            if math.hypot(x - sx, y - sy) < 30 or (abs(x - sx) < 28 and 0 <= y - sy <= 60):
+                return False
+        if CAMP[0] - 30 <= x <= FIRE[0] + 50 and CAMP[1] - 30 <= y <= H:
+            return False
+        return True
+
+    trees = []
+    step = 30
+    for gy in range(40, H - 20, step):
+        for gx in range(20 + (gy // step % 2) * step // 2, W - 20, step):
+            x, y = int(gx + next(rnd) * 18 - 9), int(gy + next(rnd) * 14 - 7)
+            if not (0 <= x < W and 0 <= y < H) or not floor[y * W + x]:
+                continue
+            d = reach(x, y)
+            if d < CLEAR + .1 or d > .97:
+                continue
+            if any(paths[(y + dy) * W + x + dx] for dx in (-12, 0, 12) for dy in (-6, 0, 8) if 0 <= y + dy < H and 0 <= x + dx < W):
+                continue
+            if next(rnd) > (.62 if d > INNER else .5) or not clear_of(x, y):
+                continue
+            trees.append((x, y, int(next(rnd) * TREE_KINDS)))
+    pictures = {f'tree-{k}': tree(k) for k in range(TREE_KINDS)}
+    for x, y, k in trees:
+        im = pictures[f'tree-{k}']
+        props.append({'sprite': f'tree-{k}', 'img': im, 'at': (x - im.w // 2, y - im.h + 1), 'size': (im.w, im.h), 'base': y})
+        block(x - 4, y - 3, x + 4, y + 1)
+    for i, (x, y) in enumerate(stones()):
+        im = stone(77 + i)
+        props.append({'sprite': f'stone-{i % 4}', 'img': stone(77 + i % 4), 'at': (x - im.w // 2, y - im.h + 1), 'size': (im.w, im.h), 'base': y})
+        block(x - 5, y - 3, x + 5, y + 1)
+    camp_fire = campfire()
+    props_extra = {'campfire': camp_fire}
+    return props, solid, pictures, props_extra
+
+
+def walk_rows(floor, solid):
+    rows = []
+    alt = (MID[0] - 18, MID[1] - 6, MID[0] + 18, MID[1] + 8)                # the altar is stood beside, not on
+    tent_box = (CAMP[0] + 2, CAMP[1] + 18, CAMP[0] + 38, CAMP[1] + 30)
+    fire_box = (FIRE[0] + 1, FIRE[1] + 10, FIRE[0] + 15, FIRE[1] + 18)
+    for cy in range(H // CELL):
+        row = []
+        for cx in range(W // CELL):
+            x0, y0 = cx * CELL, cy * CELL
+            ok = (cx, cy) not in solid and all(floor[(y0 + dy) * W + x0 + dx] and reach(x0 + dx, y0 + dy) < .95 for dx in (-2, CELL + 1) for dy in (0, CELL - 1) if 0 <= x0 + dx < W)
+            for bx0, by0, bx1, by1 in (alt, tent_box, fire_box):
+                if bx0 - 2 <= x0 + CELL and x0 - 2 <= bx1 and by0 <= y0 + CELL - 1 and y0 <= by1:
+                    ok = False
+            row.append('1' if ok else '0')
+        rows.append(''.join(row))
+    return rows
+
+
+def check_layout(rows, places, sp, front):
+    def is_open(x, y):
+        return 0 <= y // CELL < len(rows) and 0 <= x // CELL < len(rows[0]) and rows[y // CELL][x // CELL] == '1'
+
+    if not is_open(*SPAWN):
+        sys.exit(f'forest: the start {SPAWN} is not on open ground')
+    seen = {(SPAWN[0] // CELL, SPAWN[1] // CELL)}
+    todo = list(seen)
+    while todo:
+        cx, cy = todo.pop()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (cx + dx, cy + dy)
+            if q not in seen and is_open(q[0] * CELL, q[1] * CELL):
+                seen.add(q)
+                todo.append(q)
+    for pid, p in places.items():
+        sx, sy = p['spot']
+        if (sx // CELL, sy // CELL) not in seen:
+            sys.exit(f'forest: {pid} is used from {p["spot"]}, which cannot be walked to')
+    for i, (x, y) in enumerate(sp):
+        if (x // CELL, y // CELL) not in seen:
+            sys.exit(f'forest: spot {i} at {(x, y)} cannot be walked to')
+        if any(front.get(px_, py_)[3] for px_ in range(x - 10, x + 10) for py_ in range(y - 20, y + 1)):
+            sys.exit(f'forest: spot {i} is under the trees in front')
+        for j, (ox, oy) in enumerate(sp[:i]):
+            if math.hypot(x - ox, y - oy) < 60:
+                sys.exit(f'forest: spots {j} and {i} stand too close together')
+    return len(seen)
+
+
+HEADER = """\
+// The Forest: a wide wood the player walks through, where wild creatures stand (js/game/forest.js). It is
+// read like the outpost and the Plaza (js/data/outpost.js and js/data/plaza.js say what each part means),
+// with these things more:
+//
+//   spots     where the wild creatures stand, [x, y] where their feet are; spot 0 first, as the rules
+//             count them (the outer ring first)
+//   den       where the boss stands, [x, y], in the middle of the old stones
+//
+// Written by tools/art/build.py (tools/art/forest.py), which also draws the pictures: change it there.
+"""
+
+
+def _flat(value):
+    return json.dumps(value, separators=(', ', ': '))
+
+
+def build(root, sheets):
+    """Draws everything, writes js/data/forest-scene.js, and returns one line saying what was made."""
+    out_dir = os.path.join(root, 'assets', 'forest')
+    os.makedirs(out_dir, exist_ok=True)
+    floor = bytearray(W * H)
+    for y in range(H):
+        for x in range(W):
+            if reach(x, y) <= 1:
+                floor[y * W + x] = 1
+    paths = path_mask()
+    g, tile = ground(paths, floor)
+    props, solid, pictures, extra = layout(paths, floor)
+    front = Img(W, H)
+    for k, x in enumerate(range(60, W - 40, 19)):                              # firs along the bottom, in front of everything
+        y = int(MID[1] + RY * 1.0 + 30 + (k % 3) * 3)
+        if y < H - 2 and not (SPAWN[0] - 40 < x < SPAWN[0] + 40):
+            im = fir(1500 + k, 30 + (k * 7) % 9)
+            front.paste(im, x - im.w // 2, min(H - 1, y) - im.h)
+    for p in props:                                                            # each tree's shadow on the ground
+        x, y = p['at'][0] + p['size'][0] // 2, p['base']
+        r = p['size'][0] * .4
+        for yy in range(int(y - 2), int(y + 3)):
+            for xx in range(int(x - r + 2), int(x + r + 2)):
+                if 0 <= xx < W and 0 <= yy < H and ((xx - x - 2) / r) ** 2 + ((yy - y) / 2.6) ** 2 <= 1 and floor[yy * W + xx]:
+                    g.p[yy][xx] = blend(g.p[yy][xx], col('#141a2c'), .28)
+    if not g.opaque():
+        sys.exit('forest: the ground must be a full picture with no holes')
+    for x, y in [(x, y) for x in range(W) for y in (0, H - 1)] + [(x, y) for y in range(H) for x in (0, W - 1)]:
+        if g.p[y][x] != tile.p[y % 32][x % 32]:
+            sys.exit(f'forest: something reaches the edge of the world at ({x}, {y})')
+    places = {}
+    draw = {'tent': tent(), 'campfire': extra['campfire'], 'altar': altar()}
+    for pid, name, sprite, at_, spot, face in PLACES:
+        img = draw[sprite]
+        frames, ms = STRIPS.get(sprite, (1, 0))
+        wide = img.w // frames
+        top = next(y for y, r in enumerate(img.p) if any(c[3] for c in r))
+        p = {'name': name, 'sprite': sprite, 'img': img, 'at': at_, 'size': (wide, img.h), 'base': at_[1] + img.h - 1, 'spot': spot, 'face': face,
+             'label': (at_[0] + wide // 2, at_[1] + top - 1)}
+        if frames > 1:
+            p.update(frames=frames, ms=ms)
+        places[pid] = p
+    rows = walk_rows(floor, solid)
+    sp = spots()
+    reached = check_layout(rows, places, sp, front)
+
+    wanted = {'ground.png': g, 'front.png': front, 'tile.png': tile}
+    for name, im in pictures.items():
+        wanted[f'{name}.png'] = im
+    for p in props:
+        wanted[f'{p["sprite"]}.png'] = p['img']
+    for p in places.values():
+        wanted[f'{p["sprite"]}.png'] = p['img']
+    for name, img in wanted.items():
+        img.save(os.path.join(out_dir, name))
+    for name in os.listdir(out_dir):
+        if name.endswith('.png') and name not in wanted:
+            os.remove(os.path.join(out_dir, name))
+
+    def place_entry(p):
+        e = {'name': p['name'], 'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base'],
+             'spot': list(p['spot']), 'face': p['face'], 'label': list(p['label'])}
+        if 'frames' in p:
+            e.update(frames=p['frames'], ms=p['ms'])
+        return e
+
+    core = (int(MID[0] - RX), int(MID[1] - RY), int(MID[0] + RX), int(MID[1] + RY))
+    lines = ['    "dir": "forest"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(core))}', f'    "view": {_flat(list(VIEW))}',
+             f'    "spawn": {_flat(list(SPAWN))}', f'    "cell": {CELL}', '    "ground": "ground"', '    "front": "front"', '    "tile": "tile"',
+             f'    "den": {_flat([MID[0], MID[1] + 4])}',
+             f'    "spots": {_flat([list(s) for s in sp])}',
+             '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]',
+             '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(place_entry(v))}' for k, v in places.items()) + '\n    }',
+             '    "props": [\n' + ',\n'.join(f'        {_flat({"sprite": p["sprite"], "at": list(p["at"]), "size": list(p["size"]), "base": p["base"]})}' for p in sorted(props, key=lambda q: q['base'])) + '\n    ]']
+    with open(os.path.join(root, 'js', 'data', 'forest-scene.js'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(HEADER + 'export const FOREST = {\n' + ',\n'.join(lines) + '\n};\n')
+
+    # to look at: the whole wood with everything in it, and a few creatures standing in their spots
+    whole = g.copy()
+    todo = [(p['base'], 0, p['img'], p['at'], 1) for p in props] + [(p['base'], 1, p['img'], p['at'], p.get('frames', 1)) for p in places.values()]
+    marker = Img(5, 5, '#ff3355')
+    for x, y in sp:
+        todo.append((y, 2, marker, (x - 2, y - 4), 1))
+    for _, _, img, at_, frames in sorted(todo, key=lambda t: t[:2]):
+        if frames > 1:
+            img = crop(img, 0, 0, img.w // frames - 1, img.h - 1)
+        whole.paste(img, at_[0], at_[1])
+    whole.paste(front)
+    whole.save(os.path.join(sheets, 'forest.png'))
+    names = sorted(n[:-4] for n in wanted if not n.startswith(('ground', 'front', 'tile')))
+    sheet([wanted[f'{n}.png'] for n in names], 8, pad=4, bg=GRASS, labels=[n[:10] for n in names]).save(os.path.join(sheets, 'forest-things.png'), 3)
+    return f'forest {W}x{H}: {len(props)} trees and stones, {len(sp)} spots, {reached} open squares'
+
+
+if __name__ == '__main__':
+    here = os.path.dirname(os.path.abspath(__file__))
+    root = os.path.normpath(os.path.join(here, '..', '..'))
+    print(build(root, os.path.join(root, 'build', 'sheets')))

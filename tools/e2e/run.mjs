@@ -782,10 +782,10 @@ async function walk(name) {
     const heroAtFire = await page.evaluate(() => ({ flipped: !!document.querySelector('.actor--me .actor-clip.is-flipped'), hero: window.__dg.world.hero }));
     check(heroAtFire.flipped, 'at the campfire the hero should stand beside it and look at it');
     const mapPlaces = await page.evaluate(() => [...document.querySelectorAll('.map-place')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.place, soon: el.classList.contains('is-soon'), here: el.classList.contains('is-here'), in: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, w: b.width }; }));
-    check(JSON.stringify(mapPlaces.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['pond', false, true], ['plaza', false, false], ['neighborhood', false, true]]), `the map should show the Outpost, the Plaza to go to, and two places as coming soon (${JSON.stringify(mapPlaces)})`);
+    check(JSON.stringify(mapPlaces.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['pond', false, true], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false]]), `the map should show the Outpost, the Plaza and the Forest to go to, and two places as coming soon (${JSON.stringify(mapPlaces)})`);
     check(mapPlaces.every((p) => p.in && p.w >= 30), `every place of the map should be on screen and large enough to press (${JSON.stringify(mapPlaces)})`);
     const mapLabels = await page.evaluate(() => [...document.querySelectorAll('.map-label')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(JSON.stringify(mapLabels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'FISHING POND COMING SOON', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON']), `each place of the map should have its name plate (${JSON.stringify(mapLabels.map((l) => l.text))})`);
+    check(JSON.stringify(mapLabels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'FISHING POND COMING SOON', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE']), `each place of the map should have its name plate (${JSON.stringify(mapLabels.map((l) => l.text))})`);
     const mapClash = mapLabels.flatMap((a, i) => mapLabels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!mapClash.length, `the map's name plates should not cover each other (${mapClash.join(', ')})`);
     check(mapLabels.every((l) => l.l >= 0 && l.r <= SIZES[name].width), `and should be whole on screen (${JSON.stringify(mapLabels.filter((l) => l.l < 0 || l.r > SIZES[name].width).map((l) => l.text))})`);
@@ -948,6 +948,66 @@ async function walk(name) {
     await page.waitForSelector('.world-ground[src="assets/world/ground.png"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Outpost should take the player back'));
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
     check(await dg('__dg.ui.scene') === 'outpost' && await page.locator('.place[data-place="chest"]').count() === 1 && await page.locator('.world').count() === 1, 'and the outpost should be whole again');
+    await dg('__dg.store.sync()');
+
+    // ---- the Forest: gone to by the map; wild creatures in their spots, the squad's first creature behind the player
+    {
+        await visit('map');
+        await page.locator('.map-place[data-place="forest"]').click();
+        await page.waitForSelector('.world-ground[src="assets/forest/ground.png"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Forest should take the player there'));
+        await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        await page.waitForSelector('.wild', { timeout: 6000 }).catch(() => check(false, 'wild creatures should stand in the Forest'));
+        const woods = await page.evaluate(async () => {
+            const { FOREST } = await import('./js/data/forest-scene.js');
+            const broken = [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'));
+            return { scene: window.__dg.ui.scene, wild: document.querySelectorAll('.wild').length, spots: FOREST.spots.length, buddy: window.__dg.world.buddy, first: window.__dg.store.save.cards[window.__dg.store.save.squad[0].c].id,
+                plates: [...document.querySelectorAll('.wild-plate')].every((el) => /^Lv \d+$/.test(el.textContent)), hint: document.querySelector('.world-hint').textContent, broken };
+        });
+        check(woods.scene === 'forest' && woods.wild === woods.spots && woods.plates, `every spot of the Forest should hold a creature with its level (${JSON.stringify(woods)})`);
+        check(woods.buddy?.cardId === woods.first, `the squad's first creature should walk behind the player (${JSON.stringify(woods.buddy)})`);
+        check(woods.hint === 'Tap a creature to fight it.' && !woods.broken.length, `the hint should say what to do, and every picture load (${JSON.stringify(woods)})`);
+        await page.waitForTimeout(400);
+        check(await page.evaluate(() => { const b = document.querySelector('.buddy').getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom; }), 'the creature brought should be on screen with the player');
+        await shot('forest');
+        // a fight: the nearest creature is tapped, walked up to and fought where it stands, without a menu
+        const woodsBefore = await dg("({ coins: __dg.store.save.coins, fights: __dg.store.save.counters.forest })");
+        const target = await page.evaluate(() => { const h = window.__dg.world.hero; return window.__dg.world.creatures.sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; });
+        await page.locator(`.wild[data-wild="${target.key}"]`).click();
+        await page.waitForSelector('.fighter', { timeout: 8000 }).catch(() => check(false, 'a tapped creature should be fought on the map'));
+        check(await page.locator('.placewrap').isHidden() && await page.locator(`.wild[data-wild="${target.key}"]`).count() === 0, 'the fight should play in the world, with no menu, the creature standing as a fighter');
+        check(await page.locator('.fighter').count() === 2 && await page.locator('.fighter-hp').count() === 2, 'two fighters, each with its health bar');
+        await shot('forest-fight');
+        await page.waitForSelector('.loot-bubble', { timeout: 15000 }).catch(() => check(false, 'what the fight gave should float up'));
+        const fought = await page.evaluate(() => ({ coins: window.__dg.store.save.coins, fights: window.__dg.store.save.counters.forest, bubble: document.querySelector('.loot-bubble')?.innerText.replace(/\s+/g, ' ').trim(), lost: document.querySelector('.loot-bubble')?.classList.contains('is-lost'), fighters: document.querySelectorAll('.fighter').length, wild: document.querySelectorAll('.wild').length }));
+        check(fought.fights === woodsBefore.fights + 1 && fought.fighters === 0, `the fight should be counted and cleared away (${JSON.stringify(fought)})`);
+        check(fought.lost ? /escaped!$/.test(fought.bubble) && fought.coins === woodsBefore.coins : /^\+\d+/.test(fought.bubble) && fought.coins > woodsBefore.coins, `a win should pay coins, a loss say the creature escaped (${JSON.stringify(fought)})`);
+        check(fought.wild === woods.wild - 1, `the creature should be gone from its spot (${fought.wild} left)`);
+        const bubbleAt = await page.evaluate(() => { const el = document.querySelector('.loot-bubble'); if (!el) return null; const b = el.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); const st = getComputedStyle(el); return { on: b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom && b.width > 20, b: [b.left, b.top, b.width, b.height], op: st.opacity, vis: st.visibility, disp: st.display }; });
+        check(bubbleAt?.on, `the bubble should be on screen (${JSON.stringify(bubbleAt)})`);
+        await shot('forest-loot');
+        // the Camp: another creature is brought, and walks behind the player from then on
+        await go('camp');
+        const rows = await page.evaluate(() => [...document.querySelectorAll('.camp .pick-row')].map((el) => ({ uid: el.dataset.uid, on: el.classList.contains('is-on') })));
+        check(rows.length >= 2 && rows.filter((r) => r.on).length === 1, `the Camp should list the creatures, the one brought lit (${JSON.stringify(rows)})`);
+        await shot('forest-camp');
+        const other = rows.find((r) => !r.on);
+        if (other) {
+            await page.locator(`.camp .pick-row[data-uid="${other.uid}"]`).click();
+            await page.waitForTimeout(200);
+            const now2 = await page.evaluate((uid) => ({ buddy: window.__dg.store.save.forest.buddy, on: document.querySelector('.camp .pick-row.is-on')?.dataset.uid, walks: window.__dg.world.buddy?.cardId, id: window.__dg.store.save.cards[uid].id }), other.uid);
+            check(now2.buddy === other.uid && now2.on === other.uid && now2.walks === now2.id, `a creature picked at the Camp should be the one brought (${JSON.stringify(now2)})`);
+        }
+        await leave();
+        await toastGone().catch(() => {});
+        await dg('__dg.world.visit("den")');
+        await page.getByText(/^The boss (comes in .+|is here)\.$|^No boss is coming soon\.$/).waitFor({ timeout: 8000 }).catch(() => check(false, 'the old stones should say when the boss comes'));
+        await go('map');
+        check(await page.locator('.map-place.is-here').getAttribute('data-place') === 'forest', 'on the map the Forest should be where the player is');
+        await page.locator('.map-place[data-place="outpost"]').click();
+        await page.waitForSelector('.world-ground[src="assets/world/ground.png"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Forest'));
+        await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        check(await page.locator('.wild, .buddy').count() === 0, 'and nothing of the Forest should be left in the outpost');
+    }
     await dg('__dg.store.sync()');
 
     // ---- settings (the gear), and the game surviving a reload
@@ -1333,6 +1393,45 @@ async function lobbyWalk() {
     check(await sees(ana, 3) && await seenAway(ana, deeKey), 'and the others should see that player, marked as away');
     check(await ana.page.locator('.actor--other.is-afk').count() === 2, 'two characters should be resting now');
 
+    // ---- the Forest: a player passing by sees the creature walking with another, and that player's fight
+    {
+        // both at the level that opens it, each with a creature of their own (Ben opens his first pack)
+        await ben.visit('chest');
+        await ben.click('Open');
+        await ben.page.locator('.pack-open').click();
+        await ben.click('Turn all over');
+        await ben.page.waitForTimeout(700);
+        await ben.click('Done');
+        await ben.leave();
+        for (const who of [ana, ben]) {
+            await who.page.evaluate(async () => {
+                const { playerXpFor, unlockLevel } = await import('./js/game/player.js');
+                const { CARDS } = await import('./js/data/cards.js');
+                const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+                const save = cloud.db.saves[cloud.user.id].data;
+                save.player = { xp: playerXpFor(unlockLevel('forest')) };
+                save.forest.buddy = Object.keys(save.cards).find((uid) => CARDS[save.cards[uid].id].kind === 'creature');
+                localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+                await window.__dg.store.sync();
+            });
+            await who.page.waitForSelector('.toast', { state: 'detached', timeout: 8000 }).catch(() => {});
+            await who.page.evaluate(() => window.__dg.ui.travel('forest'));
+            await who.page.waitForSelector('.wild', { timeout: 6000 }).catch(() => check(false, `${who.who} should see the wild creatures`));
+        }
+        const anaPet = await ana.page.evaluate(() => window.__dg.world.buddy?.cardId);
+        check(await ben.page.waitForFunction(([k, pet]) => window.__dg.world.players.some((p) => p.key === k && p.pet === pet), [ana.key, anaPet], { timeout: 8000 }).then(() => true, () => false),
+            `in the Forest, the others should see the creature walking with a player (${JSON.stringify(await ben.others())})`);
+        check(await ben.page.locator('.buddy').count() === 2, 'two creatures should walk there: Ben\'s and Ana\'s');
+        const spot0 = await ana.page.evaluate(() => window.__dg.world.creatures.find((c) => c.key.startsWith('0.')));
+        await ana.page.locator(`.wild[data-wild="${spot0.key}"]`).click();
+        check(await ben.page.waitForFunction(() => document.querySelectorAll('.fighter').length === 2, null, { timeout: 10000 }).then(() => true, () => false), 'a player passing by should see the fight, played where it is');
+        await shoot(ben.page, 'lobby-07-forest-fight');
+        check(await ben.page.waitForFunction((k) => !document.querySelector(`.wild[data-wild="${k}"]`) && !document.querySelector('.fighter'), spot0.key, { timeout: 15000 }).then(() => true, () => false),
+            'and after it, the creature should be gone for them too');
+        check(await ben.page.locator('.loot-bubble').count() === 0, 'what the fight gave is for the player who fought it only');
+        for (const who of [ana, ben]) await who.page.evaluate(() => window.__dg.ui.travel('outpost'));
+    }
+
     // ---- leaving: closing the game takes the player out of the others' outpost, on screen or not
     await ben.context.close();
     check(await sees(ana, 2), 'a player who closes the game should vanish from the others\' outpost');
@@ -1345,7 +1444,9 @@ async function lobbyWalk() {
     const end = await stats();
     check(!end.broken.length, `the channel's limits should be kept (${end.broken.join('; ')})`);
     const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
-    check(records.length >= 4 && records.every((keys) => keys === 'look,n,name,x,y' || keys === 'look,n,name,x,y,z'), `a presence record should hold a name, a cloak, a place and whether the player is away, nothing else (${[...new Set(records)].join(' | ')})`);
+    // (s: the place they are in when it is not the outpost; b: the creature walking with them in the Forest)
+    check(records.length >= 4 && records.every((keys) => /^b?,?look,n,name,(s,)?x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away and the creature with them, nothing else (${[...new Set(records)].join(' | ')})`);
+    check(records.includes('b,look,n,name,s,x,y'), 'and in the Forest the creature with them');
     check(records.includes('look,n,name,x,y,z'), 'and a player who was away should have said so in it');
     check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');
     console.log(`  [lobby] said in all: ${JSON.stringify(end.said)}, ${end.tracks} presence records, ${end.joins} joins`);

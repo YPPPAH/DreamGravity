@@ -13,6 +13,8 @@ import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, randomSee
 import { OUTPOST } from '../data/outpost.js';
 import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
+import { createForest } from './forest.js';
+import { bossAt, nextBoss } from '../game/forest.js';
 import { SCENES, HOME, WORLD_SIZE, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
@@ -216,6 +218,7 @@ function start(save, backend) {
             const p = SCENES[sceneId].places[id];
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
+            else if (id === 'den') ui.toast(denNews());
             else if (p?.to) travel(p.to);
             else ui.go(id);
         },
@@ -235,6 +238,7 @@ function start(save, backend) {
             old.el.replaceWith(world.el);
             world.setAway(lobby.away);
             lobby.setRoom(id, world.hero.x, world.hero.y);
+            forest.setHere(id === 'forest');
             world.setPlayers(lobby.players);
             outpost();
         }
@@ -249,11 +253,12 @@ function start(save, backend) {
     let lobbyRetry = 0;                       // a timer: the channel gave up and is asked again
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
-        me: () => profileOf(store.save),
+        me: () => ({ ...profileOf(store.save), pet: forest?.pet || null }),
         at: [world.hero.x, world.hero.y],
         size: WORLD_SIZE,
         open: (handlers) => (backend.lobby ? backend.lobby(handlers) : null),
         onMoment: (key, what) => world.showMoment(key, what),
+        onFight: (key, f) => forest?.onFight(key, f),
         onChange() {
             world.setPlayers(lobby.players);
             const { state } = lobby.status;
@@ -267,6 +272,21 @@ function start(save, backend) {
     });
     function enter() {
         if (!stopped) lobby.join();
+    }
+
+    // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
+    const forest = createForest({ ui, world: () => world, lobby });
+    let petShown = null;
+    function forestNow() {
+        forest.update();
+        if (forest.pet !== petShown) { petShown = forest.pet; lobby.refresh(); }
+    }
+    /** What the old stones in the middle say: the boss is coming at a time, or is out. */
+    function denNews() {
+        const t = now();
+        if (bossAt(t)) return 'The boss is here.';
+        const next = nextBoss(t);
+        return next ? `The boss comes in ${duration(next.start - t)}.` : 'No boss is coming soon.';
     }
 
     // ---- away from the game: nobody has touched it for a while, or it is out of sight
@@ -314,6 +334,7 @@ function start(save, backend) {
         world.update(worldInfo(store.save));
         world.setHint(worldHint(store.save, sceneId));
         world.setRing(ringOf(store.save));
+        forestNow();
         world.setOpen(shown && SCENES[sceneId].places[shown] ? shown : null);
         world.setActive(!shown && !ui.busy);
     }

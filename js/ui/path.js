@@ -46,6 +46,43 @@ export function lineOpen(grid, a, b) {
     return true;
 }
 
+/** A queue that always hands out its smallest entry first (by the entry's [0]): a binary heap. The Forest's grid is large. */
+function heap() {
+    const a = [];
+    return {
+        get size() { return a.length; },
+        push(item) {
+            a.push(item);
+            let i = a.length - 1;
+            while (i > 0) {
+                const up = (i - 1) >> 1;
+                if (a[up][0] <= a[i][0]) break;
+                [a[up], a[i]] = [a[i], a[up]];
+                i = up;
+            }
+        },
+        pop() {
+            const top = a[0];
+            const last = a.pop();
+            if (a.length) {
+                a[0] = last;
+                let i = 0;
+                for (;;) {
+                    const l = i * 2 + 1;
+                    const r = l + 1;
+                    let m = i;
+                    if (l < a.length && a[l][0] < a[m][0]) m = l;
+                    if (r < a.length && a[r][0] < a[m][0]) m = r;
+                    if (m === i) break;
+                    [a[m], a[i]] = [a[i], a[m]];
+                    i = m;
+                }
+            }
+            return top;
+        },
+    };
+}
+
 const NEIGHBOURS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
 
 /**
@@ -67,14 +104,14 @@ export function findPath(grid, from, to) {
     const cost = new Map([[key(sx, sy), 0]]);
     const cameFrom = new Map();
     const guess = (x, y) => { const dx = Math.abs(x - gx); const dy = Math.abs(y - gy); return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy); };
-    const queue = [[guess(sx, sy), sx, sy]];
+    const queue = heap();
+    queue.push([guess(sx, sy), sx, sy]);
     let found = false;
-    while (queue.length) {
-        let at = 0;
-        for (let i = 1; i < queue.length; i++) if (queue[i][0] < queue[at][0]) at = i;
-        const [, x, y] = queue.splice(at, 1)[0];
+    while (queue.size) {
+        const [f, x, y] = queue.pop();
         if (x === gx && y === gy) { found = true; break; }
         const here = cost.get(key(x, y));
+        if (f > here + guess(x, y) + 1e-9) continue;             // a better way to this square was found after this entry was queued
         for (const [dx, dy, step] of NEIGHBOURS) {
             const nx = x + dx;
             const ny = y + dy;

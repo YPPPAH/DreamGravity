@@ -16,6 +16,10 @@
 //   'go'          { k, x, y, n, r }: player k walks (r: runs) to (x, y). One per tap; every browser
 //                 finds the way and plays the walk itself.
 //   'did'         { k, w }: something to show over k's head for a moment (a pack opened, a boss beaten).
+//   'fight'       { k, f }: player k fights a wild creature in the Forest; f is what it takes to play
+//                 the same fight again (js/ui/forest.js), so whoever passes by sees it.
+//
+// In the Forest the presence record also says which creature walks with the player (b: its design).
 //
 // `n` counts a player's moves. For each player the highest `n` wins, so news that arrives late or
 // twice never puts anybody back where they were. A player who has moved since the record that says
@@ -57,9 +61,10 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {() => number} [o.now]
  * @param {() => void} [o.onChange]   the players, or the state of the link, changed
  * @param {(key: string, what: string) => void} [o.onMoment]
+ * @param {(key: string, f: object) => void} [o.onFight]   another player here fights in the Forest (what they sent: not believed further than drawing it)
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  */
-export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, later = timer }) {
+export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -76,6 +81,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
     let cancelGo = null;
     let goAt = -Infinity;
     let saidAt = -Infinity;
+    let foughtAt = -Infinity;
     const live = () => state === 'on' && link !== null;
 
     // ---- reading what others send: nothing is taken as it comes
@@ -131,8 +137,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             return;
         }
         tracks.push(t);
-        const { name, look } = me();
-        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}) });
+        const { name, look, pet } = me();
+        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}) });
     }
 
     function sendGo() {
@@ -205,9 +211,11 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             const awayAt = best.meta.z === 1 ? best.pos.n : 0;
             // the place they are in (a game from before there were two says nothing: the outpost)
             const where = typeof best.meta.s === 'string' && /^[a-z]{1,16}$/.test(best.meta.s) ? best.meta.s : HOME;
+            // the creature walking with them (only a name of a design: what it is, js/ui/world.js checks)
+            const pet = typeof best.meta.b === 'string' && /^[a-z0-9_-]{1,40}$/.test(best.meta.b) ? best.meta.b : null;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run);
@@ -216,6 +224,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
                 p.look = look;
                 p.awayAt = awayAt;
                 p.room = where;
+                p.pet = pet;
                 place(k, best.pos, false);
             }
         }
@@ -251,6 +260,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (moved) onChange();
         } else if (event === 'did') {
             if (players.get(payload.k)?.room === room && MOMENTS.includes(payload.w)) onMoment(payload.k, payload.w);
+        } else if (event === 'fight') {
+            if (players.get(payload.k)?.room === room && payload.f && typeof payload.f === 'object') onFight(payload.k, payload.f);
         }
     }
 
@@ -328,7 +339,13 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             saidAt = now();
             link.send('did', { k: key, w: what });
         },
-        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk }] */
+        /** Tells everybody here of a fight this player has: what to play again (js/ui/forest.js). */
+        fight(f) {
+            if (!live() || now() - foughtAt < SAY_GAP) return;
+            foughtAt = now();
+            link.send('fight', { k: key, f });
+        },
+        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet }] */
         get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
         /** state: 'on' | 'joining' | 'off'; why: what the link said when it went off; others: how many else are here */
         get status() { return { state, why, others: [...players.values()].filter((p) => p.room === room).length }; },
