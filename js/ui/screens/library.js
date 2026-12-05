@@ -138,7 +138,7 @@ function idleTab(save) {
                 h('tbody', null, stages.map((n) => h('tr', { class: n === top ? 'is-mine' : '' }, h('td', null, num(n)), h('td', null, num(farmXp(n))), h('td', null, num(coinsPerHour(n))))))),
             h('p', { class: 'fact-line soft' }, `It runs while you are away, for up to ${duration(T.farm.capMs)} at a time.`)),
         part('Expeditions',
-            h('table', { class: 'wiki-table' },
+            h('table', { class: 'wiki-table wiki-table--trips' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Away'), ITEM_TIERS.map((r) => h('th', null, tag(r))))),
                 h('tbody', null, T.expedition.tiers.map((t) => h('tr', { data: { trip: t.id } }, h('td', null, t.name), h('td', null, duration(t.ms)), ITEM_TIERS.map((r) => h('td', null, share(itemShares(t)[r]))))))),
             h('p', { class: 'fact-line soft' }, `One item for each creature sent, of its element. ${T.expedition.slots} expeditions at a time, ${T.expedition.maxCards} creatures each.`)),

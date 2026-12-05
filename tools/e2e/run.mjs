@@ -860,6 +860,8 @@ async function walk(name) {
         const body = await page.locator('.wiki').innerText();
         check(want.test(body) && !/\b(null|undefined|NaN)\b/.test(body), `the ${label} tab should say ${text}`);
         const wide = await page.evaluate(() => document.querySelector('.placebody').scrollWidth <= document.querySelector('.placebody').clientWidth + 1);
+        const spill = await page.evaluate(() => [...document.querySelectorAll('.wiki-table')].map((t) => Math.round(t.getBoundingClientRect().right - (t.closest('.panel').getBoundingClientRect().right - parseFloat(getComputedStyle(t.closest('.panel')).paddingRight)))).filter((d) => d > 1));
+        check(spill.length === 0, `on the ${label} tab every table should fit inside its panel (over by ${spill.join(', ')} px)`);
         check(wide, `the ${label} tab should fit the menu's width`);
         await shot(`wiki-${label.split(' ')[0].toLowerCase()}`);
     }
