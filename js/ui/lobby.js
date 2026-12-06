@@ -18,6 +18,8 @@
 //   'did'         { k, w }: something to show over k's head for a moment (a pack opened, a boss beaten).
 //   'fight'       { k, f }: player k fights a wild creature in the Forest; f is what it takes to play
 //                 the same fight again (js/ui/forest.js), so whoever passes by sees it.
+//   'gift'        { k, g }: player k took the gift g ('<scene>.<slot>.<gen>'): it is gone for everybody
+//   'snow'        { k, t }: player k threw a snowball at player t, just to be seen
 //   'boss'        { k }: player k joined the fight against the Forest's boss: whoever is in the Forest
 //                 asks the server how it stands now, instead of in a while.
 //
@@ -37,6 +39,8 @@ const TRACKS = 4;                       // presence records written per TRACK_WI
 const TRACK_WINDOW = 30000;
 const GO_GAP = 250;                     // at least this long between two 'go' messages
 const SAY_GAP = 1500;
+const SNOW_GAP = 1000;                  // a snowball a second at most
+export const HATS = ['santa'];          // the hats there are (tools/art/world.py)
 const ANSWER_MS = 150;                  // the first in line answers a 'hi' after this long,
 const ANSWER_STEP = 250;                // the next ones this much later each, if it is still needed
 
@@ -65,9 +69,11 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {(key: string, what: string) => void} [o.onMoment]
  * @param {(key: string, f: object) => void} [o.onFight]   another player here fights in the Forest (what they sent: not believed further than drawing it)
  * @param {() => void} [o.onBoss]   another player here joined the boss fight
+ * @param {(key: string, g: string) => void} [o.onGift]   another player here took a gift ('<scene>.<slot>.<gen>')
+ * @param {(from: string, to: string) => void} [o.onSnow]   another player here threw a snowball (to: a key, or 'me')
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  */
-export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, later = timer }) {
+export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onSnow = () => {}, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -86,6 +92,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
     let saidAt = -Infinity;
     let foughtAt = -Infinity;
     let bossAt = -Infinity;
+    let snowAt = -Infinity;
     const live = () => state === 'on' && link !== null;
 
     // ---- reading what others send: nothing is taken as it comes
@@ -141,8 +148,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             return;
         }
         tracks.push(t);
-        const { name, look, pet } = me();
-        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}) });
+        const { name, look, pet, hat } = me();
+        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}) });
     }
 
     function sendGo() {
@@ -217,9 +224,11 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             const where = typeof best.meta.s === 'string' && /^[a-z]{1,16}$/.test(best.meta.s) ? best.meta.s : HOME;
             // the creature walking with them (only a name of a design: what it is, js/ui/world.js checks)
             const pet = typeof best.meta.b === 'string' && /^[a-z0-9_-]{1,40}$/.test(best.meta.b) ? best.meta.b : null;
+            // the hat on their head (only one there is: a sheet of that name must exist, js/ui/world.js)
+            const hat = HATS.includes(best.meta.h) ? best.meta.h : null;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet, hat });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run);
@@ -229,6 +238,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
                 p.awayAt = awayAt;
                 p.room = where;
                 p.pet = pet;
+                p.hat = hat;
                 place(k, best.pos, false);
             }
         }
@@ -268,6 +278,11 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (players.get(payload.k)?.room === room && payload.f && typeof payload.f === 'object') onFight(payload.k, payload.f);
         } else if (event === 'boss') {
             if (players.get(payload.k)?.room === room) onBoss();
+        } else if (event === 'gift') {
+            if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onGift(payload.k, payload.g);
+        } else if (event === 'snow') {
+            // a snowball from k at t (t: another player's key, or this one's)
+            if (players.get(payload.k)?.room === room && isKey(payload.t) && (payload.t === key || players.get(payload.t)?.room === room)) onSnow(payload.k, payload.t === key ? 'me' : payload.t);
         }
     }
 
@@ -350,6 +365,17 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (!live() || now() - foughtAt < SAY_GAP) return;
             foughtAt = now();
             link.send('fight', { k: key, f });
+        },
+        /** Tells everybody here that this player took a gift ('<scene>.<slot>.<gen>'): it is gone for them too. */
+        gift(g) {
+            if (live()) link.send('gift', { k: key, g });
+        },
+        /** Throws a snowball at another player here (by key), for everybody to see. @returns whether it flew */
+        snow(target) {
+            if (!live() || now() - snowAt < SNOW_GAP || !players.has(target)) return false;
+            snowAt = now();
+            link.send('snow', { k: key, t: target });
+            return true;
         },
         /** Tells everybody here that this player joined the boss fight. */
         boss() {

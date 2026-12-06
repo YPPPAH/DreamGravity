@@ -9,7 +9,7 @@ import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, fill } from '../dom.js';
-import { cardEl, designEl, socket, bonusText } from '../card.js';
+import { cardEl, designEl, socket, bonusText, editionIcon } from '../card.js';
 import { elementWheel } from '../elements.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
@@ -144,7 +144,14 @@ export function catchUpNote(save, card) {
         icon('xp', ''), ` Catching up: Farm XP x${T.catchUp.xpPct / 100} up to LV ${Math.min(top, maxLevelOf(card))}`);
 }
 
+/** The event a card comes from (its edition), with its rosette: a line of the details, or null. */
+const editionLine = (def) => (def.edition ? h('p', { class: 'plain soft detail-edition' }, icon(editionIcon(def.edition), '', 'wiki-rosette'), ` ${def.edition} edition`) : null);
+
 function rulesText(def, card = null) {
+    return [editionLine(def), ...rulesOf(def, card)];
+}
+
+function rulesOf(def, card) {
     if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. The Forge makes things of it.')];
     if (def.kind !== 'creature') {
         return [

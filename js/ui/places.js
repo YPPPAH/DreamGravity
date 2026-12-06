@@ -20,6 +20,8 @@ import { settingsScreen } from './screens/settings.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
+import { eventScreen } from './screens/event.js';
+import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
 import { awayUids } from '../game/expeditions.js';
 
@@ -40,6 +42,7 @@ export const PLACES = {
     map: { title: 'World map', screen: mapScreen },
     advent: { title: 'Advent', screen: adventScreen },
     camp: { title: 'Camp', screen: campScreen },
+    event: { title: 'Event Shop', screen: eventScreen },
     settings: { title: 'Settings', screen: settingsScreen },
 };
 
@@ -92,6 +95,7 @@ export function worldInfo(save) {
         door: { status: 'To the Plaza' },
         // the Forest
         camp: { status: buddy ? CARDS[save.cards[buddy.c].id].name : 'No creature with you' },
+        event: { status: eventAt(now()) ? `${num(save.event?.id === eventAt(now()).id ? save.event.flakes : 0)} ${eventAt(now()).currency.toLowerCase()}` : 'Closed' },
         advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened' } : { status: 'Closed' },
     };
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);

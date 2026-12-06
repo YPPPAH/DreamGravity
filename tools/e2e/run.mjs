@@ -863,6 +863,53 @@ async function walk(name) {
     await toastGone().catch(() => {});
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
 
+    // ---- the winter event (its season is the date's: only in winter): gifts, the Event Shop, a boost, Hot Cocoa, the hat
+    if (season === 'winter') {
+        await page.waitForSelector('.gift', { timeout: 6000 }).catch(() => {});
+        check(await page.locator('.gift').count() === 4, `the Plaza should have its 4 gifts lying about (${await page.locator('.gift').count()})`);
+        check(await page.locator('.snowfall').count() === 1, 'snow should fall over the Plaza');
+        const flakesBefore = await dg('__dg.store.save.event?.flakes ?? 0');
+        await page.locator('.gift').first().click();
+        await page.waitForFunction((n) => (window.__dg.store.save.event?.flakes ?? 0) > n, flakesBefore, { timeout: 15000 }).catch(() => check(false, 'a tap on a gift should walk there and give snowflakes'));
+        check(await page.locator('.gift').count() === 3, 'and the gift should be gone');
+        await page.waitForSelector('.loot-bubble', { timeout: 3000 }).catch(() => check(false, 'what it gave should float up'));
+        await shot('gift');
+        // the rest of the snowflakes the walk-through needs: every gift of every place, the clock moved on between
+        for (let round = 0; round < 6; round++) {
+            await dg(async () => {
+                const st = window.__dg.store;
+                const [r] = await st.request([{ type: 'giftLook' }]);
+                for (const [scene, slots] of Object.entries(r.result.gifts)) for (const [slot, rec] of Object.entries(slots)) if (!(rec.back > r.result.now)) await st.request([{ type: 'pickGift', scene, slot: Number(slot), gen: rec.gen }]);
+            });
+            await dg('__dg.shiftClock(11 * 60 * 1000)');
+        }
+        // (the clock moved on an hour: the Farm's "while you were away" may be up)
+        await dg('__dg.store.sync()');
+        await page.waitForTimeout(500);
+        while (await page.locator('.overlay').count()) { await page.locator('.overlay .btn--go').last().click(); await page.waitForTimeout(300); }
+        const flakes = await dg('__dg.store.save.event.flakes');
+        check(flakes >= 250, `taking gifts should have given snowflakes (${flakes})`);
+        check((await page.locator('.wallet--event').innerText()).replace(/\D/g, '') === String(flakes), 'the top bar should show them');
+        await go('event');
+        const offers = await page.locator('.event-offer').count();
+        check(offers === 14 && await page.locator('.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 14 things, the day's deal on top (${offers})`);
+        await shot('event-shop');
+        for (const item of ['cocoa', 'fury', 'hat']) {
+            await page.locator(`.event-offer[data-item="${item}"] .offer-buy`).click();
+            await page.waitForFunction((i) => (i === 'hat' ? window.__dg.store.save.hat : window.__dg.store.save.items?.[i]), item, { timeout: 8000 }).catch(() => check(false, `buying ${item} should work`));
+        }
+        check(await dg('__dg.world.wearing').then((w) => w.endsWith('-santa')), 'the Santa hat should be on at once');
+        check(await page.locator('.event-offer[data-item="hat"] .offer-buy').innerText() === 'WORN' || (await page.locator('.event-offer[data-item="hat"] .offer-buy').innerText()).toLowerCase() === 'worn', 'and the shop should say so');
+        await menu('chest');
+        await tab('Items');
+        await page.locator('.usable[data-item="fury"] button').click();
+        await page.waitForSelector('.boost', { timeout: 4000 }).catch(() => check(false, 'a boost in use should show in the top bar'));
+        await shot('items');
+        check(await page.locator('.usable[data-item="cocoa"]').count() === 1, 'Hot Cocoa should be in the Items');
+        await dg('__dg.ui.go("")');
+        await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+    }
+
     // ---- the Library: walking to it leads inside, a room of its own
     await dg('__dg.world.visit("library")');
     await page.waitForSelector('.world-ground[src="assets/library/ground.png"]', { timeout: 8000 }).catch(() => check(false, 'walking to the Library should lead inside'));
@@ -884,7 +931,7 @@ async function walk(name) {
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
-    check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level', `the wiki should have its tabs (${tabs.join()})`);
+    check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
     check(await page.locator('.wiki-pack').count() === 6 && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
@@ -1291,6 +1338,19 @@ async function lobbyWalk() {
     check(await seesAt(ana, ben.key, spots.spawn) && await seesAt(ben, ana.key, spots.spawn), 'a player who has just arrived should stand where players arrive');
     await shoot(ana.page, 'lobby-01-two-here');
 
+    // ---- in winter a tap on another player throws a snowball: both screens see it fly and burst
+    if (await ana.page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON) === 'winter') {
+        const at = (await ana.others())[0];
+        await ana.page.evaluate(([x, y]) => {
+            const view = document.querySelector('.worldview');
+            const w = document.querySelector('.world').getBoundingClientRect();
+            const k = Number(getComputedStyle(document.querySelector('.world')).getPropertyValue('--k'));
+            view.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: w.left + x * k, clientY: w.top + (y - 8) * k }));
+        }, [at.x, at.y]);
+        const flew = await Promise.all([ana, ben].map((p) => p.page.waitForSelector('.snowball, .splat', { state: 'attached', timeout: 4000 }).then(() => true).catch(() => false)));
+        check(flew.every(Boolean), `a tap on another player in winter should throw a snowball, seen by both (${flew})`);
+    }
+
     // ---- walking: one message, and the other player's screen plays the walk
     const goes = await said('go');
     await ben.visit('farm');
@@ -1476,7 +1536,9 @@ async function lobbyWalk() {
         check(await ana.page.waitForFunction(() => window.__dg.world.sign === null, null, { timeout: 4000 }).then(() => true, () => false), 'while the boss is out, no sign over its spot');
         check(!!bossKey, 'when a boss is out, it should stand in the middle of the Forest');
         const plate = () => ana.page.evaluate((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent, bossKey);
-        check(await plate() === 'Boss Lv 40', `the boss's plate should say what it is (${await plate()})`);
+        // (in winter the boss is the Frost Elder, drawn icy)
+        const bossName = (await ana.page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON)) === 'winter' ? 'Frost Elder' : 'Boss';
+        check(await plate() === `${bossName} Lv 40`, `the boss's plate should say what it is (${await plate()})`);
         check(await ana.page.waitForFunction(() => /boss is on the old stones/i.test(document.querySelector('.world-hint').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'and the hint where it is');
         // a tap joins the fight (from near it: it is in the middle of the wood); alone, it does not start
         await ana.page.evaluate(async () => { const { FOREST } = await import('./js/data/forest-scene.js'); window.__dg.world.approach(FOREST.den, null, 70); });
@@ -1509,7 +1571,8 @@ async function lobbyWalk() {
         const won = await ana.page.evaluate(() => ({ packs: Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0), bubble: [...document.querySelectorAll('.loot-bubble')].at(-1)?.innerText.replace(/\s+/g, ' ').trim(), pack: !![...document.querySelectorAll('.loot-bubble')].at(-1)?.querySelector('.loot-pack'), boss: document.querySelectorAll('.wild--big').length,
             at: (() => { const el = [...document.querySelectorAll('.loot-bubble')].at(-1); if (!el) return null; const b = el.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { on: b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom, b: [b.left, b.top, b.width], ml: el.style.marginLeft, op: getComputedStyle(el).opacity }; })() }));
         check(won.at?.on, `the bubble should be on screen (${JSON.stringify(won.at)})`);
-        check(won.packs === packs0 + 1 && /^\+150 \+[\d,]+$/.test(won.bubble || '') && won.pack && won.boss === 0, `with a pack, shown over the stones, and the boss gone (${JSON.stringify(won)})`);
+        // (in an event the boss gives the event's currency too: +60)
+        check(won.packs === packs0 + 1 && /^\+150 \+[\d,]+( \+60)?$/.test(won.bubble || '') && won.pack && won.boss === 0, `with a pack, shown over the stones, and the boss gone (${JSON.stringify(won)})`);
         await ana.page.waitForTimeout(450);
         await shoot(ana.page, 'lobby-11-boss-won');
         for (const who of [ana, ben]) await who.page.evaluate(() => window.__dg.ui.travel('outpost'));

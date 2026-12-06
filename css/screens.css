@@ -420,3 +420,45 @@ button.unit { cursor: default; }
 .level-table tr.is-shut td.level-at { color: var(--soft); }
 .level-tick { color: #7fd85a; font-weight: 700; }
 .level-sheet .row { margin-top: 14px; }
+
+/* ---------------------------------------------------------------- the Event Shop (js/ui/screens/event.js) */
+.placepanel[data-place="event"] { border-image: repeating-linear-gradient(45deg, #d8262e 0 8px, #fff 8px 16px) 6; border-width: 6px; border-style: solid; }
+.event-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.event-have { display: inline-flex; align-items: center; gap: 6px; font: 700 20px/1 var(--read); }
+.event-have .ico { height: 24px; }
+.event-ends { color: var(--soft, #b9bdd6); font: 14px/1.2 var(--read); }
+.event-head { margin: 12px 0 8px; }
+.event .offers { grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr)); gap: 8px; }
+.event .event-deal { grid-template-columns: minmax(0, 240px); }
+.event-offer { padding: 10px 6px; }
+.event-offer .offer-name { font-size: 12px; }
+.event-offer .pack-img { width: 60px; height: 78px; }
+.event-offer { position: relative; gap: 6px; }
+.event-offer--deal { border-color: var(--gold); box-shadow: 0 0 0 2px #d8262e inset; }
+.event-pic { min-height: 64px; display: flex; align-items: center; justify-content: center; }
+.event-pic .card--tile { --u: 2px; --f-big: 15px; --f-name: 11px; --f-bar: 10px; --f-small: 10px; --f-meta: 9px; --f-tag: 9px; }
+.event-ico { height: 42px; width: auto; }
+.event-mats { display: grid; grid-template-columns: repeat(2, 28px); gap: 4px; }
+.event-mats .ico { height: 28px; }
+.event-hat .heropic { --s: 3; }
+.event-note { margin: 0; font: 13px/1.2 var(--read); color: var(--soft, #b9bdd6); }
+.event-was { margin: 0; font: 13px/1 var(--read); opacity: .7; }
+.event-was .ico { height: 14px; vertical-align: -2px; }
+.event-left { margin: 0; font: 12px/1 var(--read); color: var(--gold); }
+.event-sale { position: absolute; top: -8px; right: -8px; background: #d8262e; color: #fff; font: 700 14px/1 var(--read); padding: 5px 6px; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
+.event-foot { margin-top: 14px; font-size: 14px; }
+.event-els { flex-wrap: wrap; justify-content: center; }
+.event-els .ico { height: 20px; vertical-align: -4px; }
+/* the things to use, in the chest's Items */
+.usables { display: grid; gap: 8px; margin: 10px 0; }
+.usable { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--panel); border: 2px solid var(--line); }
+.usable-ico { height: 36px; width: auto; }
+.usable-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font: 15px/1.2 var(--read); }
+.usable-text i { font-style: normal; font-size: 13px; color: var(--soft, #b9bdd6); }
+.pick .grid { max-height: 60vh; overflow: auto; }
+/* a letter */
+.letter-line { margin: 8px 0; }
+.letter-line .reward .ico { height: 20px; vertical-align: -4px; }
+.wiki-rosette { height: 24px; width: auto; vertical-align: -6px; }
+.wiki-edition .grid { margin-top: 8px; }
+.letter-to { margin: 0 8px; font: 700 16px/1 var(--read); color: var(--soft); }

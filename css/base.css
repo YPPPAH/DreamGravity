@@ -169,3 +169,10 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* the top bar in an event: the currency, and the boosts that run */
+.wallet--event .ico { image-rendering: pixelated; }
+.boosts { display: inline-flex; gap: 4px; align-items: center; }
+.boost { display: inline-flex; align-items: center; gap: 2px; font: 700 12px/1 var(--read); color: #fff1c8; background: rgba(13, 15, 31, .55); padding: 3px 5px; }
+.boost .ico { height: 14px; }
+.wallet[hidden], .boosts[hidden] { display: none; }

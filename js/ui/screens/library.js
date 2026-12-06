@@ -11,6 +11,9 @@ import { h, icon, pix, num, fill, duration } from '../dom.js';
 import { designEl } from '../card.js';
 import { levelLine, levelFacts } from './level.js';
 import { packImg } from './packs.js';
+import { eventAt } from '../../game/event.js';
+import { now } from '../platform.js';
+import { editionIcon } from '../card.js';
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const times = (pct) => `x${pct / 100}`;
@@ -149,10 +152,35 @@ function idleTab(save) {
     ];
 }
 
+// ----------------------------------------------------------------- events
+const DAY = (m, d) => new Date(Date.UTC(2000, m - 1, d)).toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+/** The events: when each comes, what it gives, its shop, and its cards (each event's balanced on its own). */
+function eventsTab(save) {
+    const on = eventAt(now());
+    return Object.entries(T.event).map(([season, ev]) => {
+        const span = T.seasons[season];
+        const cards = CARD_IDS.filter((id) => CARDS[id].rarity === 'event');
+        const editions = [...new Set(cards.map((id) => CARDS[id].edition).filter(Boolean))];
+        const [lo, hi] = ev.gifts.flakes;
+        return part(`${ev.name}${on?.season === season ? ' (on now)' : ''}`,
+            h('ul', { class: 'facts' },
+                fact('Every year,', big(`${DAY(...span.from)} – ${DAY(...span.to)}`)),
+                fact(icon('gift-0', ''), 'A gift', big(`${lo}–${hi}`), icon('flake', ev.currency)),
+                fact('First come, first served. Back in', big(duration(ev.gifts.respawnMs))),
+                fact(icon('elder', ''), 'Forest boss', big(`+${ev.boss}`), icon('flake', ev.currency)),
+                fact('Daily deal', big(`−${100 - ev.dealPct}%`)),
+                fact('At the end', icon('flake', ev.currency), big(`= ${num(ev.coinsPer)}`), icon('coin', 'Coins'))),
+            h('div', { class: 'wiki-editions' }, editions.map((ed) => h('div', { class: 'wiki-edition' },
+                h('p', { class: 'fact-line' }, icon(editionIcon(ed), ed, 'wiki-rosette'), ` ${ed}`),
+                h('div', { class: 'grid' }, cards.filter((id) => CARDS[id].edition === ed).map((id) => designEl(CARDS[id], { found: !!save.index[id], named: true })))))),
+            h('p', { class: 'fact-line soft' }, `Event cards reach level ${T.level.max.event}. Each event's cards are made for that event, so cards of two events are not equally strong.`));
+    });
+}
+
 /** The player's own level: what a win gives, and what the levels open. */
 const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save))];
 
-const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['combos', 'Combos', combosTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab]];
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['combos', 'Combos', combosTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab], ['events', 'Events', eventsTab]];
 
 /** The wiki: its tab is the second part of the address (#/wiki/combos). */
 export function wikiScreen(ui) {

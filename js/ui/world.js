@@ -44,6 +44,9 @@ function thing(tag, cls, [x, y], [w, ht], z, attrs = {}) {
     return h(tag, { class: `thing ${cls}`, ...attrs, style: { '--x': x, '--y': y, '--w': w, '--h': ht, 'z-index': Math.round(z) } });
 }
 
+/** The character sheet of a cloak, with a hat on when there is one (tools/art/world.py, HATS). */
+const wearing = (look, hat) => (hat ? `${look}-${hat}` : look);
+
 /** A picture that may be a strip of frames side by side. */
 // The marks that can float over a place (drawn by tools/art/icons.py, MARKS there): a strip of frames,
 // each `size` pixels, shown `ms` long.
@@ -73,9 +76,11 @@ export function heroPicture(look) {
  *        at the scale that fits that much of it, and the view follows the hero; the others show all of their `core`.
  * @param {(id: string) => void} o.onVisit   the hero has walked to a place
  * @param {(x: number, y: number, run: boolean) => void} [o.onGo]   the hero sets off for (x, y), or is put there
- * @param {{ name: string, look: string }} [o.me]   the player's name and cloak
+ * @param {{ name: string, look: string, hat?: string }} [o.me]   the player's name, cloak and hat
+ * @param {boolean} [o.snow]   snow falls over it (winter, outdoors)
+ * @param {(key: string) => boolean} [o.onPlayer]   another player was tapped: true when that was used (a snowball thrown)
  */
-export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { name: '', look: O.hero.looks[0] } }) {
+export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer = () => false, snow = false, me = { name: '', look: O.hero.looks[0] } }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
@@ -91,7 +96,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         pix(art(S.ground || 'ground'), '', 'world-ground'), things, tapMark, pix(art(S.front || 'front'), '', 'world-front'), labels, tags);
     // how many players are in the outpost; it shows only when somebody else is
     const crowd = h('p', { class: 'world-crowd', hidden: true });
-    const view = h('div', { class: 'worldview' }, world, crowd);
+    const view = h('div', { class: 'worldview' }, world, crowd, snow ? h('div', { class: 'snowfall', 'aria-hidden': 'true' }) : null);
     if (S.tile) view.style.backgroundImage = `url('${art(S.tile)}')`;
     // the hint has its own strip under the world, so it never covers a place
     const hint = h('p', { class: 'world-hint', role: 'status', hidden: true });
@@ -302,7 +307,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         return moved;
     }
 
-    const hero = makeActor(me.look, S.spawn, me.name, 'me');
+    const hero = makeActor(wearing(me.look, me.hat), S.spawn, me.name, 'me');
 
     // ------------------------------------------------------------ other players
     const others = new Map();            // key -> { actor, n }: n counts the player's moves (see js/ui/lobby.js)
@@ -344,14 +349,14 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
             let o = others.get(p.key);
             if (!o) {
                 // somebody new is simply there: nobody saw them walk in
-                o = { actor: makeActor(p.look, at, p.name, 'other'), n: p.n };
+                o = { actor: makeActor(wearing(p.look, p.hat), at, p.name, 'other'), n: p.n };
                 others.set(p.key, o);
                 settle(o.actor, p.x, p.y);
                 rest(o.actor, p.afk);
                 setPet(o.actor, p.pet);
                 continue;
             }
-            dress(o.actor, p.name, p.look);
+            dress(o.actor, p.name, wearing(p.look, p.hat));
             rest(o.actor, p.afk);
             setPet(o.actor, p.pet);
             if (o.n === p.n) continue;
@@ -538,6 +543,8 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
     view.addEventListener('click', (e) => {
         if (!active || e.target.closest('button')) return;
         const [x, y] = pointOf(e);
+        const who = playerAtPoint(x, y);
+        if (who && onPlayer(who)) return;
         const hit = placeAt(x, y);
         if (hit) visit(hit); else tapGround(x, y);
     });
@@ -572,6 +579,64 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
     document.addEventListener('keyup', (e) => { held.delete(e.key); }, { signal: off.signal });
     window.addEventListener('blur', () => held.clear(), { signal: off.signal });
 
+    /** The other player drawn under a point of the world (their body, not their name), or null. */
+    function playerAtPoint(x, y) {
+        let best = null;
+        for (const [key, { actor: a }] of others) {
+            if (Math.abs(x - a.x) <= 7 && y >= a.y - fh + 2 && y <= a.y + 1 && (!best || a.y > best.y)) best = { key, y: a.y };
+        }
+        return best?.key || null;
+    }
+
+    // ------------------------------------------------------------ the winter event: gifts lying about, snowballs
+    const gifts = new Map();             // key -> { el, x, y }
+    let onGift = () => {};
+    /** The gifts lying about: [{ key, x, y, look }] (x, y: where the box stands). A tap on one calls the handler with its key. */
+    function setGifts(list, onTap) {
+        onGift = onTap || onGift;
+        const keep = new Set();
+        for (const g of list) {
+            keep.add(g.key);
+            if (gifts.has(g.key)) continue;
+            const el = thing('button', 'gift', [g.x - 5, g.y - 9], [10, 10], g.y, { type: 'button', data: { gift: g.key }, 'aria-label': 'A gift', tabindex: '-1' });
+            el.append(pix(`assets/icon/gift-${g.look}.png`, ''));
+            el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onGift(g.key); });
+            things.append(el);
+            gifts.set(g.key, { el, x: g.x, y: g.y });
+        }
+        for (const [key, g] of gifts) if (!keep.has(key)) { g.el.remove(); gifts.delete(key); }
+    }
+    /** Walks the hero to a point (a gift), and calls `then` there. */
+    function goTo([x, y], then) {
+        const spot = nearestOpen(grid, x, y + 1);
+        if (spot) walkTo(spot, () => { hero.run = false; draw(hero); then?.(); });
+    }
+    /** Where a player stands: 'me' (or null) for the hero, another's key for them; null when they are not here. */
+    const actorOf = (key) => (!key || key === 'me' ? hero : others.get(key)?.actor || null);
+    /** A snowball flies from one player to another and bursts on them (for the show only). */
+    function throwBall(from, to) {
+        const [a, b] = [actorOf(from), actorOf(to)];
+        if (!a || !b || a === b) return;
+        if (from === 'me' || !from) face(hero, b.x - a.x, b.y - a.y), draw(hero);
+        const [x0, y0, x1, y1] = [a.x, a.y - 12, b.x, b.y - 12];
+        const splat = () => {
+            const s_ = thing('span', 'splat', [x1 - 4, y1 - 3], [9, 5], b.y + 2, { 'aria-hidden': 'true' });
+            s_.append(pix('assets/icon/splat.png', ''));
+            things.append(s_);
+            setTimeout(() => s_.remove(), 700);
+        };
+        if (calm) { splat(); return; }
+        const ball = thing('span', 'snowball', [x0 - 2, y0 - 2], [4, 4], 3000, { 'aria-hidden': 'true' });
+        ball.append(pix('assets/icon/snowball.png', ''));
+        things.append(ball);
+        const ms = Math.min(700, 200 + Math.hypot(x1 - x0, y1 - y0) * 4);
+        ball.style.transition = `left ${ms}ms linear, top ${ms}ms cubic-bezier(.3, -.6, .7, 1)`;
+        void ball.offsetWidth;
+        ball.style.setProperty('--x', x1 - 2);
+        ball.style.setProperty('--y', y1 - 2);
+        setTimeout(() => { ball.remove(); splat(); }, ms);
+    }
+
     // ------------------------------------------------------------ the Forest: wild creatures, the one brought, fights
     const mini = (id) => O.minis[id] || [20, 16];
     const wilds = new Map();             // key -> { el, id, x, y }
@@ -585,7 +650,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         const keep = new Set();
         for (const c of list) {
             keep.add(c.key);
-            const sig = `${c.cardId}|${c.x}|${c.y}|${c.level}|${c.big ? 1 : 0}`;
+            const sig = `${c.cardId}|${c.x}|${c.y}|${c.level}|${c.big ? 1 : 0}|${c.frozen ? 1 : 0}`;
             const old = wilds.get(c.key);
             const words = c.plate || `Lv ${c.level}`;
             if (old && old.sig === sig) {
@@ -594,7 +659,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
             }
             old?.el.remove();
             const [w, ht] = mini(c.cardId).map((v) => v * (c.big ? 2 : 1));
-            const el = thing('button', `wild ${c.big ? 'wild--big' : ''}`.trim(), [c.x - w / 2, c.y - ht], [w, ht], c.y,
+            const el = thing('button', `wild ${c.big ? 'wild--big' : ''} ${c.frozen ? 'wild--frozen' : ''}`.replace(/\s+/g, ' ').trim(), [c.x - w / 2, c.y - ht], [w, ht], c.y,
                 { type: 'button', data: { wild: c.key, card: c.cardId }, 'aria-label': `${CARDS[c.cardId]?.name || 'A creature'}, level ${c.level}`, tabindex: '-1' });
             const plate = h('span', { class: 'wild-plate' }, words);
             el.append(pix(`assets/mini/${c.cardId}.png`, ''), plate);
@@ -668,7 +733,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         for (const u of units) {
             const [w, ht] = mini(u.cardId).map((v) => v * (u.big ? 2 : 1));
             const fill = h('i');
-            const el = thing('span', `fighter ${u.side === 1 ? 'fighter--foe' : ''} ${u.turned ? 'is-turned' : ''} ${u.big ? 'fighter--big' : ''}`.replace(/\s+/g, ' ').trim(), [u.x - w / 2, u.y - ht], [w, ht], u.y + 1);
+            const el = thing('span', `fighter ${u.side === 1 ? 'fighter--foe' : ''} ${u.turned ? 'is-turned' : ''} ${u.big ? 'fighter--big' : ''} ${u.frozen ? 'wild--frozen' : ''}`.replace(/\s+/g, ' ').trim(), [u.x - w / 2, u.y - ht], [w, ht], u.y + 1);
             el.append(pix(`assets/mini/${u.cardId}.png`, ''), h('span', { class: 'fighter-hp' }, fill));
             stage.append(el);
             by.set(u.id, { ...u, el, fill, hp: u.maxHp });
@@ -833,6 +898,11 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         },
         setRing,
         setCreatures,
+        setGifts,
+        goTo,
+        throwBall,
+        /** The gifts lying about, as drawn: [{ key, x, y }] */
+        get gifts() { return [...gifts].map(([key, g]) => ({ key, x: g.x, y: g.y })); },
         setSign,
         /** What the sign says, for the walk-through, or null. */
         get sign() { return sign && sign.textContent; },
@@ -879,8 +949,8 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
             tell(Math.round(hero.x), Math.round(hero.y));
         },
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
-        /** The player's own name and cloak changed. */
-        setMe({ name, look }) { dress(hero, name, look); },
+        /** The player's own name, cloak or hat changed. */
+        setMe({ name, look, hat }) { dress(hero, name, wearing(look, hat)); },
         /** The player went away from the game, or came back: the hero shows it as everybody else's does. */
         setAway(away) { rest(hero, away); },
         setPlayers,
@@ -889,6 +959,8 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         get hero() { return { x: hero.x, y: hero.y, moving: hero.moving }; },
         /** The other players as they are drawn: [{ key, name, look, x, y, moving, afk }] */
         get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving, afk: a.away, pet: a.pet?.id || null })); },
+        /** The hero's sheet (its cloak, and hat), for the walk-through. */
+        get wearing() { return hero.look; },
         stop() {
             clearInterval(idle);
             clearInterval(ringTimer);

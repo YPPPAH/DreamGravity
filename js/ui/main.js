@@ -14,7 +14,9 @@ import { OUTPOST } from '../data/outpost.js';
 import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
 import { createForest } from './forest.js';
-import { SCENES, HOME, WORLD_SIZE, sceneArt, arrival } from './scenes.js';
+import { createGifts } from './gifts.js';
+import { eventAt, BOOSTS, boostOn } from '../game/event.js';
+import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
@@ -92,6 +94,12 @@ function start(save, backend) {
     keepStorage();
     const store = createStore(save, backend);
     const coins = h('span', { class: 'wallet-n' });
+    // the event's currency, while one is on: a press opens its shop (walking there when in the Plaza)
+    const flakes = h('span', { class: 'wallet-n' });
+    const flakeBtn = h('button', { type: 'button', class: 'wallet wallet--btn wallet--event', hidden: true,
+        onClick: () => (shown || !SCENES[sceneId].places.event ? ui.go('event') : world.visit('event')) }, icon('flake', ''), flakes);
+    // the boosts running, each with the time it has left
+    const boostBox = h('span', { class: 'boosts', hidden: true });
     const packs = h('span', { class: 'wallet-n' });
     const net = h('span', { class: 'net', hidden: true }, 'offline');
     // the player's own level: "LV 12" over a thin bar that fills towards the next one; a press shows what gives XP and what opens
@@ -221,6 +229,13 @@ function start(save, backend) {
             else ui.go(id);
         },
         onGo: (x, y, run) => lobby.go(x, y, run),
+        // in an event, a tap on another player throws a snowball at them (once a second at most)
+        onPlayer: (key) => {
+            if (!eventAt(now())) return false;
+            if (lobby.snow(key)) world.throwBall('me', key);
+            return true;
+        },
+        snow: SEASON === 'winter' && sceneId !== 'library',
         me: profileOf(store.save),
     });
     let world = makeWorld();
@@ -237,6 +252,7 @@ function start(save, backend) {
             world.setAway(lobby.away);
             lobby.setRoom(id, world.hero.x, world.hero.y);
             forest.setHere(id === 'forest');
+            gifts.setScene(id);
             world.setPlayers(lobby.players);
             outpost();
         }
@@ -258,6 +274,8 @@ function start(save, backend) {
         onMoment: (key, what) => world.showMoment(key, what),
         onFight: (key, f) => forest?.onFight(key, f),
         onBoss: () => forest?.onBoss(),
+        onGift: (k, g) => gifts?.onGift(k, g),
+        onSnow: (from, to) => world.throwBall(from, to),
         onChange() {
             world.setPlayers(lobby.players);
             const { state } = lobby.status;
@@ -275,6 +293,8 @@ function start(save, backend) {
 
     // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
     const forest = createForest({ ui, world: () => world, lobby });
+    // ---- the event's gifts lying about (js/ui/gifts.js)
+    const gifts = createGifts({ ui, world: () => world, lobby });
     let petShown = null;
     function forestNow() {
         forest.update();
@@ -314,11 +334,50 @@ function start(save, backend) {
         levelBar.style.width = `${Math.floor(lv.into * 100 / lv.need)}%`;
         levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
         coins.textContent = num(store.save.coins);
+        const ev = eventAt(now());
+        flakeBtn.hidden = !ev;
+        if (ev) {
+            flakes.textContent = num(store.save.event?.id === ev.id ? store.save.event.flakes : 0);
+            flakeBtn.title = `${ev.currency}: spend them at the Event Shop in the Plaza`;
+            flakeBtn.setAttribute('aria-label', `${flakes.textContent} ${ev.currency}. The Event Shop`);
+        }
+        boosts();
         packs.textContent = num(Object.values(store.save.packs).reduce((a, b) => a + b, 0));
         net.hidden = store.online;
         // (the page and the server are brought up to date one after the other: in between, that is not "offline")
         net.textContent = store.stale ? 'reload' : store.updating ? 'updating' : 'offline';
         net.title = store.updating || 'The server cannot be reached. Your moves are kept and sent when it can.';
+    }
+
+    /** The boosts running, in the top bar: each one's icon and the minutes it has left. */
+    function boosts() {
+        const t = now();
+        const on = BOOSTS.filter((id) => boostOn(store.save, id, t));
+        boostBox.hidden = !on.length;
+        const text = on.map((id) => `${id}:${Math.ceil((store.save.boosts[id].until - t) / 60000)}`).join();
+        if (boostBox.dataset.shown === text) return;
+        boostBox.dataset.shown = text;
+        boostBox.replaceChildren(...on.map((id) => {
+            const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
+            return h('span', { class: 'boost', title: `${T.items[id].name}: ${left} min left` }, icon(id, T.items[id].name), `${left}m`);
+        }));
+    }
+
+    /** Letters not read yet (what an event's currency became at its end): shown once, one sheet for all. */
+    let lettersOpen = false;
+    function showLetters() {
+        const unread = (store.save.letters || []).filter((l) => !l.read);
+        if (!unread.length || lettersOpen || ui.busy || store.save.battle) return;
+        lettersOpen = true;
+        const close = ui.modal(h('div', { class: 'away letter' },
+            h('h2', { class: 'head' }, 'A letter for you'),
+            ...unread.map((l) => (l.kind === 'eventEnd'
+                ? h('div', { class: 'letter-line' },
+                    h('p', { class: 'plain' }, `The ${(T.event[l.event.split('-')[0]]?.name || 'last').toLowerCase()} event is over. Your ${T.event[l.event.split('-')[0]]?.currency.toLowerCase() || 'event currency'} became coins:`),
+                    h('p', { class: 'reward' }, icon('flake', ''), ` ${num(l.flakes)}`, h('span', { class: 'letter-to' }, 'x', num(T.event[l.event.split('-')[0]]?.coinsPer ?? 0), ' ='), icon('coin', 'Coins'), ` +${num(l.coins)}`))
+                : null)),
+            button('Thanks', () => close(), { cls: 'btn--go' })),
+        { cls: 'sheet--small', onClose: () => { lettersOpen = false; store.dispatch({ type: 'readLetters' }); } });
     }
 
     /** Brings the world in step with the game: name plates, the hint, the training ring, and whether it listens. */
@@ -418,6 +477,8 @@ function start(save, backend) {
             forest.tick();
         }
         showAway();
+        showLetters();
+        if (seconds % 15 === 0) header();             // (the boosts' minutes)
         checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
         build.tick();
@@ -445,14 +506,16 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
+            boostBox,
             h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
+            flakeBtn,
             h('button', { type: 'button', class: 'wallet wallet--btn', title: 'Packs to open: they are in the chest', onClick: () => (shown || !SCENES[sceneId].places.chest ? ui.go('chest') : world.visit('chest')) }, icon('pack', 'Packs to open'), packs),
             gear),
         h('main', { class: 'stage' }, world.el, placeWrap),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
-    const look = () => { const v = store.save; return JSON.stringify([v.coins, v.packs, v.cards, v.squad, v.progress, v.farm.on, v.farm.stage, v.expeditions, v.daily, v.index]); };
+    const look = () => { const v = store.save; return JSON.stringify([v.coins, v.packs, v.cards, v.squad, v.progress, v.farm.on, v.farm.stage, v.expeditions, v.daily, v.index, v.event, v.items, v.boosts, v.hat]); };
     let seen = look();
     // a new level is said once, with what it opened, however it came (a fight, the Farm, the server's count of the time away)
     let level = playerLevel(store.save);
@@ -482,6 +545,7 @@ function start(save, backend) {
             else if (changed && !ui.busy) render();
             outpost();
             showAway();
+            showLetters();
             return;
         }
         if (op.type !== 'dismissAway' && op.type !== 'battleAction' && !ui.busy) render();
@@ -547,9 +611,10 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
+    gifts.setScene(sceneId);
     checkAway();                              // (a game opened out of sight arrives with the mark)
     enter();
     preloadImages();

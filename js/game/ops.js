@@ -595,7 +595,8 @@ function run(s, op, ctx) {
         }
         // the name and the cloak other players see: either or both may be given
         case 'setProfile': {
-            const next = profileOf(s);
+            const { name, look } = profileOf(s);
+            const next = { name, look };
             if (op.name !== undefined) next.name = cleanName(op.name);
             if (op.look !== undefined) {
                 if (!isLook(op.look)) throw new Error('There is no such cloak.');

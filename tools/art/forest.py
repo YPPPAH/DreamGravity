@@ -335,10 +335,13 @@ def winter_scene(g, tile, props, places):
     The floor is all snow, the paths trodden; the firs carry snow on their boughs, everything else on its top."""
     wtile = winter.caps(winter.recolour(tile, grass=False), 3, above=lambda x: tile.p[31][x % 32])
     wground = winter.recolour(g, grass='all')
+    flowers = {tuple(col(c)) for c in ('#fff4d6', '#ffd24a', '#ff9ac0', '#cfe6ff')}       # (the ground's: under the snow)
     for y in range(H):
         for x in range(W):
             if x in (0, W - 1) or y in (0, H - 1) or g.p[y][x] == tile.p[y % 32][x % 32]:
                 wground.p[y][x] = wtile.p[y % 32][x % 32]
+            elif tuple(g.p[y][x]) in flowers:
+                wground.p[y][x] = col(winter.SNOW)
     wprops = []
     for p in props:
         q = dict(p, sprite=f"{p['sprite']}-winter")

@@ -21,6 +21,11 @@ import { autoAction } from '../game/ai.js';
 import { awayUids } from '../game/expeditions.js';
 import { h, icon, pix, num, duration } from './dom.js';
 import { now } from './platform.js';
+import { SEASON } from './scenes.js';
+
+// In winter the boss is the Frost Elder: the same fight, drawn icy (css/world.css, .wild--frozen)
+const FROZEN = SEASON === 'winter';
+const BOSS_NAME = FROZEN ? 'Frost Elder' : 'Boss';
 
 const LOOK_MS = 30 * 1000;              // how often the shared spots are asked again while the player is here
 const PARTY_MS = 4 * 1000;              // ... and while this player waits with others for the boss fight to start
@@ -106,8 +111,8 @@ export function createForest({ ui, world, lobby }) {
         if (!out(t) || bossBusy) return null;
         const a = openFight();
         const n = a?.members.length || 0;
-        const plate = !n ? `Boss Lv ${T.forest.boss.level}` : a.startsAt ? `${n}/${party} · ${clock(a.startsAt - t)}` : `${n}/${party}`;
-        return { key: `boss.${boss.id}`, cardId: boss.cardId, x: FOREST.den[0], y: FOREST.den[1], level: T.forest.boss.level, big: true, plate };
+        const plate = !n ? `${BOSS_NAME} Lv ${T.forest.boss.level}` : a.startsAt ? `${n}/${party} · ${clock(a.startsAt - t)}` : `${n}/${party}`;
+        return { key: `boss.${boss.id}`, cardId: boss.cardId, x: FOREST.den[0], y: FOREST.den[1], level: T.forest.boss.level, big: true, frozen: FROZEN, plate };
     }
 
     /** What the server said about the boss: plays a fight that has started, takes what a won one gave. */
@@ -138,7 +143,7 @@ export function createForest({ ui, world, lobby }) {
         const [x, y] = FOREST.den;
         const fighters = [
             ...units.map((u, i) => ({ id: i, side: 0, cardId: u.cardId, maxHp: u.maxHp, x: x + PARTY_AT[i][0], y: y + PARTY_AT[i][1], turned: false })),
-            { id: 3, side: 1, cardId: boss.cardId, maxHp: fight.sides[1][0].maxHp, x: x + 6, y, turned: true, big: true },
+            { id: 3, side: 1, cardId: boss.cardId, maxHp: fight.sides[1][0].maxHp, x: x + 6, y, turned: true, big: true, frozen: FROZEN },
         ];
         bossBusy = true;
         draw();
@@ -243,6 +248,7 @@ export function createForest({ ui, world, lobby }) {
         return [
             h('span', null, icon('coin', 'Coins'), `+${num(r.coins)}`),
             r.player?.xp ? h('span', null, icon('pxp', 'XP'), `+${num(r.player.xp)}`) : null,
+            r.flakes ? h('span', null, icon('flake', 'Snowflakes'), `+${num(r.flakes)}`) : null,
             r.pack ? h('span', { title: T.packs[r.pack].name }, pix(`assets/pack/${r.pack}.png`, T.packs[r.pack].name, 'loot-pack')) : null,
             ...(r.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean).map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
         ].filter(Boolean);

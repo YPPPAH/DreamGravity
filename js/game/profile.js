@@ -29,8 +29,10 @@ export function defaultProfile(seed) {
     return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: looks[(h >>> 20) % looks.length] };
 }
 
-/** @returns {{ name: string, look: string }} what others see of the player of this save */
+/** @returns {{ name: string, look: string, hat?: string }} what others see of the player of this save (the hat: bought in an event's shop) */
 export function profileOf(save) {
     const made = defaultProfile(save.seed);
-    return { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
+    const out = { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
+    if (save.hat) out.hat = save.hat;
+    return out;
 }

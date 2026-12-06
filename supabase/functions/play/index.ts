@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"5c41f953b8c3bda6b60c0edba0996804d366196a50c1a7fb34dac9deb0758a5f","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"c5f63c784078d0c3d3ad2229c941bd16ca1d9fcd408db5eb80fc391691efdca3","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1798,7 +1798,9 @@ function defaultProfile(seed) {
 }
 function profileOf(save) {
   const made = defaultProfile(save.seed);
-  return { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
+  const out = { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
+  if (save.hat) out.hat = save.hat;
+  return out;
 }
 
 // js/game/save.js
@@ -3320,7 +3322,8 @@ function run2(s, op, ctx) {
     }
     // the name and the cloak other players see: either or both may be given
     case "setProfile": {
-      const next = profileOf(s);
+      const { name, look } = profileOf(s);
+      const next = { name, look };
       if (op.name !== void 0) next.name = cleanName(op.name);
       if (op.look !== void 0) {
         if (!isLook(op.look)) throw new Error("There is no such cloak.");
