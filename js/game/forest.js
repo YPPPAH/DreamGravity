@@ -5,7 +5,8 @@
 //   - the creature in a spot comes from the spot's number and `gen`, how often that spot has been
 //     fought (the server keeps `gen` and when the spot was last fought: js/game/forest.js knows nothing
 //     of the database);
-//   - when a boss is out comes from the clock alone (the hour);
+//   - when a boss is out is kept by the server: one record { n, start, cut } of the last boss (its number,
+//     when it came, and how much the wins since took off the wait for the next: bossTurn);
 //   - a boss fight comes from the boss, the attempt and the units of the party, in the order they joined.
 // Numbers are in T.forest (js/data/tuning.js).
 import { T, RARITY } from '../data/tuning.js';
@@ -17,7 +18,6 @@ import { autoAction } from './ai.js';
 import { stageInfo } from './stages.js';
 import { playerLevel } from './player.js';
 
-const HOUR = 3600 * 1000;
 
 /** The spots, in order: [{ spot, ring }]. Spot numbers count from 0, the outer ring first. */
 export const SPOTS = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
@@ -123,38 +123,42 @@ export const forestCounts = (args) => forestFight({ ...args, serials: {}, given:
 
 // ------------------------------------------------------------------ the boss
 
-/** The boss of the hour that `now` falls in: { id, start, end, cardId } or null when that hour has none. */
-export function bossOfHour(hour) {
+/** A boss by its id ('b' and its number): { id, cardId }, or null. Which creature it is comes from the number. */
+export function bossById(id) {
+    const m = /^b(\d{1,9})$/.exec(String(id));
+    if (!m) return null;
+    const rng = makeRng(hashSeed('forest-boss', Number(m[1])));
+    return { id: String(id), cardId: rng.pick(byTier[pickTier(rng, T.forest.boss.tiers)]) };
+}
+
+/** When the boss after the record's is due: `gapMs` after it went, less what wins cut, `minGapMs` at least. */
+export function bossDue(rec) {
     const B = T.forest.boss;
-    const rng = makeRng(hashSeed('forest-boss-hour', hour));
-    if (rng.next() >= B.share) return null;
-    const start = hour * HOUR + Math.floor(rng.next() * 30) * 60 * 1000;
-    const tier = pickTier(rng, B.tiers);
-    return { id: String(hour), start, end: start + B.ms, cardId: rng.pick(byTier[tier]) };
+    return rec.start + B.ms + Math.max(B.minGapMs, B.gapMs - rec.cut);
 }
 
-/** The boss that is out at `now`, or null. */
-export function bossAt(now) {
-    const hour = Math.floor(now / HOUR);
-    for (const h of [hour, hour - 1]) {
-        const b = bossOfHour(h);
-        if (b && now >= b.start && now < b.end) return b;
-    }
-    return null;
+/**
+ * The server's record of the last boss ({ n, start, cut }, or null before the first) as it stands at
+ * `now`: when the next is due, it comes (at the time it was due, or now when nobody looked for all the
+ * time it would have stood), with nothing cut yet. tools/supabase/schema.sql's forest_boss_turn does
+ * the same.
+ */
+export function bossTurn(rec, now) {
+    const B = T.forest.boss;
+    const r = rec || { n: 0, start: now - B.ms - B.gapMs, cut: 0 };
+    const due = bossDue(r);
+    if (now < due) return r;
+    return { n: r.n + 1, start: now < due + B.ms ? due : now, cut: 0 };
 }
 
-/** The next boss to come out after `now` (within two days), or null. */
-export function nextBoss(now) {
-    const hour = Math.floor(now / HOUR);
-    for (let h = hour; h < hour + 48; h++) {
-        const b = bossOfHour(h);
-        if (b && b.start > now) return b;
-    }
-    return null;
-}
+/** The boss of a record: { id, cardId, start, end }; null before the first. */
+export const bossOf = (rec) => (rec?.n > 0 ? { ...bossById(`b${rec.n}`), start: rec.start, end: rec.start + T.forest.boss.ms } : null);
 
-/** A boss by its id (the hour, as text), or null when that hour had none. */
-export const bossById = (id) => (/^\d{1,9}$/.test(String(id)) ? bossOfHour(Number(id)) : null);
+/** The boss that is out at `now` by the record (already turned to `now`), or null. */
+export function bossAt(rec, now) {
+    const b = bossOf(rec);
+    return b && now >= b.start && now < b.end ? b : null;
+}
 
 /** The boss as a battle unit: an Elder, made stronger still so it takes a party. */
 export function bossUnit(boss) {

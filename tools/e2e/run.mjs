@@ -199,8 +199,9 @@ async function walk(name) {
     // however many menus and tabs are gone through, the browser's Back returns to the world in one step
     await visit('chest');
     await tab('Squad');
-    await page.locator('.wallet--btn[title^="Packs"]').click();
+    await tab('Cards');
     await page.waitForSelector('.placepanel[data-place="chest"] .grid');
+    check(await page.locator('header.top .wallet[title^="Packs"]').evaluate((el) => el.tagName) === 'SPAN', 'the packs in the top bar only show how many: they open nothing');
     await page.goBack();
     await page.waitForSelector('.placewrap', { state: 'hidden' });
     check(await page.evaluate(() => location.hash) === '' || await page.evaluate(() => location.hash) === '#/', 'one step back from a menu should be the world');
@@ -292,7 +293,7 @@ async function walk(name) {
     await visit('forge');
     const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.recipe[data-recipe="totem"] .recipe-need')].map((el) => `${el.dataset.card}:${el.querySelector('.recipe-count').innerText}:${el.classList.contains('is-ok')}`), off: document.querySelector('.recipe[data-recipe="totem"] .btn').disabled, makes: document.querySelector('.recipe[data-recipe="totem"] .recipe-makes .card-name-text').textContent, fits: document.querySelector('.recipe[data-recipe="totem"]').scrollWidth <= document.querySelector('.placebody').clientWidth }));
     check(recipe0.needs.join() === 'charcoal:0/1:false,driftwood:0/1:false,pebble:0/1:false,feather:0/1:false' && recipe0.off && recipe0.makes === 'Elemental Totem' && recipe0.fits, `the Forge should show its recipe, not to be made yet (${JSON.stringify(recipe0)})`);
-    check(await page.locator('.recipe').count() === 4, 'the Forge should have four recipes: the totem and the winter\'s three');
+    check(await page.locator('.recipe').count() === 5, 'the Forge should have five recipes: the totem and the winter\'s four');
     await shot('forge');
     await leave();
 
@@ -890,9 +891,12 @@ async function walk(name) {
         const flakes = await dg('__dg.store.save.event.flakes');
         check(flakes >= 250, `taking gifts should have given snowflakes (${flakes})`);
         check((await page.locator('.wallet--event').innerText()).replace(/\D/g, '') === String(flakes), 'the top bar should show them');
+        check(await page.locator('header.top button.wallet--event').count() === 0, 'and only show them: it opens nothing');
         await go('event');
         const offers = await page.locator('.event-offer').count();
-        check(offers === 14 && await page.locator('.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 14 things, the day's deal on top (${offers})`);
+        check(offers === 13 && await page.locator('.event-offer:first-child.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 13 things, the day's deal first (${offers})`);
+        const heights = await page.locator('.event-offer').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().height)))]);
+        check(heights.length === 1, `every thing in the Event Shop should be as high as the others (${heights})`);
         await shot('event-shop');
         for (const item of ['cocoa', 'fury', 'hat']) {
             await page.locator(`.event-offer[data-item="${item}"] .offer-buy`).click();
@@ -1079,7 +1083,7 @@ async function walk(name) {
         await leave();
         await toastGone().catch(() => {});
         // in the middle, where the boss stands: no stone, and while none is out a sign says when the next comes
-        const middle = await page.evaluate(async () => { const { bossAt } = await import('./js/game/forest.js'); return { out: !!bossAt(window.__dg.now()), sign: window.__dg.world.sign, den: !!document.querySelector('.place[data-place="den"]') }; });
+        const middle = await page.evaluate(() => ({ out: !!window.__dg.forest.boss, sign: window.__dg.world.sign, den: !!document.querySelector('.place[data-place="den"]') }));
         check(!middle.den && (middle.out ? middle.sign === null : /^Boss in(\d+ s|.*\d.*)$/.test(middle.sign || '')), `the boss's spot should have no stone, and a sign with the time to the next (${JSON.stringify(middle)})`);
         await go('map');
         const fromWoods = await mapView();
@@ -1526,11 +1530,10 @@ async function lobbyWalk() {
         check(await ben.page.locator('.loot-bubble').count() === 0, 'what the fight gave is for the player who fought it only');
 
         // the boss: Ana's clock goes on to when one is out; it stands on the old stones
-        await ana.page.evaluate(async () => {
-            const { bossAt, nextBoss } = await import('./js/game/forest.js');
-            const t = window.__dg.now();
-            if (!bossAt(t)) window.__dg.shiftClock(nextBoss(t).start - t + 1000);
-            window.__dg.forest.onBoss();
+        await ana.page.evaluate(() => {
+            const f = window.__dg.forest;
+            if (!f.boss && f.nextBoss) window.__dg.shiftClock(f.nextBoss.start - window.__dg.now() + 1000);
+            f.onBoss();
         });
         const bossKey = await ana.page.waitForSelector('.wild--big', { timeout: 8000 }).then((el) => el.getAttribute('data-wild'), () => null);
         check(await ana.page.waitForFunction(() => window.__dg.world.sign === null, null, { timeout: 4000 }).then(() => true, () => false), 'while the boss is out, no sign over its spot');

@@ -94,10 +94,9 @@ function start(save, backend) {
     keepStorage();
     const store = createStore(save, backend);
     const coins = h('span', { class: 'wallet-n' });
-    // the event's currency, while one is on: a press opens its shop (walking there when in the Plaza)
+    // the event's currency, while one is on (only shown: like the coins and the packs, it opens nothing)
     const flakes = h('span', { class: 'wallet-n' });
-    const flakeBtn = h('button', { type: 'button', class: 'wallet wallet--btn wallet--event', hidden: true,
-        onClick: () => (shown || !SCENES[sceneId].places.event ? ui.go('event') : world.visit('event')) }, icon('flake', ''), flakes);
+    const flakeBtn = h('span', { class: 'wallet wallet--event', hidden: true }, icon('flake', ''), flakes);
     // the boosts running, each with the time it has left
     const boostBox = h('span', { class: 'boosts', hidden: true });
     const packs = h('span', { class: 'wallet-n' });
@@ -509,7 +508,7 @@ function start(save, backend) {
             boostBox,
             h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
             flakeBtn,
-            h('button', { type: 'button', class: 'wallet wallet--btn', title: 'Packs to open: they are in the chest', onClick: () => (shown || !SCENES[sceneId].places.chest ? ui.go('chest') : world.visit('chest')) }, icon('pack', 'Packs to open'), packs),
+            h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
         h('main', { class: 'stage' }, world.el, placeWrap),
         overlays, toasts);

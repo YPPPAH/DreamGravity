@@ -628,8 +628,6 @@ function run(s, op, ctx) {
             if (rec.flakes < price) throw new Error(`You need ${price - rec.flakes} more ${ev.currency.toLowerCase()}.`);
             const out = { item: item.id, price, cards: [] };
             if (item.kind === 'pack') {
-                const lock = item.lock || item.pack;
-                if (!isOpen(s, lock)) throw new Error(`The ${T.packs[item.pack].name} opens at level ${unlockLevel(lock)}.`);
                 s.packs[item.pack] = (s.packs[item.pack] || 0) + 1;
                 out.pack = item.pack;
             } else if (item.kind === 'hat') {

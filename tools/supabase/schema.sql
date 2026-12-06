@@ -161,7 +161,7 @@ declare
     members int;
     second  timestamptz;
 begin
-    if p_boss !~ '^[0-9]{1,9}$' or p_attempt < 0 or p_attempt > 9999 then
+    if p_boss !~ '^b?[0-9]{1,9}$' or p_attempt < 0 or p_attempt > 9999 then
         raise exception 'forest_join: no such boss';
     end if;
     perform pg_advisory_xact_lock(hashtext('forest:' || p_boss));
@@ -184,6 +184,50 @@ begin
 end $$;
 revoke all on function public.forest_join(text, int, uuid, text, jsonb, timestamptz, int, int) from public, anon, authenticated;
 grant execute on function public.forest_join(text, int, uuid, text, jsonb, timestamptz, int, int) to service_role;
+
+-- The Forest's boss: one record of the last to come out (n: its number, start_at: when it came,
+-- cut_ms: how much Forest wins took off the wait for the next since). forest_boss_turn brings out the
+-- next when it is due, as js/game/forest.js's bossTurn does: p_gap_ms after the last went, less what was
+-- cut, p_min_gap_ms at least; at the time it was due, or now when nobody looked for all of p_ms.
+create table if not exists public.forest_boss (
+    id       int primary key default 1 check (id = 1),
+    n        int not null,
+    start_at timestamptz not null,
+    cut_ms   bigint not null default 0
+);
+alter table public.forest_boss enable row level security;
+revoke all on public.forest_boss from anon, authenticated;
+grant select, insert, update, delete on public.forest_boss to service_role;
+
+create or replace function public.forest_boss_turn(p_now timestamptz, p_ms int, p_gap_ms int, p_min_gap_ms int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    r   public.forest_boss;
+    due timestamptz;
+begin
+    insert into public.forest_boss (id, n, start_at, cut_ms)
+        values (1, 0, p_now - make_interval(secs => (p_ms + p_gap_ms) / 1000.0), 0)
+        on conflict (id) do nothing;
+    select * into r from public.forest_boss where id = 1 for update;
+    due := r.start_at + make_interval(secs => (p_ms + greatest(p_min_gap_ms, p_gap_ms - r.cut_ms)) / 1000.0);
+    if p_now >= due then
+        r.n := r.n + 1;
+        r.start_at := case when p_now < due + make_interval(secs => p_ms / 1000.0) then due else p_now end;
+        r.cut_ms := 0;
+        update public.forest_boss set n = r.n, start_at = r.start_at, cut_ms = 0 where id = 1;
+    end if;
+    return jsonb_build_object('n', r.n, 'start', floor(extract(epoch from r.start_at) * 1000)::bigint, 'cut', r.cut_ms);
+end $$;
+revoke all on function public.forest_boss_turn(timestamptz, int, int, int) from public, anon, authenticated;
+grant execute on function public.forest_boss_turn(timestamptz, int, int, int) to service_role;
+
+-- A Forest win: the next boss comes p_ms sooner.
+create or replace function public.forest_boss_cut(p_ms int) returns void
+language sql security definer set search_path = public as $$
+    update public.forest_boss set cut_ms = cut_ms + greatest(0, least(p_ms, 600000)) where id = 1;
+$$;
+revoke all on function public.forest_boss_cut(int) from public, anon, authenticated;
+grant execute on function public.forest_boss_cut(int) to service_role;
 
 -- The gifts of an event lie in slots that every player shares (js/game/event.js). gift_spots keeps, for
 -- each slot that was ever taken, how often (gen: the gift in it comes from the event, the slot and gen)

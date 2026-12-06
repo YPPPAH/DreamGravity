@@ -15,7 +15,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { FOREST } from '../data/forest-scene.js';
 import { OUTPOST } from '../data/outpost.js';
-import { SPOTS, standing, wildAt, buddyOf, bossFight, nextBoss } from '../game/forest.js';
+import { SPOTS, standing, wildAt, buddyOf, bossFight } from '../game/forest.js';
 import { playOut } from '../game/battle.js';
 import { autoAction } from '../game/ai.js';
 import { awayUids } from '../game/expeditions.js';
@@ -65,7 +65,7 @@ export function createForest({ ui, world, lobby }) {
     let fighting = false;                // this player's fight is on (one at a time)
     const shown = new Set();             // spots whose fight is being played right now
     let boss = null;                     // the boss that is out, and how the fights against it stand (forestLook), or null
-    let coming = null;                   // ... or the next one to come
+    let coming = null;                   // ... and when the next comes ({ start }, as the server said; each win here brings it closer)
     let bossBusy = false;                // a fight against it is being played
     let joining = false;
     const played = new Set();            // boss fights seen here: '<boss>.<attempt>'
@@ -283,6 +283,7 @@ export function createForest({ ui, world, lobby }) {
             }
             const out = r.result;
             gone(spot, gen);
+            if (out.won && coming) coming = { start: coming.start - T.forest.boss.cutMs };
             lobby.fight({ s: spot, g: gen, d: out.seed, u: out.sides[0][0] });
             const [x, y] = FOREST.spots[spot];
             const side = world().hero.x <= x ? -1 : 1;
@@ -343,7 +344,7 @@ export function createForest({ ui, world, lobby }) {
         tick() {
             if (!here || out() || bossBusy) { world().setSign(null); return; }
             const t = now();
-            const soon = nextBoss(t);
+            const soon = coming && coming.start > t ? coming : null;
             world().setSign(soon ? { at: FOREST.den, head: 'Boss in', text: soon.start - t < 60000 ? `${Math.ceil((soon.start - t) / 1000)} s` : duration(soon.start - t) } : null);
         },
         joinBoss,

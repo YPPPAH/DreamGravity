@@ -7,7 +7,7 @@ import { CARDS } from '../js/data/cards.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { playerXpFor, unlockLevel, playerLevel } from '../js/game/player.js';
-import { SPOTS, wildAt, standing, buddyOf, fallingPct, forestFight, bossOfHour, bossAt, nextBoss, bossById, bossState, bossFight, bossUnit, tierHasCreatures } from '../js/game/forest.js';
+import { SPOTS, wildAt, standing, buddyOf, fallingPct, forestFight, bossTurn, bossDue, bossOf, bossAt, bossById, bossState, bossFight, bossUnit, tierHasCreatures } from '../js/game/forest.js';
 import { play } from '../server/play.js';
 import { mint, unitOf, xpCapOf } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
@@ -92,9 +92,9 @@ test('a wild fight: only once the server took the creature, loot on a win, nothi
     assert.ok(wins > 0 && wins + losses === 14, `${wins} won, ${losses} lost`);
 });
 
-test('wild loot: coins by the creature\'s level; Junk and packs rarer as the player\'s level rises', () => {
-    assert.deepEqual([fallingPct(T.forest.junk, 5), fallingPct(T.forest.junk, 15), fallingPct(T.forest.junk, 80)], [10, 6, 2]);
-    assert.deepEqual([fallingPct(T.forest.pack, 5), fallingPct(T.forest.pack, 15), fallingPct(T.forest.pack, 80)], [1.5, 1, 0.5]);
+test('wild loot: coins by the creature\'s level; Materials and packs rarer as the player\'s level rises', () => {
+    assert.deepEqual([fallingPct(T.forest.junk, 5), fallingPct(T.forest.junk, 15), fallingPct(T.forest.junk, 80)], [40, 25, 10]);
+    assert.deepEqual([fallingPct(T.forest.pack, 5), fallingPct(T.forest.pack, 15), fallingPct(T.forest.pack, 80)], [6, 3, 1.5]);
     const share = (level) => {
         const save = ready(3, level);
         const got = { fights: 0, junk: 0, packs: {} };
@@ -114,10 +114,10 @@ test('wild loot: coins by the creature\'s level; Junk and packs rarer as the pla
     };
     const low = share(5);
     const high = share(30);
-    assert.ok(Math.abs(low.junk / low.fights * 100 - 10) < 2, JSON.stringify(low));
-    assert.ok(high.junk / high.fights * 100 < 4, JSON.stringify(high));
+    assert.ok(Math.abs(low.junk / low.fights * 100 - 40) < 4, JSON.stringify(low));
+    assert.ok(high.junk / high.fights * 100 < 15, JSON.stringify(high));
     const packs = (g) => Object.values(g.packs).reduce((a, b) => a + b, 0) / g.fights * 100;
-    assert.ok(Math.abs(packs(low) - 1.5) < 0.6 && packs(high) < 1, `${packs(low)} / ${packs(high)}`);
+    assert.ok(Math.abs(packs(low) - 6) < 1.5 && packs(high) < 4, `${packs(low)} / ${packs(high)}`);
     assert.deepEqual(Object.keys(low.packs).sort(), ['advanced', 'beginner', 'starter']);
 });
 
@@ -135,21 +135,29 @@ test('a version 12 save: brought nobody to the Forest yet', () => {
     assert.deepEqual([fixed.forest, fixed.counters.forest], [{ buddy: null, claimed: ['12.0'] }, 0]);
 });
 
-test('the boss: out in about half of all hours, for half an hour, the same for everybody', () => {
-    const hours = Array.from({ length: 2000 }, (_, i) => bossOfHour(400000 + i));
-    const out = hours.filter(Boolean);
-    assert.ok(Math.abs(out.length / hours.length - T.forest.boss.share) < 0.05, `${out.length} of ${hours.length}`);
-    for (const b of out) {
-        assert.equal(b.end - b.start, T.forest.boss.ms);
-        assert.deepEqual(bossAt(b.start), b);
-        assert.deepEqual(bossAt(b.end - 1), b);
+test('the boss: out for half an hour, the next 40 minutes after it went, sooner for every Forest win', () => {
+    const B = T.forest.boss;
+    const r = bossTurn(null, NOW);
+    assert.deepEqual(r, { n: 1, start: NOW, cut: 0 }, 'the first comes as soon as anybody looks');
+    assert.deepEqual(bossAt(r, NOW + B.ms - 1), bossOf(r));
+    assert.equal(bossAt(r, NOW + B.ms), null);
+    assert.equal(bossTurn(r, NOW + B.ms + B.gapMs - 1), r, 'not due yet: nothing changes');
+    assert.deepEqual(bossTurn(r, NOW + B.ms + B.gapMs + 5000), { n: 2, start: NOW + B.ms + B.gapMs, cut: 0 }, 'it came when it was due, not when somebody looked');
+    // wins cut the wait, down to the least
+    assert.equal(bossDue({ ...r, cut: 10 * B.cutMs }), NOW + B.ms + B.gapMs - 10 * B.cutMs);
+    assert.equal(bossDue({ ...r, cut: 1e9 }), NOW + B.ms + B.minGapMs);
+    // nobody looked for hours: it comes now, for its whole half hour
+    const late = NOW + 10 * 3600e3;
+    assert.deepEqual(bossTurn(r, late), { n: 2, start: late, cut: 0 });
+    // which creature: from its number, the same for everybody
+    for (let n = 1; n < 300; n++) {
+        const b = bossById(`b${n}`);
         assert.deepEqual(bossById(b.id), b);
-        assert.ok(Object.keys(T.forest.boss.tiers).includes(CARDS[b.cardId].rarity));
+        assert.ok(Object.keys(B.tiers).includes(CARDS[b.cardId].rarity));
     }
-    const b = nextBoss(NOW);
-    assert.ok(b && b.start > NOW && bossAt(b.start - 1) !== b);
     assert.equal(bossById('x'), null);
-    assert.equal(bossUnit(b).level, T.forest.boss.level);
+    assert.equal(bossById('493000'), null, 'a boss of the old clock is no boss now');
+    assert.equal(bossUnit(bossOf(r)).level, B.level);
 });
 
 /** A creature of a tier at its level limit, with middle rolls: what a player who has played a while brings. */
@@ -162,7 +170,7 @@ function grown(id) {
 
 test('the boss takes a party: one alone loses, a full party of grown Rare and Superior creatures mostly wins', () => {
     const pool = Object.values(CARDS).filter((d) => d.kind === 'creature' && ['rare', 'superior'].includes(d.rarity)).map((d) => d.id);
-    const bosses = Array.from({ length: 600 }, (_, i) => bossOfHour(500000 + i)).filter(Boolean).slice(0, 120);
+    const bosses = Array.from({ length: 120 }, (_, i) => bossById(`b${i + 1}`));
     const won = { 1: 0, 2: 0, 3: 0 };
     bosses.forEach((boss, i) => {
         const units = [0, 1, 2].map((j) => grown(pool[(i * 7 + j * 13) % pool.length]));
@@ -206,6 +214,8 @@ test('the server: a wild creature goes to the first who asks, and stands again 5
     assert.equal(b.body.save.counters.forest, 0, 'and nothing happened to his game');
     const after = (await w.send('ben', [{ type: 'forestLook' }])).body.results[0].result;
     assert.deepEqual(after.spots['4'], { gen: 1, back: NOW + T.forest.respawnMs });
+    // a win brings the next boss closer for everybody; a loss does not
+    assert.equal(after.next.start, look.next.start - (a.body.results[0].result.won ? T.forest.boss.cutMs : 0));
     // the next creature of that spot: not before it stands there
     const early = await w.send('ben', [{ type: 'forestFight', spot: 4, gen: 1 }], NOW + T.forest.respawnMs - 1);
     assert.equal(early.body.results[0].error, 'Someone else got to it first.');
@@ -225,11 +235,13 @@ test('the server: a wild creature goes to the first who asks, and stands again 5
 });
 
 test('the server: a party joins the boss, the fight starts by itself, every member takes its loot once', async () => {
-    const boss = nextBoss(NOW);
-    const t0 = boss.start + 1000;
     const w = world();
     for (const u of ['ana', 'ben', 'cid', 'dan']) await w.join(u);
-    assert.match((await w.send('ana', [{ type: 'forestJoin', boss: boss.id }], boss.start - 1)).body.results[0].error, /not here/);
+    const boss = (await w.send('ana', [{ type: 'forestLook' }])).body.results[0].result.boss;
+    assert.equal(boss.id, 'b1');
+    const t0 = boss.start + 1000;
+    assert.match((await w.send('ana', [{ type: 'forestJoin', boss: 'b2' }], t0)).body.results[0].error, /not here/);
+    assert.match((await w.send('ana', [{ type: 'forestJoin', boss: boss.id }], boss.end)).body.results[0].error, /not here/, 'nor after its half hour');
     const one = (await w.send('ana', [{ type: 'forestJoin', boss: boss.id }], t0)).body.results[0].result;
     assert.deepEqual(one.boss.attempts.map((a) => [a.attempt, a.members.length, a.startsAt]), [[0, 1, null]], 'one alone does not start it');
     assert.equal(one.boss.attempts[0].members[0].me, true);
@@ -262,10 +274,10 @@ test('the server: a party joins the boss, the fight starts by itself, every memb
 });
 
 test('the server: a pair starts the fight a minute after the second joined, and nobody gets in late', async () => {
-    const boss = nextBoss(NOW);
-    const t0 = boss.start + 1000;
     const w = world();
     for (const u of ['ana', 'ben', 'cid']) await w.join(u);
+    const boss = (await w.send('ana', [{ type: 'forestLook' }])).body.results[0].result.boss;
+    const t0 = boss.start + 1000;
     await w.send('ana', [{ type: 'forestJoin', boss: boss.id }], t0);
     await w.send('ben', [{ type: 'forestJoin', boss: boss.id }], t0 + 1000);
     const late = (await w.send('cid', [{ type: 'forestJoin', boss: boss.id }], t0 + 1000 + T.forest.boss.waitMs)).body.results[0];

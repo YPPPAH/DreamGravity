@@ -48,6 +48,7 @@ export const T = {
     recipes: {
         totem: { makes: 'elemental_totem', needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } },
         // the winter event's: Candy Canes come from its shop
+        stag: { makes: 'frost_stag', needs: { candy_cane: 16 } },
         golem: { makes: 'ginger_golem', needs: { candy_cane: 8 } },
         peppermint: { makes: 'peppermint_blade', needs: { candy_cane: 6 } },
         yule: { makes: 'yule_blessing', needs: { candy_cane: 6 } },
@@ -98,7 +99,7 @@ export const T = {
     //   coinsPer  what each one left at the event's end becomes, in coins
     //   dealPct   the day's deal: one thing of the shop at this % of its price, the same for everyone
     //   shop      in order: `price` in the currency, `limit` how many one player may buy in one event
-    //             (none: any number), `lock` the pack whose level it waits for (else its own). kind: pack (the pack `pack`), card (one `card`), material (one of
+    //             (none: any number); no level is asked for, not even for packs. kind: pack (the pack `pack`), card (one `card`), material (one of
     //             an element the player picks), item (one of T.items), hat (the Santa hat, worn at once)
     event: {
         winter: {
@@ -110,14 +111,13 @@ export const T = {
             dealPct: 50,
             shop: [
                 { id: 'mutated', kind: 'pack', pack: 'mutated', price: 60, limit: 5 },
-                { id: 'mutated_beginner', kind: 'pack', pack: 'mutated_beginner', price: 100, limit: 3, lock: 'beginner' },
-                { id: 'mutated_advanced', kind: 'pack', pack: 'mutated_advanced', price: 200, limit: 2, lock: 'advanced' },
+                { id: 'mutated_beginner', kind: 'pack', pack: 'mutated_beginner', price: 100, limit: 3 },
+                { id: 'mutated_advanced', kind: 'pack', pack: 'mutated_advanced', price: 200, limit: 2 },
                 { id: 'starter', kind: 'pack', pack: 'starter', price: 20 },
                 { id: 'beginner', kind: 'pack', pack: 'beginner', price: 30 },
                 { id: 'advanced', kind: 'pack', pack: 'advanced', price: 60 },
                 { id: 'material', kind: 'material', price: 15 },
                 { id: 'candy_cane', kind: 'card', card: 'candy_cane', price: 25 },
-                { id: 'frost_stag', kind: 'card', card: 'frost_stag', price: 600, limit: 1 },
                 { id: 'hat', kind: 'hat', hat: 'santa', price: 150, limit: 1 },
                 { id: 'cocoa', kind: 'item', item: 'cocoa', price: 30 },
                 { id: 'fury', kind: 'item', item: 'fury', price: 40 },
@@ -212,19 +212,22 @@ export const T = {
         ],
         coinBase: 3,
         coinPerLevel: 0.5,
-        junk: { from: 5, pct: 10, perLevel: 0.4, min: 2 },
-        pack: { from: 5, pct: 1.5, perLevel: 0.05, min: 0.5 },
+        junk: { from: 5, pct: 40, perLevel: 1.5, min: 10 },
+        pack: { from: 5, pct: 6, perLevel: 0.3, min: 1.5 },
         packs: [{ below: 12, pack: 'starter' }, { below: 25, pack: 'beginner' }, { below: Infinity, pack: 'advanced' }],
         xpWins: 3,
-        // The boss: in `share` of all hours one appears in the middle, at a random minute of the hour's
-        // first half, for `ms`. It is an Elder of a tier from `tiers`, of level `level`, with its health
+        // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
+        // Forest win of anybody takes `cutMs` off that wait, down to `minGapMs`. The server keeps the last
+        // boss and the time cut since (js/game/forest.js, bossTurn). It is an Elder of a tier from `tiers`, of level `level`, with its health
         // and damage times healthPct / damagePct on top of an Elder's. Players join it, `party` at most;
         // the fight starts when the party is full, or `waitMs` after the second joined. One alone cannot
         // start it. A win gives every one of them `pack` (`rarerPct` in a hundred: `rarer` instead),
         // `coins`, `junk` materials of any element and the XP of a Daily Hunt of `level`'s stage.
         boss: {
-            share: 0.5,
             ms: 30 * 60 * 1000,
+            gapMs: 40 * 60 * 1000,
+            minGapMs: 10 * 60 * 1000,
+            cutMs: 15 * 1000,
             level: 40,
             tiers: { rare: 40, superior: 60 },
             healthPct: 100,      // with 80: one grown Rare or Superior alone wins about 1 in 100, two 1 in 4, three 3 in 4

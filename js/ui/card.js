@@ -79,7 +79,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     const plain = def.kind === 'material';           // nothing rolled, no levels: only its number
     el.append(
         h('span', { class: 'card-value' }, plain ? '' : num(value)),
-        h('span', { class: 'card-meta' }, plain ? null : h('span', null, `LV ${level}`), h('span', null, `#${card.n}`)),
+        // (a material is one of many alike: it has no level and no number either)
+        h('span', { class: 'card-meta' }, plain ? null : h('span', null, `LV ${level}`), plain ? null : h('span', null, `#${card.n}`)),
     );
     const body = h('div', { class: 'card-body' });
     if (def.kind === 'creature') {
@@ -125,7 +126,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     // frame and one over the picture. A golden one also has the band of light and a few sparkles.
     const mutation = mutationOf(card);
     if (mutation) tint(el, mutation.id, !perfect);
-    el.setAttribute('aria-label', plain ? `${def.name}, a crafting material, number ${card.n}`
+    el.setAttribute('aria-label', plain ? `${def.name}, a crafting material`
         : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
     return el;
 }

@@ -1,7 +1,8 @@
 // A stand-in for the database, for the tests and the browser walk-through. `store` is any object with
-// get() and set(value) that keeps one plain value: { saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {} }.
+// get() and set(value) that keeps one plain value: { saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, boss: null }.
 // It does what tools/supabase/schema.sql does, the Forest's and the gifts' functions included.
 import { LOCK_MS } from './play.js';
+import { bossTurn } from '../js/game/forest.js';
 
 export function memoryDb(store) {
     const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, ...(store.get() || {}) });
@@ -53,6 +54,18 @@ export function memoryDb(store) {
             db.gifts[slot] = { gen: gen + 1, gone: now };
             store.set(db);
             return true;
+        },
+        async forestBoss(now) {
+            const db = read();
+            const rec = bossTurn(db.boss || null, now);
+            if (rec !== db.boss) { db.boss = rec; store.set(db); }
+            return { ...rec };
+        },
+        async forestBossCut(ms) {
+            const db = read();
+            if (!db.boss) return;
+            db.boss = { ...db.boss, cut: db.boss.cut + ms };
+            store.set(db);
         },
         async forestJoins(boss) {
             return read().joins.filter((j) => j.boss === boss).map(({ attempt, user, name, unit, at }) => ({ attempt, user, name, unit: structuredClone(unit), at }));

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"c5f63c784078d0c3d3ad2229c941bd16ca1d9fcd408db5eb80fc391691efdca3","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"c4548596967f4302a91c367f61467a5e5f45128a87fcd24287206d1d886437e7","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -49,6 +49,7 @@ var T = {
   recipes: {
     totem: { makes: "elemental_totem", needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } },
     // the winter event's: Candy Canes come from its shop
+    stag: { makes: "frost_stag", needs: { candy_cane: 16 } },
     golem: { makes: "ginger_golem", needs: { candy_cane: 8 } },
     peppermint: { makes: "peppermint_blade", needs: { candy_cane: 6 } },
     yule: { makes: "yule_blessing", needs: { candy_cane: 6 } }
@@ -97,7 +98,7 @@ var T = {
   //   coinsPer  what each one left at the event's end becomes, in coins
   //   dealPct   the day's deal: one thing of the shop at this % of its price, the same for everyone
   //   shop      in order: `price` in the currency, `limit` how many one player may buy in one event
-  //             (none: any number), `lock` the pack whose level it waits for (else its own). kind: pack (the pack `pack`), card (one `card`), material (one of
+  //             (none: any number); no level is asked for, not even for packs. kind: pack (the pack `pack`), card (one `card`), material (one of
   //             an element the player picks), item (one of T.items), hat (the Santa hat, worn at once)
   event: {
     winter: {
@@ -109,14 +110,13 @@ var T = {
       dealPct: 50,
       shop: [
         { id: "mutated", kind: "pack", pack: "mutated", price: 60, limit: 5 },
-        { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", price: 100, limit: 3, lock: "beginner" },
-        { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", price: 200, limit: 2, lock: "advanced" },
+        { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", price: 100, limit: 3 },
+        { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", price: 200, limit: 2 },
         { id: "starter", kind: "pack", pack: "starter", price: 20 },
         { id: "beginner", kind: "pack", pack: "beginner", price: 30 },
         { id: "advanced", kind: "pack", pack: "advanced", price: 60 },
         { id: "material", kind: "material", price: 15 },
         { id: "candy_cane", kind: "card", card: "candy_cane", price: 25 },
-        { id: "frost_stag", kind: "card", card: "frost_stag", price: 600, limit: 1 },
         { id: "hat", kind: "hat", hat: "santa", price: 150, limit: 1 },
         { id: "cocoa", kind: "item", item: "cocoa", price: 30 },
         { id: "fury", kind: "item", item: "fury", price: 40 },
@@ -221,19 +221,22 @@ var T = {
     ],
     coinBase: 3,
     coinPerLevel: 0.5,
-    junk: { from: 5, pct: 10, perLevel: 0.4, min: 2 },
-    pack: { from: 5, pct: 1.5, perLevel: 0.05, min: 0.5 },
+    junk: { from: 5, pct: 40, perLevel: 1.5, min: 10 },
+    pack: { from: 5, pct: 6, perLevel: 0.3, min: 1.5 },
     packs: [{ below: 12, pack: "starter" }, { below: 25, pack: "beginner" }, { below: Infinity, pack: "advanced" }],
     xpWins: 3,
-    // The boss: in `share` of all hours one appears in the middle, at a random minute of the hour's
-    // first half, for `ms`. It is an Elder of a tier from `tiers`, of level `level`, with its health
+    // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
+    // Forest win of anybody takes `cutMs` off that wait, down to `minGapMs`. The server keeps the last
+    // boss and the time cut since (js/game/forest.js, bossTurn). It is an Elder of a tier from `tiers`, of level `level`, with its health
     // and damage times healthPct / damagePct on top of an Elder's. Players join it, `party` at most;
     // the fight starts when the party is full, or `waitMs` after the second joined. One alone cannot
     // start it. A win gives every one of them `pack` (`rarerPct` in a hundred: `rarer` instead),
     // `coins`, `junk` materials of any element and the XP of a Daily Hunt of `level`'s stage.
     boss: {
-      share: 0.5,
       ms: 30 * 60 * 1e3,
+      gapMs: 40 * 60 * 1e3,
+      minGapMs: 10 * 60 * 1e3,
+      cutMs: 15 * 1e3,
       level: 40,
       tiers: { rare: 40, superior: 60 },
       healthPct: 100,
@@ -2642,7 +2645,6 @@ function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }
 var lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
 // js/game/forest.js
-var HOUR = 3600 * 1e3;
 var SPOTS = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
 var byTier = {};
 for (const id of CARD_IDS) {
@@ -2705,31 +2707,21 @@ function forestFight({ save, wild, unit, no, serials, given = null, now }) {
   return out;
 }
 var forestCounts = (args) => forestFight({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
-function bossOfHour(hour) {
+function bossById(id) {
+  const m = /^b(\d{1,9})$/.exec(String(id));
+  if (!m) return null;
+  const rng = makeRng(hashSeed("forest-boss", Number(m[1])));
+  return { id: String(id), cardId: rng.pick(byTier[pickTier(rng, T.forest.boss.tiers)]) };
+}
+function bossDue(rec) {
   const B = T.forest.boss;
-  const rng = makeRng(hashSeed("forest-boss-hour", hour));
-  if (rng.next() >= B.share) return null;
-  const start = hour * HOUR + Math.floor(rng.next() * 30) * 60 * 1e3;
-  const tier = pickTier(rng, B.tiers);
-  return { id: String(hour), start, end: start + B.ms, cardId: rng.pick(byTier[tier]) };
+  return rec.start + B.ms + Math.max(B.minGapMs, B.gapMs - rec.cut);
 }
-function bossAt(now) {
-  const hour = Math.floor(now / HOUR);
-  for (const h of [hour, hour - 1]) {
-    const b = bossOfHour(h);
-    if (b && now >= b.start && now < b.end) return b;
-  }
-  return null;
+var bossOf = (rec) => rec?.n > 0 ? { ...bossById(`b${rec.n}`), start: rec.start, end: rec.start + T.forest.boss.ms } : null;
+function bossAt(rec, now) {
+  const b = bossOf(rec);
+  return b && now >= b.start && now < b.end ? b : null;
 }
-function nextBoss(now) {
-  const hour = Math.floor(now / HOUR);
-  for (let h = hour; h < hour + 48; h++) {
-    const b = bossOfHour(h);
-    if (b && b.start > now) return b;
-  }
-  return null;
-}
-var bossById = (id) => /^\d{1,9}$/.test(String(id)) ? bossOfHour(Number(id)) : null;
 function bossUnit(boss) {
   const B = T.forest.boss;
   const unit = wildUnit(boss.cardId, levelMult(B.level), { elder: true });
@@ -3355,8 +3347,6 @@ function run2(s, op, ctx) {
       if (rec.flakes < price) throw new Error(`You need ${price - rec.flakes} more ${ev.currency.toLowerCase()}.`);
       const out = { item: item.id, price, cards: [] };
       if (item.kind === "pack") {
-        const lock = item.lock || item.pack;
-        if (!isOpen(s, lock)) throw new Error(`The ${T.packs[item.pack].name} opens at level ${unlockLevel(lock)}.`);
         s.packs[item.pack] = (s.packs[item.pack] || 0) + 1;
         out.pack = item.pack;
       } else if (item.kind === "hat") {
@@ -3512,6 +3502,7 @@ async function play({ user, ops, db, now, seed }) {
         }
         const out = applyOp(save, op, ctx);
         save = out.save;
+        if (op.type === "forestFight" && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
         results.push({ result: out.result });
       } catch (e) {
         if (e.constructor !== Error) throw e;
@@ -3538,7 +3529,7 @@ async function recount(save, user, db) {
   return rekey(save);
 }
 async function forestJoin(save, user, bossId, db, now) {
-  const boss = bossAt(now);
+  const boss = bossAt(await db.forestBoss(now), now);
   if (!boss || String(bossId) !== boss.id) throw new Error("The boss is not here.");
   if (!isOpen(save, "forest")) throw new Error(`The Forest opens at level ${unlockLevel("forest")}.`);
   const unit = furious(buddyUnit(save, awayUids(save)), save, now);
@@ -3554,7 +3545,8 @@ async function forestJoin(save, user, bossId, db, now) {
 }
 async function forestLook(user, db, now) {
   const spots = Object.fromEntries(Object.entries(await db.forestSpots()).map(([spot, r]) => [spot, { gen: r.gen, back: r.gone == null ? 0 : r.gone + T.forest.respawnMs }]));
-  const boss = bossAt(now);
+  const rec = await db.forestBoss(now);
+  const boss = bossAt(rec, now);
   let fights = null;
   if (boss) {
     const st = bossState(boss, await db.forestJoins(boss.id), now);
@@ -3570,7 +3562,7 @@ async function forestLook(user, db, now) {
       }))
     };
   }
-  return { now, spots, boss: boss && { ...boss, ...fights }, next: boss ? null : nextBoss(now) };
+  return { now, spots, boss: boss && { ...boss, ...fights }, next: { start: bossDue(rec) } };
 }
 async function giftLook(db, now) {
   const ev = eventAt(now);
@@ -3632,6 +3624,14 @@ function database(admin) {
     },
     async giftTake(slot, gen, now, respawnMs) {
       return must(await admin.rpc("gift_take", { p_slot: slot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
+    },
+    async forestBoss(now) {
+      const B = T.forest.boss;
+      const r = must(await admin.rpc("forest_boss_turn", { p_now: new Date(now).toISOString(), p_ms: B.ms, p_gap_ms: B.gapMs, p_min_gap_ms: B.minGapMs }));
+      return { n: Number(r.n), start: Number(r.start), cut: Number(r.cut) };
+    },
+    async forestBossCut(ms) {
+      must(await admin.rpc("forest_boss_cut", { p_ms: ms }));
     },
     async forestJoins(boss) {
       const rows = must(await admin.from("forest_joins").select("attempt, user_id, name, unit, joined_at").eq("boss", boss));

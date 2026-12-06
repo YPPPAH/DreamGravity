@@ -121,8 +121,9 @@ It walks behind them.
   Advanced above). XP as a Farm win of the same strength, for the player and the creature.
 - **Others see it.** The live channel carries each fight, so a player passing by sees it played at
   that spot, and the creature walking with each player.
-- **The boss** comes in about half of all hours, for 30 minutes, at the same time for everybody (it
-  follows from the clock); the old stones show the time until the next. A tap on it joins the fight:
+- **The boss** stands for 30 minutes, the same for everybody. The next comes 40 minutes after it
+  went; every Forest win of anybody takes 15 s off that wait, down to 10 minutes (the server keeps
+  the last boss and the time cut: `forest_boss`). The sign in the middle counts down to the next. A tap on it joins the fight:
   three at most, and it starts when three have joined or a minute after the second. One alone cannot
   start it. Everybody in the Forest sees the fight; each who won gets an Advanced Pack (one in four:
   a Mutated Advanced Pack), 150 coins and 2 Materials. A lost fight leaves the boss for the next party.
@@ -139,10 +140,10 @@ every year (`seasons` in `js/data/tuning.js`, `js/game/season.js`). In winter:
  Outpost, Plaza, Forest, map   under snow, snow falling; lights on the shop, a snowman
  gifts 🎁   Outpost 3 · Plaza 4 · Forest 8 lying about at once, ❄ 3–7 each
             the first to tap one takes it; 10 min later another lies in that slot, somewhere else
- Event Shop (the Plaza's top right house)   ❄ → packs, Mutated packs (limited), Material, Candy Cane,
-            Frost Stag (1), Santa Hat (1, worn at once), Hot Cocoa, Fury, Lucky Charm, Study Lamp
+ Event Shop (the Plaza's top right house)   ❄ → packs of any level, Mutated packs (limited), Material,
+            Candy Cane, Santa Hat (1, worn at once), Hot Cocoa, Fury, Lucky Charm, Study Lamp
             one thing a day at half price, the same for everyone
- Forge      Candy Canes → Ginger Golem (8), Peppermint Blade (6), Yule Blessing (6)
+ Forge      Candy Canes → Frost Stag (16), Ginger Golem (8), Peppermint Blade (6), Yule Blessing (6)
  Frost Elder  the Forest boss, icy: +60 ❄ to each winner
  18 Jan     each ❄ left becomes 3 coins; a letter says so
 ```

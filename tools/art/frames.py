@@ -175,7 +175,7 @@ def t_junk():
         for y in range(72, 78):
             if (x - 50) + (y - 72) > 6:
                 c.clear(x, y)
-    tag(c, 'JUNK', '#1a1614', '#5a3018', PEBBLE, pal(o='#0c0a08', b='#7a5a3a'))
+    tag(c, 'MATERIAL', '#1a1614', '#5a3018', PEBBLE, pal(o='#0c0a08', b='#7a5a3a'))
     return c
 
 

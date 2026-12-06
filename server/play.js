@@ -13,13 +13,15 @@
 //   forestSpots()           -> { spot: { gen, gone } } for every Forest spot that was ever fought (gone: ms)
 //   forestTake(spot, gen, now, respawnMs) -> true when this player got that creature, false when it is gone
 //   forestJoins(boss)       -> [{ attempt, user, name, unit, at }]: who joined that boss
+//   forestBoss(now)         -> { n, start, cut }: the record of the last boss, turned to `now` (bossTurn)
+//   forestBossCut(ms)       -> takes `ms` off the wait for the next boss (a Forest win)
 //   forestJoin({ boss, attempt, user, name, unit, now, party, waitMs }) -> true when the player is in that attempt
 //   giftSpots(event)        -> { '<scene>.<slot>': { gen, gone } } for every gift slot of that event ever taken
 //   giftTake(slot, gen, now, respawnMs) -> true when this player got that gift ('<event>/<scene>.<slot>'), false when it is gone
 import { T } from '../js/data/tuning.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
-import { bossAt, bossById, bossState, nextBoss, buddyUnit } from '../js/game/forest.js';
+import { bossAt, bossById, bossDue, bossState, buddyUnit } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { newSave, migrate, rekey, OWN_COUNTS } from '../js/game/save.js';
@@ -143,6 +145,8 @@ export async function play({ user, ops, db, now, seed }) {
                 }
                 const out = applyOp(save, op, ctx);
                 save = out.save;
+                // every Forest win brings the next boss closer, for everybody
+                if (op.type === 'forestFight' && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
                 results.push({ result: out.result });
             } catch (e) {
                 if (e.constructor !== Error) throw e;             // a bug, not a refused move
@@ -175,7 +179,7 @@ async function recount(save, user, db) {
 
 /** Joins the boss that is out now with the player's Forest creature. Throws a message when it cannot. */
 async function forestJoin(save, user, bossId, db, now) {
-    const boss = bossAt(now);
+    const boss = bossAt(await db.forestBoss(now), now);
     if (!boss || String(bossId) !== boss.id) throw new Error('The boss is not here.');
     if (!isOpen(save, 'forest')) throw new Error(`The Forest opens at level ${unlockLevel('forest')}.`);
     const unit = furious(buddyUnit(save, awayUids(save)), save, now);       // as strong as it is when it joins
@@ -198,7 +202,8 @@ async function forestJoin(save, user, bossId, db, now) {
  */
 async function forestLook(user, db, now) {
     const spots = Object.fromEntries(Object.entries(await db.forestSpots()).map(([spot, r]) => [spot, { gen: r.gen, back: r.gone == null ? 0 : r.gone + T.forest.respawnMs }]));
-    const boss = bossAt(now);
+    const rec = await db.forestBoss(now);
+    const boss = bossAt(rec, now);
     let fights = null;
     if (boss) {
         const st = bossState(boss, await db.forestJoins(boss.id), now);
@@ -210,7 +215,7 @@ async function forestLook(user, db, now) {
             })),
         };
     }
-    return { now, spots, boss: boss && { ...boss, ...fights }, next: boss ? null : nextBoss(now) };
+    return { now, spots, boss: boss && { ...boss, ...fights }, next: { start: bossDue(rec) } };
 }
 
 /**

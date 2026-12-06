@@ -28,11 +28,11 @@
 .odds-list strong { font-family: var(--pixel); font-size: 16px; min-width: 52px; }
 .odds-tag { min-width: 96px; padding: 1px 8px 2px; background: var(--c); color: #1a1020; font-family: var(--read); font-weight: 700; font-size: 13px; text-align: center; box-shadow: 0 0 0 2px var(--line); }
 .odds-extra { margin-top: 4px; padding-top: 8px; border-top: 2px dashed var(--panel-hi); }
-.held { display: flex; flex-wrap: wrap; gap: 18px 22px; padding: 10px 6px 14px; }
+.held { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 18px 10px; padding: 10px 6px 14px; }
 .held-pack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--plain); }
-.held-name { font-family: var(--read); font-weight: 600; font-size: 13px; }
+.held-name { font-family: var(--read); font-weight: 600; font-size: 13px; text-align: center; line-height: 1.2; }
 .held-pack .pack-img { width: 80px; height: 104px; }
-.held-n { position: absolute; right: -8px; top: -6px; padding: 0 4px; background: var(--line); color: var(--gold); font-family: var(--read); font-weight: 700; font-size: 13px; }
+.held-n { position: absolute; left: calc(50% + 32px); top: -6px; padding: 0 4px; background: var(--line); color: var(--gold); font-family: var(--read); font-weight: 700; font-size: 13px; }
 .win-pack { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
 
 /* ---------------------------------------------------------------- cards */
@@ -427,26 +427,25 @@ button.unit { cursor: default; }
 .event-have { display: inline-flex; align-items: center; gap: 6px; font: 700 20px/1 var(--read); }
 .event-have .ico { height: 24px; }
 .event-ends { color: var(--soft, #b9bdd6); font: 14px/1.2 var(--read); }
-.event-head { margin: 12px 0 8px; }
-.event .offers { grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr)); gap: 8px; }
-.event .event-deal { grid-template-columns: minmax(0, 240px); }
+.event .offers { grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr)); grid-auto-rows: 1fr; gap: 10px 8px; padding-top: 6px; }
 .event-offer { padding: 10px 6px; }
 .event-offer .offer-name { font-size: 12px; }
 .event-offer .pack-img { width: 60px; height: 78px; }
 .event-offer { position: relative; gap: 6px; }
 .event-offer--deal { border-color: var(--gold); box-shadow: 0 0 0 2px #d8262e inset; }
-.event-pic { min-height: 64px; display: flex; align-items: center; justify-content: center; }
-.event-pic .card--tile { --u: 2px; --f-big: 15px; --f-name: 11px; --f-bar: 10px; --f-small: 10px; --f-meta: 9px; --f-tag: 9px; }
+.event-pic { height: 80px; display: flex; align-items: center; justify-content: center; }
+.event-pic .card--tile { --u: 1px; --f-big: 8px; --f-name: 6px; --f-bar: 6px; --f-small: 6px; --f-meta: 5px; --f-tag: 5px; }
+.event-offer .offer-name { min-height: 2.4em; display: flex; align-items: center; }
+.event-offer .offer-buy { margin-top: auto; }
 .event-ico { height: 42px; width: auto; }
 .event-mats { display: grid; grid-template-columns: repeat(2, 28px); gap: 4px; }
 .event-mats .ico { height: 28px; }
 .event-hat .heropic { --s: 3; }
 .event-note { margin: 0; font: 13px/1.2 var(--read); color: var(--soft, #b9bdd6); }
-.event-was { margin: 0; font: 13px/1 var(--read); opacity: .7; }
+.event-was { margin: 0; min-height: 13px; font: 13px/1 var(--read); opacity: .7; }
 .event-was .ico { height: 14px; vertical-align: -2px; }
-.event-left { margin: 0; font: 12px/1 var(--read); color: var(--gold); }
+.event-left { margin: 0; min-height: 12px; font: 12px/1 var(--read); color: var(--gold); }
 .event-sale { position: absolute; top: -8px; right: -8px; background: #d8262e; color: #fff; font: 700 14px/1 var(--read); padding: 5px 6px; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
-.event-foot { margin-top: 14px; font-size: 14px; }
 .event-els { flex-wrap: wrap; justify-content: center; }
 .event-els .ico { height: 20px; vertical-align: -4px; }
 /* the things to use, in the chest's Items */

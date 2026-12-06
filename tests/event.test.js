@@ -98,9 +98,9 @@ test('a gift picked up: its snowflakes go to the player, only while an event is 
     assert.throws(() => op(s, { type: 'pickGift', scene: 'forest', slot: 5, gen: 3, taken: true }, SPRING), /no gifts now/);
 });
 
-test('the shop: prices in snowflakes, the day\'s deal at half, limits for one winter, level locks', () => {
+test('the shop: prices in snowflakes, the day\'s deal at half, limits for one winter, no level asked', () => {
     const ev = eventAt(WINTER);
-    assert.deepEqual(ev.shop.map((x) => x.id), ['mutated', 'mutated_beginner', 'mutated_advanced', 'starter', 'beginner', 'advanced', 'material', 'candy_cane', 'frost_stag', 'hat', 'cocoa', 'fury', 'luck', 'study']);
+    assert.deepEqual(ev.shop.map((x) => x.id), ['mutated', 'mutated_beginner', 'mutated_advanced', 'starter', 'beginner', 'advanced', 'material', 'candy_cane', 'hat', 'cocoa', 'fury', 'luck', 'study']);
     // the deal: one thing a day, the same for everyone, and over the winter many of them
     const days = Array.from({ length: 57 }, (_, i) => new Date(ev.start + i * DAY).toISOString().slice(0, 10));
     assert.equal(dealOf(ev, days[3]), dealOf(eventAt(WINTER + 5 * DAY), days[3]));
@@ -126,30 +126,29 @@ test('the shop: prices in snowflakes, the day\'s deal at half, limits for one wi
     assert.throws(() => buy('mutated'), /bought all you may of that this winter/);
     // the next winter it can be bought again
     assert.equal(stockLeft(s, eventAt(at(2027, 12, 1)), shopItem(eventAt(at(2027, 12, 1)), 'mutated')), 5);
-    // an unlimited one, and a pack the player's level has not opened
+    // an unlimited one, and packs the player's level has not opened in the coin shop: the event's sells them all the same
     for (let i = 0; i < 7; i++) buy('starter');
     assert.equal(stockLeft(s, ev, shopItem(ev, 'starter')), Infinity);
-    let low = player(unlockLevel('beginner') - 1, 900);
-    assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'mutated_beginner' }, ctxAt(NOW)), /opens at level 4/);
-    assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'advanced' }, ctxAt(NOW)), /opens at level 10/);
+    let low = player(1, 900);
+    for (const item of ['mutated_beginner', 'advanced', 'mutated_advanced']) low = applyOp(low, { type: 'eventBuy', item }, ctxAt(NOW)).save;
+    assert.deepEqual([low.packs.mutated_beginner, low.packs.advanced, low.packs.mutated_advanced], [1, 1, 1]);
     // not enough: nothing changes
     low = player(12, 10);
-    assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'frost_stag' }, ctxAt(NOW)), /You need \d+ more snowflakes/);
+    assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'hat' }, ctxAt(NOW)), /You need \d+ more snowflakes/);
     assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'nothing' }, ctxAt(NOW)), /no such thing/);
     assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'starter' }, ctxAt(SPRING)), /shop is closed/);
-    // cards: a material of the element picked, a Candy Cane, the Frost Stag (once)
+    // cards: a material of the element picked, a Candy Cane
     assert.throws(() => buy('material'), /Pick an element/);
     const made = (item, extra) => { const uid = buy(item, extra).cards[0].uid; return s.cards[uid].id; };
     assert.equal(made('material', { element: 'air' }), 'feather');
     assert.equal(made('candy_cane'), 'candy_cane');
-    assert.equal(made('frost_stag'), 'frost_stag');
-    assert.throws(() => buy('frost_stag'), /bought all/);
     // the hat goes on at once; things to use go to the items
     buy('hat');
     assert.equal(s.hat, 'santa');
     buy('cocoa'); buy('cocoa'); buy('fury');
     assert.deepEqual(s.items, { cocoa: 2, fury: 1 });
-    assert.deepEqual(s.event.bought, { mutated: 5, starter: 7, material: 1, candy_cane: 1, frost_stag: 1, hat: 1, cocoa: 2, fury: 1 });
+    assert.deepEqual(s.event.bought, { mutated: 5, starter: 7, material: 1, candy_cane: 1, hat: 1, cocoa: 2, fury: 1 });
+    assert.throws(() => buy('hat'), /bought all|on already/);
 });
 
 test('the event\'s cards: rarity Event, an edition, a level limit of 40, from the shop and the Forge only', async () => {
@@ -165,18 +164,18 @@ test('the event\'s cards: rarity Event, an edition, a level limit of 40, from th
     assert.equal(maxLevelOf({ id: 'frost_stag' }), 40);
     assert.equal(maxLevelOf({ id: 'candy_cane' }), 1, 'a material has no levels, of whatever rarity');
     assert.equal(RARITY.event.weight, 0, 'no pack and no expedition gives one');
-    // the Forge: three recipes of Candy Canes
-    assert.deepEqual(['golem', 'peppermint', 'yule'].map((r) => [T.recipes[r].makes, T.recipes[r].needs]),
-        [['ginger_golem', { candy_cane: 8 }], ['peppermint_blade', { candy_cane: 6 }], ['yule_blessing', { candy_cane: 6 }]]);
-    let s = player(unlockLevel('forge'), 25 * 20);
-    for (let i = 0; i < 20; i++) s = applyOp(s, { type: 'eventBuy', item: 'candy_cane' }, ctxAt(at(2026, 12, 1))).save;
-    assert.equal(recipeState(s, 'golem').ok, true);
-    for (const [recipe, id] of [['golem', 'ginger_golem'], ['peppermint', 'peppermint_blade'], ['yule', 'yule_blessing']]) {
+    // the Forge: four recipes of Candy Canes
+    assert.deepEqual(['stag', 'golem', 'peppermint', 'yule'].map((r) => [T.recipes[r].makes, T.recipes[r].needs]),
+        [['frost_stag', { candy_cane: 16 }], ['ginger_golem', { candy_cane: 8 }], ['peppermint_blade', { candy_cane: 6 }], ['yule_blessing', { candy_cane: 6 }]]);
+    let s = player(unlockLevel('forge'), 25 * 36);
+    for (let i = 0; i < 36; i++) s = applyOp(s, { type: 'eventBuy', item: 'candy_cane' }, ctxAt(at(2026, 12, 1))).save;
+    assert.equal(recipeState(s, 'stag').ok, true);
+    for (const [recipe, id] of [['stag', 'frost_stag'], ['golem', 'ginger_golem'], ['peppermint', 'peppermint_blade'], ['yule', 'yule_blessing']]) {
         const r = op(s, { type: 'craft', recipe });
         s = r.save;
         assert.equal(s.cards[r.result.cards[0].uid].id, id);
     }
-    assert.equal(Object.values(s.cards).filter((c) => c.id === 'candy_cane').length, 0, '8 + 6 + 6 canes used up');
+    assert.equal(Object.values(s.cards).filter((c) => c.id === 'candy_cane').length, 0, '16 + 8 + 6 + 6 canes used up');
     // what the Peppermint Blade and the Yule Blessing give fits every creature
     const stag = Object.values(s.cards).find((c) => CARDS[c.id].kind === 'creature');
     const blade = Object.values(s.cards).find((c) => c.id === 'peppermint_blade');
@@ -321,7 +320,7 @@ test('the server: a gift goes to the first who asks, and another lies in that sl
     const v = structuredClone(value);
     v.saves.ana.data.event = { id: 'winter-2026', flakes: 700, bought: {} };
     store.set(v);
-    const stag = await send('ana', [{ type: 'eventBuy', item: 'frost_stag' }, { type: 'useItem', item: 'cocoa' }]);
+    const stag = await send('ana', [{ type: 'eventBuy', item: 'candy_cane' }, { type: 'useItem', item: 'cocoa' }]);
     assert.ok(!stag.body.results[0].error, stag.body.results[0].error);
     assert.equal(stag.body.save.cards[stag.body.results[0].result.cards[0].uid].n, 1);
     assert.match(stag.body.results[1].error, /You have no Hot Cocoa/);

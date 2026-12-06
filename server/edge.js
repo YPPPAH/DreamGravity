@@ -2,6 +2,7 @@
 // tools/build-server.mjs bundles this into supabase/functions/play/index.ts, which is what is deployed.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { play, LOCK_MS } from './play.js';
+import { T } from '../js/data/tuning.js';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -45,6 +46,14 @@ function database(admin) {
         },
         async giftTake(slot, gen, now, respawnMs) {
             return must(await admin.rpc('gift_take', { p_slot: slot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
+        },
+        async forestBoss(now) {
+            const B = T.forest.boss;
+            const r = must(await admin.rpc('forest_boss_turn', { p_now: new Date(now).toISOString(), p_ms: B.ms, p_gap_ms: B.gapMs, p_min_gap_ms: B.minGapMs }));
+            return { n: Number(r.n), start: Number(r.start), cut: Number(r.cut) };
+        },
+        async forestBossCut(ms) {
+            must(await admin.rpc('forest_boss_cut', { p_ms: ms }));
         },
         async forestJoins(boss) {
             const rows = must(await admin.from('forest_joins').select('attempt, user_id, name, unit, joined_at').eq('boss', boss));

@@ -8,12 +8,14 @@ export const CHANGELOG = [
         notes: [
             'Winter: 23 Nov to 18 Jan, every year. Snow on the Outpost, the Plaza, the Forest and the map.',
             'Gifts lie about. Tap one: ❄ snowflakes. The first to reach it takes it.',
-            'The Event Shop in the Plaza: packs, Mutated packs, a Frost Stag, a Santa Hat, boosts. A deal every day.',
+            'The Event Shop in the Plaza: packs (any level), Mutated packs, a Santa Hat, boosts. A deal every day.',
             'Boosts for 30 minutes: Fury (more damage), Lucky Charm (more coins), Study Lamp (more XP). Hot Cocoa: XP for a creature.',
-            'The Forge makes the Ginger Golem, the Peppermint Blade and the Yule Blessing from Candy Canes.',
+            'The Forge makes the Frost Stag, the Ginger Golem, the Peppermint Blade and the Yule Blessing from Candy Canes.',
             'Event cards wear their edition: First Winter.',
             'The Frost Elder: the Forest boss in winter. +60 ❄ to each winner.',
             'Tap another player: a snowball. A chest in the Forest Camp and the Plaza. The old name of Materials is gone: they are Material.',
+            'The Forest gives Materials and packs as often as at first again.',
+            'The Forest boss comes every 40 minutes, and each win in the Forest brings it 15 s sooner.',
         ],
     },
     {

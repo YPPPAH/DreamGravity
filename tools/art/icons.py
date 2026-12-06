@@ -220,13 +220,15 @@ def _sleep():
 # One per edition (`edition` of a card in js/data/cards.js), named by it: 'First Winter' -> edition-first-winter.
 EDITIONS = {
     'first-winter': ([
+        # a round medal, 9 by 9, the same mirrored left to right and top to bottom, and its two ribbons
         "..ooooo..",
-        ".oLLLLLo.",
+        ".oLLWLLo.",
         "oLWLWLWLo",
         "oLLWWWLLo",
-        "oLWWWWWLo",
+        "oWWWWWWWo",
         "oLLWWWLLo",
-        ".oWLWLWo.",
+        "oLWLWLWLo",
+        ".oLLWLLo.",
         "..ooooo..",
         "..oRoRo..",
         "..oRoRo..",

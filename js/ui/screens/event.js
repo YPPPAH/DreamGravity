@@ -1,10 +1,9 @@
 // The Event Shop (the Plaza's top right house, while an event is on): spend the event's currency
-// (js/game/event.js, T.event). The day's deal on top, at half price; then everything, each with what is
+// (js/game/event.js, T.event). The day's deal first, at half price; then everything, each with what is
 // left of its limit. What is bought lies in the chest (packs, cards, things to use), or is put on (the hat).
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { eventAt, dealOf, priceOf, stockLeft } from '../../game/event.js';
-import { isOpen, unlockLevel } from '../../game/player.js';
 import { profileOf } from '../../game/profile.js';
 import { h, button, icon, num, duration } from '../dom.js';
 import { now, dateKey } from '../platform.js';
@@ -73,23 +72,21 @@ export function eventScreen(ui) {
     const offer = (item, big = false) => {
         const price = priceOf(ev, item, today);
         const left = stockLeft(s, ev, item);
-        const lock = item.kind === 'pack' ? (item.lock || item.pack) : null;
-        const shut = lock && !isOpen(s, lock);
         const worn = item.kind === 'hat' && s.hat === item.hat;
         const short = price > have;
         const sale = item.id === deal;
         let btn;
-        if (shut) btn = button(`Level ${unlockLevel(lock)}`, () => {}, { cls: 'offer-buy offer-level', disabled: true });
-        else if (worn || left <= 0) btn = button(worn ? 'Worn' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
+        if (worn || left <= 0) btn = button(worn ? 'Worn' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
         else btn = button(cur(price), () => (item.kind === 'material' ? pickElement(item) : buy(item)),
             { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(price - have)} short` : `Buy: ${itemName(item, ev)}` });
-        return h('div', { class: `offer event-offer ${big ? 'event-offer--deal' : ''} ${shut ? 'is-shut' : ''}`.replace(/\s+/g, ' ').trim(), data: { item: item.id } },
+        return h('div', { class: `offer event-offer ${big ? 'event-offer--deal' : ''}`.trim(), data: { item: item.id } },
             sale ? h('span', { class: 'event-sale' }, `−${100 - ev.dealPct}%`) : null,
             h('div', { class: 'event-pic' }, itemPic(item, s)),
             h('h3', { class: 'head head--small offer-name' }, itemName(item, ev)),
             h('p', { class: 'event-note' }, itemNote(item)),
-            sale ? h('p', { class: 'event-was' }, h('s', null, cur(item.price))) : null,
-            item.limit != null ? h('p', { class: 'event-left' }, `${left} of ${item.limit} left`) : null,
+            // the same lines on every offer, empty where there is nothing to say, so all stand as high
+            h('p', { class: 'event-was' }, sale ? h('s', null, cur(item.price)) : null),
+            h('p', { class: 'event-left' }, item.limit != null ? `${left} left` : null),
             btn);
     };
 
@@ -99,10 +96,7 @@ export function eventScreen(ui) {
             h('div', { class: 'event-top' },
                 h('span', { class: 'event-have', title: ev.currency }, icon('flake', ev.currency), h('strong', null, num(have))),
                 h('span', { class: 'event-ends' }, `Ends in ${ev.end - now() > 2 * 86400000 ? `${Math.floor((ev.end - now()) / 86400000)} days` : duration(ev.end - now())}`)),
-            h('h2', { class: 'head head--small event-head' }, "Today's deal"),
-            h('div', { class: 'offers event-deal' }, offer(dealItem, true)),
-            h('h2', { class: 'head head--small event-head' }, 'Everything'),
-            h('div', { class: 'offers' }, ev.shop.filter((x) => x.id !== deal).map((x) => offer(x))),
-            h('p', { class: 'plain event-foot' }, `Find ${ev.currency.toLowerCase()} in the gifts lying about the Outpost, the Plaza and the Forest. What is left when the event ends becomes ${ev.coinsPer} coins each.`)),
+            // the day's deal is the first of the grid, marked, not a block of its own over it
+            h('div', { class: 'offers' }, offer(dealItem, true), ev.shop.filter((x) => x.id !== deal).map((x) => offer(x)))),
     };
 }
