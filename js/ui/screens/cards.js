@@ -231,10 +231,10 @@ export function openCard(ui, uid) {
             h('div', { class: 'detail-card' }, cardEl(card, { size: 'full', links: mates })),
             h('div', { class: 'detail-text' },
                 h('h2', { class: 'head' }, def.name),
-                // what it is worth: its value (level, qualities, mutation, rarity) and that in coins, for the market
+                // what it is worth: its value (its rolls and rarity) and in coins, for the market (also its level and mutation)
                 h('p', { class: 'worth' },
-                    h('span', { class: 'worth-value', title: 'Value: from its level, stat qualities, mutation and rarity' }, 'Value ', h('strong', null, num(valueOf(card)))),
-                    h('span', { class: 'worth-coins', title: 'Worth in coins, for the market' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card))))),
+                    h('span', { class: 'worth-value', title: 'Value: from its stat qualities, mutation and rarity' }, 'Value ', h('strong', null, num(valueOf(card)))),
+                    h('span', { class: 'worth-coins', title: 'Worth in coins, for the market: from its level, stat qualities, mutation and rarity' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card))))),
                 h('div', { class: 'xpline' },
                     h('span', { class: 'xpline-lv' }, `LV ${lv.level}`),
                     h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: isMaxLevel(card) ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })),

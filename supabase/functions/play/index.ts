@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1ace3a5bda9a95ad2514c04d37ebb94b7ac7aec7e5eea99e8c2109e881deb103","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"47aab1829ea38672cd32a2d34594944e445cc14f666926eee425df0bf4769776","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -41,8 +41,8 @@ var T = {
   // `perfectOdds` is perfect: every stat at 100, which no stat reaches any other way.
   roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
   value: { damage: 2, health: 0.5 },
-  // card value = (damage * 2 + health / 2) * rarity %, of its stats at its level
-  // What a card is worth in coins, for the market (js/game/cards.js coinsOf): its value times
+  // card value = (damage * 2 + health / 2) * rarity %, of its rolled stats (no level)
+  // What a card is worth in coins, for the market (js/game/cards.js coinsOf): the same, of its stats AT ITS LEVEL, times
   // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
   // golden or rainbow card, in steps of `step`. A material is worth `material`.
   seenMax: 64,
@@ -1624,6 +1624,10 @@ function mint(id, rng, serial, now) {
 var mutationOf = (card) => card.m && T.mutations[card.m] ? { id: card.m, ...T.mutations[card.m] } : null;
 var whole = (x) => Math.floor(x + 1e-9);
 var qualityTimes = (quality) => (100 + T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100;
+function rolledStats(card) {
+  const pct = mutationOf(card)?.statPct ?? 100;
+  return Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, whole(base * qualityTimes(card.q[key]) * pct / 100)]));
+}
 function exactStatsOf(card) {
   const def = CARDS[card.id];
   const level = cardLevel(card);
@@ -1636,12 +1640,12 @@ function exactStatsOf(card) {
 function statsOf(card) {
   return Object.fromEntries(Object.entries(exactStatsOf(card)).map(([key, x]) => [key, whole(x)]));
 }
-function valueOf(card) {
+function weighed(card, s) {
   const def = CARDS[card.id];
-  const s = statsOf(card);
   const raw = def.kind === "blessing" ? s.power * def.valueW : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
   return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
+var valueOf = (card) => weighed(card, rolledStats(card));
 var hasLevels = (card) => statKeys(card.id).length > 0;
 function fill(node, power) {
   if (Array.isArray(node)) return node.map((x) => fill(x, power));

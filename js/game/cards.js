@@ -182,14 +182,9 @@ export function statsOf(card) {
 /** The same as bestStatsOf, before rounding. */
 export const bestExactOf = (card) => exactStatsOf({ ...card, q: evenQuality(card.id, 100) });
 
-/**
- * The number shown at the top of a card: its stats at its level weighed together, times its rarity.
- * So it follows everything that makes the card: its level, its stat qualities, its mutation (a golden
- * or rainbow card's stats count for more) and its rarity. It goes up as the card levels up.
- */
-export function valueOf(card) {
+/** Stats weighed together, times the card's rarity. */
+function weighed(card, s) {
     const def = CARDS[card.id];
-    const s = statsOf(card);
     const raw = def.kind === 'blessing'
         ? s.power * def.valueW
         : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
@@ -197,13 +192,21 @@ export function valueOf(card) {
 }
 
 /**
- * What a card is worth in coins, for the market to come: its value in coins, times more for a golden
- * or rainbow card (they are rarer than their stats say), in steps of five. A material is worth a set sum.
+ * The number shown at the top of a card: its rolled stats weighed together, times its rarity.
+ * It says how good the card itself is, so it does not move when the card levels up.
+ */
+export const valueOf = (card) => weighed(card, rolledStats(card));
+
+/**
+ * What a card is worth in coins, for the market to come. It follows everything that makes the card:
+ * its stats at its LEVEL (so it goes up as the card levels), its stat qualities, its rarity, and its
+ * mutation (a golden or rainbow card's stats count for more, and it is worth more again, being rarer),
+ * in steps of five. A material is worth a set sum.
  */
 export function coinsOf(card) {
     const m = T.market;
     if (CARDS[card.id].kind === 'material') return m.material;
-    const coins = valueOf(card) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1);
+    const coins = weighed(card, statsOf(card)) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1);
     return Math.max(m.step, Math.round(coins / m.step) * m.step);
 }
 

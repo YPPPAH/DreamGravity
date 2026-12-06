@@ -41,8 +41,8 @@ export const T = {
     // `perfectOdds` is perfect: every stat at 100, which no stat reaches any other way.
     roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
 
-    value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %, of its stats at its level
-    // What a card is worth in coins, for the market (js/game/cards.js coinsOf): its value times
+    value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %, of its rolled stats (no level)
+    // What a card is worth in coins, for the market (js/game/cards.js coinsOf): the same, of its stats AT ITS LEVEL, times
     // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
     // golden or rainbow card, in steps of `step`. A material is worth `material`.
     seenMax: 64,                       // how many opened places a save keeps (there are fewer than that)
