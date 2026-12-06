@@ -18,7 +18,7 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
         data: { rarity: def.rarity, kind: def.kind, element: def.element },
         style: {
             '--c-top': c.top, '--c-bar': c.bar, '--c-tag': c.tag, '--c-text': c.text || '#1a1020',
-            '--c-shadow': c.topShadow === 'none' ? 'none' : `calc(var(--u) * 0.4) calc(var(--u) * 0.4) 0 ${c.topShadow || '#1a1020'}`,
+            '--c-shadow': c.topShadow === 'none' ? 'none' : `calc(var(--uu) * 0.4) calc(var(--uu) * 0.4) 0 ${c.topShadow || '#1a1020'}`,
         },
     });
     append(el, [
@@ -56,6 +56,14 @@ const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver((entri
     for (const e of entries) if (!e.target.isConnected) watcher.unobserve(e.target);
 }) : null;
 // (text is measured in the font it is drawn in: when a font arrives later, measure again)
+// One dot of the screen, in CSS pixels (--px): cards round their art pixel to a whole number of dots
+// (css/card.css --uu). It changes with the page's zoom, or when the window goes to another screen.
+function dotSize() {
+    const dpr = window.devicePixelRatio || 1;
+    document.documentElement.style.setProperty('--px', `${1 / dpr}px`);
+    matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', dotSize, { once: true });
+}
+if (typeof window !== 'undefined' && window.matchMedia) dotSize();
 if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => fitNames([...document.querySelectorAll('.card-name--stats')]));
 
 /**

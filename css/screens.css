@@ -68,7 +68,7 @@
    picked glows gold; a tag on a card's corner says where it is or what it gives */
 .pick-grid { padding-top: 14px; }
 .pick .pick-grid, .feed .pick-grid { max-height: 56vh; overflow-y: auto; margin: 8px 0; }
-.pick-card.is-on { filter: drop-shadow(0 0 calc(1.5 * var(--u)) #ffd24a) drop-shadow(0 0 calc(1.5 * var(--u)) #ffd24a); }
+.pick-card.is-on { filter: drop-shadow(0 0 calc(1.5 * var(--uu)) #ffd24a) drop-shadow(0 0 calc(1.5 * var(--uu)) #ffd24a); }
 .card-badge--soft { background: var(--panel-hi); color: var(--plain); }
 /* The teams: a row of numbered buttons, the one in use lit. Under each number, the elements of its
    three creatures (a dim square for an empty place). */
@@ -133,13 +133,14 @@ button.carry-item { cursor: pointer; }
 /* a slot's creature, equipment and blessing: three small cards side by side, an empty one a "+" */
 .slot-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; justify-items: center; align-items: start; margin-top: 10px; }
 .part { display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.part { --u: 1.35px; }
 .part .card { --u: 1.35px; --f-big: 10px; --f-name: 8px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; }
-.part-empty { display: grid; place-content: center; justify-items: center; gap: 4px; width: calc(56 * 1.35px); height: calc(78 * 1.35px); margin: 1px 0 4px; padding: 0; border: 2px dashed var(--panel-hi); background: var(--bg); color: var(--soft); cursor: pointer; }
+.part-empty { display: grid; place-content: center; justify-items: center; gap: 4px; width: calc(56 * var(--uu)); height: calc(78 * var(--uu)); margin: 1px 0 4px; padding: 0; border: 2px dashed var(--panel-hi); background: var(--bg); color: var(--soft); cursor: pointer; }
 .part-empty:hover, .part-empty:focus-visible { border-color: var(--gold); color: var(--plain); }
 .part-plus { font-family: var(--pixel); font-size: 24px; line-height: 1; }
 .part-role { font-size: 11px; font-weight: 700; }
 .part-sub { font-size: 11px; line-height: 1.2; color: var(--soft); text-align: center; }
-@media (min-width: 720px) { .part .card { --u: 1.5px; } .part-empty { width: calc(56 * 1.5px); height: calc(78 * 1.5px); } }
+@media (min-width: 720px) { .part, .part .card { --u: 1.5px; } }
 
 /* ---------------------------------------------------------------- play */
 .chips-units { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 10px 0; }
