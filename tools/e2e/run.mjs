@@ -294,6 +294,8 @@ async function walk(name) {
     const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.recipe[data-recipe="totem"] .recipe-need')].map((el) => `${el.dataset.card}:${el.querySelector('.recipe-count').innerText}:${el.classList.contains('is-ok')}`), off: document.querySelector('.recipe[data-recipe="totem"] .btn').disabled, makes: document.querySelector('.recipe[data-recipe="totem"] .recipe-makes .card-name-text').textContent, fits: document.querySelector('.recipe[data-recipe="totem"]').scrollWidth <= document.querySelector('.placebody').clientWidth }));
     check(recipe0.needs.join() === 'charcoal:0/1:false,driftwood:0/1:false,pebble:0/1:false,feather:0/1:false' && recipe0.off && recipe0.makes === 'Elemental Totem' && recipe0.fits, `the Forge should show its recipe, not to be made yet (${JSON.stringify(recipe0)})`);
     check(await page.locator('.recipe').count() === 5, 'the Forge should have five recipes: the totem and the winter\'s four');
+    const recipeRows = await page.locator('.recipe').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+    check(recipeRows.every((hgt) => hgt <= 150), `each recipe should be one short row (${recipeRows})`);
     await shot('forge');
     await leave();
 

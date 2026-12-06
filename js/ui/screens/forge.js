@@ -1,5 +1,6 @@
-// The Forge: what can be made there. A recipe is shown as its materials, an arrow, and the card that
-// comes of them; the button makes it. (What the recipes are is in js/data/tuning.js.)
+// The Forge: what can be made there. Each recipe is one short row: the card it makes, small (a press
+// shows it full size), its name, the materials it takes with how many are held, and the button that
+// makes it. (What the recipes are is in js/data/tuning.js.)
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { recipeState } from '../../game/ops.js';
@@ -15,6 +16,14 @@ function showMade(ui, cards) {
     { cls: 'sheet--wide' });
 }
 
+/** A card that can be made, full size, to read. */
+function showDesign(ui, def) {
+    const close = ui.modal(h('div', { class: 'opening' },
+        h('div', { class: 'opening-cards' }, designEl(def, { size: 'full' })),
+        h('div', { class: 'row row--center' }, button('Close', () => close()))),
+    { cls: 'sheet--wide' });
+}
+
 export function forgeScreen(ui) {
     const s = ui.store.save;
     const recipes = Object.keys(T.recipes).map((id) => {
@@ -23,14 +32,16 @@ export function forgeScreen(ui) {
             make.disabled = true;
             const out = await ui.ask({ type: 'craft', recipe: id });
             if (out) showMade(ui, out.cards); else make.disabled = false;
-        }, { cls: state.ok ? 'btn--go btn--big' : 'btn--big', disabled: !state.ok, title: state.ok ? `Make ${CARDS[state.makes].name}` : 'You do not hold every material yet' });
-        return h('div', { class: 'recipe', data: { recipe: id, ready: state.ok ? '1' : '0' } },
-            h('div', { class: 'recipe-needs' }, state.needs.map((n) => h('div', { class: `recipe-need ${n.have >= n.need ? 'is-ok' : ''}`.trim(), data: { card: n.id } },
-                pix(`assets/art/${n.id}.png`, ''),
-                h('span', { class: 'recipe-name' }, CARDS[n.id].name),
-                h('span', { class: 'recipe-count', 'aria-label': `${num(n.have)} of ${num(n.need)}` }, `${num(n.have)}/${num(n.need)}`)))),
-            h('div', { class: 'recipe-arrow', 'aria-hidden': 'true' }),
-            h('div', { class: 'recipe-makes' }, designEl(CARDS[state.makes]), make));
+        }, { cls: state.ok ? 'btn--go recipe-btn' : 'recipe-btn', disabled: !state.ok, title: state.ok ? `Make ${CARDS[state.makes].name}` : 'You do not hold every material yet' });
+        const def = CARDS[state.makes];
+        return h('div', { class: `recipe ${state.ok ? 'is-ready' : ''}`.trim(), data: { recipe: id, ready: state.ok ? '1' : '0' } },
+            h('button', { type: 'button', class: 'recipe-makes', onClick: () => showDesign(ui, def), 'aria-label': `${def.name}: see the card` }, designEl(def)),
+            h('div', { class: 'recipe-body' },
+                h('h3', { class: 'head head--small recipe-title' }, def.name),
+                h('div', { class: 'recipe-needs' }, state.needs.map((n) => h('div', { class: `recipe-need ${n.have >= n.need ? 'is-ok' : ''}`.trim(), data: { card: n.id }, title: CARDS[n.id].name },
+                    pix(`assets/art/${n.id}.png`, CARDS[n.id].name),
+                    h('span', { class: 'recipe-count', 'aria-label': `${CARDS[n.id].name}: ${num(n.have)} of ${num(n.need)}` }, `${num(n.have)}/${num(n.need)}`)))),
+                make));
     });
     return { el: h('section', { class: 'screen forge' }, recipes) };
 }

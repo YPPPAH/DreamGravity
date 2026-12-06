@@ -396,22 +396,23 @@ button.unit { cursor: default; }
 .wiki-more { padding: 4px 10px; color: var(--soft); font-size: 13px; font-weight: 600; box-shadow: 0 0 0 2px var(--panel-hi); }
 .wiki-plus { display: block; margin: 6px 0 -2px; font-family: var(--pixel); font-size: 16px; color: var(--gold); }
 
-/* the Forge: what a recipe needs, an arrow, what it makes */
-.recipe { display: grid; justify-items: center; gap: 10px; padding: 14px 10px; background: var(--panel); border: 2px solid var(--line); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .06); }
-.recipe-needs { display: grid; grid-template-columns: repeat(2, auto); gap: 10px; }
-.recipe-need { position: relative; display: grid; justify-items: center; gap: 2px; padding: 4px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
-.recipe-need > .pix { width: 96px; height: 72px; filter: grayscale(1) brightness(.55); }
+/* the Forge: one short row a recipe: the card it makes (small), its name, the materials, the button */
+.forge { display: grid; gap: 8px; }
+.recipe { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; padding: 8px 10px; background: var(--panel); border: 2px solid var(--line); }
+.recipe.is-ready { border-color: #5fd85a; }
+.recipe-makes { padding: 0; background: none; border: 0; cursor: zoom-in; }
+.recipe-makes .card { --u: 1.15px; --f-big: 8px; --f-name: 7px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; pointer-events: none; }
+.recipe-makes:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.recipe-body { display: grid; gap: 8px; min-width: 0; }
+.recipe-title { margin: 0; font-size: 12px; }
+.recipe-needs { display: flex; flex-wrap: wrap; gap: 6px; }
+.recipe-need { display: grid; justify-items: center; gap: 2px; padding: 3px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.recipe-need > .pix { width: 40px; height: 30px; filter: grayscale(1) brightness(.55); }
 .recipe-need.is-ok { box-shadow: 0 0 0 2px #5fd85a; }
 .recipe-need.is-ok > .pix { filter: none; }
-.recipe-name { font-size: 13px; font-weight: 600; color: var(--plain); }
-.recipe-count { position: absolute; right: 2px; top: 2px; padding: 0 6px; background: var(--line); font-family: var(--read); font-weight: 800; font-size: 14px; color: #ff8a8a; font-variant-numeric: tabular-nums; }
+.recipe-count { font-family: var(--read); font-weight: 800; font-size: 12px; line-height: 1; color: #ff8a8a; font-variant-numeric: tabular-nums; }
 .recipe-need.is-ok .recipe-count { color: #8af0a0; }
-.recipe-arrow { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 16px solid var(--gold); filter: drop-shadow(0 2px 0 var(--line)); }
-.recipe-makes { display: grid; justify-items: center; gap: 8px; }
-@media (min-width: 720px) {
-    .recipe { grid-template-columns: auto auto auto; justify-content: center; align-items: center; gap: 24px; }
-    .recipe-arrow { border-top: 14px solid transparent; border-bottom: 14px solid transparent; border-left: 16px solid var(--gold); border-right: 0; }
-}
+.recipe-btn { justify-self: start; min-width: 110px; min-height: 0; padding: 7px 14px; font-size: 14px; }
 
 /* ---------------------------------------------------------------- the player's own level */
 .xp-bar--you .xp-fill { background: #5fb4ff; }
