@@ -560,7 +560,10 @@ function start(save, backend) {
     const brandBox = h('div', { class: 'brandbox' }, brand, version);
     // the name gives way when the coins need its room
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => brandBox.classList.toggle('is-tight', brand.offsetWidth > brandBox.clientWidth + 1)).observe(brandBox);
-    const gear = h('button', { type: 'button', class: 'wallet wallet--btn gear', title: 'Settings', 'aria-label': 'Settings', onClick: () => ui.go('settings') }, icon('gear', ''));
+    // a guest (no email yet) is marked on the gear, which leads to where an email is added; a signed-in player sees nothing
+    const guest = !!backend.user()?.guest;
+    const gear = h('button', { type: 'button', class: `wallet wallet--btn gear ${guest ? 'is-guest' : ''}`.trim(), title: guest ? 'Settings: you are playing as a guest' : 'Settings', 'aria-label': 'Settings', onClick: () => ui.go('settings') },
+        icon('gear', ''), guest ? h('span', { class: 'gear-guest' }, 'Guest') : null);
     fill(app,
         h('header', { class: 'top' },
             brandBox,

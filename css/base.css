@@ -53,6 +53,8 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .wallet .ico { height: 21px; vertical-align: 0; }
 .wallet--btn { cursor: pointer; }
 .gear { padding: 0 6px; }
+.gear.is-guest { position: relative; border-color: #e0a040; }
+.gear-guest { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 1px 4px; background: #e0a040; color: #1a1020; font-family: var(--read); font-weight: 800; font-size: 10px; line-height: 1.1; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
 /* the player's own level: "LV 12" over a thin bar that fills towards the next level */
 .lvl { position: relative; padding-bottom: 3px; color: #bfe0ff; }
 .lvl-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--line); }

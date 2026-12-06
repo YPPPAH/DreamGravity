@@ -1376,7 +1376,8 @@ async function cloudWalk() {
     const direct = await page.evaluate(async () => (await window.__dg.store.request([{ type: 'buyPack', pack: 'starter' }, { type: 'buyPack', pack: 'starter' }, { type: 'buyPack', pack: 'starter' }])).map((r) => r.error || 'ok'));
     check(direct.includes('ok') && /more coins/.test(direct.at(-1)), `the server should sell only what the coins pay for (${direct.join(' | ')})`);
 
-    // a guest adds an email: same player, same game
+    // a guest adds an email: same player, same game. (Till then the top bar says Guest; signed in, nothing)
+    check(await page.locator('.top .gear-guest').innerText().then((t) => /guest/i.test(t), () => false), 'a guest should be marked Guest in the top bar');
     await settings();
     await shoot(page, 'server-01-guest');
     await page.locator('.field[type="email"]').fill('friend@example.com');
@@ -1384,6 +1385,7 @@ async function cloudWalk() {
     await page.waitForSelector('.worldview');
     await page.getByText(/Signed in as friend@example.com/).waitFor();
     await shoot(page, 'server-02-signed-in');
+    check(await page.locator('.top .gear-guest').count() === 0, 'a signed-in player should have no Guest mark');
     check((await fake()).user.id === guestId && await dg('Object.keys(__dg.store.save.cards).length') >= 3, 'adding an email should keep the guest\'s game');
     const mine = await dg('JSON.stringify(Object.keys(__dg.store.save.cards).sort())');
 
