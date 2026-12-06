@@ -24,6 +24,8 @@
 //                 asks the server how it stands now, instead of in a while.
 //
 // In the Forest the presence record also says which creature walks with the player (b: its design).
+// It also says which build of the page the player is on (v): a game that sees a newer one asks its host
+// for it at once (onBuild, js/ui/update.js).
 //
 // `n` counts a player's moves. For each player the highest `n` wins, so news that arrives late or
 // twice never puts anybody back where they were. A player who has moved since the record that says
@@ -31,6 +33,7 @@
 import { T } from '../data/tuning.js';
 import { hashSeed } from '../game/rng.js';
 import { cleanName, isLook } from '../game/profile.js';
+import { BUILD } from '../data/build.js';
 
 export const MOMENTS = ['pack', 'boss', 'perfect'];      // what can be shown over a head
 export const MAX_PLAYERS = 40;          // more than this are not drawn
@@ -71,9 +74,10 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {() => void} [o.onBoss]   another player here joined the boss fight
  * @param {(key: string, g: string) => void} [o.onGift]   another player here took a gift ('<scene>.<slot>.<gen>')
  * @param {(from: string, to: string) => void} [o.onSnow]   another player here threw a snowball (to: a key, or 'me')
+ * @param {(build: number) => void} [o.onBuild]   the newest build another player in the channel is on
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  */
-export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onSnow = () => {}, later = timer }) {
+export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onSnow = () => {}, onBuild = () => {}, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -149,7 +153,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         }
         tracks.push(t);
         const { name, look, pet, hat } = me();
-        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}) });
+        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), v: BUILD });
     }
 
     function sendGo() {
@@ -207,6 +211,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
     function onPresence(records) {
         if (!records || typeof records !== 'object') return;
         const here = new Set();
+        let newest = 0;
         for (const k of Object.keys(records).filter((k) => k !== key && isKey(k)).sort().slice(0, MAX_PLAYERS)) {
             // one record per connection; should a key ever have two, the newest counts
             let best = null;
@@ -216,6 +221,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             }
             if (!best) continue;
             here.add(k);
+            if (Number.isInteger(best.meta.v) && best.meta.v > newest) newest = best.meta.v;
             const name = nameOf(best.meta.name);
             const look = isLook(best.meta.look) ? best.meta.look : T.profile.looks[0];
             // away since the move this record was written at (0: not away)
@@ -244,6 +250,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         }
         for (const k of [...players.keys()]) if (!here.has(k)) players.delete(k);
         onChange();
+        if (newest) onBuild(newest);
     }
 
     function onMessage(event, payload) {

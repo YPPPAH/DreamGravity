@@ -5,12 +5,22 @@
 // closed. Before it does, every file the page has loaded is fetched afresh, so the new page is not
 // put together from new and old files out of the browser's cache.
 // The server needs no part in this: it is the page's own files that say what the newest build is.
+// Players in the live outpost also say which build they are on (js/ui/lobby.js): one on a newer build
+// makes every other open game ask at once.
+//
+// A host may hand out old copies of its files for a while after an update (a CDN keeps them some
+// minutes). So the question carries a query that no copy was kept for, and a game that loaded itself
+// again and is still old tries again a little later, TRIES times, before it asks the player to reload.
 import { BUILD } from '../data/build.js';
 
-const CHECK_MS = 5 * 60 * 1000;      // an open game asks this often
+const CHECK_MS = 5 * 60 * 1000;      // a game out of sight asks this often
+const SHOWN_MS = 60 * 1000;          // ... one in sight this often
 const HURRY_MS = 30 * 1000;          // ... and this often while the server says this page is behind
 const SEEN_MS = 60 * 1000;           // coming back into sight asks too, at most this often
+const HINT_MS = 10 * 1000;           // another player's newer build makes it ask, at most this often
 const REFRESH_MS = 15 * 1000;        // the longest the new files are waited for
+const TRIES = 3;                     // loads of one build that came back old, before the player is asked
+const AGAIN_MS = [60 * 1000, 3 * 60 * 1000];   // the wait after the first and the second of them
 const KEY = 'dreamgravity.updatedTo';
 const BASE = new URL('../../', import.meta.url).href;
 const FILES = /\.(js|css|png|html|json|woff2?|ttf|svg|ico)$/;
@@ -20,7 +30,7 @@ if (typeof performance.setResourceTimingBufferSize === 'function') performance.s
 
 /** The build number the host serves now, or null when it cannot be told. */
 export async function latestBuild() {
-    const res = await fetch(new URL('js/data/build.js', BASE), { cache: 'no-store' });
+    const res = await fetch(new URL(`js/data/build.js?t=${Date.now()}`, BASE), { cache: 'no-store' });
     if (!res.ok) return null;
     const n = Number(/BUILD = (\d+);/.exec(await res.text())?.[1]);
     return Number.isInteger(n) ? n : null;
@@ -47,13 +57,22 @@ export async function refreshFiles() {
 /** Loads the game again as build `to`, with fresh files. */
 export async function loadAgain(to) {
     await refreshFiles();
-    try { sessionStorage.setItem(KEY, String(to)); } catch { /* no storage: the reload still happens */ }
+    const was = tried();
+    const tries = was?.to === to ? was.tries + 1 : 1;
+    try { sessionStorage.setItem(KEY, JSON.stringify({ to, tries, at: Date.now() })); } catch { /* no storage: the reload still happens */ }
     location.reload();
 }
 
-/** The build this tab has already loaded itself again for, if it is still not on it (else null). */
-export const triedFor = () => { try { return Number(sessionStorage.getItem(KEY)) || null; } catch { return null; } };
-try { if (triedFor() && triedFor() <= BUILD) sessionStorage.removeItem(KEY); } catch { /* no storage */ }
+/** The build this tab has already loaded itself again for and is still not on: { to, tries, at }, or null. */
+export function tried() {
+    try {
+        const raw = sessionStorage.getItem(KEY);
+        if (!raw) return null;
+        const v = /^\d+$/.test(raw) ? { to: Number(raw), tries: 1, at: 0 } : JSON.parse(raw);      // (a game from before kept the build alone)
+        return Number.isInteger(v?.to) && Number.isInteger(v.tries) ? v : null;
+    } catch { return null; }
+}
+try { if (tried() && tried().to <= BUILD) sessionStorage.removeItem(KEY); } catch { /* no storage */ }
 
 /**
  * Watches for a newer build while the game is open.
@@ -63,7 +82,7 @@ try { if (triedFor() && triedFor() <= BUILD) sessionStorage.removeItem(KEY); } c
  * @param {() => Promise} o.sync    sends the moves still waiting
  * @param {(text: string) => void} o.toast
  * @param {(text: string) => void} o.cover   hides the game behind one line while the new files come
- * @returns {{ tick(): void, check(): Promise<number|null>, readonly target: number|null }}
+ * @returns {{ tick(): void, check(): Promise<number|null>, hint(n: number): void, readonly target: number|null }}
  */
 export function watchBuild({ busy, behind, sync, toast, cover }) {
     let target = null;                        // the newer build the host has
@@ -71,6 +90,7 @@ export function watchBuild({ busy, behind, sync, toast, cover }) {
     let asking = false;
     let applying = false;
     let told = null;                          // what the player was told, and for which build
+    let hintAt = 0;
 
     async function check() {
         if (asking || applying) return target;
@@ -94,11 +114,16 @@ export function watchBuild({ busy, behind, sync, toast, cover }) {
     /** With a newer version known: load it now, or say why not yet. */
     function step() {
         if (!target || applying) return;
-        if (triedFor() === target) {
-            // this tab has loaded itself again for it once and is still on the old build (the host gave
-            // old files): it does not go round in circles, the player is asked instead
-            if (told !== `${target}!`) { told = `${target}!`; toast('A new version is out. Reload the page to get it.'); }
-            return;
+        const t = tried();
+        if (t?.to === target) {
+            // this tab has loaded itself again for it and is still on the old build (the host gave old
+            // files): a while later it tries again; after TRIES it does not go round in circles, the
+            // player is asked instead
+            if (t.tries >= TRIES) {
+                if (told !== `${target}!`) { told = `${target}!`; toast('A new version is out. Reload the page to get it.'); }
+                return;
+            }
+            if (Date.now() - t.at < AGAIN_MS[t.tries - 1]) return;
         }
         if (busy()) {
             if (told !== `${target}`) { told = `${target}`; toast('A new version is out. The game loads it when you close this.'); }
@@ -112,10 +137,16 @@ export function watchBuild({ busy, behind, sync, toast, cover }) {
     return {
         /** Once a second. */
         tick() {
-            if (Date.now() - askedAt >= (behind() ? HURRY_MS : CHECK_MS)) check();
+            if (Date.now() - askedAt >= (behind() ? HURRY_MS : document.hidden ? CHECK_MS : SHOWN_MS)) check();
             else step();
         },
         check,
+        /** Another player is on build `n`: when that is newer, ask the host now (the host is what is believed). */
+        hint(n) {
+            if (!(n > BUILD) || n <= (target || 0) || Date.now() - hintAt < HINT_MS) return;
+            hintAt = Date.now();
+            check();
+        },
         get target() { return target; },
     };
 }

@@ -1153,7 +1153,7 @@ async function walk(name) {
         await leave();
         // (the host's answer to "which version is the newest" is made up; the page's own files stay as they are)
         const route = (r) => (r.request().resourceType() === 'fetch' ? r.fulfill({ contentType: 'text/javascript', body: 'export const BUILD = 999999;\n' }) : r.continue());
-        await page.route('**/js/data/build.js', route);
+        await page.route('**/js/data/build.js*', route);
         await toastGone().catch(() => {});
         await page.evaluate(() => { window.__sameLoad = true; });
         await page.locator('.top .lvl').click();
@@ -1171,13 +1171,27 @@ async function walk(name) {
         const names = fetched.map((u) => u.replace(/^.*?\/\/[^/]+\//, ''));
         check(['index.html', 'js/ui/main.js', 'js/game/ops.js', 'css/base.css', 'assets/icon/coin.png'].every((f) => names.includes(f)) && names.length > 60, `before that it should fetch its files afresh, code and pictures (${names.length} files)`);
         await page.waitForSelector('.world');
-        // the page is still the old one here (the made-up host never had a newer one): it does not go round in circles
+        // the page is still the old one here (the made-up host never had a newer one, as a host may hand
+        // out old files a while): it waits a minute before it tries again, and after three tries asks the player
         await page.evaluate(() => { window.__sameLoad = true; });
+        check(JSON.parse(await page.evaluate(() => sessionStorage.getItem('dreamgravity.updatedTo'))).tries === 1, 'the game should count the loads that came back old');
         await page.evaluate(() => window.__dg.build.check());
-        await page.getByText('A new version is out. Reload the page to get it.').waitFor({ timeout: 4000 }).catch(() => check(false, 'a game that is still old after loading itself again should ask the player, once'));
         await page.waitForTimeout(1500);
-        check(await page.evaluate(() => window.__sameLoad === true), 'and not load itself a second time');
-        await page.unroute('**/js/data/build.js', route);
+        check(await page.evaluate(() => window.__sameLoad === true), 'right after one that came back old, it should not load itself again');
+        await page.evaluate(() => sessionStorage.setItem('dreamgravity.updatedTo', JSON.stringify({ to: 999999, tries: 3, at: Date.now() - 3600e3 })));
+        await page.evaluate(() => window.__dg.build.check());
+        await page.getByText('A new version is out. Reload the page to get it.').waitFor({ timeout: 4000 }).catch(() => check(false, 'a game still old after three loads should ask the player'));
+        await page.waitForTimeout(1500);
+        check(await page.evaluate(() => window.__sameLoad === true), 'and not go round in circles');
+        // another player's newer build makes the game ask the host at once
+        const asked = [];
+        const ask = (r) => { if (/js\/data\/build\.js\?t=/.test(r.url())) asked.push(r.url()); };
+        page.on('request', ask);
+        await page.evaluate(() => window.__dg.build.hint(1e9));
+        await page.waitForTimeout(500);
+        page.off('request', ask);
+        check(asked.length === 1, `a newer build seen in the lobby should make the game ask its host (${asked.length})`);
+        await page.unroute('**/js/data/build.js*', route);
         // and a host that serves this very build, or an older one, changes nothing
         check(await page.evaluate(async () => (await import('./js/ui/update.js')).newerBuild()) === null, 'the build the page is on should not count as newer');
     }
@@ -1593,10 +1607,11 @@ async function lobbyWalk() {
     const end = await stats();
     check(!end.broken.length, `the channel's limits should be kept (${end.broken.join('; ')})`);
     const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
-    // (s: the place they are in when it is not the outpost; b: the creature walking with them in the Forest)
-    check(records.length >= 4 && records.every((keys) => /^b?,?look,n,name,(s,)?x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away and the creature with them, nothing else (${[...new Set(records)].join(' | ')})`);
-    check(records.includes('b,look,n,name,s,x,y'), 'and in the Forest the creature with them');
-    check(records.includes('look,n,name,x,y,z'), 'and a player who was away should have said so in it');
+    // (s: the place they are in when it is not the outpost; b: the creature walking with them in the Forest;
+    // h: a hat; v: the build of the page they are on)
+    check(records.length >= 4 && records.every((keys) => /^b?,?(h,)?look,n,name,(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them and the build, nothing else (${[...new Set(records)].join(' | ')})`);
+    check(records.includes('b,look,n,name,s,v,x,y'), 'and in the Forest the creature with them');
+    check(records.includes('look,n,name,v,x,y,z'), 'and a player who was away should have said so in it');
     check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');
     console.log(`  [lobby] said in all: ${JSON.stringify(end.said)}, ${end.tracks} presence records, ${end.joins} joins`);
     const problems = players.flatMap((p) => p.problems.map((text) => `${p.who}: ${text}`));

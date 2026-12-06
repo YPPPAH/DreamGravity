@@ -23,7 +23,7 @@ import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
 import { connectCloud } from './cloud.js';
 import { preloadImages } from './preload.js';
-import { watchBuild, newerBuild, loadAgain, triedFor } from './update.js';
+import { watchBuild, newerBuild, loadAgain, tried } from './update.js';
 
 const SYNC_SECONDS = 30;
 // Away from the game (AFK): the others see it over the player's head. That is nobody touching the game
@@ -53,7 +53,7 @@ function waitForVersions(stale) {
         setTimeout(again, 30000);
     };
     // (a page that has just loaded itself again and is still behind waits before it tries once more)
-    setTimeout(again, stale && !triedFor() ? 0 : 30000);
+    setTimeout(again, stale && !tried() ? 0 : 30000);
 }
 
 async function boot() {
@@ -264,6 +264,7 @@ function start(save, backend) {
     let stopped = false;
     let lobbyTries = 0;
     let lobbyRetry = 0;                       // a timer: the channel gave up and is asked again
+    let build = null;
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
         me: () => ({ ...profileOf(store.save), pet: forest?.pet || null }),
@@ -275,6 +276,7 @@ function start(save, backend) {
         onBoss: () => forest?.onBoss(),
         onGift: (k, g) => gifts?.onGift(k, g),
         onSnow: (from, to) => world.throwBall(from, to),
+        onBuild: (n) => build?.hint(n),          // (presence may come before the watcher below is made)
         onChange() {
             world.setPlayers(lobby.players);
             const { state } = lobby.status;
@@ -484,7 +486,7 @@ function start(save, backend) {
     }
 
     // a newer build on the host: the game loads it by itself, once nothing is open that a reload would break into
-    const build = watchBuild({
+    build = watchBuild({
         busy: () => ui.busy,
         behind: () => store.stale,
         sync: () => store.sync(),
