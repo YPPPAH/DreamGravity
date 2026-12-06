@@ -838,7 +838,7 @@ async function walk(name) {
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the map should close'));
     const season = await page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON);
     const plazaPlaces = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort());
-    check(plazaPlaces.join() === ['library', 'map', 'market', 'ranks', 'sell', ...(season === 'winter' ? ['advent'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
+    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'sell', ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
     check(await dg('__dg.ui.scene') === 'plaza' && await page.locator('.world').count() === 1, 'there should be one world on the page, the Plaza');
     const plazaBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
     check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
@@ -986,7 +986,7 @@ async function walk(name) {
     {
         await visit('map');
         await page.locator('.map-place[data-place="forest"]').click();
-        await page.waitForSelector('.world-ground[src="assets/forest/ground.png"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Forest should take the player there'));
+        await page.waitForSelector('.world-ground[src^="assets/forest/ground"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Forest should take the player there'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
         await page.waitForSelector('.wild', { timeout: 6000 }).catch(() => check(false, 'wild creatures should stand in the Forest'));
         const woods = await page.evaluate(async () => {

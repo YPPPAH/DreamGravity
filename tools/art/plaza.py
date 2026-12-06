@@ -18,6 +18,8 @@ from px import D, Img, blend, col, hx, lcg, sheet, text
 from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, STONE_D, STONE_DD, STONE_L, WATER, WATER_D,
                    WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, canopy, cast, crop, darken, dither, edge, ell, fit, hero_sheet, lantern,
                    lawn, outline, over, paint, poly, rect, shade, shadow, signpost, strip)
+from world import chest, lights
+import winter
 
 W, H = 400, 360
 OX = 40                                # the square's left wall is this far in: room for a row of houses on each side
@@ -42,6 +44,10 @@ PLACES = (
 )
 TO = {'library': 'library'}            # a place that leads to another place to walk around in (js/data/library.js)
 ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], 228), 'up', False)
+# In winter the top row's right house is the event's shop (HOUSES[1]): the same house, a sign and lights on it.
+EVENT = ('event', 'Event Shop', 'eventshop', (OX + 224, 42), (OX + 247, 110), 'up', False)
+# The chest, as in the outpost, in both seasons: on the square by the bottom left lamp.
+CHEST = ('chest', 'Chest', 'chest', (OX + 78, 282), (OX + 92, 314), 'up', False)
 # The houses people live in: canvas at, mirrored. Two at the ends of the top row, then a row down each side.
 HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
           (46, 104, False), (40, 168, True), (46, 232, False),
@@ -53,6 +59,7 @@ SNOWMAN = (OX + 228, 132)
 FEET = {
     'row': (OX + 54, 84, OX + 268, 100), 'stall': (OX + 70, 196, OX + 110, 209), 'board': (OX + 225, 204, OX + 249, 210),
     'signpost': (OX + 182, 298, OX + 185, 301), 'snowman': (OX + 228, 144, OX + 241, 151),
+    'chest': (OX + 79, 299, OX + 104, 306),
 }
 for _i, (_x, _y) in enumerate(BENCHES):
     FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)
@@ -640,8 +647,23 @@ def gift(c, ribbon, state='shut'):
 GIFTS = (('#c8382a', '#ffd24a'), ('#2f8f4a', '#f6ecd8'), ('#2f6fc8', '#e6ecf8'), ('#8a4fc0', '#ffd24a'), ('#e6ecf8', '#c8382a'), ('#f0a03a', '#2f8f4a'))
 
 
+def eventshop():
+    """The event's shop: the top row's right house under snow, EVENT on a board on its roof, and coloured
+    lights along its eaves that blink (two frames)."""
+    house = townhouse('#eadcb6', '#c9b68a', ('#4a6fa5', '#7399cc', '#34507c', '#22385a'), True, True)
+    bulbs, w = lights([(0, 0), (39, 0)], sag=1.2, hook=8)
+    frames = []
+    for f in (0, 1):
+        im = house.copy()
+        signboard(im, 11, 14, 'EVENT')
+        paint(im, rect(10, 13, 35, 13), SNOW_L)
+        im.paste(crop(bulbs, f * w, 0, f * w + w - 1, bulbs.h - 1), 3, 27)
+        frames.append(im)
+    return strip(frames)
+
+
 # ------------------------------------------------------------- putting it down
-STRIPS = {'tree': (2, 520), 'fountain': (3, 170)}
+STRIPS = {'tree': (2, 520), 'fountain': (3, 170), 'eventshop': (2, 700)}
 
 
 def placed(row, img, sprite=None):
@@ -671,6 +693,13 @@ def scene(snow):
     for row in PLACES:
         sprite = row[2]
         places[row[0]] = placed(row, draw[sprite](snow), sprite + tag) if sprite in draw else placed(row, signpost())
+    if snow:                                          # (snow on its lid, as on the outpost's)
+        c = placed(CHEST, winter.snowy(chest(), 2), 'chest-winter')
+        c.update(open='chest-open-winter', open_img=winter.snowy(chest(True), 2))
+    else:
+        c = placed(CHEST, chest(), 'chest')
+        c.update(open='chest-open', open_img=chest(True))
+    places['chest'] = c
     props = []
 
     def prop(sprite, img, at, frames=1, ms=0):
@@ -685,6 +714,9 @@ def scene(snow):
              ('#b58a3a', '#dcb866', '#86642a', '#5a431c'), ('#8a4a4a', '#b87070', '#643434', '#442222'), ('#4a6fa5', '#7399cc', '#34507c', '#22385a'))
     walls = (('#eadcb6', '#c9b68a'), ('#e6d0c4', '#c4a898'), ('#dcd6c8', '#b4ac9c'), ('#e8d4b0', '#c8ae84'))
     for i, (x, y, mirrored) in enumerate(HOUSES):
+        if snow and i == 1:
+            places['event'] = placed(EVENT, eventshop())
+            continue
         prop(f'house-{i}{tag}', townhouse(*walls[(i * 3) % len(walls)], roofs[(i * 5) % len(roofs)], snow, mirrored), (x, y))
     for x, y in LAMPS:
         prop('lantern', lantern(), (x, y))
@@ -786,7 +818,8 @@ HEADER = """\
 //   seasons   everything that depends on the season (by the date: js/game/season.js): the pictures of
 //             the ground, of what goes over the walkers (`front`) and of the forest round it (`tile`),
 //             and its places and props. In winter the Christmas tree in the middle is a place (the
-//             advent calendar); otherwise a fountain stands there, as a prop.
+//             advent calendar); otherwise a fountain stands there, as a prop. In winter the top row's right
+//             house is the event's shop (`event`); the chest stands by the bottom left lamp in both.
 //
 // Written by tools/art/build.py (tools/art/plaza.py), which also draws the pictures: change it there.
 """
@@ -805,6 +838,8 @@ def _place(p):
         entry['soon'] = True
     if p.get('to'):
         entry['to'] = p['to']
+    if p.get('open'):
+        entry['open'] = p['open']
     return entry
 
 
@@ -851,6 +886,8 @@ def build(root, sheets):
         wanted[f'ground{tag}.png'], wanted[f'front{tag}.png'], wanted[f'tile{tag}.png'] = ground, front, tile
         for p in list(places.values()) + props:
             wanted[f'{p["sprite"]}.png'] = p['img']
+            if p.get('open'):
+                wanted[f'{p["open"]}.png'] = p['open_img']
         seasons[sid] = {'ground': f'ground{tag}', 'front': f'front{tag}', 'tile': f'tile{tag}', 'places': places, 'props': props}
         compose(ground, front, places, props, hero, shade_).save(os.path.join(sheets, f'plaza-{sid}.png'), 2)
     for i, (c, ribbon) in enumerate(GIFTS):                 # the advent calendar's doors

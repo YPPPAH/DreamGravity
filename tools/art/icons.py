@@ -236,9 +236,46 @@ EDITIONS = {
 }
 
 
+# ---------------------------------------- the winter event: its currency, the things its shop sells, gifts
+EVENT_ICONS = {
+    # a snowflake: the event's currency
+    'flake': ([".o.o.o.", "oWoWoWo", ".oWWWo.", "oWWLWWo", ".oWWWo.", "oWoWoWo", ".o.o.o."], pal(o='#2f6fa8', W='#ffffff', L='#9fd8ff')),
+    # Hot Cocoa: a mug with steam
+    'cocoa': (["..w.w..", ".w.w...", "ooooo..", "omccoo.", "obbbo.o", "obbboo.", ".ooo..."], pal(o=O, w='#e6ecf8', m='#fff4e0', c='#8a5a3a', b='#d8262e')),
+    # Fury: a red fist of flame, more damage
+    'fury': (["..o.o..", ".oro.o.", ".orroro", "orynrro", "orynnro", ".oyyno.", "..ooo.."], pal(o=O, r='#e0402a', n='#f68a2c', y='#ffd24a')),
+    # Lucky Charm: a four-leaf clover, more coins
+    'luck': ([".oo.oo.", "oggogGo", "ogggggo", ".ogWgo.", "oGgggGo", "oGGoGgo", ".oo.oo."], pal(o=O, g='#4ac05a', G='#2f8a3a', W='#c8ffb0')),
+    # Study Lamp: a lamp lit, more XP
+    'study': (["..ooo..", ".oyyyo.", "oyWWyyo", ".oyyyo.", "..ogo..", "..ogo..", ".ooooo."], pal(o=O, y='#ffd24a', W='#fff6c8', g='#8a94b0')),
+    # the snowball a player throws, and where it hit
+    'snowball': ([".oo.", "oWLo", "oLLo", ".oo."], pal(o='#6a86a8', W='#ffffff', L='#dbe8f6')),
+    'splat': (["..W..L...", "L.WWLW..W", ".WWWWWW..", "W.WLWWLW.", "..L..W..L"], pal(W='#ffffff', L='#cfe0f2')),
+}
+# gifts lying about the world, 10x10: the box's colour and its ribbon's
+GIFT_LOOKS = (('#d8262e', '#ffd24a'), ('#2f8f4a', '#ffffff'), ('#2f6fc8', '#ffd24a'), ('#8a4fc0', '#ffffff'))
+
+
+def _gift(c, ribbon):
+    from world import rect as _rect, paint as _paint, outline as _outline
+    from px import blend, col
+    im = Img(10, 10)
+    lit, dark = blend(col(c), col('#ffffff'), .35), blend(col(c), col('#141a2c'), .35)
+    _paint(im, _rect(1, 4, 8, 9), c)
+    _paint(im, _rect(8, 5, 8, 9), dark)
+    _paint(im, _rect(0, 3, 9, 4), lit)
+    _paint(im, _rect(4, 3, 5, 9), ribbon)
+    _paint(im, {(2, 1), (3, 2), (6, 2), (7, 1), (3, 1), (6, 1)}, ribbon)
+    return _outline(im)
+
+
 def build():
     """{file name without .png: Img}"""
     out = {}
+    for name, (grid, p) in EVENT_ICONS.items():
+        out[name] = _icon(grid, p, len(grid[0]))
+    for i, (c, ribbon) in enumerate(GIFT_LOOKS):
+        out[f'gift-{i}'] = _gift(c, ribbon)
     for name, (grid, p) in EDITIONS.items():
         out[f'edition-{name}'] = _icon(grid, p, 9)
     for name, (grid, p, back) in EL_SMALL.items():

@@ -16,9 +16,11 @@ import math
 import os
 import sys
 
+import winter
+
 from px import D, Img, blend, col, lcg, sheet
 from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, GRASS_D, GRASS_L, LEAF, LEAF_D, LEAF_L, ROCK, ROCK_D, ROCK_L,
-                   STONE, STONE_D, STONE_DD, STONE_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, campfire, canopy, crop, crown, ell,
+                   STONE, STONE_D, STONE_DD, STONE_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, campfire, canopy, chest, crop, crown, ell,
                    fit, hero_sheet, outline, over, paint, poly, rect, shade, shadow, trunk)
 from plaza import fir
 
@@ -34,6 +36,7 @@ CLEAR = .17                             # the boss's clearing
 STONES = 9                              # standing stones round it
 CAMP = (528, 926)                       # the tent's top left
 FIRE = (690, 936)                       # the campfire's top left
+CHEST = (494, 934)                      # the chest's top left: beside the tent, the same chest as the outpost's
 GATE = ((592, 905), (676, 902))         # two of the outer ring's spots stand by the way in, in sight of whoever arrives
 PATH_W = 7                              # half a path's width
 
@@ -193,10 +196,13 @@ def stone(seed):
 TREE_KINDS = 10
 
 
-def tree(kind):
-    """One of the wood's trees, trunk and crown as one picture; the foot of the trunk at its bottom middle."""
+def tree(kind, snow=False):
+    """One of the wood's trees, trunk and crown as one picture; the foot of the trunk at its bottom middle.
+    In winter a fir carries snow on its boughs, a round tree on its crown."""
     if kind >= 6:
-        return fir(900 + kind * 37, 30 + (kind - 6) * 5)
+        return fir(900 + kind * 37, 30 + (kind - 6) * 5, snow)
+    if snow:
+        return winter.snowy(tree(kind), 3)
     c = crown(120 + kind * 13, 10 + kind % 3 * 2.2, dark=.1 + kind % 2 * .15)
     t = trunk(8 + kind % 3)
     im = Img(max(c.w, t.w) + 2, c.h + t.h - 4)
@@ -210,6 +216,7 @@ PLACES = (
     #   id     name         sprite    picture's top left            stands at                        faces
     ('camp', 'Camp', 'tent', CAMP, (CAMP[0] + 20, CAMP[1] + 36), 'up'),
     ('map', 'Campfire', 'campfire', FIRE, (FIRE[0] + 8, FIRE[1] + 26), 'up'),
+    ('chest', 'Chest', 'chest', CHEST, (CHEST[0] + 14, CHEST[1] + 35), 'up'),
 )
 STRIPS = {'campfire': (4, 140)}
 
@@ -231,7 +238,7 @@ def layout(paths, floor):
         for sx, sy in kept:
             if math.hypot(x - sx, y - sy) < 30 or (abs(x - sx) < 28 and 0 <= y - sy <= 60):
                 return False
-        if CAMP[0] - 30 <= x <= FIRE[0] + 50 and CAMP[1] - 30 <= y <= H:
+        if CHEST[0] - 30 <= x <= FIRE[0] + 50 and CAMP[1] - 30 <= y <= H:
             return False
         return True
 
@@ -268,12 +275,13 @@ def walk_rows(floor, solid):
     rows = []
     tent_box = (CAMP[0] + 2, CAMP[1] + 18, CAMP[0] + 38, CAMP[1] + 30)
     fire_box = (FIRE[0] + 1, FIRE[1] + 10, FIRE[0] + 15, FIRE[1] + 18)
+    chest_box = (CHEST[0] + 1, CHEST[1] + 17, CHEST[0] + 26, CHEST[1] + 25)
     for cy in range(H // CELL):
         row = []
         for cx in range(W // CELL):
             x0, y0 = cx * CELL, cy * CELL
             ok = (cx, cy) not in solid and all(floor[(y0 + dy) * W + x0 + dx] and reach(x0 + dx, y0 + dy) < .95 for dx in (-2, CELL + 1) for dy in (0, CELL - 1) if 0 <= x0 + dx < W)
-            for bx0, by0, bx1, by1 in (tent_box, fire_box):
+            for bx0, by0, bx1, by1 in (tent_box, fire_box, chest_box):
                 if bx0 - 2 <= x0 + CELL and x0 - 2 <= bx1 and by0 <= y0 + CELL - 1 and y0 <= by1:
                     ok = False
             row.append('1' if ok else '0')
@@ -311,6 +319,45 @@ def check_layout(rows, places, sp, front):
     return len(seen)
 
 
+def front_firs(snow):
+    """The firs along the bottom, in front of everything."""
+    front = Img(W, H)
+    for k, x in enumerate(range(60, W - 40, 19)):
+        y = int(MID[1] + RY * 1.0 + 30 + (k % 3) * 3)
+        if y < H - 2 and not (SPAWN[0] - 40 < x < SPAWN[0] + 40):
+            im = fir(1500 + k, 30 + (k * 7) % 9, snow)
+            front.paste(im, x - im.w // 2, min(H - 1, y) - im.h)
+    return front
+
+
+def winter_scene(g, tile, props, places):
+    """The wood in winter (tools/art/winter.py): (ground, front, tile, places, props), each picture its winter one.
+    The floor is all snow, the paths trodden; the firs carry snow on their boughs, everything else on its top."""
+    wtile = winter.caps(winter.recolour(tile, grass=False), 3, above=lambda x: tile.p[31][x % 32])
+    wground = winter.recolour(g, grass='all')
+    for y in range(H):
+        for x in range(W):
+            if x in (0, W - 1) or y in (0, H - 1) or g.p[y][x] == tile.p[y % 32][x % 32]:
+                wground.p[y][x] = wtile.p[y % 32][x % 32]
+    wprops = []
+    for p in props:
+        q = dict(p, sprite=f"{p['sprite']}-winter")
+        if p['sprite'].startswith('tree-'):
+            q['img'] = tree(int(p['sprite'][5:]), True)
+        else:
+            q['img'] = winter.snowy(p['img'], 2)
+        wprops.append(q)
+    wplaces = {}
+    for pid, p in places.items():
+        q = dict(p)
+        if p['sprite'] != 'campfire':
+            q.update(sprite=f"{p['sprite']}-winter", img=winter.snowy(p['img'], 2))
+            if 'open' in p:
+                q.update(open=f"{p['open']}-winter", open_img=winter.snowy(p['open_img'], 2))
+        wplaces[pid] = q
+    return wground, front_firs(True), wtile, wplaces, wprops
+
+
 HEADER = """\
 // The Forest: a wide wood the player walks through, where wild creatures stand (js/game/forest.js). It is
 // read like the outpost and the Plaza (js/data/outpost.js and js/data/plaza.js say what each part means),
@@ -319,6 +366,8 @@ HEADER = """\
 //   spots     where the wild creatures stand, [x, y] where their feet are; spot 0 first, as the rules
 //             count them (the outer ring first)
 //   den       where the boss stands, [x, y], in the middle of the old stones
+//   seasons   the wood in a season of its own (winter, by the date: js/game/season.js), read like the
+//             outpost's: its ground, top layer, tile, places and props
 //
 // Written by tools/art/build.py (tools/art/forest.py), which also draws the pictures: change it there.
 """
@@ -340,12 +389,7 @@ def build(root, sheets):
     paths = path_mask()
     g, tile = ground(paths, floor)
     props, solid, pictures, extra = layout(paths, floor)
-    front = Img(W, H)
-    for k, x in enumerate(range(60, W - 40, 19)):                              # firs along the bottom, in front of everything
-        y = int(MID[1] + RY * 1.0 + 30 + (k % 3) * 3)
-        if y < H - 2 and not (SPAWN[0] - 40 < x < SPAWN[0] + 40):
-            im = fir(1500 + k, 30 + (k * 7) % 9)
-            front.paste(im, x - im.w // 2, min(H - 1, y) - im.h)
+    front = front_firs(False)
     for p in props:                                                            # each tree's shadow on the ground
         x, y = p['at'][0] + p['size'][0] // 2, p['base']
         r = p['size'][0] * .4
@@ -359,7 +403,7 @@ def build(root, sheets):
         if g.p[y][x] != tile.p[y % 32][x % 32]:
             sys.exit(f'forest: something reaches the edge of the world at ({x}, {y})')
     places = {}
-    draw = {'tent': tent(), 'campfire': extra['campfire']}
+    draw = {'tent': tent(), 'campfire': extra['campfire'], 'chest': chest()}
     for pid, name, sprite, at_, spot, face in PLACES:
         img = draw[sprite]
         frames, ms = STRIPS.get(sprite, (1, 0))
@@ -369,6 +413,8 @@ def build(root, sheets):
              'label': (at_[0] + wide // 2, at_[1] + top - 1)}
         if frames > 1:
             p.update(frames=frames, ms=ms)
+        if sprite == 'chest':
+            p.update(open='chest-open', open_img=chest(True))
         places[pid] = p
     rows = walk_rows(floor, solid)
     sp = spots()
@@ -381,6 +427,14 @@ def build(root, sheets):
         wanted[f'{p["sprite"]}.png'] = p['img']
     for p in places.values():
         wanted[f'{p["sprite"]}.png'] = p['img']
+        if 'open' in p:
+            wanted[f'{p["open"]}.png'] = p['open_img']
+    wground, wfront, wtile, wplaces, wprops = winter_scene(g, tile, props, places)
+    wanted.update({'ground-winter.png': wground, 'front-winter.png': wfront, 'tile-winter.png': wtile})
+    for p in list(wplaces.values()) + wprops:
+        wanted[f'{p["sprite"]}.png'] = p['img']
+        if 'open' in p:
+            wanted[f'{p["open"]}.png'] = p['open_img']
     for name, img in wanted.items():
         img.save(os.path.join(out_dir, name))
     for name in os.listdir(out_dir):
@@ -392,7 +446,12 @@ def build(root, sheets):
              'spot': list(p['spot']), 'face': p['face'], 'label': list(p['label'])}
         if 'frames' in p:
             e.update(frames=p['frames'], ms=p['ms'])
+        if 'open' in p:
+            e['open'] = p['open']
         return e
+
+    def props_list(ps):
+        return '[\n' + ',\n'.join(f'            {_flat({"sprite": p["sprite"], "at": list(p["at"]), "size": list(p["size"]), "base": p["base"]})}' for p in sorted(ps, key=lambda q: q['base'])) + '\n        ]'
 
     core = (int(MID[0] - RX), int(MID[1] - RY), int(MID[0] + RX), int(MID[1] + RY))
     lines = ['    "dir": "forest"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(core))}', f'    "view": {_flat(list(VIEW))}',
@@ -401,7 +460,10 @@ def build(root, sheets):
              f'    "spots": {_flat([list(s) for s in sp])}',
              '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]',
              '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(place_entry(v))}' for k, v in places.items()) + '\n    }',
-             '    "props": [\n' + ',\n'.join(f'        {_flat({"sprite": p["sprite"], "at": list(p["at"]), "size": list(p["size"]), "base": p["base"]})}' for p in sorted(props, key=lambda q: q['base'])) + '\n    ]']
+             '    "props": [\n' + ',\n'.join(f'        {_flat({"sprite": p["sprite"], "at": list(p["at"]), "size": list(p["size"]), "base": p["base"]})}' for p in sorted(props, key=lambda q: q['base'])) + '\n    ]',
+             '    "seasons": {\n        "winter": {\n            "ground": "ground-winter", "front": "front-winter", "tile": "tile-winter",\n'
+             '            "places": {\n' + ',\n'.join(f'                {json.dumps(k)}: {_flat(place_entry(v))}' for k, v in wplaces.items()) + '\n            },\n'
+             '            "props": ' + props_list(wprops) + '\n        }\n    }']
     with open(os.path.join(root, 'js', 'data', 'forest-scene.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const FOREST = {\n' + ',\n'.join(lines) + '\n};\n')
 
@@ -417,7 +479,15 @@ def build(root, sheets):
         whole.paste(img, at_[0], at_[1])
     whole.paste(front)
     whole.save(os.path.join(sheets, 'forest.png'))
-    names = sorted(n[:-4] for n in wanted if not n.startswith(('ground', 'front', 'tile')))
+    cold = wground.copy()
+    todo = [(p['base'], 0, p['img'], p['at'], 1) for p in wprops] + [(p['base'], 1, p['img'], p['at'], p.get('frames', 1)) for p in wplaces.values()]
+    for _, _, img, at_, frames in sorted(todo, key=lambda t: t[:2]):
+        if frames > 1:
+            img = crop(img, 0, 0, img.w // frames - 1, img.h - 1)
+        cold.paste(img, at_[0], at_[1])
+    cold.paste(wfront)
+    cold.save(os.path.join(sheets, 'forest-winter.png'))
+    names = sorted(n[:-4] for n in wanted if not n.startswith(('ground', 'front', 'tile')) and 'winter' not in n)
     sheet([wanted[f'{n}.png'] for n in names], 8, pad=4, bg=GRASS, labels=[n[:10] for n in names]).save(os.path.join(sheets, 'forest-things.png'), 3)
     return f'forest {W}x{H}: {len(props)} trees and stones, {len(sp)} spots, {reached} open squares'
 

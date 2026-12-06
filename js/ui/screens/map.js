@@ -6,16 +6,18 @@
 import { WORLDMAP as M } from '../../data/worldmap.js';
 import { h, pix } from '../dom.js';
 import { isOpen, unlockLevel } from '../../game/player.js';
+import { SEASON } from '../scenes.js';
 
 const ROOM = 130;                       // screen pixels the menu keeps for its own head and edges
 const SHARE = 0.94;                     // how much of the screen under the top bar a menu may take (css/world.css)
 const MOST = 5;                         // screen pixels to an art pixel, at the most
 const DRAG = 5;                         // how far the mouse moves, in screen pixels, before a press is a drag
+const TAG = SEASON === 'winter' ? '-winter' : '';      // the land under snow in winter (tools/art/build.py)
 
 export function mapScreen(ui) {
     const HERE = ui.scene;                  // the place the player is in
     const [W, H] = M.size;
-    const land = h('div', { class: 'map-land' }, pix('assets/map/ground.png', '', 'map-ground'));
+    const land = h('div', { class: 'map-land' }, pix(`assets/map/ground${TAG}.png`, '', 'map-ground'));
     for (const [id, p] of Object.entries(M.places)) {
         const here = id === HERE;
         const soon = !p.open;
@@ -26,7 +28,7 @@ export function mapScreen(ui) {
             h('button', {
                 type: 'button', class: `map-place ${here ? 'is-here' : ''} ${soon || shut ? 'is-soon' : ''}`.trim(), data: { place: id }, 'aria-label': `${p.name}. ${state}`, onClick: say,
                 style: { '--x': p.at[0], '--y': p.at[1], '--w': p.size[0], '--h': p.size[1] },
-            }, pix(`assets/map/${id}.png`, '')),
+            }, pix(`assets/map/${id}${TAG}.png`, '')),
             // the name plate sits over the middle of the place, as in the outpost
             h('button', {
                 type: 'button', class: `place-label map-label ${here ? 'is-alert' : ''} ${soon || shut ? 'is-soon' : ''}`.trim(), tabindex: '-1', 'aria-hidden': 'true', onClick: say,

@@ -213,8 +213,32 @@ def build_map(sheets):
         whole.paste(img, x, y)
         entry = {'name': place['name'], 'at': [x, y], 'size': [img.w, img.h], **({'open': True} if pid in worldmap.OPEN else {})}
         lines.append(f'        {json.dumps(pid)}: {json.dumps(entry, separators=(", ", ": "))}')
+    # winter (tools/art/winter.py): the land under snow, the pond frozen (not the sea), snow on every roof and
+    # tree. The same names with -winter; the page picks them by the date (js/ui/screens/map.js).
+    import winter
+    px_, py_, rx, ry = worldmap.POND
+    pond = lambda x, y: ((x - px_ - worldmap.WEST) / (rx + 4)) ** 2 + ((y - py_) / (ry + 4)) ** 2 <= 1
+    # (a tree's leaves are as light as the grass: they are told apart by the tree's own colours, and stay leaves)
+    from px import blend as _blend, col as _col
+    from world import LEAF, LEAF_D, LEAF_DD, LEAF_L, LEAF_LL
+    leafy = {tuple(_blend(_col(c), _col('#143623'), k))[:3] for c in (LEAF_DD, LEAF_D, LEAF, LEAF_L, LEAF_LL) for k in (0, .42, .5)}
+    cold = winter.recolour(ground, where=lambda x, y: tuple(ground.p[y][x][:3]) not in leafy, water=False)
+    cold = winter.recolour(cold, grass=False, water=False)
+    cold = winter.recolour(cold, where=pond, grass=False, leaves=False, dirt=False)
+    cold = winter.caps(cold, 1)
+    cold.save(os.path.join(ASSETS, 'map', 'ground-winter.png'))
+    wwhole = cold.copy()
+    for pid, place in made['places'].items():
+        img, (x, y) = place['img'], place['at']
+        local = lambda xx, yy, x=x, y=y: pond(xx + x, yy + y)
+        wimg = winter.recolour(img, where=lambda xx, yy, img=img: tuple(img.p[yy][xx][:3]) not in leafy, water=False)
+        wimg = winter.recolour(winter.recolour(wimg, grass=False, water=False), where=local, grass=False, leaves=False, dirt=False)
+        wimg = winter.caps(wimg, 1)
+        wimg.save(os.path.join(ASSETS, 'map', f'{pid}-winter.png'))
+        wwhole.paste(wimg, x, y)
+    wwhole.save(os.path.join(sheets, 'worldmap-winter.png'), 4)
     # a place that has left the map, or changed its name, leaves no picture behind
-    keep = {'ground.png'} | {f'{pid}.png' for pid in made['places']}
+    keep = {'ground.png', 'ground-winter.png'} | {f'{pid}{tag}.png' for pid in made['places'] for tag in ('', '-winter')}
     for name in sorted(os.listdir(os.path.join(ASSETS, 'map'))):
         if name.endswith('.png') and name not in keep:
             os.remove(os.path.join(ASSETS, 'map', name))

@@ -9,7 +9,8 @@
 //   seasons   everything that depends on the season (by the date: js/game/season.js): the pictures of
 //             the ground, of what goes over the walkers (`front`) and of the forest round it (`tile`),
 //             and its places and props. In winter the Christmas tree in the middle is a place (the
-//             advent calendar); otherwise a fountain stands there, as a prop.
+//             advent calendar); otherwise a fountain stands there, as a prop. In winter the top row's right
+//             house is the event's shop (`event`); the chest stands by the bottom left lamp in both.
 //
 // Written by tools/art/build.py (tools/art/plaza.py), which also draws the pictures: change it there.
 export const PLAZA = {
@@ -95,9 +96,9 @@ export const PLAZA = {
         "0000000000000000000000000001111111111111111111111111111111111111111111111000000000000000000000000000",
         "0000000000000000000000000001111111111111111111111111111111111111111111111000000000000000000000000000",
         "0000000000000000000000000001111111111111111111111111111111111111111111111000000000000000000000000000",
-        "0000000000000000000000000001111111111111111111111111111001111111111111111000000000000000000000000000",
-        "0000000000000000000000000001111111111111111111111111111001111111111111111000000000000000000000000000",
-        "0000000000000000000000000000011111111111111111111111111111111111111111100000000000000000000000000000",
+        "0000000000000000000000000001100000000111111111111111111001111111111111111000000000000000000000000000",
+        "0000000000000000000000000001100000000111111111111111111001111111111111111000000000000000000000000000",
+        "0000000000000000000000000000000000000111111111111111111111111111111111100000000000000000000000000000",
         "0000000000000000000000000000011111111111111111111111111111111111111111100000000000000000000000000000",
         "0000000000000000000000000000111111111111111111111111111111111111111111110000000000000000000000000000",
         "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
@@ -122,7 +123,8 @@ export const PLAZA = {
                 "sell": {"name": "Sell shop", "sprite": "sellshop", "at": [211, 40], "size": [48, 58], "base": 97, "spot": [244, 110], "face": "up", "label": [235, 39], "soon": true},
                 "market": {"name": "Market", "sprite": "stall", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172], "soon": true},
                 "ranks": {"name": "Leaderboards", "sprite": "board", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},
-                "map": {"name": "Signpost", "sprite": "signpost", "at": [216, 277], "size": [16, 25], "base": 301, "spot": [224, 306], "face": "up", "label": [224, 276]}
+                "map": {"name": "Signpost", "sprite": "signpost", "at": [216, 277], "size": [16, 25], "base": 301, "spot": [224, 306], "face": "up", "label": [224, 276]},
+                "chest": {"name": "Chest", "sprite": "chest", "at": [118, 288], "size": [28, 20], "base": 307, "spot": [132, 314], "face": "up", "label": [132, 287], "open": "chest-open"}
             },
             "props": [
                 {"sprite": "house-0", "at": [91, 42], "size": [44, 56], "base": 97},
@@ -155,11 +157,12 @@ export const PLAZA = {
                 "market": {"name": "Market", "sprite": "stall-snow", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172], "soon": true},
                 "ranks": {"name": "Leaderboards", "sprite": "board-snow", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},
                 "map": {"name": "Signpost", "sprite": "signpost", "at": [216, 277], "size": [16, 25], "base": 301, "spot": [224, 306], "face": "up", "label": [224, 276]},
+                "chest": {"name": "Chest", "sprite": "chest-winter", "at": [118, 288], "size": [28, 20], "base": 307, "spot": [132, 314], "face": "up", "label": [132, 287], "open": "chest-open-winter"},
+                "event": {"name": "Event Shop", "sprite": "eventshop", "at": [264, 42], "size": [46, 58], "base": 99, "spot": [287, 110], "face": "up", "label": [287, 41], "frames": 2, "ms": 700},
                 "advent": {"name": "Advent", "sprite": "tree", "at": [177, 144], "size": [46, 72], "base": 215, "spot": [200, 228], "face": "up", "label": [200, 143], "frames": 2, "ms": 520}
             },
             "props": [
                 {"sprite": "house-0-snow", "at": [91, 42], "size": [44, 56], "base": 97},
-                {"sprite": "house-1-snow", "at": [265, 42], "size": [44, 56], "base": 97},
                 {"sprite": "house-2-snow", "at": [47, 104], "size": [44, 56], "base": 159},
                 {"sprite": "house-3-snow", "at": [41, 168], "size": [44, 56], "base": 223},
                 {"sprite": "house-4-snow", "at": [47, 232], "size": [44, 56], "base": 287},

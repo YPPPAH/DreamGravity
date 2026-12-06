@@ -881,8 +881,18 @@ LOOKS = {
 }
 
 
-def hero_sheet(look):
-    """6 frames (stand, stand low, four steps) by 3 views (down, up, side): 96 x 66."""
+# hats worn over the hood, by view (rows from the frame's top; the rows under them are the hood as it was)
+HATS = {
+    'santa': ({
+        'down': ["...........ww...", ".........rrww...", ".......rrrrr....", ".....rrrrrRr....", "...wwwwwwwwwW...", "...WwwwwwwwWW..."],
+        'up':   ["...ww...........", "...wwrr.........", "....rrrrrr......", "....rRrrrrrr....", "...wwwwwwwwwW...", "...WwwwwwwwWW..."],
+        'side': ["ww..............", "wwrr............", "..rrrrrr........", "...rRrrrrrr.....", "..wwwwwwwwwww...", "..WwwwwwwwwWW..."],
+    }, {'r': '#d8262e', 'R': '#a01820', 'w': '#ffffff', 'W': '#d6dfea'}),
+}
+
+
+def hero_sheet(look, hat=None):
+    """6 frames (stand, stand low, four steps) by 3 views (down, up, side): 96 x 66. `hat`: one of HATS, worn."""
     main, light, dark = LOOKS[look]
     P = pal(H=main, h=light, d=dark, s='#f4cfa6', S='#dba67c', e='#1a1020', k='#5a3820', g='#ffd24a', t='#e9dcb8',
             b='#8f5d36', B='#5a3820', r='#dcb983', R='#b98a56', p='#3d3a52', q='#2b2940', f='#6b4424', E='#4a2f18')
@@ -893,6 +903,9 @@ def hero_sheet(look):
     frames = (('stand', 0), ('stand', 1), ('left', 1), ('stand', 0), ('right', 1), ('stand', 0))
     for row, view in enumerate(('down', 'up', 'side')):
         top = grid(_HERO_TOP[view], P, 16)
+        if hat:
+            rows, colours = HATS[hat]
+            top.paste(grid(rows[view] + ['.' * 16] * (17 - len(rows[view])), pal(**colours), 16), 0, 0)
         for colm, (legs, dip) in enumerate(frames):
             im = Img(16, 22)
             im.paste(grid(_HERO_LEGS[view][legs], legs_pal, 16), 0, 17)
@@ -1670,6 +1683,9 @@ def build(root, sheets, arts, subjects):
         things[p['sprite']] = save(p['img'], 'world', f'{p["sprite"]}.png')
     shade = things['shadow'] = save(shadow(), 'world', 'shadow.png')
     heroes = {look: save(hero_sheet(look), 'world', f'hero-{look}.png') for look in LOOKS}
+    for look in LOOKS:                                # the same with a hat on (the Santa hat of the winter event's shop)
+        for hat in HATS:
+            save(hero_sheet(look, hat), 'world', f'hero-{look}-{hat}.png')
 
     # ---- the creatures, cut out of their cards
     minis = {}

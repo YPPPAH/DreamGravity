@@ -56,7 +56,8 @@ def cold_leaf(c):
 
 
 def recolour(img, where=None, grass=True, leaves=True, water=True, dirt=True):
-    """Grass to snow, leaves colder, water to ice, dirt to trodden snow. `where(x, y)`: only there."""
+    """Grass to snow, leaves colder, water to ice, dirt to trodden snow. `where(x, y)`: only there.
+    `grass='all'`: every green is snow, the darkest too (a floor with no leaves on it, the Forest's)."""
     out = img.copy()
     for y in range(img.h):
         for x in range(img.w):
@@ -65,13 +66,13 @@ def recolour(img, where=None, grass=True, leaves=True, water=True, dirt=True):
                 continue
             if water and is_water(c):
                 out.p[y][x] = ice_of(c)
-            elif grass is True and is_green(c) and _hsv(c)[2] > .5:
+            elif grass and is_green(c) and (grass == 'all' or _hsv(c)[2] > .5):
                 out.p[y][x] = snow_of(c)
             elif leaves and is_green(c):
                 out.p[y][x] = cold_leaf(c)
             elif dirt and is_dirt(c):
                 out.p[y][x] = blend(snow_of(c), blend(c, hx(SNOW_DD), .5), .5)      # trodden snow, the path still showing
-            elif grass is True and is_flower(c):
+            elif grass and is_flower(c):
                 out.p[y][x] = snow_of(c)
     return out
 

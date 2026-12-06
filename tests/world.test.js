@@ -148,7 +148,7 @@ test('the world map: five places on the land, the Forest to the west, each with 
 });
 
 test('the world map: every picture the data names is there', { skip: !existsSync(asset('map/ground.png')) && 'the map has not been drawn yet' }, () => {
-    for (const name of ['ground', ...Object.keys(M.places)]) assert.ok(existsSync(asset(`map/${name}.png`)), `assets/map/${name}.png`);
+    for (const name of ['ground', ...Object.keys(M.places)]) for (const tag of ['', '-winter']) assert.ok(existsSync(asset(`map/${name}${tag}.png`)), `assets/map/${name}${tag}.png`);
 });
 
 test('the Forest: ten Plazas large, and every spot of a wild creature and every place can be walked to', () => {
@@ -158,7 +158,11 @@ test('the Forest: ten Plazas large, and every spot of a wild creature and every 
     assert.deepEqual(F.view, PLAZA.view, 'seen at the scale of the Plaza, the view following the character');
     assert.equal(F.spots.length, SPOTS.length, 'a spot for each the rules count');
     assert.equal(F.spots.length, T.forest.rings.reduce((n, r) => n + r.spots, 0));
-    assert.deepEqual(Object.keys(F.places).sort(), ['camp', 'map']);
+    assert.deepEqual(Object.keys(F.places).sort(), ['camp', 'chest', 'map']);
+    // winter: the same places, each picture there (the chest's open one too)
+    assert.deepEqual(Object.keys(F.seasons.winter.places).sort(), ['camp', 'chest', 'map']);
+    for (const p of [...Object.values(F.seasons.winter.places), ...F.seasons.winter.props]) assert.ok(existsSync(asset(`forest/${p.sprite}.png`)), p.sprite);
+    assert.ok(existsSync(asset(`forest/${F.seasons.winter.places.chest.open}.png`)));
     assert.ok(makeGrid(F).openAt(...F.den), 'the boss stands on open ground, nothing under it');
     for (const [id, p] of Object.entries(F.places)) {
         assert.ok(grid.openAt(...p.spot), `${id}: its spot is open`);
