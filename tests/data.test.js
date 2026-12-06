@@ -5,7 +5,7 @@ import { T, RARITY, elementPct } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS, rolledStat } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, coinsOf, exactStatsOf, bestExactOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
+import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
 
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
@@ -260,6 +260,9 @@ test('stats grow 8% of the roll per level, and the value is the roll and the rar
     const fox11 = { ...fox, xp: totalXpFor(11) };
     assert.deepEqual(statsOf(fox11), { damage: exactStat('ember_fox', 'damage', 40, 11), health: exactStat('ember_fox', 'health', 40, 11) });
     assert.equal(valueOf(fox11), valueOf(fox), 'levels do not move the value');
+    assert.equal(valueNowOf(fox), valueOf(fox));
+    assert.equal(valueNowOf(fox11), Math.floor(statsOf(fox11).damage * T.value.damage + statsOf(fox11).health * T.value.health), 'the value at its level is of the stats at the level');
+    assert.ok(valueNowOf(fox11) > valueOf(fox11));
     // the coin worth, for the market: the value in coins, more for a golden or rainbow card, in steps
     const step = T.market.step;
     assert.equal(coinsOf(fox), Math.max(step, Math.round(valueOf(fox) * T.market.coinsPerValue / step) * step));

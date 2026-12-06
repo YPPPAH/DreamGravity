@@ -218,6 +218,8 @@ function weighed(card, s) {
  * It says how good the card itself is, so it does not move when the card levels up.
  */
 export const valueOf = (card) => weighed(card, rolledStats(card));
+/** The value of the card as it is now: its stats at its level (a creature) or with its upgrades (an item). */
+export const valueNowOf = (card) => weighed(card, statsOf(card));
 
 /**
  * What a card is worth in coins, for the market to come. It follows everything that makes the card:

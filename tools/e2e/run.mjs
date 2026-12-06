@@ -491,7 +491,8 @@ async function walk(name) {
     const before = await dg('Object.keys(__dg.store.save.cards).length');
     await page.locator('.grid .card').first().click();
     // the card's info: its value and what it is worth in coins
-    check(/^Value \d+$/.test((await page.locator('.worth-value').innerText()).trim()) && /\d+/.test(await page.locator('.worth-coins').innerText()), 'the card info should show its value and its coin worth');
+    const worth = await page.evaluate(() => ({ value: document.querySelector('.worth-value:not(.worth-now)').innerText.trim(), now: document.querySelector('.worth-now')?.innerText.trim() ?? null, lv: document.querySelector('.xpline-lv')?.innerText.trim(), coins: document.querySelector('.worth-coins').innerText }));
+    check(/^Value \d+$/.test(worth.value) && /\d+/.test(worth.coins) && (worth.lv === 'LV 1' ? worth.now === null : new RegExp(`^at ${worth.lv} \\d+$`).test(worth.now)), `the card info should show its value, its value at its level past level 1, and its coin worth (${JSON.stringify(worth)})`);
     await click('Feed cards to it');
     await shot('feed');
     const rows = page.locator('.feed .pick-card');

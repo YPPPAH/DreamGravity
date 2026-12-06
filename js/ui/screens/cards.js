@@ -2,7 +2,7 @@
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, isCatchingUp, feedXpOf, valueOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, isCatchingUp, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf } from '../../game/cards.js';
 import { catchUpTop } from '../../game/player.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
@@ -235,6 +235,9 @@ export function openCard(ui, uid) {
                 // what it is worth: its value (its rolls and rarity) and in coins, for the market (also its level and mutation)
                 h('p', { class: 'worth' },
                     h('span', { class: 'worth-value', title: 'Value: from its stat qualities, mutation and rarity' }, 'Value ', h('strong', null, num(valueOf(card)))),
+                    // and the value at its level (a creature) or with its upgrades (an item), when that is more
+                    valueNowOf(card) !== valueOf(card) ? h('span', { class: 'worth-value worth-now', title: 'Value with its stats as they are now' },
+                        `at ${hasLevels(card) ? `LV ${lv.level}` : `+${upgradeOf(card)}`} `, h('strong', null, num(valueNowOf(card)))) : null,
                     h('span', { class: 'worth-coins', title: 'Worth in coins, for the market: from its level, stat qualities, mutation and rarity' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card))))),
                 // a creature levels by XP; an equipment or blessing is upgraded at the Forge, +1 to +10
                 hasLevels(card) ? h('div', { class: 'xpline' },
