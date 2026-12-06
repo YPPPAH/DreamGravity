@@ -1682,6 +1682,14 @@ async function lobbyWalk() {
         check(await ana.page.locator('.placewrap').isHidden(), 'with no menu');
         await shoot(ana.page, 'lobby-10-boss-fight');
         check(await ana.page.waitForFunction((key) => window.__dg.store.save.forest.claimed.includes(key), `${joined.boss}.${joined.attempt}`, { timeout: 20000 }).then(() => true, () => false), 'a won fight should pay each who was in it');
+        // the reward drops in a chest on the stones; a tap opens it and what it held rises out
+        check(await ana.page.waitForSelector('.boss-chest', { timeout: 6000 }).then(() => true, () => false), 'a beaten boss should drop a chest');
+        await ana.page.waitForTimeout(900);
+        await shoot(ana.page, 'lobby-11a-boss-chest');
+        await ana.page.evaluate(() => document.querySelector('.boss-chest:not(.is-open)')?.click());       // (it opens by itself, too)
+        check(await ana.page.waitForSelector('.boss-chest.is-open', { timeout: 3000 }).then(() => true, () => false) && await ana.page.waitForSelector('.loot-bubble', { timeout: 3000 }).then(() => true, () => false), 'opened, the chest should give up the loot');
+        await ana.page.waitForTimeout(400);
+        await shoot(ana.page, 'lobby-11b-boss-chest-open');
         const won = await ana.page.evaluate(() => ({ packs: Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0), bubble: [...document.querySelectorAll('.loot-bubble')].at(-1)?.innerText.replace(/\s+/g, ' ').trim(), pack: !![...document.querySelectorAll('.loot-bubble')].at(-1)?.querySelector('.loot-pack'), boss: document.querySelectorAll('.wild--big').length,
             at: (() => { const el = [...document.querySelectorAll('.loot-bubble')].at(-1); if (!el) return null; const b = el.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { on: b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom, b: [b.left, b.top, b.width], ml: el.style.marginLeft, op: getComputedStyle(el).opacity }; })() }));
         check(won.at?.on, `the bubble should be on screen (${JSON.stringify(won.at)})`);

@@ -168,7 +168,12 @@ export function createForest({ ui, world, lobby }) {
         try {
             const [r] = await store.request([{ type: 'forestClaim', boss: boss.id, attempt: a.attempt }]);
             if (r?.error) { ui.toast(r.error); return; }
-            if (here) world().bubble([FOREST.den[0], FOREST.den[1] - 40], loot({ won: true, ...r.result }));
+            if (here) {
+                // the reward comes in a chest that drops on the old stones: open it, and what it held rises out
+                const [x, y] = FOREST.den;
+                await world().dropChest([x, y + 10]);
+                world().bubble([x, y - 46], loot({ won: true, ...r.result }), { ms: 6000 });
+            }
             else ui.toast('The boss was beaten: what it gave is yours.');
         } catch {
             ui.toast('The server could not be reached.');

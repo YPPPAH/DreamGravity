@@ -809,6 +809,37 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         setTimeout(() => el.remove(), ms);
     }
 
+    /**
+     * A beaten boss's reward: a big chest falls onto (x, y), bounces and glows; a tap opens it (or it opens
+     * by itself after `waitMs`), with a burst of light. @returns a promise kept when it is open; the chest
+     * goes a little after.
+     */
+    function dropChest([x, y], { waitMs = 3000, stayMs = 4500 } = {}) {
+        return new Promise((done) => {
+            let opened = false;
+            const img = pix('assets/world/chest.png', '');
+            const el = h('button', { type: 'button', class: 'boss-chest', 'aria-label': 'A chest: open it', onClick: () => open() },
+                h('span', { class: 'boss-chest-glow', 'aria-hidden': 'true' }),
+                h('span', { class: 'boss-chest-rays', 'aria-hidden': 'true' }, Array.from({ length: 8 }, () => h('i'))),
+                img);
+            el.style.setProperty('--x', Math.round(x));
+            el.style.setProperty('--y', Math.round(y));
+            tags.append(el);
+            const timer = setTimeout(() => open(), waitMs);
+            function open() {
+                if (opened) return;
+                opened = true;
+                clearTimeout(timer);
+                img.src = 'assets/world/chest-open.png';
+                el.classList.add('is-open');
+                el.disabled = true;
+                done();
+                setTimeout(() => el.classList.add('is-going'), stayMs - 500);
+                setTimeout(() => el.remove(), stayMs);
+            }
+        });
+    }
+
     // ------------------------------------------------------------ the training ring
     // Three against three would be a heap in a ring this size, so one of each side spars at a time
     // and the fighters change every few seconds.
@@ -920,6 +951,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         approach,
         playFight,
         bubble,
+        dropChest,
         /** The creatures standing about, as drawn: [{ key, cardId, x, y }] */
         get creatures() { return [...wilds].map(([key, w]) => ({ key, cardId: w.id, x: w.x, y: w.y, plate: w.plate.textContent })); },
         get buddy() { return hero.pet && { cardId: hero.pet.id, x: hero.pet.x, y: hero.pet.y, hidden: hero.pet.el.hidden }; },
