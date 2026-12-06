@@ -783,7 +783,7 @@ HEADER = """\
 //             the view follows the character (the outpost is scaled to show all of its `core`)
 //   soon      on a place: it is drawn and can be walked to, but opens nothing yet
 //   to        on a place: it opens no menu, it leads to that place to walk around in (the Library's inside)
-//   seasons   everything that depends on the season (`season` in js/data/tuning.js): the pictures of
+//   seasons   everything that depends on the season (by the date: js/game/season.js): the pictures of
 //             the ground, of what goes over the walkers (`front`) and of the forest round it (`tile`),
 //             and its places and props. In winter the Christmas tree in the middle is a place (the
 //             advent calendar); otherwise a fountain stands there, as a prop.

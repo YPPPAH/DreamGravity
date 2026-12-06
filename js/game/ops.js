@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -18,6 +18,7 @@ import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './exped
 import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, catchUpTop, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
+import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury } from './event.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -104,14 +105,15 @@ function bestSquad(s) {
 /** How long a Farm fight takes: a pause, plus a little for every move made in it. */
 export const fightMs = (events) => T.farm.pauseMs + T.farm.actionMs * events.filter((e) => e.t === 'action').length;
 
-function farmSides(s) {
-    const squad = squadUnits(s);
+/** The Farm's two sides; `fury`: the squad fights with Fury's extra damage. */
+function farmSides(s, fury = false) {
+    const squad = squadUnits(s).map((unit) => (fury ? withFury(unit) : unit));
     return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
 }
 
 /** The Farm fight going on now: how long it takes and how much of that has passed. Null when the Farm cannot run. */
-export function farmPending(save) {
-    const sides = save.farm.on ? farmSides(save) : null;
+export function farmPending(save, now = null) {
+    const sides = save.farm.on ? farmSides(save, now != null && boostOn(save, 'fury', now)) : null;
     if (!sides) return null;
     const seed = hashSeed(save.seed, 'farm', save.counters.farm);
     return { ms: fightMs(playOut({ seed, sides, policies: [autoAction, autoAction] }).events), doneMs: save.farm.creditMs };
@@ -120,11 +122,13 @@ export function farmPending(save) {
 /**
  * Spends the Farm's time credit on fights, one straight after another. A long absence really fights
  * `T.farm.sample` of them and scales the rest from those, so coming back after hours costs no more
- * work than a minute.
+ * work than a minute. `span` is the time [from, to] those fights filled: a boost counts for the share
+ * of it that it ran in (Fury, which changes the fights themselves, when it ran in half of it or more).
  */
-function farmRun(s) {
+function farmRun(s, span = [0, 0]) {
     const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [], player: gainPlayerXp(s, 0) };
-    const sides = farmSides(s);
+    const share = (id) => boostShare(s, id, span[0], span[1]);
+    const sides = farmSides(s, share('fury') >= 0.5);
     if (!sides) {
         s.farm.on = false;
         return out;
@@ -159,7 +163,7 @@ function farmRun(s) {
     s.counters.farm += out.n;
     s.farm.wins += out.wins;
     s.farm.losses += out.n - out.wins;
-    out.xp = out.wins * each;
+    out.xp = boosted(out.wins * each, 'study', share('study'));
     if (out.wins) {
         const levelUps = [];
         const top = catchUpTop(s);             // a card below the player's best one catches up faster, once the player's level has opened that
@@ -171,11 +175,11 @@ function farmRun(s) {
         }
         const last = out.fights.findLast((f) => f.won);
         if (last) last.levelUps = levelUps;
-        s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 3600000;
+        s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 3600000 * (100 + T.items.luck.coinPct * share('luck')) / 100;
         out.coins = Math.floor(s.farm.coinCarry);
         s.farm.coinCarry -= out.coins;
         s.coins += out.coins;
-        out.player = gainPlayerXp(s, out.wins * winXp.farm(stage));       // the player's own XP: a little for every win
+        out.player = gainPlayerXp(s, boosted(out.wins * winXp.farm(stage), 'study', share('study')));       // the player's own XP: a little for every win
     }
     return out;
 }
@@ -194,8 +198,12 @@ export function recipeState(save, recipeId) {
  * (countOf in js/game/cards.js). When card numbers come from the shared counts, the server fetches one
  * number per entry and passes them on as `op.serials`.
  */
-export function mintPlan(save, op) {
+export function mintPlan(save, op, now = 0) {
     if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
+    if (op.type === 'eventBuy') {
+        const id = shopCard(shopItem(eventAt(now), op.item), op.element);
+        return id ? [countOf(id)] : [];
+    }
     if (op.type === 'craft') return T.recipes[op.recipe] ? [countOf(T.recipes[op.recipe].makes)] : [];
     if (op.type === 'claimExpedition') {
         const e = save.expeditions.find((x) => x.no === op.no);
@@ -205,7 +213,7 @@ export function mintPlan(save, op) {
     }
     if (op.type === 'forestFight') {
         const wild = wildAt(op.spot, op.gen);
-        const unit = buddyUnit(save, awayUids(save));
+        const unit = furious(buddyUnit(save, awayUids(save)), save, now);
         return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
     }
     if (op.type === 'forestClaim') {
@@ -215,16 +223,67 @@ export function mintPlan(save, op) {
     return [];
 }
 
-/** Gives the Forest creature (and what it carries) XP worth `wins` Farm wins of a stage. @returns the XP the creature got */
-function forestXp(s, stage, wins) {
+/**
+ * Gives the Forest creature (and what it carries) XP worth `wins` Farm wins of a stage, twice that
+ * while the Study Lamp burns at `now`. @returns the XP the creature got
+ */
+function forestXp(s, stage, wins, now) {
     const b = buddyOf(s, awayUids(s));
     if (!b) return 0;
     const top = catchUpTop(s);
-    const xp = farmXp(stage) * wins;
+    const xp = boosted(farmXp(stage) * wins, 'study', boostOn(s, 'study', now) ? 1 : 0);
     let got = 0;
     for (const uid of [b.c, b.e, b.b]) if (uid) { const took = gainFarmXp(s.cards[uid], xp, top); if (uid === b.c) got = took; }
     return got;
 }
+
+// ------------------------------------------------------------------ the event (js/game/event.js)
+
+/** The material of an element (not an event's). */
+const materialOf = (element) => Object.values(CARDS).find((d) => d.kind === 'material' && d.rarity === 'junk' && d.element === element)?.id || null;
+
+/** The card a thing of the event's shop creates (a material: of `element`), or null for one that creates none. */
+function shopCard(item, element) {
+    if (!item) return null;
+    if (item.kind === 'card') return item.card;
+    if (item.kind === 'material') return T.elements.includes(element) ? materialOf(element) : null;
+    return null;
+}
+
+/**
+ * Ends the save's event once it is over at `now`: each of its currency left becomes coins, and a letter
+ * says so. @returns { event, flakes, coins } of what was ended, or null when nothing was
+ */
+function settleEvent(s, now) {
+    const rec = s.event;
+    if (!rec || eventAt(now)?.id === rec.id) return null;
+    const season = rec.id.split('-')[0];
+    const per = T.event[season]?.coinsPer ?? 0;
+    const out = { event: rec.id, flakes: rec.flakes, coins: rec.flakes * per };
+    s.event = null;
+    if (out.flakes > 0) {
+        s.coins += out.coins;
+        s.letters = [...(s.letters || []), { at: now, kind: 'eventEnd', ...out, read: false }].slice(-T.letters.keep);
+    }
+    return out;
+}
+
+/** The save's record of the event that is on (a new one when the last was another event). */
+function eventRec(s, ev, now) {
+    settleEvent(s, now);
+    if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {} };
+    return s.event;
+}
+
+/** Puts some of the event's currency in the save, while an event is on. @returns how many */
+function addFlakes(s, ev, n, now) {
+    if (!ev || !(n > 0)) return 0;
+    eventRec(s, ev, now).flakes += n;
+    return n;
+}
+
+const luck = (s, n, now) => boosted(n, 'luck', boostOn(s, 'luck', now) ? 1 : 0);
+const study = (s, n, now) => boosted(n, 'study', boostOn(s, 'study', now) ? 1 : 0);
 
 export function applyOp(save, op, ctx = {}) {
     const s = structuredClone(save);
@@ -350,7 +409,7 @@ function run(s, op, ctx) {
         }
         case 'startBattle': {
             noBattle(s);
-            const squad = squadUnits(s);
+            const squad = squadUnits(s).map((unit) => furious(unit, s, ctx.now));
             if (!squad.some(Boolean)) throw new Error('Put a creature in your squad first.');
             let stage = null;
             let enemies;
@@ -399,7 +458,7 @@ function run(s, op, ctx) {
                 s.daily = { date: b.date, done: true };
                 reward = dailyBonus(s.seed, b.date) || dailyReward();     // some days the hunt gives the rarer pack instead
             }
-            out.player = gainPlayerXp(s, pxp);
+            out.player = gainPlayerXp(s, study(s, pxp, ctx.now));
             if (reward && reward.count > 0) {
                 out.pack = reward.pack;
                 out.count = reward.count;
@@ -425,7 +484,7 @@ function run(s, op, ctx) {
             if (!isOpen(s, 'forest')) throw new Error(`The Forest opens at level ${unlockLevel('forest')}.`);
             const wild = wildAt(op.spot, op.gen);
             if (!wild) throw new Error('There is no such creature.');
-            const unit = buddyUnit(s, awayUids(s));
+            const unit = furious(buddyUnit(s, awayUids(s)), s, ctx.now);
             if (!unit) throw new Error('Bring a creature to the Forest first.');
             if (!op.taken) throw new Error('That creature is not there any more.');
             const no = s.counters.forest;
@@ -434,15 +493,15 @@ function run(s, op, ctx) {
             const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
             if (!f.won) return out;
             s.serials = f.serials;
-            s.coins += f.coins;
-            out.coins = f.coins;
+            out.coins = luck(s, f.coins, ctx.now);
+            s.coins += out.coins;
             if (f.pack) {
                 s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
                 out.pack = f.pack;
             }
             out.cards = addCards(s, f.cards, ctx.now);
-            out.player = gainPlayerXp(s, winXp.hand(f.stage));
-            out.xp = forestXp(s, f.stage, T.forest.xpWins);
+            out.player = gainPlayerXp(s, study(s, winXp.hand(f.stage), ctx.now));
+            out.xp = forestXp(s, f.stage, T.forest.xpWins, ctx.now);
             return out;
         }
         // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
@@ -456,11 +515,15 @@ function run(s, op, ctx) {
             s.forest.claimed = [...s.forest.claimed, key].slice(-50);
             const loot = bossLoot({ save: s, boss, attempt: op.attempt, serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = loot.serials;
-            s.coins += loot.coins;
+            const coins = luck(s, loot.coins, ctx.now);
+            s.coins += coins;
             s.packs[loot.pack] = (s.packs[loot.pack] || 0) + 1;
+            // in an event the boss is its own (the frozen boss of winter), and gives its currency too
+            const ev = eventAt(boss.start);
             return {
-                pack: loot.pack, coins: loot.coins, cards: addCards(s, loot.cards, ctx.now),
-                player: gainPlayerXp(s, winXp.daily(loot.stage)), xp: forestXp(s, loot.stage, T.forest.xpWins * 10),
+                pack: loot.pack, coins, cards: addCards(s, loot.cards, ctx.now),
+                player: gainPlayerXp(s, study(s, winXp.daily(loot.stage), ctx.now)), xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now),
+                flakes: ev && eventAt(ctx.now)?.id === ev.id ? addFlakes(s, ev, ev.boss, ctx.now) : 0,
             };
         }
         case 'farm': {
@@ -482,14 +545,15 @@ function run(s, op, ctx) {
             const ms = r.openMs + Math.min(r.awayMs, T.farm.capMs);
             if (s.farm.on && ms > 0) {
                 s.farm.creditMs += ms;
-                done = farmRun(s);
+                done = farmRun(s, [op.wall - ms, op.wall]);
                 // what happened while the game was away waits in a summary until it has been seen
                 if (r.awayMs >= (op.exact ? T.clock.reportMs : 1) && done.n > 0) {
                     const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, pxp: 0, coins: 0 };
                     s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, pxp: (a.pxp || 0) + done.player.xp, coins: a.coins + done.coins };
                 }
             }
-            return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player };
+            const ended = settleEvent(s, op.wall);           // an event that is over: what was left of its currency becomes coins
+            return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player, ended };
         }
         case 'startExpedition': {
             const tier = tierOf(op.tier);
@@ -538,6 +602,81 @@ function run(s, op, ctx) {
                 next.look = op.look;
             }
             s.profile = next;
+            return {};
+        }
+        // ---- the event (js/game/event.js)
+        // A gift picked up. Only the server can say the player got it first: it takes the gift for them
+        // (gifts are shared) and says so with `taken`.
+        case 'pickGift': {
+            const ev = eventAt(ctx.now);
+            if (!ev) throw new Error('There are no gifts now.');
+            const gift = giftAt(ev, op.scene, op.slot, op.gen);
+            if (!gift) throw new Error('There is no such gift.');
+            if (!op.taken) throw new Error('Someone got to it first.');
+            return { flakes: addFlakes(s, ev, gift.flakes, ctx.now), total: s.event.flakes };
+        }
+        // Something bought in the event's shop, with its currency. `element`: of which, for a material.
+        case 'eventBuy': {
+            const ev = eventAt(ctx.now);
+            if (!ev) throw new Error('The event shop is closed.');
+            const item = shopItem(ev, op.item);
+            if (!item) throw new Error('The shop has no such thing.');
+            const rec = eventRec(s, ev, ctx.now);
+            if (stockLeft(s, ev, item) <= 0) throw new Error(`You have bought all you may of that this ${ev.name.toLowerCase()}.`);
+            const price = priceOf(ev, item, ctx.dateKey);
+            if (rec.flakes < price) throw new Error(`You need ${price - rec.flakes} more ${ev.currency.toLowerCase()}.`);
+            const out = { item: item.id, price, cards: [] };
+            if (item.kind === 'pack') {
+                const lock = item.lock || item.pack;
+                if (!isOpen(s, lock)) throw new Error(`The ${T.packs[item.pack].name} opens at level ${unlockLevel(lock)}.`);
+                s.packs[item.pack] = (s.packs[item.pack] || 0) + 1;
+                out.pack = item.pack;
+            } else if (item.kind === 'hat') {
+                if (s.hat === item.hat) throw new Error('You have it on already.');
+                s.hat = item.hat;
+            } else if (item.kind === 'item') {
+                s.items[item.item] = (s.items[item.item] || 0) + 1;
+            } else {
+                const id = shopCard(item, op.element);
+                if (!id) throw new Error('Pick an element.');
+                const rng = makeRng(hashSeed(s.seed, 'event-buy', s.counters.buy || 0));
+                s.counters.buy = (s.counters.buy || 0) + 1;
+                const giver = serialGiver(s.serials, op.serials || null);
+                const made = mint(id, rng, giver.next(countOf(id)), ctx.now);
+                s.serials = giver.counters;
+                out.cards = addCards(s, [made], ctx.now);
+            }
+            rec.flakes -= price;
+            rec.bought[item.id] = (rec.bought[item.id] || 0) + 1;
+            return out;
+        }
+        // One of the things that are used up (T.items): a boost starts (or runs on longer), Hot Cocoa
+        // gives a creature (`uid`) XP.
+        case 'useItem': {
+            const def = T.items[op.item];
+            if (!def) throw new Error('There is no such thing.');
+            if (!(s.items[op.item] > 0)) throw new Error(`You have no ${def.name}.`);
+            let out = { item: op.item };
+            if (def.ms) {
+                const b = s.boosts[op.item];
+                const running = b && b.until > ctx.now;
+                s.boosts[op.item] = { from: running ? b.from : ctx.now, until: (running ? b.until : ctx.now) + def.ms };
+                out.until = s.boosts[op.item].until;
+            } else {
+                const card = s.cards[op.uid];
+                if (!card || CARDS[card.id].kind !== 'creature') throw new Error('Pick one of your creatures.');
+                if (isMaxLevel(card)) throw new Error('That creature is at its highest level.');
+                const before = levelOf(card.xp);
+                const gain = gainXp(card, farmXp(Math.max(1, s.progress.cleared)) * def.farmWins);
+                const ix = s.index[card.id];
+                if (ix) ix.best = Math.max(ix.best, valueOf(card));
+                out = { ...out, uid: op.uid, gain, before, level: levelOf(card.xp) };
+            }
+            if (--s.items[op.item] <= 0) delete s.items[op.item];
+            return out;
+        }
+        case 'readLetters': {
+            s.letters = s.letters.map((l) => ({ ...l, read: true }));
             return {};
         }
         default:

@@ -1,11 +1,12 @@
 // The advent calendar under the Plaza's Christmas tree: one door a day, each with a pack behind it.
 import { T } from '../data/tuning.js';
 import { hashSeed, makeRng } from './rng.js';
+import { seasonAt } from './season.js';
 
 /** Which door belongs to a date ('2026-12-04' -> { year: 2026, day: 4 }), or null when the calendar is not open that day. */
 export function adventDay(dateKey) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || '');
-    if (!m || T.season !== 'winter' || Number(m[2]) !== T.advent.month) return null;
+    if (!m || seasonAt(Date.parse(`${dateKey}T12:00:00Z`)) !== 'winter' || Number(m[2]) !== T.advent.month) return null;
     const day = Number(m[3]);
     return day >= 1 && day <= T.advent.days ? { year: Number(m[1]), day } : null;
 }

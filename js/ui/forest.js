@@ -237,7 +237,7 @@ export function createForest({ ui, world, lobby }) {
         }
     }
 
-    /** What a won fight gave, in pictures: coins, XP, a pack, Junk. */
+    /** What a won fight gave, in pictures: coins, XP, a pack, a Material. */
     function loot(r, wild = null) {
         if (!r.won) return [h('span', null, `${CARDS[wild.id].name} escaped!`)];
         return [

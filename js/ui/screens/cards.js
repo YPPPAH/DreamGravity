@@ -23,6 +23,8 @@ const SORTS = {
 const betterCopy = (a, b) => valueOf(a) - valueOf(b) || qualityOf(a) - qualityOf(b);
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
+// an event's creatures come from its shop and the Forge, never golden or rainbow: the plain tab only
+const VARIABLE = CREATURES.filter((id) => CARDS[id].rarity !== 'event');
 const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');
 
 function chips(options, current, pick) {
@@ -38,14 +40,15 @@ const bookView = { m: '' };            // which cards the creature index shows: 
  */
 export function bookScreen(ui) {
     const s = ui.store.save;
-    const got = (m) => CREATURES.filter((id) => (m ? s.index[id]?.[m] : s.index[id])).length;
+    const list = (m) => (m ? VARIABLE : CREATURES);
+    const got = (m) => list(m).filter((id) => (m ? s.index[id]?.[m] : s.index[id])).length;
     const tabs = [['', 'Normal'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name])];
     return { el: h('section', { class: 'screen cards' },
         h('div', { class: 'chips index-kinds' }, tabs.map(([id, name]) => h('button', {
             type: 'button', class: `chip chip--kind ${id === bookView.m ? 'is-on' : ''}`.trim(), 'aria-pressed': String(id === bookView.m), data: { mutation: id || 'none' },
             onClick: () => { bookView.m = id; ui.refresh(); },
-        }, name, h('span', { class: 'chip-n' }, `${got(id)}/${CREATURES.length}`)))),
-        index(ui, CREATURES, { mutation: bookView.m || null })) };
+        }, name, h('span', { class: 'chip-n' }, `${got(id)}/${list(id).length}`)))),
+        index(ui, list(bookView.m), { mutation: bookView.m || null })) };
 }
 
 /** The Library's other index: every equipment, blessing and material there is, found or not. */

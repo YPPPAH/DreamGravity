@@ -1180,6 +1180,92 @@ def tide_starfish():
     sp.onto(s, 0, 0)
     return s
 
+# ---------------------------------------------------------------- the First Winter (event cards, drafted with tools/art/draft.mjs)
+
+def frost_stag():
+    s = scenes.water(11, 'under')
+    s.bands([(0, '#070b26'), (6, '#0c1336'), (12, '#111b46'), (18, '#172456'), (24, '#1d2e64')])   # winter night
+    for x in range(48):                                                                                # faint aurora band
+        yg = 5.5 + 1.5 * math.sin(x * .25 + .5) + .6 * math.sin(x * .11)
+        for y in range(0, 12):
+            d = y - yg
+            if abs(d) < .7:
+                s.put(x, y, '#2f9a80' if (x + y) % 2 == 0 else '#22606a')
+            elif 0 < d < 3 and x % 3 != 1 and (x + y) % 2 == 0:
+                s.put(x, y, '#1a3a5c')
+    for x, y in ((3, 1), (15, 3), (21, 0), (46, 8), (9, 13), (40, 17)):                                # stars
+        s.put(x, y, '#c8d8ff')
+    for x in range(48):                                                                                # far snowy hills
+        h = int(26 - (2 + 1.5 * math.sin(x * .3) + math.sin(x * .13 + 1)))
+        s.rect(x, h, x, 30, '#22346a')
+        s.put(x, h, '#34487e')
+    for px_, top in ((3, 15), (45, 18)):                                                               # dark pines
+        scenes.poly(s, [(px_ + .5, top), (px_ - 3.5, 30), (px_ + 4.5, 30)], '#101a40')
+        scenes.poly(s, [(px_ + .5, top), (px_ - 1, 22), (px_ + .5, 22)], '#1a2a58')
+    s.rect(0, 30, 47, 35, '#3c5284')                                                                   # snow field
+    for x in range(48):
+        s.put(x, 30, '#5a72a6' if (x * 3) % 5 < 3 else '#4a6294')
+        if (x * 7) % 11 < 2:
+            s.put(x, 32 + (x % 3), '#5068a0')
+    scenes.shadow(s, 21, 34, 12, '#2c3e6c')
+    for x, y in ((6, 6), (13, 9), (20, 11), (2, 25), (44, 23), (22, 5), (9, 2), (38, 18)):              # falling snow
+        s.put(x, y, '#ffffff')
+    for x, y in ((6, 6), (2, 25)):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            s.put(x + dx, y + dy, '#8aa4d4')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    C, CH, CL = '#9cc4e6', '#d6eefc', '#6488bc'
+    A, AH, AL = '#bff0ff', '#ffffff', '#5aa8d8'
+    sp.blob(["16,23 18,23 17.4,28 18,34 16.4,34 16,28", "29.6,22 31.4,22 31.2,28 31.8,34 30.2,34 29.8,28"],
+            CL, None, '#4e6c9e')                                                                       # far legs
+    for t in ("36.2,7,1 38,4.6,.9 40.6,2.8,.8 43.4,2.2,.65 45.6,3,.5",                                # far antler
+              "38,4.6,.7 38.6,1.2,.5", "40.8,2.8,.6 42,.8,.45"):
+        sp.blob(_tube(t), A, AH, AL)
+    sp.blob(["9,16.6 6.8,15.8 7,18 8.8,18.6"], C, CH, CL)                                              # tail
+    m = sp.blob([E(19.5, 19.5, 10.5, 5), E(12, 19.8, 4.2, 4.6), E(28, 19, 4.4, 5.2)], C, CH, CL, hd=2, ld=2)  # body
+    for x, y in m:                                                                                     # white frost on the back
+        if 7 <= x <= 28:
+            if (x, y - 1) not in m:
+                sp.img.p[y][x] = hx('#ffffff')
+            elif (x, y - 2) not in m and (x + y) % 2 == 0:
+                sp.img.p[y][x] = hx('#eef8ff')
+    sp.blob(["10,20 14.6,21 13.6,25 12.4,28 12.8,34 11.2,34 10.8,28.4 10.4,25",
+             "24.4,22 26.8,22 26.2,28 26.4,34 24.8,34 24.8,28"], C, CH, CL)                            # near legs
+    sp.blob(["26,17 29.6,10.6 32.6,8 35.4,9.6 32.4,15 30.6,21"], C, CH, CL)                            # raised neck
+    sp.blob(["33,7.6 29.8,6 30.6,8.8"], C, CH, CL)                                                     # ear
+    sp.blob([E(35.4, 9.4, 3, 2.5)], C, CH, CL)                                                         # head
+    sp.blob(["35.6,8 40.6,9.6 41,11.4 36,12"], '#c8e2f4', '#eef8ff', '#8aaed2')                        # tapered muzzle
+    for t in ("34.6,7,1.1 33,4.4,1 30.4,2.4,.85 27,1.8,.7 24.4,2.6,.55",                              # near antler
+              "33,4.2,.75 33.8,1,.5", "30.4,2.4,.65 29.6,.6,.5", "27.2,1.8,.55 26.4,.6,.45"):
+        sp.blob(_tube(t), A, AH, AL)
+    for y in (33, 34):                                                                                 # dark hooves
+        for x in range(48):
+            if sp.img.p[y][x][3]:
+                sp.img.p[y][x] = hx('#2a3150')
+    sp.outline(OUT)
+    _creases(sp, '#4e6c9e')
+    for x, y in ((30, 13), (31, 15), (30, 17)):                                                        # frosty throat ruff
+        sp.img.put(x, y, hx('#ffffff'))
+    sp.img.rect(35, 8, 36, 9, hx('#12090c'))                                                           # eye
+    sp.img.put(35, 8, hx('#ffffff'))
+    sp.img.put(40, 10, hx('#2a3048'))                                                                  # nose
+    sp.img.put(38, 11, hx('#5a78a8'))                                                                  # mouth
+    sp.img.put(39, 11, hx('#5a78a8'))
+    for x, y in ((34, 1), (38, 1), (29, 1), (42, 1)):                                                  # glints on the ice antlers
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#ffffff'))
+    for x, y in ((32, 4), (40, 3), (28, 2)):
+        sp.img.put(x, y, hx('#ffffff'))
+    sp.onto(s)
+    for cx, cy, rx, ry, c in ((44, 11.4, 1.6, 1.1, '#5e7cb2'), (46.4, 10.2, 1.6, 1.3, '#5e7cb2'),     # cold breath, a soft puff
+                              (44.2, 11.2, 1, .7, '#a8c4e6'), (46.4, 10, 1, .8, '#a8c4e6')):
+        scenes.ell(s, cx, cy, rx, ry, c)
+    for x, y in ((44, 11), (46, 10), (42, 12)):
+        s.put(x, y, '#e6f4ff')
+    s.put(43, 12, '#7f9cc8')
+    return s
+
 
 CARDS = {'tide_orca': tide_orca, 'river_otter': river_otter, 'reef_crab': reef_crab, 'snapping_turtle': snapping_turtle,
          'pond_frog': pond_frog, 'pike': pike, 'moon_jelly': moon_jelly, 'seahorse': seahorse, 'ink_octopus': ink_octopus,
@@ -1194,4 +1280,5 @@ CARDS = {'tide_orca': tide_orca, 'river_otter': river_otter, 'reef_crab': reef_c
          'prism_shrimp': prism_shrimp,
          'glacier_narwhal': glacier_narwhal,
          'reed_duck': reed_duck,
-         'tide_starfish': tide_starfish}
+         'tide_starfish': tide_starfish,
+         'frost_stag': frost_stag}

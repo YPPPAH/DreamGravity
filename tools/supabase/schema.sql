@@ -184,3 +184,33 @@ begin
 end $$;
 revoke all on function public.forest_join(text, int, uuid, text, jsonb, timestamptz, int, int) from public, anon, authenticated;
 grant execute on function public.forest_join(text, int, uuid, text, jsonb, timestamptz, int, int) to service_role;
+
+-- The gifts of an event lie in slots that every player shares (js/game/event.js). gift_spots keeps, for
+-- each slot that was ever taken, how often (gen: the gift in it comes from the event, the slot and gen)
+-- and when; another gift lies there respawn_ms later. A slot is named '<event>/<scene>.<slot>', e.g.
+-- 'winter-2026/plaza.2', so each event starts afresh. Only the server reads and writes it.
+create table if not exists public.gift_spots (
+    slot    text primary key check (slot ~ '^[a-z]+-[0-9]{4}/[a-z]+\.[0-9]{1,3}$'),
+    gen     int not null default 0,
+    gone_at timestamptz
+);
+alter table public.gift_spots enable row level security;
+revoke all on public.gift_spots from anon, authenticated;
+grant select, insert, update, delete on public.gift_spots to service_role;
+
+-- Takes the gift of a slot for one player: only if it is still the gift they saw (gen) and it lies
+-- there now. Two players asking at once: one gets true, the other false.
+create or replace function public.gift_take(p_slot text, p_gen int, p_now timestamptz, p_respawn_ms int) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+    if p_gen < 0 then
+        raise exception 'gift_take: no such gift';
+    end if;
+    insert into public.gift_spots (slot) values (p_slot) on conflict (slot) do nothing;
+    update public.gift_spots set gen = gen + 1, gone_at = p_now
+        where slot = p_slot and gen = p_gen
+          and (gone_at is null or gone_at + make_interval(secs => p_respawn_ms / 1000.0) <= p_now);
+    return found;
+end $$;
+revoke all on function public.gift_take(text, int, timestamptz, int) from public, anon, authenticated;
+grant execute on function public.gift_take(text, int, timestamptz, int) to service_role;

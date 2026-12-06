@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1acfbe0eec8627b65aed1f33a19ce420805849b503c47e26ccc387790c3751c9","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"542d0730865b3f670b63b7122234bd35136ef989fbfe1cc11f605dea6828f16a","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -28,9 +28,9 @@ var T = {
     xpBase: 100,
     xpStep: 5,
     xpPow: 1.5,
-    // the highest level a card of that rarity reaches; a rarity not listed has none. (Junk is the
-    // crafting materials, which have no levels at all.)
-    max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40 }
+    // the highest level a card of that rarity reaches; a rarity not listed has none. (The `junk` rarity
+    // is the crafting materials, shown as "Material", which have no levels at all.)
+    max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, event: 40 }
   },
   // Catching up. A card that fights in the squad while its level is below the highest level any of
   // the player's cards has reached takes this share of the Farm's XP until it is level with it. So a
@@ -47,7 +47,11 @@ var T = {
   // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
   // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.
   recipes: {
-    totem: { makes: "elemental_totem", needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } }
+    totem: { makes: "elemental_totem", needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } },
+    // the winter event's: Candy Canes come from its shop
+    golem: { makes: "ginger_golem", needs: { candy_cane: 8 } },
+    peppermint: { makes: "peppermint_blade", needs: { candy_cane: 6 } },
+    yule: { makes: "yule_blessing", needs: { candy_cane: 6 } }
   },
   // Teams: squads that are kept, so there can be one for each kind of enemy. One of them is in use
   // (it is the squad); a card may be in several.
@@ -80,9 +84,59 @@ var T = {
   // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
   rewards: { pack: "starter", stage: 1, boss: 2, daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
   start: { coins: 150, packs: { starter: 1 } },
-  // The season the Plaza is dressed for: 'normal' (a fountain in the middle of the square) or 'winter'
-  // (snow, and a Christmas tree in its place, which is the advent calendar). Change this one word.
-  season: "winter",
+  // The seasons, by the date (UTC, the same for everyone; js/game/season.js): winter from `from` to
+  // `to` ([month, day], both days in), every year. Out of them the season is 'normal'. In winter the
+  // Outpost, the Plaza, the Forest and the world map are under snow, the Plaza's fountain is a
+  // Christmas tree (the advent calendar), and the winter event is on.
+  seasons: { winter: { from: [11, 23], to: [1, 18] } },
+  // The event of a season (js/game/event.js): its currency, gifts, shop and what is left at its end.
+  //   gifts     lie about in `slots` places of each scene at once, shared by every player: the first to
+  //             reach one takes it, and `respawnMs` later another lies in that slot, somewhere else.
+  //             Each holds `flakes` (from, to) of the currency.
+  //   boss      the currency each winner of the Forest boss gets on top of its loot, in the event
+  //   coinsPer  what each one left at the event's end becomes, in coins
+  //   dealPct   the day's deal: one thing of the shop at this % of its price, the same for everyone
+  //   shop      in order: `price` in the currency, `limit` how many one player may buy in one event
+  //             (none: any number), `lock` the pack whose level it waits for (else its own). kind: pack (the pack `pack`), card (one `card`), material (one of
+  //             an element the player picks), item (one of T.items), hat (the Santa hat, worn at once)
+  event: {
+    winter: {
+      name: "Winter",
+      currency: "Snowflakes",
+      gifts: { slots: { outpost: 3, plaza: 4, forest: 8 }, respawnMs: 10 * 60 * 1e3, flakes: [3, 7] },
+      boss: 60,
+      coinsPer: 3,
+      dealPct: 50,
+      shop: [
+        { id: "mutated", kind: "pack", pack: "mutated", price: 60, limit: 5 },
+        { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", price: 100, limit: 3, lock: "beginner" },
+        { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", price: 200, limit: 2, lock: "advanced" },
+        { id: "starter", kind: "pack", pack: "starter", price: 20 },
+        { id: "beginner", kind: "pack", pack: "beginner", price: 30 },
+        { id: "advanced", kind: "pack", pack: "advanced", price: 60 },
+        { id: "material", kind: "material", price: 15 },
+        { id: "candy_cane", kind: "card", card: "candy_cane", price: 25 },
+        { id: "frost_stag", kind: "card", card: "frost_stag", price: 600, limit: 1 },
+        { id: "hat", kind: "hat", hat: "santa", price: 150, limit: 1 },
+        { id: "cocoa", kind: "item", item: "cocoa", price: 30 },
+        { id: "fury", kind: "item", item: "fury", price: 40 },
+        { id: "luck", kind: "item", item: "luck", price: 40 },
+        { id: "study", kind: "item", item: "study", price: 40 }
+      ]
+    }
+  },
+  // Things that are used up (js/game/event.js). `cocoa` gives a creature the XP of `farmWins` Farm wins
+  // on the player's highest stage. A boost lasts `ms` from when it is used (used again: `ms` more), and
+  // counts in every fight the player's cards have meanwhile, the Farm included: `dmgPct` more damage,
+  // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own).
+  items: {
+    cocoa: { name: "Hot Cocoa", farmWins: 60 },
+    fury: { name: "Fury", ms: 30 * 60 * 1e3, dmgPct: 25 },
+    luck: { name: "Lucky Charm", ms: 30 * 60 * 1e3, coinPct: 100 },
+    study: { name: "Study Lamp", ms: 30 * 60 * 1e3, xpPct: 100 }
+  },
+  // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
+  letters: { keep: 30 },
   // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
   // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
   // in how many doors of a hundred each pack is. The calendar shows these chances.
@@ -232,14 +286,15 @@ var T = {
     fatiguePct: 15,
     maxRounds: 40
   },
-  // The rarity ladder, the most common first. Common, Basic, Uncommon and Rare have cards; Junk is the
-  // crafting materials; Superior comes from the Advanced Pack only; the rest are ready for later.
+  // The rarity ladder, the most common first. Common, Basic, Uncommon and Rare have cards; `junk` is the
+  // crafting materials (shown as "Material"); Superior comes from the Advanced Pack only; Event is what
+  // an event gives, each event's cards as strong as that event makes them; the rest are ready for later.
   //   valuePct  what a card's value is multiplied by
   //   weight    how often an expedition brings that rarity back, against the others (0: never; packs
   //             have odds of their own, see `packs`)
   // colors: top = value/level/serial strip, bar = name bar, text = text panel, tag = rarity plate.
   rarities: [
-    R("junk", "Junk", 60, 0, { top: "#c9b8a0", bar: "#b08a6a", tag: "#b08a6a", text: "#2a2018" }),
+    R("junk", "Material", 60, 0, { top: "#c9b8a0", bar: "#b08a6a", tag: "#b08a6a", text: "#2a2018" }),
     R("worn", "Worn", 90, 0, { top: "#d8dce4", bar: "#aab0bb", tag: "#aab0bb" }),
     R("common", "Common", 100, 100, { top: "#e6e9f0", bar: "#c9ced8", tag: "#c9ced8" }),
     R("basic", "Basic", 110, 70, { top: "#fff6d2", bar: "#e6cf80", tag: "#e6cf80" }),
@@ -279,7 +334,8 @@ var ranged = (base) => ({ base, stats: Object.fromEntries(Object.entries(base).m
 var creature = (id, name, element, damage2, health, ability, passive = null, rarity = "common") => ({ id, kind: "creature", name, element, rarity, ...ranged({ damage: damage2, health }), ability, passive });
 var equipment = (id, name, element, base, rarity = "common") => ({ id, kind: "equipment", name, element, rarity, ...ranged(base) });
 var blessing = (id, name, element, power, valueW, short, grant, rarity = "common") => ({ id, kind: "blessing", name, element, rarity, ...ranged({ power }), valueW, short, grant });
-var material = (id, name, element) => ({ id, kind: "material", name, element, rarity: "junk", ...ranged({}) });
+var material = (id, name, element, rarity = "junk") => ({ id, kind: "material", name, element, rarity, ...ranged({}) });
+var edition = (card, name) => ({ ...card, edition: name });
 var hit = (pct, extra = {}) => ({ op: "damage", to: "target", pct, ...extra });
 var LIST = [
   // ---------------------------------------------------------------- fire: burst and burning
@@ -1388,7 +1444,41 @@ var LIST = [
   material("feather", "Feather", "air"),
   // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
   // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
-  equipment("elemental_totem", "Elemental Totem", "any", { damage: 5, health: 12 }, "rare")
+  equipment("elemental_totem", "Elemental Totem", "any", { damage: 5, health: 12 }, "rare"),
+  // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
+  // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.
+  material("candy_cane", "Candy Cane", "any", "event"),
+  edition(creature(
+    "frost_stag",
+    "Frost Stag",
+    "water",
+    31,
+    124,
+    { name: "Frost Charge", cost: 3, target: "enemy", ai: "always", effects: [hit(190), { op: "status", to: "target", id: "weaken", turns: 2, power: 30 }] },
+    { name: "Winter Coat", mods: [{ mod: "takePct", pct: -15 }], triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 3 }] }] },
+    "event"
+  ), "First Winter"),
+  edition(creature(
+    "ginger_golem",
+    "Ginger Golem",
+    "earth",
+    26,
+    142,
+    { name: "Crumble Slam", cost: 4, target: "enemy", ai: "always", effects: [hit(200), { op: "shield", to: "self", pctMax: 20 }] },
+    { name: "Sweet Crust", triggers: [{ on: "damaged", effects: [{ op: "heal", to: "self", pctMax: 3 }] }] },
+    "event"
+  ), "First Winter"),
+  edition(equipment("peppermint_blade", "Peppermint Blade", "any", { damage: 8, health: 10 }, "event"), "First Winter"),
+  edition(blessing(
+    "yule_blessing",
+    "Yule Blessing",
+    "any",
+    8,
+    3.5,
+    "Yule",
+    { name: "Yule", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] },
+    "event"
+  ), "First Winter")
 ];
 var CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));
 var CARD_IDS = LIST.map((c) => c.id);
@@ -1467,13 +1557,14 @@ function levelInfo(xp) {
   return { level, into: left, need: xpForNext(level) };
 }
 var levelOf = (xp) => levelInfo(xp).level;
-var maxLevelOf = (card) => T.level.max[CARDS[card.id].rarity] ?? Infinity;
+var maxLevelOf = (card) => CARDS[card.id].kind === "material" ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity;
 var xpCapOf = (card) => maxLevelOf(card) === Infinity ? Infinity : totalXpFor(maxLevelOf(card));
+var isMaxLevel = (card) => levelOf(card.xp) >= maxLevelOf(card);
 var cardLevel = (card) => Math.min(levelOf(card.xp), maxLevelOf(card));
 function gainXp(card, xp) {
-  const before = card.xp;
+  const before2 = card.xp;
   card.xp = Math.min(xpCapOf(card), card.xp + Math.max(0, xp));
-  return card.xp - before;
+  return card.xp - before2;
 }
 function totalXpFor(L) {
   let sum = 0;
@@ -1627,10 +1718,10 @@ var unlockList = () => Object.entries(T.player.unlocks).map(([id, level]) => ({ 
 function gainPlayerXp(save, xp) {
   xp = Math.max(0, Math.floor(xp) || 0);
   if (!save.player) save.player = { xp: 0 };
-  const before = playerLevel(save);
+  const before2 = playerLevel(save);
   save.player.xp += xp;
   const level = playerLevel(save);
-  return { xp, before, level, opened: unlockList().filter((u) => u.level > before && u.level <= level).map((u) => u.id) };
+  return { xp, before: before2, level, opened: unlockList().filter((u) => u.level > before2 && u.level <= level).map((u) => u.id) };
 }
 var catchUpTop = (save) => isOpen(save, "catchUp") ? topLevel(save.cards) : 1;
 function earlierXp(save) {
@@ -1641,10 +1732,35 @@ function earlierXp(save) {
   return xp + (cleared ? fights * winXp.farm(Math.ceil(cleared / 2)) : 0);
 }
 
+// js/game/season.js
+var DAY = 864e5;
+var monthDay = (t) => {
+  const d = new Date(t);
+  return [d.getUTCMonth() + 1, d.getUTCDate()];
+};
+var after = ([m, d], [fm, fd]) => m > fm || m === fm && d >= fd;
+var before = ([m, d], [tm, td]) => m < tm || m === tm && d <= td;
+function within(md, { from, to }) {
+  const wraps = to[0] < from[0] || to[0] === from[0] && to[1] < from[1];
+  return wraps ? after(md, from) || before(md, to) : after(md, from) && before(md, to);
+}
+var seasonAt = (now) => Object.keys(T.seasons).find((id) => within(monthDay(now), T.seasons[id])) || "normal";
+function seasonSpan(now) {
+  const season = seasonAt(now);
+  if (season === "normal") return null;
+  const { from, to } = T.seasons[season];
+  const year = new Date(now).getUTCFullYear();
+  const wraps = to[0] < from[0] || to[0] === from[0] && to[1] < from[1];
+  const began = wraps && !after(monthDay(now), from) ? year - 1 : year;
+  const start = Date.UTC(began, from[0] - 1, from[1]);
+  const end = Date.UTC(wraps ? began + 1 : began, to[0] - 1, to[1]) + DAY;
+  return { id: `${season}-${began}`, season, start, end };
+}
+
 // js/game/advent.js
 function adventDay(dateKey) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || "");
-  if (!m || T.season !== "winter" || Number(m[2]) !== T.advent.month) return null;
+  if (!m || seasonAt(Date.parse(`${dateKey}T12:00:00Z`)) !== "winter" || Number(m[2]) !== T.advent.month) return null;
   const day = Number(m[3]);
   return day >= 1 && day <= T.advent.days ? { year: Number(m[1]), day } : null;
 }
@@ -1686,7 +1802,7 @@ function profileOf(save) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 13;
+var SAVE_VERSION = 14;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 function newSave(seed, now) {
@@ -1702,7 +1818,7 @@ function newSave(seed, now) {
     // count (a design, or a design's variation) -> cards created so far
     index: {},
     // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
-    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0 },
+    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0 },
     squad: emptySquad(),
     // the team in use: three slots of { c, e, b }, uids or null
     team: 0,
@@ -1720,6 +1836,16 @@ function newSave(seed, now) {
     // the advent calendar's doors opened in that year (days of the month), and the pack each gave
     forest: { buddy: null, claimed: [] },
     // the creature brought to the Forest (a uid; null: the squad's first), and the boss fights whose loot was taken ('<boss>.<attempt>')
+    event: null,
+    // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
+    items: {},
+    // things to use up (T.items): id -> how many
+    boosts: {},
+    // boosts that were used: id -> { from, until } (ms)
+    hat: null,
+    // what the character wears on its head ('santa'), for everyone to see
+    letters: [],
+    // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
     clock: { lastSeen: now },
     away: null,
     // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
@@ -1795,7 +1921,9 @@ var MIGRATIONS = {
     return { ...s, v: 12, advent: { ...adv, got: Object.fromEntries(days.map((day) => [day, adventPackBefore(s.seed, date(day))])) } };
   },
   // 12 -> 13: the Forest. A save from before has brought nobody there and taken nothing.
-  12: (s) => ({ ...s, v: 13, forest: { buddy: null, claimed: [] }, counters: { ...s.counters, forest: 0 } })
+  12: (s) => ({ ...s, v: 13, forest: { buddy: null, claimed: [] }, counters: { ...s.counters, forest: 0 } }),
+  // 13 -> 14: the winter event. A save from before took part in none, and has nothing to use up.
+  13: (s) => ({ ...s, v: 14, event: null, items: {}, boosts: {}, hat: null, letters: [], counters: { ...s.counters, buy: 0 } })
 };
 var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;
 function rekey(save) {
@@ -1869,6 +1997,18 @@ function validate(save) {
     claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === "string" && /^\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : []
   };
   if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
+  const count = (x) => Number.isInteger(x) && x > 0;
+  const ev = isObj(save.event) ? save.event : null;
+  save.event = ev && typeof ev.id === "string" && /^[a-z]+-\d{4}$/.test(ev.id) && T.event[ev.id.split("-")[0]] ? {
+    id: ev.id,
+    flakes: count(ev.flakes) ? ev.flakes : 0,
+    bought: Object.fromEntries(Object.entries(isObj(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split("-")[0]].shop.some((x) => x.id === id) && count(n)))
+  } : null;
+  save.items = Object.fromEntries(Object.entries(isObj(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
+  save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
+  save.hat = save.hat === "santa" ? save.hat : null;
+  save.letters = (Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true })).slice(-T.letters.keep);
+  if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
   const got = isObj(adv.got) ? adv.got : {};
   save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));
   for (const [id, n] of Object.entries(save.packs)) {
@@ -2543,7 +2683,7 @@ function buddyUnit(save, away = []) {
 }
 var fallingPct = (rule, level) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, level - rule.from));
 var materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === "material" && CARDS[id].element === element);
-var MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === "material");
+var MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk");
 function forestFight({ save, wild, unit, no, serials, given = null, now }) {
   const seed = hashSeed(save.seed, "forest", no);
   const sides = [[unit], [wild.unit]];
@@ -2629,6 +2769,61 @@ function bossLoot({ save, boss, attempt, serials, given = null, now }) {
 }
 var bossCounts = (args) => bossLoot({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
+// js/data/gift-spots.js
+var GIFT_SPOTS = {
+  outpost: [[74, 102], [94, 102], [118, 90], [130, 106], [166, 106], [86, 150], [90, 126], [118, 146], [146, 154], [158, 178], [170, 162], [78, 222], [130, 222]],
+  plaza: [[278, 110], [122, 154], [134, 130], [182, 134], [206, 122], [230, 150], [258, 130], [270, 158], [170, 162], [170, 190], [230, 186], [166, 218], [246, 238], [246, 210], [114, 242], [130, 270], [142, 246], [170, 254], [202, 266], [230, 270], [274, 250], [130, 302], [166, 298], [258, 310], [274, 286]],
+  forest: [[550, 58], [446, 86], [526, 118], [638, 82], [694, 106], [346, 146], [426, 126], [602, 138], [866, 142], [314, 182], [374, 182], [482, 194], [542, 194], [666, 198], [242, 238], [414, 238], [614, 206], [718, 214], [802, 214], [322, 270], [370, 254], [598, 250], [678, 254], [874, 266], [166, 314], [258, 318], [378, 298], [690, 314], [758, 298], [978, 290], [1042, 310], [302, 326], [410, 338], [554, 338], [642, 322], [870, 358], [922, 342], [202, 386], [266, 398], [306, 378], [450, 374], [494, 398], [538, 394], [642, 366], [694, 390], [742, 362], [950, 378], [1006, 390], [166, 422], [302, 430], [354, 422], [402, 426], [830, 434], [906, 418], [1002, 434], [1090, 410], [118, 466], [218, 446], [414, 470], [462, 446], [590, 458], [634, 442], [690, 454], [742, 450], [1142, 478], [166, 482], [250, 510], [354, 498], [458, 490], [546, 518], [822, 486], [910, 494], [1026, 482], [154, 550], [458, 554], [702, 538], [750, 522], [858, 530], [998, 526], [1094, 558], [1194, 538], [138, 594], [238, 566], [422, 586], [518, 574], [558, 594], [710, 590], [766, 570], [990, 594], [1038, 574], [186, 614], [602, 630], [658, 634], [842, 610], [1070, 638], [154, 666], [210, 678], [262, 678], [298, 642], [498, 654], [562, 650], [698, 658], [842, 678], [978, 654], [1166, 654], [302, 698], [678, 702], [742, 718], [902, 682], [1114, 702], [214, 734], [338, 738], [514, 750], [638, 758], [834, 726], [918, 726], [958, 750], [1038, 726], [398, 770], [702, 774], [850, 790], [930, 798], [1022, 770], [194, 814], [338, 802], [450, 802], [522, 822], [766, 802], [806, 822], [1006, 838], [350, 858], [398, 858], [482, 842], [594, 858], [666, 862], [726, 842], [434, 914], [498, 918], [554, 898], [626, 890], [778, 890], [870, 894], [942, 906], [654, 930], [714, 922], [810, 942], [494, 962], [594, 966], [746, 966], [630, 1002]]
+};
+
+// js/game/event.js
+function eventAt(now) {
+  const span = seasonSpan(now);
+  return span && T.event[span.season] ? { ...T.event[span.season], ...span } : null;
+}
+var GIFT_SCENES = Object.keys(GIFT_SPOTS);
+var slotsOf = (event, scene) => event && GIFT_SPOTS[scene] ? event.gifts.slots[scene] || 0 : 0;
+var giftKey = (scene, slot) => `${scene}.${slot}`;
+function giftAt(event, scene, slot, gen) {
+  const n = slotsOf(event, scene);
+  if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
+  const mine = GIFT_SPOTS[scene].filter((_, i) => i % n === slot);
+  const half = mine.filter((_, i) => i % 2 === gen % 2);
+  const from = half.length ? half : mine;
+  const rng = makeRng(hashSeed("gift", event.id, scene, slot, gen));
+  const at = from[rng.int(from.length)];
+  const [lo, hi] = event.gifts.flakes;
+  return { scene, slot, gen, at: [...at], flakes: lo + rng.int(hi - lo + 1), look: rng.int(4) };
+}
+var shopItem = (event, id) => event && event.shop.find((x) => x.id === id) || null;
+function dealOf(event, dateKey) {
+  if (!event) return null;
+  return event.shop[makeRng(hashSeed("deal", event.id, dateKey)).int(event.shop.length)].id;
+}
+function priceOf(event, item, dateKey) {
+  return dealOf(event, dateKey) === item.id ? Math.ceil(item.price * event.dealPct / 100) : item.price;
+}
+function stockLeft(save, event, item) {
+  if (item.limit == null) return Infinity;
+  const bought = save.event?.id === event.id ? save.event.bought[item.id] || 0 : 0;
+  return Math.max(0, item.limit - bought);
+}
+var BOOSTS = Object.keys(T.items).filter((id) => T.items[id].ms);
+var boostOn = (save, id, now) => Boolean(save.boosts?.[id] && save.boosts[id].until > now);
+function boostShare(save, id, from, to) {
+  const b = save.boosts?.[id];
+  if (!b) return 0;
+  if (to <= from) return b.from <= to && b.until > to ? 1 : 0;
+  const overlap = Math.min(to, b.until) - Math.max(from, b.from);
+  return Math.max(0, Math.min(1, overlap / (to - from)));
+}
+function boosted(n, id, share = 1) {
+  const pct = T.items[id][id === "luck" ? "coinPct" : "xpPct"] || 0;
+  return Math.floor(n * (100 + pct * share) / 100);
+}
+var withFury = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + T.items.fury.dmgPct) / 100) };
+var furious = (unit, save, now) => boostOn(save, "fury", now) ? withFury(unit) : unit;
+
 // js/game/ops.js
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
 function squadUnits(save) {
@@ -2678,13 +2873,14 @@ function bestSquad(s) {
   return squad;
 }
 var fightMs = (events) => T.farm.pauseMs + T.farm.actionMs * events.filter((e) => e.t === "action").length;
-function farmSides(s) {
-  const squad = squadUnits(s);
+function farmSides(s, fury = false) {
+  const squad = squadUnits(s).map((unit) => fury ? withFury(unit) : unit);
   return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
 }
-function farmRun(s) {
+function farmRun(s, span = [0, 0]) {
   const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [], player: gainPlayerXp(s, 0) };
-  const sides = farmSides(s);
+  const share = (id) => boostShare(s, id, span[0], span[1]);
+  const sides = farmSides(s, share("fury") >= 0.5);
   if (!sides) {
     s.farm.on = false;
     return out;
@@ -2710,11 +2906,11 @@ function farmRun(s) {
   if (out.n === T.farm.sample) {
     const more = Math.floor((s.farm.creditMs - used) * out.n / used);
     if (more > 0) {
-      const share = more / out.n;
+      const share2 = more / out.n;
       out.fights = [];
-      out.wins += Math.round(out.wins * share);
-      wonMs += wonMs * share;
-      used += Math.round(used * share);
+      out.wins += Math.round(out.wins * share2);
+      wonMs += wonMs * share2;
+      used += Math.round(used * share2);
       out.n += more;
     }
   }
@@ -2722,28 +2918,32 @@ function farmRun(s) {
   s.counters.farm += out.n;
   s.farm.wins += out.wins;
   s.farm.losses += out.n - out.wins;
-  out.xp = out.wins * each;
+  out.xp = boosted(out.wins * each, "study", share("study"));
   if (out.wins) {
     const levelUps = [];
     const top = catchUpTop(s);
     for (const uid of fightingUids(s)) {
-      const before = levelOf(s.cards[uid].xp);
+      const before2 = levelOf(s.cards[uid].xp);
       gainFarmXp(s.cards[uid], out.xp, top);
-      const after = levelOf(s.cards[uid].xp);
-      if (after > before) levelUps.push({ uid, level: after });
+      const after2 = levelOf(s.cards[uid].xp);
+      if (after2 > before2) levelUps.push({ uid, level: after2 });
     }
     const last = out.fights.findLast((f) => f.won);
     if (last) last.levelUps = levelUps;
-    s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 36e5;
+    s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 36e5 * (100 + T.items.luck.coinPct * share("luck")) / 100;
     out.coins = Math.floor(s.farm.coinCarry);
     s.farm.coinCarry -= out.coins;
     s.coins += out.coins;
-    out.player = gainPlayerXp(s, out.wins * winXp.farm(stage));
+    out.player = gainPlayerXp(s, boosted(out.wins * winXp.farm(stage), "study", share("study")));
   }
   return out;
 }
-function mintPlan(save, op) {
+function mintPlan(save, op, now = 0) {
   if (op.type === "openPack" && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
+  if (op.type === "eventBuy") {
+    const id = shopCard(shopItem(eventAt(now), op.item), op.element);
+    return id ? [countOf(id)] : [];
+  }
   if (op.type === "craft") return T.recipes[op.recipe] ? [countOf(T.recipes[op.recipe].makes)] : [];
   if (op.type === "claimExpedition") {
     const e = save.expeditions.find((x) => x.no === op.no);
@@ -2753,7 +2953,7 @@ function mintPlan(save, op) {
   }
   if (op.type === "forestFight") {
     const wild = wildAt(op.spot, op.gen);
-    const unit = buddyUnit(save, awayUids(save));
+    const unit = furious(buddyUnit(save, awayUids(save)), save, now);
     return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
   }
   if (op.type === "forestClaim") {
@@ -2762,11 +2962,11 @@ function mintPlan(save, op) {
   }
   return [];
 }
-function forestXp(s, stage, wins) {
+function forestXp(s, stage, wins, now) {
   const b = buddyOf(s, awayUids(s));
   if (!b) return 0;
   const top = catchUpTop(s);
-  const xp = farmXp(stage) * wins;
+  const xp = boosted(farmXp(stage) * wins, "study", boostOn(s, "study", now) ? 1 : 0);
   let got = 0;
   for (const uid of [b.c, b.e, b.b]) if (uid) {
     const took = gainFarmXp(s.cards[uid], xp, top);
@@ -2774,6 +2974,38 @@ function forestXp(s, stage, wins) {
   }
   return got;
 }
+var materialOf2 = (element) => Object.values(CARDS).find((d) => d.kind === "material" && d.rarity === "junk" && d.element === element)?.id || null;
+function shopCard(item, element) {
+  if (!item) return null;
+  if (item.kind === "card") return item.card;
+  if (item.kind === "material") return T.elements.includes(element) ? materialOf2(element) : null;
+  return null;
+}
+function settleEvent(s, now) {
+  const rec = s.event;
+  if (!rec || eventAt(now)?.id === rec.id) return null;
+  const season = rec.id.split("-")[0];
+  const per = T.event[season]?.coinsPer ?? 0;
+  const out = { event: rec.id, flakes: rec.flakes, coins: rec.flakes * per };
+  s.event = null;
+  if (out.flakes > 0) {
+    s.coins += out.coins;
+    s.letters = [...s.letters || [], { at: now, kind: "eventEnd", ...out, read: false }].slice(-T.letters.keep);
+  }
+  return out;
+}
+function eventRec(s, ev, now) {
+  settleEvent(s, now);
+  if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {} };
+  return s.event;
+}
+function addFlakes(s, ev, n, now) {
+  if (!ev || !(n > 0)) return 0;
+  eventRec(s, ev, now).flakes += n;
+  return n;
+}
+var luck = (s, n, now) => boosted(n, "luck", boostOn(s, "luck", now) ? 1 : 0);
+var study = (s, n, now) => boosted(n, "study", boostOn(s, "study", now) ? 1 : 0);
 function applyOp(save, op, ctx = {}) {
   const s = structuredClone(save);
   const result = run2(s, op, ctx);
@@ -2888,15 +3120,15 @@ function run2(s, op, ctx) {
         gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);
       }
       for (const uid of fodder) delete s.cards[uid];
-      const before = levelOf(target.xp);
+      const before2 = levelOf(target.xp);
       gain = gainXp(target, gain);
       const ix = s.index[target.id];
       if (ix) ix.best = Math.max(ix.best, valueOf(target));
-      return { gain, before, level: levelOf(target.xp) };
+      return { gain, before: before2, level: levelOf(target.xp) };
     }
     case "startBattle": {
       noBattle(s);
-      const squad = squadUnits(s);
+      const squad = squadUnits(s).map((unit) => furious(unit, s, ctx.now));
       if (!squad.some(Boolean)) throw new Error("Put a creature in your squad first.");
       let stage = null;
       let enemies2;
@@ -2947,7 +3179,7 @@ function run2(s, op, ctx) {
         s.daily = { date: b.date, done: true };
         reward = dailyBonus(s.seed, b.date) || dailyReward();
       }
-      out.player = gainPlayerXp(s, pxp);
+      out.player = gainPlayerXp(s, study(s, pxp, ctx.now));
       if (reward && reward.count > 0) {
         out.pack = reward.pack;
         out.count = reward.count;
@@ -2973,7 +3205,7 @@ function run2(s, op, ctx) {
       if (!isOpen(s, "forest")) throw new Error(`The Forest opens at level ${unlockLevel("forest")}.`);
       const wild = wildAt(op.spot, op.gen);
       if (!wild) throw new Error("There is no such creature.");
-      const unit = buddyUnit(s, awayUids(s));
+      const unit = furious(buddyUnit(s, awayUids(s)), s, ctx.now);
       if (!unit) throw new Error("Bring a creature to the Forest first.");
       if (!op.taken) throw new Error("That creature is not there any more.");
       const no = s.counters.forest;
@@ -2982,15 +3214,15 @@ function run2(s, op, ctx) {
       const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
       if (!f.won) return out;
       s.serials = f.serials;
-      s.coins += f.coins;
-      out.coins = f.coins;
+      out.coins = luck(s, f.coins, ctx.now);
+      s.coins += out.coins;
       if (f.pack) {
         s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
         out.pack = f.pack;
       }
       out.cards = addCards(s, f.cards, ctx.now);
-      out.player = gainPlayerXp(s, winXp.hand(f.stage));
-      out.xp = forestXp(s, f.stage, T.forest.xpWins);
+      out.player = gainPlayerXp(s, study(s, winXp.hand(f.stage), ctx.now));
+      out.xp = forestXp(s, f.stage, T.forest.xpWins, ctx.now);
       return out;
     }
     // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
@@ -3004,14 +3236,17 @@ function run2(s, op, ctx) {
       s.forest.claimed = [...s.forest.claimed, key].slice(-50);
       const loot = bossLoot({ save: s, boss, attempt: op.attempt, serials: s.serials, given: op.serials || null, now: ctx.now });
       s.serials = loot.serials;
-      s.coins += loot.coins;
+      const coins = luck(s, loot.coins, ctx.now);
+      s.coins += coins;
       s.packs[loot.pack] = (s.packs[loot.pack] || 0) + 1;
+      const ev = eventAt(boss.start);
       return {
         pack: loot.pack,
-        coins: loot.coins,
+        coins,
         cards: addCards(s, loot.cards, ctx.now),
-        player: gainPlayerXp(s, winXp.daily(loot.stage)),
-        xp: forestXp(s, loot.stage, T.forest.xpWins * 10)
+        player: gainPlayerXp(s, study(s, winXp.daily(loot.stage), ctx.now)),
+        xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now),
+        flakes: ev && eventAt(ctx.now)?.id === ev.id ? addFlakes(s, ev, ev.boss, ctx.now) : 0
       };
     }
     case "farm": {
@@ -3036,13 +3271,14 @@ function run2(s, op, ctx) {
       const ms = r.openMs + Math.min(r.awayMs, T.farm.capMs);
       if (s.farm.on && ms > 0) {
         s.farm.creditMs += ms;
-        done = farmRun(s);
+        done = farmRun(s, [op.wall - ms, op.wall]);
         if (r.awayMs >= (op.exact ? T.clock.reportMs : 1) && done.n > 0) {
           const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, pxp: 0, coins: 0 };
           s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, pxp: (a.pxp || 0) + done.player.xp, coins: a.coins + done.coins };
         }
       }
-      return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player };
+      const ended = settleEvent(s, op.wall);
+      return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player, ended };
     }
     case "startExpedition": {
       const tier = tierOf(op.tier);
@@ -3093,6 +3329,81 @@ function run2(s, op, ctx) {
       s.profile = next;
       return {};
     }
+    // ---- the event (js/game/event.js)
+    // A gift picked up. Only the server can say the player got it first: it takes the gift for them
+    // (gifts are shared) and says so with `taken`.
+    case "pickGift": {
+      const ev = eventAt(ctx.now);
+      if (!ev) throw new Error("There are no gifts now.");
+      const gift = giftAt(ev, op.scene, op.slot, op.gen);
+      if (!gift) throw new Error("There is no such gift.");
+      if (!op.taken) throw new Error("Someone got to it first.");
+      return { flakes: addFlakes(s, ev, gift.flakes, ctx.now), total: s.event.flakes };
+    }
+    // Something bought in the event's shop, with its currency. `element`: of which, for a material.
+    case "eventBuy": {
+      const ev = eventAt(ctx.now);
+      if (!ev) throw new Error("The event shop is closed.");
+      const item = shopItem(ev, op.item);
+      if (!item) throw new Error("The shop has no such thing.");
+      const rec = eventRec(s, ev, ctx.now);
+      if (stockLeft(s, ev, item) <= 0) throw new Error(`You have bought all you may of that this ${ev.name.toLowerCase()}.`);
+      const price = priceOf(ev, item, ctx.dateKey);
+      if (rec.flakes < price) throw new Error(`You need ${price - rec.flakes} more ${ev.currency.toLowerCase()}.`);
+      const out = { item: item.id, price, cards: [] };
+      if (item.kind === "pack") {
+        const lock = item.lock || item.pack;
+        if (!isOpen(s, lock)) throw new Error(`The ${T.packs[item.pack].name} opens at level ${unlockLevel(lock)}.`);
+        s.packs[item.pack] = (s.packs[item.pack] || 0) + 1;
+        out.pack = item.pack;
+      } else if (item.kind === "hat") {
+        if (s.hat === item.hat) throw new Error("You have it on already.");
+        s.hat = item.hat;
+      } else if (item.kind === "item") {
+        s.items[item.item] = (s.items[item.item] || 0) + 1;
+      } else {
+        const id = shopCard(item, op.element);
+        if (!id) throw new Error("Pick an element.");
+        const rng = makeRng(hashSeed(s.seed, "event-buy", s.counters.buy || 0));
+        s.counters.buy = (s.counters.buy || 0) + 1;
+        const giver = serialGiver(s.serials, op.serials || null);
+        const made = mint(id, rng, giver.next(countOf(id)), ctx.now);
+        s.serials = giver.counters;
+        out.cards = addCards(s, [made], ctx.now);
+      }
+      rec.flakes -= price;
+      rec.bought[item.id] = (rec.bought[item.id] || 0) + 1;
+      return out;
+    }
+    // One of the things that are used up (T.items): a boost starts (or runs on longer), Hot Cocoa
+    // gives a creature (`uid`) XP.
+    case "useItem": {
+      const def = T.items[op.item];
+      if (!def) throw new Error("There is no such thing.");
+      if (!(s.items[op.item] > 0)) throw new Error(`You have no ${def.name}.`);
+      let out = { item: op.item };
+      if (def.ms) {
+        const b = s.boosts[op.item];
+        const running = b && b.until > ctx.now;
+        s.boosts[op.item] = { from: running ? b.from : ctx.now, until: (running ? b.until : ctx.now) + def.ms };
+        out.until = s.boosts[op.item].until;
+      } else {
+        const card = s.cards[op.uid];
+        if (!card || CARDS[card.id].kind !== "creature") throw new Error("Pick one of your creatures.");
+        if (isMaxLevel(card)) throw new Error("That creature is at its highest level.");
+        const before2 = levelOf(card.xp);
+        const gain = gainXp(card, farmXp(Math.max(1, s.progress.cleared)) * def.farmWins);
+        const ix = s.index[card.id];
+        if (ix) ix.best = Math.max(ix.best, valueOf(card));
+        out = { ...out, uid: op.uid, gain, before: before2, level: levelOf(card.xp) };
+      }
+      if (--s.items[op.item] <= 0) delete s.items[op.item];
+      return out;
+    }
+    case "readLetters": {
+      s.letters = s.letters.map((l) => ({ ...l, read: true }));
+      return {};
+    }
     default:
       throw new Error(`unknown op: ${op.type}`);
   }
@@ -3120,9 +3431,13 @@ var MOVES = {
   setProfile: ["name", "look"],
   forestBuddy: ["uid"],
   forestFight: ["spot", "gen"],
-  forestClaim: ["boss", "attempt"]
+  forestClaim: ["boss", "attempt"],
+  pickGift: ["scene", "slot", "gen"],
+  eventBuy: ["item", "element"],
+  useItem: ["item", "uid"],
+  readLetters: []
 };
-var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim"];
+var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim", "eventBuy"];
 var MAX_MOVES = 400;
 var MINT_MAX = 12;
 var dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);
@@ -3152,10 +3467,10 @@ async function play({ user, ops, db, now, seed }) {
         results.push({ result: {} });
         continue;
       }
-      if (raw?.type === "forestLook" || raw?.type === "forestJoin") {
+      if (raw?.type === "forestLook" || raw?.type === "forestJoin" || raw?.type === "giftLook") {
         try {
           if (raw.type === "forestJoin") await forestJoin(save, user, raw.boss, db, now);
-          results.push({ result: await forestLook(user, db, now) });
+          results.push({ result: raw.type === "giftLook" ? await giftLook(db, now) : await forestLook(user, db, now) });
         } catch (e) {
           if (e.constructor !== Error) throw e;
           results.push({ error: e.message });
@@ -3171,8 +3486,14 @@ async function play({ user, ops, db, now, seed }) {
       try {
         if (op.type === "forestFight") {
           if (!Number.isInteger(op.spot) || !Number.isInteger(op.gen)) throw new Error("There is no such creature.");
-          applyOp(save, { ...op, taken: true, serials: mintPlan(save, op).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+          applyOp(save, { ...op, taken: true, serials: mintPlan(save, op, now).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
           if (!await db.forestTake(op.spot, op.gen, now, T.forest.respawnMs)) throw new Error("Someone else got to it first.");
+          op.taken = true;
+        }
+        if (op.type === "pickGift") {
+          applyOp(save, { ...op, taken: true }, ctx);
+          const ev = eventAt(now);
+          if (!await db.giftTake(`${ev.id}/${giftKey(op.scene, op.slot)}`, op.gen, now, ev.gifts.respawnMs)) throw new Error("Someone got to it first.");
           op.taken = true;
         }
         if (op.type === "forestClaim") {
@@ -3182,7 +3503,7 @@ async function play({ user, ops, db, now, seed }) {
           op.party = at.members.map((m) => m.unit);
         }
         if (MINTS.includes(op.type)) {
-          const counts = mintPlan(save, op);
+          const counts = mintPlan(save, op, now);
           applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
           op.serials = counts.length ? await db.mint(user, counts) : [];
         }
@@ -3217,7 +3538,7 @@ async function forestJoin(save, user, bossId, db, now) {
   const boss = bossAt(now);
   if (!boss || String(bossId) !== boss.id) throw new Error("The boss is not here.");
   if (!isOpen(save, "forest")) throw new Error(`The Forest opens at level ${unlockLevel("forest")}.`);
-  const unit = buddyUnit(save, awayUids(save));
+  const unit = furious(buddyUnit(save, awayUids(save)), save, now);
   if (!unit) throw new Error("Bring a creature to the Forest first.");
   const B = T.forest.boss;
   for (let tries = 0; tries < 2; tries++) {
@@ -3247,6 +3568,20 @@ async function forestLook(user, db, now) {
     };
   }
   return { now, spots, boss: boss && { ...boss, ...fights }, next: boss ? null : nextBoss(now) };
+}
+async function giftLook(db, now) {
+  const ev = eventAt(now);
+  if (!ev) return { now, event: null, gifts: {} };
+  const taken = await db.giftSpots(ev.id);
+  const gifts = {};
+  for (const scene of GIFT_SCENES) {
+    gifts[scene] = {};
+    for (let slot = 0; slot < slotsOf(ev, scene); slot++) {
+      const r = taken[giftKey(scene, slot)];
+      gifts[scene][slot] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + ev.gifts.respawnMs };
+    }
+  }
+  return { now, event: ev.id, gifts };
 }
 var LOCK_MS = 15e3;
 
@@ -3287,6 +3622,13 @@ function database(admin) {
     },
     async forestTake(spot, gen, now, respawnMs) {
       return must(await admin.rpc("forest_take", { p_spot: spot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
+    },
+    async giftSpots(event) {
+      const rows = must(await admin.from("gift_spots").select("slot, gen, gone_at").like("slot", `${event}/%`));
+      return Object.fromEntries(rows.map((r) => [r.slot.slice(event.length + 1), { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
+    },
+    async giftTake(slot, gen, now, respawnMs) {
+      return must(await admin.rpc("gift_take", { p_slot: slot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
     },
     async forestJoins(boss) {
       const rows = must(await admin.from("forest_joins").select("attempt, user_id, name, unit, joined_at").eq("boss", boss));

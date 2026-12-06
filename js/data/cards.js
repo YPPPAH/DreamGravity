@@ -1,8 +1,10 @@
 // The set, per element: creatures (five Common, four Basic, four Uncommon, four or five Rare and three or four
 // Superior; the later ones were drafted with tools/art/draft.mjs), seven equipment (three Common, two Basic, one
-// Uncommon, one Rare), six blessings (three Common, one Basic, two Uncommon) and one crafting material (Junk). Creatures come from packs; equipment and blessings come back
+// Uncommon, one Rare), six blessings (three Common, one Basic, two Uncommon) and one crafting material. Creatures come from packs; equipment and blessings come back
 // from expeditions; a material is a rare extra in some packs, and the Forge makes one piece of equipment
 // from the four of them.
+// Then the cards of events (rarity Event): each carries the `edition` it came from ("First Winter"), and is
+// as strong as its event makes it, not by a rule of the tier. They come from the event's shop and the Forge.
 // The theme, up to Superior, is fantasy very close to real things: every creature is a real animal with a touch
 // of its element (a lion with a mane like the sun, a falcon with fire on its wings), not a beast out of a myth.
 // The tiers after Superior (Exotic and up, none has a card yet) are to be the other way round: far more fantasy
@@ -35,7 +37,9 @@ const equipment = (id, name, element, base, rarity = 'common') =>
 const blessing = (id, name, element, power, valueW, short, grant, rarity = 'common') =>
     ({ id, kind: 'blessing', name, element, rarity, ...ranged({ power }), valueW, short, grant });
 // a crafting material has no stats, no level and no place in the squad
-const material = (id, name, element) => ({ id, kind: 'material', name, element, rarity: 'junk', ...ranged({}) });
+const material = (id, name, element, rarity = 'junk') => ({ id, kind: 'material', name, element, rarity, ...ranged({}) });
+// a card of an event: what it is, with the event it came from
+const edition = (card, name) => ({ ...card, edition: name });
 
 const hit = (pct, extra = {}) => ({ op: 'damage', to: 'target', pct, ...extra });
 
@@ -389,6 +393,19 @@ const LIST = [
     // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
     // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
     equipment('elemental_totem', 'Elemental Totem', 'any', { damage: 5, health: 12 }, 'rare'),
+
+    // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
+    // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.
+    material('candy_cane', 'Candy Cane', 'any', 'event'),
+    edition(creature('frost_stag', 'Frost Stag', 'water', 31, 124,
+        { name: 'Frost Charge', cost: 3, target: 'enemy', ai: 'always', effects: [hit(190), { op: 'status', to: 'target', id: 'weaken', turns: 2, power: 30 }] },
+        { name: 'Winter Coat', mods: [{ mod: 'takePct', pct: -15 }], triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'First Winter'),
+    edition(creature('ginger_golem', 'Ginger Golem', 'earth', 26, 142,
+        { name: 'Crumble Slam', cost: 4, target: 'enemy', ai: 'always', effects: [hit(200), { op: 'shield', to: 'self', pctMax: 20 }] },
+        { name: 'Sweet Crust', triggers: [{ on: 'damaged', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'First Winter'),
+    edition(equipment('peppermint_blade', 'Peppermint Blade', 'any', { damage: 8, health: 10 }, 'event'), 'First Winter'),
+    edition(blessing('yule_blessing', 'Yule Blessing', 'any', 8, 3.5, 'Yule',
+        { name: 'Yule', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }, 'event'), 'First Winter'),
 ];
 
 export const CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));

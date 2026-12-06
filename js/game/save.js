@@ -9,7 +9,7 @@ import { cleanName, isLook } from './profile.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -27,7 +27,7 @@ export function newSave(seed, now) {
         cards: {},                       // uid -> { id, n, q, xp, at }, see js/game/cards.js
         serials: {},                     // count (a design, or a design's variation) -> cards created so far
         index: {},                       // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
-        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0 },
+        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0 },
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
@@ -38,6 +38,11 @@ export function newSave(seed, now) {
         daily: { date: null, done: false },
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
         forest: { buddy: null, claimed: [] },  // the creature brought to the Forest (a uid; null: the squad's first), and the boss fights whose loot was taken ('<boss>.<attempt>')
+        event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
+        items: {},                       // things to use up (T.items): id -> how many
+        boosts: {},                      // boosts that were used: id -> { from, until } (ms)
+        hat: null,                       // what the character wears on its head ('santa'), for everyone to see
+        letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
@@ -115,6 +120,8 @@ const MIGRATIONS = {
     },
     // 12 -> 13: the Forest. A save from before has brought nobody there and taken nothing.
     12: (s) => ({ ...s, v: 13, forest: { buddy: null, claimed: [] }, counters: { ...s.counters, forest: 0 } }),
+    // 13 -> 14: the winter event. A save from before took part in none, and has nothing to use up.
+    13: (s) => ({ ...s, v: 14, event: null, items: {}, boosts: {}, hat: null, letters: [], counters: { ...s.counters, buy: 0 } }),
 };
 
 /** The variation a stored card really is: one the game knows, on a card that has stats. Else null. */
@@ -195,6 +202,21 @@ export function validate(save) {
         claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === 'string' && /^\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : [],
     };
     if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
+    // the event: an event the game knows, a whole count of its currency, and what was bought of its shop
+    const count = (x) => Number.isInteger(x) && x > 0;
+    const ev = isObj(save.event) ? save.event : null;
+    save.event = ev && typeof ev.id === 'string' && /^[a-z]+-\d{4}$/.test(ev.id) && T.event[ev.id.split('-')[0]] ? {
+        id: ev.id, flakes: count(ev.flakes) ? ev.flakes : 0,
+        bought: Object.fromEntries(Object.entries(isObj(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split('-')[0]].shop.some((x) => x.id === id) && count(n))),
+    } : null;
+    save.items = Object.fromEntries(Object.entries(isObj(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
+    save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {})
+        .filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until)
+        .map(([id, b]) => [id, { from: b.from, until: b.until }]));
+    save.hat = save.hat === 'santa' ? save.hat : null;
+    save.letters = (Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === 'string')
+        .map((l) => ({ ...l, read: l.read === true })).slice(-T.letters.keep);
+    if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
     // the pack each opened door gave: only of a door that is open, and of a pack the game has
     const got = isObj(adv.got) ? adv.got : {};
     save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));

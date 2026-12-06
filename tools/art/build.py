@@ -62,6 +62,7 @@ ORDER = [
     'flint_axe', 'bark_vest', 'boulder_blessing', 'crystal_mace', 'quake_blessing', 'bastion_blessing',
     'sky_bow', 'cloud_cape', 'updraft_blessing', 'lightning_rod', 'storm_blessing', 'squall_blessing',
     'elemental_totem',
+    'candy_cane', 'frost_stag', 'ginger_golem', 'peppermint_blade', 'yule_blessing',
 ]
 
 
@@ -263,7 +264,7 @@ def main():
         img = frames.frame(name)
         x0, y0, x1, y1 = frames.WIN
         solid = sum(1 for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if img.p[y + frames.OY][x + frames.OX][3])
-        if (img.w, img.h) != (72, 94) or solid:
+        if (img.w, img.h) != (72, 94) or solid != frames.badge_pixels(name):     # (a badge may lie over a corner of the picture)
             sys.exit(f'frame {name}: must be 72x94 with a clear picture window ({solid} pixels are not clear)')
         img.save(os.path.join(ASSETS, 'frame', f'{name}.png'))
         fr[name] = img
@@ -308,12 +309,15 @@ def main():
     room = library.build(ROOT, SHEETS)                 # the Library's inside: its pictures and js/data/library.js
     import forest
     wood = forest.build(ROOT, SHEETS)                  # the Forest: its pictures and js/data/forest-scene.js
+    import giftspots
+    gifts = giftspots.build(ROOT)                      # where the event's gifts may lie: js/data/gift-spots.js
 
     print(outpost)
     print(land)
     print(square)
     print(room)
     print(wood)
+    print(gifts)
     print('sheets in', SHEETS)
 
 

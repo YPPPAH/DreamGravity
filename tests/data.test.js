@@ -41,13 +41,14 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
-    assert.equal(CARD_IDS.length, 143);
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 86);
-    // one card is of every element: what the Forge makes of the four materials
-    assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element)).map((id) => [id, CARDS[id].element, CARDS[id].kind]), [['elemental_totem', 'any', 'equipment']]);
-    assert.deepEqual(T.recipes.totem, { makes: 'elemental_totem', needs: Object.fromEntries(CARD_IDS.filter((id) => CARDS[id].kind === 'material').map((id) => [id, 1])) }, 'it takes one of each material');
+    assert.equal(CARD_IDS.length, 148);
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 88);
+    // a few cards are of every element: what the Forge makes of the four materials, and of the event's Candy Canes
+    assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element)).map((id) => [id, CARDS[id].element, CARDS[id].kind]),
+        [['elemental_totem', 'any', 'equipment'], ['candy_cane', 'any', 'material'], ['peppermint_blade', 'any', 'equipment'], ['yule_blessing', 'any', 'blessing']]);
+    assert.deepEqual(T.recipes.totem, { makes: 'elemental_totem', needs: Object.fromEntries(CARD_IDS.filter((id) => CARDS[id].rarity === 'junk').map((id) => [id, 1])) }, 'it takes one of each material');
     for (const el of T.elements) {
-        const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el);
+        const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el && c.rarity !== 'event');
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
         // (the Advanced Pack's creatures came as drafts and two were dropped: earth has a Superior less, air a Rare less)
         assert.deepEqual(['common', 'basic', 'uncommon', 'rare', 'superior'].map((r) => count('creature', r)),
@@ -72,10 +73,10 @@ test('the set, per element: creatures of five rarities, equipment and blessings 
 
 test('a material is a card with nothing to roll: no stats, no levels, never perfect', () => {
     const ids = CARD_IDS.filter((id) => CARDS[id].kind === 'material');
-    assert.deepEqual(ids, ['charcoal', 'driftwood', 'pebble', 'feather']);
+    assert.deepEqual(ids, ['charcoal', 'driftwood', 'pebble', 'feather', 'candy_cane']);
     const rng = makeRng(8);
     for (const id of ids) {
-        assert.deepEqual([CARDS[id].rarity, CARDS[id].base, CARDS[id].stats], ['junk', {}, {}], id);
+        assert.deepEqual([CARDS[id].rarity, CARDS[id].base, CARDS[id].stats], [id === 'candy_cane' ? 'event' : 'junk', {}, {}], id);
         for (let n = 1; n <= 600; n++) {
             const card = mint(id, rng, n, 0);
             assert.deepEqual(card, { id, n, q: {}, xp: 0, at: 0 });
@@ -171,7 +172,7 @@ test('every card is built only from known blocks', () => {
     };
     for (const c of Object.values(CARDS)) {
         assert.ok(c.name.length <= 16, `${c.name} is too long for the name bar`);
-        assert.ok(T.elements.includes(c.element) || (c.element === 'any' && c.kind === 'equipment'), c.id);
+        assert.ok(T.elements.includes(c.element) || (c.element === 'any' && c.kind !== 'creature'), c.id);
         for (const [lo, hi] of Object.values(c.stats)) assert.ok(Number.isInteger(lo) && Number.isInteger(hi) && lo > 0 && hi >= lo, c.id);
         if (c.kind === 'creature') {
             assert.ok(c.ability.cost >= 1 && ['enemy', 'none'].includes(c.ability.target), c.id);
@@ -330,8 +331,9 @@ test('packs: three for sale and three that are won, their size, serial numbers a
         }
         serials = r.serials;
     }
-    const creatures = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
+    const creatures = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity !== 'event');
     assert.ok(creatures.every((id) => seen[id] > 0), 'every creature can drop');
+    assert.ok(!Object.keys(seen).some((id) => CARDS[id].rarity === 'event'), 'an event\'s cards come from no pack');
     assert.ok(Object.keys(seen).every((id) => ['creature', 'material'].includes(CARDS[id].kind)), 'packs hold creatures, and now and then a material');
     assert.throws(() => openPack('nope', { seed: 1, packNo: 0, serials: {}, now: 0 }));
     assert.throws(() => packSize('nope'));

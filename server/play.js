@@ -14,6 +14,8 @@
 //   forestTake(spot, gen, now, respawnMs) -> true when this player got that creature, false when it is gone
 //   forestJoins(boss)       -> [{ attempt, user, name, unit, at }]: who joined that boss
 //   forestJoin({ boss, attempt, user, name, unit, now, party, waitMs }) -> true when the player is in that attempt
+//   giftSpots(event)        -> { '<scene>.<slot>': { gen, gone } } for every gift slot of that event ever taken
+//   giftTake(slot, gen, now, respawnMs) -> true when this player got that gift ('<event>/<scene>.<slot>'), false when it is gone
 import { T } from '../js/data/tuning.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
@@ -22,6 +24,7 @@ import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { newSave, migrate, rekey, OWN_COUNTS } from '../js/game/save.js';
 import { countOf } from '../js/game/cards.js';
+import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -47,8 +50,12 @@ const MOVES = {
     forestBuddy: ['uid'],
     forestFight: ['spot', 'gen'],
     forestClaim: ['boss', 'attempt'],
+    pickGift: ['scene', 'slot', 'gen'],
+    eventBuy: ['item', 'element'],
+    useItem: ['item', 'uid'],
+    readLetters: [],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim'];
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy'];
 const MAX_MOVES = 400;
 const MINT_MAX = 12;                 // numbers the database hands out in one call
 
@@ -91,11 +98,11 @@ export async function play({ user, ops, db, now, seed }) {
                 results.push({ result: {} });
                 continue;
             }
-            // the Forest's shared things: what stands where, and the boss (they change no save)
-            if (raw?.type === 'forestLook' || raw?.type === 'forestJoin') {
+            // the shared things: what stands where in the Forest and the boss, and the event's gifts (they change no save)
+            if (raw?.type === 'forestLook' || raw?.type === 'forestJoin' || raw?.type === 'giftLook') {
                 try {
                     if (raw.type === 'forestJoin') await forestJoin(save, user, raw.boss, db, now);
-                    results.push({ result: await forestLook(user, db, now) });
+                    results.push({ result: raw.type === 'giftLook' ? await giftLook(db, now) : await forestLook(user, db, now) });
                 } catch (e) {
                     if (e.constructor !== Error) throw e;
                     results.push({ error: e.message });
@@ -110,8 +117,15 @@ export async function play({ user, ops, db, now, seed }) {
                 // allowed), and plays the fight only when nobody else got it
                 if (op.type === 'forestFight') {
                     if (!Number.isInteger(op.spot) || !Number.isInteger(op.gen)) throw new Error('There is no such creature.');
-                    applyOp(save, { ...op, taken: true, serials: mintPlan(save, op).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+                    applyOp(save, { ...op, taken: true, serials: mintPlan(save, op, now).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
                     if (!(await db.forestTake(op.spot, op.gen, now, T.forest.respawnMs))) throw new Error('Someone else got to it first.');
+                    op.taken = true;
+                }
+                // a gift is shared the same way: the first to ask for it gets it
+                if (op.type === 'pickGift') {
+                    applyOp(save, { ...op, taken: true }, ctx);
+                    const ev = eventAt(now);
+                    if (!(await db.giftTake(`${ev.id}/${giftKey(op.scene, op.slot)}`, op.gen, now, ev.gifts.respawnMs))) throw new Error('Someone got to it first.');
                     op.taken = true;
                 }
                 // a boss fight: the server says who was in it; only one of them takes its loot
@@ -122,7 +136,7 @@ export async function play({ user, ops, db, now, seed }) {
                     op.party = at.members.map((m) => m.unit);
                 }
                 if (MINTS.includes(op.type)) {
-                    const counts = mintPlan(save, op);
+                    const counts = mintPlan(save, op, now);
                     // make sure the move is allowed before any card number is used up
                     applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
                     op.serials = counts.length ? await db.mint(user, counts) : [];
@@ -164,7 +178,7 @@ async function forestJoin(save, user, bossId, db, now) {
     const boss = bossAt(now);
     if (!boss || String(bossId) !== boss.id) throw new Error('The boss is not here.');
     if (!isOpen(save, 'forest')) throw new Error(`The Forest opens at level ${unlockLevel('forest')}.`);
-    const unit = buddyUnit(save, awayUids(save));
+    const unit = furious(buddyUnit(save, awayUids(save)), save, now);       // as strong as it is when it joins
     if (!unit) throw new Error('Bring a creature to the Forest first.');
     const B = T.forest.boss;
     // two tries: the attempt this player saw may start just before they get in
@@ -197,6 +211,25 @@ async function forestLook(user, db, now) {
         };
     }
     return { now, spots, boss: boss && { ...boss, ...fights }, next: boss ? null : nextBoss(now) };
+}
+
+/**
+ * The event's gifts now: { now, event (its id, or null out of one), gifts: { scene: { slot: { gen, back } } } }
+ * (back: when a gift lies in that slot again; 0 when it never was taken). Every slot is named.
+ */
+async function giftLook(db, now) {
+    const ev = eventAt(now);
+    if (!ev) return { now, event: null, gifts: {} };
+    const taken = await db.giftSpots(ev.id);
+    const gifts = {};
+    for (const scene of GIFT_SCENES) {
+        gifts[scene] = {};
+        for (let slot = 0; slot < slotsOf(ev, scene); slot++) {
+            const r = taken[giftKey(scene, slot)];
+            gifts[scene][slot] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + ev.gifts.respawnMs };
+        }
+    }
+    return { now, event: ev.id, gifts };
 }
 
 export const LOCK_MS = 15000;

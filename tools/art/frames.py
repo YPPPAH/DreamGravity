@@ -61,6 +61,7 @@ class Card:
 
     def __init__(self):
         self.img = Img(CW, CH)
+        self.over = []                      # drawn last, over the picture window: (grid, palette, x, y)
 
     def put(self, x, y, c):
         self.img.put(x + OX, y + OY, col(c))
@@ -494,7 +495,8 @@ def t_limited():
     return c
 
 
-def t_event():
+def t_event_old():
+    """The event frame as it was up to 0.22: confetti round the card and the rosette over its corner."""
     c = Card()
     r = lcg(9)
     cc = ('#ffd24a', '#3df2ff', '#ff5ab0', '#7dff5a', '#ffffff')
@@ -507,6 +509,86 @@ def t_event():
     c.blit(ROSETTE, pal(o=D, y='#ffd24a', W='#fff6c0', R='#e8212e'), -4, -5)
     tag(c, 'EVENT', '#2a1040', '#ff5ab0', ROS5, pal(p='#ff5ab0', y='#ffd24a', W='#ffffff'))
     return c
+
+
+ROS_PAL = pal(o=D, y='#ffd24a', W='#fff6c0', R='#e8212e')
+TAG_PAL = pal(p='#ff5ab0', y='#ffd24a', W='#ffffff')
+
+
+def _event_base(c, panel='#2a1040'):
+    base(c, '#ffffff', '#ffffff', panel, text=('#fff6e8', '#e8cdb0'), plate=('#fff6c0', '#ffd24a', '#e0a020'),
+         cost=('#ffb0dc', '#ff5ab0', '#b02a78'), artline='#ff5ab0')
+
+
+def _stripes(c, rings, width):
+    """A candy stripe round the card: diagonal bands of red and white, `width` pixels each."""
+    for i in rings:
+        for x, y in ring_pts(i):
+            c.put(x, y, '#e8212e' if (x + y) // width % 2 == 0 else '#ffffff')
+
+
+def t_event_a():
+    """Thin candy stripe; the rosette hangs inside the picture's top left corner."""
+    c = Card()
+    _event_base(c)
+    _stripes(c, (1,), 2)
+    c.over.append((ROSETTE, ROS_PAL, 5, 11))
+    tag(c, 'EVENT', '#2a1040', '#ff5ab0', ROS5, TAG_PAL)
+    return c
+
+
+def t_event_b():
+    """Thick candy stripe with gold corners; the rosette inside the picture's top left corner."""
+    c = Card()
+    _event_base(c)
+    c.rect(0, 0, 55, 77, D)
+    _stripes(c, (0, 1, 2), 3)
+    c.rect(3, 3, 52, 74, '#2a1040')
+    base_inner(c)
+    for x, y in ((0, 0), (51, 0), (0, 73), (51, 73)):
+        c.rect(x, y, x + 4, y + 4, '#b8782a')
+        c.rect(x + 1, y + 1, x + 3, y + 3, '#ffd24a')
+        c.put(x + 1, y + 1, '#fff6c0')
+    c.over.append((ROSETTE, ROS_PAL, 5, 11))
+    tag(c, 'EVENT', '#2a1040', '#ffd24a', ROS5, TAG_PAL)
+    return c
+
+
+def t_event_c():
+    """White, wrapped like a present: a red ribbon across the frame on each side and down from a bow at the top."""
+    c = Card()
+    _event_base(c)
+    c.ring(0, '#9aa6c0')
+    c.ring(1, '#ffffff')
+    c.ring(2, '#dfe6f2')
+    for y in range(47, 55):                        # the ribbon round the sides, at the height of the bar
+        for x in (0, 1, 2):
+            c.put(x, y, '#a01020' if y in (47, 54) else '#e8212e')
+            c.put(55 - x, y, '#a01020' if y in (47, 54) else '#e8212e')
+    for x in range(25, 31):                        # and over the top, under the bow
+        for y in (0, 1, 2):
+            c.put(x, y, '#a01020' if x in (25, 30) else '#e8212e')
+    bow = check('bow', ["oo.......oo", "oRRo...oRRo", "oRrRo.oRrRo", "oRrrRoRrrRo", "oRrRokoRrRo", "oRRo.o.oRRo", "oo..oro..oo", "...oro.oro.", "...oo...oo."], 11)
+    c.blit(bow, pal(o='#6a0812', R='#e8212e', r='#ff6a6a', k='#ffd24a'), 22, -6)
+    c.over.append((ROSETTE, ROS_PAL, 5, 11))
+    tag(c, 'EVENT', '#2a1040', '#e8212e', ROS5, TAG_PAL)
+    return c
+
+
+def base_inner(c):
+    """What base() draws inside the frame, again (after a frame drawn over it)."""
+    c.rect(4, 4, 51, 9, '#ffd24a')
+    c.rect(4, 4, 51, 4, '#fff6c0')
+    c.rect(4, 9, 51, 9, '#e0a020')
+    costbox(c, '#ffb0dc', '#ff5ab0', '#b02a78')
+    c.rect(3, 10, 52, 47, '#ff5ab0')
+    c.rect(4, 48, 51, 53, D)
+    c.rect(4, 55, 51, 73, '#fff6e8')
+    c.rect(4, 73, 51, 73, '#e8cdb0')
+    c.rect(51, 55, 51, 73, '#e8cdb0')
+
+
+t_event = t_event_a
 
 
 def t_cursed():
@@ -620,9 +702,18 @@ def window(c):
 
 def frame(name):
     """The finished 72x94 frame for a rarity id."""
-    c = dict(TIERS)[name]()
+    c = (dict(TIERS).get(name) or globals()[f't_{name}'])()
     window(c)
+    for grid, p, x, y in c.over:
+        c.blit(grid, p, x, y)
     return c.img
+
+
+def badge_pixels(name):
+    """How many pixels of the picture window a frame covers on purpose (a badge over its corner)."""
+    c = (dict(TIERS).get(name) or globals()[f't_{name}'])()
+    return sum(1 for grid, _, x, y in c.over for gy, row in enumerate(grid) for gx, ch in enumerate(row)
+               if ch != '.' and WIN[0] <= x + gx <= WIN[2] and WIN[1] <= y + gy <= WIN[3])
 
 
 # ------------------------------------------------------------------ card back

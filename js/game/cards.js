@@ -40,7 +40,7 @@ export function levelInfo(xp) {
 export const levelOf = (xp) => levelInfo(xp).level;
 
 /** The highest level this card can reach (Infinity when its rarity has no limit) and the XP that takes. */
-export const maxLevelOf = (card) => T.level.max[CARDS[card.id].rarity] ?? Infinity;
+export const maxLevelOf = (card) => (CARDS[card.id].kind === 'material' ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity);      // a material has no levels, of whatever rarity
 export const xpCapOf = (card) => (maxLevelOf(card) === Infinity ? Infinity : totalXpFor(maxLevelOf(card)));
 export const isMaxLevel = (card) => levelOf(card.xp) >= maxLevelOf(card);
 /** The card's level, never above its limit whatever XP it holds. */

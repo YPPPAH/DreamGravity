@@ -9,7 +9,7 @@ export const CHANGELOG = [
             'New place on the world map: the Forest, from level 5. It is ten Plazas large.',
             'The world map is larger: drag it with a finger or the mouse. The Forest is in the woods to the west.',
             'Bring one creature. It walks behind you. Change it at the Camp.',
-            'Tap a wild creature to fight it where it stands. A win gives coins, sometimes Junk or a pack.',
+            'Tap a wild creature to fight it where it stands. A win gives coins, sometimes a Material or a pack.',
             'Wild creatures are shared: one you fight is gone for everybody for 5 minutes.',
             'A lost fight: the creature escapes.',
             'Players passing by see your fight.',

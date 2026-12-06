@@ -858,7 +858,6 @@ test('every card in the set can be put in a squad and fought with', () => {
 });
 
 test('the advent calendar: a door for each day up to today, a pack behind it by the calendar\'s chances, missed days included', () => {
-    assert.equal(T.season, 'winter');
     assert.deepEqual(Object.keys(T.advent.packs), Object.keys(T.packs), 'every pack can be in a present');
     assert.equal(Object.values(T.advent.packs).reduce((a, b) => a + b, 0), 100, 'the chances are parts of a hundred');
     assert.deepEqual(adventOdds(), Object.entries(T.advent.packs));
@@ -892,8 +891,9 @@ test('the advent calendar: a door for each day up to today, a pack behind it by 
     assert.deepEqual(Object.keys(seen).sort(), Object.keys(T.advent.packs).sort());
     for (const [id, pct] of adventOdds()) assert.ok(Math.abs(seen[id] / 60 - pct) < 2, `${id}: ${(seen[id] / 60).toFixed(1)}% of presents, the calendar says ${pct}%`);
     // out of season there is no calendar
-    T.season = 'normal';
-    try { assert.throws(() => op(base, { type: 'openAdvent' }, on('2026-12-04')), /not open/); } finally { T.season = 'winter'; }
+    const winter = T.seasons.winter;
+    T.seasons.winter = { from: [1, 1], to: [1, 2] };
+    try { assert.throws(() => op(base, { type: 'openAdvent' }, on('2026-12-04')), /not open/); } finally { T.seasons.winter = winter; }
     // a save from before the calendar gets an empty one, and a broken one is cleaned
     const old = structuredClone(base); delete old.advent;
     assert.deepEqual(validate(old).advent, { year: null, days: [], got: {} });
@@ -985,7 +985,7 @@ test('teams in a save: one from before them gets empty ones, and a broken list i
 });
 
 test('the Forge: one of each material makes an Elemental Totem, which fits every creature', () => {
-    assert.equal(SAVE_VERSION, 13);
+    assert.equal(SAVE_VERSION, 14);
     const junk = Object.keys(T.recipes.totem.needs);
     let s = started();
     assert.throws(() => op(s, { type: 'craft', recipe: 'totem' }), /The Forge opens at level \d+/);

@@ -1,10 +1,10 @@
 // A stand-in for the database, for the tests and the browser walk-through. `store` is any object with
-// get() and set(value) that keeps one plain value: { saves: {}, serials: {}, cards: [], spots: {}, joins: [] }.
-// It does what tools/supabase/schema.sql does, the Forest's functions included.
+// get() and set(value) that keeps one plain value: { saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {} }.
+// It does what tools/supabase/schema.sql does, the Forest's and the gifts' functions included.
 import { LOCK_MS } from './play.js';
 
 export function memoryDb(store) {
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, ...(store.get() || {}) });
     return {
         async lock(user, now, fresh) {
             const db = read();
@@ -39,6 +39,18 @@ export function memoryDb(store) {
             const r = db.spots[spot] || { gen: 0, gone: null };
             if (r.gen !== gen || (r.gone != null && r.gone + respawnMs > now)) return false;
             db.spots[spot] = { gen: gen + 1, gone: now };
+            store.set(db);
+            return true;
+        },
+        async giftSpots(event) {
+            const db = read();
+            return Object.fromEntries(Object.entries(db.gifts).filter(([slot]) => slot.startsWith(`${event}/`)).map(([slot, r]) => [slot.slice(event.length + 1), { gen: r.gen, gone: r.gone }]));
+        },
+        async giftTake(slot, gen, now, respawnMs) {
+            const db = read();
+            const r = db.gifts[slot] || { gen: 0, gone: null };
+            if (r.gen !== gen || (r.gone != null && r.gone + respawnMs > now)) return false;
+            db.gifts[slot] = { gen: gen + 1, gone: now };
             store.set(db);
             return true;
         },

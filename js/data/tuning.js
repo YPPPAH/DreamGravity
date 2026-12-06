@@ -26,9 +26,9 @@ export const T = {
         xpBase: 100,
         xpStep: 5,
         xpPow: 1.5,
-        // the highest level a card of that rarity reaches; a rarity not listed has none. (Junk is the
-        // crafting materials, which have no levels at all.)
-        max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40 },
+        // the highest level a card of that rarity reaches; a rarity not listed has none. (The `junk` rarity
+        // is the crafting materials, shown as "Material", which have no levels at all.)
+        max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, event: 40 },
     },
 
     // Catching up. A card that fights in the squad while its level is below the highest level any of
@@ -47,6 +47,10 @@ export const T = {
     // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.
     recipes: {
         totem: { makes: 'elemental_totem', needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } },
+        // the winter event's: Candy Canes come from its shop
+        golem: { makes: 'ginger_golem', needs: { candy_cane: 8 } },
+        peppermint: { makes: 'peppermint_blade', needs: { candy_cane: 6 } },
+        yule: { makes: 'yule_blessing', needs: { candy_cane: 6 } },
     },
     // Teams: squads that are kept, so there can be one for each kind of enemy. One of them is in use
     // (it is the squad); a card may be in several.
@@ -81,9 +85,59 @@ export const T = {
     rewards: { pack: 'starter', stage: 1, boss: 2, daily: 1, dailyBonus: { pack: 'mutated', pct: 50 } },
 
     start: { coins: 150, packs: { starter: 1 } },
-    // The season the Plaza is dressed for: 'normal' (a fountain in the middle of the square) or 'winter'
-    // (snow, and a Christmas tree in its place, which is the advent calendar). Change this one word.
-    season: 'winter',
+    // The seasons, by the date (UTC, the same for everyone; js/game/season.js): winter from `from` to
+    // `to` ([month, day], both days in), every year. Out of them the season is 'normal'. In winter the
+    // Outpost, the Plaza, the Forest and the world map are under snow, the Plaza's fountain is a
+    // Christmas tree (the advent calendar), and the winter event is on.
+    seasons: { winter: { from: [11, 23], to: [1, 18] } },
+    // The event of a season (js/game/event.js): its currency, gifts, shop and what is left at its end.
+    //   gifts     lie about in `slots` places of each scene at once, shared by every player: the first to
+    //             reach one takes it, and `respawnMs` later another lies in that slot, somewhere else.
+    //             Each holds `flakes` (from, to) of the currency.
+    //   boss      the currency each winner of the Forest boss gets on top of its loot, in the event
+    //   coinsPer  what each one left at the event's end becomes, in coins
+    //   dealPct   the day's deal: one thing of the shop at this % of its price, the same for everyone
+    //   shop      in order: `price` in the currency, `limit` how many one player may buy in one event
+    //             (none: any number), `lock` the pack whose level it waits for (else its own). kind: pack (the pack `pack`), card (one `card`), material (one of
+    //             an element the player picks), item (one of T.items), hat (the Santa hat, worn at once)
+    event: {
+        winter: {
+            name: 'Winter',
+            currency: 'Snowflakes',
+            gifts: { slots: { outpost: 3, plaza: 4, forest: 8 }, respawnMs: 10 * 60 * 1000, flakes: [3, 7] },
+            boss: 60,
+            coinsPer: 3,
+            dealPct: 50,
+            shop: [
+                { id: 'mutated', kind: 'pack', pack: 'mutated', price: 60, limit: 5 },
+                { id: 'mutated_beginner', kind: 'pack', pack: 'mutated_beginner', price: 100, limit: 3, lock: 'beginner' },
+                { id: 'mutated_advanced', kind: 'pack', pack: 'mutated_advanced', price: 200, limit: 2, lock: 'advanced' },
+                { id: 'starter', kind: 'pack', pack: 'starter', price: 20 },
+                { id: 'beginner', kind: 'pack', pack: 'beginner', price: 30 },
+                { id: 'advanced', kind: 'pack', pack: 'advanced', price: 60 },
+                { id: 'material', kind: 'material', price: 15 },
+                { id: 'candy_cane', kind: 'card', card: 'candy_cane', price: 25 },
+                { id: 'frost_stag', kind: 'card', card: 'frost_stag', price: 600, limit: 1 },
+                { id: 'hat', kind: 'hat', hat: 'santa', price: 150, limit: 1 },
+                { id: 'cocoa', kind: 'item', item: 'cocoa', price: 30 },
+                { id: 'fury', kind: 'item', item: 'fury', price: 40 },
+                { id: 'luck', kind: 'item', item: 'luck', price: 40 },
+                { id: 'study', kind: 'item', item: 'study', price: 40 },
+            ],
+        },
+    },
+    // Things that are used up (js/game/event.js). `cocoa` gives a creature the XP of `farmWins` Farm wins
+    // on the player's highest stage. A boost lasts `ms` from when it is used (used again: `ms` more), and
+    // counts in every fight the player's cards have meanwhile, the Farm included: `dmgPct` more damage,
+    // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own).
+    items: {
+        cocoa: { name: 'Hot Cocoa', farmWins: 60 },
+        fury: { name: 'Fury', ms: 30 * 60 * 1000, dmgPct: 25 },
+        luck: { name: 'Lucky Charm', ms: 30 * 60 * 1000, coinPct: 100 },
+        study: { name: 'Study Lamp', ms: 30 * 60 * 1000, xpPct: 100 },
+    },
+    // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
+    letters: { keep: 30 },
     // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
     // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
     // in how many doors of a hundred each pack is. The calendar shows these chances.
@@ -226,14 +280,15 @@ export const T = {
         maxRounds: 40,
     },
 
-    // The rarity ladder, the most common first. Common, Basic, Uncommon and Rare have cards; Junk is the
-    // crafting materials; Superior comes from the Advanced Pack only; the rest are ready for later.
+    // The rarity ladder, the most common first. Common, Basic, Uncommon and Rare have cards; `junk` is the
+    // crafting materials (shown as "Material"); Superior comes from the Advanced Pack only; Event is what
+    // an event gives, each event's cards as strong as that event makes them; the rest are ready for later.
     //   valuePct  what a card's value is multiplied by
     //   weight    how often an expedition brings that rarity back, against the others (0: never; packs
     //             have odds of their own, see `packs`)
     // colors: top = value/level/serial strip, bar = name bar, text = text panel, tag = rarity plate.
     rarities: [
-        R('junk', 'Junk', 60, 0, { top: '#c9b8a0', bar: '#b08a6a', tag: '#b08a6a', text: '#2a2018' }),
+        R('junk', 'Material', 60, 0, { top: '#c9b8a0', bar: '#b08a6a', tag: '#b08a6a', text: '#2a2018' }),
         R('worn', 'Worn', 90, 0, { top: '#d8dce4', bar: '#aab0bb', tag: '#aab0bb' }),
         R('common', 'Common', 100, 100, { top: '#e6e9f0', bar: '#c9ced8', tag: '#c9ced8' }),
         R('basic', 'Basic', 110, 70, { top: '#fff6d2', bar: '#e6cf80', tag: '#e6cf80' }),

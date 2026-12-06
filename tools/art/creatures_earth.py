@@ -1098,6 +1098,106 @@ def leaf_ladybug():
     sp.onto(s, 0, 0)
     return s
 
+# ---------------------------------------------------------------- the First Winter (event cards, drafted with tools/art/draft.mjs)
+
+def ginger_golem():
+    s = scenes.earth(4, 'floor')
+    WALL, MORT = '#3a2218', '#28150e'
+    for y in range(28):                                                    # brick hearth wall
+        for x in range(48):
+            s.put(x, y, WALL)
+    for y in range(0, 28, 4):
+        s.rect(0, y, 47, y, MORT)
+        for x in range((y // 4 % 2) * 4, 48, 8):
+            s.rect(x, y + 1, x, y + 3, MORT)
+    for y in range(28):                                                    # soft orange glow from the fire
+        for x in range(48):
+            d = math.hypot(x + .5 - 24, (y + .5 - 15) / .85)
+            k = max(0.0, 1 - d / 24) * .62
+            k = round(k / .12) * .12 + (.06 if (x + y) % 2 else -.06) * (k > 0)
+            if k > 0:
+                s.p[y][x] = scenes.blend(s.p[y][x], '#e8803a', min(k, .7))
+    s.rect(0, 28, 47, 35, '#4e3020')                                       # hearth stones
+    s.rect(0, 28, 47, 28, '#6e4630')
+    for y, off in ((31, 0), (34, 5)):
+        s.rect(0, y, 47, y, '#3a2216')
+        for x in range(off, 48, 10):
+            s.rect(x, y - 2, x, y - 1, '#3a2216')
+    scenes.shadow(s, 24, 33, 18, '#2e1a10')
+
+    sp = Sprite()
+    B, BH, BL = '#b8743a', '#dc9e5c', '#7a4622'
+    sp.blob(["2.4,8 9.6,8 10,13.6 2.4,13.6"], B, BH, BL, both=True)                     # legs
+    sp.blob([E(6.4, 13.4, 4.2, 2.4)], B, BH, BL, both=True)                            # feet
+    am = sp.blob(["8,-4.6 12,-4.2 15.6,0.6 17.4,6 13.6,7.6 11,3 8.6,1.6"], B, BH, BL, both=True)  # arms
+    am |= sp.blob([E(15.6, 8.8, 3.6, 3.2)], B, BH, BL, both=True)                      # big fists
+    tm = sp.blob(["-9,-5.4 9,-5.4 10.6,3 9,9.6 -9,9.6 -10.6,3"], B, BH, BL, hd=2, ld=2)  # chunky torso
+    hm = sp.blob([E(0, -10.6, 7.8, 6.8)], B, BH, BL, hd=2, ld=2)                       # head
+    sp.erase([E(4.6, -17.6, 2.2, 2.2), E(7.6, -15.0, 2.2, 2.2)])                      # two bites out of the head
+    for x, y in list(hm):                                                              # bitten edge shows the darker crumb
+        if sp.img.p[y][x][3] and any(not sp.img.p[y + dy][x + dx][3] for dx, dy in ((1, 0), (-1, 0), (0, -1), (0, 1))
+                                     if 0 <= x + dx < 48 and 0 <= y + dy < 36) and x >= 26 and y <= 5:
+            sp.img.p[y][x] = hx('#e8b070')
+    sp.outline(OUT)
+    I = sp.img
+    O = hx(OUT)
+    for x, y in tm:                                                                    # seam where the arms meet the torso
+        if (x, y) not in hm and I.p[y][x][3] and I.p[y][x] != O:
+            if ((x - 1, y) in am and (x - 1, y) not in tm) or ((x + 1, y) in am and (x + 1, y) not in tm):
+                I.p[y][x] = O
+    ICE, ICEL = hx('#fff6ea'), hx('#e6d4c0')
+
+    def both(x, y, c):
+        I.put(x, y, c)
+        I.put(47 - x, y, c)
+
+    for x, y in ((35, 21), (36, 22), (37, 21), (38, 22), (39, 21), (40, 22)):          # icing cuffs at the wrists
+        both(x, y, ICE)
+    for x, y in ((33, 14), (34, 15), (35, 16), (36, 17), (37, 18)):                    # icing piped along the arms
+        both(x, y, ICE if (x + y) % 2 else ICEL)
+    for x in (37, 39, 41):                                                             # knuckle creases
+        both(x, 27, O)
+        both(x, 26, hx(BL))
+    for x, y in ((26, 27), (27, 28), (28, 27), (29, 28), (30, 27), (31, 28), (32, 27)):  # icing at the ankles
+        both(x, y, ICE)
+    for x, y in ((18, 5), (19, 4), (20, 4), (21, 5)):                                  # icing brows
+        both(x, y, ICE)
+    for x, y in ((18, 2), (20, 1), (22, 1)):                                           # dashed icing along the crown
+        I.put(x, y, ICE)
+    I.rect(19, 6, 20, 8, hx('#2a140c'))                                                # eyes
+    I.rect(27, 6, 28, 8, hx('#2a140c'))
+    I.put(19, 6, ICE)
+    I.put(27, 6, ICE)
+    for x, y in ((19, 10), (20, 11), (21, 12), (22, 12), (23, 12), (24, 12), (25, 12), (26, 12), (27, 11), (28, 10)):
+        I.put(x, y, ICE)                                                               # icing smile
+    I.put(17, 10, hx('#e0806a'))                                                       # rosy cheeks
+    I.put(30, 10, hx('#e0806a'))
+
+    def gumdrop(y, c, ch, cl):
+        I.rect(23, y, 24, y, hx(c))
+        I.rect(22, y + 1, 25, y + 1, hx(c))
+        I.rect(22, y + 2, 25, y + 2, hx(cl))
+        I.put(23, y, hx(ch))
+        I.put(22, y + 1, hx(ch))
+
+    gumdrop(15, '#e0303a', '#ff9a9a', '#8e1622')
+    gumdrop(19, '#3fbf4a', '#a8f49a', '#1f7a2a')
+    gumdrop(23, '#e0303a', '#ff9a9a', '#8e1622')
+    for a, b in (((30, 15), (28, 18)), ((28, 18), (30, 20)), ((28, 5), (27, 7))):      # cracks, one running from the bite
+        I.line(a[0], a[1], b[0], b[1], hx(BL))
+    for x, y in ((17, 19), (29, 24), (16, 14)):                                        # baked speckles
+        I.put(x, y, hx(BL))
+    sp.onto(s, 0, 0)
+    for x, y in ((34, 4), (36, 7), (33, 9)):                                           # crumbs tumbling from the bite
+        s.put(x, y, '#e8b070')
+        s.put(x + 1, y, '#b8743a')
+    for x, y in ((6, 6), (41, 11), (9, 15), (44, 18), (3, 22), (12, 2)):               # crumbs falling
+        s.put(x, y, '#dc9e5c')
+        s.put(x, y + 1, '#7a4622')
+    for x, y in ((12, 32), (35, 33), (40, 30)):                                        # crumbs on the hearth
+        s.put(x, y, '#b8743a')
+    return s
+
 
 CARDS = {'moss_bear': moss_bear, 'wild_boar': wild_boar, 'stag_beetle': stag_beetle, 'burrow_mole': burrow_mole,
          'badger': badger, 'hedgehog': hedgehog, 'armadillo': armadillo, 'rock_goat': rock_goat, 'timber_wolf': timber_wolf,
@@ -1111,4 +1211,5 @@ CARDS = {'moss_bear': moss_bear, 'wild_boar': wild_boar, 'stag_beetle': stag_bee
          'bloom_chameleon': bloom_chameleon,
          'crystal_pangolin': crystal_pangolin,
          'dust_meerkat': dust_meerkat,
-         'leaf_ladybug': leaf_ladybug}
+         'leaf_ladybug': leaf_ladybug,
+         'ginger_golem': ginger_golem}

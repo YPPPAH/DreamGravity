@@ -92,7 +92,7 @@ export function buddyUnit(save, away = []) {
 export const fallingPct = (rule, level) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, level - rule.from));
 
 const materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === element);
-const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material');
+const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk');      // (an event's material comes from its shop only)
 
 /**
  * A fight with the wild creature in a spot: who fought and what it won. Pure: it is the same on the

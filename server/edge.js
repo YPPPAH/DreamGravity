@@ -39,6 +39,13 @@ function database(admin) {
         async forestTake(spot, gen, now, respawnMs) {
             return must(await admin.rpc('forest_take', { p_spot: spot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
         },
+        async giftSpots(event) {
+            const rows = must(await admin.from('gift_spots').select('slot, gen, gone_at').like('slot', `${event}/%`));
+            return Object.fromEntries(rows.map((r) => [r.slot.slice(event.length + 1), { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
+        },
+        async giftTake(slot, gen, now, respawnMs) {
+            return must(await admin.rpc('gift_take', { p_slot: slot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
+        },
         async forestJoins(boss) {
             const rows = must(await admin.from('forest_joins').select('attempt, user_id, name, unit, joined_at').eq('boss', boss));
             return rows.map((r) => ({ attempt: Number(r.attempt), user: r.user_id, name: r.name, unit: r.unit, at: Date.parse(r.joined_at) }));

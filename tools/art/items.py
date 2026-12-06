@@ -1799,6 +1799,236 @@ def squall_blessing():
         s.rect(x0, y0, x0 + nn, y0, '#ffffff')
     return s
 
+# ---------------------------------------------------------------- the First Winter (event cards, drafted with tools/art/draft.mjs)
+
+def peppermint_blade():
+    s = scenes.water(3, 'under')
+    for y in range(36):                                                                                  # cold, deep winter blue
+        for x in range(48):
+            s.p[y][x] = scenes.blend(s.p[y][x], '#16305e', .5)
+    scenes.halo(s, 27, 15, 16, '#244c88')
+    scenes.halo(s, 28, 12, 10, '#2c5a9c')
+    for x in range(48):                                                                                  # a snowbank
+        top = 30 + round(math.sin(x * .41 + 1) * 1.0)
+        s.rect(x, top, x, 35, '#dceaf6')
+        s.put(x, top, '#ffffff')
+        for y in range(top + 2, 36):
+            if (x + y) % 2 == 0:
+                s.put(x, y, '#b4cce4')
+
+    O = (5.0, 29.5)
+    U = (.743, -.669)
+    N = (.669, .743)
+
+    def P(t, w=0.0):
+        return (O[0] + U[0] * t + N[0] * w, O[1] + U[1] * t + N[1] * w)
+
+    def TW(x, y):
+        dx, dy = x + .5 - O[0], y + .5 - O[1]
+        return dx * U[0] + dy * U[1], dx * N[0] + dy * N[1]
+
+    WH = ('#f4f6fa', '#ffffff', '#b8c4d8')
+    RD = ('#e0283c', '#ff6a78', '#9a1428')
+    SH = ('#f0f0f0', '#fefefe', '#c0c0c0')                                                               # placeholders for shading
+
+    def shade_idx(c):
+        return 1 if c == hx(SH[1]) else 2 if c == hx(SH[2]) else 0
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    blade = [P(17, -3.0), P(38, -3.0), P(44.5, 0), P(38, 3.0), P(17, 3.0)]
+    bm = sp.blob([blade], *SH)
+    for x, y in bm:                                                                                      # candy stripes
+        t, w = TW(x, y)
+        k = int((t + w * .9 + 20) / 2.6) % 2
+        sp.img.p[y][x] = hx((RD if k else WH)[shade_idx(sp.img.p[y][x])])
+
+    grip = [P(2, -2.0), P(13, -2.0), P(13, 2.0), P(2, 2.0)]
+    gm = sp.blob([grip], '#3fae5a', '#8fe08a', '#1f6a3a')                                                # green ribbon grip
+    for x, y in gm:
+        t, w = TW(x, y)
+        if int(t + w * .8 + 10) % 3 == 0:
+            sp.img.p[y][x] = hx('#1f6a3a')
+    pc = P(0.6)
+    sp.blob([E(pc[0], pc[1], 2.5, 2.5)], *RD)                                                            # pommel
+    sp.outline(OUT)
+    sp.img.put(int(pc[0]) - 1, int(pc[1]) - 1, hx('#ffffff'))
+    tip = P(41.5, -1)
+    sp.img.put(round(tip[0]), round(tip[1]), hx('#ffffff'))
+    for t in (20, 26, 32, 37):                                                                           # shine down the lit side
+        a = P(t, -1.6)
+        sp.img.put(round(a[0]), round(a[1]), hx('#ffffff'))
+    sp.onto(s, 0, 0)
+
+    g = Sprite(48, 36, 0, 0, 1)
+    gc = P(15.5)
+    R = 5.2
+    dm = g.blob([E(gc[0], gc[1], R, R)], *SH, hd=1, ld=2)                                                # peppermint-swirl guard
+    for x, y in dm:
+        dx, dy = x + .5 - gc[0], y + .5 - gc[1]
+        r = math.hypot(dx, dy)
+        a = math.atan2(dy, dx)
+        k = 0 if r < 1.3 else int(((a + r * .75) / (2 * math.pi)) * 6 + 30) % 2
+        g.img.p[y][x] = hx((RD if k else WH)[shade_idx(g.img.p[y][x])])
+    g.outline(OUT)
+    g.img.put(int(gc[0]) - 3, int(gc[1]) - 3, hx('#ffffff'))
+    g.onto(s, 0, 0)
+
+    for x, y in ((7, 7), (17, 4), (42, 21), (44, 11), (5, 16), (33, 25)):                                # snowflakes
+        sparkle(s, x, y, hx('#ffffff'), hx('#a8d4f4'))
+    for x, y in ((12, 12), (26, 3), (39, 27), (22, 25), (46, 4), (3, 23), (36, 16)):
+        s.put(x, y, '#e6f4ff')
+    return s
+
+
+def yule_blessing():
+    s = scenes.water(6, 'under')
+    for y in range(36):                                                                                  # a winter night over the water
+        for x in range(48):
+            s.p[y][x] = scenes.blend(s.p[y][x], '#0c1636', .62)
+    s.rect(0, 30, 47, 35, '#b8c6e4')                                                                     # a snowbank below
+    s.rect(0, 30, 47, 30, '#dfe8f8')
+    scenes.dith(s, 0, 31, 47, 32, '#dfe8f8')
+    scenes.dith(s, 0, 34, 47, 35, '#98a8d0', 1)
+    _aura(s, [(8, '#ffd890'), (12, '#5e4c7e'), (15, '#36386c')], '#ffe9a8', '#ffd24a')
+    for i in range(46):                                                                                  # gentle snowfall
+        x, y = (i * 17 + 5) % 48, (i * 11 + 3 + (i // 7) * 5) % 30
+        s.put(x, y, '#ffffff' if i % 3 else '#c8d8f0')
+
+    def holly(lx, ly, deg, L=4.1, w=2.2):
+        ca, sa = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        loc = [(L, 0), (L * .55, w), (L * .28, w * .5), (0, w), (-L * .28, w * .5), (-L * .55, w), (-L, 0),
+               (-L * .55, -w), (-L * .28, -w * .5), (0, -w), (L * .28, -w * .5), (L * .55, -w)]
+        return [(lx + u * ca - v * sa, ly + u * sa + v * ca) for u, v in loc]
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    cx, cy, R = 24.0, 17.6, 8.6
+    centres = []
+    for parity, tones in ((0, ('#2a6a3a', '#4f9a52', '#163e24')), (1, ('#367a44', '#5fae5e', '#1a4426'))):
+        leaves = []
+        for k in range(8):                                                                               # spiky holly leaves round the wreath
+            if k % 2 != parity:
+                continue
+            a = k * 45 + 22.5
+            lx, ly = cx + R * math.cos(math.radians(a)), cy + R * math.sin(math.radians(a))
+            leaves.append(holly(lx, ly, a + 90))
+            centres.append((lx, ly, a + 90))
+        sp.blob(leaves, *tones)
+    sp.erase([E(cx, cy, 5.6, 5.4)])                                                                      # the open middle
+
+    sp.blob(["24,11.6 26.2,14.6 27.8,17.8 27.6,20.8 25.8,23 22.2,23 20.4,20.8 20.2,17.8 21.8,15.2 22.8,17 23.2,14.2"],
+            FIRE['n'], FIRE['y'], FIRE['r'])                                                            # the little hearth flame
+    sp.blob(["24,15.4 25.9,18.6 25.8,21.4 24.2,22.4 22.8,22.2 22,21.2 22.2,18.8"], FIRE['y'], FIRE['W'], FIRE['n'])
+    sp.blob([E(24, 20.8, 1.1, 1.3)], FIRE['W'])
+    sp.outline(OUT)
+    for lx, ly, deg in centres:                                                                          # leaf veins
+        ca, sa = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        for u in (-2.2, -1, 0, 1, 2.2):
+            x, y = int(lx + u * ca), int(ly + u * sa)
+            c = sp.img.get(x, y)
+            if c[3] and c in (hx('#2a6a3a'), hx('#367a44'), hx('#4f9a52'), hx('#5fae5e')):
+                sp.img.put(x, y, col('#1a4426'))
+    sp.onto(s, 0, 0)
+
+    for bx, by in ((21.0, 27.6), (27.0, 27.6), (24.0, 25.4)):                                            # three round red berries, each its own
+        b = Sprite(48, 36, 0, 0, 1)
+        b.blob([E(bx, by, 1.6, 1.6)], '#d02a3a', '#ff6a6a', '#8a1424')
+        b.outline(OUT)
+        b.img.put(int(bx) - 1, int(by) - 1, col('#ffffff'))
+        b.onto(s, 0, 0)
+    return s
+
+
+def candy_cane():
+    s = scenes.water(3, 'under')
+    s.bands([(0, '#a4c2da'), (12, '#b4cee2'), (24, '#c4daea')])                    # pale winter sky
+    s.rect(0, 30, 47, 35, '#e2ecf4')                                                # snow
+    scenes.dith(s, 0, 29, 47, 29, '#e2ecf4')
+    for x in range(48):
+        if (x * 5) % 11 < 3:
+            s.put(x, 32 + (x % 3), '#cfdeea')
+    scenes.shadow(s, 30, 33, 7, '#b2c6d8')
+    for x, y in ((6, 5), (12, 14), (40, 7), (44, 18), (8, 23), (37, 25), (16, 4), (42, 2), (4, 15)):
+        s.put(x, y, '#ffffff')
+
+    samples = []
+    acc = [0.0, None]
+
+    def add(x, y):
+        if acc[1]:
+            acc[0] += math.hypot(x - acc[1][0], y - acc[1][1])
+        samples.append((x, y, acc[0]))
+        acc[1] = (x, y)
+
+    cx, cy, r = 23.5, 11.0, 6.5
+    sx = cx + r
+    for k in range(84):
+        add(sx, 32.0 - k * .25)
+    for i in range(81):
+        t = math.pi * i / 80
+        add(cx + r * math.cos(t), cy - r * math.sin(t))
+    for k in range(1, 25):
+        add(cx - r, cy + k * .25)
+
+    tang = []
+    for i in range(len(samples)):
+        a = samples[max(0, i - 1)]
+        b = samples[min(len(samples) - 1, i + 1)]
+        L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
+        tang.append(((b[0] - a[0]) / L, (b[1] - a[1]) / L))
+
+    info = {}
+    for py in range(36):
+        for px_ in range(48):
+            fx, fy = px_ + .5, py + .5
+            best = None
+            for i, (x, y, ss) in enumerate(samples):
+                d = (fx - x) ** 2 + (fy - y) ** 2
+                if best is None or d < best[0]:
+                    best = (d, i)
+            if best[0] <= 3.1 ** 2:
+                i = best[1]
+                x, y, ss = samples[i]
+                tx, ty = tang[i]
+                w = (fx - x) * ty - (fy - y) * tx
+                info[(px_, py)] = (ss, w)
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    WHT = ('#f2f2f8', '#ffffff', '#c4c8da')
+    RED = ('#e02a3c', '#ff6e6e', '#961426')
+    m = set(info)
+    for (x, y), (ss, w) in info.items():
+        red = (ss + 1.0 * w) % 7 < 3
+        tones = RED if red else WHT
+        c = tones[0]
+        if (x - 1, y - 1) not in m:
+            c = tones[1]
+        elif (x + 1, y + 1) not in m:
+            c = tones[2]
+        sp.img.put(x, y, hx(c))
+    sp.outline(OUT)
+    for y in range(22, 31):                                                         # one glossy streak down the stem
+        sp.img.put(28, y, hx('#ffffff'))
+    for i in range(14, 62, 3):                                                      # and round the hook
+        t = math.pi * i / 80
+        sp.img.put(int(cx + (r + 1.3) * math.cos(t)), int(cy - (r + 1.3) * math.sin(t)), hx('#ffffff'))
+    sp.onto(s, 0, 0)
+
+    b = Sprite(48, 36, 0, 0, 1)
+    G = ('#3fae4a', '#8fe08a', '#1f6a34')
+    b.blob(["29.6,22 27,26.4 28.8,26.6 30.6,22.6", "31.4,22 34,26.4 32.2,26.6 30.4,22.6"], *G)   # ribbon tails
+    b.blob([_oval(26.6, 18.6, 3.4, 2.4, -20), _oval(34.4, 18.6, 3.4, 2.4, 20)], *G)    # bow loops
+    b.blob([E(30.5, 19.6, 1.7, 1.7)], '#4fc05a', '#a6ec8a', '#1f6a34')               # knot
+    b.outline(OUT)
+    b.img.put(26, 19, hx('#1f6a34'))                                                 # the holes in the loops
+    b.img.put(27, 19, hx('#1f6a34'))
+    b.img.put(34, 19, hx('#1f6a34'))
+    b.img.put(35, 19, hx('#1f6a34'))
+    b.img.put(25, 17, hx('#c8f8b8'))
+    b.img.put(30, 19, hx('#c8f8b8'))
+    b.onto(s, 0, 0)
+    sparkle(s, 37, 8, hx('#ffffff'), hx('#d8ecff'))
+    return s
+
 
 CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': coral_shield, 'tide_blessing': tide_blessing,
          'oak_club': oak_club, 'root_blessing': root_blessing, 'feather_cloak': feather_cloak, 'gale_blessing': gale_blessing,
@@ -1833,4 +2063,7 @@ CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': cor
          'updraft_blessing': updraft_blessing,
          'lightning_rod': lightning_rod,
          'storm_blessing': storm_blessing,
-         'squall_blessing': squall_blessing}
+         'squall_blessing': squall_blessing,
+         'peppermint_blade': peppermint_blade,
+         'yule_blessing': yule_blessing,
+         'candy_cane': candy_cane}

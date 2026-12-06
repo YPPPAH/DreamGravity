@@ -117,7 +117,7 @@ It walks behind them.
 - **A fight** is a tap: the player walks up and it plays where the creature stands, on Auto, with
   health bars and numbers, no menu. A lost one: "escaped!", and the creature is gone too.
 - **Loot** of a win, in a bubble: coins by the creature's level, and at chances that fall as the
-  player's level rises the Junk of its element and a pack (Starter under level 12, Beginner under 25,
+  player's level rises the Material of its element and a pack (Starter under level 12, Beginner under 25,
   Advanced above). XP as a Farm win of the same strength, for the player and the creature.
 - **Others see it.** The live channel carries each fight, so a player passing by sees it played at
   that spot, and the creature walking with each player.
@@ -125,7 +125,7 @@ It walks behind them.
   follows from the clock); the old stones show the time until the next. A tap on it joins the fight:
   three at most, and it starts when three have joined or a minute after the second. One alone cannot
   start it. Everybody in the Forest sees the fight; each who won gets an Advanced Pack (one in four:
-  a Mutated Advanced Pack), 150 coins and 2 Junk. A lost fight leaves the boss for the next party.
+  a Mutated Advanced Pack), 150 coins and 2 Materials. A lost fight leaves the boss for the next party.
 
 The numbers are `forest` in `js/data/tuning.js`; `node tools/balance.mjs forest` shows what one
 creature wins in each ring, and its coins an hour beside the Farm's.
@@ -216,7 +216,7 @@ There are three ways to play, and each gives something different:
   | Uncommon | x1.2 | 30 |
   | Rare | x1.3 | 35 |
 
-  Below them is Junk, the tier of the materials. The tiers above Rare have frames and no cards yet.
+  Below them is Material, the tier of the crafting materials. The tiers above Rare have frames and no cards yet.
 - **Packs.** Two kinds, each three creatures of different elements. Each of the three rolls its
   tier by the pack's odds:
 
@@ -248,7 +248,7 @@ There are three ways to play, and each gives something different:
   in `js/game/cards.js`): a design has a plain #1, a golden #1 and a rainbow #1, and the card's key
   says which (`ember_fox#1`, `ember_fox__gold#1`, `ember_fox__rainbow#1`). The look is drawn in CSS over the card
   (`.card--gold`, `.card--rainbow` in `css/card.css`), so it needs no pictures of its own.
-- **Materials.** Charcoal, Driftwood, Pebble and Feather: Junk cards with a number like any other
+- **Materials.** Charcoal, Driftwood, Pebble and Feather: Material cards with a number like any other
   card and no stats or levels. They cannot fight, be carried, be fed or be fed to. They are for
   crafting. In the chest they lie under Items, with the packs.
 - **Crafting.** The Forge makes one thing so far: one of each material gives an **Elemental Totem**, a

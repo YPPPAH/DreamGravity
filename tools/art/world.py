@@ -13,6 +13,7 @@ import os
 import sys
 
 from px import D, FIRE, Img, blend, check, col, hx, lcg, pal, sheet, text
+import winter
 
 W, H = 240, 260
 CORE = (58, 30, 182, 230)
@@ -1434,6 +1435,9 @@ HEADER = """\
 //            the squad, then one of the stage) and `dummy` where the dummy stands while the Farm is off
 //   minis    the small creature pictures (assets/mini/<id>.png), cut out of the card pictures,
 //            [width, height] each
+//   seasons  the outpost in a season of its own (winter, by the date: js/game/season.js): its ground,
+//            top layer and tile (what fills the screen round it), and its places and props, which name
+//            pictures of their own (the same places, at the same spots)
 //
 // `farm.dummySize` is the size of the dummy's picture
 // (assets/world/dummy.png); the dummy and the creatures stand with the middle of their bottom edge on
@@ -1458,6 +1462,126 @@ def write_data(path, data):
             lines.append(f'    {json.dumps(key)}: {_flat(value)}')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const OUTPOST = {\n' + ',\n'.join(lines) + '\n};\n')
+
+
+# ------------------------------------------------------------------ winter
+# The clearing in winter (tools/art/winter.py): under snow, the pond frozen, coloured lights blinking on the
+# shop's eaves and round the deck under the chest, and a snowman by the pond. What moves (the fire, the
+# torches, the smoke, the furnace's glow) is the same in both seasons.
+NO_SNOW = {'campfire', 'torch', 'smoke', 'forgeglow'}
+DEEP = {'cottage': 5, 'forge': 3, 'cave': 3}          # snow on a roof lies deeper than on a post
+FLOORS = {'ring'}                                     # a picture whose sand is under the snow too
+SNOWMAN = (199, 181)
+BULBS = ('#ff4a4a', '#ffd24a', '#5ae06a', '#4aa8ff')
+
+
+def roof_snow(img, rows=7):
+    """A thick cover of snow on a roof of red tiles: its top `rows` rows, with a wavy edge below."""
+    out = img.copy()
+    tile = lambda c: c[3] and c[0] > 130 and c[0] > c[1] * 1.4 and c[2] < 110
+    for x in range(img.w):
+        top = next((y for y in range(img.h) if tile(img.p[y][x])), None)
+        if top is None:
+            continue
+        n = rows + round(1.2 * math.sin(x * .7) + .8 * math.sin(x * 1.9 + 1))
+        for k in range(n):
+            if top + k < img.h and tile(img.p[top + k][x]):
+                out.p[top + k][x] = hx(winter.SNOW_L if k < 2 else winter.SNOW if k < n - 1 else winter.SNOW_D)
+    return out
+
+
+def snowman():
+    im = Img(18, 24)
+    for cx, cy, r in ((9, 17.5, 6.4), (9, 10, 4.9), (9, 4.2, 3.6)):
+        body = ell(cx, cy, r, r * .92)
+        paint(im, body, winter.SNOW)
+        paint(im, {(x, y) for x, y in body if x > cx + r * .35 or y > cy + r * .45}, winter.SNOW_D)
+        paint(im, {(x, y) for x, y in body if x < cx - r * .2 and y < cy - r * .2}, winter.SNOW_L)
+    paint(im, {(8, 3), (10, 3)}, D)                                   # coal eyes, a carrot nose
+    paint(im, {(9, 5), (10, 5), (11, 5)}, '#f08a2a')
+    paint(im, rect(5, 7, 13, 7), '#d8303a')                           # a scarf
+    paint(im, {(11, 8), (11, 9), (12, 9)}, '#a8202a')
+    for y in (10, 12, 16):                                            # buttons
+        im.put(9, y, hx(D))
+    for x, y in ((3, 9), (2, 8), (1, 7), (1, 6), (15, 9), (16, 8), (17, 7)):   # stick arms
+        im.put(x, y, hx(WOOD_D))
+    paint(im, rect(6, 0, 12, 0), D)                                   # a hat
+    return outline(im)
+
+
+def lights(pts, spacing=3, sag=1.5, hook=9):
+    """A string of bulbs along `pts` (a polyline in the strip's own pixels), sagging between its hooks:
+    two frames, the bulbs lit by turns."""
+    wire = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(1, int(max(abs(x1 - x0), abs(y1 - y0))))
+        for i in range(n):
+            t = i / n
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            along = len(wire)
+            y += sag * math.sin(math.pi * (along % hook) / hook) if y0 == y1 else 0
+            wire.append((round(x), round(y)))
+    wire.append(pts[-1])
+    w = max(x for x, _ in wire) + 2
+    h = max(y for _, y in wire) + 3
+    strip = Img(w * 2, h)
+    for f in (0, 1):
+        for x, y in wire:
+            strip.put(f * w + x, y, hx('#2a2030'))
+        for k, (x, y) in enumerate(wire[1::spacing]):
+            c = hx(BULBS[k % len(BULBS)])
+            lit = (k + f) % 2 == 0
+            strip.put(f * w + x, y + 1, c if lit else blend(c, hx('#202030'), .55))
+            if lit:
+                strip.put(f * w + x, y + 2, blend(c, hx('#ffffff'), .5))
+    return strip, w
+
+
+def winter_scene(places, props, ground, front, tile):
+    """The clearing in winter: (ground, front, tile, places, props), with every picture its winter one
+    (a picture that does not change keeps its name)."""
+    wtile = winter.recolour(tile, grass=False)
+    wtile = winter.caps(wtile, 3, above=lambda x: wtile.p[31][x % 32])
+    wground = winter.caps(winter.recolour(ground), 3, above=lambda x: wtile.p[31][x % 32])
+    wfront = winter.caps(winter.recolour(front, grass=False), 3)
+    for x in range(W):                                # the rim is the tile itself, as in summer
+        for y in (0, H - 1):
+            wground.p[y][x] = wtile.p[y % 32][x % 32]
+    for y in range(H):
+        for x in (0, W - 1):
+            wground.p[y][x] = wtile.p[y % 32][x % 32]
+    wplaces = {}
+    for pid, p in places.items():
+        q = dict(p)
+        if p['sprite'] not in NO_SNOW:
+            img = winter.snowy(p['img'], DEEP.get(p['sprite'], 2), dirt=p['sprite'] in FLOORS)
+            q.update(sprite=f"{p['sprite']}-winter", img=roof_snow(img) if p['sprite'] == 'cottage' else img)
+            if 'open' in p:
+                q.update(open=f"{p['open']}-winter", open_img=winter.snowy(p['open_img']))
+        wplaces[pid] = q
+    wprops = []
+    for p in props:
+        q = dict(p)
+        if p['sprite'] not in NO_SNOW:
+            q.update(sprite=f"{p['sprite']}-winter", img=winter.snowy(p['img']))
+        wprops.append(q)
+    # the lights: on the shop's eaves (under the roof's last row of tiles), round the deck under the chest
+    shop = places['shop']
+    roof = [y for y, row in enumerate(shop['img'].p) if sum(1 for c in row if c[3] and c[0] > 150 and c[1] < 120 and c[2] < 100) > shop['img'].w // 2]
+    cols = [x for x in range(shop['img'].w) if any(shop['img'].p[y][x][3] for y in range(shop['img'].h))]
+    x0, x1, ey = cols[0] + 2, cols[-1] - 2, roof[-1] + 1
+    strip, w = lights([(0, 0), (x1 - x0, 0)])
+    wprops.append({'sprite': 'lights-eaves', 'img': strip, 'at': (shop['at'][0] + x0, shop['at'][1] + ey), 'size': (w, strip.h),
+                   'base': shop['base'] + 1, 'frames': 2, 'ms': 700})
+    cx, cy = places['chest']['spot'][0], 211
+    box = [(0, 0), (42, 0), (42, 29), (0, 29), (0, 1)]
+    strip, w = lights(box, spacing=4, sag=0)
+    wprops.append({'sprite': 'lights-deck', 'img': strip, 'at': (cx - 21, cy - 16), 'size': (w, strip.h),
+                   'base': cy - 15, 'frames': 2, 'ms': 900})
+    man = snowman()
+    cast(wground, SNOWMAN[0] + 7, SNOWMAN[1] + 18, 6, 1.8, .2)
+    wprops.append({'sprite': 'snowman', 'img': man, 'at': SNOWMAN, 'size': (man.w, man.h), 'base': SNOWMAN[1] + man.h - 1})
+    return wground, wfront, wtile, wplaces, wprops
 
 
 # ---------------------------------------------------------- looking at it
@@ -1581,11 +1705,32 @@ def build(root, sheets, arts, subjects):
         if 'frames' in p:
             entry.update(frames=p['frames'], ms=p['ms'])
         data['props'].append(entry)
+
+    # ---- winter: its own pictures, and what changes in the data (the places' pictures, the props)
+    wground, wfront, wtile, wplaces, wprops = winter_scene(places, props, ground, front, tile)
+    save(wground, 'world', 'ground-winter.png')
+    save(wfront, 'world', 'front-winter.png')
+    save(wtile, 'world', 'canopy-winter.png')
+    for p in list(wplaces.values()) + wprops:
+        if p['sprite'] not in things:
+            things[p['sprite']] = save(p['img'], 'world', f'{p["sprite"]}.png')
+        if 'open' in p and p['open'] not in things:
+            things[p['open']] = save(p['open_img'], 'world', f'{p["open"]}.png')
+    cold = {'ground': 'ground-winter', 'front': 'front-winter', 'tile': 'canopy-winter',
+            'places': {pid: dict(data['places'][pid], sprite=p['sprite'], **({'open': p['open']} if 'open' in p else {})) for pid, p in wplaces.items()},
+            'props': []}
+    for p in wprops:
+        entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base']}
+        if 'frames' in p:
+            entry.update(frames=p['frames'], ms=p['ms'])
+        cold['props'].append(entry)
+    data['seasons'] = {'winter': cold}
     write_data(os.path.join(root, 'js', 'data', 'outpost.js'), data)
 
     # ---- contact sheets
     whole = compose(ground, front, places, props, heroes['teal'], shade, [(straw, FARM['dummy'], False)])
     whole.save(os.path.join(sheets, 'world.png'), 3)
+    compose(wground, wfront, wplaces, wprops, heroes['teal'], shade, [(straw, FARM['dummy'], False)]).save(os.path.join(sheets, 'world-winter.png'), 3)
     x0, y0, x1, y1 = CORE
     crop(whole, x0 - 3, y0 - 3, x1 + 3, y1 + 3).save(os.path.join(sheets, 'world-phone.png'), 3)
     checked(whole, rows, places).save(os.path.join(sheets, 'world-check.png'), 3)

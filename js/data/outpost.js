@@ -24,6 +24,9 @@
 //            the squad, then one of the stage) and `dummy` where the dummy stands while the Farm is off
 //   minis    the small creature pictures (assets/mini/<id>.png), cut out of the card pictures,
 //            [width, height] each
+//   seasons  the outpost in a season of its own (winter, by the date: js/game/season.js): its ground,
+//            top layer and tile (what fills the screen round it), and its places and props, which name
+//            pictures of their own (the same places, at the same spots)
 //
 // `farm.dummySize` is the size of the dummy's picture
 // (assets/world/dummy.png); the dummy and the creatures stand with the middle of their bottom edge on
@@ -221,6 +224,11 @@ export const OUTPOST = {
         "reed_duck": [26, 15],
         "tide_starfish": [20, 18],
         "dust_meerkat": [20, 19],
-        "leaf_ladybug": [22, 15]
+        "leaf_ladybug": [22, 15],
+        "frost_stag": [22, 20],
+        "ginger_golem": [22, 20]
+    },
+    "seasons": {
+        "winter": {"ground": "ground-winter", "front": "front-winter", "tile": "canopy-winter", "places": {"cave": {"name": "Cave", "sprite": "cave-winter", "at": [61, 43], "size": [39, 35], "base": 77, "spot": [80, 87], "face": "up", "label": [80, 42], "inside": [80.5, 61.5]}, "trips": {"name": "Trips", "sprite": "signpost-winter", "at": [97, 80], "size": [16, 25], "base": 104, "spot": [105, 112], "face": "up", "label": [105, 79]}, "shop": {"name": "Shop", "sprite": "cottage-winter", "at": [133, 30], "size": [48, 58], "base": 87, "spot": [147, 96], "face": "up", "label": [147, 29]}, "forge": {"name": "Forge", "sprite": "forge-winter", "at": [146, 110], "size": [36, 32], "base": 141, "spot": [160, 150], "face": "up", "label": [164, 109]}, "mail": {"name": "Mailbox", "sprite": "mailbox-winter", "at": [64, 109], "size": [17, 25], "base": 133, "spot": [72, 142], "face": "up", "label": [72, 108], "soon": true}, "farm": {"name": "Farm", "sprite": "ring-winter", "at": [59, 156], "size": [77, 58], "base": 213, "spot": [97, 222], "face": "up", "label": [97, 155]}, "chest": {"name": "Chest", "sprite": "chest-winter", "at": [150, 184], "size": [28, 26], "base": 209, "spot": [164, 219], "face": "up", "label": [164, 189], "open": "chest-open-winter"}, "map": {"name": "Campfire", "sprite": "campfire", "at": [112, 119], "size": [16, 18], "base": 136, "spot": [135, 134], "face": "left", "label": [120, 119], "frames": 4, "ms": 140}}, "props": [{"sprite": "torch", "at": [61, 53], "size": [7, 13], "base": 78, "frames": 3, "ms": 160}, {"sprite": "torch", "at": [92, 53], "size": [7, 13], "base": 78, "frames": 3, "ms": 160}, {"sprite": "smoke", "at": [165, 15], "size": [10, 16], "base": 88, "frames": 4, "ms": 260}, {"sprite": "forgeglow", "at": [166, 132], "size": [11, 7], "base": 142, "frames": 3, "ms": 180}, {"sprite": "barrel-winter", "at": [171, 77], "size": [10, 13], "base": 89}, {"sprite": "lantern-winter", "at": [127, 71], "size": [9, 22], "base": 92}, {"sprite": "log-winter", "at": [97, 126], "size": [16, 7], "base": 132}, {"sprite": "banner-winter", "at": [174, 172], "size": [12, 31], "base": 202}, {"sprite": "crate-winter", "at": [176, 197], "size": [12, 11], "base": 207}, {"sprite": "sack-winter", "at": [170, 208], "size": [9, 10], "base": 217}, {"sprite": "lights-eaves", "at": [135, 58], "size": [45, 4], "base": 88, "frames": 2, "ms": 700}, {"sprite": "lights-deck", "at": [143, 195], "size": [44, 32], "base": 196, "frames": 2, "ms": 900}, {"sprite": "snowman", "at": [199, 181], "size": [18, 24], "base": 204}]}
     }
 };

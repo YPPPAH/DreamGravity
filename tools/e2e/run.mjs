@@ -218,11 +218,11 @@ async function walk(name) {
     // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
     await menu('book');
     await shot('book');
-    check(await page.locator('.grid .card').count() === 86, `the book should hold the 86 creatures (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 88, `the book should hold the 88 creatures, the winter's two among them (it holds ${await page.locator('.grid .card').count()})`);
     // its tabs: the same creatures as golden and as rainbow cards, none of them found yet
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
     const known = await dg('Object.keys(__dg.store.save.index).length');
-    check(kinds.length === 3 && kinds[0] === `Normal ${known}/86` && kinds[1] === 'Golden 0/86' && kinds[2] === 'Rainbow 0/86', `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
+    check(kinds.length === 3 && kinds[0] === `Normal ${known}/88` && kinds[1] === 'Golden 0/86' && kinds[2] === 'Rainbow 0/86', `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
     await page.locator('.index-kinds .chip[data-mutation="gold"]').click();
     const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.grid .card').length, hidden: document.querySelectorAll('.grid .card--hidden').length, named: [...document.querySelectorAll('.grid .card-name-text')].filter((el) => el.textContent !== '???').length }));
     check(golden.all === 86 && golden.hidden === 86 && golden.named === known, `with no golden card found, the Golden tab should show 86 outlines, named where the creature is known (${JSON.stringify(golden)})`);
@@ -249,7 +249,7 @@ async function walk(name) {
     check(await page.evaluate(() => document.querySelector('.placebody').scrollTop) === 0, 'another menu should start at its top');
     await menu('forgebook');
     await shot('forgebook');
-    check(await page.locator('.grid .card').count() === 57, `the Forge index should hold the 52 equipment and blessings, the 4 materials and what the Forge makes (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 60, `the Forge index should hold the 52 equipment and blessings, the 4 materials, what the Forge makes and the winter's three (it holds ${await page.locator('.grid .card').count()})`);
     check(/Every element/i.test(await page.locator('.index-row').last().innerText()), 'what the Forge makes should have a row of its own, after the four elements');
     // the cards of the indexes are the size of the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
@@ -288,10 +288,11 @@ async function walk(name) {
     await page.getByText(/^Level 15! Now open: Beginner Pack, Catching up: Farm XP x4, The Forest, Advanced Pack, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
-    // the Forge makes things: one recipe, which needs a material of each element, none of them held yet
+    // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
     await visit('forge');
-    const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.recipe-need')].map((el) => `${el.dataset.card}:${el.querySelector('.recipe-count').innerText}:${el.classList.contains('is-ok')}`), off: document.querySelector('.recipe .btn').disabled, makes: document.querySelector('.recipe-makes .card-name-text').textContent, fits: document.querySelector('.recipe').scrollWidth <= document.querySelector('.placebody').clientWidth }));
+    const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.recipe[data-recipe="totem"] .recipe-need')].map((el) => `${el.dataset.card}:${el.querySelector('.recipe-count').innerText}:${el.classList.contains('is-ok')}`), off: document.querySelector('.recipe[data-recipe="totem"] .btn').disabled, makes: document.querySelector('.recipe[data-recipe="totem"] .recipe-makes .card-name-text').textContent, fits: document.querySelector('.recipe[data-recipe="totem"]').scrollWidth <= document.querySelector('.placebody').clientWidth }));
     check(recipe0.needs.join() === 'charcoal:0/1:false,driftwood:0/1:false,pebble:0/1:false,feather:0/1:false' && recipe0.off && recipe0.makes === 'Elemental Totem' && recipe0.fits, `the Forge should show its recipe, not to be made yet (${JSON.stringify(recipe0)})`);
+    check(await page.locator('.recipe').count() === 4, 'the Forge should have four recipes: the totem and the winter\'s three');
     await shot('forge');
     await leave();
 
@@ -576,12 +577,12 @@ async function walk(name) {
     await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
     await page.waitForSelector('.odds');
     const odds = (await page.locator('.odds-list').innerText()).replace(/\s+/g, ' ').trim();
-    check(odds === 'Basic 60% Uncommon 30% Rare 10% Junk 4%', `the Beginner Pack's sheet should give its odds, and no words (${odds})`);
+    check(odds === 'Basic 60% Uncommon 30% Rare 10% Material 4%', `the Beginner Pack's sheet should give its odds, and no words (${odds})`);
     await click('Close');
     await page.locator('.offer[data-pack="advanced"] .offer-pack').click();
     await page.waitForSelector('.odds');
     const odds3 = (await page.locator('.odds-list').innerText()).replace(/\s+/g, ' ').trim();
-    check(odds3 === 'Uncommon 60% Rare 30% Superior 10% Junk 4%', `the Advanced Pack's sheet should give its odds (${odds3})`);
+    check(odds3 === 'Uncommon 60% Rare 30% Superior 10% Material 4%', `the Advanced Pack's sheet should give its odds (${odds3})`);
     await shot('shop-odds-advanced');
     await click('Close');
     await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
@@ -742,7 +743,7 @@ async function walk(name) {
         }, junk);
         await dg('__dg.store.sync()');
         await visit('forge');
-        check(await page.locator('.recipe-need.is-ok').count() === 3 && await page.locator('.recipe .btn').isDisabled(), 'with three of the four materials the recipe should still be closed');
+        check(await page.locator('.recipe[data-recipe="totem"] .recipe-need.is-ok').count() === 3 && await page.locator('.recipe[data-recipe="totem"] .btn').isDisabled(), 'with three of the four materials the recipe should still be closed');
         await leave();
         await page.evaluate(() => {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
@@ -752,9 +753,9 @@ async function walk(name) {
         });
         await dg('__dg.store.sync()');
         await visit('forge');
-        check(await page.locator('.recipe-need.is-ok').count() === 4 && await page.locator('.recipe .btn').isEnabled(), 'with all four materials the recipe should be open');
+        check(await page.locator('.recipe[data-recipe="totem"] .recipe-need.is-ok').count() === 4 && await page.locator('.recipe[data-recipe="totem"] .btn').isEnabled(), 'with all four materials the recipe should be open');
         await shot('forge-ready');
-        await page.locator('.recipe .btn').click();
+        await page.locator('.recipe[data-recipe="totem"] .btn').click();
         await page.waitForSelector('.opening-cards .card');
         await page.waitForTimeout(300);
         await shot('forge-made');
@@ -762,7 +763,7 @@ async function walk(name) {
         check(made.totem.join() === '1' && made.junk === 0 && /Elemental Totem, Rare equipment/.test(made.label), `crafting should use the four materials up and give the first Elemental Totem (${JSON.stringify(made)})`);
         check((await page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.serials.elemental_totem)) === 1, 'and the server should have numbered it');
         await page.locator('.opening').getByRole('button', { name: 'Done' }).click();
-        check(await page.locator('.recipe-need.is-ok').count() === 0 && await page.locator('.recipe .btn').isDisabled(), 'after that the recipe should be closed again');
+        check(await page.locator('.recipe[data-recipe="totem"] .recipe-need.is-ok').count() === 0 && await page.locator('.recipe[data-recipe="totem"] .btn').isDisabled(), 'after that the recipe should be closed again');
         // the totem counts as a match on a creature of any element
         const fit = await page.evaluate(async () => {
             const { unitOf, statsOf } = await import('./js/game/cards.js');
@@ -835,7 +836,7 @@ async function walk(name) {
     await page.locator('.map-place[data-place="plaza"]').click();
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Plaza should take the player there'));
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the map should close'));
-    const season = await page.evaluate(async () => (await import('./js/data/tuning.js')).T.season);
+    const season = await page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON);
     const plazaPlaces = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort());
     check(plazaPlaces.join() === ['library', 'map', 'market', 'ranks', 'sell', ...(season === 'winter' ? ['advent'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
     check(await dg('__dg.ui.scene') === 'plaza' && await page.locator('.world').count() === 1, 'there should be one world on the page, the Plaza');
@@ -877,15 +878,15 @@ async function walk(name) {
     await shot('library');
     // the index
     await go('book');
-    check(await page.locator('.grid .card').count() === 86 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
+    check(await page.locator('.grid .card').count() === 88 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('forgebook');
-    check(await page.locator('.grid .card').count() === 57, 'the iron stand should open the Forge index');
+    check(await page.locator('.grid .card').count() === 60, 'the iron stand should open the Forge index');
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
     check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
-    check(await page.locator('.wiki-pack').count() === 6 && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Junk 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
+    check(await page.locator('.wiki-pack').count() === 6 && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
     for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Combos', /burn/i, 'the combos'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
@@ -915,7 +916,7 @@ async function walk(name) {
             secret: tiles.every((t) => t.hidden === !known[t.id]), dim: tiles.every((t) => t.none === (t.pips.reduce((a, b) => a + b, 0) === 0)),
             seen: tiles.filter((t) => !t.none).length, names: document.querySelector('.orb').innerText.includes('guest') };
     });
-    check(ball.n === 86 && ball.right && ball.dim && ball.total === `${ball.seen}/86` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
+    check(ball.n === 88 && ball.right && ball.dim && ball.total === `${ball.seen}/88` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
     check(ball.secret && !ball.names, 'it should show a creature the player has not found as an outline, and name nobody');
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(74, 47, 138)', 'the ball should have a frame of its own');
     await shot('orb');
@@ -976,7 +977,7 @@ async function walk(name) {
     await go('map');
     check(await page.locator('.map-place.is-here').getAttribute('data-place') === 'plaza', 'on the map the Plaza should be where the player is');
     await page.locator('.map-place[data-place="outpost"]').click();
-    await page.waitForSelector('.world-ground[src="assets/world/ground.png"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Outpost should take the player back'));
+    await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Outpost should take the player back'));
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
     check(await dg('__dg.ui.scene') === 'outpost' && await page.locator('.place[data-place="chest"]').count() === 1 && await page.locator('.world').count() === 1, 'and the outpost should be whole again');
     await dg('__dg.store.sync()');
@@ -1038,7 +1039,7 @@ async function walk(name) {
         const woodsHere = fromWoods.places.find((p) => p.here);
         check(woodsHere?.id === 'forest' && woodsHere.shown, `from the Forest the map should open with the Forest in sight, where the player is (${JSON.stringify(woodsHere)})`);
         await page.locator('.map-place[data-place="outpost"]').click();
-        await page.waitForSelector('.world-ground[src="assets/world/ground.png"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Forest'));
+        await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Forest'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
         check(await page.locator('.wild, .buddy').count() === 0, 'and nothing of the Forest should be left in the outpost');
     }
