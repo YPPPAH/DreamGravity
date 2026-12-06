@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"542d0730865b3f670b63b7122234bd35136ef989fbfe1cc11f605dea6828f16a","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"874144df4d28cc3f28ed3ddfe196ed04f08f810360d2c26e03073c781c9ac529","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1447,7 +1447,7 @@ var LIST = [
   equipment("elemental_totem", "Elemental Totem", "any", { damage: 5, health: 12 }, "rare"),
   // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
   // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.
-  material("candy_cane", "Candy Cane", "any", "event"),
+  edition(material("candy_cane", "Candy Cane", "any", "event"), "First Winter"),
   edition(creature(
     "frost_stag",
     "Frost Stag",

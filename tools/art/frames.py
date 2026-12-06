@@ -527,12 +527,21 @@ def _stripes(c, rings, width):
             c.put(x, y, '#e8212e' if (x + y) // width % 2 == 0 else '#ffffff')
 
 
+def _confetti(c):
+    """Coloured dots scattered round the card."""
+    r = lcg(9)
+    cc = ('#ffd24a', '#3df2ff', '#ff5ab0', '#7dff5a', '#ffffff')
+    for k in range(60):
+        c.img.put(int(next(r) * CW), int(next(r) * CH), hx(cc[k % 5]))
+
+
 def t_event_a():
-    """Thin candy stripe; the rosette hangs inside the picture's top left corner."""
+    """Confetti round a thin candy stripe. (Each card wears the rosette of its own edition over the
+    picture's corner: the page draws it, from assets/icon/edition-<edition>.png.)"""
     c = Card()
+    _confetti(c)
     _event_base(c)
     _stripes(c, (1,), 2)
-    c.over.append((ROSETTE, ROS_PAL, 5, 11))
     tag(c, 'EVENT', '#2a1040', '#ff5ab0', ROS5, TAG_PAL)
     return c
 

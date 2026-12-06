@@ -396,7 +396,7 @@ const LIST = [
 
     // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
     // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.
-    material('candy_cane', 'Candy Cane', 'any', 'event'),
+    edition(material('candy_cane', 'Candy Cane', 'any', 'event'), 'First Winter'),
     edition(creature('frost_stag', 'Frost Stag', 'water', 31, 124,
         { name: 'Frost Charge', cost: 3, target: 'enemy', ai: 'always', effects: [hit(190), { op: 'status', to: 'target', id: 'weaken', turns: 2, power: 30 }] },
         { name: 'Winter Coat', mods: [{ mod: 'takePct', pct: -15 }], triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'First Winter'),

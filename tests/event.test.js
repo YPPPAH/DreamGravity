@@ -152,11 +152,16 @@ test('the shop: prices in snowflakes, the day\'s deal at half, limits for one wi
     assert.deepEqual(s.event.bought, { mutated: 5, starter: 7, material: 1, candy_cane: 1, frost_stag: 1, hat: 1, cocoa: 2, fury: 1 });
 });
 
-test('the event\'s cards: rarity Event, an edition, a level limit of 40, from the shop and the Forge only', () => {
+test('the event\'s cards: rarity Event, an edition, a level limit of 40, from the shop and the Forge only', async () => {
     const ids = CARD_IDS.filter((id) => CARDS[id].rarity === 'event');
     assert.deepEqual(ids, ['candy_cane', 'frost_stag', 'ginger_golem', 'peppermint_blade', 'yule_blessing']);
-    for (const id of ids) if (CARDS[id].kind !== 'material') assert.equal(CARDS[id].edition, 'First Winter', id);
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].edition).length, 4, 'only the event\'s cards carry an edition');
+    for (const id of ids) assert.equal(CARDS[id].edition, 'First Winter', id);
+    const { existsSync } = await import('node:fs');
+    const { editionIcon } = await import('../js/ui/card.js');
+    for (const ed of new Set(CARD_IDS.map((id) => CARDS[id].edition).filter(Boolean))) {
+        assert.ok(existsSync(new URL(`../assets/icon/${editionIcon(ed)}.png`, import.meta.url)), `${ed} has its rosette`);
+    }
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].edition).length, 5, 'only the event\'s cards carry an edition');
     assert.equal(maxLevelOf({ id: 'frost_stag' }), 40);
     assert.equal(maxLevelOf({ id: 'candy_cane' }), 1, 'a material has no levels, of whatever rarity');
     assert.equal(RARITY.event.weight, 0, 'no pack and no expedition gives one');

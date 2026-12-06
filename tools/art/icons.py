@@ -216,9 +216,31 @@ def _sleep():
     return _strip([[zed(*a)], [zed(*a), zed(*b)], [zed(*a), zed(*b), zed(*c)], [zed(*b), zed(*c)]], w, h)
 
 
+# ------------------------------------- editions, 9x12: the rosette an event's cards wear over their picture
+# One per edition (`edition` of a card in js/data/cards.js), named by it: 'First Winter' -> edition-first-winter.
+EDITIONS = {
+    'first-winter': ([
+        "..ooooo..",
+        ".oLLLLLo.",
+        "oLWLWLWLo",
+        "oLLWWWLLo",
+        "oLWWWWWLo",
+        "oLLWWWLLo",
+        ".oWLWLWo.",
+        "..ooooo..",
+        "..oRoRo..",
+        "..oRoRo..",
+        "..oRoRo..",
+        "..o.o.o..",
+    ], pal(o=O, L='#7cc8f4', W='#ffffff', R='#e8212e')),
+}
+
+
 def build():
     """{file name without .png: Img}"""
     out = {}
+    for name, (grid, p) in EDITIONS.items():
+        out[f'edition-{name}'] = _icon(grid, p, 9)
     for name, (grid, p, back) in EL_SMALL.items():
         out[f'el-{name}'] = _icon(grid, p, 6, back)
     for name, (grid, p) in EL_LARGE.items():

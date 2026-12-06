@@ -7,6 +7,9 @@ import { h, append, pix, icon, num } from './dom.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material' };
 
+/** The picture of an edition's rosette: 'First Winter' -> 'edition-first-winter'. */
+export const editionIcon = (edition) => `edition-${edition.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
 function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` }) {
     const rarity = RARITY[def.rarity];
     const c = rarity.colors;
@@ -18,13 +21,15 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
             '--c-shadow': c.topShadow === 'none' ? 'none' : `calc(var(--u) * 0.4) calc(var(--u) * 0.4) 0 ${c.topShadow || '#1a1020'}`,
         },
     });
-    el.append(
+    append(el, [
         pix(art, '', 'card-art'),
         pix(`assets/frame/${def.rarity}.png`, '', 'card-frame'),
         pix(`assets/icon/el-${def.element}.png`, T.elementNames[def.element], 'card-el'),
+        // an event's card wears its edition's rosette over the picture's corner (tools/art/icons.py)
+        def.edition ? Object.assign(pix(`assets/icon/${editionIcon(def.edition)}.png`, def.edition, 'card-edition'), { title: def.edition }) : null,
         h('span', { class: 'card-name' }, h('span', { class: 'card-name-text' }, def.name)),
         h('span', { class: 'card-tag' }, rarity.name),
-    );
+    ]);
     return el;
 }
 

@@ -18,6 +18,7 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
 
 .card-art { position: absolute; left: calc(4 * var(--u)); top: calc(11 * var(--u)); width: calc(48 * var(--u)); height: calc(36 * var(--u)); }
 .card-frame { position: absolute; left: calc(-8 * var(--u)); top: calc(-12 * var(--u)); width: calc(72 * var(--u)); height: calc(94 * var(--u)); pointer-events: none; }
+.card-edition { position: absolute; left: calc(5 * var(--u)); top: calc(11 * var(--u)); width: calc(9 * var(--u)); height: calc(12 * var(--u)); }
 .card-el { position: absolute; left: calc(46 * var(--u)); top: calc(4 * var(--u)); width: calc(6 * var(--u)); height: calc(6 * var(--u)); }
 
 .card-value {
