@@ -249,25 +249,46 @@ test('levels: XP per level follows the power curve and never caps', () => {
     assert.ok(xpForNext(100) < xpForNext(50) * 4, 'slower than doubling');
 });
 
+/** A stat worked out whole, rounded down once at the end: what the card shows. */
+const exactStat = (id, key, quality, level = 1, mutPct = 100) => Math.floor(CARDS[id].base[key] * (1 + (T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100) * mutPct / 100 * (1 + T.level.statPct * (level - 1) / 100) + 1e-9);
+
 test('stats grow 8% of the roll per level, and the value is the roll and the rarity', () => {
     const fox = made('ember_fox', 40);
     const rolled = rolledStats(fox);
     assert.deepEqual(statsOf(fox), rolled);
     assert.equal(valueOf(fox), Math.floor(rolled.damage * T.value.damage + rolled.health * T.value.health));
     const fox11 = { ...fox, xp: totalXpFor(11) };
-    assert.deepEqual(statsOf(fox11), { damage: Math.floor(rolled.damage * 1.8), health: Math.floor(rolled.health * 1.8) });
+    assert.deepEqual(statsOf(fox11), { damage: exactStat('ember_fox', 'damage', 40, 11), health: exactStat('ember_fox', 'health', 40, 11) });
     assert.equal(valueOf(fox11), valueOf(fox), 'levels do not move the value');
     assert.ok(valueOf(made('ember_fox', 90)) > valueOf(fox), 'a better quality is worth more');
     assert.ok(valueOf({ ...fox, q: { damage: 90, health: 40 } }) > valueOf(fox) && valueOf({ ...fox, q: { damage: 40, health: 90 } }) > valueOf(fox), 'and so is a better quality of either stat');
     // "31 of 32": the best roll there is, at the card's own level
     const { damage: [, dhi], health: [, hhi] } = CARDS.ember_fox.stats;
     assert.deepEqual(bestStatsOf(fox), { damage: dhi, health: hhi });
-    assert.deepEqual(bestStatsOf(fox11), { damage: Math.floor(dhi * 1.8), health: Math.floor(hhi * 1.8) });
+    assert.deepEqual(bestStatsOf(fox11), { damage: exactStat('ember_fox', 'damage', 100, 11), health: exactStat('ember_fox', 'health', 100, 11) });
+    assert.ok(bestStatsOf(fox11).damage >= Math.floor(dhi * 1.8) && bestStatsOf(fox11).health >= Math.floor(hhi * 1.8));
     assert.deepEqual(bestStatsOf(made('ember_fox', 100)), statsOf(made('ember_fox', 100)));
     assert.deepEqual(bestStatsOf({ ...fox, q: { damage: 3, health: 97 } }), bestStatsOf(fox), 'the best there is does not depend on the card\'s own rolls');
     for (const id of CARD_IDS) {
         const card = mint(id, makeRng(3), 1, 0);
         for (const [key, value] of Object.entries(statsOf(card))) assert.ok(value <= bestStatsOf(card)[key], `${id} ${key}`);
+    }
+    // rounded once, at the end: a quality of 99 is under the best by what one point of quality is worth
+    // there, and a point more at most (a level 12 Phoenix Plume of health quality 99 showed "22 of 24"
+    // when each step was rounded)
+    const plume = { id: 'phoenix_plume', n: 1, q: { damage: 99, health: 99 }, xp: totalXpFor(12), at: 0 };
+    assert.deepEqual([statsOf(plume).health, bestStatsOf(plume).health], [24, 24]);
+    for (const id of CARD_IDS.filter((x) => statKeys(x).length)) {
+        for (const level of [1, 12, 25, 40]) {
+            const card = { id, n: 1, q: evenQuality(id, 99), xp: totalXpFor(level), at: 0 };
+            if (levelOf(card.xp) !== level) continue;
+            const best = bestStatsOf(card);
+            const grows = 1 + (CARDS[id].kind === 'blessing' ? T.level.blessingPct : T.level.statPct) * (level - 1) / 100;
+            for (const [key, value] of Object.entries(statsOf(card))) {
+                const worth = CARDS[id].base[key] * (T.roll.maxPct - T.roll.minPct) / 100 / 100 * grows;      // one point of quality
+                assert.ok(best[key] - value <= worth + 1, `${id} ${key} at level ${level}: ${value} of ${best[key]}`);
+            }
+        }
     }
 });
 
@@ -599,7 +620,8 @@ test('a golden card has 1.25 times a plain card\'s stats and a rainbow card 1.5 
         const base = rolledStats(plain);
         for (const [m, pct] of [['gold', 125], ['rainbow', 150]]) {
             const card = { ...plain, m };
-            assert.deepEqual(rolledStats(card), { damage: Math.floor(base.damage * pct / 100), health: Math.floor(base.health * pct / 100) });
+            assert.deepEqual(rolledStats(card), { damage: exactStat('ember_fox', 'damage', 40, 1, pct), health: exactStat('ember_fox', 'health', 70, 1, pct) });
+            assert.ok(rolledStats(card).damage >= Math.floor(base.damage * pct / 100));
             assert.ok(statsOf(card).damage > statsOf(plain).damage && statsOf(card).health > statsOf(plain).health);
             assert.ok(valueOf(card) > valueOf(plain), 'its value number says so too');
             assert.ok(unitOf(card).maxHp > unitOf(plain).maxHp && unitOf(card).dmg > unitOf(plain).dmg, 'and it fights with them');

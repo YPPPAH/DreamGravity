@@ -147,21 +147,27 @@ export function qualityOf(card) {
 /** The card's variation, { id, name, statPct }, or null for a plain card. */
 export const mutationOf = (card) => (card.m && T.mutations[card.m] ? { id: card.m, ...T.mutations[card.m] } : null);
 
+// A stat is worked out whole and rounded down once, at the end: base, times what its quality adds,
+// times a golden or rainbow card's share, times what its level adds. (Rounding after each step made a
+// quality of 99 show a couple of points under the best on a small stat at a high level.)
+// (the tiny bit added keeps a product that is a whole number from falling under it by a rounding error)
+const whole = (x) => Math.floor(x + 1e-9);
+const qualityTimes = (quality) => (100 + T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100;
+
 /** The card's stats as rolled, before any level. A golden or rainbow card's count for more. */
 export function rolledStats(card) {
     const pct = mutationOf(card)?.statPct ?? 100;
-    return Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, Math.floor(rolledStat(base, card.q[key]) * pct / 100)]));
+    return Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, whole(base * qualityTimes(card.q[key]) * pct / 100)]));
 }
-
-const grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) / 100);
 
 /** The card's stats at its current level. Creatures and equipment grow 8% a level, blessings 2%. */
 export function statsOf(card) {
     const def = CARDS[card.id];
     const level = cardLevel(card);
     const pct = def.kind === 'blessing' ? T.level.blessingPct : T.level.statPct;
+    const mut = mutationOf(card)?.statPct ?? 100;
     const out = {};
-    for (const [key, rolled] of Object.entries(rolledStats(card))) out[key] = grow(rolled, level, pct);
+    for (const [key, base] of Object.entries(def.base)) out[key] = whole(base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1)) / 100);
     return out;
 }
 

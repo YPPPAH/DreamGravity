@@ -649,7 +649,9 @@ async function walk(name) {
         await shot('chest-items');
         const [plain, gold, rainbow] = looks;
         check(plain.layers === 0 && gold.layers === 2 && rainbow.layers === 2 && gold.blend === 'color', `a golden and a rainbow card should each have two layers of colour, a plain card none (${JSON.stringify(looks.map((l) => [l.m, l.layers, l.blend]))})`);
-        check(gold.stats.every((n, i) => n === Math.floor(plain.stats[i] * 1.25)) && rainbow.stats.every((n, i) => n === Math.floor(plain.stats[i] * 1.5)), `golden stats should be 1.25 times and rainbow 1.5 times the plain card's (${JSON.stringify(looks.map((l) => l.stats))})`);
+        // (the plain card's own number is rounded down already: the true one lies between it and the next)
+        const times = (card, f) => card.stats.every((n, i) => n >= Math.floor(plain.stats[i] * f) && n <= Math.floor((plain.stats[i] + 1) * f));
+        check(times(gold, 1.25) && times(rainbow, 1.5), `golden stats should be 1.25 times and rainbow 1.5 times the plain card's (${JSON.stringify(looks.map((l) => l.stats))})`);
         check(gold.shine === 1 && gold.sparks === 4 && gold.moves === 'none', 'a golden card should have its band of light and sparkles, and colours that stay as they are');
         check(rainbow.moves === 'card-hue' && rainbow.shine === 0 && rainbow.sparks === 0, `a rainbow card's colours should turn in place, with nothing crossing it (${rainbow.moves})`);
         check(/^Golden Ember Fox/.test(gold.label) && /^Rainbow Ember Fox/.test(rainbow.label) && /^Ember Fox/.test(plain.label), 'a variation should say so in its label');

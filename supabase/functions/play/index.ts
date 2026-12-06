@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7272cd079383094b62b0af4173ef045a10c58b1d8851d12f7f160f113658ae18","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"268762040ebc9c6ff942878d91ac28b287798ae6f9012d4738d97faa1cc7dcf7","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1616,17 +1616,19 @@ function mint(id, rng, serial, now) {
   return { id, n: serial, q, xp: 0, at: now };
 }
 var mutationOf = (card) => card.m && T.mutations[card.m] ? { id: card.m, ...T.mutations[card.m] } : null;
+var whole = (x) => Math.floor(x + 1e-9);
+var qualityTimes = (quality) => (100 + T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100;
 function rolledStats(card) {
   const pct = mutationOf(card)?.statPct ?? 100;
-  return Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, Math.floor(rolledStat(base, card.q[key]) * pct / 100)]));
+  return Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, whole(base * qualityTimes(card.q[key]) * pct / 100)]));
 }
-var grow = (base, level, pct) => Math.floor(base * (100 + pct * (level - 1)) / 100);
 function statsOf(card) {
   const def = CARDS[card.id];
   const level = cardLevel(card);
   const pct = def.kind === "blessing" ? T.level.blessingPct : T.level.statPct;
+  const mut = mutationOf(card)?.statPct ?? 100;
   const out = {};
-  for (const [key, rolled] of Object.entries(rolledStats(card))) out[key] = grow(rolled, level, pct);
+  for (const [key, base] of Object.entries(def.base)) out[key] = whole(base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1)) / 100);
   return out;
 }
 function valueOf(card) {
