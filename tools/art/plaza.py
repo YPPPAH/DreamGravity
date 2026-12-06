@@ -33,6 +33,7 @@ FLOOR = (SQUARE[0] + 2, 104, SQUARE[2] - 2, 318)                               #
 MEADOW = ((26, 36), (W - 26, 36), (W - 19, 110), (W - 17, 220), (W - 20, 334), (W // 2, 338), (20, 334), (17, 220), (19, 110))
 PAVING = ((SQUARE[0] + 8, 102), (SQUARE[2] - 8, 102), (SQUARE[2], 110), (SQUARE[2], 310), (SQUARE[2] - 8, 318), (SQUARE[0] + 8, 318), (SQUARE[0], 310), (SQUARE[0], 110))
 GATE = (OX + 146, OX + 174)            # the gap in the south wall
+MAT_AT = (OX + 148, 307)               # where the way out lies, in the gate
 
 #        id        name            sprite      canvas at   stands at   faces    not built yet
 PLACES = (
@@ -40,11 +41,11 @@ PLACES = (
     ('sell', 'Sell shop', 'sellshop', (OX + 170, 40), (OX + 204, 110), 'up', True),
     ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', True),
     ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', True),
-    # the way out: a mat in the gap of the south wall, as the Library's door has (it leads to the outpost)
-    ('gate', 'Way out', 'exitmat', (OX + 148, 307), (OX + 160, 314), 'down', False),
+    # the way out: in the gap of the south wall, set in the paving like the Library's door mat; it opens the world map
+    ('map', 'Way out', 'exitmat', MAT_AT, (OX + 160, 314), 'down', False),
 )
-TO = {'library': 'library', 'gate': 'outpost'}   # a place that leads to another place to walk around in (js/data/library.js)
-UNDER = {'gate'}                       # a place that lies on the ground: walkers are drawn over it
+TO = {'library': 'library'}            # a place that leads to another place to walk around in (js/data/library.js)
+UNDER = {'map'}                        # a place that lies on the ground: walkers are drawn over it
 ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], 228), 'up', False)
 # In winter the top row's right house is the event's shop (HOUSES[1]): the same house, a sign and lights on it.
 EVENT = ('event', 'Event Shop', 'eventshop', (OX + 224, 42), (OX + 247, 110), 'up', False)
@@ -665,20 +666,34 @@ def eventshop():
 
 
 def exitmat(snow=False):
-    """The way out of the Plaza: a mat in the gate with an arrow pointing out, as the Library's door has
-    (tools/art/library.py door). In winter, a little snow on its edge."""
+    """The way out of the Plaza: a patch of the square's own paving in the gate, its stones paler (as round
+    the middle) and in line with those round it, with an arrow pointing out cut into them. In winter,
+    snow lies on it as on the stones round it."""
+    ax, ay = MAT_AT
     im = Img(24, 12)
-    mat = rect(1, 1, 22, 10)
-    shade(im, mat, '#7a5a34', '#9c7a4c', '#5a3f22')
-    paint(im, rect(2, 2, 2, 9), '#c9a56f')
-    paint(im, rect(21, 2, 21, 9), '#c9a56f')
-    paint(im, rect(11, 2, 12, 5), GOLD_L)                                    # the arrow's shaft, then its head
-    for y, (a, b) in enumerate(((8, 15), (9, 14), (10, 13), (11, 12)), 6):
-        paint(im, rect(a, y, b, y), GOLD_L)
+
+    class Here:                                       # (the paving's pattern runs by the ground's own pixels)
+        @staticmethod
+        def put(x, y, c):
+            im.put(x - ax, y - ay, c)
+
+    cobbles(Here, [(ax + x, ay + y) for y in range(12) for x in range(24)], .75, grassy=False)
+    base = blend(col('#b7b0a2'), col('#d8c9a8'), .75)
+    cut, lit = blend(base, col('#3d384c'), .55), blend(base, col('#ffffff'), .45)
+    frame = rect(0, 0, 23, 11) - rect(1, 1, 22, 10)
+    paint(im, frame, blend(base, col('#5d5768'), .42))                       # set in the paving like one big stone
+    arrow = rect(11, 1, 12, 5) | {(x, y) for y, (a, b) in enumerate(((7, 16), (8, 15), (9, 14), (10, 13), (11, 12)), 5) for x in range(a, b + 1)}
+    for x, y in arrow:                                                       # cut in: dark, with light on its lower edge
+        if (x, y + 1) not in arrow:
+            im.put(x, y + 1, lit)
+    paint(im, arrow, cut)
     if snow:
-        for x in (1, 2, 3, 6, 7, 17, 18, 20, 21, 22):
-            im.put(x, 1, SNOW if x % 3 else SNOW_L)
-    return outline(im, '#3a2416')
+        rnd = lcg(808)
+        for y in range(12):
+            for x in range(24):
+                if (x, y) not in arrow and next(rnd) < (.35 if x < 2 or x > 21 else .06):
+                    im.put(x, y, SNOW if next(rnd) < .7 else SNOW_L)
+    return im
 
 
 # ------------------------------------------------------------- putting it down

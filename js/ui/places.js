@@ -86,7 +86,7 @@ export function worldInfo(save) {
         farm: { status: save.farm.on ? `${num(save.farm.wins)} ${save.farm.wins === 1 ? 'game' : 'games'} won in stage ${num(save.farm.stage)}` : 'Stopped', plate: { mark: save.farm.on ? 'fight' : 'sleep' } },
         map: { status: 'World map' },
         // the Plaza
-        library: { status: 'Go in' }, gate: { status: 'To the outpost' }, sell: SOON, market: SOON, ranks: SOON,
+        library: { status: 'Go in' }, sell: SOON, market: SOON, ranks: SOON,
         // the Library's inside
         book: { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },
