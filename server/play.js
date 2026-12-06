@@ -53,7 +53,7 @@ const MOVES = {
     forestFight: ['spot', 'gen'],
     forestClaim: ['boss', 'attempt'],
     pickGift: ['scene', 'slot', 'gen'],
-    eventBuy: ['item', 'element'],
+    eventBuy: ['item'],
     useItem: ['item', 'uid'],
     readLetters: [],
     seePlace: ['place'],

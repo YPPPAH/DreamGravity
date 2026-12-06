@@ -30,7 +30,7 @@ function packsTab() {
         packImg(id),
         h('div', { class: 'wiki-pack-text' },
             h('h2', { class: 'head head--small' }, pack.name),
-            h('p', { class: 'fact-line' }, big(packSize(id)), ' creatures, each of another element',
+            h('p', { class: 'fact-line' }, big(packSize(id)), pack.holds.material ? ' materials, every element as likely' : ' creatures, each of another element',
                 pack.price != null ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)}`, unlockLevel(id) > 1 ? ` · from level ${unlockLevel(id)}` : null] : ' · not sold'),
             h('div', { class: 'wiki-odds' }, packOdds(id).map(([r, pct]) => tag(r, `${RARITY[r].name} ${share(pct)}`))),
             pack.mutation ? h('div', { class: 'wiki-odds' }, Object.entries(pack.mutation).map(([m, pct]) => h('span', { class: `odds-tag odds-tag--${m}` }, `${T.mutations[m].name} ${pct}%`))) : null,

@@ -4,7 +4,7 @@ import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { mint, serialGiver, countOf, statKeys } from './cards.js';
 
-const KINDS = ['creature', 'equipment', 'blessing'];
+const KINDS = ['creature', 'equipment', 'blessing', 'material'];      // (in this order: a pack's rolls come out the same as before materials)
 
 function packOf(packId) {
     const pack = T.packs[packId];
@@ -36,7 +36,8 @@ function rollDesign(rng, pool, odds) {
 }
 
 /**
- * Creatures first, each of a different element while the elements last, then equipment, then blessings.
+ * Creatures first, each of a different element while the elements last, then equipment, then blessings,
+ * then materials (each design of the rarity as likely as the others).
  * Last, in a few packs, the extra card: it comes on top of what the pack holds.
  */
 function rollDesigns(pack, rng) {

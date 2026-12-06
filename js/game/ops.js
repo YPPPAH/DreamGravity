@@ -201,7 +201,7 @@ export function recipeState(save, recipeId) {
 export function mintPlan(save, op, now = 0) {
     if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
     if (op.type === 'eventBuy') {
-        const id = shopCard(shopItem(eventAt(now), op.item), op.element);
+        const id = shopCard(shopItem(eventAt(now), op.item));
         return id ? [countOf(id)] : [];
     }
     if (op.type === 'craft') return T.recipes[op.recipe] ? [countOf(T.recipes[op.recipe].makes)] : [];
@@ -239,16 +239,8 @@ function forestXp(s, stage, wins, now) {
 
 // ------------------------------------------------------------------ the event (js/game/event.js)
 
-/** The material of an element (not an event's). */
-const materialOf = (element) => Object.values(CARDS).find((d) => d.kind === 'material' && d.rarity === 'junk' && d.element === element)?.id || null;
-
-/** The card a thing of the event's shop creates (a material: of `element`), or null for one that creates none. */
-function shopCard(item, element) {
-    if (!item) return null;
-    if (item.kind === 'card') return item.card;
-    if (item.kind === 'material') return T.elements.includes(element) ? materialOf(element) : null;
-    return null;
-}
+/** The card a thing of the event's shop creates, or null for one that creates none. */
+const shopCard = (item) => (item?.kind === 'card' ? item.card : null);
 
 /**
  * Ends the save's event once it is over at `now`: each of its currency left becomes coins, and a letter
@@ -636,8 +628,8 @@ function run(s, op, ctx) {
             } else if (item.kind === 'item') {
                 s.items[item.item] = (s.items[item.item] || 0) + 1;
             } else {
-                const id = shopCard(item, op.element);
-                if (!id) throw new Error('Pick an element.');
+                const id = shopCard(item);
+                if (!id) throw new Error('That cannot be bought.');
                 const rng = makeRng(hashSeed(s.seed, 'event-buy', s.counters.buy || 0));
                 s.counters.buy = (s.counters.buy || 0) + 1;
                 const giver = serialGiver(s.serials, op.serials || null);

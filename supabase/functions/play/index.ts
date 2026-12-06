@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"47aab1829ea38672cd32a2d34594944e445cc14f666926eee425df0bf4769776","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"f50b6dd6b02fd729087f569e1eecc4b17492aeef2ca59c013b367171b551b4d9","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -79,7 +79,9 @@ var T = {
     advanced: { name: "Advanced Pack", price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: "junk", pct: 4 } },
     mutated: { name: "Mutated Starter Pack", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
     mutated_beginner: { name: "Mutated Beginner Pack", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
-    mutated_advanced: { name: "Mutated Advanced Pack", price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } }
+    mutated_advanced: { name: "Mutated Advanced Pack", price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
+    // crafting materials: each one of the elements' materials, all as likely (the Event Shop sells it)
+    materials: { name: "Materials Pack", price: null, holds: { material: 3 }, odds: { junk: 100 } }
   },
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -121,7 +123,7 @@ var T = {
         { id: "starter", kind: "pack", pack: "starter", price: 20 },
         { id: "beginner", kind: "pack", pack: "beginner", price: 30 },
         { id: "advanced", kind: "pack", pack: "advanced", price: 60 },
-        { id: "material", kind: "material", price: 15 },
+        { id: "materials", kind: "pack", pack: "materials", price: 40 },
         { id: "candy_cane", kind: "card", card: "candy_cane", price: 25 },
         { id: "hat", kind: "hat", hat: "santa", price: 150, limit: 1 },
         { id: "cocoa", kind: "item", item: "cocoa", price: 30 },
@@ -2122,7 +2124,7 @@ function migrate(raw, extra = {}) {
 }
 
 // js/game/packs.js
-var KINDS = ["creature", "equipment", "blessing"];
+var KINDS = ["creature", "equipment", "blessing", "material"];
 function packOf(packId) {
   const pack = T.packs[packId];
   if (!pack) throw new Error(`unknown pack: ${packId}`);
@@ -2969,7 +2971,7 @@ function farmRun(s, span = [0, 0]) {
 function mintPlan(save, op, now = 0) {
   if (op.type === "openPack" && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
   if (op.type === "eventBuy") {
-    const id = shopCard(shopItem(eventAt(now), op.item), op.element);
+    const id = shopCard(shopItem(eventAt(now), op.item));
     return id ? [countOf(id)] : [];
   }
   if (op.type === "craft") return T.recipes[op.recipe] ? [countOf(T.recipes[op.recipe].makes)] : [];
@@ -3002,13 +3004,7 @@ function forestXp(s, stage, wins, now) {
   }
   return got;
 }
-var materialOf2 = (element) => Object.values(CARDS).find((d) => d.kind === "material" && d.rarity === "junk" && d.element === element)?.id || null;
-function shopCard(item, element) {
-  if (!item) return null;
-  if (item.kind === "card") return item.card;
-  if (item.kind === "material") return T.elements.includes(element) ? materialOf2(element) : null;
-  return null;
-}
+var shopCard = (item) => item?.kind === "card" ? item.card : null;
 function settleEvent(s, now) {
   const rec = s.event;
   if (!rec || eventAt(now)?.id === rec.id) return null;
@@ -3389,8 +3385,8 @@ function run2(s, op, ctx) {
       } else if (item.kind === "item") {
         s.items[item.item] = (s.items[item.item] || 0) + 1;
       } else {
-        const id = shopCard(item, op.element);
-        if (!id) throw new Error("Pick an element.");
+        const id = shopCard(item);
+        if (!id) throw new Error("That cannot be bought.");
         const rng = makeRng(hashSeed(s.seed, "event-buy", s.counters.buy || 0));
         s.counters.buy = (s.counters.buy || 0) + 1;
         const giver = serialGiver(s.serials, op.serials || null);
@@ -3466,7 +3462,7 @@ var MOVES = {
   forestFight: ["spot", "gen"],
   forestClaim: ["boss", "attempt"],
   pickGift: ["scene", "slot", "gen"],
-  eventBuy: ["item", "element"],
+  eventBuy: ["item"],
   useItem: ["item", "uid"],
   readLetters: [],
   seePlace: ["place"]

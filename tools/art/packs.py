@@ -65,6 +65,18 @@ def _emblem_gem(img, cx, cy, *_):
     img.blit(g, pal(o='#0e3a3a', W='#ffffff', L='#7ff0e0', D='#2fa8a0'), cx - 5, cy - 4)
 
 
+def _emblem_elements(img, cx, cy, *_):
+    """Four small stones in a diamond, one of each element's colour: a little of every material."""
+    for (dx, dy), c, d in (((0, -5), '#f0704a', '#a8321e'), ((5, 0), '#6fb0ff', '#2f5fa8'), ((0, 5), '#7fc85a', '#3f7a2a'), ((-5, 0), '#e6eef8', '#9aaac0')):
+        for x in range(-3, 4):
+            for y in range(-3, 4):
+                r = abs(x) + abs(y)
+                if r == 3:
+                    img.put(cx + dx + x, cy + dy + y, O)
+                elif r < 3:                                   # lit from the upper left, shaded lower right
+                    img.put(cx + dx + x, cy + dy + y, '#ffffff' if (x, y) in ((-1, -1), (-1, 0), (0, -1)) else d if x + y >= 1 else c)
+
+
 def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
     img = Img(W, H)
     body_c, dark_c, light_c, trim_c = hx(body), hx(dark), hx(light), hx(trim)
@@ -117,7 +129,7 @@ MUTATED = '#ffd24a'
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced']
+IN_GAME = ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials']
 
 
 def build():
@@ -129,6 +141,7 @@ def build():
         'mutated': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', MUTATED, _emblem_mutation),
         'mutated_beginner': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', MUTATED, _emblem_mutation),
         'mutated_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', MUTATED, _emblem_mutation),
+        'materials': lambda: pack('#8a6a44', '#4f3a22', '#c49c68', PLAIN, _emblem_elements),
         'fire': lambda: pack('#c8382a', '#7a1c1c', '#f0704a', PLAIN, _emblem_flame),
         'water': lambda: pack('#2f6fc8', '#1b3f86', '#6fb0ff', PLAIN, _emblem_drop),
         'earth': lambda: pack('#3f8a3a', '#1f5a2a', '#7fc85a', PLAIN, _emblem_leaf),

@@ -79,6 +79,8 @@ export const T = {
         mutated: { name: 'Mutated Starter Pack', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
         mutated_beginner: { name: 'Mutated Beginner Pack', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
         mutated_advanced: { name: 'Mutated Advanced Pack', price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
+        // crafting materials: each one of the elements' materials, all as likely (the Event Shop sells it)
+        materials: { name: 'Materials Pack', price: null, holds: { material: 3 }, odds: { junk: 100 } },
     },
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -121,7 +123,7 @@ export const T = {
                 { id: 'starter', kind: 'pack', pack: 'starter', price: 20 },
                 { id: 'beginner', kind: 'pack', pack: 'beginner', price: 30 },
                 { id: 'advanced', kind: 'pack', pack: 'advanced', price: 60 },
-                { id: 'material', kind: 'material', price: 15 },
+                { id: 'materials', kind: 'pack', pack: 'materials', price: 40 },
                 { id: 'candy_cane', kind: 'card', card: 'candy_cane', price: 25 },
                 { id: 'hat', kind: 'hat', hat: 'santa', price: 150, limit: 1 },
                 { id: 'cocoa', kind: 'item', item: 'cocoa', price: 30 },

@@ -859,7 +859,7 @@ test('every card in the set can be put in a squad and fought with', () => {
 });
 
 test('the advent calendar: a door for each day up to today, a pack behind it by the calendar\'s chances, missed days included', () => {
-    assert.deepEqual(Object.keys(T.advent.packs), Object.keys(T.packs), 'every pack can be in a present');
+    assert.deepEqual(Object.keys(T.advent.packs), Object.keys(T.packs).filter((id) => T.packs[id].holds.creature), 'every pack of creatures can be in a present');
     assert.equal(Object.values(T.advent.packs).reduce((a, b) => a + b, 0), 100, 'the chances are parts of a hundred');
     assert.deepEqual(adventOdds(), Object.entries(T.advent.packs));
     assert.deepEqual(adventDay('2026-12-04'), { year: 2026, day: 4 });

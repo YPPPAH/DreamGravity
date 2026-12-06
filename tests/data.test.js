@@ -334,7 +334,7 @@ test('attachments add to their creature, half as much again when the element mat
 });
 
 test('packs: three for sale and three that are won, their size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced']);
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials']);
     assert.deepEqual([T.packs.advanced.name, T.packs.advanced.price > T.packs.beginner.price], ['Advanced Pack', true]);
     // the better packs open with the player's level, the second one early; the first is open from the start
     assert.deepEqual([T.player.unlocks.starter, T.player.unlocks.beginner < T.player.unlocks.advanced, T.player.unlocks.beginner <= 5], [undefined, true, true]);
@@ -391,7 +391,7 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
         }
         // what the shop shows: the rarities that have a creature today, as written, in parts of a hundred
         const odds = packOdds(id);
-        const live = written.filter(([r]) => CARD_IDS.some((c) => CARDS[c].kind === 'creature' && CARDS[c].rarity === r));
+        const live = written.filter(([r]) => CARD_IDS.some((c) => pack.holds[CARDS[c].kind] > 0 && CARDS[c].rarity === r));
         const all = live.reduce((sum, [, n]) => sum + n, 0);
         assert.deepEqual(odds, live.map(([r, n]) => [r, n * 100 / all]), `${id}: the odds of the rarities that exist, as they are written, in parts of a hundred`);
         assert.ok(Math.abs(odds.reduce((sum, [, pct]) => sum + pct, 0) - 100) < 1e-9);
@@ -426,7 +426,7 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
 test('a pack holds what its recipe says, and its creatures are of different elements', () => {
     for (const id of Object.keys(T.packs)) {
         const { holds } = T.packs[id];
-        const want = ['creature', 'equipment', 'blessing'].flatMap((kind) => Array(holds[kind] || 0).fill(kind));
+        const want = ['creature', 'equipment', 'blessing', 'material'].flatMap((kind) => Array(holds[kind] || 0).fill(kind));
         if (T.packs[id].price != null) assert.ok(holds.creature >= 3, 'a pack that is sold has to fill a squad');
         let extras = 0;
         for (let seed = 0; seed < 300; seed++) {
@@ -678,4 +678,22 @@ test('the stats before rounding: the whole stat is them rounded down, and a bett
     }
     for (const key of Object.keys(CARDS.ember_fox.base)) assert.ok(exactStatsOf(hi)[key] > exactStatsOf(lo)[key], `${key}: 100 beats 99 before rounding`);
     assert.deepEqual(bestExactOf(lo), exactStatsOf(hi));
+});
+
+test('the Materials Pack: three materials, each element as likely, nothing else', () => {
+    assert.equal(packSize('materials'), 3);
+    const seen = {};
+    let serials = {};
+    for (let no = 1; no <= 800; no++) {
+        const out = openPack('materials', { seed: 9, packNo: no, serials, now: 0 });
+        serials = out.serials;
+        assert.equal(out.cards.length, 3);
+        for (const c of out.cards) {
+            assert.equal(CARDS[c.id].kind, 'material');
+            assert.equal(CARDS[c.id].rarity, 'junk', 'no event material in it');
+            seen[c.id] = (seen[c.id] || 0) + 1;
+        }
+    }
+    assert.deepEqual(Object.keys(seen).sort(), ['charcoal', 'driftwood', 'feather', 'pebble']);
+    for (const [id, n] of Object.entries(seen)) assert.ok(n > 2400 * 0.2 && n < 2400 * 0.3, `${id}: ${n} of 2400, near a quarter`);
 });

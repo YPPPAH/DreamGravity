@@ -100,7 +100,7 @@ test('a gift picked up: its snowflakes go to the player, only while an event is 
 
 test('the shop: prices in snowflakes, the day\'s deal at half, limits for one winter, no level asked', () => {
     const ev = eventAt(WINTER);
-    assert.deepEqual(ev.shop.map((x) => x.id), ['mutated', 'mutated_beginner', 'mutated_advanced', 'starter', 'beginner', 'advanced', 'material', 'candy_cane', 'hat', 'cocoa', 'fury', 'luck', 'study']);
+    assert.deepEqual(ev.shop.map((x) => x.id), ['mutated', 'mutated_beginner', 'mutated_advanced', 'starter', 'beginner', 'advanced', 'materials', 'candy_cane', 'hat', 'cocoa', 'fury', 'luck', 'study']);
     // the deal: one thing a day, the same for everyone, and over the winter many of them
     const days = Array.from({ length: 57 }, (_, i) => new Date(ev.start + i * DAY).toISOString().slice(0, 10));
     assert.equal(dealOf(ev, days[3]), dealOf(eventAt(WINTER + 5 * DAY), days[3]));
@@ -137,17 +137,17 @@ test('the shop: prices in snowflakes, the day\'s deal at half, limits for one wi
     assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'hat' }, ctxAt(NOW)), /You need \d+ more snowflakes/);
     assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'nothing' }, ctxAt(NOW)), /no such thing/);
     assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'starter' }, ctxAt(SPRING)), /shop is closed/);
-    // cards: a material of the element picked, a Candy Cane
-    assert.throws(() => buy('material'), /Pick an element/);
-    const made = (item, extra) => { const uid = buy(item, extra).cards[0].uid; return s.cards[uid].id; };
-    assert.equal(made('material', { element: 'air' }), 'feather');
+    // a Materials Pack goes to the chest; a Candy Cane is a card at once
+    buy('materials');
+    assert.equal(s.packs.materials, 1);
+    const made = (item) => { const uid = buy(item).cards[0].uid; return s.cards[uid].id; };
     assert.equal(made('candy_cane'), 'candy_cane');
     // the hat goes on at once; things to use go to the items
     buy('hat');
     assert.equal(s.hat, 'santa');
     buy('cocoa'); buy('cocoa'); buy('fury');
     assert.deepEqual(s.items, { cocoa: 2, fury: 1 });
-    assert.deepEqual(s.event.bought, { mutated: 5, starter: 7, material: 1, candy_cane: 1, hat: 1, cocoa: 2, fury: 1 });
+    assert.deepEqual(s.event.bought, { mutated: 5, starter: 7, materials: 1, candy_cane: 1, hat: 1, cocoa: 2, fury: 1 });
     assert.throws(() => buy('hat'), /bought all|on already/);
 });
 
