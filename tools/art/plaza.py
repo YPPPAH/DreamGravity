@@ -58,10 +58,10 @@ for _i, (_x, _y) in enumerate(BENCHES):
     FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)
 for _i, (_x, _y) in enumerate(LAMPS):
     FEET[f'lamp-{_i}'] = (_x + 3, _y + 19, _x + 6, _y + 22)
-# firs: where the trunk meets the ground, how tall. Behind and between the side houses, behind the top row, along the bottom.
-SIDE_FIRS = tuple((x, y, 28 + (i * 5) % 7) for i, (x, y) in enumerate(
-    [(34, 120), (88, 166), (30, 196), (90, 232), (36, 268), (60, 318), (30, 316), (88, 304),
-     (W - 34, 120), (W - 88, 166), (W - 30, 196), (W - 90, 232), (W - 36, 268), (W - 60, 318), (W - 30, 316), (W - 88, 304), (62, 100), (W - 62, 100)]))
+# firs: where the trunk meets the ground, how tall. Beside the side houses (never on one: check_firs), behind the
+# top row, below the side rows, along the bottom. The right side is the left one mirrored.
+_LEFT_FIRS = [(34, 120), (24, 196), (28, 268), (30, 318), (58, 328), (86, 328), (62, 100)]
+SIDE_FIRS = tuple((x, y, 28 + (i * 5) % 7) for i, (x, y) in enumerate(_LEFT_FIRS + [(W - x, y) for x, y in _LEFT_FIRS]))
 BACK_FIRS = tuple((x, 60 + (i * 5) % 9, 30 + (i * 3) % 8) for i, x in enumerate(range(30, W - 26, 15)))
 FRONT_FIRS = tuple((x, 357 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, W - 18, 17)))
 SNOW, SNOW_L, SNOW_D = '#e4ecf6', '#ffffff', '#b9c8dc'
@@ -717,6 +717,17 @@ def walk_rows():
     return rows
 
 
+def check_firs():
+    """Stops if a fir beside the houses would stand on one: the house is drawn over it, as if the tree grew out of it."""
+    for x, y, tall in SIDE_FIRS:
+        im = fir(500 + x + y, tall, True)
+        box = (x - im.w // 2, y - im.h, x - im.w // 2 + im.w, y)
+        for hx_, hy, mirrored in HOUSES:
+            house = townhouse('#eadcb6', '#c9b68a', ('#b5523a', '#d9805c', '#8a3a2a', '#5f2620'), True, mirrored)
+            if box[0] < hx_ + house.w and hx_ < box[2] and box[1] < hy + house.h and hy < box[3]:
+                sys.exit(f'plaza: the fir at {(x, y)} would stand on the house at {(hx_, hy)}')
+
+
 def check_layout(rows, places, front):
     def is_open(x, y):
         return 0 <= y // CELL < len(rows) and 0 <= x // CELL < len(rows[0]) and rows[y // CELL][x // CELL] == '1'
@@ -822,6 +833,7 @@ def build(root, sheets):
     """Draws everything, writes js/data/plaza.js, and returns one line saying what was made."""
     out_dir = os.path.join(root, 'assets', 'plaza')
     os.makedirs(out_dir, exist_ok=True)
+    check_firs()
     rows = walk_rows()
     hero, shade_ = hero_sheet('teal'), shadow()
     wanted, seasons, reached = {}, {}, 0
