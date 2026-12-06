@@ -781,16 +781,32 @@ async function walk(name) {
     await page.waitForTimeout(200);
     const heroAtFire = await page.evaluate(() => ({ flipped: !!document.querySelector('.actor--me .actor-clip.is-flipped'), hero: window.__dg.world.hero }));
     check(heroAtFire.flipped, 'at the campfire the hero should stand beside it and look at it');
-    const mapPlaces = await page.evaluate(() => [...document.querySelectorAll('.map-place')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.place, soon: el.classList.contains('is-soon'), here: el.classList.contains('is-here'), in: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, w: b.width }; }));
-    check(JSON.stringify(mapPlaces.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['pond', false, true], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false]]), `the map should show the Outpost, the Plaza and the Forest to go to, and two places as coming soon (${JSON.stringify(mapPlaces)})`);
-    check(mapPlaces.every((p) => p.in && p.w >= 30), `every place of the map should be on screen and large enough to press (${JSON.stringify(mapPlaces)})`);
-    const mapLabels = await page.evaluate(() => [...document.querySelectorAll('.map-label')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(JSON.stringify(mapLabels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'FISHING POND COMING SOON', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE']), `each place of the map should have its name plate (${JSON.stringify(mapLabels.map((l) => l.text))})`);
-    const mapClash = mapLabels.flatMap((a, i) => mapLabels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
-    check(!mapClash.length, `the map's name plates should not cover each other (${mapClash.join(', ')})`);
-    check(mapLabels.every((l) => l.l >= 0 && l.r <= SIZES[name].width), `and should be whole on screen (${JSON.stringify(mapLabels.filter((l) => l.l < 0 || l.r > SIZES[name].width).map((l) => l.text))})`);
+    // what the map shows: the places in its window, each whole on screen, and their plates (only those shown)
+    const mapView = () => page.evaluate(() => {
+        const box = document.querySelector('.map-view').getBoundingClientRect();
+        const inside = (b) => b.left >= box.left - 1 && b.right <= box.right + 1 && b.top >= box.top - 1 && b.bottom <= box.bottom + 1;
+        const places = [...document.querySelectorAll('.map-place')].map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.place, soon: el.classList.contains('is-soon'), here: el.classList.contains('is-here'), shown: inside(b) && !el.inert, in: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, w: b.width }; });
+        const labels = [...document.querySelectorAll('.map-label')].filter((el) => !el.inert).map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom, inside: inside(b) }; });
+        const z = document.querySelector('.map-zoom').getBoundingClientRect();
+        return { places, labels, zoom: { label: document.querySelector('.map-zoom').getAttribute('aria-label'), w: z.width, h: z.height }, width: box.width, far: document.querySelector('.map-view').classList.contains('is-far') };
+    });
+    const mapClash = (labels) => labels.flatMap((a, i) => labels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
+    const mapNear = await mapView();
+    check(!mapNear.far && JSON.stringify(mapNear.places.map((p) => [p.id, p.here, p.soon, p.shown])) === JSON.stringify([['outpost', true, false, true], ['pond', false, true, true], ['plaza', false, false, true], ['neighborhood', false, true, true], ['forest', false, false, false]]), `the map should open on the near land: the Outpost and the Plaza to go to, two places coming soon, the Forest beyond its edge (${JSON.stringify(mapNear.places)})`);
+    check(mapNear.places.filter((p) => p.shown).every((p) => p.in && p.w >= 30), `every place shown should be on screen and large enough to press (${JSON.stringify(mapNear.places)})`);
+    check(JSON.stringify(mapNear.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'FISHING POND COMING SOON', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON']), `each place shown should have its name plate (${JSON.stringify(mapNear.labels.map((l) => l.text))})`);
+    check(!mapClash(mapNear.labels).length && mapNear.labels.every((l) => l.inside), `the map's name plates should not cover each other, and stay in the map (${mapClash(mapNear.labels).join(', ')})`);
+    check(mapNear.zoom.label === 'Zoom out: the whole land' && mapNear.zoom.w <= 24 && mapNear.zoom.h <= 24, `a small button should zoom out (${JSON.stringify(mapNear.zoom)})`);
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the map should not make the page wider than the screen');
     await shot('world-map');
+    await page.locator('.map-zoom').click();
+    const mapFar = await mapView();
+    check(mapFar.far && mapFar.places.every((p) => p.shown && p.in && p.w >= 24), `zoomed out, every place should be shown, on screen and large enough to press (${JSON.stringify(mapFar.places)})`);
+    check(JSON.stringify(mapFar.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST', 'FISHING POND', 'PLAZA', 'NEIGHBORHOOD', 'FOREST']) && !mapClash(mapFar.labels).length && mapFar.labels.every((l) => l.inside), `zoomed out, the plates should say only the names, apart and inside the map (${JSON.stringify(mapFar.labels)})`);
+    check(mapFar.zoom.label === 'Zoom in' && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'and the button should zoom back in, with the page no wider than the screen');
+    await shot('world-map-far');
+    await page.locator('.map-zoom').click();
+    check(!(await mapView()).far, 'the button should zoom back in');
     await toastGone().catch(() => {});
     await page.locator('.map-place[data-place="pond"]').click();
     await page.getByText('Fishing Pond: coming soon.').waitFor({ timeout: 3000 }).catch(() => check(false, 'a place that is not there yet should say so when pressed'));
@@ -953,6 +969,7 @@ async function walk(name) {
     // ---- the Forest: gone to by the map; wild creatures in their spots, the squad's first creature behind the player
     {
         await visit('map');
+        await page.locator('.map-zoom').click();
         await page.locator('.map-place[data-place="forest"]').click();
         await page.waitForSelector('.world-ground[src="assets/forest/ground.png"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Forest should take the player there'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
@@ -1003,7 +1020,7 @@ async function walk(name) {
         const middle = await page.evaluate(async () => { const { bossAt } = await import('./js/game/forest.js'); return { out: !!bossAt(window.__dg.now()), sign: window.__dg.world.sign, den: !!document.querySelector('.place[data-place="den"]') }; });
         check(!middle.den && (middle.out ? middle.sign === null : /^Boss in(\d+ s|.*\d.*)$/.test(middle.sign || '')), `the boss's spot should have no stone, and a sign with the time to the next (${JSON.stringify(middle)})`);
         await go('map');
-        check(await page.locator('.map-place.is-here').getAttribute('data-place') === 'forest', 'on the map the Forest should be where the player is');
+        check(await page.locator('.map-place.is-here').getAttribute('data-place') === 'forest' && await page.locator('.map-view.is-far').count() === 1, 'from the Forest the map should open zoomed out, with the Forest where the player is');
         await page.locator('.map-place[data-place="outpost"]').click();
         await page.waitForSelector('.world-ground[src="assets/world/ground.png"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Forest'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});

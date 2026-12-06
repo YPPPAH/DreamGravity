@@ -122,12 +122,18 @@ test('the outpost: every picture the data names is there', { skip: !existsSync(a
     }
 });
 
-test('the world map: five places on the land, each with room for its name plate', () => {
+test('the world map: five places on the land, four of them near, each with room for its name plate', () => {
     const [W, H] = M.size;
     assert.deepEqual(Object.keys(M.places), ['outpost', 'pond', 'plaza', 'neighborhood', 'forest']);
     assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Fishing Pond', 'Plaza', 'Neighborhood', 'Forest']);
     assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'plaza', 'forest'], 'the places that can be gone to');
     const list = Object.entries(M.places);
+    // the map opens on the near land, the land as it was; the Forest is beyond its left edge, seen zoomed out
+    const [nx, ny, nw, nh] = M.near;
+    assert.ok(nx >= 0 && ny >= 0 && nx + nw <= W && ny + nh <= H && nw < W, 'the near land is a part of the whole');
+    const inNear = (p) => p.at[0] >= nx && p.at[1] >= ny && p.at[0] + p.size[0] <= nx + nw && p.at[1] + p.size[1] <= ny + nh;
+    assert.deepEqual(list.filter(([, p]) => inNear(p)).map(([id]) => id), ['outpost', 'pond', 'plaza', 'neighborhood'], 'the places of the near land are whole in it');
+    assert.ok(M.places.forest.at[0] + M.places.forest.size[0] <= nx, 'the Forest is wholly beyond the near land');
     for (const [id, p] of list) {
         assert.ok(p.at[0] >= 0 && p.at[1] >= 12 && p.at[0] + p.size[0] <= W && p.at[1] + p.size[1] <= H, `${id} is on the land, with room above it`);
         assert.ok(p.size[0] >= 16 && p.size[1] >= 12, `${id} is large enough to press`);

@@ -182,7 +182,8 @@ MAP_HEADER = """\
 // Written by tools/art/build.py from tools/art/worldmap.py, which draws the pictures: change the map
 // there, not here.
 //
-//   size     the land (assets/map/ground.png), [width, height]
+//   size     the whole land (assets/map/ground.png), [width, height]
+//   near     the part of it the map opens on, [left, top, width, height]: the rest is seen zoomed out
 //   places   by id: `name` as the name plate says it, and its picture (assets/map/<id>.png), drawn with
 //            its top left at `at`, `size` wide and high; `open` when it can be gone to (the others are
 //            coming soon). Whether the player's level lets them go is the game's business (js/ui/screens/map.js).
@@ -195,6 +196,9 @@ def build_map(sheets):
     import worldmap
     made = worldmap.build()
     w, h = made['size']
+    near = list(made['near'])
+    if not (0 <= near[0] and 0 <= near[1] and near[0] + near[2] <= w and near[1] + near[3] <= h):
+        sys.exit(f'world map: the near land {near} is not inside the whole {w}x{h}')
     ground = made['ground']
     if (ground.w, ground.h) != (w, h) or not ground.opaque():
         sys.exit(f'world map: the land must be a full {w}x{h} picture with no holes')
@@ -219,7 +223,7 @@ def build_map(sheets):
             os.remove(os.path.join(ASSETS, 'map', name))
             print(f'removed assets/map/{name}: there is no place of that name any more')
     with open(os.path.join(ROOT, 'js', 'data', 'worldmap.js'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write(MAP_HEADER + 'export const WORLDMAP = {\n    "size": ' + json.dumps([w, h]) + ',\n    "places": {\n' + ',\n'.join(lines) + '\n    }\n};\n')
+        f.write(MAP_HEADER + 'export const WORLDMAP = {\n    "size": ' + json.dumps([w, h]) + ',\n    "near": ' + json.dumps(near) + ',\n    "places": {\n' + ',\n'.join(lines) + '\n    }\n};\n')
     whole.save(os.path.join(sheets, 'worldmap.png'), 4)
     return f'world map {w}x{h}: {len(boxes)} places'
 

@@ -17,7 +17,9 @@ from world import (DIRT, DIRT_D, DIRT_L, FAR_LINE, GOLD_L, GRASS, GRASS_D, GRASS
                    STONE_L, WATER, WATER_D, WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L,
                    cast, darken, dither, edge, ell, fit, grid, lawn, outline, paint, poly, rect, shade, stroke)
 
-W, H = 176, 128
+W, H = 176, 128                 # the near land, the map as it opens: the outpost and the places round it
+WEST = 72                       # and land beyond its left edge, seen when the map is zoomed out: the Forest
+WIDE = WEST + W                 # the whole land. Below, the near land's places are in its own pixels (0 at its left)
 
 # ----------------------------------------------------------------- the layout
 POND = (124, 38, 21, 11.5)                                           # the pond's water: its middle, its radii
@@ -29,7 +31,7 @@ WAYS = (                                                              # the path
     [(46, 47), (56, 50), (66, 50), (76, 47), (86, 44), (95, 41), (103, 40)],             # outpost - the pond's pier
     [(128, 50), (121, 55), (113, 60), (107, 66), (105, 74), (107, 82), (112, 88), (120, 90)],   # pond - neighborhood, down the river
     [(84, 92), (93, 92), (100, 91), (107, 90), (117, 90), (130, 91), (146, 90), (158, 91)],     # plaza - neighborhood, over the bridge, and on as its lane
-    [(44, 99), (38, 98), (33, 96)],                                                       # plaza - forest, into the woods
+    [(33, 76), (26, 73), (17, 72), (7, 73), (-3, 74)],                                   # off the left edge, to the Forest
 )
 WOODS = (                                                             # forest, as outlines
     [(0, 0), (130, 0), (124, 7), (112, 11), (100, 14), (90, 12), (80, 15), (73, 22), (71, 32), (66, 38), (40, 40), (17, 52), (13, 62), (0, 70)],
@@ -39,7 +41,7 @@ WOODS = (                                                             # forest, 
 CLEARING = (40, 39, 26, 17)                                           # the outpost's, cut out of the forest
 HILLS = ((85, 32, 10, 8), (16, 82, 9, 7), (168, 98, 8, 7))            # middle, foot, half as wide, high
 PEAKS = ((136, 17, 16, 13), (170, 19, 18, 15), (152, 18, 20, 16))     # middle, foot, width, height: the back ones first
-TREES = ((70, 37, 4.6), (90, 57, 4.2), (111, 104, 4.2), (91, 106, 4.4), (166, 110, 4.2), (5, 76, 4.4), (24, 64, 4.2),
+TREES = ((70, 37, 4.6), (90, 57, 4.2), (111, 104, 4.2), (91, 106, 4.4), (166, 110, 4.2), (24, 64, 4.2),
          (168, 82, 4.4), (150, 58, 4.2), (80, 20, 4.2), (99, 19, 4.0), (115, 15, 4.2), (160, 77, 4.2), (28, 101, 4.2))
 # (no single rocks: at this size a pointed grey stone reads as an arrow, as if it marked something)
 BITS = ((71, 62, 'shrub'), (27, 79, 'shrub'), (151, 70, 'shrub'), (47, 58, 'sign'), (62, 117, 'log'))
@@ -206,16 +208,7 @@ def land():
     for cx, foot, rx, h in HILLS:
         hill(g, cx, foot, rx, h)
 
-    # the shore along the bottom: a beach, then the sea
-    rnd = lcg(23)
-    for x in range(W):
-        top = int(coast(x) - 5.5 - 1.5 * math.sin(x * .08 + 1))
-        for y in range(top, H):
-            v = next(rnd)
-            g.put(x, y, SAND_D if v < .06 else SAND_L if v > .95 else SAND)
-        if (x + top) % 2:
-            g.put(x, top - 1, SAND)
-        g.put(x, top, SAND_D if x % 3 else SAND)
+    beach(g, range(W), 0, 23)
 
     # the river: a stream out of the hills, the pond, and the river down to the sea
     px_, py_, pa, pb = POND
@@ -227,20 +220,7 @@ def land():
     water(g, wet)
     for x, y in ((128, 30), (121, 47)):                                      # fish
         paint(g, {(x, y), (x + 1, y), (x + 2, y), (x + 3, y - 1), (x + 3, y + 1)}, blend(WATER, WATER_D, .8))
-    for x in range(W):                                                       # the sea over the river's mouth
-        top = int(coast(x))
-        for y in range(top, H):
-            d = y - top
-            g.put(x, y, WATER_L if d < 2 and (x + y) % 2 else WATER if d < 6 or (d == 6 and (x + y) % 2) else WATER_D)
-        g.put(x, top, '#eaf8ff' if (x * 7) % 11 < 8 else WATER_L)
-        if (x * 5) % 17 < 5:
-            g.put(x, top + 4 + (x // 17) % 3, WATER_L)                       # a line of swell
-    rnd = lcg(31)
-    for _ in range(46):                                                      # glints on the water
-        x, y = int(next(rnd) * W), int(next(rnd) * H)
-        n = 1 + int(next(rnd) * 3)
-        if all(g.get(x + i, y) in (hx(WATER), blend(WATER, WATER_L, .35)) for i in range(-1, n + 2)) and y < 112:
-            paint(g, rect(x, y, x + n, y), WATER_L)
+    sea(g, range(W), 0, 31, 46)                                              # (over the river's mouth)
 
     # the paths, and the bridge
     dirt = set()
@@ -268,15 +248,52 @@ def land():
     for i, (x, y, what) in enumerate(BITS):
         stand(g, {'rock': boulder(i), 'shrub': shrub(i), 'sign': SIGN, 'log': LOG}[what], x, y)
 
-    # the beach: pebbles and shells lying flat on the sand, each two pixels wide with a line of shade under it
+    pebbles(g, 0, W, 0, 77, 16)
+    return g
+
+
+def beach(g, xs, shift, seed):
+    """The sand along the bottom, in the columns xs of g; `shift` is where the near land begins in g."""
+    rnd = lcg(seed)
+    for x in xs:
+        top = int(coast(x - shift) - 5.5 - 1.5 * math.sin((x - shift) * .08 + 1))
+        for y in range(top, H):
+            v = next(rnd)
+            g.put(x, y, SAND_D if v < .06 else SAND_L if v > .95 else SAND)
+        if (x + top) % 2:
+            g.put(x, top - 1, SAND)
+        g.put(x, top, SAND_D if x % 3 else SAND)
+
+
+def sea(g, xs, shift, seed, glints):
+    """The sea over the sand, with its swell and glints on the water."""
+    for x in xs:
+        top = int(coast(x - shift))
+        for y in range(top, H):
+            d = y - top
+            g.put(x, y, WATER_L if d < 2 and (x + y) % 2 else WATER if d < 6 or (d == 6 and (x + y) % 2) else WATER_D)
+        g.put(x, top, '#eaf8ff' if (x * 7) % 11 < 8 else WATER_L)
+        if (x * 5) % 17 < 5:
+            g.put(x, top + 4 + (x // 17) % 3, WATER_L)                       # a line of swell
+    rnd = lcg(seed)
+    x0, span = xs[0], len(xs)
+    for _ in range(glints):
+        x, y = x0 + int(next(rnd) * span), int(next(rnd) * H)
+        n = 1 + int(next(rnd) * 3)
+        if all(g.get(x + i, y) in (hx(WATER), blend(WATER, WATER_L, .35)) for i in range(-1, n + 2)) and y < 112 and x + n < x0 + span:
+            paint(g, rect(x, y, x + n, y), WATER_L)
+
+
+def pebbles(g, x0, span, shift, seed, most):
+    """Pebbles and shells lying flat on the sand, each two pixels wide with a line of shade under it."""
     sand = {hx(SAND), hx(SAND_L), hx(SAND_D)}
-    rnd = lcg(77)
+    rnd = lcg(seed)
     lying = []
     for _ in range(3000):
-        x, y = int(next(rnd) * (W - 3)) + 1, int(next(rnd) * 26) + H - 28
+        x, y = x0 + int(next(rnd) * (span - 3)) + 1, int(next(rnd) * 26) + H - 28
         kind = next(rnd)
         free = all(g.get(x + dx, y + dy) in sand for dx in (-1, 0, 1, 2) for dy in (0, 1))
-        if not free or y + 2 >= coast(x) or any(abs(x - ox) < 7 for ox, oy in lying):
+        if not free or y + 2 >= coast(x - shift) or any(abs(x - ox) < 7 for ox, oy in lying):
             continue
         lying.append((x, y))
         a, b = (STONE_L, STONE) if kind < .55 else ('#fff6ee', '#f2a79c') if kind < .85 else ('#ffd9a0', '#e98a4a')
@@ -284,8 +301,35 @@ def land():
         g.put(x + 1, y, b)
         g.put(x, y + 1, SAND_D)
         g.put(x + 1, y + 1, SAND_D)
-        if len(lying) >= 16:
+        if len(lying) >= most:
             break
+
+
+# the land beyond the near land's left edge, in the whole land's pixels: deep woods with a glade in them, where
+# the Forest is. At the edge it goes on as the near land ends there: trees above and below, grass between.
+GLADE = (34, 80, 25, 15)                                               # the Forest's glade: middle, radii
+WEST_WAY = [(WEST + 3, 74), (WEST - 6, 74), (WEST - 14, 76), (54, 79)]  # the path on, from the edge into the glade
+WEST_WOODS = (
+    [(-2, -2), (WEST + 4, -2), (WEST + 4, 66), (WEST - 4, 67), (WEST - 12, 66), (48, 62), (30, 61), (12, 63), (-2, 66)],
+    [(-2, 92), (14, 96), (32, 97), (50, 94), (WEST - 12, 86), (WEST - 4, 84), (WEST + 4, 84), (WEST + 4, 112), (-2, 112)],
+)
+
+
+def west_land():
+    """The whole land's picture with only its west drawn: the near land is set over the rest (build)."""
+    g = Img(WIDE, H, GRASS)
+    lawn(g, rect(0, 0, WEST + 3, H - 1), 17)
+    beach(g, range(WEST), WEST, 29)
+    sea(g, range(WEST), WEST, 37, 20)
+    pebbles(g, 0, WEST, WEST, 83, 5)
+    dirt = stroke(WEST_WAY, 2)
+    track(g, dirt)
+    trees = set()
+    for i, outline_ in enumerate(WEST_WOODS):
+        trees |= woods(g, poly(outline_) - ell(*GLADE) - grow(dirt, 3), 70 + i)
+    paint(g, grow(trees) - trees, FAR_LINE)
+    shade_ = {(x + dx, y + dy) for x, y in trees for dx, dy in ((1, 2), (2, 3), (0, 3))} - grow(trees)
+    darken(g, shade_, .2, '#123a2a')
     return g
 
 
@@ -512,10 +556,11 @@ def plaza():
 
 
 def forest():
-    """The Forest: dark old trees round a mossy clearing, a ring of grey stones standing in it."""
-    im = Img(W, H)
-    x0, y0 = 4, 78
-    cx, cy = x0 + 19, y0 + 17
+    """The Forest: dark old trees round a mossy clearing, a ring of grey stones standing in it. Drawn in the
+    whole land's pixels, in its glade beyond the near land."""
+    im = Img(WIDE, H)
+    cx, cy = GLADE[0], GLADE[1] + 2
+    x0, y0 = cx - 19, cy - 17
     paint(im, ell(cx, cy, 14, 8), '#2f5e3a')                               # the clearing, in the trees' shade
     paint(im, ell(cx, cy, 11.5, 6.4), '#4b8a47')
     paint(im, ell(cx - 1, cy - 1, 7, 3.5), '#5ea052')
@@ -526,8 +571,6 @@ def forest():
         paint(im, rect(x - 1, y - 4, x + 2, y + 1), D)
         paint(im, rect(x, y - 3, x + 1, y), STONE_L)
         paint(im, rect(x + 1, y - 3, x + 1, y), STONE)
-    paint(im, rect(cx - 2, cy - 1, cx + 2, cy + 1), D)                     # the flat stone in the middle
-    paint(im, rect(cx - 1, cy, cx + 1, cy), STONE)
     for dx, dy, r, seed in ((0, 22, 4.2, 304), (38, 22, 4.4, 305), (6, 31, 4.4, 306), (32, 31, 4.6, 307)):
         stand(im, tree(seed, r, dark=.42), x0 + dx, y0 + dy, False)
     return im
@@ -562,7 +605,7 @@ def check(places):
     for pid, p in places.items():
         (x, y), w, h = p['at'], p['img'].w, p['img'].h
         l, t, r, b = plate(pid, p)
-        if x < 0 or x + w > W or y + h > H or t < 0 or l < 0 or r > W:
+        if x < 0 or x + w > WIDE or y + h > H or t < 0 or l < 0 or r > WIDE:
             sys.exit(f'world map: {pid} at {(x, y)}, {w}x{h}, leaves no room for its name plate')
         for other, q in places.items():
             if other == pid:
@@ -581,14 +624,19 @@ OPEN = {'outpost', 'plaza', 'forest'}          # the places that can be gone to:
 
 
 def build():
-    """The land and the five places: {'size', 'ground', 'places': {id: {'name', 'img', 'at'}}}."""
+    """The whole land and the five places: {'size', 'near', 'ground', 'places': {id: {'name', 'img', 'at'}}},
+    all in the whole land's pixels. `near` is the part the map opens on: [left, top, width, height]."""
     places = {}
     for pid, name, draw in (('outpost', 'Outpost', outpost), ('pond', 'Fishing Pond', pond), ('plaza', 'Plaza', plaza),
-                            ('neighborhood', 'Neighborhood', neighborhood), ('forest', 'Forest', forest)):
-        img, at = fit(draw())
-        places[pid] = {'name': name, 'img': img, 'at': at}
+                            ('neighborhood', 'Neighborhood', neighborhood)):
+        img, (x, y) = fit(draw())
+        places[pid] = {'name': name, 'img': img, 'at': (x + WEST, y)}
+    img, at = fit(forest())
+    places['forest'] = {'name': 'Forest', 'img': img, 'at': at}
     check(places)
-    return {'size': (W, H), 'ground': land(), 'places': places}
+    ground = west_land()
+    ground.paste(land(), WEST, 0)
+    return {'size': (WIDE, H), 'near': (WEST, 0, W, H), 'ground': ground, 'places': places}
 
 
 if __name__ == '__main__':
