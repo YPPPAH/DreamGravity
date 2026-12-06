@@ -4,6 +4,18 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.22.0', date: '2026-12-06', title: 'The Forest',
+        notes: [
+            'New place on the world map: the Forest, from level 5. It is ten Plazas large.',
+            'Bring one creature. It walks behind you. Change it at the Camp.',
+            'Tap a wild creature to fight it where it stands. A win gives coins, sometimes Junk or a pack.',
+            'Wild creatures are shared: one you fight is gone for everybody for 5 minutes.',
+            'A lost fight: the creature escapes.',
+            'Players passing by see your fight.',
+            'Now and then a boss stands in the middle. Up to 3 players fight it together.',
+        ],
+    },
+    {
         v: '0.21.0', date: '2026-12-05', title: 'A third pack',
         notes: [
             'New: the Advanced Pack, sold from level 10: Uncommon, Rare and Superior creatures.',
@@ -54,15 +66,6 @@ export const CHANGELOG = [
             'A fight on the Farm\'s board is always shown to its end.',
             'The cave\'s stage is written in its mouth.',
             'The signpost shows the time until an expedition is back, then an exclamation mark.',
-        ],
-    },
-    {
-        v: '0.18.0', date: '2026-12-04', title: 'Teams',
-        notes: [
-            'Five teams: build one for each kind of enemy. The numbers on the Squad tab and in the cave change team.',
-            'A card can be in several teams. The Best squad button is gone.',
-            'The outpost is tidier: only the cave shows words, its next stage.',
-            'The Farm shows swords while it runs and z\'s while it is stopped.',
         ],
     },
 ];

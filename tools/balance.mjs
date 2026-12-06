@@ -5,6 +5,7 @@
 // mirror   how often each creature's side wins even fights (should be near 50%)
 // journey  a scripted player over 30 days who leaves the Farm running, using the game's real ops
 // blocks   how the farming needed per block of five stages grows up to stage 100
+// forest   one creature against the Forest's wild ones, ring by ring, and its coins an hour against the Farm's
 import { T, RARITY } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { makeRng } from '../js/game/rng.js';
@@ -260,4 +261,36 @@ if (on('blocks')) {
     console.log(`largest step in Farm time from one block to the next after stage 15: x${worst.toFixed(2)} (target: under 2)`);
     console.log(`hardest real boss after stage 10 compared with the trend: ${Math.round((most - 1) * 100)}% more levels`);
     console.log(`for scale: level 2 costs ${xpForNext(1)} XP, level 50 costs ${xpForNext(49)}; coins per hour at stage 0/10/30/50: ${[0, 10, 30, 50].map((n) => Math.round(coinsPerHour(n))).join('/')}`);
+}
+
+// ------------------------------------------------------------------ the Forest
+if (on('forest')) {
+    const { wildAt, SPOTS, levelMult, stageOfLevel, fallingPct } = await import('../js/game/forest.js');
+    const F = T.forest;
+    const FIGHTS_AN_HOUR = 120;            // a walk to the next creature and a fight: about half a minute each
+    const pool = CREATURES.filter((id) => ['uncommon', 'rare'].includes(CARDS[id].rarity));
+    console.log('\n== The Forest: one creature (fresh rolls, uncommon or rare) against the wild ones ==');
+    console.log(`(${FIGHTS_AN_HOUR} fights an hour, all in one ring; the Farm at the stage of the same level, for comparison)`);
+    console.log('card lv   ring   wins   coins/h   Farm coins/h   Junk/h at player lv 10 / 30   packs/h at 10 / 30');
+    for (const cardLv of [1, 10, 20, 30, 40]) {
+        for (let ring = 0; ring < F.rings.length; ring++) {
+            const spots = SPOTS.filter((s) => s.ring === ring).map((s) => s.spot);
+            let wins = 0;
+            let coins = 0;
+            const n = 400;
+            for (let i = 0; i < n; i++) {
+                const wild = wildAt(spots[i % spots.length], i);
+                const me = wildUnit(pool[i % pool.length], levelMult(cardLv));
+                if (playOut({ seed: 7000 + i, sides: [[me], [wild.unit]], policies: [autoAction, autoAction] }).state.winner === 0) {
+                    wins++;
+                    coins += Math.round(F.coinBase + F.coinPerLevel * wild.level);
+                }
+            }
+            const winsH = FIGHTS_AN_HOUR * wins / n;
+            const coinsH = FIGHTS_AN_HOUR * coins / n;
+            const farm = coinsPerHour(stageOfLevel(cardLv));
+            const per = (rule, lv) => (winsH * fallingPct(rule, lv) / 100).toFixed(1);
+            console.log(`${String(cardLv).padStart(7)}   ${['outer', 'middle', 'inner'][ring].padEnd(6)} ${pct(wins / n)}   ${String(Math.round(coinsH)).padStart(7)}   ${String(Math.round(farm)).padStart(12)}   ${per(F.junk, 10).padStart(13)} / ${per(F.junk, 30).padEnd(10)}   ${per(F.pack, 10).padStart(9)} / ${per(F.pack, 30)}`);
+        }
+    }
 }

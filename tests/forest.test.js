@@ -93,13 +93,13 @@ test('a wild fight: only once the server took the creature, loot on a win, nothi
 });
 
 test('wild loot: coins by the creature\'s level; Junk and packs rarer as the player\'s level rises', () => {
-    assert.deepEqual([fallingPct(T.forest.junk, 5), fallingPct(T.forest.junk, 15), fallingPct(T.forest.junk, 80)], [40, 25, 10]);
-    assert.deepEqual([fallingPct(T.forest.pack, 5), fallingPct(T.forest.pack, 15), fallingPct(T.forest.pack, 80)], [6, 3, 1.5]);
+    assert.deepEqual([fallingPct(T.forest.junk, 5), fallingPct(T.forest.junk, 15), fallingPct(T.forest.junk, 80)], [20, 12, 4]);
+    assert.deepEqual([fallingPct(T.forest.pack, 5), fallingPct(T.forest.pack, 15), fallingPct(T.forest.pack, 80)], [1.5, 1, 0.5]);
     const share = (level) => {
         const save = ready(3, level);
         const got = { fights: 0, junk: 0, packs: {} };
         const unit = { cardId: 'x', name: 'Strong', element: 'fire', level: 99, dmg: 9999, maxHp: 99999, cost: 9, ability: CARDS.ember_fox.ability, passives: [] };
-        for (let no = 0; no < 3000; no++) {
+        for (let no = 0; no < 6000; no++) {
             const wild = wildAt(no % SPOTS.length, no);
             const f = forestFight({ save, wild, unit, no, serials: {}, now: 0 });
             assert.ok(f.won);
@@ -114,10 +114,10 @@ test('wild loot: coins by the creature\'s level; Junk and packs rarer as the pla
     };
     const low = share(5);
     const high = share(30);
-    assert.ok(Math.abs(low.junk / low.fights * 100 - 40) < 4, JSON.stringify(low));
-    assert.ok(high.junk / high.fights * 100 < 15, JSON.stringify(high));
+    assert.ok(Math.abs(low.junk / low.fights * 100 - 20) < 3, JSON.stringify(low));
+    assert.ok(high.junk / high.fights * 100 < 7, JSON.stringify(high));
     const packs = (g) => Object.values(g.packs).reduce((a, b) => a + b, 0) / g.fights * 100;
-    assert.ok(Math.abs(packs(low) - 6) < 1.5 && packs(high) < 2.5, `${packs(low)} / ${packs(high)}`);
+    assert.ok(Math.abs(packs(low) - 1.5) < 0.6 && packs(high) < 1, `${packs(low)} / ${packs(high)}`);
     assert.deepEqual(Object.keys(low.packs).sort(), ['advanced', 'beginner', 'starter']);
 });
 

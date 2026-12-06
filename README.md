@@ -96,6 +96,40 @@ opened door gave (`advent.got`), so changing the chances never changes a door al
 Its menu has a frame of its own (not the wooden one of the other places) and the whole sheet is
 the calendar: the presents are `assets/plaza/gift-*.png`.
 
+### The Forest
+
+The fourth place to walk around in, west of the Plaza on the world map, open from player level 5.
+It is about ten times the Plaza (`tools/art/forest.py` draws it and writes `js/data/forest-scene.js`).
+The player brings **one** creature: the squad's first, or another picked at the **Camp** by the way in.
+It walks behind them.
+
+```
+ edge ─────────── outer ring   14 spots   Lv 1–12    Common, Basic
+   (Camp, campfire) middle     10 spots   Lv 12–25   Uncommon, Rare
+                    inner       6 spots   Lv 25–40   Rare, Superior
+                    old stones             the boss, now and then
+```
+
+- **Wild creatures are shared.** Every player sees the same one in a spot (it follows from the spot
+  and how often it was fought). Whoever fights it takes it, won or lost; 5 minutes later a new one
+  stands there. Two players tapping the same one: the server gives it to the first, the other is
+  told "Someone else got to it first."
+- **A fight** is a tap: the player walks up and it plays where the creature stands, on Auto, with
+  health bars and numbers, no menu. A lost one: "escaped!", and the creature is gone too.
+- **Loot** of a win, in a bubble: coins by the creature's level, and at chances that fall as the
+  player's level rises the Junk of its element and a pack (Starter under level 12, Beginner under 25,
+  Advanced above). XP as a Farm win of the same strength, for the player and the creature.
+- **Others see it.** The live channel carries each fight, so a player passing by sees it played at
+  that spot, and the creature walking with each player.
+- **The boss** comes in about half of all hours, for 30 minutes, at the same time for everybody (it
+  follows from the clock); the old stones show the time until the next. A tap on it joins the fight:
+  three at most, and it starts when three have joined or a minute after the second. One alone cannot
+  start it. Everybody in the Forest sees the fight; each who won gets an Advanced Pack (one in four:
+  a Mutated Advanced Pack), 150 coins and 2 Junk. A lost fight leaves the boss for the next party.
+
+The numbers are `forest` in `js/data/tuning.js`; `node tools/balance.mjs forest` shows what one
+creature wins in each ring, and its coins an hour beside the Farm's.
+
 ## Other players
 
 Everybody who has the game open is in the same outpost, and you see each other walk about. There is
@@ -293,6 +327,10 @@ back. The browser only keeps a copy for showing the game at once.
   they held in the plain count are not given again.
 - **Time.** The Farm, expeditions and the Daily Hunt go by the server's clock. The day changes at
   midnight UTC for everyone.
+- **The Forest.** What all players share there is kept by the server too: how often each spot was
+  fought and when (`forest_spots`), and who joined which boss fight with which creature
+  (`forest_joins`, the creature made from the player's own save). Two functions take a creature or
+  a place in a fight in one step, so two players can never both get it.
 - **Offline.** The game opens and can be looked at, and squad changes are kept and sent later. New
   cards and battle results need the server.
 
@@ -433,7 +471,7 @@ a newer client library into `assets/vendor/`.
 
 ## Not in this build
 
-Friend duels and trading; chat; cards rarer than Rare; more than one crafting recipe; the mailbox;
+Friend duels and trading; chat; cards rarer than Superior; more than one crafting recipe; the mailbox;
 the Fishing Pond and the Neighborhood; what the Plaza's Leaderboards, Market and Sell shop open; sound.
 
 ## Credits

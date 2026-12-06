@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"43a15e171aba07b9092f7fd8e74f1375b68f023dbd4f46cbddee348d81a3e0fa","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"7518d3f2351e24de72f1389881d4adaed60eee4aa2d63740bf347dc8998c2428","files":["js/data/cards.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -165,10 +165,10 @@ var T = {
       { spots: 10, levels: [12, 25], tiers: { uncommon: 60, rare: 40 } },
       { spots: 6, levels: [25, 40], tiers: { rare: 55, superior: 45 } }
     ],
-    coinBase: 2,
-    coinPerLevel: 0.3,
-    junk: { from: 5, pct: 40, perLevel: 1.5, min: 10 },
-    pack: { from: 5, pct: 6, perLevel: 0.3, min: 1.5 },
+    coinBase: 1,
+    coinPerLevel: 0.12,
+    junk: { from: 5, pct: 20, perLevel: 0.8, min: 4 },
+    pack: { from: 5, pct: 1.5, perLevel: 0.05, min: 0.5 },
     packs: [{ below: 12, pack: "starter" }, { below: 25, pack: "beginner" }, { below: Infinity, pack: "advanced" }],
     xpWins: 3,
     // The boss: in `share` of all hours one appears in the middle, at a random minute of the hour's
