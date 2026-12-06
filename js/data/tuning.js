@@ -148,9 +148,9 @@ export const T = {
     // `pct` of the rolled stat. A try costs coins (`coins` x the + it goes for x its rarity's `rarityTimes`,
     // in steps of five) and one material of the item's element (any material for one that fits every
     // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
-    // Charm adds to it. A try that fails costs what was paid; from +`dropFrom` up, the item also goes down one.
+    // Charm adds to it. A try that fails costs what was paid, and the item keeps its +.
     upgrade: {
-        max: 10, pct: { equipment: 15, blessing: 4 }, first: 100, last: 25, dropFrom: 5,
+        max: 10, pct: { equipment: 15, blessing: 4 }, first: 100, last: 25,
         coins: 40, rarityTimes: { common: 1, basic: 1.25, uncommon: 1.5, rare: 2, superior: 2.5, event: 2.5 },
     },
     // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.

@@ -55,7 +55,7 @@ export function openUpgrade(ui, uid) {
             h('div', { class: 'up-stage' }, pic,
                 fx ? h('div', { class: `up-burst up-burst--${fx.ok ? 'win' : 'fail'}`, 'aria-live': 'polite' },
                     fx.ok ? [h('b', null, `+${fx.to}`), h('span', { class: 'up-rays', 'aria-hidden': 'true' }, Array.from({ length: 8 }, () => h('i')))]
-                        : [h('b', null, 'Failed'), fx.to < fx.from ? h('small', null, `down to +${fx.to}`) : null]) : null),
+                        : [h('b', null, 'Failed')]) : null),
             h('div', { class: 'up-text' },
                 h('h2', { class: 'head' }, `${CARDS[card.id].name}${u ? ` +${u}` : ''}`),
                 pips(u),
@@ -64,7 +64,6 @@ export function openUpgrade(ui, uid) {
                     h('div', { class: 'up-chance', data: { chance: Math.round(upgradeChance(cost.to, charm)) } },
                         h('span', { class: 'up-chance-n' }, pct(upgradeChance(cost.to, charm))),
                         h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(upgradeChance(cost.to, charm)) } }))),
-                    cost.to > T.upgrade.dropFrom ? h('p', { class: 'up-risk' }, `✕ → +${u - 1}`) : null,
                     h('div', { class: 'up-cost' },
                         h('span', { class: `up-pay ${s.coins >= cost.coins ? '' : 'is-short'}`.trim() }, icon('coin', 'Coins'), ` ${num(cost.coins)}`),
                         h('span', { class: `up-pay ${mat ? '' : 'is-short'}`.trim(), title: mat ? CARDS[mat.id].name : 'A material of its element' },

@@ -50,7 +50,7 @@ test('only equipment and blessings are upgraded; they take no XP, each + adds to
     assert.ok(upgradeCost({ id: rare, n: 1, q: evenQuality(rare, 50), xp: 0 }).coins > c1.coins, 'a rarer item costs more');
 });
 
-test('an upgrade: coins and a material whatever comes of it; +1 always works; failing high takes one off', () => {
+test('an upgrade: coins and a material whatever comes of it; +1 always works; a failure keeps the +', () => {
     let s = smith();
     assert.throws(() => op({ ...s, player: { ...s.player, xp: 0 } }, { type: 'upgrade', uid: `${sword}#1` }), /Forge opens/);
     assert.throws(() => op(s, { type: 'upgrade', uid: `${charcoal}#1` }), /Only equipment and blessings/);
@@ -60,7 +60,7 @@ test('an upgrade: coins and a material whatever comes of it; +1 always works; fa
     assert.equal(first.save.coins, s.coins - upgradeCost(s.cards[`${sword}#1`]).coins);
     assert.equal(Object.values(first.save.cards).filter((c) => c.id === charcoal).length, 29, 'one material used');
     // to the top, counting what happens
-    let tries = 0, drops = 0;
+    let tries = 0, fails = 0;
     s = first.save;
     while (upgradeOf(s.cards[`${sword}#1`]) < T.upgrade.max) {
         const from = upgradeOf(s.cards[`${sword}#1`]);
@@ -69,11 +69,10 @@ test('an upgrade: coins and a material whatever comes of it; +1 always works; fa
         s = r.save;
         tries++;
         if (r.result.ok) assert.equal(r.result.to, from + 1);
-        else if (from >= T.upgrade.dropFrom) { assert.equal(r.result.to, from - 1); drops++; }
-        else assert.equal(r.result.to, from, 'below the line a failure keeps the +');
+        else { assert.equal(r.result.to, from, 'a failure keeps the +'); fails++; }
         assert.ok(tries < 500);
     }
-    assert.ok(drops > 0 && tries > T.upgrade.max, `${tries} tries, ${drops} drops`);
+    assert.ok(fails > 0 && tries === T.upgrade.max - 1 + fails, `${tries} tries, ${fails} failed`);
     assert.throws(() => op(s, { type: 'upgrade', uid: `${sword}#1` }), /highest/);
     assert.equal(s.counters.upgrade, tries + 1);
     // what it needs

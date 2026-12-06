@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2abacf3a688fb194d202d9b03d298ca7bf38cbe2e89d14a992c56297f0f66c2f","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"940965c8082cad0eec540002fa1d95b1b7e31e657f02cf029316c0bbf803f0e9","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -149,13 +149,12 @@ var T = {
   // `pct` of the rolled stat. A try costs coins (`coins` x the + it goes for x its rarity's `rarityTimes`,
   // in steps of five) and one material of the item's element (any material for one that fits every
   // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
-  // Charm adds to it. A try that fails costs what was paid; from +`dropFrom` up, the item also goes down one.
+  // Charm adds to it. A try that fails costs what was paid, and the item keeps its +.
   upgrade: {
     max: 10,
     pct: { equipment: 15, blessing: 4 },
     first: 100,
     last: 25,
-    dropFrom: 5,
     coins: 40,
     rarityTimes: { common: 1, basic: 1.25, uncommon: 1.5, rare: 2, superior: 2.5, event: 2.5 }
   },
@@ -3170,7 +3169,7 @@ function run2(s, op, ctx) {
     }
     // An equipment or blessing goes up one + at the Forge, or tries to: it costs coins and a material of
     // its element whatever comes of it; it works by upgradeChance (more with a Forge Charm, which is
-    // used up); a try that fails from +T.upgrade.dropFrom up takes the item down one.
+    // used up); a try that fails costs what was paid, and the item keeps its +.
     case "upgrade": {
       if (!isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
       const card = s.cards[op.uid];
@@ -3191,8 +3190,6 @@ function run2(s, op, ctx) {
       const from = upgradeOf(card);
       const ok = rng.next() * 100 < chance;
       if (ok) card.u = cost.to;
-      else if (from >= T.upgrade.dropFrom) card.u = from - 1;
-      if (!card.u) delete card.u;
       return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm };
     }
     // Another team comes into use: the squad is put away as it is, and that team becomes the squad.

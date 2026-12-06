@@ -370,7 +370,7 @@ function run(s, op, ctx) {
         }
         // An equipment or blessing goes up one + at the Forge, or tries to: it costs coins and a material of
         // its element whatever comes of it; it works by upgradeChance (more with a Forge Charm, which is
-        // used up); a try that fails from +T.upgrade.dropFrom up takes the item down one.
+        // used up); a try that fails costs what was paid, and the item keeps its +.
         case 'upgrade': {
             if (!isOpen(s, 'forge')) throw new Error(`The Forge opens at level ${unlockLevel('forge')}.`);
             const card = s.cards[op.uid];
@@ -391,8 +391,6 @@ function run(s, op, ctx) {
             const from = upgradeOf(card);
             const ok = rng.next() * 100 < chance;
             if (ok) card.u = cost.to;
-            else if (from >= T.upgrade.dropFrom) card.u = from - 1;
-            if (!card.u) delete card.u;
             return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm };
         }
         // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
