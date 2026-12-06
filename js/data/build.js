@@ -1,5 +1,5 @@
 // The page's build number, written by tools/stamp-page.mjs: never by hand. It goes up by one whenever any
 // file of the page has changed (FILES is the fingerprint of them all). An open game compares it with
 // the one its host serves and loads itself again when that is higher (js/ui/update.js).
-export const BUILD = 69;
-export const FILES = 'f7ac242efd08f8ffbe9a1b2848e324012a31ba4cfa08f9b9fd455f5af2f95c86';
+export const BUILD = 70;
+export const FILES = 'f044484b12a5b0f3153c3b34f58614ee882c9074cba44085b9af7619da4aa9f1';

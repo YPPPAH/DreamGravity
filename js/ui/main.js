@@ -398,6 +398,21 @@ function start(save, backend) {
      * and closed, a filter was pressed, the server answered) stays scrolled where it was; only another
      * menu, or another tab of it, starts at its top.
      */
+    /**
+     * A menu brought up to date after the server answered: drawn again only when what it shows changed.
+     * (Swapping every card for a new one, each time the Farm's progress came back, made them blink.)
+     */
+    function redraw() {
+        const name = ui.route[0];
+        if (!current || !PLACES[name] || shown !== name || !isOpen(store.save, name)) { render(); return; }
+        const fresh = PLACES[name].screen(ui);
+        // (a card's name gets its fit once on screen, js/ui/card.js: that is no change)
+        const shape = (el) => el.outerHTML.replace(/--fit: [\d.]+;\s?/g, '').replace(/ style=""/g, '');
+        if (shape(fresh.el) === shape(current.el)) { fresh.unmount?.(); return; }
+        fresh.unmount?.();
+        render();
+    }
+
     function render() {
         // (a place the player's level has not opened has no menu yet, whatever the address says: back to the world)
         if (PLACES[ui.route[0]] && !isOpen(store.save, ui.route[0])) history.replaceState(null, '', '#/');
@@ -543,7 +558,7 @@ function start(save, backend) {
         if (op.type === 'synced' || op.type === 'refused') {
             // an answer from the server: screens that can update in place do, the others are redrawn where they are
             if (current?.onSync) current.onSync();
-            else if (changed && !ui.busy) render();
+            else if (changed && !ui.busy) redraw();
             outpost();
             showAway();
             showLetters();
