@@ -256,13 +256,12 @@ test('the end of the event: what is left of the currency becomes coins, once, wi
 });
 
 test('a version 13 save becomes version 14: no event yet, nothing to use, no hat; a broken one is cleaned', () => {
-    assert.equal(SAVE_VERSION, 14);
     const old = player();
-    for (const key of ['event', 'items', 'boosts', 'hat', 'letters']) delete old[key];
+    for (const key of ['event', 'items', 'boosts', 'hat', 'letters', 'seen']) delete old[key];
     delete old.counters.buy;
     old.v = 13;
     const s = migrate(old);
-    assert.deepEqual([s.v, s.event, s.items, s.boosts, s.hat, s.letters, s.counters.buy], [14, null, {}, {}, null, [], 0]);
+    assert.deepEqual([s.v, s.event, s.items, s.boosts, s.hat, s.letters, s.counters.buy], [SAVE_VERSION, null, {}, {}, null, [], 0]);
     const odd = player(12, 5);
     odd.event.bought = { mutated: 2, nothing: 4, starter: -1 };
     odd.items = { fury: 2, cocoa: 0, wand: 3 };

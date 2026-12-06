@@ -113,8 +113,19 @@ async function walk(name) {
     check(await page.locator('.place.is-goal').count() === 0 && await page.evaluate(() => document.querySelector('.placewrap').hidden), 'and stop being lit once the hero is there, with no menu opened');
     await leave();
 
+    // ---- places never opened sparkle; the chest's sparkle goes once it is opened
+    const sparkle = (id) => page.evaluate((id) => document.querySelector(`.place-label[data-place="${id}"]`)?.dataset.mark === 'new', id);
+    check(await sparkle('chest') && await sparkle('cave'), 'places a new player has never opened should sparkle');
     // ---- the chest: the starter pack
     await visit('chest');
+    await page.waitForFunction(() => window.__dg.store.save.seen.includes('chest'), null, { timeout: 5000 }).catch(() => {});
+    check(!(await sparkle('chest')) && await sparkle('cave'), 'opening the chest should take its sparkle away, and only its');
+    // (the rest of the walk-through looks at what stands over places once opened: every place counts as opened now)
+    await page.evaluate(async () => {
+        const { SCENES } = await import('./js/ui/scenes.js');
+        for (const id of new Set(Object.values(SCENES).flatMap((sc) => Object.keys(sc.places)))) window.__dg.store.dispatch({ type: 'seePlace', place: id });
+    });
+    await page.waitForTimeout(300);
     check((await hero()).moving === false, 'the menu should open once the hero has arrived');
     await shot('chest-new');
     await click('Open');

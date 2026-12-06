@@ -6,7 +6,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { emptySquad } from './save.js';
+import { emptySquad, PLACE_ID } from './save.js';
 import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
@@ -673,6 +673,12 @@ function run(s, op, ctx) {
             }
             if (--s.items[op.item] <= 0) delete s.items[op.item];
             return out;
+        }
+        // a place opened for the first time: its sparkle goes (js/ui/main.js)
+        case 'seePlace': {
+            if (typeof op.place !== 'string' || !PLACE_ID.test(op.place)) throw new Error('No such place.');
+            if (!s.seen.includes(op.place) && s.seen.length < T.seenMax) s.seen.push(op.place);
+            return {};
         }
         case 'readLetters': {
             s.letters = s.letters.map((l) => ({ ...l, read: true }));

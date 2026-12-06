@@ -224,7 +224,7 @@ function start(save, backend) {
             const p = SCENES[sceneId].places[id];
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
-            else if (p?.to) travel(p.to);
+            else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
             else ui.go(id);
         },
         onGo: (x, y, run) => lobby.go(x, y, run),
@@ -382,8 +382,23 @@ function start(save, backend) {
     }
 
     /** Brings the world in step with the game: name plates, the hint, the training ring, and whether it listens. */
+    /** A place opened for the first time: its sparkle goes (only places that stand somewhere have one). */
+    function firstVisit(id) {
+        if (store.save.seen.includes(id) || !Object.values(SCENES).some((sc) => sc.places[id])) return;
+        queueMicrotask(() => { if (!store.save.seen.includes(id)) store.dispatch({ type: 'seePlace', place: id }); });
+    }
+
+    /** How each place stands (js/ui/places.js), and a place that is open but never opened yet sparkles over whatever it would show. */
+    function placesNow() {
+        const info = worldInfo(store.save);
+        for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
+            if (!p.soon && isOpen(store.save, id) && !store.save.seen.includes(id)) info[id] = { ...info[id], plate: { mark: 'new' } };
+        }
+        return info;
+    }
+
     function outpost() {
-        world.update(worldInfo(store.save));
+        world.update(placesNow());
         world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
         world.setRing(ringOf(store.save));
         forestNow();
@@ -453,6 +468,7 @@ function start(save, backend) {
             placeWrap.hidden = true;
             fill(placeBody);
         } else {
+            firstVisit(name);
             current = fresh || place.screen(ui);
             if (was === name) keepFits(placeBody, current.el);
             fill(placeBody, current.el);
@@ -512,7 +528,7 @@ function start(save, backend) {
     let seconds = 0;
     function tick() {
         if (current?.onTick) current.onTick();
-        world.update(worldInfo(store.save));          // the signpost counts down, and the time to the Forest's boss
+        world.update(placesNow());          // the signpost counts down, and the time to the Forest's boss
         if (sceneId === 'forest') {                   // (the boss comes and goes by the clock)
             world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
             forest.tick();

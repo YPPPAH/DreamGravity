@@ -282,7 +282,8 @@ test('a version 5 save comes over as it is: the new cards and the second pack ar
     const now6 = started();
     const v5 = { ...structuredClone(now6), v: 5 };
     const up = migrate(JSON.stringify(v5));
-    assert.deepEqual(up, now6);
+    // (a save from before version 15 gets the places it shows were used as opened)
+    assert.deepEqual(up, { ...now6, seen: ['chest', 'shop'] });
     // a Rare card that was at the old limit of level 30 may now go on to 35
     const lion = { id: 'sun_lion', n: 1, q: evenQuality('sun_lion', 50), xp: totalXpFor(30), at: NOW };
     assert.deepEqual([maxLevelOf(lion), isMaxLevel(lion)], [35, false]);
@@ -961,7 +962,7 @@ test('teams in a save: one from before them gets empty ones, and a broken list i
     const v7 = { ...structuredClone(now8), v: 7 };
     delete v7.team;
     delete v7.teams;
-    assert.deepEqual(migrate(JSON.stringify(v7)), now8, 'the squad becomes the first team');
+    assert.deepEqual(migrate(JSON.stringify(v7)), { ...now8, seen: ['chest', 'shop'] }, 'the squad becomes the first team');
     const [a, b, c] = now8.squad.map((slot) => slot.c);
     const odd = structuredClone(now8);
     odd.team = 2;
@@ -985,7 +986,6 @@ test('teams in a save: one from before them gets empty ones, and a broken list i
 });
 
 test('the Forge: one of each material makes an Elemental Totem, which fits every creature', () => {
-    assert.equal(SAVE_VERSION, 14);
     const junk = Object.keys(T.recipes.totem.needs);
     let s = started();
     assert.throws(() => op(s, { type: 'craft', recipe: 'totem' }), /The Forge opens at level \d+/);
@@ -1136,4 +1136,30 @@ test('a version 10 save: the player starts with the XP of the stages beaten and 
     // a broken count is put right, never refused
     for (const bad of [null, { xp: -5 }, { xp: 'x' }, 7]) assert.deepEqual(validate({ ...structuredClone(up), player: bad }).player, { xp: 0 });
     assert.deepEqual(validate({ ...structuredClone(up), player: { xp: 12.9 } }).player, { xp: 12 });
+});
+
+test('the places opened: a first visit is kept once; a save from before counts the places it shows were used', () => {
+    const s = newSave(1, 0);
+    assert.deepEqual(s.seen, []);
+    let out = op(s, { type: "seePlace", place: "chest" });
+    out = op(out.save, { type: "seePlace", place: "chest" });
+    assert.deepEqual(out.save.seen, ['chest'], 'once only');
+    assert.throws(() => op(out.save, { type: "seePlace", place: "<b>" }), /No such place/);
+    assert.throws(() => op(out.save, { type: "seePlace" }), /No such place/);
+    // version 14: what the save shows was used counts as opened; the rest will sparkle
+    const old = structuredClone(newSave(2, 0));
+    delete old.seen;
+    old.v = 14;
+    old.cards = { 'ember_fox#1': { id: 'ember_fox', n: 1, q: { damage: 50, health: 50 }, xp: 0, at: 0 } };
+    old.serials = { ember_fox: 1 };
+    old.index = { ember_fox: { n: 1, first: 0, best: 1 } };
+    old.counters.pack = 1;
+    old.progress.cleared = 2;
+    const up = migrate(old);
+    assert.equal(up.v, SAVE_VERSION);
+    assert.deepEqual(up.seen.sort(), ['cave', 'chest', 'shop']);
+    // a broken list is cleaned: only place ids, each once
+    const odd = newSave(3, 0);
+    odd.seen = ['chest', 'chest', 7, 'Bad Id', 'forge'];
+    assert.deepEqual(validate(odd).seen, ['chest', 'forge']);
 });

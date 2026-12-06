@@ -122,7 +122,7 @@ def _swirl_large():
 # What floats over a place in the outpost in place of words: over the Farm two swords meeting while it
 # runs and a row of z's while it is stopped, over the signpost an exclamation mark when an expedition is back. Each is a strip of frames side by side (MARKS says how many and how wide;
 # js/ui/world.js shows one frame at a time).
-MARKS = {'mark-fight': (17, 16, 4), 'mark-sleep': (20, 15, 4), 'mark-alert': (9, 16, 4)}        # name: frame width, height, frames
+MARKS = {'mark-fight': (17, 16, 4), 'mark-sleep': (20, 15, 4), 'mark-alert': (9, 16, 4), 'mark-new': (15, 15, 4)}        # name: frame width, height, frames
 
 
 def _strip(frames, w, h):
@@ -196,6 +196,31 @@ def _alert():
         sp.outline(O)
         return sp
     return _strip([[frame(0, 1)], [frame(1)], [frame(3)], [frame(1)]], w, h)
+
+
+
+def _new():
+    """A golden sparkle that twinkles: a fat four-pointed star whose points thin out, glints on the
+    diagonals at its brightest. Over a place never opened yet."""
+    from sprite import Sprite
+    w, h, n = MARKS['mark-new']
+    Y, W, N = '#ffd24a', '#fff6c8', '#e89a2c'
+    cx, cy = w // 2, h // 2
+
+    def frame(arm, glint):
+        sp = Sprite(w, h, 0, 0, 1)
+        for d in range(0, arm + 1):                      # the points: three wide near the middle, one at the tip
+            half = 1 if d <= arm // 3 else 0
+            for t in range(-half, half + 1):
+                for dx, dy in ((d, t), (-d, t), (t, d), (t, -d)):
+                    sp.dot(cx + dx, cy + dy, W if d <= 1 and t == 0 else (N if d == arm else Y))
+        sp.dot(cx, cy, W)
+        if glint:                                        # little glints between the points
+            for gx, gy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                sp.dot(cx + gx * glint, cy + gy * glint, W)
+        sp.outline(O)
+        return sp
+    return _strip([[frame(3, 0)], [frame(5, 0)], [frame(6, 3)], [frame(5, 0)]], w, h)
 
 
 def _sleep():
@@ -294,4 +319,5 @@ def build():
     out['mark-fight'] = _fight()
     out['mark-sleep'] = _sleep()
     out['mark-alert'] = _alert()
+    out['mark-new'] = _new()
     return out

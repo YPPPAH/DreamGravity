@@ -56,6 +56,7 @@ const MOVES = {
     eventBuy: ['item', 'element'],
     useItem: ['item', 'uid'],
     readLetters: [],
+    seePlace: ['place'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy'];
 const MAX_MOVES = 400;

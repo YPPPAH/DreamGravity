@@ -10,6 +10,7 @@ import { memoryDb } from '../server/memory-db.js';
 import { replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { totalXpFor } from '../js/game/cards.js';
+import { SAVE_VERSION } from '../js/game/save.js';
 
 const H = 3600 * 1000;
 const NOW = 1_800_000_000_000;
@@ -133,7 +134,7 @@ test('a save from before the separate counts: its golden and rainbow cards get n
     const a = await w.send('ana', []);
     assert.equal(a.status, 200);
     const id = old.ana.card.id;
-    assert.equal(a.body.save.v, 14);
+    assert.equal(a.body.save.v, SAVE_VERSION);
     assert.deepEqual(Object.keys(a.body.save.cards).filter((uid) => uid.includes('__')).sort(), [`${id}__gold#1`, `${id}__gold#2`, `${id}__rainbow#1`]);
     assert.deepEqual(a.body.save.cards[`${id}__gold#1`], { ...old.ana.card, n: 1, m: 'gold' }, 'the oldest takes the first number; the card itself is as it was');
     assert.equal(a.body.save.cards[`${id}__gold#2`].at, NOW + 5);

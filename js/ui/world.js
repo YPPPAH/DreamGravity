@@ -50,7 +50,7 @@ const wearing = (look, hat) => (hat ? `${look}-${hat}` : look);
 /** A picture that may be a strip of frames side by side. */
 // The marks that can float over a place (drawn by tools/art/icons.py, MARKS there): a strip of frames,
 // each `size` pixels, shown `ms` long.
-const MARKS = { fight: { size: [17, 16], frames: 4, ms: 170 }, sleep: { size: [20, 15], frames: 4, ms: 520 }, alert: { size: [9, 16], frames: 4, ms: 150 } };
+const MARKS = { fight: { size: [17, 16], frames: 4, ms: 170 }, sleep: { size: [20, 15], frames: 4, ms: 520 }, alert: { size: [9, 16], frames: 4, ms: 150 }, new: { size: [15, 15], frames: 4, ms: 220 } };
 
 function picture(src, frames = 1, ms = 0) {
     const img = pix(src, '');

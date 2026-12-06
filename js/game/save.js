@@ -9,7 +9,7 @@ import { cleanName, isLook } from './profile.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -43,6 +43,7 @@ export function newSave(seed, now) {
         boosts: {},                      // boosts that were used: id -> { from, until } (ms)
         hat: null,                       // what the character wears on its head ('santa'), for everyone to see
         letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
+        seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
@@ -122,7 +123,24 @@ const MIGRATIONS = {
     12: (s) => ({ ...s, v: 13, forest: { buddy: null, claimed: [] }, counters: { ...s.counters, forest: 0 } }),
     // 13 -> 14: the winter event. A save from before took part in none, and has nothing to use up.
     13: (s) => ({ ...s, v: 14, event: null, items: {}, boosts: {}, hat: null, letters: [], counters: { ...s.counters, buy: 0 } }),
+    // 14 -> 15: the places opened. A save from before did not keep them: those the save shows were used
+    // count as opened (the chest with cards in it, the cave with a stage won, ...); the rest get the sparkle.
+    14: (s) => ({ ...s, v: 15, seen: usedPlaces(s) }),
 };
+
+/** What a place's id looks like (the places themselves are the page's: js/ui/scenes.js). */
+export const PLACE_ID = /^[a-z][a-z0-9]{0,19}$/;
+
+/** The places a save shows were used, for one from before the save kept them. */
+function usedPlaces(s) {
+    const c = s.counters || {};
+    const used = {
+        chest: Object.keys(s.cards || {}).length > 0, shop: (c.pack || 0) > 0, cave: (s.progress?.cleared || 0) > 0,
+        farm: (s.farm?.stage || 0) > 0, trips: (c.expedition || 0) > 0 || (s.expeditions || []).length > 0, forge: (c.craft || 0) > 0,
+        camp: (c.forest || 0) > 0 || !!s.forest?.buddy, event: !!s.event, advent: (s.advent?.days || []).length > 0,
+    };
+    return Object.keys(used).filter((id) => used[id]);
+}
 
 /** The variation a stored card really is: one the game knows, on a card that has stats. Else null. */
 const variationOf = (card) => (card && typeof card.m === 'string' && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null);
@@ -217,6 +235,7 @@ export function validate(save) {
     save.letters = (Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === 'string')
         .map((l) => ({ ...l, read: l.read === true })).slice(-T.letters.keep);
     if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
+    save.seen = [...new Set((Array.isArray(save.seen) ? save.seen : []).filter((id) => typeof id === 'string' && PLACE_ID.test(id)))].slice(0, T.seenMax);
     // the pack each opened door gave: only of a door that is open, and of a pack the game has
     const got = isObj(adv.got) ? adv.got : {};
     save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"f1b568307583d029b591fe55b36d7b42dd0b81ef6949c74e5d751d73bce8c38a","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"4e04674acda534879e0c6b438b9e7799978bb8b537975cb0bfa2248361aad87b","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -45,6 +45,8 @@ var T = {
   // What a card is worth in coins, for the market (js/game/cards.js coinsOf): its value times
   // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
   // golden or rainbow card, in steps of `step`. A material is worth `material`.
+  seenMax: 64,
+  // how many opened places a save keeps (there are fewer than that)
   market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, step: 5, material: 20 },
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
@@ -1810,7 +1812,7 @@ function profileOf(save) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 14;
+var SAVE_VERSION = 15;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 function newSave(seed, now) {
@@ -1854,6 +1856,8 @@ function newSave(seed, now) {
     // what the character wears on its head ('santa'), for everyone to see
     letters: [],
     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
+    seen: [],
+    // the places the player has opened (place ids): the others wear a sparkle
     clock: { lastSeen: now },
     away: null,
     // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
@@ -1931,8 +1935,27 @@ var MIGRATIONS = {
   // 12 -> 13: the Forest. A save from before has brought nobody there and taken nothing.
   12: (s) => ({ ...s, v: 13, forest: { buddy: null, claimed: [] }, counters: { ...s.counters, forest: 0 } }),
   // 13 -> 14: the winter event. A save from before took part in none, and has nothing to use up.
-  13: (s) => ({ ...s, v: 14, event: null, items: {}, boosts: {}, hat: null, letters: [], counters: { ...s.counters, buy: 0 } })
+  13: (s) => ({ ...s, v: 14, event: null, items: {}, boosts: {}, hat: null, letters: [], counters: { ...s.counters, buy: 0 } }),
+  // 14 -> 15: the places opened. A save from before did not keep them: those the save shows were used
+  // count as opened (the chest with cards in it, the cave with a stage won, ...); the rest get the sparkle.
+  14: (s) => ({ ...s, v: 15, seen: usedPlaces(s) })
 };
+var PLACE_ID = /^[a-z][a-z0-9]{0,19}$/;
+function usedPlaces(s) {
+  const c = s.counters || {};
+  const used = {
+    chest: Object.keys(s.cards || {}).length > 0,
+    shop: (c.pack || 0) > 0,
+    cave: (s.progress?.cleared || 0) > 0,
+    farm: (s.farm?.stage || 0) > 0,
+    trips: (c.expedition || 0) > 0 || (s.expeditions || []).length > 0,
+    forge: (c.craft || 0) > 0,
+    camp: (c.forest || 0) > 0 || !!s.forest?.buddy,
+    event: !!s.event,
+    advent: (s.advent?.days || []).length > 0
+  };
+  return Object.keys(used).filter((id) => used[id]);
+}
 var variationOf = (card) => card && typeof card.m === "string" && Object.hasOwn(T.mutations, card.m) && CARDS[card.id] && statKeys(card.id).length ? card.m : null;
 function rekey(save) {
   const to = {};
@@ -2017,6 +2040,7 @@ function validate(save) {
   save.hat = save.hat === "santa" ? save.hat : null;
   save.letters = (Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true })).slice(-T.letters.keep);
   if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
+  save.seen = [...new Set((Array.isArray(save.seen) ? save.seen : []).filter((id) => typeof id === "string" && PLACE_ID.test(id)))].slice(0, T.seenMax);
   const got = isObj(adv.got) ? adv.got : {};
   save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));
   for (const [id, n] of Object.entries(save.packs)) {
@@ -3396,6 +3420,12 @@ function run2(s, op, ctx) {
       if (--s.items[op.item] <= 0) delete s.items[op.item];
       return out;
     }
+    // a place opened for the first time: its sparkle goes (js/ui/main.js)
+    case "seePlace": {
+      if (typeof op.place !== "string" || !PLACE_ID.test(op.place)) throw new Error("No such place.");
+      if (!s.seen.includes(op.place) && s.seen.length < T.seenMax) s.seen.push(op.place);
+      return {};
+    }
     case "readLetters": {
       s.letters = s.letters.map((l) => ({ ...l, read: true }));
       return {};
@@ -3431,7 +3461,8 @@ var MOVES = {
   pickGift: ["scene", "slot", "gen"],
   eventBuy: ["item", "element"],
   useItem: ["item", "uid"],
-  readLetters: []
+  readLetters: [],
+  seePlace: ["place"]
 };
 var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim", "eventBuy"];
 var MAX_MOVES = 400;

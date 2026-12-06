@@ -31,7 +31,8 @@
 .held { --u: 1.25px; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(100px, calc(56 * var(--uu) + 22px)), 1fr)); gap: 18px 10px; padding: 10px 6px 14px; }
 .held-pack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--plain); }
 .held-name { font-family: var(--read); font-weight: 600; font-size: 13px; text-align: center; line-height: 1.2; }
-.held-pack .pack-img { width: 80px; height: 104px; }
+/* a pack is as tall as a material's card beside it (its picture is 40 x 52, a card 56 x 78), level with it */
+.held-pack .pack-img { width: calc(60 * var(--uu)); height: calc(78 * var(--uu)); margin-top: calc(7px + var(--uu)); }
 /* a stack of one material: its card at a pack's size, with the edges of more cards under it */
 .held-card { --u: 1.25px; position: relative; display: block; width: calc(56 * var(--uu) + 10px); height: calc(78 * var(--uu) + 7px); isolation: isolate; }
 .held-card .card { --u: 1.25px; --f-big: 9px; --f-name: 8px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; position: absolute; left: 5px; top: 7px; z-index: 1; pointer-events: none; }
