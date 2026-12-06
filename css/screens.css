@@ -61,23 +61,12 @@
 .detail-card { display: grid; place-items: center; padding: 8px 4px 0; }
 .detail-text .head:first-child { font-size: 24px; }
 @media (max-width: 640px) { .detail { grid-template-columns: 1fr; } }
-.feed-list, .pick-list { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow-y: auto; margin: 10px 0; padding: 2px; }
-.feed-row, .pick-row { display: grid; align-items: center; gap: 8px; padding: 6px; border: 0; cursor: pointer; text-align: left; background: var(--bg); color: var(--plain); box-shadow: 0 0 0 2px var(--line); }
-.feed-row { grid-template-columns: 64px 1fr auto auto auto; }
-.pick-row { grid-template-columns: 64px 1fr auto; }
-.feed-row.is-on, .pick-row.is-on { background: var(--panel-hi); box-shadow: 0 0 0 2px var(--gold); }
-.feed-name, .pick-name { font-weight: 700; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick-name .ico { height: 18px; vertical-align: -3px; }
-.feed-meta { font-size: 13px; white-space: nowrap; }
-.feed-xp { font-weight: 700; color: var(--gold); white-space: nowrap; }
-@media (max-width: 520px) {
-    .feed-row { grid-template-columns: 64px 1fr auto; }
-    .feed-row .feed-meta { display: none; }
-}
-.pick-text { display: flex; flex-direction: column; min-width: 0; }
-.pick-sub { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pick-where { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--gold); white-space: nowrap; }
-.pick-where--soft { color: var(--soft); }
+/* cards to pick (the squad, the Camp, expeditions, feeding): the cards themselves in a grid; the one
+   picked glows gold; a tag on a card's corner says where it is or what it gives */
+.pick-grid { padding-top: 14px; }
+.pick .pick-grid, .feed .pick-grid { max-height: 56vh; overflow-y: auto; margin: 8px 0; }
+.pick-card.is-on { filter: drop-shadow(0 0 calc(1.5 * var(--u)) #ffd24a) drop-shadow(0 0 calc(1.5 * var(--u)) #ffd24a); }
+.card-badge--soft { background: var(--panel-hi); color: var(--plain); }
 /* The teams: a row of numbered buttons, the one in use lit. Under each number, the elements of its
    three creatures (a dim square for an empty place). */
 .teams { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin: 0 0 10px; padding: 2px; background: var(--line); }
@@ -138,13 +127,16 @@ button.carry-item { cursor: pointer; }
 .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .slot .head { justify-content: space-between; }
 .slot-total { font-family: var(--sans); font-size: 14px; font-weight: 700; text-transform: none; color: var(--plain); white-space: nowrap; }
-.part { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.part-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px; border: 0; cursor: pointer; text-align: left; background: var(--bg); color: var(--plain); box-shadow: 0 0 0 2px var(--line); }
-.part.is-empty .part-main { box-shadow: 0 0 0 2px var(--panel-hi); }
-.part-text { display: flex; flex-direction: column; min-width: 0; }
-.part-name { font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.part-sub { font-size: 13px; color: var(--soft); }
-.part--e .thumb, .part--b .thumb { width: 48px; height: 36px; }
+/* a slot's creature, equipment and blessing: three small cards side by side, an empty one a "+" */
+.slot-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; justify-items: center; align-items: start; margin-top: 10px; }
+.part { display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.part .card { --u: 1.35px; --f-big: 10px; --f-name: 8px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; }
+.part-empty { display: grid; place-content: center; justify-items: center; gap: 4px; width: calc(56 * 1.35px); height: calc(78 * 1.35px); margin: 1px 0 4px; padding: 0; border: 2px dashed var(--panel-hi); background: var(--bg); color: var(--soft); cursor: pointer; }
+.part-empty:hover, .part-empty:focus-visible { border-color: var(--gold); color: var(--plain); }
+.part-plus { font-family: var(--pixel); font-size: 24px; line-height: 1; }
+.part-role { font-size: 11px; font-weight: 700; }
+.part-sub { font-size: 11px; line-height: 1.2; color: var(--soft); text-align: center; }
+@media (min-width: 720px) { .part .card { --u: 1.5px; } .part-empty { width: calc(56 * 1.5px); height: calc(78 * 1.5px); } }
 
 /* ---------------------------------------------------------------- play */
 .chips-units { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 10px 0; }

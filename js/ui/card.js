@@ -133,6 +133,18 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     return el;
 }
 
+/**
+ * A card to pick, in a grid of them (the squad, the Camp, expeditions, feeding): the card itself, glowing
+ * gold when `on`, with a tag over its corner that says where it is or what it gives (`soft`: in grey).
+ */
+export function pickCard(card, { on = false, tag = null, soft = false, onClick, uid = null }) {
+    const el = cardEl(card, { onClick, badge: tag, cls: `pick-card ${on ? 'is-on' : ''}`.trim() });
+    if (uid) el.dataset.uid = uid;
+    el.setAttribute('aria-pressed', String(on));
+    if (soft) el.querySelector('.card-badge')?.classList.add('card-badge--soft');
+    return el;
+}
+
 /** Gives a card the look of a variation ('gold' or 'rainbow'). `shine`: the band of light, unless the card has one already. */
 function tint(el, id, shine = true) {
     el.classList.add(`card--${id}`);

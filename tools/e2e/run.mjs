@@ -348,8 +348,8 @@ async function walk(name) {
     if (won) {
         await visit('trips');
         await shot('trips');
-        await page.locator('.pick-row').first().click();
-        await page.locator('.pick-row').nth(1).click();
+        await page.locator('.pick-card').first().click();
+        await page.locator('.pick-card').nth(1).click();
         await shot('trips-chosen');
         await click('Send');
         const cardsOut = await dg('Object.keys(__dg.store.save.cards).length');
@@ -380,7 +380,7 @@ async function walk(name) {
         await shot('squad-geared');
         await page.locator('.part:not(.is-empty).part--e .part-main, .part:not(.is-empty).part--b .part-main').first().click();
         await shot('squad-pick-item');
-        check(await page.locator('.pick-row .pick-where').count() >= 1, 'the picker should mark the item that is in use');
+        check(await page.locator('.pick-card .card-badge').count() >= 1, 'the picker should mark the item that is in use');
         await click('Close');
         // ---- teams: five squads are kept; the second is built here and the first is as it was left
         {
@@ -392,7 +392,7 @@ async function walk(name) {
             await page.waitForSelector('.squad .team-tab[data-team="1"].is-on');
             check(await page.locator('.squad .part:not(.is-empty)').count() === 0 && await dg('__dg.store.save.team') === 1, 'the second team should start empty');
             await page.locator('.squad .slot').first().locator('.part--c .part-main').click();
-            await page.locator('.pick-row').first().click();
+            await page.locator('.pick-card').first().click();
             await page.waitForSelector('.squad .part--c:not(.is-empty)');
             await shot('squad-team-2');
             const second = await dg('__dg.store.save.squad');
@@ -476,7 +476,7 @@ async function walk(name) {
     await page.locator('.grid .card').first().click();
     await click('Feed cards to it');
     await shot('feed');
-    const rows = page.locator('.feed-row');
+    const rows = page.locator('.feed .pick-card');
     if (await rows.count()) {
         await rows.first().click();
         await shot('feed-chosen');
@@ -1085,14 +1085,14 @@ async function walk(name) {
         await shot('forest-loot');
         // the Camp: another creature is brought, and walks behind the player from then on
         await go('camp');
-        const rows = await page.evaluate(() => [...document.querySelectorAll('.camp .pick-row')].map((el) => ({ uid: el.dataset.uid, on: el.classList.contains('is-on') })));
+        const rows = await page.evaluate(() => [...document.querySelectorAll('.camp .pick-card')].map((el) => ({ uid: el.dataset.uid, on: el.classList.contains('is-on') })));
         check(rows.length >= 2 && rows.filter((r) => r.on).length === 1, `the Camp should list the creatures, the one brought lit (${JSON.stringify(rows)})`);
         await shot('forest-camp');
         const other = rows.find((r) => !r.on);
         if (other) {
-            await page.locator(`.camp .pick-row[data-uid="${other.uid}"]`).click();
+            await page.locator(`.camp .pick-card[data-uid="${other.uid}"]`).click();
             await page.waitForTimeout(200);
-            const now2 = await page.evaluate((uid) => ({ buddy: window.__dg.store.save.forest.buddy, on: document.querySelector('.camp .pick-row.is-on')?.dataset.uid, walks: window.__dg.world.buddy?.cardId, id: window.__dg.store.save.cards[uid].id }), other.uid);
+            const now2 = await page.evaluate((uid) => ({ buddy: window.__dg.store.save.forest.buddy, on: document.querySelector('.camp .pick-card.is-on')?.dataset.uid, walks: window.__dg.world.buddy?.cardId, id: window.__dg.store.save.cards[uid].id }), other.uid);
             check(now2.buddy === other.uid && now2.on === other.uid && now2.walks === now2.id, `a creature picked at the Camp should be the one brought (${JSON.stringify(now2)})`);
         }
         await leave();

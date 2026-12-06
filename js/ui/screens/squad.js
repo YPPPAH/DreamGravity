@@ -6,7 +6,7 @@ import { levelOf, statsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { squadLinks, teamsOf } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num } from '../dom.js';
-import { socket, bonusText } from '../card.js';
+import { cardEl, pickCard, bonusText } from '../card.js';
 import { openCard } from './cards.js';
 
 const ROLE = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -40,18 +40,19 @@ export function squadScreen(ui) {
             h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You need a creature first. Packs hold them.'))) };
     }
 
+    // a slot's three parts are its three cards side by side; an empty one is a card-shaped "+". A press
+    // opens the picker (which also has the card's details).
     const part = (slotNo, role) => {
         const slot = s.squad[slotNo];
         const card = s.cards[slot[role]];
         const creature = s.cards[slot.c];
-        const label = card ? CARDS[card.id].name : `No ${ROLE[role]}`;
-        return h('div', { class: `part part--${role} ${card ? '' : 'is-empty'}` },
-            h('button', { type: 'button', class: 'part-main', onClick: () => pick(ui, slotNo, role), 'aria-label': `${ROLE_NAME[role]} in slot ${slotNo + 1}: ${label}. Press to change.` },
-                card ? pix(`assets/art/${card.id}.png`, '', 'thumb') : h('span', { class: 'thumb thumb--empty' }, '+'),
-                h('span', { class: 'part-text' },
-                    h('span', { class: 'part-name' }, label),
-                    card ? h('span', { class: 'part-sub' }, role === 'c' ? `LV ${levelOf(card.xp)}  Value ${num(valueOf(card))}` : bonusText(card, creature)) : h('span', { class: 'part-sub' }, `Tap to choose`))),
-            card ? button('Details', () => openCard(ui, uidOf(card)), { cls: 'btn--quiet btn--tiny' }) : null);
+        const open = () => pick(ui, slotNo, role);
+        return h('div', { class: `part part--${role} ${card ? '' : 'is-empty'}`.trim() },
+            card ? cardEl(card, { onClick: open, cls: 'part-main' })
+                : h('button', { type: 'button', class: 'part-main part-empty', onClick: open, 'aria-label': `${ROLE_NAME[role]} in slot ${slotNo + 1}: none. Press to choose.` },
+                    h('span', { class: 'part-plus' }, '+'), h('span', { class: 'part-role' }, ROLE_NAME[role])),
+            // what an equipment or blessing gives this creature (more when their elements match)
+            card && role !== 'c' ? h('span', { class: 'part-sub' }, bonusText(card, creature)) : null);
     };
 
     const slotEl = (slotNo) => {
@@ -60,7 +61,7 @@ export function squadScreen(ui) {
         return h('div', { class: 'panel slot' },
             h('h2', { class: 'head head--row' }, `Slot ${slotNo + 1}`,
                 unit ? h('span', { class: 'slot-total' }, icon(`el-${unit.element}-lg`, T.elementNames[unit.element]), icon('dmg', 'Damage'), ` ${num(unit.dmg)} `, icon('hp', 'Health'), ` ${num(unit.maxHp)}`) : null),
-            part(slotNo, 'c'), part(slotNo, 'e'), part(slotNo, 'b'));
+            h('div', { class: 'slot-parts' }, part(slotNo, 'c'), part(slotNo, 'e'), part(slotNo, 'b')));
     };
 
     return {
@@ -79,26 +80,20 @@ function pick(ui, slotNo, role) {
     const away = new Set(awayUids(s));
     const list = Object.values(s.cards).filter((c) => CARDS[c.id].kind === ROLE[role] && !away.has(uidOf(c))).sort((a, b) => valueOf(b) - valueOf(a));
     const choose = (uid) => { if (ui.act({ type: 'setSquad', slot: slotNo, role, uid })) close(); };
+    // each card: where it is now, if anywhere (an equipment or blessing in use says on which slot's creature)
     const row = (card) => {
         const uid = uidOf(card);
-        const def = CARDS[card.id];
-        const st = statsOf(card);
         const link = links[uid];
         const here = !!link && link.slot === slotNo;
-        // an equipment or blessing that is already in use shows the creature that has it
-        const holder = link && role !== 'c' ? socket(s.cards[link.creature] || null, 'creature') : null;
-        return h('button', { type: 'button', class: `pick-row ${here ? 'is-on' : ''}`, onClick: () => choose(uid) },
-            pix(`assets/art/${def.id}.png`, '', 'thumb'),
-            h('span', { class: 'pick-text' },
-                h('span', { class: 'pick-name' }, icon(`el-${def.element}-lg`, T.elementNames[def.element]), ` ${def.name}`, h('span', { class: 'soft' }, ` #${card.n}`)),
-                h('span', { class: 'pick-sub' }, `LV ${levelOf(card.xp)}  `, role === 'c' ? [icon('dmg', 'Damage'), ` ${st.damage}  `, icon('hp', 'Health'), ` ${st.health}`] : bonusText(card, creature))),
-            link ? h('span', { class: 'pick-where' }, holder, h('span', null, here ? 'Here' : `Slot ${link.slot + 1}`)) : null);
+        return pickCard(card, { on: here, tag: link ? (here ? 'Here' : `Slot ${link.slot + 1}`) : null, uid, onClick: () => choose(uid) });
     };
+    const current = s.cards[slot[role]];
     const close = ui.modal(h('div', { class: 'pick' },
         h('h2', { class: 'head' }, `${ROLE_NAME[role]} for slot ${slotNo + 1}`),
         role !== 'c' && !creature ? h('p', { class: 'plain' }, 'This slot has no creature yet, so nothing will carry it into battle.') : null,
-        list.length ? h('div', { class: 'pick-list' }, list.map(row)) : h('p', { class: 'plain' }, role === 'c' ? 'You have no creatures at home.' : `You have no ${ROLE[role] === 'equipment' ? 'equipment' : 'blessings'} yet. Expeditions bring them back.`),
+        list.length ? h('div', { class: 'grid pick-grid' }, list.map(row)) : h('p', { class: 'plain' }, role === 'c' ? 'You have no creatures at home.' : `You have no ${ROLE[role] === 'equipment' ? 'equipment' : 'blessings'} yet. Expeditions bring them back.`),
         h('div', { class: 'row' },
+            current ? button('Details', () => { close(); openCard(ui, uidOf(current)); }, { cls: 'btn--quiet' }) : null,
             slot[role] ? button('Leave empty', () => choose(null)) : null,
             button('Close', () => close(), { cls: 'btn--go' }))),
     { cls: 'sheet--wide' });

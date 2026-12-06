@@ -9,7 +9,7 @@ import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, fill } from '../dom.js';
-import { cardEl, designEl, socket, bonusText, editionIcon } from '../card.js';
+import { cardEl, designEl, socket, bonusText, editionIcon, pickCard } from '../card.js';
 import { elementWheel } from '../elements.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
@@ -264,7 +264,7 @@ function openFeed(ui, targetUid, after) {
     }
     const summary = h('p', { class: 'plain' });
     const go = button('Feed', () => feed(), { cls: 'btn--go', disabled: true });
-    const rows = h('div', { class: 'feed-list' });
+    const rows = h('div', { class: 'grid pick-grid' });
     const update = () => {
         const gain = [...chosen].reduce((sum, uid) => sum + feedXpOf(s.cards[uid]) + bonus, 0);
         const after2 = levelOf(target.xp + gain);
@@ -273,17 +273,12 @@ function openFeed(ui, targetUid, after) {
             : 'Each card gives the XP shown beside it. Fed cards are gone for good.';
         go.disabled = !chosen.size;
         go.textContent = chosen.size ? `Feed ${chosen.size}` : 'Feed';
-        for (const row of rows.children) row.classList.toggle('is-on', chosen.has(row.dataset.uid));
+        for (const row of rows.children) { row.classList.toggle('is-on', chosen.has(row.dataset.uid)); row.setAttribute('aria-pressed', String(chosen.has(row.dataset.uid))); }
     };
     const toggle = (uid) => { if (chosen.has(uid)) chosen.delete(uid); else chosen.add(uid); update(); };
     for (const [uid, c] of list) {
-        const def = CARDS[c.id];
-        rows.append(h('button', { type: 'button', class: 'feed-row', data: { uid }, 'aria-pressed': 'false', onClick: (e) => { toggle(uid); e.currentTarget.setAttribute('aria-pressed', String(chosen.has(uid))); } },
-            pix(`assets/art/${def.id}.png`, '', 'thumb'),
-            h('span', { class: 'feed-name' }, def.name, h('span', { class: 'soft' }, ` #${c.n}`)),
-            h('span', { class: 'feed-meta' }, `LV ${levelOf(c.xp)}`),
-            h('span', { class: 'feed-meta' }, `Value ${num(valueOf(c))}`),
-            h('span', { class: 'feed-xp' }, `+${num(feedXpOf(c) + bonus)} XP`)));
+        // each card with the XP it gives on its corner
+        rows.append(pickCard(c, { tag: `+${num(feedXpOf(c) + bonus)} XP`, uid, onClick: () => toggle(uid) }));
     }
     const spare = list.filter(([uid, c]) => best[c.id] !== uid).map(([uid]) => uid);
     async function feed() {

@@ -7,7 +7,7 @@ import { squadUids, teamsWith } from '../../game/ops.js';
 import { tierOf, returnsAt, awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
 import { now } from '../platform.js';
-import { cardEl, socket } from '../card.js';
+import { cardEl, socket, pickCard } from '../card.js';
 
 const pick = { tier: T.expedition.tiers[0].id, cards: new Set() };
 
@@ -57,22 +57,20 @@ function expeditionsPart(ui) {
     const send = button('Send', () => {
         if (ui.act({ type: 'startExpedition', tier: pick.tier, cards: [...pick.cards] })) { pick.cards.clear(); ui.toast('They are on their way.'); }
     }, { cls: 'btn--go btn--big', disabled: !pick.cards.size });
-    const rows = h('div', { class: 'pick-list' }, spare.map((c) => {
+    const rows = h('div', { class: 'grid pick-grid' }, spare.map((c) => {
         const uid = uidOf(c);
-        const def = CARDS[c.id];
-        return h('button', { type: 'button', class: `pick-row ${pick.cards.has(uid) ? 'is-on' : ''}`, 'aria-pressed': String(pick.cards.has(uid)),
+        const going = pick.cards.has(uid);
+        // a creature of a team that is not in use may go: its team waits for it
+        const teams = teamsWith(s, uid);
+        return pickCard(c, {
+            on: going, uid, tag: going ? 'Going' : teams.length ? `Team ${teams.map((i) => i + 1).join(', ')}` : null, soft: !going,
             onClick: () => {
                 if (pick.cards.has(uid)) pick.cards.delete(uid);
                 else if (pick.cards.size < T.expedition.maxCards) pick.cards.add(uid);
                 else ui.toast(`An expedition takes ${T.expedition.maxCards} creatures at most.`);
                 ui.refresh();
-            } },
-        pix(`assets/art/${def.id}.png`, '', 'thumb'),
-        h('span', { class: 'pick-text' },
-            h('span', { class: 'pick-name' }, icon(`el-${def.element}-lg`, T.elementNames[def.element]), ` ${def.name}`, h('span', { class: 'soft' }, ` #${c.n}`)),
-            h('span', { class: 'pick-sub' }, `LV ${levelOf(c.xp)}  Value ${num(valueOf(c))}`)),
-        // a creature of a team that is not in use may go: its team waits for it
-        pick.cards.has(uid) ? h('span', { class: 'pick-where' }, 'Going') : teamsWith(s, uid).length ? h('span', { class: 'pick-where pick-where--soft' }, `Team ${teamsWith(s, uid).map((i) => i + 1).join(', ')}`) : null);
+            },
+        });
     }));
 
     return {
