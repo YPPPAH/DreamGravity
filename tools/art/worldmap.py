@@ -12,7 +12,7 @@ import os
 import sys
 
 from px import D, FIRE, Img, blend, hx, lcg, sheet
-from world import (DIRT, DIRT_D, DIRT_L, FAR_LINE, GOLD_L, GRASS, GRASS_D, GRASS_DD, GRASS_L, LEAF, LEAF_D, LEAF_DD,
+from world import (crop, DIRT, DIRT_D, DIRT_L, FAR_LINE, GOLD_L, GRASS, GRASS_D, GRASS_DD, GRASS_L, LEAF, LEAF_D, LEAF_DD,
                    LEAF_L, LEAF_LL, ROCK, ROCK_D, ROCK_DD, ROCK_L, SAND, SAND_D, SAND_L, STONE, STONE_D, STONE_DD,
                    STONE_L, WATER, WATER_D, WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L,
                    cast, darken, dither, edge, ell, fit, grid, lawn, outline, paint, poly, rect, shade, stroke)
@@ -516,6 +516,25 @@ def fountain():
     return im
 
 
+def yule_tree():
+    """The Plaza's tree in winter, small: a fir in three tiers under snow, coloured lights, a star on top."""
+    im = Img(15, 22)
+    green, dark, light = '#2f7a44', '#1d5232', '#4f9a5a'
+    for top, foot, half in ((3, 9, 4), (7, 14, 5.5), (11, 19, 7)):         # three tiers, each wider
+        for y in range(top, foot + 1):
+            w = half * (y - top + 1) / (foot - top + 1)
+            for x in range(int(7 - w), int(7 + w) + 1):
+                im.put(x, y, dark if x > 7 + w * .3 else light if x < 7 - w * .5 and y < foot else green)
+        for x in range(int(7 - half * .55), int(7 + half * .55) + 1):          # snow lying on the tier
+            im.put(x, top + 1 + abs(x - 7) // 2, '#f4f8ff')
+    paint(im, rect(6, 20, 8, 21), '#6a4428')                                    # the trunk
+    for i, (x, y) in enumerate(((5, 8), (9, 7), (4, 13), (8, 12), (11, 14), (3, 18), (7, 17), (10, 18), (12, 19))):
+        im.put(x, y, ('#ff4a4a', '#ffd24a', '#5fb4ff', '#ff8ad8')[i % 4])
+    outline(im)
+    paint(im, {(7, 0), (6, 1), (7, 1), (8, 1), (7, 2)}, '#ffd24a')             # the star
+    return im
+
+
 def stall(colour, shift=0):
     """A market stall: a counter of wares under a striped awning."""
     st = Img(15, 15)
@@ -532,8 +551,11 @@ def stall(colour, shift=0):
     return fit(outline(st))[0]
 
 
-def plaza():
-    """A paved square: the fountain in the middle, two market stalls behind it."""
+PLAZA_MIDDLE = (44 + 21, 76 + 19 + 5)       # where the fountain stands (in winter, the tree), in the land's pixels
+
+
+def plaza(fountain_=True):
+    """A paved square: the fountain in the middle (none with fountain_=False), two market stalls behind it."""
     im = Img(W, H)
     x0, y0 = 44, 76
     cx, cy = x0 + 21, y0 + 19
@@ -549,7 +571,8 @@ def plaza():
     stand(im, stall('#3f6fb8', 1), x0 + 32, y0 + 14, False)
     stand(im, CRATE, x0 + 4, y0 + 19, False)
     stand(im, BARREL, x0 + 38, y0 + 19, False)
-    stand(im, fountain(), cx, cy + 5, False)
+    if fountain_:
+        stand(im, fountain(), cx, cy + 5, False)
     stand(im, LAMP, x0 + 5, y0 + 27, False)
     stand(im, LAMP, x0 + 37, y0 + 27, False)
     return im
@@ -631,6 +654,13 @@ def build():
                             ('neighborhood', 'Neighborhood', neighborhood)):
         img, (x, y) = fit(draw())
         places[pid] = {'name': name, 'img': img, 'at': (x + WEST, y)}
+        if pid == 'plaza':
+            # in winter its fountain makes room for the tree: the square without it (to be snowed on), and
+            # the tree to stand on it after, where the fountain stood (in the picture's own pixels)
+            tree_ = yule_tree()
+            mx, my = PLAZA_MIDDLE
+            places[pid]['winter'] = {'bare': crop(plaza(False), x, y, x + img.w - 1, y + img.h - 1),
+                                     'over': [(tree_, (mx - x - tree_.w // 2, my - y - tree_.h + 1))]}
     img, at = fit(forest())
     places['forest'] = {'name': 'Forest', 'img': img, 'at': at}
     check(places)

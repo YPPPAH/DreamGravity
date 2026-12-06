@@ -231,9 +231,13 @@ def build_map(sheets):
     for pid, place in made['places'].items():
         img, (x, y) = place['img'], place['at']
         local = lambda xx, yy, x=x, y=y: pond(xx + x, yy + y)
-        wimg = winter.recolour(img, where=lambda xx, yy, img=img: tuple(img.p[yy][xx][:3]) not in leafy, water=False)
+        cold_ = place.get('winter', {})
+        base = cold_.get('bare', img)               # (the Plaza: without its fountain, which the tree takes the place of)
+        wimg = winter.recolour(base, where=lambda xx, yy, img=base: tuple(img.p[yy][xx][:3]) not in leafy, water=False)
         wimg = winter.recolour(winter.recolour(wimg, grass=False, water=False), where=local, grass=False, leaves=False, dirt=False)
         wimg = winter.caps(wimg, 1)
+        for extra, (ex, ey) in cold_.get('over', []):
+            wimg.paste(extra, ex, ey)
         wimg.save(os.path.join(ASSETS, 'map', f'{pid}-winter.png'))
         wwhole.paste(wimg, x, y)
     wwhole.save(os.path.join(sheets, 'worldmap-winter.png'), 4)
