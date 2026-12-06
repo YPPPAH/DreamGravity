@@ -79,14 +79,16 @@ export function eventScreen(ui) {
         if (worn || left <= 0) btn = button(worn ? 'Worn' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
         else btn = button(cur(price), () => (item.kind === 'material' ? pickElement(item) : buy(item)),
             { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(price - have)} short` : `Buy: ${itemName(item, ev)}` });
-        return h('div', { class: `offer event-offer ${big ? 'event-offer--deal' : ''}`.trim(), data: { item: item.id } },
-            sale ? h('span', { class: 'event-sale' }, `−${100 - ev.dealPct}%`) : null,
+        const gone = left <= 0;
+        return h('div', { class: `offer event-offer ${big ? 'event-offer--deal' : ''} ${gone ? 'is-gone' : ''}`.replace(/\s+/g, ' ').trim(), data: { item: item.id } },
+            // a tag on the corner: sold out (when nothing is left, even on the day's deal), else the deal's discount
+            gone ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : sale ? h('span', { class: 'event-tag event-sale' }, `−${100 - ev.dealPct}%`) : null,
             h('div', { class: 'event-pic' }, itemPic(item, s)),
             h('h3', { class: 'head head--small offer-name' }, itemName(item, ev)),
             h('p', { class: 'event-note' }, itemNote(item)),
             // the same lines on every offer, empty where there is nothing to say, so all stand as high
             h('p', { class: 'event-was' }, sale ? h('s', null, cur(item.price)) : null),
-            h('p', { class: 'event-left' }, item.limit != null ? `${left} left` : null),
+            h('p', { class: 'event-left' }, item.limit != null && !gone ? `${left} left` : null),
             btn);
     };
 

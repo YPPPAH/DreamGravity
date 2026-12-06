@@ -906,6 +906,7 @@ async function walk(name) {
         }
         check(await dg('__dg.world.wearing').then((w) => w.endsWith('-santa')), 'the Santa hat should be on at once');
         check(await page.locator('.event-offer[data-item="hat"] .offer-buy').innerText() === 'WORN' || (await page.locator('.event-offer[data-item="hat"] .offer-buy').innerText()).toLowerCase() === 'worn', 'and the shop should say so');
+        check(await page.locator('.event-offer[data-item="hat"] .event-tag--gone').count() === 1 && await page.locator('.event-tag--gone').count() === 1, 'the hat, the only one, should wear a sold out tag, and nothing else should');
         await menu('chest');
         await tab('Items');
         await page.locator('.usable[data-item="fury"] button').click();
