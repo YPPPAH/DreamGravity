@@ -15,11 +15,11 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { FOREST } from '../data/forest-scene.js';
 import { OUTPOST } from '../data/outpost.js';
-import { SPOTS, standing, wildAt, buddyOf, bossFight } from '../game/forest.js';
+import { SPOTS, standing, wildAt, buddyOf, bossFight, nextBoss } from '../game/forest.js';
 import { playOut } from '../game/battle.js';
 import { autoAction } from '../game/ai.js';
 import { awayUids } from '../game/expeditions.js';
-import { h, icon, pix, num } from './dom.js';
+import { h, icon, pix, num, duration } from './dom.js';
 import { now } from './platform.js';
 
 const LOOK_MS = 30 * 1000;              // how often the shared spots are asked again while the player is here
@@ -333,6 +333,13 @@ export function createForest({ ui, world, lobby }) {
         },
         /** Another player here joined the boss fight: ask how it stands now. */
         onBoss() { if (here) look(); },
+        /** Once a second: while no boss stands in the middle, a sign there says when the next comes. */
+        tick() {
+            if (!here || out() || bossBusy) { world().setSign(null); return; }
+            const t = now();
+            const soon = nextBoss(t);
+            world().setSign(soon ? { at: FOREST.den, head: 'Boss in', text: soon.start - t < 60000 ? `${Math.ceil((soon.start - t) / 1000)} s` : duration(soon.start - t) } : null);
+        },
         joinBoss,
         /** The boss that is out now (and the fights against it), or null; and when the next comes. */
         get boss() { return out() ? boss : null; },

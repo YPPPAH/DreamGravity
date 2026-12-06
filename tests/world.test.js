@@ -156,7 +156,8 @@ test('the Forest: ten Plazas large, and every spot of a wild creature and every 
     assert.deepEqual(F.view, PLAZA.view, 'seen at the scale of the Plaza, the view following the character');
     assert.equal(F.spots.length, SPOTS.length, 'a spot for each the rules count');
     assert.equal(F.spots.length, T.forest.rings.reduce((n, r) => n + r.spots, 0));
-    assert.deepEqual(Object.keys(F.places).sort(), ['camp', 'den', 'map']);
+    assert.deepEqual(Object.keys(F.places).sort(), ['camp', 'map']);
+    assert.ok(makeGrid(F).openAt(...F.den), 'the boss stands on open ground, nothing under it');
     for (const [id, p] of Object.entries(F.places)) {
         assert.ok(grid.openAt(...p.spot), `${id}: its spot is open`);
         assert.ok(findPath(grid, F.spawn, p.spot), `${id}: it can be walked to`);

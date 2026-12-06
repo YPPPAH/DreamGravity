@@ -14,7 +14,6 @@ import { OUTPOST } from '../data/outpost.js';
 import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
 import { createForest } from './forest.js';
-import { bossAt, nextBoss } from '../game/forest.js';
 import { SCENES, HOME, WORLD_SIZE, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
@@ -218,7 +217,6 @@ function start(save, backend) {
             const p = SCENES[sceneId].places[id];
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
-            else if (id === 'den') { if (forest.boss) forest.joinBoss(); else ui.toast(denNews()); }
             else if (p?.to) travel(p.to);
             else ui.go(id);
         },
@@ -281,13 +279,6 @@ function start(save, backend) {
     function forestNow() {
         forest.update();
         if (forest.pet !== petShown) { petShown = forest.pet; lobby.refresh(); }
-    }
-    /** What the old stones in the middle say: the boss is coming at a time, or is out. */
-    function denNews() {
-        const t = now();
-        if (bossAt(t)) return 'The boss is here.';
-        const next = nextBoss(t);
-        return next ? `The boss comes in ${duration(next.start - t)}.` : 'No boss is coming soon.';
     }
 
     // ---- away from the game: nobody has touched it for a while, or it is out of sight
@@ -422,7 +413,10 @@ function start(save, backend) {
     function tick() {
         if (current?.onTick) current.onTick();
         world.update(worldInfo(store.save));          // the signpost counts down, and the time to the Forest's boss
-        if (sceneId === 'forest') world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));      // (the boss comes and goes by the clock)
+        if (sceneId === 'forest') {                   // (the boss comes and goes by the clock)
+            world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
+            forest.tick();
+        }
         showAway();
         checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();

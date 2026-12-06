@@ -190,18 +190,6 @@ def stone(seed):
     return fit(outline(im))[0]
 
 
-def altar():
-    """The flat stone in the middle where the boss stands."""
-    im = Img(34, 16)
-    top = ell(17, 6, 15, 5)
-    paint(im, rect(3, 6, 31, 12) | ell(17, 12, 14, 3.5), STONE_D)
-    shade(im, top, STONE, STONE_L, STONE_D)
-    for x, y in ((9, 5), (17, 4), (24, 7), (13, 8)):
-        im.put(x, y, '#8fe0d0')                                              # old marks, faintly lit
-    paint(im, {(x, 12 + (x % 3 == 0)) for x in range(4, 31, 3)}, STONE_DD)
-    return fit(outline(im))[0]
-
-
 TREE_KINDS = 10
 
 
@@ -222,7 +210,6 @@ PLACES = (
     #   id     name         sprite    picture's top left            stands at                        faces
     ('camp', 'Camp', 'tent', CAMP, (CAMP[0] + 20, CAMP[1] + 36), 'up'),
     ('map', 'Campfire', 'campfire', FIRE, (FIRE[0] + 8, FIRE[1] + 26), 'up'),
-    ('den', 'Old Stones', 'altar', (MID[0] - 17, MID[1] - 8), (MID[0], MID[1] + 22), 'up'),
 )
 STRIPS = {'campfire': (4, 140)}
 
@@ -279,7 +266,6 @@ def layout(paths, floor):
 
 def walk_rows(floor, solid):
     rows = []
-    alt = (MID[0] - 18, MID[1] - 6, MID[0] + 18, MID[1] + 8)                # the altar is stood beside, not on
     tent_box = (CAMP[0] + 2, CAMP[1] + 18, CAMP[0] + 38, CAMP[1] + 30)
     fire_box = (FIRE[0] + 1, FIRE[1] + 10, FIRE[0] + 15, FIRE[1] + 18)
     for cy in range(H // CELL):
@@ -287,7 +273,7 @@ def walk_rows(floor, solid):
         for cx in range(W // CELL):
             x0, y0 = cx * CELL, cy * CELL
             ok = (cx, cy) not in solid and all(floor[(y0 + dy) * W + x0 + dx] and reach(x0 + dx, y0 + dy) < .95 for dx in (-2, CELL + 1) for dy in (0, CELL - 1) if 0 <= x0 + dx < W)
-            for bx0, by0, bx1, by1 in (alt, tent_box, fire_box):
+            for bx0, by0, bx1, by1 in (tent_box, fire_box):
                 if bx0 - 2 <= x0 + CELL and x0 - 2 <= bx1 and by0 <= y0 + CELL - 1 and y0 <= by1:
                     ok = False
             row.append('1' if ok else '0')
@@ -373,7 +359,7 @@ def build(root, sheets):
         if g.p[y][x] != tile.p[y % 32][x % 32]:
             sys.exit(f'forest: something reaches the edge of the world at ({x}, {y})')
     places = {}
-    draw = {'tent': tent(), 'campfire': extra['campfire'], 'altar': altar()}
+    draw = {'tent': tent(), 'campfire': extra['campfire']}
     for pid, name, sprite, at_, spot, face in PLACES:
         img = draw[sprite]
         frames, ms = STRIPS.get(sprite, (1, 0))

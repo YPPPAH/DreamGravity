@@ -960,25 +960,25 @@ async function walk(name) {
         const woods = await page.evaluate(async () => {
             const { FOREST } = await import('./js/data/forest-scene.js');
             const broken = [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'));
-            return { scene: window.__dg.ui.scene, wild: document.querySelectorAll('.wild').length, spots: FOREST.spots.length, buddy: window.__dg.world.buddy, first: window.__dg.store.save.cards[window.__dg.store.save.squad[0].c].id,
-                plates: [...document.querySelectorAll('.wild-plate')].every((el) => /^Lv \d+$/.test(el.textContent)), hint: document.querySelector('.world-hint').textContent, broken };
+            return { scene: window.__dg.ui.scene, wild: document.querySelectorAll('.wild:not(.wild--big)').length, spots: FOREST.spots.length, buddy: window.__dg.world.buddy, first: window.__dg.store.save.cards[window.__dg.store.save.squad[0].c].id,
+                plates: [...document.querySelectorAll('.wild:not(.wild--big) .wild-plate')].every((el) => /^Lv \d+$/.test(el.textContent)), hint: document.querySelector('.world-hint').textContent, broken };
         });
         check(woods.scene === 'forest' && woods.wild === woods.spots && woods.plates, `every spot of the Forest should hold a creature with its level (${JSON.stringify(woods)})`);
         check(woods.buddy?.cardId === woods.first, `the squad's first creature should walk behind the player (${JSON.stringify(woods.buddy)})`);
-        check(woods.hint === 'Tap a creature to fight it.' && !woods.broken.length, `the hint should say what to do, and every picture load (${JSON.stringify(woods)})`);
+        check(/^Tap a creature to fight it\.$|^The boss is on the old stones/.test(woods.hint) && !woods.broken.length, `the hint should say what to do, and every picture load (${JSON.stringify(woods)})`);
         await page.waitForTimeout(400);
         check(await page.evaluate(() => { const b = document.querySelector('.buddy').getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom; }), 'the creature brought should be on screen with the player');
         await shot('forest');
         // a fight: the nearest creature is tapped, walked up to and fought where it stands, without a menu
         const woodsBefore = await dg("({ coins: __dg.store.save.coins, fights: __dg.store.save.counters.forest })");
-        const target = await page.evaluate(() => { const h = window.__dg.world.hero; return window.__dg.world.creatures.sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; });
+        const target = await page.evaluate(() => { const h = window.__dg.world.hero; return window.__dg.world.creatures.filter((c) => !c.key.startsWith('boss.')).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; });
         await page.locator(`.wild[data-wild="${target.key}"]`).click();
         await page.waitForSelector('.fighter', { timeout: 8000 }).catch(() => check(false, 'a tapped creature should be fought on the map'));
         check(await page.locator('.placewrap').isHidden() && await page.locator(`.wild[data-wild="${target.key}"]`).count() === 0, 'the fight should play in the world, with no menu, the creature standing as a fighter');
         check(await page.locator('.fighter').count() === 2 && await page.locator('.fighter-hp').count() === 2, 'two fighters, each with its health bar');
         await shot('forest-fight');
         await page.waitForSelector('.loot-bubble', { timeout: 15000 }).catch(() => check(false, 'what the fight gave should float up'));
-        const fought = await page.evaluate(() => ({ coins: window.__dg.store.save.coins, fights: window.__dg.store.save.counters.forest, bubble: document.querySelector('.loot-bubble')?.innerText.replace(/\s+/g, ' ').trim(), lost: document.querySelector('.loot-bubble')?.classList.contains('is-lost'), fighters: document.querySelectorAll('.fighter').length, wild: document.querySelectorAll('.wild').length }));
+        const fought = await page.evaluate(() => ({ coins: window.__dg.store.save.coins, fights: window.__dg.store.save.counters.forest, bubble: document.querySelector('.loot-bubble')?.innerText.replace(/\s+/g, ' ').trim(), lost: document.querySelector('.loot-bubble')?.classList.contains('is-lost'), fighters: document.querySelectorAll('.fighter').length, wild: document.querySelectorAll('.wild:not(.wild--big)').length }));
         check(fought.fights === woodsBefore.fights + 1 && fought.fighters === 0, `the fight should be counted and cleared away (${JSON.stringify(fought)})`);
         check(fought.lost ? /escaped!$/.test(fought.bubble) && fought.coins === woodsBefore.coins : /^\+\d+/.test(fought.bubble) && fought.coins > woodsBefore.coins, `a win should pay coins, a loss say the creature escaped (${JSON.stringify(fought)})`);
         check(fought.wild === woods.wild - 1, `the creature should be gone from its spot (${fought.wild} left)`);
@@ -999,8 +999,9 @@ async function walk(name) {
         }
         await leave();
         await toastGone().catch(() => {});
-        await dg('__dg.world.visit("den")');
-        await page.getByText(/^The boss (comes in .+|is here)\.$|^No boss is coming soon\.$/).waitFor({ timeout: 8000 }).catch(() => check(false, 'the old stones should say when the boss comes'));
+        // in the middle, where the boss stands: no stone, and while none is out a sign says when the next comes
+        const middle = await page.evaluate(async () => { const { bossAt } = await import('./js/game/forest.js'); return { out: !!bossAt(window.__dg.now()), sign: window.__dg.world.sign, den: !!document.querySelector('.place[data-place="den"]') }; });
+        check(!middle.den && (middle.out ? middle.sign === null : /^Boss in(\d+ s|.*\d.*)$/.test(middle.sign || '')), `the boss's spot should have no stone, and a sign with the time to the next (${JSON.stringify(middle)})`);
         await go('map');
         check(await page.locator('.map-place.is-here').getAttribute('data-place') === 'forest', 'on the map the Forest should be where the player is');
         await page.locator('.map-place[data-place="outpost"]').click();
@@ -1438,6 +1439,7 @@ async function lobbyWalk() {
             window.__dg.forest.onBoss();
         });
         const bossKey = await ana.page.waitForSelector('.wild--big', { timeout: 8000 }).then((el) => el.getAttribute('data-wild'), () => null);
+        check(await ana.page.waitForFunction(() => window.__dg.world.sign === null, null, { timeout: 4000 }).then(() => true, () => false), 'while the boss is out, no sign over its spot');
         check(!!bossKey, 'when a boss is out, it should stand in the middle of the Forest');
         const plate = () => ana.page.evaluate((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent, bossKey);
         check(await plate() === 'Boss Lv 40', `the boss's plate should say what it is (${await plate()})`);

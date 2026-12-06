@@ -93,7 +93,7 @@ test('a wild fight: only once the server took the creature, loot on a win, nothi
 });
 
 test('wild loot: coins by the creature\'s level; Junk and packs rarer as the player\'s level rises', () => {
-    assert.deepEqual([fallingPct(T.forest.junk, 5), fallingPct(T.forest.junk, 15), fallingPct(T.forest.junk, 80)], [20, 12, 4]);
+    assert.deepEqual([fallingPct(T.forest.junk, 5), fallingPct(T.forest.junk, 15), fallingPct(T.forest.junk, 80)], [10, 6, 2]);
     assert.deepEqual([fallingPct(T.forest.pack, 5), fallingPct(T.forest.pack, 15), fallingPct(T.forest.pack, 80)], [1.5, 1, 0.5]);
     const share = (level) => {
         const save = ready(3, level);
@@ -114,8 +114,8 @@ test('wild loot: coins by the creature\'s level; Junk and packs rarer as the pla
     };
     const low = share(5);
     const high = share(30);
-    assert.ok(Math.abs(low.junk / low.fights * 100 - 20) < 3, JSON.stringify(low));
-    assert.ok(high.junk / high.fights * 100 < 7, JSON.stringify(high));
+    assert.ok(Math.abs(low.junk / low.fights * 100 - 10) < 2, JSON.stringify(low));
+    assert.ok(high.junk / high.fights * 100 < 4, JSON.stringify(high));
     const packs = (g) => Object.values(g.packs).reduce((a, b) => a + b, 0) / g.fights * 100;
     assert.ok(Math.abs(packs(low) - 1.5) < 0.6 && packs(high) < 1, `${packs(low)} / ${packs(high)}`);
     assert.deepEqual(Object.keys(low.packs).sort(), ['advanced', 'beginner', 'starter']);

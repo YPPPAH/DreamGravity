@@ -20,7 +20,7 @@ import { settingsScreen } from './screens/settings.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
-import { buddyOf, bossAt, nextBoss } from '../game/forest.js';
+import { buddyOf } from '../game/forest.js';
 import { awayUids } from '../game/expeditions.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
@@ -54,11 +54,6 @@ const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0)
 const found = (save, ids) => `${ids.filter((id) => save.index[id]).length}/${ids.length}`;
 const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;
 const hasSquad = (save) => squadUnits(save).some(Boolean);
-/** The old stones in the Forest while no boss is out: the time until the next, over them. */
-function denSoon() {
-    const next = nextBoss(now());
-    return next ? { status: `The boss comes in ${timeLeft(next.start - now())}`, plate: { head: 'Boss in', text: timeLeft(next.start - now()) } } : { status: 'No boss is coming soon' };
-}
 /** Whether today's Daily Hunt is still to be won. */
 const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && save.daily.done);
 
@@ -97,7 +92,6 @@ export function worldInfo(save) {
         door: { status: 'To the Plaza' },
         // the Forest
         camp: { status: buddy ? CARDS[save.cards[buddy.c].id].name : 'No creature with you' },
-        den: bossAt(now()) ? { status: 'The boss is here' } : denSoon(),
         advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened' } : { status: 'Closed' },
     };
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);

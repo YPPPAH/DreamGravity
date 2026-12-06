@@ -716,6 +716,17 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         })();
     }
 
+    /** A plate standing over a point of the world, not a place: { at: [x, y], head, text }, or null for none. */
+    let sign = null;
+    function setSign(s) {
+        if (!s) { sign?.remove(); sign = null; return; }
+        if (!sign) { sign = h('span', { class: 'place-label world-sign', 'aria-hidden': 'true' }, h('b'), h('i')); labels.append(sign); }
+        sign.style.setProperty('--x', s.at[0]);
+        sign.style.setProperty('--y', s.at[1]);
+        if (sign.firstChild.textContent !== s.head) sign.firstChild.textContent = s.head || '';
+        if (sign.lastChild.textContent !== s.text) sign.lastChild.textContent = s.text || '';
+    }
+
     /** Words (and pictures) floating up over a point for a moment: what a fight gave. */
     function bubble([x, y], parts, { lost = false, ms = BUBBLE_MS } = {}) {
         const el = h('div', { class: `loot-bubble ${lost ? 'is-lost' : ''}`.trim(), role: 'status' }, parts);
@@ -822,6 +833,9 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         },
         setRing,
         setCreatures,
+        setSign,
+        /** What the sign says, for the walk-through, or null. */
+        get sign() { return sign && sign.textContent; },
         /** The creature the player brought to walk behind the hero (its design), or null. */
         setBuddy(id) { setPet(hero, id); },
         /** Hides a creature brought (while it fights): the hero's, or another player's by key. */
