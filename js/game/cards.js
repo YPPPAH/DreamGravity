@@ -160,16 +160,27 @@ export function rolledStats(card) {
     return Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, whole(base * qualityTimes(card.q[key]) * pct / 100)]));
 }
 
-/** The card's stats at its current level. Creatures and equipment grow 8% a level, blessings 2%. */
-export function statsOf(card) {
+/**
+ * The card's stats at its current level, before rounding: what the card info shows to a tenth, so a
+ * better quality always shows (one quality point is 0.3% of the base, often under a whole point).
+ */
+export function exactStatsOf(card) {
     const def = CARDS[card.id];
     const level = cardLevel(card);
     const pct = def.kind === 'blessing' ? T.level.blessingPct : T.level.statPct;
     const mut = mutationOf(card)?.statPct ?? 100;
     const out = {};
-    for (const [key, base] of Object.entries(def.base)) out[key] = whole(base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1)) / 100);
+    for (const [key, base] of Object.entries(def.base)) out[key] = base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1)) / 100;
     return out;
 }
+
+/** The card's stats at its current level, whole: what it fights with. Creatures and equipment grow 8% a level, blessings 2%. */
+export function statsOf(card) {
+    return Object.fromEntries(Object.entries(exactStatsOf(card)).map(([key, x]) => [key, whole(x)]));
+}
+
+/** The same as bestStatsOf, before rounding. */
+export const bestExactOf = (card) => exactStatsOf({ ...card, q: evenQuality(card.id, 100) });
 
 /**
  * The number shown at the top of a card: its stats at its level weighed together, times its rarity.

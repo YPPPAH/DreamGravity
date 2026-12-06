@@ -5,7 +5,7 @@ import { T, RARITY, elementPct } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS, rolledStat } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, coinsOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
+import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, coinsOf, exactStatsOf, bestExactOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
 
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
@@ -668,4 +668,14 @@ test('a golden or rainbow card is numbered in a count of its own, apart from the
     const designs = Object.keys(got).filter((count) => !count.includes('__'));
     assert.ok(designs.some((id) => got[`${id}__gold`] && got[`${id}__rainbow`]), 'some design came out plain, golden and rainbow');
     assert.ok(Object.keys(got).every((count) => CARDS[count.split('__')[0]]));
+});
+
+test('the stats before rounding: the whole stat is them rounded down, and a better quality is always more', () => {
+    const lo = made('ember_fox', 99), hi = made('ember_fox', 100);
+    for (const c of [lo, hi, { ...lo, xp: totalXpFor(9) }, { ...lo, m: 'gold' }]) {
+        const x = exactStatsOf(c);
+        assert.deepEqual(statsOf(c), Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.floor(v + 1e-9)])));
+    }
+    for (const key of Object.keys(CARDS.ember_fox.base)) assert.ok(exactStatsOf(hi)[key] > exactStatsOf(lo)[key], `${key}: 100 beats 99 before rounding`);
+    assert.deepEqual(bestExactOf(lo), exactStatsOf(hi));
 });

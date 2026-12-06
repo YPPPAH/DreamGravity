@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"356a48c8e1c6a596b19cbb0504fd4fcfe4e66674f7866f559afe8a04ae5698b6","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"1ace3a5bda9a95ad2514c04d37ebb94b7ac7aec7e5eea99e8c2109e881deb103","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1624,14 +1624,17 @@ function mint(id, rng, serial, now) {
 var mutationOf = (card) => card.m && T.mutations[card.m] ? { id: card.m, ...T.mutations[card.m] } : null;
 var whole = (x) => Math.floor(x + 1e-9);
 var qualityTimes = (quality) => (100 + T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100;
-function statsOf(card) {
+function exactStatsOf(card) {
   const def = CARDS[card.id];
   const level = cardLevel(card);
   const pct = def.kind === "blessing" ? T.level.blessingPct : T.level.statPct;
   const mut = mutationOf(card)?.statPct ?? 100;
   const out = {};
-  for (const [key, base] of Object.entries(def.base)) out[key] = whole(base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1)) / 100);
+  for (const [key, base] of Object.entries(def.base)) out[key] = base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1)) / 100;
   return out;
+}
+function statsOf(card) {
+  return Object.fromEntries(Object.entries(exactStatsOf(card)).map(([key, x]) => [key, whole(x)]));
 }
 function valueOf(card) {
   const def = CARDS[card.id];

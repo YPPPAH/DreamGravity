@@ -147,6 +147,8 @@ async function walk(name) {
     check(await page.locator('.detail .wheel').count() === 1, 'a creature\'s details should show the element wheel');
     check(await page.locator('.detail .statchip').count() === 2, 'a creature\'s details should show damage and health as two short chips');
     check(await page.locator('.detail .statchip .quality').count() === 2, 'and each of the two should show its own quality');
+    // each stat to a tenth, so a better quality always shows ("20.7 of 20.8"), while the card face keeps whole numbers
+    check((await page.locator('.detail .statchip-main').allInnerTexts()).every((t) => /\d+\.\d\s*of\s*\d+\.\d/.test(t)), 'the card info should show each stat and its best to a tenth');
     check(await page.locator('.card .card-q').count() === 0 && !/quality/i.test(await page.locator('.grid').innerText()), 'no card should show a quality on its face');
     const twoStats = await page.evaluate(() => Object.values(window.__dg.store.save.cards).every((c) => Number.isInteger(c.q.damage) && Number.isInteger(c.q.health)));
     check(twoStats, 'every creature should have a quality for its damage and one for its health');

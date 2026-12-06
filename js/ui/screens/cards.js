@@ -2,7 +2,7 @@
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, isCatchingUp, feedXpOf, valueOf, coinsOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, isCatchingUp, feedXpOf, valueOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
 import { catchUpTop } from '../../game/player.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
@@ -111,14 +111,16 @@ const statLabel = (def, key) => (STAT_ICON[key] ? icon(...STAT_ICON[key]) : h('s
 const qualityTier = (quality) => (quality >= 100 ? 'max' : quality >= 75 ? 'high' : quality >= 40 ? 'mid' : 'low');
 
 /**
- * One stat of a card, short. "31 of 32" is the card's own number and what the best roll would give
+ * One stat of a card, short. "31.4 of 32.0" is the card's own number, to a tenth (it fights with the whole 31), and what the best roll would give
  * at its level; under it, the quality that stat rolled, 0 to 100, as a bar.
  */
 function statChip(def, key, value, best, quality, plus = 0) {
     const unit = key === 'power' ? '%' : '';
     const sign = def.kind === 'equipment' ? '+' : '';
-    return h('div', { class: `statchip statchip--rolled ${value >= best ? 'is-max' : ''}`.trim(), data: { stat: key } },
-        h('span', { class: 'statchip-main' }, statLabel(def, key), h('strong', null, `${sign}${value}${unit}`), h('span', { class: 'soft' }, `of ${best}${unit}`),
+    // to a tenth, rounded down as the whole number it fights with is (20.75 shows 20.7 and fights as 20)
+    const tenth = (x) => (Math.floor(x * 10 + 1e-6) / 10).toFixed(1);
+    return h('div', { class: `statchip statchip--rolled ${tenth(value) === tenth(best) ? 'is-max' : ''}`.trim(), data: { stat: key }, title: `It fights with ${Math.floor(value + 1e-9)}: the tenths only tell rolls apart` },
+        h('span', { class: 'statchip-main' }, statLabel(def, key), h('strong', null, `${sign}${tenth(value)}${unit}`), h('span', { class: 'soft' }, `of ${tenth(best)}${unit}`),
             plus > 0 ? h('span', { class: 'statchip-plus', title: 'From what it carries' }, `+${plus}`) : null),
         h('span', { class: `quality quality--${qualityTier(quality)}`, title: `Quality ${quality} of 100: this stat is its base plus ${bonusPct(quality).toFixed(1)}%` },
             h('span', { class: 'quality-word' }, 'Quality'),
@@ -205,7 +207,7 @@ export function openCard(ui, uid) {
         }
         const lv = levelInfo(card.xp);
         const stats = statsOf(card);
-        const best = bestStatsOf(card);
+        const exact = exactStatsOf(card), bestExact = bestExactOf(card);       // (to a tenth on the stat chips)
         const role = { creature: 'c', equipment: 'e', blessing: 'b' }[def.kind];
         const link = squadLinks(s)[uid] || null;
         const isAway = awayUids(s).includes(uid);
@@ -238,7 +240,7 @@ export function openCard(ui, uid) {
                     h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: isMaxLevel(card) ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })),
                     h('span', { class: 'xpline-n' }, isMaxLevel(card) ? 'Max level' : `${num(lv.into)}/${num(lv.need)} XP`)),
                 catchUpNote(s, card),
-                h('div', { class: 'statchips' }, statKeys(card.id).map((key) => statChip(def, key, stats[key], best[key], card.q[key], plus[key] || 0))),
+                h('div', { class: 'statchips' }, statKeys(card.id).map((key) => statChip(def, key, exact[key], bestExact[key], card.q[key], plus[key] || 0))),
                 ...rulesText(def, card),
                 mutationOf(card) ? h('p', { class: 'perfect-note', data: { mutation: card.m } }, `${mutationOf(card).name}: stats x${mutationOf(card).statPct / 100}`) : null,
                 isPerfect(card) ? h('p', { class: 'perfect-note' }, `A perfect card: quality 100${statKeys(card.id).length > 1 ? ' on every stat' : ''}.`) : null,
