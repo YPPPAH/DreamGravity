@@ -7,6 +7,7 @@ export const CHANGELOG = [
         v: '0.22.0', date: '2026-12-06', title: 'The Forest',
         notes: [
             'New place on the world map: the Forest, from level 5. It is ten Plazas large.',
+            'The world map zooms out (the small button in its corner): the Forest is in the woods to the west.',
             'Bring one creature. It walks behind you. Change it at the Camp.',
             'Tap a wild creature to fight it where it stands. A win gives coins, sometimes Junk or a pack.',
             'Wild creatures are shared: one you fight is gone for everybody for 5 minutes.',
