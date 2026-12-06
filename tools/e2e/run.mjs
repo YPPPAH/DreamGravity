@@ -1429,6 +1429,53 @@ async function lobbyWalk() {
         check(await ben.page.waitForFunction((k) => !document.querySelector(`.wild[data-wild="${k}"]`) && !document.querySelector('.fighter'), spot0.key, { timeout: 15000 }).then(() => true, () => false),
             'and after it, the creature should be gone for them too');
         check(await ben.page.locator('.loot-bubble').count() === 0, 'what the fight gave is for the player who fought it only');
+
+        // the boss: Ana's clock goes on to when one is out; it stands on the old stones
+        await ana.page.evaluate(async () => {
+            const { bossAt, nextBoss } = await import('./js/game/forest.js');
+            const t = window.__dg.now();
+            if (!bossAt(t)) window.__dg.shiftClock(nextBoss(t).start - t + 1000);
+            window.__dg.forest.onBoss();
+        });
+        const bossKey = await ana.page.waitForSelector('.wild--big', { timeout: 8000 }).then((el) => el.getAttribute('data-wild'), () => null);
+        check(!!bossKey, 'when a boss is out, it should stand in the middle of the Forest');
+        const plate = () => ana.page.evaluate((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent, bossKey);
+        check(await plate() === 'Boss Lv 40', `the boss's plate should say what it is (${await plate()})`);
+        check(await ana.page.waitForFunction(() => /boss is on the old stones/i.test(document.querySelector('.world-hint').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'and the hint where it is');
+        // a tap joins the fight (from near it: it is in the middle of the wood); alone, it does not start
+        await ana.page.evaluate(async () => { const { FOREST } = await import('./js/data/forest-scene.js'); window.__dg.world.approach(FOREST.den, null, 70); });
+        await ana.page.waitForFunction(() => !window.__dg.world.hero.moving && Math.hypot(window.__dg.world.hero.y - 544, 0) < 60, null, { timeout: 15000 }).catch(() => check(false, 'Ana should walk up to the stones'));
+        await ana.page.locator(`.wild[data-wild="${bossKey}"]`).click();
+        check(await ana.page.waitForFunction((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent === '1/3', bossKey, { timeout: 15000 }).then(() => true, () => false), `a tap should join the fight against it (${await plate()})`);
+        await shoot(ana.page, 'lobby-08-boss-joined');
+        // a friend joins too (put in the stand-in server's book of who joined, strong enough to win)
+        const joined = await ana.page.evaluate(async () => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            const joins = cloud.db.joins;
+            const mine = joins[joins.length - 1];
+            mine.unit = { ...mine.unit, dmg: 5000, maxHp: 90000 };
+            joins.push({ ...mine, user: 'friend-1', name: 'Friend', at: window.__dg.now() });
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+            window.__dg.forest.onBoss();
+            return { boss: mine.boss, attempt: mine.attempt };
+        });
+        check(await ana.page.waitForFunction((k) => /^2\/3 · [01]:\d\d$/.test(document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent || ''), bossKey, { timeout: 8000 }).then(() => true, () => false),
+            `with two, the fight should count down to its start (${await plate()})`);
+        await shoot(ana.page, 'lobby-09-boss-party');
+        // a minute later it starts: played on the stones, without a menu, and what it gave floats up
+        const packs0 = await ana.page.evaluate(() => Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0));
+        await ana.page.evaluate(() => { window.__dg.shiftClock(61000); window.__dg.forest.onBoss(); });
+        check(await ana.page.waitForFunction(() => document.querySelectorAll('.fighter').length === 3 && document.querySelectorAll('.fighter--big').length === 1, null, { timeout: 8000 }).then(() => true, () => false),
+            'the fight should be played on the stones: the two creatures against the boss');
+        check(await ana.page.locator('.placewrap').isHidden(), 'with no menu');
+        await shoot(ana.page, 'lobby-10-boss-fight');
+        check(await ana.page.waitForFunction((key) => window.__dg.store.save.forest.claimed.includes(key), `${joined.boss}.${joined.attempt}`, { timeout: 20000 }).then(() => true, () => false), 'a won fight should pay each who was in it');
+        const won = await ana.page.evaluate(() => ({ packs: Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0), bubble: [...document.querySelectorAll('.loot-bubble')].at(-1)?.innerText.replace(/\s+/g, ' ').trim(), pack: !![...document.querySelectorAll('.loot-bubble')].at(-1)?.querySelector('.loot-pack'), boss: document.querySelectorAll('.wild--big').length,
+            at: (() => { const el = [...document.querySelectorAll('.loot-bubble')].at(-1); if (!el) return null; const b = el.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { on: b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom, b: [b.left, b.top, b.width], ml: el.style.marginLeft, op: getComputedStyle(el).opacity }; })() }));
+        check(won.at?.on, `the bubble should be on screen (${JSON.stringify(won.at)})`);
+        check(won.packs === packs0 + 1 && /^\+150 \+[\d,]+$/.test(won.bubble || '') && won.pack && won.boss === 0, `with a pack, shown over the stones, and the boss gone (${JSON.stringify(won)})`);
+        await ana.page.waitForTimeout(450);
+        await shoot(ana.page, 'lobby-11-boss-won');
         for (const who of [ana, ben]) await who.page.evaluate(() => window.__dg.ui.travel('outpost'));
     }
 

@@ -18,6 +18,8 @@
 //   'did'         { k, w }: something to show over k's head for a moment (a pack opened, a boss beaten).
 //   'fight'       { k, f }: player k fights a wild creature in the Forest; f is what it takes to play
 //                 the same fight again (js/ui/forest.js), so whoever passes by sees it.
+//   'boss'        { k }: player k joined the fight against the Forest's boss: whoever is in the Forest
+//                 asks the server how it stands now, instead of in a while.
 //
 // In the Forest the presence record also says which creature walks with the player (b: its design).
 //
@@ -62,9 +64,10 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {() => void} [o.onChange]   the players, or the state of the link, changed
  * @param {(key: string, what: string) => void} [o.onMoment]
  * @param {(key: string, f: object) => void} [o.onFight]   another player here fights in the Forest (what they sent: not believed further than drawing it)
+ * @param {() => void} [o.onBoss]   another player here joined the boss fight
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  */
-export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, later = timer }) {
+export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -82,6 +85,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
     let goAt = -Infinity;
     let saidAt = -Infinity;
     let foughtAt = -Infinity;
+    let bossAt = -Infinity;
     const live = () => state === 'on' && link !== null;
 
     // ---- reading what others send: nothing is taken as it comes
@@ -262,6 +266,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (players.get(payload.k)?.room === room && MOMENTS.includes(payload.w)) onMoment(payload.k, payload.w);
         } else if (event === 'fight') {
             if (players.get(payload.k)?.room === room && payload.f && typeof payload.f === 'object') onFight(payload.k, payload.f);
+        } else if (event === 'boss') {
+            if (players.get(payload.k)?.room === room) onBoss();
         }
     }
 
@@ -344,6 +350,12 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (!live() || now() - foughtAt < SAY_GAP) return;
             foughtAt = now();
             link.send('fight', { k: key, f });
+        },
+        /** Tells everybody here that this player joined the boss fight. */
+        boss() {
+            if (!live() || now() - bossAt < SAY_GAP) return;
+            bossAt = now();
+            link.send('boss', { k: key });
         },
         /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet }] */
         get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },

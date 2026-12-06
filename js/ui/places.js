@@ -20,7 +20,7 @@ import { settingsScreen } from './screens/settings.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
-import { buddyOf } from '../game/forest.js';
+import { buddyOf, bossAt, nextBoss } from '../game/forest.js';
 import { awayUids } from '../game/expeditions.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
@@ -54,6 +54,11 @@ const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0)
 const found = (save, ids) => `${ids.filter((id) => save.index[id]).length}/${ids.length}`;
 const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;
 const hasSquad = (save) => squadUnits(save).some(Boolean);
+/** The old stones in the Forest while no boss is out: the time until the next, over them. */
+function denSoon() {
+    const next = nextBoss(now());
+    return next ? { status: `The boss comes in ${timeLeft(next.start - now())}`, plate: { head: 'Boss in', text: timeLeft(next.start - now()) } } : { status: 'No boss is coming soon' };
+}
 /** Whether today's Daily Hunt is still to be won. */
 const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && save.daily.done);
 
@@ -92,17 +97,23 @@ export function worldInfo(save) {
         door: { status: 'To the Plaza' },
         // the Forest
         camp: { status: buddy ? CARDS[save.cards[buddy.c].id].name : 'No creature with you' },
-        den: { status: 'The boss comes here' },
+        den: bossAt(now()) ? { status: 'The boss is here' } : denSoon(),
         advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened' } : { status: 'Closed' },
     };
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
     return info;
 }
 
-/** The next thing worth doing, in one line, or null. It stands in for a tutorial. `scene` is where the player is. */
-export function worldHint(save, scene = 'outpost') {
+/**
+ * The next thing worth doing, in one line, or null. It stands in for a tutorial. `scene` is where the
+ * player is; `boss`: in the Forest, whether its boss stands there now (not beaten yet).
+ */
+export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
     if (scene === 'library') return null;
-    if (scene === 'forest') return buddyOf(save, awayUids(save)) ? 'Tap a creature to fight it.' : 'Pick the creature you bring at the Camp.';
+    if (scene === 'forest') {
+        if (!buddyOf(save, awayUids(save))) return 'Pick the creature you bring at the Camp.';
+        return boss ? 'The boss is on the old stones in the middle. Tap it to join the fight.' : 'Tap a creature to fight it.';
+    }
     if (scene !== 'outpost') return adventWaiting(save, dateKey()).length ? 'A present of the advent calendar is waiting under the tree.' : null;
     if (!Object.keys(save.cards).length) return packsHeld(save) ? 'Your first pack is in the chest. Tap the chest.' : 'The shop sells packs of creatures.';
     if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest.';

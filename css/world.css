@@ -265,7 +265,8 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 }
 @keyframes loot-in { from { transform: translate(-50%, -100%) scale(.5); opacity: 0; } }
 .loot-bubble .ico { height: 18px; }
-.loot-bubble .loot-art { height: 18px; width: auto; }
+.loot-bubble .loot-art { height: 20px; width: auto; box-shadow: 0 0 0 1px #0d0f1f; }
+.loot-bubble .loot-pack { height: 26px; width: auto; margin: -4px 0; }
 .loot-bubble > span { display: inline-flex; align-items: center; gap: 2px; }
 .loot-bubble.is-going { opacity: 0; transition: opacity .5s steps(4); }
 .loot-bubble.is-lost { background: #d8dcef; }

@@ -218,7 +218,7 @@ function start(save, backend) {
             const p = SCENES[sceneId].places[id];
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
-            else if (id === 'den') ui.toast(denNews());
+            else if (id === 'den') { if (forest.boss) forest.joinBoss(); else ui.toast(denNews()); }
             else if (p?.to) travel(p.to);
             else ui.go(id);
         },
@@ -259,6 +259,7 @@ function start(save, backend) {
         open: (handlers) => (backend.lobby ? backend.lobby(handlers) : null),
         onMoment: (key, what) => world.showMoment(key, what),
         onFight: (key, f) => forest?.onFight(key, f),
+        onBoss: () => forest?.onBoss(),
         onChange() {
             world.setPlayers(lobby.players);
             const { state } = lobby.status;
@@ -332,7 +333,7 @@ function start(save, backend) {
     /** Brings the world in step with the game: name plates, the hint, the training ring, and whether it listens. */
     function outpost() {
         world.update(worldInfo(store.save));
-        world.setHint(worldHint(store.save, sceneId));
+        world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
         world.setRing(ringOf(store.save));
         forestNow();
         world.setOpen(shown && SCENES[sceneId].places[shown] ? shown : null);
@@ -420,7 +421,8 @@ function start(save, backend) {
     let seconds = 0;
     function tick() {
         if (current?.onTick) current.onTick();
-        world.update(worldInfo(store.save));          // the signpost counts down
+        world.update(worldInfo(store.save));          // the signpost counts down, and the time to the Forest's boss
+        if (sceneId === 'forest') world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));      // (the boss comes and goes by the clock)
         showAway();
         checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
@@ -551,7 +553,7 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     checkAway();                              // (a game opened out of sight arrives with the mark)

@@ -585,18 +585,23 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         const keep = new Set();
         for (const c of list) {
             keep.add(c.key);
-            const sig = `${c.cardId}|${c.x}|${c.y}|${c.level}|${c.big ? 1 : 0}|${c.plate || ''}`;
+            const sig = `${c.cardId}|${c.x}|${c.y}|${c.level}|${c.big ? 1 : 0}`;
             const old = wilds.get(c.key);
-            if (old && old.sig === sig) continue;
+            const words = c.plate || `Lv ${c.level}`;
+            if (old && old.sig === sig) {
+                if (old.plate.textContent !== words) old.plate.textContent = words;         // (the boss's counts down)
+                continue;
+            }
             old?.el.remove();
             const [w, ht] = mini(c.cardId).map((v) => v * (c.big ? 2 : 1));
             const el = thing('button', `wild ${c.big ? 'wild--big' : ''}`.trim(), [c.x - w / 2, c.y - ht], [w, ht], c.y,
                 { type: 'button', data: { wild: c.key, card: c.cardId }, 'aria-label': `${CARDS[c.cardId]?.name || 'A creature'}, level ${c.level}`, tabindex: '-1' });
-            el.append(pix(`assets/mini/${c.cardId}.png`, ''), h('span', { class: 'wild-plate' }, c.plate || `Lv ${c.level}`));
+            const plate = h('span', { class: 'wild-plate' }, words);
+            el.append(pix(`assets/mini/${c.cardId}.png`, ''), plate);
             if (hashSeed('face', c.key) % 2) el.classList.add('is-turned');
             el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onWild(c.key); });
             things.append(el);
-            wilds.set(c.key, { el, sig, id: c.cardId, x: c.x, y: c.y });
+            wilds.set(c.key, { el, sig, plate, id: c.cardId, x: c.x, y: c.y });
         }
         for (const [key, w] of wilds) if (!keep.has(key)) { w.el.remove(); wilds.delete(key); }
     }
@@ -832,7 +837,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, me = { nam
         playFight,
         bubble,
         /** The creatures standing about, as drawn: [{ key, cardId, x, y }] */
-        get creatures() { return [...wilds].map(([key, w]) => ({ key, cardId: w.id, x: w.x, y: w.y })); },
+        get creatures() { return [...wilds].map(([key, w]) => ({ key, cardId: w.id, x: w.x, y: w.y, plate: w.plate.textContent })); },
         get buddy() { return hero.pet && { cardId: hero.pet.id, x: hero.pet.x, y: hero.pet.y, hidden: hero.pet.el.hidden }; },
         /** Which place's menu is open: its open picture shows meanwhile. */
         setOpen(id) {

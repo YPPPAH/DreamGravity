@@ -6,11 +6,16 @@
 // often each spot was fought and when (`forestLook`). That is asked when the player comes in and every
 // little while after; between, a spot that was fought here (by this player, or seen being fought by
 // another) is simply taken off until it is due back.
+//
+// The boss stands on the old stones while it is out. A tap joins the fight against it (the server keeps
+// who joined); the plate over it counts the party and the time to the start. When a fight starts,
+// everybody in the Forest plays it, the same from the members' units; a member who won then takes what
+// it gave (`forestClaim`).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { FOREST } from '../data/forest-scene.js';
 import { OUTPOST } from '../data/outpost.js';
-import { SPOTS, standing, wildAt, buddyOf } from '../game/forest.js';
+import { SPOTS, standing, wildAt, buddyOf, bossFight } from '../game/forest.js';
 import { playOut } from '../game/battle.js';
 import { autoAction } from '../game/ai.js';
 import { awayUids } from '../game/expeditions.js';
@@ -18,6 +23,10 @@ import { h, icon, pix, num } from './dom.js';
 import { now } from './platform.js';
 
 const LOOK_MS = 30 * 1000;              // how often the shared spots are asked again while the player is here
+const PARTY_MS = 4 * 1000;              // ... and while this player waits with others for the boss fight to start
+const LATE_MS = 90 * 1000;              // a boss fight that started longer ago than this is not played any more, only paid
+// where the members of a boss fight stand, from the boss's place: left of it, one above the other
+const PARTY_AT = [[-42, -10], [-48, 7], [-38, 24]];
 const ROOM = 3;                         // art pixels between a fighter and the creature it fights
 
 /** How far apart the middles of two fighters stand: side by side, a little room between. */
@@ -50,6 +59,13 @@ export function createForest({ ui, world, lobby }) {
     let dueTimer = 0;
     let fighting = false;                // this player's fight is on (one at a time)
     const shown = new Set();             // spots whose fight is being played right now
+    let boss = null;                     // the boss that is out, and how the fights against it stand (forestLook), or null
+    let coming = null;                   // ... or the next one to come
+    let bossBusy = false;                // a fight against it is being played
+    let joining = false;
+    const played = new Set();            // boss fights seen here: '<boss>.<attempt>'
+    let tick = 0;                        // redraws the boss's plate every second while it counts down
+    let startTimer = 0;
 
     const away = () => awayUids(store.save);
     const buddy = () => buddyOf(store.save, away());
@@ -67,9 +83,123 @@ export function createForest({ ui, world, lobby }) {
             const [x, y] = FOREST.spots[spot];
             list.push({ key: `${spot}.${w.gen}`, cardId: w.id, x, y, level: w.level });
         }
+        const b = bossNow(t);
+        if (b) list.push(b);
         world().setCreatures(looked ? list : [], tap);
         clearTimeout(dueTimer);
         if (next < Infinity) dueTimer = setTimeout(draw, Math.min(next - t + 50, 2 ** 30));
+        // the plate over the boss counts down while a party gathers
+        const counting = !!b && !!openFight()?.members.length;
+        if (counting && !tick) tick = setInterval(draw, 1000);
+        else if (!counting && tick) { clearInterval(tick); tick = 0; }
+    }
+
+    // ------------------------------------------------------------ the boss
+    const party = T.forest.boss.party;
+    const out = (t = now()) => !!boss && !boss.beaten && t >= boss.start && t < boss.end;
+    /** The fight against the boss that players are gathering for, not started yet, or null. */
+    const openFight = () => (boss?.attempts || []).find((a) => !a.started) || null;
+    const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+    /** The boss as a creature on the map, with what its plate says, or null. */
+    function bossNow(t) {
+        if (!out(t) || bossBusy) return null;
+        const a = openFight();
+        const n = a?.members.length || 0;
+        const plate = !n ? `Boss Lv ${T.forest.boss.level}` : a.startsAt ? `${n}/${party} · ${clock(a.startsAt - t)}` : `${n}/${party}`;
+        return { key: `boss.${boss.id}`, cardId: boss.cardId, x: FOREST.den[0], y: FOREST.den[1], level: T.forest.boss.level, big: true, plate };
+    }
+
+    /** What the server said about the boss: plays a fight that has started, takes what a won one gave. */
+    function seeBoss(b, soon) {
+        boss = b;
+        coming = soon;
+        clearTimeout(startTimer);
+        if (!boss) return;
+        for (const a of boss.attempts) {
+            const key = `${boss.id}.${a.attempt}`;
+            if (!a.started || played.has(key)) continue;
+            played.add(key);
+            const mine = a.members.some((m) => m.me);
+            if (now() - a.startsAt < LATE_MS) playBoss(a, mine);
+            else if (mine && a.won) claim(a);
+        }
+        // the moment the gathering party's fight starts, it is asked about again (and so played)
+        const a = openFight();
+        if (a?.startsAt) startTimer = setTimeout(look, Math.max(0, a.startsAt - now()) + 300);
+        if (a?.members.some((m) => m.me) && !a.startsAt) startTimer = setTimeout(look, PARTY_MS);
+    }
+
+    /** Plays a fight against the boss on the old stones, for everybody here. */
+    async function playBoss(a, mine) {
+        const units = a.members.map((m) => m.unit);
+        let fight;
+        try { fight = bossFight(boss, a.attempt, units); } catch { return; }
+        const [x, y] = FOREST.den;
+        const fighters = [
+            ...units.map((u, i) => ({ id: i, side: 0, cardId: u.cardId, maxHp: u.maxHp, x: x + PARTY_AT[i][0], y: y + PARTY_AT[i][1], turned: false })),
+            { id: 3, side: 1, cardId: boss.cardId, maxHp: fight.sides[1][0].maxHp, x: x + 6, y, turned: true, big: true },
+        ];
+        bossBusy = true;
+        draw();
+        if (mine) world().holdBuddy(true);
+        try {
+            await world().playFight({ units: fighters, events: fight.events });
+        } finally {
+            if (mine) world().holdBuddy(false);
+            bossBusy = false;
+            if (a.won && boss) boss.beaten = true;
+            draw();
+        }
+        if (!mine) return;
+        if (a.won) claim(a);
+        else world().bubble([x, y - 40], [h('span', null, 'The boss is still standing.')], { lost: true });
+    }
+
+    /** Takes what a won boss fight gave this player, once. */
+    async function claim(a) {
+        const key = `${boss.id}.${a.attempt}`;
+        if (store.save.forest.claimed.includes(key)) return;
+        try {
+            const [r] = await store.request([{ type: 'forestClaim', boss: boss.id, attempt: a.attempt }]);
+            if (r?.error) { ui.toast(r.error); return; }
+            if (here) world().bubble([FOREST.den[0], FOREST.den[1] - 40], loot({ won: true, ...r.result }));
+            else ui.toast('The boss was beaten: what it gave is yours.');
+        } catch {
+            ui.toast('The server could not be reached.');
+        }
+    }
+
+    /** The player tapped the boss: walk up to the stones and join the fight against it. */
+    function joinBoss() {
+        if (joining || !out()) return;
+        if (!buddy()) { ui.toast('Bring a creature: pick one at the Camp.'); return; }
+        const a = openFight();
+        if (a?.members.some((m) => m.me)) { ui.toast(a.members.length < 2 ? 'Waiting for more players.' : 'The fight starts soon.'); return; }
+        const [x, y] = FOREST.den;
+        world().approach([x, y], async () => {
+            if (joining || !out()) return;
+            joining = true;
+            try {
+                const [r] = await store.request([{ type: 'forestJoin', boss: boss.id }]);
+                if (r?.error) { ui.toast(r.error); return; }
+                lobby.boss();
+                apply(r.result);
+            } catch {
+                ui.toast('The server could not be reached.');
+            } finally {
+                joining = false;
+            }
+        }, 78);
+    }
+
+    /** What forestLook said. */
+    function apply(res) {
+        recs = {};
+        for (const [spot, rec] of Object.entries(res.spots || {})) recs[spot] = rec;
+        looked = true;
+        seeBoss(res.boss || null, res.next || null);
+        draw();
     }
 
     /** Asks the server where things stand. */
@@ -78,12 +208,7 @@ export function createForest({ ui, world, lobby }) {
         if (!here) return;
         try {
             const [r] = await store.request([{ type: 'forestLook' }]);
-            if (r?.result && here) {
-                recs = {};
-                for (const [spot, rec] of Object.entries(r.result.spots || {})) recs[spot] = rec;
-                looked = true;
-                draw();
-            }
+            if (r?.result && here) apply(r.result);
         } catch { /* not reached: asked again in a while */ }
         if (here) lookTimer = setTimeout(look, LOOK_MS);
     }
@@ -113,18 +238,19 @@ export function createForest({ ui, world, lobby }) {
     }
 
     /** What a won fight gave, in pictures: coins, XP, a pack, Junk. */
-    function loot(r, wild) {
+    function loot(r, wild = null) {
         if (!r.won) return [h('span', null, `${CARDS[wild.id].name} escaped!`)];
         return [
             h('span', null, icon('coin', 'Coins'), `+${num(r.coins)}`),
             r.player?.xp ? h('span', null, icon('pxp', 'XP'), `+${num(r.player.xp)}`) : null,
-            r.pack ? h('span', null, icon('pack', T.packs[r.pack].name), T.packs[r.pack].name) : null,
-            ...(r.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean).map((c) => h('span', null, pix(`assets/art/${c.id}.png`, '', 'loot-art'), CARDS[c.id].name)),
+            r.pack ? h('span', { title: T.packs[r.pack].name }, pix(`assets/pack/${r.pack}.png`, T.packs[r.pack].name, 'loot-pack')) : null,
+            ...(r.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean).map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
         ].filter(Boolean);
     }
 
     /** The player tapped a wild creature: walk up to it, and fight it. */
     function tap(key) {
+        if (key.startsWith('boss.')) { joinBoss(); return; }
         if (fighting) return;
         const [spot, gen] = key.split('.').map(Number);
         if (!buddy()) { ui.toast('Bring a creature: pick one at the Camp.'); return; }
@@ -172,7 +298,10 @@ export function createForest({ ui, world, lobby }) {
             here = !!on;
             clearTimeout(lookTimer);
             clearTimeout(dueTimer);
-            if (!here) { looked = false; recs = {}; shown.clear(); return; }
+            clearTimeout(startTimer);
+            clearInterval(tick);
+            tick = 0;
+            if (!here) { looked = false; recs = {}; shown.clear(); boss = null; return; }
             look();
         },
         /** The creature the player brings changed (or the save did): the one behind the hero follows it. */
@@ -202,6 +331,12 @@ export function createForest({ ui, world, lobby }) {
                 world().holdBuddy(false, key);
             }
         },
+        /** Another player here joined the boss fight: ask how it stands now. */
+        onBoss() { if (here) look(); },
+        joinBoss,
+        /** The boss that is out now (and the fights against it), or null; and when the next comes. */
+        get boss() { return out() ? boss : null; },
+        get nextBoss() { return coming; },
         /** The fight this player has on, for the walk-through: whether one is being fought. */
         get fighting() { return fighting; },
     };
