@@ -30,7 +30,7 @@ Escape and the browser's own Back all return to the world.
 | Forge | Crafting: a recipe is shown as its materials, an arrow and the card it makes. There is one so far (`recipes` in `js/data/tuning.js`). It opens at player level 15: until then its plate says "Level 15" |
 | Mailbox | Nothing yet (`soon` in the data): it stands where the index was, which is in the Library now |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
-| Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, and two places that are still to come, the Fishing Pond and the Neighborhood. A small − in its corner zooms out to the land beyond, where the Forest is |
+| Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, and two places that are still to come, the Fishing Pond and the Neighborhood. Drag the map (finger or mouse) to see the rest of the land, the Forest in the woods to the west |
 
 The gear in the top bar opens the settings. Nothing is written over most places: the pictures say
 what they are. A few have something. The cave says the next stage ("Stage 7"), written in the black of its mouth. The
@@ -98,7 +98,7 @@ the calendar: the presents are `assets/plaza/gift-*.png`.
 
 ### The Forest
 
-The fourth place to walk around in, in the woods west of the Plaza (zoom the world map out), open from player level 5.
+The fourth place to walk around in, in the woods west of the Plaza on the world map, open from player level 5.
 It is about ten times the Plaza (`tools/art/forest.py` draws it and writes `js/data/forest-scene.js`).
 The player brings **one** creature: the squad's first, or another picked at the **Camp** by the way in.
 It walks behind them.

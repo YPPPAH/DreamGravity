@@ -189,31 +189,19 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 
 /* ---------------------------------------------------------------- the world map (the campfire's menu) */
 /* (the map sits in the middle of the menu, whatever room is left over) */
-.placebody > .screen.map { min-height: 100%; display: grid; align-content: center; }
-.placebody > .screen.map { grid-template-columns: minmax(0, 1fr); }
+.placebody > .screen.map { min-height: 100%; display: grid; align-content: center; grid-template-columns: minmax(0, 1fr); }
 .map-wrap { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 8px 0; }   /* (as wide as the menu, whatever the map's size) */
-/* the window onto the land: the near land, or zoomed out the whole */
+/* the window onto the land: the whole land is larger than it, and is dragged about in it (js/ui/screens/map.js) */
 .map-view {
     --k: 2; --px: calc(var(--k) * 1px);
-    position: relative; flex: none; overflow: hidden; width: calc(var(--vw) * var(--px)); height: calc(var(--vh) * var(--px));
+    position: relative; flex: none; width: min(calc(100% - 16px), calc(var(--W) * var(--px))); height: calc(var(--H) * var(--px));
+    overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: none; cursor: grab;
     box-shadow: 0 0 0 2px var(--line), 0 0 0 6px var(--wood), 0 0 0 8px var(--line);
 }
-.map-land {
-    position: absolute; left: calc(var(--vx) * -1 * var(--px)); top: calc(var(--vy) * -1 * var(--px));
-    width: calc(var(--W) * var(--px)); height: calc(var(--H) * var(--px));
-}
-/* the zoom: small, in a corner, out of the way of the places */
-.map-zoom {
-    position: absolute; right: 4px; bottom: 4px; z-index: 3; width: 20px; height: 20px; padding: 0; border: 0;
-    display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
-    background: rgba(13, 15, 31, .8); color: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f;
-    font-family: var(--read); font-weight: 700; font-size: 15px; line-height: 1;
-}
-.map-zoom:hover, .map-zoom:focus-visible { background: rgba(13, 15, 31, .95); color: #fff; outline: none; }
-/* zoomed out the plates say only the name, smaller, so the whole land stays clear */
-.map-view.is-far .map-label { padding: 0 4px 1px; }
-.map-view.is-far .map-label b { font-size: 10px; letter-spacing: .3px; }
-.map-view.is-far .map-label i { display: none; }
+.map-view::-webkit-scrollbar { display: none; }
+.map-view.is-dragging, .map-view.is-dragging * { cursor: grabbing; }
+.map-land { position: relative; width: calc(var(--W) * var(--px)); height: calc(var(--H) * var(--px)); }
+.map-land img { -webkit-user-drag: none; user-select: none; }
 .map-ground { display: block; width: 100%; height: 100%; max-width: none; }
 .map-place {
     position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px));

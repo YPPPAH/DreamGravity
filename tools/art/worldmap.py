@@ -17,8 +17,8 @@ from world import (DIRT, DIRT_D, DIRT_L, FAR_LINE, GOLD_L, GRASS, GRASS_D, GRASS
                    STONE_L, WATER, WATER_D, WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L,
                    cast, darken, dither, edge, ell, fit, grid, lawn, outline, paint, poly, rect, shade, stroke)
 
-W, H = 176, 128                 # the near land, the map as it opens: the outpost and the places round it
-WEST = 72                       # and land beyond its left edge, seen when the map is zoomed out: the Forest
+W, H = 176, 128                 # the near land: the outpost and the places round it
+WEST = 72                       # and the land beyond its left edge: the Forest
 WIDE = WEST + W                 # the whole land. Below, the near land's places are in its own pixels (0 at its left)
 
 # ----------------------------------------------------------------- the layout
@@ -624,8 +624,8 @@ OPEN = {'outpost', 'plaza', 'forest'}          # the places that can be gone to:
 
 
 def build():
-    """The whole land and the five places: {'size', 'near', 'ground', 'places': {id: {'name', 'img', 'at'}}},
-    all in the whole land's pixels. `near` is the part the map opens on: [left, top, width, height]."""
+    """The whole land and the five places: {'size', 'ground', 'places': {id: {'name', 'img', 'at'}}}, all in the
+    whole land's pixels."""
     places = {}
     for pid, name, draw in (('outpost', 'Outpost', outpost), ('pond', 'Fishing Pond', pond), ('plaza', 'Plaza', plaza),
                             ('neighborhood', 'Neighborhood', neighborhood)):
@@ -636,7 +636,7 @@ def build():
     check(places)
     ground = west_land()
     ground.paste(land(), WEST, 0)
-    return {'size': (WIDE, H), 'near': (WEST, 0, W, H), 'ground': ground, 'places': places}
+    return {'size': (WIDE, H), 'ground': ground, 'places': places}
 
 
 if __name__ == '__main__':
