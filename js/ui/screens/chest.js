@@ -40,11 +40,11 @@ function usables(ui) {
     return h('div', { class: 'usables' }, ids.map((id) => {
         const def = T.items[id];
         const running = def.ms && boostOn(s, id, t);
-        const note = def.dmgPct ? `+${def.dmgPct}% damage` : def.coinPct ? `×${1 + def.coinPct / 100} coins` : def.xpPct ? `×${1 + def.xpPct / 100} XP` : `XP of ${def.farmWins} Farm wins`;
+        const note = def.dmgPct ? `+${def.dmgPct}% damage` : def.coinPct ? `×${1 + def.coinPct / 100} coins` : def.xpPct ? `×${1 + def.xpPct / 100} XP` : def.upgradePct ? `+${def.upgradePct}% upgrade chance at the Forge` : `XP of ${def.farmWins} Farm wins`;
         return h('div', { class: 'usable', data: { item: id } },
             icon(id, def.name, 'usable-ico'),
             h('span', { class: 'usable-text' }, h('b', null, `${def.name} x${s.items[id]}`), h('i', null, def.ms ? `${note}, ${duration(def.ms)}${running ? ` · ${duration(s.boosts[id].until - t)} left` : ''}` : note)),
-            button(running ? 'Add time' : 'Use', () => {
+            def.upgradePct ? null : button(running ? 'Add time' : 'Use', () => {
                 if (!def.ms) { pickCreature(ui, id); return; }
                 if (ui.act({ type: 'useItem', item: id })) ui.toast(`${def.name}: on for ${duration(ui.store.save.boosts[id].until - now())}.`);
             }, { cls: 'btn--go' }));

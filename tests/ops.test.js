@@ -156,7 +156,7 @@ test('catching up: a card below the highest level the player has gains Farm XP s
     assert.ok(pct >= 200 && pct <= 600, 'clearly faster, not instant');
     const card = (id, level, more = 0) => ({ id, n: 1, q: evenQuality(id, 50), xp: totalXpFor(level) + more, at: NOW });
     // ---- the rule by itself
-    assert.equal(topLevel({ a: card('ember_fox', 3), b: card('torch', 9), c: card('pike', 1) }), 9);
+    assert.equal(topLevel({ a: card('ember_fox', 3), b: card('pike', 9), c: card('pike', 1), d: card('torch', 12) }), 9, 'an equipment has no level to count');
     assert.equal(topLevel({}), 1);
     const low = card('ember_fox', 2);
     assert.equal(isCatchingUp(low, 9), true);

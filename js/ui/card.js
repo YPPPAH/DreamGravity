@@ -2,7 +2,7 @@
 // One CSS value (--u, the size of one art pixel) scales the whole thing; see css/card.css.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits } from '../game/cards.js';
+import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material' };
@@ -89,8 +89,11 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     const plain = def.kind === 'material';           // nothing rolled, no levels: only its number
     el.append(
         h('span', { class: 'card-value' }, plain ? '' : num(value)),
-        // (a material is one of many alike: it has no level and no number either)
-        h('span', { class: 'card-meta' }, plain ? null : h('span', null, `LV ${level}`), plain ? null : h('span', null, `#${card.n}`)),
+        // (a material is one of many alike: it has no level and no number either. An equipment or blessing
+        // has no level: its upgrades at the Forge, +1 and on, when it has some)
+        h('span', { class: 'card-meta' },
+            plain ? null : def.kind === 'creature' ? h('span', null, `LV ${level}`) : upgradeOf(card) ? h('span', { class: 'card-up' }, `+${upgradeOf(card)}`) : null,
+            plain ? null : h('span', null, `#${card.n}`)),
     );
     const body = h('div', { class: 'card-body' });
     if (def.kind === 'creature') {
@@ -137,7 +140,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     const mutation = mutationOf(card);
     if (mutation) tint(el, mutation.id, !perfect);
     el.setAttribute('aria-label', plain ? `${def.name}, a crafting material`
-        : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, level ${level}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
+        : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, ${def.kind === 'creature' ? `level ${level}` : `+${upgradeOf(card)}`}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
     return el;
 }
 

@@ -1,7 +1,7 @@
 // The save file: one plain object. Creating it, checking it, and bringing old versions up to date.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { xpCapOf, statKeys, evenQuality, uidOf, countOf } from './cards.js';
+import { xpCapOf, statKeys, evenQuality, uidOf, countOf, levelOf } from './cards.js';
 import { earlierXp } from './player.js';
 import { adventPackBefore } from './advent.js';
 import { cleanName, isLook } from './profile.js';
@@ -9,7 +9,7 @@ import { cleanName, isLook } from './profile.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -27,7 +27,7 @@ export function newSave(seed, now) {
         cards: {},                       // uid -> { id, n, q, xp, at }, see js/game/cards.js
         serials: {},                     // count (a design, or a design's variation) -> cards created so far
         index: {},                       // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
-        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0 },
+        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0 },
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
@@ -126,6 +126,19 @@ const MIGRATIONS = {
     // 14 -> 15: the places opened. A save from before did not keep them: those the save shows were used
     // count as opened (the chest with cards in it, the cave with a stage won, ...); the rest get the sparkle.
     14: (s) => ({ ...s, v: 15, seen: usedPlaces(s) }),
+    // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
+    // + worth about two of its old levels. A save from before gets +1 for every two levels it had gained,
+    // and its XP goes.
+    15: (s) => ({
+        ...s, v: 16, counters: { ...s.counters, upgrade: 0 },
+        cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => {
+            const kind = CARDS[card?.id]?.kind;
+            if (kind !== 'equipment' && kind !== 'blessing') return [uid, card];
+            const level = Math.min(levelOf(card.xp || 0), T.level.max[CARDS[card.id].rarity] ?? Infinity);
+            const { cx, ...rest } = card;
+            return [uid, { ...rest, xp: 0, u: Math.min(T.upgrade.max, Math.floor((level - 1) / 2)) }];
+        })),
+    }),
 };
 
 /** What a place's id looks like (the places themselves are the page's: js/ui/scenes.js). */
@@ -200,6 +213,10 @@ export function validate(save) {
         else delete card.cx;
         // `m` is a variation the game knows, on a card that has stats; anything else is dropped
         if (!variationOf(card)) delete card.m;
+        // `u`: an equipment's or blessing's upgrades, 1 to T.upgrade.max (none: 0, not kept)
+        const kind = CARDS[card.id].kind;
+        if ((kind === 'equipment' || kind === 'blessing') && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
+        else delete card.u;
         if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
         // a quality per stat. A stat the design gained after the card was made takes the average of the others
         const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
@@ -235,6 +252,7 @@ export function validate(save) {
     save.letters = (Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === 'string')
         .map((l) => ({ ...l, read: l.read === true })).slice(-T.letters.keep);
     if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
+    if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
     save.seen = [...new Set((Array.isArray(save.seen) ? save.seen : []).filter((id) => typeof id === 'string' && PLACE_ID.test(id)))].slice(0, T.seenMax);
     // the pack each opened door gave: only of a door that is open, and of a pack the game has
     const got = isObj(adv.got) ? adv.got : {};

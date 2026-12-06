@@ -2,7 +2,7 @@
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, isCatchingUp, feedXpOf, valueOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, isCatchingUp, feedXpOf, valueOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf } from '../../game/cards.js';
 import { catchUpTop } from '../../game/player.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
@@ -11,6 +11,7 @@ import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, fill } from '../dom.js';
 import { cardEl, designEl, socket, bonusText, editionIcon, pickCard } from '../card.js';
 import { elementWheel } from '../elements.js';
+import { pips } from './forge.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
@@ -195,7 +196,7 @@ export function openCard(ui, uid) {
         const card = s.cards[uid];
         if (!card) { close(); return; }
         const def = CARDS[card.id];
-        if (!hasLevels(card)) {                              // a material: nothing to level, carry or feed
+        if (!hasStats(card)) {                               // a material: nothing to level, carry or feed
             fill(body,
                 h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
                 h('div', { class: 'detail-text' },
@@ -235,10 +236,13 @@ export function openCard(ui, uid) {
                 h('p', { class: 'worth' },
                     h('span', { class: 'worth-value', title: 'Value: from its stat qualities, mutation and rarity' }, 'Value ', h('strong', null, num(valueOf(card)))),
                     h('span', { class: 'worth-coins', title: 'Worth in coins, for the market: from its level, stat qualities, mutation and rarity' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card))))),
-                h('div', { class: 'xpline' },
+                // a creature levels by XP; an equipment or blessing is upgraded at the Forge, +1 to +10
+                hasLevels(card) ? h('div', { class: 'xpline' },
                     h('span', { class: 'xpline-lv' }, `LV ${lv.level}`),
                     h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: isMaxLevel(card) ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })),
-                    h('span', { class: 'xpline-n' }, isMaxLevel(card) ? 'Max level' : `${num(lv.into)}/${num(lv.need)} XP`)),
+                    h('span', { class: 'xpline-n' }, isMaxLevel(card) ? 'Max level' : `${num(lv.into)}/${num(lv.need)} XP`))
+                    : h('div', { class: 'xpline xpline-up', title: 'Upgraded at the Forge' },
+                        h('span', { class: 'xpline-lv' }, `+${upgradeOf(card)}`), pips(upgradeOf(card)), h('span', { class: 'xpline-n' }, '🔨 Forge')),
                 catchUpNote(s, card),
                 h('div', { class: 'statchips' }, statKeys(card.id).map((key) => statChip(def, key, exact[key], bestExact[key], card.q[key], plus[key] || 0))),
                 ...rulesText(def, card),
@@ -250,7 +254,7 @@ export function openCard(ui, uid) {
                 carry ? h('div', { class: 'carry' }, carry) : null,
                 link && !isAway ? h('div', { class: 'row row--wrap' }, button('Take out', () => { if (ui.act({ type: 'setSquad', slot: link.slot, role, uid: null })) draw(); })) : null,
                 h('div', { class: 'row row--wrap' },
-                    button('Feed cards to it', () => openFeed(ui, uid, draw)),
+                    hasLevels(card) ? button('Feed cards to it', () => openFeed(ui, uid, draw)) : null,
                     button('Close', () => close(), { cls: 'btn--go' }))));
     };
     draw();
@@ -262,7 +266,7 @@ function openFeed(ui, targetUid, after) {
     const busy = new Set([...teamUids(s), ...awayUids(s)]);          // in any team, the one in use or another
     const bonus = feedBonus(s.progress.cleared);
     // (materials are kept for crafting: they are not food)
-    const list = Object.entries(s.cards).filter(([uid, c]) => uid !== targetUid && !busy.has(uid) && hasLevels(c)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
+    const list = Object.entries(s.cards).filter(([uid, c]) => uid !== targetUid && !busy.has(uid) && hasStats(c)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
     const chosen = new Set();
     // a spare copy is any copy that is not the best one of its design
     const best = {};

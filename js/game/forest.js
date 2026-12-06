@@ -97,14 +97,14 @@ const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS
 /**
  * A fight with the wild creature in a spot: who fought and what it won. Pure: it is the same on the
  * server and here. `no` is the save's own count of Forest fights, so a save never sees the same dice twice.
- * @returns {{ seed, sides, won, coins, pack, junk: string[], cards: object[], serials, xp, stage }}
+ * @returns {{ seed, sides, won, coins, pack, charm, junk: string[], cards: object[], serials, xp, stage }}
  */
 export function forestFight({ save, wild, unit, no, serials, given = null, now }) {
     const seed = hashSeed(save.seed, 'forest', no);
     const sides = [[unit], [wild.unit]];
     const { state } = playOut({ seed, sides, policies: [autoAction, autoAction] });
     const won = state.winner === 0;
-    const out = { seed, sides, won, coins: 0, pack: null, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild.level) };
+    const out = { seed, sides, won, coins: 0, pack: null, charm: false, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild.level) };
     if (!won) return out;
     const F = T.forest;
     const rng = makeRng(hashSeed(save.seed, 'forest-loot', no));
@@ -115,6 +115,8 @@ export function forestFight({ save, wild, unit, no, serials, given = null, now }
     const giver = serialGiver(serials, given);
     out.cards = out.junk.map((id) => mint(id, rng, giver.next(countOf(id)), now));
     out.serials = giver.counters;
+    // a Forge Charm: dice of its own, so what else a fight gives is as it was before charms
+    out.charm = makeRng(hashSeed(save.seed, 'forest-charm', no)).next() * 100 < fallingPct(F.charm, over);
     return out;
 }
 

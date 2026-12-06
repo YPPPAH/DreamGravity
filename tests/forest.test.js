@@ -98,7 +98,7 @@ test('wild loot: coins by the creature\'s level; Materials and packs best in an 
     assert.deepEqual([-10, 0, 5, 10, 40].map((over) => fallingPct(T.forest.pack, over)), [6, 6, 4.5, 3, 0.5]);
     const share = (over) => {
         const save = ready(3, 20);
-        const got = { fights: 0, junk: 0, packs: {} };
+        const got = { fights: 0, junk: 0, packs: {}, charms: 0 };
         for (let no = 0; no < 6000; no++) {
             const wild = wildAt(no % SPOTS.length, no);
             const unit = { cardId: 'x', name: 'Strong', element: 'fire', level: wild.level + over, dmg: 9999, maxHp: 99999, cost: 9, ability: CARDS.ember_fox.ability, passives: [] };
@@ -106,6 +106,7 @@ test('wild loot: coins by the creature\'s level; Materials and packs best in an 
             assert.ok(f.won);
             got.fights++;
             got.junk += f.junk.length;
+            got.charms += f.charm ? 1 : 0;
             if (f.pack) got.packs[f.pack] = (got.packs[f.pack] || 0) + 1;
             assert.equal(f.coins, Math.round(T.forest.coinBase + T.forest.coinPerLevel * wild.level));
             if (f.pack) assert.equal(f.pack, T.forest.packs.find((p) => wild.level < p.below).pack, 'the pack goes by the creature\'s level');
@@ -120,6 +121,8 @@ test('wild loot: coins by the creature\'s level; Materials and packs best in an 
     const packs = (g) => Object.values(g.packs).reduce((a, b) => a + b, 0) / g.fights * 100;
     assert.ok(Math.abs(packs(even) - 6) < 1.2 && packs(bully) < 1.2, `${packs(even)} / ${packs(bully)}`);
     assert.deepEqual(Object.keys(even.packs).sort(), ['advanced', 'beginner', 'starter']);
+    // a Forge Charm, by the same level gap
+    assert.ok(Math.abs(even.charms / even.fights * 100 - T.forest.charm.pct) < 1.5 && bully.charms / bully.fights * 100 < 2, `${even.charms} / ${bully.charms}`);
 });
 
 test('a version 12 save: brought nobody to the Forest yet', () => {

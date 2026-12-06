@@ -40,7 +40,8 @@ export function levelInfo(xp) {
 export const levelOf = (xp) => levelInfo(xp).level;
 
 /** The highest level this card can reach (Infinity when its rarity has no limit) and the XP that takes. */
-export const maxLevelOf = (card) => (CARDS[card.id].kind === 'material' ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity);      // a material has no levels, of whatever rarity
+// (only creatures have levels: a material has none, and an equipment or blessing is upgraded at the Forge: upgradeOf)
+export const maxLevelOf = (card) => (CARDS[card.id].kind !== 'creature' ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity);
 export const xpCapOf = (card) => (maxLevelOf(card) === Infinity ? Infinity : totalXpFor(maxLevelOf(card)));
 export const isMaxLevel = (card) => levelOf(card.xp) >= maxLevelOf(card);
 /** The card's level, never above its limit whatever XP it holds. */
@@ -170,8 +171,29 @@ export function exactStatsOf(card) {
     const pct = def.kind === 'blessing' ? T.level.blessingPct : T.level.statPct;
     const mut = mutationOf(card)?.statPct ?? 100;
     const out = {};
-    for (const [key, base] of Object.entries(def.base)) out[key] = base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1)) / 100;
+    const up = (T.upgrade.pct[def.kind] || 0) * upgradeOf(card);            // an equipment's or blessing's upgrades
+    for (const [key, base] of Object.entries(def.base)) out[key] = base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1) + up) / 100;
     return out;
+}
+
+// ---- upgrades (an equipment or blessing, at the Forge)
+/** Whether a card is upgraded at the Forge (an equipment or a blessing), rather than levelled by XP. */
+export const isUpgradable = (card) => ['equipment', 'blessing'].includes(CARDS[card.id].kind);
+/** Its upgrades: 0 to T.upgrade.max. */
+export const upgradeOf = (card) => (isUpgradable(card) && Number.isInteger(card.u) ? card.u : 0);
+/** The chance, in percent, that a try for +`to` works (with a Forge Charm: `charm`). */
+export function upgradeChance(to, charm = false) {
+    const U = T.upgrade;
+    const base = U.first - (U.first - U.last) * (to - 1) / (U.max - 1);
+    return Math.min(100, base + (charm ? T.items.charm.upgradePct : 0));
+}
+/** What a try for the card's next + costs: { to, coins, element } (element 'any': any material), or null at the top. */
+export function upgradeCost(card) {
+    const to = upgradeOf(card) + 1;
+    if (!isUpgradable(card) || to > T.upgrade.max) return null;
+    const def = CARDS[card.id];
+    const coins = Math.round(T.upgrade.coins * to * (T.upgrade.rarityTimes[def.rarity] ?? 1) / 5) * 5;
+    return { to, coins, element: def.element };
 }
 
 /** The card's stats at its current level, whole: what it fights with. Creatures and equipment grow 8% a level, blessings 2%. */
@@ -213,8 +235,10 @@ export function coinsOf(card) {
 /** A perfect card: every stat at quality 100. (A card with no stats, a material, never is.) */
 export const isPerfect = (card) => statKeys(card.id).length > 0 && statKeys(card.id).every((key) => card.q[key] >= 100);
 
-/** Whether a card can gain levels: everything that has stats. */
-export const hasLevels = (card) => statKeys(card.id).length > 0;
+/** Whether a card gains levels (by XP): a creature. (An equipment or blessing is upgraded instead.) */
+export const hasLevels = (card) => CARDS[card.id].kind === 'creature';
+/** Whether a card has stats: anything but a material. */
+export const hasStats = (card) => statKeys(card.id).length > 0;
 
 /** The stats this card would have at its level with the best roll there is: the "of 32" beside its "31". */
 export function bestStatsOf(card) {

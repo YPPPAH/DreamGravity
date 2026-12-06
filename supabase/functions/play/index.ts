@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"f50b6dd6b02fd729087f569e1eecc4b17492aeef2ca59c013b367171b551b4d9","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"2abacf3a688fb194d202d9b03d298ca7bf38cbe2e89d14a992c56297f0f66c2f","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -141,7 +141,23 @@ var T = {
     cocoa: { name: "Hot Cocoa", farmWins: 60 },
     fury: { name: "Fury", ms: 30 * 60 * 1e3, dmgPct: 25 },
     luck: { name: "Lucky Charm", ms: 30 * 60 * 1e3, coinPct: 100 },
-    study: { name: "Study Lamp", ms: 30 * 60 * 1e3, xpPct: 100 }
+    study: { name: "Study Lamp", ms: 30 * 60 * 1e3, xpPct: 100 },
+    charm: { name: "Forge Charm", upgradePct: 15 }
+    // used on an upgrade at the Forge: its chance + upgradePct
+  },
+  // Upgrading an equipment or blessing at the Forge (they gain no XP): +1 up to +`max`. Each + adds
+  // `pct` of the rolled stat. A try costs coins (`coins` x the + it goes for x its rarity's `rarityTimes`,
+  // in steps of five) and one material of the item's element (any material for one that fits every
+  // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
+  // Charm adds to it. A try that fails costs what was paid; from +`dropFrom` up, the item also goes down one.
+  upgrade: {
+    max: 10,
+    pct: { equipment: 15, blessing: 4 },
+    first: 100,
+    last: 25,
+    dropFrom: 5,
+    coins: 40,
+    rarityTimes: { common: 1, basic: 1.25, uncommon: 1.5, rare: 2, superior: 2.5, event: 2.5 }
   },
   // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
   letters: { keep: 30 },
@@ -232,6 +248,8 @@ var T = {
     coinPerLevel: 0.5,
     junk: { pct: 40, perLevel: 2, min: 4 },
     pack: { pct: 6, perLevel: 0.3, min: 0.5 },
+    charm: { pct: 8, perLevel: 0.4, min: 1 },
+    // a Forge Charm (T.items.charm), by the same level gap
     packs: [{ below: 12, pack: "starter" }, { below: 25, pack: "beginner" }, { below: Infinity, pack: "advanced" }],
     xpWins: 3,
     // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
@@ -1569,7 +1587,7 @@ function levelInfo(xp) {
   return { level, into: left, need: xpForNext(level) };
 }
 var levelOf = (xp) => levelInfo(xp).level;
-var maxLevelOf = (card) => CARDS[card.id].kind === "material" ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity;
+var maxLevelOf = (card) => CARDS[card.id].kind !== "creature" ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity;
 var xpCapOf = (card) => maxLevelOf(card) === Infinity ? Infinity : totalXpFor(maxLevelOf(card));
 var isMaxLevel = (card) => levelOf(card.xp) >= maxLevelOf(card);
 var cardLevel = (card) => Math.min(levelOf(card.xp), maxLevelOf(card));
@@ -1636,8 +1654,23 @@ function exactStatsOf(card) {
   const pct = def.kind === "blessing" ? T.level.blessingPct : T.level.statPct;
   const mut = mutationOf(card)?.statPct ?? 100;
   const out = {};
-  for (const [key, base] of Object.entries(def.base)) out[key] = base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1)) / 100;
+  const up = (T.upgrade.pct[def.kind] || 0) * upgradeOf(card);
+  for (const [key, base] of Object.entries(def.base)) out[key] = base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1) + up) / 100;
   return out;
+}
+var isUpgradable = (card) => ["equipment", "blessing"].includes(CARDS[card.id].kind);
+var upgradeOf = (card) => isUpgradable(card) && Number.isInteger(card.u) ? card.u : 0;
+function upgradeChance(to, charm = false) {
+  const U = T.upgrade;
+  const base = U.first - (U.first - U.last) * (to - 1) / (U.max - 1);
+  return Math.min(100, base + (charm ? T.items.charm.upgradePct : 0));
+}
+function upgradeCost(card) {
+  const to = upgradeOf(card) + 1;
+  if (!isUpgradable(card) || to > T.upgrade.max) return null;
+  const def = CARDS[card.id];
+  const coins = Math.round(T.upgrade.coins * to * (T.upgrade.rarityTimes[def.rarity] ?? 1) / 5) * 5;
+  return { to, coins, element: def.element };
 }
 function statsOf(card) {
   return Object.fromEntries(Object.entries(exactStatsOf(card)).map(([key, x]) => [key, whole(x)]));
@@ -1648,7 +1681,8 @@ function weighed(card, s) {
   return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
 var valueOf = (card) => weighed(card, rolledStats(card));
-var hasLevels = (card) => statKeys(card.id).length > 0;
+var hasLevels = (card) => CARDS[card.id].kind === "creature";
+var hasStats = (card) => statKeys(card.id).length > 0;
 function fill(node, power) {
   if (Array.isArray(node)) return node.map((x) => fill(x, power));
   if (node && typeof node === "object") return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, fill(v, power)]));
@@ -1821,7 +1855,7 @@ function profileOf(save) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 15;
+var SAVE_VERSION = 16;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 function newSave(seed, now) {
@@ -1837,7 +1871,7 @@ function newSave(seed, now) {
     // count (a design, or a design's variation) -> cards created so far
     index: {},
     // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
-    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0 },
+    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0 },
     squad: emptySquad(),
     // the team in use: three slots of { c, e, b }, uids or null
     team: 0,
@@ -1947,7 +1981,22 @@ var MIGRATIONS = {
   13: (s) => ({ ...s, v: 14, event: null, items: {}, boosts: {}, hat: null, letters: [], counters: { ...s.counters, buy: 0 } }),
   // 14 -> 15: the places opened. A save from before did not keep them: those the save shows were used
   // count as opened (the chest with cards in it, the cave with a stage won, ...); the rest get the sparkle.
-  14: (s) => ({ ...s, v: 15, seen: usedPlaces(s) })
+  14: (s) => ({ ...s, v: 15, seen: usedPlaces(s) }),
+  // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
+  // + worth about two of its old levels. A save from before gets +1 for every two levels it had gained,
+  // and its XP goes.
+  15: (s) => ({
+    ...s,
+    v: 16,
+    counters: { ...s.counters, upgrade: 0 },
+    cards: Object.fromEntries(Object.entries(s.cards || {}).map(([uid, card]) => {
+      const kind = CARDS[card?.id]?.kind;
+      if (kind !== "equipment" && kind !== "blessing") return [uid, card];
+      const level = Math.min(levelOf(card.xp || 0), T.level.max[CARDS[card.id].rarity] ?? Infinity);
+      const { cx, ...rest } = card;
+      return [uid, { ...rest, xp: 0, u: Math.min(T.upgrade.max, Math.floor((level - 1) / 2)) }];
+    }))
+  })
 };
 var PLACE_ID = /^[a-z][a-z0-9]{0,19}$/;
 function usedPlaces(s) {
@@ -2014,6 +2063,9 @@ function validate(save) {
     if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
     else delete card.cx;
     if (!variationOf(card)) delete card.m;
+    const kind = CARDS[card.id].kind;
+    if ((kind === "equipment" || kind === "blessing") && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
+    else delete card.u;
     if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
     const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
     if (!statKeys(card.id).length) {
@@ -2049,6 +2101,7 @@ function validate(save) {
   save.hat = save.hat === "santa" ? save.hat : null;
   save.letters = (Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true })).slice(-T.letters.keep);
   if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
+  if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
   save.seen = [...new Set((Array.isArray(save.seen) ? save.seen : []).filter((id) => typeof id === "string" && PLACE_ID.test(id)))].slice(0, T.seenMax);
   const got = isObj(adv.got) ? adv.got : {};
   save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));
@@ -2729,7 +2782,7 @@ function forestFight({ save, wild, unit, no, serials, given = null, now }) {
   const sides = [[unit], [wild.unit]];
   const { state } = playOut({ seed, sides, policies: [autoAction, autoAction] });
   const won = state.winner === 0;
-  const out = { seed, sides, won, coins: 0, pack: null, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild.level) };
+  const out = { seed, sides, won, coins: 0, pack: null, charm: false, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild.level) };
   if (!won) return out;
   const F = T.forest;
   const rng = makeRng(hashSeed(save.seed, "forest-loot", no));
@@ -2740,6 +2793,7 @@ function forestFight({ save, wild, unit, no, serials, given = null, now }) {
   const giver = serialGiver(serials, given);
   out.cards = out.junk.map((id) => mint(id, rng, giver.next(countOf(id)), now));
   out.serials = giver.counters;
+  out.charm = makeRng(hashSeed(save.seed, "forest-charm", no)).next() * 100 < fallingPct(F.charm, over);
   return out;
 }
 var forestCounts = (args) => forestFight({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
@@ -3004,6 +3058,13 @@ function forestXp(s, stage, wins, now) {
   }
   return got;
 }
+function upgradeMaterial(s, element) {
+  const mats = Object.values(s.cards).filter((c) => CARDS[c.id].kind === "material" && CARDS[c.id].rarity === "junk" && (element === "any" || CARDS[c.id].element === element));
+  if (!mats.length) return null;
+  const count = {};
+  for (const c of mats) count[c.id] = (count[c.id] || 0) + 1;
+  return mats.sort((a, b) => count[b.id] - count[a.id] || a.at - b.at || a.n - b.n)[0];
+}
 var shopCard = (item) => item?.kind === "card" ? item.card : null;
 function settleEvent(s, now) {
   const rec = s.event;
@@ -3107,6 +3168,33 @@ function run2(s, op, ctx) {
       s.serials = giver.counters;
       return { cards: addCards(s, [made], ctx.now), used: used.map(uidOf) };
     }
+    // An equipment or blessing goes up one + at the Forge, or tries to: it costs coins and a material of
+    // its element whatever comes of it; it works by upgradeChance (more with a Forge Charm, which is
+    // used up); a try that fails from +T.upgrade.dropFrom up takes the item down one.
+    case "upgrade": {
+      if (!isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
+      const card = s.cards[op.uid];
+      if (!card) throw new Error("You do not have that card.");
+      const cost = upgradeCost(card);
+      if (!cost) throw new Error(["equipment", "blessing"].includes(CARDS[card.id].kind) ? "It is at its highest already." : "Only equipment and blessings are upgraded.");
+      if (s.coins < cost.coins) throw new Error(`You need ${cost.coins - s.coins} more coins.`);
+      const mat = upgradeMaterial(s, cost.element);
+      if (!mat) throw new Error(cost.element === "any" ? "You need a material." : `You need a material of ${T.elementNames[cost.element].toLowerCase()}.`);
+      const charm = op.charm === true;
+      if (charm && !(s.items.charm > 0)) throw new Error("You have no Forge Charm.");
+      s.coins -= cost.coins;
+      delete s.cards[uidOf(mat)];
+      if (charm && --s.items.charm <= 0) delete s.items.charm;
+      const chance = upgradeChance(cost.to, charm);
+      const rng = makeRng(hashSeed(s.seed, "upgrade", s.counters.upgrade));
+      s.counters.upgrade += 1;
+      const from = upgradeOf(card);
+      const ok = rng.next() * 100 < chance;
+      if (ok) card.u = cost.to;
+      else if (from >= T.upgrade.dropFrom) card.u = from - 1;
+      if (!card.u) delete card.u;
+      return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm };
+    }
     // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
     case "setTeam": {
       noBattle(s);
@@ -3127,7 +3215,7 @@ function run2(s, op, ctx) {
       noBattle(s);
       const target = s.cards[op.target];
       if (!target) throw new Error("You do not have that card.");
-      if (!hasLevels(target)) throw new Error("That card has no levels to gain.");
+      if (!hasLevels(target)) throw new Error(CARDS[target.id].kind === "material" ? "That card has no levels to gain." : "Equipment and blessings are upgraded at the Forge.");
       const fodder = [...new Set(op.fodder || [])];
       if (!fodder.length) throw new Error("Choose at least one card to feed.");
       const busy = new Set(squadUids(s));
@@ -3140,7 +3228,7 @@ function run2(s, op, ctx) {
         if (busy.has(uid)) throw new Error("Cards in your squad cannot be fed. Take them out first.");
         if (kept.has(uid)) throw new Error("Cards in one of your teams cannot be fed. Take them out first.");
         if (out.has(uid)) throw new Error("Cards on an expedition cannot be fed.");
-        if (!hasLevels(s.cards[uid])) throw new Error("Materials are kept for crafting.");
+        if (!hasStats(s.cards[uid])) throw new Error("Materials are kept for crafting.");
         gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);
       }
       for (const uid of fodder) delete s.cards[uid];
@@ -3235,7 +3323,7 @@ function run2(s, op, ctx) {
       const no = s.counters.forest;
       s.counters.forest = no + 1;
       const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
-      const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
+      const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, charm: false, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
       if (!f.won) return out;
       s.serials = f.serials;
       out.coins = luck(s, f.coins, ctx.now);
@@ -3243,6 +3331,10 @@ function run2(s, op, ctx) {
       if (f.pack) {
         s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
         out.pack = f.pack;
+      }
+      if (f.charm) {
+        s.items.charm = (s.items.charm || 0) + 1;
+        out.charm = true;
       }
       out.cards = addCards(s, f.cards, ctx.now);
       out.player = gainPlayerXp(s, study(s, winXp.hand(f.stage), ctx.now));
@@ -3405,6 +3497,7 @@ function run2(s, op, ctx) {
       if (!def) throw new Error("There is no such thing.");
       if (!(s.items[op.item] > 0)) throw new Error(`You have no ${def.name}.`);
       let out = { item: op.item };
+      if (def.upgradePct) throw new Error(`A ${def.name} is used on an upgrade at the Forge.`);
       if (def.ms) {
         const b = s.boosts[op.item];
         const running = b && b.until > ctx.now;
@@ -3465,7 +3558,8 @@ var MOVES = {
   eventBuy: ["item"],
   useItem: ["item", "uid"],
   readLetters: [],
-  seePlace: ["place"]
+  seePlace: ["place"],
+  upgrade: ["uid", "charm"]
 };
 var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim", "eventBuy"];
 var MAX_MOVES = 400;

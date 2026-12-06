@@ -5,7 +5,7 @@ import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { packOdds, packSize } from '../../game/packs.js';
 import { farmXp } from '../../game/stages.js';
 import { coinsPerHour } from '../../game/idle.js';
-import { countOf } from '../../game/cards.js';
+import { countOf, upgradeChance } from '../../game/cards.js';
 import { unlockLevel } from '../../game/player.js';
 import { h, icon, pix, num, fill, duration } from '../dom.js';
 import { designEl } from '../card.js';
@@ -68,6 +68,18 @@ function cardsTab() {
                 fact('A level', big(`+${T.level.statPct}%`), 'of its stats'),
                 Object.entries(T.mutations).map(([m, v]) => fact(h('span', { class: `odds-tag odds-tag--${m}` }, v.name), big(times(v.statPct)), 'stats')),
                 fact(icon('xp', ''), 'Below your highest level, Farm XP counts', big(times(T.catchUp.xpPct))))),
+        // equipment and blessings: no XP, upgrades at the Forge
+        part('Upgrades at the Forge',
+            h('ul', { class: 'facts' },
+                fact('Equipment, each +', big(`+${T.upgrade.pct.equipment}%`), 'of its stats'),
+                fact('Blessing, each +', big(`+${T.upgrade.pct.blessing}%`)),
+                fact(icon('charm', ''), T.items.charm.name, big(`+${T.items.charm.upgradePct}%`), 'chance'),
+                fact('Fails from', big(`+${T.upgrade.dropFrom + 1}`), 'go down one')),
+            h('table', { class: 'wiki-table wiki-upgrades' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Chance'), h('th', null, icon('coin', 'Coins'), ' (Common)'))),
+                h('tbody', null, Array.from({ length: T.upgrade.max }, (_, i) => i + 1).map((to) => h('tr', null,
+                    h('td', null, `+${to}`), h('td', null, `${Math.round(upgradeChance(to))}%`),
+                    h('td', null, num(Math.round(T.upgrade.coins * to / 5) * 5))))))),
     ];
 }
 

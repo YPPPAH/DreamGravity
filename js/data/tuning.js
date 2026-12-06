@@ -142,6 +142,16 @@ export const T = {
         fury: { name: 'Fury', ms: 30 * 60 * 1000, dmgPct: 25 },
         luck: { name: 'Lucky Charm', ms: 30 * 60 * 1000, coinPct: 100 },
         study: { name: 'Study Lamp', ms: 30 * 60 * 1000, xpPct: 100 },
+        charm: { name: 'Forge Charm', upgradePct: 15 },          // used on an upgrade at the Forge: its chance + upgradePct
+    },
+    // Upgrading an equipment or blessing at the Forge (they gain no XP): +1 up to +`max`. Each + adds
+    // `pct` of the rolled stat. A try costs coins (`coins` x the + it goes for x its rarity's `rarityTimes`,
+    // in steps of five) and one material of the item's element (any material for one that fits every
+    // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
+    // Charm adds to it. A try that fails costs what was paid; from +`dropFrom` up, the item also goes down one.
+    upgrade: {
+        max: 10, pct: { equipment: 15, blessing: 4 }, first: 100, last: 25, dropFrom: 5,
+        coins: 40, rarityTimes: { common: 1, basic: 1.25, uncommon: 1.5, rare: 2, superior: 2.5, event: 2.5 },
     },
     // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
     letters: { keep: 30 },
@@ -222,6 +232,7 @@ export const T = {
         coinPerLevel: 0.5,
         junk: { pct: 40, perLevel: 2, min: 4 },
         pack: { pct: 6, perLevel: 0.3, min: 0.5 },
+        charm: { pct: 8, perLevel: 0.4, min: 1 },          // a Forge Charm (T.items.charm), by the same level gap
         packs: [{ below: 12, pack: 'starter' }, { below: 25, pack: 'beginner' }, { below: Infinity, pack: 'advanced' }],
         xpWins: 3,
         // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every

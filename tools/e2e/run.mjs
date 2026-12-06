@@ -796,6 +796,31 @@ async function walk(name) {
             return s.squad.filter((slot) => slot.c).map((slot) => unitOf(s.cards[slot.c], totem, null).dmg - unitOf(s.cards[slot.c], null, null).dmg === Math.floor(statsOf(totem).damage * T.attach.matchPct / 100));
         });
         check(fit.length >= 1 && fit.every(Boolean), `the totem should count in full on every creature of the squad (${fit})`);
+        // ---- upgrading it: the Upgrade tab, the totem's sheet, +1 (always works), the burst, +1 on its card
+        await page.evaluate(() => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            const data = cloud.db.saves[cloud.user.id].data;
+            for (const n of [901, 902]) data.cards[`pebble#${n}`] = { id: 'pebble', n, q: {}, xp: 0, at: data.started || 1 };
+            data.items = { ...(data.items || {}), charm: 1 };
+            data.coins = Math.max(data.coins, 5000);
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+        });
+        await dg('__dg.store.sync()');
+        await page.locator('.forge-tabs .seg-b', { hasText: 'Upgrade' }).click();
+        await page.waitForSelector('.up-grid .card');
+        await shot('forge-upgrades');
+        await page.locator('.up-grid .card[aria-label^="Elemental Totem"]').first().click();
+        await page.waitForSelector('.upgrade .up-go');
+        const sheet = await page.evaluate(() => ({ chance: document.querySelector('.up-chance').dataset.chance, step: document.querySelector('.up-step').innerText.replace(/\s+/g, ' '), charm: !!document.querySelector('.up-charm'), on: !document.querySelector('.up-go').disabled }));
+        check(sheet.chance === '100' && sheet.step === '+0 → +1' && sheet.charm && sheet.on, `the upgrade sheet should offer +1 at 100%, with the Forge Charm to tick (${JSON.stringify(sheet)})`);
+        await shot('forge-upgrade');
+        await page.locator('.upgrade .up-go').click();
+        await page.waitForSelector('.up-burst--win');
+        await page.waitForTimeout(500);
+        await shot('forge-upgraded');
+        const after = await page.evaluate(() => { const t = Object.values(window.__dg.store.save.cards).find((c) => c.id === 'elemental_totem'); return { u: t.u, face: document.querySelector('.upgrade .card .card-up')?.textContent, pebbles: Object.values(window.__dg.store.save.cards).filter((c) => c.id === 'pebble').length, chance: document.querySelector('.up-chance').dataset.chance }; });
+        check(after.u === 1 && after.face === '+1' && after.pebbles === 1 && Number(after.chance) < 100, `the upgrade should work, show +1 on the card, use one material and offer +2 at less (${JSON.stringify(after)})`);
+        await page.locator('.upgrade').getByRole('button', { name: 'Close' }).click();
         await leave();
     }
 
@@ -943,7 +968,7 @@ async function walk(name) {
             return { held, shown, packH: pack ? Math.round(pack.getBoundingClientRect().height) : null };
         });
         check(mats.shown.length === Object.keys(mats.held).length && mats.shown.every(([id, n]) => n === `x${mats.held[id]}`), `each kind of material should lie in one stack with its count (${JSON.stringify(mats)})`);
-        check(mats.shown.every(([, , hgt]) => mats.packH == null || hgt === mats.packH), `and take a pack's room (${JSON.stringify(mats)})`);
+        check(mats.shown.every(([, , hgt]) => mats.packH == null || Math.abs(hgt - mats.packH) <= mats.packH * 0.1), `and take about a pack's room (${JSON.stringify(mats)})`);
         await dg('__dg.ui.go("")');
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
     }

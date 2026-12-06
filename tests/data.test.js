@@ -285,8 +285,8 @@ test('stats grow 8% of the roll per level, and the value is the roll and the rar
     }
     // rounded once, at the end: a quality of 99 is under the best by what one point of quality is worth
     // there, and a point more at most (a level 12 Phoenix Plume of health quality 99 showed "22 of 24"
-    // when each step was rounded)
-    const plume = { id: 'phoenix_plume', n: 1, q: { damage: 99, health: 99 }, xp: totalXpFor(12), at: 0 };
+    // when each step was rounded; an equipment now has upgrades in place of levels)
+    const plume = { id: 'phoenix_plume', n: 1, q: { damage: 99, health: 99 }, xp: 0, u: 6, at: 0 };
     assert.deepEqual([statsOf(plume).health, bestStatsOf(plume).health], [24, 24]);
     for (const id of CARD_IDS.filter((x) => statKeys(x).length)) {
         for (const level of [1, 12, 25, 40]) {

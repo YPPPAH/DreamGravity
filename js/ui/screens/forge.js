@@ -1,11 +1,13 @@
-// The Forge: what can be made there. Each recipe is one short row: the card it makes, small (a press
-// shows it full size), its name, the materials it takes with how many are held, and the button that
-// makes it. (What the recipes are is in js/data/tuning.js.)
+// The Forge, two tabs. Craft: what can be made there, each recipe one short row: the card it makes, small
+// (a press shows it full size), its name, the materials it takes with how many are held, and the button
+// that makes it. Upgrade: the player's equipment and blessings; a press on one opens its upgrade: what
+// the next + costs, its chance, a Forge Charm to raise it, and the button. (The rules: js/data/tuning.js.)
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { recipeState } from '../../game/ops.js';
-import { h, button, pix, num } from '../dom.js';
-import { cardEl, designEl } from '../card.js';
+import { recipeState, upgradeMaterial } from '../../game/ops.js';
+import { isUpgradable, upgradeOf, upgradeCost, upgradeChance, valueOf, uidOf } from '../../game/cards.js';
+import { h, button, pix, num, icon, fill } from '../dom.js';
+import { cardEl, designEl, pickCard } from '../card.js';
 
 function showMade(ui, cards) {
     const save = ui.store.save;
@@ -24,7 +26,81 @@ function showDesign(ui, def) {
     { cls: 'sheet--wide' });
 }
 
+const pct = (x) => `${Math.round(x)}%`;
+
+/** Ten pips, lit up to the card's +. */
+export const pips = (u) => h('span', { class: 'up-pips', 'aria-label': `+${u} of +${T.upgrade.max}` },
+    Array.from({ length: T.upgrade.max }, (_, i) => h('i', { class: i < u ? 'is-on' : '' })));
+
+/** One equipment or blessing at the anvil: its next +, what that costs and its chance; try it as often as wanted. */
+export function openUpgrade(ui, uid) {
+    const body = h('div', { class: 'upgrade' });
+    const close = ui.modal(body, { cls: 'sheet--wide' });
+    let charm = false;
+    let busy = false;
+    const draw = (fx = null) => {
+        const s = ui.store.save;
+        const card = s.cards[uid];
+        if (!card) { close(); return; }
+        const u = upgradeOf(card);
+        const cost = upgradeCost(card);
+        const charms = s.items?.charm || 0;
+        if (!charms) charm = false;
+        const mat = cost ? upgradeMaterial(s, cost.element) : null;
+        const mats = cost ? Object.values(s.cards).filter((c) => mat && c.id === mat.id).length : 0;
+        const pic = cardEl(card, { size: 'full', cls: fx ? `up-card up-card--${fx.ok ? 'win' : 'fail'}` : 'up-card' });
+        const can = cost && s.coins >= cost.coins && mat && !busy;
+        const why = !cost ? null : s.coins < cost.coins ? 'Not enough coins' : !mat ? 'No material of its element' : null;
+        fill(body,
+            h('div', { class: 'up-stage' }, pic,
+                fx ? h('div', { class: `up-burst up-burst--${fx.ok ? 'win' : 'fail'}`, 'aria-live': 'polite' },
+                    fx.ok ? [h('b', null, `+${fx.to}`), h('span', { class: 'up-rays', 'aria-hidden': 'true' }, Array.from({ length: 8 }, () => h('i')))]
+                        : [h('b', null, 'Failed'), fx.to < fx.from ? h('small', null, `down to +${fx.to}`) : null]) : null),
+            h('div', { class: 'up-text' },
+                h('h2', { class: 'head' }, `${CARDS[card.id].name}${u ? ` +${u}` : ''}`),
+                pips(u),
+                !cost ? h('p', { class: 'up-max' }, `At its highest: +${T.upgrade.max}`) : [
+                    h('div', { class: 'up-step' }, h('span', null, `+${u}`), h('span', { class: 'up-arrow' }, '→'), h('strong', null, `+${cost.to}`)),
+                    h('div', { class: 'up-chance', data: { chance: Math.round(upgradeChance(cost.to, charm)) } },
+                        h('span', { class: 'up-chance-n' }, pct(upgradeChance(cost.to, charm))),
+                        h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(upgradeChance(cost.to, charm)) } }))),
+                    cost.to > T.upgrade.dropFrom ? h('p', { class: 'up-risk' }, `✕ → +${u - 1}`) : null,
+                    h('div', { class: 'up-cost' },
+                        h('span', { class: `up-pay ${s.coins >= cost.coins ? '' : 'is-short'}`.trim() }, icon('coin', 'Coins'), ` ${num(cost.coins)}`),
+                        h('span', { class: `up-pay ${mat ? '' : 'is-short'}`.trim(), title: mat ? CARDS[mat.id].name : 'A material of its element' },
+                            mat ? pix(`assets/art/${mat.id}.png`, CARDS[mat.id].name, 'up-mat')
+                                : cost.element === 'any' ? 'any material' : icon(`el-${cost.element}-lg`, T.elementNames[cost.element]),
+                            ` 1/${num(mats)}`)),
+                    charms ? h('label', { class: `up-charm ${charm ? 'is-on' : ''}`.trim() },
+                        h('input', { type: 'checkbox', checked: charm, onChange: (e) => { charm = e.target.checked; draw(); } }),
+                        icon('charm', T.items.charm.name), ` ${T.items.charm.name} +${T.items.charm.upgradePct}% (${charms})`) : null,
+                    why ? h('p', { class: 'up-why' }, why) : null,
+                ],
+                h('div', { class: 'row row--wrap' },
+                    cost ? button(`Upgrade to +${cost.to}`, async () => {
+                        busy = true;
+                        const out = await ui.ask({ type: 'upgrade', uid, ...(charm ? { charm: true } : {}) });
+                        busy = false;
+                        draw(out || null);
+                    }, { cls: 'btn--go up-go', disabled: !can }) : null,
+                    button('Close', () => close()))));
+    };
+    draw();
+}
+
+/** Upgrade: every equipment and blessing held, the most upgraded first. */
+function upgradeTab(ui) {
+    const s = ui.store.save;
+    const items = Object.values(s.cards).filter(isUpgradable).sort((a, b) => upgradeOf(b) - upgradeOf(a) || valueOf(b) - valueOf(a));
+    if (!items.length) return h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, 'No equipment or blessings yet'));
+    return h('div', { class: 'grid pick-grid up-grid' }, items.map((card) => pickCard(card, { uid: uidOf(card), onClick: () => openUpgrade(ui, uidOf(card)) })));
+}
+
 export function forgeScreen(ui) {
+    const sub = ui.route[1] === 'upgrade' ? 'upgrade' : 'craft';
+    const tab = (id, label) => h('button', { type: 'button', class: `seg-b ${sub === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'craft' ? 'forge' : 'forge/upgrade') }, label);
+    const tabs = h('div', { class: 'seg forge-tabs' }, tab('craft', 'Craft'), tab('upgrade', 'Upgrade'));
+    if (sub === 'upgrade') return { el: h('section', { class: 'screen forge-up' }, tabs, upgradeTab(ui)) };
     const s = ui.store.save;
     const recipes = Object.keys(T.recipes).map((id) => {
         const state = recipeState(s, id);
@@ -43,5 +119,5 @@ export function forgeScreen(ui) {
                     h('span', { class: 'recipe-count', 'aria-label': `${CARDS[n.id].name}: ${num(n.have)} of ${num(n.need)}` }, `${num(n.have)}/${num(n.need)}`)))),
                 make));
     });
-    return { el: h('section', { class: 'screen forge' }, recipes) };
+    return { el: h('section', { class: 'screen forge-craft' }, tabs, h('div', { class: 'forge' }, recipes)) };
 }

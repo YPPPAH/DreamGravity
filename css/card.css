@@ -152,3 +152,4 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
 /* small pictures in rows of a set height (the Forge's recipes, the Event Shop's offers) keep their exact
    size: rounded up, a 1x screen would draw them twice as big */
 .recipe-makes .card, .event-pic .card { --uu: var(--u); }
+.card-meta .card-up { font-weight: 900; }
