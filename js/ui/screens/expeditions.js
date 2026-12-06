@@ -86,7 +86,8 @@ function expeditionsPart(ui) {
                     h('button', { type: 'button', class: `chip chip--tall ${t.id === pick.tier ? 'is-on' : ''}`, 'aria-pressed': String(t.id === pick.tier), onClick: () => { pick.tier = t.id; ui.refresh(); } },
                         h('strong', null, t.name), h('span', null, `${duration(t.ms)} · rare x${t.rarePct / 100}`)))),
                 spare.length ? rows : h('p', { class: 'plain' }, 'You have no spare creatures. Packs give more; anything not in your squad can go.'),
-                h('div', { class: 'row' }, send, h('span', { class: 'plain' }, `${pick.cards.size} of ${T.expedition.maxCards} chosen`))) : null),
+                // (it stays in sight at the bottom while the creatures above are scrolled through)
+                h('div', { class: 'row send-bar' }, send, h('span', { class: 'plain' }, `${pick.cards.size} of ${T.expedition.maxCards} chosen`))) : null),
         onTick() { for (const update of timers) update(); },
     };
 }

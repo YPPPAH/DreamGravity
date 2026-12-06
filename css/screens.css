@@ -60,6 +60,9 @@
 .detail { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
 .detail-card { display: grid; place-items: center; padding: 8px 4px 0; }
 .detail-text .head:first-child { font-size: 24px; }
+.worth { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 2px 0 8px; font-size: 15px; color: var(--soft); }
+.worth strong { color: var(--text); }
+.worth-coins .ico { height: 18px; vertical-align: -3px; }
 @media (max-width: 640px) { .detail { grid-template-columns: 1fr; } }
 /* cards to pick (the squad, the Camp, expeditions, feeding): the cards themselves in a grid; the one
    picked glows gold; a tag on a card's corner says where it is or what it gives */
@@ -464,3 +467,7 @@ button.unit { cursor: default; }
 .wiki-rosette { height: 24px; width: auto; vertical-align: -6px; }
 .wiki-edition .grid { margin-top: 8px; }
 .letter-to { margin: 0 8px; font: 700 16px/1 var(--read); color: var(--soft); }
+
+/* the expeditions' Send: held at the bottom of the menu while the creatures scroll past above it (below the
+   menu's own bottom padding, so no card shows under it) */
+.send-bar { position: sticky; bottom: -25px; z-index: 2; margin: 8px -14px -14px; padding: 10px 14px; background: var(--panel); box-shadow: 0 -2px 0 var(--line), 0 -10px 14px rgba(0, 0, 0, .35); }

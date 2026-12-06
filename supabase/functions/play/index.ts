@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"268762040ebc9c6ff942878d91ac28b287798ae6f9012d4738d97faa1cc7dcf7","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"f1b568307583d029b591fe55b36d7b42dd0b81ef6949c74e5d751d73bce8c38a","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -41,7 +41,11 @@ var T = {
   // `perfectOdds` is perfect: every stat at 100, which no stat reaches any other way.
   roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
   value: { damage: 2, health: 0.5 },
-  // card value = (damage * 2 + health / 2) * rarity %
+  // card value = (damage * 2 + health / 2) * rarity %, of its stats at its level
+  // What a card is worth in coins, for the market (js/game/cards.js coinsOf): its value times
+  // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
+  // golden or rainbow card, in steps of `step`. A material is worth `material`.
+  market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, step: 5, material: 20 },
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
   // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
@@ -1618,10 +1622,6 @@ function mint(id, rng, serial, now) {
 var mutationOf = (card) => card.m && T.mutations[card.m] ? { id: card.m, ...T.mutations[card.m] } : null;
 var whole = (x) => Math.floor(x + 1e-9);
 var qualityTimes = (quality) => (100 + T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100;
-function rolledStats(card) {
-  const pct = mutationOf(card)?.statPct ?? 100;
-  return Object.fromEntries(Object.entries(CARDS[card.id].base).map(([key, base]) => [key, whole(base * qualityTimes(card.q[key]) * pct / 100)]));
-}
 function statsOf(card) {
   const def = CARDS[card.id];
   const level = cardLevel(card);
@@ -1633,7 +1633,7 @@ function statsOf(card) {
 }
 function valueOf(card) {
   const def = CARDS[card.id];
-  const s = rolledStats(card);
+  const s = statsOf(card);
   const raw = def.kind === "blessing" ? s.power * def.valueW : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
   return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }

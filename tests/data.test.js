@@ -5,7 +5,7 @@ import { T, RARITY, elementPct } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS, rolledStat } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
+import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, coinsOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
 
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
@@ -252,14 +252,24 @@ test('levels: XP per level follows the power curve and never caps', () => {
 /** A stat worked out whole, rounded down once at the end: what the card shows. */
 const exactStat = (id, key, quality, level = 1, mutPct = 100) => Math.floor(CARDS[id].base[key] * (1 + (T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100) * mutPct / 100 * (1 + T.level.statPct * (level - 1) / 100) + 1e-9);
 
-test('stats grow 8% of the roll per level, and the value is the roll and the rarity', () => {
+test('stats grow 8% of the roll per level, and the value is the stats at that level and the rarity', () => {
     const fox = made('ember_fox', 40);
     const rolled = rolledStats(fox);
     assert.deepEqual(statsOf(fox), rolled);
     assert.equal(valueOf(fox), Math.floor(rolled.damage * T.value.damage + rolled.health * T.value.health));
     const fox11 = { ...fox, xp: totalXpFor(11) };
     assert.deepEqual(statsOf(fox11), { damage: exactStat('ember_fox', 'damage', 40, 11), health: exactStat('ember_fox', 'health', 40, 11) });
-    assert.equal(valueOf(fox11), valueOf(fox), 'levels do not move the value');
+    const s11 = statsOf(fox11);
+    assert.equal(valueOf(fox11), Math.floor(s11.damage * T.value.damage + s11.health * T.value.health), 'the value follows the level');
+    assert.ok(valueOf(fox11) > valueOf(fox), 'a higher level is worth more');
+    // the coin worth, for the market: the value in coins, more for a golden or rainbow card, in steps
+    const step = T.market.step;
+    assert.equal(coinsOf(fox), Math.max(step, Math.round(valueOf(fox) * T.market.coinsPerValue / step) * step));
+    assert.equal(coinsOf(fox) % step, 0);
+    assert.ok(coinsOf(fox11) > coinsOf(fox));
+    const gold = { ...fox, m: 'gold' }, rainbow = { ...fox, m: 'rainbow' };
+    assert.ok(coinsOf(rainbow) > coinsOf(gold) && coinsOf(gold) > coinsOf(fox) * 2, 'a mutation is worth more than its stats alone');
+    assert.equal(coinsOf({ id: 'candy_cane', n: 1, xp: 0, q: {} }), T.market.material, 'a material is worth a set sum');
     assert.ok(valueOf(made('ember_fox', 90)) > valueOf(fox), 'a better quality is worth more');
     assert.ok(valueOf({ ...fox, q: { damage: 90, health: 40 } }) > valueOf(fox) && valueOf({ ...fox, q: { damage: 40, health: 90 } }) > valueOf(fox), 'and so is a better quality of either stat');
     // "31 of 32": the best roll there is, at the card's own level
@@ -437,7 +447,7 @@ test('a made-up Rare card works with no code change', () => {
     CARD_IDS.push('test_lynx');
     try {
         const card = mint('test_lynx', makeRng(1), 1, 0);
-        assert.equal(valueOf(card), Math.floor((rolledStats(card).damage * T.value.damage + rolledStats(card).health * T.value.health) * RARITY.rare.valuePct / 100));
+        assert.equal(valueOf(card), Math.floor((statsOf(card).damage * T.value.damage + statsOf(card).health * T.value.health) * RARITY.rare.valuePct / 100));
         let rare = 0;
         let total = 0;
         for (let i = 0; i < 3000; i++) {
@@ -484,7 +494,7 @@ test('a rarity with no card yet counts for nothing in a pack, and its first card
         assert.ok(drakes > 0 && drakes / fire < 0.05, `${drakes} of ${fire} fire creatures were the Exotic one`);
         // and it is a card like any other: a value by its rarity, a level, and no limit until the tuning file gives its rarity one
         const card = mint('test_drake', makeRng(1), 1, 0);
-        assert.equal(valueOf(card), Math.floor((rolledStats(card).damage * T.value.damage + rolledStats(card).health * T.value.health) * RARITY.exotic.valuePct / 100));
+        assert.equal(valueOf(card), Math.floor((statsOf(card).damage * T.value.damage + statsOf(card).health * T.value.health) * RARITY.exotic.valuePct / 100));
         assert.equal(xpCapOf(card), Infinity);
         assert.ok(Number.isFinite(xpCapOf(mint('inferno_ram', makeRng(1), 1, 0))) && xpCapOf(mint('inferno_ram', makeRng(1), 1, 0)) > xpCapOf(mint('sun_lion', makeRng(1), 1, 0)), 'a Superior card can be raised further than a Rare one');
     } finally {

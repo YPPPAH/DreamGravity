@@ -351,6 +351,9 @@ async function walk(name) {
         await page.locator('.pick-card').first().click();
         await page.locator('.pick-card').nth(1).click();
         await shot('trips-chosen');
+        // Send is in sight without scrolling down to the end of the creatures
+        const sendSeen = await page.evaluate(() => { const r = [...document.querySelectorAll('.send-bar button')].find((b) => b.textContent.trim() === 'Send').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+        check(sendSeen, 'the Send button should be in sight without scrolling');
         await click('Send');
         const cardsOut = await dg('Object.keys(__dg.store.save.cards).length');
         check(await dg('__dg.store.save.expeditions.length') === 1, 'an expedition should be out');
@@ -474,6 +477,8 @@ async function walk(name) {
     await visit('chest');
     const before = await dg('Object.keys(__dg.store.save.cards).length');
     await page.locator('.grid .card').first().click();
+    // the card's info: its value and what it is worth in coins
+    check(/^Value \d+$/.test((await page.locator('.worth-value').innerText()).trim()) && /\d+/.test(await page.locator('.worth-coins').innerText()), 'the card info should show its value and its coin worth');
     await click('Feed cards to it');
     await shot('feed');
     const rows = page.locator('.feed .pick-card');

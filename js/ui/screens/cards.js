@@ -2,7 +2,7 @@
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, isCatchingUp, feedXpOf, valueOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bestStatsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, isCatchingUp, feedXpOf, valueOf, coinsOf, unitOf, uidOf, mutationOf } from '../../game/cards.js';
 import { catchUpTop } from '../../game/player.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
@@ -198,6 +198,7 @@ export function openCard(ui, uid) {
                 h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
                 h('div', { class: 'detail-text' },
                     h('h2', { class: 'head' }, def.name),
+                    h('p', { class: 'worth' }, h('span', { class: 'worth-coins', title: 'Worth in coins, for the market' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card))))),
                     ...rulesText(def, card),
                     h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' }))));
             return;
@@ -228,6 +229,10 @@ export function openCard(ui, uid) {
             h('div', { class: 'detail-card' }, cardEl(card, { size: 'full', links: mates })),
             h('div', { class: 'detail-text' },
                 h('h2', { class: 'head' }, def.name),
+                // what it is worth: its value (level, qualities, mutation, rarity) and that in coins, for the market
+                h('p', { class: 'worth' },
+                    h('span', { class: 'worth-value', title: 'Value: from its level, stat qualities, mutation and rarity' }, 'Value ', h('strong', null, num(valueOf(card)))),
+                    h('span', { class: 'worth-coins', title: 'Worth in coins, for the market' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card))))),
                 h('div', { class: 'xpline' },
                     h('span', { class: 'xpline-lv' }, `LV ${lv.level}`),
                     h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: isMaxLevel(card) ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })),

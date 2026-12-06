@@ -172,16 +172,28 @@ export function statsOf(card) {
 }
 
 /**
- * The number shown at the top of a card: its rolled stats weighed together, times its rarity.
- * It says how good the card itself is, so it does not move when the card levels up.
+ * The number shown at the top of a card: its stats at its level weighed together, times its rarity.
+ * So it follows everything that makes the card: its level, its stat qualities, its mutation (a golden
+ * or rainbow card's stats count for more) and its rarity. It goes up as the card levels up.
  */
 export function valueOf(card) {
     const def = CARDS[card.id];
-    const s = rolledStats(card);
+    const s = statsOf(card);
     const raw = def.kind === 'blessing'
         ? s.power * def.valueW
         : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
     return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
+}
+
+/**
+ * What a card is worth in coins, for the market to come: its value in coins, times more for a golden
+ * or rainbow card (they are rarer than their stats say), in steps of five. A material is worth a set sum.
+ */
+export function coinsOf(card) {
+    const m = T.market;
+    if (CARDS[card.id].kind === 'material') return m.material;
+    const coins = valueOf(card) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1);
+    return Math.max(m.step, Math.round(coins / m.step) * m.step);
 }
 
 /** A perfect card: every stat at quality 100. (A card with no stats, a material, never is.) */

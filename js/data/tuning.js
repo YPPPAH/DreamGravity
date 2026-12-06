@@ -41,7 +41,11 @@ export const T = {
     // `perfectOdds` is perfect: every stat at 100, which no stat reaches any other way.
     roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
 
-    value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %
+    value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %, of its stats at its level
+    // What a card is worth in coins, for the market (js/game/cards.js coinsOf): its value times
+    // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
+    // golden or rainbow card, in steps of `step`. A material is worth `material`.
+    market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, step: 5, material: 20 },
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
     // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
     // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.
