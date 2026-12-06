@@ -859,7 +859,10 @@ async function walk(name) {
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the map should close'));
     const season = await page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON);
     const plazaPlaces = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort());
-    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'sell', ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
+    check(plazaPlaces.join() === ['chest', 'gate', 'library', 'market', 'ranks', 'sell', ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
+    // who comes from the outpost stands on the mat of the gate, the way back there
+    const atGate = await page.evaluate(async () => { const { SCENES } = await import('./js/ui/scenes.js'); const [x, y] = SCENES.plaza.places.gate.spot; const h = window.__dg.world.hero; return Math.hypot(h.x - x, h.y - y); });
+    check(atGate < 6, `who comes from the outpost should stand at the Plaza's gate (${atGate} away)`);
     check(await dg('__dg.ui.scene') === 'plaza' && await page.locator('.world').count() === 1, 'there should be one world on the page, the Plaza');
     const plazaBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
     check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
@@ -1056,11 +1059,10 @@ async function walk(name) {
             check(new RegExp(left ? `\\. ${left} present` : 'All opened', 'i').test(tree), `the tree should know how many presents are still to open (${tree})`);
         }
     }
-    // back to the outpost by the Plaza's signpost
-    await go('map');
-    check(await page.locator('.map-place.is-here').getAttribute('data-place') === 'plaza', 'on the map the Plaza should be where the player is');
-    await page.locator('.map-place[data-place="outpost"]').click();
-    await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Outpost should take the player back'));
+    // back to the outpost by the mat in the Plaza's gate, as out of the Library: no menu, straight there
+    await leave();
+    await page.locator('.place[data-place="gate"]').click();
+    await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 8000 }).catch(() => check(false, 'the mat in the Plaza\'s gate should lead back to the outpost'));
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
     check(await dg('__dg.ui.scene') === 'outpost' && await page.locator('.place[data-place="chest"]').count() === 1 && await page.locator('.world').count() === 1, 'and the outpost should be whole again');
     await dg('__dg.store.sync()');

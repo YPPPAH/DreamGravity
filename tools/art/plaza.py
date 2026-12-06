@@ -17,7 +17,7 @@ import sys
 from px import D, Img, blend, col, hx, lcg, sheet, text
 from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, STONE_D, STONE_DD, STONE_L, WATER, WATER_D,
                    WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, canopy, cast, crop, darken, dither, edge, ell, fit, hero_sheet, lantern,
-                   lawn, outline, over, paint, poly, rect, shade, shadow, signpost, strip)
+                   lawn, outline, over, paint, poly, rect, shade, shadow, strip)
 from world import chest, lights
 import winter
 
@@ -40,9 +40,11 @@ PLACES = (
     ('sell', 'Sell shop', 'sellshop', (OX + 170, 40), (OX + 204, 110), 'up', True),
     ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', True),
     ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', True),
-    ('map', 'Signpost', 'signpost', (OX + 176, 276), (OX + 184, 306), 'up', False),
+    # the way out: a mat in the gap of the south wall, as the Library's door has (it leads to the outpost)
+    ('gate', 'Way out', 'exitmat', (OX + 148, 307), (OX + 160, 314), 'down', False),
 )
-TO = {'library': 'library'}            # a place that leads to another place to walk around in (js/data/library.js)
+TO = {'library': 'library', 'gate': 'outpost'}   # a place that leads to another place to walk around in (js/data/library.js)
+UNDER = {'gate'}                       # a place that lies on the ground: walkers are drawn over it
 ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], 228), 'up', False)
 # In winter the top row's right house is the event's shop (HOUSES[1]): the same house, a sign and lights on it.
 EVENT = ('event', 'Event Shop', 'eventshop', (OX + 224, 42), (OX + 247, 110), 'up', False)
@@ -58,7 +60,7 @@ SNOWMAN = (OX + 228, 132)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {
     'row': (OX + 54, 84, OX + 268, 100), 'stall': (OX + 70, 196, OX + 110, 209), 'board': (OX + 225, 204, OX + 249, 210),
-    'signpost': (OX + 182, 298, OX + 185, 301), 'snowman': (OX + 228, 144, OX + 241, 151),
+    'snowman': (OX + 228, 144, OX + 241, 151),
     'chest': (OX + 79, 299, OX + 104, 306),
 }
 for _i, (_x, _y) in enumerate(BENCHES):
@@ -662,6 +664,23 @@ def eventshop():
     return strip(frames)
 
 
+def exitmat(snow=False):
+    """The way out of the Plaza: a mat in the gate with an arrow pointing out, as the Library's door has
+    (tools/art/library.py door). In winter, a little snow on its edge."""
+    im = Img(24, 12)
+    mat = rect(1, 1, 22, 10)
+    shade(im, mat, '#7a5a34', '#9c7a4c', '#5a3f22')
+    paint(im, rect(2, 2, 2, 9), '#c9a56f')
+    paint(im, rect(21, 2, 21, 9), '#c9a56f')
+    paint(im, rect(11, 2, 12, 5), GOLD_L)                                    # the arrow's shaft, then its head
+    for y, (a, b) in enumerate(((8, 15), (9, 14), (10, 13), (11, 12)), 6):
+        paint(im, rect(a, y, b, y), GOLD_L)
+    if snow:
+        for x in (1, 2, 3, 6, 7, 17, 18, 20, 21, 22):
+            im.put(x, 1, SNOW if x % 3 else SNOW_L)
+    return outline(im, '#3a2416')
+
+
 # ------------------------------------------------------------- putting it down
 STRIPS = {'tree': (2, 520), 'fountain': (3, 170), 'eventshop': (2, 700)}
 
@@ -674,7 +693,7 @@ def placed(row, img, sprite=None):
         img, at = fit(img, at)
     wide = img.w // frames
     top = next(y for y, r in enumerate(img.p) if any(c[3] for c in r))
-    p = {'name': name, 'sprite': sprite, 'img': img, 'at': at, 'size': (wide, img.h), 'base': at[1] + img.h - 1, 'spot': spot, 'face': face,
+    p = {'name': name, 'sprite': sprite, 'img': img, 'at': at, 'size': (wide, img.h), 'base': at[1] if pid in UNDER else at[1] + img.h - 1, 'spot': spot, 'face': face,
          'label': (at[0] + wide // 2, at[1] + top - 1)}
     if frames > 1:
         p.update(frames=frames, ms=ms)
@@ -692,7 +711,7 @@ def scene(snow):
     places = {}
     for row in PLACES:
         sprite = row[2]
-        places[row[0]] = placed(row, draw[sprite](snow), sprite + tag) if sprite in draw else placed(row, signpost())
+        places[row[0]] = placed(row, exitmat(snow), sprite + tag) if sprite == 'exitmat' else placed(row, draw[sprite](snow), sprite + tag)
     if snow:                                          # (snow on its lid, as on the outpost's)
         c = placed(CHEST, winter.snowy(chest(), 2), 'chest-winter')
         c.update(open='chest-open-winter', open_img=winter.snowy(chest(True), 2))
