@@ -14,6 +14,7 @@ import { OUTPOST } from '../data/outpost.js';
 import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
 import { createForest } from './forest.js';
+import { bossNotice } from './bossnote.js';
 import { createGifts } from './gifts.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
@@ -294,6 +295,8 @@ function start(save, backend) {
 
     // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
     const forest = createForest({ ui, world: () => world, lobby });
+    // a boss out in the Forest: told to the player wherever they are
+    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: toasts });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby });
     let petShown = null;
@@ -660,6 +663,7 @@ function start(save, backend) {
         stop() {
             stopped = true;
             clearInterval(timer);
+            bossNote.stop();
             clearTimeout(lobbyRetry);
             lobby.leave();
             world.stop();
@@ -668,7 +672,7 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, bossNote, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     gifts.setScene(sceneId);

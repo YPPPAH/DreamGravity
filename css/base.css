@@ -164,6 +164,9 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 @media (max-width: 420px) { .overlay { padding: 6px; } .sheet { padding: 10px; max-height: calc(100dvh - 12px); } }
 .toasts { position: fixed; left: 0; right: 0; bottom: 70px; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; padding: 0 12px; }
 .toast { max-width: 520px; padding: 10px 14px; background: var(--line); border: 2px solid var(--gold); color: var(--text); font-weight: 600; }
+.notice { display: flex; align-items: center; gap: 12px; pointer-events: auto; border-color: #ff6a5a; }
+.notice--boss b { color: #ff8a7a; }
+.notice-go { min-height: 0; padding: 6px 16px; }
 .fatal { padding: 24px 12px; }
 
 @media (prefers-reduced-motion: reduce) {

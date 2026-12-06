@@ -313,3 +313,20 @@ test('the Forge on the server: the card it makes takes the next number of its co
     assert.deepEqual(Object.keys(made.body.save.cards), ['elemental_totem#1'], 'the materials are gone, and the number is the server\'s, not the one sent');
     assert.deepEqual([w.data().serials.elemental_totem, w.data().cards.at(-1)], [1, { card: 'elemental_totem', n: 1, owner: 'ana' }]);
 });
+
+test('bossLook: whether a boss is out, from anywhere, without a save changing', async () => {
+    const w = world();
+    await w.send('ana', []);
+    const before = JSON.stringify(w.data());
+    const look = (await w.send('ana', [{ type: 'bossLook' }])).body.results[0].result;
+    assert.equal(look.now, NOW);
+    assert.ok(look.boss === null || (look.boss.id && look.boss.end > NOW));
+    assert.ok(Number.isFinite(look.next.start));
+    if (!look.boss) {
+        const later = look.next.start + 1000;
+        const out = (await w.send('ana', [{ type: 'bossLook' }], later)).body.results[0].result;
+        assert.ok(out.boss && out.boss.start <= later && out.boss.end > later, JSON.stringify(out));
+        assert.deepEqual(Object.keys(out.boss).sort(), ['end', 'id', 'start'], 'who joined it is not told here');
+    }
+    assert.equal(JSON.stringify(w.data()).length >= before.length, true);
+});

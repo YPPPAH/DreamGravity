@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2b7b7f76cde5e81a14f33b3528be9be107e567ea78cc66a225fcc60760d0d8b8","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"ca1611cc8f6a9f4f6600523a0b6606d805810c802dbac1f8bdb1bf815004423a","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3590,6 +3590,10 @@ async function play({ user, ops, db, now, seed }) {
         results.push({ result: {} });
         continue;
       }
+      if (raw?.type === "bossLook") {
+        results.push({ result: await bossLook(db, now) });
+        continue;
+      }
       if (raw?.type === "forestLook" || raw?.type === "forestJoin" || raw?.type === "giftLook") {
         try {
           if (raw.type === "forestJoin") await forestJoin(save, user, raw.boss, db, now);
@@ -3693,6 +3697,11 @@ async function forestLook(user, db, now) {
     };
   }
   return { now, spots, boss: boss && { ...boss, ...fights }, next: { start: bossDue(rec) } };
+}
+async function bossLook(db, now) {
+  const rec = await db.forestBoss(now);
+  const boss = bossAt(rec, now);
+  return { now, boss: boss && { id: boss.id, start: boss.start, end: boss.end }, next: { start: bossDue(rec) } };
 }
 async function giftLook(db, now) {
   const ev = eventAt(now);

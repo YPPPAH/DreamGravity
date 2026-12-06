@@ -103,6 +103,10 @@ export async function play({ user, ops, db, now, seed }) {
                 continue;
             }
             // the shared things: what stands where in the Forest and the boss, and the event's gifts (they change no save)
+            if (raw?.type === 'bossLook') {             // (anywhere: is a boss out? for the notice every player gets)
+                results.push({ result: await bossLook(db, now) });
+                continue;
+            }
             if (raw?.type === 'forestLook' || raw?.type === 'forestJoin' || raw?.type === 'giftLook') {
                 try {
                     if (raw.type === 'forestJoin') await forestJoin(save, user, raw.boss, db, now);
@@ -218,6 +222,13 @@ async function forestLook(user, db, now) {
         };
     }
     return { now, spots, boss: boss && { ...boss, ...fights }, next: { start: bossDue(rec) } };
+}
+
+/** Only whether the Forest's boss is out: { now, boss: { id, start, end } or null, next: { start } }. */
+async function bossLook(db, now) {
+    const rec = await db.forestBoss(now);
+    const boss = bossAt(rec, now);
+    return { now, boss: boss && { id: boss.id, start: boss.start, end: boss.end }, next: { start: bossDue(rec) } };
 }
 
 /**

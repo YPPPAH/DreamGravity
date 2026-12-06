@@ -1,0 +1,51 @@
+// The Forest's boss is out: every player hears of it, wherever they are. The page asks the server
+// (bossLook, a read that changes nothing) once a minute while the game is in sight and the Forest is
+// open to the player, and sooner when the next boss is due in under a minute. A boss is told of once,
+// with a Go button to the Forest; a player in the Forest already sees it there.
+import { h, button } from './dom.js';
+
+const LOOK_MS = 60 * 1000;
+const SHOW_MS = 12 * 1000;
+
+/**
+ * @param {{ store, ui, open: () => boolean, here: () => boolean, go: () => void, el: HTMLElement }} o
+ *   open: the Forest is open to the player; here: the player is in it; go: travel there; el: where notices go
+ */
+export function bossNotice({ store, open, here, go, el }) {
+    const told = new Set();
+    let timer = 0;
+    let stopped = false;
+
+    function tell(boss, serverNow) {
+        const mins = Math.max(1, Math.round((boss.end - serverNow) / 60000));
+        const note = h('div', { class: 'toast notice notice--boss', data: { boss: boss.id } },
+            h('span', { class: 'notice-text' }, h('b', null, 'Forest boss!'), ` ${mins} min left`),
+            button('Go', () => { note.remove(); go(); }, { cls: 'btn--go notice-go' }));
+        el.append(note);
+        setTimeout(() => note.remove(), SHOW_MS);
+    }
+
+    async function look() {
+        clearTimeout(timer);
+        if (stopped) return;
+        let wait = LOOK_MS;
+        if (!document.hidden && open()) {
+            try {
+                const [r] = await store.request([{ type: 'bossLook' }]);
+                const res = r?.result;
+                if (res?.boss && !told.has(res.boss.id)) {
+                    told.add(res.boss.id);
+                    if (!here()) tell(res.boss, res.now);
+                }
+                // the next one due soon: ask just after it comes
+                const soon = !res?.boss && res?.next?.start ? res.next.start - res.now + 1000 : Infinity;
+                wait = Math.max(5000, Math.min(LOOK_MS, soon));
+            } catch { /* offline or the server busy: asked again in a while */ }
+        }
+        if (!stopped) timer = setTimeout(look, wait);
+    }
+
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+    look();
+    return { look, stop() { stopped = true; clearTimeout(timer); }, told };
+}

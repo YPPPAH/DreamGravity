@@ -396,6 +396,15 @@ async function walk(name) {
         await shot('squad-geared');
         await page.locator('.part:not(.is-empty).part--e .part-main, .part:not(.is-empty).part--b .part-main').first().click();
         await shot('squad-pick-item');
+        // the inventory's filters: an element narrows the list to it, All brings everything back
+        {
+            const count = () => page.locator('.pick .pick-grid .card').count();
+            const all = await count();
+            await page.locator('.pick .filters .chips').first().locator('.chip').nth(2).click();         // water
+            const one = await count();
+            await page.locator('.pick .filters .chips').first().locator('.chip').first().click();
+            check(all >= 1 && one <= all && await count() === all && await page.locator('.pick .filters .chip', { hasText: 'Upgrade' }).count() === 1, `the item picker should filter by element and sort by its upgrades (${all} / ${one})`);
+        }
         check(await page.locator('.pick-card .card-badge').count() >= 1, 'the picker should mark the item that is in use');
         await click('Close');
         // ---- teams: five squads are kept; the second is built here and the first is as it was left
@@ -809,11 +818,12 @@ async function walk(name) {
         await dg('__dg.store.sync()');
         await page.locator('.forge-tabs .seg-b', { hasText: 'Upgrade' }).click();
         await page.waitForSelector('.up-grid .card');
+        check(await page.locator('.up-grid .filters .chip', { hasText: 'Blessings' }).count() === 1 && await page.locator('.up-grid .filters .chip', { hasText: 'Upgrade' }).count() === 1, 'the Upgrade tab should have the inventory\'s filters and sorts');
         await shot('forge-upgrades');
         await page.locator('.up-grid .card[aria-label^="Elemental Totem"]').first().click();
         await page.waitForSelector('.upgrade .up-go');
-        const sheet = await page.evaluate(() => ({ chance: document.querySelector('.up-chance').dataset.chance, step: document.querySelector('.up-step').innerText.replace(/\s+/g, ' '), charm: !!document.querySelector('.up-charm'), on: !document.querySelector('.up-go').disabled }));
-        check(sheet.chance === '100' && sheet.step === '+0 → +1' && sheet.charm && sheet.on, `the upgrade sheet should offer +1 at 100%, with the Forge Charm to tick (${JSON.stringify(sheet)})`);
+        const sheet = await page.evaluate(() => ({ chance: document.querySelector('.up-chance').dataset.chance, step: document.querySelector('.up-step').innerText.replace(/\s+/g, ' '), charm: !!document.querySelector('.up-charm'), gains: [...document.querySelectorAll('.up-gain')].map((g) => g.innerText.replace(/\s+/g, ' ').trim()), on: !document.querySelector('.up-go').disabled }));
+        check(sheet.chance === '100' && /^\+0\s*\+1$/.test(sheet.step) && sheet.gains.length >= 1 && sheet.gains.every((g) => /^\+[\d.]+\s+\+[\d.]+ \(\+[\d.]+\)$/.test(g)) && sheet.charm && sheet.on, `the upgrade sheet should offer +1 at 100%, with the Forge Charm to tick (${JSON.stringify(sheet)})`);
         await shot('forge-upgrade');
         await page.locator('.upgrade .up-go').click();
         await page.waitForSelector('.up-burst--win');
@@ -1092,6 +1102,31 @@ async function walk(name) {
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
     check(await dg('__dg.ui.scene') === 'outpost' && await page.locator('.place[data-place="chest"]').count() === 1 && await page.locator('.world').count() === 1, 'and the outpost should be whole again');
     await dg('__dg.store.sync()');
+
+    // ---- the Forest's boss comes out: a player in the outpost is told, with a button that goes there
+    {
+        const look = await dg('__dg.store.request([{ type: "bossLook" }]).then(([r]) => r.result)');
+        if (!look.boss) await page.evaluate((ms) => window.__dg.shiftClock(ms), look.next.start - look.now + 1000);
+        await dg('__dg.bossNote.look()');
+        const note = await page.waitForSelector('.notice--boss', { timeout: 6000 }).then(() => page.locator('.notice--boss').innerText(), () => null);
+        check(/Forest boss!\s*\d+ min left/i.test(note || ''), `a boss out should be told to a player in the outpost (${note})`);
+        await shot('boss-notice');
+        await page.locator('.notice--boss .notice-go').click();
+        await page.waitForSelector('.world-ground[src^="assets/forest/ground"]', { timeout: 4000 }).catch(() => check(false, 'Go should take the player to the Forest'));
+        await dg('__dg.bossNote.look()');
+        check(await page.locator('.notice--boss').count() === 0, 'a boss is told of once');
+        // back, and on past this boss, so the Forest below is as it would be
+        const out = await dg('__dg.store.request([{ type: "bossLook" }]).then(([r]) => r.result)');
+        if (out.boss) await page.evaluate((ms) => window.__dg.shiftClock(ms), out.boss.end - out.now + 1000);
+        await dg('__dg.ui.travel("outpost")');
+        await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => {});
+        await page.waitForFunction(() => !window.__dg.world.hero.walking, null, { timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(1500);           // (the hero walks in from the Forest's side: the land stops moving)
+        // (the clock went on past the boss: what the Farm won meanwhile is shown, and collected)
+        const collect = page.getByRole('button', { name: 'Collect' });
+        if (await collect.count()) await collect.first().click();
+        await page.waitForTimeout(300);
+    }
 
     // ---- the Forest: gone to by the map; wild creatures in their spots, the squad's first creature behind the player
     {
