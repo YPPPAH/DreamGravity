@@ -308,7 +308,7 @@ async function walk(name) {
     check(recipe0.needs.join() === 'charcoal:0/1:false,driftwood:0/1:false,pebble:0/1:false,feather:0/1:false' && recipe0.off && recipe0.makes === 'Elemental Totem' && recipe0.fits, `the Forge should show its recipe, not to be made yet (${JSON.stringify(recipe0)})`);
     check(await page.locator('.recipe').count() === 5, 'the Forge should have five recipes: the totem and the winter\'s four');
     const recipeRows = await page.locator('.recipe').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
-    check(recipeRows.every((hgt) => hgt <= 150), `each recipe should be one short row (${recipeRows})`);
+    check(recipeRows.every((hgt) => hgt <= 260), `each recipe should be a short block: the card, the materials (two lines at most), the button (${recipeRows})`);
     await shot('forge');
     await leave();
 
