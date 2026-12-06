@@ -230,7 +230,7 @@ export const valueNowOf = (card) => weighed(card, statsOf(card));
 export function coinsOf(card) {
     const m = T.market;
     if (CARDS[card.id].kind === 'material') return m.material;
-    const coins = weighed(card, statsOf(card)) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1);
+    const coins = weighed(card, statsOf(card)) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1) * (m.rarityTimes[CARDS[card.id].rarity] ?? 1);
     return Math.max(m.step, Math.round(coins / m.step) * m.step);
 }
 

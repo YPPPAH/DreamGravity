@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"15c4451b9bef75922b46e24e16ac8e69ddcce91ac5a515e2ddd52c759ee0d2be","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"2b7b7f76cde5e81a14f33b3528be9be107e567ea78cc66a225fcc60760d0d8b8","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -44,10 +44,12 @@ var T = {
   // card value = (damage * 2 + health / 2) * rarity %, of its rolled stats (no level)
   // What a card is worth in coins, for the market (js/game/cards.js coinsOf): the same, of its stats AT ITS LEVEL, times
   // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
-  // golden or rainbow card, in steps of `step`. A material is worth `material`.
+  // golden or rainbow card, times `rarityTimes` for its rarity (so a card is worth about half of what
+  // getting one from a pack costs: a Superior is ten times as hard to get as an Uncommon), in steps of
+  // `step`. A material is worth `material`.
   seenMax: 64,
   // how many opened places a save keeps (there are fewer than that)
-  market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, step: 5, material: 20 },
+  market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: 20 },
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
   // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that

@@ -273,6 +273,13 @@ test('stats grow 8% of the roll per level, and the value is the roll and the rar
     const gold = { ...fox, m: 'gold' }, rainbow = { ...fox, m: 'rainbow' };
     assert.ok(coinsOf(rainbow) > coinsOf(gold) && coinsOf(gold) > coinsOf(fox) * 2, 'a mutation is worth more than its stats alone');
     assert.equal(coinsOf({ id: 'candy_cane', n: 1, xp: 0, q: {} }), T.market.material, 'a material is worth a set sum');
+    // a rarer card is worth about half of what getting one from a pack costs: the pack's price per card over its odds
+    const perCard = (r) => Math.min(...Object.values(T.packs).filter((p) => p.price && p.odds[r]).map((p) => p.price / 3 / (p.odds[r] / 100)));
+    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior']) {
+        const list = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity === r).map((id) => coinsOf({ id, n: 1, q: evenQuality(id, 50), xp: 0 }));
+        const avg = list.reduce((a, b) => a + b, 0) / list.length;
+        assert.ok(avg > perCard(r) * 0.4 && avg < perCard(r) * 0.75, `${r}: ${avg} coins against ${Math.round(perCard(r))} from a pack`);
+    }
     assert.ok(valueOf(made('ember_fox', 90)) > valueOf(fox), 'a better quality is worth more');
     assert.ok(valueOf({ ...fox, q: { damage: 90, health: 40 } }) > valueOf(fox) && valueOf({ ...fox, q: { damage: 40, health: 90 } }) > valueOf(fox), 'and so is a better quality of either stat');
     // "31 of 32": the best roll there is, at the card's own level
