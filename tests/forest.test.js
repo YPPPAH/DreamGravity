@@ -92,15 +92,16 @@ test('a wild fight: only once the server took the creature, loot on a win, nothi
     assert.ok(wins > 0 && wins + losses === 14, `${wins} won, ${losses} lost`);
 });
 
-test('wild loot: coins by the creature\'s level; Materials and packs rarer as the player\'s level rises', () => {
-    assert.deepEqual([fallingPct(T.forest.junk, 5), fallingPct(T.forest.junk, 15), fallingPct(T.forest.junk, 80)], [40, 25, 10]);
-    assert.deepEqual([fallingPct(T.forest.pack, 5), fallingPct(T.forest.pack, 15), fallingPct(T.forest.pack, 80)], [6, 3, 1.5]);
-    const share = (level) => {
-        const save = ready(3, level);
+test('wild loot: coins by the creature\'s level; Materials and packs best in an even fight, rare when picking on smaller ones', () => {
+    // by how far the player's creature is above the wild one: no higher pays in full
+    assert.deepEqual([-10, 0, 5, 10, 40].map((over) => fallingPct(T.forest.junk, over)), [40, 40, 30, 20, 4]);
+    assert.deepEqual([-10, 0, 5, 10, 40].map((over) => fallingPct(T.forest.pack, over)), [6, 6, 4.5, 3, 0.5]);
+    const share = (over) => {
+        const save = ready(3, 20);
         const got = { fights: 0, junk: 0, packs: {} };
-        const unit = { cardId: 'x', name: 'Strong', element: 'fire', level: 99, dmg: 9999, maxHp: 99999, cost: 9, ability: CARDS.ember_fox.ability, passives: [] };
         for (let no = 0; no < 6000; no++) {
             const wild = wildAt(no % SPOTS.length, no);
+            const unit = { cardId: 'x', name: 'Strong', element: 'fire', level: wild.level + over, dmg: 9999, maxHp: 99999, cost: 9, ability: CARDS.ember_fox.ability, passives: [] };
             const f = forestFight({ save, wild, unit, no, serials: {}, now: 0 });
             assert.ok(f.won);
             got.fights++;
@@ -112,13 +113,13 @@ test('wild loot: coins by the creature\'s level; Materials and packs rarer as th
         }
         return got;
     };
-    const low = share(5);
-    const high = share(30);
-    assert.ok(Math.abs(low.junk / low.fights * 100 - 40) < 4, JSON.stringify(low));
-    assert.ok(high.junk / high.fights * 100 < 15, JSON.stringify(high));
+    const even = share(0);
+    const bully = share(30);
+    assert.ok(Math.abs(even.junk / even.fights * 100 - 40) < 3, JSON.stringify(even));
+    assert.ok(bully.junk / bully.fights * 100 < 6, JSON.stringify(bully));
     const packs = (g) => Object.values(g.packs).reduce((a, b) => a + b, 0) / g.fights * 100;
-    assert.ok(Math.abs(packs(low) - 6) < 1.5 && packs(high) < 4, `${packs(low)} / ${packs(high)}`);
-    assert.deepEqual(Object.keys(low.packs).sort(), ['advanced', 'beginner', 'starter']);
+    assert.ok(Math.abs(packs(even) - 6) < 1.2 && packs(bully) < 1.2, `${packs(even)} / ${packs(bully)}`);
+    assert.deepEqual(Object.keys(even.packs).sort(), ['advanced', 'beginner', 'starter']);
 });
 
 test('a version 12 save: brought nobody to the Forest yet', () => {

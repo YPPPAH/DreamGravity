@@ -116,9 +116,10 @@ It walks behind them.
   told "Someone else got to it first."
 - **A fight** is a tap: the player walks up and it plays where the creature stands, on Auto, with
   health bars and numbers, no menu. A lost one: "escaped!", and the creature is gone too.
-- **Loot** of a win, in a bubble: coins by the creature's level, and at chances that fall as the
-  player's level rises the Material of its element and a pack (Starter under level 12, Beginner under 25,
-  Advanced above). XP as a Farm win of the same strength, for the player and the creature.
+- **Loot** of a win, in a bubble: coins by the creature's level, and the Material of its element (40%)
+  and a pack (6%) when the player's creature is no higher than the wild one; each level it is above
+  takes 2% and 0.3% off (4% and 0.5% at least), so an even fight pays best. The pack goes by the wild
+  creature's level: Starter under 12, Beginner under 25, Advanced above. XP as a Farm win of the same strength, for the player and the creature.
 - **Others see it.** The live channel carries each fight, so a player passing by sees it played at
   that spot, and the creature walking with each player.
 - **The boss** stands for 30 minutes, the same for everybody. The next comes 40 minutes after it

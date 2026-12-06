@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"c4548596967f4302a91c367f61467a5e5f45128a87fcd24287206d1d886437e7","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"7272cd079383094b62b0af4173ef045a10c58b1d8851d12f7f160f113658ae18","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -208,8 +208,9 @@ var T = {
   // `respawnMs` later a new one stands in its spot. Rings, from the edge in: `spots` spots each, wild
   // creatures of a level from `levels` and a tier by `tiers` (weights).
   // Loot for a win: coins = coinBase + coinPerLevel * level; the material of the creature's element at
-  // a chance in %, and a pack at a chance in %, both falling as the player's level rises: pct at player
-  // level `from`, less `perLevel` for each level above, never below `min`. Which pack: the first of
+  // a chance in %, and a pack at a chance in %, both by how the two creatures' levels stand: `pct` when
+  // the player's creature is no higher than the wild one, `perLevel` less for each level it is above
+  // it, never below `min`. An even fight pays best; picking on smaller ones pays little. Which pack: the first of
   // `packs` whose `below` the creature's level is under.
   // Card XP for the creature brought: `xpWins` Farm wins of the stage as strong as the wild creature.
   forest: {
@@ -221,8 +222,8 @@ var T = {
     ],
     coinBase: 3,
     coinPerLevel: 0.5,
-    junk: { from: 5, pct: 40, perLevel: 1.5, min: 10 },
-    pack: { from: 5, pct: 6, perLevel: 0.3, min: 1.5 },
+    junk: { pct: 40, perLevel: 2, min: 4 },
+    pack: { pct: 6, perLevel: 0.3, min: 0.5 },
     packs: [{ below: 12, pack: "starter" }, { below: 25, pack: "beginner" }, { below: Infinity, pack: "advanced" }],
     xpWins: 3,
     // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
@@ -2685,7 +2686,7 @@ function buddyUnit(save, away = []) {
   const b = buddyOf(save, away);
   return b ? unitOf(save.cards[b.c], save.cards[b.e] || null, save.cards[b.b] || null) : null;
 }
-var fallingPct = (rule, level) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, level - rule.from));
+var fallingPct = (rule, over) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, over));
 var materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === "material" && CARDS[id].element === element);
 var MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk");
 function forestFight({ save, wild, unit, no, serials, given = null, now }) {
@@ -2697,10 +2698,10 @@ function forestFight({ save, wild, unit, no, serials, given = null, now }) {
   if (!won) return out;
   const F = T.forest;
   const rng = makeRng(hashSeed(save.seed, "forest-loot", no));
-  const level = playerLevel(save);
+  const over = unit.level - wild.level;
   out.coins = Math.round(F.coinBase + F.coinPerLevel * wild.level);
-  if (rng.next() * 100 < fallingPct(F.junk, level)) out.junk.push(materialOf(CARDS[wild.id].element));
-  if (rng.next() * 100 < fallingPct(F.pack, level)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
+  if (rng.next() * 100 < fallingPct(F.junk, over)) out.junk.push(materialOf(CARDS[wild.id].element));
+  if (rng.next() * 100 < fallingPct(F.pack, over)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
   const giver = serialGiver(serials, given);
   out.cards = out.junk.map((id) => mint(id, rng, giver.next(countOf(id)), now));
   out.serials = giver.counters;

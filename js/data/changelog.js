@@ -14,7 +14,7 @@ export const CHANGELOG = [
             'Event cards wear their edition: First Winter.',
             'The Frost Elder: the Forest boss in winter. +60 ❄ to each winner.',
             'Tap another player: a snowball. A chest in the Forest Camp and the Plaza. The old name of Materials is gone: they are Material.',
-            'The Forest gives Materials and packs as often as at first again.',
+            'Forest loot: an even fight pays best. The more your creature is above the wild one, the rarer Materials and packs.',
             'The Forest boss comes every 40 minutes, and each win in the Forest brings it 15 s sooner.',
         ],
     },

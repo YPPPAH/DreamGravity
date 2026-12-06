@@ -88,8 +88,8 @@ export function buddyUnit(save, away = []) {
     return b ? unitOf(save.cards[b.c], save.cards[b.e] || null, save.cards[b.b] || null) : null;
 }
 
-/** A chance in % that falls with the player's level: { from, pct, perLevel, min }. */
-export const fallingPct = (rule, level) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, level - rule.from));
+/** A chance in % ({ pct, perLevel, min }) for a creature `over` levels above the wild one it beat (below it: as even). */
+export const fallingPct = (rule, over) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, over));
 
 const materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === element);
 const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk');      // (an event's material comes from its shop only)
@@ -108,10 +108,10 @@ export function forestFight({ save, wild, unit, no, serials, given = null, now }
     if (!won) return out;
     const F = T.forest;
     const rng = makeRng(hashSeed(save.seed, 'forest-loot', no));
-    const level = playerLevel(save);
+    const over = unit.level - wild.level;
     out.coins = Math.round(F.coinBase + F.coinPerLevel * wild.level);
-    if (rng.next() * 100 < fallingPct(F.junk, level)) out.junk.push(materialOf(CARDS[wild.id].element));
-    if (rng.next() * 100 < fallingPct(F.pack, level)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
+    if (rng.next() * 100 < fallingPct(F.junk, over)) out.junk.push(materialOf(CARDS[wild.id].element));
+    if (rng.next() * 100 < fallingPct(F.pack, over)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
     const giver = serialGiver(serials, given);
     out.cards = out.junk.map((id) => mint(id, rng, giver.next(countOf(id)), now));
     out.serials = giver.counters;

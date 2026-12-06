@@ -199,8 +199,9 @@ export const T = {
     // `respawnMs` later a new one stands in its spot. Rings, from the edge in: `spots` spots each, wild
     // creatures of a level from `levels` and a tier by `tiers` (weights).
     // Loot for a win: coins = coinBase + coinPerLevel * level; the material of the creature's element at
-    // a chance in %, and a pack at a chance in %, both falling as the player's level rises: pct at player
-    // level `from`, less `perLevel` for each level above, never below `min`. Which pack: the first of
+    // a chance in %, and a pack at a chance in %, both by how the two creatures' levels stand: `pct` when
+    // the player's creature is no higher than the wild one, `perLevel` less for each level it is above
+    // it, never below `min`. An even fight pays best; picking on smaller ones pays little. Which pack: the first of
     // `packs` whose `below` the creature's level is under.
     // Card XP for the creature brought: `xpWins` Farm wins of the stage as strong as the wild creature.
     forest: {
@@ -212,8 +213,8 @@ export const T = {
         ],
         coinBase: 3,
         coinPerLevel: 0.5,
-        junk: { from: 5, pct: 40, perLevel: 1.5, min: 10 },
-        pack: { from: 5, pct: 6, perLevel: 0.3, min: 1.5 },
+        junk: { pct: 40, perLevel: 2, min: 4 },
+        pack: { pct: 6, perLevel: 0.3, min: 0.5 },
         packs: [{ below: 12, pack: 'starter' }, { below: 25, pack: 'beginner' }, { below: Infinity, pack: 'advanced' }],
         xpWins: 3,
         // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
