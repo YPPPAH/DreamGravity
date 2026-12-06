@@ -8,8 +8,10 @@ import { tierOf, returnsAt, awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
 import { now } from '../platform.js';
 import { cardEl, socket, pickCard } from '../card.js';
+import { filteredGrid } from './cards.js';
 
 const pick = { tier: T.expedition.tiers[0].id, cards: new Set() };
+const view = { element: 'all', sort: 'low' };          // the creatures to send: the inventory's filters, the weakest first at the start
 
 /** "12 s", "25 min", "1 h 20 min": how long is left. */
 export const timeLeft = (ms) => (ms < 60000 ? `${Math.max(1, Math.ceil(ms / 1000))} s` : duration(ms));
@@ -32,7 +34,7 @@ export function tripsScreen(ui) {
 function expeditionsPart(ui) {
     const s = ui.store.save;
     const busy = new Set([...squadUids(s), ...awayUids(s)]);
-    const spare = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'creature' && !busy.has(uidOf(c))).sort((a, b) => valueOf(a) - valueOf(b));
+    const spare = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'creature' && !busy.has(uidOf(c)));
     for (const uid of [...pick.cards]) if (!spare.some((c) => uidOf(c) === uid)) pick.cards.delete(uid);
     const free = T.expedition.slots - s.expeditions.length;
     const timers = [];
@@ -57,7 +59,7 @@ function expeditionsPart(ui) {
     const send = button('Send', () => {
         if (ui.act({ type: 'startExpedition', tier: pick.tier, cards: [...pick.cards] })) { pick.cards.clear(); ui.toast('They are on their way.'); }
     }, { cls: 'btn--go btn--big', disabled: !pick.cards.size });
-    const rows = h('div', { class: 'grid pick-grid' }, spare.map((c) => {
+    const rows = filteredGrid(spare, view, (c) => {
         const uid = uidOf(c);
         const going = pick.cards.has(uid);
         // a creature of a team that is not in use may go: its team waits for it
@@ -71,7 +73,7 @@ function expeditionsPart(ui) {
                 ui.refresh();
             },
         });
-    }));
+    }, { sorts: ['low', 'value', 'quality', 'level', 'newest'] });
 
     return {
         el: h('div', null,

@@ -7,7 +7,10 @@ import { squadLinks, teamsOf } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num } from '../dom.js';
 import { cardEl, pickCard, bonusText } from '../card.js';
-import { openCard } from './cards.js';
+import { openCard, filteredGrid } from './cards.js';
+
+// what each picker shows (element, sort), kept between openings: one for creatures, one for equipment, one for blessings
+const views = { c: { element: 'all', sort: 'value' }, e: { element: 'all', sort: 'value' }, b: { element: 'all', sort: 'value' } };
 
 const ROLE = { c: 'creature', e: 'equipment', b: 'blessing' };
 const ROLE_NAME = { c: 'Creature', e: 'Equipment', b: 'Blessing' };
@@ -78,7 +81,7 @@ function pick(ui, slotNo, role) {
     const creature = s.cards[slot.c];
     const links = squadLinks(s);
     const away = new Set(awayUids(s));
-    const list = Object.values(s.cards).filter((c) => CARDS[c.id].kind === ROLE[role] && !away.has(uidOf(c))).sort((a, b) => valueOf(b) - valueOf(a));
+    const list = Object.values(s.cards).filter((c) => CARDS[c.id].kind === ROLE[role] && !away.has(uidOf(c)));
     const choose = (uid) => { if (ui.act({ type: 'setSquad', slot: slotNo, role, uid })) close(); };
     // each card: where it is now, if anywhere (an equipment or blessing in use says on which slot's creature)
     const row = (card) => {
@@ -91,7 +94,7 @@ function pick(ui, slotNo, role) {
     const close = ui.modal(h('div', { class: 'pick' },
         h('h2', { class: 'head' }, `${ROLE_NAME[role]} for slot ${slotNo + 1}`),
         role !== 'c' && !creature ? h('p', { class: 'plain' }, 'This slot has no creature yet, so nothing will carry it into battle.') : null,
-        list.length ? h('div', { class: 'grid pick-grid' }, list.map(row)) : h('p', { class: 'plain' }, role === 'c' ? 'You have no creatures at home.' : `You have no ${ROLE[role] === 'equipment' ? 'equipment' : 'blessings'} yet. Expeditions bring them back.`),
+        list.length ? filteredGrid(list, views[role], row, { levelName: role === 'c' ? 'Level' : 'Upgrade' }) : h('p', { class: 'plain' }, role === 'c' ? 'You have no creatures at home.' : `You have no ${ROLE[role] === 'equipment' ? 'equipment' : 'blessings'} yet. Expeditions bring them back.`),
         h('div', { class: 'row' },
             current ? button('Details', () => { close(); openCard(ui, uidOf(current)); }, { cls: 'btn--quiet' }) : null,
             slot[role] ? button('Leave empty', () => choose(null)) : null,

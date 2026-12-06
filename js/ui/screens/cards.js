@@ -16,10 +16,35 @@ import { pips } from './forge.js';
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
     value: ['Value', (a, b) => valueOf(b) - valueOf(a)],
+    low: ['Lowest value', (a, b) => valueOf(a) - valueOf(b)],
     quality: ['Quality', (a, b) => qualityOf(b) - qualityOf(a) || valueOf(b) - valueOf(a)],
-    level: ['Level', (a, b) => b.xp - a.xp || valueOf(b) - valueOf(a)],
+    level: ['Level', (a, b) => b.xp - a.xp || upgradeOf(b) - upgradeOf(a) || valueOf(b) - valueOf(a)],      // (an item: its +)
     newest: ['Newest', (a, b) => b.at - a.at || b.n - a.n],
 };
+const INVENTORY_SORTS = ['value', 'quality', 'level', 'newest'];
+const elementChips = () => [['all', 'All'], ...T.elements.map((el) => [el, icon(`el-${el}-lg`, T.elementNames[el])])];
+const byElement = (view) => (c) => view.element === 'all' || CARDS[c.id].element === view.element;
+
+/**
+ * A grid of cards under the inventory's filters (element) and sorts, for a picker: it draws itself again
+ * when a chip is pressed. `view` keeps the choice ({ element, sort }) between openings; `el` makes each
+ * card; `levelName` is what the Level sort is called ('+' for equipment and blessings).
+ */
+export function filteredGrid(cards, view, el, { sorts = INVENTORY_SORTS, levelName = 'Level', kinds = null, empty = 'No cards match these filters.' } = {}) {
+    const box = h('div', { class: 'filtered' });
+    const draw = () => {
+        const list = cards.filter((c) => byElement(view)(c) && (!kinds || !view.kind || view.kind === 'all' || CARDS[c.id].kind === view.kind)).sort(SORTS[view.sort][1]);
+        const set = (key) => (value) => { view[key] = value; draw(); };
+        fill(box,
+            h('div', { class: 'filters' },
+                chips(elementChips(), view.element, set('element')),
+                kinds ? chips(kinds, view.kind || 'all', set('kind')) : null,
+                chips(sorts.map((id) => [id, id === 'level' ? levelName : SORTS[id][0]]), view.sort, set('sort'))),
+            list.length ? h('div', { class: 'grid pick-grid' }, list.map(el)) : h('p', { class: 'plain' }, empty));
+    };
+    draw();
+    return box;
+}
 /** Which of two copies of a design is the better one: by value (the rolls, weighed), then by the rolls themselves. */
 const betterCopy = (a, b) => valueOf(a) - valueOf(b) || qualityOf(a) - qualityOf(b);
 
@@ -63,12 +88,11 @@ export function mineView(ui) {
     const s = ui.store.save;
     const links = squadLinks(s);
     const away = new Set(awayUids(s));
-    const elementChips = [['all', 'All'], ...T.elements.map((el) => [el, icon(`el-${el}-lg`, T.elementNames[el])])];
     const kindChips = [['all', 'All'], ['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings']];
     // (materials are not listed here: they lie under Items, with the packs)
     if (!kindChips.some(([id]) => id === view.kind)) view.kind = 'all';
     const list = Object.values(s.cards)
-        .filter((c) => CARDS[c.id].kind !== 'material' && (view.element === 'all' || CARDS[c.id].element === view.element) && (view.kind === 'all' || CARDS[c.id].kind === view.kind))
+        .filter((c) => CARDS[c.id].kind !== 'material' && byElement(view)(c) && (view.kind === 'all' || CARDS[c.id].kind === view.kind))
         .sort(SORTS[view.sort][1]);
     const set = (key) => (value) => { view[key] = value; view.shown = 60; ui.refresh(); };
     if (!Object.values(s.cards).some((c) => CARDS[c.id].kind !== 'material')) {
@@ -76,9 +100,9 @@ export function mineView(ui) {
     }
     return h('div', null,
         h('div', { class: 'filters' },
-            chips(elementChips, view.element, set('element')),
+            chips(elementChips(), view.element, set('element')),
             chips(kindChips, view.kind, set('kind')),
-            chips(Object.entries(SORTS).map(([id, [label]]) => [id, label]), view.sort, set('sort'))),
+            chips(INVENTORY_SORTS.map((id) => [id, SORTS[id][0]]), view.sort, set('sort'))),
         list.length ? null : h('p', { class: 'plain' }, 'No cards match these filters.'),
         h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) => {
             const link = links[uidOf(card)];

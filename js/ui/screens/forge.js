@@ -5,7 +5,8 @@
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { recipeState, upgradeMaterial } from '../../game/ops.js';
-import { isUpgradable, upgradeOf, upgradeCost, upgradeChance, valueOf, uidOf } from '../../game/cards.js';
+import { isUpgradable, upgradeOf, upgradeCost, upgradeChance, valueOf, uidOf, exactStatsOf, statKeys } from '../../game/cards.js';
+import { filteredGrid } from './cards.js';
 import { h, button, pix, num, icon, fill } from '../dom.js';
 import { cardEl, designEl, pickCard } from '../card.js';
 
@@ -27,6 +28,19 @@ function showDesign(ui, def) {
 }
 
 const pct = (x) => `${Math.round(x)}%`;
+const tenth = (x) => (Math.floor(x * 10 + 1e-6) / 10).toFixed(1);
+const upView = { element: 'all', kind: 'all', sort: 'level' };       // the Upgrade tab's filters, kept between visits
+
+/** What the next + gives: each stat now and after it, to a tenth (a blessing's in %). */
+function gains(card, to) {
+    const def = CARDS[card.id];
+    const now = exactStatsOf(card), next = exactStatsOf({ ...card, u: to });
+    const label = (key) => (key === 'damage' ? icon('dmg', 'Damage') : key === 'health' ? icon('hp', 'Health') : h('span', { class: 'up-gain-k' }, def.short));
+    const unit = def.kind === 'blessing' ? '%' : '';
+    return h('div', { class: 'up-gains' }, statKeys(card.id).map((key) => h('div', { class: 'up-gain', data: { stat: key } },
+        label(key), h('span', null, `+${tenth(now[key])}${unit}`), h('span', { class: 'up-arrow', 'aria-label': 'to' }),
+        h('strong', null, `+${tenth(next[key])}${unit}`), h('em', null, `(+${tenth(next[key] - now[key])})`))));
+}
 
 /** Ten pips, lit up to the card's +. */
 export const pips = (u) => h('span', { class: 'up-pips', 'aria-label': `+${u} of +${T.upgrade.max}` },
@@ -60,7 +74,8 @@ export function openUpgrade(ui, uid) {
                 h('h2', { class: 'head' }, `${CARDS[card.id].name}${u ? ` +${u}` : ''}`),
                 pips(u),
                 !cost ? h('p', { class: 'up-max' }, `At its highest: +${T.upgrade.max}`) : [
-                    h('div', { class: 'up-step' }, h('span', null, `+${u}`), h('span', { class: 'up-arrow' }, '→'), h('strong', null, `+${cost.to}`)),
+                    h('div', { class: 'up-step' }, h('span', null, `+${u}`), h('span', { class: 'up-arrow', 'aria-label': 'to' }), h('strong', null, `+${cost.to}`)),
+                    gains(card, cost.to),
                     h('div', { class: 'up-chance', data: { chance: Math.round(upgradeChance(cost.to, charm)) } },
                         h('span', { class: 'up-chance-n' }, pct(upgradeChance(cost.to, charm))),
                         h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(upgradeChance(cost.to, charm)) } }))),
@@ -90,9 +105,10 @@ export function openUpgrade(ui, uid) {
 /** Upgrade: every equipment and blessing held, the most upgraded first. */
 function upgradeTab(ui) {
     const s = ui.store.save;
-    const items = Object.values(s.cards).filter(isUpgradable).sort((a, b) => upgradeOf(b) - upgradeOf(a) || valueOf(b) - valueOf(a));
+    const items = Object.values(s.cards).filter(isUpgradable);
     if (!items.length) return h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, 'No equipment or blessings yet'));
-    return h('div', { class: 'grid pick-grid up-grid' }, items.map((card) => pickCard(card, { uid: uidOf(card), onClick: () => openUpgrade(ui, uidOf(card)) })));
+    return h('div', { class: 'up-grid' }, filteredGrid(items, upView, (card) => pickCard(card, { uid: uidOf(card), onClick: () => openUpgrade(ui, uidOf(card)) }),
+        { levelName: 'Upgrade', kinds: [['all', 'All'], ['equipment', 'Equipment'], ['blessing', 'Blessings']] }));
 }
 
 export function forgeScreen(ui) {
