@@ -94,7 +94,11 @@ button.card:hover { transform: translateY(calc(-1 * var(--u))); }
 .card-sparks > i:nth-child(3) { left: 14%; top: 66%; animation-delay: 1.2s; }
 .card-sparks > i:nth-child(4) { left: 78%; top: 88%; animation-delay: 1.8s; }
 @keyframes card-twinkle { 0%, 60%, 100% { opacity: 0; transform: scale(.4) rotate(45deg); } 75% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
-@media (prefers-reduced-motion: reduce) { .card--rainbow .card-fx, .card-sparks > i { animation: none; } }
+/* an event card's confetti: 8 pictures side by side, played over and over */
+.card-confetti { position: absolute; left: calc(-8 * var(--u)); top: calc(-12 * var(--u)); width: calc(72 * var(--u)); height: calc(94 * var(--u)); pointer-events: none;
+    background: url(../assets/frame/event-confetti.png) 0 0 / calc(576 * var(--u)) 100% no-repeat; image-rendering: pixelated; animation: confetti 1.6s steps(8) infinite; }
+@keyframes confetti { to { background-position: calc(-576 * var(--u)) 0; } }
+@media (prefers-reduced-motion: reduce) { .card--rainbow .card-fx, .card-sparks > i, .card-confetti { animation: none; } }
 
 /* A perfect roll: every stat at the top of its range. A gold star, a glow, and a band of light that
    crosses the whole card every few seconds. */

@@ -22,6 +22,8 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
         },
     });
     append(el, [
+        // an event card: confetti drifting round it, behind the card (tools/art/frames.py confetti_strip)
+        def.rarity === 'event' ? h('span', { class: 'card-confetti', 'aria-hidden': 'true' }) : null,
         pix(art, '', 'card-art'),
         pix(`assets/frame/${def.rarity}.png`, '', 'card-frame'),
         pix(`assets/icon/el-${def.element}.png`, T.elementNames[def.element], 'card-el'),

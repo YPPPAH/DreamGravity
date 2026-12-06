@@ -527,19 +527,39 @@ def _stripes(c, rings, width):
             c.put(x, y, '#e8212e' if (x + y) // width % 2 == 0 else '#ffffff')
 
 
-def _confetti(c):
-    """Coloured dots scattered round the card."""
+CONFETTI_FRAMES = 8
+
+
+def confetti_strip():
+    """The confetti round an event card, moving: CONFETTI_FRAMES pictures of 72x94 side by side, which the
+    page plays over and over behind the card (css/card.css). Each bit lives 5 of the 8 pictures: it shows,
+    drifts down a pixel a picture, swaying, and is gone; each starts at a picture of its own, so the loop
+    has no seam. Only the margin round the card shows: the card covers the rest."""
+    n = CONFETTI_FRAMES
+    img = Img(CW * n, CH, (0, 0, 0, 0))
     r = lcg(9)
     cc = ('#ffd24a', '#3df2ff', '#ff5ab0', '#7dff5a', '#ffffff')
-    for k in range(60):
-        c.img.put(int(next(r) * CW), int(next(r) * CH), hx(cc[k % 5]))
+    bits = []
+    while len(bits) < 56:
+        x, y = int(next(r) * CW), int(next(r) * (CH - 5))
+        if OX - 1 <= x <= CW - OX and OY - 6 <= y <= CH - 5:     # under the card: never seen
+            continue
+        bits.append((x, y, int(next(r) * n), cc[len(bits) % 5]))
+    sway = (0, 1, 1, 0, -1)
+    for f in range(n):
+        for x, y, start, colour in bits:
+            age = (f - start) % n
+            if age < len(sway):
+                px, py = x + sway[age], y + age
+                if 0 <= px < CW and 0 <= py < CH:
+                    img.put(CW * f + px, py, hx(colour))
+    return img
 
 
 def t_event_a():
-    """Confetti round a thin candy stripe. (Each card wears the rosette of its own edition over the
+    """A thin candy stripe (the confetti round it moves: confetti_strip, drawn by the page behind the card). (Each card wears the rosette of its own edition over the
     picture's corner: the page draws it, from assets/icon/edition-<edition>.png.)"""
     c = Card()
-    _confetti(c)
     _event_base(c)
     _stripes(c, (1,), 2)
     tag(c, 'EVENT', '#2a1040', '#ff5ab0', ROS5, TAG_PAL)

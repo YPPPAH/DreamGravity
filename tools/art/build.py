@@ -293,6 +293,7 @@ def main():
         img.save(os.path.join(ASSETS, 'frame', f'{name}.png'))
         fr[name] = img
 
+    frames.confetti_strip().save(os.path.join(ASSETS, 'frame', 'event-confetti.png'))
     back = frames.card_back()
     back.save(os.path.join(ASSETS, 'card-back.png'))
 
