@@ -4,6 +4,19 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.23.0', date: '2026-12-06', title: 'Winter',
+        notes: [
+            'Winter: 23 Nov to 18 Jan, every year. Snow on the Outpost, the Plaza, the Forest and the map.',
+            'Gifts lie about. Tap one: ❄ snowflakes. The first to reach it takes it.',
+            'The Event Shop in the Plaza: packs, Mutated packs, a Frost Stag, a Santa Hat, boosts. A deal every day.',
+            'Boosts for 30 minutes: Fury (more damage), Lucky Charm (more coins), Study Lamp (more XP). Hot Cocoa: XP for a creature.',
+            'The Forge makes the Ginger Golem, the Peppermint Blade and the Yule Blessing from Candy Canes.',
+            'Event cards wear their edition: First Winter.',
+            'The Frost Elder: the Forest boss in winter. +60 ❄ to each winner.',
+            'Tap another player: a snowball. A chest in the Forest Camp and the Plaza. The old name of Materials is gone: they are Material.',
+        ],
+    },
+    {
         v: '0.22.0', date: '2026-12-06', title: 'The Forest',
         notes: [
             'New place on the world map: the Forest, from level 5. It is ten Plazas large.',
@@ -58,15 +71,6 @@ export const CHANGELOG = [
             'A wiki in the Library: odds, tiers, combos, the Farm and expeditions.',
             'A crystal ball there shows which creatures anybody has found.',
             'A mailbox stands in the outpost where the index was. It opens later.',
-        ],
-    },
-    {
-        v: '0.18.1', date: '2026-12-04', title: 'Twice the coins from the Farm',
-        notes: [
-            'The Farm pays twice the coins at every stage.',
-            'A fight on the Farm\'s board is always shown to its end.',
-            'The cave\'s stage is written in its mouth.',
-            'The signpost shows the time until an expedition is back, then an exclamation mark.',
         ],
     },
 ];

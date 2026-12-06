@@ -130,6 +130,34 @@ It walks behind them.
 The numbers are `forest` in `js/data/tuning.js`; `node tools/balance.mjs forest` shows what one
 creature wins in each ring, and its coins an hour beside the Farm's.
 
+### Winter: the first event
+
+The season goes by the date, the same for everybody (UTC): **winter is 23 November to 18 January**,
+every year (`seasons` in `js/data/tuning.js`, `js/game/season.js`). In winter:
+
+```
+ Outpost, Plaza, Forest, map   under snow, snow falling; lights on the shop, a snowman
+ gifts 🎁   Outpost 3 · Plaza 4 · Forest 8 lying about at once, ❄ 3–7 each
+            the first to tap one takes it; 10 min later another lies in that slot, somewhere else
+ Event Shop (the Plaza's top right house)   ❄ → packs, Mutated packs (limited), Material, Candy Cane,
+            Frost Stag (1), Santa Hat (1, worn at once), Hot Cocoa, Fury, Lucky Charm, Study Lamp
+            one thing a day at half price, the same for everyone
+ Forge      Candy Canes → Ginger Golem (8), Peppermint Blade (6), Yule Blessing (6)
+ Frost Elder  the Forest boss, icy: +60 ❄ to each winner
+ 18 Jan     each ❄ left becomes 3 coins; a letter says so
+```
+
+- **Event cards** have the tier Event (level 40 at most) and an **edition**, "First Winter": a rosette
+  over the picture's corner (`assets/icon/edition-<edition>.png`). Each event's cards are balanced
+  for that event, not against another's.
+- **Gifts are shared** like the Forest's creatures: which box lies where follows from the slot and
+  how often it was taken (`js/game/event.js`, the spots in `js/data/gift-spots.js`, written by
+  `tools/art/giftspots.py`); the server keeps the counts (`gift_spots`).
+- **Boosts** run 30 minutes (using one again adds 30) and count in every fight meanwhile, the Farm by
+  the share of its time they ran.
+- **Snowballs** and the hat travel through the live channel; they are only for the show.
+- Everything the shop sells is `event.winter` in `js/data/tuning.js`; the boosts and Hot Cocoa are `items`.
+
 ## Other players
 
 Everybody who has the game open is in the same outpost, and you see each other walk about. There is
@@ -331,6 +359,8 @@ back. The browser only keeps a copy for showing the game at once.
   fought and when (`forest_spots`), and who joined which boss fight with which creature
   (`forest_joins`, the creature made from the player's own save). Two functions take a creature or
   a place in a fight in one step, so two players can never both get it.
+- **Gifts.** How often each gift slot was taken and when (`gift_spots`); `gift_take` takes one in one
+  step, so a gift goes to one player only.
 - **Offline.** The game opens and can be looked at, and squad changes are kept and sent later. New
   cards and battle results need the server.
 
@@ -471,7 +501,7 @@ a newer client library into `assets/vendor/`.
 
 ## Not in this build
 
-Friend duels and trading; chat; cards rarer than Superior; more than one crafting recipe; the mailbox;
+Friend duels and trading; chat; cards rarer than Superior; a wardrobe for hats; the mailbox (letters show as a sheet);
 the Fishing Pond and the Neighborhood; what the Plaza's Leaderboards, Market and Sell shop open; sound.
 
 ## Credits
