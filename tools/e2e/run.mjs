@@ -910,6 +910,16 @@ async function walk(name) {
         await page.waitForSelector('.boost', { timeout: 4000 }).catch(() => check(false, 'a boost in use should show in the top bar'));
         await shot('items');
         check(await page.locator('.usable[data-item="cocoa"]').count() === 1, 'Hot Cocoa should be in the Items');
+        // materials: one stack for each kind, a pack's cell each, with how many
+        const mats = await page.evaluate(() => {
+            const held = {};
+            for (const c of Object.values(window.__dg.store.save.cards)) if (window.__dg.cards?.[c.id]?.kind === 'material' || /^(charcoal|driftwood|pebble|feather|candy_cane)$/.test(c.id)) held[c.id] = (held[c.id] || 0) + 1;
+            const shown = [...document.querySelectorAll('.held .held-mat')].map((b) => [b.dataset.card, b.querySelector('.held-n').textContent, Math.round(b.querySelector('.held-card').getBoundingClientRect().height)]);
+            const pack = document.querySelector('.held .held-pack:not(.held-mat) .pack-img');
+            return { held, shown, packH: pack ? Math.round(pack.getBoundingClientRect().height) : null };
+        });
+        check(mats.shown.length === Object.keys(mats.held).length && mats.shown.every(([id, n]) => n === `x${mats.held[id]}`), `each kind of material should lie in one stack with its count (${JSON.stringify(mats)})`);
+        check(mats.shown.every(([, , hgt]) => mats.packH == null || hgt === mats.packH), `and take a pack's room (${JSON.stringify(mats)})`);
         await dg('__dg.ui.go("")');
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
     }

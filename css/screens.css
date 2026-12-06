@@ -32,6 +32,13 @@
 .held-pack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--plain); }
 .held-name { font-family: var(--read); font-weight: 600; font-size: 13px; text-align: center; line-height: 1.2; }
 .held-pack .pack-img { width: 80px; height: 104px; }
+/* a stack of one material: its card at a pack's size, with the edges of more cards under it */
+.held-card { position: relative; display: block; width: 80px; height: 104px; isolation: isolate; }
+.held-card .card { --u: 1.25px; --f-big: 9px; --f-name: 8px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; position: absolute; left: 5px; top: 7px; z-index: 1; pointer-events: none; }
+.held-mat.is-stack .held-card::before, .held-mat.is-stack .held-card::after { content: ''; position: absolute; left: 5px; top: 7px; width: 70px; height: 97.5px; background: #2a2032; border: 2px solid #0d0f1f; }
+.held-mat.is-stack .held-card::before { transform: translate(6px, -5px); }
+.held-mat.is-stack .held-card::after { transform: translate(3px, -2.5px); }
+.held-pack:hover .held-card .card, .held-pack:focus-visible .held-card .card { transform: translateY(-3px); }
 .held-n { position: absolute; left: calc(50% + 32px); top: -6px; padding: 0 4px; background: var(--line); color: var(--gold); font-family: var(--read); font-weight: 700; font-size: 13px; }
 .win-pack { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
 

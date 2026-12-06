@@ -51,21 +51,32 @@ function usables(ui) {
     }));
 }
 
-/** Items: every pack the player holds (press one to open it), the things to use, then the materials. */
+/**
+ * Items: every pack the player holds (press one to open it), and the materials, one stack for each kind
+ * with how many (they are all alike), each in a cell of the same grid; then the things to use.
+ */
 function itemsView(ui) {
     const s = ui.store.save;
     const held = Object.keys(T.packs).filter((id) => s.packs[id] > 0);
-    const materials = Object.values(s.cards).filter(isMaterial).sort((a, b) => CARDS[a.id].name.localeCompare(CARDS[b.id].name) || a.n - b.n);
+    const stacks = new Map();
+    for (const card of Object.values(s.cards).filter(isMaterial).sort((a, b) => CARDS[a.id].name.localeCompare(CARDS[b.id].name) || a.n - b.n)) {
+        if (!stacks.has(card.id)) stacks.set(card.id, []);
+        stacks.get(card.id).push(card);
+    }
     const use = usables(ui);
-    if (!held.length && !materials.length && !use) {
+    if (!held.length && !stacks.size && !use) {
         return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'Packs you buy or win wait here until you open them. Materials are kept here too.'));
     }
+    const packCell = (id) => h('button', {
+        type: 'button', class: 'held-pack', data: { pack: id }, onClick: () => openPacks(ui, id), 'aria-label': `Open ${packName(id)}, ${s.packs[id]} held`,
+    }, packImg(id), h('span', { class: 'held-n' }, `x${s.packs[id]}`), h('span', { class: 'held-name' }, packName(id)));
+    const matCell = ([id, cards]) => h('button', {
+        type: 'button', class: `held-pack held-mat ${cards.length > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, uidOf(cards[0])),
+        'aria-label': `${CARDS[id].name}, a material, ${cards.length} held`,
+    }, h('span', { class: 'held-card' }, cardEl(cards[0])), h('span', { class: 'held-n' }, `x${cards.length}`), h('span', { class: 'held-name' }, CARDS[id].name));
     return h('div', { class: 'items' },
-        held.length ? h('div', { class: 'held' }, held.map((id) => h('button', {
-            type: 'button', class: 'held-pack', data: { pack: id }, onClick: () => openPacks(ui, id), 'aria-label': `Open ${packName(id)}, ${s.packs[id]} held`,
-        }, packImg(id), h('span', { class: 'held-n' }, `x${s.packs[id]}`), h('span', { class: 'held-name' }, packName(id))))) : null,
-        use,
-        materials.length ? h('div', { class: 'grid' }, materials.map((card) => cardEl(card, { onClick: () => openCard(ui, uidOf(card)) }))) : null);
+        held.length || stacks.size ? h('div', { class: 'held' }, held.map(packCell), [...stacks].map(matCell)) : null,
+        use);
 }
 
 export function chestScreen(ui) {
