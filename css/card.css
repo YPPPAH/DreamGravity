@@ -3,10 +3,11 @@
    so crowns and wings of rarer frames can stick out. Text sizes are multiples of 8px, where the
    Silkscreen font is sharp. */
 /* --u is the size wanted; --uu, what is drawn, is that rounded to a whole number of the screen's own dots
-   (--px, one dot, is set by js/ui/card.js). At 1.35px on a 2.6x phone screen some art pixels were 3 dots
-   wide and some 4, and the picture shimmered as it moved. */
-.card, .part-empty { --uu: var(--u); }
-@supports (width: round(1.5px, 1px)) { .card, .part-empty { --uu: max(var(--px, 1px), round(var(--u), var(--px, 0.01px))); } }
+   (--px, one dot, is set by js/ui/card.js), always up so a card never shrinks. At 1.35px on a 2.6x phone
+   screen some art pixels were 3 dots wide and some 4, and the picture shimmered as it moved. (On a 1x
+   screen that makes the small cards 2px a pixel: the squad's slots and the items' grid make room.) */
+.card, .part-empty, .held-card, .held, .slots { --uu: var(--u); }
+@supports (width: round(up, 1.5px, 1px)) { .card, .part-empty, .held-card, .held, .slots { --uu: round(up, var(--u), var(--px, 0.01px)); } }
 .card {
     --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px;
     position: relative; flex: none; display: block; padding: 0; border: 0; background: none; text-align: left;
@@ -148,3 +149,6 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
 .card[data-rarity='legendary'] .card-frame { filter: drop-shadow(0 0 calc(3 * var(--uu)) rgba(255, 210, 74, .8)); }
 .card[data-rarity='mythic'] .card-frame { filter: drop-shadow(0 0 calc(3 * var(--uu)) rgba(255, 61, 42, .85)); }
 .card[data-rarity='godly'] .card-frame { filter: drop-shadow(0 0 calc(2 * var(--uu)) rgba(255, 255, 255, .9)) drop-shadow(0 0 calc(5 * var(--uu)) rgba(255, 210, 74, 1)); }
+/* small pictures in rows of a set height (the Forge's recipes, the Event Shop's offers) keep their exact
+   size: rounded up, a 1x screen would draw them twice as big */
+.recipe-makes .card, .event-pic .card { --uu: var(--u); }

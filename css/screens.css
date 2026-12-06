@@ -28,14 +28,14 @@
 .odds-list strong { font-family: var(--pixel); font-size: 16px; min-width: 52px; }
 .odds-tag { min-width: 96px; padding: 1px 8px 2px; background: var(--c); color: #1a1020; font-family: var(--read); font-weight: 700; font-size: 13px; text-align: center; box-shadow: 0 0 0 2px var(--line); }
 .odds-extra { margin-top: 4px; padding-top: 8px; border-top: 2px dashed var(--panel-hi); }
-.held { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 18px 10px; padding: 10px 6px 14px; }
+.held { --u: 1.25px; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(100px, calc(56 * var(--uu) + 22px)), 1fr)); gap: 18px 10px; padding: 10px 6px 14px; }
 .held-pack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--plain); }
 .held-name { font-family: var(--read); font-weight: 600; font-size: 13px; text-align: center; line-height: 1.2; }
 .held-pack .pack-img { width: 80px; height: 104px; }
 /* a stack of one material: its card at a pack's size, with the edges of more cards under it */
-.held-card { position: relative; display: block; width: 80px; height: 104px; isolation: isolate; }
+.held-card { --u: 1.25px; position: relative; display: block; width: calc(56 * var(--uu) + 10px); height: calc(78 * var(--uu) + 7px); isolation: isolate; }
 .held-card .card { --u: 1.25px; --f-big: 9px; --f-name: 8px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; position: absolute; left: 5px; top: 7px; z-index: 1; pointer-events: none; }
-.held-mat.is-stack .held-card::before, .held-mat.is-stack .held-card::after { content: ''; position: absolute; left: 5px; top: 7px; width: 70px; height: 97.5px; background: #2a2032; border: 2px solid #0d0f1f; }
+.held-mat.is-stack .held-card::before, .held-mat.is-stack .held-card::after { content: ''; position: absolute; left: 5px; top: 7px; width: calc(56 * var(--uu)); height: calc(78 * var(--uu)); background: #2a2032; border: 2px solid #0d0f1f; }
 .held-mat.is-stack .held-card::before { transform: translate(6px, -5px); }
 .held-mat.is-stack .held-card::after { transform: translate(3px, -2.5px); }
 .held-pack:hover .held-card .card, .held-pack:focus-visible .held-card .card { transform: translateY(-3px); }
@@ -127,7 +127,7 @@ button.carry-item { cursor: pointer; }
 .exp-time { font-family: var(--read); font-weight: 600; font-size: 15px; color: var(--gold); white-space: nowrap; }
 
 /* ---------------------------------------------------------------- squad */
-.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.slots { --u: 1.35px; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(280px, calc(168 * var(--uu) + 40px)), 1fr)); gap: 12px; }
 .slot .head { justify-content: space-between; }
 .slot-total { font-family: var(--sans); font-size: 14px; font-weight: 700; text-transform: none; color: var(--plain); white-space: nowrap; }
 /* a slot's creature, equipment and blessing: three small cards side by side, an empty one a "+" */
@@ -140,7 +140,7 @@ button.carry-item { cursor: pointer; }
 .part-plus { font-family: var(--pixel); font-size: 24px; line-height: 1; }
 .part-role { font-size: 11px; font-weight: 700; }
 .part-sub { font-size: 11px; line-height: 1.2; color: var(--soft); text-align: center; }
-@media (min-width: 720px) { .part, .part .card { --u: 1.5px; } }
+@media (min-width: 720px) { .slots, .part, .part .card { --u: 1.5px; } }
 
 /* ---------------------------------------------------------------- play */
 .chips-units { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 10px 0; }

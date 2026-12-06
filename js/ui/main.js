@@ -401,19 +401,43 @@ function start(save, backend) {
     /**
      * A menu brought up to date after the server answered: drawn again only when what it shows changed.
      * (Swapping every card for a new one, each time the Farm's progress came back, made them blink.)
+     * When it did change, the new one is put up once its pictures are ready, so none shows blank first.
      */
-    function redraw() {
+    let pending = 0;
+    async function redraw() {
         const name = ui.route[0];
         if (!current || !PLACES[name] || shown !== name || !isOpen(store.save, name)) { render(); return; }
         const fresh = PLACES[name].screen(ui);
         // (a card's name gets its fit once on screen, js/ui/card.js: that is no change)
         const shape = (el) => el.outerHTML.replace(/--fit: [\d.]+;\s?/g, '').replace(/ style=""/g, '');
         if (shape(fresh.el) === shape(current.el)) { fresh.unmount?.(); return; }
-        fresh.unmount?.();
-        render();
+        const mine = ++pending;
+        const ready = Promise.all([...fresh.el.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
+        await Promise.race([ready, new Promise((done) => setTimeout(done, 400))]);
+        // (something else drew the menu meanwhile, or the player went elsewhere: this one is out of date)
+        if (mine !== pending || ui.route[0] !== name || shown !== name || ui.busy) { fresh.unmount?.(); return; }
+        render(fresh);
     }
 
-    function render() {
+    /**
+     * A card's name set smaller to fit its bar is measured once on screen (js/ui/card.js): a card drawn
+     * anew starts at the size its last copy had, so its name does not flash big for a moment first.
+     */
+    function keepFits(from, to) {
+        const fits = new Map();
+        for (const bar of from.querySelectorAll('.card-name--stats')) {
+            const key = bar.textContent;
+            if (!fits.has(key)) fits.set(key, []);
+            fits.get(key).push(bar.style.getPropertyValue('--fit'));
+        }
+        for (const bar of to.querySelectorAll('.card-name--stats')) {
+            const fit = fits.get(bar.textContent)?.shift();
+            if (fit) bar.style.setProperty('--fit', fit);
+        }
+    }
+
+    function render(fresh = null) {
+        pending++;                                     // (a redraw waiting for its pictures is out of date now)
         // (a place the player's level has not opened has no menu yet, whatever the address says: back to the world)
         if (PLACES[ui.route[0]] && !isOpen(store.save, ui.route[0])) history.replaceState(null, '', '#/');
         const same = drawn === location.hash;
@@ -429,7 +453,8 @@ function start(save, backend) {
             placeWrap.hidden = true;
             fill(placeBody);
         } else {
-            current = place.screen(ui);
+            current = fresh || place.screen(ui);
+            if (was === name) keepFits(placeBody, current.el);
             fill(placeBody, current.el);
             placeTitle.textContent = place.title;
             const spot = SCENES[sceneId].places[name];
