@@ -451,7 +451,8 @@ button.unit { cursor: default; }
 .event-was .ico { height: 14px; vertical-align: -2px; }
 .event-left { margin: 0; min-height: 12px; font: 12px/1 var(--read); color: var(--gold); }
 .event-tag { position: absolute; z-index: 1; top: -8px; right: -8px; color: #fff; font: 700 14px/1 var(--read); padding: 5px 6px; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
-.event-sale { background: #d8262e; }
+.event-sale { background: #d8262e; display: grid; justify-items: center; gap: 2px; padding: 4px 7px 5px; font-size: 16px; }
+.event-sale small { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }      /* "DAILY DEAL" over the discount */
 .event-tag--gone { background: #4a4f66; color: #e6e8f2; text-transform: uppercase; font-size: 12px; letter-spacing: .04em; }
 .event-offer.is-gone .event-pic { filter: grayscale(1) brightness(.6); }
 .event-els { flex-wrap: wrap; justify-content: center; }

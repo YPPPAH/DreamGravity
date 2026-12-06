@@ -915,6 +915,7 @@ async function walk(name) {
         await go('event');
         const offers = await page.locator('.event-offer').count();
         check(offers === 13 && await page.locator('.event-offer:first-child.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 13 things, the day's deal first (${offers})`);
+        check(/^daily deal\s*−\d+%$/i.test((await page.locator('.event-sale').innerText()).trim()), 'the deal\'s tag should say it is the daily deal, and its discount');
         const heights = await page.locator('.event-offer').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().height)))]);
         check(heights.length === 1, `every thing in the Event Shop should be as high as the others (${heights})`);
         await shot('event-shop');
