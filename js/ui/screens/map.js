@@ -78,9 +78,9 @@ export function mapScreen(ui) {
         view.scrollTop = drag.top - dy;
         e.preventDefault();
     };
-    const up = () => {
+    const up = (e) => {
         if (!drag) return;
-        swallow = drag.moved;
+        swallow = drag.moved && view.contains(e.target);      // (a drag let go outside the map makes no click in it to swallow)
         drag = null;
         view.classList.remove('is-dragging');
     };

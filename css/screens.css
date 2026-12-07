@@ -170,10 +170,6 @@ button.carry-item { cursor: pointer; }
 .farm-rates { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 4px; font-weight: 600; color: var(--soft); }
 .farm-rates .ico { height: 21px; vertical-align: -5px; }
 /* a card below the player's highest level gains Farm XP faster */
-.catchup-tag { margin-left: 8px; padding: 0 6px 1px; background: var(--gold); color: #1a1020; font-weight: 700; font-size: 12px; white-space: nowrap; }
-.catchup-tag .ico { height: 14px; vertical-align: -2px; }
-.catchup { margin: -4px 0 10px; font-weight: 600; font-size: 13px; color: var(--gold); }
-.catchup .ico { height: 14px; vertical-align: -2px; }
 /* what changed in the last updates */
 /* the list scrolls between its heading and the Close button, which stay where they are */
 .news { display: flex; flex-direction: column; max-height: calc(100dvh - 64px); }
@@ -225,7 +221,6 @@ button.unit { cursor: default; }
 .unit-xp .xp-bar { position: relative; flex: 1; min-width: 12px; height: 8px; box-shadow: none; }
 .unit-xp .xp-fill { display: block; transition: width .3s steps(6); }
 .unit-xp .xp-max { position: absolute; inset: 0; display: grid; place-items: center; font-size: 8px; line-height: 1; color: #1a1020; }
-.unit-xp .catchup-tag { margin-left: 0; padding: 0 3px; font-size: 10px; }
 .unit-hpfill.is-low { background: #e0483c; }
 .unit-hpnum { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 1px 1px 0 #000; }
 /* (on a narrow tile a shield does not fit beside the rest: the turn marks then go to a line of their own) */

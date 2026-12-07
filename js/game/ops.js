@@ -16,7 +16,7 @@ import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, 
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
 import { cleanName, isLook, profileOf } from './profile.js';
-import { winXp, gainPlayerXp, catchUpTop, isOpen, unlockLevel } from './player.js';
+import { winXp, gainPlayerXp, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct } from './event.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS } from './fishing.js';
@@ -167,10 +167,9 @@ function farmRun(s, span = [0, 0]) {
     out.xp = boosted(out.wins * each, 'study', share('study'), treasurePct(s, 'xpPct'));
     if (out.wins) {
         const levelUps = [];
-        const top = catchUpTop(s);             // a card below the player's best one catches up faster, once the player's level has opened that
         for (const uid of fightingUids(s)) {
             const before = levelOf(s.cards[uid].xp);
-            gainFarmXp(s.cards[uid], out.xp, top);
+            gainFarmXp(s.cards[uid], out.xp);
             const after = levelOf(s.cards[uid].xp);
             if (after > before) levelUps.push({ uid, level: after });
         }
@@ -287,10 +286,9 @@ function landCatch(s, c, { auto, given, now, cast }) {
 function forestXp(s, stage, wins, now) {
     const b = buddyOf(s, awayUids(s));
     if (!b) return 0;
-    const top = catchUpTop(s);
     const xp = boosted(farmXp(stage) * wins, 'study', boostOn(s, 'study', now) ? 1 : 0, treasurePct(s, 'xpPct'));
     let got = 0;
-    for (const uid of [b.c, b.e, b.b]) if (uid) { const took = gainFarmXp(s.cards[uid], xp, top); if (uid === b.c) got = took; }
+    for (const uid of [b.c, b.e, b.b]) if (uid) { const took = gainFarmXp(s.cards[uid], xp); if (uid === b.c) got = took; }
     return got;
 }
 
@@ -597,7 +595,7 @@ function run(s, op, ctx) {
                 if (kept.has(uid)) throw new Error('Cards in one of your teams cannot be fed. Take them out first.');
                 if (out.has(uid)) throw new Error('Cards on an expedition cannot be fed.');
                 if (!hasStats(s.cards[uid])) throw new Error('Materials are kept for crafting.');
-                gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);       // (not what catching up gave it)
+                gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);       // (not what catching up once gave it)
             }
             for (const uid of fodder) delete s.cards[uid];
             const before = levelOf(target.xp);

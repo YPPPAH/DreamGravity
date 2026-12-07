@@ -34,6 +34,16 @@ import { connectCloud } from './cloud.js';
 import { preloadImages } from './preload.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 
+/**
+ * Calls `close` on a tap on the backdrop `wrap` itself (outside what it holds). A press that began
+ * inside (a drag of the map, a selection of text) and was let go outside closes nothing.
+ */
+function outsideTap(wrap, close) {
+    let from = null;
+    wrap.addEventListener('pointerdown', (e) => { from = e.target; });
+    wrap.addEventListener('click', (e) => { if (e.target === wrap && from === wrap) close(); from = null; });
+}
+
 const SYNC_SECONDS = 30;
 // Away from the game (AFK): the others see it over the player's head. That is nobody touching the game
 // for a while, or the game out of sight (another tab, a window behind others, a locked phone). The player
@@ -132,7 +142,7 @@ function start(save, backend) {
     const placePanel = h('section', { class: 'placepanel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'place-title' },
         h('header', { class: 'placehead' }, placeIcon, placeTitle, placeClose), placeBody);
     const placeWrap = h('div', { class: 'placewrap', hidden: true }, placePanel);
-    placeWrap.addEventListener('click', (e) => { if (e.target === placeWrap) closePlace(); });
+    outsideTap(placeWrap, () => closePlace());
 
     const ui = {
         store,
@@ -204,7 +214,7 @@ function start(save, backend) {
                 if (!ui.busy) render();
             };
             const onKey = (e) => { if (e.key === 'Escape' && dismissable && overlays.lastElementChild === wrap) close(); };
-            if (dismissable) wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+            if (dismissable) outsideTap(wrap, () => close());
             document.addEventListener('keydown', onKey);
             overlays.append(wrap);
             layers.push(layer);

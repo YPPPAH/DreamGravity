@@ -2,8 +2,7 @@
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, isCatchingUp, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf } from '../../game/cards.js';
-import { catchUpTop } from '../../game/player.js';
+import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf } from '../../game/cards.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
@@ -165,14 +164,6 @@ const rule = (name, tag, text) => h('div', { class: 'rule' },
     h('p', { class: 'rule-head' }, name, h('span', { class: 'rule-tag' }, tag)),
     h('p', { class: 'plain' }, text));
 
-/** "Farm XP x4 up to LV 12", for a card that is below the highest level the player has. */
-export function catchUpNote(save, card) {
-    const top = catchUpTop(save);
-    if (!isCatchingUp(card, top)) return null;
-    return h('p', { class: 'catchup', title: 'A card below your highest level gains Farm XP faster until it has caught up.' },
-        icon('xp', ''), ` Catching up: Farm XP x${T.catchUp.xpPct / 100} up to LV ${Math.min(top, maxLevelOf(card))}`);
-}
-
 /** The event a card comes from (its edition), with its rosette: a line of the details, or null. */
 const editionLine = (def) => (def.edition ? h('p', { class: 'plain soft detail-edition' }, icon(editionIcon(def.edition), '', 'wiki-rosette'), ` ${def.edition} edition`) : null);
 
@@ -281,7 +272,6 @@ export function openCard(ui, uid) {
                     h('span', { class: 'xpline-n' }, isMaxLevel(card) ? 'Max level' : `${num(lv.into)}/${num(lv.need)} XP`))
                     : h('div', { class: 'xpline xpline-up', title: 'Upgraded at the Forge' },
                         h('span', { class: 'xpline-lv' }, `+${upgradeOf(card)}`), pips(upgradeOf(card)), h('span', { class: 'xpline-n' }, '🔨 Forge')),
-                catchUpNote(s, card),
                 h('div', { class: 'statchips' }, statKeys(card.id).map((key) => statChip(def, key, exact[key], bestExact[key], card.q[key], plus[key] || 0))),
                 ...rulesText(def, card),
                 mutationOf(card) ? h('p', { class: 'perfect-note', data: { mutation: card.m } }, `${mutationOf(card).name}: stats x${mutationOf(card).statPct / 100}`) : null,

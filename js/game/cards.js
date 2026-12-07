@@ -60,44 +60,14 @@ export function totalXpFor(L) {
     return sum;
 }
 
-// ---- catching up
-/** The highest level any of these cards has reached: what a card that fights below it catches up to. */
-export const topLevel = (cards) => Object.values(cards).reduce((top, card) => Math.max(top, cardLevel(card)), 1);
+// ---- Farm XP
+// (There was once "catching up": a card below the player's best one took Farm XP four times over. What it
+// gave a card then is still counted in `cx`, and is not passed on when that card is fed to another.)
 
-/** The XP at which a card is level with `top` (or at its own limit, when that comes first). */
-const levelWith = (card, top) => Math.min(totalXpFor(top), xpCapOf(card));
+/** Gives a card the XP of Farm wins. @returns {number} the XP the card took */
+export const gainFarmXp = (card, xp) => gainXp(card, Math.max(0, Math.floor(xp)));
 
-/** Whether a card is below the highest level the player has (`top`) and can still get there or nearer. */
-export const isCatchingUp = (card, top) => statKeys(card.id).length > 0 && card.xp < levelWith(card, top);
-
-/**
- * What `xp` from the Farm is worth to this card. While it is below `top`, every point counts
- * T.catchUp.xpPct percent; from where it is level with it, points count as they are.
- */
-export function catchUpXp(card, xp, top) {
-    xp = Math.max(0, Math.floor(xp));
-    const short = levelWith(card, top) - card.xp;
-    if (!(short > 0) || !xp) return xp;
-    const pct = T.catchUp.xpPct;
-    const fast = Math.floor(xp * pct / 100);
-    if (fast <= short) return fast;
-    return short + xp - Math.ceil(short * 100 / pct);        // the points it took to get level, then the rest as they are
-}
-
-/**
- * Gives a card the XP of Farm wins, faster while it is catching up. What catching up gave it on top of
- * the wins' own XP is counted in `cx`: that part stays with the card. It is not passed on when the card
- * is fed to another (see feedXpOf), or catching up would be a way to make XP for any card.
- * @returns {number} the XP the card took
- */
-export function gainFarmXp(card, xp, top) {
-    const plain = Math.max(0, Math.floor(xp));
-    const took = gainXp(card, catchUpXp(card, plain, top));
-    if (took > plain) card.cx = (card.cx || 0) + took - plain;
-    return took;
-}
-
-/** The XP a card passes on when it is fed to another: what it has, less what catching up gave it on top. */
+/** The XP a card passes on when it is fed to another: what it has, less what catching up once gave it on top (`cx`). */
 export const feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
 
 /**

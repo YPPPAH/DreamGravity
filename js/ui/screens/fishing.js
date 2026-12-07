@@ -6,7 +6,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, boardStats } from '../../game/fishing.js';
 import { cardEl, designEl, gearEl } from '../card.js';
-import { h, button, icon, pix, num } from '../dom.js';
+import { h, button, icon, pix, num, duration } from '../dom.js';
 import { packImg, packName } from './packs.js';
 
 const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -223,6 +223,19 @@ function boardValue(tab, r) {
     return h('span', { class: 'fb-val fb-num', title: `Mastery level ${masteryLevel(r.xp)}` }, icon('fxp', 'Mastery XP'), ` ${num(r.xp)} XP`);
 }
 
+/** "in 5 h 12 min": the time to the next prize (midnight UTC), kept up to date while it is on screen. */
+function prizeClock() {
+    const el = h('span', { class: 'fb-daily', title: 'The prize is given when the day changes (midnight UTC)' });
+    const show = () => {
+        const now = Date.now();
+        const next = Math.floor(now / 86400000) * 86400000 + 86400000;
+        el.textContent = `daily · in ${duration(next - now + 59999)}`;        // (minutes rounded up: never "in 0 min")
+    };
+    show();
+    const timer = setInterval(() => { if (!el.isConnected) { clearInterval(timer); return; } show(); }, 15000);
+    return el;
+}
+
 export function fishBoardScreen(ui) {
     const s = ui.store.save;
     const tab = BOARD_TABS[ui.route[1]] ? ui.route[1] : 'best';
@@ -247,7 +260,7 @@ export function fishBoardScreen(ui) {
                 h('span', { class: 'fb-cup' }, '#1'), h('span', { class: 'fb-arrow' }),
                 ...Object.entries(prize.packs || {}).map(([p, n]) => h('span', { class: 'fb-thing' }, packImg(p, 'fb-pack'), n > 1 ? `x${n}` : '')),
                 prize.coins ? h('span', { class: 'fb-thing' }, icon('coin', 'Coins'), ` ${num(prize.coins)}`) : null,
-                h('span', { class: 'fb-daily' }, 'daily')),
+                prizeClock()),
             !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
                 : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, r.k ?? i + 1)))
                     : h('p', { class: 'plain fb-wait' }, 'Nobody yet.'),

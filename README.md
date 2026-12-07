@@ -374,7 +374,7 @@ There are three ways to play, and each gives something different:
 
   A level costs 2,500 x L^1.4. The scripted player of `tools/balance.mjs` is level 4 to 5 after a day,
   15 after a week and about 25 after a month; fighting by hand is much the faster way.
-  **What a level opens** is `player.unlocks`: `catchUp: 5` (the faster Farm XP below) and `forge: 15`.
+  **What a level opens** is `player.unlocks`: packs, places and `forge: 15`.
   A key that is a place's id shuts that place: its plate says the level, walking to it says so, its
   address leads back to the world, and the server refuses its moves (`craft` for the Forge). To open
   something else by level, add its id there. A save from before levels (version 10) starts with the
@@ -391,12 +391,9 @@ There are three ways to play, and each gives something different:
   half minute; and the start screen for "different versions" puts itself right the same way.
   The version number has no part in it, so a small fix reaches open games without a new version.
   (A game opened before this was in, 0.19.1 or older, has to be reloaded by hand one last time.)
-- **Catching up.** (Open from player level 5.) A card in the squad whose level is below the highest level among all your cards
-  gains Farm XP four times as fast (`catchUp.xpPct` in the tuning file) until it is level with that
-  card, or at its own limit. So a new card swapped into the squad draws level with the others in
-  about a quarter of the Farm time. The squad list and the card's details say when it applies.
-  What catching up adds stays with the card (`cx` in the save): fed to another card, it passes on
-  only the XP its wins gave by themselves, so catching up cannot be used to make XP for other cards.
+- **No catching up.** (Removed in 0.26.7.) Every card in the squad gains the same Farm XP. What the old
+  x4 catching up gave a card stays counted in `cx` in the save: fed to another card, it passes on only
+  the XP its wins gave by themselves.
 - **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus. It is permanent.
 
 ## The server

@@ -31,10 +31,6 @@ export const T = {
         max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, event: 40 },
     },
 
-    // Catching up. A card that fights in the squad while its level is below the highest level any of
-    // the player's cards has reached takes this share of the Farm's XP until it is level with it. So a
-    // card put in the squad late does not have to make the whole way again.
-    catchUp: { xpPct: 400 },
 
     // Every stat of every copy of a card rolls a quality of its own, 0 to 100. The stat is the card's
     // base plus minPct (at 0) to maxPct (at 100). Middle qualities are the most common. One card in
@@ -373,7 +369,7 @@ export const T = {
     // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
     // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
     // before; a pack (by its id) cannot be bought before, though one that was won or given can be
-    // opened; `catchUp` is the faster Farm XP for cards below the player's best one.
+    // opened.
     player: {
         xpBase: 2500,
         xpStep: 50,
@@ -383,7 +379,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, catchUp: 5, forest: 5, advanced: 10, lake: 10, forge: 15 },
+        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

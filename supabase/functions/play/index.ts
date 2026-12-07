@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"18eb6c193456c6f81788234ca3c2e566bb38d723672675b7d37cd6f4a487ffeb","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"cff69543c50171dbfecbe201ca45fe2dc22908e2a32d3789f31eedaf237e1888","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -32,10 +32,6 @@ var T = {
     // is the crafting materials, shown as "Material", which have no levels at all.)
     max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, event: 40 }
   },
-  // Catching up. A card that fights in the squad while its level is below the highest level any of
-  // the player's cards has reached takes this share of the Farm's XP until it is level with it. So a
-  // card put in the squad late does not have to make the whole way again.
-  catchUp: { xpPct: 400 },
   // Every stat of every copy of a card rolls a quality of its own, 0 to 100. The stat is the card's
   // base plus minPct (at 0) to maxPct (at 100). Middle qualities are the most common. One card in
   // `perfectOdds` is perfect: every stat at 100, which no stat reaches any other way.
@@ -416,7 +412,7 @@ var T = {
   // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
   // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
   // before; a pack (by its id) cannot be bought before, though one that was won or given can be
-  // opened; `catchUp` is the faster Farm XP for cards below the player's best one.
+  // opened.
   player: {
     xpBase: 2500,
     xpStep: 50,
@@ -426,7 +422,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, catchUp: 5, forest: 5, advanced: 10, lake: 10, forge: 15 }
+    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
@@ -1775,23 +1771,7 @@ function totalXpFor(L) {
   for (let i = 1; i < L; i++) sum += xpForNext(i);
   return sum;
 }
-var topLevel = (cards) => Object.values(cards).reduce((top, card) => Math.max(top, cardLevel(card)), 1);
-var levelWith = (card, top) => Math.min(totalXpFor(top), xpCapOf(card));
-function catchUpXp(card, xp, top) {
-  xp = Math.max(0, Math.floor(xp));
-  const short = levelWith(card, top) - card.xp;
-  if (!(short > 0) || !xp) return xp;
-  const pct = T.catchUp.xpPct;
-  const fast = Math.floor(xp * pct / 100);
-  if (fast <= short) return fast;
-  return short + xp - Math.ceil(short * 100 / pct);
-}
-function gainFarmXp(card, xp, top) {
-  const plain = Math.max(0, Math.floor(xp));
-  const took = gainXp(card, catchUpXp(card, plain, top));
-  if (took > plain) card.cx = (card.cx || 0) + took - plain;
-  return took;
-}
+var gainFarmXp = (card, xp) => gainXp(card, Math.max(0, Math.floor(xp)));
 var feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
 function serialGiver(counters, given = null) {
   const out = { ...counters };
@@ -1948,7 +1928,6 @@ function gainPlayerXp(save, xp) {
   const level = playerLevel(save);
   return { xp, before: before2, level, opened: unlockList().filter((u) => u.level > before2 && u.level <= level).map((u) => u.id) };
 }
-var catchUpTop = (save) => isOpen(save, "catchUp") ? topLevel(save.cards) : 1;
 function earlierXp(save) {
   const cleared = Math.max(0, save.progress?.cleared | 0);
   let xp = 0;
@@ -3333,10 +3312,9 @@ function farmRun(s, span = [0, 0]) {
   out.xp = boosted(out.wins * each, "study", share("study"), treasurePct(s, "xpPct"));
   if (out.wins) {
     const levelUps = [];
-    const top = catchUpTop(s);
     for (const uid of fightingUids(s)) {
       const before2 = levelOf(s.cards[uid].xp);
-      gainFarmXp(s.cards[uid], out.xp, top);
+      gainFarmXp(s.cards[uid], out.xp);
       const after2 = levelOf(s.cards[uid].xp);
       if (after2 > before2) levelUps.push({ uid, level: after2 });
     }
@@ -3422,11 +3400,10 @@ function landCatch(s, c, { auto, given, now, cast }) {
 function forestXp(s, stage, wins, now) {
   const b = buddyOf(s, awayUids(s));
   if (!b) return 0;
-  const top = catchUpTop(s);
   const xp = boosted(farmXp(stage) * wins, "study", boostOn(s, "study", now) ? 1 : 0, treasurePct(s, "xpPct"));
   let got = 0;
   for (const uid of [b.c, b.e, b.b]) if (uid) {
-    const took = gainFarmXp(s.cards[uid], xp, top);
+    const took = gainFarmXp(s.cards[uid], xp);
     if (uid === b.c) got = took;
   }
   return got;

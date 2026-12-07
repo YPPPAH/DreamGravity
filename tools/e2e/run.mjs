@@ -307,7 +307,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | catchUp:is-shut:LV 5 Catching up: Farm XP x4 | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
@@ -329,7 +329,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: Beginner Pack, Catching up: Farm XP x4, The Forest, Advanced Pack, The Lake: fishing, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: Beginner Pack, The Forest, Advanced Pack, The Lake: fishing, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
@@ -914,6 +914,20 @@ async function walk(name) {
         await page.mouse.move(from, y, { steps: 10 });
         await page.mouse.up();
     }
+    // a drag that begins on the map and is let go outside its menu (on the backdrop) does not close it
+    {
+        const panel = await page.locator('.placepanel[data-place="map"]').boundingBox();
+        const vp = page.viewportSize();
+        const out = [Math.max(2, panel.x - 12), Math.min(vp.height - 2, panel.y + panel.height + 12)];
+        if (out[0] < panel.x || out[1] > panel.y + panel.height) {
+        await page.mouse.move(map0.box.l + map0.box.w / 2, map0.box.t + map0.box.h / 2);
+        await page.mouse.down();
+        await page.mouse.move(out[0], out[1], { steps: 8 });
+        await page.mouse.up();
+        await page.waitForTimeout(200);
+        check(await page.locator('.placepanel[data-place="map"]').isVisible(), 'a drag of the map let go outside its menu should leave the map open');
+        }
+    }
     check(map0.room[0] > 0 || map0.places.every((p) => p.shown), 'when the whole land fits, every place should be in sight');
     await toastGone().catch(() => {});
     await page.locator('.map-place[data-place="neighborhood"]').click();
@@ -1412,6 +1426,8 @@ async function walk(name) {
         await go('fishboard');
         await page.waitForSelector('.fb-you, .fb-wait:not(:has-text("Loading"))', { timeout: 5000 }).catch(() => {});
         const fb = await page.evaluate(() => ({ tabs: [...document.querySelectorAll('.fishboard .seg-b')].map((b) => b.textContent).join(), guest: !!document.querySelector('.fb-guest'), prize: !!document.querySelector('.fb-prize .pack-img, .fb-prize img') }));
+        const clock = await page.locator('.fb-daily').innerText();
+        check(/in \d+ (h|min)/i.test(clock), `the leaderboard should say how long until the day's prize (${clock})`);
         check(fb.tabs === 'Best catch,Most fish,Mastery' && fb.guest && fb.prize, `the fishing leaderboard should have three tabs, its prize, and tell a guest it is not on it (${JSON.stringify(fb)})`);
         await shot('lake-board');
         // the chest's Items: no selling there any more
@@ -1738,6 +1754,9 @@ async function lobbyWalk() {
     const goes = await said('go');
     await ben.visit('farm');
     check(await seesAt(ana, ben.key, spots.farm), `a player who walks to the Farm should be seen standing at it (${JSON.stringify((await ana.others())[0])})`);
+    // ... exactly where they stand on their own screen (nobody else is there: no step aside)
+    const benSelf = await ben.page.evaluate(() => window.__dg.world.hero);
+    check(await seesAt(ana, ben.key, [benSelf.x, benSelf.y], 1), `the same player should stand in the same place on every screen (${JSON.stringify({ self: benSelf, seen: (await ana.others())[0] })})`);
     check(await said('go') - goes === 1, `a walk to a place should be one message (it was ${await said('go') - goes})`);
     await ben.leave();
     // with the keys there is no goal to tell of: the others get where the player is, now and then

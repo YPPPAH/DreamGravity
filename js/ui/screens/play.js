@@ -2,8 +2,8 @@
 // Farm (Auto fights for XP and coins).
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { levelInfo, isMaxLevel, isCatchingUp } from '../../game/cards.js';
-import { catchUpTop, winXp } from '../../game/player.js';
+import { levelInfo, isMaxLevel } from '../../game/cards.js';
+import { winXp } from '../../game/player.js';
 import { playOut } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
 import { stageInfo, stageEnemies, stageReward, dailyReward, farmXp, dailyEnemies } from '../../game/stages.js';
@@ -138,7 +138,6 @@ function farm(ui) {
     const set = (on, st = stage) => { ui.act({ type: 'farm', on, stage: st }); };
     const drawLevels = () => {
         const save = ui.store.save;
-        const top = catchUpTop(save);
         save.squad.forEach((slot, i) => {
             const card = save.cards[slot.c];
             if (!card || !levels[i]) return;
@@ -147,9 +146,7 @@ function farm(ui) {
             levels[i].title = max ? `Level ${lv.level}, its highest` : `Level ${lv.level}: ${num(lv.into)}/${num(lv.need)} XP`;
             fill(levels[i],
                 h('span', { class: 'unit-lv' }, `LV ${lv.level}`),
-                h('span', { class: `xp-bar ${max ? 'is-max' : ''}`.trim() }, h('span', { class: 'xp-fill', style: { width: max ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } }), max ? h('span', { class: 'xp-max' }, 'MAX') : null),
-                // a card below the player's highest level catches up: its Farm XP counts several times
-                isCatchingUp(card, top) ? h('span', { class: 'catchup-tag', title: `Catching up: Farm XP x${T.catchUp.xpPct / 100} until it is level ${Math.min(top, T.level.max[CARDS[card.id].rarity] ?? top)}` }, `x${T.catchUp.xpPct / 100}`) : null);
+                h('span', { class: `xp-bar ${max ? 'is-max' : ''}`.trim() }, h('span', { class: 'xp-fill', style: { width: max ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } }), max ? h('span', { class: 'xp-max' }, 'MAX') : null));
         });
     };
     // "12 games won in stage 3": the count starts again when the stage is changed

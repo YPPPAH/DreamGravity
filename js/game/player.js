@@ -3,7 +3,6 @@
 // T.player.unlocks says what, and at which level. Like a card's level it is never stored: it is worked
 // out from the XP each time, so the curve can be retuned without touching anybody's save.
 import { T } from '../data/tuning.js';
-import { topLevel } from './cards.js';
 
 const need = [0];
 /** Player XP needed to go from level L to L + 1. */
@@ -59,8 +58,6 @@ export function gainPlayerXp(save, xp) {
     return { xp, before, level, opened: unlockList().filter((u) => u.level > before && u.level <= level).map((u) => u.id) };
 }
 
-/** The level cards catch up to on the Farm: the highest any of the player's cards has, once catching up is open. */
-export const catchUpTop = (save) => (isOpen(save, 'catchUp') ? topLevel(save.cards) : 1);
 
 /**
  * What a save from before player levels starts with: every stage it has beaten counts as beaten for the

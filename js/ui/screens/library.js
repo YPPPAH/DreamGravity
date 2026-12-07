@@ -67,8 +67,7 @@ function cardsTab() {
         part('Stronger cards',
             h('ul', { class: 'facts' },
                 fact('A level', big(`+${T.level.statPct}%`), 'of its stats'),
-                Object.entries(T.mutations).map(([m, v]) => fact(h('span', { class: `odds-tag odds-tag--${m}` }, v.name), big(times(v.statPct)), 'stats')),
-                fact(icon('xp', ''), 'Below your highest level, Farm XP counts', big(times(T.catchUp.xpPct))))),
+                Object.entries(T.mutations).map(([m, v]) => fact(h('span', { class: `odds-tag odds-tag--${m}` }, v.name), big(times(v.statPct)), 'stats')))),
         // equipment and blessings: no XP, upgrades at the Forge
         part('Upgrades at the Forge',
             h('ul', { class: 'facts' },

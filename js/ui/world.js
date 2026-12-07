@@ -32,6 +32,7 @@ const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star' };       // what 
 // Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
 // down so the names do not cover each other. A crowd at the cave is a group, not a pile, and nobody
 // stands inside the hero, who is always exactly on the spot.
+const OVERLAP = 8;                      // closer than this to someone else, another player is drawn a step aside
 const ASIDE = [[16, 7], [-16, 7], [15, -7], [-15, -7], [29, 1], [-29, 1], [3, 14], [-3, 14]];
 const KEYS = {
     ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0],
@@ -317,6 +318,10 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     const shared = Object.values(places).flatMap((q) => (q.spots ? [q.spot, ...q.spots].map((at) => ({ q, at })) : []));
     function beside(key, x, y) {
         if (shared.some(({ at }) => Math.hypot(at[0] - x, at[1] - y) < 2)) return [x, y];      // (one of several spots: just there, each has room)
+        // where they really are, as on every other screen; only one who would stand on the hero or on
+        // another player (where each stands or walks to) steps aside, so the two are not drawn as one
+        const taken = [told, ...[...others].filter(([k]) => k !== key).map(([, o]) => o.at)];
+        if (!taken.some((t) => Math.hypot(t[0] - x, t[1] - y) < OVERLAP)) return [x, y];
         const [dx, dy] = ASIDE[hashSeed('aside', key) % ASIDE.length];
         return nearestOpen(grid, x + dx, y + dy) || nearestOpen(grid, x, y) || S.spawn;
     }
