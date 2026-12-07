@@ -4,6 +4,21 @@
 // entry is the version in js/data/version.js.
 export const CHANGELOG = [
     {
+        v: '0.24.0', date: '2026-12-07', title: 'The Lake',
+        notes: [
+            'New on the world map: the Lake, from level 10. Fish from the pier: cast, wait, tap the needle in the green 3 times.',
+            '25 fish to find (the Fish log). Sell them, buy bait and better rods at the fishing shop. Auto: the rod fishes by itself.',
+            'Fishing mastery up to 50: a reward at every level from 25, all on a timeline. Bait and rods open with it.',
+            'Fishing leaderboard: best catch, most fish, mastery. Each #1 gets a Mutated Advanced Pack in the mail every day.',
+            'Five spots on the pier: friends fish side by side, and see each other\'s rods.',
+            'The mailbox opens: letters wait in it. Envelopes stick out of it when one came.',
+            'Equipment and blessings are upgraded at the Forge, +1 to +10.',
+            'Event Shop: the Gift Compass, an arrow to the nearest gift (on or off in Items).',
+            'The Forest boss drops a chest, and everyone is told when it comes out.',
+            'Filters and sorts when picking cards. Cards drawn sharp on every screen.',
+        ],
+    },
+    {
         v: '0.23.0', date: '2026-12-06', title: 'Winter',
         notes: [
             'Winter: 23 Nov to 18 Jan, every year. Snow on the Outpost, the Plaza, the Forest and the map.',
@@ -62,17 +77,6 @@ export const CHANGELOG = [
             'XP is counted in numbers five times larger. Every card is at the level it was.',
             'A menu stays where you scrolled to when you close a card.',
             'On a phone, a long menu scrolls inside itself instead of running off the screen.',
-        ],
-    },
-    {
-        v: '0.19.0', date: '2026-12-05', title: 'Inside the Library',
-        notes: [
-            'The Library in the Plaza can be walked into. The index stands there now.',
-            'The index has a tab for golden and one for rainbow cards.',
-            'The Forge crafts: one of each material makes an Elemental Totem.',
-            'A wiki in the Library: odds, tiers, combos, the Farm and expeditions.',
-            'A crystal ball there shows which creatures anybody has found.',
-            'A mailbox stands in the outpost where the index was. It opens later.',
         ],
     },
 ];

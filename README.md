@@ -36,10 +36,10 @@ Escape and the browser's own Back all return to the world.
 | Training ring | The Farm. While it runs, one of your squad is seen sparring there with one of the stage's creatures, and the pair changes every few seconds |
 | Signpost | Trips (expeditions) |
 | Chest | Your cards, your squad with its five teams, and your items: the packs waiting to be opened and your materials |
-| Forge | Crafting: a recipe is shown as its materials, an arrow and the card it makes. There is one so far (`recipes` in `js/data/tuning.js`). It opens at player level 15: until then its plate says "Level 15" |
-| Mailbox | Nothing yet (`soon` in the data): it stands where the index was, which is in the Library now |
+| Forge | Crafting (a recipe: its materials, an arrow and the card it makes; `recipes` in `js/data/tuning.js`) and upgrades: equipment and blessings go +1 to +10, each try with a chance. It opens at player level 15: until then its plate says "Level 15" |
+| Mailbox | The letters (prizes, the end of an event): newest first, new ones marked. While one waits unread, envelopes stick out of its open door and its flag waves |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
-| Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, and two places that are still to come, the Fishing Pond and the Neighborhood. Drag the map (finger or mouse) to see the rest of the land, the Forest in the woods to the west |
+| Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, the Lake, and a place that is still to come, the Neighborhood. Drag the map (finger or mouse) to see the rest of the land, the Forest in the woods to the west |
 
 The gear in the top bar opens the settings. Nothing is written over most places: the pictures say
 what they are. A few have something. The cave says the next stage ("Stage 7"), written in the black of its mouth. The
@@ -140,6 +140,35 @@ It walks behind them.
 
 The numbers are `forest` in `js/data/tuning.js`; `node tools/balance.mjs forest` shows what one
 creature wins in each ring, and its coins an hour beside the Farm's.
+
+### The Lake
+
+Open from player level 10, on the world map east of the Outpost (`tools/art/lake.py` draws it and
+writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishing` in `js/data/tuning.js`).
+
+```
+            ~ ~  fish under the water, a frog on the lily pads  ~ ~
+   ┌──────────────────────────────┐
+   │  🎣     🎣     🎣     🎣     🎣  │  the pier's end: five spots, the first free one is yours
+   └────────────┐     ┌───────────┘
+   Fish log     │pier │    Fishing shop   Leaderboard
+   Mastery      │     │
+   Chest        way out (the world map)
+```
+
+- **Fishing** has no menu: tap the rod, the hero takes it, the buttons come up by them. Cast; when it
+  bites, tap three times with the needle in the green. Auto: the rod fishes by itself (slower, less
+  rare) while you stay. Stop puts the rod back.
+- **What bites**: mostly fish (25, in five tiers), sometimes the water's Material, a Forge Charm, a
+  water creature or a pack. Bait and better rods make rarer things bite; both open by mastery.
+- **Mastery** (1 to 50): every catch gives XP; each level makes rarer fish likelier and the green
+  wider. Rewards on a timeline: every fifth level, and every level from 25.
+- **The shop** sells bait and rods and buys fish. **The Fish log** shows the fish found, with a prize
+  for each tier completed.
+- **The leaderboard** (verified accounts only): best catch, most fish, mastery. Each tab's first gets a
+  Mutated Advanced Pack and 1,000 coins in the mailbox at the day's change (`fish_board` and
+  `fish_prizes` on the server).
+- **Others**: everyone fishes in their own save; the others see you at your spot with the rod in hand.
 
 ### Winter: the first event
 
@@ -512,8 +541,8 @@ a newer client library into `assets/vendor/`.
 
 ## Not in this build
 
-Friend duels and trading; chat; cards rarer than Superior; a wardrobe for hats; the mailbox (letters show as a sheet);
-the Fishing Pond and the Neighborhood; what the Plaza's Leaderboards, Market and Sell shop open; sound.
+Friend duels and trading; chat; cards rarer than Superior; a wardrobe for hats;
+the Neighborhood; what the Plaza's Leaderboards, Market and Sell shop open; sound.
 
 ## Credits
 
