@@ -337,3 +337,61 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
     .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on, .nametag-said.is-on, .zzz > i, .fighter, .fighter > img, .fight-num, .loot-bubble { animation: none !important; }
     .strip > img { animation: none !important; }
 }
+
+/* ---------------------------------------------------------------- fishing on the pier (js/ui/lakefish.js) */
+.world-pin { position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -50%); }
+/* the buttons, on the pier under the hero */
+.lf-hud { pointer-events: auto; display: grid; gap: 4px; padding: 5px; background: rgba(13, 15, 31, .82); box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px var(--wood, #8a5a30); transform: translate(-50%, 0); }
+.lf-row { display: flex; gap: 4px; }
+.lf-btn { font: 700 13px/1 var(--pixel); letter-spacing: .04em; color: #fff; background: #2d3560; border: 0; padding: 8px 10px; min-height: 36px; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .35), 0 0 0 2px #0d0f1f; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.lf-btn:disabled { opacity: .55; cursor: default; }
+.lf-btn .ico { height: 18px; }
+.lf-cast { background: #2f9a3a; min-width: 74px; justify-content: center; font-size: 15px; }
+.lf-cast.is-tap { background: #e0a020; color: #1d1a2a; animation: lf-pulse .5s ease-in-out infinite; }
+.lf-auto.is-on { background: #6a4a10; color: #ffd24a; box-shadow: inset 0 0 0 2px #ffd24a, 0 0 0 2px #0d0f1f; }
+.lf-bait { font: 700 13px/1 var(--read); }
+@keyframes lf-pulse { 50% { transform: scale(1.07); } }
+.lf-mastery { display: flex; align-items: center; gap: 6px; font: 700 11px/1 var(--pixel); color: #ffd24a; }
+.lf-lv { white-space: nowrap; }
+.lf-bar { flex: 1; height: 7px; background: #0d0f1f; box-shadow: 0 0 0 1px #2d3560; }
+.lf-bar i { display: block; height: 100%; background: #ffd24a; transition: width .4s; }
+/* the float on the water */
+.lf-float { width: calc(5 * var(--px)); height: calc(6 * var(--px)); }
+.lf-float i { position: absolute; inset: 0; background: linear-gradient(180deg, #e0402a 55%, #fff 55%); box-shadow: 0 0 0 calc(1 * var(--px)) #0d0f1f; }
+.lf-float.is-cast i { animation: lf-cast .5s ease-out both; }
+.lf-float.is-waiting i { animation: lf-bob 1.4s ease-in-out infinite; }
+.lf-float.is-bite i { animation: lf-bite .22s ease-in-out infinite; }
+.lf-float.is-bite::after { content: ''; position: absolute; left: 50%; top: 70%; width: calc(16 * var(--px)); height: calc(5 * var(--px)); transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .6); animation: lf-ripple .6s ease-out infinite; }
+@keyframes lf-cast { from { transform: translate(calc(14 * var(--px)), calc(30 * var(--px))) scale(.5); opacity: 0; } }
+@keyframes lf-bob { 50% { transform: translateY(calc(1 * var(--px))); } }
+@keyframes lf-bite { 50% { transform: translateY(calc(3 * var(--px))); } }
+@keyframes lf-ripple { from { transform: translate(-50%, -50%) scale(.4); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
+/* the needle game, over the water */
+.lf-needlebox { display: grid; justify-items: center; gap: 4px; width: min(calc(112 * var(--px)), 92vw); }
+.lf-bite { font: 700 16px/1 var(--pixel); color: #ffd24a; text-shadow: 2px 2px 0 #0d0f1f; animation: lf-pulse .5s ease-in-out infinite; }
+.lf-needle { pointer-events: auto; position: relative; width: 100%; height: 34px; background: #1a2238; box-shadow: inset 0 0 0 3px #0d0f1f, 0 0 0 2px #fff1c8; cursor: pointer; touch-action: manipulation; }
+.lf-zone { position: absolute; top: 3px; bottom: 3px; background: linear-gradient(180deg, #5fd85a, #2f9a3a); box-shadow: inset 0 0 0 2px #8af0a0; }
+.lf-needle[data-rarity="rare"] .lf-zone, .lf-needle[data-rarity="superior"] .lf-zone { background: linear-gradient(180deg, #ffd24a, #d8962a); box-shadow: inset 0 0 0 2px #fff1c8; }
+.lf-hand { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 2px #0d0f1f; }
+.lf-needle.is-hit { animation: lf-hit .25s ease-out; }
+.lf-needle.is-miss { box-shadow: inset 0 0 0 3px #ff6a5a, 0 0 0 2px #fff1c8; animation: up-shake .4s ease-in-out; }
+@keyframes lf-hit { 0% { box-shadow: inset 0 0 0 3px #8af0a0, 0 0 18px #5fd85a; } }
+.lf-pips { display: flex; gap: 6px; }
+.lf-pips i { width: 14px; height: 14px; background: #1a2238; box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #2d3560; }
+.lf-pips i.is-on { background: #5fd85a; }
+.lf-pips i.is-off { background: #6a2a30; }
+/* a catch popping up out of the water */
+.lf-pop { display: grid; justify-items: center; gap: 3px; padding: 6px 8px; background: #fff1c8; color: #1d1a2a; box-shadow: 0 0 0 2px #0d0f1f, 0 6px 0 rgba(0, 0, 0, .35); font: 700 12px/1.15 var(--read); white-space: nowrap; animation: lf-pop .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.lf-pop.is-auto { background: #e4ecff; }
+.lf-pop b { font-size: 14px; }
+.lf-pop-pic .pix { width: calc(48 * var(--px)); max-width: 30vw; height: auto; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; display: block; }
+.lf-pop-pack { height: calc(36 * var(--px)); width: auto; }
+.lf-pop-tag { padding: 1px 6px; background: var(--c); color: #1d1a2a; font-size: 11px; box-shadow: 0 0 0 1px #0d0f1f; }
+.lf-pop-new { padding: 1px 6px; background: #ffd24a; font: 700 10px/1.2 var(--pixel); box-shadow: 0 0 0 1px #0d0f1f; }
+.lf-pop-xp { color: #2f7a3a; }
+.lf-pop-coin { display: inline-flex; align-items: center; gap: 2px; }
+.lf-pop-coin .ico { height: 14px; }
+.lf-pop { transform: translate(-50%, -100%); }
+.lf-pop.is-going { opacity: 0; transform: translate(-50%, -130%); transition: opacity .6s, transform .6s; }
+@keyframes lf-pop { from { transform: translate(-50%, 0) scale(.3); opacity: 0; } to { transform: translate(-50%, -100%); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lf-float i, .lf-float::after, .lf-cast, .lf-bite, .lf-pop, .lf-needle { animation: none !important; } }

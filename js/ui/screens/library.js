@@ -74,7 +74,7 @@ function cardsTab() {
             h('ul', { class: 'facts' },
                 fact('Equipment, each +', big(`+${T.upgrade.pct.equipment}%`), 'of its stats'),
                 fact('Blessing, each +', big(`+${T.upgrade.pct.blessing}%`)),
-                fact(icon('charm', ''), T.items.charm.name, big(`+${T.items.charm.upgradePct}%`), 'chance')),
+                fact(icon('charm', ''), CARDS[T.upgrade.charm].name, big(`+${T.upgrade.charmPct}%`), 'chance, used up')),
             h('table', { class: 'wiki-table wiki-upgrades' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Chance'), h('th', null, icon('coin', 'Coins'), ' (Common)'))),
                 h('tbody', null, Array.from({ length: T.upgrade.max }, (_, i) => i + 1).map((to) => h('tr', null,
@@ -195,26 +195,30 @@ const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save)
 // ---------------------------------------------------------------- fishing
 function fishingTab() {
     const F = T.fishing;
-    const KIND = { fish: 'Fish', junk: CARDS[CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === 'water')].name, charm: T.items.charm.name, creature: 'Water creature', pack: packName(F.pack) };
+    const KIND = { fish: 'Fish', junk: CARDS[CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === 'water')].name, charm: CARDS[T.upgrade.charm].name, creature: 'Water creature', pack: packName(F.pack) };
     return [
         part('A cast',
             h('div', { class: 'wiki-odds' }, poolOdds().map(([k, n]) => h('span', { class: 'odds-tag' }, `${KIND[k]} ${share(n)}`))),
             h('div', { class: 'wiki-odds' }, fishOdds(1).map(([r, n]) => tag(r, `${RARITY[r].name} ${share(n)}`))),
             h('ul', { class: 'facts' },
                 fact(big(`${F.hits} taps`), 'in the green: landed'),
-                fact('Green zone', big(`${needleOf('common').zonePct}%`), '→', big(`${needleOf('superior').zonePct}%`), 'of the bar, Common to Superior'))),
+                fact('Green zone', big(`${needleOf('common').zonePct}%`), 'to', big(`${needleOf('superior').zonePct}%`), 'of the bar, Common to Superior'))),
         part('Fish',
             h('table', { class: 'wiki-table' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, ''), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'))),
                 h('tbody', null, FISH_IDS.map((id) => h('tr', null, h('td', null, CARDS[id].name), h('td', null, tag(CARDS[id].rarity)), h('td', null, num(CARDS[id].price)), h('td', null, `+${F.xp[CARDS[id].rarity]}`)))))),
-        part('The rod by itself',
+        part('Rods and bait',
+            h('table', { class: 'wiki-table' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Mastery'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Zone'), h('th', null, 'Rare'), h('th', null, 'Auto'))),
+                h('tbody', null, Object.values(F.rods).map((r) => h('tr', null, h('td', null, r.name), h('td', null, num(r.mastery)), h('td', null, r.price ? num(r.price) : '-'), h('td', null, `+${r.zone}%`), h('td', null, `x${r.rare}`),
+                    h('td', null, `${Math.floor(r.autoMs / 60000)}:${String((r.autoMs / 1000) % 60).padStart(2, '0')}`))))),
+            h('div', { class: 'wiki-odds' }, Object.entries(F.bait).map(([id, b]) => h('span', { class: 'odds-tag' }, icon(`bait-${id}`, ''), ` ${b.name} x${b.rare} · ${b.price}`))),
             h('ul', { class: 'facts' },
-                fact(icon('rod', ''), big(`1 / ${F.auto.ms / 60000} min`), 'while the game is open'),
-                fact('Rarer catches', big(`x${F.auto.rarePct / 100}`), 'mastery', big(`x${F.auto.xpPct / 100}`)))),
+                fact(icon('rod', ''), 'By itself, while the game is open: rarer', big(`x${F.auto.rarePct / 100}`), 'mastery', big(`x${F.auto.xpPct / 100}`)))),
         part('Mastery',
             h('ul', { class: 'facts' },
                 fact('Each level', big(`+${F.rarePerLevel}%`), 'rare fish,', big(`+${F.zonePerLevel}%`), 'zone'),
-                fact('Level 1 → 2', big(`${masteryXpFor(1)} XP`), `· then +${F.xpStep} a level, up to ${F.maxLevel}`))),
+                fact('Level 2 takes', big(`${masteryXpFor(1)} XP`), `· then +${F.xpStep} a level, up to ${F.maxLevel}`))),
     ];
 }
 

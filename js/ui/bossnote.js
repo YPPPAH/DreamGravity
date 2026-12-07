@@ -35,7 +35,7 @@ export function bossNotice({ store, open, here, go, el }) {
                 h('span', null, `${name} · Lv ${T.forest.boss.level}`),
                 h('span', { class: 'notice-time' }, `${mins} min left`)),
             button('Go', () => { gone(); go(); }, { cls: 'btn--go btn--big notice-go' }),
-            h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Close', onClick: gone }, '×'));
+            h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
         el.append(note);
         setTimeout(gone, SHOW_MS);
     }

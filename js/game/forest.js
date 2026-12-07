@@ -112,11 +112,11 @@ export function forestFight({ save, wild, unit, no, serials, given = null, now }
     out.coins = Math.round(F.coinBase + F.coinPerLevel * wild.level);
     if (rng.next() * 100 < fallingPct(F.junk, over)) out.junk.push(materialOf(CARDS[wild.id].element));
     if (rng.next() * 100 < fallingPct(F.pack, over)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
-    const giver = serialGiver(serials, given);
-    out.cards = out.junk.map((id) => mint(id, rng, giver.next(countOf(id)), now));
-    out.serials = giver.counters;
-    // a Forge Charm: dice of its own, so what else a fight gives is as it was before charms
+    // a Forge Charm card: dice of its own, so what else a fight gives is as it was before charms
     out.charm = makeRng(hashSeed(save.seed, 'forest-charm', no)).next() * 100 < fallingPct(F.charm, over);
+    const giver = serialGiver(serials, given);
+    out.cards = [...out.junk, ...(out.charm ? [T.upgrade.charm] : [])].map((id) => mint(id, rng, giver.next(countOf(id)), now));
+    out.serials = giver.counters;
     return out;
 }
 

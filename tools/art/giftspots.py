@@ -2,7 +2,7 @@
 to from the start, clear of every place, picture and Forest creature, and apart from each other. The game
 puts each gift on one of them (giftAt in js/game/event.js), the same for every player and the server.
 
-It reads what the scenes' builds wrote (js/data/outpost.js, plaza.js, forest-scene.js) and writes
+It reads what the scenes' builds wrote (js/data/outpost.js, plaza.js, forest-scene.js, lake.js) and writes
 js/data/gift-spots.js. build.py runs it after the scenes; it can also run alone:
 
     python3 tools/art/giftspots.py
@@ -20,6 +20,7 @@ SCENES = {
     'outpost': ('outpost.js', 'OUTPOST', 15, 18, 14, 2),
     'plaza': ('plaza.js', 'PLAZA', 40, 26, 24, 6),
     'forest': ('forest-scene.js', 'FOREST', 150, 44, 30, 6),
+    'lake': ('lake.js', 'LAKE', 30, 26, 24, 6),
 }
 
 

@@ -21,7 +21,7 @@ function smith({ coins = 100000, mats = 30, charms = 0 } = {}) {
     s.coins = coins;
     s.cards[`${sword}#1`] = { id: sword, n: 1, q: evenQuality(sword, 50), xp: 0, at: NOW };
     for (let n = 1; n <= mats; n++) s.cards[`${charcoal}#${n}`] = { id: charcoal, n, q: {}, xp: 0, at: NOW + n };
-    if (charms) s.items.charm = charms;
+    for (let n = 1; n <= charms; n++) s.cards[`forge_charm#${n}`] = { id: 'forge_charm', n, q: {}, xp: 0, at: NOW + n };
     return s;
 }
 
@@ -29,7 +29,7 @@ test('the chance falls evenly from 100% for +1 to 25% for +10; a charm adds to i
     assert.equal(upgradeChance(1), 100);
     assert.equal(upgradeChance(T.upgrade.max), T.upgrade.last);
     for (let to = 2; to <= T.upgrade.max; to++) assert.ok(upgradeChance(to) < upgradeChance(to - 1));
-    assert.equal(upgradeChance(10, true), 25 + T.items.charm.upgradePct);
+    assert.equal(upgradeChance(10, true), 25 + T.upgrade.charmPct);
     assert.equal(upgradeChance(1, true), 100, 'never above 100');
 });
 
@@ -84,10 +84,10 @@ test('a Forge Charm: used up on an upgrade, adds to its chance, and is used nowh
     const s = smith({ charms: 2 });
     s.cards[`${sword}#1`].u = 9;
     const r = op(s, { type: 'upgrade', uid: `${sword}#1`, charm: true });
-    assert.equal(r.result.chance, T.upgrade.last + T.items.charm.upgradePct);
-    assert.equal(r.save.items.charm, 1);
+    assert.equal(r.result.chance, T.upgrade.last + T.upgrade.charmPct);
+    assert.deepEqual(Object.keys(r.save.cards).filter((u) => u.startsWith('forge_charm')), ['forge_charm#2'], 'the oldest charm card is used up');
     assert.throws(() => op(smith(), { type: 'upgrade', uid: `${sword}#1`, charm: true }), /no Forge Charm/);
-    assert.throws(() => op(s, { type: 'useItem', item: 'charm' }), /upgrade at the Forge/);
+    assert.throws(() => op(s, { type: 'useItem', item: 'charm' }), /no such thing/);
     // over many tries, the chance is what it says
     let ok = 0;
     let t = smith({ mats: 0, coins: 10 ** 6 });

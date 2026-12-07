@@ -185,7 +185,7 @@ export const upgradeOf = (card) => (isUpgradable(card) && Number.isInteger(card.
 export function upgradeChance(to, charm = false) {
     const U = T.upgrade;
     const base = U.first - (U.first - U.last) * (to - 1) / (U.max - 1);
-    return Math.min(100, base + (charm ? T.items.charm.upgradePct : 0));
+    return Math.min(100, base + (charm ? T.upgrade.charmPct : 0));
 }
 /** What a try for the card's next + costs: { to, coins, element } (element 'any': any material), or null at the top. */
 export function upgradeCost(card) {

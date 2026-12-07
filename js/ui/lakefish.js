@@ -1,0 +1,245 @@
+// Fishing on the pier, in the world itself (no menu). Walking to the rod at the pier's end brings up its
+// buttons by the hero: Cast, the rod fishing by itself, the bait, and the fishing mastery bar. A cast
+// throws the float out; after a while it bites, and the needle swings over the water: each tap (the
+// button, the bar or Space) must stop it in the green, three times. What is landed pops up over the
+// water as its picture, with the mastery it gave; a new mastery level and what it brings float up too.
+// Walking away puts the buttons away (the rod by itself goes on fishing). The rules: js/game/fishing.js.
+import { T, RARITY } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+import { masteryInfo, needleOf, rodOf, baitOf } from '../game/fishing.js';
+import { h, icon, pix, num } from './dom.js';
+import { SCENES } from './scenes.js';
+import { packImg, packName } from './screens/packs.js';
+
+const LAKE = SCENES.lake;
+const SPOT = LAKE.places.rod.spot;                 // where the hero stands to fish
+const FLOAT = [186, 96];                           // where the float lies on the water (over the one drawn in the picture)
+const NEEDLE = [200, 64];                          // the needle game, over the water beyond it
+const HUD = [200, 156];                            // the buttons, on the pier below the hero
+const CATCH = [200, 84];                           // where a catch pops up (above the hero: it rises from there)
+const NEAR = 20;
+const WINTER = LAKE.places.rod.sprite.endsWith('-winter');
+
+/** The rod picture of the rod a save owns (assets/lake/rod[-kind][-winter].png). */
+const rodSprite = (save) => { const id = rodOf(save).id; return `${id === 'wooden' ? 'rod' : `rod-${id}`}${WINTER ? '-winter' : ''}`; };
+
+/**
+ * @param {{ ui, store, world: () => object }} o
+ * @returns {{ setHere(on: boolean): void, start(): void, stop(): void, tell(r): boolean, refresh(): void, readonly on: boolean, readonly state: string }}
+ */
+export function createLakeFishing({ ui, store, world }) {
+    let here = false;
+    let on = false;
+    let state = 'idle';                            // idle, casting, waiting, bite, reeling
+    let run = 0;                                   // a number for each cast, so a cast left behind stops by itself
+    const off = [];                                // what to take away when the buttons go
+    let watch = 0;
+    let tick = 0;
+    let biteTimer = 0;
+    let raf = 0;
+    let keys = null;
+
+    // ---- the buttons and the bar of mastery
+    const castBtn = h('button', { type: 'button', class: 'lf-btn lf-cast', onClick: () => (state === 'bite' ? tapNeedle() : cast()) }, 'Cast');
+    const autoBtn = h('button', { type: 'button', class: 'lf-btn lf-auto', onClick: () => { if (ui.autoFish.on) ui.autoFish.stop(); else ui.autoFish.start(); refresh(); } });
+    const baitBtn = h('button', { type: 'button', class: 'lf-btn lf-bait', onClick: () => nextBait() });
+    const level = h('b', { class: 'lf-lv' });
+    const fillEl = h('i');
+    const hud = h('div', { class: 'lf-hud', role: 'group', 'aria-label': 'Fishing' },
+        h('div', { class: 'lf-row' }, castBtn, autoBtn, baitBtn),
+        h('div', { class: 'lf-mastery' }, level, h('span', { class: 'lf-bar' }, fillEl)));
+    const float = h('span', { class: 'lf-float', 'aria-hidden': 'true' }, h('i'));
+    /** The float's state (its other classes, like the world's pin, stay). */
+    const floatIs = (cls) => { float.classList.remove('is-cast', 'is-waiting', 'is-bite'); float.classList.add(cls); };
+
+    function refresh() {
+        if (!on) return;
+        const s = store.save;
+        const m = masteryInfo(s.fishing.xp);
+        level.textContent = `Mastery ${m.level}`;
+        fillEl.style.width = `${m.max ? 100 : Math.round(m.into * 100 / m.need)}%`;
+        const a = ui.autoFish;
+        autoBtn.classList.toggle('is-on', a.on);
+        autoBtn.textContent = a.on ? `Auto ${clock(a.left())}` : 'Auto';
+        autoBtn.title = a.on ? 'The rod is fishing by itself: tap to stop it' : `Let the rod fish by itself: a catch every ${clock(rodOf(s).autoMs)} while the game is open`;
+        const b = baitOf(s);
+        baitBtn.replaceChildren(...(b ? [icon(`bait-${b}`, T.fishing.bait[b].name), `${num(s.fishing.bait[b])}`] : [h('span', null, 'No bait')]));
+        baitBtn.title = b ? `${T.fishing.bait[b].name}: rare fish x${T.fishing.bait[b].rare}. Tap for another` : 'No bait chosen (the fishing shop sells some). Tap to choose';
+        castBtn.textContent = state === 'bite' ? 'Tap!' : 'Cast';
+        castBtn.classList.toggle('is-tap', state === 'bite');
+        castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling';
+        world().setSprite('rod', rodSprite(s));
+    }
+    const clock = (ms) => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+
+    /** The next bait held, then none, then round again. */
+    function nextBait() {
+        const s = store.save;
+        const held = Object.keys(T.fishing.bait).filter((b) => s.fishing.bait[b] > 0);
+        if (!held.length) { ui.toast('No bait: the fishing shop by the pier sells some.'); return; }
+        const list = [...held, null];
+        const next = list[(list.indexOf(baitOf(s)) + 1) % list.length];
+        ui.act({ type: 'setBait', bait: next });
+        refresh();
+    }
+
+    // ---- a cast
+    async function cast() {
+        if (state !== 'idle') return;
+        const mine = ++run;
+        state = 'casting';
+        floatIs('is-cast');
+        off.push(world().pin(FLOAT, float));
+        refresh();
+        const r = await ui.ask({ type: 'fishCast' });
+        if (mine !== run) return;
+        if (!r) { reset(); return; }
+        state = 'waiting';
+        floatIs('is-waiting');
+        refresh();
+        biteTimer = setTimeout(() => { if (mine === run) bite(r.rarity); }, 1600 + Math.random() * 2400);
+    }
+
+    // the needle swings; a tap stops it: in the green, a hit, and the green moves; out of it, the fish is gone
+    let needle = null;
+    function bite(rarity) {
+        state = 'bite';
+        floatIs('is-bite');
+        const s = store.save;
+        const { zonePct, sweepMs, hits: need } = needleOf(rarity, masteryInfo(s.fishing.xp).level, rodOf(s).zone);
+        const zone = h('span', { class: 'lf-zone' });
+        const hand = h('span', { class: 'lf-hand' });
+        const pips = h('span', { class: 'lf-pips' });
+        const bar = h('div', { class: 'lf-needle', data: { rarity }, onPointerdown: (e) => { e.preventDefault(); e.stopPropagation(); tapNeedle(); } }, zone, hand);
+        const box = h('div', { class: 'lf-needlebox' }, h('b', { class: 'lf-bite' }, 'A bite!'), bar, pips);
+        const t0 = performance.now();
+        needle = { need, hits: 0, zoneAt: 0, zonePct, done: false, bar, zone, pips, at: () => { const t = ((performance.now() - t0) / sweepMs) % 2; return (t < 1 ? t : 2 - t) * 100; } };
+        place();
+        off.push(world().pin(NEEDLE, box));
+        const frame = () => { if (!needle || needle.done) return; hand.style.left = `${needle.at()}%`; raf = requestAnimationFrame(frame); };
+        raf = requestAnimationFrame(frame);
+        refresh();
+        castBtn.focus({ preventScroll: true });
+    }
+    function place() {
+        const n = needle;
+        n.zoneAt = 5 + Math.random() * (90 - n.zonePct);
+        n.zone.style.left = `${n.zoneAt}%`;
+        n.zone.style.width = `${n.zonePct}%`;
+        n.pips.replaceChildren(...Array.from({ length: n.need }, (_, i) => h('i', { class: i < n.hits ? 'is-on' : '' })));
+    }
+    function tapNeedle() {
+        const n = needle;
+        if (state !== 'bite' || !n || n.done) return;
+        const x = n.at();
+        if (x >= n.zoneAt && x <= n.zoneAt + n.zonePct) {
+            n.hits++;
+            n.bar.classList.remove('is-hit');
+            void n.bar.offsetWidth;
+            n.bar.classList.add('is-hit');
+            if (n.hits < n.need) { place(); return; }
+        } else n.bar.classList.add('is-miss');
+        n.done = true;
+        cancelAnimationFrame(raf);
+        n.pips.replaceChildren(...Array.from({ length: n.need }, (_, i) => h('i', { class: i < n.hits ? 'is-on' : 'is-off' })));
+        state = 'reeling';
+        refresh();
+        const mine = run;
+        setTimeout(() => reel(n.hits, mine), 450);
+    }
+    async function reel(hits, mine) {
+        const r = await ui.ask({ type: 'fishReel', hits });
+        if (mine !== run) return;
+        reset();
+        if (r) show(r);
+    }
+
+    /** What came of a catch, over the water: its picture, the mastery it gave, a new level and what that brought. */
+    function show(r, { auto = false } = {}) {
+        const w = world();
+        if (!r.caught) { w.bubble(CATCH, [h('span', null, 'It got away...')], { lost: true }); return; }
+        const s = store.save;
+        const card = r.cards?.[0] ? s.cards[r.cards[0].uid] : null;
+        const id = card?.id;
+        const what = id ? h('span', { class: 'lf-pop-pic' }, pix(`assets/art/${id}.png`, CARDS[id].name))
+            : r.pack ? packImg(r.pack, 'lf-pop-pack') : null;
+        const name = id ? CARDS[id].name : r.pack ? packName(r.pack) : '';
+        const rarity = id && RARITY[CARDS[id].rarity] && CARDS[id].rarity !== 'junk' ? RARITY[CARDS[id].rarity] : null;
+        const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''}`.trim(), role: 'status' },
+            what, h('b', null, name),
+            rarity ? h('span', { class: 'lf-pop-tag', style: { '--c': rarity.colors.tag } }, rarity.name) : null,
+            r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null,
+            h('span', { class: 'lf-pop-xp' }, `+${num(r.xp)} mastery`),
+            id && CARDS[id].kind === 'fish' ? h('span', { class: 'lf-pop-coin' }, icon('coin', 'Coins'), num(CARDS[id].price)) : null);
+        const unpin = w.pin(CATCH, pop);
+        setTimeout(() => pop.classList.add('is-going'), 3000);
+        setTimeout(unpin, 3600);
+        if (r.levelUp) {
+            const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => s.cards[c.uid]).filter(Boolean);
+            setTimeout(() => w.bubble([SPOT[0], SPOT[1] - 30], [
+                h('span', null, `Mastery ${r.levelUp}!`),
+                ...(r.rewards || []).flatMap((x) => Object.entries(x.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : ''))),
+                ...extra.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
+            ], { ms: 5000 }), 900);
+        }
+        refresh();
+    }
+
+    function reset() {
+        clearTimeout(biteTimer);
+        cancelAnimationFrame(raf);
+        needle = null;
+        state = 'idle';
+        while (off.length) off.pop()();
+        refresh();
+    }
+
+    function start() {
+        if (!here || on) return;
+        on = true;
+        off.length = 0;
+        const unhud = world().pin(HUD, hud);
+        keys = (e) => {
+            if (!on || (e.code !== 'Space' && e.key !== ' ')) return;
+            if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); } else if (state === 'idle' && document.activeElement === castBtn) { /* (the button's own press) */ }
+        };
+        document.addEventListener('keydown', keys, true);
+        stopHud = () => { unhud(); document.removeEventListener('keydown', keys, true); };
+        // the buttons go when the hero walks away from the rod
+        watch = setInterval(() => {
+            const p = world().hero;
+            if (Math.hypot(p.x - SPOT[0], p.y - SPOT[1]) > NEAR) stop();
+        }, 300);
+        tick = setInterval(() => { if (ui.autoFish.on) refresh(); }, 1000);
+        refresh();
+    }
+    let stopHud = () => {};
+    function stop() {
+        if (!on) return;
+        on = false;
+        run++;
+        clearInterval(watch);
+        clearInterval(tick);
+        reset();
+        stopHud();
+    }
+
+    return {
+        get on() { return on; },
+        get state() { return state; },
+        setHere(yes) {
+            here = yes;
+            if (!yes) stop();
+            else world().setSprite('rod', rodSprite(store.save));
+        },
+        start,
+        stop,
+        refresh,
+        /** A catch of the rod fishing by itself: shown over the water when the player is at the Lake. @returns whether it was */
+        tell(r) {
+            if (!here) return false;
+            show(r, { auto: true });
+            return true;
+        },
+    };
+}

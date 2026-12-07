@@ -62,8 +62,11 @@ const MOVES = {
     fishReel: ['hits'],
     fishAuto: [],
     sellFish: ['id'],
+    buyRod: ['rod'],
+    buyBait: ['bait', 'n'],
+    setBait: ['bait'],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto'];
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed'];
 const MAX_MOVES = 400;
 const MINT_MAX = 12;                 // numbers the database hands out in one call
 
@@ -94,6 +97,11 @@ export async function play({ user, ops, db, now, seed }) {
         const ctx = { now, dateKey: dateKeyOf(now) };
         // time first: whatever the Farm did since the last request, by the server's clock
         save = applyOp(save, { type: 'tick', wall: now, visible: true, exact: true }, ctx).save;
+        // cards the save is owed (a thing that became a card) are given first, numbered like any other
+        if (Object.keys(save.owed || {}).length) {
+            const counts = mintPlan(save, { type: 'payOwed' }, now);
+            save = applyOp(save, { type: 'payOwed', serials: await db.mint(user, counts) }, ctx).save;
+        }
         const results = [];
         for (const raw of ops) {
             // starting over is the one move that is not in the rules: the save is simply made anew.

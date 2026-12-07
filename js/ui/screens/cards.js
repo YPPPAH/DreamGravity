@@ -179,6 +179,7 @@ function rulesText(def, card = null) {
 }
 
 function rulesOf(def, card) {
+    if (def.id === T.upgrade.charm) return [h('p', { class: 'plain' }, `Used up on an upgrade at the Forge: +${T.upgrade.charmPct}% chance.`)];
     if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. The Forge makes things of it.')];
     if (def.kind === 'fish') return [h('p', { class: 'plain' }, `A fish from the Lake. It sells for ${def.price} coins (Items: Sell all).`)];
     if (def.kind !== 'creature') {

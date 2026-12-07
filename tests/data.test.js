@@ -41,12 +41,12 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
-    assert.equal(CARD_IDS.length, 156);
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish').length, 8, 'and the Lake\'s eight fish');
+    assert.equal(CARD_IDS.length, 174);
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish').length, 25, 'and the Lake\'s fish, five of each rarity');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 88);
     // a few cards are of every element: what the Forge makes of the four materials, and of the event's Candy Canes
     assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element)).map((id) => [id, CARDS[id].element, CARDS[id].kind]),
-        [['elemental_totem', 'any', 'equipment'], ['candy_cane', 'any', 'material'], ['peppermint_blade', 'any', 'equipment'], ['yule_blessing', 'any', 'blessing']]);
+        [['elemental_totem', 'any', 'equipment'], ['forge_charm', 'any', 'material'], ['candy_cane', 'any', 'material'], ['peppermint_blade', 'any', 'equipment'], ['yule_blessing', 'any', 'blessing']]);
     assert.deepEqual(T.recipes.totem, { makes: 'elemental_totem', needs: Object.fromEntries(CARD_IDS.filter((id) => CARDS[id].rarity === 'junk').map((id) => [id, 1])) }, 'it takes one of each material');
     for (const el of T.elements) {
         const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el && c.rarity !== 'event' && c.kind !== 'fish');
@@ -74,10 +74,10 @@ test('the set, per element: creatures of five rarities, equipment and blessings 
 
 test('a material is a card with nothing to roll: no stats, no levels, never perfect', () => {
     const ids = CARD_IDS.filter((id) => CARDS[id].kind === 'material');
-    assert.deepEqual(ids, ['charcoal', 'driftwood', 'pebble', 'feather', 'candy_cane']);
+    assert.deepEqual(ids, ['charcoal', 'driftwood', 'pebble', 'feather', 'forge_charm', 'candy_cane']);
     const rng = makeRng(8);
     for (const id of ids) {
-        assert.deepEqual([CARDS[id].rarity, CARDS[id].base, CARDS[id].stats], [id === 'candy_cane' ? 'event' : 'junk', {}, {}], id);
+        assert.deepEqual([CARDS[id].rarity, CARDS[id].base, CARDS[id].stats], [{ candy_cane: 'event', forge_charm: 'uncommon' }[id] || 'junk', {}, {}], id);
         for (let n = 1; n <= 600; n++) {
             const card = mint(id, rng, n, 0);
             assert.deepEqual(card, { id, n, q: {}, xp: 0, at: 0 });

@@ -17,8 +17,9 @@ function angler(level = unlockLevel('lake')) {
     return s;
 }
 
-test('fish: eight cards of kind fish, water, with a price; sold for that price', () => {
-    assert.equal(FISH_IDS.length, 8);
+test('fish: five of each rarity, of kind fish, water, with a price; sold for that price', () => {
+    assert.equal(FISH_IDS.length, 25);
+    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior']) assert.equal(FISH_IDS.filter((id) => CARDS[id].rarity === r).length, 5, r);
     for (const id of FISH_IDS) assert.deepEqual([CARDS[id].kind, CARDS[id].element, CARDS[id].price > 0], ['fish', 'water', true]);
     assert.equal(coinsOf({ id: 'arapaima', n: 1, q: {}, xp: 0 }), CARDS.arapaima.price);
     assert.ok(CARDS.arapaima.price > CARDS.sturgeon.price && CARDS.sturgeon.price > CARDS.minnow.price);
@@ -30,7 +31,8 @@ test('a cast hooks what the pool says, as often as it says; the auto rod gets ra
         for (let no = 0; no < 20000; no++) {
             const c = rollCatch(7, no, level, auto);
             assert.deepEqual(rollCatch(7, no, level, auto), c, 'the same every time');
-            if (c.kind === 'charm' || c.kind === 'pack') got[c.kind]++;
+            if (c.kind === 'pack') got.pack++;
+            else if (c.id === 'forge_charm') got.charm++;
             else if (c.id === WATER_MATERIAL) got.junk++;
             else if (CARDS[c.id].kind === 'fish') { got.fish++; if (['rare', 'superior'].includes(c.rarity)) got.rare++; } else { got.creature++; assert.equal(CARDS[c.id].element, 'water'); }
         }
@@ -89,8 +91,11 @@ test('the rod by itself: one catch every two minutes, half the mastery', () => {
     s = r.save;
     assert.equal(r.result.caught, true);
     assert.equal(r.result.auto, true);
-    assert.throws(() => at(s, { type: 'fishAuto' }, NOW + T.fishing.auto.ms - 1), /still waiting/);
-    assert.doesNotThrow(() => at(s, { type: 'fishAuto' }, NOW + T.fishing.auto.ms));
+    assert.throws(() => at(s, { type: 'fishAuto' }, NOW + T.fishing.rods.wooden.autoMs - 1), /still waiting/);
+    assert.doesNotThrow(() => at(s, { type: 'fishAuto' }, NOW + T.fishing.rods.wooden.autoMs));
+    // a better rod fishes by itself sooner
+    s.fishing.rod = 'golden';
+    assert.doesNotThrow(() => at(s, { type: 'fishAuto' }, NOW + T.fishing.rods.golden.autoMs));
     assert.equal(catchXp({ kind: 'card', id: 'sturgeon', rarity: 'rare' }, true), T.fishing.xp.rare / 2);
 });
 
@@ -119,8 +124,66 @@ test('a version 16 save: starts fishing from nothing; a broken fishing record is
     delete v16.fishing;
     const up = migrate(JSON.stringify(v16));
     assert.equal(up.v, SAVE_VERSION);
-    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0 });
+    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null });
     const odd = structuredClone(up);
     odd.fishing = { xp: -4, casts: 2.5, pending: { no: 1, at: 5, catch: { kind: 'card', id: 'nope', rarity: 'x' } }, lastCast: 'x' };
-    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null });
+    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, rod: 'wooden', bait: {}, use: null });
+});
+
+test('the fishing shop: rods by mastery and coins, bait used up by casts and making rare fish likelier', () => {
+    let s = angler();
+    s.coins = 100000;
+    assert.throws(() => at(s, { type: 'buyRod', rod: 'bamboo' }, NOW), /mastery 10/);
+    let need = 0;
+    for (let L = 1; L < 10; L++) need += masteryXpFor(L);
+    s.fishing.xp = need;
+    s = at(s, { type: 'buyRod', rod: 'bamboo' }, NOW).save;
+    assert.deepEqual([s.fishing.rod, s.coins], ['bamboo', 100000 - T.fishing.rods.bamboo.price]);
+    assert.throws(() => at(s, { type: 'buyRod', rod: 'wooden' }, NOW), /better one/);
+    assert.throws(() => at(s, { type: 'buyRod', rod: 'golden' }, NOW), /mastery 40/);
+    // bait: bought, chosen at once, one a cast, none left: no bait chosen
+    const b = at(s, { type: 'buyBait', bait: 'worms', n: 2 }, NOW);
+    s = b.save;
+    assert.deepEqual([s.fishing.bait, s.fishing.use, b.result.coins], [{ worms: 2 }, 'worms', 2 * T.fishing.bait.worms.price]);
+    assert.throws(() => at(s, { type: 'buyBait', bait: 'worms', n: 0 }, NOW), /number of bait/);
+    assert.throws(() => at(s, { type: 'setBait', bait: 'lure' }, NOW), /none of that/);
+    s = at(s, { type: 'fishCast' }, NOW).save;
+    assert.deepEqual(s.fishing.bait, { worms: 1 });
+    s = at(s, { type: 'fishReel', hits: 0 }, NOW + 2000).save;
+    s = at(s, { type: 'fishCast' }, NOW + 10000).save;
+    assert.deepEqual([s.fishing.bait, s.fishing.use], [{}, null]);
+    // the odds: the rod's and the bait's x rare together
+    const rare = (more) => fishOdds(1, false, more).filter(([r]) => r === 'rare' || r === 'superior').reduce((a, [, n]) => a + n, 0);
+    assert.ok(rare(T.fishing.rods.golden.rare * T.fishing.bait.lure.rare) > rare(1) * 2.5);
+    assert.ok(needleOf('rare', 1, T.fishing.rods.golden.zone).zonePct === needleOf('rare', 1).zonePct + T.fishing.rods.golden.zone);
+});
+
+test('the Forge Charm is a card: caught as one, and an old save\'s charms come as cards', async () => {
+    const { play } = await import('../server/play.js');
+    const { memoryDb } = await import('../server/memory-db.js');
+    // an old (version 17) save that held 3 charms as a count: owed, then given by the server as cards
+    const old = { ...structuredClone(angler()), v: 17, items: { charm: 3 } };
+    delete old.owed;
+    delete old.fishing.rod; delete old.fishing.bait; delete old.fishing.use;
+    assert.deepEqual(migrate(JSON.stringify(old)).owed, { forge_charm: 3 });
+    let value = null;
+    const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
+    await play({ user: 'ana', ops: [], db, now: NOW, seed: () => 1 });
+    const v = structuredClone(value);
+    v.saves.ana.data = old;
+    value = v;
+    const r = await play({ user: 'ana', ops: [], db, now: NOW + 1000, seed: () => 1 });
+    const save = r.body.save;
+    assert.deepEqual([save.owed, save.items.charm], [{}, undefined]);
+    const charms = Object.values(save.cards).filter((c) => c.id === 'forge_charm');
+    assert.deepEqual(charms.map((c) => c.n).sort(), [1, 2, 3], 'numbered like any card');
+    // a charm hooked and landed is a card too
+    let no = 0;
+    while (rollCatch(save.seed, no).id !== 'forge_charm') no++;
+    let s = structuredClone(save);
+    s.fishing.casts = no;
+    s = at(s, { type: 'fishCast' }, NOW + 10000).save;
+    assert.equal(mintPlan(s, { type: 'fishReel', hits: 3 }, NOW + 13000).length, 1);
+    const landed = at(s, { type: 'fishReel', hits: 3, serials: [99] }, NOW + 13000);      // (numbered by the server, as in play)
+    assert.equal(landed.save.cards[landed.result.cards[0].uid].id, 'forge_charm');
 });

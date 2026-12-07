@@ -2030,6 +2030,69 @@ def candy_cane():
     return s
 
 
+# ---------------------------------------------------------------- Forge Charm
+_ANVIL = ["OOOOOOOO...", "OOOOOOOOOOO", ".OOOOOOO...", "...OOO.....", "..OOOOO....", ".OOOOOOO..."]
+
+
+def forge_charm():
+    """A charm the smiths hang over the anvil for luck: a gold amulet with an anvil struck on its ember
+    stone, glowing in the dark of the Forge. It raises the chance of an upgrade there."""
+    s = scenes.Img(48, 36)
+    s.bands([(0, '#1c1220'), (12, '#261824'), (24, '#321c22')])
+    scenes.halo(s, 24, 38, 24, '#4a2022')                                                            # the coals' light from below
+    scenes.halo(s, 24, 38, 15, '#6a2a20')
+    scenes.halo(s, 24, 19, 15, '#3e2228')                                                            # and the charm's own
+    scenes.halo(s, 24, 19, 12, '#5a2c26')
+    for y in range(0, 31):                                                                           # the Forge's brick wall, dim
+        for x in range(48):
+            if y % 5 == 4 or (x + ((y // 5) % 2) * 5) % 10 == 0:
+                s.put(x, y, scenes.blend(s.p[y][x], '#0c0810', .5))
+    s.rect(0, 31, 47, 35, '#1a0e12')                                                                 # the bed of coals
+    for x in range(48):
+        s.put(x, 31 + (x * 7) % 3 // 2, '#2c161a')
+        if (x * 5) % 7 < 2:
+            s.put(x, 32 + (x % 3), FIRE['R'])
+        if (x * 11) % 13 == 0:
+            s.put(x, 33, FIRE['n'])
+            s.put(x + 1, 33, FIRE['r'])
+    sp = Sprite(48, 36, 0, 0, 1)
+    GOLD = ('#e0a42e', '#fff0a0', '#8a5418')
+    sp.blob([E(24, 7.6, 2.4, 2.2)], *GOLD)                                                           # the bail it hangs by
+    sp.blob([E(24, 19, 9.4, 9.4)], *GOLD, hd=2, ld=2)                                                # the gold setting
+    stone = sp.mask([E(24, 19, 7, 7)])
+    for x, y in stone:                                                                               # the ember stone, glowing
+        d = math.hypot(x + .5 - 24, y + .5 - 19)
+        sp.img.p[y][x] = col('#c8341e') if d < 3.4 or (d < 4.6 and (x + y) % 2) else FIRE['R'] if d > 6.2 else col('#a02420')
+    for x, y in stone:
+        if (x + 1, y + 1) not in stone or (x, y + 1) not in stone:
+            sp.img.p[y][x] = FIRE['R']
+    sp.outline(OUT)
+    sp.img.put(24, 7, col(OUT))                                                                      # the hole in the bail
+    for a in range(0, 360, 45):                                                                      # rivets round the setting
+        x, y = round(23.5 + 7.9 * math.cos(math.radians(a))), round(18.5 + 7.9 * math.sin(math.radians(a)))
+        sp.img.put(x, y, col('#8a5418'))
+        sp.img.put(x - 1, y - 1, col('#fff0a0'))
+    anvil = {(18 + gx, 16 + gy - 1) for gy, row in enumerate(_ANVIL) for gx, ch in enumerate(row) if ch == 'O'}
+    for x, y in anvil:                                                                               # a gold anvil set in the stone
+        for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if q not in anvil and q in stone:
+                sp.img.put(q[0], q[1], col('#4a140e'))
+    for x, y in anvil:
+        sp.img.put(x, y, col('#fff0a0' if (x, y - 1) not in anvil else '#b07024' if (x + 1, y) not in anvil or (x, y + 1) not in anvil else '#ffd24a'))
+    sp.img.put(17, 14, col('#ffffff'))                                                               # a glint on the gold
+    sp.img.put(18, 13, col('#ffffff'))
+    sp.onto(s, 0, 0)
+    for i in range(9):                                                                               # the chain, up out of the picture
+        for side in (-1, 1):
+            x, y = 24 + side * (2 + i * .9), 5 - i * .6
+            s.put(round(x), round(y), '#ffe08a' if i % 2 else '#b07a24')
+    for x, y, k in ((10, 24, 'n'), (37, 26, 'y'), (12, 12, 'r'), (38, 10, 'n'), (35, 18, 'y'), (8, 18, 'r'), (41, 21, 'n')):   # embers rising
+        s.put(x, y, FIRE[k])
+    sparkle(s, 36, 13, hx('#ffffff'), hx('#ffd24a'))
+    sparkle(s, 11, 7, hx('#fff6c8'), hx('#f68a2c'))
+    return s
+
+
 CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': coral_shield, 'tide_blessing': tide_blessing,
          'oak_club': oak_club, 'root_blessing': root_blessing, 'feather_cloak': feather_cloak, 'gale_blessing': gale_blessing,
          'coal_gauntlet': coal_gauntlet, 'ash_cloak': ash_cloak, 'phoenix_plume': phoenix_plume, 'fury_blessing': fury_blessing,
@@ -2066,4 +2129,5 @@ CARDS = {'torch': torch, 'hearth_blessing': hearth_blessing, 'coral_shield': cor
          'squall_blessing': squall_blessing,
          'peppermint_blade': peppermint_blade,
          'yule_blessing': yule_blessing,
-         'candy_cane': candy_cane}
+         'candy_cane': candy_cane,
+         'forge_charm': forge_charm}

@@ -263,7 +263,7 @@ async function walk(name) {
     check(await page.evaluate(() => document.querySelector('.placebody').scrollTop) === 0, 'another menu should start at its top');
     await menu('forgebook');
     await shot('forgebook');
-    check(await page.locator('.grid .card').count() === 60, `the Forge index should hold the 52 equipment and blessings, the 4 materials, what the Forge makes and the winter's three (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 61, `the Forge index should hold the 52 equipment and blessings, the 5 materials (the Forge Charm too), what the Forge makes and the winter's three (it holds ${await page.locator('.grid .card').count()})`);
     check(/Every element/i.test(await page.locator('.index-row').last().innerText()), 'what the Forge makes should have a row of its own, after the four elements');
     // the cards of the indexes are the size of the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
@@ -277,7 +277,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | catchUp:is-shut:LV 5 Catching up: Farm XP x4 | forest:is-shut:LV 5 The Forest | lake:is-shut:LV 7 The Lake: fishing | advanced:is-shut:LV 10 Advanced Pack | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | catchUp:is-shut:LV 5 Catching up: Farm XP x4 | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
@@ -299,7 +299,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: Beginner Pack, Catching up: Farm XP x4, The Forest, The Lake: fishing, Advanced Pack, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: Beginner Pack, Catching up: Farm XP x4, The Forest, Advanced Pack, The Lake: fishing, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
@@ -811,7 +811,7 @@ async function walk(name) {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
             const data = cloud.db.saves[cloud.user.id].data;
             for (const n of [901, 902]) data.cards[`pebble#${n}`] = { id: 'pebble', n, q: {}, xp: 0, at: data.started || 1 };
-            data.items = { ...(data.items || {}), charm: 1 };
+            data.owed = { forge_charm: 1 };          // (owed: the server gives it as a card at the next request)
             data.coins = Math.max(data.coins, 5000);
             localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         });
@@ -973,7 +973,7 @@ async function walk(name) {
         // materials: one stack for each kind, a pack's cell each, with how many
         const mats = await page.evaluate(() => {
             const held = {};
-            for (const c of Object.values(window.__dg.store.save.cards)) if (window.__dg.cards?.[c.id]?.kind === 'material' || /^(charcoal|driftwood|pebble|feather|candy_cane)$/.test(c.id)) held[c.id] = (held[c.id] || 0) + 1;
+            for (const c of Object.values(window.__dg.store.save.cards)) if (window.__dg.cards?.[c.id]?.kind === 'material' || /^(charcoal|driftwood|pebble|feather|candy_cane|forge_charm)$/.test(c.id)) held[c.id] = (held[c.id] || 0) + 1;
             const shown = [...document.querySelectorAll('.held .held-mat')].map((b) => [b.dataset.card, b.querySelector('.held-n').textContent, Math.round(b.querySelector('.held-card').getBoundingClientRect().height)]);
             const pack = document.querySelector('.held .held-pack:not(.held-mat) .pack-img');
             return { held, shown, packH: pack ? Math.round(pack.getBoundingClientRect().height) : null };
@@ -1001,7 +1001,7 @@ async function walk(name) {
     await go('book');
     check(await page.locator('.grid .card').count() === 88 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('forgebook');
-    check(await page.locator('.grid .card').count() === 60, 'the iron stand should open the Forge index');
+    check(await page.locator('.grid .card').count() === 61, 'the iron stand should open the Forge index');
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
@@ -1193,25 +1193,33 @@ async function walk(name) {
     }
     await dg('__dg.store.sync()');
 
-    // ---- the Lake: gone to by the map; the fishing spot at the pier's end, the needle game, the rod by itself,
-    // the fish log, and fish sold from the Items tab
+    // ---- the Lake: gone to by the map; fishing on the pier with no menu (the float, the needle over the water,
+    // the catch popping up), the rod by itself, the fishing shop (bait, rods, fish sold), and the fish log
     {
         await visit('map');
         await page.locator('.map-place[data-place="lake"]').click();
         await page.waitForSelector('.world-ground[src^="assets/lake/ground"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Lake should take the player there'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
         const lake = await page.evaluate(() => ({ scene: window.__dg.ui.scene, places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort(), broken: [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')) }));
-        check(lake.scene === 'lake' && ['chest', 'fishlog', 'map', 'rod'].every((id) => lake.places.includes(id)) && !lake.broken.length, `the Lake should have its rod, fish log, chest and way out, every picture loaded (${JSON.stringify(lake)})`);
+        check(lake.scene === 'lake' && ['chest', 'fishlog', 'fishshop', 'map', 'rod'].every((id) => lake.places.includes(id)) && !lake.broken.length, `the Lake should have its rod, fish log, shop, chest and way out, every picture loaded (${JSON.stringify(lake)})`);
         await shot('lake');
-        await go('rod');
+        // at the rod: its buttons come up on the pier, and no menu opens
+        const toRod = async () => {
+            await leave();
+            await dg('__dg.world.visit("rod")');
+            await page.waitForSelector('.lf-hud', { timeout: 8000 }).catch(() => check(false, 'walking to the rod should bring up the fishing buttons'));
+            await page.waitForTimeout(300);
+        };
+        await toRod();
+        check(await page.locator('.placewrap').isHidden(), 'fishing should open no menu');
         const xp0 = await dg('__dg.store.save.fishing.xp');
         /** Taps when the needle is in the green (or, `miss`, when it is not), as a player would. */
         const tapNeedle = (miss = false) => page.evaluate((miss) => new Promise((done) => {
             const tick = () => {
-                const bar = document.querySelector('.needle-bar');
+                const bar = document.querySelector('.lf-needle');
                 if (!bar) { done(false); return; }
-                const x = parseFloat(document.querySelector('.needle-hand').style.left);
-                const z = document.querySelector('.needle-zone');
+                const x = parseFloat(document.querySelector('.lf-hand').style.left);
+                const z = document.querySelector('.lf-zone');
                 const a = parseFloat(z.style.left);
                 const w = parseFloat(z.style.width);
                 const inside = x > a + w * .3 && x < a + w * .7;
@@ -1220,46 +1228,67 @@ async function walk(name) {
             };
             tick();
         }), miss);
-        await page.locator('.fish-cast-btn').click();
-        await page.waitForSelector('.needle-bar', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite and the needle game'));
+        await page.locator('.lf-cast').click();
+        await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite and the needle over the water'));
         await shot('lake-needle');
-        for (let i = 0; i < 3; i++) { check(await tapNeedle(), `tap ${i + 1} should find the needle game`); await page.waitForTimeout(60); }
-        await page.waitForSelector('.cast-catch', { timeout: 6000 }).catch(() => check(false, 'three taps in the green should land the catch'));
-        const landed = await page.evaluate(() => ({ head: document.querySelector('.cast .head')?.textContent, xp: window.__dg.store.save.fishing.xp, line: document.querySelector('.cast-xp')?.textContent, thing: !!document.querySelector('.cast-catch .card, .cast-thing'), pips: document.querySelectorAll('.needle-pips i.is-on').length }));
-        check(landed.head === 'Caught!' && landed.thing && /^\+\d+ mastery/.test(landed.line || '') && landed.xp > xp0, `the catch should be shown with its mastery (${JSON.stringify(landed)})`);
+        for (let i = 0; i < 3; i++) { check(await tapNeedle(), `tap ${i + 1} should find the needle`); await page.waitForTimeout(60); }
+        await page.waitForSelector('.lf-pop', { timeout: 6000 }).catch(() => check(false, 'three taps in the green should land the catch, popping up over the water'));
+        const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom, needle: !!document.querySelector('.lf-needle') }; });
+        check(/\+\d+ mastery/.test(landed.text || '') && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen with its mastery (${JSON.stringify(landed)})`);
         await shot('lake-caught');
         // a miss: the fish gets away (casts are four seconds apart)
         await page.waitForTimeout(4200);
-        await page.locator('.cast button', { hasText: 'Cast again' }).click();
-        await page.waitForSelector('.needle-bar', { timeout: 8000 }).catch(() => check(false, 'a second cast should get a bite'));
-        check(await tapNeedle(true), 'the needle game should be there to miss');
-        await page.waitForSelector('.cast-water.is-empty', { timeout: 6000 }).catch(() => {});
-        check(await page.evaluate(() => document.querySelector('.cast .head')?.textContent) === 'It got away...', 'a tap outside the green should lose the fish');
-        await page.locator('.cast button', { hasText: 'Done' }).click();
-        // the rod by itself: on at once (nothing fished yet by it), a chip in the top bar with the seconds to the next catch
-        await page.locator('.fish-auto').click();
+        await page.locator('.lf-cast').click();
+        await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a second cast should get a bite'));
+        check(await tapNeedle(true), 'the needle should be there to miss');
+        await page.waitForSelector('.loot-bubble.is-lost', { timeout: 6000 }).catch(() => check(false, 'a tap outside the green should lose the fish'));
+        // the rod by itself: at once (nothing fished by it yet), its countdown on its button and in the top bar
+        await page.locator('.lf-auto').click();
         await page.waitForFunction(() => window.__dg.store.save.fishing.lastAuto > 0, null, { timeout: 8000 }).catch(() => check(false, 'the rod should fish by itself once turned on'));
-        await page.waitForTimeout(300);
-        const rod = await page.evaluate(() => ({ chip: document.querySelector('.boost--rod')?.textContent, next: document.querySelector('.fish-next')?.textContent, on: window.__dg.ui.autoFish.on }));
-        check(rod.on && /^\d+s$/.test(rod.chip || '') && /^Next catch in \d+ s$/.test(rod.next || ''), `the rod fishing by itself should show in the top bar and at the spot (${JSON.stringify(rod)})`);
+        await page.waitForTimeout(1200);
+        const rod = await page.evaluate(() => ({ chip: document.querySelector('.boost--rod')?.textContent, btn: document.querySelector('.lf-auto')?.textContent, on: window.__dg.ui.autoFish.on, pop: document.querySelector('.lf-pop.is-auto')?.innerText }));
+        check(rod.on && /^\d+s$/.test(rod.chip || '') && /^Auto \d:\d\d$/.test(rod.btn || '') && !!rod.pop, `the rod by itself should count down on its button and in the top bar, its catch shown over the water (${JSON.stringify(rod)})`);
         await shot('lake-auto');
-        await page.locator('.fish-auto').click();
-        check(await page.evaluate(() => !window.__dg.ui.autoFish.on && !document.querySelector('.boost--rod')), 'and stop when turned off');
-        // the fish log: eight fish, the caught ones by name; the track of mastery rewards
-        await go('fishlog');
-        const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry').length, known: document.querySelectorAll('.fish-entry:not(.is-unknown)').length, steps: document.querySelectorAll('.fish-step').length, held: Object.values(window.__dg.store.save.index).length, head: document.querySelector('.fishlog .head')?.textContent }));
-        check(log.n === 8 && log.steps === 10 && /^Fish log \d\/8$/.test(log.head || ''), `the fish log should list the eight fish and the mastery track (${JSON.stringify(log)})`);
-        await shot('lake-log');
-        // fish are sold from the Items tab, all at once
-        const fish = await page.evaluate(async () => { const { CARDS } = await import('./js/data/cards.js'); return Object.values(window.__dg.store.save.cards).filter((c) => CARDS[c.id].kind === 'fish').length; });
+        await page.locator('.lf-auto').click();
+        check(await page.waitForFunction(() => !window.__dg.ui.autoFish.on && !document.querySelector('.boost--rod'), null, { timeout: 2500 }).then(() => true, () => false), 'and stop when turned off');
+        // walking away puts the buttons away
+        await go('fishshop');
+        check(await page.locator('.lf-hud').count() === 0, 'the fishing buttons should go when the hero walks away');
+        // the shop: bait (bought, chosen at once), rods (the next one shut by mastery), fish sold
+        const shopBait = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-row')].map((r) => r.dataset.bait));
+        check(shopBait.join() === 'worms,shrimp,lure', `the shop should sell three baits (${shopBait})`);
+        await shot('lake-shop');
+        await page.locator('.shop-row[data-bait="worms"] .btn').first().click();
+        await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
+        await page.locator('.fishshop .seg-b', { hasText: 'Rods' }).click();
+        const rods = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-row')].map((r) => `${r.dataset.rod}:${r.querySelector('.shop-tag')?.textContent || 'buy'}`));
+        check(rods.join() === 'wooden:In use,bamboo:Mastery 10,carbon:Mastery 25,golden:Mastery 40', `the rods: the wooden one in use, the others shut by mastery (${rods})`);
+        await shot('lake-rods');
+        await page.locator('.fishshop .seg-b', { hasText: 'Sell fish' }).click();
+        const fish = await page.locator('.fishshop .shop-row[data-fish]').count();
         if (fish) {
-            await page.evaluate(() => window.__dg.ui.go('chest/items'));
-            await page.waitForSelector('.sell-fish', { timeout: 3000 }).catch(() => check(false, 'held fish should be offered for sale in the Items tab'));
             const coins = await dg('__dg.store.save.coins');
-            await page.locator('.sell-fish button').click();
+            await page.locator('.fishshop .shop-row[data-fish] .btn').first().click();
             await page.waitForFunction((c) => window.__dg.store.save.coins > c, coins, { timeout: 6000 }).catch(() => check(false, 'selling fish should pay coins'));
-            check(await page.locator('.sell-fish').count() === 0, 'and leave no fish');
         } else note('lake: nothing caught was a fish this time');
+        // back at the rod: the bait shows on its button, and a cast uses it up
+        await toRod();
+        check(/1$/.test(await page.locator('.lf-bait').innerText()), 'the bait chosen should show on the pier with how many');
+        await page.waitForTimeout(4200);
+        await page.locator('.lf-cast').click();
+        await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => {});
+        check(await page.evaluate(() => !window.__dg.store.save.fishing.bait.worms && window.__dg.store.save.fishing.use === null), 'a cast should use the bait up');
+        await tapNeedle(true);
+        await page.waitForTimeout(800);
+        // the fish log: every fish, the caught ones by name, no track of rewards to see
+        await go('fishlog');
+        const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry').length, steps: document.querySelectorAll('.fish-step').length, head: document.querySelector('.fishlog .head')?.textContent }));
+        check(log.n === 25 && log.steps === 0 && /^Fish log \d+\/25$/.test(log.head || ''), `the fish log should list the 25 fish and no reward track (${JSON.stringify(log)})`);
+        await shot('lake-log');
+        // the chest's Items: no selling there any more
+        await page.evaluate(() => window.__dg.ui.go('chest/items'));
+        await page.waitForSelector('.items, .chest .panel', { timeout: 3000 }).catch(() => {});
+        check(await page.locator('.sell-fish').count() === 0, 'fish should not be sold from the chest');
         await go('map');
         await page.locator('.map-place[data-place="outpost"]').click();
         await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Lake'));

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7d6d985da1c565619844ccc17c74406f0ab724ef7e6a24e5c751e60daaf0fb4e","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"e504c2597edb735d053718061807896817d57cde6bb4e8c5060ca1c7d879b23b","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -114,7 +114,7 @@ var T = {
     winter: {
       name: "Winter",
       currency: "Snowflakes",
-      gifts: { slots: { outpost: 3, plaza: 4, forest: 8 }, respawnMs: 10 * 60 * 1e3, flakes: [3, 7] },
+      gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4 }, respawnMs: 10 * 60 * 1e3, flakes: [3, 7] },
       boss: 60,
       coinsPer: 3,
       dealPct: 50,
@@ -143,9 +143,7 @@ var T = {
     cocoa: { name: "Hot Cocoa", farmWins: 60 },
     fury: { name: "Fury", ms: 30 * 60 * 1e3, dmgPct: 25 },
     luck: { name: "Lucky Charm", ms: 30 * 60 * 1e3, coinPct: 100 },
-    study: { name: "Study Lamp", ms: 30 * 60 * 1e3, xpPct: 100 },
-    charm: { name: "Forge Charm", upgradePct: 15 }
-    // used on an upgrade at the Forge: its chance + upgradePct
+    study: { name: "Study Lamp", ms: 30 * 60 * 1e3, xpPct: 100 }
   },
   // Fishing at the Lake (js/game/fishing.js). A cast hooks something from `pool` (in how many casts of a
   // hundred): a fish (its rarity by `fish`, then any fish of it), the water's material, a Forge Charm, a
@@ -167,7 +165,22 @@ var T = {
     castMs: 4e3,
     minReelMs: 1500,
     maxReelMs: 12e4,
-    auto: { ms: 2 * 60 * 1e3, rarePct: 50, xpPct: 50 },
+    auto: { rarePct: 50, xpPct: 50 },
+    // the rod fishing by itself (every rods[...].autoMs): rarer catches and XP cut so
+    // Rods, the best one owned is used: bought at the fishing shop once mastery reaches `mastery`. Each widens the
+    // green zone (`zone` points of %), makes rarer fish likelier (x`rare`) and the rod by itself quicker.
+    rods: {
+      wooden: { name: "Wooden Rod", mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1e3 },
+      bamboo: { name: "Bamboo Rod", mastery: 10, price: 2e3, zone: 4, rare: 1.2, autoMs: 105 * 1e3 },
+      carbon: { name: "Carbon Rod", mastery: 25, price: 1e4, zone: 8, rare: 1.5, autoMs: 90 * 1e3 },
+      golden: { name: "Golden Rod", mastery: 40, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3 }
+    },
+    // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
+    bait: {
+      worms: { name: "Worms", price: 5, rare: 1.25 },
+      shrimp: { name: "Shrimp", price: 20, rare: 1.6 },
+      lure: { name: "Golden Lure", price: 80, rare: 2.5 }
+    },
     xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
     xpOther: 10,
     xpBase: 50,
@@ -177,14 +190,14 @@ var T = {
     zonePerLevel: 0.3,
     track: {
       5: { packs: { starter: 1 } },
-      10: { items: { charm: 2 } },
+      10: { cards: { forge_charm: 2 } },
       15: { packs: { beginner: 1 } },
       20: { packs: { materials: 2 } },
-      25: { items: { charm: 3 } },
+      25: { cards: { forge_charm: 3 } },
       30: { packs: { advanced: 1 } },
       35: { packs: { mutated: 1 } },
       40: { packs: { advanced: 2 } },
-      45: { items: { charm: 5 } },
+      45: { cards: { forge_charm: 5 } },
       50: { packs: { mutated_advanced: 1 } }
     }
   },
@@ -193,7 +206,10 @@ var T = {
   // in steps of five) and one material of the item's element (any material for one that fits every
   // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
   // Charm adds to it. A try that fails costs what was paid, and the item keeps its +.
+  // (charm: the Forge Charm card, used up on an upgrade: its chance + charmPct)
   upgrade: {
+    charm: "forge_charm",
+    charmPct: 15,
     max: 10,
     pct: { equipment: 15, blessing: 4 },
     first: 100,
@@ -291,7 +307,7 @@ var T = {
     junk: { pct: 40, perLevel: 2, min: 4 },
     pack: { pct: 6, perLevel: 0.3, min: 0.5 },
     charm: { pct: 8, perLevel: 0.4, min: 1 },
-    // a Forge Charm (T.items.charm), by the same level gap
+    // a Forge Charm card (T.upgrade.charm), by the same level gap
     packs: [{ below: 12, pack: "starter" }, { below: 25, pack: "beginner" }, { below: Infinity, pack: "advanced" }],
     xpWins: 3,
     // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
@@ -338,7 +354,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, catchUp: 5, forest: 5, lake: 7, advanced: 10, forge: 15 }
+    unlocks: { beginner: 4, catchUp: 5, forest: 5, advanced: 10, lake: 10, forge: 15 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
@@ -1519,14 +1535,35 @@ var LIST = [
   // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
   equipment("elemental_totem", "Elemental Totem", "any", { damage: 5, health: 12 }, "rare"),
   // ---------------------------------------------------------------- fish (the Lake: js/game/fishing.js)
+  // five of each rarity
   fish("minnow", "Minnow", "common", 10),
   fish("perch", "Perch", "common", 12),
+  fish("bluegill", "Bluegill", "common", 11),
+  fish("roach", "Roach", "common", 9),
+  fish("smelt", "Smelt", "common", 13),
   fish("trout", "Rainbow Trout", "basic", 22),
   fish("carp", "Carp", "basic", 25),
+  fish("bass", "Largemouth Bass", "basic", 28),
+  fish("bream", "Bream", "basic", 20),
+  fish("tench", "Tench", "basic", 24),
   fish("catfish", "Catfish", "uncommon", 50),
   fish("salmon", "Salmon", "uncommon", 55),
+  fish("eel", "Eel", "uncommon", 48),
+  fish("zander", "Zander", "uncommon", 60),
+  fish("koi", "Koi", "uncommon", 65),
   fish("sturgeon", "Sturgeon", "rare", 140),
+  fish("muskie", "Muskellunge", "rare", 160),
+  fish("mahseer", "Mahseer", "rare", 150),
+  fish("golden_trout", "Golden Trout", "rare", 130),
+  fish("paddlefish", "Paddlefish", "rare", 175),
   fish("arapaima", "Arapaima", "superior", 450),
+  fish("alligator_gar", "Alligator Gar", "superior", 480),
+  fish("taimen", "Taimen", "superior", 420),
+  fish("tigerfish", "Tigerfish", "superior", 500),
+  fish("sawfish", "Sawfish", "superior", 550),
+  // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
+  // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
+  material("forge_charm", "Forge Charm", "any", "uncommon"),
   // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
   // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.
   edition(material("candy_cane", "Candy Cane", "any", "event"), "First Winter"),
@@ -1715,7 +1752,7 @@ var upgradeOf = (card) => isUpgradable(card) && Number.isInteger(card.u) ? card.
 function upgradeChance(to, charm = false) {
   const U = T.upgrade;
   const base = U.first - (U.first - U.last) * (to - 1) / (U.max - 1);
-  return Math.min(100, base + (charm ? T.items.charm.upgradePct : 0));
+  return Math.min(100, base + (charm ? T.upgrade.charmPct : 0));
 }
 function upgradeCost(card) {
   const to = upgradeOf(card) + 1;
@@ -1907,10 +1944,10 @@ function profileOf(save) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 17;
+var SAVE_VERSION = 18;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
-var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0 });
+var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null });
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -1946,6 +1983,8 @@ function newSave(seed, now) {
     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
     items: {},
     // things to use up (T.items): id -> how many
+    owed: {},
+    // cards the server still has to give (card id -> how many): it does at the next request
     boosts: {},
     // boosts that were used: id -> { from, until } (ms)
     hat: null,
@@ -2037,6 +2076,11 @@ var MIGRATIONS = {
   // 14 -> 15: the places opened. A save from before did not keep them: those the save shows were used
   // count as opened (the chest with cards in it, the cave with a stage won, ...); the rest get the sparkle.
   14: (s) => ({ ...s, v: 15, seen: usedPlaces(s) }),
+  // 17 -> 18: rods and bait at the Lake; the Forge Charm is a card now (the ones held are owed as cards)
+  17: (s) => {
+    const { charm = 0, ...items } = s.items || {};
+    return { ...s, v: 18, items, owed: charm > 0 ? { forge_charm: charm } : {}, fishing: { ...s.fishing, rod: "wooden", bait: {}, use: null } };
+  },
   // 16 -> 17: fishing at the Lake
   16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
   // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
@@ -2163,14 +2207,21 @@ function validate(save) {
     const f = isObj(save.fishing) ? save.fishing : {};
     const whole2 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
     const p = f.pending;
-    const okCatch = (c) => isObj(c) && typeof c.rarity === "string" && (c.kind === "card" ? !!CARDS[c.id] : c.kind === "charm" || c.kind === "pack" && !!T.packs[c.pack]);
+    const okCatch = (c) => isObj(c) && typeof c.rarity === "string" && (c.kind === "card" ? !!CARDS[c.id] : c.kind === "pack" && !!T.packs[c.pack]);
     save.fishing = {
       xp: whole2(f.xp),
       casts: whole2(f.casts),
       lastCast: whole2(f.lastCast),
       lastAuto: whole2(f.lastAuto),
-      pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null
+      pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
+      rod: T.fishing.rods[f.rod] ? f.rod : "wooden",
+      bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0))
     };
+    save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
+  }
+  {
+    const o = isObj(save.owed) ? save.owed : {};
+    save.owed = Object.fromEntries(Object.entries(o).filter(([id, n]) => CARDS[id] && Number.isInteger(n) && n > 0 && n <= 1e4));
   }
   save.seen = [...new Set((Array.isArray(save.seen) ? save.seen : []).filter((id) => typeof id === "string" && PLACE_ID.test(id)))].slice(0, T.seenMax);
   const got = isObj(adv.got) ? adv.got : {};
@@ -2860,10 +2911,10 @@ function forestFight({ save, wild, unit, no, serials, given = null, now }) {
   out.coins = Math.round(F2.coinBase + F2.coinPerLevel * wild.level);
   if (rng.next() * 100 < fallingPct(F2.junk, over)) out.junk.push(materialOf(CARDS[wild.id].element));
   if (rng.next() * 100 < fallingPct(F2.pack, over)) out.pack = F2.packs.find((p) => wild.level < p.below).pack;
-  const giver = serialGiver(serials, given);
-  out.cards = out.junk.map((id) => mint(id, rng, giver.next(countOf(id)), now));
-  out.serials = giver.counters;
   out.charm = makeRng(hashSeed(save.seed, "forest-charm", no)).next() * 100 < fallingPct(F2.charm, over);
+  const giver = serialGiver(serials, given);
+  out.cards = [...out.junk, ...out.charm ? [T.upgrade.charm] : []].map((id) => mint(id, rng, giver.next(countOf(id)), now));
+  out.serials = giver.counters;
   return out;
 }
 var forestCounts = (args) => forestFight({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
@@ -2927,7 +2978,8 @@ var bossCounts = (args) => bossLoot({ ...args, serials: {}, given: null, now: 0 
 var GIFT_SPOTS = {
   outpost: [[74, 102], [94, 102], [118, 90], [130, 106], [166, 106], [86, 150], [90, 126], [118, 146], [146, 154], [158, 178], [170, 162], [78, 222], [130, 222]],
   plaza: [[134, 110], [206, 118], [134, 138], [170, 150], [234, 138], [262, 134], [122, 166], [170, 182], [230, 170], [254, 194], [278, 162], [162, 210], [170, 238], [238, 226], [114, 278], [134, 254], [178, 270], [222, 270], [262, 254], [286, 270], [154, 290], [174, 310], [234, 302], [262, 302]],
-  forest: [[658, 74], [446, 86], [782, 98], [346, 146], [426, 126], [562, 134], [854, 142], [314, 182], [374, 182], [502, 194], [566, 194], [654, 198], [242, 238], [414, 238], [730, 214], [774, 206], [814, 230], [858, 238], [322, 270], [370, 254], [578, 242], [698, 274], [898, 266], [166, 314], [258, 318], [378, 298], [770, 294], [846, 282], [918, 310], [982, 290], [1054, 314], [302, 326], [558, 322], [626, 330], [678, 330], [874, 342], [202, 386], [266, 398], [306, 378], [450, 374], [570, 378], [690, 390], [730, 362], [838, 374], [898, 382], [946, 378], [166, 422], [302, 430], [354, 422], [402, 426], [514, 406], [750, 418], [802, 430], [890, 430], [970, 438], [1006, 406], [1062, 414], [1106, 410], [118, 466], [218, 446], [414, 470], [462, 446], [586, 442], [642, 442], [694, 466], [850, 466], [1006, 466], [166, 482], [250, 510], [354, 498], [458, 490], [538, 490], [906, 494], [1002, 510], [154, 550], [458, 554], [530, 546], [742, 526], [802, 522], [1002, 558], [1142, 554], [1202, 534], [138, 594], [238, 566], [422, 586], [714, 590], [754, 570], [814, 586], [862, 586], [962, 578], [1042, 578], [1086, 574], [186, 614], [546, 602], [654, 622], [726, 638], [994, 614], [1066, 626], [154, 666], [210, 678], [262, 678], [298, 642], [498, 646], [570, 662], [678, 666], [898, 654], [942, 646], [1150, 646], [302, 698], [658, 710], [838, 718], [914, 706], [982, 690], [214, 734], [338, 738], [946, 746], [1026, 750], [398, 770], [514, 790], [646, 762], [862, 774], [962, 790], [194, 814], [338, 802], [450, 802], [482, 838], [762, 802], [838, 826], [998, 818], [1050, 802], [350, 858], [398, 858], [570, 866], [662, 854], [722, 858], [1026, 878], [434, 914], [498, 910], [546, 906], [638, 902], [726, 918], [806, 898], [462, 954], [602, 950], [662, 954], [802, 954], [946, 922], [590, 998], [734, 966], [538, 1002]]
+  forest: [[658, 74], [446, 86], [782, 98], [346, 146], [426, 126], [562, 134], [854, 142], [314, 182], [374, 182], [502, 194], [566, 194], [654, 198], [242, 238], [414, 238], [730, 214], [774, 206], [814, 230], [858, 238], [322, 270], [370, 254], [578, 242], [698, 274], [898, 266], [166, 314], [258, 318], [378, 298], [770, 294], [846, 282], [918, 310], [982, 290], [1054, 314], [302, 326], [558, 322], [626, 330], [678, 330], [874, 342], [202, 386], [266, 398], [306, 378], [450, 374], [570, 378], [690, 390], [730, 362], [838, 374], [898, 382], [946, 378], [166, 422], [302, 430], [354, 422], [402, 426], [514, 406], [750, 418], [802, 430], [890, 430], [970, 438], [1006, 406], [1062, 414], [1106, 410], [118, 466], [218, 446], [414, 470], [462, 446], [586, 442], [642, 442], [694, 466], [850, 466], [1006, 466], [166, 482], [250, 510], [354, 498], [458, 490], [538, 490], [906, 494], [1002, 510], [154, 550], [458, 554], [530, 546], [742, 526], [802, 522], [1002, 558], [1142, 554], [1202, 534], [138, 594], [238, 566], [422, 586], [714, 590], [754, 570], [814, 586], [862, 586], [962, 578], [1042, 578], [1086, 574], [186, 614], [546, 602], [654, 622], [726, 638], [994, 614], [1066, 626], [154, 666], [210, 678], [262, 678], [298, 642], [498, 646], [570, 662], [678, 666], [898, 654], [942, 646], [1150, 646], [302, 698], [658, 710], [838, 718], [914, 706], [982, 690], [214, 734], [338, 738], [946, 746], [1026, 750], [398, 770], [514, 790], [646, 762], [862, 774], [962, 790], [194, 814], [338, 802], [450, 802], [482, 838], [762, 802], [838, 826], [998, 818], [1050, 802], [350, 858], [398, 858], [570, 866], [662, 854], [722, 858], [1026, 878], [434, 914], [498, 910], [546, 906], [638, 902], [726, 918], [806, 898], [462, 954], [602, 950], [662, 954], [802, 954], [946, 922], [590, 998], [734, 966], [538, 1002]],
+  lake: [[202, 166], [46, 214], [78, 234], [198, 202], [198, 234], [314, 234], [350, 222], [38, 274], [66, 258], [102, 246], [130, 250], [182, 258], [214, 258], [286, 246], [106, 290], [134, 314], [170, 310], [182, 286], [218, 290], [270, 318], [274, 290], [350, 282], [62, 322], [90, 322], [334, 322]]
 };
 
 // js/game/event.js
@@ -3002,10 +3054,19 @@ function masteryInfo(xp) {
 }
 var masteryLevel = (xp) => masteryInfo(xp).level;
 var trackBetween = (from, to) => Object.entries(F().track).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to);
+var rodOf = (save) => {
+  const id = T.fishing.rods[save?.fishing?.rod] ? save.fishing.rod : "wooden";
+  return { id, ...T.fishing.rods[id] };
+};
+var ROD_IDS = Object.keys(T.fishing.rods);
+var baitOf = (save) => {
+  const b = save?.fishing?.use;
+  return b && T.fishing.bait[b] && save.fishing.bait?.[b] > 0 ? b : null;
+};
 var perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
 var RARE = /* @__PURE__ */ new Set(["uncommon", "rare", "superior"]);
-function fishOdds(level, auto = false) {
-  const k = perksOf(level).rare * (auto ? F().auto.rarePct / 100 : 1);
+function fishOdds(level, auto = false, more = 1) {
+  const k = perksOf(level).rare * (auto ? F().auto.rarePct / 100 : 1) * more;
   const w = Object.entries(F().fish).filter(([r]) => FISH[r]?.length).map(([r, n]) => [r, RARE.has(r) ? n * k : n]);
   const all = w.reduce((a, [, n]) => a + n, 0);
   return w.map(([r, n]) => [r, n * 100 / all]);
@@ -3016,12 +3077,12 @@ function poolOdds(auto = false) {
   const all = w.reduce((a, [, n]) => a + n, 0);
   return w.map(([kind, n]) => [kind, n * 100 / all]);
 }
-function rollCatch(seed, no, level = 1, auto = false) {
+function rollCatch(seed, no, level = 1, auto = false, more = 1) {
   const rng = makeRng(hashSeed(seed, "fish", no));
   const pool = poolOdds(auto);
   const kind = pool[rng.weighted(pool.map(([, n]) => n))][0];
   if (kind === "fish") {
-    const odds = fishOdds(level, auto);
+    const odds = fishOdds(level, auto, more);
     const rarity = odds[rng.weighted(odds.map(([, n]) => n))][0];
     return { kind: "card", id: rng.pick(FISH[rarity]), rarity };
   }
@@ -3031,12 +3092,20 @@ function rollCatch(seed, no, level = 1, auto = false) {
     return { kind: "card", id: rng.pick(WATER_CREATURES[rarity]), rarity };
   }
   if (kind === "junk") return { kind: "card", id: WATER_MATERIAL, rarity: "junk" };
-  if (kind === "charm") return { kind: "charm", rarity: "junk" };
+  if (kind === "charm") return { kind: "card", id: T.upgrade.charm, rarity: "junk" };
   return { kind: "pack", pack: F().pack, rarity: "junk" };
 }
 function catchXp(c, auto = false) {
   const base = c.kind === "card" && CARDS[c.id].kind === "fish" ? F().xp[c.rarity] ?? F().xpOther : F().xpOther;
   return Math.round(base * (auto ? F().auto.xpPct / 100 : 1));
+}
+function catchCards(save, c, auto = false) {
+  const out = c.kind === "card" ? [c.id] : [];
+  const xp = save.fishing.xp;
+  for (const r of trackBetween(masteryLevel(xp), masteryLevel(xp + catchXp(c, auto)))) {
+    for (const [id, n] of Object.entries(r.cards || {})) for (let i = 0; i < n; i++) out.push(id);
+  }
+  return out;
 }
 
 // js/game/ops.js
@@ -3176,27 +3245,26 @@ function mintPlan(save, op, now = 0) {
     return boss && Number.isInteger(op.attempt) ? bossCounts({ save, boss, attempt: op.attempt }) : [];
   }
   if (op.type === "fishReel") {
-    const c = save.fishing?.pending?.catch;
-    return op.hits === T.fishing.hits && c?.kind === "card" ? [countOf(c.id)] : [];
+    const p = save.fishing?.pending;
+    return p && op.hits === T.fishing.hits && now - p.at <= T.fishing.maxReelMs ? catchCards(save, p.catch).map((id) => countOf(id)) : [];
   }
-  if (op.type === "fishAuto") {
-    const c = save.fishing && rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true);
-    return c?.kind === "card" ? [countOf(c.id)] : [];
-  }
+  if (op.type === "fishAuto") return save.fishing ? catchCards(save, autoCatch(save), true).map((id) => countOf(id)) : [];
+  if (op.type === "payOwed") return owedList(save).map((id) => countOf(id));
   return [];
 }
+var autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare);
+var owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
 function landCatch(s, c, { auto, given, now, cast }) {
-  const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null, charm: false };
-  if (c.kind === "card") {
+  const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null };
+  const ids = catchCards(s, c, auto);
+  if (ids.length) {
     const rng = makeRng(hashSeed(s.seed, "fish-mint", cast));
     const giver = serialGiver(s.serials, given);
-    const card = mint(c.id, rng, giver.next(countOf(c.id)), now);
+    const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
     s.serials = giver.counters;
-    out.cards = addCards(s, [card], now);
-  } else if (c.kind === "charm") {
-    s.items.charm = (s.items.charm || 0) + 1;
-    out.charm = true;
-  } else {
+    out.cards = addCards(s, cards, now);
+  }
+  if (c.kind === "pack") {
     s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
     out.pack = c.pack;
   }
@@ -3348,10 +3416,11 @@ function run2(s, op, ctx) {
       const mat = upgradeMaterial(s, cost.element);
       if (!mat) throw new Error(cost.element === "any" ? "You need a material." : `You need a material of ${T.elementNames[cost.element].toLowerCase()}.`);
       const charm = op.charm === true;
-      if (charm && !(s.items.charm > 0)) throw new Error("You have no Forge Charm.");
+      const charmCard = charm ? Object.values(s.cards).filter((c) => c.id === T.upgrade.charm).sort((a, b) => a.at - b.at || a.n - b.n)[0] : null;
+      if (charm && !charmCard) throw new Error("You have no Forge Charm.");
       s.coins -= cost.coins;
       delete s.cards[uidOf(mat)];
-      if (charm && --s.items.charm <= 0) delete s.items.charm;
+      if (charmCard) delete s.cards[uidOf(charmCard)];
       const chance = upgradeChance(cost.to, charm);
       const rng = makeRng(hashSeed(s.seed, "upgrade", s.counters.upgrade));
       s.counters.upgrade += 1;
@@ -3362,17 +3431,23 @@ function run2(s, op, ctx) {
     }
     // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
     // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come
-    // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every auto.ms.
+    // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every rod's autoMs.
+    // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
     case "fishCast": {
       if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
       const F2 = T.fishing;
       if (ctx.now - s.fishing.lastCast < F2.castMs) throw new Error("Wait a moment before casting again.");
+      const bait = baitOf(s);
+      if (bait && --s.fishing.bait[bait] <= 0) {
+        delete s.fishing.bait[bait];
+        s.fishing.use = null;
+      }
       const no = s.fishing.casts;
-      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false);
+      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F2.bait[bait].rare : 1));
       s.fishing.casts = no + 1;
       s.fishing.lastCast = ctx.now;
       s.fishing.pending = { no, at: ctx.now, catch: c };
-      return { no, rarity: c.rarity };
+      return { no, rarity: c.rarity, bait };
     }
     case "fishReel": {
       const p = s.fishing.pending;
@@ -3387,11 +3462,52 @@ function run2(s, op, ctx) {
     }
     case "fishAuto": {
       if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
-      if (ctx.now - s.fishing.lastAuto < T.fishing.auto.ms) throw new Error("The rod is still waiting for a bite.");
+      if (ctx.now - s.fishing.lastAuto < rodOf(s).autoMs) throw new Error("The rod is still waiting for a bite.");
       const no = s.fishing.casts;
+      const c = autoCatch(s);
       s.fishing.casts = no + 1;
       s.fishing.lastAuto = ctx.now;
-      return { ...landCatch(s, rollCatch(s.seed, no, masteryLevel(s.fishing.xp), true), { auto: true, given: op.serials || null, now: ctx.now, cast: no }), auto: true };
+      return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no }), auto: true };
+    }
+    // The fishing shop: a better rod (the mastery it needs, its price; never a worse one than owned),
+    // bait (`n` of a kind), and which bait the next casts use (null: none).
+    case "buyRod": {
+      const rod = T.fishing.rods[op.rod];
+      if (!rod || !isOpen(s, "lake")) throw new Error("There is no such rod.");
+      if (ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(rodOf(s).id)) throw new Error("You have that rod or a better one.");
+      if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing mastery ${rod.mastery} first.`);
+      if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
+      s.coins -= rod.price;
+      s.fishing.rod = op.rod;
+      return { rod: op.rod, coins: rod.price };
+    }
+    case "buyBait": {
+      const bait = T.fishing.bait[op.bait];
+      const n = op.n ?? 1;
+      if (!bait || !isOpen(s, "lake")) throw new Error("There is no such bait.");
+      if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error("That is not a number of bait.");
+      if (s.coins < bait.price * n) throw new Error(`You need ${bait.price * n - s.coins} more coins.`);
+      s.coins -= bait.price * n;
+      s.fishing.bait[op.bait] = (s.fishing.bait[op.bait] || 0) + n;
+      if (!baitOf(s)) s.fishing.use = op.bait;
+      return { bait: op.bait, n, coins: bait.price * n };
+    }
+    case "setBait": {
+      if (op.bait != null && !(s.fishing.bait[op.bait] > 0)) throw new Error("You have none of that bait.");
+      s.fishing.use = op.bait ?? null;
+      return {};
+    }
+    // Cards the save is owed (what used to be counted and is a card now): the server gives them
+    // as soon as it sees them, numbered like any other.
+    case "payOwed": {
+      const ids = owedList(s);
+      if (!ids.length) return { cards: [] };
+      const rng = makeRng(hashSeed(s.seed, "owed", s.counters.pack));
+      const giver = serialGiver(s.serials, op.serials || null);
+      const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), ctx.now));
+      s.serials = giver.counters;
+      s.owed = {};
+      return { cards: addCards(s, cards, ctx.now) };
     }
     // Sells every fish of a design (`id`), or every fish held (no id), for their price.
     case "sellFish": {
@@ -3542,10 +3658,7 @@ function run2(s, op, ctx) {
         s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
         out.pack = f.pack;
       }
-      if (f.charm) {
-        s.items.charm = (s.items.charm || 0) + 1;
-        out.charm = true;
-      }
+      out.charm = f.charm;
       out.cards = addCards(s, f.cards, ctx.now);
       out.player = gainPlayerXp(s, study(s, winXp.hand(f.stage), ctx.now));
       out.xp = forestXp(s, f.stage, T.forest.xpWins, ctx.now);
@@ -3707,7 +3820,6 @@ function run2(s, op, ctx) {
       if (!def) throw new Error("There is no such thing.");
       if (!(s.items[op.item] > 0)) throw new Error(`You have no ${def.name}.`);
       let out = { item: op.item };
-      if (def.upgradePct) throw new Error(`A ${def.name} is used on an upgrade at the Forge.`);
       if (def.ms) {
         const b = s.boosts[op.item];
         const running = b && b.until > ctx.now;
@@ -3773,9 +3885,12 @@ var MOVES = {
   fishCast: [],
   fishReel: ["hits"],
   fishAuto: [],
-  sellFish: ["id"]
+  sellFish: ["id"],
+  buyRod: ["rod"],
+  buyBait: ["bait", "n"],
+  setBait: ["bait"]
 };
-var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim", "eventBuy", "fishReel", "fishAuto"];
+var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim", "eventBuy", "fishReel", "fishAuto", "payOwed"];
 var MAX_MOVES = 400;
 var MINT_MAX = 12;
 var dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);
@@ -3796,6 +3911,10 @@ async function play({ user, ops, db, now, seed }) {
     if (row.data?.v < OWN_COUNTS) save = await recount(save, user, db);
     const ctx = { now, dateKey: dateKeyOf(now) };
     save = applyOp(save, { type: "tick", wall: now, visible: true, exact: true }, ctx).save;
+    if (Object.keys(save.owed || {}).length) {
+      const counts = mintPlan(save, { type: "payOwed" }, now);
+      save = applyOp(save, { type: "payOwed", serials: await db.mint(user, counts) }, ctx).save;
+    }
     const results = [];
     for (const raw of ops) {
       if (raw?.type === "restart") {

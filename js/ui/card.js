@@ -113,6 +113,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         );
     } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, 'Fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
+    } else if (plain && def.id === T.upgrade.charm) {
+        body.append(h('div', { class: 'card-line' }, 'Charm'), h('div', { class: 'card-line card-line--soft' }, `Upgrade +${T.upgrade.charmPct}%`));
     } else if (plain) {
         body.append(h('div', { class: 'card-line' }, 'Material'), h('div', { class: 'card-line card-line--soft' }, 'For crafting'));
     } else {
@@ -196,6 +198,8 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
             def.stats.health ? h('div', { class: 'card-stats' }, stat('hp', 'Health', `+${range('health')}`)) : null,
             h('div', { class: 'card-line' }, 'Equipment'),
         ]);
+    } else if (def.id === T.upgrade.charm) {
+        body.append(h('div', { class: 'card-line' }, 'Charm'), h('div', { class: 'card-line card-line--soft' }, `Upgrade +${T.upgrade.charmPct}%`));
     } else if (def.kind === 'material') {
         body.append(h('div', { class: 'card-line' }, 'Material'), h('div', { class: 'card-line card-line--soft' }, 'For crafting'));
     } else if (def.kind === 'fish') {

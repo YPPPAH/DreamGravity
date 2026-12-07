@@ -19,7 +19,7 @@ import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, catchUpTop, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury } from './event.js';
-import { rollCatch, masteryLevel, catchXp, trackBetween } from './fishing.js';
+import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, ROD_IDS } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -222,32 +222,35 @@ export function mintPlan(save, op, now = 0) {
         return boss && Number.isInteger(op.attempt) ? bossCounts({ save, boss, attempt: op.attempt }) : [];
     }
     if (op.type === 'fishReel') {
-        const c = save.fishing?.pending?.catch;
-        return op.hits === T.fishing.hits && c?.kind === 'card' ? [countOf(c.id)] : [];
+        const p = save.fishing?.pending;
+        return p && op.hits === T.fishing.hits && now - p.at <= T.fishing.maxReelMs ? catchCards(save, p.catch).map((id) => countOf(id)) : [];
     }
-    if (op.type === 'fishAuto') {
-        const c = save.fishing && rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true);
-        return c?.kind === 'card' ? [countOf(c.id)] : [];
-    }
+    if (op.type === 'fishAuto') return save.fishing ? catchCards(save, autoCatch(save), true).map((id) => countOf(id)) : [];
+    if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     return [];
 }
 
+/** What the rod fishing by itself lands next. */
+const autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare);
+/** The cards a save is owed (s.owed: { id: n }), one id each, in a fixed order. */
+const owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
+
 /**
- * Gives a catch (rollCatch) to the save: a card (minted, numbered by `given`), a Forge Charm or a pack,
- * and its mastery XP, with what reaching a level on the track gives. @returns what the page shows
+ * Gives a catch (rollCatch) to the save: a card or a pack, its mastery XP, and what reaching a level on the
+ * track gives. The cards (the catch's, then the track's: catchCards) are numbered by `given`.
+ * @returns what the page shows: { caught, kind, rarity, cards (the catch's first), pack, xp, level, levelUp, rewards }
  */
 function landCatch(s, c, { auto, given, now, cast }) {
-    const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null, charm: false };
-    if (c.kind === 'card') {
+    const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null };
+    const ids = catchCards(s, c, auto);
+    if (ids.length) {
         const rng = makeRng(hashSeed(s.seed, 'fish-mint', cast));
         const giver = serialGiver(s.serials, given);
-        const card = mint(c.id, rng, giver.next(countOf(c.id)), now);
+        const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
         s.serials = giver.counters;
-        out.cards = addCards(s, [card], now);
-    } else if (c.kind === 'charm') {
-        s.items.charm = (s.items.charm || 0) + 1;
-        out.charm = true;
-    } else {
+        out.cards = addCards(s, cards, now);
+    }
+    if (c.kind === 'pack') {
         s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
         out.pack = c.pack;
     }
@@ -423,10 +426,12 @@ function run(s, op, ctx) {
             const mat = upgradeMaterial(s, cost.element);
             if (!mat) throw new Error(cost.element === 'any' ? 'You need a material.' : `You need a material of ${T.elementNames[cost.element].toLowerCase()}.`);
             const charm = op.charm === true;
-            if (charm && !(s.items.charm > 0)) throw new Error('You have no Forge Charm.');
+            // (the oldest Forge Charm card is used up)
+            const charmCard = charm ? Object.values(s.cards).filter((c) => c.id === T.upgrade.charm).sort((a, b) => a.at - b.at || a.n - b.n)[0] : null;
+            if (charm && !charmCard) throw new Error('You have no Forge Charm.');
             s.coins -= cost.coins;
             delete s.cards[uidOf(mat)];
-            if (charm && --s.items.charm <= 0) delete s.items.charm;
+            if (charmCard) delete s.cards[uidOf(charmCard)];
             const chance = upgradeChance(cost.to, charm);
             const rng = makeRng(hashSeed(s.seed, 'upgrade', s.counters.upgrade));
             s.counters.upgrade += 1;
@@ -437,17 +442,20 @@ function run(s, op, ctx) {
         }
         // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
         // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come
-        // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every auto.ms.
+        // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every rod's autoMs.
+        // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
         case 'fishCast': {
             if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
             const F = T.fishing;
             if (ctx.now - s.fishing.lastCast < F.castMs) throw new Error('Wait a moment before casting again.');
+            const bait = baitOf(s);
+            if (bait && --s.fishing.bait[bait] <= 0) { delete s.fishing.bait[bait]; s.fishing.use = null; }
             const no = s.fishing.casts;
-            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false);
+            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1));
             s.fishing.casts = no + 1;
             s.fishing.lastCast = ctx.now;
             s.fishing.pending = { no, at: ctx.now, catch: c };
-            return { no, rarity: c.rarity };
+            return { no, rarity: c.rarity, bait };
         }
         case 'fishReel': {
             const p = s.fishing.pending;
@@ -462,11 +470,52 @@ function run(s, op, ctx) {
         }
         case 'fishAuto': {
             if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
-            if (ctx.now - s.fishing.lastAuto < T.fishing.auto.ms) throw new Error('The rod is still waiting for a bite.');
+            if (ctx.now - s.fishing.lastAuto < rodOf(s).autoMs) throw new Error('The rod is still waiting for a bite.');
             const no = s.fishing.casts;
+            const c = autoCatch(s);
             s.fishing.casts = no + 1;
             s.fishing.lastAuto = ctx.now;
-            return { ...landCatch(s, rollCatch(s.seed, no, masteryLevel(s.fishing.xp), true), { auto: true, given: op.serials || null, now: ctx.now, cast: no }), auto: true };
+            return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no }), auto: true };
+        }
+        // The fishing shop: a better rod (the mastery it needs, its price; never a worse one than owned),
+        // bait (`n` of a kind), and which bait the next casts use (null: none).
+        case 'buyRod': {
+            const rod = T.fishing.rods[op.rod];
+            if (!rod || !isOpen(s, 'lake')) throw new Error('There is no such rod.');
+            if (ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(rodOf(s).id)) throw new Error('You have that rod or a better one.');
+            if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing mastery ${rod.mastery} first.`);
+            if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
+            s.coins -= rod.price;
+            s.fishing.rod = op.rod;
+            return { rod: op.rod, coins: rod.price };
+        }
+        case 'buyBait': {
+            const bait = T.fishing.bait[op.bait];
+            const n = op.n ?? 1;
+            if (!bait || !isOpen(s, 'lake')) throw new Error('There is no such bait.');
+            if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error('That is not a number of bait.');
+            if (s.coins < bait.price * n) throw new Error(`You need ${bait.price * n - s.coins} more coins.`);
+            s.coins -= bait.price * n;
+            s.fishing.bait[op.bait] = (s.fishing.bait[op.bait] || 0) + n;
+            if (!baitOf(s)) s.fishing.use = op.bait;            // (bought with none chosen: it is used from now on)
+            return { bait: op.bait, n, coins: bait.price * n };
+        }
+        case 'setBait': {
+            if (op.bait != null && !(s.fishing.bait[op.bait] > 0)) throw new Error('You have none of that bait.');
+            s.fishing.use = op.bait ?? null;
+            return {};
+        }
+        // Cards the save is owed (what used to be counted and is a card now): the server gives them
+        // as soon as it sees them, numbered like any other.
+        case 'payOwed': {
+            const ids = owedList(s);
+            if (!ids.length) return { cards: [] };
+            const rng = makeRng(hashSeed(s.seed, 'owed', s.counters.pack));
+            const giver = serialGiver(s.serials, op.serials || null);
+            const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), ctx.now));
+            s.serials = giver.counters;
+            s.owed = {};
+            return { cards: addCards(s, cards, ctx.now) };
         }
         // Sells every fish of a design (`id`), or every fish held (no id), for their price.
         case 'sellFish': {
@@ -612,10 +661,7 @@ function run(s, op, ctx) {
                 s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
                 out.pack = f.pack;
             }
-            if (f.charm) {
-                s.items.charm = (s.items.charm || 0) + 1;
-                out.charm = true;
-            }
+            out.charm = f.charm;                   // (its card is among f.cards)
             out.cards = addCards(s, f.cards, ctx.now);
             out.player = gainPlayerXp(s, study(s, winXp.hand(f.stage), ctx.now));
             out.xp = forestXp(s, f.stage, T.forest.xpWins, ctx.now);
@@ -773,7 +819,6 @@ function run(s, op, ctx) {
             if (!def) throw new Error('There is no such thing.');
             if (!(s.items[op.item] > 0)) throw new Error(`You have no ${def.name}.`);
             let out = { item: op.item };
-            if (def.upgradePct) throw new Error(`A ${def.name} is used on an upgrade at the Forge.`);
             if (def.ms) {
                 const b = s.boosts[op.item];
                 const running = b && b.until > ctx.now;

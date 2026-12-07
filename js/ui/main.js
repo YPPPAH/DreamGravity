@@ -16,6 +16,7 @@ import { createWorld } from './world.js';
 import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
 import { autoFishing } from './autofish.js';
+import { createLakeFishing } from './lakefish.js';
 import { createGifts } from './gifts.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
@@ -228,6 +229,7 @@ function start(save, backend) {
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
+            else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(); }      // (fishing is done on the pier, not in a menu)
             else ui.go(id);
         },
         onGo: (x, y, run) => lobby.go(x, y, run),
@@ -254,6 +256,7 @@ function start(save, backend) {
             world.setAway(lobby.away);
             lobby.setRoom(id, world.hero.x, world.hero.y);
             forest.setHere(id === 'forest');
+            lakeFish.setHere(id === 'lake');
             gifts.setScene(id);
             world.setPlayers(lobby.players);
             outpost();
@@ -299,7 +302,8 @@ function start(save, backend) {
     const forest = createForest({ ui, world: () => world, lobby });
     // a boss out in the Forest: told to the player wherever they are
     // the rod that fishes by itself, while the game is open (turned on at the Lake's fishing spot)
-    ui.autoFish = autoFishing({ ui, store });
+    ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) });
+    const lakeFish = createLakeFishing({ ui, store, world: () => world });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby });
@@ -408,6 +412,7 @@ function start(save, backend) {
 
     function outpost() {
         world.update(placesNow());
+        lakeFish.refresh();
         world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
         world.setRing(ringOf(store.save));
         forestNow();
@@ -545,6 +550,7 @@ function start(save, backend) {
         showAway();
         showLetters();
         if (seconds % 15 === 0) header();             // (the boosts' minutes)
+        else boosts();                                 // (the rod's seconds; nothing is redrawn when nothing changed)
         checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
         build.tick();

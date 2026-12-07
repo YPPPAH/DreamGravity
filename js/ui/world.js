@@ -810,6 +810,18 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     }
 
     /**
+     * Something of the page's own standing at a point of the world (the fishing on the pier): it moves with
+     * the world, over everything in it. @returns a function that takes it away
+     */
+    function pin([x, y], el) {
+        el.style.setProperty('--x', Math.round(x));
+        el.style.setProperty('--y', Math.round(y));
+        el.classList.add('world-pin');
+        tags.append(el);
+        return () => el.remove();
+    }
+
+    /**
      * A beaten boss's reward: a big chest falls onto (x, y), bounces and glows; a tap opens it (or it opens
      * by itself after `waitMs`), with a burst of light. @returns a promise kept when it is open; the chest
      * goes a little after.
@@ -965,6 +977,14 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
             openPlace = id;
         },
         visit,
+        pin,
+        /** Draws a place with another of its pictures (the Lake's rod, as the one the player owns). */
+        setSprite(id, sprite) {
+            const p = places[id];
+            if (!p || p.sprite === sprite) return;
+            p.sprite = sprite;
+            if (openPlace !== id || !p.open) p.img.src = art(sprite);
+        },
         /** Stands the hero at a place at once (when a menu was opened some other way than by walking). */
         put(id) {
             const p = places[id];

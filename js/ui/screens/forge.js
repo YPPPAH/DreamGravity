@@ -58,7 +58,7 @@ export function openUpgrade(ui, uid) {
         if (!card) { close(); return; }
         const u = upgradeOf(card);
         const cost = upgradeCost(card);
-        const charms = s.items?.charm || 0;
+        const charms = Object.values(s.cards).filter((c) => c.id === T.upgrade.charm).length;      // (Forge Charm cards)
         if (!charms) charm = false;
         const mat = cost ? upgradeMaterial(s, cost.element) : null;
         const mats = cost ? Object.values(s.cards).filter((c) => mat && c.id === mat.id).length : 0;
@@ -87,7 +87,7 @@ export function openUpgrade(ui, uid) {
                             ` 1/${num(mats)}`)),
                     charms ? h('label', { class: `up-charm ${charm ? 'is-on' : ''}`.trim() },
                         h('input', { type: 'checkbox', checked: charm, onChange: (e) => { charm = e.target.checked; draw(); } }),
-                        icon('charm', T.items.charm.name), ` ${T.items.charm.name} +${T.items.charm.upgradePct}% (${charms})`) : null,
+                        icon('charm', CARDS[T.upgrade.charm].name), ` ${CARDS[T.upgrade.charm].name} +${T.upgrade.charmPct}% (${charms})`) : null,
                     why ? h('p', { class: 'up-why' }, why) : null,
                 ],
                 h('div', { class: 'row row--wrap' },

@@ -62,9 +62,13 @@ ORDER = [
     'flint_axe', 'bark_vest', 'boulder_blessing', 'crystal_mace', 'quake_blessing', 'bastion_blessing',
     'sky_bow', 'cloud_cape', 'updraft_blessing', 'lightning_rod', 'storm_blessing', 'squall_blessing',
     'elemental_totem',
-    'candy_cane', 'frost_stag', 'ginger_golem', 'peppermint_blade', 'yule_blessing',
-    # the fish caught at the Lake (fish.py)
-    'minnow', 'perch', 'trout', 'carp', 'catfish', 'salmon', 'sturgeon', 'arapaima',
+    'candy_cane', 'forge_charm', 'frost_stag', 'ginger_golem', 'peppermint_blade', 'yule_blessing',
+    # the fish caught at the Lake (fish.py), by rarity: common, basic, uncommon, rare, superior
+    'minnow', 'perch', 'bluegill', 'roach', 'smelt',
+    'trout', 'carp', 'bass', 'bream', 'tench',
+    'catfish', 'salmon', 'eel', 'zander', 'koi',
+    'sturgeon', 'muskie', 'mahseer', 'golden_trout', 'paddlefish',
+    'arapaima', 'alligator_gar', 'taimen', 'tigerfish', 'sawfish',
 ]
 
 

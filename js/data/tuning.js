@@ -114,7 +114,7 @@ export const T = {
         winter: {
             name: 'Winter',
             currency: 'Snowflakes',
-            gifts: { slots: { outpost: 3, plaza: 4, forest: 8 }, respawnMs: 10 * 60 * 1000, flakes: [3, 7] },
+            gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4 }, respawnMs: 10 * 60 * 1000, flakes: [3, 7] },
             boss: 60,
             coinsPer: 3,
             dealPct: 50,
@@ -144,7 +144,6 @@ export const T = {
         fury: { name: 'Fury', ms: 30 * 60 * 1000, dmgPct: 25 },
         luck: { name: 'Lucky Charm', ms: 30 * 60 * 1000, coinPct: 100 },
         study: { name: 'Study Lamp', ms: 30 * 60 * 1000, xpPct: 100 },
-        charm: { name: 'Forge Charm', upgradePct: 15 },          // used on an upgrade at the Forge: its chance + upgradePct
     },
     // Fishing at the Lake (js/game/fishing.js). A cast hooks something from `pool` (in how many casts of a
     // hundred): a fish (its rarity by `fish`, then any fish of it), the water's material, a Forge Charm, a
@@ -164,15 +163,29 @@ export const T = {
         zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, junk: 32 },
         sweepMs: { common: 1300, basic: 1150, uncommon: 1000, rare: 850, superior: 700, junk: 1300 },
         castMs: 4000, minReelMs: 1500, maxReelMs: 120000,
-        auto: { ms: 2 * 60 * 1000, rarePct: 50, xpPct: 50 },
+        auto: { rarePct: 50, xpPct: 50 },              // the rod fishing by itself (every rods[...].autoMs): rarer catches and XP cut so
+        // Rods, the best one owned is used: bought at the fishing shop once mastery reaches `mastery`. Each widens the
+        // green zone (`zone` points of %), makes rarer fish likelier (x`rare`) and the rod by itself quicker.
+        rods: {
+            wooden: { name: 'Wooden Rod', mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1000 },
+            bamboo: { name: 'Bamboo Rod', mastery: 10, price: 2000, zone: 4, rare: 1.2, autoMs: 105 * 1000 },
+            carbon: { name: 'Carbon Rod', mastery: 25, price: 10000, zone: 8, rare: 1.5, autoMs: 90 * 1000 },
+            golden: { name: 'Golden Rod', mastery: 40, price: 50000, zone: 12, rare: 2, autoMs: 60 * 1000 },
+        },
+        // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
+        bait: {
+            worms: { name: 'Worms', price: 5, rare: 1.25 },
+            shrimp: { name: 'Shrimp', price: 20, rare: 1.6 },
+            lure: { name: 'Golden Lure', price: 80, rare: 2.5 },
+        },
         xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
         xpOther: 10,
         xpBase: 50, xpStep: 25, maxLevel: 50,
         rarePerLevel: 1, zonePerLevel: 0.3,
         track: {
-            5: { packs: { starter: 1 } }, 10: { items: { charm: 2 } }, 15: { packs: { beginner: 1 } }, 20: { packs: { materials: 2 } },
-            25: { items: { charm: 3 } }, 30: { packs: { advanced: 1 } }, 35: { packs: { mutated: 1 } }, 40: { packs: { advanced: 2 } },
-            45: { items: { charm: 5 } }, 50: { packs: { mutated_advanced: 1 } },
+            5: { packs: { starter: 1 } }, 10: { cards: { forge_charm: 2 } }, 15: { packs: { beginner: 1 } }, 20: { packs: { materials: 2 } },
+            25: { cards: { forge_charm: 3 } }, 30: { packs: { advanced: 1 } }, 35: { packs: { mutated: 1 } }, 40: { packs: { advanced: 2 } },
+            45: { cards: { forge_charm: 5 } }, 50: { packs: { mutated_advanced: 1 } },
         },
     },
 
@@ -181,7 +194,8 @@ export const T = {
     // in steps of five) and one material of the item's element (any material for one that fits every
     // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
     // Charm adds to it. A try that fails costs what was paid, and the item keeps its +.
-    upgrade: {
+    // (charm: the Forge Charm card, used up on an upgrade: its chance + charmPct)
+    upgrade: { charm: 'forge_charm', charmPct: 15,
         max: 10, pct: { equipment: 15, blessing: 4 }, first: 100, last: 25,
         coins: 40, rarityTimes: { common: 1, basic: 1.25, uncommon: 1.5, rare: 2, superior: 2.5, event: 2.5 },
     },
@@ -264,7 +278,7 @@ export const T = {
         coinPerLevel: 0.5,
         junk: { pct: 40, perLevel: 2, min: 4 },
         pack: { pct: 6, perLevel: 0.3, min: 0.5 },
-        charm: { pct: 8, perLevel: 0.4, min: 1 },          // a Forge Charm (T.items.charm), by the same level gap
+        charm: { pct: 8, perLevel: 0.4, min: 1 },          // a Forge Charm card (T.upgrade.charm), by the same level gap
         packs: [{ below: 12, pack: 'starter' }, { below: 25, pack: 'beginner' }, { below: Infinity, pack: 'advanced' }],
         xpWins: 3,
         // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
@@ -311,7 +325,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, catchUp: 5, forest: 5, lake: 7, advanced: 10, forge: 15 },
+        unlocks: { beginner: 4, catchUp: 5, forest: 5, advanced: 10, lake: 10, forge: 15 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

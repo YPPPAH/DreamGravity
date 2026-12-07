@@ -397,14 +397,36 @@ const LIST = [
     equipment('elemental_totem', 'Elemental Totem', 'any', { damage: 5, health: 12 }, 'rare'),
 
     // ---------------------------------------------------------------- fish (the Lake: js/game/fishing.js)
+    // five of each rarity
     fish('minnow', 'Minnow', 'common', 10),
     fish('perch', 'Perch', 'common', 12),
+    fish('bluegill', 'Bluegill', 'common', 11),
+    fish('roach', 'Roach', 'common', 9),
+    fish('smelt', 'Smelt', 'common', 13),
     fish('trout', 'Rainbow Trout', 'basic', 22),
     fish('carp', 'Carp', 'basic', 25),
+    fish('bass', 'Largemouth Bass', 'basic', 28),
+    fish('bream', 'Bream', 'basic', 20),
+    fish('tench', 'Tench', 'basic', 24),
     fish('catfish', 'Catfish', 'uncommon', 50),
     fish('salmon', 'Salmon', 'uncommon', 55),
+    fish('eel', 'Eel', 'uncommon', 48),
+    fish('zander', 'Zander', 'uncommon', 60),
+    fish('koi', 'Koi', 'uncommon', 65),
     fish('sturgeon', 'Sturgeon', 'rare', 140),
+    fish('muskie', 'Muskellunge', 'rare', 160),
+    fish('mahseer', 'Mahseer', 'rare', 150),
+    fish('golden_trout', 'Golden Trout', 'rare', 130),
+    fish('paddlefish', 'Paddlefish', 'rare', 175),
     fish('arapaima', 'Arapaima', 'superior', 450),
+    fish('alligator_gar', 'Alligator Gar', 'superior', 480),
+    fish('taimen', 'Taimen', 'superior', 420),
+    fish('tigerfish', 'Tigerfish', 'superior', 500),
+    fish('sawfish', 'Sawfish', 'superior', 550),
+
+    // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
+    // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
+    material('forge_charm', 'Forge Charm', 'any', 'uncommon'),
 
     // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
     // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.

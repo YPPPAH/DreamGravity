@@ -45,7 +45,9 @@ BOAT_AT = (166, 152)                   # the rowing boat's top left, moored by t
 PLACES = (
     ('rod', 'Fishing spot', 'rod', (176, 81), (200, 134), 'up'),
     ('fishlog', 'Fish log', 'fishlog', (137, 228), (152, 272), 'up'),
-    ('chest', 'Chest', 'chest', (236, 246), (250, 280), 'up'),
+    # the fishing shop (bait, rods, fish sold) stands where the pier's path meets the shore; the chest beside it
+    ('fishshop', 'Fishing shop', 'fishshop', (226, 236), (250, 286), 'up'),
+    ('chest', 'Chest', 'chest', (290, 250), (303, 284), 'up'),
     # the way out: on the path at the bottom edge, drawn into the path like the Plaza's in its paving; it opens the world map
     ('map', 'Way out', 'exitmat', MAT_AT, (200, 330), 'down'),
 )
@@ -55,7 +57,8 @@ STRIPS = {'rod': (3, 420)}             # the float bobs on the water
 FEET = {
     'rod': (210, 118, 216, 124), 'bucket': (177, 116, 189, 124),
     'fishlog': (139, 254, 167, 262),
-    'chest': (237, 263, 262, 270),
+    'fishshop': (228, 270, 272, 279),
+    'chest': (291, 267, 316, 274),
     'snowman': (227, 315, 238, 319),     # (in winter only, but the ground to walk on is the same in both)
 }
 LAMPS = ((176, 224), (214, 224))       # a lantern each side of the pier's foot
@@ -65,7 +68,7 @@ SHORE_TREES = ((46, 266, 0), (80, 304, 34), (36, 318, 2), (110, 330, 31), (356, 
 BUSHES = ((96, 256, 1), (116, 296, 2), (276, 298, 3), (330, 250, 4), (156, 318, 5))
 ROCKS = ((70, 1), (128, 2), (268, 3), (330, 4))         # at the water's edge, along the bottom: x, which
 CRATES = (('crate', (108, 262)), ('barrel', (122, 264)))
-LOG = (292, 262)
+LOG = (332, 288)
 SNOWMAN = (226, 300)
 # Trees on the banks nobody walks on: drawn into the ground. The far bank's firs (x, foot y, tall), then the sides'.
 BACK_FIRS = tuple((x, 44 + (i * 5) % 7, 28 + (i * 3) % 8) for i, x in enumerate(range(30, W - 22, 15)))
@@ -77,6 +80,14 @@ REEDS = ((52, 206, (9, 12, 8, 13, 10, 7)), (84, 222, (8, 11, 9, 12)), (40, 164, 
 PADS = ((92, 180, False, 4.4), (101, 186, True, 3.6), (84, 191, False, 3.2), (112, 194, False, 4.0), (98, 198, False, 2.8),
         (302, 102, True, 4.2), (314, 109, False, 3.4), (292, 114, False, 3.8), (306, 118, True, 2.8),
         (262, 192, False, 3.8), (270, 199, True, 3.2), (128, 92, False, 3.6), (138, 98, True, 4.0), (64, 124, False, 3.6), (72, 131, False, 2.8))
+# Plants of the shallows: weed beds seen through the water (x, y, how wide; in winter too), clumps standing
+# in the edge (x, y, how many leaves, purple flowers?), and duckweed floating in calm corners (x, y, how wide).
+WEEDS = ((60, 150, 14), (106, 206, 16), (146, 216, 12), (258, 214, 14), (318, 202, 12), (350, 128, 14), (334, 74, 12),
+         (250, 62, 14), (108, 70, 12), (60, 98, 12))
+CLUMPS = ((64, 188, 4, True), (120, 222, 3, False), (36, 128, 3, True), (232, 226, 4, True), (290, 222, 3, False),
+          (360, 166, 4, True), (366, 108, 3, False), (330, 64, 3, True), (200, 52, 3, False), (64, 72, 4, False))
+DUCKWEED = ((48, 176, 9), (138, 222, 7), (278, 220, 8), (356, 152, 8), (276, 58, 7), (80, 64, 7))
+NO_PLANTS = (160, 40, 240, 150)        # the pier's end, the boat and the float: kept clear
 
 PLANK, PLANK_L, PLANK_D, PLANK_DD = '#b98a56', '#cfa26c', '#9c7040', '#7a5430'
 PAGE, PAGE_D, INK = '#fff4d6', '#e4d09c', '#a8915f'
@@ -181,6 +192,75 @@ def lily(g, cx, cy, flower, r=3.4):
         paint(g, {(x, y), (x - 1, y + 1), (x + 1, y + 1), (x, y - 1)}, '#ff9ac0')
         g.put(x, y, '#ffd24a')
         g.put(x - 1, y, '#ffe0ee')
+
+
+def clear_of_pier(x, y):
+    x0, y0, x1, y1 = NO_PLANTS
+    return not (x0 <= x <= x1 and y0 <= y <= y1) and not (PIER[0] - 8 <= x <= PIER[1] + 8 and y <= PIER_FOOT)
+
+
+def weed_bed(g, cx, cy, wide, deep, seed, snow=False):
+    """Water weed under the surface: fronds swaying up from the bottom, dark through the water, lighter at the tips."""
+    rnd = lcg(seed)
+    cx, cy = into_water(cx, cy, deep, 6)
+    for (x, y), d in deep.items():                                       # the bed shallows the water round it
+        e = ((x - cx) / (wide * 1.1)) ** 2 + ((y - cy) / (wide * .55)) ** 2
+        if e < 1 and d > 3 and clear_of_pier(x, y):
+            g.p[y][x] = blend(g.p[y][x], SHALLOW, .55 if e < .55 else .3 if (x + y) % 2 else 0)
+    for _ in range(wide * 2):
+        x0 = int(cx + (next(rnd) - .5) * wide * 1.6)
+        y0 = int(cy + (next(rnd) - .5) * wide * .7)
+        tall = 4 + int(next(rnd) * 6)
+        ph = next(rnd) * 6.3
+        for k in range(tall):
+            x, y = x0 + round(1.3 * math.sin(k * .7 + ph)), y0 - k
+            d = deep.get((x, y))
+            if d is None or not 2 <= d <= 20 or not clear_of_pier(x, y):
+                continue
+            stem, tip = ('#2a4a44', '#4a6e5a') if snow else ('#1f5a34', '#5aa850')      # (dull and cold under winter water)
+            g.p[y][x] = blend(g.p[y][x], stem if k < tall - 2 else tip, (.5 if snow else .72) if k < tall - 2 else (.4 if snow else .6))
+            if k % 3 == 1 and (x + 1, y) in deep:                        # a leaf off the stem
+                g.p[y][x + 1] = blend(g.p[y][x + 1], '#2f7440', .55)
+
+
+def into_water(x, y, deep, d):
+    """The nearest point, going toward the lake's middle, that is d steps out from the bank."""
+    cx, cy = LAKE[0], LAKE[1]
+    for k in range(200):
+        t = k / 200
+        p = (int(x + (cx - x) * t), int(y + (cy - y) * t))
+        if deep.get(p, 0) >= d:
+            return p
+    return x, y
+
+
+def clump(g, x, y, n, flowers, deep):
+    """Arrowhead standing in the edge water: stems, arrow-shaped leaves, and pickerelweed's purple spikes among them."""
+    x, y = into_water(x, y, deep, 3)
+    paint(g, rect(x - 2, y + 1, x + 2 * n, y + 1), WATER_L)              # where they stand in the water
+    for i in range(n):
+        sx, t = x + i * 2, 4 + (i * 3) % 4
+        paint(g, rect(sx, y - t, sx, y), LEAF_D)
+        lx, ly = sx + (1 if i % 2 else -1), y - t - 1                   # the arrow: a broad head, two barbs below
+        paint(g, {(lx, ly - 2), (lx - 1, ly - 1), (lx, ly - 1), (lx + 1, ly - 1), (lx - 1, ly), (lx + 1, ly)}, LEAF)
+        g.put(lx, ly - 1, LEAF_L)
+        g.put(lx, ly, LEAF_D)
+    if flowers:
+        fx = x + n
+        paint(g, rect(fx, y - 9, fx, y - 6), LEAF_D)
+        paint(g, {(fx, y - 12), (fx, y - 11), (fx - 1, y - 11), (fx, y - 10), (fx + 1, y - 10)}, '#8a5ad0')
+        g.put(fx, y - 12, '#b48af0')
+
+
+def duckweed(g, cx, cy, wide, deep, seed):
+    """Tiny floating leaves, thick in the middle of a patch and few at its edge."""
+    rnd = lcg(seed)
+    cx, cy = into_water(cx, cy, deep, 4)
+    for _ in range(wide * 5):
+        a, r = next(rnd) * 6.3, next(rnd) ** .7 * wide
+        x, y = int(cx + math.cos(a) * r), int(cy + math.sin(a) * r * .55)
+        if (x, y) in deep and deep[(x, y)] >= 2 and clear_of_pier(x, y):
+            g.put(x, y, LEAF_L if next(rnd) < .6 else LEAF)
 
 
 def planks(g, pts, snow):
@@ -359,6 +439,8 @@ def land(snow):
             paint(g, rect(x, y, x + n, y), c)
             if next(rnd) < .2:
                 g.put(x + n // 2, y - 1, '#e2f6ff')
+    for i, (x, y, wide) in enumerate(WEEDS):                             # weed under the water (under the ice's rim in winter)
+        weed_bed(g, x, y, wide, deep, 300 + i, snow)
     if snow:                                                             # a rim of thin ice along the banks
         for (x, y), d in deep.items():
             lip = 3 + 2 * math.sin(x * .13 + y * .05) + math.sin(x * .37 + y * .21)
@@ -370,8 +452,12 @@ def land(snow):
             elif d <= lip + 1 and (x + y) % 2 == 0:
                 g.put(x, y, winter.ICE_D)
     else:
+        for i, (x, y, wide) in enumerate(DUCKWEED):
+            duckweed(g, x, y, wide, deep, 400 + i)
         for cx, cy, fl, r in PADS:
             lily(g, cx, cy, fl, r)
+        for x, y, n, fl in CLUMPS:
+            clump(g, x, y, n, fl, deep)
     for x, y, tall in REEDS:
         reeds(g, x, y, tall, snow)
     for x, seed in ROCKS:                                                # stones half in the water, along the near bank
@@ -432,17 +518,30 @@ def land(snow):
 
 
 # --------------------------------------------------------------------- things
-def rod_frame(i, snow=False):
+# The rods a player can own (T.fishing.rods): the one at the pier's end is drawn as the best they bought.
+# kind: (the rod, its grip, its tip)
+RODS = {'wooden': ('#8a5a30', '#d9b77a', '#e0483a'), 'bamboo': ('#9a9a3a', '#5a6a2a', '#e0483a'),
+        'carbon': ('#1c1f2c', '#c03030', '#7ff0e0'), 'golden': ('#e0a820', '#fff1a0', '#ffffff')}
+
+
+def rod_frame(i, snow=False, kind='wooden'):
     """The fishing spot: a rod in a forked holder at the pier's end, its line out in the water and the float
     bobbing (three frames), and a bucket beside it with a fish's tail showing."""
     im = Img(48, 44)
     # the rod, from its handle by the post up through the fork to its tip over the water
-    im.line(38, 40, 13, 3, '#3a2a20')
-    im.line(37, 40, 31, 31, '#5a3820')
-    paint(im, {(36, 39), (37, 39), (37, 40), (36, 38), (38, 40)}, '#d9b77a')              # the cork grip
+    shaft, grip, tip = RODS[kind]
+    im.line(38, 40, 13, 3, shaft)
+    im.line(37, 40, 31, 31, blend(shaft, '#000000', .25) if kind != 'golden' else '#b07a10')
+    if kind == 'bamboo':                                                                 # its joints
+        for k in (8, 16, 24):
+            im.put(round(38 - k * 25 / 37), 40 - k, '#5a6a2a')
+    if kind == 'golden':                                                                 # a shine along it
+        for k in (6, 14, 22):
+            im.put(round(38 - k * 25 / 37), 40 - k, '#fff8c0')
+    paint(im, {(36, 39), (37, 39), (37, 40), (36, 38), (38, 40)}, grip)              # the grip
     paint(im, {(33, 34), (34, 34), (33, 35), (34, 35)}, STEEL_L)                         # the reel
     im.put(34, 35, STEEL_D)
-    im.put(13, 3, '#e0483a')                                                             # its tip
+    im.put(13, 3, tip)                                                                   # its tip
     # the holder: a short post with a fork at the top
     paint(im, rect(36, 31, 38, 43), WOOD)
     paint(im, rect(36, 31, 36, 43), WOOD_L)
@@ -476,8 +575,58 @@ def rod_frame(i, snow=False):
     return out
 
 
-def rod(snow=False):
-    return strip([rod_frame(i, snow) for i in range(3)])
+def rod(snow=False, kind='wooden'):
+    return strip([rod_frame(i, snow, kind) for i in range(3)])
+
+
+def fishshop(snow=False):
+    """The fishing shop: a stall with a blue and white awning, a counter of fish on ice, a pot of worms,
+    rods leaning on its side and a sign with a hooked fish on top."""
+    im = Img(48, 44)
+    # the posts and the back wall
+    for x in (3, 43):
+        paint(im, rect(x, 12, x + 1, 41), WOOD)
+        paint(im, rect(x, 12, x, 41), WOOD_L)
+    paint(im, rect(5, 14, 42, 28), WOOD_D)
+    for y in (17, 21, 25):
+        paint(im, rect(5, y, 42, y), WOOD_DD)
+    # hooks on the wall with a fish hanging from each
+    for x, c in ((10, '#7fb0d8'), (20, '#c8a040'), (30, '#7fa860')):
+        im.put(x, 15, STEEL_L)
+        paint(im, {(x, 16), (x, 17)}, STEEL)
+        fish = {(x - 1, 18), (x, 18), (x + 1, 18), (x - 1, 19), (x, 19), (x + 1, 19), (x - 1, 20), (x, 20), (x + 1, 20), (x, 21), (x - 1, 22), (x + 1, 22)}
+        paint(im, fish, c)
+        im.put(x, 19, '#1a1020')
+    # the awning: blue and white stripes, scalloped at the front
+    aw = rect(0, 5, 47, 11)
+    for x, y in aw:
+        im.put(x, y, '#3f7fc0' if (x // 4) % 2 == 0 else '#f4f4f0')
+    for x in range(0, 48):
+        if x % 4 in (1, 2):
+            im.put(x, 12, '#3f7fc0' if (x // 4) % 2 == 0 else '#f4f4f0')
+    paint(im, rect(0, 5, 47, 5), '#2c5c94')
+    # the counter: planks, ice and fish laid on it, a pot of worms
+    counter = rect(2, 29, 45, 41)
+    shade(im, counter, WOOD, WOOD_L, WOOD_DD)
+    for x in (12, 24, 36):
+        paint(im, rect(x, 32, x, 41), WOOD_D)
+    paint(im, rect(4, 27, 30, 29), '#dff4ff')
+    paint(im, rect(4, 29, 30, 29), '#a8d4ec')
+    for x, c in ((6, '#c0c8d8'), (14, '#e08a5a'), (22, '#c0c8d8')):
+        f = {(x + k, 27) for k in range(6)} | {(x + 1 + k, 26) for k in range(4)} | {(x + 6, 26), (x + 6, 28)}
+        paint(im, f, c)
+        im.put(x + 1, 26, '#1a1020')
+    pot = rect(34, 24, 41, 29)
+    shade(im, pot, '#a0603a', '#c07a4a', '#7a4428')
+    paint(im, rect(35, 24, 40, 24), '#5a3020')
+    paint(im, {(36, 23), (37, 22), (38, 23), (39, 22)}, '#e08aa0')                        # worms
+    # the sign on top: a fish on a hook
+    sign = rect(16, 0, 31, 5)
+    shade(im, sign, '#fff1c8', '#ffffff', '#e4d09c')
+    paint(im, {(20, 2), (21, 2), (22, 2), (23, 2), (24, 3), (23, 3), (22, 3), (21, 3), (20, 3), (25, 2), (25, 4), (19, 3)}, '#3f9cc0')
+    paint(im, {(27, 1), (27, 2), (27, 3), (26, 4)}, STEEL_D)
+    out = outline(im)
+    return winter.snowy(out, 2) if snow else out
 
 
 def fishlog(snow=False):
@@ -536,7 +685,7 @@ def scene(snow, ground):
     """One season's places and props. In winter every picture has a name of its own ('<name>-winter')."""
     tag = '-winter' if snow else ''
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
-    draw = {'rod': lambda: rod(snow), 'fishlog': lambda: fishlog(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
+    draw = {'rod': lambda: rod(snow), 'fishlog': lambda: fishlog(snow), 'fishshop': lambda: fishshop(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row
@@ -744,6 +893,9 @@ def build(root, sheets):
         rows = season_rows
         reached = check_layout(rows, places, front)
         wanted[f'ground{tag}.png'], wanted[f'front{tag}.png'], wanted[f'tile{tag}.png'] = ground, front, tile
+        for kind in RODS:
+            if kind != 'wooden':
+                wanted[f'rod-{kind}{tag}.png'] = rod(snow, kind)
         for p in list(places.values()) + props:
             wanted[f'{p["sprite"]}.png'] = p['img']
             if p.get('open'):
