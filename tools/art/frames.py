@@ -260,11 +260,40 @@ def t_exotic():
     return c
 
 
+# Amethysts growing out of the Epic frame's corners, each cluster pointing out along the diagonal
+# (drawn for the top-left corner, its tip at 0,0; the user's pick of 2026-12-07, "A2").
+AMETHYSTS = check('amethysts', [
+    "oo..........",
+    "oWoo........",
+    "oLLmoo......",
+    ".oLLmmo.....",
+    ".omLLmmo.o..",
+    "..ommLmmooLo",
+    "..oommmdoLmo",
+    "....odmddLmo",
+    "...ooddddmo.",
+    "..oLmooddo..",
+    "..oLLmdoo...",
+    "...ooooo....",
+], 12)
+
+
+def corners(c, grid, p, at=-5):
+    """A picture on each corner of the card, turned to point out of it."""
+    w, h = len(grid[0]), len(grid)
+    c.blit(grid, p, at, at)
+    c.blit(grid, p, 56 - w - at, at, flip=True)
+    c.blit(grid[::-1], p, at, 78 - h - at)
+    c.blit(grid[::-1], p, 56 - w - at, 78 - h - at, flip=True)
+
+
 def t_epic():
     c = Card()
-    base(c, '#e0a8ff', '#6a2fb0', '#2a1a44', artline='#ffd24a')
-    studs(c, pal(L='#ecc8ff', m='#b060f0', D='#6a2fb0'))
-    tag(c, 'EPIC', D, '#6a2fb0', GEM5, gem('#ecc8ff', '#b060f0', '#6a2fb0'))
+    base(c, '#e0a8ff', '#6a2fb0', '#2a1a44', artline='#c070ff')
+    for i, (x, y) in enumerate(ring_pts(2)):                  # a dotted line inside the purple
+        c.put(x, y, '#c070ff' if i % 2 == 0 else '#2a1a44')
+    corners(c, AMETHYSTS, pal(o=D, W='#ffffff', L='#f4dcff', m='#c070ff', d='#6a2fb0'))
+    tag(c, 'EPIC', D, '#6a2fb0', GEM5, gem('#f4dcff', '#c070ff', '#6a2fb0'))
     return c
 
 
@@ -714,13 +743,41 @@ def t_prismatic():
     return c
 
 
+# The treasure frame (the user's pick of 2026-12-07: "D2" of the drafts, with round stones on its top
+# corners, W1's sea-teal windows below the picture and the rarity's plate in sea teal, the top plate gold).
+BIG7 = check('big7', ["..ooo..", ".oWLmo.", "oWLmmdo", "oLmmmdo", "ommmddo", ".omddo.", "..ooo.."], 7)
+RUBY9 = check('ruby9', ["..ooooo..", ".oLLWmmo.", "oLLWmmmdo", "oLmmmmddo", ".ommmddo.", "..ommdo..", "...odo...", "....o...."], 9)
+COINS = check('coins', [
+    "....ooo..........",
+    "...oyYyo.........",
+    "...oYyno..ooo....",
+    "ooooynnooyYyo....",
+    "oyYyoooooYynoooo.",
+    "oYynooyYyoynnoyYo",
+    "oynnooYynoooooYyo",
+    ".ooooynnoyYyo.ono",
+    "......oooYynoooo.",
+    "........oooo.....",
+], 17)
+
+
 def t_treasure():
-    """A treasure from the Lake: gold on deep sea teal, pearls at the corners. (A first look: the user is still to decide its border.)"""
+    """A treasure from the Lake: gold set with stones, a ruby on top, round stones on the top corners,
+    coins spilling over the bottom ones; sea teal inside."""
     c = Card()
-    base(c, '#ffd24a', '#8a5a12', '#0a2224', text=('#e0f0e8', '#a8c8c0'), plate=('#fff0a8', '#e0b03a', '#8a5a12'),
-         cost=('#fff0a8', '#e0b03a', '#8a5a12'), artline='#ffd24a')
-    studs(c, pal(L='#ffffff', m='#d8f0f0', D='#5aa8a8'))
-    tag(c, 'TREASURE', '#0a2224', '#e0b03a', CROWN5, pal(y='#ffe07a', r='#e0402a', b='#3fd0c0', o='#c8861e'))
+    base(c, '#fff2a8', '#c8861e', '#0a2224', bar='#04201e', text=('#e0f0e8', '#a8c8c0'), plate=('#fff0a8', '#e0b03a', '#8a5a12'),
+         cost=('#9ff0e0', '#2ab0a0', '#0e5a54'), artline='#ffd24a')
+    stones = ('#ff5a5a', '#5aa8ff', '#5ae08a')
+    dark = {'#ff5a5a': '#8a1010', '#5aa8ff': '#1f4fb0', '#5ae08a': '#1f7a36'}
+    for k, (x, y) in enumerate([(x, 0) for x in (14, 41)] + [(0, y) for y in range(18, 60, 14)] + [(55, y) for y in range(18, 60, 14)]):
+        c.blit(GEM5, gem('#ffffff', stones[k % 3], dark[stones[k % 3]], o='#5a3a08'), x - 2, y - 2)
+    for x, m in ((-3, '#5aa8ff'), (52, '#5ae08a')):
+        c.blit(BIG7, pal(o=D, W='#ffffff', L='#e8f4ff', m=m, d=dark[m]), x, -3)
+    c.blit(RUBY9, pal(o=D, W='#ffffff', L='#ffb0b0', m='#e0302a', d='#8a1010'), 23, -6)
+    cp = pal(o=D, y='#ffd24a', Y='#fff6c0', n='#c8861e')
+    c.blit(COINS, cp, -7, 70)
+    c.blit(COINS, cp, 46, 70, flip=True)
+    tag(c, 'TREASURE', '#14807a', '#ffd24a', CROWN5, pal(y='#ffe07a', r='#e0402a', b='#9ff0e0', o='#c8861e'))
     return c
 
 
