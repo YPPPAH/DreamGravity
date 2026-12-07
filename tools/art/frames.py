@@ -746,6 +746,7 @@ def t_prismatic():
 # The treasure frame (the user's pick of 2026-12-07: "D2" of the drafts, with round stones on its top
 # corners, W1's sea-teal windows below the picture and the rarity's plate in sea teal, the top plate gold).
 BIG7 = check('big7', ["..ooo..", ".oWLmo.", "oWLmmdo", "oLmmmdo", "ommmddo", ".omddo.", "..ooo.."], 7)
+RUBY5 = check('ruby5', [".rrr.", "rWrrd", "rrrdd", ".rdd.", "..d.."], 5)
 RUBY9 = check('ruby9', ["..ooooo..", ".oLLWmmo.", "oLLWmmmdo", "oLmmmmddo", ".ommmddo.", "..ommdo..", "...odo...", "....o...."], 9)
 COINS = check('coins', [
     "....ooo..........",
@@ -777,7 +778,7 @@ def t_treasure():
     cp = pal(o=D, y='#ffd24a', Y='#fff6c0', n='#c8861e')
     c.blit(COINS, cp, -7, 70)
     c.blit(COINS, cp, 46, 70, flip=True)
-    tag(c, 'TREASURE', '#14807a', '#ffd24a', CROWN5, pal(y='#ffe07a', r='#e0402a', b='#9ff0e0', o='#c8861e'))
+    tag(c, 'TREASURE', '#14807a', '#ffd24a', RUBY5, pal(r='#ff5a5a', W='#ffffff', d='#8a1010'))      # (a ruby at each end: the user's pick)
     return c
 
 
