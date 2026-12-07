@@ -980,6 +980,8 @@ async function walk(name) {
         check(await page.locator('.event-offer[data-item="hat"] .offer-buy').innerText() === 'WORN' || (await page.locator('.event-offer[data-item="hat"] .offer-buy').innerText()).toLowerCase() === 'worn', 'and the shop should say so');
         check(await page.locator('.event-offer[data-item="hat"] .event-tag--gone').count() === 1 && await page.locator('.event-tag--gone').count() === 2, 'the hat and the compass, one each, should wear a sold out tag, and nothing else should');
         check((await page.locator('.event-offer[data-item="compass"] .offer-buy').innerText()).toLowerCase() === 'owned', 'the Gift Compass, a relic, should say it is owned');
+        const order = await page.evaluate(() => [...document.querySelectorAll('.offers .event-offer')].map((el) => el.classList.contains('is-gone')));
+        check(order.slice(-2).every(Boolean) && !order.slice(0, -2).some(Boolean), `what is sold out should come last in the shop (${order})`);
         await menu('chest');
         await tab('Items');
         await page.locator('.usable[data-item="fury"] button').click();
@@ -996,7 +998,11 @@ async function walk(name) {
         await page.locator('.items .chip', { hasText: /^Boosts/ }).click();
         await page.waitForTimeout(300);
         const onlyUse = await page.evaluate(() => [...document.querySelectorAll('.items .held > *')].map((el) => el.matches('.usable[data-item]')));
-        check(onlyUse.length >= 2 && onlyUse.every(Boolean), `the Boosts chip should show only the things to use (${onlyUse})`);
+        check(onlyUse.length >= 1 && onlyUse.every(Boolean), `the Boosts chip should show only the things to use (${onlyUse})`);
+        check(await page.locator('.items .held .usable[data-item="compass"]').count() === 0, 'the Gift Compass is a relic, not a boost');
+        await page.locator('.items .chip', { hasText: /^Relics/ }).click();
+        await page.waitForTimeout(300);
+        check(await page.locator('.items .held > *').count() === 1 && await page.locator('.items .held .usable[data-item="compass"] .usable-tag').count() === 1, 'the Relics chip: the Gift Compass alone, its switch a tag on its corner');
         await page.locator('.items .chip', { hasText: /^All/ }).click();
         await page.waitForTimeout(300);
         check(await page.locator('.items .held .held-pack').count() > 0, 'and All everything again');

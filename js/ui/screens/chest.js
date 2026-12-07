@@ -35,7 +35,7 @@ function pickCreature(ui, item) {
 
 /**
  * The things to use (T.items) and the bait: each with how many, what it does, and a button to use one.
- * @returns {{ kind: 'use'|'bait', name: string, rarity: string, n: number, el: Element }[]}
+ * @returns {{ kind: 'relic'|'use'|'bait', name: string, rarity: string, n: number, el: Element }[]}
  */
 function usables(ui) {
     const s = ui.store.save;
@@ -44,22 +44,26 @@ function usables(ui) {
     const t = now();
     // things to use, and bait for the Lake: each a card with how many, what can be done with it under it
     const cell = (data, card, ...under) => h('div', { class: 'usable', data }, card, h('div', { class: 'usable-under' }, ...under));
+    // (a relic's switch and a bait's choice: a tag on the card's corner, nothing under it)
+    const tagged = (data, card, tag) => h('div', { class: 'usable usable--tagged', data }, card, tag);
+    const tag = (text, on, onClick, label) => h('button', { type: 'button', class: `usable-tag ${on ? 'is-on' : ''}`.trim(), onClick, 'aria-pressed': String(on), 'aria-label': label, title: label }, text);
     return [
-        ...ids.map((id) => ({ kind: 'use', name: T.items[id].name, rarity: T.items[id].rarity || 'basic', n: s.items[id], el: (() => {
+        ...ids.map((id) => ({ kind: T.items[id].relic ? 'relic' : 'use', name: T.items[id].name, rarity: T.items[id].rarity || 'basic', n: s.items[id], el: (() => {
             const def = T.items[id];
             const running = def.ms && boostOn(s, id, t);
             // (a relic is kept: it works by itself; the compass's arrow can be turned off and on)
             if (def.relic) {
-                const sw = button('', () => { setCompassOn(!compassOn()); show(); }, { cls: 'relic-switch' });
-                const show = () => {
-                    sw.replaceChildren(h('img', { class: 'relic-arrow', src: 'assets/icon/compass-arrow.png', alt: '' }), compassOn() ? 'On' : 'Off');
-                    sw.classList.toggle('btn--go', compassOn());
+                const label = () => (compassOn() ? 'Gift Compass on: the arrow to the nearest gift is shown. Tap to hide it' : 'Gift Compass off. Tap to show the arrow to the nearest gift');
+                const sw = tag(compassOn() ? 'On' : 'Off', compassOn(), () => {
+                    setCompassOn(!compassOn());
+                    sw.textContent = compassOn() ? 'On' : 'Off';
+                    sw.classList.toggle('is-on', compassOn());
                     sw.setAttribute('aria-pressed', String(compassOn()));
-                    sw.title = compassOn() ? 'The arrow to the nearest gift is shown: tap to hide it' : 'The arrow to the nearest gift is hidden: tap to show it';
-                    sw.setAttribute('aria-label', `Gift Compass arrow: ${compassOn() ? 'on' : 'off'}`);
-                };
-                show();
-                return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) }), sw);
+                    sw.title = label();
+                    sw.setAttribute('aria-label', label());
+                }, label());
+                sw.classList.add('relic-switch');
+                return tagged({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) }), sw);
             }
             return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}` }),
                 running ? h('span', { class: 'usable-left' }, `${duration(s.boosts[id].until - t)} left`) : null,
@@ -71,15 +75,16 @@ function usables(ui) {
         ...baits.map((id) => ({ kind: 'bait', name: T.fishing.bait[id].name, rarity: T.fishing.bait[id].rarity, n: s.fishing.bait[id], el: (() => {
             const b = T.fishing.bait[id];
             const using = s.fishing.use === id;
-            return cell({ bait: id }, gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: `x${num(s.fishing.bait[id])}` }),
-                using ? h('span', { class: 'shop-tag' }, 'In use') : button('Use', () => { if (ui.act({ type: 'setBait', bait: id })) ui.toast(`${b.name} on the hook.`); }, { cls: 'btn--go' }));
+            return tagged({ bait: id }, gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: `x${num(s.fishing.bait[id])}` }),
+                tag(using ? 'In use' : 'Use', using, () => { if (!using && ui.act({ type: 'setBait', bait: id })) ui.toast(`${b.name} on the hook.`); },
+                    using ? `${b.name} is on the hook` : `Put ${b.name} on the hook`));
         })() })),
     ];
 }
 
 // what the Items tab shows (kept between openings): a kind, and an order
 const itemsShown = { kind: 'all', sort: 'rarity' };
-const ITEM_KINDS = [['pack', 'Packs'], ['treasure', 'Treasures'], ['material', 'Materials'], ['fish', 'Fish'], ['use', 'Boosts'], ['bait', 'Bait']];
+const ITEM_KINDS = [['pack', 'Packs'], ['treasure', 'Treasures'], ['relic', 'Relics'], ['material', 'Materials'], ['fish', 'Fish'], ['use', 'Boosts'], ['bait', 'Bait']];
 const ITEM_SORTS = [['rarity', 'Rarity'], ['most', 'Most'], ['name', 'Name']];
 const PACK_ORDER = Object.keys(T.packs);
 // packs, plainest to rarest (for the Rarity order: the rarest first)

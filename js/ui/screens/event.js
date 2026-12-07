@@ -57,6 +57,9 @@ export function eventScreen(ui) {
         ui.toast(item.kind === 'hat' ? 'The hat is on. Everybody can see it.' : relic ? `${what} bought. It points you to the nearest gift.` : `${what} bought. ${item.kind === 'pack' ? 'It is in the chest.' : item.kind === 'item' ? 'Use it from the chest, under Items.' : 'It is in the chest.'}`);
     }
 
+    // (sold out: nothing left, or a relic owned, or the hat worn)
+    const soldOut = (item) => stockLeft(s, ev, item) <= 0 || (item.kind === 'hat' && s.hat === item.hat)
+        || (item.kind === 'item' && !!T.items[item.item].relic && s.items?.[item.item] > 0);
     const offer = (item, big = false) => {
         const price = priceOf(ev, item, today);
         const left = stockLeft(s, ev, item);
@@ -71,7 +74,7 @@ export function eventScreen(ui) {
         else btn = button([h('span', { class: 'event-price' }, ...(sale ? [h('s', { class: 'event-was' }, cur(item.price)), ' '] : []), ...cur(price)),
             item.limit != null ? h('small', { class: 'event-left' }, `${left} left`) : null], () => buy(item),
             { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(price - have)} short` : `Buy: ${itemName(item, ev)}` });
-        const gone = left <= 0;
+        const gone = soldOut(item);
         return h('div', { class: `offer event-offer ${big ? 'event-offer--deal' : ''} ${gone ? 'is-gone' : ''}`.replace(/\s+/g, ' ').trim(), data: { item: item.id } },
             // a tag on the corner: sold out (when nothing is left, even on the day's deal), else the deal's discount
             gone ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : sale ? h('span', { class: 'event-tag event-sale', title: 'Today\'s deal' }, h('small', null, 'Daily deal'), `−${100 - ev.dealPct}%`) : null,
@@ -86,7 +89,9 @@ export function eventScreen(ui) {
             h('div', { class: 'event-top' },
                 h('span', { class: 'event-have', title: ev.currency }, icon('flake', ev.currency), h('strong', null, num(have))),
                 h('span', { class: 'event-ends' }, `Ends in ${ev.end - now() > 2 * 86400000 ? `${Math.floor((ev.end - now()) / 86400000)} days` : duration(ev.end - now())}`)),
-            // the day's deal is the first of the grid, marked, not a block of its own over it
-            h('div', { class: 'offers' }, offer(dealItem, true), ev.shop.filter((x) => x.id !== deal).map((x) => offer(x)))),
+            // the day's deal is the first of the grid, marked, not a block of its own over it; what is sold
+            // out comes last (the deal too, once sold out)
+            h('div', { class: 'offers' }, [dealItem, ...ev.shop.filter((x) => x.id !== deal)].map((x, i) => ({ x, big: i === 0 && !soldOut(x) }))
+                .sort((a, b) => soldOut(a.x) - soldOut(b.x)).map(({ x, big }) => offer(x, big)))),
     };
 }

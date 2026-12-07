@@ -103,7 +103,7 @@ WEEDS = ((60, 150, 14), (106, 206, 16), (146, 216, 12), (258, 214, 14), (318, 20
 CLUMPS = ((64, 188, 4, True), (120, 222, 3, False), (36, 128, 3, True), (232, 226, 4, True), (290, 222, 3, False),
           (360, 166, 4, True), (366, 108, 3, False), (330, 64, 3, True), (200, 52, 3, False), (64, 72, 4, False))
 DUCKWEED = ((48, 176, 9), (138, 222, 7), (278, 220, 8), (356, 152, 8), (276, 58, 7), (80, 64, 7))
-# lotus flowers, each on its own round pad, out in the open water (not in winter: the lake is frozen)
+# lotus flowers, each on its own round pad, out in the open water (in winter too: held in the ice, snow on them)
 LOTUS = ((150, 182), (248, 168), (352, 126), (110, 80))
 LOTUS_FLOWER = ("....w....",
                 "...pLp...",
@@ -210,18 +210,22 @@ def reeds(g, x, y, tall, snow):
         paint(g, rect(x - 1, y + 1, x + 2 * len(tall) - 1, y + 1), WATER_L)  # where they stand in the water
 
 
-def lotus(g, cx, cy):
-    """A lotus: a round pad flat on the water and a pink flower standing up out of it, its petals open round a yellow heart."""
+def lotus(g, cx, cy, snow=False):
+    """A lotus: a round pad flat on the water and a pink flower standing up out of it, its petals open round a yellow heart.
+    In winter (`snow`) it is held in the ice, the cut in its pad frozen and snow on its top petals."""
     pad = ell(cx, cy + 1, 6.2, 3.6)
     paint(g, pad, LEAF_L)
     paint(g, edge(pad, 0, 1) | edge(pad, 1, 0), LEAF)
     paint(g, edge(pad, 0, -1), blend(LEAF_L, '#ffffff', .25))
     for k in range(4):                                                   # the cut to its middle
-        g.put(int(cx) + 2 + k, int(cy) + 1, WATER)
+        g.put(int(cx) + 2 + k, int(cy) + 1, winter.ICE_D if snow else WATER)
     for dy, row in enumerate(LOTUS_FLOWER):
         for dx, ch in enumerate(row):
             if ch != '.':
-                g.put(int(cx) - 4 + dx, int(cy) - 6 + dy, LOTUS_COLOURS[ch])
+                g.put(int(cx) - 4 + dx, int(cy) - 6 + dy, '#ffffff' if snow and dy <= 2 and ch in 'wL' else LOTUS_COLOURS[ch])
+    if snow:                                                             # snow along the pad's top edge
+        for x in (int(cx) - 6, int(cx) - 5, int(cx) + 5, int(cx) + 6):    # (beside the flower, not over it)
+            g.put(x, int(cy) - 1, '#f4f8ff')
 
 
 def lily(g, cx, cy, flower, r=3.4):
@@ -500,12 +504,12 @@ def land(snow):
             duckweed(g, x, y, wide, deep, 400 + i)
         for cx, cy, fl, r in PADS:
             lily(g, cx, cy, fl, r)
-        for cx, cy in LOTUS:
-            lotus(g, cx, cy)
         for x, y, n, fl in CLUMPS:
             clump(g, x, y, n, fl, deep)
     for cx, cy, r in FROG_PADS:                                          # the frog's pads, in winter too (it hops there all year)
         lily(g, cx, cy, False, r)
+    for cx, cy in LOTUS:                                                 # the lotus flowers, all year
+        lotus(g, cx, cy, snow)
     for x, y, tall in REEDS:
         reeds(g, x, y, tall, snow)
     for x, seed in ROCKS:                                                # stones half in the water, along the near bank

@@ -523,6 +523,12 @@ button.unit { cursor: default; }
 .usable { display: grid; justify-items: center; gap: 6px; }
 .usable-under { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; min-height: 40px; }
 .usable-left { font: 700 13px/1 var(--read); color: var(--gold); }
+/* a relic's switch or a bait's choice: a tag stuck on the card's corner, like the Event Shop's */
+.usable--tagged { position: relative; align-content: start; justify-self: center; width: fit-content; }
+.usable-tag { position: absolute; z-index: 1; top: -8px; right: -8px; min-width: 40px; min-height: 26px; padding: 4px 7px; border: 0; cursor: pointer;
+    background: #4a4f66; color: #e6e8f2; font: 700 12px/1 var(--read); text-transform: uppercase; letter-spacing: .04em; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
+.usable-tag.is-on { background: #3f9a4a; color: #fff; }
+.usable-tag:hover, .usable-tag:focus-visible { filter: brightness(1.15); outline: 2px solid #ffd24a; outline-offset: 1px; }
 .pick .grid { max-height: 60vh; overflow: auto; }
 /* a letter */
 .letter-line { margin: 8px 0; }
@@ -686,7 +692,4 @@ button.unit { cursor: default; }
     .mr-line .fish-cards { gap: 3px; padding: 4px 0 8px; }
 }
 }
-.relic-switch { display: inline-flex; align-items: center; gap: 6px; }
-.relic-arrow { width: 18px; height: 18px; image-rendering: pixelated; }
-.relic-switch:not(.btn--go) .relic-arrow { filter: grayscale(1) brightness(.8); }
 .wiki-fishpack { height: 28px; width: auto; vertical-align: middle; margin-left: 6px; }
