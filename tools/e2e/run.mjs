@@ -1309,15 +1309,15 @@ async function walk(name) {
         await shot('lake-log');
         // the bucket of rods and bait by it: the fishing mastery, and the next rod it opens
         await go('tackle');
-        const mastery = await page.evaluate(() => ({ lv: document.querySelector('.mastery-lv b')?.textContent, perks: document.querySelectorAll('.mastery-perk').length, next: document.querySelector('.mastery-next .card')?.getAttribute('aria-label') }));
-        check(/^\d+$/.test(mastery.lv || '') && mastery.perks === 2 && /Bamboo Rod/.test(mastery.next || ''), `the fishing mastery should show its level, what it gives and the next rod (${JSON.stringify(mastery)})`);
+        const mastery = await page.evaluate(() => ({ lv: document.querySelector('.mastery-lv b')?.textContent, perks: document.querySelectorAll('.mastery-perk').length,
+            next: document.querySelectorAll('.mastery-next .mr-row .fish-cards > *').length }));
+        check(/^\d+$/.test(mastery.lv || '') && mastery.perks === 2 && mastery.next >= 1, `the fishing mastery should show its level, what it gives and all of the next reward (${JSON.stringify(mastery)})`);
         await shot('lake-mastery');
-        await page.locator('.mastery-all').click();
-        await page.waitForSelector('.mastery-rewards .mr-row', { timeout: 3000 }).catch(() => {});
-        const rewards = await page.evaluate(() => [...document.querySelectorAll('.mr-row')].map((r) => Number(r.dataset.level)));
+        await page.locator('.fishmastery .seg-b', { hasText: 'All rewards' }).click();
+        await page.waitForSelector('.mr-list .mr-row', { timeout: 3000 }).catch(() => {});
+        const rewards = await page.evaluate(() => [...document.querySelectorAll('.mr-list .mr-row')].map((r) => Number(r.dataset.level)));
         check(rewards.length >= 10 && rewards.join() === [...rewards].sort((a, b) => a - b).join() && rewards.includes(5) && rewards.includes(50), `every mastery reward should be listed by level (${rewards})`);
         await shot('lake-mastery-rewards');
-        await page.locator('.mastery-rewards').getByRole('button', { name: 'Close' }).click();
         // the leaderboard right of the shop: three tabs, and a guest is told it is not on it
         await go('fishboard');
         await page.waitForSelector('.fb-you, .fb-wait:not(:has-text("Loading"))', { timeout: 5000 }).catch(() => {});

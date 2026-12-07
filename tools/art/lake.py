@@ -37,6 +37,10 @@ PIER_FOOT = 248                        # ... (where it ends on land) ...
 END = (172, 108, 227, 137)             # ... up to its wide end out on the water: x0, y0, x1, y1
 POSTS = (150, 172, 194, 216)           # the posts along the narrow part (their tops), each side
 PATH = ((200, 244), (197, 266), (203, 292), (200, 318), (200, 346))
+# narrower paths off it to the places on each side: the fish log and the tackle, the chest, the shop and the leaderboard
+SIDE_PATHS = (((197, 280), (174, 276), (152, 276), (130, 286), (110, 294)),
+              ((200, 318), (176, 321), (152, 321)),
+              ((203, 288), (228, 291), (252, 291), (276, 290), (300, 288)))
 MAT_AT = (188, 322)                    # where the way out lies, on the path at the bottom
 SPAWN = (200, 306)
 BOAT_AT = (166, 152)                   # the rowing boat's top left, moored by the pier
@@ -99,7 +103,7 @@ DUCKWEED = ((48, 176, 9), (138, 222, 7), (278, 220, 8), (356, 152, 8), (276, 58,
 NO_PLANTS = (160, 40, 240, 150)        # the pier's end, the boat and the float: kept clear
 # The lake's life (js/ui/lakelife.js): big lily pads a frog hops between (all year: x, y, size), and
 # where fish swim under the water: squares of SWIM_CELL of deep water clear of the pier and the boat.
-FROG_PADS = ((78, 146, 6.0), (100, 136, 5.6), (90, 120, 5.2), (322, 138, 6.0), (342, 150, 5.4), (318, 160, 5.0), (280, 178, 5.6))
+FROG_PADS = ((76, 148, 8.6), (102, 136, 8.0), (88, 118, 7.6), (324, 136, 8.6), (346, 152, 8.0), (318, 164, 7.6), (282, 178, 8.0))
 SWIM_CELL = 8
 
 PLANK, PLANK_L, PLANK_D, PLANK_DD = '#b98a56', '#cfa26c', '#9c7040', '#7a5430'
@@ -508,6 +512,8 @@ def land(snow):
 
     # the path from the pier to the way out
     way = stroke(PATH, 12.4) & (meadow | rect(170, 330, 230, 352))
+    for side in SIDE_PATHS:
+        way |= stroke(side, 6.2) & meadow
     way -= water
     if snow:
         trodden = Img(W, H)

@@ -48,9 +48,10 @@ export function createLakeLife({ world }) {
         for (let tries = 0; tries < 12; tries++) {
             const to = any(LIFE.swim);
             const d = Math.hypot(to[0] - f.at[0], to[1] - f.at[1]);
-            if (d > 14 && d < 90 && clear(f.at, to)) { f.to = [to[0] + Math.random() * 6 - 3, to[1] + Math.random() * 6 - 3]; return; }
+            const flat = Math.abs(to[1] - f.at[1]) <= Math.abs(to[0] - f.at[0]) * .6;     // (fish mostly swim across, not up and down)
+            if (d > 14 && d < 90 && flat && clear(f.at, to)) { f.to = [to[0] + Math.random() * 6 - 3, to[1] + Math.random() * 6 - 3]; return; }
         }
-        f.rest = 1500;
+        f.rest = 600;
     }
 
     function moveFish(f, dt) {
@@ -65,15 +66,17 @@ export function createLakeLife({ world }) {
         }
         const step = Math.min(d, f.speed * dt / 1000);
         f.at = [f.at[0] + dx / d * step, f.at[1] + dy / d * step];
-        if (Math.abs(dx) > .3) f.dir = dx > 0 ? 1 : -1;
+        f.dir = dx >= 0 ? 1 : -1;
         f.el.style.setProperty('--x', f.at[0].toFixed(1));
         f.el.style.setProperty('--y', f.at[1].toFixed(1));
-        f.img.style.transform = `scale(${f.dir * f.size}, ${f.size}) rotate(${Math.max(-35, Math.min(35, Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI)) * f.dir}deg)`;
+        // (head first: turned to the way it swims, then mirrored when that is to the left)
+        f.img.style.transform = `scale(${f.dir * f.size}, ${f.size}) rotate(${Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI}deg)`;
     }
 
     // ------------------------------------------------------------ the frog
+    const sit = ([x, y]) => [x, y - 3];                 // (where it is pinned, its middle, for its feet to be on the pad)
     function newFrog() {
-        const at = any(LIFE.pads).slice();
+        const at = sit(any(LIFE.pads));
         const img = h('img', { class: 'll-frog-img', src: sceneArt(LAKE, 'frog'), alt: '', draggable: false });
         const el = pinned(at, h('span', { class: 'll-frog' }, img));
         return { at, el, img, wait: 2000 + Math.random() * 3000, hop: null, dir: 1 };
@@ -90,7 +93,7 @@ export function createLakeLife({ world }) {
                 fr.at = fr.hop.to;
                 fr.hop = null;
                 fr.img.src = sceneArt(LAKE, 'frog');
-                ring(fr.at, 'll-ring--small');
+                ring([fr.at[0], fr.at[1] + 3], 'll-ring--small');
                 fr.wait = 1800 + Math.random() * 5000;
             }
             return;
@@ -98,8 +101,8 @@ export function createLakeLife({ world }) {
         fr.wait -= dt;
         if (fr.wait > 0) return;
         // the next pad: one near enough to hop to (or, once in a while, the far side of the cluster)
-        const near = LIFE.pads.filter((p) => { const d = Math.hypot(p[0] - fr.at[0], p[1] - fr.at[1]); return d > 4 && d < 46; });
-        const to = near.length ? any(near).slice() : fr.at;
+        const near = LIFE.pads.map(sit).filter((p) => { const d = Math.hypot(p[0] - fr.at[0], p[1] - fr.at[1]); return d > 4 && d < 46; });
+        const to = near.length ? any(near) : fr.at;
         fr.dir = to[0] >= fr.at[0] ? 1 : -1;
         fr.img.style.transform = `scaleX(${fr.dir})`;
         fr.img.src = sceneArt(LAKE, 'frog-jump');

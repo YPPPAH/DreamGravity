@@ -117,48 +117,62 @@ export function fishMasteryScreen(ui) {
     const s = ui.store.save;
     const m = masteryInfo(s.fishing.xp);
     const p = perksOf(m.level);
-    const next = ROD_IDS.map((id) => [id, T.fishing.rods[id]]).find(([, r]) => r.mastery > m.level);
+    const tab = ui.route[1] === 'all' ? 'all' : 'now';
+    const levels = rewardLevels();
+    const next = levels.find((lv) => lv > m.level);
     const pct = (x) => `${Math.round(x)}%`;
+    const seg = (id, label) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'all' ? 'tackle/all' : 'tackle') }, label);
     return {
         el: h('section', { class: 'screen fishmastery' },
-            h('div', { class: 'panel mastery-top' },
-                h('span', { class: 'mastery-lv' }, h('small', null, 'Mastery'), h('b', null, num(m.level))),
-                h('div', { class: 'mastery-bar' }, h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: m.max ? '100%' : pct(m.into * 100 / m.need) } })),
-                    h('span', { class: 'mastery-n' }, m.max ? 'Max' : `${num(m.into)} / ${num(m.need)}`))),
-            // what it gives now, as two big numbers
-            h('div', { class: 'mastery-perks' },
-                h('div', { class: 'mastery-perk' }, h('b', null, `x${p.rare.toFixed(2)}`), h('span', null, 'Rare fish')),
-                h('div', { class: 'mastery-perk' }, h('b', null, `+${p.zone.toFixed(1)}%`), h('span', null, 'Green zone'))),
-            h('div', { class: 'row row--center' }, button('All rewards', () => openMasteryRewards(ui), { cls: 'btn--go mastery-all' })),
-            next ? h('div', { class: 'mastery-next' },
-                gearEl({ id: next[0], name: next[1].name, rarity: next[1].rarity, lines: [`Rare x${next[1].rare} · zone +${next[1].zone}%`, `Auto ${clock(next[1].autoMs)}`], cls: 'is-shut' }),
-                h('span', { class: 'shop-tag shop-tag--shut' }, `Mastery ${next[1].mastery}`)) : null),
+            h('div', { class: 'seg' }, seg('now', 'Mastery'), seg('all', 'All rewards')),
+            tab === 'all'
+                // every level that brings something, in rows like the fish log's; those reached ticked
+                ? h('div', { class: 'mr-list' }, levels.map((lv) => masteryRow(lv, m.level)))
+                : [
+                    h('div', { class: 'panel mastery-top' },
+                        h('span', { class: 'mastery-lv' }, h('small', null, 'Mastery'), h('b', null, num(m.level))),
+                        h('div', { class: 'mastery-bar' }, h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: m.max ? '100%' : pct(m.into * 100 / m.need) } })),
+                            h('span', { class: 'mastery-n' }, m.max ? 'Max' : `${num(m.into)} / ${num(m.need)}`))),
+                    // what it gives now, as two big numbers
+                    h('div', { class: 'mastery-perks' },
+                        h('div', { class: 'mastery-perk' }, h('b', null, `x${p.rare.toFixed(2)}`), h('span', null, 'Rare fish')),
+                        h('div', { class: 'mastery-perk' }, h('b', null, `+${p.zone.toFixed(1)}%`), h('span', null, 'Green zone'))),
+                    // the next level that brings something: all of it
+                    next ? h('div', { class: 'mastery-next' }, masteryRow(next, m.level, 'Next')) : null,
+                ]),
     };
 }
 
-/**
- * Every fishing mastery level that brings something, in order: what it gives (T.fishing.track: packs,
- * cards, coins) and what it opens at the shop (rods, bait). The levels reached are ticked.
- */
-export function openMasteryRewards(ui) {
+/** The mastery levels that bring something: a reward (T.fishing.track), or a rod or bait sold from then on. */
+function rewardLevels() {
     const F = T.fishing;
-    const level = masteryInfo(ui.store.save.fishing.xp).level;
-    const at = {};
-    const add = (lv, el) => { (at[lv] ||= []).push(el); };
-    for (const [lv, r] of Object.entries(F.track)) {
-        for (const [p, n] of Object.entries(r.packs || {})) add(lv, h('span', { class: 'mr-thing', title: packName(p) }, packImg(p, 'mr-pack'), n > 1 ? `x${n}` : ''));
-        for (const [id, n] of Object.entries(r.cards || {})) add(lv, h('span', { class: 'mr-thing', title: CARDS[id].name }, pix(`assets/art/${id}.png`, CARDS[id].name, 'mr-art'), n > 1 ? `x${n}` : ''));
-        for (const [id, n] of Object.entries(r.items || {})) add(lv, h('span', { class: 'mr-thing', title: T.items[id].name }, icon(id, T.items[id].name), n > 1 ? `x${n}` : ''));
-        if (r.coins) add(lv, h('span', { class: 'mr-thing' }, icon('coin', 'Coins'), ` ${num(r.coins)}`));
+    return [...new Set([...Object.keys(F.track).map(Number), ...Object.values(F.rods).map((r) => r.mastery), ...Object.values(F.bait).map((b) => b.mastery || 1)])]
+        .filter((lv) => lv > 1).sort((a, b) => a - b);
+}
+
+/** What a mastery level brings, as cards: its packs, cards and coins, then the rods and bait it opens at the shop. */
+function masteryThings(lv) {
+    const F = T.fishing;
+    const r = F.track[lv] || {};
+    const out = [];
+    for (const [p, n] of Object.entries(r.packs || {})) {
+        out.push(h('div', { class: 'mr-pack', title: packName(p) }, packImg(p), n > 1 ? h('span', { class: 'held-n' }, `x${n}`) : null, h('span', { class: 'held-name' }, packName(p))));
     }
-    for (const [id, r] of Object.entries(F.rods)) if (r.mastery > 1) add(r.mastery, h('span', { class: 'mr-thing mr-open', title: `${r.name}: sold at the shop` }, pix(`assets/art/gear-${id}.png`, r.name, 'mr-art'), r.name));
-    for (const [id, b] of Object.entries(F.bait)) if ((b.mastery || 1) > 1) add(b.mastery, h('span', { class: 'mr-thing mr-open', title: `${b.name}: sold at the shop` }, icon(`bait-${id}`, b.name), b.name));
-    const rows = Object.keys(at).map(Number).sort((a, b) => a - b).map((lv) => h('div', { class: `mr-row ${lv <= level ? 'is-got' : ''}`.trim(), data: { level: lv } },
-        h('span', { class: 'mr-lv' }, `${lv}`), h('span', { class: 'mr-things' }, at[lv]), lv <= level ? h('b', { class: 'mr-tick' }, '✓') : null));
-    const close = ui.modal(h('div', { class: 'mastery-rewards' },
-        h('h2', { class: 'head' }, 'Mastery rewards'),
-        h('div', { class: 'mr-list' }, rows),
-        button('Close', () => close(), { cls: 'btn--go' })), { cls: 'sheet--small' });
+    for (const [id, n] of Object.entries(r.cards || {})) out.push(designEl(CARDS[id], { note: n > 1 ? `x${n}` : '' }));
+    for (const [id, rod] of Object.entries(F.rods)) if (rod.mastery === lv) out.push(gearEl({ id, name: rod.name, rarity: rod.rarity, lines: ['Rod', `Rare fish x${rod.rare}`] }));
+    for (const [id, b] of Object.entries(F.bait)) if ((b.mastery || 1) === lv) out.push(gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`] }));
+    if (r.coins) out.push(h('div', { class: 'mr-coins' }, icon('coin', 'Coins'), num(r.coins)));
+    return out;
+}
+
+/** A level's row: its tag (and a tick once reached) over the cards it brings. */
+function masteryRow(lv, level, label = '') {
+    const got = lv <= level;
+    return h('div', { class: `fish-row mr-row ${got ? 'is-got' : ''}`.trim(), data: { level: lv } },
+        h('div', { class: 'fish-row-head' },
+            h('span', { class: 'odds-tag fish-row-tag mr-tag' }, label ? `${label}: Mastery ${lv}` : `Mastery ${lv}`),
+            got ? h('b', { class: 'fish-set-tick' }, '✓') : null),
+        h('div', { class: 'fish-cards' }, masteryThings(lv)));
 }
 
 // ---------------------------------------------------------------- the fishing leaderboard
@@ -212,8 +226,8 @@ export function fishBoardScreen(ui) {
             // the day's prize for the first, as a picture: cup -> pack + coins
             h('div', { class: 'fb-prize', title: 'First when the day changes (midnight UTC): this, by letter' },
                 h('span', { class: 'fb-cup' }, '#1'), h('span', { class: 'fb-arrow' }),
-                ...Object.entries(prize.packs || {}).map(([p, n]) => h('span', { class: 'mr-thing' }, packImg(p, 'mr-pack'), n > 1 ? `x${n}` : '')),
-                prize.coins ? h('span', { class: 'mr-thing' }, icon('coin', 'Coins'), ` ${num(prize.coins)}`) : null,
+                ...Object.entries(prize.packs || {}).map(([p, n]) => h('span', { class: 'fb-thing' }, packImg(p, 'fb-pack'), n > 1 ? `x${n}` : '')),
+                prize.coins ? h('span', { class: 'fb-thing' }, icon('coin', 'Coins'), ` ${num(prize.coins)}`) : null,
                 h('span', { class: 'fb-daily' }, 'daily')),
             !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
                 : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, i + 1)))
