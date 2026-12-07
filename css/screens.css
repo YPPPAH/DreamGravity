@@ -47,11 +47,15 @@
 .held-mat.is-stack .held-card::before { transform: translate(6px, -5px); }
 .held-mat.is-stack .held-card::after { transform: translate(3px, -2.5px); }
 .held-pack:hover .held-card .card, .held-pack:focus-visible .held-card .card { transform: translateY(-3px); }
-.held-n { position: absolute; left: calc(50% + 24 * var(--uu)); top: -6px; padding: 0 4px; background: var(--line); color: var(--gold); font-family: var(--read); font-weight: 700; font-size: 13px; }
+.held-n { position: absolute; z-index: 3; right: calc(50% - 28 * var(--uu) - 4px); top: -6px; padding: 0 4px; background: var(--line); color: var(--gold); font-family: var(--read); font-weight: 700; font-size: 13px; }
 .win-pack { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
 
 /* ---------------------------------------------------------------- cards */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 14px 4px; justify-items: center; padding: 6px 0; }
+/* A card's frame picture is wider than the card (room for the ornaments of the higher tiers): its empty
+   sides must not make a grid of cards scroll sideways. What a frame draws outside the card (8 art pixels at
+   most) is still shown. */
+.grid, .held, .prof-squad { overflow-x: clip; overflow-clip-margin: calc(8 * var(--uu, 3px)); }
 .index-row { margin-top: 14px; }
 /* Cards in a grid (the chest, the book, the forge) are a size smaller than a card on its own, so
    that more of them fit a row. (On a phone that is 2.5 screen pixels to the art pixel, which is
@@ -739,9 +743,13 @@ button.unit { cursor: default; }
 .prof-stat b { font: 700 15px/1.1 var(--read); color: var(--text); }
 .prof-stat span { font: 400 11px/1.2 var(--read); color: var(--soft); }
 .prof-best { margin-top: 8px; }
-.prof-squad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.prof-squad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; container-type: inline-size; }
+/* three cards across whatever the width: the art pixel is worked out from the room (as in the Items tab) */
+.prof-slot { --pu: clamp(1.2px, calc((100cqw - 12px) / 3 / 58), 2.5px); }
+/* (rounded down to the screen's dots, not up as other cards are, so that three always fit) */
+@supports (width: round(down, 1.5px, 1px)) { .prof-squad .prof-card { --uu: round(down, var(--u), var(--px, 0.01px)); } }
 .prof-slot { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; }
-.prof-card.card--tile { --u: 2.5px; --f-big: 16px; --f-name: 11px; --f-bar: 10px; --f-small: 10px; --f-meta: 9px; --f-tag: 8px; }
+.prof-card.card--tile { --u: var(--pu); --f-big: calc(var(--pu) * 6.3); --f-name: calc(var(--pu) * 4.3); --f-bar: calc(var(--pu) * 4); --f-small: calc(var(--pu) * 4); --f-meta: calc(var(--pu) * 3.4); --f-tag: calc(var(--pu) * 3.4); }
 .prof-empty { display: grid; place-items: center; width: 100%; height: 120px; color: var(--soft); font: 400 12px var(--read); box-shadow: inset 0 0 0 2px #3a3f58; }
 .prof-gear { display: grid; gap: 2px; width: 100%; }
 .prof-geartag { overflow: hidden; font: 700 11px/1.3 var(--read); color: var(--plain); white-space: nowrap; text-overflow: ellipsis; }
@@ -751,6 +759,5 @@ button.unit { cursor: default; }
 .prof-sheet .row { margin-top: 12px; }
 @media (max-width: 460px) {
     .prof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .prof-card.card--tile { --u: 2px; --f-big: 13px; --f-name: 9px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 7px; }
     .prof-outfit .heropic { --s: 3; }
 }

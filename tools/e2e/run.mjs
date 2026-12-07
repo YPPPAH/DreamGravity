@@ -32,6 +32,10 @@ function outpost(page) {
     return { click, leave, visit, tab };
 }
 
+/** Nothing in the open menu or sheet is wider than it: no sideways scrolling. @returns what is, as text */
+const sideways = (page) => page.evaluate(() => [...document.querySelectorAll('.placebody, .placebody .screen, .sheet')]
+    .filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map((el) => `${el.className} ${el.scrollWidth}>${el.clientWidth}`).join(', '));
+
 async function walk(name) {
     // the screenshots of an earlier run go first: a step added since then moves the numbers of all that follow
     if (existsSync(SHOTS)) for (const file of readdirSync(SHOTS)) if (file.startsWith(`${name}-`) && file.endsWith('.png')) rmSync(join(SHOTS, file));
@@ -158,6 +162,7 @@ async function walk(name) {
 
     // ---- the chest: cards, a card's details, the squad
     await shot('chest-cards');
+    { const wide = await sideways(page); check(!wide, `the chest cards should not scroll sideways (${wide})`); }
     await page.locator('.grid .card[data-kind="creature"]').first().click();
     await shot('card-detail');
     check(await page.locator('.detail .wheel').count() === 1, 'a creature\'s details should show the element wheel');
@@ -705,6 +710,7 @@ async function walk(name) {
             }));
         });
         await shot('chest-items');
+    { const wide = await sideways(page); check(!wide, `the chest items should not scroll sideways (${wide})`); }
         const [plain, gold, rainbow] = looks;
         check(plain.layers === 0 && gold.layers === 2 && rainbow.layers === 2 && gold.blend === 'color', `a golden and a rainbow card should each have two layers of colour, a plain card none (${JSON.stringify(looks.map((l) => [l.m, l.layers, l.blend]))})`);
         // (the plain card's own number is rounded down already: the true one lies between it and the next)
@@ -944,6 +950,7 @@ async function walk(name) {
         await page.waitForSelector('.prof-squad .card', { timeout: 3000 }).catch(() => check(false, 'one\'s own profile should show the squad'));
         await page.waitForTimeout(250);
         await shot('profile');
+    { const wide = await sideways(page); check(!wide, `the profile should not scroll sideways (${wide})`); }
         await click('Close');
     }
 
