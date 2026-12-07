@@ -1212,6 +1212,8 @@ async function walk(name) {
         };
         await toRod();
         check(await page.locator('.placewrap').isHidden(), 'fishing should open no menu');
+        const holding = await page.evaluate(() => ({ held: document.querySelector('.lf-held')?.getAttribute('src'), stand: document.querySelector('.place[data-place="rod"] img')?.getAttribute('src') }));
+        check(/rodheld-wooden/.test(holding.held || '') && /rodstand/.test(holding.stand || ''), `at the rod the hero should hold it, the holder left with the bucket (${JSON.stringify(holding)})`);
         const xp0 = await dg('__dg.store.save.fishing.xp');
         /** Taps when the needle is in the green (or, `miss`, when it is not), as a player would. */
         const tapNeedle = (miss = false) => page.evaluate((miss) => new Promise((done) => {
@@ -1233,8 +1235,9 @@ async function walk(name) {
         await shot('lake-needle');
         for (let i = 0; i < 3; i++) { check(await tapNeedle(), `tap ${i + 1} should find the needle`); await page.waitForTimeout(60); }
         await page.waitForSelector('.lf-pop', { timeout: 6000 }).catch(() => check(false, 'three taps in the green should land the catch, popping up over the water'));
-        const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom, needle: !!document.querySelector('.lf-needle') }; });
-        check(/\+\d+ mastery/.test(landed.text || '') && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen with its mastery (${JSON.stringify(landed)})`);
+        await page.waitForTimeout(750);                // (it grows in)
+        const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), card: !!p?.querySelector('.card .card-frame, .pack-img, img'), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom && b.left >= v.left && b.right <= v.right, needle: !!document.querySelector('.lf-needle') }; });
+        check(/\+\d+ mastery/.test(landed.text || '') && landed.card && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen as its card, with its mastery (${JSON.stringify(landed)})`);
         await shot('lake-caught');
         // a miss: the fish gets away (casts are four seconds apart)
         await page.waitForTimeout(4200);
@@ -1246,29 +1249,34 @@ async function walk(name) {
         await page.locator('.lf-auto').click();
         await page.waitForFunction(() => window.__dg.store.save.fishing.lastAuto > 0, null, { timeout: 8000 }).catch(() => check(false, 'the rod should fish by itself once turned on'));
         await page.waitForTimeout(1200);
-        const rod = await page.evaluate(() => ({ chip: document.querySelector('.boost--rod')?.textContent, btn: document.querySelector('.lf-auto')?.textContent, on: window.__dg.ui.autoFish.on, pop: document.querySelector('.lf-pop.is-auto')?.innerText }));
-        check(rod.on && /^\d+s$/.test(rod.chip || '') && /^Auto \d:\d\d$/.test(rod.btn || '') && !!rod.pop, `the rod by itself should count down on its button and in the top bar, its catch shown over the water (${JSON.stringify(rod)})`);
+        const rod = await page.evaluate(() => ({ btn: document.querySelector('.lf-auto')?.textContent, on: window.__dg.ui.autoFish.on, pop: document.querySelector('.lf-pop.is-auto')?.innerText, bar: document.querySelectorAll('.boost--rod, .boost img[src*="rod"]').length }));
+        check(rod.on && /^Auto \d:\d\d$/.test(rod.btn || '') && !!rod.pop && rod.bar === 0, `the rod by itself should count down on its button only (not in the top bar), its catch shown over the water (${JSON.stringify(rod)})`);
         await shot('lake-auto');
         await page.locator('.lf-auto').click();
-        check(await page.waitForFunction(() => !window.__dg.ui.autoFish.on && !document.querySelector('.boost--rod'), null, { timeout: 2500 }).then(() => true, () => false), 'and stop when turned off');
-        // walking away puts the buttons away
+        check(await page.evaluate(() => !window.__dg.ui.autoFish.on), 'and stop when turned off');
+        // walking away puts the buttons and the rod back, and stops the rod fishing by itself
+        await page.locator('.lf-auto').click();
+        await page.waitForFunction(() => window.__dg.ui.autoFish.on, null, { timeout: 3000 }).catch(() => {});
         await go('fishshop');
-        check(await page.locator('.lf-hud').count() === 0, 'the fishing buttons should go when the hero walks away');
+        const away = await page.evaluate(() => ({ hud: document.querySelectorAll('.lf-hud, .lf-held').length, auto: window.__dg.ui.autoFish.on, stand: document.querySelector('.place[data-place="rod"] img')?.getAttribute('src') }));
+        check(!away.hud && !away.auto && !/rodstand/.test(away.stand || ''), `walking away should put the rod back and stop it fishing by itself (${JSON.stringify(away)})`);
         // the shop: bait (bought, chosen at once), rods (the next one shut by mastery), fish sold
-        const shopBait = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-row')].map((r) => r.dataset.bait));
-        check(shopBait.join() === 'worms,shrimp,lure', `the shop should sell three baits (${shopBait})`);
+        const shopBait = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.bait}:${!!r.querySelector('.card .card-frame')}`));
+        check(shopBait.join() === 'worms:true,shrimp:true,lure:true', `the shop should sell three baits, each a card (${shopBait})`);
+        check(await page.locator('.fishshop p').count() === 0, 'and say nothing under them');
         await shot('lake-shop');
-        await page.locator('.shop-row[data-bait="worms"] .btn').first().click();
+        await page.locator('.shop-cell[data-bait="worms"] .btn').first().click();
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
         await page.locator('.fishshop .seg-b', { hasText: 'Rods' }).click();
-        const rods = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-row')].map((r) => `${r.dataset.rod}:${r.querySelector('.shop-tag')?.textContent || 'buy'}`));
-        check(rods.join() === 'wooden:In use,bamboo:Mastery 10,carbon:Mastery 25,golden:Mastery 40', `the rods: the wooden one in use, the others shut by mastery (${rods})`);
+        const rods = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.rod}:${r.querySelector('.shop-tag')?.textContent || 'buy'}:${!!r.querySelector('.card .card-frame')}`));
+        check(rods.join() === 'wooden:In use:true,bamboo:Mastery 10:true,carbon:Mastery 25:true,golden:Mastery 40:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
+        check(await page.locator('.fishshop .xp-bar').count() === 0, 'the rods should not show the mastery bar');
         await shot('lake-rods');
         await page.locator('.fishshop .seg-b', { hasText: 'Sell fish' }).click();
-        const fish = await page.locator('.fishshop .shop-row[data-fish]').count();
+        const fish = await page.locator('.fishshop .shop-cell[data-fish] .card').count();
         if (fish) {
             const coins = await dg('__dg.store.save.coins');
-            await page.locator('.fishshop .shop-row[data-fish] .btn').first().click();
+            await page.locator('.fishshop .shop-cell[data-fish] .btn').first().click();
             await page.waitForFunction((c) => window.__dg.store.save.coins > c, coins, { timeout: 6000 }).catch(() => check(false, 'selling fish should pay coins'));
         } else note('lake: nothing caught was a fish this time');
         // back at the rod: the bait shows on its button, and a cast uses it up
@@ -1282,8 +1290,8 @@ async function walk(name) {
         await page.waitForTimeout(800);
         // the fish log: every fish, the caught ones by name, no track of rewards to see
         await go('fishlog');
-        const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry').length, steps: document.querySelectorAll('.fish-step').length, head: document.querySelector('.fishlog .head')?.textContent }));
-        check(log.n === 25 && log.steps === 0 && /^Fish log \d+\/25$/.test(log.head || ''), `the fish log should list the 25 fish and no reward track (${JSON.stringify(log)})`);
+        const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry.card').length, rows: [...document.querySelectorAll('.fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join(), steps: document.querySelectorAll('.fish-step').length, head: document.querySelector('.fishlog .head')?.textContent }));
+        check(log.n === 25 && log.rows === 'common:5,basic:5,uncommon:5,rare:5,superior:5' && log.steps === 0 && /^Fish log \d+\/25$/.test(log.head || ''), `the fish log should show the 25 fish as cards, a row a rarity, and no reward track (${JSON.stringify(log)})`);
         await shot('lake-log');
         // the chest's Items: no selling there any more
         await page.evaluate(() => window.__dg.ui.go('chest/items'));
@@ -1763,7 +1771,7 @@ async function lobbyWalk() {
         await ana.page.evaluate(async () => { const { FOREST } = await import('./js/data/forest-scene.js'); window.__dg.world.approach(FOREST.den, null, 70); });
         await ana.page.waitForFunction(() => !window.__dg.world.hero.moving && Math.hypot(window.__dg.world.hero.y - 544, 0) < 60, null, { timeout: 15000 }).catch(() => check(false, 'Ana should walk up to the stones'));
         await ana.page.locator(`.wild[data-wild="${bossKey}"]`).click();
-        check(await ana.page.waitForFunction((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent === '1/3', bossKey, { timeout: 15000 }).then(() => true, () => false), `a tap should join the fight against it (${await plate()})`);
+        check(await ana.page.waitForFunction((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent?.startsWith('1/3'), bossKey, { timeout: 15000 }).then(() => true, () => false), `a tap should join the fight against it (${await plate()})`);
         await shoot(ana.page, 'lobby-08-boss-joined');
         // a friend joins too (put in the stand-in server's book of who joined, strong enough to win)
         const joined = await ana.page.evaluate(async () => {

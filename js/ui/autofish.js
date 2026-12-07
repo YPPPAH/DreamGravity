@@ -1,5 +1,5 @@
-// The rod that fishes by itself: only while the game is open (and the player turned it on at the Lake's
-// fishing spot). Every rod's autoMs (T.fishing.rods) it asks the server for a catch (fishAuto), which says no when it
+// The rod that fishes by itself: only while the player stays at the Lake's fishing spot (js/ui/lakefish.js
+// turns it on there and off when the hero walks away). Every rod's autoMs (T.fishing.rods) it asks the server for a catch (fishAuto), which says no when it
 // comes too soon; each catch is told in a toast. It stops when the page goes.
 import { CARDS } from '../data/cards.js';
 import { rodOf } from '../game/fishing.js';

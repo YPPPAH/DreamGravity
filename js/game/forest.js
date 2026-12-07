@@ -156,6 +156,12 @@ export function bossTurn(rec, now) {
 /** The boss of a record: { id, cardId, start, end }; null before the first. */
 export const bossOf = (rec) => (rec?.n > 0 ? { ...bossById(`b${rec.n}`), start: rec.start, end: rec.start + T.forest.boss.ms } : null);
 
+/** The boss to tell about at `now`: out, or gone less than `lingerMs` ago (its last fight is still to be seen), or null. */
+export function bossShown(rec, now) {
+    const b = bossOf(rec);
+    return b && now >= b.start && now < b.end + T.forest.boss.lingerMs ? b : null;
+}
+
 /** The boss that is out at `now` by the record (already turned to `now`), or null. */
 export function bossAt(rec, now) {
     const b = bossOf(rec);
@@ -175,7 +181,8 @@ export function bossUnit(boss) {
 /**
  * How the attempts on a boss stand, from who joined: `joins` is [{ attempt, user, name, unit, at }] in
  * any order. Each attempt: { attempt, members (in the order they joined), startsAt (null: not yet
- * settled), started, won (null until started) }.
+ * settled), started, won (null until started) }. A party still gathering when the boss's time is up
+ * (`boss.end`; unknown for a boss looked up by its id alone) starts then, however few they are.
  * @returns {{ attempts: object[], beaten: boolean, open: number }} `open` is the attempt a player who
  *   joins now goes into
  */
@@ -185,7 +192,8 @@ export function bossState(boss, joins, now) {
     for (const j of joins) (by[j.attempt] ||= []).push(j);
     const attempts = Object.keys(by).map(Number).sort((a, b) => a - b).map((attempt) => {
         const members = by[attempt].sort((a, b) => a.at - b.at || (a.user < b.user ? -1 : 1)).slice(0, B.party);
-        const startsAt = members.length >= B.party ? members[B.party - 1].at : members.length >= 2 ? members[1].at + B.waitMs : null;
+        let startsAt = members.length >= B.party ? members[B.party - 1].at : members.length >= 2 ? members[1].at + B.waitMs : null;
+        if (members.length && boss.end != null && (startsAt == null || startsAt > boss.end)) startsAt = boss.end;
         const started = startsAt != null && now >= startsAt;
         const won = started ? bossFight(boss, attempt, members.map((m) => m.unit)).won : null;
         return { attempt, members, startsAt, started, won };

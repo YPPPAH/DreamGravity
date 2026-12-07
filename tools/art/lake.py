@@ -45,9 +45,9 @@ BOAT_AT = (166, 152)                   # the rowing boat's top left, moored by t
 PLACES = (
     ('rod', 'Fishing spot', 'rod', (176, 81), (200, 134), 'up'),
     ('fishlog', 'Fish log', 'fishlog', (137, 228), (152, 272), 'up'),
-    # the fishing shop (bait, rods, fish sold) stands where the pier's path meets the shore; the chest beside it
+    # the fishing shop (bait, rods, fish sold) stands where the pier's path meets the shore
     ('fishshop', 'Fishing shop', 'fishshop', (226, 236), (250, 286), 'up'),
-    ('chest', 'Chest', 'chest', (290, 250), (303, 284), 'up'),
+    ('chest', 'Chest', 'chest', (139, 284), (152, 318), 'up'),      # below the fish board
     # the way out: on the path at the bottom edge, drawn into the path like the Plaza's in its paving; it opens the world map
     ('map', 'Way out', 'exitmat', MAT_AT, (200, 330), 'down'),
 )
@@ -58,7 +58,7 @@ FEET = {
     'rod': (210, 118, 216, 124), 'bucket': (177, 116, 189, 124),
     'fishlog': (139, 254, 167, 262),
     'fishshop': (228, 270, 272, 279),
-    'chest': (291, 267, 316, 274),
+    'chest': (140, 301, 165, 308),
     'snowman': (227, 315, 238, 319),     # (in winter only, but the ground to walk on is the same in both)
 }
 LAMPS = ((176, 224), (214, 224))       # a lantern each side of the pier's foot
@@ -79,7 +79,10 @@ REEDS = ((52, 206, (9, 12, 8, 13, 10, 7)), (84, 222, (8, 11, 9, 12)), (40, 164, 
          (300, 58, (7, 9, 8, 10)), (96, 60, (8, 10, 7, 9)), (150, 54, (9, 7, 10)))
 PADS = ((92, 180, False, 4.4), (101, 186, True, 3.6), (84, 191, False, 3.2), (112, 194, False, 4.0), (98, 198, False, 2.8),
         (302, 102, True, 4.2), (314, 109, False, 3.4), (292, 114, False, 3.8), (306, 118, True, 2.8),
-        (262, 192, False, 3.8), (270, 199, True, 3.2), (128, 92, False, 3.6), (138, 98, True, 4.0), (64, 124, False, 3.6), (72, 131, False, 2.8))
+        (262, 192, False, 3.8), (270, 199, True, 3.2), (128, 92, False, 3.6), (138, 98, True, 4.0), (64, 124, False, 3.6), (72, 131, False, 2.8),
+        (70, 100, False, 3.8), (80, 107, True, 3.0), (61, 110, False, 2.6), (110, 150, True, 4.0), (121, 157, False, 3.2), (104, 161, False, 2.6),
+        (330, 170, True, 3.8), (341, 177, False, 3.0), (321, 181, False, 3.4), (285, 150, False, 3.6), (295, 156, True, 3.0),
+        (250, 92, False, 3.4), (259, 86, True, 2.8), (156, 70, False, 3.2), (148, 76, True, 2.6), (226, 66, False, 3.0))
 # Plants of the shallows: weed beds seen through the water (x, y, how wide; in winter too), clumps standing
 # in the edge (x, y, how many leaves, purple flowers?), and duckweed floating in calm corners (x, y, how wide).
 WEEDS = ((60, 150, 14), (106, 206, 16), (146, 216, 12), (258, 214, 14), (318, 202, 12), (350, 128, 14), (334, 74, 12),
@@ -524,24 +527,30 @@ RODS = {'wooden': ('#8a5a30', '#d9b77a', '#e0483a'), 'bamboo': ('#9a9a3a', '#5a6
         'carbon': ('#1c1f2c', '#c03030', '#7ff0e0'), 'golden': ('#e0a820', '#fff1a0', '#ffffff')}
 
 
-def rod_frame(i, snow=False, kind='wooden'):
+def rod_frame(i, snow=False, kind='wooden', bare=False):
     """The fishing spot: a rod in a forked holder at the pier's end, its line out in the water and the float
     bobbing (three frames), and a bucket beside it with a fish's tail showing."""
     im = Img(48, 44)
-    # the rod, from its handle by the post up through the fork to its tip over the water
+    # the rod, from its handle by the post up through the fork to its tip over the water (none: `bare`)
     shaft, grip, tip = RODS[kind]
-    im.line(38, 40, 13, 3, shaft)
-    im.line(37, 40, 31, 31, blend(shaft, '#000000', .25) if kind != 'golden' else '#b07a10')
-    if kind == 'bamboo':                                                                 # its joints
+    if bare:
+        shaft = grip = tip = None
+    draw_rod = not bare
+    if draw_rod:
+        im.line(38, 40, 13, 3, shaft)
+    if draw_rod:
+        im.line(37, 40, 31, 31, blend(shaft, '#000000', .25) if kind != 'golden' else '#b07a10')
+    if draw_rod and kind == 'bamboo':                                                                 # its joints
         for k in (8, 16, 24):
             im.put(round(38 - k * 25 / 37), 40 - k, '#5a6a2a')
-    if kind == 'golden':                                                                 # a shine along it
+    if draw_rod and kind == 'golden':                                                    # a shine along it
         for k in (6, 14, 22):
             im.put(round(38 - k * 25 / 37), 40 - k, '#fff8c0')
-    paint(im, {(36, 39), (37, 39), (37, 40), (36, 38), (38, 40)}, grip)              # the grip
-    paint(im, {(33, 34), (34, 34), (33, 35), (34, 35)}, STEEL_L)                         # the reel
-    im.put(34, 35, STEEL_D)
-    im.put(13, 3, tip)                                                                   # its tip
+    if draw_rod:
+        paint(im, {(36, 39), (37, 39), (37, 40), (36, 38), (38, 40)}, grip)              # the grip
+        paint(im, {(33, 34), (34, 34), (33, 35), (34, 35)}, STEEL_L)                     # the reel
+        im.put(34, 35, STEEL_D)
+        im.put(13, 3, tip)                                                               # its tip
     # the holder: a short post with a fork at the top
     paint(im, rect(36, 31, 38, 43), WOOD)
     paint(im, rect(36, 31, 36, 43), WOOD_L)
@@ -560,6 +569,8 @@ def rod_frame(i, snow=False, kind='wooden'):
     out = outline(im)
     if snow:
         out = winter.caps(winter.recolour(out, grass=False, water=False, dirt=False), 2, rim=True)
+    if bare:
+        return out
     # the line, the float and the rings round it, on the water ahead of the pier: drawn bare, after the outline
     fx, fy = 9, 13 + (0, 1, 0)[i]
     rings = ((), ((fx - 3, fy + 3), (fx + 4, fy + 3)), ((fx - 5, fy + 3), (fx + 6, fy + 3), (fx - 4, fy + 4), (fx + 5, fy + 4)))[i]
@@ -577,6 +588,46 @@ def rod_frame(i, snow=False, kind='wooden'):
 
 def rod(snow=False, kind='wooden'):
     return strip([rod_frame(i, snow, kind) for i in range(3)])
+
+
+def rod_stand(snow=False):
+    """While the hero fishes: the holder and the bucket, the rod gone from it (three frames like the rod's)."""
+    return strip([rod_frame(0, snow, bare=True)] * 3)
+
+
+def rod_held(snow=False, kind='wooden'):
+    """The rod in the hero's hands at the pier's end (drawn over the hero, on the rod's own 48 x 44 canvas at
+    176, 81): from the right hand, past the shoulder, up to its tip over the water, the line down to the float."""
+    im = Img(48, 44)
+    shaft, grip, tip = RODS[kind]
+    x0, y0, x1, y1 = 31, 46, 12, 3                                       # (the hand is below the canvas's edge: cut off)
+    im.line(x0, y0, x1, y1, shaft)
+    im.line(x0 - 1, y0, x0 - 5, y0 - 10, blend(shaft, '#000000', .25) if kind != 'golden' else '#b07a10')
+    at = lambda t: (round(x0 + (x1 - x0) * t), round(y0 + (y1 - y0) * t))
+    if kind == 'bamboo':
+        for t in (.3, .5, .7):
+            im.put(*at(t), '#5a6a2a')
+    if kind == 'golden':
+        for t in (.35, .55, .75):
+            im.put(*at(t), '#fff8c0')
+    rx, ry = at(.16)
+    paint(im, {(rx - 2, ry), (rx - 1, ry), (rx - 2, ry + 1), (rx - 1, ry + 1)}, STEEL_L)  # the reel
+    im.put(rx - 1, ry + 1, STEEL_D)
+    gx, gy = at(.05)
+    paint(im, {(gx, gy), (gx + 1, gy), (gx, gy - 1)}, grip)
+    im.put(x1, y1, tip)
+    out = outline(im)                                                    # (no snow on a rod in the hand)
+    fx, fy = 9, 13                                                       # the line and the float, bare, as on the stand's
+    for k in range(1, fy - 4):
+        t = k / (fy - 4)
+        out.put(round(12 - t * 2.6 + math.sin(t * math.pi) * .9), 3 + k, '#e8f8ff')
+    paint(out, {(fx - 1, fy + 3), (fx + 2, fy + 3)}, WATER_L)
+    bob = Img(4, 5)
+    paint(bob, rect(1, 1, 2, 2), '#e0483a')
+    bob.put(1, 1, '#ff8a6a')
+    paint(bob, rect(1, 3, 2, 3), '#ffffff')
+    out.paste(outline(bob), fx - 1, fy - 1)
+    return out
 
 
 def fishshop(snow=False):
@@ -896,6 +947,8 @@ def build(root, sheets):
         for kind in RODS:
             if kind != 'wooden':
                 wanted[f'rod-{kind}{tag}.png'] = rod(snow, kind)
+            wanted[f'rodheld-{kind}{tag}.png'] = rod_held(snow, kind)
+        wanted[f'rodstand{tag}.png'] = rod_stand(snow)
         for p in list(places.values()) + props:
             wanted[f'{p["sprite"]}.png'] = p['img']
             if p.get('open'):

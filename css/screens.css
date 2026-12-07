@@ -529,34 +529,20 @@ button.unit { cursor: default; }
 .send-bar { position: sticky; bottom: -25px; z-index: 2; margin: 8px -14px -14px; padding: 10px 14px; background: var(--panel); box-shadow: 0 -2px 0 var(--line), 0 -10px 14px rgba(0, 0, 0, .35); }
 
 /* ---------------------------------------------------------------- the Lake's menus (js/ui/screens/fishing.js) */
-.fish-mastery { margin: 6px 0 0; }
-/* the fish log */
-.fish-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.fish-entry { display: grid; justify-items: center; gap: 4px; padding: 10px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); font-family: var(--read); font-size: 14px; }
-.fish-entry b { font-size: 15px; text-align: center; }
-.fish-pic { width: 96px; height: 72px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
-.fish-entry.is-unknown .fish-pic { opacity: .7; }
-.fish-entry .ico { height: 14px; vertical-align: -2px; }
-.fish-entry-n { font-weight: 800; }
-.fish-entry-odds { font-size: 12px; }
-/* the fishing shop: one row a thing, its picture, what it does, and its price */
-.shop-list { display: grid; gap: 8px; }
-.shop-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 8px 10px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
-.shop-row.is-on { box-shadow: 0 0 0 2px var(--gold); }
-.shop-row.is-shut { opacity: .7; }
-.shop-ico { height: 36px; width: auto; image-rendering: pixelated; }
-.shop-fish { width: 64px; height: 48px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
-.shop-rod-pic { display: block; width: 48px; height: 44px; overflow: hidden; }
-.shop-rod-pic .pix { width: 300%; height: 100%; max-width: none; image-rendering: pixelated; }
-.shop-text { display: grid; gap: 2px; font-family: var(--read); font-size: 14px; min-width: 0; }
-.shop-text b { font-size: 16px; }
-.shop-text i { font-style: normal; color: var(--soft); }
-.shop-text .odds-tag { justify-self: start; }
-.shop-held { color: var(--gold) !important; font-weight: 700; }
-.shop-buys { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.shop-row .btn .ico { height: 16px; vertical-align: -3px; }
-.shop-tag { font-family: var(--pixel); font-size: 12px; color: var(--gold); padding: 4px 6px; box-shadow: 0 0 0 2px var(--gold); white-space: nowrap; }
-.shop-tag--soft { color: var(--soft); box-shadow: 0 0 0 2px var(--line); }
-.shop-tag--shut { color: var(--soft); box-shadow: 0 0 0 2px var(--line); }
-.shop-sellall .ico { height: 18px; vertical-align: -3px; }
-@media (max-width: 520px) { .shop-row { grid-template-columns: auto 1fr; } .shop-row > :last-child { grid-column: 1 / -1; justify-self: end; } }
+/* the fish log: a row for each rarity, its five cards side by side (scrolled sideways when the screen is narrow) */
+.fish-row { margin: 10px 0 4px; }
+.fish-row-tag { display: inline-block; margin: 0 0 4px 4px; }
+.fish-cards { display: flex; gap: 6px; overflow-x: auto; padding: 4px 4px 8px; scroll-snap-type: x proximity; }
+.fish-cards > .card { scroll-snap-align: start; }
+.fish-entry.is-unknown { opacity: .8; }
+@media (min-width: 720px) { .fish-cards .card--tile { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; } }
+/* the fishing shop: every thing a card, what it costs (or that it is owned) under it */
+.shop-grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+.shop-item { display: grid; justify-items: center; gap: 6px; }
+.shop-under { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 40px; align-items: center; }
+.shop-under .btn .ico, .shop-sellall .ico { height: 16px; vertical-align: -3px; }
+.shop-cell.is-on .card { filter: drop-shadow(0 0 0 var(--gold)) drop-shadow(0 0 6px var(--gold)); }
+.shop-cell.is-shut .card { filter: grayscale(.7) brightness(.8); }
+.shop-tag { font-family: var(--pixel); font-size: 12px; color: var(--gold); padding: 6px 8px; box-shadow: 0 0 0 2px var(--gold); white-space: nowrap; }
+.shop-tag--soft, .shop-tag--shut { color: var(--soft); box-shadow: 0 0 0 2px var(--line); }
+.shop-sellall { margin: 4px 0 6px; }

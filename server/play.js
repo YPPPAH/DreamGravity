@@ -21,7 +21,7 @@
 import { T } from '../js/data/tuning.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
-import { bossAt, bossById, bossDue, bossState, buddyUnit } from '../js/game/forest.js';
+import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { newSave, migrate, rekey, OWN_COUNTS } from '../js/game/save.js';
@@ -102,6 +102,8 @@ export async function play({ user, ops, db, now, seed }) {
             const counts = mintPlan(save, { type: 'payOwed' }, now);
             save = applyOp(save, { type: 'payOwed', serials: await db.mint(user, counts) }, ctx).save;
         }
+        // a boss fight this player was in and won, that they did not come to take: paid now, with a letter
+        if (save.forest?.joined) save = await payBoss(save, user, db, now, ctx);
         const results = [];
         for (const raw of ops) {
             // starting over is the one move that is not in the rules: the save is simply made anew.
@@ -150,7 +152,7 @@ export async function play({ user, ops, db, now, seed }) {
                 }
                 // a boss fight: the server says who was in it; only one of them takes its loot
                 if (op.type === 'forestClaim') {
-                    const boss = bossById(op.boss);
+                    const boss = await bossFor(op.boss, db, now);
                     const at = boss && bossState(boss, await db.forestJoins(boss.id), now).attempts.find((a) => a.attempt === op.attempt);
                     if (!at || !at.started || !at.members.some((m) => m.user === user)) throw new Error('You were not in that fight.');
                     op.party = at.members.map((m) => m.unit);
@@ -195,6 +197,38 @@ async function recount(save, user, db) {
     return rekey(save);
 }
 
+/** A boss by its id, with its times when it is the last one (a fight's start can hang on its end). */
+async function bossFor(id, db, now) {
+    const last = bossOf(await db.forestBoss(now));
+    return last?.id === String(id) ? last : bossById(id);
+}
+
+/**
+ * The boss fights a player joined and won but did not take the loot of (they walked away, or the game
+ * was shut): `payMs` after such a fight started, its loot is given here, and a letter says what it was.
+ * Until every fight of that boss they were in is settled, the save keeps which boss it was.
+ */
+async function payBoss(save, user, db, now, ctx) {
+    const boss = await bossFor(save.forest.joined, db, now);
+    if (!boss) return { ...save, forest: { ...save.forest, joined: null } };
+    const st = bossState(boss, await db.forestJoins(boss.id), now);
+    let waiting = false;
+    for (const a of st.attempts) {
+        if (!a.members.some((m) => m.user === user)) continue;
+        if (!a.started || now < a.startsAt + T.forest.boss.payMs) { waiting = true; continue; }
+        if (!a.won || save.forest.claimed.includes(`${boss.id}.${a.attempt}`)) continue;
+        const op = { type: 'forestClaim', boss: boss.id, attempt: a.attempt, party: a.members.map((m) => m.unit) };
+        const counts = mintPlan(save, op, now);
+        op.serials = counts.length ? await db.mint(user, counts) : [];
+        const out = applyOp(save, op, ctx);
+        const r = out.result;
+        save = out.save;
+        save.letters = [...(save.letters || []), { at: now, kind: 'bossWon', boss: boss.cardId, pack: r.pack, coins: r.coins, flakes: r.flakes || 0,
+            cards: (r.cards || []).map((c) => save.cards[c.uid]?.id).filter(Boolean), read: false }].slice(-T.letters.keep);
+    }
+    return waiting ? save : { ...save, forest: { ...save.forest, joined: null } };
+}
+
 /** Joins the boss that is out now with the player's Forest creature. Throws a message when it cannot. */
 async function forestJoin(save, user, bossId, db, now) {
     const boss = bossAt(await db.forestBoss(now), now);
@@ -207,8 +241,9 @@ async function forestJoin(save, user, bossId, db, now) {
     for (let tries = 0; tries < 2; tries++) {
         const st = bossState(boss, await db.forestJoins(boss.id), now);
         if (st.beaten) throw new Error('The boss was beaten already.');
-        if (st.attempts.some((a) => !a.started && a.members.some((m) => m.user === user))) return;
-        if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) return;
+        // (the save keeps which boss was joined: if the player is away when the fight is won, payBoss pays them)
+        if (st.attempts.some((a) => !a.started && a.members.some((m) => m.user === user))) { save.forest.joined = boss.id; return; }
+        if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) { save.forest.joined = boss.id; return; }
     }
     throw new Error('The fight is starting without you. Try the next one.');
 }
@@ -221,12 +256,12 @@ async function forestJoin(save, user, bossId, db, now) {
 async function forestLook(user, db, now) {
     const spots = Object.fromEntries(Object.entries(await db.forestSpots()).map(([spot, r]) => [spot, { gen: r.gen, back: r.gone == null ? 0 : r.gone + T.forest.respawnMs }]));
     const rec = await db.forestBoss(now);
-    const boss = bossAt(rec, now);
+    const boss = bossShown(rec, now);              // (just gone: still told about, `over`, so its last fight is seen)
     let fights = null;
     if (boss) {
         const st = bossState(boss, await db.forestJoins(boss.id), now);
         fights = {
-            beaten: st.beaten, open: st.open,
+            over: now >= boss.end, beaten: st.beaten, open: st.open,
             attempts: st.attempts.map((a) => ({
                 attempt: a.attempt, startsAt: a.startsAt, started: a.started, won: a.won,
                 members: a.members.map((m) => ({ name: m.name, unit: m.unit, at: m.at, me: m.user === user })),

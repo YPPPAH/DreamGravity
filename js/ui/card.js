@@ -149,6 +149,21 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
 }
 
 /**
+ * Something that is not a card in the collection, drawn as one (the fishing shop's bait and rods): its
+ * picture (assets/art/gear-<id>.png, tools/art/gear.py), its rarity's frame, and two lines of what it does.
+ * `count`, top left (how many held).
+ */
+export function gearEl({ id, name, rarity, lines = [], count = '', size = 'tile', cls = '', onClick = null }) {
+    const def = { id: `gear-${id}`, name, rarity, kind: 'gear', element: 'any' };
+    const el = shell(def, { size, onClick, cls: `card--gear ${cls}`.trim() });
+    const [main, soft] = lines;
+    el.append(h('span', { class: 'card-value' }, count), h('span', { class: 'card-meta' }),
+        h('div', { class: 'card-body' }, h('div', { class: 'card-line' }, main), soft ? h('div', { class: 'card-line card-line--soft' }, soft) : null));
+    el.setAttribute('aria-label', `${name}, ${RARITY[rarity].name}${main ? `: ${main}` : ''}${soft ? `, ${soft}` : ''}`);
+    return el;
+}
+
+/**
  * A card to pick, in a grid of them (the squad, the Camp, expeditions, feeding): the card itself, glowing
  * gold when `on`, with a tag over its corner that says where it is or what it gives (`soft`: in grey).
  */

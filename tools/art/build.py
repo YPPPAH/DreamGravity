@@ -349,6 +349,8 @@ def main():
     wood = forest.build(ROOT, SHEETS)                  # the Forest: its pictures and js/data/forest-scene.js
     import lake
     pier = lake.build(ROOT, SHEETS)                    # the Lake: its pictures and js/data/lake.js
+    import gear
+    gear.main()                                        # the fishing shop's bait and rods, drawn as cards: assets/art/gear-*.png
     import giftspots
     gifts = giftspots.build(ROOT)                      # where the event's gifts may lie: js/data/gift-spots.js
 

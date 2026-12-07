@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"e504c2597edb735d053718061807896817d57cde6bb4e8c5060ca1c7d879b23b","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"196e4a2cf8a26c84aeec315f8533b525accd138c8d52c3ca4cde3ff034f61f65","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -167,19 +167,20 @@ var T = {
     maxReelMs: 12e4,
     auto: { rarePct: 50, xpPct: 50 },
     // the rod fishing by itself (every rods[...].autoMs): rarer catches and XP cut so
+    // (`rarity`: only the border of its card in the shop)
     // Rods, the best one owned is used: bought at the fishing shop once mastery reaches `mastery`. Each widens the
     // green zone (`zone` points of %), makes rarer fish likelier (x`rare`) and the rod by itself quicker.
     rods: {
-      wooden: { name: "Wooden Rod", mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1e3 },
-      bamboo: { name: "Bamboo Rod", mastery: 10, price: 2e3, zone: 4, rare: 1.2, autoMs: 105 * 1e3 },
-      carbon: { name: "Carbon Rod", mastery: 25, price: 1e4, zone: 8, rare: 1.5, autoMs: 90 * 1e3 },
-      golden: { name: "Golden Rod", mastery: 40, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3 }
+      wooden: { name: "Wooden Rod", rarity: "common", mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1e3 },
+      bamboo: { name: "Bamboo Rod", rarity: "uncommon", mastery: 10, price: 2e3, zone: 4, rare: 1.2, autoMs: 105 * 1e3 },
+      carbon: { name: "Carbon Rod", rarity: "rare", mastery: 25, price: 1e4, zone: 8, rare: 1.5, autoMs: 90 * 1e3 },
+      golden: { name: "Golden Rod", rarity: "superior", mastery: 40, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3 }
     },
     // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
     bait: {
-      worms: { name: "Worms", price: 5, rare: 1.25 },
-      shrimp: { name: "Shrimp", price: 20, rare: 1.6 },
-      lure: { name: "Golden Lure", price: 80, rare: 2.5 }
+      worms: { name: "Worms", rarity: "common", price: 5, rare: 1.25 },
+      shrimp: { name: "Shrimp", rarity: "uncommon", price: 20, rare: 1.6 },
+      lure: { name: "Golden Lure", rarity: "rare", price: 80, rare: 2.5 }
     },
     xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
     xpOther: 10,
@@ -329,6 +330,11 @@ var T = {
       damagePct: 80,
       party: 3,
       waitMs: 60 * 1e3,
+      // A party still gathering when the boss's time is up fights it then (the boss does not leave anyone
+      // waiting). After its end the boss is still told about for `lingerMs`, so that last fight is played;
+      // a won fight whose loot nobody took `payMs` after it started is paid by the server, with a letter.
+      lingerMs: 2 * 60 * 1e3,
+      payMs: 3 * 60 * 1e3,
       pack: "advanced",
       rarer: "mutated_advanced",
       rarerPct: 25,
@@ -1977,8 +1983,8 @@ function newSave(seed, now) {
     daily: { date: null, done: false },
     advent: { year: null, days: [], got: {} },
     // the advent calendar's doors opened in that year (days of the month), and the pack each gave
-    forest: { buddy: null, claimed: [] },
-    // the creature brought to the Forest (a uid; null: the squad's first), and the boss fights whose loot was taken ('<boss>.<attempt>')
+    forest: { buddy: null, claimed: [], joined: null },
+    // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
     event: null,
     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
     items: {},
@@ -2187,7 +2193,8 @@ function validate(save) {
   const fo = isObj(save.forest) ? save.forest : {};
   save.forest = {
     buddy: typeof fo.buddy === "string" && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === "creature" ? fo.buddy : null,
-    claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === "string" && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : []
+    claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === "string" && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : [],
+    joined: typeof fo.joined === "string" && /^b\d{1,9}$/.test(fo.joined) ? fo.joined : null
   };
   if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
   const count = (x) => Number.isInteger(x) && x > 0;
@@ -2929,6 +2936,10 @@ function bossDue(rec) {
   return rec.start + B.ms + Math.max(B.minGapMs, B.gapMs - rec.cut);
 }
 var bossOf = (rec) => rec?.n > 0 ? { ...bossById(`b${rec.n}`), start: rec.start, end: rec.start + T.forest.boss.ms } : null;
+function bossShown(rec, now) {
+  const b = bossOf(rec);
+  return b && now >= b.start && now < b.end + T.forest.boss.lingerMs ? b : null;
+}
 function bossAt(rec, now) {
   const b = bossOf(rec);
   return b && now >= b.start && now < b.end ? b : null;
@@ -2947,7 +2958,8 @@ function bossState(boss, joins, now) {
   for (const j of joins) (by[j.attempt] ||= []).push(j);
   const attempts = Object.keys(by).map(Number).sort((a, b) => a - b).map((attempt) => {
     const members = by[attempt].sort((a, b) => a.at - b.at || (a.user < b.user ? -1 : 1)).slice(0, B.party);
-    const startsAt = members.length >= B.party ? members[B.party - 1].at : members.length >= 2 ? members[1].at + B.waitMs : null;
+    let startsAt = members.length >= B.party ? members[B.party - 1].at : members.length >= 2 ? members[1].at + B.waitMs : null;
+    if (members.length && boss.end != null && (startsAt == null || startsAt > boss.end)) startsAt = boss.end;
     const started = startsAt != null && now >= startsAt;
     const won = started ? bossFight(boss, attempt, members.map((m) => m.unit)).won : null;
     return { attempt, members, startsAt, started, won };
@@ -2979,7 +2991,7 @@ var GIFT_SPOTS = {
   outpost: [[74, 102], [94, 102], [118, 90], [130, 106], [166, 106], [86, 150], [90, 126], [118, 146], [146, 154], [158, 178], [170, 162], [78, 222], [130, 222]],
   plaza: [[134, 110], [206, 118], [134, 138], [170, 150], [234, 138], [262, 134], [122, 166], [170, 182], [230, 170], [254, 194], [278, 162], [162, 210], [170, 238], [238, 226], [114, 278], [134, 254], [178, 270], [222, 270], [262, 254], [286, 270], [154, 290], [174, 310], [234, 302], [262, 302]],
   forest: [[658, 74], [446, 86], [782, 98], [346, 146], [426, 126], [562, 134], [854, 142], [314, 182], [374, 182], [502, 194], [566, 194], [654, 198], [242, 238], [414, 238], [730, 214], [774, 206], [814, 230], [858, 238], [322, 270], [370, 254], [578, 242], [698, 274], [898, 266], [166, 314], [258, 318], [378, 298], [770, 294], [846, 282], [918, 310], [982, 290], [1054, 314], [302, 326], [558, 322], [626, 330], [678, 330], [874, 342], [202, 386], [266, 398], [306, 378], [450, 374], [570, 378], [690, 390], [730, 362], [838, 374], [898, 382], [946, 378], [166, 422], [302, 430], [354, 422], [402, 426], [514, 406], [750, 418], [802, 430], [890, 430], [970, 438], [1006, 406], [1062, 414], [1106, 410], [118, 466], [218, 446], [414, 470], [462, 446], [586, 442], [642, 442], [694, 466], [850, 466], [1006, 466], [166, 482], [250, 510], [354, 498], [458, 490], [538, 490], [906, 494], [1002, 510], [154, 550], [458, 554], [530, 546], [742, 526], [802, 522], [1002, 558], [1142, 554], [1202, 534], [138, 594], [238, 566], [422, 586], [714, 590], [754, 570], [814, 586], [862, 586], [962, 578], [1042, 578], [1086, 574], [186, 614], [546, 602], [654, 622], [726, 638], [994, 614], [1066, 626], [154, 666], [210, 678], [262, 678], [298, 642], [498, 646], [570, 662], [678, 666], [898, 654], [942, 646], [1150, 646], [302, 698], [658, 710], [838, 718], [914, 706], [982, 690], [214, 734], [338, 738], [946, 746], [1026, 750], [398, 770], [514, 790], [646, 762], [862, 774], [962, 790], [194, 814], [338, 802], [450, 802], [482, 838], [762, 802], [838, 826], [998, 818], [1050, 802], [350, 858], [398, 858], [570, 866], [662, 854], [722, 858], [1026, 878], [434, 914], [498, 910], [546, 906], [638, 902], [726, 918], [806, 898], [462, 954], [602, 950], [662, 954], [802, 954], [946, 922], [590, 998], [734, 966], [538, 1002]],
-  lake: [[202, 166], [46, 214], [78, 234], [198, 202], [198, 234], [314, 234], [350, 222], [38, 274], [66, 258], [102, 246], [130, 250], [182, 258], [214, 258], [286, 246], [106, 290], [134, 314], [170, 310], [182, 286], [218, 290], [270, 318], [274, 290], [350, 282], [62, 322], [90, 322], [334, 322]]
+  lake: [[198, 194], [198, 166], [46, 214], [78, 234], [194, 238], [318, 230], [350, 222], [38, 274], [66, 258], [102, 246], [130, 250], [182, 266], [218, 258], [290, 242], [314, 258], [106, 290], [178, 318], [206, 282], [258, 314], [282, 282], [350, 282], [62, 322], [90, 322], [334, 322]]
 };
 
 // js/game/event.js
@@ -3915,6 +3927,7 @@ async function play({ user, ops, db, now, seed }) {
       const counts = mintPlan(save, { type: "payOwed" }, now);
       save = applyOp(save, { type: "payOwed", serials: await db.mint(user, counts) }, ctx).save;
     }
+    if (save.forest?.joined) save = await payBoss(save, user, db, now, ctx);
     const results = [];
     for (const raw of ops) {
       if (raw?.type === "restart") {
@@ -3958,7 +3971,7 @@ async function play({ user, ops, db, now, seed }) {
           op.taken = true;
         }
         if (op.type === "forestClaim") {
-          const boss = bossById(op.boss);
+          const boss = await bossFor(op.boss, db, now);
           const at = boss && bossState(boss, await db.forestJoins(boss.id), now).attempts.find((a) => a.attempt === op.attempt);
           if (!at || !at.started || !at.members.some((m) => m.user === user)) throw new Error("You were not in that fight.");
           op.party = at.members.map((m) => m.unit);
@@ -3996,6 +4009,41 @@ async function recount(save, user, db) {
   }
   return rekey(save);
 }
+async function bossFor(id, db, now) {
+  const last = bossOf(await db.forestBoss(now));
+  return last?.id === String(id) ? last : bossById(id);
+}
+async function payBoss(save, user, db, now, ctx) {
+  const boss = await bossFor(save.forest.joined, db, now);
+  if (!boss) return { ...save, forest: { ...save.forest, joined: null } };
+  const st = bossState(boss, await db.forestJoins(boss.id), now);
+  let waiting = false;
+  for (const a of st.attempts) {
+    if (!a.members.some((m) => m.user === user)) continue;
+    if (!a.started || now < a.startsAt + T.forest.boss.payMs) {
+      waiting = true;
+      continue;
+    }
+    if (!a.won || save.forest.claimed.includes(`${boss.id}.${a.attempt}`)) continue;
+    const op = { type: "forestClaim", boss: boss.id, attempt: a.attempt, party: a.members.map((m) => m.unit) };
+    const counts = mintPlan(save, op, now);
+    op.serials = counts.length ? await db.mint(user, counts) : [];
+    const out = applyOp(save, op, ctx);
+    const r = out.result;
+    save = out.save;
+    save.letters = [...save.letters || [], {
+      at: now,
+      kind: "bossWon",
+      boss: boss.cardId,
+      pack: r.pack,
+      coins: r.coins,
+      flakes: r.flakes || 0,
+      cards: (r.cards || []).map((c) => save.cards[c.uid]?.id).filter(Boolean),
+      read: false
+    }].slice(-T.letters.keep);
+  }
+  return waiting ? save : { ...save, forest: { ...save.forest, joined: null } };
+}
 async function forestJoin(save, user, bossId, db, now) {
   const boss = bossAt(await db.forestBoss(now), now);
   if (!boss || String(bossId) !== boss.id) throw new Error("The boss is not here.");
@@ -4006,19 +4054,26 @@ async function forestJoin(save, user, bossId, db, now) {
   for (let tries = 0; tries < 2; tries++) {
     const st = bossState(boss, await db.forestJoins(boss.id), now);
     if (st.beaten) throw new Error("The boss was beaten already.");
-    if (st.attempts.some((a) => !a.started && a.members.some((m) => m.user === user))) return;
-    if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) return;
+    if (st.attempts.some((a) => !a.started && a.members.some((m) => m.user === user))) {
+      save.forest.joined = boss.id;
+      return;
+    }
+    if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) {
+      save.forest.joined = boss.id;
+      return;
+    }
   }
   throw new Error("The fight is starting without you. Try the next one.");
 }
 async function forestLook(user, db, now) {
   const spots = Object.fromEntries(Object.entries(await db.forestSpots()).map(([spot, r]) => [spot, { gen: r.gen, back: r.gone == null ? 0 : r.gone + T.forest.respawnMs }]));
   const rec = await db.forestBoss(now);
-  const boss = bossAt(rec, now);
+  const boss = bossShown(rec, now);
   let fights = null;
   if (boss) {
     const st = bossState(boss, await db.forestJoins(boss.id), now);
     fights = {
+      over: now >= boss.end,
       beaten: st.beaten,
       open: st.open,
       attempts: st.attempts.map((a) => ({

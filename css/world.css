@@ -380,18 +380,19 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .lf-pips i { width: 14px; height: 14px; background: #1a2238; box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #2d3560; }
 .lf-pips i.is-on { background: #5fd85a; }
 .lf-pips i.is-off { background: #6a2a30; }
-/* a catch popping up out of the water */
-.lf-pop { display: grid; justify-items: center; gap: 3px; padding: 6px 8px; background: #fff1c8; color: #1d1a2a; box-shadow: 0 0 0 2px #0d0f1f, 0 6px 0 rgba(0, 0, 0, .35); font: 700 12px/1.15 var(--read); white-space: nowrap; animation: lf-pop .7s cubic-bezier(.2, 1.4, .4, 1) both; }
-.lf-pop.is-auto { background: #e4ecff; }
-.lf-pop b { font-size: 14px; }
-.lf-pop-pic .pix { width: calc(48 * var(--px)); max-width: 30vw; height: auto; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; display: block; }
+/* a catch popping up out of the water: its card, New, the mastery it gave and its price */
+.lf-pop { display: grid; justify-items: center; gap: 4px; padding: 6px 8px 8px; background: rgba(13, 15, 31, .86); color: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #2d3560, 0 6px 0 rgba(0, 0, 0, .35); font: 700 13px/1.15 var(--read); white-space: nowrap; transform: translate(-50%, -50%); animation: lf-pop .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.lf-pop.is-auto { box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #6a8ad0, 0 6px 0 rgba(0, 0, 0, .35); }
+.lf-pop .lf-pop-card { --u: 2px; --f-big: 13px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; margin: 0; }
+@media (min-width: 720px) { .lf-pop .lf-pop-card { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; } }
+.lf-pop-packbox { display: grid; justify-items: center; gap: 4px; }
 .lf-pop-pack { height: calc(36 * var(--px)); width: auto; }
-.lf-pop-tag { padding: 1px 6px; background: var(--c); color: #1d1a2a; font-size: 11px; box-shadow: 0 0 0 1px #0d0f1f; }
-.lf-pop-new { padding: 1px 6px; background: #ffd24a; font: 700 10px/1.2 var(--pixel); box-shadow: 0 0 0 1px #0d0f1f; }
-.lf-pop-xp { color: #2f7a3a; }
+.lf-pop-new { padding: 1px 6px; background: #ffd24a; color: #1d1a2a; font: 700 10px/1.2 var(--pixel); box-shadow: 0 0 0 1px #0d0f1f; }
+.lf-pop-xp { color: #8af0a0; }
 .lf-pop-coin { display: inline-flex; align-items: center; gap: 2px; }
 .lf-pop-coin .ico { height: 14px; }
-.lf-pop { transform: translate(-50%, -100%); }
-.lf-pop.is-going { opacity: 0; transform: translate(-50%, -130%); transition: opacity .6s, transform .6s; }
-@keyframes lf-pop { from { transform: translate(-50%, 0) scale(.3); opacity: 0; } to { transform: translate(-50%, -100%); opacity: 1; } }
+.lf-pop.is-going { opacity: 0; transform: translate(-50%, -80%); transition: opacity .6s, transform .6s; }
+@keyframes lf-pop { from { transform: translate(-50%, -20%) scale(.3); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+/* the rod in the hero's hands: drawn over the hero, the size of its picture */
+.lf-held { width: calc(48 * var(--px)); height: calc(44 * var(--px)); image-rendering: pixelated; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .lf-float i, .lf-float::after, .lf-cast, .lf-bite, .lf-pop, .lf-needle { animation: none !important; } }

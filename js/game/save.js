@@ -43,7 +43,7 @@ export function newSave(seed, now) {
         expeditions: [],                 // { no, tier, start, cards: [uid] }
         daily: { date: null, done: false },
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
-        forest: { buddy: null, claimed: [] },  // the creature brought to the Forest (a uid; null: the squad's first), and the boss fights whose loot was taken ('<boss>.<attempt>')
+        forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
@@ -251,6 +251,7 @@ export function validate(save) {
     save.forest = {
         buddy: typeof fo.buddy === 'string' && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === 'creature' ? fo.buddy : null,
         claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === 'string' && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : [],
+        joined: typeof fo.joined === 'string' && /^b\d{1,9}$/.test(fo.joined) ? fo.joined : null,
     };
     if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
     // the event: an event the game knows, a whole count of its currency, and what was bought of its shop

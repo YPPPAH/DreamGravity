@@ -164,19 +164,20 @@ export const T = {
         sweepMs: { common: 1300, basic: 1150, uncommon: 1000, rare: 850, superior: 700, junk: 1300 },
         castMs: 4000, minReelMs: 1500, maxReelMs: 120000,
         auto: { rarePct: 50, xpPct: 50 },              // the rod fishing by itself (every rods[...].autoMs): rarer catches and XP cut so
+        // (`rarity`: only the border of its card in the shop)
         // Rods, the best one owned is used: bought at the fishing shop once mastery reaches `mastery`. Each widens the
         // green zone (`zone` points of %), makes rarer fish likelier (x`rare`) and the rod by itself quicker.
         rods: {
-            wooden: { name: 'Wooden Rod', mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1000 },
-            bamboo: { name: 'Bamboo Rod', mastery: 10, price: 2000, zone: 4, rare: 1.2, autoMs: 105 * 1000 },
-            carbon: { name: 'Carbon Rod', mastery: 25, price: 10000, zone: 8, rare: 1.5, autoMs: 90 * 1000 },
-            golden: { name: 'Golden Rod', mastery: 40, price: 50000, zone: 12, rare: 2, autoMs: 60 * 1000 },
+            wooden: { name: 'Wooden Rod', rarity: 'common', mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1000 },
+            bamboo: { name: 'Bamboo Rod', rarity: 'uncommon', mastery: 10, price: 2000, zone: 4, rare: 1.2, autoMs: 105 * 1000 },
+            carbon: { name: 'Carbon Rod', rarity: 'rare', mastery: 25, price: 10000, zone: 8, rare: 1.5, autoMs: 90 * 1000 },
+            golden: { name: 'Golden Rod', rarity: 'superior', mastery: 40, price: 50000, zone: 12, rare: 2, autoMs: 60 * 1000 },
         },
         // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
         bait: {
-            worms: { name: 'Worms', price: 5, rare: 1.25 },
-            shrimp: { name: 'Shrimp', price: 20, rare: 1.6 },
-            lure: { name: 'Golden Lure', price: 80, rare: 2.5 },
+            worms: { name: 'Worms', rarity: 'common', price: 5, rare: 1.25 },
+            shrimp: { name: 'Shrimp', rarity: 'uncommon', price: 20, rare: 1.6 },
+            lure: { name: 'Golden Lure', rarity: 'rare', price: 80, rare: 2.5 },
         },
         xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
         xpOther: 10,
@@ -299,6 +300,11 @@ export const T = {
             damagePct: 80,
             party: 3,
             waitMs: 60 * 1000,
+            // A party still gathering when the boss's time is up fights it then (the boss does not leave anyone
+            // waiting). After its end the boss is still told about for `lingerMs`, so that last fight is played;
+            // a won fight whose loot nobody took `payMs` after it started is paid by the server, with a letter.
+            lingerMs: 2 * 60 * 1000,
+            payMs: 3 * 60 * 1000,
             pack: 'advanced',
             rarer: 'mutated_advanced',
             rarerPct: 25,

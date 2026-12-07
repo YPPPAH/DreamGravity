@@ -4,6 +4,8 @@ import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
 import { migrate, SAVE_VERSION } from '../game/save.js';
 import { isPerfect } from '../game/cards.js';
+import { CARDS } from '../data/cards.js';
+import { packImg } from './screens/packs.js';
 import { stageInfo } from '../game/stages.js';
 import { profileOf } from '../game/profile.js';
 import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList } from '../game/player.js';
@@ -301,7 +303,7 @@ function start(save, backend) {
     // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
     const forest = createForest({ ui, world: () => world, lobby });
     // a boss out in the Forest: told to the player wherever they are
-    // the rod that fishes by itself, while the game is open (turned on at the Lake's fishing spot)
+    // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/lakefish.js)
     ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) });
     const lakeFish = createLakeFishing({ ui, store, world: () => world });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners });
@@ -365,16 +367,14 @@ function start(save, backend) {
     function boosts() {
         const t = now();
         const on = BOOSTS.filter((id) => boostOn(store.save, id, t));
-        const fishing = ui.autoFish?.on;                 // (the rod fishing by itself shows here too, with the seconds to its next catch)
-        boostBox.hidden = !on.length && !fishing;
-        const text = on.map((id) => `${id}:${Math.ceil((store.save.boosts[id].until - t) / 60000)}`).join() + (fishing ? `|rod:${Math.ceil(ui.autoFish.left() / 1000)}` : '');
+        boostBox.hidden = !on.length;
+        const text = on.map((id) => `${id}:${Math.ceil((store.save.boosts[id].until - t) / 60000)}`).join();
         if (boostBox.dataset.shown === text) return;
         boostBox.dataset.shown = text;
         boostBox.replaceChildren(...on.map((id) => {
             const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
             return h('span', { class: 'boost', title: `${T.items[id].name}: ${left} min left` }, icon(id, T.items[id].name), `${left}m`);
-        }), ...(fishing ? [h('span', { class: 'boost boost--rod', title: 'Your rod is fishing by itself: the next catch in' },
-            icon('rod', 'Fishing'), `${Math.ceil(ui.autoFish.left() / 1000)}s`)] : []));
+        }));
     }
 
     /** Letters not read yet (what an event's currency became at its end): shown once, one sheet for all. */
@@ -389,7 +389,14 @@ function start(save, backend) {
                 ? h('div', { class: 'letter-line' },
                     h('p', { class: 'plain' }, `The ${(T.event[l.event.split('-')[0]]?.name || 'last').toLowerCase()} event is over. Your ${T.event[l.event.split('-')[0]]?.currency.toLowerCase() || 'event currency'} became coins:`),
                     h('p', { class: 'reward' }, icon('flake', ''), ` ${num(l.flakes)}`, h('span', { class: 'letter-to' }, 'x', num(T.event[l.event.split('-')[0]]?.coinsPer ?? 0), ' ='), icon('coin', 'Coins'), ` +${num(l.coins)}`))
-                : null)),
+                : l.kind === 'bossWon'
+                    // a boss fight won while the player was away (server/play.js payBoss): what it gave
+                    ? h('div', { class: 'letter-line' },
+                        h('p', { class: 'plain' }, `Your party beat the ${CARDS[l.boss]?.name || 'boss'} in the Forest. Your share:`),
+                        h('p', { class: 'reward' }, packImg(l.pack, 'loot-pack'), ' ', icon('coin', 'Coins'), ` +${num(l.coins)}`,
+                            l.flakes ? [' ', icon('flake', ''), ` +${num(l.flakes)}`] : null,
+                            ...(l.cards || []).filter((id) => CARDS[id]).map((id) => pix(`assets/art/${id}.png`, CARDS[id].name, 'loot-art'))))
+                    : null)),
             button('Thanks', () => close(), { cls: 'btn--go' })),
         { cls: 'sheet--small', onClose: () => { lettersOpen = false; store.dispatch({ type: 'readLetters' }); } });
     }
@@ -550,7 +557,6 @@ function start(save, backend) {
         showAway();
         showLetters();
         if (seconds % 15 === 0) header();             // (the boosts' minutes)
-        else boosts();                                 // (the rod's seconds; nothing is redrawn when nothing changed)
         checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
         build.tick();

@@ -131,12 +131,12 @@ test('a version 12 save: brought nobody to the Forest yet', () => {
     delete v12.counters.forest;
     const up = migrate(JSON.stringify(v12));
     assert.equal(up.v, SAVE_VERSION);
-    assert.deepEqual([up.forest, up.counters.forest], [{ buddy: null, claimed: [] }, 0]);
+    assert.deepEqual([up.forest, up.counters.forest], [{ buddy: null, claimed: [], joined: null }, 0]);
     const odd = structuredClone(up);
-    odd.forest = { buddy: 'nope#1', claimed: ['12.0', 'x', 5] };
+    odd.forest = { buddy: 'nope#1', claimed: ['12.0', 'x', 5], joined: 'zz' };
     odd.counters.forest = -3;
     const fixed = validate(odd);
-    assert.deepEqual([fixed.forest, fixed.counters.forest], [{ buddy: null, claimed: ['12.0'] }, 0]);
+    assert.deepEqual([fixed.forest, fixed.counters.forest], [{ buddy: null, claimed: ['12.0'], joined: null }, 0]);
 });
 
 test('the boss: out for half an hour, the next 40 minutes after it went, sooner for every Forest win', () => {
@@ -247,7 +247,7 @@ test('the server: a party joins the boss, the fight starts by itself, every memb
     assert.match((await w.send('ana', [{ type: 'forestJoin', boss: 'b2' }], t0)).body.results[0].error, /not here/);
     assert.match((await w.send('ana', [{ type: 'forestJoin', boss: boss.id }], boss.end)).body.results[0].error, /not here/, 'nor after its half hour');
     const one = (await w.send('ana', [{ type: 'forestJoin', boss: boss.id }], t0)).body.results[0].result;
-    assert.deepEqual(one.boss.attempts.map((a) => [a.attempt, a.members.length, a.startsAt]), [[0, 1, null]], 'one alone does not start it');
+    assert.deepEqual(one.boss.attempts.map((a) => [a.attempt, a.members.length, a.startsAt]), [[0, 1, boss.end]], 'one alone does not start it before the boss\'s time is up');
     assert.equal(one.boss.attempts[0].members[0].me, true);
     const two = (await w.send('ben', [{ type: 'forestJoin', boss: boss.id }], t0 + 5000)).body.results[0].result;
     assert.equal(two.boss.attempts[0].startsAt, t0 + 5000 + T.forest.boss.waitMs);
@@ -303,4 +303,34 @@ test('a boss fight claimed stays claimed: the save keeps it through loading (no 
     // and the move itself refuses the same fight again after the save went through the server's loading
     const { applyOp } = await import('../js/game/ops.js');
     assert.throws(() => applyOp(back, { type: 'forestClaim', boss: 'b12', attempt: 0, party: [{}] }, { now: 1_800_000_000_000, dateKey: '2027-02-01' }), /already took/);
+});
+
+test('the server: a party gathering when the boss\'s time is up fights it then, the fight is still told after, and a member who walked away is paid with a letter', async () => {
+    const w = world();
+    for (const u of ['ana', 'ben']) await w.join(u);
+    const boss = (await w.send('ana', [{ type: 'forestLook' }])).body.results[0].result.boss;
+    const t0 = boss.end - 20000;                     // the pair's minute would end after the boss's half hour
+    await w.send('ana', [{ type: 'forestJoin', boss: boss.id }], t0);
+    const two = (await w.send('ben', [{ type: 'forestJoin', boss: boss.id }], t0 + 1000)).body.results[0].result;
+    assert.equal(two.boss.attempts[0].startsAt, boss.end, 'it starts when the boss\'s time is up, not after');
+    assert.equal(w.data().saves.ana.data.forest.joined, boss.id);
+    // make the pair strong enough to win, so the pay can be seen
+    const v = w.data();
+    for (const j of v.joins) Object.assign(j.unit, { dmg: 99999, maxHp: 999999 });
+    w.store.set(v);
+    const after = (await w.send('ben', [{ type: 'forestLook' }], boss.end + 1000)).body.results[0].result;
+    assert.ok(after.boss && after.boss.over && after.boss.attempts[0].started && after.boss.attempts[0].won, 'just after its end, the boss and its last fight are still told');
+    assert.equal((await w.send('ben', [{ type: 'forestLook' }], boss.end + T.forest.boss.lingerMs + 1)).body.results[0].result.boss, null, 'then it is gone');
+    // ben stays and takes his loot; ana walked away: she is paid on her next request, once, with a letter
+    assert.ok(!(await w.send('ben', [{ type: 'forestClaim', boss: boss.id, attempt: 0 }], boss.end + 30000)).body.results[0].error);
+    const early = (await w.send('ana', [], boss.end + T.forest.boss.payMs - 1000)).body.save;
+    assert.deepEqual([early.forest.claimed, early.letters.length], [[], 0], 'not before the others could take theirs');
+    const paid = (await w.send('ana', [], boss.end + T.forest.boss.payMs + 1000)).body.save;
+    const letter = paid.letters.find((l) => l.kind === 'bossWon');
+    assert.ok(letter && letter.boss === boss.cardId && letter.coins > 0 && [T.forest.boss.pack, T.forest.boss.rarer].includes(letter.pack) && letter.cards.length === T.forest.boss.junk);
+    assert.deepEqual([paid.forest.claimed, paid.forest.joined], [[`${boss.id}.0`], null]);
+    const again = (await w.send('ana', [], boss.end + T.forest.boss.payMs + 5000)).body.save;
+    assert.equal(again.letters.filter((l) => l.kind === 'bossWon').length, 1, 'paid once');
+    const benAfter = (await w.send('ben', [], boss.end + T.forest.boss.payMs + 5000)).body.save;
+    assert.equal(benAfter.letters.filter((l) => l.kind === 'bossWon').length, 0, 'who took it there gets no letter');
 });
