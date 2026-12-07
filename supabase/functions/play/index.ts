@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"a2a7bb44d7ec27e60054d722eb205320e842b6001cb5ca19c6a65ec63968ee84","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"18eb6c193456c6f81788234ca3c2e566bb38d723672675b7d37cd6f4a487ffeb","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2250,6 +2250,8 @@ function validate(save) {
     else delete card.cx;
     if (!variationOf(card)) delete card.m;
     const kind = CARDS[card.id].kind;
+    if (kind === "treasure" && typeof card.by === "string" && card.by.trim()) card.by = card.by.trim().slice(0, 40);
+    else delete card.by;
     if ((kind === "equipment" || kind === "blessing") && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
     else delete card.u;
     if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
@@ -3388,6 +3390,7 @@ function landCatch(s, c, { auto, given, now, cast }) {
     const rng = makeRng(hashSeed(s.seed, "fish-mint", cast));
     const giver = serialGiver(s.serials, given);
     const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
+    for (const card of cards) if (CARDS[card.id].kind === "treasure") card.by = profileOf(s).name;
     s.serials = giver.counters;
     out.cards = addCards(s, cards, now);
   }

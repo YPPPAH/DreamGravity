@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { treasurePct, boosted } from '../js/game/event.js';
-import { newSave } from '../js/game/save.js';
+import { newSave, validate } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { rollCatch, TREASURE_IDS } from '../js/game/fishing.js';
 import { play } from '../server/play.js';
@@ -49,6 +49,7 @@ test('a treasure fished up is told to everybody for a day: who, which, its numbe
         const r = reel.body.results[0].result;
         const card = reel.body.save.cards[r.cards[0].uid];
         assert.ok(TREASURE_IDS.includes(card.id));
+        assert.equal(card.by, profileOf(reel.body.save).name, 'the treasure keeps who fished it up');
         const look = async (user, now) => (await send(user, [{ type: 'findLook' }], now)).body.results[0].result;
         const seen = await look('ben', NOW + 60000);
         assert.deepEqual(seen.finds.map((f) => [f.name, f.card, f.n, f.me]), [[profileOf(reel.body.save).name, card.id, card.n, false]]);
@@ -56,4 +57,13 @@ test('a treasure fished up is told to everybody for a day: who, which, its numbe
         assert.equal((await look('ana', NOW + 60000)).finds[0].me, true);
         assert.deepEqual((await look('ben', NOW + 5000 + 25 * 3600 * 1000)).finds, [], 'a day later: no longer news');
     } finally { T.fishing.treasureIn = was; }
+});
+
+test('who fished a treasure up stays on it; on any other card such a field is dropped', () => {
+    const s = newSave(5, NOW);
+    s.cards['tide_pearl#2'] = { id: 'tide_pearl', n: 2, q: {}, xp: 0, by: '  Ana  ' };
+    s.cards['minnow#9'] = { id: 'minnow', n: 9, q: {}, xp: 0, by: 'Ana' };
+    const v = validate(s);
+    assert.equal(v.cards['tide_pearl#2'].by, 'Ana');
+    assert.equal(v.cards['minnow#9'].by, undefined);
 });

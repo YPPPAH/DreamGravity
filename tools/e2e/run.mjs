@@ -886,9 +886,9 @@ async function walk(name) {
     check(!map0.zoom && map0.places.every((p) => p.w >= 60), `the map should have no zoom button, and every place should be large enough to press (k ${map0.k}, ${JSON.stringify(map0.places.map((p) => [p.id, p.w]))})`);
     const atHome = map0.places.find((p) => p.here);
     check(atHome.shown && Math.abs(atHome.mid[0] - map0.box.w / 2) < map0.box.w * 0.2, `the map should open with the player's place in the middle (${JSON.stringify({ atHome, box: map0.box })})`);
-    // the whole menu, the land covering it
-    const panel = await page.evaluate(() => { const b = document.querySelector('.placepanel[data-place="map"]').getBoundingClientRect(); return { w: b.width, h: b.height }; });
-    check(map0.box.w >= panel.w - 1 && map0.box.h >= panel.h - 1, `the map should fill its menu (${JSON.stringify({ box: map0.box, panel })})`);
+    // the land's whole height in sight, nothing of it under the border or the title
+    const land = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(); const l = document.querySelector('.map-land').getBoundingClientRect(); const head = document.querySelector('.placepanel[data-place="map"] .placehead').getBoundingClientRect(); return { top: l.top - v.top, cut: l.bottom - v.bottom, under: head.bottom - v.top, h: l.height }; });
+    check(land.top >= -1 && land.cut <= 1 && land.under <= 1, `the whole height of the land should be in sight (${JSON.stringify(land)})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
     check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'MOUNTAINS COMING SOON', 'RIVER COMING SOON', 'LUMBERYARD COMING SOON', 'NIGHT MARKET COMING SOON', 'BEACH COMING SOON']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');

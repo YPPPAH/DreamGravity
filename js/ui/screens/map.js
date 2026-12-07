@@ -1,7 +1,7 @@
 // The world map: the land around the outpost, and the places on it. The open ones can be gone to (a press
 // takes the player there; the Forest once the player's level opens it); the others are shown as coming soon.
-// It fills its menu (css/world.css), the land drawn at the smallest whole number of screen pixels to an art
-// pixel that covers it: what does not fit is moved into sight by dragging it,
+// It fills its menu (css/world.css), the land drawn as large as its whole height allows, in whole screen pixels
+// to an art pixel: what does not fit is moved into sight by dragging it,
 // with a finger (the browser's own scrolling) or with the mouse (below). It opens with the player's place
 // in the middle.
 import { WORLDMAP as M } from '../../data/worldmap.js';
@@ -9,7 +9,7 @@ import { h, pix } from '../dom.js';
 import { isOpen, unlockLevel } from '../../game/player.js';
 import { SEASON } from '../scenes.js';
 
-const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: forest above the land, sea below)
+const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: the sea goes on under the land)
 const DRAG = 5;                         // how far the mouse moves, in screen pixels, before a press is a drag
 const TAG = SEASON === 'winter' ? '-winter' : '';      // the land under snow in winter (tools/art/build.py)
 
@@ -43,8 +43,9 @@ export function mapScreen(ui) {
     function fit() {
         const wide = view.clientWidth, high = view.clientHeight;
         if (!wide || !high) return;
-        // the land covers the window, in whole screen pixels per art pixel (sharp)
-        const next = Math.max(1, Math.min(MOST, Math.ceil(Math.max(high / H, wide / W))));
+        // the land's whole height in the window (nothing of it cut), in whole screen pixels per art pixel (sharp);
+        // as wide as the window at least, when that needs more
+        const next = Math.max(1, Math.min(MOST, Math.floor(high / H)), Math.ceil(wide / W));
         if (next === k && touched) return;
         const mid = touched ? [(view.scrollLeft + view.clientWidth / 2) / k, (view.scrollTop + view.clientHeight / 2) / k] : placeMiddle(HERE);
         k = next;

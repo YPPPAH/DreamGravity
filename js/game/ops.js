@@ -248,6 +248,8 @@ function landCatch(s, c, { auto, given, now, cast }) {
         const rng = makeRng(hashSeed(s.seed, 'fish-mint', cast));
         const giver = serialGiver(s.serials, given);
         const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
+        // a treasure keeps, for good, the name of who fished it up (as it was then)
+        for (const card of cards) if (CARDS[card.id].kind === 'treasure') card.by = profileOf(s).name;
         s.serials = giver.counters;
         out.cards = addCards(s, cards, now);
     }

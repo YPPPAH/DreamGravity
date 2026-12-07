@@ -187,7 +187,8 @@ function rulesOf(def, card) {
     if (def.kind === 'treasure') {
         const b = T.fishing.treasureBonus[def.id] || {};
         const gives = b.coinPct ? `${b.coinPct}% more coins from fights and the Farm` : b.xpPct ? `${b.xpPct}% more XP from fights and the Farm` : `rarer fish at the Lake (x${1 + (b.rarePct || 0) / 100})`;
-        return [h('p', { class: 'plain' }, `A treasure fished up from the Lake: one cast in ${num(T.fishing.treasureIn)}. Each is numbered.`),
+        return [card?.by ? h('p', { class: 'plain treasure-by' }, 'Fished up by ', h('b', null, card.by)) : null,
+            h('p', { class: 'plain' }, `A treasure fished up from the Lake: one cast in ${num(T.fishing.treasureIn)}. Each is numbered.`),
             h('p', { class: 'plain' }, `While you hold one: ${gives}, for good. More of the same add nothing.`)];
     }
     if (def.kind !== 'creature') {

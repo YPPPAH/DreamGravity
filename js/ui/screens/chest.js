@@ -135,20 +135,22 @@ function itemsView(ui) {
     const s = ui.store.save;
     const stacks = new Map();
     for (const card of Object.values(s.cards).filter(isMaterial).sort((a, b) => a.n - b.n)) {
-        if (!stacks.has(card.id)) stacks.set(card.id, []);
-        stacks.get(card.id).push(card);
+        // (a treasure is numbered and each is its own: never stacked)
+        const key = CARDS[card.id].kind === 'treasure' ? uidOf(card) : card.id;
+        if (!stacks.has(key)) stacks.set(key, []);
+        stacks.get(key).push(card);
     }
     const packCell = (id) => h('button', {
         type: 'button', class: 'held-pack', data: { pack: id }, onClick: () => openPacks(ui, id), 'aria-label': `Open ${packName(id)}, ${s.packs[id]} held`,
     }, packImg(id), h('span', { class: 'held-n' }, `x${s.packs[id]}`), h('span', { class: 'held-name' }, packName(id)));
-    const matCell = (id, cards) => h('button', {
+    const matCell = (cards, id = cards[0].id) => h('button', {
         type: 'button', class: `held-pack held-mat ${cards.length > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, uidOf(cards[0])),
         'aria-label': `${CARDS[id].name}, ${{ fish: 'a fish', treasure: 'a treasure' }[CARDS[id].kind] || 'a material'}, ${cards.length} held`,
-    }, h('span', { class: 'held-card' }, cardEl(cards[0])), h('span', { class: 'held-n' }, `x${cards.length}`));      // (its name is on its card)
+    }, h('span', { class: 'held-card' }, cardEl(cards[0])), CARDS[id].kind === 'treasure' ? null : h('span', { class: 'held-n' }, `x${cards.length}`));      // (its name is on its card)
     // everything held, as { kind, name, rarity (a pack: its place in the shop), n, el }
     const all = [
         ...PACK_ORDER.filter((id) => s.packs[id] > 0).map((id) => ({ kind: 'pack', name: packName(id), order: PACK_RANK.indexOf(id), n: s.packs[id], el: packCell(id) })),
-        ...[...stacks].map(([id, cards]) => ({ kind: CARDS[id].kind, name: CARDS[id].name, rarity: CARDS[id].rarity, n: cards.length, el: matCell(id, cards) })),
+        ...[...stacks.values()].map((cards) => { const def = CARDS[cards[0].id]; return { kind: def.kind, name: def.name, rarity: def.rarity, n: cards.length, el: matCell(cards) }; }),
         ...usables(ui),
     ];
     if (!all.length) return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'Packs you buy or win wait here until you open them. Materials are kept here too.'));

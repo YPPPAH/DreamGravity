@@ -230,6 +230,9 @@ export function validate(save) {
         if (!variationOf(card)) delete card.m;
         // `u`: an equipment's or blessing's upgrades, 1 to T.upgrade.max (none: 0, not kept)
         const kind = CARDS[card.id].kind;
+        // `by`: on a treasure, who fished it up
+        if (kind === 'treasure' && typeof card.by === 'string' && card.by.trim()) card.by = card.by.trim().slice(0, 40);
+        else delete card.by;
         if ((kind === 'equipment' || kind === 'blessing') && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
         else delete card.u;
         if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
