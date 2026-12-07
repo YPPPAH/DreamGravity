@@ -1,6 +1,7 @@
 // The rod that fishes by itself: only while the player stays at the Lake's fishing spot (js/ui/lakefish.js
 // turns it on there and off when the hero walks away). Every rod's autoMs (T.fishing.rods) it asks the server for a catch (fishAuto), which says no when it
-// comes too soon; each catch is told in a toast. It stops when the page goes.
+// comes too soon; each catch is told in a toast. It stops when the page goes. Turning it on tells the
+// server (fishAutoOn): the first catch comes a whole autoMs later, not at once.
 import { CARDS } from '../data/cards.js';
 import { rodOf } from '../game/fishing.js';
 import { now } from './platform.js';
@@ -30,8 +31,18 @@ export function autoFishing({ ui, store, tell = () => false }) {
 
     return {
         get on() { return on; },
-        start() { if (on) return; on = true; pull(); },
+        /** @returns {Promise<boolean>} whether it is on */
+        async start() {
+            if (on) return true;
+            on = true;
+            const r = await ui.ask({ type: 'fishAutoOn' });
+            if (!r || !on) { on = false; return false; }
+            timer = setTimeout(pull, Math.max(1000, due() - now() + 300));
+            return true;
+        },
         stop() { on = false; clearTimeout(timer); },
+        /** Asks at once whether a catch is due (when its timer may have been held back: a device asleep, a clock moved). */
+        poke() { if (on) pull(); },
         /** ms until the next catch (0 when off). */
         left: () => (on ? Math.max(0, due() - now()) : 0),
     };

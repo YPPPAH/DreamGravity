@@ -52,7 +52,11 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
 
     // ---- the buttons and the bar of mastery
     const castBtn = h('button', { type: 'button', class: 'lf-btn lf-cast', onClick: () => (state === 'bite' ? tapNeedle() : cast()) }, 'Cast');
-    const autoBtn = h('button', { type: 'button', class: 'lf-btn lf-auto', onClick: () => { if (ui.autoFish.on) ui.autoFish.stop(); else ui.autoFish.start(); refresh(); } });
+    const autoBtn = h('button', { type: 'button', class: 'lf-btn lf-auto', onClick: async () => {
+        if (ui.autoFish.on) ui.autoFish.stop();
+        else if (state === 'idle') await ui.autoFish.start();
+        refresh();
+    } });
     const baitBtn = h('button', { type: 'button', class: 'lf-btn lf-bait', onClick: () => nextBait() });
     const stopBtn = h('button', { type: 'button', class: 'lf-btn lf-stop', title: 'Put the rod back', onClick: () => stop() }, 'Stop');
     const level = h('b', { class: 'lf-lv' });
@@ -79,7 +83,10 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         baitBtn.title = b ? `${T.fishing.bait[b].name}: rare fish x${T.fishing.bait[b].rare}. Tap for another` : 'No bait chosen (the fishing shop sells some). Tap to choose';
         castBtn.textContent = state === 'bite' ? 'Tap!' : 'Cast';
         castBtn.classList.toggle('is-tap', state === 'bite');
-        castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling';
+        // (by hand or by itself, not both: no cast while the rod fishes by itself, no Auto while a cast is out)
+        castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling' || (state === 'idle' && a.on);
+        castBtn.title = state === 'idle' && a.on ? 'The rod is fishing by itself: tap Auto to stop it first' : '';
+        autoBtn.disabled = !a.on && state !== 'idle';
         world().setSprite('rod', STAND);
         if (held.getAttribute('src') !== heldArt(s)) held.src = heldArt(s);
     }

@@ -99,6 +99,22 @@ test('the rod by itself: one catch every two minutes, half the mastery', () => {
     assert.equal(catchXp({ kind: 'card', id: 'sturgeon', rarity: 'rare' }, true), T.fishing.xp.rare / 2);
 });
 
+test('the rod by itself: its first catch a whole wait after it is turned on; not at the same time as a cast', () => {
+    const W = T.fishing.rods.wooden.autoMs;
+    let s = angler();
+    s.fishing.lastAuto = NOW - 10 * W;                              // (it last caught long ago)
+    s = at(s, { type: 'fishAutoOn' }, NOW).save;
+    assert.throws(() => at(s, { type: 'fishAuto' }, NOW + 1), /still waiting/, 'turned on: no catch at once');
+    assert.throws(() => at(s, { type: 'fishAuto' }, NOW + W - 1), /still waiting/);
+    assert.doesNotThrow(() => at(s, { type: 'fishAuto' }, NOW + W));
+    // a cast by hand: the rod catches nothing while it is out, and waits a whole time again after
+    const cast = at(s, { type: 'fishCast' }, NOW + W - 5000).save;
+    assert.throws(() => at(cast, { type: 'fishAuto' }, NOW + W), /Reel in the cast first/);
+    const reeled = at(cast, { type: 'fishReel', hits: T.fishing.hits }, NOW + W).save;
+    assert.throws(() => at(reeled, { type: 'fishAuto' }, NOW + W + 1000), /still waiting/);
+    assert.doesNotThrow(() => at(reeled, { type: 'fishAuto' }, NOW + 2 * W));
+});
+
 test('mastery: levels up to 50 from catch XP; the track gives its rewards once, on the way up', () => {
     assert.deepEqual(masteryInfo(0), { level: 1, into: 0, need: masteryXpFor(1), max: false });
     let total = 0;

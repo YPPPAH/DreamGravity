@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6f309904f1d33bfabb9b08fb0ea6ff183d0c531e67ddbcf0ee048762e50debf8","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"1563ad384f4da2a90bf42fefb773459399368c212a06fd137d11fb3c174f34d1","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3518,7 +3518,10 @@ function run2(s, op, ctx) {
     }
     // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
     // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come
-    // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every rod's autoMs.
+    // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every rod's autoMs,
+    // counted from when it was turned on (fishAutoOn) or last landed one; fishing by hand and by itself
+    // do not go together: a cast puts the rod's own wait back to its start, and while a cast waits to
+    // be reeled in the rod catches nothing.
     // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
     case "fishCast": {
       if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
@@ -3533,6 +3536,7 @@ function run2(s, op, ctx) {
       const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F2.bait[bait].rare : 1));
       s.fishing.casts = no + 1;
       s.fishing.lastCast = ctx.now;
+      s.fishing.lastAuto = ctx.now;
       s.fishing.pending = { no, at: ctx.now, catch: c };
       return { no, rarity: c.rarity, bait };
     }
@@ -3547,8 +3551,14 @@ function run2(s, op, ctx) {
       if (late || hits < T.fishing.hits) return { caught: false, rarity: p.catch.rarity };
       return landCatch(s, p.catch, { auto: false, given: op.serials || null, now: ctx.now, cast: p.no });
     }
+    case "fishAutoOn": {
+      if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
+      s.fishing.lastAuto = ctx.now;
+      return { at: ctx.now + rodOf(s).autoMs };
+    }
     case "fishAuto": {
       if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
+      if (s.fishing.pending && ctx.now - s.fishing.pending.at <= T.fishing.maxReelMs) throw new Error("Reel in the cast first.");
       if (ctx.now - s.fishing.lastAuto < rodOf(s).autoMs) throw new Error("The rod is still waiting for a bite.");
       const no = s.fishing.casts;
       const c = autoCatch(s);
@@ -3987,6 +3997,7 @@ var MOVES = {
   fishCast: [],
   fishReel: ["hits"],
   fishAuto: [],
+  fishAutoOn: [],
   sellFish: ["id"],
   buyRod: ["rod"],
   buyBait: ["bait", "n"],

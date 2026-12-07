@@ -62,6 +62,7 @@ const MOVES = {
     fishCast: [],
     fishReel: ['hits'],
     fishAuto: [],
+    fishAutoOn: [],
     sellFish: ['id'],
     buyRod: ['rod'],
     buyBait: ['bait', 'n'],

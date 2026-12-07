@@ -451,7 +451,10 @@ function run(s, op, ctx) {
         }
         // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
         // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come
-        // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every rod's autoMs.
+        // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every rod's autoMs,
+        // counted from when it was turned on (fishAutoOn) or last landed one; fishing by hand and by itself
+        // do not go together: a cast puts the rod's own wait back to its start, and while a cast waits to
+        // be reeled in the rod catches nothing.
         // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
         case 'fishCast': {
             if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
@@ -463,6 +466,7 @@ function run(s, op, ctx) {
             const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1));
             s.fishing.casts = no + 1;
             s.fishing.lastCast = ctx.now;
+            s.fishing.lastAuto = ctx.now;
             s.fishing.pending = { no, at: ctx.now, catch: c };
             return { no, rarity: c.rarity, bait };
         }
@@ -477,8 +481,14 @@ function run(s, op, ctx) {
             if (late || hits < T.fishing.hits) return { caught: false, rarity: p.catch.rarity };
             return landCatch(s, p.catch, { auto: false, given: op.serials || null, now: ctx.now, cast: p.no });
         }
+        case 'fishAutoOn': {
+            if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
+            s.fishing.lastAuto = ctx.now;
+            return { at: ctx.now + rodOf(s).autoMs };
+        }
         case 'fishAuto': {
             if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
+            if (s.fishing.pending && ctx.now - s.fishing.pending.at <= T.fishing.maxReelMs) throw new Error('Reel in the cast first.');
             if (ctx.now - s.fishing.lastAuto < rodOf(s).autoMs) throw new Error('The rod is still waiting for a bite.');
             const no = s.fishing.casts;
             const c = autoCatch(s);

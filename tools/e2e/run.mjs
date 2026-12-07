@@ -1286,10 +1286,17 @@ async function walk(name) {
         await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a second cast should get a bite'));
         check(await tapNeedle(true), 'the needle should be there to miss');
         await page.waitForSelector('.loot-bubble.is-lost', { timeout: 6000 }).catch(() => check(false, 'a tap outside the green should lose the fish'));
-        // the rod by itself: at once (nothing fished by it yet), its countdown on its button and in the top bar
+        // the rod by itself: nothing at once, a whole wait first; no casting by hand meanwhile
+        await page.waitForTimeout(4200);
         await page.locator('.lf-auto').click();
-        await page.waitForFunction(() => window.__dg.store.save.fishing.lastAuto > 0, null, { timeout: 8000 }).catch(() => check(false, 'the rod should fish by itself once turned on'));
-        await page.waitForTimeout(1200);
+        await page.waitForFunction(() => window.__dg.ui.autoFish.on, null, { timeout: 8000 }).catch(() => check(false, 'the rod should fish by itself once turned on'));
+        await page.waitForTimeout(1500);
+        const early = await page.evaluate(() => ({ pop: !!document.querySelector('.lf-pop.is-auto'), cast: document.querySelector('.lf-cast')?.disabled, left: window.__dg.ui.autoFish.left() }));
+        check(!early.pop && early.cast && early.left > 60000, `turned on, the rod should catch nothing at once, and Cast should wait (${JSON.stringify(early)})`);
+        await dg(`__dg.shiftClock(${await page.evaluate(async () => (await import("./js/game/fishing.js")).rodOf(window.__dg.store.save).autoMs) + 1000})`);
+        await dg('__dg.ui.autoFish.poke()');
+        await page.waitForSelector('.lf-pop.is-auto', { timeout: 8000 }).catch(() => check(false, 'a whole wait later the rod should catch something'));
+        await page.waitForTimeout(800);
         const rod = await page.evaluate(() => ({ btn: document.querySelector('.lf-auto')?.textContent, on: window.__dg.ui.autoFish.on, pop: document.querySelector('.lf-pop.is-auto')?.innerText, bar: document.querySelectorAll('.boost--rod, .boost img[src*="rod"]').length }));
         check(rod.on && /^Auto \d:\d\d$/.test(rod.btn || '') && !!rod.pop && rod.bar === 0, `the rod by itself should count down on its button only (not in the top bar), its catch shown over the water (${JSON.stringify(rod)})`);
         await shot('lake-auto');
