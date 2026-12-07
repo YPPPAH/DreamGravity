@@ -6,7 +6,7 @@ import { bossTurn } from '../js/game/forest.js';
 import { BOARDS, boardRanks } from '../js/game/fishing.js';
 
 export function memoryDb(store) {
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, finds: [], ...(store.get() || {}) });
     return {
         async lock(user, now, fresh) {
             const db = read();
@@ -83,6 +83,15 @@ export function memoryDb(store) {
             db.joins.push({ boss, attempt, user, name: String(name).slice(0, 20), unit: structuredClone(unit), at: now });
             store.set(db);
             return true;
+        },
+        // treasures fished up, told to everybody: { user, name, card, n, at }; the last day's, newest first
+        async findAdd(e) {
+            const db = read();
+            db.finds = [...db.finds, { id: (db.finds.at(-1)?.id || 0) + 1, ...e }].slice(-200);
+            store.set(db);
+        },
+        async findsSince(since) {
+            return read().finds.filter((f) => f.at >= since).reverse().slice(0, 20);
         },
         // the fishing leaderboard: one row a player ({ name, best, bestFish, bestN, fish, xp }); none without a fish
         async boardSet(user, e) {

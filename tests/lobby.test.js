@@ -3,7 +3,7 @@
 // goes to everybody but its sender.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLobby, publicKey, MOMENTS, MAX_PLAYERS } from '../js/ui/lobby.js';
+import { createLobby, publicKey, MOMENTS, MAX_PLAYERS, CHAT_MAX, cleanChat } from '../js/ui/lobby.js';
 
 const SIZE = [240, 260];
 
@@ -410,4 +410,30 @@ test('players in the Plaza and players in the outpost do not see each other', ()
     clock.pass(5000);
     ben.lobby.setRoom('outpost', 126, 158);
     assert.deepEqual([ana.at(ben), cy.lobby.players], [[126, 158], []]);
+});
+
+test('the chat: a line goes to everybody with the name presence gives, cleaned, at most one every moment', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const heard = [];
+    const make = (name) => createLobby({
+        key: publicKey(`user-${name}`, 'tab-1'), me: () => ({ name, look: 'teal' }), at: [126, 158], size: SIZE, open: (h) => net.open(h),
+        now: clock.now, later: clock.later, onChat: (from, m) => heard.push([name, from.name, from.here, m]),
+    });
+    const ana = make('Ana');
+    const ben = make('Ben');
+    ana.join(); ben.join();
+    clock.pass(3000);
+    assert.equal(ana.chat('  hi\u0000 <b>there</b>\n  ben '), 'hi <b>there</b> ben', 'one line, no control characters (shown as text, never markup)');
+    assert.deepEqual(heard, [['Ben', 'Ana', true, 'hi <b>there</b> ben']]);
+    assert.equal(ana.chat('again'), '', 'too soon after the last');
+    assert.equal(ana.chat('   '), '');
+    clock.pass(2000);
+    assert.equal(ana.chat('x'.repeat(500)).length, CHAT_MAX);
+    // a forged line: from nobody here, or a name of its own: the name is the one presence gives
+    net.forge('chat', { k: 'ffffffff', m: 'hello' });
+    net.forge('chat', { k: ben.key, m: 'from ben', name: 'Admin' });
+    assert.deepEqual(heard.filter(([to]) => to === 'Ana').map(([, from, , m]) => [from, m]), [['Ben', 'from ben']]);
+    assert.equal(cleanChat(42), '');
+    assert.equal(cleanChat('a b'), 'a b');
 });

@@ -20,6 +20,8 @@
 //                 the same fight again (js/ui/forest.js), so whoever passes by sees it.
 //   'gift'        { k, g }: player k took the gift g ('<scene>.<slot>.<gen>'): it is gone for everybody
 //   'snow'        { k, t }: player k threw a snowball at player t, just to be seen
+//   'chat'        { k, m }: player k says m (the chat: one line, CHAT_MAX letters at most; everybody
+//                 hears it, wherever they are). Its name is the one k's presence record gives.
 //   'boss'        { k }: player k joined the fight against the Forest's boss: whoever is in the Forest
 //                 asks the server how it stands now, instead of in a while.
 //
@@ -43,6 +45,11 @@ const TRACK_WINDOW = 30000;
 const GO_GAP = 250;                     // at least this long between two 'go' messages
 const SAY_GAP = 1500;
 const SNOW_GAP = 1000;                  // a snowball a second at most
+export const CHAT_MAX = 120;            // letters in a chat line
+const CHAT_GAP = 1500;                  // a line every 1.5 s at most (said or heard: more from one player are dropped)
+
+/** A chat line made safe to show and short: one line, no control characters, CHAT_MAX letters at most ('' when nothing is left). */
+export const cleanChat = (m) => (typeof m === 'string' ? m.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX) : '');
 export const HATS = ['santa'];          // the hats there are (tools/art/world.py)
 const ANSWER_MS = 150;                  // the first in line answers a 'hi' after this long,
 const ANSWER_STEP = 250;                // the next ones this much later each, if it is still needed
@@ -77,7 +84,7 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {(build: number) => void} [o.onBuild]   the newest build another player in the channel is on
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  */
-export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onSnow = () => {}, onBuild = () => {}, later = timer }) {
+export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -97,6 +104,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
     let foughtAt = -Infinity;
     let bossAt = -Infinity;
     let snowAt = -Infinity;
+    let chatAt = -Infinity;
+    const heardAt = new Map();          // (each player's last line, to drop a flood)
     const live = () => state === 'on' && link !== null;
 
     // ---- reading what others send: nothing is taken as it comes
@@ -290,6 +299,12 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (players.get(payload.k)?.room === room) onBoss();
         } else if (event === 'gift') {
             if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onGift(payload.k, payload.g);
+        } else if (event === 'chat') {
+            const p = players.get(payload.k);
+            const m = cleanChat(payload.m);
+            if (!p || !m || now() - (heardAt.get(payload.k) ?? -Infinity) < CHAT_GAP) return;
+            heardAt.set(payload.k, now());
+            onChat({ key: payload.k, name: p.name, here: p.room === room }, m);
         } else if (event === 'snow') {
             // a snowball from k at t (t: another player's key, or this one's)
             if (players.get(payload.k)?.room === room && isKey(payload.t) && (payload.t === key || players.get(payload.t)?.room === room)) onSnow(payload.k, payload.t === key ? 'me' : payload.t);
@@ -379,6 +394,14 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         /** Tells everybody here that this player took a gift ('<scene>.<slot>.<gen>'): it is gone for them too. */
         gift(g) {
             if (live()) link.send('gift', { k: key, g });
+        },
+        /** Says a line in the chat, to everybody. @returns the line as sent, or '' (not live, too soon, or nothing to say) */
+        chat(text) {
+            const m = cleanChat(text);
+            if (!live() || !m || now() - chatAt < CHAT_GAP) return '';
+            chatAt = now();
+            link.send('chat', { k: key, m });
+            return m;
         },
         /** Throws a snowball at another player here (by key), for everybody to see. @returns whether it flew */
         snow(target) {

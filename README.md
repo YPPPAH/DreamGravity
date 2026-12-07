@@ -30,6 +30,11 @@ keys or WASD and press Enter) and the character walks to it and its menu opens. 
 second time and the character runs. A tap on the ground just walks there. The menu's Back button,
 Escape and the browser's own Back all return to the world.
 
+A new player (level 3 or under) gets a short tutorial: a box at the bottom of the Outpost and an
+arrow over the place it is about (the Chest, the Farm, the Shop, the map), moved on by going in or by
+Next. Skip ends it; Settings shows it again (`js/ui/guide.js`, remembered on the device). The
+right-click menu is off over the game, but not in text boxes.
+
 | Place | Opens |
 |---|---|
 | Cave | The Trail and the Daily Hunt: the fights you play yourself |
@@ -162,8 +167,12 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
 - **What bites**: mostly fish (30, in six tiers: the five Epic ones are of fantasy), sometimes the
   water's Material, a Forge Charm, a water creature or a pack (Starter; Materials from mastery 5,
   Beginner from 10, Advanced from 25). Bait and better rods make rarer things bite; both open by mastery.
-- **Treasures** (3): one cast in a million, before anything else is rolled; nothing changes the chance.
-  Their frame is a first look (to be decided).
+- **Treasures** (3), numbered: one cast in a million, before anything else is rolled; nothing changes
+  the chance. Held, each gives a bonus for good (`treasureBonus` in `js/data/tuning.js`): Sunken Crown
+  +10% coins, Drowned Idol +10% XP (fights and the Farm), Tide Pearl rarer fish (x1.1, not treasures).
+  More of the same add nothing. One fished up is told to every player for ten minutes (a gold banner:
+  who, which, its number): the server keeps it in `treasure_finds` for a day and the page asks
+  (`findLook`) with its once-a-minute look for the Forest's boss (`js/ui/bossnote.js`).
 - **Mastery** (1 to 50): every catch gives XP; each level makes rarer fish likelier and the green
   wider. Rewards on a timeline: every fifth level, and every level from 25.
 - **The shop** sells bait and rods and buys fish. **The Fish log** shows the fish found, with a prize
@@ -211,7 +220,11 @@ player's record in the live channel says which of the two they are in (`s`, abse
 - **What you see of the others.** Their character walking and standing at places, their name over
   its head, and for a moment a small picture when something good happened to them: a pack when they
   opened one, a star for a perfect card, a crown for a boss beaten for the first time. A count in the
-  corner ("3 here") shows while somebody else is there. There is no chat.
+  corner ("3 here") shows while somebody else is there.
+- **Chat.** The button at the bottom left opens it: one line of 120 letters at most, one every 1.5 s,
+  to everybody online wherever they are, and over the speaker's head to those in the same place.
+  Nothing is kept: who comes later does not see it. A line is shown as text, and its name is the one
+  the speaker's presence record gives (`chat` in `js/ui/lobby.js`, the panel `js/ui/chat.js`).
 - **Your name and cloak.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
   and six cloak colours (`assets/world/hero-<colour>.png`). Until you choose, you are an animal and
   a number ("Otter 142") in a colour, both made from your game. The server checks the name like any

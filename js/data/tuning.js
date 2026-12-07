@@ -173,6 +173,13 @@ export const T = {
         // A treasure: one cast in `treasureIn`, before anything else is rolled, whatever the rod, the bait,
         // the mastery or fishing by itself. Its needle is the easiest (zonePct.treasure).
         treasureIn: 1000000,
+        // What holding a treasure gives, for good (one of a kind is enough: more of it add nothing): more coins
+        // (`coinPct`) and more XP (`xpPct`) wherever the Lucky Charm and the Study Lamp count, rarer fish (`rarePct`).
+        treasureBonus: {
+            sunken_crown: { coinPct: 10 },
+            tide_pearl: { rarePct: 10 },
+            drowned_idol: { xpPct: 10 },
+        },
         hits: 3,
         zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
         sweepMs: { common: 1300, basic: 1150, uncommon: 1000, rare: 850, superior: 700, epic: 600, treasure: 1400, junk: 1300 },

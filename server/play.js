@@ -24,6 +24,7 @@ import { awayUids } from '../js/game/expeditions.js';
 import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
+import { CARDS } from '../js/data/cards.js';
 import { newSave, migrate, rekey, OWN_COUNTS } from '../js/game/save.js';
 import { countOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
@@ -70,6 +71,7 @@ const MOVES = {
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed'];
 const MAX_MOVES = 400;
+const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day
 const MINT_MAX = 12;                 // numbers the database hands out in one call
 
 /** The next numbers for `counts`, asked of the database MINT_MAX at a time (none asked for: none asked). */
@@ -143,6 +145,11 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 results.push(top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' });
                 continue;
             }
+            if (raw?.type === 'findLook') {             // (anywhere: treasures fished up in the last day, told to everybody)
+                const finds = await quiet(() => db.findsSince(now - FIND_MS));
+                results.push({ result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } });
+                continue;
+            }
             if (raw?.type === 'bossLook') {             // (anywhere: is a boss out? for the notice every player gets)
                 results.push({ result: await bossLook(db, now) });
                 continue;
@@ -191,6 +198,13 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 }
                 const out = applyOp(save, op, ctx);
                 save = out.save;
+                // a treasure fished up: told to everybody, with who and its number
+                if (op.type === 'fishReel' || op.type === 'fishAuto') {
+                    for (const c of out.result?.cards || []) {
+                        const card = save.cards[c.uid];
+                        if (card && CARDS[card.id]?.kind === 'treasure') await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
+                    }
+                }
                 // every Forest win brings the next boss closer, for everybody
                 if (op.type === 'forestFight' && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
                 results.push({ result: out.result });

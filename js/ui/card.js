@@ -7,6 +7,12 @@ import { h, append, pix, icon, num } from './dom.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
 
+/** What a treasure gives for good, short (T.fishing.treasureBonus): '+10% coins'. */
+export function treasureBonusText(id) {
+    const b = T.fishing.treasureBonus[id] || {};
+    return b.coinPct ? `+${b.coinPct}% coins` : b.xpPct ? `+${b.xpPct}% XP` : b.rarePct ? `Rarer fish +${b.rarePct}%` : '';
+}
+
 /** The picture of an edition's rosette: 'First Winter' -> 'edition-first-winter'. */
 export const editionIcon = (edition) => `edition-${edition.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
@@ -24,6 +30,7 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
     append(el, [
         // an event card: confetti drifting round it, behind the card (tools/art/frames.py confetti_strip)
         def.rarity === 'event' ? h('span', { class: 'card-confetti', 'aria-hidden': 'true' }) : null,
+        def.rarity === 'treasure' ? h('span', { class: 'card-shine card-shine--treasure', 'aria-hidden': 'true' }) : null,     // (a treasure gleams)
         pix(art, '', 'card-art'),
         pix(`assets/frame/${def.rarity}.png`, '', 'card-frame'),
         pix(`assets/icon/el-${def.element}.png`, T.elementNames[def.element], 'card-el'),
@@ -112,7 +119,9 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
             h('div', { class: 'card-stats' }, s.damage ? stat('dmg', 'Damage', `+${s.damage}`) : null, s.health ? stat('hp', 'Health', `+${s.health}`) : null),
             h('div', { class: 'card-line' }, 'Equipment'),
         );
-    } else if (def.kind === 'fish' || def.kind === 'treasure') {
+    } else if (def.kind === 'treasure') {
+        body.append(h('div', { class: 'card-line' }, 'Treasure'), h('div', { class: 'card-line card-line--soft' }, treasureBonusText(def.id)));
+    } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, KIND_NAME[def.kind]), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else if (plain && def.id === T.upgrade.charm) {
         body.append(h('div', { class: 'card-line' }, 'Charm'), h('div', { class: 'card-line card-line--soft' }, `Upgrade +${T.upgrade.charmPct}%`));
@@ -218,7 +227,9 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
         body.append(h('div', { class: 'card-line' }, 'Charm'), h('div', { class: 'card-line card-line--soft' }, `Upgrade +${T.upgrade.charmPct}%`));
     } else if (def.kind === 'material') {
         body.append(h('div', { class: 'card-line' }, 'Material'), h('div', { class: 'card-line card-line--soft' }, 'For crafting'));
-    } else if (def.kind === 'fish' || def.kind === 'treasure') {
+    } else if (def.kind === 'treasure') {
+        body.append(h('div', { class: 'card-line' }, 'Treasure'), h('div', { class: 'card-line card-line--soft' }, treasureBonusText(def.id)));
+    } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, KIND_NAME[def.kind]), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else {
         body.append(h('div', { class: 'card-stats card-stats--text' }, h('span', { class: 'card-stat' }, `${def.short} ${range('power')}%`)), h('div', { class: 'card-line' }, 'Blessing'));

@@ -72,6 +72,13 @@ function database(admin) {
         async boardTop(user, n) {
             return must(await admin.rpc('fish_board_top', { p_user: user, p_n: n }));
         },
+        async findAdd(e) {
+            must(await admin.from('treasure_finds').insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
+        },
+        async findsSince(since) {
+            const rows = must(await admin.from('treasure_finds').select('id, user_id, name, card, n, at').gte('at', new Date(since).toISOString()).order('at', { ascending: false }).limit(20));
+            return (rows || []).map((r) => ({ id: r.id, user: r.user_id, name: r.name, card: r.card, n: r.n, at: Date.parse(r.at) }));
+        },
         async boardPrizes(user, day) {
             return must(await admin.rpc('fish_prizes_due', { p_user: user, p_day: day }));
         },

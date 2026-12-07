@@ -33,6 +33,43 @@ function pickCreature(ui, item) {
         button('Cancel', () => close())));
 }
 
+/** What a thing to use does, in a sentence or two. */
+export function itemText(def) {
+    const time = def.ms ? duration(def.ms) : '';
+    const again = def.ms ? ` Using another while it runs adds ${time}.` : '';
+    if (def.dmgPct) return `Your creatures hit ${def.dmgPct}% harder in every fight you start, for ${time}.${again}`;
+    if (def.coinPct) return `x${1 + def.coinPct / 100} coins from fights and the Farm, for ${time}.${again}`;
+    if (def.xpPct) return `x${1 + def.xpPct / 100} XP from fights and the Farm, for ${time}.${again}`;
+    if (def.farmWins) return `A creature you pick gets the XP of ${def.farmWins} Farm wins at once.`;
+    return '';
+}
+
+/** A thing to use, opened: its card big, what it does, how long it still runs, and the button to use one. */
+function openItem(ui, id) {
+    const body = h('div', { class: 'detail' });
+    const close = ui.modal(body, { cls: 'sheet--wide' });
+    const draw = () => {
+        const s = ui.store.save;
+        const def = T.items[id];
+        const held = s.items?.[id] || 0;
+        const t = now();
+        const running = def.ms && boostOn(s, id, t);
+        body.replaceChildren(
+            h('div', { class: 'detail-card' }, gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: held ? `x${num(held)}` : '', size: 'full' })),
+            h('div', { class: 'detail-text' },
+                h('h2', { class: 'head' }, def.name),
+                h('p', { class: 'plain' }, itemText(def)),
+                running ? h('p', { class: 'plain usable-left' }, `On: ${duration(s.boosts[id].until - t)} left`) : null,
+                h('div', { class: 'row' },
+                    held ? button(running ? 'Add time' : 'Use', () => {
+                        if (!def.ms) { close(); pickCreature(ui, id); return; }
+                        if (ui.act({ type: 'useItem', item: id })) { ui.toast(`${def.name}: on for ${duration(ui.store.save.boosts[id].until - now())}.`); if (ui.store.save.items?.[id] > 0) draw(); else close(); }
+                    }, { cls: 'btn--go item-use' }) : null,
+                    button('Close', () => close()))));
+    };
+    draw();
+}
+
 /**
  * The things to use (T.items) and the bait: each with how many, what it does, and a button to use one.
  * @returns {{ kind: 'relic'|'use'|'bait', name: string, rarity: string, n: number, el: Element }[]}
@@ -65,12 +102,9 @@ function usables(ui) {
                 sw.classList.add('relic-switch');
                 return tagged({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) }), sw);
             }
-            return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}` }),
-                running ? h('span', { class: 'usable-left' }, `${duration(s.boosts[id].until - t)} left`) : null,
-                button(running ? 'Add time' : 'Use', () => {
-                    if (!def.ms) { pickCreature(ui, id); return; }
-                    if (ui.act({ type: 'useItem', item: id })) ui.toast(`${def.name}: on for ${duration(ui.store.save.boosts[id].until - now())}.`);
-                }, { cls: 'btn--go' }));
+            // (no button under it: pressed, the card opens what it does, and the button to use it is there)
+            return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}`, onClick: () => openItem(ui, id) }),
+                running ? h('span', { class: 'usable-left' }, `${duration(s.boosts[id].until - t)} left`) : null);
         })() })),
         ...baits.map((id) => ({ kind: 'bait', name: T.fishing.bait[id].name, rarity: T.fishing.bait[id].rarity, n: s.fishing.bait[id], el: (() => {
             const b = T.fishing.bait[id];

@@ -91,10 +91,19 @@ export function boostShare(save, id, from, to) {
     return Math.max(0, Math.min(1, overlap / (to - from)));
 }
 
-/** A number made larger by the boost that adds `key` % (coinPct, xpPct), for the share it ran: rounded down. */
-export function boosted(n, id, share = 1) {
+/**
+ * A number made larger by the boost that adds `key` % (coinPct, xpPct), for the share it ran, and by
+ * `extra` % more (the treasures held: treasurePct): rounded down.
+ */
+export function boosted(n, id, share = 1, extra = 0) {
     const pct = T.items[id][id === 'luck' ? 'coinPct' : 'xpPct'] || 0;
-    return Math.floor(n * (100 + pct * share) / 100);
+    return Math.floor(n * (100 + pct * share + extra) / 100);
+}
+
+/** The % more of `key` (coinPct, xpPct, rarePct) the treasures a save holds give, for good (T.fishing.treasureBonus). */
+export function treasurePct(save, key) {
+    const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
+    return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0);
 }
 
 /** A battle unit with Fury's extra damage (the unit itself is left as it is). */

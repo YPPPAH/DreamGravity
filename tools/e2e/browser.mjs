@@ -40,8 +40,10 @@ export async function launchBrowser() {
  * Opens a page and collects everything that went wrong on it. Callers assert `problems` is empty.
  * `init`, if given, is a function that runs in the page before anything of the page itself does.
  */
-export async function openPage(browser, url, { width = 390, height = 844, scale = 1, init = null } = {}) {
+export async function openPage(browser, url, { width = 390, height = 844, scale = 1, init = null, guide = false } = {}) {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale });
+    // the new player's tutorial (js/ui/guide.js) only where a walk looks at it: elsewhere it is done already
+    if (!guide) await context.addInitScript(() => { try { localStorage.setItem('dreamgravity.guide', 'done'); } catch { /* */ } });
     if (init) await context.addInitScript(init);
     const page = await context.newPage();
     const problems = [];

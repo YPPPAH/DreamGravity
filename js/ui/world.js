@@ -24,6 +24,7 @@ const HINT_PX = 56;                     // screen pixels the hint under the worl
 const SLACK = 2;                        // a tap this many art pixels beside a place's picture still counts
 const KEY_TELL_MS = 700;                // walking with the keys, the others are told where the hero is this often
 const MOMENT_MS = 3200;                 // how long a picture stays over a player's head
+const SAY_MS = 6000;                    // and a chat line
 const ACT_MS = TEST ? 60 : 520;         // a fight on the map: how long each move shows
 const END_MS = TEST ? 200 : 1300;       // ... and how long its end stays before it clears
 const BUBBLE_MS = TEST ? 5000 : 3600;   // how long a loot bubble stays (the walk-through looks at it)
@@ -391,6 +392,20 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         a.said.classList.add('is-on');
         clearTimeout(a.saidTimer);
         a.saidTimer = setTimeout(() => { a.said.hidden = true; }, MOMENT_MS);
+    }
+
+    /** A chat line over a player's head ('me': this player) for a few seconds, a speech bubble. */
+    function say(key, text) {
+        const a = key === 'me' ? hero : others.get(key)?.actor;
+        if (!a) return;
+        a.said.replaceChildren(h('span', { class: 'said-text' }, text));        // (text, never markup)
+        a.said.classList.add('nametag-said--chat');
+        a.said.hidden = false;
+        a.said.classList.remove('is-on');
+        void a.said.offsetWidth;
+        a.said.classList.add('is-on');
+        clearTimeout(a.saidTimer);
+        a.saidTimer = setTimeout(() => { a.said.hidden = true; a.said.classList.remove('nametag-said--chat'); }, SAY_MS);
     }
 
     // A tab that was out of sight draws nothing meanwhile: back on screen, everybody is where they have got to.
@@ -1032,6 +1047,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         setAway(away) { rest(hero, away); },
         setPlayers,
         showMoment,
+        say,
         get near() { return near; },
         get hero() { return { x: hero.x, y: hero.y, moving: hero.moving, dir: hero.dir }; },
         /** Turns the hero to look a way ('up', 'down', 'left', 'right'). */

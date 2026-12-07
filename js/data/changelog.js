@@ -5,6 +5,16 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.26.0', date: '2026-12-07', title: 'Treasure news',
+        notes: [
+            'Treasures give a bonus for good: Sunken Crown +10% coins, Drowned Idol +10% XP, Tide Pearl rarer fish.',
+            'A treasure fished up is told to everyone: who, and its number.',
+            'Chat: the button at the bottom left. Your line shows over your head too.',
+            'A short tutorial for new players (skip it, or see it again in Settings).',
+            'Boosts: tap one in Items to see it and use it. Treasure cards gleam.',
+        ],
+    },
+    {
         v: '0.25.0', date: '2026-12-07', title: 'Deeper waters',
         notes: [
             '5 Epic fish: fish of fantasy, the rarest the Lake has. Catch all five for a prize.',
@@ -69,16 +79,6 @@ export const CHANGELOG = [
             'New: the Mutated Advanced Pack, found in the advent calendar.',
             'The advent calendar holds all six packs now.',
             'Packs have white ends, mutated packs yellow ones.',
-        ],
-    },
-    {
-        v: '0.20.0', date: '2026-12-05', title: 'Your own level',
-        notes: [
-            'You have a level of your own, in the top bar. Every fight won gives XP for it.',
-            'A fight won by hand gives far more than a Farm win. New stages and the Daily Hunt give the most.',
-            'Levels open things: catching up at level 5, the Forge at level 15.',
-            'Your level starts from the stages you have beaten and the Farm fights you have had.',
-            'From now on the game loads a new version by itself, once no battle or sheet is open.',
         ],
     },
 ];

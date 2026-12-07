@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1375a2d7afd6e0e90d77b5297a547c07cd69b222cf26df3ac04b9d17d59b2df6","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"a2a7bb44d7ec27e60054d722eb205320e842b6001cb5ca19c6a65ec63968ee84","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -173,6 +173,13 @@ var T = {
     // A treasure: one cast in `treasureIn`, before anything else is rolled, whatever the rod, the bait,
     // the mastery or fishing by itself. Its needle is the easiest (zonePct.treasure).
     treasureIn: 1e6,
+    // What holding a treasure gives, for good (one of a kind is enough: more of it add nothing): more coins
+    // (`coinPct`) and more XP (`xpPct`) wherever the Lucky Charm and the Study Lamp count, rarer fish (`rarePct`).
+    treasureBonus: {
+      sunken_crown: { coinPct: 10 },
+      tide_pearl: { rarePct: 10 },
+      drowned_idol: { xpPct: 10 }
+    },
     hits: 3,
     zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
     sweepMs: { common: 1300, basic: 1150, uncommon: 1e3, rare: 850, superior: 700, epic: 600, treasure: 1400, junk: 1300 },
@@ -3112,9 +3119,13 @@ function boostShare(save, id, from, to) {
   const overlap = Math.min(to, b.until) - Math.max(from, b.from);
   return Math.max(0, Math.min(1, overlap / (to - from)));
 }
-function boosted(n, id, share = 1) {
+function boosted(n, id, share = 1, extra = 0) {
   const pct = T.items[id][id === "luck" ? "coinPct" : "xpPct"] || 0;
-  return Math.floor(n * (100 + pct * share) / 100);
+  return Math.floor(n * (100 + pct * share + extra) / 100);
+}
+function treasurePct(save, key) {
+  const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
+  return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0);
 }
 var withFury = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + T.items.fury.dmgPct) / 100) };
 var furious = (unit, save, now) => boostOn(save, "fury", now) ? withFury(unit) : unit;
@@ -3317,7 +3328,7 @@ function farmRun(s, span = [0, 0]) {
   s.counters.farm += out.n;
   s.farm.wins += out.wins;
   s.farm.losses += out.n - out.wins;
-  out.xp = boosted(out.wins * each, "study", share("study"));
+  out.xp = boosted(out.wins * each, "study", share("study"), treasurePct(s, "xpPct"));
   if (out.wins) {
     const levelUps = [];
     const top = catchUpTop(s);
@@ -3329,11 +3340,11 @@ function farmRun(s, span = [0, 0]) {
     }
     const last = out.fights.findLast((f) => f.won);
     if (last) last.levelUps = levelUps;
-    s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 36e5 * (100 + T.items.luck.coinPct * share("luck")) / 100;
+    s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 36e5 * (100 + T.items.luck.coinPct * share("luck") + treasurePct(s, "coinPct")) / 100;
     out.coins = Math.floor(s.farm.coinCarry);
     s.farm.coinCarry -= out.coins;
     s.coins += out.coins;
-    out.player = gainPlayerXp(s, boosted(out.wins * winXp.farm(stage), "study", share("study")));
+    out.player = gainPlayerXp(s, boosted(out.wins * winXp.farm(stage), "study", share("study"), treasurePct(s, "xpPct")));
   }
   return out;
 }
@@ -3367,7 +3378,8 @@ function mintPlan(save, op, now = 0) {
   if (op.type === "payOwed") return owedList(save).map((id) => countOf(id));
   return [];
 }
-var autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare);
+var pearl = (save) => 1 + treasurePct(save, "rarePct") / 100;
+var autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save));
 var owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
 function landCatch(s, c, { auto, given, now, cast }) {
   const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null };
@@ -3408,7 +3420,7 @@ function forestXp(s, stage, wins, now) {
   const b = buddyOf(s, awayUids(s));
   if (!b) return 0;
   const top = catchUpTop(s);
-  const xp = boosted(farmXp(stage) * wins, "study", boostOn(s, "study", now) ? 1 : 0);
+  const xp = boosted(farmXp(stage) * wins, "study", boostOn(s, "study", now) ? 1 : 0, treasurePct(s, "xpPct"));
   let got = 0;
   for (const uid of [b.c, b.e, b.b]) if (uid) {
     const took = gainFarmXp(s.cards[uid], xp, top);
@@ -3447,8 +3459,8 @@ function addFlakes(s, ev, n, now) {
   eventRec(s, ev, now).flakes += n;
   return n;
 }
-var luck = (s, n, now) => boosted(n, "luck", boostOn(s, "luck", now) ? 1 : 0);
-var study = (s, n, now) => boosted(n, "study", boostOn(s, "study", now) ? 1 : 0);
+var luck = (s, n, now) => boosted(n, "luck", boostOn(s, "luck", now) ? 1 : 0, treasurePct(s, "coinPct"));
+var study = (s, n, now) => boosted(n, "study", boostOn(s, "study", now) ? 1 : 0, treasurePct(s, "xpPct"));
 function applyOp(save, op, ctx = {}) {
   const s = structuredClone(save);
   const result = run2(s, op, ctx);
@@ -3569,7 +3581,7 @@ function run2(s, op, ctx) {
         s.fishing.use = null;
       }
       const no = s.fishing.casts;
-      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F2.bait[bait].rare : 1));
+      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F2.bait[bait].rare : 1) * pearl(s));
       s.fishing.casts = no + 1;
       s.fishing.lastCast = ctx.now;
       s.fishing.lastAuto = ctx.now;
@@ -4042,6 +4054,7 @@ var MOVES = {
 };
 var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim", "eventBuy", "fishReel", "fishAuto", "payOwed"];
 var MAX_MOVES = 400;
+var FIND_MS = 24 * 3600 * 1e3;
 var MINT_MAX = 12;
 async function mintAll(db, user, counts) {
   const out = [];
@@ -4095,6 +4108,11 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         results.push(top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." });
         continue;
       }
+      if (raw?.type === "findLook") {
+        const finds = await quiet(() => db.findsSince(now - FIND_MS));
+        results.push({ result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } });
+        continue;
+      }
       if (raw?.type === "bossLook") {
         results.push({ result: await bossLook(db, now) });
         continue;
@@ -4141,6 +4159,12 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         }
         const out = applyOp(save, op, ctx);
         save = out.save;
+        if (op.type === "fishReel" || op.type === "fishAuto") {
+          for (const c of out.result?.cards || []) {
+            const card = save.cards[c.uid];
+            if (card && CARDS[card.id]?.kind === "treasure") await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
+          }
+        }
         if (op.type === "forestFight" && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
         results.push({ result: out.result });
       } catch (e) {
@@ -4351,6 +4375,13 @@ function database(admin) {
     },
     async boardTop(user, n) {
       return must(await admin.rpc("fish_board_top", { p_user: user, p_n: n }));
+    },
+    async findAdd(e) {
+      must(await admin.from("treasure_finds").insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
+    },
+    async findsSince(since) {
+      const rows = must(await admin.from("treasure_finds").select("id, user_id, name, card, n, at").gte("at", new Date(since).toISOString()).order("at", { ascending: false }).limit(20));
+      return (rows || []).map((r) => ({ id: r.id, user: r.user_id, name: r.name, card: r.card, n: r.n, at: Date.parse(r.at) }));
     },
     async boardPrizes(user, day) {
       return must(await admin.rpc("fish_prizes_due", { p_user: user, p_day: day }));

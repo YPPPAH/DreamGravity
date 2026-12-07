@@ -18,7 +18,7 @@ import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './exped
 import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, catchUpTop, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
-import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury } from './event.js';
+import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct } from './event.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -164,7 +164,7 @@ function farmRun(s, span = [0, 0]) {
     s.counters.farm += out.n;
     s.farm.wins += out.wins;
     s.farm.losses += out.n - out.wins;
-    out.xp = boosted(out.wins * each, 'study', share('study'));
+    out.xp = boosted(out.wins * each, 'study', share('study'), treasurePct(s, 'xpPct'));
     if (out.wins) {
         const levelUps = [];
         const top = catchUpTop(s);             // a card below the player's best one catches up faster, once the player's level has opened that
@@ -176,11 +176,11 @@ function farmRun(s, span = [0, 0]) {
         }
         const last = out.fights.findLast((f) => f.won);
         if (last) last.levelUps = levelUps;
-        s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 3600000 * (100 + T.items.luck.coinPct * share('luck')) / 100;
+        s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 3600000 * (100 + T.items.luck.coinPct * share('luck') + treasurePct(s, 'coinPct')) / 100;
         out.coins = Math.floor(s.farm.coinCarry);
         s.farm.coinCarry -= out.coins;
         s.coins += out.coins;
-        out.player = gainPlayerXp(s, boosted(out.wins * winXp.farm(stage), 'study', share('study')));       // the player's own XP: a little for every win
+        out.player = gainPlayerXp(s, boosted(out.wins * winXp.farm(stage), 'study', share('study'), treasurePct(s, 'xpPct')));       // the player's own XP: a little for every win
     }
     return out;
 }
@@ -231,7 +231,8 @@ export function mintPlan(save, op, now = 0) {
 }
 
 /** What the rod fishing by itself lands next. */
-const autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare);
+const pearl = (save) => 1 + treasurePct(save, 'rarePct') / 100;      // (the Tide Pearl: rarer fish, not more treasures)
+const autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save));
 /** The cards a save is owed (s.owed: { id: n }), one id each, in a fixed order. */
 const owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
 
@@ -285,7 +286,7 @@ function forestXp(s, stage, wins, now) {
     const b = buddyOf(s, awayUids(s));
     if (!b) return 0;
     const top = catchUpTop(s);
-    const xp = boosted(farmXp(stage) * wins, 'study', boostOn(s, 'study', now) ? 1 : 0);
+    const xp = boosted(farmXp(stage) * wins, 'study', boostOn(s, 'study', now) ? 1 : 0, treasurePct(s, 'xpPct'));
     let got = 0;
     for (const uid of [b.c, b.e, b.b]) if (uid) { const took = gainFarmXp(s.cards[uid], xp, top); if (uid === b.c) got = took; }
     return got;
@@ -340,8 +341,9 @@ function addFlakes(s, ev, n, now) {
     return n;
 }
 
-const luck = (s, n, now) => boosted(n, 'luck', boostOn(s, 'luck', now) ? 1 : 0);
-const study = (s, n, now) => boosted(n, 'study', boostOn(s, 'study', now) ? 1 : 0);
+// (a boost while it runs, and the treasures held, for good)
+const luck = (s, n, now) => boosted(n, 'luck', boostOn(s, 'luck', now) ? 1 : 0, treasurePct(s, 'coinPct'));
+const study = (s, n, now) => boosted(n, 'study', boostOn(s, 'study', now) ? 1 : 0, treasurePct(s, 'xpPct'));
 
 export function applyOp(save, op, ctx = {}) {
     const s = structuredClone(save);
@@ -463,7 +465,7 @@ function run(s, op, ctx) {
             const bait = baitOf(s);
             if (bait && --s.fishing.bait[bait] <= 0) { delete s.fishing.bait[bait]; s.fishing.use = null; }
             const no = s.fishing.casts;
-            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1));
+            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s));
             s.fishing.casts = no + 1;
             s.fishing.lastCast = ctx.now;
             s.fishing.lastAuto = ctx.now;

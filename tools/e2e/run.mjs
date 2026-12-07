@@ -35,7 +35,7 @@ function outpost(page) {
 async function walk(name) {
     // the screenshots of an earlier run go first: a step added since then moves the numbers of all that follow
     if (existsSync(SHOTS)) for (const file of readdirSync(SHOTS)) if (file.startsWith(`${name}-`) && file.endsWith('.png')) rmSync(join(SHOTS, file));
-    const { page, problems } = await openPage(browser, `${server.url}/index.html`, SIZES[name]);
+    const { page, problems } = await openPage(browser, `${server.url}/index.html`, { ...SIZES[name], guide: true });
     let n = 0;
     // every screenshot is also read: a value that was never filled in shows as one of these words
     const shot = async (label) => {
@@ -67,6 +67,21 @@ async function walk(name) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
     await shot('world-new');
+
+    // ---- the tutorial: a new player gets a box, step by step, with an arrow over the place; Skip ends it
+    check(await page.locator('.guide').isVisible() && /welcome/i.test(await page.locator('.guide').innerText()), 'a new player should get the tutorial');
+    await page.locator('.guide-next').click();
+    check(await page.locator('.world .guide-arrow').count() === 1 && /chest/i.test(await page.locator('.guide').innerText()), 'its next step should point at the Chest');
+    await shot('guide');
+    await page.locator('.guide-skip').click();
+    check(await page.locator('.guide').isHidden() && await page.evaluate(() => localStorage.getItem('dreamgravity.guide')) === 'done', 'Skip should end it for good');
+    // no right-click menu over the game (but in a text box, yes)
+    check(await page.evaluate(() => !document.querySelector('.worldview').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))), 'a right-click over the game should not open the menu');
+    // the chat: a button at the bottom left; offline or alone it still opens
+    await page.locator('.chat-btn').click();
+    check(await page.locator('.chat-panel').isVisible() && await page.locator('.chat-input').evaluate((el) => document.activeElement === el), 'the chat button should open the chat, ready to type');
+    check(await page.locator('.chat-input').evaluate((el) => el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))), 'a text box keeps its right-click menu');
+    await page.locator('.chat-x').click();
 
     // ---- the world: eight places, a hint for the new player, and a hero that walks
     check(await page.locator('.place').count() === 8, 'the outpost should have eight places');
@@ -984,7 +999,14 @@ async function walk(name) {
         check(order.slice(-2).every(Boolean) && !order.slice(0, -2).some(Boolean), `what is sold out should come last in the shop (${order})`);
         await menu('chest');
         await tab('Items');
-        await page.locator('.usable[data-item="fury"] button').click();
+        // a boost has no button under it: pressed, it opens what it does, with the Use button there
+        check(await page.locator('.usable[data-item="fury"] .usable-under button').count() === 0, 'no Use button under a boost');
+        await page.locator('.usable[data-item="fury"] .card').click();
+        await page.waitForSelector('.detail .item-use');
+        check((await page.locator('.detail .detail-text').innerText()).includes('harder'), 'its details say what it does');
+        await page.locator('.detail .item-use').click();
+        await page.waitForTimeout(400);
+        if (await page.locator('.detail .item-use').count()) await page.locator('.sheet button', { hasText: /^Close$/i }).click();
         await page.waitForSelector('.boost', { timeout: 4000 }).catch(() => check(false, 'a boost in use should show in the top bar'));
         await shot('items');
         check(await page.locator('.usable[data-item="cocoa"]').count() === 1, 'Hot Cocoa should be in the Items');
@@ -1693,6 +1715,20 @@ async function lobbyWalk() {
         const flew = await Promise.all([ana, ben].map((p) => p.page.waitForSelector('.snowball, .splat', { state: 'attached', timeout: 4000 }).then(() => true).catch(() => false)));
         check(flew.every(Boolean), `a tap on another player in winter should throw a snowball, seen by both (${flew})`);
     }
+
+    // ---- the chat: a line goes to the other player, in the panel (a mark on its button) and over the head
+    await ana.page.locator('.chat-btn').click();
+    await ana.page.locator('.chat-input').fill('hello <b>ben</b>');
+    await ana.page.keyboard.press('Enter');
+    const heard = await ben.page.waitForSelector('.chat-n:not([hidden])', { timeout: 4000 }).then(() => true, () => false);
+    check(heard, 'a chat line should reach the other player, marked on the chat button');
+    check(await ben.page.locator('.nametag--other .said-text').isVisible() && await ben.page.locator('.nametag--other .said-text').innerText().catch(() => '') === 'hello <b>ben</b>', 'and show over the speaker\'s head, as text');
+    await ben.page.locator('.chat-btn').click();
+    check((await ben.page.locator('.chat-line').last().innerText()).endsWith('hello <b>ben</b>'), 'the line should be in the panel, as text');
+    check(await ana.page.locator('.chat-input').inputValue() === '' && await ana.page.locator('.chat-line.is-mine').count() === 1, 'the sender\'s box should empty, the line kept as theirs');
+    await shoot(ben.page, 'lobby-01b-chat');
+    await ana.page.locator('.chat-x').click();
+    await ben.page.locator('.chat-x').click();
 
     // ---- walking: one message, and the other player's screen plays the walk
     const goes = await said('go');

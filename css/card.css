@@ -146,6 +146,15 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
 
 /* a few rarities glow; the frames carry everything else */
 .card[data-rarity='epic'] .card-frame { filter: drop-shadow(0 0 calc(2 * var(--uu)) rgba(199, 125, 255, .6)); }
+/* a treasure: a gold glow that breathes, and a gleam across it now and then */
+.card[data-rarity='treasure'] .card-frame { filter: drop-shadow(0 0 calc(2 * var(--uu)) rgba(255, 210, 74, .7)); animation: treasure-glow 2.4s ease-in-out infinite; }
+.card-shine--treasure { z-index: 1; }
+.card-shine--treasure::after { width: 26%; background: linear-gradient(90deg, transparent, rgba(255, 246, 192, .8), transparent); animation-duration: 4s; }
+@keyframes treasure-glow {
+    0%, 100% { filter: drop-shadow(0 0 calc(2 * var(--uu)) rgba(255, 210, 74, .6)); }
+    50% { filter: drop-shadow(0 0 calc(5 * var(--uu)) rgba(255, 220, 110, .95)) drop-shadow(0 0 calc(1 * var(--uu)) #fff6c0); }
+}
+@media (prefers-reduced-motion: reduce) { .card[data-rarity='treasure'] .card-frame, .card-shine--treasure::after { animation: none; } }
 .card[data-rarity='legendary'] .card-frame { filter: drop-shadow(0 0 calc(3 * var(--uu)) rgba(255, 210, 74, .8)); }
 .card[data-rarity='mythic'] .card-frame { filter: drop-shadow(0 0 calc(3 * var(--uu)) rgba(255, 61, 42, .85)); }
 .card[data-rarity='godly'] .card-frame { filter: drop-shadow(0 0 calc(2 * var(--uu)) rgba(255, 255, 255, .9)) drop-shadow(0 0 calc(5 * var(--uu)) rgba(255, 210, 74, 1)); }

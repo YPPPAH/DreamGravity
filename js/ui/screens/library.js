@@ -14,7 +14,7 @@ import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
 import { poolOdds, fishOdds, needleOf, FISH_IDS, masteryXpFor } from '../../game/fishing.js';
 import { now } from '../platform.js';
-import { editionIcon } from '../card.js';
+import { editionIcon, treasureBonusText } from '../card.js';
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const times = (pct) => `x${pct / 100}`;
@@ -205,7 +205,9 @@ function fishingTab() {
                 fact('Green zone', big(`${needleOf('common').zonePct}%`), 'to', big(`${needleOf('epic').zonePct}%`), 'of the bar, Common to Epic'),
                 // the packs a cast can hook, each from a mastery level on
                 fact('Packs', ...Object.entries(F.packs).flatMap(([id, p]) => [packImg(id, 'wiki-fishpack'), `${p.mastery > 1 ? `from ${p.mastery}` : 'always'}`])),
-                fact(h('span', { class: 'odds-tag', style: { '--c': RARITY.treasure.colors.tag } }, 'Treasure'), big(`1 in ${num(F.treasureIn)}`), 'casts, whatever the rod, bait or mastery'))),
+                fact(h('span', { class: 'odds-tag', style: { '--c': RARITY.treasure.colors.tag } }, 'Treasure'), big(`1 in ${num(F.treasureIn)}`), 'casts, whatever the rod, bait or mastery'),
+                // what each gives while held, for good
+                ...Object.keys(F.treasureBonus).map((id) => fact(CARDS[id].name, big(treasureBonusText(id)), 'while held, for good')))),
         part('Fish',
             h('table', { class: 'wiki-table' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Kinds'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),

@@ -342,3 +342,19 @@ begin
 end $$;
 revoke all on function public.fish_prizes_due(uuid, text) from public, anon, authenticated;
 grant execute on function public.fish_prizes_due(uuid, text) to service_role;
+
+-- 0.26: treasures fished up at the Lake, told to every player for a day: who, which, its number.
+-- Written and read only by the "play" function.
+create table if not exists public.treasure_finds (
+    id      bigserial primary key,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    name    text not null check (char_length(name) <= 40),
+    card    text not null check (char_length(card) <= 40),
+    n       int not null,
+    at      timestamptz not null default now()
+);
+create index if not exists treasure_finds_at on public.treasure_finds (at desc);
+alter table public.treasure_finds enable row level security;
+revoke all on public.treasure_finds from anon, authenticated;
+grant select, insert, update, delete on public.treasure_finds to service_role;
+grant usage, select on sequence public.treasure_finds_id_seq to service_role;

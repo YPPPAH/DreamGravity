@@ -3,6 +3,8 @@
 // open to the player, and sooner when the next boss is due in under a minute. A boss is told of once,
 // as a big banner at the top of the screen with the boss's picture and a Go button to the Forest; a
 // player in the Forest already sees it there.
+// The same look asks for the treasures fished up (findLook): one found by anybody else in the last ten
+// minutes, not told yet on this device, is told as a gold banner (who, which, its number).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { bossById } from '../game/forest.js';
@@ -11,6 +13,11 @@ import { SEASON } from './scenes.js';
 
 const LOOK_MS = 60 * 1000;
 const SHOW_MS = 12 * 1000;
+const FIND_NEW_MS = 10 * 60 * 1000;          // a find older than this when first seen is not told
+const TOLD_KEY = 'dreamgravity.finds';       // the finds told on this device (their ids)
+
+const toldFinds = () => { try { return new Set(JSON.parse(localStorage.getItem(TOLD_KEY) || '[]')); } catch { return new Set(); } };
+const keepTold = (set) => { try { localStorage.setItem(TOLD_KEY, JSON.stringify([...set].slice(-60))); } catch { /* (private mode: told again next time) */ } };
 
 /**
  * @param {{ store, ui, open: () => boolean, here: () => boolean, go: () => void, el: HTMLElement }} o
@@ -40,13 +47,43 @@ export function bossNotice({ store, open, here, go, el }) {
         setTimeout(gone, SHOW_MS);
     }
 
+    /** A treasure fished up by someone: a gold banner with its picture, who and its number. */
+    function tellFind(f) {
+        const card = CARDS[f.card];
+        if (!card) return;
+        const gone = () => { note.classList.add('is-going'); setTimeout(() => note.remove(), 400); };
+        const note = h('div', { class: 'notice notice--treasure', role: 'status', data: { find: f.id } },
+            h('span', { class: 'notice-pic' }, pix(`assets/art/${f.card}.png`, '')),
+            h('span', { class: 'notice-text' },
+                h('b', null, 'Treasure!'),
+                h('span', null, h('b', null, f.name), ' fished up'),
+                h('span', { class: 'notice-find' }, `${card.name} #${f.n}`)),
+            h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
+        el.append(note);
+        setTimeout(gone, SHOW_MS);
+    }
+
+    function finds(res) {
+        const told = toldFinds();
+        const fresh = (res?.finds || []).filter((f) => !told.has(f.id) && res.now - f.at < FIND_NEW_MS && !f.me);
+        for (const f of res?.finds || []) told.add(f.id);          // (old ones too: never told later)
+        keepTold(told);
+        fresh.slice(0, 2).reverse().forEach((f, i) => setTimeout(() => tellFind(f), i * 1500));
+    }
+
     async function look() {
         clearTimeout(timer);
         if (stopped) return;
         let wait = LOOK_MS;
-        if (!document.hidden && open()) {
+        if (!document.hidden && !open()) {
             try {
-                const [r] = await store.request([{ type: 'bossLook' }]);
+                const [f] = await store.request([{ type: 'findLook' }]);
+                finds(f?.result);
+            } catch { /* asked again in a while */ }
+        } else if (!document.hidden) {
+            try {
+                const [r, f] = await store.request([{ type: 'bossLook' }, { type: 'findLook' }]);
+                finds(f?.result);
                 const res = r?.result;
                 if (res?.boss && !told.has(res.boss.id)) {
                     told.add(res.boss.id);

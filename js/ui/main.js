@@ -1,5 +1,7 @@
 // Start-up and the page shell: the top bar, the world and the other players in it, the menu a place
 // opens, overlays, and the once-a-second tick.
+import { createChat } from './chat.js';
+import { createGuide } from './guide.js';
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
 import { migrate, SAVE_VERSION } from '../game/save.js';
@@ -64,6 +66,8 @@ function waitForVersions(stale) {
 }
 
 async function boot() {
+    // no right-click menu over the game (a misclick on a phone or a mouse should not pop it up); text boxes keep theirs
+    document.addEventListener('contextmenu', (e) => { if (!e.target.closest?.('input, textarea, [contenteditable]')) e.preventDefault(); });
     await claimTab(() => {
         // a newer tab took over (opening the game twice, or a sign-in link from an email)
         if (running) running.stop();
@@ -239,6 +243,7 @@ function start(save, backend) {
             else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
             else ui.go(id);
+            guide?.visited(id);
         },
         onGo: (x, y, run) => lobby.go(x, y, run),
         // in an event, a tap on another player throws a snowball at them (once a second at most)
@@ -270,6 +275,7 @@ function start(save, backend) {
             world.setPlayers(lobby.players);
             lakeFish.setOthers(lobby.players);
             outpost();
+            guide.place();
         }
         closePlace();
         if (!shown) render();
@@ -285,6 +291,7 @@ function start(save, backend) {
     // the others see the rod in their hands while they fish (`rod` in what the lobby says of the player)
     ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) });
     const lakeFish = createLakeFishing({ ui, store, world: () => world, onFish: () => lobby.refresh() });
+    let chat = null;                          // (made just below: it speaks through the lobby)
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
         me: () => ({ ...profileOf(store.save), pet: forest?.pet || null, rod: lakeFish.on ? rodOf(store.save).id : null }),
@@ -296,6 +303,7 @@ function start(save, backend) {
         onBoss: () => forest?.onBoss(),
         onGift: (k, g) => gifts?.onGift(k, g),
         onSnow: (from, to) => world.throwBall(from, to),
+        onChat: (from, m) => chat?.heard(from, m),
         onBuild: (n) => build?.hint(n),          // (presence may come before the watcher below is made)
         onChange() {
             world.setPlayers(lobby.players);
@@ -307,8 +315,14 @@ function start(save, backend) {
                 lobbyRetry = setTimeout(() => { lobbyRetry = 0; enter(); }, LOBBY_RETRY_MS[Math.min(lobbyTries++, LOBBY_RETRY_MS.length - 1)]);
             }
             if (current?.onLobby) current.onLobby();
+            chat?.refresh();
         },
     });
+    // the chat, at the bottom left (js/ui/chat.js): everybody online hears it
+    chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save) });
+    // a first look round for a new player (js/ui/guide.js), skippable
+    const guide = createGuide({ world: () => world, scene: () => sceneId, places: () => SCENES[sceneId].places, save: () => store.save });
+    ui.guide = guide;
     function enter() {
         if (!stopped) lobby.join();
     }
@@ -602,7 +616,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, guide.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
