@@ -72,12 +72,16 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
     background: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f;
 }
 .nametag-said[hidden] { display: none; }
-/* a chat line: a round white blob over the head, for a few seconds */
-.nametag-said--chat { width: max-content; max-width: 200px; padding: 6px 11px; background: #fff; border-radius: 16px; box-shadow: 0 0 0 2px #0d0f1f, 0 3px 0 2px rgba(13, 15, 31, .35); margin-bottom: 9px; }
-.nametag-said.nametag-said--chat::after { width: 9px; height: 9px; margin: -5px 0 0 -4px; background: #fff; border-radius: 0 0 3px 0; }
-.nametag-said.nametag-said--chat.is-on { animation: blob-in .35s cubic-bezier(.2, 1.6, .4, 1); }
-@keyframes blob-in { from { transform: translateY(8px) scale(.3); opacity: 0; } }
-.said-text { font: 700 13px/1.3 var(--read); color: #1a1020; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+/* a chat line: a white pixel blob over the head for a few seconds: stepped corners and a stepped tail,
+   outlined as one shape (the drop-shadows of the box round both) */
+.nametag-said.nametag-said--chat { display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 200px; margin-bottom: 4px; padding: 0; background: none; box-shadow: none;
+    filter: drop-shadow(2px 0 0 #0d0f1f) drop-shadow(-2px 0 0 #0d0f1f) drop-shadow(0 2px 0 #0d0f1f) drop-shadow(0 -2px 0 #0d0f1f) drop-shadow(0 3px 0 rgba(13, 15, 31, .35)); }
+.nametag-said.nametag-said--chat::after { display: none; }
+.nametag-said.nametag-said--chat.is-on { animation: blob-in .3s steps(3); }
+@keyframes blob-in { from { transform: translateY(9px) scale(.4); opacity: 0; } }
+.said-text { display: block; padding: 6px 11px; background: #fff; clip-path: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
+    font: 700 13px/1.3 var(--read); color: #1a1020; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.said-tail { display: block; width: 9px; height: 6px; margin-top: -1px; background: #fff; clip-path: polygon(0 0, 9px 0, 9px 3px, 6px 3px, 6px 6px, 3px 6px, 3px 3px, 0 3px); }
 .world:not(.has-others) .nametag--me.is-saying { display: flex; }
 .world:not(.has-others) .nametag--me.is-saying .nametag-name { visibility: hidden; }
 .nametag-said::after { content: ''; position: absolute; left: 50%; top: 100%; width: 6px; height: 6px; margin: -1px 0 0 -3px; background: #fff1c8; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(45deg); }

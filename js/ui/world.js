@@ -400,7 +400,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     function say(key, text) {
         const a = key === 'me' ? hero : others.get(key)?.actor;
         if (!a) return;
-        a.said.replaceChildren(h('span', { class: 'said-text' }, text));        // (text, never markup)
+        a.said.replaceChildren(h('span', { class: 'said-text' }, text), h('span', { class: 'said-tail' }));        // (text, never markup)
         a.said.classList.add('nametag-said--chat');
         a.tag.classList.add('is-saying');           // (the hero's own shows too when nobody else is here)
         a.said.hidden = false;

@@ -15,7 +15,7 @@ export function createChat({ lobby, world, me }) {
     let open = false;
     let unread = 0;
     const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite' },
-        h('p', { class: 'chat-empty' }, 'Say hi! Everybody online sees it.'));
+        h('p', { class: 'chat-empty' }, 'Say hi!'));
     const input = h('input', {
         class: 'chat-input', type: 'text', maxlength: CHAT_MAX, placeholder: 'Say something', autocomplete: 'off',
         'aria-label': 'A line for the chat', enterkeyhint: 'send',
@@ -48,7 +48,8 @@ export function createChat({ lobby, world, me }) {
     /** Whether the chat can be used now: what it says under the lines. */
     function refresh() {
         const on = lobby.status.state === 'on';
-        note.textContent = on ? `Everybody online sees it. ${CHAT_MAX} letters at most.` : 'Offline: the chat comes back with the connection.';
+        note.textContent = on ? '' : 'Offline: the chat comes back with the connection.';
+        note.hidden = on;
         el.classList.toggle('is-off', !on);
     }
     function add(name, text, mine = false) {
