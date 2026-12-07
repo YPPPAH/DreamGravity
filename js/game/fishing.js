@@ -43,8 +43,8 @@ export const ROD_IDS = Object.keys(T.fishing.rods);
 export const baitOf = (save) => { const b = save?.fishing?.use; return b && T.fishing.bait[b] && save.fishing.bait?.[b] > 0 ? b : null; };
 
 /** The perks of a mastery level: rarer things x`rare`, the zone + `zone` points of %. */
-/** Whether the rod a save owns lets it buy a bait (some bait needs a better rod: T.fishing.bait[...].rod). */
-export const baitOpen = (save, id) => { const need = T.fishing.bait[id]?.rod; return !need || ROD_IDS.indexOf(rodOf(save).id) >= ROD_IDS.indexOf(need); };
+/** Whether a save's fishing mastery lets it buy a bait (some bait needs a level: T.fishing.bait[...].mastery). */
+export const baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
 
 export const perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
 

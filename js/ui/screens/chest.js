@@ -83,7 +83,7 @@ function itemsView(ui) {
     const matCell = ([id, cards]) => h('button', {
         type: 'button', class: `held-pack held-mat ${cards.length > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, uidOf(cards[0])),
         'aria-label': `${CARDS[id].name}, ${CARDS[id].kind === 'fish' ? 'a fish' : 'a material'}, ${cards.length} held`,
-    }, h('span', { class: 'held-card' }, cardEl(cards[0])), h('span', { class: 'held-n' }, `x${cards.length}`), h('span', { class: 'held-name' }, CARDS[id].name));
+    }, h('span', { class: 'held-card' }, cardEl(cards[0])), h('span', { class: 'held-n' }, `x${cards.length}`));      // (its name is on its card)
     // one grid, every card in it the same size: five across where there is room
     return h('div', { class: 'items' },
         h('div', { class: 'held' }, held.map(packCell), [...stacks].map(matCell), use || []));

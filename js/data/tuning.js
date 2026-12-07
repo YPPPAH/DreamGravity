@@ -174,12 +174,12 @@ export const T = {
             golden: { name: 'Golden Rod', rarity: 'superior', mastery: 40, price: 50000, zone: 12, rare: 2, autoMs: 60 * 1000 },
         },
         // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
-        // `rod`: sold only to a player who owns that rod (or a better one).
+        // `mastery`: sold only from that fishing mastery level on.
         bait: {
             worms: { name: 'Worms', rarity: 'common', price: 5, rare: 1.25 },
-            corn: { name: 'Sweetcorn', rarity: 'basic', price: 10, rare: 1.4 },
-            shrimp: { name: 'Shrimp', rarity: 'uncommon', rod: 'bamboo', price: 20, rare: 1.6 },
-            lure: { name: 'Golden Lure', rarity: 'rare', rod: 'carbon', price: 80, rare: 2.5 },
+            corn: { name: 'Sweetcorn', rarity: 'basic', mastery: 5, price: 10, rare: 1.4 },
+            shrimp: { name: 'Shrimp', rarity: 'uncommon', mastery: 10, price: 20, rare: 1.6 },
+            lure: { name: 'Golden Lure', rarity: 'rare', mastery: 25, price: 80, rare: 2.5 },
         },
         xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
         // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.

@@ -503,7 +503,7 @@ function run(s, op, ctx) {
             const n = op.n ?? 1;
             if (!bait || !isOpen(s, 'lake')) throw new Error('There is no such bait.');
             if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error('That is not a number of bait.');
-            if (!baitOpen(s, op.bait)) throw new Error(`${bait.name} is sold to who has the ${T.fishing.rods[bait.rod].name}.`);
+            if (!baitOpen(s, op.bait)) throw new Error(`${bait.name} is sold from fishing mastery ${bait.mastery}.`);
             if (s.coins < bait.price * n) throw new Error(`You need ${bait.price * n - s.coins} more coins.`);
             s.coins -= bait.price * n;
             s.fishing.bait[op.bait] = (s.fishing.bait[op.bait] || 0) + n;

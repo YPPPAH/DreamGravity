@@ -1273,7 +1273,7 @@ async function walk(name) {
         check(shopBait.join() === 'worms:true,corn:true,shrimp:true,lure:true', `the shop should sell four baits, each a card (${shopBait})`);
         check(await page.locator('.fishshop p').count() === 0, 'and say nothing under them');
         const shut = await page.evaluate(() => ['shrimp', 'lure'].map((b) => document.querySelector(`.shop-cell[data-bait="${b}"].is-shut .shop-tag`)?.textContent).join());
-        check(shut === 'Bamboo Rod,Carbon Rod', `Shrimp should need the Bamboo Rod and the Golden Lure the Carbon Rod (${shut})`);
+        check(shut === 'Mastery 10,Mastery 25', `Shrimp should open at mastery 10 and the Golden Lure at 25 (${shut})`);
         await shot('lake-shop');
         await page.locator('.shop-cell[data-bait="worms"] .btn').first().click();
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
@@ -1309,6 +1309,12 @@ async function walk(name) {
         const mastery = await page.evaluate(() => ({ lv: document.querySelector('.mastery-lv b')?.textContent, perks: document.querySelectorAll('.mastery-perk').length, next: document.querySelector('.mastery-next .card')?.getAttribute('aria-label') }));
         check(/^\d+$/.test(mastery.lv || '') && mastery.perks === 2 && /Bamboo Rod/.test(mastery.next || ''), `the fishing mastery should show its level, what it gives and the next rod (${JSON.stringify(mastery)})`);
         await shot('lake-mastery');
+        await page.locator('.mastery-all').click();
+        await page.waitForSelector('.mastery-rewards .mr-row', { timeout: 3000 }).catch(() => {});
+        const rewards = await page.evaluate(() => [...document.querySelectorAll('.mr-row')].map((r) => Number(r.dataset.level)));
+        check(rewards.length >= 10 && rewards.join() === [...rewards].sort((a, b) => a - b).join() && rewards.includes(5) && rewards.includes(50), `every mastery reward should be listed by level (${rewards})`);
+        await shot('lake-mastery-rewards');
+        await page.locator('.mastery-rewards').getByRole('button', { name: 'Close' }).click();
         // the chest's Items: no selling there any more
         await page.evaluate(() => window.__dg.ui.go('chest/items'));
         await page.waitForSelector('.items, .chest .panel', { timeout: 3000 }).catch(() => {});

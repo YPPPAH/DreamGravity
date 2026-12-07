@@ -572,3 +572,17 @@ button.unit { cursor: default; }
 .mastery-perk span { font: 700 14px/1 var(--read); color: var(--soft); }
 .mastery-next { display: grid; justify-items: center; gap: 8px; margin-top: 6px; }
 .mastery-next .card { filter: grayscale(.6) brightness(.85); }
+.mastery-all { margin: 4px 0 10px; }
+/* every mastery level that brings something: the level, what it gives and opens, a tick once reached */
+.mastery-rewards { display: grid; gap: 12px; }
+.mr-list { display: grid; gap: 6px; max-height: 60vh; overflow-y: auto; padding: 2px; }
+.mr-row { display: grid; grid-template-columns: 44px 1fr 20px; align-items: center; gap: 10px; padding: 6px 8px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); }
+.mr-row.is-got { opacity: .6; }
+.mr-lv { font: 700 18px/1 var(--pixel); color: var(--gold); text-align: center; }
+.mr-things { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 700 14px/1 var(--read); }
+.mr-thing { display: inline-flex; align-items: center; gap: 4px; }
+.mr-thing .ico { height: 20px; }
+.mr-pack { height: 30px; width: auto; }
+.mr-art { width: 40px; height: 30px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
+.mr-open { color: #8af07a; }
+.mr-tick { color: #5fd85a; font-size: 16px; }

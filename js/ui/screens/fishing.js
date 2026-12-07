@@ -6,8 +6,8 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { masteryInfo, FISH_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf } from '../../game/fishing.js';
 import { cardEl, designEl, gearEl } from '../card.js';
-import { h, button, icon, num } from '../dom.js';
-import { packImg } from './packs.js';
+import { h, button, icon, pix, num } from '../dom.js';
+import { packImg, packName } from './packs.js';
 
 const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior'];
@@ -30,11 +30,11 @@ export function fishShopScreen(ui) {
     const baitCard = (id) => {
         const b = T.fishing.bait[id];
         const held = s.fishing.bait[id] || 0;
-        // (a bait that needs a better rod than the one owned: shut, the rod named)
+        // (a bait that needs more fishing mastery: shut, the level named)
         if (!baitOpen(s, id)) {
             return h('div', { data: { bait: id }, class: 'shop-cell is-shut' }, item(
                 gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`] }),
-                h('span', { class: 'shop-tag shop-tag--shut' }, T.fishing.rods[b.rod].name)));
+                h('span', { class: 'shop-tag shop-tag--shut' }, `Mastery ${b.mastery}`)));
         }
         return h('div', { data: { bait: id }, class: `shop-cell ${baitOf(s) === id ? 'is-on' : ''}`.trim() }, item(
             gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: held ? `x${num(held)}` : '' }),
@@ -129,8 +129,34 @@ export function fishMasteryScreen(ui) {
             h('div', { class: 'mastery-perks' },
                 h('div', { class: 'mastery-perk' }, h('b', null, `x${p.rare.toFixed(2)}`), h('span', null, 'Rare fish')),
                 h('div', { class: 'mastery-perk' }, h('b', null, `+${p.zone.toFixed(1)}%`), h('span', null, 'Green zone'))),
+            h('div', { class: 'row row--center' }, button('All rewards', () => openMasteryRewards(ui), { cls: 'btn--go mastery-all' })),
             next ? h('div', { class: 'mastery-next' },
                 gearEl({ id: next[0], name: next[1].name, rarity: next[1].rarity, lines: [`Rare x${next[1].rare} · zone +${next[1].zone}%`, `Auto ${clock(next[1].autoMs)}`], cls: 'is-shut' }),
                 h('span', { class: 'shop-tag shop-tag--shut' }, `Mastery ${next[1].mastery}`)) : null),
     };
+}
+
+/**
+ * Every fishing mastery level that brings something, in order: what it gives (T.fishing.track: packs,
+ * cards, coins) and what it opens at the shop (rods, bait). The levels reached are ticked.
+ */
+export function openMasteryRewards(ui) {
+    const F = T.fishing;
+    const level = masteryInfo(ui.store.save.fishing.xp).level;
+    const at = {};
+    const add = (lv, el) => { (at[lv] ||= []).push(el); };
+    for (const [lv, r] of Object.entries(F.track)) {
+        for (const [p, n] of Object.entries(r.packs || {})) add(lv, h('span', { class: 'mr-thing', title: packName(p) }, packImg(p, 'mr-pack'), n > 1 ? `x${n}` : ''));
+        for (const [id, n] of Object.entries(r.cards || {})) add(lv, h('span', { class: 'mr-thing', title: CARDS[id].name }, pix(`assets/art/${id}.png`, CARDS[id].name, 'mr-art'), n > 1 ? `x${n}` : ''));
+        for (const [id, n] of Object.entries(r.items || {})) add(lv, h('span', { class: 'mr-thing', title: T.items[id].name }, icon(id, T.items[id].name), n > 1 ? `x${n}` : ''));
+        if (r.coins) add(lv, h('span', { class: 'mr-thing' }, icon('coin', 'Coins'), ` ${num(r.coins)}`));
+    }
+    for (const [id, r] of Object.entries(F.rods)) if (r.mastery > 1) add(r.mastery, h('span', { class: 'mr-thing mr-open', title: `${r.name}: sold at the shop` }, pix(`assets/art/gear-${id}.png`, r.name, 'mr-art'), r.name));
+    for (const [id, b] of Object.entries(F.bait)) if ((b.mastery || 1) > 1) add(b.mastery, h('span', { class: 'mr-thing mr-open', title: `${b.name}: sold at the shop` }, icon(`bait-${id}`, b.name), b.name));
+    const rows = Object.keys(at).map(Number).sort((a, b) => a - b).map((lv) => h('div', { class: `mr-row ${lv <= level ? 'is-got' : ''}`.trim(), data: { level: lv } },
+        h('span', { class: 'mr-lv' }, `${lv}`), h('span', { class: 'mr-things' }, at[lv]), lv <= level ? h('b', { class: 'mr-tick' }, '✓') : null));
+    const close = ui.modal(h('div', { class: 'mastery-rewards' },
+        h('h2', { class: 'head' }, 'Mastery rewards'),
+        h('div', { class: 'mr-list' }, rows),
+        button('Close', () => close(), { cls: 'btn--go' })), { cls: 'sheet--small' });
 }

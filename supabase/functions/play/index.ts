@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"c921f122b9b40c6684522a45c244c36bf1abc7f4d6e7bdd735582864726670c6","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"0e35f434aaf10bc69584410582025d05409a8af2ec72064d6d1d985d5a93ab7f","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -177,12 +177,12 @@ var T = {
       golden: { name: "Golden Rod", rarity: "superior", mastery: 40, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3 }
     },
     // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
-    // `rod`: sold only to a player who owns that rod (or a better one).
+    // `mastery`: sold only from that fishing mastery level on.
     bait: {
       worms: { name: "Worms", rarity: "common", price: 5, rare: 1.25 },
-      corn: { name: "Sweetcorn", rarity: "basic", price: 10, rare: 1.4 },
-      shrimp: { name: "Shrimp", rarity: "uncommon", rod: "bamboo", price: 20, rare: 1.6 },
-      lure: { name: "Golden Lure", rarity: "rare", rod: "carbon", price: 80, rare: 2.5 }
+      corn: { name: "Sweetcorn", rarity: "basic", mastery: 5, price: 10, rare: 1.4 },
+      shrimp: { name: "Shrimp", rarity: "uncommon", mastery: 10, price: 20, rare: 1.6 },
+      lure: { name: "Golden Lure", rarity: "rare", mastery: 25, price: 80, rare: 2.5 }
     },
     xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
     // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
@@ -3087,10 +3087,7 @@ var baitOf = (save) => {
   const b = save?.fishing?.use;
   return b && T.fishing.bait[b] && save.fishing.bait?.[b] > 0 ? b : null;
 };
-var baitOpen = (save, id) => {
-  const need3 = T.fishing.bait[id]?.rod;
-  return !need3 || ROD_IDS.indexOf(rodOf(save).id) >= ROD_IDS.indexOf(need3);
-};
+var baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
 var perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
 var RARE = /* @__PURE__ */ new Set(["uncommon", "rare", "superior"]);
 function fishOdds(level, auto = false, more = 1) {
@@ -3522,7 +3519,7 @@ function run2(s, op, ctx) {
       const n = op.n ?? 1;
       if (!bait || !isOpen(s, "lake")) throw new Error("There is no such bait.");
       if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error("That is not a number of bait.");
-      if (!baitOpen(s, op.bait)) throw new Error(`${bait.name} is sold to who has the ${T.fishing.rods[bait.rod].name}.`);
+      if (!baitOpen(s, op.bait)) throw new Error(`${bait.name} is sold from fishing mastery ${bait.mastery}.`);
       if (s.coins < bait.price * n) throw new Error(`You need ${bait.price * n - s.coins} more coins.`);
       s.coins -= bait.price * n;
       s.fishing.bait[op.bait] = (s.fishing.bait[op.bait] || 0) + n;

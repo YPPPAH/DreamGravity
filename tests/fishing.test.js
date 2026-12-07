@@ -146,9 +146,9 @@ test('the fishing shop: rods by mastery and coins, bait used up by casts and mak
     s = b.save;
     assert.deepEqual([s.fishing.bait, s.fishing.use, b.result.coins], [{ worms: 2 }, 'worms', 2 * T.fishing.bait.worms.price]);
     assert.throws(() => at(s, { type: 'buyBait', bait: 'worms', n: 0 }, NOW), /number of bait/);
-    // Shrimp with the Bamboo Rod (owned here), the Golden Lure only with the Carbon Rod
+    // Shrimp from mastery 10 (this save has it), the Golden Lure only from 25
     assert.ok(at(s, { type: 'buyBait', bait: 'shrimp', n: 1 }, NOW).result);
-    assert.throws(() => at(s, { type: 'buyBait', bait: 'lure', n: 1 }, NOW), /Carbon Rod/);
+    assert.throws(() => at(s, { type: 'buyBait', bait: 'lure', n: 1 }, NOW), /mastery 25/);
     assert.throws(() => at(s, { type: 'setBait', bait: 'lure' }, NOW), /none of that/);
     s = at(s, { type: 'fishCast' }, NOW).save;
     assert.deepEqual(s.fishing.bait, { worms: 1 });
