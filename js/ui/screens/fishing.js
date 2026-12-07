@@ -4,13 +4,13 @@
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { masteryInfo, masteryLevel, FISH_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, boardStats } from '../../game/fishing.js';
+import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, boardStats } from '../../game/fishing.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num } from '../dom.js';
 import { packImg, packName } from './packs.js';
 
 const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior'];
+const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'treasure'];      // (the last row: the treasures)
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 
 const TABS = { bait: 'fishshop', rods: 'fishshop/rods', sell: 'fishshop/sell' };
@@ -86,7 +86,7 @@ export function fishLogScreen(ui) {
         el: h('section', { class: 'screen fishlog' },
             h('h2', { class: 'head' }, `Fish log ${caught}/${FISH_IDS.length}`),
             RARITIES.map((r) => {
-                const ids = FISH_IDS.filter((id) => CARDS[id].rarity === r);
+                const ids = (r === 'treasure' ? TREASURE_IDS : FISH_IDS).filter((id) => CARDS[id].rarity === r);
                 // what catching every one of them gives (T.fishing.sets), ticked once given
                 const set = T.fishing.sets[r];
                 const done = s.fishing.sets.includes(r);
@@ -208,15 +208,19 @@ async function askBoard(ui) {
     if (ui.route[0] === 'fishboard') ui.refresh();
 }
 
-/** What a row of a tab shows on its right: the fish (its picture and rarity), how many, or the mastery level. */
+/**
+ * What a row of a tab shows on its right: the best fish (its picture, its rarity and how many of that
+ * rarity), how many fish, or the mastery XP in all.
+ */
 function boardValue(tab, r) {
     if (tab === 'best') {
         const card = CARDS[r.bestFish];
         return card ? h('span', { class: 'fb-val' }, pix(`assets/art/${r.bestFish}.png`, card.name, 'fb-fish'),
-            h('span', { class: 'odds-tag', style: { '--c': RARITY[card.rarity].colors.tag } }, RARITY[card.rarity].name)) : h('span', { class: 'fb-val' }, '-');
+            h('span', { class: 'odds-tag', style: { '--c': RARITY[card.rarity].colors.tag } }, RARITY[card.rarity].name),
+            r.bestN ? h('span', { class: 'fb-n', title: `${num(r.bestN)} ${RARITY[card.rarity].name} fish caught` }, `x${num(r.bestN)}`) : null) : h('span', { class: 'fb-val' }, '-');
     }
     if (tab === 'most') return h('span', { class: 'fb-val fb-num' }, num(r.fish));
-    return h('span', { class: 'fb-val fb-num' }, icon('fxp', 'Mastery'), ` ${num(masteryLevel(r.xp))}`);
+    return h('span', { class: 'fb-val fb-num', title: `Mastery level ${masteryLevel(r.xp)}` }, icon('fxp', 'Mastery XP'), ` ${num(r.xp)} XP`);
 }
 
 export function fishBoardScreen(ui) {
@@ -225,26 +229,27 @@ export function fishBoardScreen(ui) {
     if (!board.asking && Date.now() - board.at > BOARD_MS) setTimeout(() => askBoard(ui), 0);
     const d = board.data;
     const prize = T.fishing.board.prizes[tab];
+    // (k: the row's place; rows even share one)
     const row = (r, k) => h('div', { class: `fb-row ${k <= 3 ? `fb-${k}` : ''} ${r.me ? 'is-me' : ''}`.trim() },
         h('span', { class: 'fb-k' }, `${k}`), h('span', { class: 'fb-name' }, r.name), boardValue(tab, r));
     // (where the player stands: their row when on it; else why not)
     const mineAt = d?.mine?.[tab];
     const me = !d ? null : !d.verified
         ? h('div', { class: 'fb-you fb-guest' }, h('span', null, 'Guests are not on it'), button('Add an email', () => ui.go('settings'), { cls: 'btn--go' }))
-        : mineAt ? (mineAt > T.fishing.board.top ? h('div', { class: 'fb-you' }, row({ name: 'You', me: true, ...boardStats(s) }, mineAt)) : null)
+        : mineAt ? (!d[tab].some((r) => r.me) ? h('div', { class: 'fb-you' }, row({ name: 'You', me: true, ...boardStats(s) }, mineAt)) : null)
             : h('div', { class: 'fb-you' }, h('span', null, 'Catch a fish to be on it'));
     const seg = (id) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(`fishboard/${id}`) }, BOARD_TABS[id]);
     return {
         el: h('section', { class: 'screen fishboard' },
             h('div', { class: 'seg' }, Object.keys(BOARD_TABS).map(seg)),
             // the day's prize for the first, as a picture: cup -> pack + coins
-            h('div', { class: 'fb-prize', title: 'First when the day changes (midnight UTC): this, by letter' },
+            h('div', { class: 'fb-prize', title: 'First when the day changes (midnight UTC): this, by letter (all who share first place)' },
                 h('span', { class: 'fb-cup' }, '#1'), h('span', { class: 'fb-arrow' }),
                 ...Object.entries(prize.packs || {}).map(([p, n]) => h('span', { class: 'fb-thing' }, packImg(p, 'fb-pack'), n > 1 ? `x${n}` : '')),
                 prize.coins ? h('span', { class: 'fb-thing' }, icon('coin', 'Coins'), ` ${num(prize.coins)}`) : null,
                 h('span', { class: 'fb-daily' }, 'daily')),
             !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
-                : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, i + 1)))
+                : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, r.k ?? i + 1)))
                     : h('p', { class: 'plain fb-wait' }, 'Nobody yet.'),
             me),
         onSync() {},                       // (what it shows comes from its own question, not the save)

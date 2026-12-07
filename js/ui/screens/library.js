@@ -195,14 +195,17 @@ const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save)
 // ---------------------------------------------------------------- fishing
 function fishingTab() {
     const F = T.fishing;
-    const KIND = { fish: 'Fish', junk: CARDS[CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === 'water')].name, charm: CARDS[T.upgrade.charm].name, creature: 'Water creature', pack: packName(F.pack) };
+    const KIND = { fish: 'Fish', junk: CARDS[CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === 'water')].name, charm: CARDS[T.upgrade.charm].name, creature: 'Water creature', pack: 'A pack' };
     return [
         part('A cast',
             h('div', { class: 'wiki-odds' }, poolOdds().map(([k, n]) => h('span', { class: 'odds-tag' }, `${KIND[k]} ${share(n)}`))),
             h('div', { class: 'wiki-odds' }, fishOdds(1).map(([r, n]) => tag(r, `${RARITY[r].name} ${share(n)}`))),
             h('ul', { class: 'facts' },
                 fact(big(`${F.hits} taps`), 'in the green: landed'),
-                fact('Green zone', big(`${needleOf('common').zonePct}%`), 'to', big(`${needleOf('superior').zonePct}%`), 'of the bar, Common to Superior'))),
+                fact('Green zone', big(`${needleOf('common').zonePct}%`), 'to', big(`${needleOf('epic').zonePct}%`), 'of the bar, Common to Epic'),
+                // the packs a cast can hook, each from a mastery level on
+                fact('Packs', ...Object.entries(F.packs).flatMap(([id, p]) => [packImg(id, 'wiki-fishpack'), `${p.mastery > 1 ? `from ${p.mastery}` : 'always'}`])),
+                fact(h('span', { class: 'odds-tag', style: { '--c': RARITY.treasure.colors.tag } }, 'Treasure'), big(`1 in ${num(F.treasureIn)}`), 'casts, whatever the rod, bait or mastery'))),
         part('Fish',
             h('table', { class: 'wiki-table' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Kinds'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),

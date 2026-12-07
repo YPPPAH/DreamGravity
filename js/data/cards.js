@@ -40,6 +40,8 @@ const blessing = (id, name, element, power, valueW, short, grant, rarity = 'comm
 const material = (id, name, element, rarity = 'junk') => ({ id, kind: 'material', name, element, rarity, ...ranged({}) });
 // a fish from the Lake: no stats; `price` is what it sells for (coins)
 const fish = (id, name, rarity, price) => ({ id, kind: 'fish', name, element: 'water', rarity, price, ...ranged({}) });
+// a treasure fished up from the Lake (one cast in a million): no stats; `price` is what it is worth (coins)
+const treasure = (id, name, price) => ({ id, kind: 'treasure', name, element: 'water', rarity: 'treasure', price, ...ranged({}) });
 // a card of an event: what it is, with the event it came from
 const edition = (card, name) => ({ ...card, edition: name });
 
@@ -397,7 +399,7 @@ const LIST = [
     equipment('elemental_totem', 'Elemental Totem', 'any', { damage: 5, health: 12 }, 'rare'),
 
     // ---------------------------------------------------------------- fish (the Lake: js/game/fishing.js)
-    // five of each rarity
+    // five of each rarity, Common to Epic
     fish('minnow', 'Minnow', 'common', 10),
     fish('perch', 'Perch', 'common', 12),
     fish('bluegill', 'Bluegill', 'common', 11),
@@ -423,6 +425,16 @@ const LIST = [
     fish('taimen', 'Taimen', 'superior', 420),
     fish('tigerfish', 'Tigerfish', 'superior', 500),
     fish('sawfish', 'Sawfish', 'superior', 550),
+    // Epic: fish of fantasy
+    fish('starlight_koi', 'Starlight Koi', 'epic', 1400),
+    fish('glacier_pike', 'Glacier Pike', 'epic', 1500),
+    fish('storm_eel', 'Storm Eel', 'epic', 1600),
+    fish('abyss_angler', 'Abyss Angler', 'epic', 1800),
+    fish('sunscale_dragonfish', 'Sun Dragonfish', 'epic', 2000),
+    // treasures: one cast in a million (T.fishing.treasureIn)
+    treasure('sunken_crown', 'Sunken Crown', 50000),
+    treasure('tide_pearl', 'Tide Pearl', 50000),
+    treasure('drowned_idol', 'Drowned Idol', 50000),
 
     // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
     // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.

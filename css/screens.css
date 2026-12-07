@@ -595,6 +595,7 @@ button.unit { cursor: default; }
 .fb-name { font: 700 15px/1.2 var(--read); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fb-val { display: inline-flex; align-items: center; gap: 8px; font: 700 15px/1 var(--read); }
 .fb-num .ico { height: 18px; }
+.fb-n { font: 700 14px/1 var(--read); color: var(--plain); }
 .fb-fish { width: 40px; height: 30px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
 .fb-you { display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; border-top: 2px dashed var(--line); font: 700 14px/1 var(--read); }
 .fb-you .fb-row { flex: 1; }
@@ -688,3 +689,4 @@ button.unit { cursor: default; }
 .relic-switch { display: inline-flex; align-items: center; gap: 6px; }
 .relic-arrow { width: 18px; height: 18px; image-rendering: pixelated; }
 .relic-switch:not(.btn--go) .relic-arrow { filter: grayscale(1) brightness(.8); }
+.wiki-fishpack { height: 28px; width: auto; vertical-align: middle; margin-left: 6px; }

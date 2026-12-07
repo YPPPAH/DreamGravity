@@ -67,7 +67,7 @@ function database(admin) {
         },
         async boardSet(user, e) {
             if (!e.fish) { must(await admin.from('fish_board').delete().eq('user_id', user)); return; }
-            must(await admin.from('fish_board').upsert({ user_id: user, name: e.name, best: e.best, best_fish: e.bestFish, fish: e.fish, xp: e.xp, updated_at: new Date().toISOString() }));
+            must(await admin.from('fish_board').upsert({ user_id: user, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, updated_at: new Date().toISOString() }));
         },
         async boardTop(user, n) {
             return must(await admin.rpc('fish_board_top', { p_user: user, p_n: n }));

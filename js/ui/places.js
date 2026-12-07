@@ -58,7 +58,7 @@ const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' }
 /** A place the player's level has not opened yet says the level it opens at. */
 const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { text: `Level ${unlockLevel(id)}` } });
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
-const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature' && CARDS[id].kind !== 'fish');        // equipment, blessings and materials: the Library's second index
+const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind));        // equipment, blessings and materials: the Library's second index (fish and treasures: the Fish log)
 /** Whether the Forge can make something now. */
 const canCraft = (save) => isOpen(save, 'forge') && Object.keys(T.recipes).some((id) => recipeState(save, id).ok);
 const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);

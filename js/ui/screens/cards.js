@@ -51,7 +51,9 @@ const betterCopy = (a, b) => valueOf(a) - valueOf(b) || qualityOf(a) - qualityOf
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 // an event's creatures come from its shop and the Forge, never golden or rainbow: the plain tab only
 const VARIABLE = CREATURES.filter((id) => CARDS[id].rarity !== 'event');
-const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature' && CARDS[id].kind !== 'fish');      // (fish have the Lake's own log)
+const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind));      // (fish and treasures have the Lake's own log)
+// kinds that lie in the Items tab, not among the cards: materials, fish, treasures
+const LOOSE = new Set(['material', 'fish', 'treasure']);
 
 export function chips(options, current, pick) {
     return h('div', { class: 'chips' }, options.map(([id, label]) =>
@@ -92,10 +94,10 @@ export function mineView(ui) {
     // (materials are not listed here: they lie under Items, with the packs)
     if (!kindChips.some(([id]) => id === view.kind)) view.kind = 'all';
     const list = Object.values(s.cards)
-        .filter((c) => CARDS[c.id].kind !== 'material' && CARDS[c.id].kind !== 'fish' && byElement(view)(c) && (view.kind === 'all' || CARDS[c.id].kind === view.kind))
+        .filter((c) => !LOOSE.has(CARDS[c.id].kind) && byElement(view)(c) && (view.kind === 'all' || CARDS[c.id].kind === view.kind))
         .sort(SORTS[view.sort][1]);
     const set = (key) => (value) => { view[key] = value; view.shown = 60; ui.refresh(); };
-    if (!Object.values(s.cards).some((c) => CARDS[c.id].kind !== 'material' && CARDS[c.id].kind !== 'fish')) {
+    if (!Object.values(s.cards).some((c) => !LOOSE.has(CARDS[c.id].kind))) {
         return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You have no cards yet. Packs hold creatures: your first one is a gift, and the shop sells more.'));
     }
     return h('div', null,
@@ -182,6 +184,7 @@ function rulesOf(def, card) {
     if (def.id === T.upgrade.charm) return [h('p', { class: 'plain' }, `Used up on an upgrade at the Forge: +${T.upgrade.charmPct}% chance.`)];
     if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. The Forge makes things of it.')];
     if (def.kind === 'fish') return [h('p', { class: 'plain' }, `A fish from the Lake. It sells for ${def.price} coins (Items: Sell all).`)];
+    if (def.kind === 'treasure') return [h('p', { class: 'plain' }, `A treasure fished up from the Lake: one cast in ${num(T.fishing.treasureIn)}. Worth ${num(def.price)} coins.`)];
     if (def.kind !== 'creature') {
         return [
             def.kind === 'blessing' ? h('p', { class: 'plain' }, attachmentText(def, card)) : null,     // an equipment's numbers say it all

@@ -5,7 +5,7 @@ import { CARDS } from '../data/cards.js';
 import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
 
-const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish' };
+const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
 
 /** The picture of an edition's rosette: 'First Winter' -> 'edition-first-winter'. */
 export const editionIcon = (edition) => `edition-${edition.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -86,14 +86,15 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     const level = levelOf(card.xp);
     const value = valueOf(card);
     const el = shell(def, { size, onClick, cls });
-    const plain = def.kind === 'material' || def.kind === 'fish';     // nothing rolled, no levels: only its number
+    const plain = def.kind === 'material' || def.kind === 'fish' || def.kind === 'treasure';     // nothing rolled, no levels
+    const numbered = def.kind === 'treasure';          // (a treasure is so rare that its number is shown)
     el.append(
         h('span', { class: 'card-value' }, plain ? '' : num(value)),
         // (a material is one of many alike: it has no level and no number either. An equipment or blessing
         // has no level: its upgrades at the Forge, +1 and on, when it has some)
         h('span', { class: 'card-meta' },
             plain ? null : def.kind === 'creature' ? h('span', null, `LV ${level}`) : upgradeOf(card) ? h('span', { class: 'card-up' }, `+${upgradeOf(card)}`) : null,
-            plain ? null : h('span', null, `#${card.n}`)),
+            plain && !numbered ? null : h('span', null, `#${card.n}`)),
     );
     const body = h('div', { class: 'card-body' });
     if (def.kind === 'creature') {
@@ -111,8 +112,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
             h('div', { class: 'card-stats' }, s.damage ? stat('dmg', 'Damage', `+${s.damage}`) : null, s.health ? stat('hp', 'Health', `+${s.health}`) : null),
             h('div', { class: 'card-line' }, 'Equipment'),
         );
-    } else if (def.kind === 'fish') {
-        body.append(h('div', { class: 'card-line' }, 'Fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
+    } else if (def.kind === 'fish' || def.kind === 'treasure') {
+        body.append(h('div', { class: 'card-line' }, KIND_NAME[def.kind]), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else if (plain && def.id === T.upgrade.charm) {
         body.append(h('div', { class: 'card-line' }, 'Charm'), h('div', { class: 'card-line card-line--soft' }, `Upgrade +${T.upgrade.charmPct}%`));
     } else if (plain) {
@@ -143,7 +144,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     // frame and one over the picture. A golden one also has the band of light and a few sparkles.
     const mutation = mutationOf(card);
     if (mutation) tint(el, mutation.id, !perfect);
-    el.setAttribute('aria-label', plain ? `${def.name}, ${def.kind === 'fish' ? `a fish, sells for ${def.price} coins` : 'a crafting material'}`
+    el.setAttribute('aria-label', plain ? `${def.name}, ${def.kind === 'fish' ? `a fish, sells for ${def.price} coins` : def.kind === 'treasure' ? `a treasure, worth ${def.price} coins, number ${card.n}` : 'a crafting material'}`
         : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, ${def.kind === 'creature' ? `level ${level}` : `+${upgradeOf(card)}`}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
     return el;
 }
@@ -217,8 +218,8 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
         body.append(h('div', { class: 'card-line' }, 'Charm'), h('div', { class: 'card-line card-line--soft' }, `Upgrade +${T.upgrade.charmPct}%`));
     } else if (def.kind === 'material') {
         body.append(h('div', { class: 'card-line' }, 'Material'), h('div', { class: 'card-line card-line--soft' }, 'For crafting'));
-    } else if (def.kind === 'fish') {
-        body.append(h('div', { class: 'card-line' }, 'Fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
+    } else if (def.kind === 'fish' || def.kind === 'treasure') {
+        body.append(h('div', { class: 'card-line' }, KIND_NAME[def.kind]), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else {
         body.append(h('div', { class: 'card-stats card-stats--text' }, h('span', { class: 'card-stat' }, `${def.short} ${range('power')}%`)), h('div', { class: 'card-line' }, 'Blessing'));
     }

@@ -24,7 +24,7 @@ from px import Img, hx, sheet  # noqa: E402
 
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
-CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish')
+CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish', 'fish_epic', 'treasures')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -63,12 +63,15 @@ ORDER = [
     'sky_bow', 'cloud_cape', 'updraft_blessing', 'lightning_rod', 'storm_blessing', 'squall_blessing',
     'elemental_totem',
     'candy_cane', 'forge_charm', 'frost_stag', 'ginger_golem', 'peppermint_blade', 'yule_blessing',
-    # the fish caught at the Lake (fish.py), by rarity: common, basic, uncommon, rare, superior
+    # the fish caught at the Lake (fish.py), by rarity: common, basic, uncommon, rare, superior; then
     'minnow', 'perch', 'bluegill', 'roach', 'smelt',
     'trout', 'carp', 'bass', 'bream', 'tench',
     'catfish', 'salmon', 'eel', 'zander', 'koi',
     'sturgeon', 'muskie', 'mahseer', 'golden_trout', 'paddlefish',
     'arapaima', 'alligator_gar', 'taimen', 'tigerfish', 'sawfish',
+    # epic, fish of fantasy (fish_epic.py), and the treasures (treasures.py)
+    'starlight_koi', 'glacier_pike', 'storm_eel', 'abyss_angler', 'sunscale_dragonfish',
+    'sunken_crown', 'tide_pearl', 'drowned_idol',
 ]
 
 
@@ -330,8 +333,8 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish
-    creatures = [c for c in order if c not in items.CARDS and c not in fish.CARDS]     # (fish do not spar in the ring)
+    import fish, fish_epic, treasures
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures))]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
 
     # ---- the world map the campfire opens

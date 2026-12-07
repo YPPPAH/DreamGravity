@@ -159,13 +159,23 @@ export const T = {
     // level L to L+1 takes xpBase + xpStep x (L - 1), up to `maxLevel`. Each level: rarer fish x(1 + rarePerLevel%),
     // the zone + zonePerLevel (points of %). `track`: what reaching a level gives (packs, items, coins).
     fishing: {
-        pool: { fish: 85, junk: 9, charm: 3, creature: 2.5, pack: 0.5 },
-        fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2 },
+        // (`pack` in the pool: the weights of the packs open at the player's mastery, added up)
+        pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
+        fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4 },
         creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
-        pack: 'starter',
+        // Packs a cast can hook: each from a fishing mastery level on, with its weight in the pool.
+        packs: {
+            starter: { mastery: 1, weight: 0.5 },
+            materials: { mastery: 5, weight: 0.4 },
+            beginner: { mastery: 10, weight: 0.3 },
+            advanced: { mastery: 25, weight: 0.2 },
+        },
+        // A treasure: one cast in `treasureIn`, before anything else is rolled, whatever the rod, the bait,
+        // the mastery or fishing by itself. Its needle is the easiest (zonePct.treasure).
+        treasureIn: 1000000,
         hits: 3,
-        zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, junk: 32 },
-        sweepMs: { common: 1300, basic: 1150, uncommon: 1000, rare: 850, superior: 700, junk: 1300 },
+        zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
+        sweepMs: { common: 1300, basic: 1150, uncommon: 1000, rare: 850, superior: 700, epic: 600, treasure: 1400, junk: 1300 },
         castMs: 4000, minReelMs: 1500, maxReelMs: 120000,
         auto: { rarePct: 50, xpPct: 50 },              // the rod fishing by itself (every rods[...].autoMs): rarer catches and XP cut so
         // (`rarity`: only the border of its card in the shop)
@@ -185,7 +195,8 @@ export const T = {
             shrimp: { name: 'Shrimp', rarity: 'uncommon', mastery: 10, price: 20, rare: 1.6 },
             lure: { name: 'Golden Lure', rarity: 'rare', mastery: 25, price: 80, rare: 2.5 },
         },
-        xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
+        xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250 },
+        xpTreasure: 1000,
         // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
         sets: {
             common: { coins: 500, packs: { beginner: 1 } },
@@ -193,6 +204,7 @@ export const T = {
             uncommon: { coins: 2500, packs: { advanced: 2 } },
             rare: { coins: 5000, packs: { mutated_advanced: 1 } },
             superior: { coins: 15000, packs: { mutated_advanced: 2 } },
+            epic: { coins: 50000, packs: { mutated_advanced: 3 } },
         },
         // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
         // three tabs, the `top` first of each shown. At each day's change (midnight UTC) whoever is first
@@ -420,6 +432,8 @@ export const T = {
         R('cursed', 'Cursed', 220, 0, { top: '#d8c8f0', bar: '#7dff5a', tag: '#7dff5a', text: '#140a22' }),
         R('corrupted', 'Corrupted', 240, 0, { top: '#ffd8d8', bar: '#ff5a6a', tag: '#ff5a6a', text: '#1a0508' }),
         R('prismatic', 'Prismatic', 350, 0, { top: '#ffffff', bar: '#ffffff', tag: '#ffffff' }),
+        // treasures fished up from the Lake (their frame is a first look, still to be decided)
+        R('treasure', 'Treasure', 500, 0, { top: '#ffe07a', topShadow: '#0a2224', bar: '#ffd24a', tag: '#ffd24a', text: '#0a2224' }),
     ],
 };
 

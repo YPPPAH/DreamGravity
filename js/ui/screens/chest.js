@@ -14,7 +14,7 @@ import { squadScreen } from './squad.js';
 import { openPacks, packImg, packName } from './packs.js';
 
 const TABS = { cards: 'chest', squad: 'chest/squad', items: 'chest/items' };
-const isMaterial = (card) => CARDS[card.id].kind === 'material' || CARDS[card.id].kind === 'fish';      // (fish lie here too)
+const isMaterial = (card) => ['material', 'fish', 'treasure'].includes(CARDS[card.id].kind);      // (fish and treasures lie here too)
 
 /** Hot Cocoa: which creature drinks it. */
 function pickCreature(ui, item) {
@@ -79,7 +79,7 @@ function usables(ui) {
 
 // what the Items tab shows (kept between openings): a kind, and an order
 const itemsShown = { kind: 'all', sort: 'rarity' };
-const ITEM_KINDS = [['pack', 'Packs'], ['material', 'Materials'], ['fish', 'Fish'], ['use', 'Boosts'], ['bait', 'Bait']];
+const ITEM_KINDS = [['pack', 'Packs'], ['treasure', 'Treasures'], ['material', 'Materials'], ['fish', 'Fish'], ['use', 'Boosts'], ['bait', 'Bait']];
 const ITEM_SORTS = [['rarity', 'Rarity'], ['most', 'Most'], ['name', 'Name']];
 const PACK_ORDER = Object.keys(T.packs);
 // packs, plainest to rarest (for the Rarity order: the rarest first)
@@ -102,7 +102,7 @@ function itemsView(ui) {
     }, packImg(id), h('span', { class: 'held-n' }, `x${s.packs[id]}`), h('span', { class: 'held-name' }, packName(id)));
     const matCell = (id, cards) => h('button', {
         type: 'button', class: `held-pack held-mat ${cards.length > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, uidOf(cards[0])),
-        'aria-label': `${CARDS[id].name}, ${CARDS[id].kind === 'fish' ? 'a fish' : 'a material'}, ${cards.length} held`,
+        'aria-label': `${CARDS[id].name}, ${{ fish: 'a fish', treasure: 'a treasure' }[CARDS[id].kind] || 'a material'}, ${cards.length} held`,
     }, h('span', { class: 'held-card' }, cardEl(cards[0])), h('span', { class: 'held-n' }, `x${cards.length}`));      // (its name is on its card)
     // everything held, as { kind, name, rarity (a pack: its place in the shop), n, el }
     const all = [

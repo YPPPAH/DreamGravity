@@ -7,7 +7,7 @@ import { coinsOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
-import { rollCatch, fishOdds, poolOdds, needleOf, masteryInfo, masteryXpFor, trackBetween, FISH_IDS, WATER_MATERIAL, catchXp } from '../js/game/fishing.js';
+import { rollCatch, fishOdds, poolOdds, needleOf, masteryInfo, masteryXpFor, trackBetween, FISH_IDS, WATER_MATERIAL, catchXp, packsAt, TREASURE_IDS, boardRanks, boardStats } from '../js/game/fishing.js';
 
 const NOW = 1_800_000_000_000;
 const at = (s, o, now) => applyOp(s, o, { now, dateKey: '2026-12-07' });
@@ -18,8 +18,9 @@ function angler(level = unlockLevel('lake')) {
 }
 
 test('fish: five of each rarity, of kind fish, water, with a price; sold for that price', () => {
-    assert.equal(FISH_IDS.length, 25);
-    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior']) assert.equal(FISH_IDS.filter((id) => CARDS[id].rarity === r).length, 5, r);
+    assert.equal(FISH_IDS.length, 30);
+    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic']) assert.equal(FISH_IDS.filter((id) => CARDS[id].rarity === r).length, 5, r);
+    assert.ok(T.fishing.sets.epic && T.fishing.xp.epic > T.fishing.xp.superior && needleOf('epic').zonePct < needleOf('superior').zonePct, 'Epic: a set, more XP, a harder needle');
     for (const id of FISH_IDS) assert.deepEqual([CARDS[id].kind, CARDS[id].element, CARDS[id].price > 0], ['fish', 'water', true]);
     assert.equal(coinsOf({ id: 'arapaima', n: 1, q: {}, xp: 0 }), CARDS.arapaima.price);
     assert.ok(CARDS.arapaima.price > CARDS.sturgeon.price && CARDS.sturgeon.price > CARDS.minnow.price);
@@ -302,4 +303,72 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
         const b = await play({ user: 'ana', verified: true, ops: [{ type: 'boardLook' }], db: broken, now: NOW + 3 * DAY, seed: () => 7 });
         assert.deepEqual([b.status, typeof b.body.results[0].error], [200, 'string']);
     } finally { console.error = err; }
+});
+
+test('a treasure: one cast in T.fishing.treasureIn, the same casts whatever the mastery, rod, bait or auto', () => {
+    assert.deepEqual(TREASURE_IDS, ['sunken_crown', 'tide_pearl', 'drowned_idol']);
+    assert.ok(TREASURE_IDS.every((id) => CARDS[id].kind === 'treasure' && CARDS[id].rarity === 'treasure' && CARDS[id].price > 0));
+    const was = T.fishing.treasureIn;
+    T.fishing.treasureIn = 10;                     // (made common for the test)
+    try {
+        const found = (level, auto, more) => [...Array(4000).keys()].filter((no) => rollCatch(7, no, level, auto, more).rarity === 'treasure');
+        const plain = found(1, false, 1);
+        assert.ok(Math.abs(plain.length / 4000 - 0.1) < 0.02, `about one in ten (${plain.length})`);
+        assert.deepEqual(found(50, true, 9), plain, 'nothing changes which casts fish one up');
+        assert.ok(TREASURE_IDS.every((id) => plain.some((no) => rollCatch(7, no).id === id)), 'each of them can come');
+        // landed: the card, the treasure's own XP
+        assert.equal(catchXp(rollCatch(7, plain[0])), T.fishing.xpTreasure);
+        assert.equal(needleOf('treasure').zonePct, T.fishing.zonePct.treasure);
+    } finally { T.fishing.treasureIn = was; }
+});
+
+test('packs from the Lake: the Starter Pack always, the Materials Pack from mastery 5, the Beginner from 10, the Advanced from 25', () => {
+    assert.deepEqual(packsAt(1).map(([id]) => id), ['starter']);
+    assert.deepEqual(packsAt(5).map(([id]) => id), ['starter', 'materials']);
+    assert.deepEqual(packsAt(10).map(([id]) => id), ['starter', 'materials', 'beginner']);
+    assert.deepEqual(packsAt(25).map(([id]) => id), ['starter', 'materials', 'beginner', 'advanced']);
+    const hooked = (level) => {
+        const got = {};
+        for (let no = 0; no < 60000; no++) { const c = rollCatch(7, no, level); if (c.kind === 'pack') got[c.pack] = (got[c.pack] || 0) + 1; }
+        return got;
+    };
+    assert.deepEqual(Object.keys(hooked(1)), ['starter']);
+    assert.deepEqual(Object.keys(hooked(30)).sort(), ['advanced', 'beginner', 'materials', 'starter']);
+    const pack = (level) => poolOdds(false, level).find(([k]) => k === 'pack')[1];
+    assert.ok(pack(25) > pack(10) && pack(10) > pack(5) && pack(5) > pack(1), 'more packs open, more packs hooked');
+});
+
+test('leaderboard order: Best catch by rarity then how many of it; rows even share a place; Mastery by all the XP', () => {
+    const row = (user, best, bestN, fish, xp) => ({ user, best, bestN, fish, xp });
+    const rows = [row('a', 6, 2, 50, 900), row('b', 6, 5, 40, 900), row('c', 6, 2, 50, 10), row('d', 5, 99, 300, 99999)];
+    assert.deepEqual(boardRanks(rows, 'best').map((r) => `${r.user}${r.k}`), ['b1', 'a2', 'c2', 'd4'], 'more of the rarest first; even: one place');
+    assert.deepEqual(boardRanks(rows, 'most').map((r) => `${r.user}${r.k}`), ['d1', 'a2', 'c2', 'b4']);
+    assert.deepEqual(boardRanks(rows, 'mastery').map((r) => `${r.user}${r.k}`), ['d1', 'a2', 'b2', 'c4']);
+    // from a save: the rarest rarity caught, how many of it, its dearest fish
+    const s = newSave(7, NOW);
+    s.index = { sturgeon: { n: 2 }, muskie: { n: 3 }, roach: { n: 40 } };
+    s.fishing.xp = 123456;
+    assert.deepEqual(boardStats(s), { best: RARITY.rare.order, bestFish: 'muskie', bestN: 5, fish: 45, xp: 123456 });
+});
+
+test('the leaderboard: players even at the top share the day\'s prize', async () => {
+    const { play } = await import('../server/play.js');
+    const { memoryDb } = await import('../server/memory-db.js');
+    let value = null;
+    const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
+    const DAY = 86400000;
+    const send = (user, ops, now) => play({ user, verified: true, ops, db, now, seed: () => 7 });
+    for (const u of ['ana', 'ben']) await send(u, [], NOW);
+    const v = structuredClone(value);
+    for (const u of ['ana', 'ben']) { v.saves[u].data.index.roach = { n: 10, first: NOW, best: 0 }; v.saves[u].data.fishing.xp = 500; }
+    value = v;
+    for (const u of ['ana', 'ben']) await send(u, [], NOW + DAY);
+    const look = (await send('ana', [{ type: 'boardLook' }], NOW + DAY + 1000)).body.results[0].result;
+    assert.deepEqual(look.best.map((r) => r.k), [1, 1], 'even: both first');
+    assert.deepEqual(look.mine, { best: 1, most: 1, mastery: 1 });
+    await send('ana', [], NOW + 2 * DAY);
+    const won = (u) => value.saves[u].data.letters.filter((l) => l.kind === 'boardWon').map((l) => l.board).sort();
+    await send('ben', [], NOW + 2 * DAY + 1000);
+    assert.deepEqual(won('ana'), ['best', 'mastery', 'most']);
+    assert.deepEqual(won('ben'), ['best', 'mastery', 'most']);
 });

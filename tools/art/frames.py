@@ -714,12 +714,22 @@ def t_prismatic():
     return c
 
 
+def t_treasure():
+    """A treasure from the Lake: gold on deep sea teal, pearls at the corners. (A first look: the user is still to decide its border.)"""
+    c = Card()
+    base(c, '#ffd24a', '#8a5a12', '#0a2224', text=('#e0f0e8', '#a8c8c0'), plate=('#fff0a8', '#e0b03a', '#8a5a12'),
+         cost=('#fff0a8', '#e0b03a', '#8a5a12'), artline='#ffd24a')
+    studs(c, pal(L='#ffffff', m='#d8f0f0', D='#5aa8a8'))
+    tag(c, 'TREASURE', '#0a2224', '#e0b03a', CROWN5, pal(y='#ffe07a', r='#e0402a', b='#3fd0c0', o='#c8861e'))
+    return c
+
+
 TIERS = [('junk', t_junk), ('basic', t_basic), ('worn', t_worn), ('common', t_common),
          ('uncommon', t_superior), ('rare', t_rare), ('superior', t_superior2), ('exotic', t_exotic), ('epic', t_epic), ('heroic', t_heroic), ('elite', t_elite),
          ('legendary', t_legendary), ('mythic', t_mythic), ('ancient', t_ancient), ('divine', t_divine),
          ('celestial', t_celestial), ('transcendent', t_transcendent), ('godly', t_godly),
          ('unique', t_unique), ('secret', t_secret), ('limited', t_limited), ('event', t_event), ('cursed', t_cursed),
-         ('corrupted', t_corrupted), ('prismatic', t_prismatic)]
+         ('corrupted', t_corrupted), ('prismatic', t_prismatic), ('treasure', t_treasure)]
 
 
 def window(c):

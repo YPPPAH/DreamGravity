@@ -5,6 +5,16 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.25.0', date: '2026-12-07', title: 'Deeper waters',
+        notes: [
+            '5 Epic fish: fish of fantasy, the rarest the Lake has. Catch all five for a prize.',
+            'Treasures: one cast in a million fishes one up. Nothing makes it likelier.',
+            'More packs bite: Materials from mastery 5, Beginner from 10, Advanced from 25.',
+            'Leaderboard: Best catch counts how many of that tier; Mastery shows all your XP. Even? You share the place, and the prize.',
+            'Filters on the Items tab. Space casts. Lotus flowers on the Lake. A reload keeps you where you were.',
+        ],
+    },
+    {
         v: '0.24.0', date: '2026-12-07', title: 'The Lake',
         notes: [
             'New on the world map: the Lake, from level 10. Fish from the pier: cast, wait, tap the needle in the green 3 times.',
@@ -69,15 +79,6 @@ export const CHANGELOG = [
             'Levels open things: catching up at level 5, the Forge at level 15.',
             'Your level starts from the stages you have beaten and the Farm fights you have had.',
             'From now on the game loads a new version by itself, once no battle or sheet is open.',
-        ],
-    },
-    {
-        v: '0.19.1', date: '2026-12-05', title: 'More XP at every stage',
-        notes: [
-            'Farm: every stage gives more XP a win than the one before. No two give the same.',
-            'XP is counted in numbers five times larger. Every card is at the level it was.',
-            'A menu stays where you scrolled to when you close a card.',
-            'On a phone, a long menu scrolls inside itself instead of running off the screen.',
         ],
     },
 ];

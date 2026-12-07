@@ -1364,7 +1364,7 @@ async function walk(name) {
         // the fish log: every fish, the caught ones by name, no track of rewards to see
         await go('fishlog');
         const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry.card').length, rows: [...document.querySelectorAll('.fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join(), steps: document.querySelectorAll('.fish-step').length, head: document.querySelector('.fishlog .head')?.textContent }));
-        check(log.n === 25 && log.rows === 'common:5,basic:5,uncommon:5,rare:5,superior:5' && log.steps === 0 && /^Fish log \d+\/25$/.test(log.head || ''), `the fish log should show the 25 fish as cards, a row a rarity, and no reward track (${JSON.stringify(log)})`);
+        check(log.n === 33 && log.rows === 'common:5,basic:5,uncommon:5,rare:5,superior:5,epic:5,treasure:3' && log.steps === 0 && /^Fish log \d+\/30$/.test(log.head || ''), `the fish log should show the 30 fish and 3 treasures as cards, a row a rarity, and no reward track (${JSON.stringify(log)})`);
         await shot('lake-log');
         // the bucket of rods and bait by it: the fishing mastery, and the next rod it opens
         await go('tackle');

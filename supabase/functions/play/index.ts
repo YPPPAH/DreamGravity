@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6e1f0dc08f4458cdf10599b9adbb3b84f7d89edfae1525566b4be7aa22223268","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"1375a2d7afd6e0e90d77b5297a547c07cd69b222cf26df3ac04b9d17d59b2df6","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -159,13 +159,23 @@ var T = {
   // level L to L+1 takes xpBase + xpStep x (L - 1), up to `maxLevel`. Each level: rarer fish x(1 + rarePerLevel%),
   // the zone + zonePerLevel (points of %). `track`: what reaching a level gives (packs, items, coins).
   fishing: {
-    pool: { fish: 85, junk: 9, charm: 3, creature: 2.5, pack: 0.5 },
-    fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2 },
+    // (`pack` in the pool: the weights of the packs open at the player's mastery, added up)
+    pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
+    fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4 },
     creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
-    pack: "starter",
+    // Packs a cast can hook: each from a fishing mastery level on, with its weight in the pool.
+    packs: {
+      starter: { mastery: 1, weight: 0.5 },
+      materials: { mastery: 5, weight: 0.4 },
+      beginner: { mastery: 10, weight: 0.3 },
+      advanced: { mastery: 25, weight: 0.2 }
+    },
+    // A treasure: one cast in `treasureIn`, before anything else is rolled, whatever the rod, the bait,
+    // the mastery or fishing by itself. Its needle is the easiest (zonePct.treasure).
+    treasureIn: 1e6,
     hits: 3,
-    zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, junk: 32 },
-    sweepMs: { common: 1300, basic: 1150, uncommon: 1e3, rare: 850, superior: 700, junk: 1300 },
+    zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
+    sweepMs: { common: 1300, basic: 1150, uncommon: 1e3, rare: 850, superior: 700, epic: 600, treasure: 1400, junk: 1300 },
     castMs: 4e3,
     minReelMs: 1500,
     maxReelMs: 12e4,
@@ -188,14 +198,16 @@ var T = {
       shrimp: { name: "Shrimp", rarity: "uncommon", mastery: 10, price: 20, rare: 1.6 },
       lure: { name: "Golden Lure", rarity: "rare", mastery: 25, price: 80, rare: 2.5 }
     },
-    xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
+    xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250 },
+    xpTreasure: 1e3,
     // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
     sets: {
       common: { coins: 500, packs: { beginner: 1 } },
       basic: { coins: 1e3, packs: { advanced: 1 } },
       uncommon: { coins: 2500, packs: { advanced: 2 } },
       rare: { coins: 5e3, packs: { mutated_advanced: 1 } },
-      superior: { coins: 15e3, packs: { mutated_advanced: 2 } }
+      superior: { coins: 15e3, packs: { mutated_advanced: 2 } },
+      epic: { coins: 5e4, packs: { mutated_advanced: 3 } }
     },
     // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
     // three tabs, the `top` first of each shown. At each day's change (midnight UTC) whoever is first
@@ -459,7 +471,9 @@ var T = {
     R("event", "Event", 200, 0, { top: "#2a1040", topShadow: "none", bar: "#ff8ad0", tag: "#ff8ad0" }),
     R("cursed", "Cursed", 220, 0, { top: "#d8c8f0", bar: "#7dff5a", tag: "#7dff5a", text: "#140a22" }),
     R("corrupted", "Corrupted", 240, 0, { top: "#ffd8d8", bar: "#ff5a6a", tag: "#ff5a6a", text: "#1a0508" }),
-    R("prismatic", "Prismatic", 350, 0, { top: "#ffffff", bar: "#ffffff", tag: "#ffffff" })
+    R("prismatic", "Prismatic", 350, 0, { top: "#ffffff", bar: "#ffffff", tag: "#ffffff" }),
+    // treasures fished up from the Lake (their frame is a first look, still to be decided)
+    R("treasure", "Treasure", 500, 0, { top: "#ffe07a", topShadow: "#0a2224", bar: "#ffd24a", tag: "#ffd24a", text: "#0a2224" })
   ]
 };
 var RARITY = Object.fromEntries(T.rarities.map((r, order) => [r.id, { ...r, order }]));
@@ -477,6 +491,7 @@ var equipment = (id, name, element, base, rarity = "common") => ({ id, kind: "eq
 var blessing = (id, name, element, power, valueW, short, grant, rarity = "common") => ({ id, kind: "blessing", name, element, rarity, ...ranged({ power }), valueW, short, grant });
 var material = (id, name, element, rarity = "junk") => ({ id, kind: "material", name, element, rarity, ...ranged({}) });
 var fish = (id, name, rarity, price) => ({ id, kind: "fish", name, element: "water", rarity, price, ...ranged({}) });
+var treasure = (id, name, price) => ({ id, kind: "treasure", name, element: "water", rarity: "treasure", price, ...ranged({}) });
 var edition = (card, name) => ({ ...card, edition: name });
 var hit = (pct, extra = {}) => ({ op: "damage", to: "target", pct, ...extra });
 var LIST = [
@@ -1588,7 +1603,7 @@ var LIST = [
   // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
   equipment("elemental_totem", "Elemental Totem", "any", { damage: 5, health: 12 }, "rare"),
   // ---------------------------------------------------------------- fish (the Lake: js/game/fishing.js)
-  // five of each rarity
+  // five of each rarity, Common to Epic
   fish("minnow", "Minnow", "common", 10),
   fish("perch", "Perch", "common", 12),
   fish("bluegill", "Bluegill", "common", 11),
@@ -1614,6 +1629,16 @@ var LIST = [
   fish("taimen", "Taimen", "superior", 420),
   fish("tigerfish", "Tigerfish", "superior", 500),
   fish("sawfish", "Sawfish", "superior", 550),
+  // Epic: fish of fantasy
+  fish("starlight_koi", "Starlight Koi", "epic", 1400),
+  fish("glacier_pike", "Glacier Pike", "epic", 1500),
+  fish("storm_eel", "Storm Eel", "epic", 1600),
+  fish("abyss_angler", "Abyss Angler", "epic", 1800),
+  fish("sunscale_dragonfish", "Sun Dragonfish", "epic", 2e3),
+  // treasures: one cast in a million (T.fishing.treasureIn)
+  treasure("sunken_crown", "Sunken Crown", 5e4),
+  treasure("tide_pearl", "Tide Pearl", 5e4),
+  treasure("drowned_idol", "Drowned Idol", 5e4),
   // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
   // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
   material("forge_charm", "Forge Charm", "any", "uncommon"),
@@ -3105,6 +3130,7 @@ var FISH = byRarity("fish");
 var WATER_CREATURES = byRarity("creature", "water");
 var WATER_MATERIAL = CARD_IDS.find((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && CARDS[id].element === "water");
 var FISH_IDS = Object.keys(F().fish).flatMap((r) => FISH[r] || []);
+var TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure");
 var masteryXpFor = (L) => F().xpBase + F().xpStep * (L - 1);
 function masteryInfo(xp) {
   let level = 1;
@@ -3129,36 +3155,45 @@ var baitOf = (save) => {
 };
 var baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
 function boardStats(save) {
-  let best = -1, bestFish = null, fish2 = 0;
+  let best = -1, bestFish = null, bestN = 0, fish2 = 0;
   for (const id of FISH_IDS) {
     const n = save.index?.[id]?.n || 0;
     if (!n) continue;
     fish2 += n;
     const order = RARITY[CARDS[id].rarity].order;
-    if (order >= best) {
+    if (order > best) {
       best = order;
       bestFish = id;
+      bestN = 0;
+    }
+    if (order === best) {
+      bestN += n;
+      if (CARDS[id].price > CARDS[bestFish].price) bestFish = id;
     }
   }
-  return { best, bestFish, fish: fish2, xp: save.fishing?.xp || 0 };
+  return { best, bestFish, bestN, fish: fish2, xp: save.fishing?.xp || 0 };
 }
 var perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
-var RARE = /* @__PURE__ */ new Set(["uncommon", "rare", "superior"]);
+var RARE = /* @__PURE__ */ new Set(["uncommon", "rare", "superior", "epic"]);
 function fishOdds(level, auto = false, more = 1) {
   const k = perksOf(level).rare * (auto ? F().auto.rarePct / 100 : 1) * more;
   const w = Object.entries(F().fish).filter(([r]) => FISH[r]?.length).map(([r, n]) => [r, RARE.has(r) ? n * k : n]);
   const all = w.reduce((a, [, n]) => a + n, 0);
   return w.map(([r, n]) => [r, n * 100 / all]);
 }
-function poolOdds(auto = false) {
+var packsAt = (level = 1) => Object.entries(F().packs).filter(([, p]) => level >= p.mastery).map(([id, p]) => [id, p.weight]);
+function poolOdds(auto = false, level = 1) {
   const k = auto ? F().auto.rarePct / 100 : 1;
-  const w = Object.entries(F().pool).map(([kind, n]) => [kind, kind === "fish" || kind === "junk" ? n : n * k]);
+  const pool = { ...F().pool, pack: packsAt(level).reduce((a, [, n]) => a + n, 0) };
+  const w = Object.entries(pool).map(([kind, n]) => [kind, kind === "fish" || kind === "junk" ? n : n * k]);
   const all = w.reduce((a, [, n]) => a + n, 0);
   return w.map(([kind, n]) => [kind, n * 100 / all]);
 }
 function rollCatch(seed, no, level = 1, auto = false, more = 1) {
+  const luck2 = makeRng(hashSeed(seed, "treasure", no));
+  if (TREASURE_IDS.length && luck2.next() * F().treasureIn < 1) return { kind: "card", id: luck2.pick(TREASURE_IDS), rarity: "treasure" };
   const rng = makeRng(hashSeed(seed, "fish", no));
-  const pool = poolOdds(auto);
+  const pool = poolOdds(auto, level);
   const kind = pool[rng.weighted(pool.map(([, n]) => n))][0];
   if (kind === "fish") {
     const odds = fishOdds(level, auto, more);
@@ -3172,10 +3207,11 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1) {
   }
   if (kind === "junk") return { kind: "card", id: WATER_MATERIAL, rarity: "junk" };
   if (kind === "charm") return { kind: "card", id: T.upgrade.charm, rarity: "junk" };
-  return { kind: "pack", pack: F().pack, rarity: "junk" };
+  const packs = packsAt(level);
+  return { kind: "pack", pack: packs[rng.weighted(packs.map(([, n]) => n))][0], rarity: "junk" };
 }
 function catchXp(c, auto = false) {
-  const base = c.kind === "card" && CARDS[c.id].kind === "fish" ? F().xp[c.rarity] ?? F().xpOther : F().xpOther;
+  const base = c.kind !== "card" ? F().xpOther : CARDS[c.id].kind === "treasure" ? F().xpTreasure : CARDS[c.id].kind === "fish" ? F().xp[c.rarity] ?? F().xpOther : F().xpOther;
   return Math.round(base * (auto ? F().auto.xpPct / 100 : 1));
 }
 function catchCards(save, c, auto = false) {
@@ -4311,7 +4347,7 @@ function database(admin) {
         must(await admin.from("fish_board").delete().eq("user_id", user));
         return;
       }
-      must(await admin.from("fish_board").upsert({ user_id: user, name: e.name, best: e.best, best_fish: e.bestFish, fish: e.fish, xp: e.xp, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
+      must(await admin.from("fish_board").upsert({ user_id: user, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
     },
     async boardTop(user, n) {
       return must(await admin.rpc("fish_board_top", { p_user: user, p_n: n }));

@@ -159,14 +159,18 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
 - **Fishing** has no menu: tap the rod, the hero takes it, the buttons come up by them. Cast; when it
   bites, tap three times with the needle in the green. Auto: the rod fishes by itself (slower, less
   rare) while you stay. Stop puts the rod back.
-- **What bites**: mostly fish (25, in five tiers), sometimes the water's Material, a Forge Charm, a
-  water creature or a pack. Bait and better rods make rarer things bite; both open by mastery.
+- **What bites**: mostly fish (30, in six tiers: the five Epic ones are of fantasy), sometimes the
+  water's Material, a Forge Charm, a water creature or a pack (Starter; Materials from mastery 5,
+  Beginner from 10, Advanced from 25). Bait and better rods make rarer things bite; both open by mastery.
+- **Treasures** (3): one cast in a million, before anything else is rolled; nothing changes the chance.
+  Their frame is a first look (to be decided).
 - **Mastery** (1 to 50): every catch gives XP; each level makes rarer fish likelier and the green
   wider. Rewards on a timeline: every fifth level, and every level from 25.
 - **The shop** sells bait and rods and buys fish. **The Fish log** shows the fish found, with a prize
   for each tier completed.
-- **The leaderboard** (verified accounts only): best catch, most fish, mastery. Each tab's first gets a
-  Mutated Advanced Pack and 1,000 coins in the mailbox at the day's change (`fish_board` and
+- **The leaderboard** (verified accounts only): best catch (the rarest tier, then how many of it), most
+  fish, mastery (all the XP). Players even on a tab share its place. Each tab's first (all who share it)
+  gets a Mutated Advanced Pack and 1,000 coins in the mailbox at the day's change (`fish_board` and
   `fish_prizes` on the server).
 - **Others**: everyone fishes in their own save; the others see you at your spot with the rod in hand.
 
