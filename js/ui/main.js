@@ -19,6 +19,7 @@ import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
 import { autoFishing } from './autofish.js';
 import { createLakeFishing } from './lakefish.js';
+import { createLakeLife } from './lakelife.js';
 import { createGifts } from './gifts.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
@@ -259,6 +260,7 @@ function start(save, backend) {
             lobby.setRoom(id, world.hero.x, world.hero.y);
             forest.setHere(id === 'forest');
             lakeFish.setHere(id === 'lake');
+            lakeLife.setHere(id === 'lake');
             gifts.setScene(id);
             world.setPlayers(lobby.players);
             outpost();
@@ -306,6 +308,9 @@ function start(save, backend) {
     // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/lakefish.js)
     ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) });
     const lakeFish = createLakeFishing({ ui, store, world: () => world });
+    // the fish and the frog at the Lake, for the eye only
+    const lakeLife = createLakeLife({ world: () => world });
+    lakeLife.setHere(sceneId === 'lake');
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby });

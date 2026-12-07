@@ -1202,6 +1202,9 @@ async function walk(name) {
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
         const lake = await page.evaluate(() => ({ scene: window.__dg.ui.scene, places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort(), broken: [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')) }));
         check(lake.scene === 'lake' && ['chest', 'fishlog', 'fishshop', 'fishboard', 'map', 'rod', 'tackle'].every((id) => lake.places.includes(id)) && !lake.broken.length, `the Lake should have its rod, fish log, shop, chest and way out, every picture loaded (${JSON.stringify(lake)})`);
+        // the lake's life: fish under the water and a frog on the pads (none where motion is to be kept down)
+        const life = await page.evaluate(() => ({ fish: document.querySelectorAll('.ll-fish').length, frog: document.querySelectorAll('.ll-frog').length, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }));
+        check(life.calm ? life.fish + life.frog === 0 : life.fish === 6 && life.frog === 1, `the Lake should have its fish and its frog (${JSON.stringify(life)})`);
         await shot('lake');
         // at the rod: its buttons come up on the pier, and no menu opens
         const toRod = async () => {

@@ -97,6 +97,10 @@ CLUMPS = ((64, 188, 4, True), (120, 222, 3, False), (36, 128, 3, True), (232, 22
           (360, 166, 4, True), (366, 108, 3, False), (330, 64, 3, True), (200, 52, 3, False), (64, 72, 4, False))
 DUCKWEED = ((48, 176, 9), (138, 222, 7), (278, 220, 8), (356, 152, 8), (276, 58, 7), (80, 64, 7))
 NO_PLANTS = (160, 40, 240, 150)        # the pier's end, the boat and the float: kept clear
+# The lake's life (js/ui/lakelife.js): big lily pads a frog hops between (all year: x, y, size), and
+# where fish swim under the water: squares of SWIM_CELL of deep water clear of the pier and the boat.
+FROG_PADS = ((78, 146, 6.0), (100, 136, 5.6), (90, 120, 5.2), (322, 138, 6.0), (342, 150, 5.4), (318, 160, 5.0), (280, 178, 5.6))
+SWIM_CELL = 8
 
 PLANK, PLANK_L, PLANK_D, PLANK_DD = '#b98a56', '#cfa26c', '#9c7040', '#7a5430'
 PAGE, PAGE_D, INK = '#fff4d6', '#e4d09c', '#a8915f'
@@ -467,6 +471,8 @@ def land(snow):
             lily(g, cx, cy, fl, r)
         for x, y, n, fl in CLUMPS:
             clump(g, x, y, n, fl, deep)
+    for cx, cy, r in FROG_PADS:                                          # the frog's pads, in winter too (it hops there all year)
+        lily(g, cx, cy, False, r)
     for x, y, tall in REEDS:
         reeds(g, x, y, tall, snow)
     for x, seed in ROCKS:                                                # stones half in the water, along the near bank
@@ -752,6 +758,64 @@ def fishboard(snow=False):
     return winter.snowy(out, 2) if snow else out
 
 
+def frog(jump=False):
+    """The frog on the lily pads, facing the viewer: big eyes on top, a smile, a pale belly; in a hop its legs hang out."""
+    sit = ("..GGG...GGG..",
+           ".GWWKG.GWWKG.",
+           ".GWWWGGGWWWG.",
+           "GGHHGGGGGHHGG",
+           "GGGDDDDDDDGGG",
+           "GLLLLLLLLLLLG",
+           "GLLLLLLLLLLLG",
+           "DGLLLLLLLLLGD",
+           "DDGGG...GGGDD",
+           ".DD.......DD.")
+    hop = ("..GGG...GGG..",
+           ".GWWKG.GWWKG.",
+           ".GWWWGGGWWWG.",
+           "GGHHGGGGGHHGG",
+           ".GGDDDDDDDGG.",
+           ".GLLLLLLLLLG.",
+           "..GLLLLLLLG..",
+           "..DD.....DD..",
+           ".DD.......DD.",
+           "DD.........DD")
+    pal_ = {'G': '#5cb83c', 'H': '#8fe05a', 'D': '#2f6a2a', 'L': '#d8f0a0', 'W': '#ffffff', 'K': '#1a1020'}
+    im = Img(15, 12)
+    for y, row in enumerate(hop if jump else sit):
+        for x, c in enumerate(row):
+            if c in pal_:
+                im.put(x + 1, y + 1, pal_[c])
+    return outline(im)
+
+
+def fish_shade():
+    """A fish seen through the water, facing right: only its dark shape (the page makes it faint)."""
+    im = Img(13, 6)
+    body = ell(7, 2.5, 4.6, 2.1) | {(1, 0), (1, 1), (2, 1), (1, 4), (1, 5), (2, 4), (2, 2), (2, 3), (3, 2), (3, 3)}
+    paint(im, body, '#0e3a5c')
+    paint(im, {(x, y) for x, y in body if y == 2 and x > 4}, '#1b5478')
+    return im
+
+
+def swim_cells():
+    """Where fish may swim: SWIM_CELL squares whose middle is deep water clear of the pier and the boat."""
+    water = lake_set()
+    deep = depth(water)
+    bx, by = BOAT_AT
+    out = []
+    for y in range(0, H, SWIM_CELL):
+        for x in range(0, W, SWIM_CELL):
+            cx, cy = x + SWIM_CELL // 2, y + SWIM_CELL // 2
+            if deep.get((cx, cy), 0) < 7 or not clear_of_pier(cx, cy) or (bx - 10 <= cx <= bx + 30 and by - 10 <= cy <= by + 48):
+                continue
+            out.append([cx, cy])
+    for cx, cy, r in FROG_PADS:
+        if deep.get((cx, cy), 0) < r + 2 or not clear_of_pier(cx, cy):
+            sys.exit(f'lake: a frog pad at ({cx}, {cy}) is not well in the water')
+    return out
+
+
 def tackle(snow=False):
     """The fishing mastery: a wooden bucket with rods standing in it, a tin of bait and a jar of worms by it."""
     im = Img(24, 30)
@@ -1014,6 +1078,7 @@ def build(root, sheets):
                 wanted[f'rod-{kind}{tag}.png'] = rod(snow, kind)
             wanted[f'rodheld-{kind}{tag}.png'] = rod_held(snow, kind)
         wanted[f'rodstand{tag}.png'] = rod_stand(snow)
+        wanted['frog.png'], wanted['frog-jump.png'], wanted['fishshade.png'] = frog(), frog(True), fish_shade()
         for p in list(places.values()) + props:
             wanted[f'{p["sprite"]}.png'] = p['img']
             if p.get('open'):
@@ -1028,6 +1093,7 @@ def build(root, sheets):
 
     lines = ['    "dir": "lake"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(CORE))}', f'    "view": {_flat(list(VIEW))}',
              f'    "spawn": {_flat(list(SPAWN))}', f'    "cell": {CELL}',
+             f'    "life": {{ "pads": {_flat([[x, y] for x, y, _ in FROG_PADS])}, "cell": {SWIM_CELL}, "swim": {_flat(swim_cells())} }}',
              '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]']
     parts = []
     for sid, s in seasons.items():
