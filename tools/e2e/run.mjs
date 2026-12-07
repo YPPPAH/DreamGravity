@@ -985,7 +985,12 @@ async function walk(name) {
         await page.waitForSelector('.boost', { timeout: 4000 }).catch(() => check(false, 'a boost in use should show in the top bar'));
         await shot('items');
         check(await page.locator('.usable[data-item="cocoa"]').count() === 1, 'Hot Cocoa should be in the Items');
-        check(await page.locator('.usable[data-item="compass"] button').count() === 0 && /kept/i.test(await page.locator('.usable[data-item="compass"]').innerText()), 'the Gift Compass should be in the Items, kept, with nothing to press');
+        const sw = page.locator('.usable[data-item="compass"] .relic-switch');
+        check(/^on$/i.test((await sw.innerText()).trim()), 'the Gift Compass should be in the Items, its arrow on');
+        await sw.click();
+        check(/^off$/i.test((await sw.innerText()).trim()) && await dg('localStorage.getItem("dreamgravity.compass")') === 'off', 'a tap should turn its arrow off');
+        await sw.click();
+        check(/^on$/i.test((await sw.innerText()).trim()), 'and on again');
         // materials: one stack for each kind, a pack's cell each, with how many
         const mats = await page.evaluate(() => {
             const held = {};
@@ -1009,10 +1014,10 @@ async function walk(name) {
                 const px = (el) => { const b = el.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; };
                 const [nx, ny] = px(n);
                 const near = [...document.querySelectorAll('.gift')].map(px).sort((a, b) => Math.hypot(a[0] - nx, a[1] - ny) - Math.hypot(b[0] - nx, b[1] - ny))[0];
-                const turn = Number(/rotate\(([-\d.]+)rad\)/.exec(n.firstChild.style.transform)?.[1]);
+                const turn = Number(n.dataset.way) * Math.PI / 4;
                 return { me, turn, toNear: Math.atan2(near[1] - ny, near[0] - nx) };
             });
-            check(aim && Math.abs(Math.atan2(Math.sin(aim.turn - aim.toNear), Math.cos(aim.turn - aim.toNear))) < 0.5, `the Gift Compass should point to the nearest gift (${JSON.stringify(aim)})`);
+            check(aim && Math.abs(Math.atan2(Math.sin(aim.turn - aim.toNear), Math.cos(aim.turn - aim.toNear))) < 0.9, `the Gift Compass should point to the nearest gift (${JSON.stringify(aim)})`);
             await shot('compass');
         }
     }

@@ -289,6 +289,12 @@ EVENT_ICONS = {
     'rod': (["......o", ".....ow", "....ow.", "...ow..", "..bw..w", ".bb...r", "bb....r"], pal(o=O, w='#c8a46a', b='#6a4428', r='#e0402a')),
     # the snowball a player throws, and where it hit
     'snowball': ([".oo.", "oWLo", "oLLo", ".oo."], pal(o='#6a86a8', W='#ffffff', L='#dbe8f6')),
+    # the Gift Compass's arrow on the ground (js/ui/gifts.js): one straight (to the right), one slanting (up and
+    # right); turned by quarter turns only, so its pixels stay square, it points eight ways
+    'compass-arrow': (["...o.....", "...oLo...", "ooooLYo..", "oLLLLYYo.", "oYYYYYYYo", "oDDDDDYo.", "ooooDDo..", "...oDo...", "...o....."],
+                      pal(o='#1a1020', L='#fff1a0', Y='#ffd24a', D='#c8901a')),
+    'compass-arrow-d': (["..ooooooo", "..oLLLLYo", "...ooLYYo", "...oLYYDo", "..oLYDoDo", ".oLYDo.oo", "oLYDo....", "oYDo.....", "ooo......"],
+                        pal(o='#1a1020', L='#fff1a0', Y='#ffd24a', D='#c8901a')),
     'splat': (["..W..L...", "L.WWLW..W", ".WWWWWW..", "W.WLWWLW.", "..L..W..L"], pal(W='#ffffff', L='#cfe0f2')),
 }
 # gifts lying about the world, 10x10: the box's colour and its ribbon's

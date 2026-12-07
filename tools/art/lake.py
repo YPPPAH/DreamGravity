@@ -103,7 +103,7 @@ WEEDS = ((60, 150, 14), (106, 206, 16), (146, 216, 12), (258, 214, 14), (318, 20
 CLUMPS = ((64, 188, 4, True), (120, 222, 3, False), (36, 128, 3, True), (232, 226, 4, True), (290, 222, 3, False),
           (360, 166, 4, True), (366, 108, 3, False), (330, 64, 3, True), (200, 52, 3, False), (64, 72, 4, False))
 DUCKWEED = ((48, 176, 9), (138, 222, 7), (278, 220, 8), (356, 152, 8), (276, 58, 7), (80, 64, 7))
-NO_PLANTS = (160, 40, 240, 150)        # the pier's end, the boat and the float: kept clear
+NO_PLANTS = (END[0] - 14, 40, END[2] + 14, END[3] + 16)   # the pier's end, the boat and the float: kept clear (a fish's half length and more)
 # The lake's life (js/ui/lakelife.js): big lily pads a frog hops between (all year: x, y, size), and
 # where fish swim under the water: squares of SWIM_CELL of deep water clear of the pier and the boat.
 FROG_PADS = ((76, 148, 8.6), (102, 136, 8.0), (88, 118, 7.6), (324, 136, 8.6), (346, 152, 8.0), (318, 164, 7.6), (282, 178, 8.0))
@@ -216,7 +216,7 @@ def lily(g, cx, cy, flower, r=3.4):
 
 def clear_of_pier(x, y):
     x0, y0, x1, y1 = NO_PLANTS
-    return not (x0 <= x <= x1 and y0 <= y <= y1) and not (PIER[0] - 8 <= x <= PIER[1] + 8 and y <= PIER_FOOT)
+    return not (x0 <= x <= x1 and y0 <= y <= y1) and not (PIER[0] - 14 <= x <= PIER[1] + 14 and y <= PIER_FOOT)
 
 
 def weed_bed(g, cx, cy, wide, deep, seed, snow=False):

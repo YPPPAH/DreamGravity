@@ -8,7 +8,9 @@
 //
 // A player who holds the Gift Compass (a relic of the Event Shop, T.items.compass) has a gold arrow on the
 // ground round their feet, pointing to the nearest gift lying here; it goes when there is none, or when
-// they stand at it.
+// they stand at it, or when they turned it off (the Items tab; kept on this device).
+// The arrow is pixel art (assets/icon/compass-arrow[-d].png, tools/art/icons.py): straight or slanting,
+// turned by quarter turns only, so it points eight ways and its pixels stay square.
 import { eventAt, giftStanding, giftAt, slotsOf, GIFT_SCENES } from '../game/event.js';
 import { h, icon, num } from './dom.js';
 import { now } from './platform.js';
@@ -16,6 +18,15 @@ import { now } from './platform.js';
 const LOOK_MS = 30 * 1000;              // how often the shared slots are asked again while the player is in a place with gifts
 const NEEDLE_R = [16, 8];               // the compass arrow's way round the hero's feet (wide, and flatter, being on the ground)
 const NEEDLE_NEAR = 12;                 // nearer the gift than this, the arrow goes
+const COMPASS_KEY = 'dreamgravity.compass';
+
+/** Whether the Gift Compass's arrow is shown (on unless the player turned it off on this device). */
+export function compassOn() {
+    try { return localStorage.getItem(COMPASS_KEY) !== 'off'; } catch { return true; }
+}
+export function setCompassOn(on) {
+    try { localStorage.setItem(COMPASS_KEY, on ? 'on' : 'off'); } catch { /* (on again next time) */ }
+}
 
 /**
  * @param {object} o
@@ -59,7 +70,7 @@ export function createGifts({ ui, world, lobby }) {
         const w = world();
         const me = w.hero;
         let best = null, far = Infinity;
-        if (store.save?.items?.compass > 0) {
+        if (store.save?.items?.compass > 0 && compassOn()) {
             for (const g of lying) {
                 const d = Math.hypot(g.x - me.x, g.y - me.y);
                 if (d < far) { far = d; best = g; }
@@ -67,14 +78,21 @@ export function createGifts({ ui, world, lobby }) {
         }
         if (!best || far < NEEDLE_NEAR) { if (needle) needle.style.display = 'none'; return; }
         if (!needle?.isConnected) {
-            needle = h('span', { class: 'gift-needle', 'aria-hidden': 'true' }, h('span', { class: 'gift-needle-arrow' }));
+            needle = h('span', { class: 'gift-needle', 'aria-hidden': 'true' }, h('img', { class: 'gift-needle-arrow', alt: '', draggable: 'false' }));
             w.pin([me.x, me.y], needle);
         }
         needle.style.display = '';
-        const a = Math.atan2(best.y - me.y, best.x - me.x);
-        needle.style.setProperty('--x', (me.x + Math.cos(a) * NEEDLE_R[0]).toFixed(1));
-        needle.style.setProperty('--y', (me.y + 1 + Math.sin(a) * NEEDLE_R[1]).toFixed(1));
-        needle.firstChild.style.transform = `rotate(${a.toFixed(3)}rad)`;
+        // one of eight ways (k: eighths of a turn from the right, clockwise, the screen's y going down)
+        const k = ((Math.round(Math.atan2(best.y - me.y, best.x - me.x) / (Math.PI / 4)) % 8) + 8) % 8;
+        const a = k * Math.PI / 4;
+        needle.style.setProperty('--x', Math.round(me.x + Math.cos(a) * NEEDLE_R[0]));
+        needle.style.setProperty('--y', Math.round(me.y + 1 + Math.sin(a) * NEEDLE_R[1]));
+        needle.dataset.way = k;
+        const img = needle.firstChild;
+        const src = `assets/icon/compass-arrow${k % 2 ? '-d' : ''}.png`;
+        if (img.getAttribute('src') !== src) img.src = src;
+        // (the slanting picture points up and right, k = 7: a quarter turn more for each two eighths on)
+        img.style.transform = `rotate(${k % 2 ? ((k + 1) % 8) * 45 : k * 45}deg)`;
     }
 
     /** Asks the server where things stand. */

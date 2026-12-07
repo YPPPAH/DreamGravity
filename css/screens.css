@@ -685,3 +685,6 @@ button.unit { cursor: default; }
     .mr-line .fish-cards { gap: 3px; padding: 4px 0 8px; }
 }
 }
+.relic-switch { display: inline-flex; align-items: center; gap: 6px; }
+.relic-arrow { width: 18px; height: 18px; image-rendering: pixelated; }
+.relic-switch:not(.btn--go) .relic-arrow { filter: grayscale(1) brightness(.8); }

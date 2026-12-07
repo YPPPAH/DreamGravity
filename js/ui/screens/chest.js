@@ -1,4 +1,5 @@
 // The chest: the cards you own, your squad, and your items: packs waiting to be opened, and materials.
+import { compassOn, setCompassOn } from '../gifts.js';
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { uidOf, isMaxLevel, valueOf } from '../../game/cards.js';
@@ -45,8 +46,19 @@ function usables(ui) {
         ...ids.map((id) => {
             const def = T.items[id];
             const running = def.ms && boostOn(s, id, t);
-            // (a relic is kept: it works by itself, there is nothing to press)
-            if (def.relic) return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) }), h('span', { class: 'shop-tag' }, 'Kept'));
+            // (a relic is kept: it works by itself; the compass's arrow can be turned off and on)
+            if (def.relic) {
+                const sw = button('', () => { setCompassOn(!compassOn()); show(); }, { cls: 'relic-switch' });
+                const show = () => {
+                    sw.replaceChildren(h('img', { class: 'relic-arrow', src: 'assets/icon/compass-arrow.png', alt: '' }), compassOn() ? 'On' : 'Off');
+                    sw.classList.toggle('btn--go', compassOn());
+                    sw.setAttribute('aria-pressed', String(compassOn()));
+                    sw.title = compassOn() ? 'The arrow to the nearest gift is shown: tap to hide it' : 'The arrow to the nearest gift is hidden: tap to show it';
+                    sw.setAttribute('aria-label', `Gift Compass arrow: ${compassOn() ? 'on' : 'off'}`);
+                };
+                show();
+                return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) }), sw);
+            }
             return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}` }),
                 running ? h('span', { class: 'usable-left' }, `${duration(s.boosts[id].until - t)} left`) : null,
                 button(running ? 'Add time' : 'Use', () => {
