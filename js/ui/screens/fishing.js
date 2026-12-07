@@ -121,13 +121,21 @@ export function fishMasteryScreen(ui) {
     const levels = rewardLevels();
     const next = levels.find((lv) => lv > m.level);
     const pct = (x) => `${Math.round(x)}%`;
+    // where the player stands on the timeline; the tab opens scrolled to it (not when it is only drawn anew)
+    const you = h('div', { class: 'mr-you' }, h('span', { class: 'mr-dot' }), h('span', { class: 'mr-you-tag' }, icon('fxp', ''), ` You: Mastery ${num(m.level)}`));
+    if (tab === 'all') {
+        if (!allLive) requestAnimationFrame(() => you.isConnected && you.scrollIntoView({ block: 'center' }));
+        allLive++;
+    }
     const seg = (id, label) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'all' ? 'tackle/all' : 'tackle') }, label);
     return {
         el: h('section', { class: 'screen fishmastery' },
             h('div', { class: 'seg' }, seg('now', 'Mastery'), seg('all', 'All rewards')),
             tab === 'all'
-                // every level that brings something, in rows like the fish log's; those reached ticked
-                ? h('div', { class: 'mr-list' }, levels.map((lv) => masteryRow(lv, m.level)))
+                // every level that brings something, down a timeline: green up to the player, who is marked on it
+                ? h('div', { class: 'mr-line' }, levels.flatMap((lv, i) => [
+                    m.level >= (levels[i - 1] || 0) && m.level < lv ? you : null,
+                    masteryRow(lv, m.level)]), m.level >= levels[levels.length - 1] ? you : null)
                 : [
                     h('div', { class: 'panel mastery-top' },
                         h('span', { class: 'mastery-lv' }, h('small', null, 'Mastery'), h('b', null, num(m.level))),
@@ -140,8 +148,10 @@ export function fishMasteryScreen(ui) {
                     // the next level that brings something: all of it
                     next ? h('div', { class: 'mastery-next' }, masteryRow(next, m.level, 'Next')) : null,
                 ]),
+        unmount() { if (tab === 'all') allLive--; },
     };
 }
+let allLive = 0;               // (timeline screens on the page: one drawn anew while another shows does not scroll)
 
 /** The mastery levels that bring something: a reward (T.fishing.track), or a rod or bait sold from then on. */
 function rewardLevels() {
@@ -170,11 +180,13 @@ function masteryRow(lv, level, label = '') {
     const coins = T.fishing.track[lv]?.coins;
     const things = masteryThings(lv);
     return h('div', { class: `fish-row mr-row ${got ? 'is-got' : ''} ${things.length ? '' : 'is-coins'}`.trim(), data: { level: lv } },
+        h('span', { class: 'mr-dot' }),
+        h('div', { class: 'mr-body' },
         h('div', { class: 'fish-row-head' },
             h('span', { class: 'odds-tag fish-row-tag mr-tag' }, label ? `${label}: Mastery ${lv}` : `Mastery ${lv}`),
             coins ? h('span', { class: 'fish-set mr-coins' }, icon('coin', 'Coins'), ` ${num(coins)}`) : null,
             got ? h('b', { class: 'fish-set-tick' }, '✓') : null),
-        things.length ? h('div', { class: 'fish-cards' }, things) : null);
+        things.length ? h('div', { class: 'fish-cards' }, things) : null));
 }
 
 // ---------------------------------------------------------------- the fishing leaderboard

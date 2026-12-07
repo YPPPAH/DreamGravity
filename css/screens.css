@@ -572,7 +572,6 @@ button.unit { cursor: default; }
 .mastery-perk span { font: 700 14px/1 var(--read); color: var(--soft); }
 .mastery-next { margin-top: 6px; }
 /* a mastery level's row (the next, or all of them): like the fish log's, its cards in a strip; a pack stands as tall as a card */
-.mr-list { display: grid; gap: 4px; }
 .mr-row.is-got .fish-cards { opacity: .55; }
 .mr-tag { --c: #6ad85a; }
 .mr-pack { --u: 3px; position: relative; flex: none; display: grid; justify-items: center; align-content: start; gap: 6px; width: calc(56 * var(--u)); scroll-snap-align: start; }
@@ -660,3 +659,29 @@ button.unit { cursor: default; }
 .mail-when { margin-left: auto; font: 600 13px/1 var(--read); color: var(--soft); }
 .mail-none { text-align: center; }
 .mail .reward { font-family: var(--read); font-weight: 800; }
+/* the mastery timeline: a rail down the left, a dot for each level (filled once reached), green up to the player */
+.mr-dot { display: none; }
+.mr-line { display: grid; padding: 6px 0 10px; }
+.mr-line .mr-row, .mr-you { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 6px; margin: 0; padding-bottom: 14px; }
+.mr-line .mr-row::before, .mr-you::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 4px; background: #3d4a44; }
+.mr-line .mr-row.is-got::before { background: #6ad85a; }
+.mr-you::before { background: linear-gradient(#6ad85a 0 50%, #3d4a44 50%); }
+.mr-line > :first-child::before { top: 14px; }
+.mr-line > :last-child::before { bottom: auto; height: 14px; }
+.mr-line .mr-dot { position: relative; z-index: 1; display: block; justify-self: center; width: 18px; height: 18px; margin-top: 5px; border-radius: 50%; background: #13261a; box-shadow: 0 0 0 3px #3d4a44; }
+.mr-line .mr-row.is-got .mr-dot { background: #6ad85a; box-shadow: 0 0 0 3px #2f6a2a; }
+.mr-you .mr-dot { display: block; position: relative; z-index: 1; justify-self: center; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; background: #ffd24a; box-shadow: 0 0 0 3px #1a1020, 0 0 10px #ffd24a; }
+.mr-you-tag { align-self: center; justify-self: start; padding: 5px 10px; background: #1a1020; box-shadow: 0 0 0 2px #ffd24a; color: #ffe79a; font: 800 15px/1 var(--read); }
+.mr-you-tag .ico { height: 16px; vertical-align: -3px; }
+.mr-line .mr-body .fish-row-head { margin-top: 2px; }
+/* on a phone the rail is slimmer and nearer the edge, and the cards closer, so three cards still fit on a line
+   (a card's size snaps to whole screen dots: it cannot be made a little smaller) */
+@media (max-width: 719px) {
+    .mr-line { margin-left: -6px; }
+    .mr-line .mr-row, .mr-you { grid-template-columns: 16px minmax(0, 1fr); column-gap: 4px; }
+    .mr-line .mr-row::before, .mr-you::before { left: 6px; }
+    .mr-line .mr-dot { width: 14px; height: 14px; margin-top: 7px; }
+    .mr-you .mr-dot { width: 18px; height: 18px; margin-top: 5px; }
+    .mr-line .fish-cards { gap: 3px; padding: 4px 0 8px; }
+}
+}

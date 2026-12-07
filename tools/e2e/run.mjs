@@ -1328,9 +1328,9 @@ async function walk(name) {
         check(/^\d+$/.test(mastery.lv || '') && mastery.perks === 2 && mastery.next >= 1, `the fishing mastery should show its level, what it gives and all of the next reward (${JSON.stringify(mastery)})`);
         await shot('lake-mastery');
         await page.locator('.fishmastery .seg-b', { hasText: 'All rewards' }).click();
-        await page.waitForSelector('.mr-list .mr-row', { timeout: 3000 }).catch(() => {});
-        const rewards = await page.evaluate(() => [...document.querySelectorAll('.mr-list .mr-row')].map((r) => Number(r.dataset.level)));
-        check(rewards.length >= 10 && rewards.join() === [...rewards].sort((a, b) => a - b).join() && rewards.includes(5) && rewards.includes(50), `every mastery reward should be listed by level (${rewards})`);
+        await page.waitForSelector('.mr-line .mr-row', { timeout: 3000 }).catch(() => {});
+        const rewards = await page.evaluate(() => [...document.querySelectorAll('.mr-line .mr-row')].map((r) => Number(r.dataset.level)));
+        check(rewards.length >= 10 && rewards.join() === [...rewards].sort((a, b) => a - b).join() && rewards.includes(5) && rewards.includes(50) && await page.locator('.mr-line .mr-you').count() === 1, `every mastery reward should be on the timeline by level, the player marked on it (${rewards})`);
         await shot('lake-mastery-rewards');
         // the leaderboard right of the shop: three tabs, and a guest is told it is not on it
         await go('fishboard');
