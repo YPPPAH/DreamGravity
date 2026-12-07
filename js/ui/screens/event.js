@@ -64,14 +64,15 @@ export function eventScreen(ui) {
         let btn;
         if (worn || left <= 0) btn = button(worn ? 'Worn' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
         // (on the day's deal, the old price is struck out inside the button, by the new)
-        else btn = button(sale ? [h('s', { class: 'event-was' }, cur(item.price)), ' ', ...cur(price)] : cur(price), () => buy(item),
+        // (and what is left of a limited thing, right of the price)
+        else btn = button([h('span', { class: 'event-price' }, ...(sale ? [h('s', { class: 'event-was' }, cur(item.price)), ' '] : []), ...cur(price)),
+            item.limit != null ? h('small', { class: 'event-left' }, `${left} left`) : null], () => buy(item),
             { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(price - have)} short` : `Buy: ${itemName(item, ev)}` });
         const gone = left <= 0;
         return h('div', { class: `offer event-offer ${big ? 'event-offer--deal' : ''} ${gone ? 'is-gone' : ''}`.replace(/\s+/g, ' ').trim(), data: { item: item.id } },
             // a tag on the corner: sold out (when nothing is left, even on the day's deal), else the deal's discount
             gone ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : sale ? h('span', { class: 'event-tag event-sale', title: 'Today\'s deal' }, h('small', null, 'Daily deal'), `−${100 - ev.dealPct}%`) : null,
-            // how many are left (a thing with a limit): a badge on the picture's corner
-            h('div', { class: 'event-pic' }, itemPic(item, s), item.limit != null && !gone ? h('span', { class: 'event-left', title: `${left} left for you this event` }, `${left} left`) : null),
+            h('div', { class: 'event-pic' }, itemPic(item, s)),
             h('h3', { class: 'head head--small offer-name' }, itemName(item, ev)),
             btn);
     };

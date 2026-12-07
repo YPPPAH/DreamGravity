@@ -41,8 +41,8 @@ function usables(ui) {
     const t = now();
     // things to use, and bait for the Lake: each a card with how many, what can be done with it under it
     const cell = (data, card, ...under) => h('div', { class: 'usable', data }, card, h('div', { class: 'usable-under' }, ...under));
-    return h('div', { class: 'grid usables' },
-        ids.map((id) => {
+    return [
+        ...ids.map((id) => {
             const def = T.items[id];
             const running = def.ms && boostOn(s, id, t);
             return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}` }),
@@ -57,7 +57,8 @@ function usables(ui) {
             const using = s.fishing.use === id;
             return cell({ bait: id }, gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: `x${num(s.fishing.bait[id])}` }),
                 using ? h('span', { class: 'shop-tag' }, 'In use') : button('Use', () => { if (ui.act({ type: 'setBait', bait: id })) ui.toast(`${b.name} on the hook.`); }, { cls: 'btn--go' }));
-        }));
+        }),
+    ];
 }
 
 /**
@@ -83,9 +84,9 @@ function itemsView(ui) {
         type: 'button', class: `held-pack held-mat ${cards.length > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, uidOf(cards[0])),
         'aria-label': `${CARDS[id].name}, ${CARDS[id].kind === 'fish' ? 'a fish' : 'a material'}, ${cards.length} held`,
     }, h('span', { class: 'held-card' }, cardEl(cards[0])), h('span', { class: 'held-n' }, `x${cards.length}`), h('span', { class: 'held-name' }, CARDS[id].name));
+    // one grid, every card in it the same size: five across where there is room
     return h('div', { class: 'items' },
-        held.length || stacks.size ? h('div', { class: 'held' }, held.map(packCell), [...stacks].map(matCell)) : null,
-        use);
+        h('div', { class: 'held' }, held.map(packCell), [...stacks].map(matCell), use || []));
 }
 
 export function chestScreen(ui) {

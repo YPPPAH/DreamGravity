@@ -28,19 +28,26 @@
 .odds-list strong { font-family: var(--pixel); font-size: 16px; min-width: 52px; }
 .odds-tag { min-width: 96px; padding: 1px 8px 2px; background: var(--c); color: #1a1020; font-family: var(--read); font-weight: 700; font-size: 13px; text-align: center; box-shadow: 0 0 0 2px var(--line); }
 .odds-extra { margin-top: 4px; padding-top: 8px; border-top: 2px dashed var(--panel-hi); }
-.held { --u: 1.25px; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(100px, calc(56 * var(--uu) + 22px)), 1fr)); gap: 18px 10px; padding: 10px 6px 14px; }
+/* The Items tab: packs, materials, things to use and bait in one grid, every card the same size: exactly five
+   across (three on a narrow phone), the card's art pixel worked out from the room there is (the tab is a container). */
+.items { container-type: inline-size; }
+.held { --cols: 3; --held-u: clamp(1.5px, calc((100cqw - 4px - (var(--cols) - 1) * 6px) / var(--cols) / 62), 4px);
+    --hf-big: calc(var(--held-u) * 6.3); --hf-name: calc(var(--held-u) * 4.3); --hf-bar: calc(var(--held-u) * 4); --hf-small: calc(var(--held-u) * 4); --hf-meta: calc(var(--held-u) * 3.4); --hf-tag: calc(var(--held-u) * 3.4);
+    --u: var(--held-u); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 18px 6px; padding: 10px 2px 14px; }
+@container (min-width: 480px) { .held { --cols: 5; } }
+.held .card { --u: var(--held-u); --f-big: var(--hf-big); --f-name: var(--hf-name); --f-bar: var(--hf-bar); --f-small: var(--hf-small); --f-meta: var(--hf-meta); --f-tag: var(--hf-tag); }
 .held-pack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--plain); }
 .held-name { font-family: var(--read); font-weight: 600; font-size: 13px; text-align: center; line-height: 1.2; }
 /* a pack is as tall as a material's card beside it (its picture is 40 x 52, a card 56 x 78), level with it */
 .held-pack .pack-img { width: calc(60 * var(--uu)); height: calc(78 * var(--uu)); margin-top: calc(7px + var(--uu)); }
 /* a stack of one material: its card at a pack's size, with the edges of more cards under it */
-.held-card { --u: 1.25px; position: relative; display: block; width: calc(56 * var(--uu) + 10px); height: calc(78 * var(--uu) + 7px); isolation: isolate; }
-.held-card .card { --u: 1.25px; --f-big: 9px; --f-name: 8px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; position: absolute; left: 5px; top: 7px; z-index: 1; pointer-events: none; }
+.held-card { --u: var(--held-u); position: relative; display: block; width: calc(56 * var(--uu) + 10px); height: calc(78 * var(--uu) + 7px); isolation: isolate; }
+.held-card .card { position: absolute; left: 5px; top: 7px; z-index: 1; pointer-events: none; }
 .held-mat.is-stack .held-card::before, .held-mat.is-stack .held-card::after { content: ''; position: absolute; left: 5px; top: 7px; width: calc(56 * var(--uu)); height: calc(78 * var(--uu)); background: #2a2032; border: 2px solid #0d0f1f; }
 .held-mat.is-stack .held-card::before { transform: translate(6px, -5px); }
 .held-mat.is-stack .held-card::after { transform: translate(3px, -2.5px); }
 .held-pack:hover .held-card .card, .held-pack:focus-visible .held-card .card { transform: translateY(-3px); }
-.held-n { position: absolute; left: calc(50% + 32px); top: -6px; padding: 0 4px; background: var(--line); color: var(--gold); font-family: var(--read); font-weight: 700; font-size: 13px; }
+.held-n { position: absolute; left: calc(50% + 24 * var(--uu)); top: -6px; padding: 0 4px; background: var(--line); color: var(--gold); font-family: var(--read); font-weight: 700; font-size: 13px; }
 .win-pack { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
 
 /* ---------------------------------------------------------------- cards */
@@ -501,7 +508,9 @@ button.unit { cursor: default; }
 .event-hat .heropic { --s: 5; }
 .event-was { font: 700 13px/1 var(--read); opacity: .65; margin-right: 2px; }
 .event-was .ico { height: 12px; vertical-align: -1px; }
-.event-left { position: absolute; left: 0; bottom: 0; padding: 3px 6px; background: #0d0f1f; color: var(--gold); font: 700 12px/1 var(--read); box-shadow: 0 0 0 2px var(--gold); }
+.event-offer .offer-buy { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.event-price { display: inline-flex; align-items: center; gap: 4px; }
+.event-left { font: 700 12px/1 var(--read); letter-spacing: 0; text-transform: none; opacity: .85; padding-left: 8px; border-left: 2px solid rgba(255, 255, 255, .35); }
 .event-tag { position: absolute; z-index: 1; top: -8px; right: -8px; color: #fff; font: 700 14px/1 var(--read); padding: 5px 6px; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
 .event-sale { background: #d8262e; display: grid; justify-items: center; gap: 2px; padding: 4px 7px 5px; font-size: 16px; }
 .event-sale small { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }      /* "DAILY DEAL" over the discount */

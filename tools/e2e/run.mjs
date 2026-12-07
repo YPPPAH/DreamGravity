@@ -1272,6 +1272,8 @@ async function walk(name) {
         const shopBait = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.bait}:${!!r.querySelector('.card .card-frame')}`));
         check(shopBait.join() === 'worms:true,corn:true,shrimp:true,lure:true', `the shop should sell four baits, each a card (${shopBait})`);
         check(await page.locator('.fishshop p').count() === 0, 'and say nothing under them');
+        const shut = await page.evaluate(() => ['shrimp', 'lure'].map((b) => document.querySelector(`.shop-cell[data-bait="${b}"].is-shut .shop-tag`)?.textContent).join());
+        check(shut === 'Bamboo Rod,Carbon Rod', `Shrimp should need the Bamboo Rod and the Golden Lure the Carbon Rod (${shut})`);
         await shot('lake-shop');
         await page.locator('.shop-cell[data-bait="worms"] .btn').first().click();
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));

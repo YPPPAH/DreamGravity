@@ -57,6 +57,9 @@ SEVEN = {
     # the player's own XP: the XP star in blue (the golden one is a card's XP)
     'pxp': (["...o...", "..obo..", "oobbboo", "obWbbdo", ".obbdo.", "obboddo", "ooo.ooo"],
             pal(o=O, b='#5fb4ff', d='#2f7fd0', W='#ffffff')),
+    # fishing mastery XP: the XP star in green
+    'fxp': (["...o...", "..ogo..", "oogggoo", "ogWggdo", ".oggdo.", "oggoddo", "ooo.ooo"],
+            pal(o=O, g='#6ad85a', d='#2f9a3a', W='#e8ffd8')),
     # a perfect card, as shown over a player's head in the outpost: the XP star, but white-hot
     'star': (["...o...", "..oWo..", "ooWWWoo", "oWWWWyo", ".oWWyo.", "oWWoyyo", "ooo.ooo"],
              pal(o=O, W='#ffffff', y='#ffd24a')),

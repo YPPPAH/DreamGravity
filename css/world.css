@@ -391,9 +391,9 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .lf-pop-new { padding: 1px 6px; background: #ffd24a; color: #1d1a2a; font: 700 10px/1.2 var(--pixel); box-shadow: 0 0 0 1px #0d0f1f; }
 .lf-pop-what { position: relative; display: block; }
 /* the mastery a catch gave: a green star with the number in it, over the card's top right corner */
-.lf-star { position: absolute; right: -16px; top: -16px; width: 46px; height: 46px; display: grid; place-items: center; filter: drop-shadow(0 0 0 #0d0f1f) drop-shadow(2px 0 0 #0d0f1f) drop-shadow(-2px 0 0 #0d0f1f) drop-shadow(0 2px 0 #0d0f1f) drop-shadow(0 -2px 0 #0d0f1f); animation: lf-star .6s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
-.lf-star::before { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, #8af07a, #2f9a3a 70%); clip-path: polygon(50% 0, 62% 34%, 98% 36%, 70% 58%, 80% 94%, 50% 73%, 20% 94%, 30% 58%, 2% 36%, 38% 34%); }
-.lf-star b { position: relative; font: 700 12px/1 var(--pixel); color: #fff; text-shadow: 1px 1px 0 #0d0f1f, -1px 1px 0 #0d0f1f, 1px -1px 0 #0d0f1f, -1px -1px 0 #0d0f1f; margin-top: 4px; }
+.lf-star { position: absolute; right: -12px; top: -12px; display: inline-flex; align-items: center; gap: 3px; padding: 4px 7px 4px 5px; background: #0d0f1f; box-shadow: 0 0 0 2px #6ad85a; animation: lf-star .6s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.lf-star .ico { height: 21px; }
+.lf-star b { font: 700 14px/1 var(--pixel); color: #8af07a; }
 @keyframes lf-star { from { transform: scale(0) rotate(-40deg); } }
 .lf-pop.is-going { opacity: 0; transform: translate(-50%, -80%); transition: opacity .6s, transform .6s; }
 @keyframes lf-pop { from { transform: translate(-50%, -20%) scale(.3); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }

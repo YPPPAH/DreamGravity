@@ -4,7 +4,7 @@
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { masteryInfo, FISH_IDS, rodOf, baitOf, ROD_IDS, perksOf } from '../../game/fishing.js';
+import { masteryInfo, FISH_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf } from '../../game/fishing.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, num } from '../dom.js';
 import { packImg } from './packs.js';
@@ -30,6 +30,12 @@ export function fishShopScreen(ui) {
     const baitCard = (id) => {
         const b = T.fishing.bait[id];
         const held = s.fishing.bait[id] || 0;
+        // (a bait that needs a better rod than the one owned: shut, the rod named)
+        if (!baitOpen(s, id)) {
+            return h('div', { data: { bait: id }, class: 'shop-cell is-shut' }, item(
+                gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`] }),
+                h('span', { class: 'shop-tag shop-tag--shut' }, T.fishing.rods[b.rod].name)));
+        }
         return h('div', { data: { bait: id }, class: `shop-cell ${baitOf(s) === id ? 'is-on' : ''}`.trim() }, item(
             gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: held ? `x${num(held)}` : '' }),
             button(coins(b.price), () => buy({ type: 'buyBait', bait: id, n: 1 }, `${b.name} +1`), { cls: 'btn--go', disabled: s.coins < b.price }),

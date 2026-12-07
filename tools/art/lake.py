@@ -604,7 +604,7 @@ def rod_held(snow=False, kind='wooden'):
     up over their head and reaches out over the water, its tip bowed a little by the line to the float."""
     im = Img(48, 44)
     shaft, grip, tip = RODS[kind]
-    at = lambda t: (round(26 - 14 * t), round(30 - 29 * t + 3 * t * t))
+    at = lambda t: (round(27 - 15 * t), round(38 - 37 * t + 3 * t * t))       # (from the hero's head, where the hands hold it in front)
     pts = []
     for k in range(121):
         p = at(k / 120)
