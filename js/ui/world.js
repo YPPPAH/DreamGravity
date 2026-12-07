@@ -386,6 +386,8 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         const a = others.get(key)?.actor;
         if (!a || !MOMENTS[what]) return;
         a.said.replaceChildren(icon(MOMENTS[what], ''));
+        a.said.classList.remove('nametag-said--chat');
+        a.tag.classList.remove('is-saying');
         a.said.hidden = false;
         a.said.classList.remove('is-on');
         void a.said.offsetWidth;
@@ -400,12 +402,13 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         if (!a) return;
         a.said.replaceChildren(h('span', { class: 'said-text' }, text));        // (text, never markup)
         a.said.classList.add('nametag-said--chat');
+        a.tag.classList.add('is-saying');           // (the hero's own shows too when nobody else is here)
         a.said.hidden = false;
         a.said.classList.remove('is-on');
         void a.said.offsetWidth;
         a.said.classList.add('is-on');
         clearTimeout(a.saidTimer);
-        a.saidTimer = setTimeout(() => { a.said.hidden = true; a.said.classList.remove('nametag-said--chat'); }, SAY_MS);
+        a.saidTimer = setTimeout(() => { a.said.hidden = true; a.said.classList.remove('nametag-said--chat'); a.tag.classList.remove('is-saying'); }, SAY_MS);
     }
 
     // A tab that was out of sight draws nothing meanwhile: back on screen, everybody is where they have got to.

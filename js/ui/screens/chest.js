@@ -103,8 +103,10 @@ function usables(ui) {
                 return tagged({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) }), sw);
             }
             // (no button under it: pressed, the card opens what it does, and the button to use it is there)
-            return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}`, onClick: () => openItem(ui, id) }),
-                running ? h('span', { class: 'usable-left' }, `${duration(s.boosts[id].until - t)} left`) : null);
+            // (nothing under it either: while one runs, the time left is a tag on its corner)
+            return h('div', { class: 'usable usable--tagged', data: { item: id } },
+                gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}`, onClick: () => openItem(ui, id) }),
+                running ? h('span', { class: 'usable-tag is-on usable-tag--time', title: 'Time left' }, duration(s.boosts[id].until - t)) : null);
         })() })),
         ...baits.map((id) => ({ kind: 'bait', name: T.fishing.bait[id].name, rarity: T.fishing.bait[id].rarity, n: s.fishing.bait[id], el: (() => {
             const b = T.fishing.bait[id];

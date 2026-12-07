@@ -69,9 +69,9 @@ async function walk(name) {
     await shot('world-new');
 
     // ---- the tutorial: a new player gets a box, step by step, with an arrow over the place; Skip ends it
-    check(await page.locator('.guide').isVisible() && /welcome/i.test(await page.locator('.guide').innerText()), 'a new player should get the tutorial');
+    check(await page.locator('.guide').isVisible() && /open a pack/i.test(await page.locator('.guide').innerText()) && await page.locator('.world .guide-arrow').count() === 1, 'a new player should get the tutorial, its first step pointing at the Chest');
     await page.locator('.guide-next').click();
-    check(await page.locator('.world .guide-arrow').count() === 1 && /chest/i.test(await page.locator('.guide').innerText()), 'its next step should point at the Chest');
+    check(await page.locator('.world .guide-arrow').count() === 1 && /cave/i.test(await page.locator('.guide').innerText()), 'its next step should point at the Cave');
     await shot('guide');
     await page.locator('.guide-skip').click();
     check(await page.locator('.guide').isHidden() && await page.evaluate(() => localStorage.getItem('dreamgravity.guide')) === 'done', 'Skip should end it for good');
@@ -1000,7 +1000,7 @@ async function walk(name) {
         await menu('chest');
         await tab('Items');
         // a boost has no button under it: pressed, it opens what it does, with the Use button there
-        check(await page.locator('.usable[data-item="fury"] .usable-under button').count() === 0, 'no Use button under a boost');
+        check(await page.locator('.usable[data-item="fury"] .usable-under').count() === 0, 'nothing under a boost (no button, no empty space)');
         await page.locator('.usable[data-item="fury"] .card').click();
         await page.waitForSelector('.detail .item-use');
         check((await page.locator('.detail .detail-text').innerText()).includes('harder'), 'its details say what it does');
@@ -1722,6 +1722,7 @@ async function lobbyWalk() {
     await ana.page.keyboard.press('Enter');
     const heard = await ben.page.waitForSelector('.chat-n:not([hidden])', { timeout: 4000 }).then(() => true, () => false);
     check(heard, 'a chat line should reach the other player, marked on the chat button');
+    check(await ana.page.locator('.nametag--me .nametag-said--chat').isVisible(), 'the speaker should see their own line as a blob over their head');
     check(await ben.page.locator('.nametag--other .said-text').isVisible() && await ben.page.locator('.nametag--other .said-text').innerText().catch(() => '') === 'hello <b>ben</b>', 'and show over the speaker\'s head, as text');
     await ben.page.locator('.chat-btn').click();
     check((await ben.page.locator('.chat-line').last().innerText()).endsWith('hello <b>ben</b>'), 'the line should be in the panel, as text');

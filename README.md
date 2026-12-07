@@ -31,7 +31,7 @@ second time and the character runs. A tap on the ground just walks there. The me
 Escape and the browser's own Back all return to the world.
 
 A new player (level 3 or under) gets a short tutorial: a box at the bottom of the Outpost and an
-arrow over the place it is about (the Chest, the Farm, the Shop, the map), moved on by going in or by
+arrow over the place it is about (the Chest, the Cave, the Farm, the signpost, the Shop, the campfire), moved on by going in or by
 Next. Skip ends it; Settings shows it again (`js/ui/guide.js`, remembered on the device). The
 right-click menu is off over the game, but not in text boxes.
 
@@ -222,8 +222,9 @@ player's record in the live channel says which of the two they are in (`s`, abse
   opened one, a star for a perfect card, a crown for a boss beaten for the first time. A count in the
   corner ("3 here") shows while somebody else is there.
 - **Chat.** The button at the bottom left opens it: one line of 120 letters at most, one every 1.5 s,
-  to everybody online wherever they are, and over the speaker's head to those in the same place.
-  Nothing is kept: who comes later does not see it. A line is shown as text, and its name is the one
+  to everybody online wherever they are, and as a blob over the speaker's head for a few seconds
+  (your own too). The panel keeps the lines heard while the game is open; a reload empties it.
+  Nothing is kept on the server: who comes later does not see it. A line is shown as text, and its name is the one
   the speaker's presence record gives (`chat` in `js/ui/lobby.js`, the panel `js/ui/chat.js`).
 - **Your name and cloak.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
   and six cloak colours (`assets/world/hero-<colour>.png`). Until you choose, you are an animal and

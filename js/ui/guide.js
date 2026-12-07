@@ -3,19 +3,18 @@
 // ends it. It is shown only to a player of a low level who has not finished or skipped it on this device,
 // and only in the Outpost (elsewhere it waits). Settings can start it again.
 import { h, button } from './dom.js';
-import { T } from '../data/tuning.js';
 import { playerLevel } from '../game/player.js';
 
 const KEY = 'dreamgravity.guide';            // 'done' once finished or skipped
 const NEW_UP_TO = 3;                         // shown to players up to this level
 
 const STEPS = [
-    { title: 'Welcome!', text: 'Tap the ground to walk. Tap a place to go in.' },
-    { place: 'chest', title: 'Chest', text: 'Your cards, squad and packs. Open your first pack here.' },
-    { place: 'farm', title: 'Farm', text: 'Your squad fights here for coins and XP, even while you are away.' },
+    { place: 'chest', title: 'Open a pack', text: 'Tap a place to walk there. Your first pack is in the Chest: open it.' },
+    { place: 'cave', title: 'Cave', text: 'Fights you play yourself. Each win opens the next stage.' },
+    { place: 'farm', title: 'Farm', text: 'Your squad fights here by itself: coins and XP, even while you are away.' },
+    { place: 'trips', title: 'Expeditions', text: 'Send cards away for a while. They come back with loot.' },
     { place: 'shop', title: 'Shop', text: 'More packs, for coins.' },
-    { place: 'map', title: 'World map', text: 'Other places: the Plaza, and more as you level up.' },
-    { title: 'Levels', text: () => `Your level opens new places: the Forest at ${T.player.unlocks.forest}, the Lake at ${T.player.unlocks.lake}.` },
+    { place: 'map', title: 'Campfire', text: 'The world map: the Plaza now, more places as your level grows.' },
 ];
 
 const isDone = () => { try { return localStorage.getItem(KEY) === 'done'; } catch { return false; } };
@@ -52,12 +51,12 @@ export function createGuide({ world, scene, places, save }) {
             STEPS.map((_, i) => h('i', { class: i === step ? 'is-on' : i < step ? 'is-past' : '' })));
         el.replaceChildren(
             h('div', { class: 'guide-head' }, h('b', null, s.title), dots),
-            h('p', { class: 'guide-text' }, typeof s.text === 'function' ? s.text() : s.text),
+            h('p', { class: 'guide-text' }, s.text),
             h('div', { class: 'guide-row' },
                 button('Skip', () => end(), { cls: 'guide-skip' }),
                 button(step === STEPS.length - 1 ? 'Done' : 'Next', () => next(), { cls: 'btn--go guide-next' })));
         const p = s.place && places()[s.place];
-        if (p?.label) unpin = world().pin([p.label[0], p.label[1] - 24], h('span', { class: 'guide-arrow', 'aria-hidden': 'true' }));
+        if (p?.label) unpin = world().pin([p.label[0], p.label[1] - 26], h('span', { class: 'guide-arrow', 'aria-hidden': 'true' }, h('i')));
     }
 
     place();

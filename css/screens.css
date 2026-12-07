@@ -528,6 +528,7 @@ button.unit { cursor: default; }
 .usable-tag { position: absolute; z-index: 1; top: -8px; right: -8px; min-width: 40px; min-height: 26px; padding: 4px 7px; border: 0; cursor: pointer;
     background: #4a4f66; color: #e6e8f2; font: 700 12px/1 var(--read); text-transform: uppercase; letter-spacing: .04em; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
 .usable-tag.is-on { background: #3f9a4a; color: #fff; }
+.usable-tag--time { cursor: default; pointer-events: none; }
 .usable-tag:hover, .usable-tag:focus-visible { filter: brightness(1.15); outline: 2px solid #ffd24a; outline-offset: 1px; }
 .pick .grid { max-height: 60vh; overflow: auto; }
 /* a letter */
