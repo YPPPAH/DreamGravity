@@ -1201,7 +1201,7 @@ async function walk(name) {
         await page.waitForSelector('.world-ground[src^="assets/lake/ground"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Lake should take the player there'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
         const lake = await page.evaluate(() => ({ scene: window.__dg.ui.scene, places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort(), broken: [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')) }));
-        check(lake.scene === 'lake' && ['chest', 'fishlog', 'fishshop', 'map', 'rod', 'tackle'].every((id) => lake.places.includes(id)) && !lake.broken.length, `the Lake should have its rod, fish log, shop, chest and way out, every picture loaded (${JSON.stringify(lake)})`);
+        check(lake.scene === 'lake' && ['chest', 'fishlog', 'fishshop', 'fishboard', 'map', 'rod', 'tackle'].every((id) => lake.places.includes(id)) && !lake.broken.length, `the Lake should have its rod, fish log, shop, chest and way out, every picture loaded (${JSON.stringify(lake)})`);
         await shot('lake');
         // at the rod: its buttons come up on the pier, and no menu opens
         const toRod = async () => {
@@ -1315,6 +1315,12 @@ async function walk(name) {
         check(rewards.length >= 10 && rewards.join() === [...rewards].sort((a, b) => a - b).join() && rewards.includes(5) && rewards.includes(50), `every mastery reward should be listed by level (${rewards})`);
         await shot('lake-mastery-rewards');
         await page.locator('.mastery-rewards').getByRole('button', { name: 'Close' }).click();
+        // the leaderboard right of the shop: three tabs, and a guest is told it is not on it
+        await go('fishboard');
+        await page.waitForSelector('.fb-you, .fb-wait:not(:has-text("Loading"))', { timeout: 5000 }).catch(() => {});
+        const fb = await page.evaluate(() => ({ tabs: [...document.querySelectorAll('.fishboard .seg-b')].map((b) => b.textContent).join(), guest: !!document.querySelector('.fb-guest'), prize: !!document.querySelector('.fb-prize .pack-img, .fb-prize img') }));
+        check(fb.tabs === 'Best catch,Most fish,Mastery' && fb.guest && fb.prize, `the fishing leaderboard should have three tabs, its prize, and tell a guest it is not on it (${JSON.stringify(fb)})`);
+        await shot('lake-board');
         // the chest's Items: no selling there any more
         await page.evaluate(() => window.__dg.ui.go('chest/items'));
         await page.waitForSelector('.items, .chest .panel', { timeout: 3000 }).catch(() => {});

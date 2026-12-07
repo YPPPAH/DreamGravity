@@ -1,7 +1,7 @@
 // Fishing at the Lake: what a cast hooks, how hard the needle game is for it, and fishing mastery.
 // Pure: the same on the page and the server. The moves are in js/game/ops.js (fishCast, fishReel,
 // fishAuto, sellFish); the numbers in js/data/tuning.js (T.fishing).
-import { T } from '../data/tuning.js';
+import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 
@@ -45,6 +45,34 @@ export const baitOf = (save) => { const b = save?.fishing?.use; return b && T.fi
 /** The perks of a mastery level: rarer things x`rare`, the zone + `zone` points of %. */
 /** Whether a save's fishing mastery lets it buy a bait (some bait needs a level: T.fishing.bait[...].mastery). */
 export const baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
+
+/**
+ * What a save stands on the fishing leaderboard with: `best` the order of the rarest rarity of fish it
+ * ever caught (-1: none yet) and `bestFish` that fish, `fish` how many fish it caught in all, `xp` its mastery XP.
+ */
+export function boardStats(save) {
+    let best = -1, bestFish = null, fish = 0;
+    for (const id of FISH_IDS) {
+        const n = save.index?.[id]?.n || 0;
+        if (!n) continue;
+        fish += n;
+        const order = RARITY[CARDS[id].rarity].order;
+        if (order >= best) { best = order; bestFish = id; }
+    }
+    return { best, bestFish, fish, xp: save.fishing?.xp || 0 };
+}
+
+/**
+ * The leaderboard's tabs, each an order of its rows ({ user, best, fish, xp }), the first first: the
+ * rarest best catch, the most fish caught, the most mastery XP; even, by the next thing, then by account
+ * (as tools/supabase/schema.sql orders them).
+ */
+const byUser = (a, b) => (a.user < b.user ? -1 : a.user > b.user ? 1 : 0);
+export const BOARDS = {
+    best: (a, b) => b.best - a.best || b.fish - a.fish || byUser(a, b),
+    most: (a, b) => b.fish - a.fish || b.best - a.best || byUser(a, b),
+    mastery: (a, b) => b.xp - a.xp || b.fish - a.fish || byUser(a, b),
+};
 
 export const perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
 

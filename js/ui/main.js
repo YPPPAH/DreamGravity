@@ -396,6 +396,11 @@ function start(save, backend) {
                         h('p', { class: 'reward' }, packImg(l.pack, 'loot-pack'), ' ', icon('coin', 'Coins'), ` +${num(l.coins)}`,
                             l.flakes ? [' ', icon('flake', ''), ` +${num(l.flakes)}`] : null,
                             ...(l.cards || []).filter((id) => CARDS[id]).map((id) => pix(`assets/art/${id}.png`, CARDS[id].name, 'loot-art'))))
+                : l.kind === 'boardWon'
+                    // first on a tab of the fishing leaderboard when the day changed (server/play.js): its prize
+                    ? h('div', { class: 'letter-line' },
+                        h('p', { class: 'plain' }, `#1 on the fishing leaderboard (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
+                        h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('coin', 'Coins'), ` +${num(l.coins)}`))
                     : null)),
             button('Thanks', () => close(), { cls: 'btn--go' })),
         { cls: 'sheet--small', onClose: () => { lettersOpen = false; store.dispatch({ type: 'readLetters' }); } });

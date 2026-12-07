@@ -1,7 +1,7 @@
 // Fishing at the Lake: what a cast hooks, the reel, the rod that fishes by itself, mastery and its track.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { T } from '../js/data/tuning.js';
+import { T, RARITY } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { coinsOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
@@ -124,10 +124,10 @@ test('a version 16 save: starts fishing from nothing; a broken fishing record is
     delete v16.fishing;
     const up = migrate(JSON.stringify(v16));
     assert.equal(up.v, SAVE_VERSION);
-    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [] });
+    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [] });
     const odd = structuredClone(up);
     odd.fishing = { xp: -4, casts: 2.5, pending: { no: 1, at: 5, catch: { kind: 'card', id: 'nope', rarity: 'x' } }, lastCast: 'x' };
-    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, rod: 'wooden', bait: {}, sets: [], use: null });
+    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, rod: 'wooden', bait: {}, sets: [], boardDay: '', won: [], use: null });
 });
 
 test('the fishing shop: rods by mastery and coins, bait used up by casts and making rare fish likelier', () => {
@@ -215,4 +215,59 @@ test('every fish of a rarity caught: its reward, once, on the catch that makes i
     const s2 = structuredClone(s);
     delete s2.index[common[1]];
     assert.equal(land(s2, common[0], 503).result.set, undefined);
+});
+
+test('the fishing leaderboard: confirmed players only, three tabs; the first of each gets a prize at the day\'s change, once', async () => {
+    const { play } = await import('../server/play.js');
+    const { memoryDb } = await import('../server/memory-db.js');
+    let value = null;
+    const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
+    const DAY = 86400000;
+    const send = (user, ops, now, verified = user !== 'guest') => play({ user, verified, ops, db, now, seed: () => 7 });
+    for (const u of ['ana', 'ben', 'guest']) await send(u, [], NOW);
+    assert.deepEqual(value.board, {}, 'no fish caught: nobody on it');
+    // what they caught (put in their saves; the next day's first request writes it)
+    const caught = { ana: { tench: 3, roach: 40 }, ben: { roach: 90 }, guest: { carp: 500 } };
+    const mastery = { ana: 400, ben: 900, guest: 99999 };
+    const v = structuredClone(value);
+    for (const [u, fish] of Object.entries(caught)) {
+        for (const [id, n] of Object.entries(fish)) v.saves[u].data.index[id] = { n, first: NOW, best: 0 };
+        v.saves[u].data.fishing.xp = mastery[u];
+    }
+    value = v;
+    // (the fish ids used are real, of different rarities)
+    assert.ok(['tench', 'roach', 'carp'].every((id) => CARDS[id]?.kind === 'fish'));
+    assert.ok(CARDS.tench.rarity !== CARDS.roach.rarity);
+    for (const u of ['ana', 'ben', 'guest']) await send(u, [], NOW + DAY);
+    assert.deepEqual(Object.keys(value.board).sort(), ['ana', 'ben'], 'a guest is never on it');
+    // a guest sees it, and is told it is not on it
+    const look = (await send('guest', [{ type: 'boardLook' }], NOW + DAY + 1000)).body.results[0].result;
+    assert.equal(look.verified, false);
+    assert.deepEqual(look.mine, { best: null, most: null, mastery: null });
+    const rare = (id) => RARITY[CARDS[id].rarity].order;
+    const bestFirst = rare('tench') > rare('roach') ? 'ana' : 'ben';
+    assert.deepEqual(look.best.map((r) => r.fish), bestFirst === 'ana' ? [43, 90] : [90, 43]);
+    assert.deepEqual(look.most.map((r) => r.fish), [90, 43]);
+    assert.deepEqual(look.mastery.map((r) => r.xp), [900, 400]);
+    const mine = (await send('ana', [{ type: 'boardLook' }], NOW + DAY + 2000)).body.results[0].result;
+    assert.deepEqual([mine.verified, mine.mine.most, mine.mine.mastery, mine.most[1].me, mine.most[0].me], [true, 2, 2, true, false]);
+    // the next day: ben was first on Most fish and Mastery: two prizes, by letter, once
+    const coins = value.saves.ben.data.coins;
+    await send('guest', [], NOW + 2 * DAY);                    // (the day's first look, by anybody, decides)
+    const r = await send('ben', [], NOW + 2 * DAY + 1000);
+    const letters = r.body.save.letters.filter((l) => l.kind === 'boardWon');
+    assert.deepEqual(letters.map((l) => l.board).sort(), bestFirst === 'ben' ? ['best', 'mastery', 'most'] : ['mastery', 'most']);
+    assert.equal(r.body.save.coins - coins, letters.length * T.fishing.board.prizes.most.coins);
+    const again = structuredClone(value);
+    again.saves.ben.data.fishing.boardDay = '';                // (even asked again that day: not paid twice)
+    value = again;
+    const r2 = await send('ben', [], NOW + 2 * DAY + 2000);
+    assert.equal(r2.body.save.letters.filter((l) => l.kind === 'boardWon').length, letters.length);
+    // a board that cannot be read (no tables yet) does not stop the game
+    const broken = { ...db, boardPrizes: async () => { throw new Error('no table'); }, boardTop: async () => { throw new Error('no table'); }, boardSet: async () => { throw new Error('no table'); } };
+    const err = console.error; console.error = () => {};
+    try {
+        const b = await play({ user: 'ana', verified: true, ops: [{ type: 'boardLook' }], db: broken, now: NOW + 3 * DAY, seed: () => 7 });
+        assert.deepEqual([b.status, typeof b.body.results[0].error], [200, 'string']);
+    } finally { console.error = err; }
 });

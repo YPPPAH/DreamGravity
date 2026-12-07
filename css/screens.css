@@ -578,7 +578,7 @@ button.unit { cursor: default; }
 .mr-list { display: grid; gap: 6px; max-height: 60vh; overflow-y: auto; padding: 2px; }
 .mr-row { display: grid; grid-template-columns: 44px 1fr 20px; align-items: center; gap: 10px; padding: 6px 8px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); }
 .mr-row.is-got { opacity: .6; }
-.mr-lv { font: 700 18px/1 var(--pixel); color: var(--gold); text-align: center; }
+.mr-lv { font: 800 20px/1 var(--read); color: var(--gold); text-align: center; }
 .mr-things { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 700 14px/1 var(--read); }
 .mr-thing { display: inline-flex; align-items: center; gap: 4px; }
 .mr-thing .ico { height: 20px; }
@@ -586,3 +586,22 @@ button.unit { cursor: default; }
 .mr-art { width: 40px; height: 30px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
 .mr-open { color: #8af07a; }
 .mr-tick { color: #5fd85a; font-size: 16px; }
+/* the fishing leaderboard: tabs, the daily prize for the first, the rows (gold, silver, bronze), the player's own */
+.fishboard { display: grid; gap: 10px; }
+.fb-prize { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 10px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); font: 700 14px/1 var(--read); }
+.fb-cup { font: 800 18px/1 var(--read); color: var(--gold); }
+.fb-arrow { width: 0; height: 0; border: 7px solid transparent; border-left: 10px solid var(--plain); border-right: 0; opacity: .7; }
+.fb-daily { font-size: 12px; opacity: .7; text-transform: uppercase; letter-spacing: 1px; }
+.fb-list { display: grid; gap: 4px; }
+.fb-row { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 10px; min-height: 40px; padding: 4px 10px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); }
+.fb-row.is-me { box-shadow: 0 0 0 2px #6ad85a; }
+.fb-k { font: 800 18px/1 var(--read); color: var(--plain); text-align: center; }
+.fb-1 .fb-k { color: #ffd24a; } .fb-2 .fb-k { color: #d8e0ec; } .fb-3 .fb-k { color: #e0965a; }
+.fb-1 { background: linear-gradient(90deg, rgba(255, 210, 74, .18), transparent 60%), var(--panel); }
+.fb-name { font: 700 15px/1.2 var(--read); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-val { display: inline-flex; align-items: center; gap: 8px; font: 700 15px/1 var(--read); }
+.fb-num .ico { height: 18px; }
+.fb-fish { width: 40px; height: 30px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
+.fb-you { display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; border-top: 2px dashed var(--line); font: 700 14px/1 var(--read); }
+.fb-you .fb-row { flex: 1; }
+.fb-wait { text-align: center; }

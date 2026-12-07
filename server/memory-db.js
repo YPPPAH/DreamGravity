@@ -3,9 +3,10 @@
 // It does what tools/supabase/schema.sql does, the Forest's and the gifts' functions included.
 import { LOCK_MS } from './play.js';
 import { bossTurn } from '../js/game/forest.js';
+import { BOARDS } from '../js/game/fishing.js';
 
 export function memoryDb(store) {
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, ...(store.get() || {}) });
     return {
         async lock(user, now, fresh) {
             const db = read();
@@ -80,6 +81,37 @@ export function memoryDb(store) {
             db.joins.push({ boss, attempt, user, name: String(name).slice(0, 20), unit: structuredClone(unit), at: now });
             store.set(db);
             return true;
+        },
+        // the fishing leaderboard: one row a player ({ name, best, bestFish, fish, xp }); none without a fish
+        async boardSet(user, e) {
+            const db = read();
+            if (!e.fish) delete db.board[user];
+            else db.board[user] = { name: e.name, best: e.best, bestFish: e.bestFish, fish: e.fish, xp: e.xp };
+            store.set(db);
+        },
+        async boardTop(user, n) {
+            const rows = Object.entries(read().board).map(([u, r]) => ({ user: u, ...r }));
+            const out = { mine: {} };
+            for (const [tab, order] of Object.entries(BOARDS)) {
+                const sorted = rows.slice().sort(order);
+                out[tab] = sorted.slice(0, n).map(({ user: u, ...r }) => ({ ...r, me: u === user }));
+                const at = sorted.findIndex((r) => r.user === user);
+                out.mine[tab] = at < 0 ? null : at + 1;
+            }
+            return out;
+        },
+        // a day's first look decides who was first on each tab; a player is told the prizes of theirs
+        // from the last 30 days (the save keeps which it was paid)
+        async boardPrizes(user, day) {
+            const db = read();
+            if (!db.prizes[day]) {
+                const rows = Object.entries(db.board).map(([u, r]) => ({ user: u, ...r }));
+                db.prizes[day] = rows.length ? Object.fromEntries(Object.entries(BOARDS).map(([tab, order]) => [tab, rows.slice().sort(order)[0].user])) : {};
+                store.set(db);
+            }
+            const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
+            return Object.entries(db.prizes).filter(([d]) => d >= from && d <= day)
+                .flatMap(([d, tabs]) => Object.entries(tabs).filter(([, u]) => u === user).map(([board]) => ({ day: d, board })));
         },
         async unlock(user) {
             const db = read();

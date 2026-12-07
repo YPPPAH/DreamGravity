@@ -27,6 +27,7 @@ import { profileOf } from '../js/game/profile.js';
 import { newSave, migrate, rekey, OWN_COUNTS } from '../js/game/save.js';
 import { countOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
+import { boardStats } from '../js/game/fishing.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -82,12 +83,13 @@ function clean(op) {
 }
 
 /**
- * @param {{ user: string, ops: object[], db: object, now: number, seed: () => number }} request
+ * @param {{ user: string, verified?: boolean, ops: object[], db: object, now: number, seed: () => number }} request
+ *   verified: the account has a confirmed email (not a guest): only such players are on leaderboards.
  * @returns {Promise<{ status: number, body: object }>} body is { save, results, now } or { error }
  *   results has one entry per move that was looked at: { result } or { error }. The first refused
  *   move stops the rest.
  */
-export async function play({ user, ops, db, now, seed }) {
+export async function play({ user, verified = false, ops, db, now, seed }) {
     if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: 'Too many moves at once.' } };
     const row = await db.lock(user, now, () => newSave(seed(), now));
     if (!row) return { status: 409, body: { error: 'Another move is still being worked on. Try again.' } };
@@ -104,6 +106,17 @@ export async function play({ user, ops, db, now, seed }) {
         }
         // a boss fight this player was in and won, that they did not come to take: paid now, with a letter
         if (save.forest?.joined) save = await payBoss(save, user, db, now, ctx);
+        // the fishing leaderboard's prizes: looked for once a day (the day's first look by anyone decides the winners)
+        let boardNew = false;
+        if (save.fishing.boardDay !== ctx.dateKey) {
+            const due = await quiet(() => db.boardPrizes(user, ctx.dateKey));
+            if (due) {
+                for (const p of due) save = applyOp(save, { type: 'boardPrize', board: p.board, day: p.day }, ctx).save;
+                save.fishing.boardDay = ctx.dateKey;
+                boardNew = true;
+            }
+        }
+        const statsBefore = JSON.stringify(boardStats(save));
         const results = [];
         for (const raw of ops) {
             // starting over is the one move that is not in the rules: the save is simply made anew.
@@ -117,6 +130,11 @@ export async function play({ user, ops, db, now, seed }) {
                 continue;
             }
             // the shared things: what stands where in the Forest and the boss, and the event's gifts (they change no save)
+            if (raw?.type === 'boardLook') {           // (the fishing leaderboard)
+                const top = await quiet(() => db.boardTop(user, T.fishing.board.top));
+                results.push(top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' });
+                continue;
+            }
             if (raw?.type === 'bossLook') {             // (anywhere: is a boss out? for the notice every player gets)
                 results.push({ result: await bossLook(db, now) });
                 continue;
@@ -175,6 +193,9 @@ export async function play({ user, ops, db, now, seed }) {
             }
         }
         await db.write(user, save, row.rev);
+        // on the leaderboard: what a confirmed player stands with, when it changed (or once a day)
+        const stats = boardStats(save);
+        if (verified && (boardNew || JSON.stringify(stats) !== statsBefore)) await quiet(() => db.boardSet(user, { name: profileOf(save).name, ...stats }));
         return { status: 200, body: { save, results, now } };
     } catch (e) {
         await db.unlock(user);
@@ -295,6 +316,14 @@ async function giftLook(db, now) {
         }
     }
     return { now, event: ev.id, gifts };
+}
+
+/**
+ * A call for the leaderboard that may fail (its tables not made yet, say) without the game failing:
+ * its answer, or null.
+ */
+async function quiet(call) {
+    try { return await call(); } catch (e) { console.error(e); return null; }
 }
 
 export const LOCK_MS = 15000;

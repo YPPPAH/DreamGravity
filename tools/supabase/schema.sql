@@ -258,3 +258,76 @@ begin
 end $$;
 revoke all on function public.gift_take(text, int, timestamptz, int) from public, anon, authenticated;
 grant execute on function public.gift_take(text, int, timestamptz, int) to service_role;
+
+-- ---------------------------------------------------------------- the fishing leaderboard
+-- One row a player signed in with a confirmed email (guests are never written here), kept by the
+-- "play" function: the rarest rarity of fish caught (best, its order in T.rarities) and that fish,
+-- the fish caught in all, the fishing mastery XP. Players never read it themselves.
+create table if not exists public.fish_board (
+    user_id    uuid primary key references auth.users (id) on delete cascade,
+    name       text not null check (char_length(name) <= 40),
+    best       int not null,
+    best_fish  text,
+    fish       int not null,
+    xp         bigint not null,
+    updated_at timestamptz not null default now()
+);
+alter table public.fish_board enable row level security;
+revoke all on public.fish_board from anon, authenticated;
+grant select, insert, update, delete on public.fish_board to service_role;
+
+-- Who was first on each tab when a day began (decided by that day's first look), for their prize.
+create table if not exists public.fish_prize_days (day text primary key check (day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+create table if not exists public.fish_prizes (
+    day     text not null references public.fish_prize_days (day) on delete cascade,
+    board   text not null check (board in ('best', 'most', 'mastery')),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    primary key (day, board)
+);
+alter table public.fish_prize_days enable row level security;
+alter table public.fish_prizes enable row level security;
+revoke all on public.fish_prize_days, public.fish_prizes from anon, authenticated;
+grant select, insert, update, delete on public.fish_prize_days, public.fish_prizes to service_role;
+
+-- The first p_n of each tab ({ name, best, bestFish, fish, xp, me }), and where p_user stands on each (null: not on it).
+-- (the orders are js/game/fishing.js BOARDS)
+create or replace function public.fish_board_top(p_user uuid, p_n int) returns jsonb
+language sql stable security definer set search_path = public as $$
+    with r as (
+        select user_id, name, best, best_fish, fish, xp,
+               row_number() over (order by best desc, fish desc, user_id) as k_best,
+               row_number() over (order by fish desc, best desc, user_id) as k_most,
+               row_number() over (order by xp desc, fish desc, user_id) as k_mastery
+        from public.fish_board
+    ), j as (
+        select *, jsonb_build_object('name', name, 'best', best, 'bestFish', best_fish, 'fish', fish, 'xp', xp, 'me', user_id = p_user) as o from r
+    )
+    select jsonb_build_object(
+        'best', coalesce((select jsonb_agg(o order by k_best) from j where k_best <= p_n), '[]'::jsonb),
+        'most', coalesce((select jsonb_agg(o order by k_most) from j where k_most <= p_n), '[]'::jsonb),
+        'mastery', coalesce((select jsonb_agg(o order by k_mastery) from j where k_mastery <= p_n), '[]'::jsonb),
+        'mine', coalesce((select jsonb_build_object('best', k_best, 'most', k_most, 'mastery', k_mastery) from r where user_id = p_user),
+                         '{"best": null, "most": null, "mastery": null}'::jsonb));
+$$;
+revoke all on function public.fish_board_top(uuid, int) from public, anon, authenticated;
+grant execute on function public.fish_board_top(uuid, int) to service_role;
+
+-- A day's first call decides who is first on each tab now; every call gives p_user's prizes of the
+-- last 30 days ([{ day, board }]; the save keeps which it was paid already).
+create or replace function public.fish_prizes_due(p_user uuid, p_day text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    insert into public.fish_prize_days (day) values (p_day) on conflict (day) do nothing;
+    if found then
+        insert into public.fish_prizes (day, board, user_id)
+            (select p_day, 'best', user_id from public.fish_board order by best desc, fish desc, user_id limit 1)
+            union all
+            (select p_day, 'most', user_id from public.fish_board order by fish desc, best desc, user_id limit 1)
+            union all
+            (select p_day, 'mastery', user_id from public.fish_board order by xp desc, fish desc, user_id limit 1);
+    end if;
+    return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board)) from public.fish_prizes
+        where user_id = p_user and day <= p_day and day >= to_char(p_day::date - 30, 'YYYY-MM-DD')), '[]'::jsonb);
+end $$;
+revoke all on function public.fish_prizes_due(uuid, text) from public, anon, authenticated;
+grant execute on function public.fish_prizes_due(uuid, text) to service_role;

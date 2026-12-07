@@ -4,7 +4,7 @@
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { masteryInfo, FISH_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf } from '../../game/fishing.js';
+import { masteryInfo, masteryLevel, FISH_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, boardStats } from '../../game/fishing.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num } from '../dom.js';
 import { packImg, packName } from './packs.js';
@@ -159,4 +159,66 @@ export function openMasteryRewards(ui) {
         h('h2', { class: 'head' }, 'Mastery rewards'),
         h('div', { class: 'mr-list' }, rows),
         button('Close', () => close(), { cls: 'btn--go' })), { cls: 'sheet--small' });
+}
+
+// ---------------------------------------------------------------- the fishing leaderboard
+// Asked of the server (`boardLook`) when opened and every little while it stays open; the last answer is
+// kept, so the menu is drawn at once the next time. Only players with a confirmed email are on it.
+const BOARD_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Mastery' };
+const BOARD_MS = 30000;
+let board = { at: 0, data: null, asking: false, failed: false };
+
+async function askBoard(ui) {
+    if (board.asking) return;
+    board.asking = true;
+    try {
+        const [r] = await ui.store.request([{ type: 'boardLook' }]);
+        board = { at: Date.now(), data: r?.result || board.data, asking: false, failed: !r?.result };
+    } catch {
+        board = { ...board, asking: false, failed: true, at: Date.now() };
+    }
+    if (ui.route[0] === 'fishboard') ui.refresh();
+}
+
+/** What a row of a tab shows on its right: the fish (its picture and rarity), how many, or the mastery level. */
+function boardValue(tab, r) {
+    if (tab === 'best') {
+        const card = CARDS[r.bestFish];
+        return card ? h('span', { class: 'fb-val' }, pix(`assets/art/${r.bestFish}.png`, card.name, 'fb-fish'),
+            h('span', { class: 'odds-tag', style: { '--c': RARITY[card.rarity].colors.tag } }, RARITY[card.rarity].name)) : h('span', { class: 'fb-val' }, '-');
+    }
+    if (tab === 'most') return h('span', { class: 'fb-val fb-num' }, num(r.fish));
+    return h('span', { class: 'fb-val fb-num' }, icon('fxp', 'Mastery'), ` ${num(masteryLevel(r.xp))}`);
+}
+
+export function fishBoardScreen(ui) {
+    const s = ui.store.save;
+    const tab = BOARD_TABS[ui.route[1]] ? ui.route[1] : 'best';
+    if (!board.asking && Date.now() - board.at > BOARD_MS) setTimeout(() => askBoard(ui), 0);
+    const d = board.data;
+    const prize = T.fishing.board.prizes[tab];
+    const row = (r, k) => h('div', { class: `fb-row ${k <= 3 ? `fb-${k}` : ''} ${r.me ? 'is-me' : ''}`.trim() },
+        h('span', { class: 'fb-k' }, `${k}`), h('span', { class: 'fb-name' }, r.name), boardValue(tab, r));
+    // (where the player stands: their row when on it; else why not)
+    const mineAt = d?.mine?.[tab];
+    const me = !d ? null : !d.verified
+        ? h('div', { class: 'fb-you fb-guest' }, h('span', null, 'Guests are not on it'), button('Add an email', () => ui.go('settings'), { cls: 'btn--go' }))
+        : mineAt ? (mineAt > T.fishing.board.top ? h('div', { class: 'fb-you' }, row({ name: 'You', me: true, ...boardStats(s) }, mineAt)) : null)
+            : h('div', { class: 'fb-you' }, h('span', null, 'Catch a fish to be on it'));
+    const seg = (id) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(`fishboard/${id}`) }, BOARD_TABS[id]);
+    return {
+        el: h('section', { class: 'screen fishboard' },
+            h('div', { class: 'seg' }, Object.keys(BOARD_TABS).map(seg)),
+            // the day's prize for the first, as a picture: cup -> pack + coins
+            h('div', { class: 'fb-prize', title: 'First when the day changes (midnight UTC): this, by letter' },
+                h('span', { class: 'fb-cup' }, '#1'), h('span', { class: 'fb-arrow' }),
+                ...Object.entries(prize.packs || {}).map(([p, n]) => h('span', { class: 'mr-thing' }, packImg(p, 'mr-pack'), n > 1 ? `x${n}` : '')),
+                prize.coins ? h('span', { class: 'mr-thing' }, icon('coin', 'Coins'), ` ${num(prize.coins)}`) : null,
+                h('span', { class: 'fb-daily' }, 'daily')),
+            !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
+                : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, i + 1)))
+                    : h('p', { class: 'plain fb-wait' }, 'Nobody yet.'),
+            me),
+        onSync() {},                       // (what it shows comes from its own question, not the save)
+    };
 }

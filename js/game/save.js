@@ -21,7 +21,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
  * Fishing as it starts: { xp (mastery), casts, pending: { no, at, catch } or null, lastCast, lastAuto (ms),
  * rod (the best owned), bait: { id: how many }, use (the bait chosen, or null) }.
  */
-const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [] });
+const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [] });
 
 export function newSave(seed, now) {
     return {
@@ -281,7 +281,9 @@ export function validate(save) {
             pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
             rod: T.fishing.rods[f.rod] ? f.rod : 'wooden',
             bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
-            sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => T.fishing.sets[r]))],     // (the rarities whose every fish was caught: rewarded)
+            sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => T.fishing.sets[r]))],
+            boardDay: typeof f.boardDay === 'string' ? f.boardDay.slice(0, 10) : '',      // (the day the leaderboard's prizes were last looked for)
+            won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-60),     // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
         };
         save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
     }

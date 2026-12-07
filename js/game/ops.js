@@ -510,6 +510,18 @@ function run(s, op, ctx) {
             if (!baitOf(s)) s.fishing.use = op.bait;            // (bought with none chosen: it is used from now on)
             return { bait: op.bait, n, coins: bait.price * n };
         }
+        // (made by the server only, at a day's change, for a player first on a tab of the fishing leaderboard)
+        case 'boardPrize': {
+            const prize = T.fishing.board.prizes[op.board];
+            const key = `${op.day}/${op.board}`;
+            if (!prize) throw new Error('There is no such leaderboard.');
+            if (s.fishing.won.includes(key)) return { board: op.board, again: true };     // (paid already)
+            s.fishing.won = [...s.fishing.won, key].slice(-60);
+            for (const [id, n] of Object.entries(prize.packs || {})) s.packs[id] = (s.packs[id] || 0) + n;
+            s.coins += prize.coins || 0;
+            s.letters = [...(s.letters || []), { at: ctx.now, kind: 'boardWon', board: op.board, day: String(op.day || ''), packs: prize.packs || {}, coins: prize.coins || 0, read: false }].slice(-T.letters.keep);
+            return { board: op.board, ...prize };
+        }
         case 'setBait': {
             if (op.bait != null && !(s.fishing.bait[op.bait] > 0)) throw new Error('You have none of that bait.');
             s.fishing.use = op.bait ?? null;

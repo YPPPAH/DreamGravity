@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0e35f434aaf10bc69584410582025d05409a8af2ec72064d6d1d985d5a93ab7f","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"5b6aff1e42a660adc7079352163ac4cd64d0fdea23c3199b191944f992fac05e","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -192,6 +192,17 @@ var T = {
       uncommon: { coins: 2500, packs: { advanced: 2 } },
       rare: { coins: 5e3, packs: { mutated_advanced: 1 } },
       superior: { coins: 15e3, packs: { mutated_advanced: 2 } }
+    },
+    // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
+    // three tabs, the `top` first of each shown. At each day's change (midnight UTC) whoever is first
+    // on a tab gets its prize, by letter.
+    board: {
+      top: 20,
+      prizes: {
+        best: { coins: 1e3, packs: { advanced: 1 } },
+        most: { coins: 1e3, packs: { advanced: 1 } },
+        mastery: { coins: 1e3, packs: { advanced: 1 } }
+      }
     },
     xpOther: 10,
     xpBase: 50,
@@ -1963,7 +1974,7 @@ function profileOf(save) {
 var SAVE_VERSION = 18;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
-var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [] });
+var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [] });
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -2233,8 +2244,11 @@ function validate(save) {
       pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
       rod: T.fishing.rods[f.rod] ? f.rod : "wooden",
       bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
-      sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => T.fishing.sets[r]))]
-      // (the rarities whose every fish was caught: rewarded)
+      sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => T.fishing.sets[r]))],
+      boardDay: typeof f.boardDay === "string" ? f.boardDay.slice(0, 10) : "",
+      // (the day the leaderboard's prizes were last looked for)
+      won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === "string" && k.length <= 24).slice(-60)
+      // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
     };
     save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
   }
@@ -3003,7 +3017,7 @@ var GIFT_SPOTS = {
   outpost: [[74, 102], [94, 102], [118, 90], [130, 106], [166, 106], [86, 150], [90, 126], [118, 146], [146, 154], [158, 178], [170, 162], [78, 222], [130, 222]],
   plaza: [[134, 110], [206, 118], [134, 138], [170, 150], [234, 138], [262, 134], [122, 166], [170, 182], [230, 170], [254, 194], [278, 162], [162, 210], [170, 238], [238, 226], [114, 278], [134, 254], [178, 270], [222, 270], [262, 254], [286, 270], [154, 290], [174, 310], [234, 302], [262, 302]],
   forest: [[658, 74], [446, 86], [782, 98], [346, 146], [426, 126], [562, 134], [854, 142], [314, 182], [374, 182], [502, 194], [566, 194], [654, 198], [242, 238], [414, 238], [730, 214], [774, 206], [814, 230], [858, 238], [322, 270], [370, 254], [578, 242], [698, 274], [898, 266], [166, 314], [258, 318], [378, 298], [770, 294], [846, 282], [918, 310], [982, 290], [1054, 314], [302, 326], [558, 322], [626, 330], [678, 330], [874, 342], [202, 386], [266, 398], [306, 378], [450, 374], [570, 378], [690, 390], [730, 362], [838, 374], [898, 382], [946, 378], [166, 422], [302, 430], [354, 422], [402, 426], [514, 406], [750, 418], [802, 430], [890, 430], [970, 438], [1006, 406], [1062, 414], [1106, 410], [118, 466], [218, 446], [414, 470], [462, 446], [586, 442], [642, 442], [694, 466], [850, 466], [1006, 466], [166, 482], [250, 510], [354, 498], [458, 490], [538, 490], [906, 494], [1002, 510], [154, 550], [458, 554], [530, 546], [742, 526], [802, 522], [1002, 558], [1142, 554], [1202, 534], [138, 594], [238, 566], [422, 586], [714, 590], [754, 570], [814, 586], [862, 586], [962, 578], [1042, 578], [1086, 574], [186, 614], [546, 602], [654, 622], [726, 638], [994, 614], [1066, 626], [154, 666], [210, 678], [262, 678], [298, 642], [498, 646], [570, 662], [678, 666], [898, 654], [942, 646], [1150, 646], [302, 698], [658, 710], [838, 718], [914, 706], [982, 690], [214, 734], [338, 738], [946, 746], [1026, 750], [398, 770], [514, 790], [646, 762], [862, 774], [962, 790], [194, 814], [338, 802], [450, 802], [482, 838], [762, 802], [838, 826], [998, 818], [1050, 802], [350, 858], [398, 858], [570, 866], [662, 854], [722, 858], [1026, 878], [434, 914], [498, 910], [546, 906], [638, 902], [726, 918], [806, 898], [462, 954], [602, 950], [662, 954], [802, 954], [946, 922], [590, 998], [734, 966], [538, 1002]],
-  lake: [[198, 162], [46, 214], [78, 234], [110, 234], [198, 210], [334, 238], [354, 214], [38, 274], [66, 258], [130, 262], [186, 262], [206, 242], [218, 266], [282, 262], [310, 254], [362, 274], [174, 290], [178, 318], [254, 318], [298, 290], [314, 318], [62, 322], [90, 322], [342, 322]]
+  lake: [[198, 162], [46, 214], [78, 234], [110, 234], [198, 210], [334, 234], [354, 214], [38, 274], [66, 258], [130, 262], [186, 262], [206, 242], [218, 266], [346, 278], [174, 290], [178, 318], [254, 318], [274, 290], [314, 318], [346, 318], [62, 322], [90, 322]]
 };
 
 // js/game/event.js
@@ -3088,6 +3102,20 @@ var baitOf = (save) => {
   return b && T.fishing.bait[b] && save.fishing.bait?.[b] > 0 ? b : null;
 };
 var baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
+function boardStats(save) {
+  let best = -1, bestFish = null, fish2 = 0;
+  for (const id of FISH_IDS) {
+    const n = save.index?.[id]?.n || 0;
+    if (!n) continue;
+    fish2 += n;
+    const order = RARITY[CARDS[id].rarity].order;
+    if (order >= best) {
+      best = order;
+      bestFish = id;
+    }
+  }
+  return { best, bestFish, fish: fish2, xp: save.fishing?.xp || 0 };
+}
 var perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
 var RARE = /* @__PURE__ */ new Set(["uncommon", "rare", "superior"]);
 function fishOdds(level, auto = false, more = 1) {
@@ -3526,6 +3554,18 @@ function run2(s, op, ctx) {
       if (!baitOf(s)) s.fishing.use = op.bait;
       return { bait: op.bait, n, coins: bait.price * n };
     }
+    // (made by the server only, at a day's change, for a player first on a tab of the fishing leaderboard)
+    case "boardPrize": {
+      const prize = T.fishing.board.prizes[op.board];
+      const key = `${op.day}/${op.board}`;
+      if (!prize) throw new Error("There is no such leaderboard.");
+      if (s.fishing.won.includes(key)) return { board: op.board, again: true };
+      s.fishing.won = [...s.fishing.won, key].slice(-60);
+      for (const [id, n] of Object.entries(prize.packs || {})) s.packs[id] = (s.packs[id] || 0) + n;
+      s.coins += prize.coins || 0;
+      s.letters = [...s.letters || [], { at: ctx.now, kind: "boardWon", board: op.board, day: String(op.day || ""), packs: prize.packs || {}, coins: prize.coins || 0, read: false }].slice(-T.letters.keep);
+      return { board: op.board, ...prize };
+    }
     case "setBait": {
       if (op.bait != null && !(s.fishing.bait[op.bait] > 0)) throw new Error("You have none of that bait.");
       s.fishing.use = op.bait ?? null;
@@ -3936,7 +3976,7 @@ function clean(op) {
   if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2))) return null;
   return out;
 }
-async function play({ user, ops, db, now, seed }) {
+async function play({ user, verified = false, ops, db, now, seed }) {
   if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: "Too many moves at once." } };
   const row = await db.lock(user, now, () => newSave(seed(), now));
   if (!row) return { status: 409, body: { error: "Another move is still being worked on. Try again." } };
@@ -3950,6 +3990,16 @@ async function play({ user, ops, db, now, seed }) {
       save = applyOp(save, { type: "payOwed", serials: await db.mint(user, counts) }, ctx).save;
     }
     if (save.forest?.joined) save = await payBoss(save, user, db, now, ctx);
+    let boardNew = false;
+    if (save.fishing.boardDay !== ctx.dateKey) {
+      const due = await quiet(() => db.boardPrizes(user, ctx.dateKey));
+      if (due) {
+        for (const p of due) save = applyOp(save, { type: "boardPrize", board: p.board, day: p.day }, ctx).save;
+        save.fishing.boardDay = ctx.dateKey;
+        boardNew = true;
+      }
+    }
+    const statsBefore = JSON.stringify(boardStats(save));
     const results = [];
     for (const raw of ops) {
       if (raw?.type === "restart") {
@@ -3957,6 +4007,11 @@ async function play({ user, ops, db, now, seed }) {
         save = newSave(seed(), now);
         if (profile) save.profile = profile;
         results.push({ result: {} });
+        continue;
+      }
+      if (raw?.type === "boardLook") {
+        const top = await quiet(() => db.boardTop(user, T.fishing.board.top));
+        results.push(top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." });
         continue;
       }
       if (raw?.type === "bossLook") {
@@ -4014,6 +4069,8 @@ async function play({ user, ops, db, now, seed }) {
       }
     }
     await db.write(user, save, row.rev);
+    const stats = boardStats(save);
+    if (verified && (boardNew || JSON.stringify(stats) !== statsBefore)) await quiet(() => db.boardSet(user, { name: profileOf(save).name, ...stats }));
     return { status: 200, body: { save, results, now } };
   } catch (e) {
     await db.unlock(user);
@@ -4128,6 +4185,14 @@ async function giftLook(db, now) {
   }
   return { now, event: ev.id, gifts };
 }
+async function quiet(call) {
+  try {
+    return await call();
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
 var LOCK_MS = 15e3;
 
 // server/edge.js
@@ -4199,6 +4264,19 @@ function database(admin) {
         p_wait_ms: waitMs
       })) === true;
     },
+    async boardSet(user, e) {
+      if (!e.fish) {
+        must(await admin.from("fish_board").delete().eq("user_id", user));
+        return;
+      }
+      must(await admin.from("fish_board").upsert({ user_id: user, name: e.name, best: e.best, best_fish: e.bestFish, fish: e.fish, xp: e.xp, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
+    },
+    async boardTop(user, n) {
+      return must(await admin.rpc("fish_board_top", { p_user: user, p_n: n }));
+    },
+    async boardPrizes(user, day) {
+      return must(await admin.rpc("fish_prizes_due", { p_user: user, p_day: day }));
+    },
     async unlock(user) {
       await admin.from("saves").update({ lock_until: null }).eq("user_id", user);
     }
@@ -4223,6 +4301,8 @@ Deno.serve(async (req) => {
       ops: body?.ops ?? [],
       db: database(admin),
       now: Date.now(),
+      // (a confirmed email, not a guest: only such players are on leaderboards)
+      verified: !who.user.is_anonymous && !!who.user.email && !!who.user.email_confirmed_at,
       seed: () => crypto.getRandomValues(new Uint32Array(1))[0]
     });
     return json(out.status, out.body);

@@ -190,6 +190,17 @@ export const T = {
             rare: { coins: 5000, packs: { mutated_advanced: 1 } },
             superior: { coins: 15000, packs: { mutated_advanced: 2 } },
         },
+        // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
+        // three tabs, the `top` first of each shown. At each day's change (midnight UTC) whoever is first
+        // on a tab gets its prize, by letter.
+        board: {
+            top: 20,
+            prizes: {
+                best: { coins: 1000, packs: { advanced: 1 } },
+                most: { coins: 1000, packs: { advanced: 1 } },
+                mastery: { coins: 1000, packs: { advanced: 1 } },
+            },
+        },
         xpOther: 10,
         xpBase: 50, xpStep: 25, maxLevel: 50,
         rarePerLevel: 1, zonePerLevel: 0.3,

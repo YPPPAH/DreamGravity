@@ -50,6 +50,8 @@ PLACES = (
     # the fishing shop (bait, rods, fish sold) stands where the pier's path meets the shore
     ('fishshop', 'Fishing shop', 'fishshop', (226, 236), (250, 286), 'up'),
     ('chest', 'Chest', 'chest', (139, 284), (152, 318), 'up'),      # below the fish board
+    # right of the shop: the fishing leaderboard (where the crates stood)
+    ('fishboard', 'Fishing leaderboard', 'fishboard', (286, 232), (300, 284), 'up'),
     # the way out: on the path at the bottom edge, drawn into the path like the Plaza's in its paving; it opens the world map
     ('map', 'Way out', 'exitmat', MAT_AT, (200, 330), 'down'),
 )
@@ -62,6 +64,7 @@ FEET = {
     'tackle': (99, 270, 120, 277),
     'fishshop': (228, 270, 272, 279),
     'chest': (140, 301, 165, 308),
+    'fishboard': (288, 262, 312, 270),
     'snowman': (227, 315, 238, 319),     # (in winter only, but the ground to walk on is the same in both)
 }
 LAMPS = ((176, 224), (214, 224))       # a lantern each side of the pier's foot
@@ -70,7 +73,7 @@ SHORE_TREES = ((46, 266, 0), (80, 304, 34), (36, 318, 2), (110, 330, 31), (356, 
                (20, 192, 33), (24, 236, 4), (W - 20, 194, 5), (W - 24, 234, 30))
 BUSHES = ((96, 256, 1), (116, 296, 2), (276, 298, 3), (330, 250, 4), (156, 318, 5))
 ROCKS = ((70, 1), (128, 2), (268, 3), (330, 4))         # at the water's edge, along the bottom: x, which
-CRATES = (('crate', (298, 262)), ('barrel', (312, 264)))     # (where the chest stood: the tackle has their place)
+CRATES = (('barrel', (320, 262)),)     # (a barrel by the leaderboard; the crates' place is the board's)
 LOG = (332, 288)
 SNOWMAN = (226, 300)
 # Trees on the banks nobody walks on: drawn into the ground. The far bank's firs (x, foot y, tall), then the sides'.
@@ -723,6 +726,32 @@ def fishlog(snow=False):
     return winter.snowy(out, 2) if snow else out
 
 
+def fishboard(snow=False):
+    """The fishing leaderboard: a standing board with a gold, a silver and a bronze row, a cup on top."""
+    im = Img(28, 38)
+    for x in (4, 22):                                                    # the legs
+        paint(im, rect(x, 30, x + 1, 37), WOOD)
+        paint(im, rect(x, 30, x, 37), WOOD_L)
+    board = rect(1, 9, 26, 31)
+    shade(im, board, WOOD, WOOD_L, WOOD_D)
+    paint(im, rect(3, 11, 24, 29), '#3a2a22')                            # the dark face the rows are on
+    for i, (medal, hi) in enumerate((('#ffd24a', '#fff6c8'), ('#c0c8d8', '#ffffff'), ('#d08a4a', '#f0b680'))):
+        y = 13 + i * 6
+        paint(im, rect(5, y, 7, y + 2), medal)                            # the medal
+        im.put(5, y, hi)
+        paint(im, rect(10, y + 1, 22 - i * 2, y + 1), '#e8d8b8')          # the name, a line
+        paint(im, rect(10, y + 2, 16 - i, y + 2), '#8a7a60')
+    # the cup on top, on a little plinth
+    paint(im, rect(10, 7, 17, 8), WOOD_D)
+    cup = rect(9, 0, 18, 3) | rect(10, 4, 17, 4) | rect(11, 5, 16, 5) | rect(13, 6, 14, 6)
+    paint(im, cup, '#ffd24a')
+    paint(im, rect(10, 0, 11, 3), '#fff6c8')
+    paint(im, rect(16, 1, 18, 4) & cup | {(17, 4), (16, 5)}, '#e89a2c')
+    paint(im, {(7, 1), (7, 2), (8, 3), (20, 1), (20, 2), (19, 3)}, '#ffd24a')       # its handles
+    out = outline(im)
+    return winter.snowy(out, 2) if snow else out
+
+
 def tackle(snow=False):
     """The fishing mastery: a wooden bucket with rods standing in it, a tin of bait and a jar of worms by it."""
     im = Img(24, 30)
@@ -772,7 +801,7 @@ def scene(snow, ground):
     """One season's places and props. In winter every picture has a name of its own ('<name>-winter')."""
     tag = '-winter' if snow else ''
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
-    draw = {'rod': lambda: rod(snow), 'fishlog': lambda: fishlog(snow), 'tackle': lambda: tackle(snow), 'fishshop': lambda: fishshop(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
+    draw = {'rod': lambda: rod(snow), 'fishlog': lambda: fishlog(snow), 'tackle': lambda: tackle(snow), 'fishboard': lambda: fishboard(snow), 'fishshop': lambda: fishshop(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row
