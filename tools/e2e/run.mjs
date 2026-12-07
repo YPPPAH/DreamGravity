@@ -1843,6 +1843,12 @@ async function lobbyWalk() {
     await ana.page.waitForTimeout(700);
     await ana.click('Done');
     await ben.page.waitForSelector('.nametag--other .nametag-said', { state: 'hidden', timeout: 8000 }).catch(() => check(false, 'the picture over the head should go away again'));
+    // a catch at the Lake shows the same way: a fish (the call the game makes after a catch, said here directly)
+    await ana.page.evaluate(() => window.__dg.lobby.say('fish'));
+    await ben.page.waitForSelector('.nametag--other .nametag-said:not([hidden]) img[src$="icon/fish.png"]', { timeout: 6000 }).catch(() => check(false, 'a fish caught by one player should show over their head for the others'));
+    await ben.page.waitForTimeout(350);
+    await shoot(ben.page, 'lobby-04b-fish-caught');
+    await ben.page.waitForSelector('.nametag--other .nametag-said', { state: 'hidden', timeout: 8000 }).catch(() => check(false, 'and go away again'));
 
     // ---- a third player arrives late: one answer tells them where everybody really is
     const answers = await said('all');

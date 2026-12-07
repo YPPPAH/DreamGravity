@@ -53,6 +53,11 @@ SEVEN = {
     'hp': ([".oo.oo.", "orrorro", "orWrrdo", "orrrrdo", ".orrdo.", "..odo..", "...o..."], P_HEART),
     'coin': (["..ooo..", ".oyyyo.", "oyWyyno", "oyyynno", "oyynnno", ".onnno.", "..ooo.."], P_COIN),
     'xp': (["...o...", "..oyo..", "ooyyyoo", "oyWyyno", ".oyyno.", "oyyonno", "ooo.ooo"], P_COIN),
+    # a catch at the Lake, over the head of who caught it: a fish, and a treasure's crown
+    'fish': ([".......", ".oooo.o", "okbbbot", "obWbbbo", "obddbot", ".oooo.o", "......."],
+             pal(o=O, b='#6fc3ff', W='#ffffff', d='#2f7fd0', k='#1a1020', t='#2f7fd0')),
+    'crown': ([".o.o.o.", "oyoyoyo", "oyyyyyo", "oyWryno", "oyyyyno", "ooooooo", "......."],
+              pal(o=O, y='#ffd24a', n='#e89a2c', W='#fff6c8', r='#e0402a')),
     'pack': ([".ooooo.", "opppqqo", "oyyyyyo", "opWpqqo", "opppqqo", "opqqqqo", ".ooooo."],
              pal(o=O, p='#8a5ad0', q='#5a3a9a', y='#ffd24a', W='#ffffff')),
     # the player's own XP: the XP star in blue (the golden one is a card's XP)

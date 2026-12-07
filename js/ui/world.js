@@ -28,7 +28,7 @@ const SAY_MS = 6000;                    // and a chat line
 const ACT_MS = TEST ? 60 : 520;         // a fight on the map: how long each move shows
 const END_MS = TEST ? 200 : 1300;       // ... and how long its end stays before it clears
 const BUBBLE_MS = TEST ? 5000 : 3600;   // how long a loot bubble stays (the walk-through looks at it)
-const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star' };       // what happened -> the icon shown for it
+const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown' };       // what happened -> the icon shown for it
 // Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
 // down so the names do not cover each other. A crowd at the cave is a group, not a pile, and nobody
 // stands inside the hero, who is always exactly on the spot.
@@ -386,7 +386,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         crowd.title = `${others.size + 1} players are here right now`;
     }
 
-    /** Shows a picture over a player's head for a moment: they opened a pack, beat a boss, found a perfect card. */
+    /** Shows a picture over a player's head for a moment: they opened a pack, beat a boss, found a perfect card, caught something at the Lake. */
     function showMoment(key, what) {
         const a = others.get(key)?.actor;
         if (!a || !MOMENTS[what]) return;

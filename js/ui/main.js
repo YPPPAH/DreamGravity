@@ -367,6 +367,11 @@ function start(save, backend) {
     function shout(op, result) {
         if (op.type === 'openPack') lobby.say(result.cards?.some((c) => store.save.cards[c.uid] && isPerfect(store.save.cards[c.uid])) ? 'perfect' : 'pack');
         else if (op.type === 'finishBattle' && result.won && result.firstClear && stageInfo(result.stage).boss) lobby.say('boss');
+        // a catch at the Lake (reeled in, or the rod fishing by itself): a fish, a treasure, or a pack
+        else if ((op.type === 'fishReel' || op.type === 'fishAuto') && result.caught) {
+            const card = result.cards?.[0] ? store.save.cards[result.cards[0].uid] : null;
+            lobby.say(card && CARDS[card.id]?.kind === 'treasure' ? 'treasure' : result.pack && !card ? 'pack' : 'fish');
+        }
     }
 
     /** The player's name or cloak changed (by choice, or because the server put the game back in step). */
