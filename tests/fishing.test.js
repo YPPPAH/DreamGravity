@@ -181,6 +181,16 @@ test('the Forge Charm is a card: caught as one, and an old save\'s charms come a
     assert.deepEqual([save.owed, save.items.charm], [{}, undefined]);
     const charms = Object.values(save.cards).filter((c) => c.id === 'forge_charm');
     assert.deepEqual(charms.map((c) => c.n).sort(), [1, 2, 3], 'numbered like any card');
+    // many owed (more than the database numbers in one call): all given, in several calls
+    const many = structuredClone(value);
+    many.saves.ana.data = { ...structuredClone(old), items: { charm: 30 } };
+    value = many;
+    const r2 = await play({ user: 'ana', ops: [], db, now: NOW + 2000, seed: () => 1 });
+    assert.equal(r2.status, 200, JSON.stringify(r2.body).slice(0, 200));
+    assert.equal(Object.values(r2.body.save.cards).filter((c) => c.id === 'forge_charm').length, 30);
+    assert.deepEqual(r2.body.save.owed, {});
+    value = v;
+    await play({ user: 'ana', ops: [], db, now: NOW + 1000, seed: () => 1 });
     // a charm hooked and landed is a card too
     let no = 0;
     while (rollCatch(save.seed, no).id !== 'forge_charm') no++;

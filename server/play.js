@@ -71,6 +71,13 @@ const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestCla
 const MAX_MOVES = 400;
 const MINT_MAX = 12;                 // numbers the database hands out in one call
 
+/** The next numbers for `counts`, asked of the database MINT_MAX at a time (none asked for: none asked). */
+async function mintAll(db, user, counts) {
+    const out = [];
+    for (let i = 0; i < counts.length; i += MINT_MAX) out.push(...await db.mint(user, counts.slice(i, i + MINT_MAX)));
+    return out;
+}
+
 export const dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);       // the day changes at midnight UTC for everyone
 
 function clean(op) {
@@ -102,7 +109,7 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
         // cards the save is owed (a thing that became a card) are given first, numbered like any other
         if (Object.keys(save.owed || {}).length) {
             const counts = mintPlan(save, { type: 'payOwed' }, now);
-            save = applyOp(save, { type: 'payOwed', serials: await db.mint(user, counts) }, ctx).save;
+            save = applyOp(save, { type: 'payOwed', serials: await mintAll(db, user, counts) }, ctx).save;
         }
         // a boss fight this player was in and won, that they did not come to take: paid now, with a letter
         if (save.forest?.joined) save = await payBoss(save, user, db, now, ctx);
@@ -179,7 +186,7 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                     const counts = mintPlan(save, op, now);
                     // make sure the move is allowed before any card number is used up
                     applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
-                    op.serials = counts.length ? await db.mint(user, counts) : [];
+                    op.serials = await mintAll(db, user, counts);
                 }
                 const out = applyOp(save, op, ctx);
                 save = out.save;
@@ -210,11 +217,8 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
  */
 async function recount(save, user, db) {
     const cards = Object.values(save.cards).filter((card) => card.m).sort((a, b) => a.at - b.at || a.n - b.n || (a.id < b.id ? -1 : 1));
-    for (let i = 0; i < cards.length; i += MINT_MAX) {
-        const part = cards.slice(i, i + MINT_MAX);
-        const numbers = await db.mint(user, part.map((card) => countOf(card.id, card.m)));
-        part.forEach((card, j) => { card.n = numbers[j]; });
-    }
+    const numbers = await mintAll(db, user, cards.map((card) => countOf(card.id, card.m)));
+    cards.forEach((card, j) => { card.n = numbers[j]; });
     return rekey(save);
 }
 
@@ -240,7 +244,7 @@ async function payBoss(save, user, db, now, ctx) {
         if (!a.won || save.forest.claimed.includes(`${boss.id}.${a.attempt}`)) continue;
         const op = { type: 'forestClaim', boss: boss.id, attempt: a.attempt, party: a.members.map((m) => m.unit) };
         const counts = mintPlan(save, op, now);
-        op.serials = counts.length ? await db.mint(user, counts) : [];
+        op.serials = await mintAll(db, user, counts);
         const out = applyOp(save, op, ctx);
         const r = out.result;
         save = out.save;

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"97ee19be0e0843925c0aa6b6658ade7057be1656046ad02436694bbc623cc857","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"6f309904f1d33bfabb9b08fb0ea6ff183d0c531e67ddbcf0ee048762e50debf8","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3995,6 +3995,11 @@ var MOVES = {
 var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim", "eventBuy", "fishReel", "fishAuto", "payOwed"];
 var MAX_MOVES = 400;
 var MINT_MAX = 12;
+async function mintAll(db, user, counts) {
+  const out = [];
+  for (let i = 0; i < counts.length; i += MINT_MAX) out.push(...await db.mint(user, counts.slice(i, i + MINT_MAX)));
+  return out;
+}
 var dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);
 function clean(op) {
   const fields = MOVES[op?.type];
@@ -4015,7 +4020,7 @@ async function play({ user, verified = false, ops, db, now, seed }) {
     save = applyOp(save, { type: "tick", wall: now, visible: true, exact: true }, ctx).save;
     if (Object.keys(save.owed || {}).length) {
       const counts = mintPlan(save, { type: "payOwed" }, now);
-      save = applyOp(save, { type: "payOwed", serials: await db.mint(user, counts) }, ctx).save;
+      save = applyOp(save, { type: "payOwed", serials: await mintAll(db, user, counts) }, ctx).save;
     }
     if (save.forest?.joined) save = await payBoss(save, user, db, now, ctx);
     let boardNew = false;
@@ -4084,7 +4089,7 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         if (MINTS.includes(op.type)) {
           const counts = mintPlan(save, op, now);
           applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
-          op.serials = counts.length ? await db.mint(user, counts) : [];
+          op.serials = await mintAll(db, user, counts);
         }
         const out = applyOp(save, op, ctx);
         save = out.save;
@@ -4107,13 +4112,10 @@ async function play({ user, verified = false, ops, db, now, seed }) {
 }
 async function recount(save, user, db) {
   const cards = Object.values(save.cards).filter((card) => card.m).sort((a, b) => a.at - b.at || a.n - b.n || (a.id < b.id ? -1 : 1));
-  for (let i = 0; i < cards.length; i += MINT_MAX) {
-    const part = cards.slice(i, i + MINT_MAX);
-    const numbers = await db.mint(user, part.map((card) => countOf(card.id, card.m)));
-    part.forEach((card, j) => {
-      card.n = numbers[j];
-    });
-  }
+  const numbers = await mintAll(db, user, cards.map((card) => countOf(card.id, card.m)));
+  cards.forEach((card, j) => {
+    card.n = numbers[j];
+  });
   return rekey(save);
 }
 async function bossFor(id, db, now) {
@@ -4134,7 +4136,7 @@ async function payBoss(save, user, db, now, ctx) {
     if (!a.won || save.forest.claimed.includes(`${boss.id}.${a.attempt}`)) continue;
     const op = { type: "forestClaim", boss: boss.id, attempt: a.attempt, party: a.members.map((m) => m.unit) };
     const counts = mintPlan(save, op, now);
-    op.serials = counts.length ? await db.mint(user, counts) : [];
+    op.serials = await mintAll(db, user, counts);
     const out = applyOp(save, op, ctx);
     const r = out.result;
     save = out.save;

@@ -18,6 +18,8 @@ export function memoryDb(store) {
             return { data: structuredClone(row.data), rev: row.rev };
         },
         async mint(user, counts) {
+            // (as the real one, tools/supabase/schema.sql mint_cards)
+            if (!Array.isArray(counts) || counts.length < 1 || counts.length > 12) throw new Error('mint_cards: between 1 and 12 cards at a time');
             const db = read();
             const out = counts.map((id) => {
                 const n = db.serials[id] = (db.serials[id] || 0) + 1;
