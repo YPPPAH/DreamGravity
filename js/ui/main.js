@@ -108,6 +108,7 @@ function start(save, backend) {
     const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl', onClick: () => showLevel(ui) }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
+    const banners = h('div', { class: 'banners' });           // big news at the top of the screen (a boss out)
     const layers = [];                        // the sheets lying over everything, the top one last: { close, dismissable }
     let current = null;                       // the screen in the open menu: { el, onTick?, onSync?, unmount? }
     let shown = null;                         // the place whose menu is open
@@ -296,7 +297,7 @@ function start(save, backend) {
     // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
     const forest = createForest({ ui, world: () => world, lobby });
     // a boss out in the Forest: told to the player wherever they are
-    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: toasts });
+    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby });
     let petShown = null;
@@ -574,7 +575,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn

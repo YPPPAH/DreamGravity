@@ -1,8 +1,13 @@
 // The Forest's boss is out: every player hears of it, wherever they are. The page asks the server
 // (bossLook, a read that changes nothing) once a minute while the game is in sight and the Forest is
 // open to the player, and sooner when the next boss is due in under a minute. A boss is told of once,
-// with a Go button to the Forest; a player in the Forest already sees it there.
-import { h, button } from './dom.js';
+// as a big banner at the top of the screen with the boss's picture and a Go button to the Forest; a
+// player in the Forest already sees it there.
+import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+import { bossById } from '../game/forest.js';
+import { h, button, pix } from './dom.js';
+import { SEASON } from './scenes.js';
 
 const LOOK_MS = 60 * 1000;
 const SHOW_MS = 12 * 1000;
@@ -18,11 +23,21 @@ export function bossNotice({ store, open, here, go, el }) {
 
     function tell(boss, serverNow) {
         const mins = Math.max(1, Math.round((boss.end - serverNow) / 60000));
-        const note = h('div', { class: 'toast notice notice--boss', data: { boss: boss.id } },
-            h('span', { class: 'notice-text' }, h('b', null, 'Forest boss!'), ` ${mins} min left`),
-            button('Go', () => { note.remove(); go(); }, { cls: 'btn--go notice-go' }));
+        const cardId = bossById(boss.id)?.cardId;
+        const frozen = SEASON === 'winter';
+        const name = frozen ? 'Frost Elder' : `Elder ${CARDS[cardId]?.name || ''}`.trim();
+        el.querySelector('.notice--boss')?.remove();
+        const gone = () => { note.classList.add('is-going'); setTimeout(() => note.remove(), 400); };
+        const note = h('div', { class: `notice notice--boss ${frozen ? 'is-frozen' : ''}`.trim(), role: 'alert', data: { boss: boss.id } },
+            cardId ? h('span', { class: 'notice-pic' }, pix(`assets/art/${cardId}.png`, '')) : null,
+            h('span', { class: 'notice-text' },
+                h('b', null, 'Forest boss!'),
+                h('span', null, `${name} · Lv ${T.forest.boss.level}`),
+                h('span', { class: 'notice-time' }, `${mins} min left`)),
+            button('Go', () => { gone(); go(); }, { cls: 'btn--go btn--big notice-go' }),
+            h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Close', onClick: gone }, '×'));
         el.append(note);
-        setTimeout(() => note.remove(), SHOW_MS);
+        setTimeout(gone, SHOW_MS);
     }
 
     async function look() {

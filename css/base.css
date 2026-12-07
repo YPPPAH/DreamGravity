@@ -166,9 +166,34 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 @media (max-width: 420px) { .overlay { padding: 6px; } .sheet { padding: 10px; max-height: calc(100dvh - 12px); } }
 .toasts { position: fixed; left: 0; right: 0; bottom: 70px; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; padding: 0 12px; }
 .toast { max-width: 520px; padding: 10px 14px; background: var(--line); border: 2px solid var(--gold); color: var(--text); font-weight: 600; }
-.notice { display: flex; align-items: center; gap: 12px; pointer-events: auto; border-color: #ff6a5a; }
-.notice--boss b { color: #ff8a7a; }
-.notice-go { min-height: 0; padding: 6px 16px; }
+/* big news at the top of the screen: a boss is out (js/ui/bossnote.js) */
+.banners { position: absolute; left: 0; right: 0; top: 10px; z-index: 40; display: flex; justify-content: center; padding: 0 10px; pointer-events: none; }
+.banners:empty { display: none; }
+.notice {
+    position: relative; display: flex; align-items: center; gap: 16px; width: min(640px, 100%); box-sizing: border-box; padding: 12px 44px 12px 12px;
+    background: linear-gradient(180deg, #4a1420, #2a0c16); border: 3px solid #ff6a5a; box-shadow: 0 0 0 2px #0d0f1f, 0 0 24px rgba(255, 90, 70, .55), 0 8px 0 rgba(0, 0, 0, .45);
+    color: var(--text); pointer-events: auto; animation: notice-in .45s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.notice.is-going { animation: notice-out .4s ease-in both; }
+.notice-pic { flex: none; width: 96px; height: 72px; box-shadow: 0 0 0 3px #0d0f1f, 0 0 0 5px #ff6a5a; animation: notice-pulse 1.2s ease-in-out infinite; }
+.notice-pic .pix { width: 100%; height: 100%; image-rendering: pixelated; }
+.notice-text { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.notice-text .notice-time { color: #ffd24a; }
+.notice-text b { font-family: var(--pixel); font-size: 26px; line-height: 1; color: #ffb0a0; text-transform: uppercase; text-shadow: 0 2px 0 #000; }
+.notice-text span { font-family: var(--read); font-weight: 700; font-size: 16px; }
+.notice-go { flex: none; align-self: center; min-width: 96px; }
+.notice-x { position: absolute; top: 4px; right: 6px; padding: 2px 8px; border: 0; background: none; color: var(--soft); font-size: 22px; line-height: 1; cursor: pointer; }
+@media (max-width: 520px) {
+    .notice { gap: 10px; padding: 10px 36px 10px 10px; }
+    .notice-pic { width: 64px; height: 48px; }
+    .notice-text b { font-size: 19px; }
+    .notice-text span { font-size: 14px; }
+    .notice-go { min-width: 0; min-height: 0; padding: 10px 14px; font-size: 16px; }
+}
+@keyframes notice-in { from { transform: translateY(-140%); opacity: 0; } }
+@keyframes notice-out { to { transform: translateY(-140%); opacity: 0; } }
+@keyframes notice-pulse { 0%, 100% { box-shadow: 0 0 0 3px #0d0f1f, 0 0 0 5px #ff6a5a; } 50% { box-shadow: 0 0 0 3px #0d0f1f, 0 0 0 5px #ffd24a, 0 0 16px #ff6a5a; } }
+@media (prefers-reduced-motion: reduce) { .notice, .notice.is-going, .notice-pic { animation: none; } }
 .fatal { padding: 24px 12px; }
 
 @media (prefers-reduced-motion: reduce) {

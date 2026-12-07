@@ -1109,12 +1109,14 @@ async function walk(name) {
         if (!look.boss) await page.evaluate((ms) => window.__dg.shiftClock(ms), look.next.start - look.now + 1000);
         await dg('__dg.bossNote.look()');
         const note = await page.waitForSelector('.notice--boss', { timeout: 6000 }).then(() => page.locator('.notice--boss').innerText(), () => null);
-        check(/Forest boss!\s*\d+ min left/i.test(note || ''), `a boss out should be told to a player in the outpost (${note})`);
+        await page.waitForTimeout(600);             // (it slides down from the top)
+        const banner = await page.evaluate(() => { const el = document.querySelector('.stage .banners .notice--boss'); const b = el?.getBoundingClientRect(); const st = document.querySelector('.stage').getBoundingClientRect(); return el && { top: b.top - st.top, w: b.width, vw: st.width, pic: !!el.querySelector('.notice-pic img') }; });
+        check(/Forest boss![\s\S]*Lv \d+[\s\S]*\d+ min left/i.test(note || '') && banner && banner.top >= 0 && banner.top < 40 && banner.w >= Math.min(300, banner.vw - 20) && banner.pic, `a boss out should be told to a player in the outpost, in a big banner at the top with its picture (${note} ${JSON.stringify(banner)})`);
         await shot('boss-notice');
         await page.locator('.notice--boss .notice-go').click();
         await page.waitForSelector('.world-ground[src^="assets/forest/ground"]', { timeout: 4000 }).catch(() => check(false, 'Go should take the player to the Forest'));
         await dg('__dg.bossNote.look()');
-        check(await page.locator('.notice--boss').count() === 0, 'a boss is told of once');
+        check(await page.locator('.notice--boss:not(.is-going)').count() === 0, 'a boss is told of once');
         // back, and on past this boss, so the Forest below is as it would be
         const out = await dg('__dg.store.request([{ type: "bossLook" }]).then(([r]) => r.result)');
         if (out.boss) await page.evaluate((ms) => window.__dg.shiftClock(ms), out.boss.end - out.now + 1000);
