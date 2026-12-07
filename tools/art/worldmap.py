@@ -36,9 +36,9 @@ WAYS = (                                                              # the path
     [(33, 76), (26, 73), (17, 72), (7, 73), (-3, 74)],                                   # off the left edge, to the Forest
 )
 WOODS = (                                                             # forest, as outlines
-    [(0, 0), (130, 0), (124, 7), (112, 11), (100, 14), (90, 12), (80, 15), (73, 22), (71, 32), (66, 38), (40, 40), (17, 52), (13, 62), (0, 70)],
-    [(176, 22), (166, 24), (158, 30), (155, 40), (157, 52), (153, 62), (160, 70), (176, 74)],
-    [(0, 87), (10, 85), (19, 89), (25, 97), (24, 105), (15, 110), (0, 111)],
+    [(-8, 0), (130, 0), (124, 7), (112, 11), (100, 14), (90, 12), (80, 15), (73, 22), (71, 32), (66, 38), (40, 40), (17, 52), (13, 62), (-8, 70)],
+    [(184, 22), (166, 24), (158, 30), (155, 40), (157, 52), (153, 62), (160, 70), (184, 74)],
+    [(-8, 87), (10, 85), (19, 89), (25, 97), (24, 105), (15, 110), (-8, 111)],
 )
 CLEARING = (40, 39, 26, 17)                                           # the outpost's, cut out of the forest
 HILLS = ((85, 32, 10, 8), (16, 82, 9, 7), (168, 98, 8, 7))            # middle, foot, half as wide, high
@@ -312,8 +312,8 @@ def pebbles(g, x0, span, shift, seed, most):
 GLADE = (34, 80, 25, 15)                                               # the Forest's glade: middle, radii
 WEST_WAY = [(WEST + 3, 74), (WEST - 6, 74), (WEST - 14, 76), (54, 79)]  # the path on, from the edge into the glade
 WEST_WOODS = (
-    [(-2, -2), (WEST + 4, -2), (WEST + 4, 66), (WEST - 4, 67), (WEST - 12, 66), (48, 62), (30, 61), (12, 63), (-2, 66)],
-    [(-2, 92), (14, 96), (32, 97), (50, 94), (WEST - 12, 86), (WEST - 4, 84), (WEST + 4, 84), (WEST + 4, 112), (-2, 112)],
+    [(-2, -2), (WEST + 8, -2), (WEST + 8, 66), (WEST - 4, 67), (WEST - 12, 66), (48, 62), (30, 61), (12, 63), (-2, 66)],
+    [(-2, 92), (14, 96), (32, 97), (50, 94), (WEST - 12, 86), (WEST - 4, 84), (WEST + 8, 84), (WEST + 8, 112), (-2, 112)],
 )
 
 
@@ -340,7 +340,7 @@ def west_land():
 # bottom right. The near land's trees, peaks and sea go on over the edge.
 RIVER_E = [(66, 14), (65, 24), (62, 33), (59, 43), (57, 53), (55, 63), (56, 73), (54, 83), (51, 92), (49, 102), (48, 112), (48, 128)]
 BRIDGE_E = (49, 98)
-MOUNTS = ((96, 20, 30, 20), (40, 22, 30, 20), (8, 26, 26, 22), (72, 26, 30, 26), (104, 30, 26, 22), (26, 32, 26, 24), (52, 34, 22, 20), (88, 36, 22, 18))
+MOUNTS = ((96, 20, 30, 20), (40, 22, 30, 20), (15, 26, 26, 22), (72, 26, 30, 26), (104, 30, 26, 22), (26, 32, 26, 24), (52, 34, 22, 20), (88, 36, 22, 18))
 EAST_WAYS = (
     [(-3, 94), (6, 95), (14, 98), (20, 101)],                         # the lane, on to the night market
     [(14, 98), (17, 90), (20, 84), (22, 80)],                         # and up to the lumberyard
@@ -349,7 +349,7 @@ EAST_WAYS = (
     [(30, 58), (31, 50), (30, 44)],                                   # from the lumberyard up into the mountains
 )
 EAST_WOODS = (
-    [(-2, 20), (12, 34), (30, 40), (42, 44), (46, 52), (40, 56), (22, 54), (10, 56), (4, 64), (4, 76), (-2, 78)],
+    [(-8, 20), (12, 34), (30, 40), (42, 44), (46, 52), (40, 56), (22, 54), (10, 56), (4, 64), (4, 76), (-8, 78)],
     [(EAST + 2, 36), (100, 38), (94, 46), (96, 56), (100, 64), (98, 76), (102, 86), (EAST + 2, 90)],
 )
 LUMBER_GLADE = (24, 68, 21, 11)
@@ -423,10 +423,14 @@ def east_land():
     paint(g, grow(trees) - trees, FAR_LINE)
     shade_ = {(x + dx, y + dy) for x, y in trees for dx, dy in ((1, 2), (2, 3), (0, 3))} - grow(trees)
     darken(g, shade_, .2, '#123a2a')
+    # the near land's hills that stand over the edge go on here, drawn the same (the same seeds)
+    for i, (cx, foot, w, h) in enumerate(PEAKS):
+        if cx + w / 2 + 1 >= W:
+            peak(g, cx - W, foot, w, h, i * 5 + 2)
     # the mountains, the far ones first (the river comes out from among them)
     for i, (cx, foot, w, h) in enumerate(sorted(MOUNTS, key=lambda m: m[1])):
         mount(g, cx, foot, w, h, i * 7 + 3)
-    for i, (x, y, r) in enumerate(((86, 90, 4.2), (108, 96, 4.4), (4, 88, 4.2), (36, 86, 4.0))):
+    for i, (x, y, r) in enumerate(((86, 90, 4.2), (108, 96, 4.4), (7, 88, 4.2), (36, 86, 4.0))):
         stand(g, tree(140 + i * 7, r), x, y)
     stand(g, shrub(4), 44, 90)
     pebbles(g, 60, EAST - 60, -W, 91, 6)
