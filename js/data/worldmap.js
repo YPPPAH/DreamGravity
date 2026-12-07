@@ -12,7 +12,7 @@ export const WORLDMAP = {
     "size": [248, 128],
     "places": {
         "outpost": {"name": "Outpost", "at": [89, 19], "size": [47, 34], "open": true},
-        "pond": {"name": "Fishing Pond", "at": [171, 17], "size": [47, 32]},
+        "lake": {"name": "Lake", "at": [171, 17], "size": [47, 32], "open": true},
         "plaza": {"name": "Plaza", "at": [115, 78], "size": [44, 28], "open": true},
         "neighborhood": {"name": "Neighborhood", "at": [187, 71], "size": [47, 36]},
         "forest": {"name": "Forest", "at": [10, 57], "size": [49, 40], "open": true}

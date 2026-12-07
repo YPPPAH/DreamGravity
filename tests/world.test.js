@@ -124,9 +124,9 @@ test('the outpost: every picture the data names is there', { skip: !existsSync(a
 
 test('the world map: five places on the land, the Forest to the west, each with room for its name plate', () => {
     const [W, H] = M.size;
-    assert.deepEqual(Object.keys(M.places), ['outpost', 'pond', 'plaza', 'neighborhood', 'forest']);
-    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Fishing Pond', 'Plaza', 'Neighborhood', 'Forest']);
-    assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'plaza', 'forest'], 'the places that can be gone to');
+    assert.deepEqual(Object.keys(M.places), ['outpost', 'lake', 'plaza', 'neighborhood', 'forest']);
+    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Lake', 'Plaza', 'Neighborhood', 'Forest']);
+    assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'lake', 'plaza', 'forest'], 'the places that can be gone to');
     const list = Object.entries(M.places);
     // the Forest is in the woods west of the rest
     assert.ok(list.every(([id, p]) => id === 'forest' || M.places.forest.at[0] + M.places.forest.size[0] <= p.at[0]), 'the Forest is west of every other place');

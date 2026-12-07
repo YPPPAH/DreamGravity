@@ -41,14 +41,15 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
-    assert.equal(CARD_IDS.length, 148);
+    assert.equal(CARD_IDS.length, 156);
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish').length, 8, 'and the Lake\'s eight fish');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 88);
     // a few cards are of every element: what the Forge makes of the four materials, and of the event's Candy Canes
     assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element)).map((id) => [id, CARDS[id].element, CARDS[id].kind]),
         [['elemental_totem', 'any', 'equipment'], ['candy_cane', 'any', 'material'], ['peppermint_blade', 'any', 'equipment'], ['yule_blessing', 'any', 'blessing']]);
     assert.deepEqual(T.recipes.totem, { makes: 'elemental_totem', needs: Object.fromEntries(CARD_IDS.filter((id) => CARDS[id].rarity === 'junk').map((id) => [id, 1])) }, 'it takes one of each material');
     for (const el of T.elements) {
-        const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el && c.rarity !== 'event');
+        const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el && c.rarity !== 'event' && c.kind !== 'fish');
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
         // (the Advanced Pack's creatures came as drafts and two were dropped: earth has a Superior less, air a Rare less)
         assert.deepEqual(['common', 'basic', 'uncommon', 'rare', 'superior'].map((r) => count('creature', r)),
@@ -558,7 +559,7 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
 test('rules text is written from the data and reads as sentences', () => {
     for (const id of CARD_IDS) {
         const def = CARDS[id];
-        if (def.kind === 'material') continue;                // nothing to say: it does nothing yet
+        if (def.kind === 'material' || def.kind === 'fish') continue;      // nothing to say: it does nothing yet
         const texts = def.kind === 'creature'
             ? [creatureText(def).ability.text, creatureText(def).passive?.text].filter(Boolean)
             : [attachmentText(def), attachmentText(def, mint(id, makeRng(1), 1, 0))];

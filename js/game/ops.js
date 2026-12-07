@@ -19,6 +19,7 @@ import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, catchUpTop, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury } from './event.js';
+import { rollCatch, masteryLevel, catchXp, trackBetween } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -220,7 +221,48 @@ export function mintPlan(save, op, now = 0) {
         const boss = bossById(op.boss);
         return boss && Number.isInteger(op.attempt) ? bossCounts({ save, boss, attempt: op.attempt }) : [];
     }
+    if (op.type === 'fishReel') {
+        const c = save.fishing?.pending?.catch;
+        return op.hits === T.fishing.hits && c?.kind === 'card' ? [countOf(c.id)] : [];
+    }
+    if (op.type === 'fishAuto') {
+        const c = save.fishing && rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true);
+        return c?.kind === 'card' ? [countOf(c.id)] : [];
+    }
     return [];
+}
+
+/**
+ * Gives a catch (rollCatch) to the save: a card (minted, numbered by `given`), a Forge Charm or a pack,
+ * and its mastery XP, with what reaching a level on the track gives. @returns what the page shows
+ */
+function landCatch(s, c, { auto, given, now, cast }) {
+    const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null, charm: false };
+    if (c.kind === 'card') {
+        const rng = makeRng(hashSeed(s.seed, 'fish-mint', cast));
+        const giver = serialGiver(s.serials, given);
+        const card = mint(c.id, rng, giver.next(countOf(c.id)), now);
+        s.serials = giver.counters;
+        out.cards = addCards(s, [card], now);
+    } else if (c.kind === 'charm') {
+        s.items.charm = (s.items.charm || 0) + 1;
+        out.charm = true;
+    } else {
+        s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
+        out.pack = c.pack;
+    }
+    const before = masteryLevel(s.fishing.xp);
+    out.xp = catchXp(c, auto);
+    s.fishing.xp += out.xp;
+    out.level = masteryLevel(s.fishing.xp);
+    out.levelUp = out.level > before ? out.level : null;
+    out.rewards = trackBetween(before, out.level);
+    for (const r of out.rewards) {
+        for (const [pack, n] of Object.entries(r.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+        for (const [item, n] of Object.entries(r.items || {})) s.items[item] = (s.items[item] || 0) + n;
+        if (r.coins) s.coins += r.coins;
+    }
+    return out;
 }
 
 /**
@@ -392,6 +434,48 @@ function run(s, op, ctx) {
             const ok = rng.next() * 100 < chance;
             if (ok) card.u = cost.to;
             return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm };
+        }
+        // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
+        // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come
+        // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every auto.ms.
+        case 'fishCast': {
+            if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
+            const F = T.fishing;
+            if (ctx.now - s.fishing.lastCast < F.castMs) throw new Error('Wait a moment before casting again.');
+            const no = s.fishing.casts;
+            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false);
+            s.fishing.casts = no + 1;
+            s.fishing.lastCast = ctx.now;
+            s.fishing.pending = { no, at: ctx.now, catch: c };
+            return { no, rarity: c.rarity };
+        }
+        case 'fishReel': {
+            const p = s.fishing.pending;
+            if (!p) throw new Error('Cast first.');
+            const hits = op.hits;
+            if (!Number.isInteger(hits) || hits < 0 || hits > T.fishing.hits) throw new Error('That is not a reel.');
+            s.fishing.pending = null;
+            const late = ctx.now - p.at > T.fishing.maxReelMs;
+            if (ctx.now - p.at < T.fishing.minReelMs) throw new Error('Too quick: wait for a bite.');
+            if (late || hits < T.fishing.hits) return { caught: false, rarity: p.catch.rarity };
+            return landCatch(s, p.catch, { auto: false, given: op.serials || null, now: ctx.now, cast: p.no });
+        }
+        case 'fishAuto': {
+            if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
+            if (ctx.now - s.fishing.lastAuto < T.fishing.auto.ms) throw new Error('The rod is still waiting for a bite.');
+            const no = s.fishing.casts;
+            s.fishing.casts = no + 1;
+            s.fishing.lastAuto = ctx.now;
+            return { ...landCatch(s, rollCatch(s.seed, no, masteryLevel(s.fishing.xp), true), { auto: true, given: op.serials || null, now: ctx.now, cast: no }), auto: true };
+        }
+        // Sells every fish of a design (`id`), or every fish held (no id), for their price.
+        case 'sellFish': {
+            const sold = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'fish' && (op.id == null || c.id === op.id));
+            if (!sold.length) throw new Error('You have no fish to sell.');
+            let coins = 0;
+            for (const c of sold) { coins += CARDS[c.id].price; delete s.cards[uidOf(c)]; }
+            s.coins += coins;
+            return { coins, n: sold.length };
         }
         // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
         case 'setTeam': {

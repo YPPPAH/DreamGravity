@@ -9,13 +9,16 @@ import { cleanName, isLook } from './profile.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
 
 /** A squad with nobody in it. */
 export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
+
+/** Fishing as it starts: { xp (mastery), casts, pending: { no, at, catch } or null, lastCast, lastAuto } (ms). */
+const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0 });
 
 export function newSave(seed, now) {
     return {
@@ -44,6 +47,7 @@ export function newSave(seed, now) {
         hat: null,                       // what the character wears on its head ('santa'), for everyone to see
         letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
         seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
+        fishing: newFishing(),           // the Lake: mastery XP, casts so far, the cast waiting to be reeled, when the rod last fished
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
@@ -126,6 +130,8 @@ const MIGRATIONS = {
     // 14 -> 15: the places opened. A save from before did not keep them: those the save shows were used
     // count as opened (the chest with cards in it, the cave with a stage won, ...); the rest get the sparkle.
     14: (s) => ({ ...s, v: 15, seen: usedPlaces(s) }),
+    // 16 -> 17: fishing at the Lake
+    16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
     // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
     // + worth about two of its old levels. A save from before gets +1 for every two levels it had gained,
     // and its XP goes.
@@ -253,6 +259,17 @@ export function validate(save) {
         .map((l) => ({ ...l, read: l.read === true })).slice(-T.letters.keep);
     if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
     if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
+    // fishing: whole numbers from 0; a cast waiting to be reeled is dropped unless it is whole
+    {
+        const f = isObj(save.fishing) ? save.fishing : {};
+        const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
+        const p = f.pending;
+        const okCatch = (c) => isObj(c) && typeof c.rarity === 'string' && (c.kind === 'card' ? !!CARDS[c.id] : c.kind === 'charm' || (c.kind === 'pack' && !!T.packs[c.pack]));
+        save.fishing = {
+            xp: whole(f.xp), casts: whole(f.casts), lastCast: whole(f.lastCast), lastAuto: whole(f.lastAuto),
+            pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
+        };
+    }
     save.seen = [...new Set((Array.isArray(save.seen) ? save.seen : []).filter((id) => typeof id === 'string' && PLACE_ID.test(id)))].slice(0, T.seenMax);
     // the pack each opened door gave: only of a door that is open, and of a pack the game has
     const got = isObj(adv.got) ? adv.got : {};

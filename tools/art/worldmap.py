@@ -643,14 +643,14 @@ def check(places):
                 sys.exit(f'world map: the name plate of {pid} would cover {other}')
 
 
-OPEN = {'outpost', 'plaza', 'forest'}          # the places that can be gone to: the rest say "Coming soon" (js/ui/screens/map.js)
+OPEN = {'outpost', 'plaza', 'forest', 'lake'}          # the places that can be gone to: the rest say "Coming soon" (js/ui/screens/map.js)
 
 
 def build():
     """The whole land and the five places: {'size', 'ground', 'places': {id: {'name', 'img', 'at'}}}, all in the
     whole land's pixels."""
     places = {}
-    for pid, name, draw in (('outpost', 'Outpost', outpost), ('pond', 'Fishing Pond', pond), ('plaza', 'Plaza', plaza),
+    for pid, name, draw in (('outpost', 'Outpost', outpost), ('lake', 'Lake', pond), ('plaza', 'Plaza', plaza),
                             ('neighborhood', 'Neighborhood', neighborhood)):
         img, (x, y) = fit(draw())
         places[pid] = {'name': name, 'img': img, 'at': (x + WEST, y)}

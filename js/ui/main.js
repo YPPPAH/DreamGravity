@@ -15,6 +15,7 @@ import { h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
 import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
+import { autoFishing } from './autofish.js';
 import { createGifts } from './gifts.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
@@ -297,6 +298,8 @@ function start(save, backend) {
     // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
     const forest = createForest({ ui, world: () => world, lobby });
     // a boss out in the Forest: told to the player wherever they are
+    // the rod that fishes by itself, while the game is open (turned on at the Lake's fishing spot)
+    ui.autoFish = autoFishing({ ui, store });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby });
@@ -358,14 +361,16 @@ function start(save, backend) {
     function boosts() {
         const t = now();
         const on = BOOSTS.filter((id) => boostOn(store.save, id, t));
-        boostBox.hidden = !on.length;
-        const text = on.map((id) => `${id}:${Math.ceil((store.save.boosts[id].until - t) / 60000)}`).join();
+        const fishing = ui.autoFish?.on;                 // (the rod fishing by itself shows here too, with the seconds to its next catch)
+        boostBox.hidden = !on.length && !fishing;
+        const text = on.map((id) => `${id}:${Math.ceil((store.save.boosts[id].until - t) / 60000)}`).join() + (fishing ? `|rod:${Math.ceil(ui.autoFish.left() / 1000)}` : '');
         if (boostBox.dataset.shown === text) return;
         boostBox.dataset.shown = text;
         boostBox.replaceChildren(...on.map((id) => {
             const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
             return h('span', { class: 'boost', title: `${T.items[id].name}: ${left} min left` }, icon(id, T.items[id].name), `${left}m`);
-        }));
+        }), ...(fishing ? [h('span', { class: 'boost boost--rod', title: 'Your rod is fishing by itself: the next catch in' },
+            icon('rod', 'Fishing'), `${Math.ceil(ui.autoFish.left() / 1000)}s`)] : []));
     }
 
     /** Letters not read yet (what an event's currency became at its end): shown once, one sheet for all. */
@@ -668,6 +673,7 @@ function start(save, backend) {
             stopped = true;
             clearInterval(timer);
             bossNote.stop();
+            ui.autoFish.stop();
             clearTimeout(lobbyRetry);
             lobby.leave();
             world.stop();

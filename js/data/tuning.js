@@ -146,6 +146,36 @@ export const T = {
         study: { name: 'Study Lamp', ms: 30 * 60 * 1000, xpPct: 100 },
         charm: { name: 'Forge Charm', upgradePct: 15 },          // used on an upgrade at the Forge: its chance + upgradePct
     },
+    // Fishing at the Lake (js/game/fishing.js). A cast hooks something from `pool` (in how many casts of a
+    // hundred): a fish (its rarity by `fish`, then any fish of it), the water's material, a Forge Charm, a
+    // water creature (its rarity by `creature`) or a `pack`. The needle game then needs `hits` taps in the
+    // zone: `zonePct` of the bar wide and the needle crossing in `sweepMs`, by the rarity hooked. Casts are
+    // `castMs` apart at least; the reel must come `minReelMs` to `maxReelMs` after its cast.
+    // Fishing by itself (`auto`, only while the game is open): a catch every `ms`, rarer things x`rarePct`%,
+    // mastery x`xpPct`%. Every catch gives mastery XP (`xp` by rarity; `xpOther` for what is not a fish);
+    // level L to L+1 takes xpBase + xpStep x (L - 1), up to `maxLevel`. Each level: rarer fish x(1 + rarePerLevel%),
+    // the zone + zonePerLevel (points of %). `track`: what reaching a level gives (packs, items, coins).
+    fishing: {
+        pool: { fish: 85, junk: 9, charm: 3, creature: 2.5, pack: 0.5 },
+        fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2 },
+        creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
+        pack: 'starter',
+        hits: 3,
+        zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, junk: 32 },
+        sweepMs: { common: 1300, basic: 1150, uncommon: 1000, rare: 850, superior: 700, junk: 1300 },
+        castMs: 4000, minReelMs: 1500, maxReelMs: 120000,
+        auto: { ms: 2 * 60 * 1000, rarePct: 50, xpPct: 50 },
+        xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
+        xpOther: 10,
+        xpBase: 50, xpStep: 25, maxLevel: 50,
+        rarePerLevel: 1, zonePerLevel: 0.3,
+        track: {
+            5: { packs: { starter: 1 } }, 10: { items: { charm: 2 } }, 15: { packs: { beginner: 1 } }, 20: { packs: { materials: 2 } },
+            25: { items: { charm: 3 } }, 30: { packs: { advanced: 1 } }, 35: { packs: { mutated: 1 } }, 40: { packs: { advanced: 2 } },
+            45: { items: { charm: 5 } }, 50: { packs: { mutated_advanced: 1 } },
+        },
+    },
+
     // Upgrading an equipment or blessing at the Forge (they gain no XP): +1 up to +`max`. Each + adds
     // `pct` of the rolled stat. A try costs coins (`coins` x the + it goes for x its rarity's `rarityTimes`,
     // in steps of five) and one material of the item's element (any material for one that fits every
@@ -281,7 +311,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, catchUp: 5, forest: 5, advanced: 10, forge: 15 },
+        unlocks: { beginner: 4, catchUp: 5, forest: 5, lake: 7, advanced: 10, forge: 15 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

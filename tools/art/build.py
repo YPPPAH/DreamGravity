@@ -24,7 +24,7 @@ from px import Img, hx, sheet  # noqa: E402
 
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
-CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items')
+CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -63,6 +63,8 @@ ORDER = [
     'sky_bow', 'cloud_cape', 'updraft_blessing', 'lightning_rod', 'storm_blessing', 'squall_blessing',
     'elemental_totem',
     'candy_cane', 'frost_stag', 'ginger_golem', 'peppermint_blade', 'yule_blessing',
+    # the fish caught at the Lake (fish.py)
+    'minnow', 'perch', 'trout', 'carp', 'catfish', 'salmon', 'sturgeon', 'arapaima',
 ]
 
 
@@ -213,11 +215,13 @@ def build_map(sheets):
         whole.paste(img, x, y)
         entry = {'name': place['name'], 'at': [x, y], 'size': [img.w, img.h], **({'open': True} if pid in worldmap.OPEN else {})}
         lines.append(f'        {json.dumps(pid)}: {json.dumps(entry, separators=(", ", ": "))}')
-    # winter (tools/art/winter.py): the land under snow, the pond frozen (not the sea), snow on every roof and
+    # winter (tools/art/winter.py): the land under snow, ice along the lake's banks (not the sea), snow on every roof and
     # tree. The same names with -winter; the page picks them by the date (js/ui/screens/map.js).
     import winter
     px_, py_, rx, ry = worldmap.POND
-    pond = lambda x, y: ((x - px_ - worldmap.WEST) / (rx + 4)) ** 2 + ((y - py_) / (ry + 4)) ** 2 <= 1
+    # (the Lake's water stays open in the middle, as in the Lake itself: only a rim of ice along its banks)
+    pond = lambda x, y: (((x - px_ - worldmap.WEST) / (rx + 4)) ** 2 + ((y - py_) / (ry + 4)) ** 2 <= 1
+                         and ((x - px_ - worldmap.WEST) / (rx - 5)) ** 2 + ((y - py_) / (ry - 4)) ** 2 > 1)
     # (a tree's leaves are as light as the grass: they are told apart by the tree's own colours, and stay leaves)
     from px import blend as _blend, col as _col
     from world import LEAF, LEAF_D, LEAF_DD, LEAF_L, LEAF_LL
@@ -322,7 +326,8 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    creatures = [c for c in order if c not in items.CARDS]
+    import fish
+    creatures = [c for c in order if c not in items.CARDS and c not in fish.CARDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
 
     # ---- the world map the campfire opens
@@ -338,6 +343,8 @@ def main():
     room = library.build(ROOT, SHEETS)                 # the Library's inside: its pictures and js/data/library.js
     import forest
     wood = forest.build(ROOT, SHEETS)                  # the Forest: its pictures and js/data/forest-scene.js
+    import lake
+    pier = lake.build(ROOT, SHEETS)                    # the Lake: its pictures and js/data/lake.js
     import giftspots
     gifts = giftspots.build(ROOT)                      # where the event's gifts may lie: js/data/gift-spots.js
 
@@ -346,6 +353,7 @@ def main():
     print(square)
     print(room)
     print(wood)
+    print(pier)
     print(gifts)
     print('sheets in', SHEETS)
 

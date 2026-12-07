@@ -277,7 +277,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | catchUp:is-shut:LV 5 Catching up: Farm XP x4 | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | catchUp:is-shut:LV 5 Catching up: Farm XP x4 | forest:is-shut:LV 5 The Forest | lake:is-shut:LV 7 The Lake: fishing | advanced:is-shut:LV 10 Advanced Pack | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
@@ -299,7 +299,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: Beginner Pack, Catching up: Farm XP x4, The Forest, Advanced Pack, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: Beginner Pack, Catching up: Farm XP x4, The Forest, The Lake: fishing, Advanced Pack, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
@@ -852,12 +852,12 @@ async function walk(name) {
     });
     const mapClash = (labels) => labels.flatMap((a, i) => labels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     const map0 = await mapView();
-    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['pond', false, true], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false]]), `the map should have the Outpost, the Plaza and the Forest to go to, and two places coming soon (${JSON.stringify(map0.places)})`);
+    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false]]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to, and a place coming soon (${JSON.stringify(map0.places)})`);
     check(!map0.zoom && map0.places.every((p) => p.w >= 60), `the map should have no zoom button, and every place should be large enough to press (k ${map0.k}, ${JSON.stringify(map0.places.map((p) => [p.id, p.w]))})`);
     const atHome = map0.places.find((p) => p.here);
     check(atHome.shown && Math.abs(atHome.mid[0] - map0.box.w / 2) < map0.box.w * 0.2, `the map should open with the player's place in the middle (${JSON.stringify({ atHome, box: map0.box })})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
-    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'FISHING POND COMING SOON', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
+    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');
     // dragged with the mouse: the land moves under it (to the right if it can, so the west comes into sight),
     // and a drag that ends on a place goes nowhere
@@ -883,8 +883,8 @@ async function walk(name) {
     }
     check(map0.room[0] > 0 || map0.places.every((p) => p.shown), 'when the whole land fits, every place should be in sight');
     await toastGone().catch(() => {});
-    await page.locator('.map-place[data-place="pond"]').click();
-    await page.getByText('Fishing Pond: coming soon.').waitFor({ timeout: 3000 }).catch(() => check(false, 'a place that is not there yet should say so when pressed'));
+    await page.locator('.map-place[data-place="neighborhood"]').click();
+    await page.getByText('Neighborhood: coming soon.').waitFor({ timeout: 3000 }).catch(() => check(false, 'a place that is not there yet should say so when pressed'));
     check(await page.locator('.placepanel[data-place="map"]').isVisible(), 'and the map should stay open');
     await page.locator('.map-place[data-place="outpost"]').click();
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'a press on the Outpost should go back to it'));
@@ -1005,7 +1005,7 @@ async function walk(name) {
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
-    check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level,Events', `the wiki should have its tabs (${tabs.join()})`);
+    check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level,Fishing,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
     check(await page.locator('.wiki-pack').count() === 7 && /3 materials, every element as likely/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
@@ -1190,6 +1190,80 @@ async function walk(name) {
         await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Forest'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
         check(await page.locator('.wild, .buddy').count() === 0, 'and nothing of the Forest should be left in the outpost');
+    }
+    await dg('__dg.store.sync()');
+
+    // ---- the Lake: gone to by the map; the fishing spot at the pier's end, the needle game, the rod by itself,
+    // the fish log, and fish sold from the Items tab
+    {
+        await visit('map');
+        await page.locator('.map-place[data-place="lake"]').click();
+        await page.waitForSelector('.world-ground[src^="assets/lake/ground"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Lake should take the player there'));
+        await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        const lake = await page.evaluate(() => ({ scene: window.__dg.ui.scene, places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort(), broken: [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')) }));
+        check(lake.scene === 'lake' && ['chest', 'fishlog', 'map', 'rod'].every((id) => lake.places.includes(id)) && !lake.broken.length, `the Lake should have its rod, fish log, chest and way out, every picture loaded (${JSON.stringify(lake)})`);
+        await shot('lake');
+        await go('rod');
+        const xp0 = await dg('__dg.store.save.fishing.xp');
+        /** Taps when the needle is in the green (or, `miss`, when it is not), as a player would. */
+        const tapNeedle = (miss = false) => page.evaluate((miss) => new Promise((done) => {
+            const tick = () => {
+                const bar = document.querySelector('.needle-bar');
+                if (!bar) { done(false); return; }
+                const x = parseFloat(document.querySelector('.needle-hand').style.left);
+                const z = document.querySelector('.needle-zone');
+                const a = parseFloat(z.style.left);
+                const w = parseFloat(z.style.width);
+                const inside = x > a + w * .3 && x < a + w * .7;
+                const outside = x < a - 8 || x > a + w + 8;
+                if (miss ? outside : inside) { bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); done(true); } else requestAnimationFrame(tick);
+            };
+            tick();
+        }), miss);
+        await page.locator('.fish-cast-btn').click();
+        await page.waitForSelector('.needle-bar', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite and the needle game'));
+        await shot('lake-needle');
+        for (let i = 0; i < 3; i++) { check(await tapNeedle(), `tap ${i + 1} should find the needle game`); await page.waitForTimeout(60); }
+        await page.waitForSelector('.cast-catch', { timeout: 6000 }).catch(() => check(false, 'three taps in the green should land the catch'));
+        const landed = await page.evaluate(() => ({ head: document.querySelector('.cast .head')?.textContent, xp: window.__dg.store.save.fishing.xp, line: document.querySelector('.cast-xp')?.textContent, thing: !!document.querySelector('.cast-catch .card, .cast-thing'), pips: document.querySelectorAll('.needle-pips i.is-on').length }));
+        check(landed.head === 'Caught!' && landed.thing && /^\+\d+ mastery/.test(landed.line || '') && landed.xp > xp0, `the catch should be shown with its mastery (${JSON.stringify(landed)})`);
+        await shot('lake-caught');
+        // a miss: the fish gets away (casts are four seconds apart)
+        await page.waitForTimeout(4200);
+        await page.locator('.cast button', { hasText: 'Cast again' }).click();
+        await page.waitForSelector('.needle-bar', { timeout: 8000 }).catch(() => check(false, 'a second cast should get a bite'));
+        check(await tapNeedle(true), 'the needle game should be there to miss');
+        await page.waitForSelector('.cast-water.is-empty', { timeout: 6000 }).catch(() => {});
+        check(await page.evaluate(() => document.querySelector('.cast .head')?.textContent) === 'It got away...', 'a tap outside the green should lose the fish');
+        await page.locator('.cast button', { hasText: 'Done' }).click();
+        // the rod by itself: on at once (nothing fished yet by it), a chip in the top bar with the seconds to the next catch
+        await page.locator('.fish-auto').click();
+        await page.waitForFunction(() => window.__dg.store.save.fishing.lastAuto > 0, null, { timeout: 8000 }).catch(() => check(false, 'the rod should fish by itself once turned on'));
+        await page.waitForTimeout(300);
+        const rod = await page.evaluate(() => ({ chip: document.querySelector('.boost--rod')?.textContent, next: document.querySelector('.fish-next')?.textContent, on: window.__dg.ui.autoFish.on }));
+        check(rod.on && /^\d+s$/.test(rod.chip || '') && /^Next catch in \d+ s$/.test(rod.next || ''), `the rod fishing by itself should show in the top bar and at the spot (${JSON.stringify(rod)})`);
+        await shot('lake-auto');
+        await page.locator('.fish-auto').click();
+        check(await page.evaluate(() => !window.__dg.ui.autoFish.on && !document.querySelector('.boost--rod')), 'and stop when turned off');
+        // the fish log: eight fish, the caught ones by name; the track of mastery rewards
+        await go('fishlog');
+        const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry').length, known: document.querySelectorAll('.fish-entry:not(.is-unknown)').length, steps: document.querySelectorAll('.fish-step').length, held: Object.values(window.__dg.store.save.index).length, head: document.querySelector('.fishlog .head')?.textContent }));
+        check(log.n === 8 && log.steps === 10 && /^Fish log \d\/8$/.test(log.head || ''), `the fish log should list the eight fish and the mastery track (${JSON.stringify(log)})`);
+        await shot('lake-log');
+        // fish are sold from the Items tab, all at once
+        const fish = await page.evaluate(async () => { const { CARDS } = await import('./js/data/cards.js'); return Object.values(window.__dg.store.save.cards).filter((c) => CARDS[c.id].kind === 'fish').length; });
+        if (fish) {
+            await page.evaluate(() => window.__dg.ui.go('chest/items'));
+            await page.waitForSelector('.sell-fish', { timeout: 3000 }).catch(() => check(false, 'held fish should be offered for sale in the Items tab'));
+            const coins = await dg('__dg.store.save.coins');
+            await page.locator('.sell-fish button').click();
+            await page.waitForFunction((c) => window.__dg.store.save.coins > c, coins, { timeout: 6000 }).catch(() => check(false, 'selling fish should pay coins'));
+            check(await page.locator('.sell-fish').count() === 0, 'and leave no fish');
+        } else note('lake: nothing caught was a fish this time');
+        await go('map');
+        await page.locator('.map-place[data-place="outpost"]').click();
+        await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Lake'));
+        await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
     }
     await dg('__dg.store.sync()');
 

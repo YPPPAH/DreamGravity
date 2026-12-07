@@ -6,7 +6,7 @@ import { h, icon, num, button } from '../dom.js';
 import { SCENES } from '../scenes.js';
 
 /** What a level opens, in words: a place of the world by its name, or a thing the rules know. */
-const PERKS = { catchUp: () => `Catching up: Farm XP x${T.catchUp.xpPct / 100}`, forest: () => 'The Forest' };
+const PERKS = { catchUp: () => `Catching up: Farm XP x${T.catchUp.xpPct / 100}`, forest: () => 'The Forest', lake: () => 'The Lake: fishing' };
 export function unlockName(id) {
     if (PERKS[id]) return PERKS[id]();
     if (T.packs[id]) return T.packs[id].name;

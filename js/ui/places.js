@@ -21,6 +21,8 @@ import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
+import { fishingScreen, fishLogScreen } from './screens/fishing.js';
+import { masteryLevel, FISH_IDS } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
 import { awayUids } from '../game/expeditions.js';
@@ -43,6 +45,8 @@ export const PLACES = {
     advent: { title: 'Advent', screen: adventScreen },
     camp: { title: 'Camp', screen: campScreen },
     event: { title: 'Event Shop', screen: eventScreen },
+    rod: { title: 'Fishing', screen: fishingScreen },
+    fishlog: { title: 'Fish log', screen: fishLogScreen },
     settings: { title: 'Settings', screen: settingsScreen },
 };
 
@@ -50,7 +54,7 @@ const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' }
 /** A place the player's level has not opened yet says the level it opens at. */
 const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { text: `Level ${unlockLevel(id)}` } });
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
-const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature');        // equipment, blessings and materials: the Library's second index
+const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature' && CARDS[id].kind !== 'fish');        // equipment, blessings and materials: the Library's second index
 /** Whether the Forge can make something now. */
 const canCraft = (save) => isOpen(save, 'forge') && Object.keys(T.recipes).some((id) => recipeState(save, id).ok);
 const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);
@@ -96,6 +100,9 @@ export function worldInfo(save) {
         // the Forest
         camp: { status: buddy ? CARDS[save.cards[buddy.c].id].name : 'No creature with you' },
         event: { status: eventAt(now()) ? `${num(save.event?.id === eventAt(now()).id ? save.event.flakes : 0)} ${eventAt(now()).currency.toLowerCase()}` : 'Closed' },
+        // the Lake
+        rod: { status: `Fishing mastery ${masteryLevel(save.fishing.xp)}` },
+        fishlog: { status: found(save, FISH_IDS) },
         advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened' } : { status: 'Closed' },
     };
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);

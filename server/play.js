@@ -58,8 +58,12 @@ const MOVES = {
     readLetters: [],
     seePlace: ['place'],
     upgrade: ['uid', 'charm'],
+    fishCast: [],
+    fishReel: ['hits'],
+    fishAuto: [],
+    sellFish: ['id'],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy'];
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto'];
 const MAX_MOVES = 400;
 const MINT_MAX = 12;                 // numbers the database hands out in one call
 

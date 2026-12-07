@@ -10,8 +10,9 @@ import { unlockLevel } from '../../game/player.js';
 import { h, icon, pix, num, fill, duration } from '../dom.js';
 import { designEl } from '../card.js';
 import { levelLine, levelFacts } from './level.js';
-import { packImg } from './packs.js';
+import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
+import { poolOdds, fishOdds, needleOf, FISH_IDS, masteryXpFor } from '../../game/fishing.js';
 import { now } from '../platform.js';
 import { editionIcon } from '../card.js';
 
@@ -191,7 +192,33 @@ function eventsTab(save) {
 /** The player's own level: what a win gives, and what the levels open. */
 const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save))];
 
-const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['combos', 'Combos', combosTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab], ['events', 'Events', eventsTab]];
+// ---------------------------------------------------------------- fishing
+function fishingTab() {
+    const F = T.fishing;
+    const KIND = { fish: 'Fish', junk: CARDS[CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === 'water')].name, charm: T.items.charm.name, creature: 'Water creature', pack: packName(F.pack) };
+    return [
+        part('A cast',
+            h('div', { class: 'wiki-odds' }, poolOdds().map(([k, n]) => h('span', { class: 'odds-tag' }, `${KIND[k]} ${share(n)}`))),
+            h('div', { class: 'wiki-odds' }, fishOdds(1).map(([r, n]) => tag(r, `${RARITY[r].name} ${share(n)}`))),
+            h('ul', { class: 'facts' },
+                fact(big(`${F.hits} taps`), 'in the green: landed'),
+                fact('Green zone', big(`${needleOf('common').zonePct}%`), '→', big(`${needleOf('superior').zonePct}%`), 'of the bar, Common to Superior'))),
+        part('Fish',
+            h('table', { class: 'wiki-table' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, ''), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'))),
+                h('tbody', null, FISH_IDS.map((id) => h('tr', null, h('td', null, CARDS[id].name), h('td', null, tag(CARDS[id].rarity)), h('td', null, num(CARDS[id].price)), h('td', null, `+${F.xp[CARDS[id].rarity]}`)))))),
+        part('The rod by itself',
+            h('ul', { class: 'facts' },
+                fact(icon('rod', ''), big(`1 / ${F.auto.ms / 60000} min`), 'while the game is open'),
+                fact('Rarer catches', big(`x${F.auto.rarePct / 100}`), 'mastery', big(`x${F.auto.xpPct / 100}`)))),
+        part('Mastery',
+            h('ul', { class: 'facts' },
+                fact('Each level', big(`+${F.rarePerLevel}%`), 'rare fish,', big(`+${F.zonePerLevel}%`), 'zone'),
+                fact('Level 1 → 2', big(`${masteryXpFor(1)} XP`), `· then +${F.xpStep} a level, up to ${F.maxLevel}`))),
+    ];
+}
+
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['combos', 'Combos', combosTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['events', 'Events', eventsTab]];
 
 /** The wiki: its tab is the second part of the address (#/wiki/combos). */
 export function wikiScreen(ui) {

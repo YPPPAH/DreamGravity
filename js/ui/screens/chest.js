@@ -12,7 +12,7 @@ import { squadScreen } from './squad.js';
 import { openPacks, packImg, packName } from './packs.js';
 
 const TABS = { cards: 'chest', squad: 'chest/squad', items: 'chest/items' };
-const isMaterial = (card) => CARDS[card.id].kind === 'material';
+const isMaterial = (card) => CARDS[card.id].kind === 'material' || CARDS[card.id].kind === 'fish';      // (fish lie here too)
 
 /** Hot Cocoa: which creature drinks it. */
 function pickCreature(ui, item) {
@@ -64,6 +64,8 @@ function itemsView(ui) {
         stacks.get(card.id).push(card);
     }
     const use = usables(ui);
+    const fish = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'fish');
+    const fishCoins = fish.reduce((a, c) => a + CARDS[c.id].price, 0);
     if (!held.length && !stacks.size && !use) {
         return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'Packs you buy or win wait here until you open them. Materials are kept here too.'));
     }
@@ -72,10 +74,17 @@ function itemsView(ui) {
     }, packImg(id), h('span', { class: 'held-n' }, `x${s.packs[id]}`), h('span', { class: 'held-name' }, packName(id)));
     const matCell = ([id, cards]) => h('button', {
         type: 'button', class: `held-pack held-mat ${cards.length > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, uidOf(cards[0])),
-        'aria-label': `${CARDS[id].name}, a material, ${cards.length} held`,
+        'aria-label': `${CARDS[id].name}, ${CARDS[id].kind === 'fish' ? 'a fish' : 'a material'}, ${cards.length} held`,
     }, h('span', { class: 'held-card' }, cardEl(cards[0])), h('span', { class: 'held-n' }, `x${cards.length}`), h('span', { class: 'held-name' }, CARDS[id].name));
     return h('div', { class: 'items' },
         held.length || stacks.size ? h('div', { class: 'held' }, held.map(packCell), [...stacks].map(matCell)) : null,
+        // fish are caught to be sold: all of them at once, for their price
+        fish.length ? h('div', { class: 'panel sell-fish' },
+            h('span', null, icon('rod', ''), ` ${num(fish.length)} fish`),
+            button(['Sell all ', icon('coin', 'Coins'), ` ${num(fishCoins)}`], async () => {
+                const r = await ui.ask({ type: 'sellFish' });
+                if (r) ui.toast(`Sold ${num(r.n)} fish for ${num(r.coins)} coins.`);
+            }, { cls: 'btn--go' })) : null,
         use);
 }
 

@@ -277,6 +277,8 @@ EVENT_ICONS = {
     'study': (["..ooo..", ".oyyyo.", "oyWWyyo", ".oyyyo.", "..ogo..", "..ogo..", ".ooooo."], pal(o=O, y='#ffd24a', W='#fff6c8', g='#8a94b0')),
     # a Forge Charm: an amber pendant on its cord, a better chance at an upgrade (not the event's: Forest loot)
     'charm': (["..ooo..", ".o...o.", "..ooo..", ".oyWyo.", "oyWyyno", ".onnno.", "..ooo.."], pal(o=O, y='#ffb43a', W='#fff4c0', n='#c8621e')),
+    # a fishing rod bent by a bite, its line and a red float: fishing at the Lake
+    'rod': (["......o", ".....ow", "....ow.", "...ow..", "..bw..w", ".bb...r", "bb....r"], pal(o=O, w='#c8a46a', b='#6a4428', r='#e0402a')),
     # the snowball a player throws, and where it hit
     'snowball': ([".oo.", "oWLo", "oLLo", ".oo."], pal(o='#6a86a8', W='#ffffff', L='#dbe8f6')),
     'splat': (["..W..L...", "L.WWLW..W", ".WWWWWW..", "W.WLWWLW.", "..L..W..L"], pal(W='#ffffff', L='#cfe0f2')),

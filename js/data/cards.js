@@ -38,6 +38,8 @@ const blessing = (id, name, element, power, valueW, short, grant, rarity = 'comm
     ({ id, kind: 'blessing', name, element, rarity, ...ranged({ power }), valueW, short, grant });
 // a crafting material has no stats, no level and no place in the squad
 const material = (id, name, element, rarity = 'junk') => ({ id, kind: 'material', name, element, rarity, ...ranged({}) });
+// a fish from the Lake: no stats; `price` is what it sells for (coins)
+const fish = (id, name, rarity, price) => ({ id, kind: 'fish', name, element: 'water', rarity, price, ...ranged({}) });
 // a card of an event: what it is, with the event it came from
 const edition = (card, name) => ({ ...card, edition: name });
 
@@ -393,6 +395,16 @@ const LIST = [
     // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
     // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
     equipment('elemental_totem', 'Elemental Totem', 'any', { damage: 5, health: 12 }, 'rare'),
+
+    // ---------------------------------------------------------------- fish (the Lake: js/game/fishing.js)
+    fish('minnow', 'Minnow', 'common', 10),
+    fish('perch', 'Perch', 'common', 12),
+    fish('trout', 'Rainbow Trout', 'basic', 22),
+    fish('carp', 'Carp', 'basic', 25),
+    fish('catfish', 'Catfish', 'uncommon', 50),
+    fish('salmon', 'Salmon', 'uncommon', 55),
+    fish('sturgeon', 'Sturgeon', 'rare', 140),
+    fish('arapaima', 'Arapaima', 'superior', 450),
 
     // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
     // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.

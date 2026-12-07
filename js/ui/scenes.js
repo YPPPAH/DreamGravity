@@ -1,10 +1,11 @@
-// The places the player can walk around in: the outpost, the Plaza, the Library's inside and the Forest. Each is shown by js/ui/world.js.
+// The places the player can walk around in: the outpost, the Plaza, the Library's inside, the Forest and the Lake. Each is shown by js/ui/world.js.
 import { seasonAt } from '../game/season.js';
 import { now } from './platform.js';
 import { OUTPOST } from '../data/outpost.js';
 import { PLAZA } from '../data/plaza.js';
 import { LIBRARY } from '../data/library.js';
 import { FOREST } from '../data/forest-scene.js';
+import { LAKE } from '../data/lake.js';
 
 /** The season the world is dressed for, by the date (js/game/season.js): 'winter' or 'normal'. */
 export const SEASON = seasonAt(now());
@@ -17,7 +18,7 @@ function dressed(scene) {
     return { ...scene, ground, front, tile, places, props };
 }
 
-export const SCENES = { outpost: dressed(OUTPOST), plaza: dressed(PLAZA), library: LIBRARY, forest: dressed(FOREST) };
+export const SCENES = { outpost: dressed(OUTPOST), plaza: dressed(PLAZA), library: LIBRARY, forest: dressed(FOREST), lake: dressed(LAKE) };
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 export const arrival = (scene, from) => Object.values(scene.places).find((p) => p.to === from)?.spot || scene.spawn;
 export const HOME = 'outpost';
