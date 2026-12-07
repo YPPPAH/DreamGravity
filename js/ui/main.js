@@ -224,7 +224,7 @@ function start(save, backend) {
 
     // ---- the world: walking to a place opens its menu
     let sceneId = HOME;                       // the place the player walks around in: the outpost, the Plaza or the Library's inside
-    // the page loaded anew for an update: the player goes on where they were (the place, the spot, fishing)
+    // the page loaded anew (an update, or a reload): the player goes on where they were (the place, the spot, fishing)
     const kept = takeKept();
     const goOn = kept && SCENES[kept.scene] && Array.isArray(kept.xy) ? kept : null;
     if (goOn) sceneId = goOn.scene;
@@ -560,6 +560,11 @@ function start(save, backend) {
         build.tick();
     }
 
+    // where the player stands, which way they look, and whether they fish (by hand or by itself): kept for
+    // the page loaded again, for an update or by the player's own reload, to go on there
+    const keepNow = () => keepForReload({ scene: sceneId, xy: [Math.round(world.hero.x), Math.round(world.hero.y)], dir: world.hero.dir,
+        fishing: lakeFish.on ? { auto: ui.autoFish.on } : null });
+    window.addEventListener('pagehide', () => { if (!stopped) keepNow(); });
     // a newer build on the host: the game loads it by itself, once nothing is open that a reload would break into
     build = watchBuild({
         busy: () => ui.busy,
@@ -567,9 +572,7 @@ function start(save, backend) {
         sync: () => store.sync(),
         toast: (text) => ui.toast(text),
         cover: (text) => document.body.append(h('div', { class: 'update-cover', role: 'status' }, h('p', { class: 'boot' }, text))),
-        // (where the player stands, which way they look, and whether they fish, by hand or by itself)
-        keep: () => keepForReload({ scene: sceneId, xy: [Math.round(world.hero.x), Math.round(world.hero.y)], dir: world.hero.dir,
-            fishing: lakeFish.on ? { auto: ui.autoFish.on } : null }),
+        keep: () => keepNow(),
     });
 
     const brand = h('button', { type: 'button', class: 'brand', onClick: () => closePlace() }, 'DreamGravity');

@@ -22,7 +22,7 @@ const REFRESH_MS = 15 * 1000;        // the longest the new files are waited for
 const TRIES = 3;                     // loads of one build that came back old, before the player is asked
 const AGAIN_MS = [60 * 1000, 3 * 60 * 1000];   // the wait after the first and the second of them
 const KEY = 'dreamgravity.updatedTo';
-const RESUME_KEY = 'dreamgravity.resume';   // where the player was, kept over the reload (sessionStorage: this tab only)
+const RESUME_KEY = 'dreamgravity.resume';   // where the player was, kept over a reload (sessionStorage: this tab only; a new tab starts as usual)
 const RESUME_MS = 2 * 60 * 1000;            // older than this, it is not taken up
 const BASE = new URL('../../', import.meta.url).href;
 const FILES = /\.(js|css|png|html|json|woff2?|ttf|svg|ico)$/;
@@ -65,7 +65,7 @@ export async function loadAgain(to) {
     location.reload();
 }
 
-/** Keeps what the player was doing (`state`: where they stood, fishing...) for the page loaded again for an update. */
+/** Keeps what the player was doing (`state`: where they stood, fishing...) for the page loaded again (an update, a reload). */
 export function keepForReload(state) {
     try { sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...state, at: Date.now() })); } catch { /* no storage: the game starts as usual */ }
 }

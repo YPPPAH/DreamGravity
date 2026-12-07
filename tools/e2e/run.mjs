@@ -1500,6 +1500,17 @@ async function walk(name) {
         await page.unroute('**/js/data/build.js*', route);
         // and a host that serves this very build, or an older one, changes nothing
         check(await page.evaluate(async () => (await import('./js/ui/update.js')).newerBuild()) === null, 'the build the page is on should not count as newer');
+        // the player's own reload: back where they stood too
+        const vb1 = await page.locator('.worldview').boundingBox();
+        await page.mouse.click(vb1.x + vb1.width * 0.7, vb1.y + vb1.height * 0.6);
+        await page.waitForFunction(() => !window.__dg.world.hero.moving, null, { timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(400);
+        const here = await page.evaluate(() => [Math.round(window.__dg.world.hero.x), Math.round(window.__dg.world.hero.y)]);
+        await page.reload();
+        await page.waitForFunction(() => window.__dg?.world, null, { timeout: 20000 });
+        await page.waitForSelector('.world');
+        const again = await page.evaluate(() => [Math.round(window.__dg.world.hero.x), Math.round(window.__dg.world.hero.y)]);
+        check(again.join() === here.join(), `after a reload the player should stand where they stood (${here} -> ${again})`);
     }
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
