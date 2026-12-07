@@ -1445,6 +1445,12 @@ async function walk(name) {
         await page.route('**/js/data/build.js*', route);
         await toastGone().catch(() => {});
         await page.evaluate(() => { window.__sameLoad = true; });
+        // (somewhere of the player's own: the new page should put them back there, not where games start)
+        const vb0 = await page.locator('.worldview').boundingBox();
+        await page.mouse.click(vb0.x + vb0.width * 0.3, vb0.y + vb0.height * 0.55);
+        await page.waitForFunction(() => !window.__dg.world.hero.moving, null, { timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(400);
+        const stood = await page.evaluate(() => ({ x: Math.round(window.__dg.world.hero.x), y: Math.round(window.__dg.world.hero.y), scene: window.__dg.lobby.room }));
         await page.locator('.top .lvl').click();
         await page.waitForSelector('.level-sheet');
         check(await page.evaluate(() => window.__dg.build.check()) === 999999, 'the game should see that the host has a newer build');
@@ -1460,6 +1466,8 @@ async function walk(name) {
         const names = fetched.map((u) => u.replace(/^.*?\/\/[^/]+\//, ''));
         check(['index.html', 'js/ui/main.js', 'js/game/ops.js', 'css/base.css', 'assets/icon/coin.png'].every((f) => names.includes(f)) && names.length > 60, `before that it should fetch its files afresh, code and pictures (${names.length} files)`);
         await page.waitForSelector('.world');
+        const back = await page.evaluate(() => ({ x: Math.round(window.__dg.world.hero.x), y: Math.round(window.__dg.world.hero.y), scene: window.__dg.lobby.room }));
+        check(JSON.stringify(back) === JSON.stringify(stood), `loaded anew for an update, the player should stand where they stood (${JSON.stringify(stood)} -> ${JSON.stringify(back)})`);
         // the page is still the old one here (the made-up host never had a newer one, as a host may hand
         // out old files a while): it waits a minute before it tries again, and after three tries asks the player
         await page.evaluate(() => { window.__sameLoad = true; });

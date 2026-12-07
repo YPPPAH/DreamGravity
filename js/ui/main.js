@@ -30,7 +30,7 @@ import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
 import { connectCloud } from './cloud.js';
 import { preloadImages } from './preload.js';
-import { watchBuild, newerBuild, loadAgain, tried } from './update.js';
+import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 
 const SYNC_SECONDS = 30;
 // Away from the game (AFK): the others see it over the player's head. That is nobody touching the game
@@ -224,9 +224,13 @@ function start(save, backend) {
 
     // ---- the world: walking to a place opens its menu
     let sceneId = HOME;                       // the place the player walks around in: the outpost, the Plaza or the Library's inside
-    const makeWorld = (from = null) => createWorld({
+    // the page loaded anew for an update: the player goes on where they were (the place, the spot, fishing)
+    const kept = takeKept();
+    const goOn = kept && SCENES[kept.scene] && Array.isArray(kept.xy) ? kept : null;
+    if (goOn) sceneId = goOn.scene;
+    const makeWorld = (from = null, at = null) => createWorld({
         // (somebody who came through a door stands at that door, not where the others start)
-        scene: { ...SCENES[sceneId], spawn: arrival(SCENES[sceneId], from) },
+        scene: { ...SCENES[sceneId], spawn: at || arrival(SCENES[sceneId], from) },
         // a place that is not built yet can be walked to, and says so; a door leads to another place to walk around in
         onVisit: (id, at) => {
             const p = SCENES[sceneId].places[id];
@@ -246,7 +250,7 @@ function start(save, backend) {
         snow: SEASON === 'winter' && sceneId !== 'library',
         me: profileOf(store.save),
     });
-    let world = makeWorld();
+    let world = makeWorld(null, goOn?.xy);
     /** Goes to another place: the world is drawn anew, and the others are told where this player now is. */
     function travel(id) {
         if (!SCENES[id]) return;
@@ -563,6 +567,9 @@ function start(save, backend) {
         sync: () => store.sync(),
         toast: (text) => ui.toast(text),
         cover: (text) => document.body.append(h('div', { class: 'update-cover', role: 'status' }, h('p', { class: 'boot' }, text))),
+        // (where the player stands, which way they look, and whether they fish, by hand or by itself)
+        keep: () => keepForReload({ scene: sceneId, xy: [Math.round(world.hero.x), Math.round(world.hero.y)], dir: world.hero.dir,
+            fishing: lakeFish.on ? { auto: ui.autoFish.on } : null }),
     });
 
     const brand = h('button', { type: 'button', class: 'brand', onClick: () => closePlace() }, 'DreamGravity');
@@ -697,6 +704,18 @@ function start(save, backend) {
 
     render();
     gifts.setScene(sceneId);
+    if (goOn) {
+        // (as travel() does for a place, but the world is already the one they were in)
+        lobby.setRoom(sceneId, world.hero.x, world.hero.y);
+        forest.setHere(sceneId === 'forest');
+        lakeFish.setHere(sceneId === 'lake');
+        lakeLife.setHere(sceneId === 'lake');
+        if (goOn.dir) world.face(goOn.dir);
+        if (goOn.fishing && sceneId === 'lake') {
+            lakeFish.start(goOn.xy);
+            if (goOn.fishing.auto) { ui.autoFish.resume(); lakeFish.refresh(); }
+        }
+    }
     checkAway();                              // (a game opened out of sight arrives with the mark)
     enter();
     preloadImages();

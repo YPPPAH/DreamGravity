@@ -22,6 +22,8 @@ const REFRESH_MS = 15 * 1000;        // the longest the new files are waited for
 const TRIES = 3;                     // loads of one build that came back old, before the player is asked
 const AGAIN_MS = [60 * 1000, 3 * 60 * 1000];   // the wait after the first and the second of them
 const KEY = 'dreamgravity.updatedTo';
+const RESUME_KEY = 'dreamgravity.resume';   // where the player was, kept over the reload (sessionStorage: this tab only)
+const RESUME_MS = 2 * 60 * 1000;            // older than this, it is not taken up
 const BASE = new URL('../../', import.meta.url).href;
 const FILES = /\.(js|css|png|html|json|woff2?|ttf|svg|ico)$/;
 
@@ -63,6 +65,20 @@ export async function loadAgain(to) {
     location.reload();
 }
 
+/** Keeps what the player was doing (`state`: where they stood, fishing...) for the page loaded again for an update. */
+export function keepForReload(state) {
+    try { sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...state, at: Date.now() })); } catch { /* no storage: the game starts as usual */ }
+}
+/** What keepForReload kept, once (and only just before: a reload of the player's own later starts as usual), or null. */
+export function takeKept() {
+    try {
+        const raw = sessionStorage.getItem(RESUME_KEY);
+        sessionStorage.removeItem(RESUME_KEY);
+        const v = raw ? JSON.parse(raw) : null;
+        return v && Date.now() - v.at >= 0 && Date.now() - v.at < RESUME_MS ? v : null;
+    } catch { return null; }
+}
+
 /** The build this tab has already loaded itself again for and is still not on: { to, tries, at }, or null. */
 export function tried() {
     try {
@@ -82,9 +98,10 @@ try { if (tried() && tried().to <= BUILD) sessionStorage.removeItem(KEY); } catc
  * @param {() => Promise} o.sync    sends the moves still waiting
  * @param {(text: string) => void} o.toast
  * @param {(text: string) => void} o.cover   hides the game behind one line while the new files come
+ * @param {() => void} [o.keep]  keeps what the player was doing, for the new page to go on with
  * @returns {{ tick(): void, check(): Promise<number|null>, hint(n: number): void, readonly target: number|null }}
  */
-export function watchBuild({ busy, behind, sync, toast, cover }) {
+export function watchBuild({ busy, behind, sync, toast, cover, keep = () => {} }) {
     let target = null;                        // the newer build the host has
     let askedAt = Date.now();
     let asking = false;
@@ -108,6 +125,7 @@ export function watchBuild({ busy, behind, sync, toast, cover }) {
         applying = true;
         cover('Updating the game');
         try { await sync(); } catch { /* what could not be sent is sent by the new page's first request, or was never accepted */ }
+        keep();
         await loadAgain(target);
     }
 

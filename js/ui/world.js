@@ -1033,7 +1033,9 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         setPlayers,
         showMoment,
         get near() { return near; },
-        get hero() { return { x: hero.x, y: hero.y, moving: hero.moving }; },
+        get hero() { return { x: hero.x, y: hero.y, moving: hero.moving, dir: hero.dir }; },
+        /** Turns the hero to look a way ('up', 'down', 'left', 'right'). */
+        face(dir) { turn(hero, dir); draw(hero); },
         /** The other players as they are drawn: [{ key, name, look, x, y, moving, afk }] */
         get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving, afk: a.away, pet: a.pet?.id || null })); },
         /** The hero's sheet (its cloak, and hat), for the walk-through. */

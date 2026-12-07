@@ -43,6 +43,8 @@ export function autoFishing({ ui, store, tell = () => false }) {
             return true;
         },
         stop() { on = false; clearTimeout(timer); },
+        /** On again after the page was loaded anew for an update: its wait goes on where it was (the server's). */
+        resume() { if (on) return; on = true; timer = setTimeout(pull, Math.max(1000, due() - now() + 300)); },
         /** Asks at once whether a catch is due (when its timer may have been held back: a device asleep, a clock moved). */
         poke() { if (on) pull(); },
         /** ms until the next catch (0 when off). */
