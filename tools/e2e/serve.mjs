@@ -75,7 +75,7 @@ function lobbyRelay() {
     };
 }
 
-export function startServer(root, { test = false } = {}) {
+export function startServer(root, { test = false, port = 0, extra = '' } = {}) {
     const base = resolve(root);
     const relay = test ? lobbyRelay() : null;
     const server = createServer(async (req, res) => {
@@ -97,7 +97,7 @@ export function startServer(root, { test = false } = {}) {
             const file = normalize(join(base, path));
             if (file !== base && !file.startsWith(base + sep)) throw Object.assign(new Error('outside root'), { code: 'ENOENT' });
             let body = await readFile(file);
-            if (test && path === '/index.html') body = String(body).replace('<script type="module" src="js/ui/main.js">', `${TEST_MODE}<script type="module" src="js/ui/main.js">`);
+            if (test && path === '/index.html') body = String(body).replace('<script type="module" src="js/ui/main.js">', `${TEST_MODE}<script type="module" src="js/ui/main.js">`).replace('</body>', `${extra}</body>`);
             res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
             res.end(body);
         } catch (e) {
@@ -105,7 +105,7 @@ export function startServer(root, { test = false } = {}) {
             res.end(String(e.message));
         }
     });
-    return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({
+    return new Promise((ok) => server.listen(port, '127.0.0.1', () => ok({
         url: `http://127.0.0.1:${server.address().port}`,
         close: () => new Promise((done) => { relay?.close(); server.close(done); server.closeAllConnections?.(); }),
     })));

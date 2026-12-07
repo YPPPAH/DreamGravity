@@ -14,6 +14,15 @@ python3 -m http.server 8123 --directory /path/to/this/folder
 
 Then open `http://localhost:8123`. Any static web host works the same way (all links are relative).
 
+To try changes before publishing them, without touching the real server:
+
+```
+node tools/play-local.mjs        # then open http://localhost:8124 (add ?level=15 to jump ahead)
+```
+
+It plays against the same stand-in server as the walk-through (the real server code, run inside the
+browser, its database in the browser's storage).
+
 ## The outpost
 
 The game opens on a small world seen a little from above. Tap a place (or walk there with the arrow
