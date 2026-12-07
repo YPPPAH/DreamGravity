@@ -1289,10 +1289,10 @@ async function walk(name) {
         const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), star: /^\+\d+$/.test(p?.querySelector('.lf-star')?.textContent || ''), bare: !p?.querySelector('.lf-pop-xp, .lf-pop-coin') && !/mastery/i.test(p?.innerText || ''), card: !!p?.querySelector('.card .card-frame, .pack-img, img'), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom && b.left >= v.left && b.right <= v.right, needle: !!document.querySelector('.lf-needle') }; });
         check(landed.star && landed.bare && landed.card && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen as its card, its mastery a star on it (${JSON.stringify(landed)})`);
         await shot('lake-caught');
-        // a miss: the fish gets away (casts are four seconds apart)
+        // a miss: the fish gets away (casts are four seconds apart); this cast by Space, the needle's key
         await page.waitForTimeout(4200);
-        await page.locator('.lf-cast').click();
-        await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a second cast should get a bite'));
+        await page.keyboard.press('Space');
+        await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a second cast, by Space, should get a bite'));
         check(await tapNeedle(true), 'the needle should be there to miss');
         await page.waitForSelector('.loot-bubble.is-lost', { timeout: 6000 }).catch(() => check(false, 'a tap outside the green should lose the fish'));
         // the rod by itself: nothing at once, a whole wait first; no casting by hand meanwhile

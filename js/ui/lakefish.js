@@ -88,7 +88,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         castBtn.textContent = state === 'bite' ? 'Tap!' : 'Cast';
         castBtn.classList.toggle('is-tap', state === 'bite');
         castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling';
-        castBtn.title = state === 'idle' && a.on ? 'Cast by hand (the rod stops fishing by itself)' : '';
+        castBtn.title = state === 'bite' ? 'Tap (or Space) with the needle in the green' : state === 'idle' && a.on ? 'Cast by hand, or Space (the rod stops fishing by itself)' : 'Cast, or Space';
         world().setSprite('rod', STAND);
         if (held.getAttribute('src') !== heldArt(s)) held.src = heldArt(s);
     }
@@ -236,12 +236,20 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const unhud = world().pin(by(HUD), hud);
         world().root(true);                        // (the rod in hand, the hero stays: Stop lets them go)
         const unheld = world().pin(by(HELD), held);
+        // Space: the needle's tap at a bite, and a cast when the rod is idle (not a button's own press: the
+        // key is the game's here; held down, it casts once)
+        const space = (e) => e.code === 'Space' || e.key === ' ';
         keys = (e) => {
-            if (!on || (e.code !== 'Space' && e.key !== ' ')) return;
-            if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); } else if (state === 'idle' && document.activeElement === castBtn) { /* (the button's own press) */ }
+            if (!on || !space(e) || e.target.closest?.('input, textarea, select')) return;
+            if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); return; }
+            e.preventDefault();
+            e.stopPropagation();
+            if (state === 'idle' && !e.repeat && !castBtn.disabled) cast();
         };
+        const keysUp = (e) => { if (on && space(e) && !e.target.closest?.('input, textarea, select')) e.preventDefault(); };
         document.addEventListener('keydown', keys, true);
-        stopHud = () => { unhud(); unheld(); document.removeEventListener('keydown', keys, true); };
+        document.addEventListener('keyup', keysUp, true);
+        stopHud = () => { unhud(); unheld(); document.removeEventListener('keydown', keys, true); document.removeEventListener('keyup', keysUp, true); };
         // (should the hero be moved some other way, the buttons go)
         watch = setInterval(() => {
             const p = world().hero;
