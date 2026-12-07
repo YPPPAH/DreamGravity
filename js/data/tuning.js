@@ -206,14 +206,16 @@ export const T = {
         rarePerLevel: 1, zonePerLevel: 0.3,
         track: {
             5: { packs: { starter: 1 } }, 10: { cards: { forge_charm: 2 } }, 15: { packs: { beginner: 1 } }, 20: { packs: { materials: 2 } },
-            25: { cards: { forge_charm: 3 } }, 30: { packs: { advanced: 1 } }, 35: { packs: { mutated: 1 } }, 40: { packs: { advanced: 2 } },
-            45: { cards: { forge_charm: 5 } }, 50: { packs: { mutated_advanced: 1 } },
-            // from 25 on, every level gives something: coins, a Materials Pack, coins, a Forge Charm, then the big one at each fifth
+            25: { cards: { forge_charm: 3 } }, 30: { packs: { advanced: 1, mutated: 1 } }, 35: { packs: { mutated_beginner: 1, advanced: 1 } },
+            40: { packs: { advanced: 2, mutated_beginner: 1 } }, 45: { cards: { forge_charm: 5 }, packs: { mutated_advanced: 1 } },
+            50: { packs: { mutated_advanced: 3 } },
+            // from 25 on, every level gives something: coins, a Materials Pack, coins, a Forge Charm, then the big one at each fifth;
+            // from 30 on the coins come with a pack, better the higher it is
             26: { coins: 1100 }, 27: { packs: { materials: 1 } }, 28: { coins: 1300 }, 29: { cards: { forge_charm: 1 } },
-            31: { coins: 1600 }, 32: { packs: { materials: 1 } }, 33: { coins: 1800 }, 34: { cards: { forge_charm: 1 } },
-            36: { coins: 2100 }, 37: { packs: { materials: 1 } }, 38: { coins: 2300 }, 39: { cards: { forge_charm: 1 } },
-            41: { coins: 2600 }, 42: { packs: { materials: 1 } }, 43: { coins: 2800 }, 44: { cards: { forge_charm: 1 } },
-            46: { coins: 3100 }, 47: { packs: { materials: 1 } }, 48: { coins: 3300 }, 49: { cards: { forge_charm: 1 } },
+            31: { coins: 1600, packs: { beginner: 1 } }, 32: { packs: { materials: 1 } }, 33: { coins: 1800, packs: { beginner: 1 } }, 34: { cards: { forge_charm: 1 } },
+            36: { coins: 2100, packs: { advanced: 1 } }, 37: { packs: { materials: 1 } }, 38: { coins: 2300, packs: { advanced: 1 } }, 39: { cards: { forge_charm: 1 } },
+            41: { coins: 2600, packs: { advanced: 1 } }, 42: { packs: { materials: 2 } }, 43: { coins: 2800, packs: { mutated: 1 } }, 44: { cards: { forge_charm: 2 } },
+            46: { coins: 3100, packs: { mutated_beginner: 1 } }, 47: { packs: { materials: 2 } }, 48: { coins: 3300, packs: { mutated_advanced: 1 } }, 49: { cards: { forge_charm: 2 } },
         },
     },
 

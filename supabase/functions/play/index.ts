@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"96451e6e0df298903dd9d5951f00b2496db32d95f106843fb2f4eeca5c64c844","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"10b4edf521846ed117c99fa39495b6588f8692c1d5f29589ebeca4a3e6323b9e","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -216,32 +216,33 @@ var T = {
       15: { packs: { beginner: 1 } },
       20: { packs: { materials: 2 } },
       25: { cards: { forge_charm: 3 } },
-      30: { packs: { advanced: 1 } },
-      35: { packs: { mutated: 1 } },
-      40: { packs: { advanced: 2 } },
-      45: { cards: { forge_charm: 5 } },
-      50: { packs: { mutated_advanced: 1 } },
-      // from 25 on, every level gives something: coins, a Materials Pack, coins, a Forge Charm, then the big one at each fifth
+      30: { packs: { advanced: 1, mutated: 1 } },
+      35: { packs: { mutated_beginner: 1, advanced: 1 } },
+      40: { packs: { advanced: 2, mutated_beginner: 1 } },
+      45: { cards: { forge_charm: 5 }, packs: { mutated_advanced: 1 } },
+      50: { packs: { mutated_advanced: 3 } },
+      // from 25 on, every level gives something: coins, a Materials Pack, coins, a Forge Charm, then the big one at each fifth;
+      // from 30 on the coins come with a pack, better the higher it is
       26: { coins: 1100 },
       27: { packs: { materials: 1 } },
       28: { coins: 1300 },
       29: { cards: { forge_charm: 1 } },
-      31: { coins: 1600 },
+      31: { coins: 1600, packs: { beginner: 1 } },
       32: { packs: { materials: 1 } },
-      33: { coins: 1800 },
+      33: { coins: 1800, packs: { beginner: 1 } },
       34: { cards: { forge_charm: 1 } },
-      36: { coins: 2100 },
+      36: { coins: 2100, packs: { advanced: 1 } },
       37: { packs: { materials: 1 } },
-      38: { coins: 2300 },
+      38: { coins: 2300, packs: { advanced: 1 } },
       39: { cards: { forge_charm: 1 } },
-      41: { coins: 2600 },
-      42: { packs: { materials: 1 } },
-      43: { coins: 2800 },
-      44: { cards: { forge_charm: 1 } },
-      46: { coins: 3100 },
-      47: { packs: { materials: 1 } },
-      48: { coins: 3300 },
-      49: { cards: { forge_charm: 1 } }
+      41: { coins: 2600, packs: { advanced: 1 } },
+      42: { packs: { materials: 2 } },
+      43: { coins: 2800, packs: { mutated: 1 } },
+      44: { cards: { forge_charm: 2 } },
+      46: { coins: 3100, packs: { mutated_beginner: 1 } },
+      47: { packs: { materials: 2 } },
+      48: { coins: 3300, packs: { mutated_advanced: 1 } },
+      49: { cards: { forge_charm: 2 } }
     }
   },
   // Upgrading an equipment or blessing at the Forge (they gain no XP): +1 up to +`max`. Each + adds
