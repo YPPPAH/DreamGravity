@@ -19,7 +19,7 @@ import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, catchUpTop, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury } from './event.js';
-import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, ROD_IDS } from './fishing.js';
+import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, ROD_IDS, FISH_IDS } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -253,6 +253,15 @@ function landCatch(s, c, { auto, given, now, cast }) {
     if (c.kind === 'pack') {
         s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
         out.pack = c.pack;
+    }
+    // the last fish of a rarity not caught before: every one of them is now, and the set gives its reward (once)
+    const r = c.kind === 'card' && CARDS[c.id]?.kind === 'fish' ? CARDS[c.id].rarity : null;
+    const set = r && T.fishing.sets[r];
+    if (set && !s.fishing.sets.includes(r) && FISH_IDS.filter((id) => CARDS[id].rarity === r).every((id) => s.index[id]?.n > 0)) {
+        s.fishing.sets = [...s.fishing.sets, r];
+        for (const [pack, n] of Object.entries(set.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+        s.coins += set.coins || 0;
+        out.set = { rarity: r, coins: set.coins || 0, packs: { ...set.packs } };
     }
     const before = masteryLevel(s.fishing.xp);
     out.xp = catchXp(c, auto);

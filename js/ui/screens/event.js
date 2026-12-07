@@ -8,7 +8,7 @@ import { profileOf } from '../../game/profile.js';
 import { h, button, icon, num, duration } from '../dom.js';
 import { now, dateKey } from '../platform.js';
 import { packImg } from './packs.js';
-import { designEl } from '../card.js';
+import { designEl, gearEl } from '../card.js';
 import { heroPicture } from '../world.js';
 
 /** What a thing of the shop is called. */
@@ -20,25 +20,23 @@ export function itemName(item, ev) {
     return item.id;
 }
 
-/** What a thing of the shop does, in a few words. */
-function itemNote(item) {
-    if (item.kind === 'pack') return T.packs[item.pack].holds.material ? `${T.packs[item.pack].holds.material} materials` : 'Into the chest';
-    if (item.kind === 'card') return CARDS[item.card].kind === 'material' ? 'For the Forge' : 'Event creature';
-    if (item.kind === 'hat') return 'Worn at once';
-    const def = T.items[item.item];
-    if (def.dmgPct) return `+${def.dmgPct}% damage, ${duration(def.ms)}`;
-    if (def.coinPct) return `×${1 + def.coinPct / 100} coins, ${duration(def.ms)}`;
-    if (def.xpPct) return `×${1 + def.xpPct / 100} XP, ${duration(def.ms)}`;
-    if (def.farmWins) return `XP of ${def.farmWins} Farm wins`;
-    return '';
-}
-
 /** Its picture. */
 function itemPic(item, save) {
     if (item.kind === 'pack') return packImg(item.pack);
     if (item.kind === 'card') return designEl(CARDS[item.card], { size: 'tile' });
     if (item.kind === 'hat') return h('span', { class: 'event-hat' }, heroPicture(`${profileOf(save).look}-${item.hat}`));
-    return icon(item.item, '', 'event-ico');
+    // a thing to use: drawn as a card (assets/art/gear-<id>.png), what it does on it
+    const def = T.items[item.item];
+    return gearEl({ id: item.item, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def) });
+}
+
+/** What a thing to use does, on its card: its kind, and its effect. */
+export function itemLines(def) {
+    if (def.dmgPct) return ['Boost', `+${def.dmgPct}% damage, ${duration(def.ms)}`];
+    if (def.coinPct) return ['Boost', `x${1 + def.coinPct / 100} coins, ${duration(def.ms)}`];
+    if (def.xpPct) return ['Boost', `x${1 + def.xpPct / 100} XP, ${duration(def.ms)}`];
+    if (def.farmWins) return ['Treat', `XP of ${def.farmWins} Farm wins`];
+    return [''];
 }
 
 export function eventScreen(ui) {
@@ -65,18 +63,16 @@ export function eventScreen(ui) {
         const sale = item.id === deal;
         let btn;
         if (worn || left <= 0) btn = button(worn ? 'Worn' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
-        else btn = button(cur(price), () => buy(item),
+        // (on the day's deal, the old price is struck out inside the button, by the new)
+        else btn = button(sale ? [h('s', { class: 'event-was' }, cur(item.price)), ' ', ...cur(price)] : cur(price), () => buy(item),
             { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(price - have)} short` : `Buy: ${itemName(item, ev)}` });
         const gone = left <= 0;
         return h('div', { class: `offer event-offer ${big ? 'event-offer--deal' : ''} ${gone ? 'is-gone' : ''}`.replace(/\s+/g, ' ').trim(), data: { item: item.id } },
             // a tag on the corner: sold out (when nothing is left, even on the day's deal), else the deal's discount
             gone ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : sale ? h('span', { class: 'event-tag event-sale', title: 'Today\'s deal' }, h('small', null, 'Daily deal'), `−${100 - ev.dealPct}%`) : null,
-            h('div', { class: 'event-pic' }, itemPic(item, s)),
+            // how many are left (a thing with a limit): a badge on the picture's corner
+            h('div', { class: 'event-pic' }, itemPic(item, s), item.limit != null && !gone ? h('span', { class: 'event-left', title: `${left} left for you this event` }, `${left} left`) : null),
             h('h3', { class: 'head head--small offer-name' }, itemName(item, ev)),
-            h('p', { class: 'event-note' }, itemNote(item)),
-            // the same lines on every offer, empty where there is nothing to say, so all stand as high
-            h('p', { class: 'event-was' }, sale ? h('s', null, cur(item.price)) : null),
-            h('p', { class: 'event-left' }, item.limit != null && !gone ? `${left} left` : null),
             btn);
     };
 

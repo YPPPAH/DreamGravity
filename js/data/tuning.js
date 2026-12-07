@@ -140,10 +140,10 @@ export const T = {
     // counts in every fight the player's cards have meanwhile, the Farm included: `dmgPct` more damage,
     // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own).
     items: {
-        cocoa: { name: 'Hot Cocoa', farmWins: 60 },
-        fury: { name: 'Fury', ms: 30 * 60 * 1000, dmgPct: 25 },
-        luck: { name: 'Lucky Charm', ms: 30 * 60 * 1000, coinPct: 100 },
-        study: { name: 'Study Lamp', ms: 30 * 60 * 1000, xpPct: 100 },
+        cocoa: { name: 'Hot Cocoa', rarity: 'basic', farmWins: 60 },
+        fury: { name: 'Fury', rarity: 'uncommon', ms: 30 * 60 * 1000, dmgPct: 25 },
+        luck: { name: 'Lucky Charm', rarity: 'uncommon', ms: 30 * 60 * 1000, coinPct: 100 },
+        study: { name: 'Study Lamp', rarity: 'uncommon', ms: 30 * 60 * 1000, xpPct: 100 },
     },
     // Fishing at the Lake (js/game/fishing.js). A cast hooks something from `pool` (in how many casts of a
     // hundred): a fish (its rarity by `fish`, then any fish of it), the water's material, a Forge Charm, a
@@ -176,10 +176,19 @@ export const T = {
         // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
         bait: {
             worms: { name: 'Worms', rarity: 'common', price: 5, rare: 1.25 },
+            corn: { name: 'Sweetcorn', rarity: 'basic', price: 10, rare: 1.4 },
             shrimp: { name: 'Shrimp', rarity: 'uncommon', price: 20, rare: 1.6 },
             lure: { name: 'Golden Lure', rarity: 'rare', price: 80, rare: 2.5 },
         },
         xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
+        // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
+        sets: {
+            common: { coins: 500, packs: { beginner: 1 } },
+            basic: { coins: 1000, packs: { advanced: 1 } },
+            uncommon: { coins: 2500, packs: { advanced: 2 } },
+            rare: { coins: 5000, packs: { mutated_advanced: 1 } },
+            superior: { coins: 15000, packs: { mutated_advanced: 2 } },
+        },
         xpOther: 10,
         xpBase: 50, xpStep: 25, maxLevel: 50,
         rarePerLevel: 1, zonePerLevel: 0.3,

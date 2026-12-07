@@ -485,24 +485,23 @@ button.unit { cursor: default; }
 .event-have { display: inline-flex; align-items: center; gap: 6px; font: 700 20px/1 var(--read); }
 .event-have .ico { height: 24px; }
 .event-ends { color: var(--soft, #b9bdd6); font: 14px/1.2 var(--read); }
-.event .offers { grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr)); grid-auto-rows: 1fr; gap: 10px 8px; padding-top: 6px; }
+.event .offers { grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); grid-auto-rows: 1fr; gap: 10px 8px; padding-top: 6px; }
 .event-offer { padding: 10px 6px; }
 .event-offer .offer-name { font-size: 12px; }
-.event-offer .pack-img { width: 60px; height: 78px; }
+.event-offer .pack-img { width: 92px; height: 120px; }
 .event-offer { position: relative; gap: 6px; }
 .event-offer--deal { border-color: var(--gold); box-shadow: 0 0 0 2px #d8262e inset; }
-.event-pic { height: 80px; display: flex; align-items: center; justify-content: center; }
-.event-pic .card--tile { --u: 1px; --f-big: 8px; --f-name: 6px; --f-bar: 6px; --f-small: 6px; --f-meta: 5px; --f-tag: 5px; }
+.event-pic { position: relative; height: 164px; display: flex; align-items: center; justify-content: center; }
+.event-pic .card--tile { --u: 2px; --f-big: 13px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
 .event-offer .offer-name { min-height: 2.4em; display: flex; align-items: center; }
 .event-offer .offer-buy { margin-top: auto; }
 .event-ico { height: 42px; width: auto; }
 .event-mats { display: grid; grid-template-columns: repeat(2, 28px); gap: 4px; }
 .event-mats .ico { height: 28px; }
-.event-hat .heropic { --s: 3; }
-.event-note { margin: 0; font: 13px/1.2 var(--read); color: var(--soft, #b9bdd6); }
-.event-was { margin: 0; min-height: 13px; font: 13px/1 var(--read); opacity: .7; }
-.event-was .ico { height: 14px; vertical-align: -2px; }
-.event-left { margin: 0; min-height: 12px; font: 12px/1 var(--read); color: var(--gold); }
+.event-hat .heropic { --s: 5; }
+.event-was { font: 700 13px/1 var(--read); opacity: .65; margin-right: 2px; }
+.event-was .ico { height: 12px; vertical-align: -1px; }
+.event-left { position: absolute; left: 0; bottom: 0; padding: 3px 6px; background: #0d0f1f; color: var(--gold); font: 700 12px/1 var(--read); box-shadow: 0 0 0 2px var(--gold); }
 .event-tag { position: absolute; z-index: 1; top: -8px; right: -8px; color: #fff; font: 700 14px/1 var(--read); padding: 5px 6px; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
 .event-sale { background: #d8262e; display: grid; justify-items: center; gap: 2px; padding: 4px 7px 5px; font-size: 16px; }
 .event-sale small { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }      /* "DAILY DEAL" over the discount */
@@ -511,11 +510,10 @@ button.unit { cursor: default; }
 .event-els { flex-wrap: wrap; justify-content: center; }
 .event-els .ico { height: 20px; vertical-align: -4px; }
 /* the things to use, in the chest's Items */
-.usables { display: grid; gap: 8px; margin: 10px 0; }
-.usable { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--panel); border: 2px solid var(--line); }
-.usable-ico { height: 36px; width: auto; }
-.usable-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font: 15px/1.2 var(--read); }
-.usable-text i { font-style: normal; font-size: 13px; color: var(--soft, #b9bdd6); }
+.usables { margin: 10px 0; }
+.usable { display: grid; justify-items: center; gap: 6px; }
+.usable-under { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; min-height: 40px; }
+.usable-left { font: 700 13px/1 var(--read); color: var(--gold); }
 .pick .grid { max-height: 60vh; overflow: auto; }
 /* a letter */
 .letter-line { margin: 8px 0; }
@@ -531,7 +529,13 @@ button.unit { cursor: default; }
 /* ---------------------------------------------------------------- the Lake's menus (js/ui/screens/fishing.js) */
 /* the fish log: a row for each rarity, its five cards side by side (scrolled sideways when the screen is narrow) */
 .fish-row { margin: 10px 0 4px; }
-.fish-row-tag { display: inline-block; margin: 0 0 4px 4px; }
+.fish-row-head { display: flex; align-items: center; gap: 10px; margin: 0 4px 4px; }
+.fish-row-tag { display: inline-block; }
+.fish-set { display: inline-flex; align-items: center; gap: 8px; padding: 2px 8px; font: 700 14px/1 var(--read); color: var(--soft); box-shadow: 0 0 0 2px var(--line); }
+.fish-set .ico { height: 14px; vertical-align: -2px; }
+.fish-set-pack { height: 22px; width: auto; vertical-align: middle; }
+.fish-set.is-done { color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.fish-set-tick { color: #5fd85a; font-size: 16px; }
 .fish-cards { display: flex; gap: 6px; overflow-x: auto; padding: 4px 4px 8px; scroll-snap-type: x proximity; }
 .fish-cards > .card { scroll-snap-align: start; }
 .fish-entry.is-unknown { opacity: .8; }
@@ -546,3 +550,16 @@ button.unit { cursor: default; }
 .shop-tag { font-family: var(--pixel); font-size: 12px; color: var(--gold); padding: 6px 8px; box-shadow: 0 0 0 2px var(--gold); white-space: nowrap; }
 .shop-tag--soft, .shop-tag--shut { color: var(--soft); box-shadow: 0 0 0 2px var(--line); }
 .shop-sellall { margin: 4px 0 6px; }
+/* the fishing mastery: its level big, its bar, what it gives, the next rod it opens */
+.mastery-top { display: flex; align-items: center; gap: 16px; }
+.mastery-lv { display: grid; justify-items: center; font-family: var(--pixel); color: var(--gold); }
+.mastery-lv small { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.mastery-lv b { font-size: 40px; line-height: 1; }
+.mastery-bar { flex: 1; display: grid; gap: 6px; }
+.mastery-n { font: 700 14px/1 var(--read); color: var(--soft); text-align: right; }
+.mastery-perks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.mastery-perk { display: grid; justify-items: center; gap: 4px; padding: 14px 8px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); }
+.mastery-perk b { font: 700 28px/1 var(--pixel); color: #8af07a; }
+.mastery-perk span { font: 700 14px/1 var(--read); color: var(--soft); }
+.mastery-next { display: grid; justify-items: center; gap: 8px; margin-top: 6px; }
+.mastery-next .card { filter: grayscale(.6) brightness(.85); }

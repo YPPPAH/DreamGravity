@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"196e4a2cf8a26c84aeec315f8533b525accd138c8d52c3ca4cde3ff034f61f65","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"379f9865137f4f0e8ffa15a3ceb462fe5f7e0e00dce22363fa081975d67ddd60","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -140,10 +140,10 @@ var T = {
   // counts in every fight the player's cards have meanwhile, the Farm included: `dmgPct` more damage,
   // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own).
   items: {
-    cocoa: { name: "Hot Cocoa", farmWins: 60 },
-    fury: { name: "Fury", ms: 30 * 60 * 1e3, dmgPct: 25 },
-    luck: { name: "Lucky Charm", ms: 30 * 60 * 1e3, coinPct: 100 },
-    study: { name: "Study Lamp", ms: 30 * 60 * 1e3, xpPct: 100 }
+    cocoa: { name: "Hot Cocoa", rarity: "basic", farmWins: 60 },
+    fury: { name: "Fury", rarity: "uncommon", ms: 30 * 60 * 1e3, dmgPct: 25 },
+    luck: { name: "Lucky Charm", rarity: "uncommon", ms: 30 * 60 * 1e3, coinPct: 100 },
+    study: { name: "Study Lamp", rarity: "uncommon", ms: 30 * 60 * 1e3, xpPct: 100 }
   },
   // Fishing at the Lake (js/game/fishing.js). A cast hooks something from `pool` (in how many casts of a
   // hundred): a fish (its rarity by `fish`, then any fish of it), the water's material, a Forge Charm, a
@@ -179,10 +179,19 @@ var T = {
     // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
     bait: {
       worms: { name: "Worms", rarity: "common", price: 5, rare: 1.25 },
+      corn: { name: "Sweetcorn", rarity: "basic", price: 10, rare: 1.4 },
       shrimp: { name: "Shrimp", rarity: "uncommon", price: 20, rare: 1.6 },
       lure: { name: "Golden Lure", rarity: "rare", price: 80, rare: 2.5 }
     },
     xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100 },
+    // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
+    sets: {
+      common: { coins: 500, packs: { beginner: 1 } },
+      basic: { coins: 1e3, packs: { advanced: 1 } },
+      uncommon: { coins: 2500, packs: { advanced: 2 } },
+      rare: { coins: 5e3, packs: { mutated_advanced: 1 } },
+      superior: { coins: 15e3, packs: { mutated_advanced: 2 } }
+    },
     xpOther: 10,
     xpBase: 50,
     xpStep: 25,
@@ -1953,7 +1962,7 @@ function profileOf(save) {
 var SAVE_VERSION = 18;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
-var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null });
+var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [] });
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -2222,7 +2231,9 @@ function validate(save) {
       lastAuto: whole2(f.lastAuto),
       pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
       rod: T.fishing.rods[f.rod] ? f.rod : "wooden",
-      bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0))
+      bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
+      sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => T.fishing.sets[r]))]
+      // (the rarities whose every fish was caught: rewarded)
     };
     save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
   }
@@ -2991,7 +3002,7 @@ var GIFT_SPOTS = {
   outpost: [[74, 102], [94, 102], [118, 90], [130, 106], [166, 106], [86, 150], [90, 126], [118, 146], [146, 154], [158, 178], [170, 162], [78, 222], [130, 222]],
   plaza: [[134, 110], [206, 118], [134, 138], [170, 150], [234, 138], [262, 134], [122, 166], [170, 182], [230, 170], [254, 194], [278, 162], [162, 210], [170, 238], [238, 226], [114, 278], [134, 254], [178, 270], [222, 270], [262, 254], [286, 270], [154, 290], [174, 310], [234, 302], [262, 302]],
   forest: [[658, 74], [446, 86], [782, 98], [346, 146], [426, 126], [562, 134], [854, 142], [314, 182], [374, 182], [502, 194], [566, 194], [654, 198], [242, 238], [414, 238], [730, 214], [774, 206], [814, 230], [858, 238], [322, 270], [370, 254], [578, 242], [698, 274], [898, 266], [166, 314], [258, 318], [378, 298], [770, 294], [846, 282], [918, 310], [982, 290], [1054, 314], [302, 326], [558, 322], [626, 330], [678, 330], [874, 342], [202, 386], [266, 398], [306, 378], [450, 374], [570, 378], [690, 390], [730, 362], [838, 374], [898, 382], [946, 378], [166, 422], [302, 430], [354, 422], [402, 426], [514, 406], [750, 418], [802, 430], [890, 430], [970, 438], [1006, 406], [1062, 414], [1106, 410], [118, 466], [218, 446], [414, 470], [462, 446], [586, 442], [642, 442], [694, 466], [850, 466], [1006, 466], [166, 482], [250, 510], [354, 498], [458, 490], [538, 490], [906, 494], [1002, 510], [154, 550], [458, 554], [530, 546], [742, 526], [802, 522], [1002, 558], [1142, 554], [1202, 534], [138, 594], [238, 566], [422, 586], [714, 590], [754, 570], [814, 586], [862, 586], [962, 578], [1042, 578], [1086, 574], [186, 614], [546, 602], [654, 622], [726, 638], [994, 614], [1066, 626], [154, 666], [210, 678], [262, 678], [298, 642], [498, 646], [570, 662], [678, 666], [898, 654], [942, 646], [1150, 646], [302, 698], [658, 710], [838, 718], [914, 706], [982, 690], [214, 734], [338, 738], [946, 746], [1026, 750], [398, 770], [514, 790], [646, 762], [862, 774], [962, 790], [194, 814], [338, 802], [450, 802], [482, 838], [762, 802], [838, 826], [998, 818], [1050, 802], [350, 858], [398, 858], [570, 866], [662, 854], [722, 858], [1026, 878], [434, 914], [498, 910], [546, 906], [638, 902], [726, 918], [806, 898], [462, 954], [602, 950], [662, 954], [802, 954], [946, 922], [590, 998], [734, 966], [538, 1002]],
-  lake: [[198, 194], [198, 166], [46, 214], [78, 234], [194, 238], [318, 230], [350, 222], [38, 274], [66, 258], [102, 246], [130, 250], [182, 266], [218, 258], [290, 242], [314, 258], [106, 290], [178, 318], [206, 282], [258, 314], [282, 282], [350, 282], [62, 322], [90, 322], [334, 322]]
+  lake: [[198, 162], [46, 214], [78, 234], [110, 234], [198, 210], [334, 238], [354, 214], [38, 274], [66, 258], [130, 262], [186, 262], [206, 242], [218, 266], [282, 262], [310, 254], [362, 274], [174, 290], [178, 318], [254, 318], [298, 290], [314, 318], [62, 322], [90, 322], [342, 322]]
 };
 
 // js/game/event.js
@@ -3280,16 +3291,24 @@ function landCatch(s, c, { auto, given, now, cast }) {
     s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
     out.pack = c.pack;
   }
+  const r = c.kind === "card" && CARDS[c.id]?.kind === "fish" ? CARDS[c.id].rarity : null;
+  const set = r && T.fishing.sets[r];
+  if (set && !s.fishing.sets.includes(r) && FISH_IDS.filter((id) => CARDS[id].rarity === r).every((id) => s.index[id]?.n > 0)) {
+    s.fishing.sets = [...s.fishing.sets, r];
+    for (const [pack, n] of Object.entries(set.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+    s.coins += set.coins || 0;
+    out.set = { rarity: r, coins: set.coins || 0, packs: { ...set.packs } };
+  }
   const before2 = masteryLevel(s.fishing.xp);
   out.xp = catchXp(c, auto);
   s.fishing.xp += out.xp;
   out.level = masteryLevel(s.fishing.xp);
   out.levelUp = out.level > before2 ? out.level : null;
   out.rewards = trackBetween(before2, out.level);
-  for (const r of out.rewards) {
-    for (const [pack, n] of Object.entries(r.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
-    for (const [item, n] of Object.entries(r.items || {})) s.items[item] = (s.items[item] || 0) + n;
-    if (r.coins) s.coins += r.coins;
+  for (const r2 of out.rewards) {
+    for (const [pack, n] of Object.entries(r2.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+    for (const [item, n] of Object.entries(r2.items || {})) s.items[item] = (s.items[item] || 0) + n;
+    if (r2.coins) s.coins += r2.coins;
   }
   return out;
 }

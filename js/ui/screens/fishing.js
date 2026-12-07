@@ -4,9 +4,10 @@
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { masteryInfo, FISH_IDS, rodOf, baitOf, ROD_IDS } from '../../game/fishing.js';
+import { masteryInfo, FISH_IDS, rodOf, baitOf, ROD_IDS, perksOf } from '../../game/fishing.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, num } from '../dom.js';
+import { packImg } from './packs.js';
 
 const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior'];
@@ -80,8 +81,16 @@ export function fishLogScreen(ui) {
             h('h2', { class: 'head' }, `Fish log ${caught}/${FISH_IDS.length}`),
             RARITIES.map((r) => {
                 const ids = FISH_IDS.filter((id) => CARDS[id].rarity === r);
+                // what catching every one of them gives (T.fishing.sets), ticked once given
+                const set = T.fishing.sets[r];
+                const done = s.fishing.sets.includes(r);
                 return h('div', { class: 'fish-row', data: { rarity: r } },
-                    h('span', { class: 'odds-tag fish-row-tag', style: { '--c': RARITY[r].colors.tag } }, RARITY[r].name, ` ${ids.filter((id) => s.index[id]).length}/${ids.length}`),
+                    h('div', { class: 'fish-row-head' },
+                        h('span', { class: 'odds-tag fish-row-tag', style: { '--c': RARITY[r].colors.tag } }, RARITY[r].name, ` ${ids.filter((id) => s.index[id]).length}/${ids.length}`),
+                        set ? h('span', { class: `fish-set ${done ? 'is-done' : ''}`.trim(), title: done ? 'Given: every one was caught' : 'For catching every one' },
+                            ...Object.entries(set.packs || {}).map(([p, n]) => h('span', null, packImg(p, 'fish-set-pack'), n > 1 ? `x${n}` : '')),
+                            set.coins ? h('span', null, icon('coin', 'Coins'), ` ${num(set.coins)}`) : null,
+                            done ? h('b', { class: 'fish-set-tick' }, '✓') : null) : null),
                     h('div', { class: 'fish-cards' }, ids.map((id) => {
                         const n = s.index[id]?.n || 0;
                         const el = designEl(CARDS[id], { found: !!n, note: n ? `x${num(n)}` : '' });
@@ -91,5 +100,31 @@ export function fishLogScreen(ui) {
                         return el;
                     })));
             })),
+    };
+}
+
+/**
+ * The fishing mastery (the bucket of rods and bait by the fish log): its level and how far to the next,
+ * what it gives now, and the next rod it opens at the shop.
+ */
+export function fishMasteryScreen(ui) {
+    const s = ui.store.save;
+    const m = masteryInfo(s.fishing.xp);
+    const p = perksOf(m.level);
+    const next = ROD_IDS.map((id) => [id, T.fishing.rods[id]]).find(([, r]) => r.mastery > m.level);
+    const pct = (x) => `${Math.round(x)}%`;
+    return {
+        el: h('section', { class: 'screen fishmastery' },
+            h('div', { class: 'panel mastery-top' },
+                h('span', { class: 'mastery-lv' }, h('small', null, 'Mastery'), h('b', null, num(m.level))),
+                h('div', { class: 'mastery-bar' }, h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: m.max ? '100%' : pct(m.into * 100 / m.need) } })),
+                    h('span', { class: 'mastery-n' }, m.max ? 'Max' : `${num(m.into)} / ${num(m.need)}`))),
+            // what it gives now, as two big numbers
+            h('div', { class: 'mastery-perks' },
+                h('div', { class: 'mastery-perk' }, h('b', null, `x${p.rare.toFixed(2)}`), h('span', null, 'Rare fish')),
+                h('div', { class: 'mastery-perk' }, h('b', null, `+${p.zone.toFixed(1)}%`), h('span', null, 'Green zone'))),
+            next ? h('div', { class: 'mastery-next' },
+                gearEl({ id: next[0], name: next[1].name, rarity: next[1].rarity, lines: [`Rare x${next[1].rare} · zone +${next[1].zone}%`, `Auto ${clock(next[1].autoMs)}`], cls: 'is-shut' }),
+                h('span', { class: 'shop-tag shop-tag--shut' }, `Mastery ${next[1].mastery}`)) : null),
     };
 }

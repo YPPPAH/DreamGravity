@@ -21,7 +21,7 @@ import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
-import { fishShopScreen, fishLogScreen } from './screens/fishing.js';
+import { fishShopScreen, fishLogScreen, fishMasteryScreen } from './screens/fishing.js';
 import { masteryLevel, FISH_IDS } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
@@ -46,6 +46,7 @@ export const PLACES = {
     camp: { title: 'Camp', screen: campScreen },
     event: { title: 'Event Shop', screen: eventScreen },
     fishshop: { title: 'Fishing shop', screen: fishShopScreen },
+    tackle: { title: 'Fishing mastery', screen: fishMasteryScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     settings: { title: 'Settings', screen: settingsScreen },
 };
@@ -103,6 +104,7 @@ export function worldInfo(save) {
         // the Lake
         rod: { status: `Fishing mastery ${masteryLevel(save.fishing.xp)}` },
         fishshop: { status: 'Bait, rods, fish sold' },
+        tackle: { status: `Mastery ${masteryLevel(save.fishing.xp)}` },
         fishlog: { status: found(save, FISH_IDS) },
         advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened' } : { status: 'Closed' },
     };

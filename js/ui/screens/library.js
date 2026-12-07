@@ -205,10 +205,12 @@ function fishingTab() {
                 fact('Green zone', big(`${needleOf('common').zonePct}%`), 'to', big(`${needleOf('superior').zonePct}%`), 'of the bar, Common to Superior'))),
         part('Fish',
             h('table', { class: 'wiki-table' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Kinds'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'))),
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Kinds'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),
                 h('tbody', null, Object.keys(F.xp).map((r) => {
                     const prices = FISH_IDS.filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price);
-                    return h('tr', null, h('td', null, tag(r)), h('td', null, num(prices.length)), h('td', null, `${num(Math.min(...prices))}-${num(Math.max(...prices))}`), h('td', null, `+${F.xp[r]}`));
+                    const set = F.sets[r] || {};
+                    return h('tr', null, h('td', null, tag(r)), h('td', null, num(prices.length)), h('td', null, `${num(Math.min(...prices))}-${num(Math.max(...prices))}`), h('td', null, `+${F.xp[r]}`),
+                        h('td', null, Object.entries(set.packs || {}).map(([p, n]) => `${n > 1 ? `${n} ` : ''}${packName(p)}`).join(', '), set.coins ? [', ', icon('coin', 'Coins'), ` ${num(set.coins)}`] : null));
                 })))),
         part('Rods',
             h('table', { class: 'wiki-table' },

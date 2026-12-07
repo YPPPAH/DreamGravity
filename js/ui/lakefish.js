@@ -3,9 +3,10 @@
 // throws the float out; after a while it bites, and the needle swings over the water: each tap (the
 // button, the bar or Space) must stop it in the green, three times. What is landed pops up over the
 // water as its card, with the mastery it gave; a new mastery level and what it brings float up too.
-// At the rod the hero holds it (its holder keeps only the bucket). Walking away puts the rod back and the
-// buttons away, and the rod stops fishing by itself: the player must be there. The rules: js/game/fishing.js.
-import { T } from '../data/tuning.js';
+// At the rod the hero holds it (its holder keeps only the bucket) and stays there: Stop puts the rod back
+// and the buttons away, lets the hero walk again, and the rod stops fishing by itself (the player must be
+// there for it). The rules: js/game/fishing.js.
+import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { masteryInfo, needleOf, rodOf, baitOf } from '../game/fishing.js';
 import { h, icon, pix, num } from './dom.js';
@@ -49,10 +50,11 @@ export function createLakeFishing({ ui, store, world }) {
     const castBtn = h('button', { type: 'button', class: 'lf-btn lf-cast', onClick: () => (state === 'bite' ? tapNeedle() : cast()) }, 'Cast');
     const autoBtn = h('button', { type: 'button', class: 'lf-btn lf-auto', onClick: () => { if (ui.autoFish.on) ui.autoFish.stop(); else ui.autoFish.start(); refresh(); } });
     const baitBtn = h('button', { type: 'button', class: 'lf-btn lf-bait', onClick: () => nextBait() });
+    const stopBtn = h('button', { type: 'button', class: 'lf-btn lf-stop', title: 'Put the rod back', onClick: () => stop() }, 'Stop');
     const level = h('b', { class: 'lf-lv' });
     const fillEl = h('i');
     const hud = h('div', { class: 'lf-hud', role: 'group', 'aria-label': 'Fishing' },
-        h('div', { class: 'lf-row' }, castBtn, autoBtn, baitBtn),
+        h('div', { class: 'lf-row' }, castBtn, autoBtn, baitBtn, stopBtn),
         h('div', { class: 'lf-mastery' }, level, h('span', { class: 'lf-bar' }, fillEl)));
     const float = h('span', { class: 'lf-float', 'aria-hidden': 'true' }, h('i'));
     /** The float's state (its other classes, like the world's pin, stay). */
@@ -172,11 +174,10 @@ export function createLakeFishing({ ui, store, world }) {
         // the card itself, in its frame (a pack: its picture and name)
         const what = card ? cardEl(card, { cls: 'lf-pop-card' })
             : r.pack ? h('span', { class: 'lf-pop-packbox' }, packImg(r.pack, 'lf-pop-pack'), h('b', null, packName(r.pack))) : null;
-        const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${id ? CARDS[id].name : r.pack ? packName(r.pack) : 'something'}` },
-            what,
-            r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null,
-            h('span', { class: 'lf-pop-xp' }, `+${num(r.xp)} mastery`),
-            id && CARDS[id].kind === 'fish' ? h('span', { class: 'lf-pop-coin' }, icon('coin', 'Coins'), num(CARDS[id].price)) : null);
+        // the mastery it gave: a green star on the card's corner
+        const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${id ? CARDS[id].name : r.pack ? packName(r.pack) : 'something'}, ${r.xp} mastery` },
+            h('span', { class: 'lf-pop-what' }, what, h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, h('b', null, `+${num(r.xp)}`))),
+            r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null);
         const unpin = w.pin(CATCH, pop);
         setTimeout(() => pop.classList.add('is-going'), 3000);
         setTimeout(unpin, 3600);
@@ -187,6 +188,15 @@ export function createLakeFishing({ ui, store, world }) {
                 ...(r.rewards || []).flatMap((x) => Object.entries(x.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : ''))),
                 ...extra.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
             ], { ms: 5000 }), 900);
+        }
+        // every fish of its rarity caught now: the set's reward
+        if (r.set) {
+            const rar = RARITY[r.set.rarity];
+            setTimeout(() => w.bubble([SPOT[0], SPOT[1] - 30], [
+                h('span', null, `All ${rar.name} fish!`),
+                ...Object.entries(r.set.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : '')),
+                r.set.coins ? h('span', null, icon('coin', 'Coins'), ` +${num(r.set.coins)}`) : null,
+            ].filter(Boolean), { ms: 6000 }), r.levelUp ? 6200 : 900);
         }
         refresh();
     }
@@ -205,6 +215,7 @@ export function createLakeFishing({ ui, store, world }) {
         on = true;
         off.length = 0;
         const unhud = world().pin(HUD, hud);
+        world().root(true);                        // (the rod in hand, the hero stays: Stop lets them go)
         const unheld = world().pin(HELD, held);
         keys = (e) => {
             if (!on || (e.code !== 'Space' && e.key !== ' ')) return;
@@ -212,7 +223,7 @@ export function createLakeFishing({ ui, store, world }) {
         };
         document.addEventListener('keydown', keys, true);
         stopHud = () => { unhud(); unheld(); document.removeEventListener('keydown', keys, true); };
-        // the buttons go when the hero walks away from the rod
+        // (should the hero be moved some other way, the buttons go)
         watch = setInterval(() => {
             const p = world().hero;
             if (Math.hypot(p.x - SPOT[0], p.y - SPOT[1]) > NEAR) stop();
@@ -230,6 +241,7 @@ export function createLakeFishing({ ui, store, world }) {
         reset();
         stopHud();
         ui.autoFish.stop();                        // (the rod fishes by itself only with the player there)
+        world().root(false);
         world().setSprite('rod', rodSprite(store.save));
     }
 

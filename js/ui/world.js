@@ -529,6 +529,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         setGoal(id);
     }
 
+    let rooted = false;                  // the hero stays where they are (fishing on the pier, the rod in hand)
     function tapGround(x, y) {
         const target = nearestOpen(grid, x, y);
         if (!target || !active) return;
@@ -541,7 +542,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         walkTo(target);
     }
     view.addEventListener('click', (e) => {
-        if (!active || e.target.closest('button')) return;
+        if (!active || rooted || e.target.closest('button')) return;
         const [x, y] = pointOf(e);
         const who = playerAtPoint(x, y);
         if (who && onPlayer(who)) return;
@@ -565,7 +566,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
 
     const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
     document.addEventListener('keydown', (e) => {
-        if (!active || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (!active || rooted || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
         if (KEYS[e.key]) {
             e.preventDefault();
             held.add(e.key);
@@ -978,6 +979,11 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         },
         visit,
         pin,
+        /** Keeps the hero where they are (taps on the world and the walking keys do nothing), or lets them go. */
+        root(on) {
+            rooted = !!on;
+            if (rooted) { held.clear(); hero.path = []; hero.onArrive = null; setGoal(null); }
+        },
         /** Draws a place with another of its pictures (the Lake's rod, as the one the player owns). */
         setSprite(id, sprite) {
             const p = places[id];

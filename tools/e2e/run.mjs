@@ -1201,7 +1201,7 @@ async function walk(name) {
         await page.waitForSelector('.world-ground[src^="assets/lake/ground"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Lake should take the player there'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
         const lake = await page.evaluate(() => ({ scene: window.__dg.ui.scene, places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort(), broken: [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')) }));
-        check(lake.scene === 'lake' && ['chest', 'fishlog', 'fishshop', 'map', 'rod'].every((id) => lake.places.includes(id)) && !lake.broken.length, `the Lake should have its rod, fish log, shop, chest and way out, every picture loaded (${JSON.stringify(lake)})`);
+        check(lake.scene === 'lake' && ['chest', 'fishlog', 'fishshop', 'map', 'rod', 'tackle'].every((id) => lake.places.includes(id)) && !lake.broken.length, `the Lake should have its rod, fish log, shop, chest and way out, every picture loaded (${JSON.stringify(lake)})`);
         await shot('lake');
         // at the rod: its buttons come up on the pier, and no menu opens
         const toRod = async () => {
@@ -1236,8 +1236,8 @@ async function walk(name) {
         for (let i = 0; i < 3; i++) { check(await tapNeedle(), `tap ${i + 1} should find the needle`); await page.waitForTimeout(60); }
         await page.waitForSelector('.lf-pop', { timeout: 6000 }).catch(() => check(false, 'three taps in the green should land the catch, popping up over the water'));
         await page.waitForTimeout(750);                // (it grows in)
-        const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), card: !!p?.querySelector('.card .card-frame, .pack-img, img'), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom && b.left >= v.left && b.right <= v.right, needle: !!document.querySelector('.lf-needle') }; });
-        check(/\+\d+ mastery/.test(landed.text || '') && landed.card && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen as its card, with its mastery (${JSON.stringify(landed)})`);
+        const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), star: /^\+\d+$/.test(p?.querySelector('.lf-star')?.textContent || ''), bare: !p?.querySelector('.lf-pop-xp, .lf-pop-coin') && !/mastery/i.test(p?.innerText || ''), card: !!p?.querySelector('.card .card-frame, .pack-img, img'), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom && b.left >= v.left && b.right <= v.right, needle: !!document.querySelector('.lf-needle') }; });
+        check(landed.star && landed.bare && landed.card && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen as its card, its mastery a star on it (${JSON.stringify(landed)})`);
         await shot('lake-caught');
         // a miss: the fish gets away (casts are four seconds apart)
         await page.waitForTimeout(4200);
@@ -1254,15 +1254,23 @@ async function walk(name) {
         await shot('lake-auto');
         await page.locator('.lf-auto').click();
         check(await page.evaluate(() => !window.__dg.ui.autoFish.on), 'and stop when turned off');
-        // walking away puts the buttons and the rod back, and stops the rod fishing by itself
+        // with the rod in hand the hero stays: a tap on the ground does not move them
         await page.locator('.lf-auto').click();
         await page.waitForFunction(() => window.__dg.ui.autoFish.on, null, { timeout: 3000 }).catch(() => {});
+        const at = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y]);
+        const vb = await page.locator('.worldview').boundingBox();
+        await page.mouse.click(vb.x + vb.width / 2, vb.y + vb.height - 30);
+        await page.waitForTimeout(700);
+        const still = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y]);
+        check(still[0] === at[0] && still[1] === at[1] && await page.locator('.lf-hud').count() === 1, `fishing, the hero should stay at the rod (${at} -> ${still})`);
+        // Stop puts the buttons and the rod back, stops the rod fishing by itself, and the hero may go
+        await page.locator('.lf-stop').click();
         await go('fishshop');
         const away = await page.evaluate(() => ({ hud: document.querySelectorAll('.lf-hud, .lf-held').length, auto: window.__dg.ui.autoFish.on, stand: document.querySelector('.place[data-place="rod"] img')?.getAttribute('src') }));
         check(!away.hud && !away.auto && !/rodstand/.test(away.stand || ''), `walking away should put the rod back and stop it fishing by itself (${JSON.stringify(away)})`);
         // the shop: bait (bought, chosen at once), rods (the next one shut by mastery), fish sold
         const shopBait = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.bait}:${!!r.querySelector('.card .card-frame')}`));
-        check(shopBait.join() === 'worms:true,shrimp:true,lure:true', `the shop should sell three baits, each a card (${shopBait})`);
+        check(shopBait.join() === 'worms:true,corn:true,shrimp:true,lure:true', `the shop should sell four baits, each a card (${shopBait})`);
         check(await page.locator('.fishshop p').count() === 0, 'and say nothing under them');
         await shot('lake-shop');
         await page.locator('.shop-cell[data-bait="worms"] .btn').first().click();
@@ -1288,11 +1296,17 @@ async function walk(name) {
         check(await page.evaluate(() => !window.__dg.store.save.fishing.bait.worms && window.__dg.store.save.fishing.use === null), 'a cast should use the bait up');
         await tapNeedle(true);
         await page.waitForTimeout(800);
+        await page.locator('.lf-stop').click();
         // the fish log: every fish, the caught ones by name, no track of rewards to see
         await go('fishlog');
         const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry.card').length, rows: [...document.querySelectorAll('.fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join(), steps: document.querySelectorAll('.fish-step').length, head: document.querySelector('.fishlog .head')?.textContent }));
         check(log.n === 25 && log.rows === 'common:5,basic:5,uncommon:5,rare:5,superior:5' && log.steps === 0 && /^Fish log \d+\/25$/.test(log.head || ''), `the fish log should show the 25 fish as cards, a row a rarity, and no reward track (${JSON.stringify(log)})`);
         await shot('lake-log');
+        // the bucket of rods and bait by it: the fishing mastery, and the next rod it opens
+        await go('tackle');
+        const mastery = await page.evaluate(() => ({ lv: document.querySelector('.mastery-lv b')?.textContent, perks: document.querySelectorAll('.mastery-perk').length, next: document.querySelector('.mastery-next .card')?.getAttribute('aria-label') }));
+        check(/^\d+$/.test(mastery.lv || '') && mastery.perks === 2 && /Bamboo Rod/.test(mastery.next || ''), `the fishing mastery should show its level, what it gives and the next rod (${JSON.stringify(mastery)})`);
+        await shot('lake-mastery');
         // the chest's Items: no selling there any more
         await page.evaluate(() => window.__dg.ui.go('chest/items'));
         await page.waitForSelector('.items, .chest .panel', { timeout: 3000 }).catch(() => {});

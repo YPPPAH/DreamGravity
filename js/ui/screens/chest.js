@@ -6,7 +6,8 @@ import { boostOn } from '../../game/event.js';
 import { now } from '../platform.js';
 import { squadValue } from '../../game/ops.js';
 import { h, button, num, icon, duration } from '../dom.js';
-import { cardEl } from '../card.js';
+import { cardEl, gearEl } from '../card.js';
+import { itemLines } from './event.js';
 import { mineView, openCard } from './cards.js';
 import { squadScreen } from './squad.js';
 import { openPacks, packImg, packName } from './packs.js';
@@ -35,20 +36,28 @@ function pickCreature(ui, item) {
 function usables(ui) {
     const s = ui.store.save;
     const ids = Object.keys(T.items).filter((id) => s.items?.[id] > 0);
-    if (!ids.length) return null;
+    const baits = Object.keys(T.fishing.bait).filter((id) => s.fishing?.bait?.[id] > 0);
+    if (!ids.length && !baits.length) return null;
     const t = now();
-    return h('div', { class: 'usables' }, ids.map((id) => {
-        const def = T.items[id];
-        const running = def.ms && boostOn(s, id, t);
-        const note = def.dmgPct ? `+${def.dmgPct}% damage` : def.coinPct ? `×${1 + def.coinPct / 100} coins` : def.xpPct ? `×${1 + def.xpPct / 100} XP` : def.upgradePct ? `+${def.upgradePct}% upgrade chance at the Forge` : `XP of ${def.farmWins} Farm wins`;
-        return h('div', { class: 'usable', data: { item: id } },
-            icon(id, def.name, 'usable-ico'),
-            h('span', { class: 'usable-text' }, h('b', null, `${def.name} x${s.items[id]}`), h('i', null, def.ms ? `${note}, ${duration(def.ms)}${running ? ` · ${duration(s.boosts[id].until - t)} left` : ''}` : note)),
-            def.upgradePct ? null : button(running ? 'Add time' : 'Use', () => {
-                if (!def.ms) { pickCreature(ui, id); return; }
-                if (ui.act({ type: 'useItem', item: id })) ui.toast(`${def.name}: on for ${duration(ui.store.save.boosts[id].until - now())}.`);
-            }, { cls: 'btn--go' }));
-    }));
+    // things to use, and bait for the Lake: each a card with how many, what can be done with it under it
+    const cell = (data, card, ...under) => h('div', { class: 'usable', data }, card, h('div', { class: 'usable-under' }, ...under));
+    return h('div', { class: 'grid usables' },
+        ids.map((id) => {
+            const def = T.items[id];
+            const running = def.ms && boostOn(s, id, t);
+            return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}` }),
+                running ? h('span', { class: 'usable-left' }, `${duration(s.boosts[id].until - t)} left`) : null,
+                button(running ? 'Add time' : 'Use', () => {
+                    if (!def.ms) { pickCreature(ui, id); return; }
+                    if (ui.act({ type: 'useItem', item: id })) ui.toast(`${def.name}: on for ${duration(ui.store.save.boosts[id].until - now())}.`);
+                }, { cls: 'btn--go' }));
+        }),
+        baits.map((id) => {
+            const b = T.fishing.bait[id];
+            const using = s.fishing.use === id;
+            return cell({ bait: id }, gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: `x${num(s.fishing.bait[id])}` }),
+                using ? h('span', { class: 'shop-tag' }, 'In use') : button('Use', () => { if (ui.act({ type: 'setBait', bait: id })) ui.toast(`${b.name} on the hook.`); }, { cls: 'btn--go' }));
+        }));
 }
 
 /**
@@ -85,7 +94,7 @@ export function chestScreen(ui) {
     const packs = Object.values(s.packs).reduce((a, b) => a + b, 0);
     const cards = Object.values(s.cards);
     const materials = cards.filter(isMaterial).length;
-    const usable = Object.values(s.items || {}).reduce((a, b) => a + b, 0);
+    const usable = Object.values(s.items || {}).reduce((a, b) => a + b, 0) + Object.values(s.fishing?.bait || {}).reduce((a, b) => a + b, 0);
     const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(TABS[id]) }, label, h('span', { class: 'seg-n' }, n));
     return {
         el: h('section', { class: 'screen chest' },

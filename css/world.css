@@ -350,6 +350,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .lf-cast.is-tap { background: #e0a020; color: #1d1a2a; animation: lf-pulse .5s ease-in-out infinite; }
 .lf-auto.is-on { background: #6a4a10; color: #ffd24a; box-shadow: inset 0 0 0 2px #ffd24a, 0 0 0 2px #0d0f1f; }
 .lf-bait { font: 700 13px/1 var(--read); }
+.lf-stop { background: #8a2f2a; }
 @keyframes lf-pulse { 50% { transform: scale(1.07); } }
 .lf-mastery { display: flex; align-items: center; gap: 6px; font: 700 11px/1 var(--pixel); color: #ffd24a; }
 .lf-lv { white-space: nowrap; }
@@ -388,9 +389,12 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .lf-pop-packbox { display: grid; justify-items: center; gap: 4px; }
 .lf-pop-pack { height: calc(36 * var(--px)); width: auto; }
 .lf-pop-new { padding: 1px 6px; background: #ffd24a; color: #1d1a2a; font: 700 10px/1.2 var(--pixel); box-shadow: 0 0 0 1px #0d0f1f; }
-.lf-pop-xp { color: #8af0a0; }
-.lf-pop-coin { display: inline-flex; align-items: center; gap: 2px; }
-.lf-pop-coin .ico { height: 14px; }
+.lf-pop-what { position: relative; display: block; }
+/* the mastery a catch gave: a green star with the number in it, over the card's top right corner */
+.lf-star { position: absolute; right: -16px; top: -16px; width: 46px; height: 46px; display: grid; place-items: center; filter: drop-shadow(0 0 0 #0d0f1f) drop-shadow(2px 0 0 #0d0f1f) drop-shadow(-2px 0 0 #0d0f1f) drop-shadow(0 2px 0 #0d0f1f) drop-shadow(0 -2px 0 #0d0f1f); animation: lf-star .6s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.lf-star::before { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, #8af07a, #2f9a3a 70%); clip-path: polygon(50% 0, 62% 34%, 98% 36%, 70% 58%, 80% 94%, 50% 73%, 20% 94%, 30% 58%, 2% 36%, 38% 34%); }
+.lf-star b { position: relative; font: 700 12px/1 var(--pixel); color: #fff; text-shadow: 1px 1px 0 #0d0f1f, -1px 1px 0 #0d0f1f, 1px -1px 0 #0d0f1f, -1px -1px 0 #0d0f1f; margin-top: 4px; }
+@keyframes lf-star { from { transform: scale(0) rotate(-40deg); } }
 .lf-pop.is-going { opacity: 0; transform: translate(-50%, -80%); transition: opacity .6s, transform .6s; }
 @keyframes lf-pop { from { transform: translate(-50%, -20%) scale(.3); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
 /* the rod in the hero's hands: drawn over the hero, the size of its picture */

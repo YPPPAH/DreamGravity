@@ -45,6 +45,8 @@ BOAT_AT = (166, 152)                   # the rowing boat's top left, moored by t
 PLACES = (
     ('rod', 'Fishing spot', 'rod', (176, 81), (200, 134), 'up'),
     ('fishlog', 'Fish log', 'fishlog', (137, 228), (152, 272), 'up'),
+    # left of the board: a bucket of rods and bait, the fishing mastery
+    ('tackle', 'Fishing mastery', 'tackle', (98, 248), (109, 290), 'up'),
     # the fishing shop (bait, rods, fish sold) stands where the pier's path meets the shore
     ('fishshop', 'Fishing shop', 'fishshop', (226, 236), (250, 286), 'up'),
     ('chest', 'Chest', 'chest', (139, 284), (152, 318), 'up'),      # below the fish board
@@ -57,6 +59,7 @@ STRIPS = {'rod': (3, 420)}             # the float bobs on the water
 FEET = {
     'rod': (210, 118, 216, 124), 'bucket': (177, 116, 189, 124),
     'fishlog': (139, 254, 167, 262),
+    'tackle': (99, 270, 120, 277),
     'fishshop': (228, 270, 272, 279),
     'chest': (140, 301, 165, 308),
     'snowman': (227, 315, 238, 319),     # (in winter only, but the ground to walk on is the same in both)
@@ -67,7 +70,7 @@ SHORE_TREES = ((46, 266, 0), (80, 304, 34), (36, 318, 2), (110, 330, 31), (356, 
                (20, 192, 33), (24, 236, 4), (W - 20, 194, 5), (W - 24, 234, 30))
 BUSHES = ((96, 256, 1), (116, 296, 2), (276, 298, 3), (330, 250, 4), (156, 318, 5))
 ROCKS = ((70, 1), (128, 2), (268, 3), (330, 4))         # at the water's edge, along the bottom: x, which
-CRATES = (('crate', (108, 262)), ('barrel', (122, 264)))
+CRATES = (('crate', (298, 262)), ('barrel', (312, 264)))     # (where the chest stood: the tackle has their place)
 LOG = (332, 288)
 SNOWMAN = (226, 300)
 # Trees on the banks nobody walks on: drawn into the ground. The far bank's firs (x, foot y, tall), then the sides'.
@@ -597,30 +600,33 @@ def rod_stand(snow=False):
 
 def rod_held(snow=False, kind='wooden'):
     """The rod in the hero's hands at the pier's end (drawn over the hero, on the rod's own 48 x 44 canvas at
-    176, 81): from the right hand, past the shoulder, up to its tip over the water, the line down to the float."""
+    176, 81). The hero faces the water, so the hands and the grip are hidden in front of them: the rod comes
+    up over their head and reaches out over the water, its tip bowed a little by the line to the float."""
     im = Img(48, 44)
     shaft, grip, tip = RODS[kind]
-    x0, y0, x1, y1 = 31, 46, 12, 3                                       # (the hand is below the canvas's edge: cut off)
-    im.line(x0, y0, x1, y1, shaft)
-    im.line(x0 - 1, y0, x0 - 5, y0 - 10, blend(shaft, '#000000', .25) if kind != 'golden' else '#b07a10')
-    at = lambda t: (round(x0 + (x1 - x0) * t), round(y0 + (y1 - y0) * t))
+    at = lambda t: (round(26 - 14 * t), round(30 - 29 * t + 3 * t * t))
+    pts = []
+    for k in range(121):
+        p = at(k / 120)
+        if not pts or pts[-1] != p:
+            pts.append(p)
+    paint(im, set(pts), shaft)
+    paint(im, {(x + 1, y) for x, y in pts[:6]}, blend(shaft, '#000000', .3) if kind != 'golden' else '#b07a10')   # (thicker at the butt)
     if kind == 'bamboo':
-        for t in (.3, .5, .7):
+        for t in (.3, .55, .8):
             im.put(*at(t), '#5a6a2a')
     if kind == 'golden':
-        for t in (.35, .55, .75):
+        for t in (.35, .6, .85):
             im.put(*at(t), '#fff8c0')
-    rx, ry = at(.16)
-    paint(im, {(rx - 2, ry), (rx - 1, ry), (rx - 2, ry + 1), (rx - 1, ry + 1)}, STEEL_L)  # the reel
-    im.put(rx - 1, ry + 1, STEEL_D)
-    gx, gy = at(.05)
-    paint(im, {(gx, gy), (gx + 1, gy), (gx, gy - 1)}, grip)
-    im.put(x1, y1, tip)
+    rx, ry = at(.08)
+    paint(im, {(rx + 1, ry), (rx + 2, ry), (rx + 1, ry + 1), (rx + 2, ry + 1)}, STEEL_L)  # the reel, just over the head
+    im.put(rx + 2, ry + 1, STEEL_D)
+    im.put(*at(1), tip)
     out = outline(im)                                                    # (no snow on a rod in the hand)
     fx, fy = 9, 13                                                       # the line and the float, bare, as on the stand's
     for k in range(1, fy - 4):
         t = k / (fy - 4)
-        out.put(round(12 - t * 2.6 + math.sin(t * math.pi) * .9), 3 + k, '#e8f8ff')
+        out.put(round(12 - t * 2.6 + math.sin(t * math.pi) * .9), 4 + k, '#e8f8ff')
     paint(out, {(fx - 1, fy + 3), (fx + 2, fy + 3)}, WATER_L)
     bob = Img(4, 5)
     paint(bob, rect(1, 1, 2, 2), '#e0483a')
@@ -717,6 +723,36 @@ def fishlog(snow=False):
     return winter.snowy(out, 2) if snow else out
 
 
+def tackle(snow=False):
+    """The fishing mastery: a wooden bucket with rods standing in it, a tin of bait and a jar of worms by it."""
+    im = Img(24, 30)
+    # the rods first, standing up out of the bucket at angles, each its own colour (lake's RODS)
+    for (x0, x1, y1), kind in (((8, 3, 1), 'bamboo'), ((11, 13, 0), 'wooden'), ((14, 21, 3), 'carbon')):
+        shaft, grip, tip = RODS[kind]
+        im.line(x0, 18, x1, y1, shaft)
+        im.put(x1, y1, tip)
+    paint(im, {(15, 14), (16, 14), (15, 15), (16, 15)}, STEEL_L)                      # a reel on the carbon one
+    im.put(16, 15, STEEL_D)
+    # the bucket: staves and two iron hoops
+    body = rect(5, 16, 17, 27) | rect(6, 28, 16, 28)
+    shade(im, body, WOOD, WOOD_L, WOOD_D)
+    for x in (8, 11, 14):
+        paint(im, rect(x, 17, x, 27), WOOD_D)
+    paint(im, rect(5, 18, 17, 18) | rect(5, 25, 17, 25), STEEL_D)
+    paint(im, rect(5, 16, 17, 16), WOOD_DD)
+    # a tin of bait (worms out over its rim) and a jar of sweetcorn
+    tin = rect(17, 23, 22, 28)
+    shade(im, tin, '#8a95ab', '#c0c8d8', '#5a637a')
+    paint(im, rect(17, 25, 22, 26), '#d8262e')
+    paint(im, {(18, 22), (19, 21), (20, 22), (21, 21)}, '#ff9ab0')
+    jar = rect(1, 22, 5, 28)
+    paint(im, jar, '#cfe8f0')
+    paint(im, rect(2, 24, 4, 28), '#ffd24a')
+    paint(im, rect(1, 22, 5, 22), '#8a5a30')
+    out = outline(im)
+    return winter.snowy(out, 2) if snow else out
+
+
 # ------------------------------------------------------------- putting it down
 def placed(row, img):
     pid, name, sprite, at, spot, face = row
@@ -736,7 +772,7 @@ def scene(snow, ground):
     """One season's places and props. In winter every picture has a name of its own ('<name>-winter')."""
     tag = '-winter' if snow else ''
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
-    draw = {'rod': lambda: rod(snow), 'fishlog': lambda: fishlog(snow), 'fishshop': lambda: fishshop(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
+    draw = {'rod': lambda: rod(snow), 'fishlog': lambda: fishlog(snow), 'tackle': lambda: tackle(snow), 'fishshop': lambda: fishshop(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row
