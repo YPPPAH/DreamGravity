@@ -1,0 +1,73 @@
+// A player's profile sheet (js/game/sheet.js): made from a save, and checked when it comes from elsewhere.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { T } from '../js/data/tuning.js';
+import { CARDS } from '../js/data/cards.js';
+import { newSave } from '../js/game/save.js';
+import { applyOp } from '../js/game/ops.js';
+import { profileOf } from '../js/game/profile.js';
+import { sheetOf, cleanSheet, BADGES, CREATURES_BY_ELEMENT, SHEET_VERSION } from '../js/game/sheet.js';
+
+const NOW = Date.UTC(2026, 11, 7, 15, 30);
+const op = (s, o) => applyOp(s, o, { now: NOW });
+function started() {
+    let s = newSave(5, NOW);
+    s = op(s, { type: 'openPack', pack: 'starter' }).save;
+    return op(s, { type: 'autoSquad' }).save;
+}
+
+test('a sheet says who the player is from their save, and comes through the check as it is', () => {
+    const s = started();
+    const p = sheetOf(s);
+    assert.equal(p.v, SHEET_VERSION);
+    assert.deepEqual([p.name, p.look, p.lv, p.st], [profileOf(s).name, profileOf(s).look, 1, 0]);
+    assert.equal(p.since, Date.UTC(2026, 11, 7), 'the day only');
+    assert.deepEqual(p.b, [], 'a new player has no badges');
+    const found = Object.values(p.col).reduce((a, n) => a + n, 0);
+    assert.ok(found >= 1 && found <= 5, `the starter pack's creatures are in the collection (${found})`);
+    assert.equal(p.s.packs, 1);
+    assert.equal(p.sq.length, 3);
+    assert.ok(p.sq.every((slot) => slot.length === 3) && p.sq.some((slot) => slot[0] && CARDS[slot[0].id].kind === 'creature'), 'the squad is there');
+    // sent and read again: the same, less its version (and each card is given a time to be drawn with)
+    const { v, ...rest } = p;
+    assert.deepEqual(cleanSheet(JSON.parse(JSON.stringify(p))), { ...rest, sq: p.sq.map((slot) => slot.map((c) => c && { ...c, at: 0 })) });
+});
+
+test('badges come from what the save keeps', () => {
+    const s = started();
+    s.progress.cleared = T.stage.areaSize;
+    s.fishing.sets = ['common'];
+    s.fishing.won = ['best.2026-12-06'];
+    s.advent.days = Array.from({ length: 24 }, (_, i) => i + 1);
+    s.event = { id: 'winter-2026', flakes: 0, bought: {} };
+    s.cards['tide_pearl#4'] = { id: 'tide_pearl', n: 4, q: {}, xp: 0, at: NOW, by: 'Ana' };
+    const first = Object.keys(s.index)[0];
+    s.index[first].gold = 1;
+    const p = sheetOf(s);
+    assert.deepEqual(p.b, ['cave-boss', 'fish-common', 'treasure', 'golden', 'advent', 'champion', 'first-winter']);
+    assert.deepEqual(p.tr, [{ id: 'tide_pearl', n: 4, by: 'Ana' }]);
+    assert.equal(new Set(BADGES.map((b) => b.id)).size, BADGES.length, 'every badge has its own id');
+});
+
+test('a sheet from elsewhere is believed no further than drawing it', () => {
+    assert.equal(cleanSheet(null), null);
+    assert.equal(cleanSheet({ v: 99, name: 'Ana' }), null, 'another version');
+    assert.equal(cleanSheet({ v: SHEET_VERSION, name: '   ' }), null, 'no name');
+    const p = cleanSheet({
+        v: SHEET_VERSION, name: 'x'.repeat(500), look: 'plaid', hat: 'crown', lv: -4, st: 1.5, since: 'today',
+        b: ['cave-boss', 'made-up', 'cave-boss'], col: { fire: 9999, water: -3, mud: 4 },
+        s: { fights: 1e20, packs: '7', fish: 3, mastery: 0, best: 'tide_pearl' },
+        sq: [[{ id: 'tide_pearl', n: 1, q: {}, xp: 0 }, { id: 'nope' }, null], [{ id: CREATURES_BY_ELEMENT.fire[0], n: 2, q: { atk: 900 }, xp: Infinity }], 'x', [], [], []],
+        tr: [{ id: 'tide_pearl', n: 3, by: 'B'.repeat(90) }, { id: 'minnow', n: 1 }, { id: 'sunken_crown', n: 0 }],
+    });
+    assert.equal([...p.name].length, T.profile.nameMax);
+    assert.deepEqual([p.look, p.hat, p.lv, p.st, p.since], [T.profile.looks[0], undefined, 1, 0, 0]);
+    assert.deepEqual(p.b, ['cave-boss']);
+    assert.deepEqual(p.col.fire, CREATURES_BY_ELEMENT.fire.length, 'never more than there are');
+    assert.deepEqual([p.col.water, 'mud' in p.col], [0, false]);
+    assert.deepEqual(p.s, { fights: 0, packs: 0, fish: 3, mastery: 1, trips: 0, crafts: 0 }, 'a treasure is no fish');
+    assert.equal(p.sq.length, 3, 'three slots at most');
+    assert.deepEqual(p.sq[0], [null, null, null], 'a card of the wrong kind or no card is not drawn');
+    assert.equal(p.sq[1][0], null, 'a card with broken XP is not drawn');
+    assert.deepEqual(p.tr, [{ id: 'tide_pearl', n: 3, by: 'B'.repeat(40) }]);
+});

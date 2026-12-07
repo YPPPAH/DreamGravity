@@ -1,0 +1,113 @@
+// A player's menu and profile. A right click on a player in the world (a long press on a phone) opens a
+// small menu at the pointer; its "Profile" opens a sheet of who that is: their outfit, name, level and
+// stage, where they are, their badges, monster collection, numbers, squad and treasures. Another
+// player's sheet is asked of their game over the live channel (js/ui/lobby.js profile()), the player's
+// own is made here. Everything in a sheet is drawn as text and pictures of known ids, never as markup.
+import { T, RARITY } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+import { WORLDMAP } from '../data/worldmap.js';
+import { BADGES, CREATURES_BY_ELEMENT } from '../game/sheet.js';
+import { h, button, icon, num } from './dom.js';
+import { cardEl } from './card.js';
+import { heroPicture } from './world.js';
+
+let menuEl = null;
+let menuOff = null;
+
+/** Closes the menu, if one is open. */
+export function closeMenu() {
+    menuOff?.abort();
+    menuOff = null;
+    menuEl?.remove();
+    menuEl = null;
+}
+
+/**
+ * A small menu at (x, y) on the screen: [{ label, run }]. A press anywhere else, Escape, or the window
+ * changing closes it.
+ */
+export function openMenu(x, y, items, label = 'Player') {
+    closeMenu();
+    const off = new AbortController();
+    menuOff = off;
+    menuEl = h('div', { class: 'pmenu', role: 'menu', 'aria-label': label },
+        h('p', { class: 'pmenu-head' }, label),
+        items.map((it) => h('button', { type: 'button', class: 'pmenu-item', role: 'menuitem', onClick: () => { closeMenu(); it.run(); } }, it.label)));
+    document.body.append(menuEl);
+    const box = menuEl.getBoundingClientRect();
+    menuEl.style.left = `${Math.max(4, Math.min(x, innerWidth - box.width - 4))}px`;
+    menuEl.style.top = `${Math.max(4, Math.min(y, innerHeight - box.height - 4))}px`;
+    menuEl.querySelector('.pmenu-item')?.focus({ preventScroll: true });
+    const away = (e) => { if (!menuEl?.contains(e.target)) closeMenu(); };
+    setTimeout(() => {
+        if (off.signal.aborted) return;
+        document.addEventListener('pointerdown', away, { capture: true, signal: off.signal });
+        document.addEventListener('contextmenu', away, { capture: true, signal: off.signal });
+    }, 0);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); }, { signal: off.signal });
+    addEventListener('resize', closeMenu, { signal: off.signal });
+    addEventListener('blur', closeMenu, { signal: off.signal });
+}
+
+const placeName = (id) => (id === 'library' ? 'the Library' : `the ${WORLDMAP.places[id]?.name || id}`);
+const since = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const section = (title, ...kids) => h('section', { class: 'prof-part' }, h('h3', { class: 'prof-title' }, title), ...kids);
+
+/** The sheet's body, for a sheet that came (js/game/sheet.js cleanSheet's shape). `where`: { room, afk } when known. */
+export function sheetView(p, where = null) {
+    const total = Object.values(CREATURES_BY_ELEMENT).reduce((a, ids) => a + ids.length, 0);
+    const have = Object.values(p.col).reduce((a, n) => a + n, 0);
+    const look = p.hat ? `${p.look}-${p.hat}` : p.look;
+    const stat = (ico, value, label) => h('div', { class: 'prof-stat' }, icon(ico, ''), h('b', null, value), h('span', null, label));
+    const best = p.s.best ? CARDS[p.s.best] : null;
+    return h('div', { class: 'prof' },
+        h('header', { class: 'prof-head' },
+            h('div', { class: 'prof-outfit' }, heroPicture(look)),
+            h('div', { class: 'prof-who' },
+                h('h2', { class: 'prof-name' }, p.name),
+                h('p', { class: 'prof-line' }, h('span', { class: 'prof-lv' }, `LV ${num(p.lv)}`), ` Stage ${num(p.st)}`),
+                p.since ? h('p', { class: 'prof-soft' }, `Playing since ${since(p.since)}`) : null,
+                where ? h('p', { class: 'prof-soft' }, `In ${placeName(where.room)}`, where.afk ? h('span', { class: 'prof-afk' }, 'AFK') : null) : null)),
+        section(`Badges ${p.b.length}/${BADGES.length}`,
+            h('div', { class: 'prof-badges' }, BADGES.map((b) => {
+                const on = p.b.includes(b.id);
+                return h('span', { class: `prof-badge ${on ? 'is-on' : ''} ${b.plate === 'rainbow' ? 'is-rainbow' : ''}`.trim(), style: on && b.plate !== 'rainbow' ? { '--plate': b.plate } : null, title: on ? b.name : `${b.name} (not yet)`, role: 'img', 'aria-label': on ? b.name : `${b.name}, not yet` }, icon(b.icon, ''));
+            }))),
+        section(`Collection ${have}/${total}`,
+            h('div', { class: 'prof-col' }, Object.entries(CREATURES_BY_ELEMENT).map(([el, ids]) =>
+                h('div', { class: 'prof-colrow', title: `${T.elementNames[el]}: ${p.col[el]} of ${ids.length} creatures found` },
+                    icon(`el-${el}-lg`, T.elementNames[el]),
+                    h('span', { class: `prof-bar prof-bar--${el}` }, h('span', { style: { width: `${Math.round(p.col[el] * 100 / Math.max(1, ids.length))}%` } })),
+                    h('span', { class: 'prof-n' }, `${p.col[el]}/${ids.length}`))))),
+        section('Numbers',
+            h('div', { class: 'prof-stats' },
+                stat('dmg', num(p.s.fights), 'fights'), stat('pack', num(p.s.packs), 'packs opened'), stat('fish', num(p.s.fish), 'fish caught'),
+                stat('fxp', `LV ${num(p.s.mastery)}`, 'fishing'), stat('compass-arrow', num(p.s.trips), 'expeditions'), stat('charm', num(p.s.crafts), 'crafted')),
+            best ? h('p', { class: 'prof-soft prof-best' }, 'Best catch: ', h('b', { style: { color: RARITY[best.rarity].colors.tag } }, best.name)) : null),
+        section('Squad',
+            p.sq.some((slot) => slot[0]) ? h('div', { class: 'prof-squad' }, p.sq.map((slot) => h('div', { class: 'prof-slot' },
+                slot[0] ? cardEl(slot[0], { cls: 'prof-card' }) : h('div', { class: 'prof-empty' }, 'Empty'),
+                h('div', { class: 'prof-gear' }, slot.slice(1).map((c, i) => (c
+                    ? h('span', { class: 'prof-geartag', title: CARDS[c.id].name }, icon(i ? 'kind-blessing' : 'kind-equipment', ''), ` ${CARDS[c.id].name}${c.u ? ` +${c.u}` : ''}`)
+                    : null))))))
+                : h('p', { class: 'prof-soft' }, 'No squad yet.')),
+        section(`Treasures ${p.tr.length}`,
+            p.tr.length ? h('ul', { class: 'prof-treasures' }, p.tr.map((t) => h('li', null, icon('crown', ''), h('b', null, ` ${CARDS[t.id].name} #${num(t.n)}`),
+                t.by ? h('span', { class: 'prof-soft' }, ` fished up by ${t.by}`) : null)))
+                : h('p', { class: 'prof-soft' }, 'None yet.')));
+}
+
+/**
+ * Opens the profile sheet. `load` gives the sheet (a promise: another player's comes over the channel),
+ * null when it could not be had. @returns a function that closes it
+ */
+export function openProfile(ui, name, load, where = null) {
+    const body = h('div', { class: 'prof-body' }, h('p', { class: 'prof-wait' }, `Asking ${name} for their profile...`));
+    const close = ui.modal(h('div', { class: 'prof-sheet' }, body,
+        h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' }))), { cls: 'sheet--profile' });
+    Promise.resolve(load()).then((p) => {
+        if (!body.isConnected) return;          // (closed meanwhile)
+        body.replaceChildren(p ? sheetView(p, where) : h('p', { class: 'prof-wait' }, `${name}'s profile could not be read. Their game may be out of reach, or older than yours.`));
+    });
+    return close;
+}

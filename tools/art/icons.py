@@ -56,6 +56,9 @@ SEVEN = {
     # a catch at the Lake, over the head of who caught it: a fish, and a treasure's crown
     'fish': ([".......", ".oooo.o", "okbbbot", "obWbbbo", "obddbot", ".oooo.o", "......."],
              pal(o=O, b='#6fc3ff', W='#ffffff', d='#2f7fd0', k='#1a1020', t='#2f7fd0')),
+    # a badge of the player's profile: first on the fishing leaderboard
+    'cup': (["ooooooo", "oyWyyno", "ooyyyoo", ".oyyno.", "..ono..", ".onnno.", ".ooooo."],
+            pal(o=O, y='#ffd24a', n='#e89a2c', W='#fff6c8')),
     'crown': ([".o.o.o.", "oyoyoyo", "oyyyyyo", "oyWryno", "oyyyyno", "ooooooo", "......."],
               pal(o=O, y='#ffd24a', n='#e89a2c', W='#fff6c8', r='#e0402a')),
     'pack': ([".ooooo.", "opppqqo", "oyyyyyo", "opWpqqo", "opppqqo", "opqqqqo", ".ooooo."],

@@ -229,6 +229,16 @@ player's record in the live channel says which of the two they are in (`s`, abse
   (your own too). The panel keeps the lines heard while the game is open; a reload empties it.
   Nothing is kept on the server: who comes later does not see it. A line is shown as text, and its name is the one
   the speaker's presence record gives (`chat` in `js/ui/lobby.js`, the panel `js/ui/chat.js`).
+- **Profiles.** A right click on a player (a long press on a phone; on yourself too) opens a small
+  menu; **Profile** shows their outfit, name, level, Cave stage, the day they started, where they are
+  (and AFK), their badges, the creatures found by element, their numbers (fights, packs, fish, fishing
+  mastery, expeditions, crafts, best catch), their squad and their treasures. It is asked of that
+  player's own game over the live channel (`pa`, answered with `pr`, once a second at most) and
+  checked on arrival (`cleanSheet` in `js/game/sheet.js`): drawn, never stored, nothing on the server.
+  So a player shows only while online, and a doctored game could show a doctored sheet: it changes
+  nothing. Badges (`BADGES` there) are all read from what a save keeps: a Cave boss, a Forest boss,
+  each fish set, a treasure held, a perfect, golden or rainbow card, every advent door, first on the
+  fishing leaderboard, and First Winter.
 - **Your name and cloak.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
   and six cloak colours (`assets/world/hero-<colour>.png`). Until you choose, you are an animal and
   a number ("Otter 142") in a colour, both made from your game. The server checks the name like any

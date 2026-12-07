@@ -5,6 +5,15 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.27.0', date: '2026-12-07', title: 'Profiles',
+        notes: [
+            'Right-click a player (press and hold on a phone): Profile shows their outfit, level, stage and where they are.',
+            '15 badges to earn, the monster collection by element, their numbers, squad and treasures.',
+            'Fish and treasures caught show over the catcher\'s head, like a pack opened.',
+            'No more x4 catching up on the Farm. The Earth icon is a mountain.',
+        ],
+    },
+    {
         v: '0.26.0', date: '2026-12-07', title: 'Treasure news',
         notes: [
             'Treasures give a bonus for good: Sunken Crown +10% coins, Drowned Idol +10% XP, Tide Pearl rarer fish.',
@@ -65,20 +74,6 @@ export const CHANGELOG = [
             'A lost fight: the creature escapes.',
             'Players passing by see your fight.',
             'Now and then a boss stands in the middle. Up to 3 players fight it together.',
-        ],
-    },
-    {
-        v: '0.21.0', date: '2026-12-05', title: 'A third pack',
-        notes: [
-            'New: the Advanced Pack, sold from level 10: Uncommon, Rare and Superior creatures.',
-            'New tier: Superior, above Rare, with an orange border. 15 creatures have it.',
-            '42 new creatures: 8 Basic, 8 Uncommon, 11 Rare and 15 Superior.',
-            '24 new items from expeditions: 3 Basic and 3 Uncommon equipment and blessings an element.',
-            'The Beginner Pack is sold from level 4.',
-            'The Starter Pack no longer holds Rare creatures.',
-            'New: the Mutated Advanced Pack, found in the advent calendar.',
-            'The advent calendar holds all six packs now.',
-            'Packs have white ends, mutated packs yellow ones.',
         ],
     },
 ];

@@ -1,0 +1,128 @@
+// A player's profile sheet: what another player sees on right-clicking them (Profile), and the player
+// on right-clicking themselves. It is worked out from the save by the game of the player it is about,
+// sent over the outpost's live channel (js/ui/lobby.js 'pr') and checked again on arrival by cleanSheet:
+// a sheet from elsewhere is believed no further than drawing it, and nothing in it changes a save.
+//
+//   { v, name, look, hat?, lv, st, since,      the outfit, the player level, the Cave stage beaten, the day they started
+//     b: [badge ids],                           the badges they have (BADGES)
+//     col: { element: creatures found },        the monster collection, by element
+//     s: { fights, packs, fish, mastery, trips, crafts, best? },   their numbers (best: the dearest fish of the rarest rarity caught)
+//     sq: [[creature, equipment, blessing]],    the squad they fight with: cards, or null for an empty slot
+//     tr: [{ id, n, by? }] }                    the treasures they hold
+import { T, RARITY } from '../data/tuning.js';
+import { CARDS, CARD_IDS } from '../data/cards.js';
+import { profileOf, isLook } from './profile.js';
+import { playerLevel } from './player.js';
+import { isPerfect, statKeys } from './cards.js';
+import { masteryLevel, boardStats, FISH_IDS, TREASURE_IDS } from './fishing.js';
+
+export const SHEET_VERSION = 1;
+const DAY = 86400000;
+const HATS = ['santa'];
+
+const ever = (s, m) => Object.values(s.index || {}).some((ix) => ix?.[m] > 0);
+
+/**
+ * The badges, in the order they are shown: { id, name, icon, plate (its colour), has(save) }. Every one
+ * is read from what the save keeps already: nothing new is stored to give them.
+ */
+export const BADGES = [
+    { id: 'cave-boss', name: 'Beat a Cave boss', icon: 'elder', plate: '#8a94b0', has: (s) => s.progress.cleared >= T.stage.areaSize },
+    { id: 'forest-boss', name: 'Beat a Forest boss', icon: 'elder', plate: '#4a9a3a', has: (s) => (s.forest?.claimed || []).length > 0 },
+    ...Object.keys(T.fishing.sets).map((r) => ({ id: `fish-${r}`, name: `Every ${RARITY[r].name} fish`, icon: 'fish', plate: RARITY[r].colors.tag, has: (s) => (s.fishing?.sets || []).includes(r) })),
+    { id: 'treasure', name: 'Holds a treasure', icon: 'crown', plate: '#c9a24e', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id]?.kind === 'treasure') },
+    { id: 'perfect', name: 'A perfect card', icon: 'star', plate: '#e8ecf4', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
+    { id: 'golden', name: 'Found a golden card', icon: 'star', plate: '#ffd24a', has: (s) => ever(s, 'gold') },
+    { id: 'rainbow', name: 'Found a rainbow card', icon: 'star', plate: 'rainbow', has: (s) => ever(s, 'rainbow') },
+    { id: 'advent', name: 'Every advent door', icon: 'gift-0', plate: '#c8382a', has: (s) => (s.advent?.days || []).length >= 24 },
+    { id: 'champion', name: 'First on the fishing leaderboard', icon: 'cup', plate: '#ffd24a', has: (s) => (s.fishing?.won || []).length > 0 },
+    { id: 'first-winter', name: 'First Winter', icon: 'edition-first-winter', plate: '#6fc3ff', has: (s) => s.event?.id === 'winter-2026' },
+];
+const BADGE_IDS = BADGES.map((b) => b.id);
+
+/** The creatures there are, by element: what a collection is counted out of. */
+export const CREATURES_BY_ELEMENT = Object.fromEntries(T.elements.map((el) => [el, CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].element === el)]));
+
+/** A card as it goes in a sheet: only what drawing it needs. */
+const slim = (c) => {
+    if (!c) return null;
+    const out = { id: c.id, n: c.n, q: { ...c.q }, xp: Math.floor(c.xp) };
+    if (c.m) out.m = c.m;
+    if (c.u) out.u = c.u;
+    return out;
+};
+
+/** The sheet of the player of this save. */
+export function sheetOf(save) {
+    const p = profileOf(save);
+    const s = save;
+    const board = boardStats(s);
+    return {
+        v: SHEET_VERSION,
+        name: p.name, look: p.look, ...(p.hat ? { hat: p.hat } : {}),
+        lv: playerLevel(s), st: s.progress.cleared,
+        since: Math.floor((s.createdAt || 0) / DAY) * DAY,          // (the day only)
+        b: BADGES.filter((b) => b.has(s)).map((b) => b.id),
+        col: Object.fromEntries(Object.entries(CREATURES_BY_ELEMENT).map(([el, ids]) => [el, ids.filter((id) => s.index[id]?.n > 0).length])),
+        s: {
+            fights: (s.counters.farm || 0) + (s.counters.battle || 0) + (s.counters.forest || 0),
+            packs: s.counters.pack || 0, fish: board.fish, mastery: masteryLevel(s.fishing?.xp || 0),
+            trips: s.counters.expedition || 0, crafts: s.counters.craft || 0,
+            ...(board.bestFish ? { best: board.bestFish } : {}),
+        },
+        sq: s.squad.map((slot) => [slot.c, slot.e, slot.b].map((uid) => slim(uid ? s.cards[uid] : null))),
+        tr: Object.values(s.cards).filter((c) => CARDS[c.id]?.kind === 'treasure').sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.n - b.n)
+            .map((c) => ({ id: c.id, n: c.n, ...(c.by ? { by: c.by } : {}) })),
+    };
+}
+
+// ---- reading a sheet that came from someone else: every field checked, the rest dropped
+const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+const text = (v, most) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, most) : null);
+const KINDS = ['creature', 'equipment', 'blessing'];
+
+function cleanCard(raw, kind) {
+    if (!raw || typeof raw !== 'object') return null;
+    const def = CARDS[raw.id];
+    if (!def || def.kind !== kind) return null;
+    const n = int(raw.n, 1, 1e9);
+    const xp = typeof raw.xp === 'number' && Number.isFinite(raw.xp) && raw.xp >= 0 && raw.xp <= 1e12 ? Math.floor(raw.xp) : null;
+    if (n === null || xp === null || !raw.q || typeof raw.q !== 'object') return null;
+    const q = {};
+    for (const key of statKeys(raw.id)) q[key] = int(raw.q[key], 0, 100) ?? 50;
+    const out = { id: raw.id, n, q, xp, at: 0 };
+    if (raw.m === 'gold' || raw.m === 'rainbow') out.m = raw.m;
+    const u = int(raw.u, 1, T.upgrade.max);
+    if (u && kind !== 'creature') out.u = u;
+    return out;
+}
+
+/** A sheet from elsewhere, made safe to draw; null when it is not a sheet at all. */
+export function cleanSheet(raw) {
+    if (!raw || typeof raw !== 'object' || raw.v !== SHEET_VERSION) return null;
+    const name = text(raw.name, T.profile.nameMax);
+    if (!name) return null;
+    const stats = raw.s && typeof raw.s === 'object' ? raw.s : {};
+    const count = (v) => int(v, 0, 1e12) ?? 0;
+    return {
+        name,
+        look: isLook(raw.look) ? raw.look : T.profile.looks[0],
+        ...(HATS.includes(raw.hat) ? { hat: raw.hat } : {}),
+        lv: int(raw.lv, 1, 100000) ?? 1,
+        st: int(raw.st, 0, 1e6) ?? 0,
+        since: int(raw.since, 0, 1e15) ?? 0,
+        b: Array.isArray(raw.b) ? BADGE_IDS.filter((id) => raw.b.includes(id)) : [],
+        col: Object.fromEntries(Object.entries(CREATURES_BY_ELEMENT).map(([el, ids]) => [el, Math.min(ids.length, count(raw.col?.[el]))])),
+        s: {
+            fights: count(stats.fights), packs: count(stats.packs), fish: count(stats.fish),
+            mastery: int(stats.mastery, 1, 10000) ?? 1, trips: count(stats.trips), crafts: count(stats.crafts),
+            ...(FISH_IDS.includes(stats.best) ? { best: stats.best } : {}),
+        },
+        sq: (Array.isArray(raw.sq) ? raw.sq.slice(0, 3) : []).map((slot) => KINDS.map((kind, i) => cleanCard(Array.isArray(slot) ? slot[i] : null, kind))),
+        tr: (Array.isArray(raw.tr) ? raw.tr.slice(0, 60) : []).map((t) => {
+            if (!t || !TREASURE_IDS.includes(t.id) || int(t.n, 1, 1e9) === null) return null;
+            const by = text(t.by, 40);
+            return { id: t.id, n: t.n, ...(by ? { by } : {}) };
+        }).filter(Boolean),
+    };
+}

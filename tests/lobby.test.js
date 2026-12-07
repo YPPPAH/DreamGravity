@@ -75,10 +75,10 @@ function hub(clock, lag = 0) {
 
 function player(clock, net, name, at = [126, 158]) {
     const key = publicKey(`user-${name}`, 'tab-1');
-    const seen = { moments: [], changes: 0 };
+    const seen = { moments: [], changes: 0, sheet: null };
     const profile = { name, look: 'teal' };
     const lobby = createLobby({
-        key, me: () => ({ ...profile }), at, size: SIZE, open: (h) => net.open(h), now: clock.now, later: clock.later,
+        key, me: () => ({ ...profile }), at, size: SIZE, open: (h) => net.open(h), now: clock.now, later: clock.later, sheet: () => seen.sheet,
         onChange: () => { seen.changes++; }, onMoment: (k, what) => seen.moments.push([k, what]),
     });
     return { key, lobby, seen, profile, at: (other) => { const p = lobby.players.find((q) => q.key === (other.key || other)); return p ? [p.x, p.y] : null; } };
@@ -440,4 +440,28 @@ test('the chat: a line goes to everybody with the name presence gives, cleaned, 
     assert.deepEqual(heard.filter(([to]) => to === 'Ana').map(([, from, , m]) => [from, m]), [['Ben', 'from ben']]);
     assert.equal(cleanChat(42), '');
     assert.equal(cleanChat('a b'), 'a b');
+});
+
+test('a profile is asked of the player it is about, and their answer is checked before it is drawn', async () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben');
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(4000);
+    ben.seen.sheet = { v: 1, name: 'Ben', look: 'red', lv: 12, st: 30, since: 0, b: ['cave-boss', 'bogus'], col: {}, s: { fish: 4 }, sq: [], tr: [] };
+    const got = await ana.lobby.profile(ben.key);
+    assert.deepEqual([got.name, got.look, got.lv, got.st, got.b, got.s.fish], ['Ben', 'red', 12, 30, ['cave-boss'], 4]);
+    assert.equal(net.count('pr'), 1, 'only Ben answered');
+    // asked again at once: Ben's game answers once a second at most, so the second ask waits its time out
+    const again = ana.lobby.profile(ben.key);
+    clock.pass(4100);
+    assert.equal(await again, null);
+    // an answer nobody asked for, or from someone else, is not taken
+    clock.pass(2000);
+    const third = ana.lobby.profile(ben.key);
+    net.forge('pr', { k: 'zzzz9999', t: ana.key, p: { v: 1, name: 'Mallory' } });
+    assert.equal((await third).name, 'Ben');
+    // a player who is not here cannot be asked
+    assert.equal(await ana.lobby.profile('abcd1234'), null);
 });

@@ -936,6 +936,16 @@ async function walk(name) {
     await page.locator('.map-place[data-place="outpost"]').click();
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'a press on the Outpost should go back to it'));
     check(/World map/i.test(await page.locator('.place[data-place="map"]').getAttribute('aria-label')), 'the campfire should say what it opens');
+    // one's own profile, on a right click on the hero: a player who has played a while
+    {
+        const me = await page.locator('.actor--me').boundingBox();
+        await page.mouse.click(me.x + me.width / 2, me.y + me.height * 0.6, { button: 'right' });
+        await page.locator('.pmenu-item', { hasText: 'Profile' }).click({ timeout: 3000 }).catch(() => check(false, 'a right click on the hero should open its menu'));
+        await page.waitForSelector('.prof-squad .card', { timeout: 3000 }).catch(() => check(false, 'one\'s own profile should show the squad'));
+        await page.waitForTimeout(250);
+        await shot('profile');
+        await click('Close');
+    }
 
     // ---- the Plaza: gone to by the map; four places still to come, and in winter the tree with the advent calendar
     await visit('map');
@@ -1849,6 +1859,36 @@ async function lobbyWalk() {
     await ben.page.waitForTimeout(350);
     await shoot(ben.page, 'lobby-04b-fish-caught');
     await ben.page.waitForSelector('.nametag--other .nametag-said', { state: 'hidden', timeout: 8000 }).catch(() => check(false, 'and go away again'));
+    // ---- a right click on another player: a menu, and their profile, asked of their game
+    {
+        if (await ana.page.locator('.placewrap').isVisible()) { await ana.page.locator('.place-close').click(); await ana.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }); }
+        const other = (await ana.others())[0];
+        const box = await ana.page.locator('.actor--other').boundingBox();
+        await ana.page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6, { button: 'right' });
+        await ana.page.waitForSelector('.pmenu', { timeout: 3000 }).catch(() => check(false, 'a right click on a player should open their menu'));
+        check((await ana.page.locator('.pmenu-head').innerText()) === other.name, 'the menu should say whose it is');
+        await ana.page.locator('.pmenu-item', { hasText: 'Profile' }).click();
+        await ana.page.waitForSelector('.prof-name', { timeout: 6000 }).catch(() => check(false, 'Profile should open the other player\'s profile'));
+        const prof = await ana.page.evaluate(() => ({
+            name: document.querySelector('.prof-name')?.textContent, line: document.querySelector('.prof-line')?.textContent,
+            parts: [...document.querySelectorAll('.prof-title')].map((t) => t.textContent), badges: document.querySelectorAll('.prof-badge').length,
+            rows: document.querySelectorAll('.prof-colrow').length, stats: document.querySelectorAll('.prof-stat').length, outfit: !!document.querySelector('.prof-outfit .heropic img'),
+            menu: !!document.querySelector('.pmenu'),
+        }));
+        check(prof.name === other.name && /^LV \d+ Stage \d+$/.test(prof.line) && prof.outfit && !prof.menu, `the profile should have their outfit, name, level and stage (${JSON.stringify(prof)})`);
+        check(prof.parts.length === 5 && /^Badges \d+\/15$/.test(prof.parts[0]) && /^Collection \d+\/\d+$/.test(prof.parts[1]) && prof.badges === 15 && prof.rows === 4 && prof.stats === 6,
+            `and their badges, collection, numbers, squad and treasures (${JSON.stringify(prof)})`);
+        await ana.page.waitForTimeout(300);
+        await shoot(ana.page, 'lobby-04c-profile');
+        await ana.click('Close');
+        // and on oneself: one's own, made at home
+        const me = await ana.page.locator('.actor--me').boundingBox();
+        await ana.page.mouse.click(me.x + me.width / 2, me.y + me.height * 0.6, { button: 'right' });
+        await ana.page.locator('.pmenu-item', { hasText: 'Profile' }).click({ timeout: 3000 }).catch(() => check(false, 'a right click on oneself should open the menu too'));
+        const mine = await ana.page.locator('.prof-name').textContent({ timeout: 3000 }).catch(() => '');
+        check(mine === await ana.page.locator('.nametag--me .nametag-name').textContent(), `and one's own profile (${mine})`);
+        await ana.click('Close');
+    }
 
     // ---- a third player arrives late: one answer tells them where everybody really is
     const answers = await said('all');

@@ -36,6 +36,7 @@ import { T } from '../data/tuning.js';
 import { hashSeed } from '../game/rng.js';
 import { cleanName, isLook } from '../game/profile.js';
 import { BUILD } from '../data/build.js';
+import { cleanSheet } from '../game/sheet.js';
 
 export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure'];      // what can be shown over a head
 export const MAX_PLAYERS = 40;          // more than this are not drawn
@@ -46,6 +47,8 @@ const GO_GAP = 250;                     // at least this long between two 'go' m
 const SAY_GAP = 1500;
 const SNOW_GAP = 1000;                  // a snowball a second at most
 export const CHAT_MAX = 120;            // letters in a chat line
+const PROFILE_MS = 4000;                // a profile asked for that has not come in this long: not coming
+const PROFILE_GAP = 1000;               // a player's profile asked for, or sent to the same player, once a second at most
 const CHAT_GAP = 1500;                  // a line every 1.5 s at most (said or heard: more from one player are dropped)
 
 /** A chat line made safe to show and short: one line, no control characters, CHAT_MAX letters at most ('' when nothing is left). */
@@ -84,7 +87,7 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {(build: number) => void} [o.onBuild]   the newest build another player in the channel is on
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  */
-export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, later = timer }) {
+export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -106,6 +109,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
     let snowAt = -Infinity;
     let chatAt = -Infinity;
     const heardAt = new Map();          // (each player's last line, to drop a flood)
+    const asked = new Map();            // profiles asked for: key -> { done(sheet or null), at }
+    const sentTo = new Map();           // (when this player's profile was last sent to each who asked)
     const live = () => state === 'on' && link !== null;
 
     // ---- reading what others send: nothing is taken as it comes
@@ -305,6 +310,18 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (!p || !m || now() - (heardAt.get(payload.k) ?? -Infinity) < CHAT_GAP) return;
             heardAt.set(payload.k, now());
             onChat({ key: payload.k, name: p.name, here: p.room === room }, m);
+        } else if (event === 'pa') {
+            // someone here asks for this player's profile: sent to them alone (to = their key), once a second at most
+            if (payload.t !== key || !players.has(payload.k) || now() - (sentTo.get(payload.k) ?? -Infinity) < PROFILE_GAP) return;
+            sentTo.set(payload.k, now());
+            const mine = sheet();
+            if (mine && live()) link.send('pr', { k: key, t: payload.k, p: mine });
+        } else if (event === 'pr') {
+            // a profile this player asked for: checked before anything is drawn of it
+            const wait = payload.t === key ? asked.get(payload.k) : null;
+            if (!wait) return;
+            asked.delete(payload.k);
+            wait.done(cleanSheet(payload.p));
         } else if (event === 'snow') {
             // a snowball from k at t (t: another player's key, or this one's)
             if (players.get(payload.k)?.room === room && isKey(payload.t) && (payload.t === key || players.get(payload.t)?.room === room)) onSnow(payload.k, payload.t === key ? 'me' : payload.t);
@@ -409,6 +426,22 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             snowAt = now();
             link.send('snow', { k: key, t: target });
             return true;
+        },
+        /**
+         * Asks another player here for their profile (js/game/sheet.js): their game answers with it.
+         * @returns {Promise<object|null>} the sheet, checked; null when it did not come (gone, an old game, offline)
+         */
+        profile(target) {
+            if (!live() || !players.has(target)) return Promise.resolve(null);
+            const was = asked.get(target);
+            if (was && now() - was.at < PROFILE_MS) return was.promise;
+            let done;
+            const promise = new Promise((resolve) => { done = resolve; });
+            const wait = { at: now(), promise, done: (v) => { cancel(); done(v); } };
+            const cancel = later(() => { if (asked.get(target) === wait) asked.delete(target); done(null); }, PROFILE_MS);
+            asked.set(target, wait);
+            link.send('pa', { k: key, t: target });
+            return promise;
         },
         /** Tells everybody here that this player joined the boss fight. */
         boss() {

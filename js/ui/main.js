@@ -31,6 +31,8 @@ import { openBattle } from './screens/battle.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
 import { connectCloud } from './cloud.js';
+import { openMenu, openProfile, closeMenu } from './profile.js';
+import { sheetOf, cleanSheet } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 
@@ -262,6 +264,16 @@ function start(save, backend) {
             if (lobby.snow(key)) world.throwBall('me', key);
             return true;
         },
+        // a right click on a player (a long press): their menu, with their profile
+        onMenu: (key, x, y) => {
+            const other = key === 'me' ? null : lobby.players.find((p) => p.key === key);
+            if (key !== 'me' && !other) return;
+            const name = other ? other.name : profileOf(store.save).name;
+            openMenu(x, y, [{ label: 'Profile', run: () => {
+                if (other) openProfile(ui, name, () => lobby.profile(key), { room: other.room ?? sceneId, afk: other.afk });
+                else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false });
+            } }], name);
+        },
         snow: SEASON === 'winter' && sceneId !== 'library',
         me: profileOf(store.save),
     });
@@ -273,6 +285,7 @@ function start(save, backend) {
             const old = world;
             const from = sceneId;
             sceneId = id;
+            closeMenu();
             old.stop();
             world = makeWorld(from);
             old.el.replaceWith(world.el);
@@ -305,6 +318,7 @@ function start(save, backend) {
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
         me: () => ({ ...profileOf(store.save), pet: forest?.pet || null, rod: lakeFish.on ? rodOf(store.save).id : null }),
+        sheet: () => sheetOf(store.save),          // (what this player's profile shows another who asks)
         at: [world.hero.x, world.hero.y],
         size: WORLD_SIZE,
         open: (handlers) => (backend.lobby ? backend.lobby(handlers) : null),

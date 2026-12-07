@@ -81,8 +81,9 @@ export function heroPicture(look) {
  * @param {{ name: string, look: string, hat?: string }} [o.me]   the player's name, cloak and hat
  * @param {boolean} [o.snow]   snow falls over it (winter, outdoors)
  * @param {(key: string) => boolean} [o.onPlayer]   another player was tapped: true when that was used (a snowball thrown)
+ * @param {(key: string, x: number, y: number) => void} [o.onMenu]   a player was right-clicked (or pressed long): their key ('me': the hero), where on the screen
  */
-export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer = () => false, snow = false, me = { name: '', look: O.hero.looks[0] } }) {
+export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, me = { name: '', look: O.hero.looks[0] } }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
@@ -590,6 +591,15 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         if (who && onPlayer(who)) return;
         const hit = placeAt(x, y);
         if (hit) visit(hit); else tapGround(x, y);
+    });
+    // a right click (a long press on a phone) on a player: their menu (on the ground: nothing)
+    view.addEventListener('contextmenu', (e) => {
+        if (!active) return;
+        const [x, y] = pointOf(e);
+        const who = playerAtPoint(x, y) || (Math.abs(x - hero.x) <= 7 && y >= hero.y - fh + 2 && y <= hero.y + 1 ? 'me' : null);
+        if (!who) return;
+        e.preventDefault();
+        onMenu(who, e.clientX, e.clientY);
     });
     // with a mouse, the place under the pointer lights up (by its picture, not its box)
     let hovered = null;
