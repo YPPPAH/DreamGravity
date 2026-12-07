@@ -52,9 +52,13 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
 
     // ---- the buttons and the bar of mastery
     const castBtn = h('button', { type: 'button', class: 'lf-btn lf-cast', onClick: () => (state === 'bite' ? tapNeedle() : cast()) }, 'Cast');
+    // by hand or by itself, one at a time: Auto lets a cast that is out go; Cast stops Auto
     const autoBtn = h('button', { type: 'button', class: 'lf-btn lf-auto', onClick: async () => {
         if (ui.autoFish.on) ui.autoFish.stop();
-        else if (state === 'idle') await ui.autoFish.start();
+        else {
+            if (state !== 'idle') { run++; reset(); }
+            await ui.autoFish.start();
+        }
         refresh();
     } });
     const baitBtn = h('button', { type: 'button', class: 'lf-btn lf-bait', onClick: () => nextBait() });
@@ -83,10 +87,8 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         baitBtn.title = b ? `${T.fishing.bait[b].name}: rare fish x${T.fishing.bait[b].rare}. Tap for another` : 'No bait chosen (the fishing shop sells some). Tap to choose';
         castBtn.textContent = state === 'bite' ? 'Tap!' : 'Cast';
         castBtn.classList.toggle('is-tap', state === 'bite');
-        // (by hand or by itself, not both: no cast while the rod fishes by itself, no Auto while a cast is out)
-        castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling' || (state === 'idle' && a.on);
-        castBtn.title = state === 'idle' && a.on ? 'The rod is fishing by itself: tap Auto to stop it first' : '';
-        autoBtn.disabled = !a.on && state !== 'idle';
+        castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling';
+        castBtn.title = state === 'idle' && a.on ? 'Cast by hand (the rod stops fishing by itself)' : '';
         world().setSprite('rod', STAND);
         if (held.getAttribute('src') !== heldArt(s)) held.src = heldArt(s);
     }
@@ -107,6 +109,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
     // ---- a cast
     async function cast() {
         if (state !== 'idle') return;
+        if (ui.autoFish.on) ui.autoFish.stop();    // (by hand now: the rod stops fishing by itself)
         const mine = ++run;
         state = 'casting';
         floatIs('is-cast');

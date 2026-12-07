@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1563ad384f4da2a90bf42fefb773459399368c212a06fd137d11fb3c174f34d1","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"6e1f0dc08f4458cdf10599b9adbb3b84f7d89edfae1525566b4be7aa22223268","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3521,7 +3521,7 @@ function run2(s, op, ctx) {
     // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every rod's autoMs,
     // counted from when it was turned on (fishAutoOn) or last landed one; fishing by hand and by itself
     // do not go together: a cast puts the rod's own wait back to its start, and while a cast waits to
-    // be reeled in the rod catches nothing.
+    // be reeled in the rod catches nothing; turning the rod on lets a cast that is out go.
     // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
     case "fishCast": {
       if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
@@ -3554,6 +3554,7 @@ function run2(s, op, ctx) {
     case "fishAutoOn": {
       if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
       s.fishing.lastAuto = ctx.now;
+      s.fishing.pending = null;
       return { at: ctx.now + rodOf(s).autoMs };
     }
     case "fishAuto": {

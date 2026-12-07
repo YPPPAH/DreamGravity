@@ -454,7 +454,7 @@ function run(s, op, ctx) {
         // T.fishing.castMs apart at least. The rod that fishes by itself lands a catch every rod's autoMs,
         // counted from when it was turned on (fishAutoOn) or last landed one; fishing by hand and by itself
         // do not go together: a cast puts the rod's own wait back to its start, and while a cast waits to
-        // be reeled in the rod catches nothing.
+        // be reeled in the rod catches nothing; turning the rod on lets a cast that is out go.
         // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
         case 'fishCast': {
             if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
@@ -484,6 +484,7 @@ function run(s, op, ctx) {
         case 'fishAutoOn': {
             if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
             s.fishing.lastAuto = ctx.now;
+            s.fishing.pending = null;
             return { at: ctx.now + rodOf(s).autoMs };
         }
         case 'fishAuto': {

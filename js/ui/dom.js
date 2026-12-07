@@ -33,6 +33,20 @@ export function button(label, onClick, { cls = '', disabled = false, title = nul
 }
 
 export const num = (n) => Math.floor(n).toLocaleString('en-US');
+/**
+ * A number in few letters, for a narrow top bar: 950, 5.0K, 12K, 1.2M, 34M, 5.6B (rounded down, never up:
+ * a player never seems to have more than they do).
+ */
+export function short(n) {
+    n = Math.floor(n);
+    if (n < 1000) return String(n);
+    for (const [k, unit] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) {
+        if (n < k) continue;
+        const x = n / k;
+        return x < 10 ? `${(Math.floor(x * 10) / 10).toFixed(1)}${unit}` : `${Math.floor(x)}${unit}`;
+    }
+    return String(n);
+}
 
 export function duration(ms) {
     const minutes = Math.floor(ms / 60000);

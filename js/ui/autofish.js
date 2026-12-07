@@ -18,14 +18,16 @@ export function autoFishing({ ui, store, tell = () => false }) {
     async function pull() {
         clearTimeout(timer);
         if (!on) return;
+        let wait = 0;
         if (now() >= due()) {
             const r = await ui.ask({ type: 'fishAuto' });
+            if (!r) wait = 15000;                  // (refused or not reached: asked again in a while, not every second)
             if (r?.caught && !tell(r)) {
                 ui.toast(`Your rod caught ${caught(r)}.`);
                 if (r.levelUp) ui.toast(`Fishing mastery ${r.levelUp}!`);
             }
         }
-        if (on) timer = setTimeout(pull, Math.max(1000, due() - now() + 300));
+        if (on) timer = setTimeout(pull, Math.max(1000, wait, due() - now() + 300));
     }
     const caught = (r) => (r.cards?.[0] ? `a ${CARDS[store.save.cards[r.cards[0].uid]?.id]?.name || 'catch'}` : r.pack ? 'a pack' : 'something');
 

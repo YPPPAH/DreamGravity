@@ -13,7 +13,7 @@ import { createStore } from './store.js';
 import { createLobby, publicKey } from './lobby.js';
 import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, randomSeed, TEST } from './platform.js';
 import { OUTPOST } from '../data/outpost.js';
-import { h, fill, icon, pix, num, duration, button } from './dom.js';
+import { short, h, fill, icon, pix, num, duration, button } from './dom.js';
 import { createWorld } from './world.js';
 import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
@@ -351,18 +351,25 @@ function start(save, backend) {
         lobby.refresh();
     }
 
+    // a phone's narrow top bar: coins and snowflakes as short counts (5.0K), so the version keeps its room
+    const NARROW = typeof matchMedia === 'function' ? matchMedia('(max-width: 440px)') : null;
+    NARROW?.addEventListener('change', () => header());
     function header() {
         const lv = playerLevelInfo(store.save.player.xp);
         levelN.textContent = `LV ${lv.level}`;
         levelBar.style.width = `${Math.floor(lv.into * 100 / lv.need)}%`;
         levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
-        coins.textContent = num(store.save.coins);
+        // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
+        const narrow = NARROW?.matches;
+        coins.textContent = narrow ? short(store.save.coins) : num(store.save.coins);
+        coins.parentElement.title = `Coins: ${num(store.save.coins)}`;
         const ev = eventAt(now());
         flakeBtn.hidden = !ev;
         if (ev) {
-            flakes.textContent = num(store.save.event?.id === ev.id ? store.save.event.flakes : 0);
+            const fl = store.save.event?.id === ev.id ? store.save.event.flakes : 0;
+            flakes.textContent = narrow ? short(fl) : num(fl);
             flakeBtn.title = `${ev.currency}: spend them at the Event Shop in the Plaza`;
-            flakeBtn.setAttribute('aria-label', `${flakes.textContent} ${ev.currency}. The Event Shop`);
+            flakeBtn.setAttribute('aria-label', `${num(fl)} ${ev.currency}. The Event Shop`);
         }
         boosts();
         packs.textContent = num(Object.values(store.save.packs).reduce((a, b) => a + b, 0));
@@ -564,7 +571,13 @@ function start(save, backend) {
         'aria-label': `Version ${VERSION}: what is new`, onClick: () => openChangelog(ui, () => version.classList.remove('has-news')) }, `v${VERSION}`);
     const brandBox = h('div', { class: 'brandbox' }, brand, version);
     // the name gives way when the coins need its room
-    if (typeof ResizeObserver === 'function') new ResizeObserver(() => brandBox.classList.toggle('is-tight', brand.offsetWidth > brandBox.clientWidth + 1)).observe(brandBox);
+    // (no room: no name, then no version, rather than half of one)
+    if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(() => {
+            brandBox.classList.toggle('is-tight', brand.offsetWidth > brandBox.clientWidth + 1);
+            brandBox.classList.toggle('is-cramped', version.scrollWidth > brandBox.clientWidth + 1);
+        }).observe(brandBox);
+    }
     // a guest (no email yet) is marked on the gear, which leads to where an email is added; a signed-in player sees nothing
     const guest = !!backend.user()?.guest;
     const gear = h('button', { type: 'button', class: `wallet wallet--btn gear ${guest ? 'is-guest' : ''}`.trim(), title: guest ? 'Settings: you are playing as a guest' : 'Settings', 'aria-label': 'Settings', onClick: () => ui.go('settings') },

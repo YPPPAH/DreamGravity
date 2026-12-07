@@ -66,11 +66,20 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 @media (max-width: 440px) {
     .top { gap: 4px; padding: 8px; }
     .brand { font-size: clamp(10px, 3vw, 16px); }
-    .wallet { gap: 4px; padding: 0 6px; }
+    /* (a phone: the boxes tighter, the counts short (js/ui/main.js), so the version keeps its room) */
+    .wallet { gap: 3px; padding: 0 5px; font-size: 14px; }
+    .wallet .ico { height: 18px; }
+    button.version.has-news::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 5px; padding: 0; vertical-align: 1px; background: var(--line); }
+}
+@media (max-width: 380px) {
+    .wallet { gap: 2px; padding: 0 4px; font-size: 12px; }
+    .wallet .ico { height: 16px; }
+    .version { padding: 0 4px 1px; font-size: 11px; }
 }
 @media (max-width: 345px) { .brand { display: none; } .wallet { padding: 0 4px; font-size: 14px; } .top { padding: 8px 6px; } }
 /* no room for the whole name (a rich player on a narrow phone): no name rather than half of one */
 .brandbox.is-tight .brand { visibility: hidden; }
+.brandbox.is-cramped .version { visibility: hidden; }
 
 /* ---------------------------------------------------------------- type */
 .title { margin: 0 0 8px; font-family: var(--pixel); font-weight: 700; font-size: 24px; line-height: 1.2; text-transform: uppercase; color: var(--text); }
