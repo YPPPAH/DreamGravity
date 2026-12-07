@@ -1,6 +1,6 @@
 // The chest: the cards you own, your squad, and your items: packs waiting to be opened, and materials.
 import { compassOn, setCompassOn } from '../gifts.js';
-import { T } from '../../data/tuning.js';
+import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { uidOf, isMaxLevel, valueOf } from '../../game/cards.js';
 import { boostOn } from '../../game/event.js';
@@ -9,7 +9,7 @@ import { squadValue } from '../../game/ops.js';
 import { h, button, num, icon, duration } from '../dom.js';
 import { cardEl, gearEl } from '../card.js';
 import { itemLines } from './event.js';
-import { mineView, openCard } from './cards.js';
+import { mineView, openCard, chips } from './cards.js';
 import { squadScreen } from './squad.js';
 import { openPacks, packImg, packName } from './packs.js';
 
@@ -33,17 +33,19 @@ function pickCreature(ui, item) {
         button('Cancel', () => close())));
 }
 
-/** The things to use (T.items): each with how many, what it does, and a button to use one. */
+/**
+ * The things to use (T.items) and the bait: each with how many, what it does, and a button to use one.
+ * @returns {{ kind: 'use'|'bait', name: string, rarity: string, n: number, el: Element }[]}
+ */
 function usables(ui) {
     const s = ui.store.save;
     const ids = Object.keys(T.items).filter((id) => s.items?.[id] > 0);
     const baits = Object.keys(T.fishing.bait).filter((id) => s.fishing?.bait?.[id] > 0);
-    if (!ids.length && !baits.length) return null;
     const t = now();
     // things to use, and bait for the Lake: each a card with how many, what can be done with it under it
     const cell = (data, card, ...under) => h('div', { class: 'usable', data }, card, h('div', { class: 'usable-under' }, ...under));
     return [
-        ...ids.map((id) => {
+        ...ids.map((id) => ({ kind: 'use', name: T.items[id].name, rarity: T.items[id].rarity || 'basic', n: s.items[id], el: (() => {
             const def = T.items[id];
             const running = def.ms && boostOn(s, id, t);
             // (a relic is kept: it works by itself; the compass's arrow can be turned off and on)
@@ -65,42 +67,69 @@ function usables(ui) {
                     if (!def.ms) { pickCreature(ui, id); return; }
                     if (ui.act({ type: 'useItem', item: id })) ui.toast(`${def.name}: on for ${duration(ui.store.save.boosts[id].until - now())}.`);
                 }, { cls: 'btn--go' }));
-        }),
-        baits.map((id) => {
+        })() })),
+        ...baits.map((id) => ({ kind: 'bait', name: T.fishing.bait[id].name, rarity: T.fishing.bait[id].rarity, n: s.fishing.bait[id], el: (() => {
             const b = T.fishing.bait[id];
             const using = s.fishing.use === id;
             return cell({ bait: id }, gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: `x${num(s.fishing.bait[id])}` }),
                 using ? h('span', { class: 'shop-tag' }, 'In use') : button('Use', () => { if (ui.act({ type: 'setBait', bait: id })) ui.toast(`${b.name} on the hook.`); }, { cls: 'btn--go' }));
-        }),
+        })() })),
     ];
 }
 
+// what the Items tab shows (kept between openings): a kind, and an order
+const itemsShown = { kind: 'all', sort: 'rarity' };
+const ITEM_KINDS = [['pack', 'Packs'], ['material', 'Materials'], ['fish', 'Fish'], ['use', 'Boosts'], ['bait', 'Bait']];
+const ITEM_SORTS = [['rarity', 'Rarity'], ['most', 'Most'], ['name', 'Name']];
+const PACK_ORDER = Object.keys(T.packs);
+// packs, plainest to rarest (for the Rarity order: the rarest first)
+const PACK_RANK = ['materials', 'starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced'];
+
 /**
- * Items: every pack the player holds (press one to open it), and the materials, one stack for each kind
- * with how many (they are all alike), each in a cell of the same grid; then the things to use.
+ * Items: every pack the player holds (press one to open it), the materials and the fish, one stack for
+ * each kind with how many (they are all alike), the things to use and the bait, each in a cell of the
+ * same grid. Chips over it show one kind only (those held), and order them: rarest, most, or by name.
  */
 function itemsView(ui) {
     const s = ui.store.save;
-    const held = Object.keys(T.packs).filter((id) => s.packs[id] > 0);
     const stacks = new Map();
-    for (const card of Object.values(s.cards).filter(isMaterial).sort((a, b) => CARDS[a.id].name.localeCompare(CARDS[b.id].name) || a.n - b.n)) {
+    for (const card of Object.values(s.cards).filter(isMaterial).sort((a, b) => a.n - b.n)) {
         if (!stacks.has(card.id)) stacks.set(card.id, []);
         stacks.get(card.id).push(card);
-    }
-    const use = usables(ui);
-    if (!held.length && !stacks.size && !use) {
-        return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'Packs you buy or win wait here until you open them. Materials are kept here too.'));
     }
     const packCell = (id) => h('button', {
         type: 'button', class: 'held-pack', data: { pack: id }, onClick: () => openPacks(ui, id), 'aria-label': `Open ${packName(id)}, ${s.packs[id]} held`,
     }, packImg(id), h('span', { class: 'held-n' }, `x${s.packs[id]}`), h('span', { class: 'held-name' }, packName(id)));
-    const matCell = ([id, cards]) => h('button', {
+    const matCell = (id, cards) => h('button', {
         type: 'button', class: `held-pack held-mat ${cards.length > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, uidOf(cards[0])),
         'aria-label': `${CARDS[id].name}, ${CARDS[id].kind === 'fish' ? 'a fish' : 'a material'}, ${cards.length} held`,
     }, h('span', { class: 'held-card' }, cardEl(cards[0])), h('span', { class: 'held-n' }, `x${cards.length}`));      // (its name is on its card)
+    // everything held, as { kind, name, rarity (a pack: its place in the shop), n, el }
+    const all = [
+        ...PACK_ORDER.filter((id) => s.packs[id] > 0).map((id) => ({ kind: 'pack', name: packName(id), order: PACK_RANK.indexOf(id), n: s.packs[id], el: packCell(id) })),
+        ...[...stacks].map(([id, cards]) => ({ kind: CARDS[id].kind, name: CARDS[id].name, rarity: CARDS[id].rarity, n: cards.length, el: matCell(id, cards) })),
+        ...usables(ui),
+    ];
+    if (!all.length) return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'Packs you buy or win wait here until you open them. Materials are kept here too.'));
+    const kinds = ITEM_KINDS.filter(([k]) => all.some((x) => x.kind === k));
+    if (itemsShown.kind !== 'all' && !kinds.some(([k]) => k === itemsShown.kind)) itemsShown.kind = 'all';
+    const rank = (x) => (x.kind === 'pack' ? 100 + x.order : RARITY[x.rarity]?.order ?? 0);
+    const group = (x) => ITEM_KINDS.findIndex(([k]) => k === x.kind);
+    const order = {
+        rarity: (a, b) => group(a) - group(b) || rank(b) - rank(a) || a.name.localeCompare(b.name),
+        most: (a, b) => b.n - a.n || a.name.localeCompare(b.name),
+        name: (a, b) => a.name.localeCompare(b.name),
+    }[itemsShown.sort];
+    const shown = all.filter((x) => itemsShown.kind === 'all' || x.kind === itemsShown.kind).sort(order);
+    const set = (key) => (v) => { itemsShown[key] = v; ui.refresh(); };
+    const count = (k) => all.filter((x) => k === 'all' || x.kind === k).reduce((a, x) => a + x.n, 0);
+    const label = (k, name) => [name, h('span', { class: 'chip-n' }, num(count(k)))];
     // one grid, every card in it the same size: five across where there is room
     return h('div', { class: 'items' },
-        h('div', { class: 'held' }, held.map(packCell), [...stacks].map(matCell), use || []));
+        h('div', { class: 'filters' },
+            chips([['all', label('all', 'All')], ...kinds.map(([k, name]) => [k, label(k, name)])], itemsShown.kind, set('kind')),
+            chips(ITEM_SORTS, itemsShown.sort, set('sort'))),
+        h('div', { class: 'held' }, shown.map((x) => x.el)));
 }
 
 export function chestScreen(ui) {

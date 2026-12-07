@@ -588,7 +588,10 @@ test('rules text is written from the data and reads as sentences', () => {
 test('the list of what is new starts with the version being played, and stays short', async () => {
     const { VERSION } = await import('../js/data/version.js');
     const { CHANGELOG } = await import('../js/data/changelog.js');
-    assert.equal(CHANGELOG[0].v, VERSION, 'the newest entry is this version: add one with every update');
+    // the newest entry is this version's middle number (0.24.x: 0.24.0); small updates have none
+    const minor = (v) => v.split('.').slice(0, 2).join('.');
+    assert.equal(minor(CHANGELOG[0].v), minor(VERSION), 'the newest entry is this version: add one with every new middle number');
+    assert.equal(CHANGELOG[0].v.split('.')[2], '0', 'an entry is for a x.y.0 version');
     assert.ok(CHANGELOG.length >= 2 && CHANGELOG.length <= 6, 'the last updates, not all of them');
     const part = (v) => v.split('.').map(Number);
     for (let i = 0; i < CHANGELOG.length; i++) {

@@ -53,7 +53,7 @@ const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const VARIABLE = CREATURES.filter((id) => CARDS[id].rarity !== 'event');
 const ITEMS = CARD_IDS.filter((id) => CARDS[id].kind !== 'creature' && CARDS[id].kind !== 'fish');      // (fish have the Lake's own log)
 
-function chips(options, current, pick) {
+export function chips(options, current, pick) {
     return h('div', { class: 'chips' }, options.map(([id, label]) =>
         h('button', { type: 'button', class: `chip ${id === current ? 'is-on' : ''}`, 'aria-pressed': String(id === current), onClick: () => pick(id) }, label)));
 }

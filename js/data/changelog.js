@@ -1,7 +1,8 @@
 // What changed in the last updates, the newest first. The game shows it when the version in the top
-// bar is pressed (js/ui/screens/changelog.js). With every update: add an entry at the top, keep each
-// line short, and drop the oldest entry once there are more than six. A test checks that the first
-// entry is the version in js/data/version.js.
+// bar is pressed (js/ui/screens/changelog.js). With every new middle number (0.25.0): add an entry at
+// the top, keep each line short, and drop the oldest entry once there are more than six. Small updates
+// (0.24.1, 0.24.2) raise the last number only and have no entry. A test checks that the first entry is
+// the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
         v: '0.24.0', date: '2026-12-07', title: 'The Lake',

@@ -221,3 +221,4 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
     .top .boosts { position: absolute; left: 8px; top: calc(100% + 6px); pointer-events: none; }
     .top .boost { box-shadow: 0 0 0 2px var(--line); }
 }
+.chip .chip-n { margin-left: 6px; opacity: .7; font-size: .85em; }

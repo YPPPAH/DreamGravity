@@ -78,7 +78,8 @@ async function walk(name) {
     await page.locator('.version').click();
     await page.waitForSelector('.news');
     const newest = await page.locator('.news-entry').first().innerText();
-    check(newest.includes(await page.locator('.top .version').innerText()), `the list of what is new should start with the version being played (${newest.split('\n')[0]})`);
+    // (a small update, 0.24.1, has no entry of its own: the list starts with its 0.24.0)
+    check(newest.includes((await page.locator('.top .version').innerText()).replace(/\.\d+$/, '.0')), `the list of what is new should start with the version being played (${newest.split('\n')[0]})`);
     check(await page.locator('.news-entry').count() >= 2 && await page.locator('.news-entry.is-latest .news-notes li').count() >= 3, 'and go on with the updates before it');
     await shot('whats-new');
     await click('Close');
@@ -666,7 +667,7 @@ async function walk(name) {
         await page.waitForSelector('.items .held-pack');
         const lying = await page.evaluate(() => [...document.querySelectorAll('.items .held-pack')].map((b) => `${b.dataset.pack} ${b.querySelector('.held-n').textContent}`));
         const packsNow = await dg('__dg.store.save.packs');
-        check(lying.join() === ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
+        check(lying.join() === ['mutated_advanced', 'mutated_beginner', 'mutated', 'advanced', 'beginner', 'starter'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
         check(await page.locator('.chest .panel--call').count() === 0, 'the Items tab needs no second "a pack is waiting" above it');
         // a golden and a rainbow card beside a plain one of the same rolls: drawn here to look at, never put in the save
         const looks = await page.evaluate(async () => {
@@ -991,6 +992,14 @@ async function walk(name) {
         check(/^off$/i.test((await sw.innerText()).trim()) && await dg('localStorage.getItem("dreamgravity.compass")') === 'off', 'a tap should turn its arrow off');
         await sw.click();
         check(/^on$/i.test((await sw.innerText()).trim()), 'and on again');
+        // the chips: one kind only, then everything again
+        await page.locator('.items .chip', { hasText: /^Boosts/ }).click();
+        await page.waitForTimeout(300);
+        const onlyUse = await page.evaluate(() => [...document.querySelectorAll('.items .held > *')].map((el) => el.matches('.usable[data-item]')));
+        check(onlyUse.length >= 2 && onlyUse.every(Boolean), `the Boosts chip should show only the things to use (${onlyUse})`);
+        await page.locator('.items .chip', { hasText: /^All/ }).click();
+        await page.waitForTimeout(300);
+        check(await page.locator('.items .held .held-pack').count() > 0, 'and All everything again');
         // materials: one stack for each kind, a pack's cell each, with how many
         const mats = await page.evaluate(() => {
             const held = {};
