@@ -236,11 +236,12 @@ export function validate(save) {
     const adv = isObj(save.advent) ? save.advent : {};
     save.advent = { year: Number.isInteger(adv.year) ? adv.year : null,
         days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : [] };
-    // the Forest: a buddy that is one of the save's creatures, and claimed fights as short text
+    // the Forest: a buddy that is one of the save's creatures, and claimed fights as short text ('b<boss>.<attempt>':
+    // dropping them would let a boss's loot be taken again)
     const fo = isObj(save.forest) ? save.forest : {};
     save.forest = {
         buddy: typeof fo.buddy === 'string' && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === 'creature' ? fo.buddy : null,
-        claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === 'string' && /^\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : [],
+        claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === 'string' && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : [],
     };
     if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
     // the event: an event the game knows, a whole count of its currency, and what was bought of its shop

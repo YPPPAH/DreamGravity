@@ -293,3 +293,14 @@ test('the server: a pair starts the fight a minute after the second joined, and 
         assert.match(late.error, /beaten/);
     }
 });
+
+test('a boss fight claimed stays claimed: the save keeps it through loading (no loot again on a reload)', async () => {
+    const { newSave, migrate } = await import('../js/game/save.js');
+    const s = newSave(5, 1_800_000_000_000);
+    s.forest.claimed = ['b12.0', 'b7.3', '15.2', 'junk', 'b.1'];
+    const back = migrate(JSON.stringify(s));
+    assert.deepEqual(back.forest.claimed, ['b12.0', 'b7.3', '15.2']);
+    // and the move itself refuses the same fight again after the save went through the server's loading
+    const { applyOp } = await import('../js/game/ops.js');
+    assert.throws(() => applyOp(back, { type: 'forestClaim', boss: 'b12', attempt: 0, party: [{}] }, { now: 1_800_000_000_000, dateKey: '2027-02-01' }), /already took/);
+});
