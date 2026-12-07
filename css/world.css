@@ -388,7 +388,8 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 @media (min-width: 720px) { .lf-pop .lf-pop-card { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; } }
 .lf-pop-packbox { display: grid; justify-items: center; gap: 4px; }
 .lf-pop-pack { height: calc(36 * var(--px)); width: auto; }
-.lf-pop-new { padding: 1px 6px; background: #ffd24a; color: #1d1a2a; font: 700 10px/1.2 var(--pixel); box-shadow: 0 0 0 1px #0d0f1f; }
+/* a fish never caught before: New over the card's top left corner (the star is on the right) */
+.lf-pop-new { position: absolute; left: -10px; top: -10px; z-index: 1; padding: 4px 8px; background: #ffd24a; color: #1d1a2a; font: 800 13px/1 var(--read); text-transform: uppercase; letter-spacing: .04em; box-shadow: 0 0 0 2px #0d0f1f; animation: lf-star .6s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
 .lf-pop-what { position: relative; display: block; }
 /* the mastery a catch gave: a green star with the number in it, over the card's top right corner */
 .lf-star { position: absolute; right: -12px; top: -12px; display: inline-flex; align-items: center; gap: 3px; padding: 4px 7px 4px 5px; background: #0d0f1f; box-shadow: 0 0 0 2px #6ad85a; animation: lf-star .6s .35s cubic-bezier(.2, 1.6, .4, 1) both; }

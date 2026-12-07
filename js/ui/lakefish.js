@@ -185,10 +185,12 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         // the card itself, in its frame (a pack: its picture and name)
         const what = card ? cardEl(card, { cls: 'lf-pop-card' })
             : r.pack ? h('span', { class: 'lf-pop-packbox' }, packImg(r.pack, 'lf-pop-pack'), h('b', null, packName(r.pack))) : null;
-        // the mastery it gave: the XP star in green (fishing's), with the number, on the card's corner
+        // the mastery it gave: the XP star in green (fishing's), with the number, on the card's top right corner;
+        // a fish never caught before: New on its top left
         const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${id ? CARDS[id].name : r.pack ? packName(r.pack) : 'something'}, ${r.xp} mastery` },
-            h('span', { class: 'lf-pop-what' }, what, h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`))),
-            r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null);
+            h('span', { class: 'lf-pop-what' }, what,
+                r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null,
+                h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`))));
         const unpin = w.pin(by(CATCH), pop);
         setTimeout(() => pop.classList.add('is-going'), 3000);
         setTimeout(unpin, 3600);
