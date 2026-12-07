@@ -122,10 +122,12 @@ test('the outpost: every picture the data names is there', { skip: !existsSync(a
     }
 });
 
-test('the world map: five places on the land, the Forest to the west, each with room for its name plate', () => {
+test('the world map: ten places on the land, the Forest to the west, the new places to the east, each with room for its name plate', () => {
     const [W, H] = M.size;
-    assert.deepEqual(Object.keys(M.places), ['outpost', 'lake', 'plaza', 'neighborhood', 'forest']);
-    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Lake', 'Plaza', 'Neighborhood', 'Forest']);
+    assert.deepEqual(Object.keys(M.places), ['outpost', 'lake', 'plaza', 'neighborhood', 'forest', 'mountains', 'river', 'lumberyard', 'nightmarket', 'beach']);
+    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Lake', 'Plaza', 'Neighborhood', 'Forest', 'Mountains', 'River', 'Lumberyard', 'Night market', 'Beach']);
+    // the first five where they always were
+    assert.deepEqual(['outpost', 'lake', 'plaza', 'neighborhood', 'forest'].map((id) => M.places[id].at), [[89, 19], [171, 17], [115, 78], [187, 71], [10, 57]]);
     assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'lake', 'plaza', 'forest'], 'the places that can be gone to');
     const list = Object.entries(M.places);
     // the Forest is in the woods west of the rest

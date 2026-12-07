@@ -44,7 +44,7 @@ right-click menu is off over the game, but not in text boxes.
 | Forge | Crafting (a recipe: its materials, an arrow and the card it makes; `recipes` in `js/data/tuning.js`) and upgrades: equipment and blessings go +1 to +10, each try with a chance. It opens at player level 15: until then its plate says "Level 15" |
 | Mailbox | The letters (prizes, the end of an event): newest first, new ones marked. While one waits unread, envelopes stick out of its open door and its flag waves |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
-| Campfire | The world map: the Outpost (where you are), the Plaza, which a press takes you to, the Lake, and a place that is still to come, the Neighborhood. Drag the map (finger or mouse) to see the rest of the land, the Forest in the woods to the west |
+| Campfire | The world map: the Outpost (where you are), the Plaza, the Lake and the Forest, which a press takes you to, and places still to come: the Neighborhood, and in the east the Mountains, the River (a water mill), the Lumberyard, a Night market post and the Beach. Drag the map (finger or mouse) to see the rest of the land |
 
 The gear in the top bar opens the settings. Nothing is written over most places: the pictures say
 what they are. A few have something. The cave says the next stage ("Stage 7"), written in the black of its mouth. The
@@ -66,7 +66,10 @@ what each place opens and what floats over it (`worldInfo`).
 
 The world map is made the same way: `tools/art/worldmap.py` draws the land and each place on it and
 the build writes `js/data/worldmap.js`. Which places can be visited is one line in
-`js/ui/screens/map.js` (`OPEN`); a place not in it shows grey, with "Coming soon" on its name plate.
+`tools/art/worldmap.py` (`OPEN`); a place not in it shows paler, with "Coming soon" on its name plate.
+The land has three parts: the near land round the Outpost, the woods to the west (the Forest) and the east
+(`east_land`: snowy mountains, a river down to the sea, woods, a wide beach). The map fills its menu,
+without the wooden frame: a gilt border, the title and Back on parchment plates over the land.
 
 ### The Plaza and its seasons
 
@@ -559,8 +562,8 @@ a newer client library into `assets/vendor/`.
 
 ## Not in this build
 
-Friend duels and trading; chat; cards rarer than Superior; a wardrobe for hats;
-the Neighborhood; what the Plaza's Leaderboards, Market and Sell shop open; sound.
+Friend duels and trading; cards rarer than Superior; a wardrobe for hats;
+the Neighborhood, the Mountains, the River, the Lumberyard, the Night market and the Beach; what the Plaza's Leaderboards, Market and Sell shop open; sound.
 
 ## Credits
 

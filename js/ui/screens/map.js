@@ -1,6 +1,7 @@
 // The world map: the land around the outpost, and the places on it. The open ones can be gone to (a press
 // takes the player there; the Forest once the player's level opens it); the others are shown as coming soon.
-// The whole land, as large as the menu's height allows: what does not fit is moved into sight by dragging it,
+// It fills its menu (css/world.css), the land drawn at the smallest whole number of screen pixels to an art
+// pixel that covers it: what does not fit is moved into sight by dragging it,
 // with a finger (the browser's own scrolling) or with the mouse (below). It opens with the player's place
 // in the middle.
 import { WORLDMAP as M } from '../../data/worldmap.js';
@@ -8,9 +9,7 @@ import { h, pix } from '../dom.js';
 import { isOpen, unlockLevel } from '../../game/player.js';
 import { SEASON } from '../scenes.js';
 
-const ROOM = 130;                       // screen pixels the menu keeps for its own head and edges
-const SHARE = 0.94;                     // how much of the screen under the top bar a menu may take (css/world.css)
-const MOST = 5;                         // screen pixels to an art pixel, at the most
+const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: forest above the land, sea below)
 const DRAG = 5;                         // how far the mouse moves, in screen pixels, before a press is a drag
 const TAG = SEASON === 'winter' ? '-winter' : '';      // the land under snow in winter (tools/art/build.py)
 
@@ -35,19 +34,17 @@ export function mapScreen(ui) {
                 style: { '--x': p.at[0] + p.size[0] / 2, '--y': p.at[1] - 1 },
             }, h('b', null, p.name), h('i', null, state)));
     }
-    // the window onto the land: as wide as the menu (or the land, if that is narrower), as high as the land
+    // the window onto the land: the whole window
     const view = h('div', { class: 'map-view', style: { '--W': W, '--H': H } }, land);
     const wrap = h('div', { class: 'map-wrap' }, view);
 
     let k = 0;
     let touched = false;                    // until the player moves the map, it keeps their place in the middle
     function fit() {
-        const wide = wrap.clientWidth;
-        if (!wide) return;
-        const room = wrap.closest('.placewrap')?.clientHeight || window.innerHeight;
-        const high = room * SHARE - ROOM;
-        // as large as the height allows, in whole screen pixels per art pixel (or the width, when that allows more)
-        const next = Math.max(1, Math.min(MOST, Math.max(Math.floor(high / H), Math.floor(wide / W))));
+        const wide = view.clientWidth, high = view.clientHeight;
+        if (!wide || !high) return;
+        // the land covers the window, in whole screen pixels per art pixel (sharp)
+        const next = Math.max(1, Math.min(MOST, Math.ceil(Math.max(high / H, wide / W))));
         if (next === k && touched) return;
         const mid = touched ? [(view.scrollLeft + view.clientWidth / 2) / k, (view.scrollTop + view.clientHeight / 2) / k] : placeMiddle(HERE);
         k = next;

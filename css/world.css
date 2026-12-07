@@ -200,19 +200,44 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 @media (min-width: 900px) and (min-height: 700px) { .placepanel { height: auto; min-height: 60%; max-height: 94%; } }
 
 /* ---------------------------------------------------------------- the world map (the campfire's menu) */
-/* (the map sits in the middle of the menu, whatever room is left over) */
-.placebody > .screen.map { min-height: 100%; display: grid; align-content: center; grid-template-columns: minmax(0, 1fr); }
-.map-wrap { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 8px 0; }   /* (as wide as the menu, whatever the map's size) */
+/* The map's menu, the size of any menu: no wooden frame, the land edge to edge inside a thin gilt border like an
+   old chart's, its title on a parchment plate and Back on another, both over the land. */
+.placepanel[data-place='map'] {
+    position: relative; min-height: 0; grid-template-rows: minmax(0, 1fr);
+    border: 0; box-shadow: 0 0 0 2px var(--line), 0 10px 0 rgba(0, 0, 0, .45); background: #1a2a1c; animation: map-in .2s steps(4);
+}
+@media (min-width: 900px) and (min-height: 700px) { .placepanel[data-place='map'] { height: 90%; max-height: 90%; } }
+@keyframes map-in { from { opacity: 0; transform: scale(.97); } }
+.placepanel[data-place='map']::after {
+    content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    box-shadow: inset 0 0 0 3px #0d0f1f, inset 0 0 0 6px #c9a24e, inset 0 0 0 8px #6b4a1c, inset 0 0 0 10px #0d0f1f, inset 0 0 36px 10px rgba(13, 15, 31, .5);
+}
+.placepanel[data-place='map'] > .placehead {
+    position: absolute; z-index: 4; top: 16px; left: 16px; right: 16px; min-height: 0; padding: 0; gap: 8px;
+    background: none; box-shadow: none; pointer-events: none;
+}
+.placepanel[data-place='map'] > .placehead > * { pointer-events: auto; }
+.placepanel[data-place='map'] .placehead-icon { display: none; }
+.placepanel[data-place='map'] .placehead-title,
+.placepanel[data-place='map'] .place-close {
+    background: #f1dfb0; color: #3a2412; text-shadow: none;
+    box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 #c9a66b, inset 0 3px 0 #fff4d6, 0 4px 0 rgba(13, 15, 31, .45);
+}
+.placepanel[data-place='map'] .placehead-title { margin-right: auto; padding: 6px 14px 8px; font-size: 20px; }
+.placepanel[data-place='map'] .place-close { min-height: 38px; padding: 6px 14px 9px; }
+.placepanel[data-place='map'] .placebody { padding: 0; overflow: hidden; }
+.placebody > .screen.map, .map-wrap { height: 100%; }
+.map-wrap { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 /* the window onto the land: the whole land is larger than it, and is dragged about in it (js/ui/screens/map.js) */
 .map-view {
     --k: 2; --px: calc(var(--k) * 1px);
-    position: relative; flex: none; width: min(calc(100% - 16px), calc(var(--W) * var(--px))); height: calc(var(--H) * var(--px));
+    position: relative; width: 100%; height: 100%; display: grid;
+    background: linear-gradient(#17402a 50%, #3f8fc0 50%);      /* (round a land shorter than its menu: the woods above, the sea below) */
     overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: none; cursor: grab;
-    box-shadow: 0 0 0 2px var(--line), 0 0 0 6px var(--wood), 0 0 0 8px var(--line);
 }
 .map-view::-webkit-scrollbar { display: none; }
 .map-view.is-dragging, .map-view.is-dragging * { cursor: grabbing; }
-.map-land { position: relative; width: calc(var(--W) * var(--px)); height: calc(var(--H) * var(--px)); }
+.map-land { margin: auto; position: relative; width: calc(var(--W) * var(--px)); height: calc(var(--H) * var(--px)); }
 .map-land img { -webkit-user-drag: none; user-select: none; }
 .map-ground { display: block; width: 100%; height: 100%; max-width: none; }
 .map-place {
@@ -226,9 +251,9 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 }
 .map-place:focus-visible { outline: none; }
 /* a place that is not there yet: its picture pale and grey, its plate quiet */
-.map-place.is-soon > img { filter: grayscale(.85) brightness(.8) contrast(.85); opacity: .9; }
+.map-place.is-soon > img { filter: grayscale(.45) brightness(.9) contrast(.9); }
 .map-place.is-soon:hover > img, .map-place.is-soon:focus-visible > img {
-    filter: grayscale(.85) brightness(.8) contrast(.85) drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff);
+    filter: grayscale(.45) brightness(.9) contrast(.9) drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff);
 }
 .map-label { z-index: 2; }
 .map-label.is-soon { background: rgba(13, 15, 31, .8); color: #cfd3ea; }
