@@ -15,7 +15,9 @@ import { SCENES } from './scenes.js';
 import { packImg, packName } from './screens/packs.js';
 
 const LAKE = SCENES.lake;
-const SPOT = LAKE.places.rod.spot;                 // where the hero stands to fish
+const SPOT = LAKE.places.rod.spot;
+const SPOTS = [SPOT, ...(LAKE.places.rod.spots || [])];                 // where the hero stands to fish (at the rod; the others, `spots`, are along the pier's end:
+                                                   // what follows is drawn for this one, and moved along with the spot fished from)
 const FLOAT = [186, 96];                           // where the float lies on the water (over the one drawn in the picture)
 const NEEDLE = [200, 64];                          // the needle game, over the water beyond it
 const HUD = [200, 156];                            // the buttons, on the pier below the hero
@@ -31,10 +33,10 @@ const heldArt = (save) => `assets/lake/rodheld-${rodOf(save).id}${WINTER ? '-win
 const HELD = [200, 103];                           // the held rod's picture: the rod's own canvas (48 x 44 at 176, 81)
 
 /**
- * @param {{ ui, store, world: () => object }} o
- * @returns {{ setHere(on: boolean): void, start(): void, stop(): void, tell(r): boolean, refresh(): void, readonly on: boolean, readonly state: string }}
+ * @param {{ ui, store, world: () => object, onFish?: () => void }} o   onFish: fishing started or stopped (the others are told)
+ * @returns {{ setHere(on: boolean): void, setOthers(list: object[]): void, start(at?: number[]): void, stop(): void, tell(r): boolean, refresh(): void, readonly on: boolean, readonly state: string }}
  */
-export function createLakeFishing({ ui, store, world }) {
+export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
     let here = false;
     let on = false;
     let state = 'idle';                            // idle, casting, waiting, bite, reeling
@@ -45,6 +47,8 @@ export function createLakeFishing({ ui, store, world }) {
     let biteTimer = 0;
     let raf = 0;
     let keys = null;
+    let dx = 0;                                    // how far the spot fished from is right of the rod's own
+    const by = ([x, y]) => [x + dx, y];
 
     // ---- the buttons and the bar of mastery
     const castBtn = h('button', { type: 'button', class: 'lf-btn lf-cast', onClick: () => (state === 'bite' ? tapNeedle() : cast()) }, 'Cast');
@@ -99,7 +103,7 @@ export function createLakeFishing({ ui, store, world }) {
         const mine = ++run;
         state = 'casting';
         floatIs('is-cast');
-        off.push(world().pin(FLOAT, float));
+        off.push(world().pin(by(FLOAT), float));
         refresh();
         const r = await ui.ask({ type: 'fishCast' });
         if (mine !== run) return;
@@ -125,7 +129,7 @@ export function createLakeFishing({ ui, store, world }) {
         const t0 = performance.now();
         needle = { need, hits: 0, zoneAt: 0, zonePct, done: false, bar, zone, pips, at: () => { const t = ((performance.now() - t0) / sweepMs) % 2; return (t < 1 ? t : 2 - t) * 100; } };
         place();
-        off.push(world().pin(NEEDLE, box));
+        off.push(world().pin(by(NEEDLE), box));
         const frame = () => { if (!needle || needle.done) return; hand.style.left = `${needle.at()}%`; raf = requestAnimationFrame(frame); };
         raf = requestAnimationFrame(frame);
         refresh();
@@ -167,7 +171,7 @@ export function createLakeFishing({ ui, store, world }) {
     /** What came of a catch, over the water: its picture, the mastery it gave, a new level and what that brought. */
     function show(r, { auto = false } = {}) {
         const w = world();
-        if (!r.caught) { w.bubble(CATCH, [h('span', null, 'It got away...')], { lost: true }); return; }
+        if (!r.caught) { w.bubble(by(CATCH), [h('span', null, 'It got away...')], { lost: true }); return; }
         const s = store.save;
         const card = r.cards?.[0] ? s.cards[r.cards[0].uid] : null;
         const id = card?.id;
@@ -178,12 +182,12 @@ export function createLakeFishing({ ui, store, world }) {
         const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${id ? CARDS[id].name : r.pack ? packName(r.pack) : 'something'}, ${r.xp} mastery` },
             h('span', { class: 'lf-pop-what' }, what, h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`))),
             r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null);
-        const unpin = w.pin(CATCH, pop);
+        const unpin = w.pin(by(CATCH), pop);
         setTimeout(() => pop.classList.add('is-going'), 3000);
         setTimeout(unpin, 3600);
         if (r.levelUp) {
             const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => s.cards[c.uid]).filter(Boolean);
-            setTimeout(() => w.bubble([SPOT[0], SPOT[1] - 30], [
+            setTimeout(() => w.bubble(by([SPOT[0], SPOT[1] - 30]), [
                 h('span', null, `Mastery ${r.levelUp}!`),
                 ...(r.rewards || []).flatMap((x) => Object.entries(x.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : ''))),
                 ...extra.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
@@ -193,7 +197,7 @@ export function createLakeFishing({ ui, store, world }) {
         // every fish of its rarity caught now: the set's reward
         if (r.set) {
             const rar = RARITY[r.set.rarity];
-            setTimeout(() => w.bubble([SPOT[0], SPOT[1] - 30], [
+            setTimeout(() => w.bubble(by([SPOT[0], SPOT[1] - 30]), [
                 h('span', null, `All ${rar.name} fish!`),
                 ...Object.entries(r.set.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : '')),
                 r.set.coins ? h('span', null, icon('coin', 'Coins'), ` +${num(r.set.coins)}`) : null,
@@ -211,13 +215,15 @@ export function createLakeFishing({ ui, store, world }) {
         refresh();
     }
 
-    function start() {
+    /** Fishing starts, at `at` (one of the spots; the rod's own if not said). */
+    function start(at = SPOT) {
         if (!here || on) return;
         on = true;
+        dx = at[0] - SPOT[0];
         off.length = 0;
-        const unhud = world().pin(HUD, hud);
+        const unhud = world().pin(by(HUD), hud);
         world().root(true);                        // (the rod in hand, the hero stays: Stop lets them go)
-        const unheld = world().pin(HELD, held);
+        const unheld = world().pin(by(HELD), held);
         keys = (e) => {
             if (!on || (e.code !== 'Space' && e.key !== ' ')) return;
             if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); } else if (state === 'idle' && document.activeElement === castBtn) { /* (the button's own press) */ }
@@ -227,10 +233,11 @@ export function createLakeFishing({ ui, store, world }) {
         // (should the hero be moved some other way, the buttons go)
         watch = setInterval(() => {
             const p = world().hero;
-            if (Math.hypot(p.x - SPOT[0], p.y - SPOT[1]) > NEAR) stop();
+            if (Math.hypot(p.x - SPOT[0] - dx, p.y - SPOT[1]) > NEAR) stop();
         }, 300);
         tick = setInterval(() => { if (ui.autoFish.on) refresh(); }, 1000);
         refresh();
+        onFish();
     }
     let stopHud = () => {};
     function stop() {
@@ -244,14 +251,35 @@ export function createLakeFishing({ ui, store, world }) {
         ui.autoFish.stop();                        // (the rod fishes by itself only with the player there)
         world().root(false);
         world().setSprite('rod', rodSprite(store.save));
+        onFish();
+    }
+
+    // ---- the others fishing here: the rod in their hands, at the spot they stand at (only for the eye)
+    const theirs = new Map();                      // key -> { img, x, off }
+    function setOthers(list) {
+        const seen = new Set();
+        for (const p of here ? list : []) {
+            if (!T.fishing.rods[p.rod] || !SPOTS.some((q) => Math.hypot(q[0] - p.x, q[1] - p.y) < 2)) continue;
+            seen.add(p.key);
+            const src = `assets/lake/rodheld-${p.rod}${WINTER ? '-winter' : ''}.png`;
+            let o = theirs.get(p.key);
+            if (o && o.x !== p.x) { o.off(); o = null; }
+            if (!o) {
+                const img = h('img', { class: 'lf-held', alt: '', 'aria-hidden': 'true', draggable: 'false', src });
+                o = { img, x: p.x, off: world().pin([HELD[0] + p.x - SPOT[0], HELD[1]], img) };
+                theirs.set(p.key, o);
+            } else if (o.img.getAttribute('src') !== src) o.img.src = src;
+        }
+        for (const [k, o] of theirs) if (!seen.has(k)) { o.off(); theirs.delete(k); }
     }
 
     return {
         get on() { return on; },
         get state() { return state; },
+        setOthers,
         setHere(yes) {
             here = yes;
-            if (!yes) stop();
+            if (!yes) { stop(); setOthers([]); }
             else world().setSprite('rod', rodSprite(store.save));
         },
         start,

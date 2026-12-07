@@ -45,6 +45,8 @@ function usables(ui) {
         ...ids.map((id) => {
             const def = T.items[id];
             const running = def.ms && boostOn(s, id, t);
+            // (a relic is kept: it works by itself, there is nothing to press)
+            if (def.relic) return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) }), h('span', { class: 'shop-tag' }, 'Kept'));
             return cell({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}` }),
                 running ? h('span', { class: 'usable-left' }, `${duration(s.boosts[id].until - t)} left`) : null,
                 button(running ? 'Add time' : 'Use', () => {

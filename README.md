@@ -151,7 +151,7 @@ every year (`seasons` in `js/data/tuning.js`, `js/game/season.js`). In winter:
  gifts 🎁   Outpost 3 · Plaza 4 · Forest 8 lying about at once, ❄ 3–7 each
             the first to tap one takes it; 10 min later another lies in that slot, somewhere else
  Event Shop (the Plaza's top right house)   ❄ → packs of any level, Mutated packs (limited), Material,
-            Candy Cane, Santa Hat (1, worn at once), Hot Cocoa, Fury, Lucky Charm, Study Lamp
+            Candy Cane, Santa Hat (1, worn at once), Gift Compass (1, a relic: kept, points to the nearest gift), Hot Cocoa, Fury, Lucky Charm, Study Lamp
             one thing a day at half price, the same for everyone
  Forge      Candy Canes → Frost Stag (16), Ginger Golem (8), Peppermint Blade (6), Yule Blessing (6)
  Frost Elder  the Forest boss, icy: +60 ❄ to each winner

@@ -74,7 +74,7 @@ export function heroPicture(look) {
  *        Its pictures are in assets/<scene.dir>/ ('world' when it names none); `scene.ground`, `scene.front` and
  *        `scene.tile` (what fills the screen round it) name pictures of their own. A scene with a `view` is shown
  *        at the scale that fits that much of it, and the view follows the hero; the others show all of their `core`.
- * @param {(id: string) => void} o.onVisit   the hero has walked to a place
+ * @param {(id: string, at: number[]) => void} o.onVisit   the hero has walked to a place (`at`: the spot they stand at)
  * @param {(x: number, y: number, run: boolean) => void} [o.onGo]   the hero sets off for (x, y), or is put there
  * @param {{ name: string, look: string, hat?: string }} [o.me]   the player's name, cloak and hat
  * @param {boolean} [o.snow]   snow falls over it (winter, outdoors)
@@ -312,14 +312,18 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     // ------------------------------------------------------------ other players
     const others = new Map();            // key -> { actor, n }: n counts the player's moves (see js/ui/lobby.js)
 
+    /** The spots of places that have one for each of several players (the Lake's fishing). */
+    const shared = Object.values(places).flatMap((q) => (q.spots ? [q.spot, ...q.spots].map((at) => ({ q, at })) : []));
     function beside(key, x, y) {
+        if (shared.some(({ at }) => Math.hypot(at[0] - x, at[1] - y) < 2)) return [x, y];      // (one of several spots: just there, each has room)
         const [dx, dy] = ASIDE[hashSeed('aside', key) % ASIDE.length];
         return nearestOpen(grid, x + dx, y + dy) || nearestOpen(grid, x, y) || S.spawn;
     }
 
     /** A player who has come to a place looks at it, as the hero does. */
     function settle(a, x, y) {
-        const p = Object.values(places).find((q) => Math.hypot(q.spot[0] - x, q.spot[1] - y) <= NEAR);
+        const p = Object.values(places).find((q) => Math.hypot(q.spot[0] - x, q.spot[1] - y) <= NEAR)
+            || shared.find(({ at }) => Math.hypot(at[0] - x, at[1] - y) < 2)?.q;
         if (!p) return;
         turn(a, p.face);
         draw(a);
@@ -349,7 +353,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
             let o = others.get(p.key);
             if (!o) {
                 // somebody new is simply there: nobody saw them walk in
-                o = { actor: makeActor(wearing(p.look, p.hat), at, p.name, 'other'), n: p.n };
+                o = { actor: makeActor(wearing(p.look, p.hat), at, p.name, 'other'), n: p.n, at: [p.x, p.y] };
                 others.set(p.key, o);
                 settle(o.actor, p.x, p.y);
                 rest(o.actor, p.afk);
@@ -361,6 +365,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
             setPet(o.actor, p.pet);
             if (o.n === p.n) continue;
             o.n = p.n;
+            o.at = [p.x, p.y];
             const a = o.actor;
             send(a, at, p.run, () => { a.run = false; settle(a, p.x, p.y); });
         }
@@ -515,16 +520,30 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         wake();
     }
 
+    /**
+     * Where to stand to use a place. A place with more `spots` (the Lake's fishing, one each for several
+     * players): the one the hero is at already, else the first nobody else stands at or walks to.
+     */
+    function spotFor(p) {
+        const all = [p.spot, ...(p.spots || [])];
+        if (all.length === 1) return p.spot;
+        const at = all.find((s) => Math.hypot(hero.x - s[0], hero.y - s[1]) < 4);
+        if (at) return at;
+        const ends = [...others.values()].map((o) => o.at);           // (where each stands or walks to: told, not as drawn)
+        return all.find((s) => !ends.some((e) => Math.hypot(e[0] - s[0], e[1] - s[1]) < 8)) || p.spot;
+    }
+
     function visit(id) {
         const p = places[id];
         if (!p || !active) return;
         const hurry = goal === id && hero.moving;          // tapped again on the way there: run
-        walkTo(p.spot, () => {
+        const spot = spotFor(p);
+        walkTo(spot, () => {
             setGoal(null);
             hero.run = false;
             turn(hero, p.face);
             draw(hero);
-            onVisit(id);
+            onVisit(id, spot);
         }, hurry);
         setGoal(id);
     }

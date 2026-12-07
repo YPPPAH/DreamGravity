@@ -100,7 +100,7 @@ test('a gift picked up: its snowflakes go to the player, only while an event is 
 
 test('the shop: prices in snowflakes, the day\'s deal at half, limits for one winter, no level asked', () => {
     const ev = eventAt(WINTER);
-    assert.deepEqual(ev.shop.map((x) => x.id), ['mutated', 'mutated_beginner', 'mutated_advanced', 'starter', 'beginner', 'advanced', 'materials', 'candy_cane', 'hat', 'cocoa', 'fury', 'luck', 'study']);
+    assert.deepEqual(ev.shop.map((x) => x.id), ['mutated', 'mutated_beginner', 'mutated_advanced', 'starter', 'beginner', 'advanced', 'materials', 'candy_cane', 'hat', 'compass', 'cocoa', 'fury', 'luck', 'study']);
     // the deal: one thing a day, the same for everyone, and over the winter many of them
     const days = Array.from({ length: 57 }, (_, i) => new Date(ev.start + i * DAY).toISOString().slice(0, 10));
     assert.equal(dealOf(ev, days[3]), dealOf(eventAt(WINTER + 5 * DAY), days[3]));
@@ -132,6 +132,13 @@ test('the shop: prices in snowflakes, the day\'s deal at half, limits for one wi
     let low = player(1, 900);
     for (const item of ['mutated_beginner', 'advanced', 'mutated_advanced']) low = applyOp(low, { type: 'eventBuy', item }, ctxAt(NOW)).save;
     assert.deepEqual([low.packs.mutated_beginner, low.packs.advanced, low.packs.mutated_advanced], [1, 1, 1]);
+    // the Gift Compass, a relic: kept for good, one at most (next winter too), never used up
+    let keep = player(12, 900);
+    keep = applyOp(keep, { type: 'eventBuy', item: 'compass' }, ctxAt(NOW)).save;
+    assert.equal(keep.items.compass, 1);
+    assert.throws(() => applyOp(keep, { type: 'eventBuy', item: 'compass' }, ctxAt(at(2027, 12, 1))), /You have it already/);
+    assert.throws(() => applyOp(keep, { type: 'useItem', item: 'compass' }, ctxAt(NOW)), /kept, not used up/);
+    assert.equal(validate(structuredClone(keep)).items.compass, 1, 'a save keeps it');
     // not enough: nothing changes
     low = player(12, 10);
     assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'hat' }, ctxAt(NOW)), /You need \d+ more snowflakes/);

@@ -34,7 +34,10 @@ FLOOR = (24, 40, 376, 334)             # the character's feet stay inside this b
 SHORE_TOP = 176                        # and on the shore, below this line (the far bank is nobody's)
 PIER = (188, 211)                      # the pier's deck, x0 and x1, from the shore ...
 PIER_FOOT = 248                        # ... (where it ends on land) ...
-END = (172, 108, 227, 137)             # ... up to its wide end out on the water: x0, y0, x1, y1
+END = (148, 108, 251, 137)             # ... up to its wide end out on the water: x0, y0, x1, y1 (room for five to fish)
+# where players stand to fish, along the front of the pier's end, the first free one taken (the rod's own spot first);
+# the rod held, the float and the buttons go with the spot (js/ui/lakefish.js)
+ROD_SPOTS = ((179, 134), (221, 134), (158, 134), (242, 134))
 POSTS = (150, 172, 194, 216)           # the posts along the narrow part (their tops), each side
 PATH = ((200, 244), (197, 266), (203, 292), (200, 318), (200, 346))
 # narrower paths off it to the places on each side: the fish log and the tackle, the chest, the shop and the leaderboard
@@ -864,6 +867,8 @@ def placed(row, img):
          'face': face, 'label': (at[0] + wide // 2, at[1] + top - 1)}
     if frames > 1:
         p.update(frames=frames, ms=ms)
+    if pid == 'rod':
+        p['spots'] = ROD_SPOTS
     return p
 
 
@@ -985,6 +990,9 @@ def check_layout(rows, places, front):
             sys.exit(f'lake: {pid} is used from {p["spot"]}, which cannot be walked to')
         if hidden(sx, sy):
             sys.exit(f'lake: a tree top would cover the character standing at {pid}')
+        for q in p.get('spots', ()):
+            if not is_open(*q) or (q[0] // CELL, q[1] // CELL) not in seen or hidden(*q):
+                sys.exit(f'lake: {pid} has a spot {q} that cannot be walked to, or is hidden')
         if sy < p['base'] - 2:
             sys.exit(f'lake: {pid} would be used from behind')
         corners = (p['spot'], p['label'], p['at'], (p['at'][0] + p['size'][0], p['at'][1] + p['size'][1]))
@@ -1024,6 +1032,8 @@ def _flat(value):
 def _place(p):
     entry = {'name': p['name'], 'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base'],
              'spot': list(p['spot']), 'face': p['face'], 'label': list(p['label'])}
+    if p.get('spots'):
+        entry['spots'] = [list(q) for q in p['spots']]
     if 'frames' in p:
         entry.update(frames=p['frames'], ms=p['ms'])
     if p.get('open'):

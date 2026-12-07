@@ -36,6 +36,7 @@ export function itemLines(def) {
     if (def.coinPct) return ['Boost', `x${1 + def.coinPct / 100} coins, ${duration(def.ms)}`];
     if (def.xpPct) return ['Boost', `x${1 + def.xpPct / 100} XP, ${duration(def.ms)}`];
     if (def.farmWins) return ['Treat', `XP of ${def.farmWins} Farm wins`];
+    if (def.relic) return ['Relic', 'Points to gifts'];
     return [''];
 }
 
@@ -52,17 +53,19 @@ export function eventScreen(ui) {
         const r = await ui.ask({ type: 'eventBuy', item: item.id });
         if (!r) return;
         const what = r.cards?.length ? CARDS[ui.store.save.cards[r.cards[0].uid]?.id]?.name || itemName(item, ev) : itemName(item, ev);
-        ui.toast(item.kind === 'hat' ? 'The hat is on. Everybody can see it.' : `${what} bought. ${item.kind === 'pack' ? 'It is in the chest.' : item.kind === 'item' ? 'Use it from the chest, under Items.' : 'It is in the chest.'}`);
+        const relic = item.kind === 'item' && T.items[item.item].relic;
+        ui.toast(item.kind === 'hat' ? 'The hat is on. Everybody can see it.' : relic ? `${what} bought. It points you to the nearest gift.` : `${what} bought. ${item.kind === 'pack' ? 'It is in the chest.' : item.kind === 'item' ? 'Use it from the chest, under Items.' : 'It is in the chest.'}`);
     }
 
     const offer = (item, big = false) => {
         const price = priceOf(ev, item, today);
         const left = stockLeft(s, ev, item);
         const worn = item.kind === 'hat' && s.hat === item.hat;
+        const owned = item.kind === 'item' && T.items[item.item].relic && s.items?.[item.item] > 0;
         const short = price > have;
         const sale = item.id === deal;
         let btn;
-        if (worn || left <= 0) btn = button(worn ? 'Worn' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
+        if (worn || owned || left <= 0) btn = button(worn ? 'Worn' : owned ? 'Owned' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
         // (on the day's deal, the old price is struck out inside the button, by the new)
         // (and what is left of a limited thing, right of the price)
         else btn = button([h('span', { class: 'event-price' }, ...(sale ? [h('s', { class: 'event-was' }, cur(item.price)), ' '] : []), ...cur(price)),

@@ -807,6 +807,7 @@ function run(s, op, ctx) {
             if (!ev) throw new Error('The event shop is closed.');
             const item = shopItem(ev, op.item);
             if (!item) throw new Error('The shop has no such thing.');
+            if (item.kind === 'item' && T.items[item.item]?.relic && s.items[item.item] > 0) throw new Error('You have it already.');
             const rec = eventRec(s, ev, ctx.now);
             if (stockLeft(s, ev, item) <= 0) throw new Error(`You have bought all you may of that this ${ev.name.toLowerCase()}.`);
             const price = priceOf(ev, item, ctx.dateKey);
@@ -840,6 +841,7 @@ function run(s, op, ctx) {
             const def = T.items[op.item];
             if (!def) throw new Error('There is no such thing.');
             if (!(s.items[op.item] > 0)) throw new Error(`You have no ${def.name}.`);
+            if (def.relic) throw new Error(`The ${def.name} is kept, not used up.`);
             let out = { item: op.item };
             if (def.ms) {
                 const b = s.boosts[op.item];

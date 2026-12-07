@@ -966,24 +966,26 @@ async function walk(name) {
         check(await page.locator('header.top button.wallet--event').count() === 0, 'and only show them: it opens nothing');
         await go('event');
         const offers = await page.locator('.event-offer').count();
-        check(offers === 13 && await page.locator('.event-offer:first-child.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 13 things, the day's deal first (${offers})`);
+        check(offers === 14 && await page.locator('.event-offer:first-child.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 14 things, the day's deal first (${offers})`);
         check(/^daily deal\s*−\d+%$/i.test((await page.locator('.event-sale').innerText()).trim()), 'the deal\'s tag should say it is the daily deal, and its discount');
         const heights = await page.locator('.event-offer').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().height)))]);
         check(heights.length === 1, `every thing in the Event Shop should be as high as the others (${heights})`);
         await shot('event-shop');
-        for (const item of ['cocoa', 'fury', 'hat']) {
+        for (const item of ['cocoa', 'fury', 'hat', 'compass']) {
             await page.locator(`.event-offer[data-item="${item}"] .offer-buy`).click();
             await page.waitForFunction((i) => (i === 'hat' ? window.__dg.store.save.hat : window.__dg.store.save.items?.[i]), item, { timeout: 8000 }).catch(() => check(false, `buying ${item} should work`));
         }
         check(await dg('__dg.world.wearing').then((w) => w.endsWith('-santa')), 'the Santa hat should be on at once');
         check(await page.locator('.event-offer[data-item="hat"] .offer-buy').innerText() === 'WORN' || (await page.locator('.event-offer[data-item="hat"] .offer-buy').innerText()).toLowerCase() === 'worn', 'and the shop should say so');
-        check(await page.locator('.event-offer[data-item="hat"] .event-tag--gone').count() === 1 && await page.locator('.event-tag--gone').count() === 1, 'the hat, the only one, should wear a sold out tag, and nothing else should');
+        check(await page.locator('.event-offer[data-item="hat"] .event-tag--gone').count() === 1 && await page.locator('.event-tag--gone').count() === 2, 'the hat and the compass, one each, should wear a sold out tag, and nothing else should');
+        check((await page.locator('.event-offer[data-item="compass"] .offer-buy').innerText()).toLowerCase() === 'owned', 'the Gift Compass, a relic, should say it is owned');
         await menu('chest');
         await tab('Items');
         await page.locator('.usable[data-item="fury"] button').click();
         await page.waitForSelector('.boost', { timeout: 4000 }).catch(() => check(false, 'a boost in use should show in the top bar'));
         await shot('items');
         check(await page.locator('.usable[data-item="cocoa"]').count() === 1, 'Hot Cocoa should be in the Items');
+        check(await page.locator('.usable[data-item="compass"] button').count() === 0 && /kept/i.test(await page.locator('.usable[data-item="compass"]').innerText()), 'the Gift Compass should be in the Items, kept, with nothing to press');
         // materials: one stack for each kind, a pack's cell each, with how many
         const mats = await page.evaluate(() => {
             const held = {};
@@ -996,6 +998,23 @@ async function walk(name) {
         check(mats.shown.every(([, , hgt]) => mats.packH == null || Math.abs(hgt - mats.packH) <= mats.packH * 0.1), `and take about a pack's room (${JSON.stringify(mats)})`);
         await dg('__dg.ui.go("")');
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        // the compass: a gold arrow by the hero, to the nearest gift lying here
+        await page.waitForSelector('.gift', { timeout: 6000 }).catch(() => {});
+        if (await page.locator('.gift').count()) {
+            await page.waitForSelector('.gift-needle', { timeout: 3000 }).catch(() => {});
+            const aim = await page.evaluate(() => {
+                const n = document.querySelector('.gift-needle');
+                if (!n || n.style.display === 'none') return null;
+                const me = window.__dg.world.hero;
+                const px = (el) => { const b = el.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+                const [nx, ny] = px(n);
+                const near = [...document.querySelectorAll('.gift')].map(px).sort((a, b) => Math.hypot(a[0] - nx, a[1] - ny) - Math.hypot(b[0] - nx, b[1] - ny))[0];
+                const turn = Number(/rotate\(([-\d.]+)rad\)/.exec(n.firstChild.style.transform)?.[1]);
+                return { me, turn, toNear: Math.atan2(near[1] - ny, near[0] - nx) };
+            });
+            check(aim && Math.abs(Math.atan2(Math.sin(aim.turn - aim.toNear), Math.cos(aim.turn - aim.toNear))) < 0.5, `the Gift Compass should point to the nearest gift (${JSON.stringify(aim)})`);
+            await shot('compass');
+        }
     }
 
     // ---- the Library: walking to it leads inside, a room of its own

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"10b4edf521846ed117c99fa39495b6588f8692c1d5f29589ebeca4a3e6323b9e","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"4104d4d493247814f473201c2781937c69cf25b2bdcb7a399bc2927bdeaa87d5","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -128,6 +128,7 @@ var T = {
         { id: "materials", kind: "pack", pack: "materials", price: 40 },
         { id: "candy_cane", kind: "card", card: "candy_cane", price: 25 },
         { id: "hat", kind: "hat", hat: "santa", price: 150, limit: 1 },
+        { id: "compass", kind: "item", item: "compass", price: 250, limit: 1 },
         { id: "cocoa", kind: "item", item: "cocoa", price: 30 },
         { id: "fury", kind: "item", item: "fury", price: 40 },
         { id: "luck", kind: "item", item: "luck", price: 40 },
@@ -138,12 +139,15 @@ var T = {
   // Things that are used up (js/game/event.js). `cocoa` gives a creature the XP of `farmWins` Farm wins
   // on the player's highest stage. A boost lasts `ms` from when it is used (used again: `ms` more), and
   // counts in every fight the player's cards have meanwhile, the Farm included: `dmgPct` more damage,
-  // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own).
+  // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own). A `relic` is not used up:
+  // it is kept for good, one at most, and does its work by itself (the Gift Compass points the way to
+  // the nearest gift, js/ui/gifts.js).
   items: {
     cocoa: { name: "Hot Cocoa", rarity: "basic", farmWins: 60 },
     fury: { name: "Fury", rarity: "uncommon", ms: 30 * 60 * 1e3, dmgPct: 25 },
     luck: { name: "Lucky Charm", rarity: "uncommon", ms: 30 * 60 * 1e3, coinPct: 100 },
-    study: { name: "Study Lamp", rarity: "uncommon", ms: 30 * 60 * 1e3, xpPct: 100 }
+    study: { name: "Study Lamp", rarity: "uncommon", ms: 30 * 60 * 1e3, xpPct: 100 },
+    compass: { name: "Gift Compass", rarity: "event", relic: true }
   },
   // Fishing at the Lake (js/game/fishing.js). A cast hooks something from `pool` (in how many casts of a
   // hundred): a fish (its rarity by `fish`, then any fish of it), the water's material, a Forge Charm, a
@@ -3882,6 +3886,7 @@ function run2(s, op, ctx) {
       if (!ev) throw new Error("The event shop is closed.");
       const item = shopItem(ev, op.item);
       if (!item) throw new Error("The shop has no such thing.");
+      if (item.kind === "item" && T.items[item.item]?.relic && s.items[item.item] > 0) throw new Error("You have it already.");
       const rec = eventRec(s, ev, ctx.now);
       if (stockLeft(s, ev, item) <= 0) throw new Error(`You have bought all you may of that this ${ev.name.toLowerCase()}.`);
       const price = priceOf(ev, item, ctx.dateKey);
@@ -3915,6 +3920,7 @@ function run2(s, op, ctx) {
       const def = T.items[op.item];
       if (!def) throw new Error("There is no such thing.");
       if (!(s.items[op.item] > 0)) throw new Error(`You have no ${def.name}.`);
+      if (def.relic) throw new Error(`The ${def.name} is kept, not used up.`);
       let out = { item: op.item };
       if (def.ms) {
         const b = s.boosts[op.item];

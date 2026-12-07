@@ -128,6 +128,7 @@ export const T = {
                 { id: 'materials', kind: 'pack', pack: 'materials', price: 40 },
                 { id: 'candy_cane', kind: 'card', card: 'candy_cane', price: 25 },
                 { id: 'hat', kind: 'hat', hat: 'santa', price: 150, limit: 1 },
+                { id: 'compass', kind: 'item', item: 'compass', price: 250, limit: 1 },
                 { id: 'cocoa', kind: 'item', item: 'cocoa', price: 30 },
                 { id: 'fury', kind: 'item', item: 'fury', price: 40 },
                 { id: 'luck', kind: 'item', item: 'luck', price: 40 },
@@ -138,12 +139,15 @@ export const T = {
     // Things that are used up (js/game/event.js). `cocoa` gives a creature the XP of `farmWins` Farm wins
     // on the player's highest stage. A boost lasts `ms` from when it is used (used again: `ms` more), and
     // counts in every fight the player's cards have meanwhile, the Farm included: `dmgPct` more damage,
-    // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own).
+    // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own). A `relic` is not used up:
+    // it is kept for good, one at most, and does its work by itself (the Gift Compass points the way to
+    // the nearest gift, js/ui/gifts.js).
     items: {
         cocoa: { name: 'Hot Cocoa', rarity: 'basic', farmWins: 60 },
         fury: { name: 'Fury', rarity: 'uncommon', ms: 30 * 60 * 1000, dmgPct: 25 },
         luck: { name: 'Lucky Charm', rarity: 'uncommon', ms: 30 * 60 * 1000, coinPct: 100 },
         study: { name: 'Study Lamp', rarity: 'uncommon', ms: 30 * 60 * 1000, xpPct: 100 },
+        compass: { name: 'Gift Compass', rarity: 'event', relic: true },
     },
     // Fishing at the Lake (js/game/fishing.js). A cast hooks something from `pool` (in how many casts of a
     // hundred): a fish (its rarity by `fish`, then any fish of it), the water's material, a Forge Charm, a

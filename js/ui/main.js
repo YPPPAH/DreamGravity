@@ -19,6 +19,7 @@ import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
 import { autoFishing } from './autofish.js';
 import { createLakeFishing } from './lakefish.js';
+import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createGifts } from './gifts.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
@@ -227,12 +228,12 @@ function start(save, backend) {
         // (somebody who came through a door stands at that door, not where the others start)
         scene: { ...SCENES[sceneId], spawn: arrival(SCENES[sceneId], from) },
         // a place that is not built yet can be walked to, and says so; a door leads to another place to walk around in
-        onVisit: (id) => {
+        onVisit: (id, at) => {
             const p = SCENES[sceneId].places[id];
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
-            else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(); }      // (fishing is done on the pier, not in a menu)
+            else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
             else ui.go(id);
         },
         onGo: (x, y, run) => lobby.go(x, y, run),
@@ -263,6 +264,7 @@ function start(save, backend) {
             lakeLife.setHere(id === 'lake');
             gifts.setScene(id);
             world.setPlayers(lobby.players);
+            lakeFish.setOthers(lobby.players);
             outpost();
         }
         closePlace();
@@ -275,9 +277,13 @@ function start(save, backend) {
     let lobbyTries = 0;
     let lobbyRetry = 0;                       // a timer: the channel gave up and is asked again
     let build = null;
+    // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/lakefish.js);
+    // the others see the rod in their hands while they fish (`rod` in what the lobby says of the player)
+    ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) });
+    const lakeFish = createLakeFishing({ ui, store, world: () => world, onFish: () => lobby.refresh() });
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
-        me: () => ({ ...profileOf(store.save), pet: forest?.pet || null }),
+        me: () => ({ ...profileOf(store.save), pet: forest?.pet || null, rod: lakeFish.on ? rodOf(store.save).id : null }),
         at: [world.hero.x, world.hero.y],
         size: WORLD_SIZE,
         open: (handlers) => (backend.lobby ? backend.lobby(handlers) : null),
@@ -289,6 +295,7 @@ function start(save, backend) {
         onBuild: (n) => build?.hint(n),          // (presence may come before the watcher below is made)
         onChange() {
             world.setPlayers(lobby.players);
+            lakeFish.setOthers(lobby.players);
             const { state } = lobby.status;
             if (state === 'on') lobbyTries = 0;
             else if (state === 'off' && backend.lobby && !stopped && !lobbyRetry) {
@@ -305,9 +312,6 @@ function start(save, backend) {
     // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
     const forest = createForest({ ui, world: () => world, lobby });
     // a boss out in the Forest: told to the player wherever they are
-    // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/lakefish.js)
-    ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) });
-    const lakeFish = createLakeFishing({ ui, store, world: () => world });
     // the fish and the frog at the Lake, for the eye only
     const lakeLife = createLakeLife({ world: () => world });
     lakeLife.setHere(sceneId === 'lake');

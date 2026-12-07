@@ -6,7 +6,7 @@ winter event's four goods drawn as cards too.
 
     baits  Sweetcorn (basic), Worms (common), Shrimp (uncommon), Golden Lure (rare)
     rods   Wooden (common), Bamboo (uncommon), Carbon (rare), Golden (superior)
-    event  Hot Cocoa (basic), Fury, Lucky Charm, Study Lamp (uncommon)
+    event  Hot Cocoa (basic), Fury, Lucky Charm, Study Lamp (uncommon); the Gift Compass (event, a relic)
 
 The colours follow the rods at the pier's end (lake.py, RODS) and the bait icons (icons.py, bait-*).
 Drawn like the equipment cards (items.py): Sprites shaded from the upper left and outlined, on a backdrop.
@@ -947,9 +947,59 @@ def study():
     return s
 
 
+def compass():
+    """The Gift Compass: a brass compass open in the snow at night, its needle on a present lying off to the right."""
+    s = Img(48, 36)
+    s.bands([(0, '#0c1430'), (9, '#122044'), (18, '#183056')])                                             # a winter night
+    for x, y in ((4, 3), (13, 6), (30, 2), (44, 5), (38, 11), (7, 12), (19, 1)):
+        s.put(x, y, '#cfe6ff')
+    for x in range(48):                                                                                   # snow, in soft drifts
+        top = 26 + round(1.6 * math.sin(x * .27) + math.sin(x * .61 + 1))
+        for y in range(top, 36):
+            s.put(x, y, '#eef6ff' if y == top else blend('#dce8f6', '#b8c8e0', (y - top) / 10))
+    # the present it points at
+    g = layer()
+    g.blob([[(37, 21), (45, 21), (45, 28), (37, 28)]], '#d8262e', '#ff6a6a', '#8a1a20')
+    g.blob([[(40.4, 21), (41.6, 21), (41.6, 28), (40.4, 28)]], *GOLD)
+    g.blob([[(37, 23.6), (45, 23.6), (45, 24.6), (37, 24.6)]], *GOLD)
+    g.blob([E(39.6, 19.6, 1.5, 1.1), E(42.4, 19.6, 1.5, 1.1)], *GOLD)
+    g.outline(OUT)
+    g.onto(s)
+    # the compass: a brass case, its lid hinged open behind, a cream face with a red-and-white needle
+    B = ('#c8962a', '#f0d070', '#7a5418')
+    lid = layer()
+    lid.blob([E(20, 7.5, 9.5, 5)], *B)
+    lid.blob([E(20, 7.5, 7.6, 3.6)], '#2a3a5a', '#3a4e74', '#1a2440')                                     # the lid's inside, a little mirror
+    lid.outline(OUT)
+    lid.onto(s)
+    c = layer()
+    c.blob([E(20, 21, 11, 9.6)], *B, hd=1, ld=2)
+    c.blob([E(20, 20.6, 8.6, 7.4)], '#f4ead0', '#fffaf0', '#d8c8a8')
+    c.outline(OUT)
+    c.onto(s)
+    cx, cy = 20, 20.6
+    for (dx, dy) in ((0, -6.4), (0, 6.4), (-7.4, 0), (7.4, 0)):                                            # its four marks
+        s.put(round(cx + dx), round(cy + dy), '#5a4636')
+    a = math.atan2(24.5 - cy, 41 - cx)                                                                     # (to the present)
+    ux, uy = math.cos(a), math.sin(a)
+    nx, ny = -uy, ux
+    n = layer()
+    n.blob([[(cx + ux * 7.6, cy + uy * 7.6), (cx + nx * 2.4, cy + ny * 2.4), (cx - nx * 2.4, cy - ny * 2.4)]], '#d8262e', '#ff6a6a', '#8a1a20')
+    n.blob([[(cx - ux * 6.4, cy - uy * 6.4), (cx + nx * 2.2, cy + ny * 2.2), (cx - nx * 2.2, cy - ny * 2.2)]], '#7a8aa4', '#c8d4e8', '#4a566e')
+    n.outline(OUT)
+    n.onto(s)
+    s.disc(cx, cy, 1, '#7a5418')
+    s.put(round(cx), round(cy), '#f0d070')
+    sparkle(s, 44, 15, hx('#ffffff'), hx('#ffd24a'))
+    sparkle(s, 6, 20, hx('#fff6c8'), hx('#ffd24a'))
+    for x, y in ((34, 18), (46, 26), (31, 9)):
+        s.put(x, y, '#ffe08a')
+    return s
+
+
 CARDS = {'gear-worms': worms, 'gear-corn': corn, 'gear-shrimp': shrimp, 'gear-lure': lure,
          'gear-wooden': wooden, 'gear-bamboo': bamboo, 'gear-carbon': carbon, 'gear-golden': golden,
-         'gear-cocoa': cocoa, 'gear-fury': fury, 'gear-luck': luck, 'gear-study': study}
+         'gear-cocoa': cocoa, 'gear-fury': fury, 'gear-luck': luck, 'gear-study': study, 'gear-compass': compass}
 
 
 def main():

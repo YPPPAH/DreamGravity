@@ -5,11 +5,17 @@
 // is the same everywhere (giftAt); the server only keeps how often each slot was taken and when
 // (`giftLook`). That is asked when the player comes into a place and every little while after; between,
 // a gift taken here (by this player, or seen taken by another) is simply taken off until it is due back.
+//
+// A player who holds the Gift Compass (a relic of the Event Shop, T.items.compass) has a gold arrow on the
+// ground round their feet, pointing to the nearest gift lying here; it goes when there is none, or when
+// they stand at it.
 import { eventAt, giftStanding, giftAt, slotsOf, GIFT_SCENES } from '../game/event.js';
 import { h, icon, num } from './dom.js';
 import { now } from './platform.js';
 
 const LOOK_MS = 30 * 1000;              // how often the shared slots are asked again while the player is in a place with gifts
+const NEEDLE_R = [16, 8];               // the compass arrow's way round the hero's feet (wide, and flatter, being on the ground)
+const NEEDLE_NEAR = 12;                 // nearer the gift than this, the arrow goes
 
 /**
  * @param {object} o
@@ -25,6 +31,9 @@ export function createGifts({ ui, world, lobby }) {
     let lookTimer = 0;
     let dueTimer = 0;
     let taking = false;
+    let lying = [];                      // the gifts on the map now, [{ x, y }]: what the compass points to
+    let needle = null;
+    let steerRaf = 0;
 
     /** The gifts lying here now, on the map; and a wake-up for when the next one is due back. */
     function draw() {
@@ -38,9 +47,34 @@ export function createGifts({ ui, world, lobby }) {
             if (!g) { next = Math.min(next, recs[slot].back); continue; }
             list.push({ key: `${slot}.${g.gen}`, x: g.at[0], y: g.at[1], look: g.look });
         }
-        world().setGifts(looked ? list : [], tap);
+        lying = looked ? list : [];
+        world().setGifts(lying, tap);
         clearTimeout(dueTimer);
         if (next < Infinity) dueTimer = setTimeout(draw, Math.min(next - t + 50, 2 ** 30));
+    }
+
+    /** The compass arrow, each frame: round the hero, to the nearest gift (when the player holds the compass). */
+    function steer() {
+        steerRaf = requestAnimationFrame(steer);
+        const w = world();
+        const me = w.hero;
+        let best = null, far = Infinity;
+        if (store.save?.items?.compass > 0) {
+            for (const g of lying) {
+                const d = Math.hypot(g.x - me.x, g.y - me.y);
+                if (d < far) { far = d; best = g; }
+            }
+        }
+        if (!best || far < NEEDLE_NEAR) { if (needle) needle.style.display = 'none'; return; }
+        if (!needle?.isConnected) {
+            needle = h('span', { class: 'gift-needle', 'aria-hidden': 'true' }, h('span', { class: 'gift-needle-arrow' }));
+            w.pin([me.x, me.y], needle);
+        }
+        needle.style.display = '';
+        const a = Math.atan2(best.y - me.y, best.x - me.x);
+        needle.style.setProperty('--x', (me.x + Math.cos(a) * NEEDLE_R[0]).toFixed(1));
+        needle.style.setProperty('--y', (me.y + 1 + Math.sin(a) * NEEDLE_R[1]).toFixed(1));
+        needle.firstChild.style.transform = `rotate(${a.toFixed(3)}rad)`;
     }
 
     /** Asks the server where things stand. */
@@ -106,7 +140,12 @@ export function createGifts({ ui, world, lobby }) {
             clearTimeout(dueTimer);
             recs = {};
             looked = false;
+            lying = [];
+            cancelAnimationFrame(steerRaf);
+            needle?.remove();
+            needle = null;
             scene = eventAt(now()) && GIFT_SCENES.includes(id) ? id : null;
+            if (scene) steerRaf = requestAnimationFrame(steer);
             draw();
             look();
         },
