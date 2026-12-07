@@ -22,6 +22,7 @@ import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
+import { mailScreen } from './screens/mail.js';
 import { masteryLevel, FISH_IDS } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
@@ -49,6 +50,7 @@ export const PLACES = {
     tackle: { title: 'Fishing mastery', screen: fishMasteryScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
+    mail: { title: 'Mailbox', screen: mailScreen },
     settings: { title: 'Settings', screen: settingsScreen },
 };
 
@@ -87,7 +89,7 @@ export function worldInfo(save) {
         // the signpost: the time until the first expedition is back, then an exclamation mark; nothing while nobody is out
         trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out', plate: back ? { mark: 'alert' } : soonest ? { text: timeLeft(soonest - now()) } : null },
         forge: { status: canCraft(save) ? 'Something can be made' : 'Nothing to make yet' },
-        mail: SOON,
+        mail: unreadMail(save) ? { status: `${unreadMail(save)} new`, plate: { mark: 'alert' } } : { status: 'No new mail' },
         // "12 games won in stage 3" while it runs (the count starts again when the stage is changed)
         farm: { status: save.farm.on ? `${num(save.farm.wins)} ${save.farm.wins === 1 ? 'game' : 'games'} won in stage ${num(save.farm.stage)}` : 'Stopped', plate: { mark: save.farm.on ? 'fight' : 'sleep' } },
         map: { status: 'World map' },
@@ -118,15 +120,22 @@ export function worldInfo(save) {
  * The next thing worth doing, in one line, or null. It stands in for a tutorial. `scene` is where the
  * player is; `boss`: in the Forest, whether its boss stands there now (not beaten yet).
  */
+/** How many letters wait in the mailbox, not read yet. */
+const unreadMail = (save) => (save.letters || []).filter((l) => !l.read).length;
+
 export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
     if (scene === 'library') return null;
     if (scene === 'forest') {
         if (!buddyOf(save, awayUids(save))) return 'Pick the creature you bring at the Camp.';
         return boss ? 'The boss is on the old stones in the middle. Tap it to join the fight.' : 'Tap a creature to fight it.';
     }
-    if (scene !== 'outpost') return adventWaiting(save, dateKey()).length ? 'A present of the advent calendar is waiting under the tree.' : null;
+    if (scene !== 'outpost') {
+        if (unreadMail(save)) return 'Mail came. The mailbox is in the Outpost.';
+        return adventWaiting(save, dateKey()).length ? 'A present of the advent calendar is waiting under the tree.' : null;
+    }
     if (!Object.keys(save.cards).length) return packsHeld(save) ? 'Your first pack is in the chest. Tap the chest.' : 'The shop sells packs of creatures.';
     if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest.';
+    if (unreadMail(save)) return 'Mail came. Tap the mailbox.';
     if (packsHeld(save)) return 'A pack is waiting in the chest.';
     if (!save.progress.cleared) return 'The cave is where you fight. Stage 1 is waiting.';
     if (backNow(save)) return 'An expedition is back. Collect it at the signpost.';

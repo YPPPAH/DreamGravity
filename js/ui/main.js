@@ -382,35 +382,6 @@ function start(save, backend) {
         }));
     }
 
-    /** Letters not read yet (what an event's currency became at its end): shown once, one sheet for all. */
-    let lettersOpen = false;
-    function showLetters() {
-        const unread = (store.save.letters || []).filter((l) => !l.read);
-        if (!unread.length || lettersOpen || ui.busy || store.save.battle) return;
-        lettersOpen = true;
-        const close = ui.modal(h('div', { class: 'away letter' },
-            h('h2', { class: 'head' }, 'A letter for you'),
-            ...unread.map((l) => (l.kind === 'eventEnd'
-                ? h('div', { class: 'letter-line' },
-                    h('p', { class: 'plain' }, `The ${(T.event[l.event.split('-')[0]]?.name || 'last').toLowerCase()} event is over. Your ${T.event[l.event.split('-')[0]]?.currency.toLowerCase() || 'event currency'} became coins:`),
-                    h('p', { class: 'reward' }, icon('flake', ''), ` ${num(l.flakes)}`, h('span', { class: 'letter-to' }, 'x', num(T.event[l.event.split('-')[0]]?.coinsPer ?? 0), ' ='), icon('coin', 'Coins'), ` +${num(l.coins)}`))
-                : l.kind === 'bossWon'
-                    // a boss fight won while the player was away (server/play.js payBoss): what it gave
-                    ? h('div', { class: 'letter-line' },
-                        h('p', { class: 'plain' }, `Your party beat the ${CARDS[l.boss]?.name || 'boss'} in the Forest. Your share:`),
-                        h('p', { class: 'reward' }, packImg(l.pack, 'loot-pack'), ' ', icon('coin', 'Coins'), ` +${num(l.coins)}`,
-                            l.flakes ? [' ', icon('flake', ''), ` +${num(l.flakes)}`] : null,
-                            ...(l.cards || []).filter((id) => CARDS[id]).map((id) => pix(`assets/art/${id}.png`, CARDS[id].name, 'loot-art'))))
-                : l.kind === 'boardWon'
-                    // first on a tab of the fishing leaderboard when the day changed (server/play.js): its prize
-                    ? h('div', { class: 'letter-line' },
-                        h('p', { class: 'plain' }, `#1 on the fishing leaderboard (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
-                        h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('coin', 'Coins'), ` +${num(l.coins)}`))
-                    : null)),
-            button('Thanks', () => close(), { cls: 'btn--go' })),
-        { cls: 'sheet--small', onClose: () => { lettersOpen = false; store.dispatch({ type: 'readLetters' }); } });
-    }
-
     /** Brings the world in step with the game: name plates, the hint, the training ring, and whether it listens. */
     /** A place opened for the first time: its sparkle goes (only places that stand somewhere have one). */
     function firstVisit(id) {
@@ -428,6 +399,9 @@ function start(save, backend) {
     }
 
     function outpost() {
+        // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
+        const mail = SCENES[sceneId].places.mail;
+        if (mail) world.setSprite('mail', (store.save.letters || []).some((l) => !l.read) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.update(placesNow());
         lakeFish.refresh();
         world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
@@ -565,7 +539,6 @@ function start(save, backend) {
             forest.tick();
         }
         showAway();
-        showLetters();
         if (seconds % 15 === 0) header();             // (the boosts' minutes)
         checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
@@ -636,7 +609,6 @@ function start(save, backend) {
             else if (changed && !ui.busy) redraw();
             outpost();
             showAway();
-            showLetters();
             return;
         }
         if (op.type !== 'dismissAway' && op.type !== 'battleAction' && !ui.busy) render();

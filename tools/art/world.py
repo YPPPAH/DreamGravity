@@ -441,23 +441,51 @@ def lectern():
     return outline(im)
 
 
-def mailbox():
-    """A letter box on a post, its flag up."""
-    im = Img(18, 26)
+MAIL_FRAMES, MAIL_W = 4, 22
+
+
+def mailbox(state='shut'):
+    """A letter box on a post, as a strip of MAIL_FRAMES frames. 'shut': nothing in it, its flag down (it
+    stands still). 'full': letters came: its door hangs open, envelopes stuffed in it bob up one by one and
+    the flag, up, waves. 'open': being read: the door open, one letter left in it, the flag down."""
+    im = Img(MAIL_W * MAIL_FRAMES, 28)
     blue, blue_l, blue_d = '#3f6fb8', '#6f9be0', '#274a82'
-    paint(im, rect(7, 13, 9, 23), WOOD)                                      # the post
-    paint(im, rect(7, 13, 7, 23), WOOD_L)
-    paint(im, rect(9, 13, 9, 23), WOOD_D)
-    paint(im, rect(5, 24, 11, 24), WOOD_D)
-    box = rect(2, 5, 13, 12) | rect(3, 3, 12, 4) | rect(4, 2, 11, 2)         # a round-topped box
-    shade(im, box, blue, blue_l, blue_d)
-    paint(im, rect(2, 12, 13, 12), blue_d)
-    paint(im, rect(4, 7, 11, 7), '#16213a')                                  # the slot
-    paint(im, rect(4, 8, 11, 8), blue_l)
-    paint(im, rect(5, 6, 9, 6), '#fff4d6')                                   # a letter sticking out of it
-    paint(im, rect(14, 3, 14, 9), STEEL_L)                                   # the flag, up
-    paint(im, rect(15, 3, 16, 5), '#e0402a')
-    paint(im, {(15, 3), (16, 3)}, '#ff8a6a')
+    paper, paper_d, seal = '#fff4d6', '#d8c8a0', '#e0402a'
+    for i in range(MAIL_FRAMES):
+        o = i * MAIL_W
+        paint(im, rect(o + 9, 15, o + 11, 25), WOOD)                         # the post
+        paint(im, rect(o + 9, 15, o + 9, 25), WOOD_L)
+        paint(im, rect(o + 11, 15, o + 11, 25), WOOD_D)
+        paint(im, rect(o + 7, 26, o + 13, 26), WOOD_D)
+        box = rect(o + 4, 7, o + 15, 14) | rect(o + 5, 5, o + 14, 6) | rect(o + 6, 4, o + 13, 4)     # round-topped
+        shade(im, box, blue, blue_l, blue_d)
+        paint(im, rect(o + 4, 14, o + 15, 14), blue_d)
+        if state == 'shut':
+            paint(im, rect(o + 6, 9, o + 13, 9), '#16213a')                  # the slot
+            paint(im, rect(o + 6, 10, o + 13, 10), blue_l)
+        else:
+            paint(im, rect(o + 5, 8, o + 14, 13), '#16213a')                 # its inside, the door down in front
+            paint(im, rect(o + 4, 15, o + 15, 17), blue)
+            paint(im, rect(o + 4, 15, o + 15, 15), blue_l)
+            paint(im, rect(o + 4, 17, o + 15, 17), blue_d)
+        if state == 'full':
+            # three envelopes stuffed in, sticking up out of it: each in turn bobs up a pixel
+            for k, (x, y) in enumerate(((3, 6), (8, 3), (11, 7))):     # (back to front, each over the last)
+                y -= 1 if (i + 3 - k) % MAIL_FRAMES == 0 else 0
+                paint(im, rect(o + x, y, o + x + 6, y + 5), '#8a6a4a')           # its edge
+                paint(im, rect(o + x + 1, y + 1, o + x + 5, y + 4), paper)
+                paint(im, {(o + x + 1, y + 1), (o + x + 2, y + 2), (o + x + 3, y + 3), (o + x + 4, y + 2), (o + x + 5, y + 1)}, paper_d)
+                im.put(o + x + 3, y + 3, seal)
+            paint(im, rect(o + 16, 2, o + 16, 11), STEEL_L)                  # the flag, up, waving
+            wave = rect(o + 17, 2, o + 19, 4) if i % 2 == 0 else rect(o + 17, 3, o + 19, 4) | {(o + 19, 2)}
+            paint(im, wave, '#e0402a')
+            im.put(o + 17, 2 if i % 2 == 0 else 3, '#ff8a6a')
+        else:
+            if state == 'open':
+                paint(im, rect(o + 7, 10, o + 12, 13), paper)                # one letter left in it
+                paint(im, {(o + 7, 10), (o + 8, 11), (o + 9, 12), (o + 10, 12), (o + 11, 11), (o + 12, 10)}, paper_d)
+            paint(im, rect(o + 16, 9, o + 16, 13), STEEL_L)                  # the flag, down
+            paint(im, rect(o + 17, 11, o + 19, 13), '#e0402a')
     return outline(im)
 
 
@@ -982,17 +1010,19 @@ PLACES = (
     ('trips', 'Trips', 'signpost', (97, 79), (105, 112), 'up'),
     ('shop', 'Shop', 'cottage', (132, 30), (147, 96), 'up'),
     ('forge', 'Forge', 'forge', (146, 110), (160, 150), 'up'),
-    ('mail', 'Mailbox', 'mailbox', (63, 108), (72, 142), 'up'),
+    ('mail', 'Mailbox', 'mailbox', (61, 106), (72, 142), 'up'),
     ('farm', 'Farm', 'ring', (RING[0] - 40, RING[1] - 35), (97, 222), 'up'),
     ('chest', 'Chest', 'chest', (150, 184), (164, 219), 'up'),
     ('map', 'Campfire', 'campfire', (HUB[0] - 8, HUB[1] - 16), (135, 134), 'left'),     # stood at from beside it, so the fire stays in view
 )
-SOON = {'mail'}             # drawn, and it can be walked to, but it opens nothing yet
+SOON = set()                # drawn, and it can be walked to, but it opens nothing yet
 LABEL_X = {'shop': 147}    # a name plate sits over the middle of its picture unless said here
 # A place with a dark opening that words can be written in: the middle of that opening, counted from
 # the picture's top left corner. The cave's next stage stands there, in the black of its mouth.
 INSIDE = {'cave': (19.5, 18.5)}
-STRIPS = {'campfire': (4, 140)}        # a place whose picture moves: its frames side by side, each shown this long (ms)
+STRIPS = {'campfire': (4, 140), 'mailbox': (MAIL_FRAMES, 240)}        # a place whose picture moves: its frames side by side, each shown this long (ms)
+# a strip place's other pictures, of the same frames: shown while its menu is open ('open'), and others the page swaps in ('alt')
+STRIP_MORE = {'mailbox': {'open': 'mailbox-open', 'alt': {'mailbox-full': lambda: mailbox('full')}, 'open_img': lambda: mailbox('open')}}
 # Three against three is a heap in a ring this size, so the game shows one of the squad sparring with
 # one of the stage, and changes the pair every few seconds.
 FARM = {
@@ -1018,13 +1048,16 @@ MEADOW = ((46, 74), (202, 74), (207, 100), (206, 126), (214, 146), (221, 168), (
 
 def scene():
     """Everything that stands in the clearing. Returns (places, props): each entry has its trimmed picture."""
-    pictures = {'cave': cave(), 'signpost': signpost(), 'cottage': cottage(), 'forge': forge(), 'mailbox': mailbox(), 'ring': ring(), 'campfire': campfire()}
+    pictures = {'cave': cave(), 'signpost': signpost(), 'cottage': cottage(), 'forge': forge(), 'mailbox': mailbox('shut'), 'ring': ring(), 'campfire': campfire()}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
         if sprite in STRIPS:                        # a strip keeps its canvas: every frame is the same box
             frames, ms = STRIPS[sprite]
             img = pictures[sprite]
             places[pid] = {'name': name, 'sprite': sprite, 'img': img, 'at': at, 'frames': frames, 'ms': ms}
+            more = STRIP_MORE.get(sprite)
+            if more:
+                places[pid].update(open=more['open'], open_img=more['open_img'](), alt={k: f() for k, f in more['alt'].items()})
         elif sprite == 'chest':                     # shut and open share one box, so one can stand in for the other
             img, at2 = fit(chest(True), at)
             dx, dy = at2[0] - at[0], at2[1] - at[1]
@@ -1571,6 +1604,8 @@ def winter_scene(places, props, ground, front, tile):
             q.update(sprite=f"{p['sprite']}-winter", img=roof_snow(img) if p['sprite'] == 'cottage' else img)
             if 'open' in p:
                 q.update(open=f"{p['open']}-winter", open_img=winter.snowy(p['open_img']))
+            if 'alt' in p:
+                q['alt'] = {f'{k}-winter': winter.snowy(v) for k, v in p['alt'].items()}
         wplaces[pid] = q
     wprops = []
     for p in props:
@@ -1678,6 +1713,8 @@ def build(root, sheets, arts, subjects):
         things[p['sprite']] = save(p['img'], 'world', f'{p["sprite"]}.png')
         if 'open' in p:
             things[p['open']] = save(p['open_img'], 'world', f'{p["open"]}.png')
+        for k, v in p.get('alt', {}).items():
+            things[k] = save(v, 'world', f'{k}.png')
     straw = things['dummy'] = save(dummy(), 'world', 'dummy.png')
     for p in props:
         things[p['sprite']] = save(p['img'], 'world', f'{p["sprite"]}.png')
@@ -1732,6 +1769,8 @@ def build(root, sheets, arts, subjects):
             things[p['sprite']] = save(p['img'], 'world', f'{p["sprite"]}.png')
         if 'open' in p and p['open'] not in things:
             things[p['open']] = save(p['open_img'], 'world', f'{p["open"]}.png')
+        for k, v in p.get('alt', {}).items():
+            things[k] = save(v, 'world', f'{k}.png')
     cold = {'ground': 'ground-winter', 'front': 'front-winter', 'tile': 'canopy-winter',
             'places': {pid: dict(data['places'][pid], sprite=p['sprite'], **({'open': p['open']} if 'open' in p else {})) for pid, p in wplaces.items()},
             'props': []}

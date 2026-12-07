@@ -51,8 +51,8 @@ test('the outpost: every place is inside the core and can be walked to', () => {
     assert.equal(grid.openAt(...O.spawn), true, 'the character starts on open ground');
     const [x0, y0, x1, y1] = O.core;
     assert.deepEqual(Object.keys(O.places).sort(), ['cave', 'chest', 'farm', 'forge', 'mail', 'map', 'shop', 'trips']);
-    // the index went to the Library: a mailbox stands where it was, and opens nothing yet
-    assert.deepEqual([O.places.mail.name, O.places.mail.sprite, O.places.mail.soon], ['Mailbox', 'mailbox', true]);
+    // the index went to the Library: a mailbox stands where it was, open; its pictures are strips of the same frames
+    assert.deepEqual([O.places.mail.name, O.places.mail.sprite, O.places.mail.soon, O.places.mail.open, O.places.mail.frames], ['Mailbox', 'mailbox', undefined, 'mailbox-open', 4]);
     const spots = [];
     for (const [id, p] of Object.entries(O.places)) {
         assert.ok(p.name && p.sprite && ['up', 'down', 'left', 'right'].includes(p.face), id);

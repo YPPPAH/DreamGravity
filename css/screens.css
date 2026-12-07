@@ -578,9 +578,6 @@ button.unit { cursor: default; }
 .mr-pack { --u: 3px; position: relative; flex: none; display: grid; justify-items: center; align-content: start; gap: 6px; width: calc(56 * var(--u)); scroll-snap-align: start; }
 .mr-pack .pack-img { width: calc(46 * var(--u)); height: calc(60 * var(--u)); margin-top: calc(4 * var(--u)); }
 .mr-pack .held-n { left: auto; right: 4px; top: 0; }
-.mr-coins { flex: none; display: grid; justify-items: center; align-content: center; gap: 6px; width: calc(56 * 3px); font: 800 20px/1 var(--read); color: var(--gold); }
-.mr-coins .ico { height: 40px; }
-@media (min-width: 720px) { .mr-pack, .mr-coins { --u: 3px; } }
 /* the fishing leaderboard: tabs, the daily prize for the first, the rows (gold, silver, bronze), the player's own */
 .fishboard { display: grid; gap: 10px; }
 .fb-prize { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 10px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); font: 700 14px/1 var(--read); }
@@ -641,3 +638,25 @@ button.unit { cursor: default; }
 }
 .placepanel[data-place="tackle"] .placehead-title { text-shadow: 2px 2px 0 #1c3a18; }
 .placepanel[data-place="tackle"] .place-close { background: #1c3a18; }
+/* every mastery level's row of cards the same height, all of them on one line (three fit a phone, no sliding
+   sideways); a pack stands in a card's box; a level of coins only is just its line */
+.mr-row .fish-cards { --u: 2px; flex-wrap: nowrap; overflow: visible; gap: 5px; padding: 4px 2px 8px; height: calc(78 * var(--u) + 16px); align-items: flex-start; }
+.mr-row .fish-cards > .card { --u: 2px; --f-big: 13px; --f-name: 9px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; }
+@media (min-width: 720px) {
+    .mr-row .fish-cards { --u: 3px; }
+    .mr-row .fish-cards > .card { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; }
+}
+.mr-row .mr-pack { --u: inherit; height: calc(78 * var(--u)); align-content: center; }
+.mr-row .mr-pack .pack-img { margin-top: 0; }
+.mr-row .mr-pack .held-name { font-size: 12px; }
+.mr-row.is-coins { margin-bottom: 0; }
+.mr-coins .ico { height: 18px; }
+/* the Mailbox: its letters, newest first; a new one marked */
+.mail { display: grid; gap: 10px; }
+.mail-letter { display: grid; gap: 6px; }
+.mail-letter.is-new { box-shadow: 0 0 0 2px var(--gold); }
+.mail-top { display: flex; align-items: center; gap: 8px; }
+.mail-new { padding: 2px 6px; background: var(--gold); color: #1a1020; font: 800 12px/1 var(--read); text-transform: uppercase; }
+.mail-when { margin-left: auto; font: 600 13px/1 var(--read); color: var(--soft); }
+.mail-none { text-align: center; }
+.mail .reward { font-family: var(--read); font-weight: 800; }

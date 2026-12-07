@@ -197,11 +197,11 @@ async function walk(name) {
     await leave();
     await shot('world');
     check(/cave/i.test(await page.locator('.world-hint').innerText()), 'with a squad, the hint should point to the cave');
-    // over the places: only the cave's next stage, the Farm's mark (stopped: z's) and the plate of the mailbox, which is not open yet. No other words
+    // over the places: only the cave's next stage and the Farm's mark (stopped: z's). No other words
     const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.replace(/\s+/g, ' ').trim().toLowerCase()}:${el.dataset.mark}`));
     const mouth = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const c = r(document.querySelector('.place[data-place="cave"]')); const el = document.querySelector('.place-label[data-place="cave"]'); const t = r(el); return { in: t.left >= c.left + c.width * 0.18 && t.right <= c.right - c.width * 0.15 && t.top >= c.top + c.height * 0.3 && t.bottom <= c.bottom - c.height * 0.15, bg: getComputedStyle(el).backgroundColor, t: [t.left - c.left, t.top - c.top, t.width, t.height].map(Math.round), c: [c.width, c.height].map(Math.round) }; });
     check(mouth.in && mouth.bg === 'rgba(0, 0, 0, 0)', `the cave's stage should stand in the black of its mouth, with no plate behind it (${JSON.stringify(mouth)})`);
-    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:level 15: | mail:mailbox coming soon:', `only the cave (its stage), the Farm (asleep), the Forge (its level) and the mailbox (coming soon) should have something over them (${floating.join(' | ')})`);
+    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:level 15:', `only the cave (its stage), the Farm (asleep) and the Forge (its level) should have something over them (${floating.join(' | ')})`);
     check(/mark-sleep\.png$/.test(await page.locator('.place-label[data-place="farm"] img').getAttribute('src')), 'a stopped Farm should show z\'s');
     check(/Daily Hunt is open/.test(await page.locator('.place[data-place="cave"]').getAttribute('aria-label')) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), 'what a place holds should still be said to a screen reader');
     const steps = await page.evaluate(() => history.length);
@@ -222,12 +222,26 @@ async function walk(name) {
     await leave();
     check(await page.evaluate(() => history.length) <= steps + 1, 'visiting places should not pile up steps in the browser\'s history');
 
-    // ---- where the index stood: a mailbox, which opens nothing yet
+    // ---- the mailbox: shut and empty; a letter comes: stuffed with envelopes, a hint, then opened and read
     check(await page.locator('.place[data-place="book"]').count() === 0 && await page.locator('.place[data-place="mail"]').count() === 1, 'the outpost should have a mailbox where the index stood');
+    const mailPic = () => page.evaluate(() => document.querySelector('.place[data-place="mail"] img')?.getAttribute('src') || '');
+    check(/mailbox(-winter)?\.png$/.test(await mailPic()), `an empty mailbox should stand shut (${await mailPic()})`);
+    await page.evaluate(() => {
+        const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        cloud.db.saves[cloud.user.id].data.letters = [{ at: Date.now(), kind: 'boardWon', board: 'most', day: '2026-12-07', packs: { mutated_advanced: 1 }, coins: 1000, read: false }];
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+    });
+    await dg('__dg.store.sync()');
+    await page.waitForFunction(() => /mailbox-full/.test(document.querySelector('.place[data-place="mail"] img')?.getAttribute('src') || ''), null, { timeout: 4000 }).catch(() => {});
+    check(/mailbox-full/.test(await mailPic()), `a letter waiting should stuff the mailbox with envelopes (${await mailPic()})`);
+    await shot('mail-full');
     await page.locator('.place[data-place="mail"]').click();
-    await page.getByText('Mailbox: coming soon.').waitFor({ timeout: 6000 }).catch(() => check(false, 'the mailbox should say it is not open yet'));
-    check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
-    await toastGone().catch(() => {});
+    await page.waitForSelector('.placepanel[data-place="mail"] .mail-letter', { timeout: 6000 }).catch(() => {});
+    check(await page.locator('.mail-letter.is-new').count() === 1 && /mailbox-open/.test(await mailPic()), 'the mailbox should open on its letter, marked new, and stand open');
+    await shot('mail');
+    await leave();
+    await page.waitForFunction(() => !/mailbox-(full|open)/.test(document.querySelector('.place[data-place="mail"] img')?.getAttribute('src') || ''), null, { timeout: 4000 }).catch(() => {});
+    check(await dg('__dg.store.save.letters.filter((l) => !l.read).length') === 0 && !/mailbox-(full|open)/.test(await mailPic()), 'once read, the letter is kept and the mailbox shut again');
 
     // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
     await menu('book');

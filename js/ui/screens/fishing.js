@@ -161,18 +161,20 @@ function masteryThings(lv) {
     for (const [id, n] of Object.entries(r.cards || {})) out.push(designEl(CARDS[id], { note: n > 1 ? `x${n}` : '' }));
     for (const [id, rod] of Object.entries(F.rods)) if (rod.mastery === lv) out.push(gearEl({ id, name: rod.name, rarity: rod.rarity, lines: ['Rod', `Rare fish x${rod.rare}`] }));
     for (const [id, b] of Object.entries(F.bait)) if ((b.mastery || 1) === lv) out.push(gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`] }));
-    if (r.coins) out.push(h('div', { class: 'mr-coins' }, icon('coin', 'Coins'), num(r.coins)));
     return out;
 }
 
-/** A level's row: its tag (and a tick once reached) over the cards it brings. */
+/** A level's row: its tag, its coins (beside it) and a tick once reached, over the cards it brings (a level of coins only is one line). */
 function masteryRow(lv, level, label = '') {
     const got = lv <= level;
-    return h('div', { class: `fish-row mr-row ${got ? 'is-got' : ''}`.trim(), data: { level: lv } },
+    const coins = T.fishing.track[lv]?.coins;
+    const things = masteryThings(lv);
+    return h('div', { class: `fish-row mr-row ${got ? 'is-got' : ''} ${things.length ? '' : 'is-coins'}`.trim(), data: { level: lv } },
         h('div', { class: 'fish-row-head' },
             h('span', { class: 'odds-tag fish-row-tag mr-tag' }, label ? `${label}: Mastery ${lv}` : `Mastery ${lv}`),
+            coins ? h('span', { class: 'fish-set mr-coins' }, icon('coin', 'Coins'), ` ${num(coins)}`) : null,
             got ? h('b', { class: 'fish-set-tick' }, '✓') : null),
-        h('div', { class: 'fish-cards' }, masteryThings(lv)));
+        things.length ? h('div', { class: 'fish-cards' }, things) : null);
 }
 
 // ---------------------------------------------------------------- the fishing leaderboard

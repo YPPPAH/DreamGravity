@@ -108,6 +108,7 @@ test('mastery: levels up to 50 from catch XP; the track gives its rewards once, 
     assert.deepEqual(trackBetween(4, 5).map((r) => r.level), [5]);
     assert.deepEqual(trackBetween(5, 9), []);
     assert.equal(trackBetween(0, 50).length, Object.keys(T.fishing.track).length);
+    for (let lv = 25; lv <= 50; lv++) assert.ok(T.fishing.track[lv], `mastery ${lv} gives something`);
     // landing the catch that reaches level 5 gives a Starter Pack
     let s = angler();
     let need = 0;
