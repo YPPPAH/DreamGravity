@@ -96,58 +96,84 @@ def tide_pearl():
     for y in range(36):                                                                                  # dark, deep lake water
         for x in range(48):
             s.p[y][x] = scenes.blend(s.p[y][x], '#0b1838', .55 if y < 31 else .3)
-    scenes.halo(s, 24, 17, 17, '#1f4a80')                                                                # the pearl's glow in the water
-    scenes.halo(s, 24, 17, 12, '#2f6aa8')
-    scenes.shadow(s, 24, 32, 17, '#6f6448')
+    scenes.halo(s, 24, 18, 18, '#1f4a80')                                                                # the pearl's glow in the water
+    scenes.halo(s, 24, 20, 11, '#2f6aa8')
+    scenes.shadow(s, 24, 33, 17, '#6f6448')
 
     SHO = ('#7a6ab0', '#b0a0e0', '#3f3478')                                                              # outside of the shell
-    NAC = ('#ead8ee', '#fff6fc', '#b49ccc')                                                              # the nacre inside
+    HX, HY = 24, 27                                                                                      # the hinge
 
-    def fan(rx, ry, cy, up=True, k=.07):
+    def fan(rx, ry, a0, a1, up=True, bumps=0.0):
         pts = []
-        for i in range(61):
-            a = math.pi * i / 60
-            f = 1 - k * abs(math.sin(a * 9))
-            pts.append((24 + rx * f * math.cos(a), cy + (-1 if up else 1) * ry * f * math.sin(a)))
+        for i in range(81):
+            a = a0 + (a1 - a0) * i / 80
+            f = 1 + bumps * math.cos(a * 26)                                                             # the scalloped edge, one bump a rib
+            pts.append((HX + rx * f * math.cos(a), HY + (-1 if up else 1) * ry * f * math.sin(a)))
+        pts.append((HX, HY))
         return pts
 
-    sh = Sprite(48, 36, 0, 0, 1)
-    sh.blob([fan(15.4, 14.4, 23)], *SHO)                                                                 # upper valve, opened up behind
-    sh.blob([fan(13.2, 12.2, 23, k=.05)], *NAC, hd=2)                                                    # its pearly inside
-    sh.blob([fan(16.4, 8.4, 23, up=False)], *SHO, hd=1, ld=2)                                            # lower valve
-    sh.blob([E(24, 23, 14, 2.2)], '#c8b4d8', None, '#9a84b8')                                            # inside of the lower bowl
-    sh.outline(OUT)
-    for k in range(1, 9):                                                                                # ribs fanning from the hinge
-        a = math.pi * k / 9
+    # the upper valve, opened right back so its pearly inside faces us: a scallop's fan
+    up = Sprite(48, 36, 0, 0, 1)
+    um = up.blob([fan(19.5, 20.5, .1, math.pi - .1, bumps=.05)], *SHO, hd=1, ld=1)                     # its rim
+    inner = up.mask([fan(17.6, 18.6, .18, math.pi - .18, bumps=.04)])
+    for x, y in inner:                                                                                   # nacre: pale at the edge, deeper toward the hinge
+        dx, dy = x + .5 - HX, HY - (y + .5)
+        d = math.hypot(dx / 17.6, dy / 18.6)
+        rib = int(math.atan2(max(dy, .01), dx) / (math.pi / 13)) % 2                                     # ridges fanning out from the hinge
+        LIGHT = ('#f6eef8', '#e6d8f0', '#ccbae2', '#a690cc')
+        DARK = ('#cfb8e4', '#b49cd8', '#957cc8', '#7660ac')
+        band = 0 if d > .8 else 1 if d > .58 else 2 if d > .38 else 3
+        up.img.p[y][x] = col((DARK if rib else LIGHT)[band])
+    for x, y in ((12, 15), (13, 13), (15, 11), (17, 10)):                                                # the shine along its inside
+        up.img.put(x, y, col('#ffffff'))
+    up.outline(OUT)
+    up.onto(s, 0, 0)
+
+
+    # the lower valve, a shallow bowl in front
+    lo = Sprite(48, 36, 0, 0, 1)
+    lm = lo.blob([fan(18, 6.4, 0, math.pi, up=False, bumps=.03)], *SHO, hd=1, ld=2)
+    lo.img.rect(7, 27, 41, 27, col('#d8c8ea'))                                                           # its pearly lip
+    for k in range(1, 12):                                                                               # ribs
+        a = math.pi * k / 12
         ca, sa = math.cos(a), math.sin(a)
-        sh.img.line(round(24 + 3 * ca), round(23 - 3 * sa), round(24 + 11.6 * ca), round(23 - 10.8 * sa), col('#c8b4d8'))
-        sh.img.line(round(24 + 8 * ca), round(26 + 2 * sa), round(24 + 14.6 * ca), round(23 + 7 * sa), col(SHO[2]))
-    for x, y in ((14, 14), (15, 12), (17, 11)):
-        sh.img.put(x, y, col('#ffffff'))
-    sh.onto(s, 0, 0)
+        lo.img.line(round(HX - .5 + 9 * ca), round(HY + 2 + 2.5 * sa), round(HX - .5 + 16 * ca), round(HY + 6 * sa), col(SHO[2]))
+    lo.outline(OUT)
 
-    pe = Sprite(48, 36, 0, 0, 1)
-    pm = pe.blob([E(24, 18, 6.4, 6.4)], '#f2eef8', '#ffffff', '#b8b0d4', hd=2, ld=2)                     # the great pearl
-    for x, y in pm:                                                                                      # pink and blue sheen
-        dx, dy = x + .5 - 24, y + .5 - 18
-        if 2.5 < dx + dy < 7 and math.hypot(dx, dy) < 5.6 and (x + y) % 2 == 0:
-            pe.img.p[y][x] = col('#f8cce0')
-        elif dx < -1.5 and dy > 1 and math.hypot(dx, dy) < 5.6 and (x + y) % 2 == 0:
-            pe.img.p[y][x] = col('#c4e2ff')
-    pe.outline(OUT)
-    pe.img.rect(20, 14, 21, 15, col('#ffffff'))
-    pe.img.put(22, 13, col('#ffffff'))
-    pe.onto(s, 0, 0)
-
-    for y in range(25, 36):                                                                              # the lip of the lower valve in front of it
+    # the pearl, a shaded ball resting in the bowl, with a soft shadow on the nacre behind it
+    PX, PY, R = 24, 21.2, 6.4
+    for y in range(36):
         for x in range(48):
-            c = sh.img.p[y][x]
-            if c[3]:
-                s.p[y][x] = c
+            if math.hypot(x + .5 - (PX + 2), y + .5 - (PY + 2)) < R + .6 and (x, y) in inner:
+                s.p[y][x] = scenes.blend(s.p[y][x], '#5a4890', .45)
+    pe = Sprite(48, 36, 0, 0, 1)
+    RAMP = ('#7c72a8', '#a49cc8', '#cac4e2', '#e6e2f4', '#f8f6fd', '#ffffff')
+    for y in range(36):
+        for x in range(48):
+            dx, dy = (x + .5 - PX) / R, (y + .5 - PY) / R
+            r2 = dx * dx + dy * dy
+            if r2 > 1:
+                continue
+            dz = math.sqrt(1 - r2)
+            lit = max(0.0, -.55 * dx - .6 * dy + .58 * dz)                                               # light from above, a little left
+            c = RAMP[min(5, int(lit * 6.2))]
+            if dx > .25 and dy > .25 and r2 > .55:                                                       # a pink sheen thrown back from below
+                c = '#e8c4dc' if (x + y) % 2 else c
+            if dx < -.35 and dy > .35 and r2 > .5:                                                       # and blue from the water
+                c = '#b8d8f4' if (x + y) % 2 else c
+            pe.img.p[y][x] = col(c)
+    pe.outline('#2a2050')
+    pe.img.rect(20, 17, 21, 18, col('#ffffff'))                                                          # the gleam
+    pe.img.put(22, 16, col('#ffffff'))
+    pe.img.put(19, 19, col('#ffffff'))
+    lo.onto(s, 0, 0)
+    for x in range(19, 30):                                                                              # its shadow on the lip it rests on
+        s.p[28][x] = scenes.blend(s.p[28][x], '#3f3478', .5)
+    pe.onto(s, 0, 0)                                                                                     # resting in the bowl, in front of its back edge
 
-    sparkle(s, 33, 10, hx('#ffffff'), hx('#bfe8ff'))
-    sparkle(s, 13, 20, hx('#ffffff'), hx('#f8cce0'))
-    for bx, by, r in ((6, 8, 1), (8, 3, 0), (41, 12, 1), (43, 6, 0), (39, 2, 0), (5, 16, 0)):            # bubbles
+    sparkle(s, 34, 13, hx('#ffffff'), hx('#bfe8ff'))
+    sparkle(s, 15, 22, hx('#ffffff'), hx('#f8cce0'))
+    for bx, by, r in ((5, 8, 1), (7, 3, 0), (42, 13, 1), (44, 6, 0), (40, 2, 0), (4, 16, 0)):            # bubbles
         if r:
             for q in ((bx, by - 1), (bx - 1, by), (bx + 1, by), (bx, by + 1)):
                 s.put(q[0], q[1], '#9fd8f4')
