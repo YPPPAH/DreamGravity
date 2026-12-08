@@ -1040,6 +1040,8 @@ FEET = {
 }
 # trees that stand in the clearing's edge: where the trunk meets the ground, the crown's radius
 EDGE_TREES = ((50, 104, 13), (48, 164, 12), (47, 238, 13), (196, 106, 13), (200, 148, 12), (197, 224, 13))
+# bushes in the clearing, to be shaken (js/game/forage.js): where each stands on the ground, which picture
+CLEARING_BUSHES = ((170, 100, 1), (72, 224, 2), (162, 174, 3), (100, 148, 4))
 # crowns of the trees nearest to us, along the bottom: where the crown ends, its radius
 NEAR_TREES = ((32, 256, 12), (57, 258, 13.5), (84, 255, 12), (109, 258, 13.5), (137, 256, 12), (163, 258, 13.5), (190, 255, 12), (213, 257, 12.5))
 MEADOW = ((46, 74), (202, 74), (207, 100), (206, 126), (214, 146), (221, 168), (215, 190), (206, 206), (208, 230), (202, 247),
@@ -1096,7 +1098,29 @@ def scene():
     prop('banner', banner(), (173, 172))
     prop('crate', crate(), (176, 197))
     prop('sack', sack(), (170, 208))
+    # what can be shaken (js/game/forage.js): the trees at the clearing's edge (shaken from the nearest
+    # ground: they stand past it) and a few bushes in it
+    for i, (x, y, r) in enumerate(EDGE_TREES):
+        im = edge_tree(700 + i * 13, r)
+        prop(f'edgetree-{i}', im, (x - im.w // 2, y - im.h + 2), base=y)
+        props[-1]['shake'] = 'tree'
+    for x, y, seed in CLEARING_BUSHES:
+        im = bush(seed)
+        prop(f'bush-{seed}', im, (x - im.w // 2, y - im.h + 1))
+        props[-1]['shake'] = 'bush'
     return places, props
+
+
+def edge_tree(seed, r):
+    """A tree of the clearing's edge as one picture (trunk and crown, as plant draws them); its foot two
+    rows above the bottom."""
+    c = crown(seed, r, 0.0, D)
+    t = trunk()
+    im = Img(max(c.w, t.w) + 4, c.h + t.h + 8)
+    foot, cx = im.h - 3, im.w // 2
+    im.paste(t, cx - 4, foot - t.h + 2)
+    im.paste(c, cx - c.w // 2, foot - 5 - c.h + 1)
+    return im
 
 
 # ---------------------------------------------------------------- the land
@@ -1362,9 +1386,9 @@ def land(places):
         plant(g, g, x + (i * 5) % 3 - 1, CLIFF_TOP - 4, 500 + i, 10.5 + (i * 3) % 2, .1, stem=3)
     plant(g, g, 123, 24, 77, 8.5, .42, FAR_LINE, stem=0)                          # the trail goes in under the trees
 
-    # the trees at the clearing's edge: trunks on the ground, crowns over the walkers
-    for i, (x, y, r) in enumerate(EDGE_TREES):
-        plant(g, front, x, y, 700 + i * 13, r)
+    # the trees at the clearing's edge are props (scene: they can be shaken); only their shadows are here
+    for x, y, r in EDGE_TREES:
+        cast(g, x + 2, y, r * .82, r * .3)
     for i, (x, y, r) in enumerate(NEAR_TREES):
         plant(g, front, x, y, 900 + i * 7, r, stem=0)
     return g, front
@@ -1385,6 +1409,8 @@ def walk_rows():
     solid |= ell(POND[0], POND[1], POND[2] + 3, POND[3] + 3)
     for x, y, _ in EDGE_TREES:
         solid |= rect(x - 3, y - 4, x + 3, y)
+    for x, y, _ in CLEARING_BUSHES:
+        solid |= rect(x - 6, y - 3, x + 6, y)
     fx0, fy0, fx1, fy1 = FLOOR
     rows = []
     for cy in range(H // CELL):
@@ -1754,7 +1780,7 @@ def build(root, sheets, arts, subjects):
             entry.update(frames=p['frames'], ms=p['ms'])
         data['places'][pid] = entry
     for p in props:
-        entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base']}
+        entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base'], **({'shake': p['shake']} if p.get('shake') else {})}
         if 'frames' in p:
             entry.update(frames=p['frames'], ms=p['ms'])
         data['props'].append(entry)
@@ -1775,7 +1801,7 @@ def build(root, sheets, arts, subjects):
             'places': {pid: dict(data['places'][pid], sprite=p['sprite'], **({'open': p['open']} if 'open' in p else {})) for pid, p in wplaces.items()},
             'props': []}
     for p in wprops:
-        entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base']}
+        entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base'], **({'shake': p['shake']} if p.get('shake') else {})}
         if 'frames' in p:
             entry.update(frames=p['frames'], ms=p['ms'])
         cold['props'].append(entry)

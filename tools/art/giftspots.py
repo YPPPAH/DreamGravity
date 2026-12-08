@@ -17,7 +17,7 @@ from px import lcg
 # scene: (data file, its export, how many spots, how far apart at least, how far from a place's spot,
 # how far round every picture). The outpost is small and full: its gifts lie closer to things.
 SCENES = {
-    'outpost': ('outpost.js', 'OUTPOST', 15, 18, 14, 2),
+    'outpost': ('outpost.js', 'OUTPOST', 15, 16, 14, 2),
     'plaza': ('plaza.js', 'PLAZA', 40, 26, 24, 6),
     'forest': ('forest-scene.js', 'FOREST', 150, 44, 30, 6),
     'lake': ('lake.js', 'LAKE', 30, 26, 24, 6),

@@ -23,13 +23,13 @@ import winter
 
 W, H = 400, 360
 OX = 40                                # the square's left wall is this far in: room for a row of houses on each side
-CORE = (OX + 2, 34, OX + 318, 326)     # every place is in here
+CORE = (20, 34, 380, 326)              # every place is in here, and the meadow round the square (walked on too)
 VIEW = (124, 200)                      # what a screen shows of it at least: the scale is the outpost's
 SPAWN = (OX + 160, 300)
 MID = (OX + 160, 206)                  # the middle of the square: the fountain's basin, or the foot of the tree
 MID_R = (23, 10)                       # what it takes of the ground
 SQUARE = (OX + 62, 102, OX + 258, 318)                                         # the paving: x0, y0, x1, y1
-FLOOR = (SQUARE[0] + 2, 104, SQUARE[2] - 2, 318)                               # the character's feet stay inside this box
+FLOOR = (24, 104, W - 24, 326)                                                 # the character's feet stay inside this box: the square and the meadow
 MEADOW = ((26, 36), (W - 26, 36), (W - 19, 110), (W - 17, 220), (W - 20, 334), (W // 2, 338), (20, 334), (17, 220), (19, 110))
 PAVING = ((SQUARE[0] + 8, 102), (SQUARE[2] - 8, 102), (SQUARE[2], 110), (SQUARE[2], 310), (SQUARE[2] - 8, 318), (SQUARE[0] + 8, 318), (SQUARE[0], 310), (SQUARE[0], 110))
 GATE = (OX + 146, OX + 174)            # the gap in the south wall
@@ -124,14 +124,13 @@ def forest_tile(snow):
 
 
 def wall(g, snow):
-    """A low stone wall round the square, with a gate to the south."""
+    """A low stone wall along the square's south side, with a gate in it. (The sides are open: the meadow
+    round the square and its houses can be walked to.)"""
     x0, y0, x1, y1 = SQUARE[0] - 4, 100, SQUARE[2] + 3, 322
     top = SNOW_L if snow else STONE_L
-    for xs in (range(x0, x0 + 4), range(x1 - 3, x1 + 1)):                       # the two sides, seen from above
-        for x in xs:
-            for y in range(y0, y1 + 1):
-                g.put(x, y, top if x in (x0, x0 + 1, x1 - 3, x1 - 2) else STONE if (y // 5) % 2 else STONE_D)
-        paint(g, {(xs[-1] + 1, y) for y in range(y0 + 2, y1 + 3)}, blend(col('#b7b0a2'), col('#3d384c'), .5))
+    for x in (x0, x1 - 4):                                                       # a post at each end
+        shade(g, rect(x, y1 - 7, x + 4, y1 + 1), STONE, STONE_L, STONE_D)
+        paint(g, rect(x - 1, y1 - 9, x + 5, y1 - 8), top)
     for x in range(x0, x1 + 1):                                                  # the south wall, seen from the front
         if GATE[0] <= x <= GATE[1]:
             continue
@@ -181,10 +180,8 @@ def land(snow):
     for x, y, tall in BACK_FIRS:
         im = fir(300 + x, tall, snow)
         g.paste(im, x - im.w // 2, y - im.h)
-    for x, y, tall in sorted(SIDE_FIRS, key=lambda t: t[1]):
-        im = fir(500 + x + y, tall, snow)
+    for x, y, tall in SIDE_FIRS:                                                 # (the firs themselves are props: scene)
         cast(g, x + 2, y - 1, 9, 3, .22)
-        g.paste(im, x - im.w // 2, y - im.h)
     for x, y, tall in FRONT_FIRS:
         im = fir(700 + x, tall, snow)
         front.paste(im, x - im.w // 2, y - im.h)
@@ -754,6 +751,10 @@ def scene(snow):
         prop(f'house-{i}{tag}', townhouse(*walls[(i * 3) % len(walls)], roofs[(i * 5) % len(roofs)], snow, mirrored), (x, y))
     for x, y in LAMPS:
         prop('lantern', lantern(), (x, y))
+    for x, y, tall in SIDE_FIRS:                      # the firs round the square, to be shaken (js/game/forage.js)
+        im = fir(500 + x + y, tall, snow)
+        prop(f'fir-{x}-{y}{tag}', im, (x - im.w // 2, y - im.h))
+        props[-1]['shake'] = 'tree'
     for x, y in BENCHES:
         prop(f'bench{tag}', bench(snow), (x, y))
     if snow:
@@ -765,11 +766,18 @@ def scene(snow):
 
 
 def walk_rows():
-    ground = poly(PAVING)
+    """Open ground: the square and the meadow round it. Closed: the houses, the firs' trunks, the south wall
+    (but its gate), and the foot of everything that stands in the square."""
+    ground = poly(PAVING) | poly(MEADOW)
     solid = set()
     for x0, y0, x1, y1 in FEET.values():
         solid |= rect(x0, y0, x1, y1)
     solid |= ell(MID[0], MID[1], MID_R[0] + 2, MID_R[1] + 2)
+    for x, y, _ in HOUSES:
+        solid |= rect(x + 3, y + 44, x + 42, y + 57)
+    for x, y, _ in SIDE_FIRS:
+        solid |= rect(x - 3, y - 3, x + 3, y)
+    solid |= {(x, y) for x, y in rect(SQUARE[0] - 5, 317, SQUARE[2] + 4, 326) if not GATE[0] <= x <= GATE[1]}
     fx0, fy0, fx1, fy1 = FLOOR
     rows = []
     for cy in range(H // CELL):
@@ -879,6 +887,8 @@ def _place(p):
 
 def _prop(p):
     entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base']}
+    if p.get('shake'):
+        entry['shake'] = p['shake']
     if 'frames' in p:
         entry.update(frames=p['frames'], ms=p['ms'])
     return entry

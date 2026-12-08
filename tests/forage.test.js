@@ -211,3 +211,35 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     } finally { T.forage.treasureIn = was; }
     assert.equal(shakeKey('forest', 'bush', 0), 'forest.bush.0');
 });
+
+test('every tree, bush and stone that sparkles is a prop of its map, shaken from open ground the start leads to', async () => {
+    const { FOREST } = await import('../js/data/forest-scene.js');
+    const { LAKE } = await import('../js/data/lake.js');
+    const { OUTPOST } = await import('../js/data/outpost.js');
+    const { PLAZA } = await import('../js/data/plaza.js');
+    const maps = { forest: FOREST, lake: LAKE, outpost: OUTPOST, plaza: PLAZA };
+    assert.deepEqual(Object.keys(SHAKE_SPOTS).sort(), Object.keys(T.forage.slots).sort());
+    for (const [scene, d] of Object.entries(maps)) {
+        const c = d.cell;
+        const open = (x, y) => d.walk[Math.floor(y / c)]?.[Math.floor(x / c)] === '1';
+        const seen = new Set([`${Math.floor(d.spawn[0] / c)},${Math.floor(d.spawn[1] / c)}`]);
+        const todo = [[Math.floor(d.spawn[0] / c), Math.floor(d.spawn[1] / c)]];
+        while (todo.length) {
+            const [x, y] = todo.pop();
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const k = `${x + dx},${y + dy}`;
+                if (!seen.has(k) && d.walk[y + dy]?.[x + dx] === '1') { seen.add(k); todo.push([x + dx, y + dy]); }
+            }
+        }
+        const props = d.props || d.seasons.normal.props;
+        for (const [kind, list] of Object.entries(SHAKE_SPOTS[scene])) {
+            assert.ok(list.length >= T.forage.slots[scene][kind], `${scene}: enough ${kind}s for its slots`);
+            for (const [fx, fy, sx, sy] of list) {
+                assert.ok(props.some((p) => p.shake === kind && p.at[0] + Math.floor(p.size[0] / 2) === fx && p.base === fy), `${scene} ${kind} at ${fx},${fy}: no such prop`);
+                assert.ok(open(sx, sy) && seen.has(`${Math.floor(sx / c)},${Math.floor(sy / c)}`), `${scene} ${kind} at ${fx},${fy}: shaken from ${sx},${sy}, which cannot be walked to`);
+            }
+        }
+    }
+    // in each season: the same things stand where they did (only their pictures change)
+    for (const d of [FOREST, OUTPOST]) assert.deepEqual(d.seasons.winter.props.filter((p) => p.shake).length, d.props.filter((p) => p.shake).length);
+});

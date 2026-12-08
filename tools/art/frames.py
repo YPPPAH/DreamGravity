@@ -782,6 +782,44 @@ def t_treasure():
     return c
 
 
+# The Material frame of the foraged materials' higher tiers (js/game/forage.js): the same chipped frame,
+# its rim of a metal. hi, mid, lo, the darkest, and an accent (the tag's stones). Two looks to pick from:
+# 'a' only the rim; 'b' the rim, rivets in the corners and a band of the metal round the picture.
+MATERIAL_METALS = {
+    'uncommon': ('#f0a06a', '#c0703c', '#7a3e1e', '#4a2410', ('#ffd0a8', '#e0864a', '#8a4a22')),           # copper
+    'rare': ('#bcd8f4', '#7a9cc4', '#3e5c84', '#223450', ('#e6f2ff', '#8ab8ec', '#3a6aa8')),             # steel blue
+    'epic': ('#ffe08a', '#9a5ad0', '#4e2478', '#2a1040', ('#fff3c0', '#ffd24a', '#b8861a')),             # violet and gold
+}
+
+
+def t_material(tier, look='a'):
+    hi, mid, lo, dark, stones = MATERIAL_METALS[tier]
+    c = Card()
+    base(c, hi, lo, '#2a2622', bar='#1a1614', text=('#b8ad98', '#9c8f78'), cost=(hi, mid, lo), artline=mid if look == 'b' else None)
+    r = lcg(3)
+    for x, y in ring_pts(1):                                   # the metal, worn: darker and lighter flecks
+        v = next(r)
+        if v < .22:
+            c.put(x, y, dark)
+        elif v < .34:
+            c.put(x, y, mid)
+    for x, y in ((6, 0), (7, 1), (7, 2), (8, 3), (1, 60), (2, 61), (2, 62), (3, 63), (1, 30), (1, 31), (1, 32), (40, 1), (41, 1)):
+        c.put(x, y, '#0c0a08')                                 # chips, as on the plain Material frame
+    if look == 'b':
+        studs(c, pal(L=hi, m=mid, D=lo), CORNERS[:3])          # (not in the chipped corner)
+    for x in range(50, 56):
+        for y in range(72, 78):
+            if (x - 50) + (y - 72) > 6:
+                c.clear(x, y)
+    tag(c, 'MATERIAL', '#1a1614', lo, GEM5 if look == 'b' else PEBBLE, gem(*stones) if look == 'b' else pal(o='#0c0a08', b=mid))
+    return c
+
+
+for _tier in MATERIAL_METALS:
+    for _look in 'ab':
+        globals()[f't_material_{_tier}_{_look}'] = (lambda t, l: lambda: t_material(t, l))(_tier, _look)
+
+
 TIERS = [('junk', t_junk), ('basic', t_basic), ('worn', t_worn), ('common', t_common),
          ('uncommon', t_superior), ('rare', t_rare), ('superior', t_superior2), ('exotic', t_exotic), ('epic', t_epic), ('heroic', t_heroic), ('elite', t_elite),
          ('legendary', t_legendary), ('mythic', t_mythic), ('ancient', t_ancient), ('divine', t_divine),

@@ -356,6 +356,8 @@ def main():
     gear.main()                                        # the fishing shop's bait and rods, drawn as cards: assets/art/gear-*.png
     import giftspots
     gifts = giftspots.build(ROOT)                      # where the event's gifts may lie: js/data/gift-spots.js
+    import shakespots
+    shakes = shakespots.build(ROOT)                    # what can be shaken (foraging): js/data/shake-spots.js
 
     print(outpost)
     print(land)
@@ -364,6 +366,7 @@ def main():
     print(wood)
     print(pier)
     print(gifts)
+    print(shakes)
     print('sheets in', SHEETS)
 
 

@@ -22,6 +22,7 @@ from px import D, Img, blend, col, lcg, sheet
 from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, GRASS_D, GRASS_L, LEAF, LEAF_D, LEAF_L, ROCK, ROCK_D, ROCK_L,
                    STONE, STONE_D, STONE_DD, STONE_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, campfire, canopy, chest, crop, crown, ell,
                    fit, hero_sheet, outline, over, paint, poly, rect, shade, shadow, trunk)
+from world import bush, rock
 from plaza import fir
 
 W, H = 1264, 1136
@@ -39,6 +40,8 @@ FIRE = (690, 936)                       # the campfire's top left
 CHEST = (494, 934)                      # the chest's top left: beside the tent, the same chest as the outpost's
 GATE = ((592, 905), (676, 902))         # two of the outer ring's spots stand by the way in, in sight of whoever arrives
 PATH_W = 7                              # half a path's width
+BUSHES, ROCKS = 60, 51                  # bushes and stones beside the paths, to be shaken (js/game/forage.js)
+KINDS = 4                               # pictures of each
 
 
 def reach(x, y):
@@ -262,6 +265,37 @@ def layout(paths, floor):
         im = pictures[f'tree-{k}']
         props.append({'sprite': f'tree-{k}', 'img': im, 'at': (x - im.w // 2, y - im.h + 1), 'size': (im.w, im.h), 'base': y})
         block(x - 4, y - 3, x + 4, y + 1)
+    # bushes and stones beside the paths, where a walker passes them: off the path, near it, apart from
+    # each other and from the trees. Every tree, bush and stone here can be shaken ('shake').
+    feet = [(x, y) for x, y, _ in trees]
+    near = []
+    for y in range(60, H - 40, 6):
+        for x in range(20, W - 20, 6):
+            if not floor[y * W + x] or reach(x, y) > .93 or reach(x, y) < CLEAR + .08 or paths[y * W + x]:
+                continue
+            if not any(paths[(y + dy) * W + x + dx] for dx in (-14, -8, 0, 8, 14) for dy in (-12, -6, 0, 6, 12) if 0 <= y + dy < H and 0 <= x + dx < W):
+                continue
+            if any(paths[(y + dy) * W + x + dx] for dx in (-5, 0, 5) for dy in (-4, 0, 4) if 0 <= y + dy < H and 0 <= x + dx < W):
+                continue
+            if not clear_of(x, y) or any(abs(x - fx) < 16 and abs(y - fy) < 12 for fx, fy in feet):
+                continue
+            near.append((x, y))
+    order = sorted(near, key=lambda _: next(rnd))
+    small = []
+    for x, y in order:
+        if len(small) >= BUSHES + ROCKS:
+            break
+        if all(math.hypot(x - ox, y - oy) >= 26 for ox, oy, _ in small):
+            small.append((x, y, 'bush' if len(small) % 9 < 5 and sum(1 for s in small if s[2] == 'bush') < BUSHES else 'rock'))
+    small = [(x, y, k if k == 'bush' or sum(1 for s in small if s[2] == 'rock') <= ROCKS else 'bush') for x, y, k in small]
+    for i, (x, y, kind) in enumerate(small):
+        k = i % KINDS
+        im = bush(k + 1) if kind == 'bush' else rock(k + 1)
+        props.append({'sprite': f'{kind}-{k}', 'img': im, 'at': (x - im.w // 2, y - im.h + 1), 'size': (im.w, im.h), 'base': y, 'shake': kind})
+        block(x - im.w // 2 + 2, y - 3, x + im.w // 2 - 2, y + 1)
+    for p in props:
+        if p['sprite'].startswith('tree-'):
+            p['shake'] = 'tree'
     for i, (x, y) in enumerate(stones()):
         im = stone(77 + i)
         props.append({'sprite': f'stone-{i % 4}', 'img': stone(77 + i % 4), 'at': (x - im.w // 2, y - im.h + 1), 'size': (im.w, im.h), 'base': y})
@@ -380,6 +414,14 @@ def _flat(value):
     return json.dumps(value, separators=(', ', ': '))
 
 
+def _prop(p):
+    """A prop as the data has it; `shake`: what kind of thing to shake it is (js/data/shake-spots.js)."""
+    entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base']}
+    if p.get('shake'):
+        entry['shake'] = p['shake']
+    return entry
+
+
 def build(root, sheets):
     """Draws everything, writes js/data/forest-scene.js, and returns one line saying what was made."""
     out_dir = os.path.join(root, 'assets', 'forest')
@@ -454,7 +496,7 @@ def build(root, sheets):
         return e
 
     def props_list(ps):
-        return '[\n' + ',\n'.join(f'            {_flat({"sprite": p["sprite"], "at": list(p["at"]), "size": list(p["size"]), "base": p["base"]})}' for p in sorted(ps, key=lambda q: q['base'])) + '\n        ]'
+        return '[\n' + ',\n'.join(f'            {_flat(_prop(p))}' for p in sorted(ps, key=lambda q: q['base'])) + '\n        ]'
 
     core = (int(MID[0] - RX), int(MID[1] - RY), int(MID[0] + RX), int(MID[1] + RY))
     lines = ['    "dir": "forest"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(core))}', f'    "view": {_flat(list(VIEW))}',
@@ -463,7 +505,7 @@ def build(root, sheets):
              f'    "spots": {_flat([list(s) for s in sp])}',
              '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]',
              '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(place_entry(v))}' for k, v in places.items()) + '\n    }',
-             '    "props": [\n' + ',\n'.join(f'        {_flat({"sprite": p["sprite"], "at": list(p["at"]), "size": list(p["size"]), "base": p["base"]})}' for p in sorted(props, key=lambda q: q['base'])) + '\n    ]',
+             '    "props": [\n' + ',\n'.join(f'        {_flat(_prop(p))}' for p in sorted(props, key=lambda q: q['base'])) + '\n    ]',
              '    "seasons": {\n        "winter": {\n            "ground": "ground-winter", "front": "front-winter", "tile": "tile-winter",\n'
              '            "places": {\n' + ',\n'.join(f'                {json.dumps(k)}: {_flat(place_entry(v))}' for k, v in wplaces.items()) + '\n            },\n'
              '            "props": ' + props_list(wprops) + '\n        }\n    }']
@@ -492,7 +534,8 @@ def build(root, sheets):
     cold.save(os.path.join(sheets, 'forest-winter.png'))
     names = sorted(n[:-4] for n in wanted if not n.startswith(('ground', 'front', 'tile')) and 'winter' not in n)
     sheet([wanted[f'{n}.png'] for n in names], 8, pad=4, bg=GRASS, labels=[n[:10] for n in names]).save(os.path.join(sheets, 'forest-things.png'), 3)
-    return f'forest {W}x{H}: {len(props)} trees and stones, {len(sp)} spots, {reached} open squares'
+    kinds = {k: sum(1 for p in props if p.get('shake') == k) for k in ('tree', 'bush', 'rock')}
+    return f'forest {W}x{H}: {len(props)} trees and stones ({kinds}), {len(sp)} spots, {reached} open squares'
 
 
 if __name__ == '__main__':

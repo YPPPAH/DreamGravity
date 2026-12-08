@@ -39,8 +39,8 @@ export const ALL_SLOTS = SHAKE_SCENES.flatMap((scene) => SHAKE_KINDS.flatMap((ki
 export const shakeKey = (scene, kind, slot) => `${scene}.${kind}.${slot}`;
 
 /**
- * The sparkle of a slot at its `gen`: { scene, kind, slot, gen, spot (the thing's index), at: [x, y] }, the
- * same for everybody; or null for a slot or gen there is not.
+ * The sparkle of a slot at its `gen`: { scene, kind, slot, gen, spot (the thing's index), at: [x, y] (its foot),
+ * stand: [x, y] (where it is shaken from) }, the same for everybody; or null for a slot or gen there is not.
  */
 export function shakeAt(scene, kind, slot, gen) {
     const n = shakeSlots(scene, kind);
@@ -50,7 +50,7 @@ export function shakeAt(scene, kind, slot, gen) {
     const half = mine.filter((_, i) => i % 2 === gen % 2);
     const from = half.length ? half : mine;
     const pick = from[makeRng(hashSeed('shake', scene, kind, slot, gen)).int(from.length)];
-    return { scene, kind, slot, gen, spot: pick.spot, at: [...pick.at] };
+    return { scene, kind, slot, gen, spot: pick.spot, at: pick.at.slice(0, 2), stand: pick.at.slice(2, 4) };
 }
 
 /** The sparkle a slot holds now, from its shared record ({ gen, back }, or nothing if never shaken); null while it regrows. */

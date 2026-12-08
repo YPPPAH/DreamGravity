@@ -512,12 +512,10 @@ def land(snow):
         lotus(g, cx, cy, snow)
     for x, y, tall in REEDS:
         reeds(g, x, y, tall, snow)
-    for x, seed in ROCKS:                                                # stones half in the water, along the near bank
+    for x, seed in ROCKS:                                                # stones half in the water, along the near bank (props: scene)
         y = max(yy for xx, yy in water if xx == x)
-        im = winter.snowy(rock(seed), 2) if snow else rock(seed)
         if not snow:
             paint(g, {(x - 6, y + 1), (x - 5, y + 1), (x + 6, y + 1), (x + 7, y + 1)}, WATER_L)
-        g.paste(im, x - im.w // 2, y - 4)
 
     # the pier: posts in the water, the boards on them, its shadow on the water, the boat tied up by it
     boards = deck()
@@ -914,17 +912,23 @@ def scene(snow, ground):
     places['chest'].update(open=f'chest-open{tag}', open_img=cold(chest(True)))
     props = []
 
-    def prop(sprite, img, at):
+    def prop(sprite, img, at, shake=None):
         img, at = fit(img, at)
-        props.append({'sprite': sprite + tag, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1})
+        props.append({'sprite': sprite + tag, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, **({'shake': shake} if shake else {})})
 
     for x, y in LAMPS:
         prop('lantern' if x < 200 else 'lantern-r', cold(lantern() if x < 200 else flip(lantern())), (x, y))
-    for x, y, kind in SHORE_TREES:
+    # what can be shaken (js/game/forage.js): the shore's trees and bushes, and the stones at the water's edge
+    for i, (x, y, kind) in enumerate(SHORE_TREES):                        # (the first 8: not the four on the side banks)
         im = shore_tree(x, kind, snow)
-        prop(f'tree-{x}', im, (x - im.w // 2, y - im.h + 1))
+        prop(f'tree-{x}', im, (x - im.w // 2, y - im.h + 1), 'tree' if i < 8 else None)
     for x, y, seed in BUSHES:
-        prop(f'bush-{seed}', cold(bush(seed)), (x, y))
+        prop(f'bush-{seed}', cold(bush(seed)), (x, y), 'bush')
+    water = lake_set()
+    for x, seed in ROCKS:
+        y = max(yy for xx, yy in water if xx == x)
+        im = cold(rock(seed))
+        prop(f'rock-{seed}', im, (x - im.w // 2, y - 4 - (im.h - rock(seed).h)), 'rock')
     for name, at in CRATES:
         prop(name, cold(crate() if name == 'crate' else barrel()), at)
     prop('log', cold(log()), LOG)
@@ -936,7 +940,7 @@ def scene(snow, ground):
 def shadows(g, places, props):
     """What stands on the shore throws a little shadow on it."""
     for p in list(places.values()) + props:
-        if p['sprite'].startswith(('exitmat', 'rod', 'snowman')):
+        if p['sprite'].startswith(('exitmat', 'rod', 'snowman', 'rock-')):
             continue
         w = p['size'][0]
         if p['sprite'].startswith('tree-'):
@@ -1073,6 +1077,8 @@ def _place(p):
 
 def _prop(p):
     entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base']}
+    if p.get('shake'):
+        entry['shake'] = p['shake']
     if 'frames' in p:
         entry.update(frames=p['frames'], ms=p['ms'])
     return entry
