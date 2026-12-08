@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"f6c745f6cada14a7142b9c4f770cb1bd7b635697afe22da6acfeb78cf9641f31","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"528e1cf1a7bbdb0c9d85b5c8ba9d0ac2a6342503d68f92c228422bf8d150c436","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -4344,7 +4344,7 @@ function clean(op) {
   if (!fields) return null;
   const out = { type: op.type };
   for (const key of fields) if (op[key] !== void 0) out[key] = op[key];
-  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2))) return null;
+  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && (out.value === "card" || out.value === "line"))) return null;
   return out;
 }
 async function play({ user, verified = false, ops, db, now, seed }) {

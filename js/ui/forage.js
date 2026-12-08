@@ -8,7 +8,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { ALL_SLOTS, SHAKE_SCENES, shakeAt, shakeKey, shakeStanding } from '../game/forage.js';
-import { h, icon } from './dom.js';
+import { h, icon, pix } from './dom.js';
 import { cardEl } from './card.js';
 import { now } from './platform.js';
 
@@ -103,8 +103,10 @@ export function createForage({ ui, world, lobby }) {
             lobby.shake?.(`${here}.${s.kind}.${s.slot}.${s.gen}`);
             const got = (r.result.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean);
             if (!got.length) { world().bubble(over, [h('span', null, NOTHING[s.kind])], { lost: true }); return; }
-            // the card itself pops out of what was shaken
-            world().bubble(over, got.map((c) => cardEl(c, { size: 'pop' })), { cls: 'loot-bubble--cards' });
+            // the card itself pops out of what was shaken (a tap closes it); or, as the player may choose in
+            // the settings, a line with its picture and name
+            if (store.save.settings?.finds === 'line') world().bubble(over, got.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'), ` ${CARDS[c.id].name}`)));
+            else world().bubble(over, got.map((c) => cardEl(c, { size: 'pop' })), { cls: 'loot-bubble--cards', tap: true });
             if (r.result.tier === 'treasure') {
                 lobby.say('treasure');
                 ui.toast([icon('crown', ''), ` A treasure! ${CARDS[got[0].id].name} #${got[0].n}`]);

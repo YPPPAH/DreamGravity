@@ -288,3 +288,15 @@ test('a foraged material is of a type, not an element, and the Forge does not ta
     give(s, 'pebble');
     assert.equal(upgradeMaterial(s, 'any').id, 'pebble');
 });
+
+test('a player may choose how a shake shows its find (a card or a line); nothing else goes into the settings', async () => {
+    let value = null;
+    const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
+    const db = memoryDb(store);
+    const send = (ops) => play({ user: 'ana', ops, db, now: NOW, seed: () => 7 });
+    await send([{ type: 'setting', key: 'finds', value: 'line' }]);
+    assert.equal(value.saves.ana.data.settings.finds, 'line');
+    await send([{ type: 'setting', key: 'finds', value: 'popup' }, { type: 'setting', key: 'coins', value: 9 }]);
+    assert.equal(value.saves.ana.data.settings.finds, 'line');
+    assert.ok(!('coins' in value.saves.ana.data.settings));
+});

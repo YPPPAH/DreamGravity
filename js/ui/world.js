@@ -884,8 +884,14 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     }
 
     /** Words (and pictures) floating up over a point for a moment: what a fight gave. */
-    function bubble([x, y], parts, { lost = false, ms = BUBBLE_MS, cls = '' } = {}) {
+    function bubble([x, y], parts, { lost = false, ms = BUBBLE_MS, cls = '', tap = false } = {}) {
         const el = h('div', { class: `loot-bubble ${lost ? 'is-lost' : ''} ${cls}`.replace(/\s+/g, ' ').trim(), role: 'status' }, parts);
+        // `tap`: a tap takes it away at once
+        if (tap) {
+            el.classList.add('is-tappable');
+            el.title = 'Tap to close';
+            el.addEventListener('click', (e) => { e.stopPropagation(); el.classList.add('is-going'); setTimeout(() => el.remove(), 250); });
+        }
         el.style.setProperty('--x', Math.round(x));
         el.style.setProperty('--y', Math.round(y));
         tags.append(el);
