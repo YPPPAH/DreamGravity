@@ -28,6 +28,39 @@ EL_SMALL = {
             pal(r='#f0562c', b='#6fc3ff', g='#7fd85a', w='#ffffff'), '#241d3a'),
 }
 
+# ------------------- what a foraged material is (T.materialTypes), 6x6 with backing: its badge on the card
+TYPE_SMALL = {
+    'stone': (["......", "..LG..", ".LGGd.", "LGGGdd", "GGGddd", ".dddd."],
+              pal(L='#e2e6ee', G='#a6acba', d='#6a7080'), '#1c1e26'),
+    # a mound of earth, specks of sand in it
+    'soil': (["...g..", "..gG..", "...g..", ".BBsB.", "BsbBbB", "bbdbbd"],
+             pal(B='#9a6838', b='#6a4424', d='#40280f', s='#d8b880', g='#4ab04a', G='#9ae070'), '#1e140c'),
+    # an ingot
+    'metal': (["......", "..WYY.", ".WYYyd", "YYYydd", "yyydd.", "......"],
+              pal(W='#fff6c8', Y='#ffd24a', y='#d89a20', d='#8a5a10'), '#1e1a2a'),
+    # a cut gem
+    'gem': (["......", ".WcCC.", "WccCCd", ".cCCd.", "..Cd..", "......"],
+            pal(W='#ffffff', c='#9ae6ff', C='#3aa6e8', d='#1e5aa8'), '#16203a'),
+    # the end of a log: its rings
+    'wood': (["......", "bbbbrr", "BBBrRr", "bbbrRr", "dddbrr", "......"],
+             pal(B='#a8743e', b='#7a4f28', d='#4f321a', r='#d8a460', R='#f4d8a0'), '#1e140c'),
+    # a leaf on its stem
+    'plant': (["...GGG", "..GGvg", ".GGvgg", ".Gvgg.", ".vgg..", "v....."],
+              pal(G='#8ae060', g='#3f9a3a', v='#d8ffb8'), '#122212'),
+    # a flower of four petals on its stem
+    'flower': (["..P...", ".PYP..", "..P.g.", "..g.g.", "...gg.", "...g.."],
+               pal(P='#ff8ac8', Y='#ffd24a', g='#4ab04a'), '#2a1424'),
+    # an apple, its stalk and leaf
+    'fruit': (["...sg.", ".RRsR.", "RWRRRr", "RRRRRr", "RRRrrr", ".rrrr."],
+              pal(R='#ec4a34', r='#a82228', W='#ffc0b0', s='#7a4f28', g='#5fbf4a'), '#2a1216'),
+    # a paw print
+    'animal': (["P.P.P.", "P.P.P.", "......", ".PPP..", "PPPPP.", ".PPP.."],
+               pal(P='#f0d4ac'), '#261a12'),
+    # a sparkle
+    'magic': (["..p..W", "..W...", "pWWWp.", "..W...", "..p...", "W....."],
+              pal(W='#ffffff', p='#c8a0ff'), '#221a3a'),
+}
+
 # --------------------------------------------- elements, 12x12, transparent
 EL_LARGE = {
     'fire': (["....oo......", "...oro......", "..orro...o..", "..ornro.oro.", ".ornnro.oro.", ".ornnroorno.",
@@ -334,6 +367,8 @@ def build():
         out[f'edition-{name}'] = _icon(grid, p, 9)
     for name, (grid, p, back) in EL_SMALL.items():
         out[f'el-{name}'] = _icon(grid, p, 6, back)
+    for name, (grid, p, back) in TYPE_SMALL.items():
+        out[f'type-{name}'] = _icon(grid, p, 6, back)
     for name, (grid, p) in EL_LARGE.items():
         out[f'el-{name}-lg'] = _icon(grid, p, 12)
     out['el-air-lg'] = _swirl_large()

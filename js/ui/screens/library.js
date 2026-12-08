@@ -261,6 +261,8 @@ function foragingTab() {
                 tag('treasure', `Treasure ${pctText(100 / F.treasureIn)}`)),
             h('ul', { class: 'facts' },
                 fact('Trees, bushes and stones each have their own finds: the Index, Materials'),
+                // (a foraged material has a type, not an element)
+                fact('Of ten types:', ...Object.entries(T.materialTypes).flatMap(([t, name], i) => [i ? ' · ' : ' ', icon(`type-${t}`, ''), ` ${name}`])),
                 fact('Lake fishing finds its own:', ...TIERS.map((t) => tag(t, `${RARITY[t].name} ${pctText(F.water[t])}`))))),
         part(CARDS.geode.name,
             h('div', { class: 'wiki-odds' },

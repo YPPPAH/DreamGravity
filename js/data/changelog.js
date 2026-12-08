@@ -9,7 +9,7 @@ export const CHANGELOG = [
         notes: [
             'Trees, bushes and stones that glow gold can be shaken on every map. First come, first served.',
             'They glow again after 30 min, sooner the more players are online.',
-            '67 new materials from stones, trees, bushes and the Lake, in four tiers. The Index has a Materials tab.',
+            '67 new materials from stones, trees, bushes and the Lake: four tiers, ten types. The Index has a Materials tab.',
             'A Geode: open it for a gem, or it breaks into a lesser stone.',
             'Six treasures of the land: more damage, more health, more coins, more for fish, rarer finds, a heal each turn.',
             'The Plaza\'s side walls are gone: walk round the houses. The Forest has bushes and stones by its paths.',

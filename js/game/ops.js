@@ -308,11 +308,11 @@ function forestXp(s, stage, wins, now) {
 // ------------------------------------------------------------------ the event (js/game/event.js)
 
 /**
- * The material an upgrade uses: one of that element (any material for 'any'), the one held the most
+ * The material an upgrade uses: one of that element (any material for 'any'; never a foraged one: those have a type), the one held the most
  * of, the oldest of those. An event's material (a Candy Cane) is kept for its recipes. @returns a card or null
  */
 export function upgradeMaterial(s, element) {
-    const mats = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'material' && CARDS[c.id].rarity === 'junk' && (element === 'any' || CARDS[c.id].element === element));
+    const mats = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'material' && CARDS[c.id].rarity === 'junk' && !CARDS[c.id].wild && (element === 'any' || CARDS[c.id].element === element));
     if (!mats.length) return null;
     const count = {};
     for (const c of mats) count[c.id] = (count[c.id] || 0) + 1;

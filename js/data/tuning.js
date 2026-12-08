@@ -11,6 +11,8 @@ export const T = {
     elements: ['fire', 'water', 'earth', 'air'],
     // (`any` is not an element a creature has: it is what a thing made of all four is, and it fits every creature)
     elementNames: { fire: 'Fire', water: 'Water', earth: 'Earth', air: 'Air', any: 'Every element' },
+    // what a foraged material is (js/data/cards.js wild): its badge in place of an element (tools/art/icons.py type-*)
+    materialTypes: { stone: 'Stone', soil: 'Soil', metal: 'Metal', gem: 'Gem', wood: 'Wood', plant: 'Plant', flower: 'Flower', fruit: 'Fruit & Seed', animal: 'Animal', magic: 'Magic' },
     // key beats value: water douses fire, fire burns up air, air wears down earth, earth soaks up water
     beats: { water: 'fire', fire: 'air', air: 'earth', earth: 'water' },
     strongPct: 150,          // damage against the element you beat

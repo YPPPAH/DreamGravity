@@ -272,3 +272,19 @@ test('the more players online, the sooner what was shaken sparkles again: 30 min
     await send('ben', [{ type: 'findLook' }], NOW + T.forage.onlineMs + 2);
     assert.equal((await look('ana', NOW + T.forage.onlineMs + 3)).online, 2);
 });
+
+test('a foraged material is of a type, not an element, and the Forge does not take it', async () => {
+    const { upgradeMaterial } = await import('../js/game/ops.js');
+    const wild = CARD_IDS.filter((id) => CARDS[id].wild);
+    const count = {};
+    for (const id of wild) count[CARDS[id].type] = (count[CARDS[id].type] || 0) + 1;
+    assert.deepEqual(count, { stone: 8, soil: 3, metal: 4, gem: 8, wood: 7, plant: 14, flower: 5, fruit: 6, animal: 7, magic: 5 });
+    assert.deepEqual(['thistle', 'sticks', 'wild_apple', 'silk', 'rune_stone'].map((id) => CARDS[id].type), ['flower', 'wood', 'fruit', 'animal', 'magic']);
+    assert.deepEqual(['pebble', 'driftwood', 'feather'].map((id) => [CARDS[id].element, CARDS[id].type]), [['earth', 'stone'], ['water', 'wood'], ['air', 'animal']], 'the pack materials keep their element');
+    const s = newSave(NOW);
+    give(s, 'thistle'); give(s, 'wood_log');
+    assert.equal(upgradeMaterial(s, 'any'), null);
+    assert.equal(upgradeMaterial(s, 'earth'), null);
+    give(s, 'pebble');
+    assert.equal(upgradeMaterial(s, 'any').id, 'pebble');
+});

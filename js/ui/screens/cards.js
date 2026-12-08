@@ -205,7 +205,7 @@ function rulesOf(def, card) {
     }
     if (def.kind === 'material' && def.wild) {
         const where = { rock: 'Shaken out of stones', tree: 'Shaken out of trees', bush: 'Shaken out of bushes', water: 'Fished up at the Lake' }[def.source];
-        return [h('p', { class: 'plain' }, `${where}. ${def.rarity === 'junk' ? 'The Forge takes it as a material of its element.' : 'Kept for recipes to come.'}`)];
+        return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${where}. Kept for recipes to come.`)];
     }
     if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. The Forge makes things of it.')];
     if (def.kind === 'fish') return [h('p', { class: 'plain' }, `A fish from the Lake. It sells for ${def.price} coins.`)];

@@ -174,7 +174,8 @@ test('every card is built only from known blocks', () => {
     };
     for (const c of Object.values(CARDS)) {
         assert.ok(c.name.length <= 16, `${c.name} is too long for the name bar`);
-        assert.ok(T.elements.includes(c.element) || (c.element === 'any' && c.kind !== 'creature'), c.id);
+        if (c.wild) assert.ok(c.type in T.materialTypes && !('element' in c), `${c.id}: a foraged material has a type, not an element`);
+        else assert.ok(T.elements.includes(c.element) || (c.element === 'any' && c.kind !== 'creature'), c.id);
         for (const [lo, hi] of Object.values(c.stats)) assert.ok(Number.isInteger(lo) && Number.isInteger(hi) && lo > 0 && hi >= lo, c.id);
         if (c.kind === 'creature') {
             assert.ok(c.ability.cost >= 1 && ['enemy', 'none'].includes(c.ability.target), c.id);

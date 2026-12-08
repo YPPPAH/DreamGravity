@@ -212,8 +212,24 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
   slot and its count, so the page and the server agree; the server numbers the card.
 - **The pools**: stones, trees, bushes and the Lake's water each have their own materials (67 new; Pebble,
   Feather and Driftwood are in them too and still come in packs), shown in the Index's Materials tab.
-  None comes in a pack or as Forest loot (`wild` in `js/data/cards.js`). A common one is Forge fuel of
-  its element; the rarer ones wait for recipes.
+  None comes in a pack or as Forest loot (`wild` in `js/data/cards.js`). They wait for recipes.
+- **Types, not elements**: a foraged material wears its type's badge (`T.materialTypes`, `type-*` in
+  `tools/art/icons.py`). The Forge does not take them; Charcoal, Driftwood, Pebble and Feather keep their
+  elements for it.
+
+  | Type | Materials |
+  |---|---|
+  | Stone | Cobblestone, Gravel, Flint, Coal, Obsidian Shard, Fossil, Ammonite, Geode (+ Pebble) |
+  | Soil | Sand, Clay, River Mud |
+  | Metal | Copper Ore, Iron Ore, Tin Ore, Gold Nugget |
+  | Gem | Salt Crystals, Quartz, Ruby, Sapphire, Emerald, Amethyst, Sea Glass, Amber |
+  | Wood | Log, Sticks, Bark, Resin, Hardwood, Heartwood, Petrified Wood (+ Driftwood) |
+  | Plant | Leaves, Sapling, Vine, Mushroom, Lichen, Plant Fiber, Herbs, Grass Tuft, Mint, Wild Onion, Thorns, Cotton, Seaweed, Reed |
+  | Flower | Thistle, Dye Flowers, Rare Petals, Nectar, Nightshade |
+  | Fruit & Seed | Wild Apple, Acorn, Pine Cone, Seeds, Wild Berries, Ancient Seed |
+  | Animal | Honeycomb, Bird Egg, Silk, Snail Shell, Fish Bone, River Clam, Coral (+ Feather) |
+  | Magic | Rune Stone, Dryad Seed, Fairy Dust, Moonleaf, Mermaid Scale |
+
 - **The Geode** (a Rare stone): Open it in the chest's Items: an Epic gem 35%, else it breaks into an
   Uncommon (35%) or a common (30%) stone material.
 - **Treasures of the land**, held for good: Meteorite Shard +10% damage in every fight, Ancient Coin

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"de801bd4a79fa57c49304d71793f490b5ff26f3bb92bd3f02cf7cc854ca66e27","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"70ac90916cc53581b6556f9294440c533df9227fc00e8ee9dceb0c17aa7100e9","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -10,6 +10,8 @@ var T = {
   elements: ["fire", "water", "earth", "air"],
   // (`any` is not an element a creature has: it is what a thing made of all four is, and it fits every creature)
   elementNames: { fire: "Fire", water: "Water", earth: "Earth", air: "Air", any: "Every element" },
+  // what a foraged material is (js/data/cards.js wild): its badge in place of an element (tools/art/icons.py type-*)
+  materialTypes: { stone: "Stone", soil: "Soil", metal: "Metal", gem: "Gem", wood: "Wood", plant: "Plant", flower: "Flower", fruit: "Fruit & Seed", animal: "Animal", magic: "Magic" },
   // key beats value: water douses fire, fire burns up air, air wears down earth, earth soaks up water
   beats: { water: "fire", fire: "air", air: "earth", earth: "water" },
   strongPct: 150,
@@ -532,7 +534,10 @@ var creature = (id, name, element, damage2, health, ability, passive = null, rar
 var equipment = (id, name, element, base, rarity = "common") => ({ id, kind: "equipment", name, element, rarity, ...ranged(base) });
 var blessing = (id, name, element, power, valueW, short, grant, rarity = "common") => ({ id, kind: "blessing", name, element, rarity, ...ranged({ power }), valueW, short, grant });
 var material = (id, name, element, rarity = "junk", source = null) => ({ id, kind: "material", name, element, rarity, ...source ? { source } : {}, ...ranged({}) });
-var wild = (source, element, rarity) => (id, name) => ({ ...material(id, name, element, rarity, source), wild: true });
+var wild = (source, type, rarity) => (id, name) => {
+  const { element, ...m } = material(id, name, null, rarity, source);
+  return { ...m, type, wild: true };
+};
 var fish = (id, name, rarity, price) => ({ id, kind: "fish", name, element: "water", rarity, price, ...ranged({}) });
 var treasure = (id, name, price, source = "water") => ({ id, kind: "treasure", name, element: "water", rarity: "treasure", price, source, ...ranged({}) });
 var edition = (card, name) => ({ ...card, edition: name });
@@ -1099,7 +1104,7 @@ var LIST = [
     { name: "Rain", triggers: [{ on: "kill", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
     "uncommon"
   ),
-  material("driftwood", "Driftwood", "water", "junk", "water"),
+  { ...material("driftwood", "Driftwood", "water", "junk", "water"), type: "wood" },
   // ---------------------------------------------------------------- earth: shields and staying power
   creature(
     "wild_boar",
@@ -1371,7 +1376,7 @@ var LIST = [
     { name: "Bastion", triggers: [{ on: "kill", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
     "uncommon"
   ),
-  material("pebble", "Pebble", "earth", "junk", "rock"),
+  { ...material("pebble", "Pebble", "earth", "junk", "rock"), type: "stone" },
   // ---------------------------------------------------------------- air: speed and support
   creature(
     "gale_hawk",
@@ -1641,7 +1646,7 @@ var LIST = [
     { name: "Squall", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "weaken", turns: 1, power: "$" }] }] },
     "uncommon"
   ),
-  material("feather", "Feather", "air", "junk", "tree"),
+  { ...material("feather", "Feather", "air", "junk", "tree"), type: "animal" },
   // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
   // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
   equipment("elemental_totem", "Elemental Totem", "any", { damage: 5, health: 12 }, "rare"),
@@ -1685,73 +1690,73 @@ var LIST = [
   // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
   // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
   // then tier (junk is the common Material tier). Pebble, Feather and Driftwood (above) are of these pools too.
-  wild("rock", "earth", "junk")("cobblestone", "Cobblestone"),
-  wild("rock", "earth", "junk")("gravel", "Gravel"),
-  wild("rock", "earth", "junk")("sand", "Sand"),
-  wild("rock", "water", "junk")("clay", "Clay"),
-  wild("rock", "fire", "uncommon")("flint", "Flint"),
-  wild("rock", "fire", "uncommon")("coal", "Coal"),
-  wild("rock", "earth", "uncommon")("copper_ore", "Copper Ore"),
-  wild("rock", "earth", "uncommon")("iron_ore", "Iron Ore"),
-  wild("rock", "earth", "uncommon")("tin_ore", "Tin Ore"),
-  wild("rock", "water", "uncommon")("salt_crystals", "Salt Crystals"),
-  wild("rock", "air", "uncommon")("lichen", "Lichen"),
-  wild("rock", "earth", "rare")("gold_nugget", "Gold Nugget"),
-  wild("rock", "air", "rare")("quartz", "Quartz"),
-  wild("rock", "fire", "rare")("obsidian_shard", "Obsidian Shard"),
-  wild("rock", "earth", "rare")("fossil", "Fossil"),
-  wild("rock", "earth", "rare")("geode", "Geode"),
-  wild("rock", "fire", "epic")("ruby", "Ruby"),
-  wild("rock", "water", "epic")("sapphire", "Sapphire"),
-  wild("rock", "earth", "epic")("emerald", "Emerald"),
-  wild("rock", "air", "epic")("amethyst", "Amethyst"),
-  wild("rock", "any", "epic")("rune_stone", "Rune Stone"),
-  wild("tree", "earth", "junk")("wood_log", "Log"),
-  wild("tree", "fire", "junk")("sticks", "Sticks"),
-  wild("tree", "air", "junk")("leaves", "Leaves"),
-  wild("tree", "earth", "junk")("bark", "Bark"),
-  wild("tree", "earth", "junk")("sapling", "Sapling"),
-  wild("tree", "water", "uncommon")("wild_apple", "Wild Apple"),
-  wild("tree", "earth", "uncommon")("acorn", "Acorn"),
-  wild("tree", "fire", "uncommon")("pine_cone", "Pine Cone"),
-  wild("tree", "fire", "uncommon")("resin", "Resin"),
-  wild("tree", "earth", "uncommon")("vine", "Vine"),
-  wild("tree", "water", "uncommon")("mushroom", "Mushroom"),
-  wild("tree", "fire", "rare")("honeycomb", "Honeycomb"),
-  wild("tree", "air", "rare")("bird_egg", "Bird Egg"),
-  wild("tree", "earth", "rare")("hardwood", "Hardwood"),
-  wild("tree", "fire", "rare")("amber", "Amber"),
-  wild("tree", "air", "rare")("silk", "Silk"),
-  wild("tree", "earth", "epic")("heartwood", "Heartwood"),
-  wild("tree", "any", "epic")("dryad_seed", "Dryad Seed"),
-  wild("tree", "earth", "epic")("petrified_wood", "Petrified Wood"),
-  wild("bush", "air", "junk")("plant_fiber", "Plant Fiber"),
-  wild("bush", "air", "junk")("seeds", "Seeds"),
-  wild("bush", "water", "junk")("herbs", "Herbs"),
-  wild("bush", "air", "junk")("grass_tuft", "Grass Tuft"),
-  wild("bush", "fire", "junk")("thistle", "Thistle"),
-  wild("bush", "water", "uncommon")("wild_berries", "Wild Berries"),
-  wild("bush", "fire", "uncommon")("dye_flowers", "Dye Flowers"),
-  wild("bush", "water", "uncommon")("mint", "Mint"),
-  wild("bush", "earth", "uncommon")("wild_onion", "Wild Onion"),
-  wild("bush", "fire", "uncommon")("thorns", "Thorns"),
-  wild("bush", "air", "uncommon")("cotton", "Cotton"),
-  wild("bush", "water", "rare")("moonleaf", "Moonleaf"),
-  wild("bush", "air", "rare")("rare_petals", "Rare Petals"),
-  wild("bush", "fire", "rare")("nectar", "Nectar"),
-  wild("bush", "fire", "rare")("nightshade", "Nightshade"),
-  wild("bush", "earth", "epic")("ancient_seed", "Ancient Seed"),
-  wild("bush", "air", "epic")("fairy_dust", "Fairy Dust"),
-  wild("water", "water", "junk")("seaweed", "Seaweed"),
-  wild("water", "air", "junk")("reed", "Reed"),
-  wild("water", "earth", "junk")("snail_shell", "Snail Shell"),
-  wild("water", "earth", "junk")("river_mud", "River Mud"),
-  wild("water", "air", "uncommon")("sea_glass", "Sea Glass"),
-  wild("water", "fire", "uncommon")("fish_bone", "Fish Bone"),
-  wild("water", "water", "uncommon")("river_clam", "River Clam"),
-  wild("water", "fire", "rare")("coral", "Coral"),
-  wild("water", "earth", "rare")("ammonite", "Ammonite"),
-  wild("water", "water", "epic")("mermaid_scale", "Mermaid Scale"),
+  wild("rock", "stone", "junk")("cobblestone", "Cobblestone"),
+  wild("rock", "stone", "junk")("gravel", "Gravel"),
+  wild("rock", "soil", "junk")("sand", "Sand"),
+  wild("rock", "soil", "junk")("clay", "Clay"),
+  wild("rock", "stone", "uncommon")("flint", "Flint"),
+  wild("rock", "stone", "uncommon")("coal", "Coal"),
+  wild("rock", "metal", "uncommon")("copper_ore", "Copper Ore"),
+  wild("rock", "metal", "uncommon")("iron_ore", "Iron Ore"),
+  wild("rock", "metal", "uncommon")("tin_ore", "Tin Ore"),
+  wild("rock", "gem", "uncommon")("salt_crystals", "Salt Crystals"),
+  wild("rock", "plant", "uncommon")("lichen", "Lichen"),
+  wild("rock", "metal", "rare")("gold_nugget", "Gold Nugget"),
+  wild("rock", "gem", "rare")("quartz", "Quartz"),
+  wild("rock", "stone", "rare")("obsidian_shard", "Obsidian Shard"),
+  wild("rock", "stone", "rare")("fossil", "Fossil"),
+  wild("rock", "stone", "rare")("geode", "Geode"),
+  wild("rock", "gem", "epic")("ruby", "Ruby"),
+  wild("rock", "gem", "epic")("sapphire", "Sapphire"),
+  wild("rock", "gem", "epic")("emerald", "Emerald"),
+  wild("rock", "gem", "epic")("amethyst", "Amethyst"),
+  wild("rock", "magic", "epic")("rune_stone", "Rune Stone"),
+  wild("tree", "wood", "junk")("wood_log", "Log"),
+  wild("tree", "wood", "junk")("sticks", "Sticks"),
+  wild("tree", "plant", "junk")("leaves", "Leaves"),
+  wild("tree", "wood", "junk")("bark", "Bark"),
+  wild("tree", "plant", "junk")("sapling", "Sapling"),
+  wild("tree", "fruit", "uncommon")("wild_apple", "Wild Apple"),
+  wild("tree", "fruit", "uncommon")("acorn", "Acorn"),
+  wild("tree", "fruit", "uncommon")("pine_cone", "Pine Cone"),
+  wild("tree", "wood", "uncommon")("resin", "Resin"),
+  wild("tree", "plant", "uncommon")("vine", "Vine"),
+  wild("tree", "plant", "uncommon")("mushroom", "Mushroom"),
+  wild("tree", "animal", "rare")("honeycomb", "Honeycomb"),
+  wild("tree", "animal", "rare")("bird_egg", "Bird Egg"),
+  wild("tree", "wood", "rare")("hardwood", "Hardwood"),
+  wild("tree", "gem", "rare")("amber", "Amber"),
+  wild("tree", "animal", "rare")("silk", "Silk"),
+  wild("tree", "wood", "epic")("heartwood", "Heartwood"),
+  wild("tree", "magic", "epic")("dryad_seed", "Dryad Seed"),
+  wild("tree", "wood", "epic")("petrified_wood", "Petrified Wood"),
+  wild("bush", "plant", "junk")("plant_fiber", "Plant Fiber"),
+  wild("bush", "fruit", "junk")("seeds", "Seeds"),
+  wild("bush", "plant", "junk")("herbs", "Herbs"),
+  wild("bush", "plant", "junk")("grass_tuft", "Grass Tuft"),
+  wild("bush", "flower", "junk")("thistle", "Thistle"),
+  wild("bush", "fruit", "uncommon")("wild_berries", "Wild Berries"),
+  wild("bush", "flower", "uncommon")("dye_flowers", "Dye Flowers"),
+  wild("bush", "plant", "uncommon")("mint", "Mint"),
+  wild("bush", "plant", "uncommon")("wild_onion", "Wild Onion"),
+  wild("bush", "plant", "uncommon")("thorns", "Thorns"),
+  wild("bush", "plant", "uncommon")("cotton", "Cotton"),
+  wild("bush", "magic", "rare")("moonleaf", "Moonleaf"),
+  wild("bush", "flower", "rare")("rare_petals", "Rare Petals"),
+  wild("bush", "flower", "rare")("nectar", "Nectar"),
+  wild("bush", "flower", "rare")("nightshade", "Nightshade"),
+  wild("bush", "fruit", "epic")("ancient_seed", "Ancient Seed"),
+  wild("bush", "magic", "epic")("fairy_dust", "Fairy Dust"),
+  wild("water", "plant", "junk")("seaweed", "Seaweed"),
+  wild("water", "plant", "junk")("reed", "Reed"),
+  wild("water", "animal", "junk")("snail_shell", "Snail Shell"),
+  wild("water", "soil", "junk")("river_mud", "River Mud"),
+  wild("water", "gem", "uncommon")("sea_glass", "Sea Glass"),
+  wild("water", "animal", "uncommon")("fish_bone", "Fish Bone"),
+  wild("water", "animal", "uncommon")("river_clam", "River Clam"),
+  wild("water", "animal", "rare")("coral", "Coral"),
+  wild("water", "stone", "rare")("ammonite", "Ammonite"),
+  wild("water", "magic", "epic")("mermaid_scale", "Mermaid Scale"),
   // treasures shaken out of the world (one shake in a million, as at the Lake)
   treasure("meteorite_fragment", "Meteorite Shard", 1e5, "rock"),
   treasure("ancient_coin", "Ancient Coin", 1e5, "rock"),
@@ -3649,7 +3654,7 @@ function forestXp(s, stage, wins, now) {
   return got;
 }
 function upgradeMaterial(s, element) {
-  const mats = Object.values(s.cards).filter((c) => CARDS[c.id].kind === "material" && CARDS[c.id].rarity === "junk" && (element === "any" || CARDS[c.id].element === element));
+  const mats = Object.values(s.cards).filter((c) => CARDS[c.id].kind === "material" && CARDS[c.id].rarity === "junk" && !CARDS[c.id].wild && (element === "any" || CARDS[c.id].element === element));
   if (!mats.length) return null;
   const count = {};
   for (const c of mats) count[c.id] = (count[c.id] || 0) + 1;
