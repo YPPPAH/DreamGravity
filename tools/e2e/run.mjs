@@ -1011,8 +1011,8 @@ async function walk(name) {
     check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
     check(await page.locator('.world-ground').getAttribute('src') === `assets/plaza/${season === 'winter' ? 'ground-winter' : 'ground'}.png`, 'the ground should be the season\'s');
     check((await page.locator('.worldview').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(`assets/plaza/tile${season === 'winter' ? '-winter' : ''}.png`), 'and so should the forest round the Plaza');
-    const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'market coming soon', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate (${plates.map((p) => p.text).join(' | ')})`);
+    const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare):not(.place-label--mark)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
+    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'market coming soon', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate with words (${plates.map((p) => p.text).join(' | ')})`);
     const plateClash = plates.flatMap((a, i) => plates.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
     // the Plaza is larger than a phone's screen: the view goes with the character
@@ -1208,6 +1208,9 @@ async function walk(name) {
     check(await seen(), 'and be on screen there');
     await shot('plaza-library');
     if (season === 'winter') {
+        // a present waiting: the tree's plate bobs with the alert mark, as the mailbox's does
+        const waitingNow = await page.evaluate(async () => (await import('./js/game/advent.js')).adventWaiting(window.__dg.store.save, new Date(window.__dg.now()).toISOString().slice(0, 10)).length);
+        check(await page.locator('.place-label[data-place="advent"]').evaluate((el) => el.dataset.mark === 'alert') === waitingNow > 0, `the tree should wear the alert mark when, and only when, a present waits (${waitingNow} waiting)`);
         await go('advent');
         const doorsNow = () => page.evaluate(() => Object.fromEntries(['open', 'ready', 'today', 'shut'].map((s) => [s, document.querySelectorAll(`.door--${s}`).length])));
         const doors = await doorsNow();

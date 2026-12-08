@@ -1041,7 +1041,7 @@ FEET = {
 # trees that stand in the clearing's edge: where the trunk meets the ground, the crown's radius
 EDGE_TREES = ((50, 104, 13), (48, 164, 12), (47, 238, 13), (196, 106, 13), (200, 148, 12), (197, 224, 13))
 # bushes in the clearing, to be shaken (js/game/forage.js): where each stands on the ground, which picture
-CLEARING_BUSHES = ((170, 100, 1), (72, 224, 2), (162, 174, 3), (100, 148, 4))
+CLEARING_BUSHES = ((170, 100, 1), (72, 224, 2), (162, 174, 3), (72, 147, 4))
 # crowns of the trees nearest to us, along the bottom: where the crown ends, its radius
 NEAR_TREES = ((32, 256, 12), (57, 258, 13.5), (84, 255, 12), (109, 258, 13.5), (137, 256, 12), (163, 258, 13.5), (190, 255, 12), (213, 257, 12.5))
 MEADOW = ((46, 74), (202, 74), (207, 100), (206, 126), (214, 146), (221, 168), (215, 190), (206, 206), (208, 230), (202, 247),

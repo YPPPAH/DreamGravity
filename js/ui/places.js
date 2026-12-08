@@ -112,7 +112,8 @@ export function worldInfo(save) {
         tackle: { status: `Mastery ${masteryLevel(save.fishing.xp)}` },
         fishlog: { status: found(save, FISH_IDS) },
         fishboard: { status: 'Top fishers' },
-        advent: adventDay(dateKey()) ? { status: waiting ? (waiting === 1 ? '1 present' : `${waiting} presents`) : 'All opened' } : { status: 'Closed' },
+        // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
+        advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
     };
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
     return info;
