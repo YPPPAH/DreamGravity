@@ -110,3 +110,40 @@ export const beatenBy = (element) => Object.keys(T.beats).find((k) => T.beats[k]
 export const elementLine = (element) => `${T.elementNames[element]}: strong against ${T.elementNames[T.beats[element]]}, weak against ${T.elementNames[beatenBy(element)]}.`;
 
 export const cardText = (id) => (CARDS[id].kind === 'creature' ? creatureText(CARDS[id]) : { text: attachmentText(CARDS[id]) });
+
+// A move in one short line, for the battle's buttons: "140% to one, burns 2 turns". The full text
+// above stays for reading about a creature.
+const SHORT = {
+    self: 'itself', target: 'one', attacker: 'the attacker', allEnemies: 'all', allAllies: 'the team',
+    randomEnemy: 'random', weakestEnemy: 'the weakest', weakestAlly: 'the weakest ally',
+};
+function shortEffect(e) {
+    const who = SHORT[e.to];
+    const on = e.to === 'target' || e.to === 'self' ? '' : ` ${who}`;          // a status on the target or itself names nobody
+    const t = turns(e.turns);
+    switch (e.op) {
+        case 'damage':
+            return `${e.pct}%${e.hits > 1 ? ` ×${e.hits}` : ''} to ${who}${e.pierce ? ', pierces' : ''}${e.leech ? `, heals ${e.leech}% of it` : ''}`;
+        case 'heal': return e.to === 'self' ? `heals itself ${e.pctMax}%` : `heals ${who} ${e.pctMax}%`;
+        case 'shield': return e.to === 'self' ? `shield ${e.pctMax}%` : `shields ${who} ${e.pctMax}%`;
+        case 'status':
+            switch (e.id) {
+                case 'burn': return `burns${on} ${t}`;
+                case 'weaken': return `weakens${on} ${e.power}% ${t}`;
+                case 'boost': return `${who} +${e.power}% ${t}`;
+                case 'stun': return `stuns${on}`;
+                case 'taunt': return `guards ${t}`;
+                case 'primed': return 'next attack ×2';
+                default: return e.id;
+            }
+        case 'charge': return `${e.to === 'self' ? 'ability' : `${who}'s abilities`} ${Math.abs(e.n)} ${e.n > 0 ? 'sooner' : 'later'}`;
+        case 'cleanse': return `cleanses ${who}`;
+        default: return '';
+    }
+}
+
+/** One short line for a move: the ability's, or `null` for the plain attack. */
+export function moveLine(ability = null) {
+    if (!ability) return '100% to one';
+    return ability.effects.map(shortEffect).filter(Boolean).join(', ');
+}
