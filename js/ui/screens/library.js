@@ -20,6 +20,8 @@ import { editionIcon, treasureBonusText } from '../card.js';
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const times = (pct) => `x${pct / 100}`;
 const share = (pct) => (pct < 0.5 ? 'under 1%' : `${Math.round(pct)}%`);
+/** A line of the wiki with what belongs to it below, set in under it. */
+const branch = (head, ...below) => h('div', { class: 'wiki-branch' }, head, below.length ? h('ul', { class: 'facts wiki-branch-body' }, below.map((el) => (el.tagName === 'LI' ? el : h('li', null, el)))) : null);
 const tag = (rarity, text = RARITY[rarity].name) => h('span', { class: 'odds-tag', style: { '--c': RARITY[rarity].colors.tag } }, text);
 const el = (id) => icon(`el-${id}-lg`, T.elementNames[id]);
 const fact = (...kids) => h('li', { class: 'fact' }, ...kids);
@@ -154,17 +156,17 @@ function fishingTab() {
     const F = T.fishing;
     const KIND = { fish: 'Fish', junk: 'Material', charm: CARDS[T.upgrade.charm].name, creature: 'Water creature', pack: 'A pack' };
     return [
+        // what a cast brings, and under each what it is made of
         part('A cast',
-            h('div', { class: 'wiki-odds' }, poolOdds().map(([k, n]) => h('span', { class: 'odds-tag' }, `${KIND[k]} ${share(n)}`)),
-                tag('treasure', `Treasure ${pctText(100 / F.treasureIn)}`)),
-            h('div', { class: 'wiki-odds' }, fishOdds(1).map(([r, n]) => tag(r, `${RARITY[r].name} ${share(n)}`))),
-            h('ul', { class: 'facts' },
-                fact('Green zone', big(`${needleOf('common').zonePct}%`), 'to', big(`${needleOf('epic').zonePct}%`), 'of the bar, Common to Epic'),
+            h('div', { class: 'wiki-tree' }, poolOdds().map(([k, n]) => branch(h('span', { class: 'odds-tag' }, `${KIND[k]} ${share(n)}`), ...({
+                fish: [h('div', { class: 'wiki-odds' }, fishOdds(1).map(([r, x]) => tag(r, `${RARITY[r].name} ${share(x)}`))),
+                    fact('Green zone', big(`${needleOf('common').zonePct}%`), 'to', big(`${needleOf('epic').zonePct}%`), 'of the bar')],
+                junk: [h('div', { class: 'wiki-odds' }, TIERS.map((t) => tag(t, `${RARITY[t].name} ${pctText(T.forage.water[t])}`)))],
                 // the packs a cast can hook, each from a mastery level on
-                fact('Packs', ...Object.entries(F.packs).flatMap(([id, p]) => [packImg(id, 'wiki-fishpack'), `${p.mastery > 1 ? `from ${p.mastery}` : 'always'}`])),
-                // what each gives while held, for good
-                ...TREASURE_IDS.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)), 'while held, for good')),
-                fact('Material', ...TIERS.map((t) => tag(t, `${RARITY[t].name} ${pctText(T.forage.water[t])}`))))),
+                pack: [fact(...Object.entries(F.packs).map(([id, p]) => h('span', { class: 'wiki-packpair' }, packImg(id, 'wiki-fishpack'), p.mastery > 1 ? `from ${p.mastery}` : 'always')))],
+            }[k] || []))),
+            // a treasure: what each gives while held, for good
+            branch(tag('treasure', `Treasure ${pctText(100 / F.treasureIn)}`), ...TREASURE_IDS.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)))), fact('while held, for good')))),
         part('Fish',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Kinds'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),

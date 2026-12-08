@@ -373,6 +373,13 @@ button.unit { cursor: default; }
 .wiki-pack > .pack-img { flex: none; width: 60px; height: auto; }
 .wiki-pack-text { min-width: 0; flex: 1; }
 .wiki-odds { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+/* what a cast brings, each with what it is made of set in below it (the wiki's Fishing tab) */
+.wiki-tree { display: grid; gap: 10px; }
+.wiki-branch { display: grid; justify-items: start; gap: 4px; }
+.wiki-branch > .wiki-branch-body { justify-self: stretch; display: grid; gap: 6px; margin-left: 8px; padding-left: 10px; border-left: 2px solid var(--line); }
+.wiki-branch-body .wiki-odds { margin: 2px 0; }
+.wiki-packpair { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.wiki-packpair .wiki-fishpack { margin-left: 0; }
 .wiki-odds .odds-tag { min-width: 0; }
 .odds-tag--gold { background: linear-gradient(160deg, #fff1b0, #ffd24a 45%, #c8861e); }
 .odds-tag--rainbow { background: linear-gradient(115deg, #ff8a8a, #ffe07a, #8af0a0, #8ad8ff, #d8a0ff); }

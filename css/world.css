@@ -338,6 +338,10 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .loot-bubble > span { display: inline-flex; align-items: center; gap: 2px; }
 .loot-bubble.is-going { opacity: 0; transition: opacity .5s steps(4); }
 .loot-bubble.is-lost { background: #d8dcef; }
+/* a shake's find: the card itself, small, popping up out of the tree, bush or stone (js/ui/forage.js) */
+.loot-bubble--cards { padding: 0; background: none; box-shadow: none; animation: loot-card-in .4s steps(5); }
+@keyframes loot-card-in { from { transform: translate(-50%, -40%) scale(.3) rotate(-12deg); opacity: 0; } 60% { transform: translate(-50%, calc(-100% - 14px)) scale(1.06); } }
+.loot-bubble--cards .card { --u: 2px; --uu: 2px; --f-big: 13px; --f-name: 9px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; margin: 0; }
 
 /* a beaten boss's chest: falls, bounces, glows; opened, a burst of light (js/ui/world.js, dropChest) */
 .boss-chest {

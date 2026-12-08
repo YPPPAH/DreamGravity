@@ -884,8 +884,8 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     }
 
     /** Words (and pictures) floating up over a point for a moment: what a fight gave. */
-    function bubble([x, y], parts, { lost = false, ms = BUBBLE_MS } = {}) {
-        const el = h('div', { class: `loot-bubble ${lost ? 'is-lost' : ''}`.trim(), role: 'status' }, parts);
+    function bubble([x, y], parts, { lost = false, ms = BUBBLE_MS, cls = '' } = {}) {
+        const el = h('div', { class: `loot-bubble ${lost ? 'is-lost' : ''} ${cls}`.replace(/\s+/g, ' ').trim(), role: 'status' }, parts);
         el.style.setProperty('--x', Math.round(x));
         el.style.setProperty('--y', Math.round(y));
         tags.append(el);

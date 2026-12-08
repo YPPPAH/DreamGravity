@@ -175,7 +175,6 @@ def land(snow):
             d = min(x - SQUARE[0], SQUARE[2] - x, y - 102, 318 - y) if (x, y) in square else 3
             if next(rnd) < (.5 if d < 2 else .2 if d < 5 else .03):
                 g.put(x, y, SNOW if d < 5 else SNOW_L)
-    darken(g, rect(OX + 56, 99, OX + 268, 103), .26)                                       # the houses' shade
     wall(g, snow)
     for x, y, tall in BACK_FIRS:
         im = fir(300 + x, tall, snow)
