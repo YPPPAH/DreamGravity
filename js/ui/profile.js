@@ -93,7 +93,7 @@ export function sheetView(p, where = null) {
                 : h('p', { class: 'prof-soft' }, 'No squad yet.')),
         section(`Treasures ${p.tr.length}`,
             p.tr.length ? h('ul', { class: 'prof-treasures' }, p.tr.map((t) => h('li', null, icon('crown', ''), h('b', null, ` ${CARDS[t.id].name} #${num(t.n)}`),
-                t.by ? h('span', { class: 'prof-soft' }, ` fished up by ${t.by}`) : null)))
+                t.by ? h('span', { class: 'prof-soft' }, ` ${CARDS[t.id].source === 'water' ? 'fished up' : 'found'} by ${t.by}`) : null)))
                 : h('p', { class: 'prof-soft' }, 'None yet.')));
 }
 

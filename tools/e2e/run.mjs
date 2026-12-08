@@ -283,14 +283,39 @@ async function walk(name) {
     await page.waitForFunction(() => !/mailbox-(full|open)/.test(document.querySelector('.place[data-place="mail"] img')?.getAttribute('src') || ''), null, { timeout: 4000 }).catch(() => {});
     check(await dg('__dg.store.save.letters.filter((l) => !l.read).length') === 0 && !/mailbox-(full|open)/.test(await mailPic()), 'once read, the letter is kept and the mailbox shut again');
 
+    // ---- foraging: two trees and two bushes glow in the Outpost; one is walked up to and shaken
+    await page.waitForFunction(() => document.querySelectorAll('.shake-spot').length === 4, null, { timeout: 8000 }).catch(() => {});
+    check(await page.locator('.shake-spot').count() === 4 && await page.locator('.prop.is-sparkling').count() === 4, `the Outpost should have 2 trees and 2 bushes glowing (${await page.locator('.shake-spot').count()})`);
+    await shot('forage');
+    {
+        const cards = await dg('Object.keys(__dg.store.save.cards).length');
+        await page.evaluate(() => document.querySelector('.shake-spot').click());
+        await page.waitForSelector('.loot-bubble', { timeout: 15000 }).catch(() => {});
+        const after = await dg('({ shakes: __dg.store.save.counters.shake, cards: Object.keys(__dg.store.save.cards).length })');
+        const bubble = await page.locator('.loot-bubble').first().innerText().catch(() => '');
+        check(after.shakes === 1 && await page.locator('.shake-spot').count() === 3 && (after.cards === cards + 1 || /fell|Nothing/.test(bubble)),
+            `a shake should be counted, its glow go, and a card or "nothing" float up (${JSON.stringify(after)}, "${bubble}")`);
+        await shot('forage-shaken');
+    }
+
     // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
     await menu('book');
     await shot('book');
     check(await page.locator('.grid .card').count() === 88, `the book should hold the 88 creatures, the winter's two among them (it holds ${await page.locator('.grid .card').count()})`);
     // its tabs: the same creatures as golden and as rainbow cards, none of them found yet
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
-    const known = await dg('Object.keys(__dg.store.save.index).length');
-    check(kinds.length === 3 && kinds[0] === `Normal ${known}/88` && kinds[1] === 'Golden 0/86' && kinds[2] === 'Rainbow 0/86', `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
+    // (creatures known: a material shaken out is in the index too)
+    const known = await page.evaluate(async () => { const { CARDS } = await import('./js/data/cards.js'); return Object.keys(window.__dg.store.save.index).filter((id) => CARDS[id].kind === 'creature').length; });
+    check(kinds.length === 4 && kinds[0] === `Normal ${known}/88` && kinds[1] === 'Golden 0/86' && kinds[2] === 'Rainbow 0/86' && /^Materials \d+\/77$/.test(kinds[3]),
+        `the index should have a tab for plain, golden and rainbow cards and for materials, each with its count (${kinds.join(' | ')})`);
+    // the Materials tab: by where they are found, a row for each tier and the treasures
+    await page.locator('.index-kinds .chip[data-mutation="mat"]').click();
+    const mats = await page.evaluate(() => [...document.querySelectorAll('.matindex .fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join());
+    check(mats === 'junk:5,uncommon:7,rare:5,epic:5,treasure:2', `the Materials tab should open on stones: 5, 7, 5 and 5 of each tier and 2 treasures (${mats})`);
+    await shot('book-materials');
+    await page.locator('.matindex .chip').nth(3).click();
+    check(await page.evaluate(() => [...document.querySelectorAll('.matindex .fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join()) === 'junk:5,uncommon:3,rare:2,epic:1,treasure:3', 'its Lake tab should hold the water\'s 11 and the 3 treasures');
+    await page.locator('.index-kinds .chip[data-mutation="none"]').click();
     await page.locator('.index-kinds .chip[data-mutation="gold"]').click();
     const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.grid .card').length, hidden: document.querySelectorAll('.grid .card--hidden').length, named: [...document.querySelectorAll('.grid .card-name-text')].filter((el) => el.textContent !== '???').length }));
     check(golden.all === 86 && golden.hidden === 86 && golden.named === known, `with no golden card found, the Golden tab should show 86 outlines, named where the creature is known (${JSON.stringify(golden)})`);
@@ -317,7 +342,7 @@ async function walk(name) {
     check(await page.evaluate(() => document.querySelector('.placebody').scrollTop) === 0, 'another menu should start at its top');
     await menu('forgebook');
     await shot('forgebook');
-    check(await page.locator('.grid .card').count() === 61, `the Forge index should hold the 52 equipment and blessings, the 5 materials (the Forge Charm too), what the Forge makes and the winter's three (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 58, `the Forge index should hold the 52 equipment and blessings, Charcoal and the Forge Charm (the materials found in the world are in the Index), what the Forge makes and the winter's three (it holds ${await page.locator('.grid .card').count()})`);
     check(/Every element/i.test(await page.locator('.index-row').last().innerText()), 'what the Forge makes should have a row of its own, after the four elements');
     // the cards of the indexes are the size of the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
@@ -1127,17 +1152,17 @@ async function walk(name) {
     await shot('library');
     // the index
     await go('book');
-    check(await page.locator('.grid .card').count() === 88 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
+    check(await page.locator('.grid .card').count() === 88 && await page.locator('.index-kinds .chip').count() === 4, 'the lectern should open the index of creatures, with its four tabs');
     await go('forgebook');
-    check(await page.locator('.grid .card').count() === 61, 'the iron stand should open the Forge index');
+    check(await page.locator('.grid .card').count() === 58, 'the iron stand should open the Forge index');
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
-    check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level,Fishing,Events', `the wiki should have its tabs (${tabs.join()})`);
+    check(tabs.join() === 'Packs,Elements,Cards,Combos,Farm and trips,Level,Fishing,Foraging,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
     check(await page.locator('.wiki-pack').count() === 7 && /3 materials, every element as likely/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
-    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Combos', /burn/i, 'the combos'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open']]) {
+    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Combos', /burn/i, 'the combos'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
         await page.waitForFunction((l) => document.querySelector('.wiki-tabs .chip.is-on')?.innerText.trim() === l, label);
         const body = await page.locator('.wiki').innerText();

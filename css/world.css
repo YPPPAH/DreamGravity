@@ -278,6 +278,15 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .wild--frozen .wild-plate { color: #bfe8ff; }
 /* the winter event: gifts lying about, snowballs, and the snow falling over the world */
 .gift { padding: 0; border: 0; background: none; cursor: pointer; animation: gift-bob 1.6s steps(2) infinite; }
+/* foraging (js/ui/forage.js): a sparkle on a tree, bush or stone that can be shaken; the thing shakes when it is */
+.shake-spot { padding: 0; border: 0; background: none; cursor: pointer; }
+.prop.is-sparkling { animation: shake-glow 1.4s steps(1) infinite; }
+@keyframes shake-glow {
+    0% { filter: drop-shadow(var(--px) 0 0 #ffd24a) drop-shadow(calc(-1 * var(--px)) 0 0 #ffd24a) drop-shadow(0 calc(-1 * var(--px)) 0 #ffd24a); }
+    50% { filter: drop-shadow(var(--px) 0 0 #fff4b0) drop-shadow(calc(-1 * var(--px)) 0 0 #fff4b0) drop-shadow(0 calc(-1 * var(--px)) 0 #fff4b0); }
+}
+.prop.is-shaking { animation: shake-it .12s steps(1) 5, shake-glow 1.4s steps(1) infinite; }
+@keyframes shake-it { 0% { translate: var(--px) 0; } 50% { translate: calc(-1 * var(--px)) 0; } }
 .gift > img { display: block; width: 100%; height: 100%; }
 .gift:hover > img, .gift:focus-visible > img { filter: drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff); }
 @keyframes gift-bob { 50% { transform: translateY(calc(-1 * var(--px))); } }
@@ -289,7 +298,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
     background-size: 97px 113px, 61px 79px, 151px 173px; background-position: 0 0, 30px 20px, 70px 50px;
     opacity: .75; animation: snowfall 14s linear infinite; }
 @keyframes snowfall { to { background-position: 40px 565px, 50px 395px, 30px 865px; } }
-@media (prefers-reduced-motion: reduce) { .snowfall { animation: none; opacity: .45; } .gift { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .snowfall { animation: none; opacity: .45; } .gift { animation: none; } .prop.is-sparkling { animation: none; filter: drop-shadow(var(--px) 0 0 #ffd24a) drop-shadow(calc(-1 * var(--px)) 0 0 #ffd24a); } }
 .is-quiet .snowfall { display: none; }                  /* (a menu is open over the world) */
 .fight-life { position: absolute; inset: 0; pointer-events: none; }
 .fighter-hp {

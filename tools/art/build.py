@@ -308,6 +308,8 @@ def main():
         img.save(os.path.join(ASSETS, 'frame', f'{name}.png'))
         fr[name] = img
 
+    for tier in frames.MATERIAL_METALS:              # the Material frame of the foraged materials' higher tiers
+        frames.frame(f'material_{tier}_{frames.MATERIAL_LOOK}').save(os.path.join(ASSETS, 'frame', f'material-{tier}.png'))
     frames.confetti_strip().save(os.path.join(ASSETS, 'frame', 'event-confetti.png'))
     back = frames.card_back()
     back.save(os.path.join(ASSETS, 'card-back.png'))

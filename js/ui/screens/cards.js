@@ -11,6 +11,7 @@ import { h, button, icon, pix, num, fill } from '../dom.js';
 import { cardEl, designEl, socket, bonusText, editionIcon, pickCard } from '../card.js';
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
+import { POOLS, TREASURES_OF, TIERS } from '../../game/forage.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
@@ -50,7 +51,12 @@ const betterCopy = (a, b) => valueOf(a) - valueOf(b) || qualityOf(a) - qualityOf
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 // an event's creatures come from its shop and the Forge, never golden or rainbow: the plain tab only
 const VARIABLE = CREATURES.filter((id) => CARDS[id].rarity !== 'event');
-const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind));      // (fish and treasures have the Lake's own log)
+// (fish and treasures have the Lake's own log; materials found in the world, the Index's Materials tab)
+const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source);
+/** The Index's Materials tab: by where they are found, then by tier, and the treasures found there. */
+const SOURCES = [['rock', 'Stones'], ['tree', 'Trees'], ['bush', 'Bushes'], ['water', 'Lake']];
+const sourceIds = (src) => [...TIERS.flatMap((t) => POOLS[src][t]), ...TREASURES_OF[src]];
+export const MATERIAL_IDS = SOURCES.flatMap(([src]) => sourceIds(src));
 // kinds that lie in the Items tab, not among the cards: materials, fish, treasures
 const LOOSE = new Set(['material', 'fish', 'treasure']);
 
@@ -59,7 +65,7 @@ export function chips(options, current, pick) {
         h('button', { type: 'button', class: `chip ${id === current ? 'is-on' : ''}`, 'aria-pressed': String(id === current), onClick: () => pick(id) }, label)));
 }
 
-const bookView = { m: '' };            // which cards the creature index shows: plain ones ('') or a variation
+const bookView = { m: '', src: 'rock' };     // which cards the index shows: plain ones (''), a variation, or materials ('mat') of a source
 
 /**
  * The Library's index: every creature there is, found or not. The tabs show the same creatures as
@@ -67,15 +73,34 @@ const bookView = { m: '' };            // which cards the creature index shows: 
  */
 export function bookScreen(ui) {
     const s = ui.store.save;
-    const list = (m) => (m ? VARIABLE : CREATURES);
-    const got = (m) => list(m).filter((id) => (m ? s.index[id]?.[m] : s.index[id])).length;
-    const tabs = [['', 'Normal'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name])];
+    const list = (m) => (m === 'mat' ? MATERIAL_IDS : m ? VARIABLE : CREATURES);
+    const got = (m) => list(m).filter((id) => (m && m !== 'mat' ? s.index[id]?.[m] : s.index[id])).length;
+    const tabs = [['', 'Normal'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name]), ['mat', 'Materials']];
     return { el: h('section', { class: 'screen cards' },
         h('div', { class: 'chips index-kinds' }, tabs.map(([id, name]) => h('button', {
             type: 'button', class: `chip chip--kind ${id === bookView.m ? 'is-on' : ''}`.trim(), 'aria-pressed': String(id === bookView.m), data: { mutation: id || 'none' },
             onClick: () => { bookView.m = id; ui.refresh(); },
         }, name, h('span', { class: 'chip-n' }, `${got(id)}/${list(id).length}`)))),
-        index(ui, list(bookView.m), { mutation: bookView.m || null })) };
+        bookView.m === 'mat' ? materialIndex(ui) : index(ui, list(bookView.m), { mutation: bookView.m || null })) };
+}
+
+/** Every material found in the world, for one source at a time: a row for each tier, and the treasures. */
+function materialIndex(ui) {
+    const s = ui.store.save;
+    const src = bookView.src;
+    const rows = [...TIERS.map((t) => [t, POOLS[src][t]]), ['treasure', TREASURES_OF[src]]].filter(([, ids]) => ids.length);
+    return h('div', { class: 'matindex' },
+        chips(SOURCES.map(([id, name]) => [id, [name, h('span', { class: 'chip-n' }, `${sourceIds(id).filter((x) => s.index[x]).length}/${sourceIds(id).length}`)]]), src, (id) => { bookView.src = id; ui.refresh(); }),
+        rows.map(([tier, ids]) => h('div', { class: 'fish-row', data: { rarity: tier } },
+            h('div', { class: 'fish-row-head' },
+                h('span', { class: 'odds-tag fish-row-tag', style: { '--c': RARITY[tier].colors.tag } }, RARITY[tier].name, ` ${ids.filter((id) => s.index[id]).length}/${ids.length}`)),
+            h('div', { class: 'fish-cards' }, ids.map((id) => {
+                const n = s.index[id]?.n || 0;
+                const el = designEl(CARDS[id], { found: !!n, named: !!n, note: n ? `x${num(n)}` : '', onClick: n ? () => openDesign(ui, id) : null });
+                el.dataset.material = id;
+                if (!n) el.classList.add('is-unknown');
+                return el;
+            })))));
 }
 
 /** The Library's other index: every equipment, blessing and material there is, found or not. */
@@ -173,13 +198,28 @@ function rulesText(def, card = null) {
 
 function rulesOf(def, card) {
     if (def.id === T.upgrade.charm) return [h('p', { class: 'plain' }, `Used up on an upgrade at the Forge: +${T.upgrade.charmPct}% chance.`)];
+    if (def.id === 'geode') {
+        const g = T.forage.geode;
+        return [h('p', { class: 'plain' }, 'Shaken out of a stone. Open it:'),
+            h('p', { class: 'plain' }, `${g.gem}% an Epic gem · ${g.uncommon}% it breaks into an Uncommon stone · ${g.junk}% a common one.`)];
+    }
+    if (def.kind === 'material' && def.wild) {
+        const where = { rock: 'Shaken out of stones', tree: 'Shaken out of trees', bush: 'Shaken out of bushes', water: 'Fished up at the Lake' }[def.source];
+        return [h('p', { class: 'plain' }, `${where}. ${def.rarity === 'junk' ? 'The Forge takes it as a material of its element.' : 'Kept for recipes to come.'}`)];
+    }
     if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. The Forge makes things of it.')];
     if (def.kind === 'fish') return [h('p', { class: 'plain' }, `A fish from the Lake. It sells for ${def.price} coins.`)];
     if (def.kind === 'treasure') {
         const b = T.fishing.treasureBonus[def.id] || {};
-        const gives = b.coinPct ? `${b.coinPct}% more coins from fights and the Farm` : b.xpPct ? `${b.xpPct}% more XP from fights and the Farm` : `rarer fish at the Lake (x${1 + (b.rarePct || 0) / 100})`;
-        return [card?.by ? h('p', { class: 'plain treasure-by' }, 'Fished up by ', h('b', null, card.by)) : null,
-            h('p', { class: 'plain' }, `A treasure fished up from the Lake: one cast in ${num(T.fishing.treasureIn)}. Each is numbered.`),
+        const gives = b.coinPct ? `${b.coinPct}% more coins from fights and the Farm` : b.xpPct ? `${b.xpPct}% more XP from fights and the Farm`
+            : b.rarePct ? `rarer fish at the Lake (x${1 + b.rarePct / 100})` : b.dmgPct ? `${b.dmgPct}% more damage in every fight`
+                : b.sellPct ? `${b.sellPct}% more coins for fish sold` : b.foragePct ? `rarer things shaken out (x${1 + b.foragePct / 100})`
+                    : `your creatures heal ${b.healPct}% of their health every turn`;
+        const lake = def.source === 'water';
+        const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
+        return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', null, card.by)) : null,
+            h('p', { class: 'plain' }, lake ? `A treasure fished up from the Lake: one cast in ${num(T.fishing.treasureIn)}. Each is numbered.`
+                : `A treasure shaken out of ${from}: one shake in ${num(T.forage.treasureIn)}. Each is numbered.`),
             h('p', { class: 'plain' }, `While you hold one: ${gives}, for good. More of the same add nothing.`)];
     }
     if (def.kind !== 'creature') {
@@ -229,7 +269,9 @@ export function openCard(ui, uid) {
                     h('h2', { class: 'head' }, def.name),
                     h('p', { class: 'worth' }, h('span', { class: 'worth-coins', title: 'Worth in coins, for the market' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card))))),
                     ...rulesText(def, card),
-                    h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' }))));
+                    h('div', { class: 'row' },
+                        def.id === 'geode' ? button('Open', () => openGeode(ui, uid, close), { cls: 'btn--go' }) : null,
+                        button('Close', () => close(), def.id === 'geode' ? {} : { cls: 'btn--go' }))));
             return;
         }
         const lv = levelInfo(card.xp);
@@ -286,6 +328,17 @@ export function openCard(ui, uid) {
                     button('Close', () => close(), { cls: 'btn--go' }))));
     };
     draw();
+}
+
+/** Opens a Geode (js/game/forage.js crackGeode): what came of it is shown in its place. */
+async function openGeode(ui, uid, close) {
+    const r = await ui.ask({ type: 'openGeode', uid });
+    if (!r) return;
+    const made = r.cards?.[0] && ui.store.save.cards[r.cards[0].uid];
+    close();
+    if (!made) return;
+    ui.toast(r.gem ? `A gem: ${CARDS[made.id].name}!` : `It broke into ${CARDS[made.id].name}.`);
+    openCard(ui, r.cards[0].uid);
 }
 
 function openFeed(ui, targetUid, after) {

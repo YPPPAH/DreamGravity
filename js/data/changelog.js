@@ -5,6 +5,16 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.29.0', date: '2026-12-08', title: 'Foraging',
+        notes: [
+            'Trees, bushes and stones that glow gold can be shaken, on every map: first come, first served. Back 30 min later, elsewhere.',
+            '67 new materials from stones, trees, bushes and the Lake, in four tiers. The Index has a Materials tab.',
+            'A Geode: open it for a gem, or it breaks into a lesser stone.',
+            'Four treasures of the land: more damage, more for fish, rarer finds, a heal each turn.',
+            'The Plaza\'s side walls are gone: walk round the houses. The Forest has bushes and stones by its paths.',
+        ],
+    },
+    {
         v: '0.28.0', date: '2026-12-08', title: 'A fair day',
         notes: [
             'The fishing leaderboard starts from 0 every day at midnight UTC: only that day\'s catches count.',
@@ -54,21 +64,6 @@ export const CHANGELOG = [
             'Event Shop: the Gift Compass, an arrow to the nearest gift (on or off in Items).',
             'The Forest boss drops a chest, and everyone is told when it comes out.',
             'Filters and sorts when picking cards. Cards drawn sharp on every screen.',
-        ],
-    },
-    {
-        v: '0.23.0', date: '2026-12-06', title: 'Winter',
-        notes: [
-            'Winter: 23 Nov to 18 Jan, every year. Snow on the Outpost, the Plaza, the Forest and the map.',
-            'Gifts lie about. Tap one: ❄ snowflakes. The first to reach it takes it.',
-            'The Event Shop in the Plaza: packs (any level), Mutated packs, a Santa Hat, boosts. A deal every day.',
-            'Boosts for 30 minutes: Fury (more damage), Lucky Charm (more coins), Study Lamp (more XP). Hot Cocoa: XP for a creature.',
-            'The Forge makes the Frost Stag, the Ginger Golem, the Peppermint Blade and the Yule Blessing from Candy Canes.',
-            'Event cards wear their edition: First Winter.',
-            'The Frost Elder: the Forest boss in winter. +60 ❄ to each winner.',
-            'Tap another player: a snowball. A chest in the Forest Camp and the Plaza. The old name of Materials is gone: they are Material.',
-            'Forest loot: an even fight pays best. The more your creature is above the wild one, the rarer Materials and packs.',
-            'The Forest boss comes every 40 minutes, and each win in the Forest brings it 15 s sooner.',
         ],
     },
 ];

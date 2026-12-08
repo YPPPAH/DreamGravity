@@ -7,7 +7,8 @@
 //
 // briefs.json: [{ "id": "storm_roc", "name": "Storm Roc", "element": "air", "rarity": "exotic",
 //                 "look": "what is in the picture", "kind": "creature" }, ...]
-// `kind` is creature (when left out), equipment or blessing. Creatures up to Superior are real animals
+// `kind` is creature (when left out), equipment, blessing, material (a foraged or fished material: its
+// rarity is its tier, junk being the commonest) or treasure. Creatures up to Superior are real animals
 // with a touch of their element; from Exotic up they are creatures of fantasy.
 //
 // For every creature and every round, build/drafts/ (ignored by git) gets <id>-r<n>.py, <id>-r<n>.png
@@ -40,10 +41,11 @@ const { default: Anthropic } = await import(pathToFileURL(join(process.env.DG_AI
 const client = new Anthropic();
 
 const kindOf = (brief) => brief.kind || 'creature';
+const KINDS = ['creature', 'equipment', 'blessing', 'material', 'treasure'];
 const briefs = JSON.parse(await readFile(args[0], 'utf8'));
 for (const b of briefs) {
-    if (!/^[a-z][a-z0-9_]*$/.test(b.id || '') || !ELEMENTS.includes(b.element) || !b.name || !b.look || !['creature', 'equipment', 'blessing'].includes(kindOf(b))) {
-        console.error(`a brief needs id (snake_case), name, element (${ELEMENTS.join(', ')}) and look, and its kind is creature, equipment or blessing: ${JSON.stringify(b)}`);
+    if (!/^[a-z][a-z0-9_]*$/.test(b.id || '') || !ELEMENTS.includes(b.element) || !b.name || !b.look || !KINDS.includes(kindOf(b))) {
+        console.error(`a brief needs id (snake_case), name, element (${ELEMENTS.join(', ')}) and look, and its kind is ${KINDS.join(', ')}: ${JSON.stringify(b)}`);
         process.exit(2);
     }
 }
@@ -55,7 +57,10 @@ const [px, sprite, scenes] = await Promise.all(['px.py', 'sprite.py', 'scenes.py
 // The tiers whose creatures are real animals. Every tier after them is fantasy: the user's direction of 2026-12-05.
 const REAL = ['junk', 'worn', 'common', 'basic', 'uncommon', 'rare', 'superior'];
 const fantasy = (brief) => kindOf(brief) === 'creature' && !REAL.includes(brief.rarity || 'common');
-const subject = (brief) => (kindOf(brief) === 'creature' ? 'creature' : kindOf(brief) === 'equipment' ? 'object' : 'emblem');
+const subject = (brief) => (kindOf(brief) === 'creature' ? 'creature' : kindOf(brief) === 'blessing' ? 'emblem' : kindOf(brief) === 'material' ? 'material' : 'object');
+// the file of finished pictures shown as the standard, and the frame a draft is shown in
+const examplesOf = (brief) => (kindOf(brief) === 'creature' ? `creatures_${brief.element}.py` : kindOf(brief) === 'treasure' ? 'treasures.py' : 'items.py');
+const frameOf = (brief) => (kindOf(brief) === 'material' && (brief.rarity || 'junk') !== 'junk' ? `material_${brief.rarity}_a` : kindOf(brief) === 'material' ? 'junk' : brief.rarity || 'common');
 
 const GOOD = {
     real: `- It shows a real animal with a touch of its element, and the animal is recognisable at once at this tiny size. One clear pose, a readable outline, an eye.
@@ -64,10 +69,14 @@ const GOOD = {
 - The creature fills the picture: about a third to a half of its pixels, not a small figure lost in scenery.`,
     equipment: `- It shows one object and nothing else: a weapon, a piece of armour or a charm, lying or standing alone, with no creature and no hand holding it. It is recognisable at once at this tiny size.
 - The object fills the picture: about a fifth to a third of its pixels, set at a slant where that reads better.`,
+    material: `- It shows the material itself, plainly, as the finished Charcoal, Driftwood, Pebble and Feather do: one thing or a small heap of it (a nugget, a log, a handful of berries), alone, with no creature and no hand. It is recognisable at once at this tiny size, by its shape and colours, without any text.
+- The material fills the picture: about a fifth to two fifths of its pixels. Rarer tiers may shine or glow a little more; a common one is plain.`,
+    treasure: `- It shows one precious object found by chance, the way the finished treasures do: alone, no creature and no hand, lit so it looks like a rare find, with a soft glow round it.
+- The object fills the picture: about a fifth to a third of its pixels.`,
     blessing: `- It shows a glowing emblem inside a ring of light, the way the examples' blessings do: call _aura(...) for the light, then draw one simple emblem in the middle that says what the blessing does.
 - The emblem is bold and simple: a tenth to a fifth of the picture's pixels, readable as a shape before any detail.`,
 };
-const rules = (brief) => `You draw the card pictures of DreamGravity, a collectible card game in pixel art. A picture is 48x36 pixels and is written as a Python function, not painted: the function builds a backdrop from scenes.py, draws the ${subject(brief)} as a Sprite on it and returns the picture. You are given the three library files and, as the standard to reach, ${kindOf(brief) === 'creature' ? 'the finished creatures of one element' : 'the finished equipment and blessings'}.
+const rules = (brief) => `You draw the card pictures of DreamGravity, a collectible card game in pixel art. A picture is 48x36 pixels and is written as a Python function, not painted: the function builds a backdrop from scenes.py, draws the ${subject(brief)} as a Sprite on it and returns the picture. You are given the three library files and, as the standard to reach, ${kindOf(brief) === 'creature' ? 'the finished creatures of one element' : kindOf(brief) === 'treasure' ? 'the finished treasures' : 'the finished equipment, blessings and materials'}.
 
 What makes a picture good here:
 ${GOOD[fantasy(brief) ? 'fantasy' : kindOf(brief) === 'creature' ? 'real' : kindOf(brief)]}
@@ -108,12 +117,12 @@ async function ask(system, messages) {
 }
 
 async function draft(brief) {
-    const file = kindOf(brief) === 'creature' ? `creatures_${brief.element}.py` : 'items.py';
+    const file = examplesOf(brief);
     const examples = await source(file);
     const system = [
         { type: 'text', text: rules(brief) },
         { type: 'text', text: `px.py:\n\n${px}\n\nsprite.py:\n\n${sprite}\n\nscenes.py:\n\n${scenes}` },
-        { type: 'text', text: `${kindOf(brief) === 'creature' ? `The finished ${brief.element} creatures` : 'The finished equipment and blessings'}, ${file}:\n\n${examples}` },
+        { type: 'text', text: `${kindOf(brief) === 'creature' ? `The finished ${brief.element} creatures` : kindOf(brief) === 'treasure' ? 'The finished treasures' : 'The finished equipment, blessings and materials'}, ${file}:\n\n${examples}` },
     ];
     const messages = [{
         role: 'user',
@@ -136,7 +145,7 @@ async function draft(brief) {
             console.log(`${brief.id} round ${round}: no code in the answer`);
         } else {
             await writeFile(`${base}.py`, blocks[blocks.length - 1][1]);
-            const drawn = await run('python3', [join(HERE, 'draft.py'), brief.element, brief.id, `${base}.py`, base, brief.rarity || 'common', kindOf(brief)]);
+            const drawn = await run('python3', [join(HERE, 'draft.py'), brief.element, brief.id, `${base}.py`, base, frameOf(brief), kindOf(brief)]);
             if (drawn.ok) {
                 best = round;
                 console.log(`${brief.id} round ${round}: drawn, ${drawn.out}`);
@@ -144,7 +153,7 @@ async function draft(brief) {
                 feedback = [
                     await image(`${base}.png`),
                     await image(`${base}-card.png`),
-                    { type: 'text', text: `That is what your code drew: the picture 8 times its size, then as it sits on a card. ${drawn.out}. Look at it as a player would at card size. Is it at once a ${brief.name}? What reads badly: the outline, the proportions, the ${kindOf(brief) === 'creature' ? 'pose' : 'shape'}, the colours against the backdrop, stray pixels? Name it briefly, then send the complete improved function.` },
+                    { type: 'text', text: `That is what your code drew: the picture 8 times its size, then as it sits on a card. ${drawn.out}. Look at it as a player would at card size. Is it at once ${kindOf(brief) === 'material' ? 'recognisable as' : 'a'} ${brief.name}? What reads badly: the outline, the proportions, the ${kindOf(brief) === 'creature' ? 'pose' : 'shape'}, the colours against the backdrop, stray pixels? Name it briefly, then send the complete improved function.` },
                 ];
             } else {
                 const why = drawn.err.split('\n').slice(-12).join('\n');

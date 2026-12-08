@@ -139,10 +139,12 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         labels.append(label);
         places[id] = { ...p, id, btn, img, label, over: p.label, mark, named, status };       // `over`: where a plate sits over the place
     }
+    const shakeable = new Map();         // 'kind:x,y' (its foot) -> { el, at, size }: the props that can be shaken (js/ui/forage.js)
     for (const p of S.props) {
         const el = thing('span', `prop ${p.frames > 1 ? 'strip' : ''}`.trim(), p.at, p.size, p.base, { 'aria-hidden': 'true' });
         el.append(picture(art(p.sprite), p.frames, p.ms));
         things.append(el);
+        if (p.shake) shakeable.set(`${p.shake}:${p.at[0] + Math.floor(p.size[0] / 2)},${p.base}`, { el, at: p.at, size: p.size });
     }
 
     /**
@@ -660,10 +662,45 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         }
         for (const [key, g] of gifts) if (!keep.has(key)) { g.el.remove(); gifts.delete(key); }
     }
-    /** Walks the hero to a point (a gift), and calls `then` there. */
-    function goTo([x, y], then) {
+    /** Walks the hero to a point (a gift), and calls `then` there; `look`: a point to face once there. */
+    function goTo([x, y], then, look = null) {
         const spot = nearestOpen(grid, x, y + 1);
-        if (spot) walkTo(spot, () => { hero.run = false; draw(hero); then?.(); });
+        if (spot) walkTo(spot, () => { hero.run = false; if (look) face(hero, look[0] - hero.x, look[1] - hero.y); draw(hero); then?.(); });
+    }
+
+    // ------------------------------------------------------------ foraging: what sparkles, and shaking it
+    const sparks = new Map();            // key -> { el (the button), prop }
+    let onShake = () => {};
+    /**
+     * What sparkles now: [{ key, kind, x, y }] (x, y: the thing's foot, as js/data/shake-spots.js has it). The
+     * thing itself glows (its outline, gold); a tap on it calls the handler.
+     */
+    function setShakes(list, onTap) {
+        onShake = onTap || onShake;
+        const keep = new Set();
+        for (const s of list) {
+            keep.add(s.key);
+            if (sparks.has(s.key)) continue;
+            const prop = shakeable.get(`${s.kind}:${s.x},${s.y}`);
+            if (!prop) continue;
+            // (the tap area is the thing's box, a pixel in from its sides)
+            const el = thing('button', 'shake-spot', [prop.at[0] + 1, prop.at[1] + 1], [prop.size[0] - 2, prop.size[1] - 1], s.y + 1,
+                { type: 'button', data: { shake: s.key }, 'aria-label': `A ${s.kind === 'rock' ? 'stone' : s.kind} to shake`, tabindex: '-1' });
+            el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onShake(s.key); });
+            things.append(el);
+            prop.el.classList.add('is-sparkling');
+            sparks.set(s.key, { el, prop });
+        }
+        for (const [key, sp] of sparks) if (!keep.has(key)) { sp.el.remove(); sp.prop.el.classList.remove('is-sparkling'); sparks.delete(key); }
+    }
+    /** The thing of that kind whose foot is at (x, y) shakes for a moment. */
+    function wiggle(kind, x, y) {
+        const p = shakeable.get(`${kind}:${x},${y}`);
+        if (!p || calm) return;
+        p.el.classList.remove('is-shaking');
+        void p.el.offsetWidth;
+        p.el.classList.add('is-shaking');
+        setTimeout(() => p.el.classList.remove('is-shaking'), 700);
     }
     /** Where a player stands: 'me' (or null) for the hero, another's key for them; null when they are not here. */
     const actorOf = (key) => (!key || key === 'me' ? hero : others.get(key)?.actor || null);
@@ -996,6 +1033,8 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         setRing,
         setCreatures,
         setGifts,
+        setShakes,
+        wiggle,
         goTo,
         throwBall,
         /** The gifts lying about, as drawn: [{ key, x, y }] */

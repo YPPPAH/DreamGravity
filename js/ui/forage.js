@@ -1,0 +1,133 @@
+// Foraging on screen (js/game/forage.js): trees, bushes and stones that sparkle on the maps, a tap to walk
+// up to one and shake it, the thing shaking, and what fell out floating up.
+//
+// A sparkle is shared by every player, like the winter gifts (js/ui/gifts.js): where it stands is the same
+// everywhere (shakeAt); the server only keeps how often each slot was shaken and when (`shakeLook`). That is
+// asked when the player comes onto a map and every little while after; between, a sparkle shaken here (by
+// this player, or seen shaken by another) is simply taken off until it is due back.
+import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+import { ALL_SLOTS, SHAKE_SCENES, shakeAt, shakeKey, shakeStanding } from '../game/forage.js';
+import { h, icon, pix } from './dom.js';
+import { now } from './platform.js';
+
+const LOOK_MS = 30 * 1000;              // how often the shared slots are asked again while the player is on a map with them
+const NOTHING = { tree: 'Only leaves fell.', bush: 'Only a few leaves fell.', rock: 'Nothing under it.' };
+
+/**
+ * @param {object} o
+ * @param {object} o.ui      the page (store, toast)
+ * @param {() => object} o.world   the world on screen now (js/ui/world.js)
+ * @param {object} o.lobby   the live channel (js/ui/lobby.js)
+ */
+export function createForage({ ui, world, lobby }) {
+    const store = ui.store;
+    let scene = null;                    // the map the player is on, when things can be shaken there
+    let recs = {};                       // 'scene.kind.slot' -> { gen, back }, as the server last said, and what was seen since
+    let looked = false;
+    let lookTimer = 0;
+    let dueTimer = 0;
+    let shaking = false;
+
+    /** What sparkles here now, on the map; and a wake-up for when the next one is due back. */
+    function draw() {
+        if (!scene || !looked) { world().setShakes?.([]); return; }
+        const t = now();
+        const list = [];
+        let next = Infinity;
+        for (const { kind, slot } of ALL_SLOTS.filter((s) => s.scene === scene)) {
+            const key = shakeKey(scene, kind, slot);
+            const s = shakeStanding(scene, kind, slot, recs[key], t);
+            if (!s) { next = Math.min(next, recs[key].back); continue; }
+            list.push({ key: `${kind}.${slot}.${s.gen}`, kind, x: s.at[0], y: s.at[1] });
+        }
+        world().setShakes?.(list, tap);
+        clearTimeout(dueTimer);
+        if (next < Infinity) dueTimer = setTimeout(draw, Math.min(next - t + 50, 2 ** 30));
+    }
+
+    /** Asks the server where things stand. */
+    async function look() {
+        clearTimeout(lookTimer);
+        if (!scene) return;
+        try {
+            const [r] = await store.request([{ type: 'shakeLook' }]);
+            if (r?.result && scene) {
+                recs = { ...(r.result.shakes || {}) };
+                looked = true;
+                draw();
+            }
+        } catch { /* not reached: asked again in a while */ }
+        if (scene) lookTimer = setTimeout(look, LOOK_MS);
+    }
+
+    /** Takes a slot's sparkle off the map until it is due back (it was shaken at `gen`). */
+    function gone(kind, slot, gen) {
+        const key = shakeKey(scene, kind, slot);
+        if ((recs[key]?.gen ?? 0) > gen) return;
+        recs[key] = { gen: gen + 1, back: now() + T.forage.respawnMs };
+    }
+
+    /** The player tapped a sparkle: walk up to the thing and shake it. */
+    function tap(key) {
+        const [kind, slot, gen] = key.split('.');
+        const s = shakeAt(scene, kind, Number(slot), Number(gen));
+        if (!s || shaking) return;
+        const here = scene;
+        world().goTo([s.stand[0], s.stand[1] - 1], () => shake(here, s), s.at);
+    }
+
+    async function shake(here, s) {
+        if (shaking || here !== scene) return;
+        shaking = true;
+        try {
+            world().wiggle?.(s.kind, s.at[0], s.at[1]);
+            let r;
+            try {
+                [r] = await store.request([{ type: 'shake', scene: here, kind: s.kind, slot: s.slot, gen: s.gen }]);
+            } catch {
+                ui.toast('The server could not be reached.');
+                return;
+            }
+            gone(s.kind, s.slot, s.gen);
+            draw();
+            const over = [s.at[0], s.at[1] - 16];
+            if (r.error) {
+                world().bubble(over, [h('span', null, r.error)], { lost: true });
+                look();
+                return;
+            }
+            lobby.shake?.(`${here}.${s.kind}.${s.slot}.${s.gen}`);
+            const got = (r.result.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean);
+            if (!got.length) { world().bubble(over, [h('span', null, NOTHING[s.kind])], { lost: true }); return; }
+            world().bubble(over, got.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'), ` ${CARDS[c.id].name}`)));
+            if (r.result.tier === 'treasure') {
+                lobby.say('treasure');
+                ui.toast([icon('crown', ''), ` A treasure! ${CARDS[got[0].id].name} #${got[0].n}`]);
+            }
+        } finally {
+            shaking = false;
+        }
+    }
+
+    return {
+        /** The player is on this map now (with things to shake or not). */
+        setScene(id) {
+            clearTimeout(lookTimer);
+            clearTimeout(dueTimer);
+            recs = {};
+            looked = false;
+            scene = SHAKE_SCENES.includes(id) ? id : null;
+            draw();
+            look();
+        },
+        /** Another player here shook a sparkle: it is gone here too. */
+        onShake(key, g) {
+            const [where, kind, slot, gen] = g.split('.');
+            if (where !== scene || !looked) return;
+            gone(kind, Number(slot), Number(gen));
+            draw();
+        },
+        look,
+    };
+}

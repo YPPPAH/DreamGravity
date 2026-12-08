@@ -792,6 +792,9 @@ MATERIAL_METALS = {
 }
 
 
+MATERIAL_LOOK = 'a'                     # the one in the game (until the pick)
+
+
 def t_material(tier, look='a'):
     hi, mid, lo, dark, stones = MATERIAL_METALS[tier]
     c = Card()

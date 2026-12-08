@@ -58,7 +58,7 @@ const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' }
 /** A place the player's level has not opened yet says the level it opens at. */
 const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { text: `Level ${unlockLevel(id)}` } });
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
-const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind));        // equipment, blessings and materials: the Library's second index (fish and treasures: the Fish log)
+const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source);        // equipment, blessings and materials: the Library's second index (fish and treasures: the Fish log; materials found in the world: the Index)
 /** Whether the Forge can make something now. */
 const canCraft = (save) => isOpen(save, 'forge') && Object.keys(T.recipes).some((id) => recipeState(save, id).ok);
 const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);
@@ -127,11 +127,12 @@ export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
     if (scene === 'library') return null;
     if (scene === 'forest') {
         if (!buddyOf(save, awayUids(save))) return 'Pick the creature you bring at the Camp.';
-        return boss ? 'The boss is on the old stones in the middle. Tap it to join the fight.' : 'Tap a creature to fight it.';
+        return boss ? 'The boss is on the old stones in the middle. Tap it to join the fight.' : neverShook(save) ? 'Tap a creature to fight it, or a sparkle to shake it.' : 'Tap a creature to fight it.';
     }
     if (scene !== 'outpost') {
         if (unreadMail(save)) return 'Mail came. The mailbox is in the Outpost.';
-        return adventWaiting(save, dateKey()).length ? 'A present of the advent calendar is waiting under the tree.' : null;
+        if (adventWaiting(save, dateKey()).length) return 'A present of the advent calendar is waiting under the tree.';
+        return neverShook(save) && scene !== 'library' ? SHAKE_HINT : null;
     }
     if (!Object.keys(save.cards).length) return packsHeld(save) ? 'Your first pack is in the chest. Tap the chest.' : 'The shop sells packs of creatures.';
     if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest.';
@@ -143,8 +144,12 @@ export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
     if (!save.farm.on) return 'Start the Farm at the training ring: it earns XP and coins all the time.';
     if (huntOpen(save)) return `Today's Daily Hunt is open in the cave: a win gives ${dailyReward().count === 1 ? 'a pack' : `${num(dailyReward().count)} packs`}.`;
     if (adventWaiting(save, dateKey()).length) return 'The advent calendar in the Plaza has a pack for you. The campfire\'s map leads there.';
-    return null;
+    return neverShook(save) ? SHAKE_HINT : null;
 }
+
+// foraging (js/ui/forage.js): told until the player first shakes something
+const neverShook = (save) => !save.counters.shake;
+const SHAKE_HINT = 'Trees, bushes and stones that sparkle can be shaken. Tap one.';
 
 /** Who is seen in the training ring: the squad against the stage being farmed. */
 export function ringOf(save) {

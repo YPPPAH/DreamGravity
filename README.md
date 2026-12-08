@@ -73,7 +73,8 @@ without the wooden frame: a gilt border, the title and Back on parchment plates 
 
 ### The Plaza and its seasons
 
-The Plaza is a second place to walk around in, a walled town square reached by the world map. It is
+The Plaza is a second place to walk around in, a town square reached by the world map, walled to the
+south only: the meadow round it and its houses can be walked to (the houses stand solid in it). It is
 larger than a phone's screen, so the view follows the character there (`view` in its data). Its
 signpost opens the map again, which leads back. `tools/art/plaza.py` draws it and writes `js/data/plaza.js`;
 `js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Leaderboards, the
@@ -167,8 +168,8 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
 - **Fishing** has no menu: tap the rod, the hero takes it, the buttons come up by them. Cast; when it
   bites, tap three times with the needle in the green. Auto: the rod fishes by itself (slower, less
   rare) while you stay. Stop puts the rod back.
-- **What bites**: mostly fish (30, in six tiers: the five Epic ones are of fantasy), sometimes the
-  water's Material, a Forge Charm, a water creature or a pack (Starter; Materials from mastery 5,
+- **What bites**: mostly fish (30, in six tiers: the five Epic ones are of fantasy), sometimes a
+  material of the water's pool (Material 90%, Uncommon 9%, Rare 0.8%, Epic 0.2%: Foraging, below), a Forge Charm, a water creature or a pack (Starter; Materials from mastery 5,
   Beginner from 10, Advanced from 25). Bait and better rods make rarer things bite; both open by mastery.
 - **Treasures** (3), numbered: one cast in a million, before anything else is rolled; nothing changes
   the chance. Held, each gives a bonus for good (`treasureBonus` in `js/data/tuning.js`): Sunken Crown
@@ -186,6 +187,40 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   Mutated Advanced Pack and 1,000 coins in a letter (`fish_board`, a row a player with its `day`, and
   `fish_prizes` on the server; the save counts the day's catches in `fishing.today`).
 - **Others**: everyone fishes in their own save; the others see you at your spot with the rod in hand.
+
+### Foraging
+
+Trees, bushes and stones that glow gold can be shaken, on every map (the rules are `js/game/forage.js`,
+the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
+
+```
+ tap a glowing one → walk up → it shakes → a card floats up ("Gravel"), or "Only leaves fell."
+ shared: the first to shake it gets it; 30 min later one glows again, on another of that map's kind
+```
+
+| Map | Glowing at once | Of (`js/data/shake-spots.js`) |
+|---|---|---|
+| Forest | 30 trees · 30 bushes · 30 stones | 339 trees · 60 bushes · 51 stones |
+| Lake | 3 trees · 2 bushes · 2 stones | 8 · 5 · 4 |
+| Outpost | 2 trees · 2 bushes | 6 · 4 (the edge trees: shaken from the nearest ground) |
+| Plaza | 3 trees | 14 firs round the square |
+
+- **A shake**: nothing 44.5199%, Material 50%, Uncommon 5%, Rare 0.4%, Epic 0.08%, a treasure
+  0.0001% (one in a million, as at the Lake). What falls out comes of the shaker's own save seed, the
+  slot and its count, so the page and the server agree; the server numbers the card.
+- **The pools**: stones, trees, bushes and the Lake's water each have their own materials (67 new; Pebble,
+  Feather and Driftwood are in them too and still come in packs), shown in the Index's Materials tab.
+  None comes in a pack or as Forest loot (`wild` in `js/data/cards.js`). A common one is Forge fuel of
+  its element; the rarer ones wait for recipes.
+- **The Geode** (a Rare stone): Open it in the chest's Items: an Epic gem 35%, else it breaks into an
+  Uncommon (35%) or a common (30%) stone material.
+- **Treasures of the land**, held for good: Meteorite Shard +10% damage in every fight, Ancient Coin
+  +10% coins for fish sold, Golden Acorn rarer things shaken out (x1.1), Moonbloom: every creature heals
+  2% of its health each turn. Told to all, like the Lake's.
+- **The server** keeps one row a slot in `shake_spots` (`'<scene>.<kind>.<slot>'`: how often, when last)
+  and takes it with `shake_take`, as for the gifts; `tools/supabase/schema.sql` has both.
+- **The maps** mark what can be shaken (`shake` on a prop); `tools/art/shakespots.py` writes where each
+  stands and where it is shaken from, and stops the build if there are too few to reach.
 
 ### Winter: the first event
 
@@ -508,8 +543,8 @@ DG_AI_MODULES=<a node_modules folder with @anthropic-ai/sdk> ANTHROPIC_API_KEY=<
     node tools/art/draft.mjs briefs.json --rounds 3
 ```
 
-`briefs.json` is a list of `{ "id", "name", "element", "rarity", "look" }`, where `look` says what is
-in the picture. Every round's code and picture land in `build/drafts/`, which git ignores; nothing in
+`briefs.json` is a list of `{ "id", "name", "element", "rarity", "look", "kind" }`, where `look` says what is
+in the picture and `kind` is creature (when left out), equipment, blessing, material or treasure. Every round's code and picture land in `build/drafts/`, which git ignores; nothing in
 `assets/` or in the creature files changes. A draft worth keeping is copied into its
 `creatures_<element>.py` by hand and finished there. A run of four creatures, three rounds each, cost
 about $1.60 with Claude Opus 5.5. The key is read from the environment only: keep it out of the repo.

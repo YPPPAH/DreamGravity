@@ -47,7 +47,7 @@ export function bossNotice({ store, open, here, go, el }) {
         setTimeout(gone, SHOW_MS);
     }
 
-    /** A treasure fished up by someone: a gold banner with its picture, who and its number. */
+    /** A treasure fished up or shaken out by someone: a gold banner with its picture, who and its number. */
     function tellFind(f) {
         const card = CARDS[f.card];
         if (!card) return;
@@ -56,7 +56,7 @@ export function bossNotice({ store, open, here, go, el }) {
             h('span', { class: 'notice-pic' }, pix(`assets/art/${f.card}.png`, '')),
             h('span', { class: 'notice-text' },
                 h('b', null, 'Treasure!'),
-                h('span', null, h('b', null, f.name), ' fished up'),
+                h('span', null, h('b', null, f.name), card.source === 'water' ? ' fished up' : ' found'),
                 h('span', { class: 'notice-find' }, `${card.name} #${f.n}`)),
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
         el.append(note);

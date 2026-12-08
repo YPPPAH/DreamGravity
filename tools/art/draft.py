@@ -64,7 +64,7 @@ def main():
     why = refuse(code, cid)
     if why:
         sys.exit(f'not run: {why}')
-    names = dict(vars(importlib.import_module(f'creatures_{element}' if kind == 'creature' else 'items')))
+    names = dict(vars(importlib.import_module(f'creatures_{element}' if kind == 'creature' else 'treasures' if kind == 'treasure' else 'items')))
     names['math'] = math
     exec(compile(code, os.path.basename(path), 'exec'), names)     # noqa: S102 (read by refuse() above)
     img, _sil, subject = build.draw(cid, names[cid])

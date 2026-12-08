@@ -12,7 +12,8 @@ import { designEl } from '../card.js';
 import { levelLine, levelFacts } from './level.js';
 import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
-import { poolOdds, fishOdds, needleOf, FISH_IDS, masteryXpFor } from '../../game/fishing.js';
+import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor } from '../../game/fishing.js';
+import { POOLS, TREASURES_OF, TIERS, pctText } from '../../game/forage.js';
 import { now } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
 
@@ -194,7 +195,7 @@ const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save)
 // ---------------------------------------------------------------- fishing
 function fishingTab() {
     const F = T.fishing;
-    const KIND = { fish: 'Fish', junk: CARDS[CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === 'water')].name, charm: CARDS[T.upgrade.charm].name, creature: 'Water creature', pack: 'A pack' };
+    const KIND = { fish: 'Fish', junk: 'Material', charm: CARDS[T.upgrade.charm].name, creature: 'Water creature', pack: 'A pack' };
     return [
         part('A cast',
             h('div', { class: 'wiki-odds' }, poolOdds().map(([k, n]) => h('span', { class: 'odds-tag' }, `${KIND[k]} ${share(n)}`))),
@@ -206,7 +207,8 @@ function fishingTab() {
                 fact('Packs', ...Object.entries(F.packs).flatMap(([id, p]) => [packImg(id, 'wiki-fishpack'), `${p.mastery > 1 ? `from ${p.mastery}` : 'always'}`])),
                 fact(h('span', { class: 'odds-tag', style: { '--c': RARITY.treasure.colors.tag } }, 'Treasure'), big(`1 in ${num(F.treasureIn)}`), 'casts, whatever the rod, bait or mastery'),
                 // what each gives while held, for good
-                ...Object.keys(F.treasureBonus).map((id) => fact(CARDS[id].name, big(treasureBonusText(id)), 'while held, for good')))),
+                ...TREASURE_IDS.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)), 'while held, for good')),
+                fact('Material', ...TIERS.map((t) => tag(t, `${RARITY[t].name} ${pctText(T.forage.water[t])}`))))),
         part('Fish',
             h('table', { class: 'wiki-table' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Kinds'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),
@@ -236,7 +238,38 @@ function fishingTab() {
     ];
 }
 
-const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['combos', 'Combos', combosTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['events', 'Events', eventsTab]];
+// ------------------------------------------------------------------ foraging
+const MAP_NAMES = { forest: 'Forest', lake: 'Lake', outpost: 'Outpost', plaza: 'Plaza' };
+const KIND_NAMES = { tree: 'trees', bush: 'bushes', rock: 'stones' };
+
+function foragingTab() {
+    const F = T.forage;
+    const nothing = 100 - Object.values(F.odds).reduce((a, b) => a + b, 0) - 100 / F.treasureIn;
+    const treasures = ['rock', 'tree', 'bush'].flatMap((src) => TREASURES_OF[src]);
+    return [
+        part('Shake what sparkles',
+            h('ul', { class: 'facts' },
+                ...Object.entries(F.slots).map(([scene, kinds]) => fact(big(MAP_NAMES[scene]), Object.entries(kinds).map(([k, n]) => `${n} ${KIND_NAMES[k]}`).join(' · '))),
+                fact('First to shake it gets it'),
+                fact('Back after', big(duration(F.respawnMs)), 'on another one, for everyone'))),
+        part('A shake',
+            h('div', { class: 'wiki-odds' },
+                h('span', { class: 'odds-tag' }, `Nothing ${+nothing.toFixed(4)}%`),
+                ...TIERS.map((t) => tag(t, `${RARITY[t].name} ${pctText(F.odds[t])}`)),
+                tag('treasure', `Treasure ${pctText(100 / F.treasureIn)}`)),
+            h('ul', { class: 'facts' },
+                fact('Trees, bushes and stones each have their own finds: the Index, Materials'),
+                fact('Lake fishing finds its own:', ...TIERS.map((t) => tag(t, `${RARITY[t].name} ${pctText(F.water[t])}`))))),
+        part(CARDS.geode.name,
+            h('div', { class: 'wiki-odds' },
+                tag('epic', `Gem ${F.geode.gem}%`), tag('uncommon', `Breaks: Uncommon stone ${F.geode.uncommon}%`), tag('junk', `Breaks: common stone ${F.geode.junk}%`)),
+            h('ul', { class: 'facts' }, fact('Open it in the Chest, Items'))),
+        part('Treasures',
+            h('ul', { class: 'facts' }, ...treasures.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)), 'while held, for good')))),
+    ];
+}
+
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['combos', 'Combos', combosTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];
 
 /** The wiki: its tab is the second part of the address (#/wiki/combos). */
 export function wikiScreen(ui) {
