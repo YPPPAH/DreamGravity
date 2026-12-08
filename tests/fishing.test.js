@@ -7,7 +7,7 @@ import { coinsOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
-import { rollCatch, fishOdds, poolOdds, needleOf, masteryInfo, masteryXpFor, trackBetween, FISH_IDS, WATER_MATERIAL, catchXp, packsAt, TREASURE_IDS, boardRanks, boardStats } from '../js/game/fishing.js';
+import { rollCatch, fishOdds, poolOdds, needleOf, masteryInfo, masteryXpFor, trackBetween, FISH_IDS, WATER_MATERIAL, catchXp, packsAt, TREASURE_IDS, boardRanks, boardStats, dayStats, countToday } from '../js/game/fishing.js';
 
 const NOW = 1_800_000_000_000;
 const at = (s, o, now) => applyOp(s, o, { now, dateKey: '2026-12-07' });
@@ -147,10 +147,10 @@ test('a version 16 save: starts fishing from nothing; a broken fishing record is
     delete v16.fishing;
     const up = migrate(JSON.stringify(v16));
     assert.equal(up.v, SAVE_VERSION);
-    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [] });
+    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null });
     const odd = structuredClone(up);
     odd.fishing = { xp: -4, casts: 2.5, pending: { no: 1, at: 5, catch: { kind: 'card', id: 'nope', rarity: 'x' } }, lastCast: 'x' };
-    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, rod: 'wooden', bait: {}, sets: [], boardDay: '', won: [], use: null });
+    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, rod: 'wooden', bait: {}, sets: [], boardDay: '', won: [], today: null, use: null });
 });
 
 test('the fishing shop: rods by mastery and coins, bait used up by casts and making rare fish likelier', () => {
@@ -259,13 +259,16 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     const send = (user, ops, now, verified = user !== 'guest') => play({ user, verified, ops, db, now, seed: () => 7 });
     for (const u of ['ana', 'ben', 'guest']) await send(u, [], NOW);
     assert.deepEqual(value.board, {}, 'no fish caught: nobody on it');
-    // what they caught (put in their saves; the next day's first request writes it)
+    // what they caught the next day (put in their saves; that day's first request writes it)
+    const day1 = new Date(NOW + DAY).toISOString().slice(0, 10);
     const caught = { ana: { tench: 3, roach: 40 }, ben: { roach: 90 }, guest: { carp: 500 } };
     const mastery = { ana: 400, ben: 900, guest: 99999 };
     const v = structuredClone(value);
     for (const [u, fish] of Object.entries(caught)) {
-        for (const [id, n] of Object.entries(fish)) v.saves[u].data.index[id] = { n, first: NOW, best: 0 };
-        v.saves[u].data.fishing.xp = mastery[u];
+        const sv = v.saves[u].data;
+        for (const [id, n] of Object.entries(fish)) for (let i = 0; i < n; i++) countToday(sv, day1, id, 0);
+        countToday(sv, day1, null, mastery[u]);
+        sv.index.carp = { n: 9999, first: NOW, best: 0 };          // (fish of other days do not count)
     }
     value = v;
     // (the fish ids used are real, of different rarities)
@@ -290,7 +293,16 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     const r = await send('ben', [], NOW + 2 * DAY + 1000);
     const letters = r.body.save.letters.filter((l) => l.kind === 'boardWon');
     assert.deepEqual(letters.map((l) => l.board).sort(), bestFirst === 'ben' ? ['best', 'mastery', 'most'] : ['mastery', 'most']);
-    assert.equal(r.body.save.coins - coins, letters.length * T.fishing.board.prizes.most.coins);
+    // the prizes wait in the letters, until claimed in the mailbox
+    assert.equal(r.body.save.coins, coins);
+    assert.ok(letters.every((l) => l.held));
+    const claimed = await send('ben', [{ type: 'claimLetter' }], NOW + 2 * DAY + 1500);
+    assert.equal(claimed.body.save.coins - coins, letters.length * T.fishing.board.prizes.most.coins);
+    assert.equal(claimed.body.results[0].result.n, letters.length);
+    assert.ok(claimed.body.save.letters.every((l) => !l.held));
+    // and the new day's board starts empty: everybody from 0
+    const fresh = (await send('ana', [{ type: 'boardLook' }], NOW + 2 * DAY + 2000)).body.results[0].result;
+    assert.deepEqual([fresh.best, fresh.most, fresh.mastery, fresh.mine.most], [[], [], [], null]);
     const again = structuredClone(value);
     again.saves.ben.data.fishing.boardDay = '';                // (even asked again that day: not paid twice)
     value = again;
@@ -351,6 +363,27 @@ test('leaderboard order: Best catch by rarity then how many of it; rows even sha
     assert.deepEqual(boardStats(s), { best: RARITY.rare.order, bestFish: 'muskie', bestN: 5, fish: 45, xp: 123456 });
 });
 
+test('the day\'s numbers: only what was caught that day (UTC), from 0 the next', () => {
+    const s = newSave(7, NOW);
+    assert.deepEqual(dayStats(s, '2026-12-08'), { best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 });
+    countToday(s, '2026-12-08', 'roach', 10);
+    countToday(s, '2026-12-08', 'muskie', 30);
+    countToday(s, '2026-12-08', 'sturgeon', 30);
+    countToday(s, '2026-12-08', null, 5);                       // (a pack or a material: XP, no fish)
+    countToday(s, '2026-12-08', 'sunken_crown', 50);            // (a treasure is no fish)
+    assert.deepEqual(dayStats(s, '2026-12-08'), { best: RARITY.rare.order, bestFish: 'muskie', bestN: 2, fish: 3, xp: 125 });
+    assert.deepEqual(dayStats(s, '2026-12-09'), { best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 });
+    countToday(s, '2026-12-09', 'roach', 10);
+    assert.deepEqual(dayStats(s, '2026-12-09'), { best: RARITY[CARDS.roach.rarity].order, bestFish: 'roach', bestN: 1, fish: 1, xp: 10 });
+    // a reel counts in the day's numbers by the server's date
+    const t = angler();
+    const cast = applyOp(t, { type: 'fishCast' }, { now: NOW, dateKey: '2026-12-08' }).save;
+    const reeled = applyOp(cast, { type: 'fishReel', hits: T.fishing.hits }, { now: NOW + 3000, dateKey: '2026-12-08' });
+    assert.ok(reeled.result.caught);
+    assert.equal(dayStats(reeled.save, '2026-12-08').xp, reeled.result.xp);
+    assert.equal(dayStats(reeled.save, '2026-12-08').fish, FISH_IDS.includes(reeled.save.cards[reeled.result.cards[0]?.uid]?.id) ? 1 : 0);
+});
+
 test('the leaderboard: players even at the top share the day\'s prize', async () => {
     const { play } = await import('../server/play.js');
     const { memoryDb } = await import('../server/memory-db.js');
@@ -360,7 +393,8 @@ test('the leaderboard: players even at the top share the day\'s prize', async ()
     const send = (user, ops, now) => play({ user, verified: true, ops, db, now, seed: () => 7 });
     for (const u of ['ana', 'ben']) await send(u, [], NOW);
     const v = structuredClone(value);
-    for (const u of ['ana', 'ben']) { v.saves[u].data.index.roach = { n: 10, first: NOW, best: 0 }; v.saves[u].data.fishing.xp = 500; }
+    const day1 = new Date(NOW + DAY).toISOString().slice(0, 10);
+    for (const u of ['ana', 'ben']) { for (let i = 0; i < 10; i++) countToday(v.saves[u].data, day1, 'roach', 50); }
     value = v;
     for (const u of ['ana', 'ben']) await send(u, [], NOW + DAY);
     const look = (await send('ana', [{ type: 'boardLook' }], NOW + DAY + 1000)).body.results[0].result;

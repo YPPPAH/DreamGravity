@@ -249,7 +249,7 @@ async function walk(name) {
     check(/mailbox(-winter)?\.png$/.test(await mailPic()), `an empty mailbox should stand shut (${await mailPic()})`);
     await page.evaluate(() => {
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
-        cloud.db.saves[cloud.user.id].data.letters = [{ at: Date.now(), kind: 'boardWon', board: 'most', day: '2026-12-07', packs: { mutated_advanced: 1 }, coins: 1000, read: false }];
+        cloud.db.saves[cloud.user.id].data.letters = [{ at: Date.now(), kind: 'boardWon', board: 'most', day: '2026-12-07', packs: { mutated_advanced: 1 }, coins: 1000, read: false, held: true }];
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
@@ -260,6 +260,25 @@ async function walk(name) {
     await page.waitForSelector('.placepanel[data-place="mail"] .mail-letter', { timeout: 6000 }).catch(() => {});
     check(await page.locator('.mail-letter.is-new').count() === 1 && /mailbox-open/.test(await mailPic()), 'the mailbox should open on its letter, marked new, and stand open');
     await shot('mail');
+    // its prize waits in it until claimed: then the coins and the pack are the player's
+    {
+        const before = await dg('({ coins: __dg.store.save.coins, pack: __dg.store.save.packs.mutated_advanced || 0 })');
+        await page.locator('.mail-claim .btn').click();
+        await page.waitForSelector('.mail-done', { timeout: 3000 }).catch(() => {});
+        const after = await dg('({ coins: __dg.store.save.coins, pack: __dg.store.save.packs.mutated_advanced || 0, held: __dg.store.save.letters.some((l) => l.held) })');
+        check(after.coins === before.coins + 1000 && after.pack === before.pack + 1 && !after.held && await page.locator('.mail-claim').count() === 0,
+            `Claim should give the letter's coins and pack, once (${JSON.stringify([before, after])})`);
+        await shot('mail-claimed');
+        // (the pack it gave is taken back: the walk goes on as before, without a pack waiting in the chest)
+        await dg('__dg.store.sync()');
+        await page.evaluate(() => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            const d = cloud.db.saves[cloud.user.id].data;
+            d.packs.mutated_advanced = Math.max(0, (d.packs.mutated_advanced || 0) - 1);
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+        });
+        await dg('__dg.store.sync()');
+    }
     await leave();
     await page.waitForFunction(() => !/mailbox-(full|open)/.test(document.querySelector('.place[data-place="mail"] img')?.getAttribute('src') || ''), null, { timeout: 4000 }).catch(() => {});
     check(await dg('__dg.store.save.letters.filter((l) => !l.read).length') === 0 && !/mailbox-(full|open)/.test(await mailPic()), 'once read, the letter is kept and the mailbox shut again');
@@ -413,7 +432,7 @@ async function walk(name) {
         check(timer.shown && /^\d+ min$/i.test(timer.text) && !timer.mark, `while an expedition is out, the signpost should show the time left (${JSON.stringify(timer)})`);
         await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(31 * 60 * 1000); await __dg.store.sync(); })()');
         await page.waitForFunction(() => /Back/.test(document.querySelector('.place[data-place="trips"]').getAttribute('aria-label')));
-        check(/expedition is back/i.test(await page.locator('.world-hint').innerText()), 'the hint should say when an expedition is back');
+        { const hint = await page.locator('.world-hint').innerText(); check(/expedition is back/i.test(hint), `the hint should say when an expedition is back (${hint} | ${await dg('JSON.stringify({ packs: __dg.store.save.packs, letters: __dg.store.save.letters })')})`); }
         const back = await page.evaluate(() => { const el = document.querySelector('.place-label[data-place="trips"]'); const img = el.querySelector('img'); return { text: el.innerText.trim(), mark: el.dataset.mark, src: img && img.getAttribute('src'), moves: img && getComputedStyle(img).animationName }; });
         check(back.mark === 'alert' && /mark-alert\.png$/.test(back.src) && back.text === '' && back.moves === 'strip-run', `when it is back, the signpost should show a hopping exclamation mark and no words (${JSON.stringify(back)})`);
         await shot('world-trip-back');
@@ -1444,7 +1463,7 @@ async function walk(name) {
         await page.waitForSelector('.fb-you, .fb-wait:not(:has-text("Loading"))', { timeout: 5000 }).catch(() => {});
         const fb = await page.evaluate(() => ({ tabs: [...document.querySelectorAll('.fishboard .seg-b')].map((b) => b.textContent).join(), guest: !!document.querySelector('.fb-guest'), prize: !!document.querySelector('.fb-prize .pack-img, .fb-prize img') }));
         const clock = await page.locator('.fb-daily').innerText();
-        check(/in \d+ (h|min)/i.test(clock), `the leaderboard should say how long until the day's prize (${clock})`);
+        check(/^today · new in \d+ (h|min)/i.test(clock), `the leaderboard should say it is today's, and how long until a new one (${clock})`);
         check(fb.tabs === 'Best catch,Most fish,Mastery' && fb.guest && fb.prize, `the fishing leaderboard should have three tabs, its prize, and tell a guest it is not on it (${JSON.stringify(fb)})`);
         await shot('lake-board');
         // the chest's Items: no selling there any more

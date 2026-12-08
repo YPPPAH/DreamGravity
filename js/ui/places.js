@@ -121,7 +121,7 @@ export function worldInfo(save) {
  * player is; `boss`: in the Forest, whether its boss stands there now (not beaten yet).
  */
 /** How many letters wait in the mailbox, not read yet. */
-const unreadMail = (save) => (save.letters || []).filter((l) => !l.read).length;
+const unreadMail = (save) => (save.letters || []).filter((l) => !l.read || l.held).length;
 
 export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
     if (scene === 'library') return null;

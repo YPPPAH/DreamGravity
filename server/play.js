@@ -25,10 +25,10 @@ import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } fr
 import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
-import { newSave, migrate, rekey, OWN_COUNTS } from '../js/game/save.js';
+import { newSave, migrate, rekey, OWN_COUNTS, keepLetters } from '../js/game/save.js';
 import { countOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
-import { boardStats } from '../js/game/fishing.js';
+import { dayStats } from '../js/game/fishing.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -58,6 +58,7 @@ const MOVES = {
     eventBuy: ['item'],
     useItem: ['item', 'uid'],
     readLetters: [],
+    claimLetter: ['at', 'kind'],
     seePlace: ['place'],
     upgrade: ['uid', 'charm'],
     fishCast: [],
@@ -126,7 +127,7 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 boardNew = true;
             }
         }
-        const statsBefore = JSON.stringify(boardStats(save));
+        const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
         const results = [];
         for (const raw of ops) {
             // starting over is the one move that is not in the rules: the save is simply made anew.
@@ -141,7 +142,7 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
             }
             // the shared things: what stands where in the Forest and the boss, and the event's gifts (they change no save)
             if (raw?.type === 'boardLook') {           // (the fishing leaderboard)
-                const top = await quiet(() => db.boardTop(user, T.fishing.board.top));
+                const top = await quiet(() => db.boardTop(user, T.fishing.board.top, ctx.dateKey));
                 results.push(top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' });
                 continue;
             }
@@ -215,9 +216,12 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
             }
         }
         await db.write(user, save, row.rev);
-        // on the leaderboard: what a confirmed player stands with, when it changed (or once a day)
-        const stats = boardStats(save);
-        if (verified && (boardNew || JSON.stringify(stats) !== statsBefore)) await quiet(() => db.boardSet(user, { name: profileOf(save).name, ...stats }));
+        // on the day's leaderboard: what a confirmed player stands with today, when it changed (or once a day).
+        // (Only once the day's prizes were looked for: yesterday's row decides them, and is not to go first.)
+        const stats = dayStats(save, ctx.dateKey);
+        if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
+            await quiet(() => db.boardSet(user, { name: profileOf(save).name, day: ctx.dateKey, ...stats }));
+        }
         return { status: 200, body: { save, results, now } };
     } catch (e) {
         await db.unlock(user);
@@ -263,8 +267,8 @@ async function payBoss(save, user, db, now, ctx) {
         const out = applyOp(save, op, ctx);
         const r = out.result;
         save = out.save;
-        save.letters = [...(save.letters || []), { at: now, kind: 'bossWon', boss: boss.cardId, pack: r.pack, coins: r.coins, flakes: r.flakes || 0,
-            cards: (r.cards || []).map((c) => save.cards[c.uid]?.id).filter(Boolean), read: false }].slice(-T.letters.keep);
+        save.letters = keepLetters([...(save.letters || []), { at: now, kind: 'bossWon', boss: boss.cardId, pack: r.pack, coins: r.coins, flakes: r.flakes || 0,
+            cards: (r.cards || []).map((c) => save.cards[c.uid]?.id).filter(Boolean), read: false }]);
     }
     return waiting ? save : { ...save, forest: { ...save.forest, joined: null } };
 }

@@ -669,6 +669,9 @@ button.unit { cursor: default; }
 .mail-when { margin-left: auto; font: 600 13px/1 var(--read); color: var(--soft); }
 .mail-none { text-align: center; }
 .mail .reward { font-family: var(--read); font-weight: 800; }
+.mail-letter.is-held { box-shadow: 0 0 0 2px var(--gold), 0 0 12px rgba(255, 210, 74, .35); }
+.mail-claim, .mail-all { justify-content: flex-end; }
+.mail-done { justify-self: end; margin: 0; font: 800 13px/1 var(--read); color: #7fd36a; }
 /* the mastery timeline: a rail down the left, a dot for each level (filled once reached), green up to the player */
 .mr-dot { display: none; }
 .mr-line { display: grid; padding: 6px 0 10px; }

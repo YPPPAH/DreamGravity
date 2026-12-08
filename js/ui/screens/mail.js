@@ -3,7 +3,7 @@
 // envelopes (js/ui/main.js swaps its picture), until it is opened: then they are read. Newest first.
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { h, icon, pix, num } from '../dom.js';
+import { h, icon, pix, num, button } from '../dom.js';
 import { packImg } from './packs.js';
 
 /** What one letter says, with what it gave. */
@@ -22,7 +22,7 @@ export function letterBody(l) {
         : l.kind === 'boardWon'
             // first on a tab of the fishing leaderboard when the day changed (server/play.js): its prize
             ? h('div', { class: 'letter-line' },
-                h('p', { class: 'plain' }, `#1 on the fishing leaderboard (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
+                h('p', { class: 'plain' }, `#1 on the fishing leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
                 h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('coin', 'Coins'), ` +${num(l.coins)}`))
             : null);
 }
@@ -31,6 +31,8 @@ export function letterBody(l) {
 let justRead = { at: 0, keys: new Set() };
 const keyOf = (l) => `${l.at}/${l.kind}`;
 
+// (a prize letter's day is the one it was given on: the board it was won on is the day before)
+const dayName = (d) => new Date(Date.parse(d) - 86400000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const when = (at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 export function mailScreen(ui) {
@@ -39,12 +41,25 @@ export function mailScreen(ui) {
     if (Date.now() - justRead.at > 120000) justRead = { at: 0, keys: new Set() };
     const isNew = (l) => !l.read || justRead.keys.has(keyOf(l));
     let done = false;
+    // a letter's prize (or every one's) to the player: what came, in a toast
+    const claim = (l) => {
+        const r = ui.act(l ? { type: 'claimLetter', at: l.at, kind: l.kind } : { type: 'claimLetter' });
+        if (!r) return;
+        const got = r;
+        const packs = Object.values(got.packs).reduce((a, n) => a + n, 0);
+        ui.toast([got.coins ? `+${num(got.coins)} coins` : null, packs ? `+${packs} pack${packs > 1 ? 's' : ''} (in the chest)` : null].filter(Boolean).join(' · ') || 'Claimed.');
+        ui.refresh();
+    };
+    const held = letters.filter((l) => l.held);
     return {
         el: h('section', { class: 'screen mail' },
+            held.length > 1 ? h('div', { class: 'row mail-all' }, button(`Claim all (${held.length})`, () => claim(null), { cls: 'btn--go' })) : null,
             letters.length
-                ? letters.map((l) => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''}`.trim(), data: { kind: l.kind } },
+                ? letters.map((l) => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
                     h('div', { class: 'mail-top' }, isNew(l) ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, when(l.at))),
-                    letterBody(l)))
+                    letterBody(l),
+                    l.held ? h('div', { class: 'row mail-claim' }, button('Claim', () => claim(l), { cls: 'btn--go' }))
+                        : l.claimed ? h('p', { class: 'mail-done' }, 'Claimed') : null))
                 : h('p', { class: 'plain mail-none' }, 'No letters yet.')),
         // (read once the box is shut again: till then the new ones keep their mark)
         // (marked once, after the screen is gone: marking redraws the screen, which would take this one down again)

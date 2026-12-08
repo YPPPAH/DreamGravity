@@ -494,9 +494,10 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         // as large as shows every place, in steps the screen can draw as whole pixels
         const dpr = Math.round(window.devicePixelRatio || 1);
         const unit = dpr > 1 && Math.abs((window.devicePixelRatio || 1) - dpr) < 0.01 ? 1 / dpr : 1;
-        const [seeW, seeH] = S.view || [S.core[2] - S.core[0], S.core[3] - S.core[1]];
+        const narrow = S.narrowView && vw < 600 && vh > vw;
+        const [seeW, seeH] = (narrow && S.narrowView) || S.view || [S.core[2] - S.core[0], S.core[3] - S.core[1]];
         const fit = Math.min(vw / seeW, (vh - PLATE_PX) / seeH);
-        k = clamp(Math.floor(fit / unit) * unit, 2, 6);
+        k = clamp(Math.floor(fit / unit) * unit, narrow ? 1.5 : 2, 6);
         world.style.setProperty('--k', String(k));
         for (const a of actors) draw(a);
         camera();

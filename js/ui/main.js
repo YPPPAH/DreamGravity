@@ -459,7 +459,7 @@ function start(save, backend) {
     function outpost() {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
         const mail = SCENES[sceneId].places.mail;
-        if (mail) world.setSprite('mail', (store.save.letters || []).some((l) => !l.read) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
+        if (mail) world.setSprite('mail', (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.update(placesNow());
         lakeFish.refresh();
         world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));

@@ -70,6 +70,32 @@ export function boardStats(save) {
 }
 
 /**
+ * What a save stands on the day's leaderboard with (it starts anew at each day's change, midnight UTC):
+ * boardStats' numbers counted over the fish caught on `dateKey` only, and the mastery XP got that day.
+ */
+export function dayStats(save, dateKey) {
+    const t = save.fishing?.today;
+    return t && t.d === dateKey ? { best: t.best, bestFish: t.bestFish, bestN: t.bestN, fish: t.fish, xp: t.xp }
+        : { best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 };
+}
+
+/** Counts a catch in the day's numbers (save.fishing.today): a fish of `id` (null: none), `xp` mastery XP. */
+export function countToday(save, dateKey, id, xp) {
+    const t = save.fishing.today?.d === dateKey ? save.fishing.today : { d: dateKey, best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 };
+    t.xp += xp;
+    if (id && FISH_IDS.includes(id)) {
+        t.fish += 1;
+        const order = RARITY[CARDS[id].rarity].order;
+        if (order > t.best) { t.best = order; t.bestFish = id; t.bestN = 0; }
+        if (order === t.best) {
+            t.bestN += 1;
+            if (CARDS[id].price > CARDS[t.bestFish].price) t.bestFish = id;
+        }
+    }
+    save.fishing.today = t;
+}
+
+/**
  * The leaderboard's tabs, each comparing two rows ({ user, best, bestN, fish, xp }), the first first:
  * Best catch: the rarest rarity, then the most of it; Most fish: the most, then the best catch; Mastery:
  * the most XP. Rows even on all of it share a place (boardRanks); in the list they go by account.

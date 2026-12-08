@@ -67,10 +67,10 @@ function database(admin) {
         },
         async boardSet(user, e) {
             if (!e.fish) { must(await admin.from('fish_board').delete().eq('user_id', user)); return; }
-            must(await admin.from('fish_board').upsert({ user_id: user, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, updated_at: new Date().toISOString() }));
+            must(await admin.from('fish_board').upsert({ user_id: user, day: e.day, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, updated_at: new Date().toISOString() }));
         },
-        async boardTop(user, n) {
-            return must(await admin.rpc('fish_board_top', { p_user: user, p_n: n }));
+        async boardTop(user, n, day) {
+            return must(await admin.rpc('fish_board_top', { p_user: user, p_n: n, p_day: day }));
         },
         async findAdd(e) {
             must(await admin.from('treasure_finds').insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));

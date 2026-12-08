@@ -93,16 +93,17 @@ export function memoryDb(store) {
         async findsSince(since) {
             return read().finds.filter((f) => f.at >= since).reverse().slice(0, 20);
         },
-        // the fishing leaderboard: one row a player ({ name, best, bestFish, bestN, fish, xp }); none without a fish
+        // the fishing leaderboard: one row a player ({ day, name, best, bestFish, bestN, fish, xp }: their
+        // numbers of that day); none without a fish
         async boardSet(user, e) {
             const db = read();
             if (!e.fish) delete db.board[user];
-            else db.board[user] = { name: e.name, best: e.best, bestFish: e.bestFish, bestN: e.bestN || 0, fish: e.fish, xp: e.xp };
+            else db.board[user] = { day: e.day, name: e.name, best: e.best, bestFish: e.bestFish, bestN: e.bestN || 0, fish: e.fish, xp: e.xp };
             store.set(db);
         },
-        // the first n rows of each tab ({ ..., k: its place, rows even sharing one }), and where `user` stands
-        async boardTop(user, n) {
-            const rows = Object.entries(read().board).map(([u, r]) => ({ user: u, bestN: 0, ...r }));
+        // the first n rows of each tab of `day` ({ ..., k: its place, rows even sharing one }), and where `user` stands
+        async boardTop(user, n, day) {
+            const rows = Object.entries(read().board).filter(([, r]) => r.day === day).map(([u, { day: _, ...r }]) => ({ user: u, bestN: 0, ...r }));
             const out = { mine: {} };
             for (const tab of Object.keys(BOARDS)) {
                 const ranked = boardRanks(rows, tab);
@@ -111,12 +112,13 @@ export function memoryDb(store) {
             }
             return out;
         },
-        // a day's first look decides who was first on each tab; a player is told the prizes of theirs
-        // from the last 30 days (the save keeps which it was paid)
+        // a day's first look decides who was first on each tab of the day before; a player is told the
+        // prizes of theirs from the last 30 days (the save keeps which it was paid)
         async boardPrizes(user, day) {
             const db = read();
             if (!db.prizes[day]) {
-                const rows = Object.entries(db.board).map(([u, r]) => ({ user: u, ...r }));
+                const before = new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
+                const rows = Object.entries(db.board).filter(([, r]) => r.day === before).map(([u, r]) => ({ user: u, ...r }));
                 // (every row first on a tab: rows even share the prize)
                 db.prizes[day] = rows.length ? Object.fromEntries(Object.keys(BOARDS).map((tab) => [tab, boardRanks(rows, tab).filter((r) => r.k === 1).map((r) => r.user)])) : {};
                 store.set(db);

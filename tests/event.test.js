@@ -248,16 +248,20 @@ test('the end of the event: what is left of the currency becomes coins, once, wi
     const t = at(2027, 1, 19, 1);
     const end = applyOp(s, { type: 'tick', wall: t, visible: true }, ctxAt(t));
     assert.deepEqual(end.result.ended, { event: 'winter-2026', flakes: 40, coins: 40 * T.event.winter.coinsPer });
-    assert.equal(end.save.coins, coins + 120);
+    assert.equal(end.save.coins, coins, 'the coins wait in the letter');
     assert.equal(end.save.event, null);
-    assert.deepEqual(end.save.letters, [{ at: t, kind: 'eventEnd', event: 'winter-2026', flakes: 40, coins: 120, read: false }]);
+    assert.deepEqual(end.save.letters, [{ at: t, kind: 'eventEnd', event: 'winter-2026', flakes: 40, coins: 120, read: false, held: true }]);
     const again = applyOp(end.save, { type: 'tick', wall: t + 1000, visible: true }, ctxAt(t + 1000));
     assert.equal(again.result.ended, null);
     assert.equal(again.save.coins, end.save.coins);
     assert.deepEqual(applyOp(end.save, { type: 'readLetters' }, ctxAt(t)).save.letters[0].read, true);
+    // claimed in the mailbox: the coins, once
+    const got = applyOp(end.save, { type: 'claimLetter', at: t, kind: 'eventEnd' }, ctxAt(t));
+    assert.deepEqual([got.save.coins, got.result.coins, got.save.letters[0].held, got.save.letters[0].claimed], [coins + 120, 120, false, true]);
+    assert.throws(() => applyOp(got.save, { type: 'claimLetter', at: t, kind: 'eventEnd' }, ctxAt(t)), /nothing to claim/);
     // a save that comes back only next winter: the old winter is settled before the new one starts
     const late = applyOp(s, { type: 'pickGift', scene: 'plaza', slot: 0, gen: 0, taken: true }, ctxAt(at(2027, 12, 1)));
-    assert.equal(late.save.coins, coins + 120);
+    assert.equal(late.save.letters.filter((l) => l.kind === 'eventEnd' && l.held && l.coins === 120).length, 1);
     assert.equal(late.save.event.id, 'winter-2027');
     assert.equal(late.save.event.flakes, late.result.flakes);
 });
@@ -331,4 +335,22 @@ test('the server: a gift goes to the first who asks, and another lies in that sl
     assert.equal(stag.body.save.cards[stag.body.results[0].result.cards[0].uid].n, 1);
     assert.match(stag.body.results[1].error, /You have no Hot Cocoa/);
     assert.equal(levelOf(0), 1);
+});
+
+test('letters: one holding a prize is never dropped for newer ones; a letter of no prize cannot be claimed', async () => {
+    const { keepLetters } = await import('../js/game/save.js');
+    const old = { at: 1, kind: 'boardWon', board: 'most', packs: { beginner: 1 }, coins: 10, read: true, held: true };
+    const many = [old, ...Array.from({ length: 40 }, (_, i) => ({ at: 2 + i, kind: 'bossWon', read: true, held: false }))];
+    const kept = keepLetters(many);
+    assert.equal(kept.length, T.letters.keep);
+    assert.equal(kept[0], old, 'the unclaimed prize stays');
+    assert.equal(kept.at(-1).at, 41, 'the newest stay');
+    const s = player(12, 0);
+    s.letters = [{ at: 5, kind: 'bossWon', read: true, coins: 99 }];
+    assert.equal(validate(structuredClone(s)).letters[0].held, false);
+    assert.throws(() => applyOp(s, { type: 'claimLetter', at: 5, kind: 'bossWon' }, ctxAt(at(2026, 12, 8))), /holds nothing/);
+    // a held letter of an unknown pack pays only what is real
+    s.letters = [{ at: 6, kind: 'boardWon', read: false, held: true, packs: { nope: 3, beginner: 2 }, coins: 1000 }];
+    const r = applyOp(s, { type: 'claimLetter' }, ctxAt(at(2026, 12, 8)));
+    assert.deepEqual([r.result.coins, r.result.packs], [1000, { beginner: 2 }]);
 });

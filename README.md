@@ -42,7 +42,7 @@ right-click menu is off over the game, but not in text boxes.
 | Signpost | Trips (expeditions) |
 | Chest | Your cards, your squad with its five teams, and your items: the packs waiting to be opened and your materials |
 | Forge | Crafting (a recipe: its materials, an arrow and the card it makes; `recipes` in `js/data/tuning.js`) and upgrades: equipment and blessings go +1 to +10, each try with a chance. It opens at player level 15: until then its plate says "Level 15" |
-| Mailbox | The letters (prizes, the end of an event): newest first, new ones marked. While one waits unread, envelopes stick out of its open door and its flag waves |
+| Mailbox | The letters (prizes, the end of an event): newest first, new ones marked. A prize waits in its letter until **Claim** (or Claim all); such a letter is never dropped for newer ones. While one waits unread, envelopes stick out of its open door and its flag waves |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
 | Campfire | The world map: the Outpost (where you are), the Plaza, the Lake and the Forest, which a press takes you to, and places still to come: the Neighborhood, and in the east the Mountains, the River (a water mill), the Lumberyard, a Night market post and the Beach. Drag the map (finger or mouse) to see the rest of the land |
 
@@ -180,10 +180,11 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   wider. Rewards on a timeline: every fifth level, and every level from 25.
 - **The shop** sells bait and rods and buys fish. **The Fish log** shows the fish found, with a prize
   for each tier completed.
-- **The leaderboard** (verified accounts only): best catch (the rarest tier, then how many of it), most
-  fish, mastery (all the XP). Players even on a tab share its place. Each tab's first (all who share it)
-  gets a Mutated Advanced Pack and 1,000 coins in the mailbox at the day's change (`fish_board` and
-  `fish_prizes` on the server).
+- **The leaderboard** (verified accounts only) is **of one day** (UTC) and starts from 0 at midnight: best
+  catch (the rarest tier caught that day, then how many of it), most fish that day, mastery XP got that
+  day. Players even on a tab share its place. At midnight each tab's first (all who share it) gets a
+  Mutated Advanced Pack and 1,000 coins in a letter (`fish_board`, a row a player with its `day`, and
+  `fish_prizes` on the server; the save counts the day's catches in `fishing.today`).
 - **Others**: everyone fishes in their own save; the others see you at your spot with the rod in hand.
 
 ### Winter: the first event

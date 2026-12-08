@@ -6,7 +6,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { emptySquad, PLACE_ID } from './save.js';
+import { emptySquad, PLACE_ID, keepLetters } from './save.js';
 import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, upgradeOf, upgradeCost, upgradeChance } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
@@ -19,7 +19,7 @@ import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct } from './event.js';
-import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS } from './fishing.js';
+import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -240,7 +240,7 @@ const owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => A
  * track gives. The cards (the catch's, then the track's: catchCards) are numbered by `given`.
  * @returns what the page shows: { caught, kind, rarity, cards (the catch's first), pack, xp, level, levelUp, rewards }
  */
-function landCatch(s, c, { auto, given, now, cast }) {
+function landCatch(s, c, { auto, given, now, cast, day }) {
     const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null };
     const ids = catchCards(s, c, auto);
     if (ids.length) {
@@ -268,6 +268,7 @@ function landCatch(s, c, { auto, given, now, cast }) {
     const before = masteryLevel(s.fishing.xp);
     out.xp = catchXp(c, auto);
     s.fishing.xp += out.xp;
+    if (day) countToday(s, day, c.kind === 'card' ? c.id : null, out.xp);      // (the day's leaderboard)
     out.level = masteryLevel(s.fishing.xp);
     out.levelUp = out.level > before ? out.level : null;
     out.rewards = trackBetween(before, out.level);
@@ -320,10 +321,8 @@ function settleEvent(s, now) {
     const per = T.event[season]?.coinsPer ?? 0;
     const out = { event: rec.id, flakes: rec.flakes, coins: rec.flakes * per };
     s.event = null;
-    if (out.flakes > 0) {
-        s.coins += out.coins;
-        s.letters = [...(s.letters || []), { at: now, kind: 'eventEnd', ...out, read: false }].slice(-T.letters.keep);
-    }
+    // (the coins wait in the letter until they are claimed in the mailbox)
+    if (out.flakes > 0) s.letters = keepLetters([...(s.letters || []), { at: now, kind: 'eventEnd', ...out, read: false, held: true }]);
     return out;
 }
 
@@ -481,7 +480,7 @@ function run(s, op, ctx) {
             const late = ctx.now - p.at > T.fishing.maxReelMs;
             if (ctx.now - p.at < T.fishing.minReelMs) throw new Error('Too quick: wait for a bite.');
             if (late || hits < T.fishing.hits) return { caught: false, rarity: p.catch.rarity };
-            return landCatch(s, p.catch, { auto: false, given: op.serials || null, now: ctx.now, cast: p.no });
+            return landCatch(s, p.catch, { auto: false, given: op.serials || null, now: ctx.now, cast: p.no, day: ctx.dateKey });
         }
         case 'fishAutoOn': {
             if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
@@ -497,7 +496,7 @@ function run(s, op, ctx) {
             const c = autoCatch(s);
             s.fishing.casts = no + 1;
             s.fishing.lastAuto = ctx.now;
-            return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no }), auto: true };
+            return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no, day: ctx.dateKey }), auto: true };
         }
         // The fishing shop: a better rod (the mastery it needs, its price; never a worse one than owned),
         // bait (`n` of a kind), and which bait the next casts use (null: none).
@@ -530,9 +529,8 @@ function run(s, op, ctx) {
             if (!prize) throw new Error('There is no such leaderboard.');
             if (s.fishing.won.includes(key)) return { board: op.board, again: true };     // (paid already)
             s.fishing.won = [...s.fishing.won, key].slice(-60);
-            for (const [id, n] of Object.entries(prize.packs || {})) s.packs[id] = (s.packs[id] || 0) + n;
-            s.coins += prize.coins || 0;
-            s.letters = [...(s.letters || []), { at: ctx.now, kind: 'boardWon', board: op.board, day: String(op.day || ''), packs: prize.packs || {}, coins: prize.coins || 0, read: false }].slice(-T.letters.keep);
+            // (the prize waits in the letter until it is claimed in the mailbox)
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'boardWon', board: op.board, day: String(op.day || ''), packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
             return { board: op.board, ...prize };
         }
         case 'setBait': {
@@ -883,6 +881,27 @@ function run(s, op, ctx) {
         case 'readLetters': {
             s.letters = s.letters.map((l) => ({ ...l, read: true }));
             return {};
+        }
+        // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
+        // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
+        case 'claimLetter': {
+            const all = op.at == null;
+            const out = { n: 0, coins: 0, packs: {} };
+            s.letters = s.letters.map((l) => {
+                if (!l.held || (!all && (l.at !== op.at || l.kind !== op.kind))) return l;
+                out.n += 1;
+                const coins = Number.isInteger(l.coins) && l.coins > 0 ? Math.min(l.coins, 1e9) : 0;
+                s.coins += coins;
+                out.coins += coins;
+                for (const [id, n] of Object.entries(l.packs && typeof l.packs === 'object' ? l.packs : {})) {
+                    if (!T.packs[id] || !Number.isInteger(n) || n < 1 || n > 100) continue;
+                    s.packs[id] = (s.packs[id] || 0) + n;
+                    out.packs[id] = (out.packs[id] || 0) + n;
+                }
+                return { ...l, held: false, claimed: true, read: true };
+            });
+            if (!out.n) throw new Error(all ? 'There is nothing to claim.' : 'That letter holds nothing to claim.');
+            return out;
         }
         default:
             throw new Error(`unknown op: ${op.type}`);

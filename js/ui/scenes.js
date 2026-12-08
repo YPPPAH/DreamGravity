@@ -18,7 +18,8 @@ function dressed(scene) {
     return { ...scene, ground, front, tile, places, props };
 }
 
-export const SCENES = { outpost: dressed(OUTPOST), plaza: dressed(PLAZA), library: LIBRARY, forest: dressed(FOREST), lake: dressed(LAKE) };
+// (the Forest is seen wider on a narrow, upright screen (a phone): more of it round the character, smaller)
+export const SCENES = { outpost: dressed(OUTPOST), plaza: dressed(PLAZA), library: LIBRARY, forest: { ...dressed(FOREST), narrowView: [180, 290] }, lake: dressed(LAKE) };
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 export const arrival = (scene, from) => Object.values(scene.places).find((p) => p.to === from)?.spot || scene.spawn;
 export const HOME = 'outpost';

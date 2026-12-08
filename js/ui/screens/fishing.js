@@ -4,7 +4,8 @@
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, boardStats } from '../../game/fishing.js';
+import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats } from '../../game/fishing.js';
+import { dateKey } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
 import { packImg, packName } from './packs.js';
@@ -220,16 +221,16 @@ function boardValue(tab, r) {
             r.bestN ? h('span', { class: 'fb-n', title: `${num(r.bestN)} ${RARITY[card.rarity].name} fish caught` }, `x${num(r.bestN)}`) : null) : h('span', { class: 'fb-val' }, '-');
     }
     if (tab === 'most') return h('span', { class: 'fb-val fb-num' }, num(r.fish));
-    return h('span', { class: 'fb-val fb-num', title: `Mastery level ${masteryLevel(r.xp)}` }, icon('fxp', 'Mastery XP'), ` ${num(r.xp)} XP`);
+    return h('span', { class: 'fb-val fb-num', title: 'Mastery XP got today' }, icon('fxp', 'Mastery XP'), ` ${num(r.xp)} XP`);
 }
 
-/** "in 5 h 12 min": the time to the next prize (midnight UTC), kept up to date while it is on screen. */
+/** "new in 5 h 12 min": the time to the next prize and a new board (midnight UTC), kept up to date while it is on screen. */
 function prizeClock() {
-    const el = h('span', { class: 'fb-daily', title: 'The prize is given when the day changes (midnight UTC)' });
+    const el = h('span', { class: 'fb-daily', title: 'At midnight UTC the first of the day get the prize, and everyone starts again from 0' });
     const show = () => {
         const now = Date.now();
         const next = Math.floor(now / 86400000) * 86400000 + 86400000;
-        el.textContent = `daily · in ${duration(next - now + 59999)}`;        // (minutes rounded up: never "in 0 min")
+        el.textContent = `today · new in ${duration(next - now + 59999)}`;        // (minutes rounded up: never "in 0 min")
     };
     show();
     const timer = setInterval(() => { if (!el.isConnected) { clearInterval(timer); return; } show(); }, 15000);
@@ -249,8 +250,8 @@ export function fishBoardScreen(ui) {
     const mineAt = d?.mine?.[tab];
     const me = !d ? null : !d.verified
         ? h('div', { class: 'fb-you fb-guest' }, h('span', null, 'Guests are not on it'), button('Add an email', () => ui.go('settings'), { cls: 'btn--go' }))
-        : mineAt ? (!d[tab].some((r) => r.me) ? h('div', { class: 'fb-you' }, row({ name: 'You', me: true, ...boardStats(s) }, mineAt)) : null)
-            : h('div', { class: 'fb-you' }, h('span', null, 'Catch a fish to be on it'));
+        : mineAt ? (!d[tab].some((r) => r.me) ? h('div', { class: 'fb-you' }, row({ name: 'You', me: true, ...dayStats(s, dateKey()) }, mineAt)) : null)
+            : h('div', { class: 'fb-you' }, h('span', null, 'Catch a fish today to be on it'));
     const seg = (id) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(`fishboard/${id}`) }, BOARD_TABS[id]);
     return {
         el: h('section', { class: 'screen fishboard' },
@@ -263,7 +264,7 @@ export function fishBoardScreen(ui) {
                 prizeClock()),
             !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
                 : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, r.k ?? i + 1)))
-                    : h('p', { class: 'plain fb-wait' }, 'Nobody yet.'),
+                    : h('p', { class: 'plain fb-wait' }, 'Nobody yet today.'),
             me),
         onSync() {},                       // (what it shows comes from its own question, not the save)
     };

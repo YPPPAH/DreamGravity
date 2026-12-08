@@ -5,6 +5,14 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.28.0', date: '2026-12-08', title: 'A fair day',
+        notes: [
+            'The fishing leaderboard starts from 0 every day at midnight UTC: only that day\'s catches count.',
+            'Prizes wait in the mailbox: press Claim (or Claim all) to get them.',
+            'The Forest is seen wider on a phone. Nothing scrolls sideways in the chest or a profile.',
+        ],
+    },
+    {
         v: '0.27.0', date: '2026-12-07', title: 'Profiles',
         notes: [
             'Right-click a player (press and hold on a phone): Profile shows their outfit, level, stage and where they are.',
@@ -61,19 +69,6 @@ export const CHANGELOG = [
             'Tap another player: a snowball. A chest in the Forest Camp and the Plaza. The old name of Materials is gone: they are Material.',
             'Forest loot: an even fight pays best. The more your creature is above the wild one, the rarer Materials and packs.',
             'The Forest boss comes every 40 minutes, and each win in the Forest brings it 15 s sooner.',
-        ],
-    },
-    {
-        v: '0.22.0', date: '2026-12-06', title: 'The Forest',
-        notes: [
-            'New place on the world map: the Forest, from level 5. It is ten Plazas large.',
-            'The world map is larger: drag it with a finger or the mouse. The Forest is in the woods to the west.',
-            'Bring one creature. It walks behind you. Change it at the Camp.',
-            'Tap a wild creature to fight it where it stands. A win gives coins, sometimes a Material or a pack.',
-            'Wild creatures are shared: one you fight is gone for everybody for 5 minutes.',
-            'A lost fight: the creature escapes.',
-            'Players passing by see your fight.',
-            'Now and then a boss stands in the middle. Up to 3 players fight it together.',
         ],
     },
 ];

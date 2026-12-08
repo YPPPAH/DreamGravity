@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"cff69543c50171dbfecbe201ca45fe2dc22908e2a32d3789f31eedaf237e1888","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"19efe765dcfe7d180ec83e97f38e55dbcd00f2714f20d223e3b09f81e61fed87","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2007,11 +2007,123 @@ function profileOf(save) {
   return out;
 }
 
+// js/game/fishing.js
+var F = () => T.fishing;
+var byRarity = (kind, element = null) => {
+  const out = {};
+  for (const id of CARD_IDS) if (CARDS[id].kind === kind && (!element || CARDS[id].element === element)) (out[CARDS[id].rarity] ||= []).push(id);
+  return out;
+};
+var FISH = byRarity("fish");
+var WATER_CREATURES = byRarity("creature", "water");
+var WATER_MATERIAL = CARD_IDS.find((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && CARDS[id].element === "water");
+var FISH_IDS = Object.keys(F().fish).flatMap((r) => FISH[r] || []);
+var TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure");
+var masteryXpFor = (L) => F().xpBase + F().xpStep * (L - 1);
+function masteryInfo(xp) {
+  let level = 1;
+  let left = Math.max(0, Math.floor(xp || 0));
+  while (level < F().maxLevel && left >= masteryXpFor(level)) {
+    left -= masteryXpFor(level);
+    level++;
+  }
+  const max = level >= F().maxLevel;
+  return { level, into: max ? 0 : left, need: max ? 0 : masteryXpFor(level), max };
+}
+var masteryLevel = (xp) => masteryInfo(xp).level;
+var trackBetween = (from, to) => Object.entries(F().track).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to);
+var rodOf = (save) => {
+  const id = T.fishing.rods[save?.fishing?.rod] ? save.fishing.rod : "wooden";
+  return { id, ...T.fishing.rods[id] };
+};
+var ROD_IDS = Object.keys(T.fishing.rods);
+var baitOf = (save) => {
+  const b = save?.fishing?.use;
+  return b && T.fishing.bait[b] && save.fishing.bait?.[b] > 0 ? b : null;
+};
+var baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
+function dayStats(save, dateKey) {
+  const t = save.fishing?.today;
+  return t && t.d === dateKey ? { best: t.best, bestFish: t.bestFish, bestN: t.bestN, fish: t.fish, xp: t.xp } : { best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 };
+}
+function countToday(save, dateKey, id, xp) {
+  const t = save.fishing.today?.d === dateKey ? save.fishing.today : { d: dateKey, best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 };
+  t.xp += xp;
+  if (id && FISH_IDS.includes(id)) {
+    t.fish += 1;
+    const order = RARITY[CARDS[id].rarity].order;
+    if (order > t.best) {
+      t.best = order;
+      t.bestFish = id;
+      t.bestN = 0;
+    }
+    if (order === t.best) {
+      t.bestN += 1;
+      if (CARDS[id].price > CARDS[t.bestFish].price) t.bestFish = id;
+    }
+  }
+  save.fishing.today = t;
+}
+var perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
+var RARE = /* @__PURE__ */ new Set(["uncommon", "rare", "superior", "epic"]);
+function fishOdds(level, auto = false, more = 1) {
+  const k = perksOf(level).rare * (auto ? F().auto.rarePct / 100 : 1) * more;
+  const w = Object.entries(F().fish).filter(([r]) => FISH[r]?.length).map(([r, n]) => [r, RARE.has(r) ? n * k : n]);
+  const all = w.reduce((a, [, n]) => a + n, 0);
+  return w.map(([r, n]) => [r, n * 100 / all]);
+}
+var packsAt = (level = 1) => Object.entries(F().packs).filter(([, p]) => level >= p.mastery).map(([id, p]) => [id, p.weight]);
+function poolOdds(auto = false, level = 1) {
+  const k = auto ? F().auto.rarePct / 100 : 1;
+  const pool = { ...F().pool, pack: packsAt(level).reduce((a, [, n]) => a + n, 0) };
+  const w = Object.entries(pool).map(([kind, n]) => [kind, kind === "fish" || kind === "junk" ? n : n * k]);
+  const all = w.reduce((a, [, n]) => a + n, 0);
+  return w.map(([kind, n]) => [kind, n * 100 / all]);
+}
+function rollCatch(seed, no, level = 1, auto = false, more = 1) {
+  const luck2 = makeRng(hashSeed(seed, "treasure", no));
+  if (TREASURE_IDS.length && luck2.next() * F().treasureIn < 1) return { kind: "card", id: luck2.pick(TREASURE_IDS), rarity: "treasure" };
+  const rng = makeRng(hashSeed(seed, "fish", no));
+  const pool = poolOdds(auto, level);
+  const kind = pool[rng.weighted(pool.map(([, n]) => n))][0];
+  if (kind === "fish") {
+    const odds = fishOdds(level, auto, more);
+    const rarity = odds[rng.weighted(odds.map(([, n]) => n))][0];
+    return { kind: "card", id: rng.pick(FISH[rarity]), rarity };
+  }
+  if (kind === "creature") {
+    const tiers = Object.entries(F().creature).filter(([r]) => WATER_CREATURES[r]?.length);
+    const rarity = tiers[rng.weighted(tiers.map(([, n]) => n))][0];
+    return { kind: "card", id: rng.pick(WATER_CREATURES[rarity]), rarity };
+  }
+  if (kind === "junk") return { kind: "card", id: WATER_MATERIAL, rarity: "junk" };
+  if (kind === "charm") return { kind: "card", id: T.upgrade.charm, rarity: "junk" };
+  const packs = packsAt(level);
+  return { kind: "pack", pack: packs[rng.weighted(packs.map(([, n]) => n))][0], rarity: "junk" };
+}
+function catchXp(c, auto = false) {
+  const base = c.kind !== "card" ? F().xpOther : CARDS[c.id].kind === "treasure" ? F().xpTreasure : CARDS[c.id].kind === "fish" ? F().xp[c.rarity] ?? F().xpOther : F().xpOther;
+  return Math.round(base * (auto ? F().auto.xpPct / 100 : 1));
+}
+function catchCards(save, c, auto = false) {
+  const out = c.kind === "card" ? [c.id] : [];
+  const xp = save.fishing.xp;
+  for (const r of trackBetween(masteryLevel(xp), masteryLevel(xp + catchXp(c, auto)))) {
+    for (const [id, n] of Object.entries(r.cards || {})) for (let i = 0; i < n; i++) out.push(id);
+  }
+  return out;
+}
+
 // js/game/save.js
 var SAVE_VERSION = 18;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
-var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [] });
+var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], today: null });
+var HOLDING = ["boardWon", "eventEnd"];
+function keepLetters(list) {
+  let drop = Math.max(0, list.length - T.letters.keep);
+  return list.filter((l) => drop > 0 && !l.held ? (drop--, false) : true);
+}
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -2267,7 +2379,7 @@ function validate(save) {
   save.items = Object.fromEntries(Object.entries(isObj(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
   save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
   save.hat = save.hat === "santa" ? save.hat : null;
-  save.letters = (Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true })).slice(-T.letters.keep);
+  save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
   if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
   if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
   {
@@ -2286,8 +2398,16 @@ function validate(save) {
       sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => T.fishing.sets[r]))],
       boardDay: typeof f.boardDay === "string" ? f.boardDay.slice(0, 10) : "",
       // (the day the leaderboard's prizes were last looked for)
-      won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === "string" && k.length <= 24).slice(-60)
+      won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === "string" && k.length <= 24).slice(-60),
       // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
+      // the day's numbers for the leaderboard (js/game/fishing.js dayStats): of one day, whole, a known fish
+      today: (() => {
+        const t = f.today;
+        if (!isObj(t) || typeof t.d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(t.d)) return null;
+        const best = Number.isInteger(t.best) && t.best >= -1 ? t.best : -1;
+        const fish2 = FISH_IDS.includes(t.bestFish) ? t.bestFish : null;
+        return { d: t.d, best: fish2 ? best : -1, bestFish: fish2, bestN: fish2 ? whole2(t.bestN) : 0, fish: whole2(t.fish), xp: whole2(t.xp) };
+      })()
     };
     save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
   }
@@ -3111,110 +3231,6 @@ function treasurePct(save, key) {
 var withFury = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + T.items.fury.dmgPct) / 100) };
 var furious = (unit, save, now) => boostOn(save, "fury", now) ? withFury(unit) : unit;
 
-// js/game/fishing.js
-var F = () => T.fishing;
-var byRarity = (kind, element = null) => {
-  const out = {};
-  for (const id of CARD_IDS) if (CARDS[id].kind === kind && (!element || CARDS[id].element === element)) (out[CARDS[id].rarity] ||= []).push(id);
-  return out;
-};
-var FISH = byRarity("fish");
-var WATER_CREATURES = byRarity("creature", "water");
-var WATER_MATERIAL = CARD_IDS.find((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && CARDS[id].element === "water");
-var FISH_IDS = Object.keys(F().fish).flatMap((r) => FISH[r] || []);
-var TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure");
-var masteryXpFor = (L) => F().xpBase + F().xpStep * (L - 1);
-function masteryInfo(xp) {
-  let level = 1;
-  let left = Math.max(0, Math.floor(xp || 0));
-  while (level < F().maxLevel && left >= masteryXpFor(level)) {
-    left -= masteryXpFor(level);
-    level++;
-  }
-  const max = level >= F().maxLevel;
-  return { level, into: max ? 0 : left, need: max ? 0 : masteryXpFor(level), max };
-}
-var masteryLevel = (xp) => masteryInfo(xp).level;
-var trackBetween = (from, to) => Object.entries(F().track).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to);
-var rodOf = (save) => {
-  const id = T.fishing.rods[save?.fishing?.rod] ? save.fishing.rod : "wooden";
-  return { id, ...T.fishing.rods[id] };
-};
-var ROD_IDS = Object.keys(T.fishing.rods);
-var baitOf = (save) => {
-  const b = save?.fishing?.use;
-  return b && T.fishing.bait[b] && save.fishing.bait?.[b] > 0 ? b : null;
-};
-var baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
-function boardStats(save) {
-  let best = -1, bestFish = null, bestN = 0, fish2 = 0;
-  for (const id of FISH_IDS) {
-    const n = save.index?.[id]?.n || 0;
-    if (!n) continue;
-    fish2 += n;
-    const order = RARITY[CARDS[id].rarity].order;
-    if (order > best) {
-      best = order;
-      bestFish = id;
-      bestN = 0;
-    }
-    if (order === best) {
-      bestN += n;
-      if (CARDS[id].price > CARDS[bestFish].price) bestFish = id;
-    }
-  }
-  return { best, bestFish, bestN, fish: fish2, xp: save.fishing?.xp || 0 };
-}
-var perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
-var RARE = /* @__PURE__ */ new Set(["uncommon", "rare", "superior", "epic"]);
-function fishOdds(level, auto = false, more = 1) {
-  const k = perksOf(level).rare * (auto ? F().auto.rarePct / 100 : 1) * more;
-  const w = Object.entries(F().fish).filter(([r]) => FISH[r]?.length).map(([r, n]) => [r, RARE.has(r) ? n * k : n]);
-  const all = w.reduce((a, [, n]) => a + n, 0);
-  return w.map(([r, n]) => [r, n * 100 / all]);
-}
-var packsAt = (level = 1) => Object.entries(F().packs).filter(([, p]) => level >= p.mastery).map(([id, p]) => [id, p.weight]);
-function poolOdds(auto = false, level = 1) {
-  const k = auto ? F().auto.rarePct / 100 : 1;
-  const pool = { ...F().pool, pack: packsAt(level).reduce((a, [, n]) => a + n, 0) };
-  const w = Object.entries(pool).map(([kind, n]) => [kind, kind === "fish" || kind === "junk" ? n : n * k]);
-  const all = w.reduce((a, [, n]) => a + n, 0);
-  return w.map(([kind, n]) => [kind, n * 100 / all]);
-}
-function rollCatch(seed, no, level = 1, auto = false, more = 1) {
-  const luck2 = makeRng(hashSeed(seed, "treasure", no));
-  if (TREASURE_IDS.length && luck2.next() * F().treasureIn < 1) return { kind: "card", id: luck2.pick(TREASURE_IDS), rarity: "treasure" };
-  const rng = makeRng(hashSeed(seed, "fish", no));
-  const pool = poolOdds(auto, level);
-  const kind = pool[rng.weighted(pool.map(([, n]) => n))][0];
-  if (kind === "fish") {
-    const odds = fishOdds(level, auto, more);
-    const rarity = odds[rng.weighted(odds.map(([, n]) => n))][0];
-    return { kind: "card", id: rng.pick(FISH[rarity]), rarity };
-  }
-  if (kind === "creature") {
-    const tiers = Object.entries(F().creature).filter(([r]) => WATER_CREATURES[r]?.length);
-    const rarity = tiers[rng.weighted(tiers.map(([, n]) => n))][0];
-    return { kind: "card", id: rng.pick(WATER_CREATURES[rarity]), rarity };
-  }
-  if (kind === "junk") return { kind: "card", id: WATER_MATERIAL, rarity: "junk" };
-  if (kind === "charm") return { kind: "card", id: T.upgrade.charm, rarity: "junk" };
-  const packs = packsAt(level);
-  return { kind: "pack", pack: packs[rng.weighted(packs.map(([, n]) => n))][0], rarity: "junk" };
-}
-function catchXp(c, auto = false) {
-  const base = c.kind !== "card" ? F().xpOther : CARDS[c.id].kind === "treasure" ? F().xpTreasure : CARDS[c.id].kind === "fish" ? F().xp[c.rarity] ?? F().xpOther : F().xpOther;
-  return Math.round(base * (auto ? F().auto.xpPct / 100 : 1));
-}
-function catchCards(save, c, auto = false) {
-  const out = c.kind === "card" ? [c.id] : [];
-  const xp = save.fishing.xp;
-  for (const r of trackBetween(masteryLevel(xp), masteryLevel(xp + catchXp(c, auto)))) {
-    for (const [id, n] of Object.entries(r.cards || {})) for (let i = 0; i < n; i++) out.push(id);
-  }
-  return out;
-}
-
 // js/game/ops.js
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
 function squadUnits(save) {
@@ -3361,7 +3377,7 @@ function mintPlan(save, op, now = 0) {
 var pearl = (save) => 1 + treasurePct(save, "rarePct") / 100;
 var autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save));
 var owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
-function landCatch(s, c, { auto, given, now, cast }) {
+function landCatch(s, c, { auto, given, now, cast, day }) {
   const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null };
   const ids = catchCards(s, c, auto);
   if (ids.length) {
@@ -3387,6 +3403,7 @@ function landCatch(s, c, { auto, given, now, cast }) {
   const before2 = masteryLevel(s.fishing.xp);
   out.xp = catchXp(c, auto);
   s.fishing.xp += out.xp;
+  if (day) countToday(s, day, c.kind === "card" ? c.id : null, out.xp);
   out.level = masteryLevel(s.fishing.xp);
   out.levelUp = out.level > before2 ? out.level : null;
   out.rewards = trackBetween(before2, out.level);
@@ -3423,10 +3440,7 @@ function settleEvent(s, now) {
   const per = T.event[season]?.coinsPer ?? 0;
   const out = { event: rec.id, flakes: rec.flakes, coins: rec.flakes * per };
   s.event = null;
-  if (out.flakes > 0) {
-    s.coins += out.coins;
-    s.letters = [...s.letters || [], { at: now, kind: "eventEnd", ...out, read: false }].slice(-T.letters.keep);
-  }
+  if (out.flakes > 0) s.letters = keepLetters([...s.letters || [], { at: now, kind: "eventEnd", ...out, read: false, held: true }]);
   return out;
 }
 function eventRec(s, ev, now) {
@@ -3577,7 +3591,7 @@ function run2(s, op, ctx) {
       const late = ctx.now - p.at > T.fishing.maxReelMs;
       if (ctx.now - p.at < T.fishing.minReelMs) throw new Error("Too quick: wait for a bite.");
       if (late || hits < T.fishing.hits) return { caught: false, rarity: p.catch.rarity };
-      return landCatch(s, p.catch, { auto: false, given: op.serials || null, now: ctx.now, cast: p.no });
+      return landCatch(s, p.catch, { auto: false, given: op.serials || null, now: ctx.now, cast: p.no, day: ctx.dateKey });
     }
     case "fishAutoOn": {
       if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
@@ -3593,7 +3607,7 @@ function run2(s, op, ctx) {
       const c = autoCatch(s);
       s.fishing.casts = no + 1;
       s.fishing.lastAuto = ctx.now;
-      return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no }), auto: true };
+      return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no, day: ctx.dateKey }), auto: true };
     }
     // The fishing shop: a better rod (the mastery it needs, its price; never a worse one than owned),
     // bait (`n` of a kind), and which bait the next casts use (null: none).
@@ -3626,9 +3640,7 @@ function run2(s, op, ctx) {
       if (!prize) throw new Error("There is no such leaderboard.");
       if (s.fishing.won.includes(key)) return { board: op.board, again: true };
       s.fishing.won = [...s.fishing.won, key].slice(-60);
-      for (const [id, n] of Object.entries(prize.packs || {})) s.packs[id] = (s.packs[id] || 0) + n;
-      s.coins += prize.coins || 0;
-      s.letters = [...s.letters || [], { at: ctx.now, kind: "boardWon", board: op.board, day: String(op.day || ""), packs: prize.packs || {}, coins: prize.coins || 0, read: false }].slice(-T.letters.keep);
+      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "boardWon", board: op.board, day: String(op.day || ""), packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
       return { board: op.board, ...prize };
     }
     case "setBait": {
@@ -3989,6 +4001,27 @@ function run2(s, op, ctx) {
       s.letters = s.letters.map((l) => ({ ...l, read: true }));
       return {};
     }
+    // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
+    // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
+    case "claimLetter": {
+      const all = op.at == null;
+      const out = { n: 0, coins: 0, packs: {} };
+      s.letters = s.letters.map((l) => {
+        if (!l.held || !all && (l.at !== op.at || l.kind !== op.kind)) return l;
+        out.n += 1;
+        const coins = Number.isInteger(l.coins) && l.coins > 0 ? Math.min(l.coins, 1e9) : 0;
+        s.coins += coins;
+        out.coins += coins;
+        for (const [id, n] of Object.entries(l.packs && typeof l.packs === "object" ? l.packs : {})) {
+          if (!T.packs[id] || !Number.isInteger(n) || n < 1 || n > 100) continue;
+          s.packs[id] = (s.packs[id] || 0) + n;
+          out.packs[id] = (out.packs[id] || 0) + n;
+        }
+        return { ...l, held: false, claimed: true, read: true };
+      });
+      if (!out.n) throw new Error(all ? "There is nothing to claim." : "That letter holds nothing to claim.");
+      return out;
+    }
     default:
       throw new Error(`unknown op: ${op.type}`);
   }
@@ -4021,6 +4054,7 @@ var MOVES = {
   eventBuy: ["item"],
   useItem: ["item", "uid"],
   readLetters: [],
+  claimLetter: ["at", "kind"],
   seePlace: ["place"],
   upgrade: ["uid", "charm"],
   fishCast: [],
@@ -4073,7 +4107,7 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         boardNew = true;
       }
     }
-    const statsBefore = JSON.stringify(boardStats(save));
+    const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
     const results = [];
     for (const raw of ops) {
       if (raw?.type === "restart") {
@@ -4084,7 +4118,7 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         continue;
       }
       if (raw?.type === "boardLook") {
-        const top = await quiet(() => db.boardTop(user, T.fishing.board.top));
+        const top = await quiet(() => db.boardTop(user, T.fishing.board.top, ctx.dateKey));
         results.push(top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." });
         continue;
       }
@@ -4154,8 +4188,10 @@ async function play({ user, verified = false, ops, db, now, seed }) {
       }
     }
     await db.write(user, save, row.rev);
-    const stats = boardStats(save);
-    if (verified && (boardNew || JSON.stringify(stats) !== statsBefore)) await quiet(() => db.boardSet(user, { name: profileOf(save).name, ...stats }));
+    const stats = dayStats(save, ctx.dateKey);
+    if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
+      await quiet(() => db.boardSet(user, { name: profileOf(save).name, day: ctx.dateKey, ...stats }));
+    }
     return { status: 200, body: { save, results, now } };
   } catch (e) {
     await db.unlock(user);
@@ -4192,7 +4228,7 @@ async function payBoss(save, user, db, now, ctx) {
     const out = applyOp(save, op, ctx);
     const r = out.result;
     save = out.save;
-    save.letters = [...save.letters || [], {
+    save.letters = keepLetters([...save.letters || [], {
       at: now,
       kind: "bossWon",
       boss: boss.cardId,
@@ -4201,7 +4237,7 @@ async function payBoss(save, user, db, now, ctx) {
       flakes: r.flakes || 0,
       cards: (r.cards || []).map((c) => save.cards[c.uid]?.id).filter(Boolean),
       read: false
-    }].slice(-T.letters.keep);
+    }]);
   }
   return waiting ? save : { ...save, forest: { ...save.forest, joined: null } };
 }
@@ -4351,10 +4387,10 @@ function database(admin) {
         must(await admin.from("fish_board").delete().eq("user_id", user));
         return;
       }
-      must(await admin.from("fish_board").upsert({ user_id: user, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
+      must(await admin.from("fish_board").upsert({ user_id: user, day: e.day, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
     },
-    async boardTop(user, n) {
-      return must(await admin.rpc("fish_board_top", { p_user: user, p_n: n }));
+    async boardTop(user, n, day) {
+      return must(await admin.rpc("fish_board_top", { p_user: user, p_n: n, p_day: day }));
     },
     async findAdd(e) {
       must(await admin.from("treasure_finds").insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));

@@ -5,6 +5,7 @@ import { xpCapOf, statKeys, evenQuality, uidOf, countOf, levelOf } from './cards
 import { earlierXp } from './player.js';
 import { adventPackBefore } from './advent.js';
 import { cleanName, isLook } from './profile.js';
+import { FISH_IDS } from './fishing.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
@@ -21,7 +22,16 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
  * Fishing as it starts: { xp (mastery), casts, pending: { no, at, catch } or null, lastCast, lastAuto (ms),
  * rod (the best owned), bait: { id: how many }, use (the bait chosen, or null) }.
  */
-const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [] });
+const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null });
+
+/** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
+export const HOLDING = ['boardWon', 'eventEnd'];
+
+/** The letters kept: the newest T.letters.keep, and every one whose prize is not claimed yet however old. */
+export function keepLetters(list) {
+    let drop = Math.max(0, list.length - T.letters.keep);
+    return list.filter((l) => (drop > 0 && !l.held ? (drop--, false) : true));
+}
 
 export function newSave(seed, now) {
     return {
@@ -269,8 +279,8 @@ export function validate(save) {
         .filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until)
         .map(([id, b]) => [id, { from: b.from, until: b.until }]));
     save.hat = save.hat === 'santa' ? save.hat : null;
-    save.letters = (Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === 'string')
-        .map((l) => ({ ...l, read: l.read === true })).slice(-T.letters.keep);
+    save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === 'string')
+        .map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
     if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
     if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
     // fishing: whole numbers from 0; a cast waiting to be reeled is dropped unless it is whole
@@ -287,6 +297,14 @@ export function validate(save) {
             sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => T.fishing.sets[r]))],
             boardDay: typeof f.boardDay === 'string' ? f.boardDay.slice(0, 10) : '',      // (the day the leaderboard's prizes were last looked for)
             won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-60),     // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
+            // the day's numbers for the leaderboard (js/game/fishing.js dayStats): of one day, whole, a known fish
+            today: (() => {
+                const t = f.today;
+                if (!isObj(t) || typeof t.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(t.d)) return null;
+                const best = Number.isInteger(t.best) && t.best >= -1 ? t.best : -1;
+                const fish = FISH_IDS.includes(t.bestFish) ? t.bestFish : null;
+                return { d: t.d, best: fish ? best : -1, bestFish: fish, bestN: fish ? whole(t.bestN) : 0, fish: whole(t.fish), xp: whole(t.xp) };
+            })(),
         };
         save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
     }
