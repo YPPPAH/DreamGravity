@@ -94,8 +94,9 @@ Deno.serve(async (req) => {
     try {
         const admin = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
         const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-        const { data: who } = await admin.auth.getUser(token);
-        if (!who?.user) return json(401, { error: 'Sign in first.' });
+        const { data: who, error: whoError } = await admin.auth.getUser(token);
+        // (401 only when the sign-in is refused; when the check itself could not be made, the page is to try again)
+        if (!who?.user) return whoError && !(whoError.status >= 400 && whoError.status < 500) ? json(503, { error: 'The sign-in could not be checked. Try again in a moment.' }) : json(401, { error: 'Sign in first.' });
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'Not a move list.' }); }
         const out = await play({

@@ -166,6 +166,10 @@ export async function openClient(url, anonKey, realtime = {}) {
     });
 }
 
+/** Where the page keeps, for its next start, that an account's sign-in was lost (its email): it then says so. */
+export const SIGNED_OUT_KEY = 'dreamgravity.signedOut';
+const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
+
 async function supabaseBackend({ url, anonKey }) {
     const client = await openClient(url, anonKey);
     let user = null;
@@ -200,13 +204,23 @@ async function supabaseBackend({ url, anonKey }) {
                 const status = error.context?.status;
                 if (status === 409 && attempt < 4) { await wait(300 * (attempt + 1)); continue; }     // our own earlier request is still running
                 if (status === 401 && attempt === 0) {
-                    // the server no longer knows this player (the account was removed): start as a new guest
+                    // Most often the sign-in's short-lived token ran out (the device slept, the tab was
+                    // frozen): a fresh one from the long-lived one, and the move again. The player stays who they are.
+                    let fresh;
+                    try { fresh = await client.auth.refreshSession(); } catch (e) { fresh = { error: e }; }
+                    if (fresh?.data?.session) { set(fresh.data.session); continue; }
+                    // no answer (offline, the server busy): nothing is known to be wrong with the account
+                    if (!fresh?.error || !(fresh.error.status >= 400 && fresh.error.status < 500)) throw new Error('The server could not be reached.');
+                    // the sign-in holds no more (the account was removed, or signed out everywhere): a new guest.
+                    // An account with an email is only left with a word: it is kept, and can be signed in to again.
+                    if (user && !user.guest) remember(SIGNED_OUT_KEY, user.email || 'your account');
                     await client.auth.signOut({ scope: 'local' }).catch(() => {});
                     const made = await client.auth.signInAnonymously();
                     check(made.error);
                     set(made.data.session);
                     continue;
                 }
+                if (status === 401) throw new Error('The server did not accept the sign-in. Try again in a moment.');
                 let message = 'The server could not be reached.';
                 try { message = (await error.context.json()).error || message; } catch { /* no body */ }
                 throw new Error(message);

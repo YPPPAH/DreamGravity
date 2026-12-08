@@ -30,7 +30,7 @@ import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { openBattle } from './screens/battle.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
-import { connectCloud } from './cloud.js';
+import { connectCloud, SIGNED_OUT_KEY } from './cloud.js';
 import { openMenu, openProfile, closeMenu } from './profile.js';
 import { sheetOf, cleanSheet } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
@@ -731,6 +731,17 @@ function start(save, backend) {
         enter();
     });
     backend.onChange(() => location.reload());            // another player, or an email was added: start from the server's word
+    // an account whose sign-in was lost (js/ui/cloud.js): said once, with the way back
+    {
+        let lost = null;
+        try { lost = localStorage.getItem(SIGNED_OUT_KEY); } catch { /* private mode */ }
+        if (lost && backend.user()?.guest) {
+            const close = ui.modal(h('div', { class: 'confirm signed-out' },
+                h('p', { class: 'plain' }, `You were signed out of ${lost}. Your game is safe on the server: sign in again with that email to get it back.`),
+                h('div', { class: 'row' }, button('Later', () => close()), button('Sign in', () => { close(); ui.go('settings'); }, { cls: 'btn--go' }))),
+            { cls: 'sheet--small', onClose: () => { try { localStorage.removeItem(SIGNED_OUT_KEY); } catch { /* */ } } });
+        } else if (lost) { try { localStorage.removeItem(SIGNED_OUT_KEY); } catch { /* */ } }
+    }
     const timer = setInterval(tick, 1000);
     running = {
         stop() {
