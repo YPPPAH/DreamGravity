@@ -215,7 +215,8 @@ export function tick(s, u, ev) {
         if (st.id === 'burn') damage(s, u, st.power, ev, { kind: 'burn' });
         if (!alive(u)) return;
         st.turns--;
-        if (st.turns <= 0) ev.push({ t: 'expire', unit: u.id, id: st.id });
+        // (the board shows each count going down as it happens, not on the next creature's move)
+        ev.push(st.turns <= 0 ? { t: 'expire', unit: u.id, id: st.id } : { t: 'turns', unit: u.id, id: st.id, turns: st.turns });
     }
     u.statuses = u.statuses.filter((x) => x.turns > 0);
 }
@@ -226,8 +227,10 @@ export function countDown(u, ev) {
     for (const st of u.statuses) {
         if (STATUSES[st.id].kind !== 'timed') continue;
         if (st.fresh) delete st.fresh;
-        else st.turns--;
+        else {
+            st.turns--;
+            ev.push(st.turns <= 0 ? { t: 'expire', unit: u.id, id: st.id } : { t: 'turns', unit: u.id, id: st.id, turns: st.turns });
+        }
     }
-    for (const st of u.statuses) if (st.turns <= 0) ev.push({ t: 'expire', unit: u.id, id: st.id });
     u.statuses = u.statuses.filter((x) => x.turns > 0);
 }

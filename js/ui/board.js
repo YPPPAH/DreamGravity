@@ -146,6 +146,11 @@ export function createBoard(initial, { onPick = null, under = null } = {}) {
                     await pause('status');
                     break;
                 }
+                case 'turns': {
+                    const n = [...t.st.children].find((x) => x.dataset.id === e.id)?.querySelector('.st-n');
+                    if (n) n.textContent = e.turns;
+                    break;
+                }
                 case 'expire': case 'cleanse':
                     for (const x of [...t.st.children]) if (e.t === 'cleanse' ? STATUSES[x.dataset.id].bad : x.dataset.id === e.id) x.remove();
                     break;

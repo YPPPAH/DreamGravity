@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"898ebfba73d7735a0d93fba0cb9ad5278b7ec951bf8bda4fd6d3da702dcad3ef","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"cc4668d647ee394bdada142643befe6dfeff8c79ea83092ab9d0ccf63cf9c026","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2953,7 +2953,7 @@ function tick(s, u, ev) {
     if (st.id === "burn") damage(s, u, st.power, ev, { kind: "burn" });
     if (!alive(u)) return;
     st.turns--;
-    if (st.turns <= 0) ev.push({ t: "expire", unit: u.id, id: st.id });
+    ev.push(st.turns <= 0 ? { t: "expire", unit: u.id, id: st.id } : { t: "turns", unit: u.id, id: st.id, turns: st.turns });
   }
   u.statuses = u.statuses.filter((x) => x.turns > 0);
 }
@@ -2962,9 +2962,11 @@ function countDown(u, ev) {
   for (const st of u.statuses) {
     if (STATUSES[st.id].kind !== "timed") continue;
     if (st.fresh) delete st.fresh;
-    else st.turns--;
+    else {
+      st.turns--;
+      ev.push(st.turns <= 0 ? { t: "expire", unit: u.id, id: st.id } : { t: "turns", unit: u.id, id: st.id, turns: st.turns });
+    }
   }
-  for (const st of u.statuses) if (st.turns <= 0) ev.push({ t: "expire", unit: u.id, id: st.id });
   u.statuses = u.statuses.filter((x) => x.turns > 0);
 }
 

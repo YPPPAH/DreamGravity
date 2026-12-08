@@ -7,7 +7,7 @@ import { makeRng } from '../js/game/rng.js';
 import { wildUnit } from '../js/game/cards.js';
 import { createBattle, legalActions, applyAction, replay, playOut } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
-import { fatiguePct } from '../js/game/effects.js';
+import { fatiguePct, tick, countDown } from '../js/game/effects.js';
 
 const hitAbility = (effects, target = 'enemy', cost = 1) => ({ name: 'Test', cost, target, ai: 'always', effects });
 const unit = (o = {}) => ({
@@ -461,4 +461,20 @@ test('a boss alone takes three turns a round, one after each of the squad\'s', (
     weak[0].maxHp = 1;
     const r = playOut({ seed: 4, sides: [weak, [null, { ...boss, maxHp: 5000 }, null]], policies: [autoAction, autoAction] });
     assert.equal(r.events.filter((e) => e.t === 'turn' && e.round === 3 && e.unit === 4).length, 3);
+});
+
+test('every count-down of a status is told to the board, so the number on it drops as it happens', () => {
+    const u = { id: 3, hp: 100, maxHp: 100, shield: 0, passives: [], statuses: [{ id: 'burn', turns: 2, power: 5 }, { id: 'weaken', turns: 2, power: 20 }] };
+    const s = { units: [u], round: 1 };
+    const ev = [];
+    tick(s, u, ev);                 // burn: 5 damage, then 2 -> 1
+    countDown(u, ev);               // weaken: 2 -> 1
+    assert.deepEqual(ev.filter((e) => e.t === 'turns').map((e) => [e.id, e.turns]), [['burn', 1], ['weaken', 1]]);
+    const ev2 = [];
+    tick(s, u, ev2);
+    countDown(u, ev2);
+    assert.deepEqual(ev2.filter((e) => e.t === 'expire').map((e) => e.id), ['burn', 'weaken']);
+    assert.equal(ev2.filter((e) => e.t === 'turns').length, 0);
+    assert.equal(u.statuses.length, 0);
+    assert.equal(u.hp, 90);
 });
