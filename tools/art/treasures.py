@@ -27,7 +27,7 @@ def sunken_crown():
             s.put(x, top + 5, '#8f8b5e')
     scenes.shadow(s, 24, 29, 15, '#55543a')
 
-    cx, cy, k, deg = 24.0, 21.0, 1.1, -7.0
+    cx, cy, k, deg = 24.0, 20.5, 1.1, 0.0                                                    # upright, whole
     ca, sa = math.cos(math.radians(deg)), math.sin(math.radians(deg))
 
     def T(x, y):
@@ -50,35 +50,21 @@ def sunken_crown():
         balls.append(E(*T(sd * 12.4, -10.6), 1.3, 1.3))
     sp.blob(balls, *G)
     sp.blob([TP([(-13, -2.5), (0, -1), (13, -2.5), (13, 4.5), (0, 6), (-13, 4.5)])], *G, hd=1, ld=2)     # the band
-    sp.blob([E(*T(0, 1.9), 2.4, 2.1)], '#d02a3a', '#ff7a7a', '#7a1424')                                  # gems
+    sp.blob([E(*T(0, 2.0), 2.2, 2.0)], '#d02a3a', '#ff7a7a', '#7a1424')                                  # gems, in a row along the band
     for sd in (-1, 1):
-        sp.blob([E(*T(sd * 7, 1.3), 1.7, 1.7)], '#3f6fe0', '#a8d0ff', '#1b3a8a')
+        sp.blob([E(*T(sd * 5.6, 2.0), 1.3, 1.3)], '#3f6fe0', '#a8d0ff', '#1b3a8a')
+        sp.blob([E(*T(sd * 10.2, 1.6), 1.2, 1.2)], '#2fa85a', '#9af0b0', '#17602e')
     sp.blob([E(*T(0, -5.6), 1.3, 1.3)], '#d02a3a', '#ff7a7a', '#7a1424')
-    BA = ('#cfc8b0', '#f4f0e0', '#857e68')
-    barn = [(-11.4, 4.0, 1.4), (-9.0, 5.0, 1.0), (10.6, -2.6, 1.2), (4.2, 4.6, .9)]
-    sp.blob([E(*T(bx, by), r, r) for bx, by, r in barn], *BA)                                           # barnacles
     sp.outline(OUT)
     for a, b in (((-12, -1.0), (0, .5)), ((0, .5), (12, -1.0)), ((-12, 3.4), (0, 4.9)), ((0, 4.9), (12, 3.4))):
         p, q = T(*a), T(*b)
         sp.img.line(round(p[0]), round(p[1]), round(q[0]), round(q[1]), col(G[2]))                      # engraved trim
-    for bx, by, r in barn:
-        x, y = T(bx, by)
-        sp.img.put(int(x), int(y), col('#3a3428'))
     gx, gy = T(-.8, 1.2)
     sp.img.put(int(gx), int(gy), col('#ffffff'))
+    for x in range(int(T(-11, 0)[0]), int(T(-5, 0)[0])):                                                 # light along the band's top
+        sp.img.put(x, int(T(0, -1.2)[1]) + (1 if x > 18 else 0), col('#fff2b0'))
     sp.onto(s, 0, 0)
 
-    w = Sprite(48, 36, 0, 0, 1)                                                                          # a strand of weed draped over it
-    path = TP([(6.6, -8.8), (8.2, -4.5), (8.8, -.5), (10.4, 3.6), (12.8, 6.6), (15.6, 8.2), (18.4, 9.2)])
-    for (x0, y0), (x1, y1) in zip(path, path[1:]):
-        for dx in (0, 1):
-            w.img.line(round(x0) + dx, round(y0), round(x1) + dx, round(y1), col('#3f8a3a'))
-    fx, fy = path[2]
-    w.blob([[(fx + 1, fy), (fx + 4.4, fy - 2.2), (fx + 2, fy + 1.2)]], '#4fae3f', '#8fe08a', '#2a6a2c')  # a frond
-    w.outline(OUT)
-    for (x0, y0) in path[1:-1]:
-        w.img.put(round(x0), round(y0), col('#8fe08a'))
-    w.onto(s, 0, 0)
 
     tx, ty = T(-12.4, -10.6)
     sparkle(s, round(tx) - 2, round(ty) - 2, hx('#ffffff'), hx('#fff0a0'))                              # a glint of shine on the gold

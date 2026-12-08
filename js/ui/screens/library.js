@@ -165,8 +165,8 @@ function fishingTab() {
                 // the packs a cast can hook, each from a mastery level on
                 pack: [fact(...Object.entries(F.packs).map(([id, p]) => h('span', { class: 'wiki-packpair' }, packImg(id, 'wiki-fishpack'), p.mastery > 1 ? `from ${p.mastery}` : 'always')))],
             }[k] || []))),
-            // a treasure: what each gives while held, for good
-            branch(tag('treasure', `Treasure ${pctText(100 / F.treasureIn)}`), ...TREASURE_IDS.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)))), fact('while held, for good')))),
+            // a treasure: what each gives while held
+            branch(tag('treasure', `Treasure ${pctText(100 / F.treasureIn)}`), ...TREASURE_IDS.map((id) => fact(CARDS[id].name, big(treasureBonusText(id))))))),
         part('Fish',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Kinds'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),
@@ -227,7 +227,7 @@ function foragingTab() {
                 tag('epic', `Gem ${F.geode.gem}%`), tag('uncommon', `Breaks: Uncommon stone ${F.geode.uncommon}%`), tag('junk', `Breaks: common stone ${F.geode.junk}%`)),
             h('ul', { class: 'facts' }, fact('Open it in the Chest, Items'))),
         part('Treasures',
-            h('ul', { class: 'facts' }, ...treasures.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)), 'while held, for good')))),
+            h('ul', { class: 'facts' }, ...treasures.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)))))),
     ];
 }
 

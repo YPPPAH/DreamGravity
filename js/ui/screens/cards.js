@@ -224,7 +224,7 @@ function rulesOf(def, card) {
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
         return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', null, card.by)) : null,
             h('p', { class: 'plain' }, lake ? 'A treasure fished up from the Lake.' : `A treasure shaken out of ${from}.`),
-            h('p', { class: 'plain' }, `While you hold one: ${gives}, for good.`)];
+            h('p', { class: 'plain' }, `While you hold one: ${gives}.`)];
     }
     if (def.kind !== 'creature') {
         return [
