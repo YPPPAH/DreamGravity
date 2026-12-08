@@ -322,43 +322,39 @@ def plant():
 
 
 def table(herbs=False):
-    """A small reading table with an open book and a stool. `herbs`: the Materials table, its green book
-    open among materials of every kind: a log, a crystal, a stone, a mushroom, a gold nugget, a leaf and a flower."""
+    """A small reading table with an open book and a stool. `herbs`: the Materials table, its big green
+    book open on it (a stone drawn on one page, a flower on the other), a crystal, a leaf and a gold nugget by it."""
     im = Img(26, 24)
     shade(im, ell(11, 8, 10.5, 6), WOOD_L, '#d9a66c', WOOD)
     paint(im, ell(11, 10, 10.5, 6) - ell(11, 8, 10.5, 6), WOOD_D)
     paint(im, rect(9, 15, 12, 20), WOOD_D)                                   # its leg
     paint(im, rect(6, 21, 15, 21), WOOD_DD)
     if herbs:
-        paint(im, rect(3, 5, 6, 5), '#9a6838')                                  # a log, its end showing its rings
-        paint(im, rect(3, 6, 6, 6), '#7a4f28')
-        paint(im, rect(3, 7, 6, 7), '#5a3818')
-        paint(im, rect(7, 5, 7, 7), '#e8c48a')
-        paint(im, {(7, 6)}, '#b8864a')
-        paint(im, {(11, 0)}, '#ffffff')                                          # a blue crystal standing up behind the book
-        paint(im, {(10, 1), (10, 2), (10, 3), (10, 4)}, '#bff0ff')
-        paint(im, {(11, 1), (11, 2), (11, 3), (11, 4)}, '#4ab0f0')
-        paint(im, {(12, 1), (12, 2), (12, 3), (12, 4)}, '#1e60b0')
-        paint(im, {(13, 3), (13, 4), (14, 4)}, '#a070e0')                        # and a little violet one
-        paint(im, {(17, 3), (18, 3), (19, 3), (17, 4), (19, 4), (20, 4)}, '#d84a3a')   # a mushroom
-        paint(im, {(18, 4)}, '#ffffff')
-        paint(im, {(18, 5), (18, 6)}, '#f0e6d0')
-        paint(im, rect(7, 6, 14, 10), '#2f8f4a')                                 # the Materials book, open
-        paint(im, rect(8, 6, 10, 9), PAGE)
-        paint(im, rect(11, 6, 13, 9), PAGE)
-        paint(im, {(8, 7), (9, 8)}, '#4ab04a')                                   # a pressed leaf on its page
-        paint(im, {(12, 7), (12, 8)}, INK)
-        paint(im, {(10, 10), (11, 10)}, GOLD)                                    # the gold leaf on its spine
-        paint(im, {(16, 8), (17, 7), (18, 7)}, '#d0d4de')                        # a grey stone
-        paint(im, {(17, 8), (18, 8), (19, 8)}, '#8a90a0')
-        paint(im, {(17, 9), (18, 9)}, '#5e6474')
-        paint(im, {(15, 11)}, '#fff3a0')                                         # a gold nugget
-        paint(im, {(16, 11), (15, 12), (16, 12)}, '#ffd24a')
-        paint(im, {(17, 12)}, '#c8901a')
-        paint(im, {(4, 10), (5, 10), (6, 11), (5, 11)}, '#5fbf4a')              # a leaf
-        paint(im, {(4, 11), (3, 12)}, '#2f7f34')
-        paint(im, {(10, 12), (9, 13), (11, 13), (10, 14)}, '#ff8ac8')            # a flower
-        paint(im, {(10, 13)}, '#ffd24a')
+        paint(im, {(19, 0)}, '#ffffff')                                          # a blue crystal standing up behind the book
+        paint(im, {(18, 1), (18, 2), (18, 3), (18, 4)}, '#bff0ff')
+        paint(im, {(19, 1), (19, 2), (19, 3), (19, 4)}, '#4ab0f0')
+        paint(im, {(20, 1), (20, 2), (20, 3), (20, 4)}, '#1e60b0')
+        paint(im, rect(3, 4, 17, 12), '#2f8f4a')                                 # the Materials book, big and open
+        paint(im, rect(3, 12, 17, 12), '#1f6a36')
+        paint(im, rect(4, 4, 9, 11), PAGE)                                       # its two pages
+        paint(im, rect(11, 4, 16, 11), PAGE)
+        paint(im, rect(10, 4, 10, 11), PAGE_D)                                   # the fold
+        paint(im, rect(4, 11, 9, 11), PAGE_D)
+        paint(im, rect(11, 11, 16, 11), PAGE_D)
+        paint(im, {(6, 6), (7, 6)}, '#d0d4de')                                   # a stone drawn on the left page
+        paint(im, {(5, 7), (6, 7), (7, 7), (8, 7)}, '#a6acba')
+        paint(im, {(6, 8), (7, 8), (8, 8)}, '#6a7080')
+        paint(im, {(5, 10), (6, 10), (8, 10)}, INK)                              # its name under it
+        paint(im, {(13, 5), (12, 6), (14, 6), (13, 7)}, '#ff8ac8')               # a flower on the right page
+        paint(im, {(13, 6)}, '#ffd24a')
+        paint(im, {(13, 8), (13, 9), (14, 8)}, '#4ab04a')                        # its stem and leaf
+        paint(im, {(12, 10), (14, 10), (15, 10)}, INK)
+        paint(im, {(10, 13), (11, 13)}, GOLD)                                    # the gold leaf on its spine
+        paint(im, {(1, 9), (2, 9), (2, 10), (1, 10)}, '#5fbf4a')                # a leaf
+        paint(im, {(0, 11)}, '#2f7f34')
+        paint(im, {(19, 9)}, '#fff3a0')                                          # a gold nugget
+        paint(im, {(20, 9), (19, 10), (20, 10)}, '#ffd24a')
+        paint(im, {(20, 11)}, '#c8901a')
     else:
         paint(im, rect(6, 5, 15, 10), '#2f8f4a')                             # a book left open
         paint(im, rect(7, 5, 10, 9), PAGE)
