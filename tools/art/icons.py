@@ -56,6 +56,10 @@ TYPE_SMALL = {
     # a paw print
     'animal': (["P.P.P.", "P.P.P.", "......", ".PPP..", "PPPPP.", ".PPP.."],
                pal(P='#f0d4ac'), '#261a12'),
+    # a treasure's own badge (every treasure wears it, whatever it is): a gold crown with a ruby, on the
+    # teal of the treasure frame's tag
+    'treasure': (["W.YY.W", "Y.YY.Y", "YYYYYY", "YrYYyY", "yyyyyy", ".dddd."],
+                 pal(W='#fff6c8', Y='#ffd24a', y='#d89a20', d='#8a5a10', r='#e8212e'), '#0f3a38'),
     # a sparkle
     'magic': (["..p..W", "..W...", "pWWWp.", "..W...", "..p...", "W....."],
               pal(W='#ffffff', p='#c8a0ff'), '#221a3a'),
