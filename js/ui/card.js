@@ -41,8 +41,8 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
         def.rarity === 'treasure' ? h('span', { class: 'card-shine card-shine--treasure', 'aria-hidden': 'true' }) : null,     // (a treasure gleams)
         pix(art, '', 'card-art'),
         pix(`assets/frame/${frameOf(def)}.png`, '', 'card-frame'),
-        // (a foraged material has a type instead of an element)
-        def.wild ? pix(`assets/icon/type-${def.type}.png`, T.materialTypes[def.type], 'card-el') : pix(`assets/icon/el-${def.element}.png`, T.elementNames[def.element], 'card-el'),
+        // (a foraged material or a treasure has a type instead of an element)
+        def.wild || def.kind === 'treasure' ? pix(`assets/icon/type-${def.type}.png`, T.materialTypes[def.type], 'card-el') : pix(`assets/icon/el-${def.element}.png`, T.elementNames[def.element], 'card-el'),
         // an event's card wears its edition's rosette over the picture's corner (tools/art/icons.py)
         def.edition ? Object.assign(pix(`assets/icon/${editionIcon(def.edition)}.png`, def.edition, 'card-edition'), { title: def.edition }) : null,
         h('span', { class: 'card-name' }, h('span', { class: 'card-name-text' }, def.name)),

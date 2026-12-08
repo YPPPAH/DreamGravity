@@ -300,3 +300,11 @@ test('a player may choose how a shake shows its find (a card or a line); nothing
     assert.equal(value.saves.ana.data.settings.finds, 'line');
     assert.ok(!('coins' in value.saves.ana.data.settings));
 });
+
+test('every treasure is of a type too, its badge: what it is', () => {
+    const ids = CARD_IDS.filter((id) => CARDS[id].kind === 'treasure');
+    assert.deepEqual(Object.fromEntries(ids.map((id) => [id, CARDS[id].type])), {
+        sunken_crown: 'metal', tide_pearl: 'gem', drowned_idol: 'magic', meteorite_fragment: 'stone', ancient_coin: 'metal',
+        golden_acorn: 'fruit', golden_apple: 'fruit', moonbloom: 'flower', sunpetal: 'flower',
+    });
+});

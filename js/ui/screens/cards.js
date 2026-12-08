@@ -84,7 +84,7 @@ export function bookScreen(ui) {
         index(ui, list(bookView.m), { mutation: bookView.m || null })) };
 }
 
-/** The Library's Materials book (the green book on the reading table): every material found in the world. */
+/** The Library's Materials book (the reading table with materials on it): every material found in the world. */
 export function materialBookScreen(ui) {
     return { el: h('section', { class: 'screen cards' }, materialIndex(ui)) };
 }

@@ -49,7 +49,8 @@ const wild = (source, type, rarity) => (id, name) => {
 const fish = (id, name, rarity, price) => ({ id, kind: 'fish', name, element: 'water', rarity, price, ...ranged({}) });
 // a treasure (one find in a million): fished up at the Lake (source 'water'), or shaken out of a rock, a tree
 // or a bush. No stats; `price` is what it is worth (coins)
-const treasure = (id, name, price, source = 'water') => ({ id, kind: 'treasure', name, element: 'water', rarity: 'treasure', price, source, ...ranged({}) });
+// `type`: what it is (T.materialTypes), its badge in the card's corner
+const treasure = (id, name, price, source, type) => ({ id, kind: 'treasure', name, element: 'water', rarity: 'treasure', price, source, type, ...ranged({}) });
 // a card of an event: what it is, with the event it came from
 const edition = (card, name) => ({ ...card, edition: name });
 
@@ -440,9 +441,9 @@ const LIST = [
     fish('abyss_angler', 'Abyss Angler', 'epic', 1800),
     fish('sunscale_dragonfish', 'Sun Dragonfish', 'epic', 2000),
     // treasures: one cast in a million (T.fishing.treasureIn)
-    treasure('sunken_crown', 'Sunken Crown', 1000000),
-    treasure('tide_pearl', 'Tide Pearl', 1000000),
-    treasure('drowned_idol', 'Drowned Idol', 1000000),
+    treasure('sunken_crown', 'Sunken Crown', 1000000, 'water', 'metal'),
+    treasure('tide_pearl', 'Tide Pearl', 1000000, 'water', 'gem'),
+    treasure('drowned_idol', 'Drowned Idol', 1000000, 'water', 'magic'),
 
     // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
     // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
@@ -515,12 +516,12 @@ const LIST = [
     wild('water', 'stone', 'rare')('ammonite', 'Ammonite'),
     wild('water', 'magic', 'epic')('mermaid_scale', 'Mermaid Scale'),
     // treasures shaken out of the world (one shake in a million, as at the Lake)
-    treasure('meteorite_fragment', 'Meteorite Shard', 1000000, 'rock'),
-    treasure('ancient_coin', 'Ancient Coin', 1000000, 'rock'),
-    treasure('golden_acorn', 'Golden Acorn', 1000000, 'tree'),
-    treasure('golden_apple', 'Golden Apple', 1000000, 'tree'),
-    treasure('moonbloom', 'Moonbloom', 1000000, 'bush'),
-    treasure('sunpetal', 'Sunpetal', 1000000, 'bush'),
+    treasure('meteorite_fragment', 'Meteorite Shard', 1000000, 'rock', 'stone'),
+    treasure('ancient_coin', 'Ancient Coin', 1000000, 'rock', 'metal'),
+    treasure('golden_acorn', 'Golden Acorn', 1000000, 'tree', 'fruit'),
+    treasure('golden_apple', 'Golden Apple', 1000000, 'tree', 'fruit'),
+    treasure('moonbloom', 'Moonbloom', 1000000, 'bush', 'flower'),
+    treasure('sunpetal', 'Sunpetal', 1000000, 'bush', 'flower'),
 
     // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
     // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.

@@ -786,7 +786,7 @@ def t_treasure():
 # its rim of a metal. hi, mid, lo, the darkest, and an accent (the tag's stones). Two looks to pick from:
 # 'a' only the rim; 'b' the rim, rivets in the corners and a band of the metal round the picture.
 MATERIAL_METALS = {
-    'uncommon': ('#f0a06a', '#c0703c', '#7a3e1e', '#4a2410', ('#ffd0a8', '#e0864a', '#8a4a22')),           # copper
+    'uncommon': ('#a8f0b0', '#4ab45a', '#2a7a3a', '#16401e', ('#d0ffd8', '#6ad07a', '#2a7a3a')),           # green, as an Uncommon card's
     'rare': ('#bcd8f4', '#7a9cc4', '#3e5c84', '#223450', ('#e6f2ff', '#8ab8ec', '#3a6aa8')),             # steel blue
     'epic': ('#ffe08a', '#9a5ad0', '#4e2478', '#2a1040', ('#fff3c0', '#ffd24a', '#b8861a')),             # violet and gold
 }
