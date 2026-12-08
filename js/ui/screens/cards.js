@@ -218,9 +218,8 @@ function rulesOf(def, card) {
         const lake = def.source === 'water';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
         return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', null, card.by)) : null,
-            h('p', { class: 'plain' }, lake ? `A treasure fished up from the Lake: one cast in ${num(T.fishing.treasureIn)}. Each is numbered.`
-                : `A treasure shaken out of ${from}: one shake in ${num(T.forage.treasureIn)}. Each is numbered.`),
-            h('p', { class: 'plain' }, `While you hold one: ${gives}, for good. More of the same add nothing.`)];
+            h('p', { class: 'plain' }, lake ? 'A treasure fished up from the Lake.' : `A treasure shaken out of ${from}.`),
+            h('p', { class: 'plain' }, `While you hold one: ${gives}, for good.`)];
     }
     if (def.kind !== 'creature') {
         return [

@@ -469,7 +469,7 @@ export const T = {
         R('corrupted', 'Corrupted', 240, 0, { top: '#ffd8d8', bar: '#ff5a6a', tag: '#ff5a6a', text: '#1a0508' }),
         R('prismatic', 'Prismatic', 350, 0, { top: '#ffffff', bar: '#ffffff', tag: '#ffffff' }),
         // treasures fished up from the Lake (their frame is a first look, still to be decided)
-        R('treasure', 'Treasure', 500, 0, { top: '#ffe07a', topShadow: '#0a2224', bar: '#ffd24a', tag: '#ffd24a', text: '#0a2224' }),
+        R('treasure', 'Treasure', 500, 0, { top: '#0a2224', topShadow: '#ffe9a0', bar: '#ffd24a', tag: '#ffd24a', text: '#0a2224' }),
     ],
 };
 

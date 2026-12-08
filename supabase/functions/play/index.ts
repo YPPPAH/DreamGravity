@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"e3e653045c50c4aef2e4650f4b4c52c914f0262c2132c73be0eb6ce242ee6033","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"de801bd4a79fa57c49304d71793f490b5ff26f3bb92bd3f02cf7cc854ca66e27","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -515,7 +515,7 @@ var T = {
     R("corrupted", "Corrupted", 240, 0, { top: "#ffd8d8", bar: "#ff5a6a", tag: "#ff5a6a", text: "#1a0508" }),
     R("prismatic", "Prismatic", 350, 0, { top: "#ffffff", bar: "#ffffff", tag: "#ffffff" }),
     // treasures fished up from the Lake (their frame is a first look, still to be decided)
-    R("treasure", "Treasure", 500, 0, { top: "#ffe07a", topShadow: "#0a2224", bar: "#ffd24a", tag: "#ffd24a", text: "#0a2224" })
+    R("treasure", "Treasure", 500, 0, { top: "#0a2224", topShadow: "#ffe9a0", bar: "#ffd24a", tag: "#ffd24a", text: "#0a2224" })
   ]
 };
 var RARITY = Object.fromEntries(T.rarities.map((r, order) => [r.id, { ...r, order }]));
@@ -1679,9 +1679,9 @@ var LIST = [
   fish("abyss_angler", "Abyss Angler", "epic", 1800),
   fish("sunscale_dragonfish", "Sun Dragonfish", "epic", 2e3),
   // treasures: one cast in a million (T.fishing.treasureIn)
-  treasure("sunken_crown", "Sunken Crown", 5e4),
-  treasure("tide_pearl", "Tide Pearl", 5e4),
-  treasure("drowned_idol", "Drowned Idol", 5e4),
+  treasure("sunken_crown", "Sunken Crown", 1e5),
+  treasure("tide_pearl", "Tide Pearl", 1e5),
+  treasure("drowned_idol", "Drowned Idol", 1e5),
   // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
   // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
   // then tier (junk is the common Material tier). Pebble, Feather and Driftwood (above) are of these pools too.
@@ -1753,12 +1753,12 @@ var LIST = [
   wild("water", "earth", "rare")("ammonite", "Ammonite"),
   wild("water", "water", "epic")("mermaid_scale", "Mermaid Scale"),
   // treasures shaken out of the world (one shake in a million, as at the Lake)
-  treasure("meteorite_fragment", "Meteorite Shard", 5e4, "rock"),
-  treasure("ancient_coin", "Ancient Coin", 5e4, "rock"),
-  treasure("golden_acorn", "Golden Acorn", 5e4, "tree"),
-  treasure("golden_apple", "Golden Apple", 5e4, "tree"),
-  treasure("moonbloom", "Moonbloom", 5e4, "bush"),
-  treasure("sunpetal", "Sunpetal", 5e4, "bush"),
+  treasure("meteorite_fragment", "Meteorite Shard", 1e5, "rock"),
+  treasure("ancient_coin", "Ancient Coin", 1e5, "rock"),
+  treasure("golden_acorn", "Golden Acorn", 1e5, "tree"),
+  treasure("golden_apple", "Golden Apple", 1e5, "tree"),
+  treasure("moonbloom", "Moonbloom", 1e5, "bush"),
+  treasure("sunpetal", "Sunpetal", 1e5, "bush"),
   // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
   // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
   material("forge_charm", "Forge Charm", "any", "uncommon"),

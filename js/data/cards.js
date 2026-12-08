@@ -436,9 +436,9 @@ const LIST = [
     fish('abyss_angler', 'Abyss Angler', 'epic', 1800),
     fish('sunscale_dragonfish', 'Sun Dragonfish', 'epic', 2000),
     // treasures: one cast in a million (T.fishing.treasureIn)
-    treasure('sunken_crown', 'Sunken Crown', 50000),
-    treasure('tide_pearl', 'Tide Pearl', 50000),
-    treasure('drowned_idol', 'Drowned Idol', 50000),
+    treasure('sunken_crown', 'Sunken Crown', 100000),
+    treasure('tide_pearl', 'Tide Pearl', 100000),
+    treasure('drowned_idol', 'Drowned Idol', 100000),
 
     // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
     // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
@@ -511,12 +511,12 @@ const LIST = [
     wild('water', 'earth', 'rare')('ammonite', 'Ammonite'),
     wild('water', 'water', 'epic')('mermaid_scale', 'Mermaid Scale'),
     // treasures shaken out of the world (one shake in a million, as at the Lake)
-    treasure('meteorite_fragment', 'Meteorite Shard', 50000, 'rock'),
-    treasure('ancient_coin', 'Ancient Coin', 50000, 'rock'),
-    treasure('golden_acorn', 'Golden Acorn', 50000, 'tree'),
-    treasure('golden_apple', 'Golden Apple', 50000, 'tree'),
-    treasure('moonbloom', 'Moonbloom', 50000, 'bush'),
-    treasure('sunpetal', 'Sunpetal', 50000, 'bush'),
+    treasure('meteorite_fragment', 'Meteorite Shard', 100000, 'rock'),
+    treasure('ancient_coin', 'Ancient Coin', 100000, 'rock'),
+    treasure('golden_acorn', 'Golden Acorn', 100000, 'tree'),
+    treasure('golden_apple', 'Golden Apple', 100000, 'tree'),
+    treasure('moonbloom', 'Moonbloom', 100000, 'bush'),
+    treasure('sunpetal', 'Sunpetal', 100000, 'bush'),
 
     // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
     // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.

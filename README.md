@@ -174,7 +174,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
 - **Treasures** (3), numbered: one cast in a million, before anything else is rolled; nothing changes
   the chance. Held, each gives a bonus for good (`treasureBonus` in `js/data/tuning.js`): Sunken Crown
   +10% coins, Drowned Idol +10% XP (fights and the Farm), Tide Pearl rarer fish (x1.1, not treasures).
-  More of the same add nothing. One fished up is told to every player for ten minutes (a gold banner:
+  One fished up is told to every player for ten minutes (a gold banner:
   who, which, its number): the server keeps it in `treasure_finds` for a day and the page asks
   (`findLook`) with its once-a-minute look for the Forest's boss (`js/ui/bossnote.js`).
 - **Mastery** (1 to 50): every catch gives XP; each level makes rarer fish likelier and the green
