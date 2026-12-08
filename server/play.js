@@ -18,6 +18,8 @@
 //   forestJoin({ boss, attempt, user, name, unit, now, party, waitMs }) -> true when the player is in that attempt
 //   giftSpots(event)        -> { '<scene>.<slot>': { gen, gone } } for every gift slot of that event ever taken
 //   giftTake(slot, gen, now, respawnMs) -> true when this player got that gift ('<event>/<scene>.<slot>'), false when it is gone
+//   seen(user, now)         -> notes that the player's page asked just now (who is online, for the sparkles' regrowing)
+//   onlineSince(since)      -> how many players were seen since then
 import { T } from '../js/data/tuning.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
@@ -29,7 +31,7 @@ import { newSave, migrate, rekey, OWN_COUNTS, keepLetters } from '../js/game/sav
 import { countOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
-import { ALL_SLOTS, shakeKey } from '../js/game/forage.js';
+import { ALL_SLOTS, shakeKey, respawnFor } from '../js/game/forage.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -150,6 +152,7 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 continue;
             }
             if (raw?.type === 'findLook') {             // (anywhere: treasures fished up in the last day, told to everybody)
+                await quiet(() => db.seen(user, now));  // (every open page asks this once a minute: who is online)
                 const finds = await quiet(() => db.findsSince(now - FIND_MS));
                 results.push({ result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } });
                 continue;
@@ -161,7 +164,7 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
             if (raw?.type === 'forestLook' || raw?.type === 'forestJoin' || raw?.type === 'giftLook' || raw?.type === 'shakeLook') {
                 try {
                     if (raw.type === 'forestJoin') await forestJoin(save, user, raw.boss, db, now);
-                    results.push({ result: raw.type === 'giftLook' ? await giftLook(db, now) : raw.type === 'shakeLook' ? await shakeLook(db, now) : await forestLook(user, db, now) });
+                    results.push({ result: raw.type === 'giftLook' ? await giftLook(db, now) : raw.type === 'shakeLook' ? await shakeLook(user, db, now) : await forestLook(user, db, now) });
                 } catch (e) {
                     if (e.constructor !== Error) throw e;
                     results.push({ error: e.message });
@@ -191,7 +194,8 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 if (op.type === 'shake') {
                     if (typeof op.scene !== 'string' || typeof op.kind !== 'string' || !Number.isInteger(op.slot) || !Number.isInteger(op.gen)) throw new Error('There is nothing to shake there.');
                     applyOp(save, { ...op, taken: true, serials: mintPlan(save, op, now).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
-                    if (!(await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, T.forage.respawnMs))) throw new Error('Someone got to it first.');
+                    await quiet(() => db.seen(user, now));
+                    if (!(await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, await shakeRespawn(db, now)))) throw new Error('Someone got to it first.');
                     op.taken = true;
                 }
                 // a boss fight: the server says who was in it; only one of them takes its loot
@@ -351,19 +355,28 @@ async function giftLook(db, now) {
     return { now, event: ev.id, gifts };
 }
 
+/** How long a shaken thing takes to sparkle again now: by how many players are online (respawnFor). */
+async function shakeRespawn(db, now) {
+    return respawnFor((await quiet(() => db.onlineSince(now - T.forage.onlineMs))) || 1);
+}
+
 /**
- * What is shaken now: { now, shakes: { 'scene.kind.slot': { gen, back } } } (back: when it sparkles again;
- * 0 when it never was shaken). Every slot of every map is named.
+ * What is shaken now: { now, online, respawnMs, shakes: { 'scene.kind.slot': { gen, back } } } (back: when it
+ * sparkles again, by the regrowing time of now; 0 when it never was shaken). Every slot of every map is named.
+ * The player asking is online.
  */
-async function shakeLook(db, now) {
+async function shakeLook(user, db, now) {
+    await quiet(() => db.seen(user, now));
+    const online = Math.max(1, (await quiet(() => db.onlineSince(now - T.forage.onlineMs))) || 1);
+    const respawnMs = respawnFor(online);
     const taken = await db.shakeSpots();
     const shakes = {};
     for (const { scene, kind, slot } of ALL_SLOTS) {
         const key = shakeKey(scene, kind, slot);
         const r = taken[key];
-        shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + T.forage.respawnMs };
+        shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + respawnMs };
     }
-    return { now, shakes };
+    return { now, online, respawnMs, shakes };
 }
 
 /**

@@ -54,6 +54,14 @@ function database(admin) {
         async shakeTake(key, gen, now, respawnMs) {
             return must(await admin.rpc('shake_take', { p_spot: key, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
         },
+        async seen(user, now) {
+            must(await admin.from('players_seen').upsert({ user_id: user, seen_at: new Date(now).toISOString() }));
+        },
+        async onlineSince(since) {
+            const r = await admin.from('players_seen').select('user_id', { count: 'exact', head: true }).gte('seen_at', new Date(since).toISOString());
+            if (r.error) throw new Error(`database: ${r.error.message}`);
+            return r.count || 0;
+        },
         async forestBoss(now) {
             const B = T.forest.boss;
             const r = must(await admin.rpc('forest_boss_turn', { p_now: new Date(now).toISOString(), p_ms: B.ms, p_gap_ms: B.gapMs, p_min_gap_ms: B.minGapMs }));

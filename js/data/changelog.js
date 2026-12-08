@@ -7,7 +7,7 @@ export const CHANGELOG = [
     {
         v: '0.29.0', date: '2026-12-08', title: 'Foraging',
         notes: [
-            'Trees, bushes and stones that glow gold can be shaken, on every map: first come, first served. Back 30 min later, elsewhere.',
+            'Trees, bushes and stones that glow gold can be shaken, on every map: first come, first served. Back elsewhere in 30 min alone, sooner the more players are online.',
             '67 new materials from stones, trees, bushes and the Lake, in four tiers. The Index has a Materials tab.',
             'A Geode: open it for a gem, or it breaks into a lesser stone.',
             'Six treasures of the land: more damage, more health, more coins, more for fish, rarer finds, a heal each turn.',

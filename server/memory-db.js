@@ -6,7 +6,7 @@ import { bossTurn } from '../js/game/forest.js';
 import { BOARDS, boardRanks } from '../js/game/fishing.js';
 
 export function memoryDb(store) {
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, finds: [], shakes: {}, ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, finds: [], shakes: {}, seen: {}, ...(store.get() || {}) });
     return {
         async lock(user, now, fresh) {
             const db = read();
@@ -69,6 +69,15 @@ export function memoryDb(store) {
             db.shakes[key] = { gen: gen + 1, gone: now };
             store.set(db);
             return true;
+        },
+        // who is online: when each player's page last asked
+        async seen(user, now) {
+            const db = read();
+            db.seen = { ...(db.seen || {}), [user]: now };
+            store.set(db);
+        },
+        async onlineSince(since) {
+            return Object.values(read().seen || {}).filter((t) => t >= since).length;
         },
         async forestBoss(now) {
             const db = read();

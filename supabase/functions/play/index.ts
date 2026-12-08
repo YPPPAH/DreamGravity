@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"60f812067a07ef00c1421e6a9397a00cddb2f524ba24c76bacdb6c2d0b617753","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"e3e653045c50c4aef2e4650f4b4c52c914f0262c2132c73be0eb6ce242ee6033","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -302,8 +302,13 @@ var T = {
   // the rest give nothing. A treasure is one shake in `treasureIn`, before anything else, as at the Lake.
   // `water`: the tiers of the material fished up at the Lake (its pool's `junk` catch).
   // `geode`: what opening a Geode gives, in how many of a hundred: a gem, or it breaks into a rock material.
+  // `respawnMs`: how long a shaken thing takes to sparkle again with one player online; with n online it
+  // is that ÷ √n (two: 21 min, four: 15), never under `respawnMinMs` (js/game/forage.js respawnFor).
+  // Online: seen by the server in the last `onlineMs` (every open page asks it about once a minute).
   forage: {
     respawnMs: 30 * 60 * 1e3,
+    respawnMinMs: 10 * 60 * 1e3,
+    onlineMs: 150 * 1e3,
     slots: {
       forest: { tree: 30, bush: 30, rock: 30 },
       lake: { tree: 3, bush: 2, rock: 2 },
@@ -2164,6 +2169,10 @@ function shakeAt(scene, kind, slot, gen) {
   const from = half.length ? half : mine;
   const pick = from[makeRng(hashSeed("shake", scene, kind, slot, gen)).int(from.length)];
   return { scene, kind, slot, gen, spot: pick.spot, at: pick.at.slice(0, 2), stand: pick.at.slice(2, 4) };
+}
+function respawnFor(online) {
+  const n = Math.max(1, Math.floor(online) || 1);
+  return Math.max(F().respawnMinMs, Math.round(F().respawnMs / Math.sqrt(n) / 6e4) * 6e4);
 }
 var poolOf = (kind) => kind === "tree" ? "tree" : kind === "bush" ? "bush" : "rock";
 function rollTier(rng, odds, more = 1) {
@@ -4372,6 +4381,7 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         continue;
       }
       if (raw?.type === "findLook") {
+        await quiet(() => db.seen(user, now));
         const finds = await quiet(() => db.findsSince(now - FIND_MS));
         results.push({ result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } });
         continue;
@@ -4383,7 +4393,7 @@ async function play({ user, verified = false, ops, db, now, seed }) {
       if (raw?.type === "forestLook" || raw?.type === "forestJoin" || raw?.type === "giftLook" || raw?.type === "shakeLook") {
         try {
           if (raw.type === "forestJoin") await forestJoin(save, user, raw.boss, db, now);
-          results.push({ result: raw.type === "giftLook" ? await giftLook(db, now) : raw.type === "shakeLook" ? await shakeLook(db, now) : await forestLook(user, db, now) });
+          results.push({ result: raw.type === "giftLook" ? await giftLook(db, now) : raw.type === "shakeLook" ? await shakeLook(user, db, now) : await forestLook(user, db, now) });
         } catch (e) {
           if (e.constructor !== Error) throw e;
           results.push({ error: e.message });
@@ -4412,7 +4422,8 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         if (op.type === "shake") {
           if (typeof op.scene !== "string" || typeof op.kind !== "string" || !Number.isInteger(op.slot) || !Number.isInteger(op.gen)) throw new Error("There is nothing to shake there.");
           applyOp(save, { ...op, taken: true, serials: mintPlan(save, op, now).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
-          if (!await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, T.forage.respawnMs)) throw new Error("Someone got to it first.");
+          await quiet(() => db.seen(user, now));
+          if (!await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, await shakeRespawn(db, now))) throw new Error("Someone got to it first.");
           op.taken = true;
         }
         if (op.type === "forestClaim") {
@@ -4558,15 +4569,21 @@ async function giftLook(db, now) {
   }
   return { now, event: ev.id, gifts };
 }
-async function shakeLook(db, now) {
+async function shakeRespawn(db, now) {
+  return respawnFor(await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
+}
+async function shakeLook(user, db, now) {
+  await quiet(() => db.seen(user, now));
+  const online = Math.max(1, await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
+  const respawnMs = respawnFor(online);
   const taken = await db.shakeSpots();
   const shakes = {};
   for (const { scene, kind, slot } of ALL_SLOTS) {
     const key = shakeKey(scene, kind, slot);
     const r = taken[key];
-    shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + T.forage.respawnMs };
+    shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + respawnMs };
   }
-  return { now, shakes };
+  return { now, online, respawnMs, shakes };
 }
 async function quiet(call) {
   try {
@@ -4629,6 +4646,14 @@ function database(admin) {
     },
     async shakeTake(key, gen, now, respawnMs) {
       return must(await admin.rpc("shake_take", { p_spot: key, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
+    },
+    async seen(user, now) {
+      must(await admin.from("players_seen").upsert({ user_id: user, seen_at: new Date(now).toISOString() }));
+    },
+    async onlineSince(since) {
+      const r = await admin.from("players_seen").select("user_id", { count: "exact", head: true }).gte("seen_at", new Date(since).toISOString());
+      if (r.error) throw new Error(`database: ${r.error.message}`);
+      return r.count || 0;
     },
     async forestBoss(now) {
       const B = T.forest.boss;

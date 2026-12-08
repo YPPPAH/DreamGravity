@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { SHAKE_SPOTS } from '../js/data/shake-spots.js';
-import { POOLS, TREASURES_OF, SHAKE_KINDS, ALL_SLOTS, shakeAt, shakeSlots, shakeKey, rollShake, crackGeode, pctText } from '../js/game/forage.js';
+import { POOLS, TREASURES_OF, SHAKE_KINDS, ALL_SLOTS, shakeAt, shakeSlots, shakeKey, rollShake, crackGeode, pctText, respawnFor } from '../js/game/forage.js';
 import { rollCatch, TREASURE_IDS } from '../js/game/fishing.js';
 import { withTreasures, treasurePct } from '../js/game/event.js';
 import { newSave } from '../js/game/save.js';
@@ -195,9 +195,13 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     assert.ok(!a.body.results[0].error, a.body.results[0].error);
     const b = await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 0 }]);
     assert.equal(b.body.results[0].error, 'Someone got to it first.');
-    const R = T.forage.respawnMs;
+    // two players online: it comes back in 30 min ÷ √2 (21 min), while both are still about
+    const R = respawnFor(2);
+    assert.equal(R, 21 * 60000);
     assert.deepEqual((await look())['forest.tree.3'], { gen: 1, back: NOW + R });
+    await look(NOW + R - 1);
     assert.equal((await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 1 }], NOW + R - 1)).body.results[0].error, 'Someone got to it first.');
+    await look(NOW + R);
     assert.ok(!(await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 1 }], NOW + R)).body.results[0].error);
     assert.notEqual(shakeAt('forest', 'tree', 3, 1).spot, shakeAt('forest', 'tree', 3, 0).spot, 'and on another tree');
     // what falls out is numbered by the server
@@ -249,4 +253,22 @@ test('every tree, bush and stone that sparkles is a prop of its map, shaken from
     }
     // in each season: the same things stand where they did (only their pictures change)
     for (const d of [FOREST, OUTPOST]) assert.deepEqual(d.seasons.winter.props.filter((p) => p.shake).length, d.props.filter((p) => p.shake).length);
+});
+
+test('the more players online, the sooner what was shaken sparkles again: 30 min alone, ÷ √n, never under 10', async () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 6, 9, 50].map((n) => respawnFor(n) / 60000), [30, 30, 21, 17, 15, 12, 10, 10]);
+    let value = null;
+    const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
+    const db = memoryDb(store);
+    let seeds = 900;
+    const send = (user, ops, now = NOW) => play({ user, ops, db, now, seed: () => seeds++ });
+    const look = async (user, now = NOW) => (await send(user, [{ type: 'shakeLook' }], now)).body.results[0].result;
+    assert.deepEqual(((r) => [r.online, r.respawnMs])(await look('ana')), [1, 30 * 60000], 'alone: 30 min');
+    for (const who of ['ben', 'cid', 'dot']) await look(who);
+    assert.deepEqual(((r) => [r.online, r.respawnMs])(await look('ana')), [4, 15 * 60000], 'four online: 15 min');
+    // a page that stopped asking (closed) is not online any more
+    assert.equal((await look('ana', NOW + T.forage.onlineMs + 1)).online, 1);
+    // any page counts, wherever it is: the look for treasures found, every minute
+    await send('ben', [{ type: 'findLook' }], NOW + T.forage.onlineMs + 2);
+    assert.equal((await look('ana', NOW + T.forage.onlineMs + 3)).online, 2);
 });

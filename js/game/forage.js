@@ -53,6 +53,15 @@ export function shakeAt(scene, kind, slot, gen) {
     return { scene, kind, slot, gen, spot: pick.spot, at: pick.at.slice(0, 2), stand: pick.at.slice(2, 4) };
 }
 
+/**
+ * How long a shaken thing takes to sparkle again with `online` players about: T.forage.respawnMs alone,
+ * shorter the more there are (÷ √n), never under T.forage.respawnMinMs. Rounded to the minute.
+ */
+export function respawnFor(online) {
+    const n = Math.max(1, Math.floor(online) || 1);
+    return Math.max(F().respawnMinMs, Math.round(F().respawnMs / Math.sqrt(n) / 60000) * 60000);
+}
+
 /** The sparkle a slot holds now, from its shared record ({ gen, back }, or nothing if never shaken); null while it regrows. */
 export function shakeStanding(scene, kind, slot, rec, now) {
     if ((rec?.back ?? 0) > now) return null;

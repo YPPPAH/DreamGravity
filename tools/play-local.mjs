@@ -5,6 +5,10 @@
 //   node tools/play-local.mjs            then open http://localhost:8124
 //   http://localhost:8124/?level=15      also sets the player's level (the Lake opens at 7)
 //   http://localhost:8124/?mail          puts letters holding prizes in the mailbox, to claim (any number of times)
+//   http://localhost:8124/?treasure      every shake and every cast finds a treasure (?treasure=100: one in 100),
+//                                        told to all as a real one is; for as long as the address has it
+//   http://localhost:8124/?regrow=20     what was shaken sparkles again after 20 seconds (to shake again soon)
+//   (together: /?level=15&treasure&regrow=20)
 //
 // The game kept is this browser's own: clear the site's data to start again.
 import { startServer } from './e2e/serve.mjs';
@@ -16,6 +20,13 @@ const port = Number(process.argv[2]) || 8124;
 const LEVEL = `
     <script type="module">
     const ask = new URLSearchParams(location.search);
+    // ?treasure, ?regrow: the stand-in server runs in this page with the page's own numbers, so changing them
+    // here changes what it rolls
+    if (ask.has('treasure') || ask.has('regrow')) {
+        const { T } = await import('./js/data/tuning.js');
+        if (ask.has('treasure')) T.forage.treasureIn = T.fishing.treasureIn = Math.max(1, Number(ask.get('treasure')) || 1);
+        if (ask.has('regrow')) T.forage.respawnMs = T.forage.respawnMinMs = Math.max(1, Number(ask.get('regrow')) || 20) * 1000;
+    }
     const want = Number(ask.get('level'));
     if (want > 0 || ask.has('mail')) {
         const { playerXpFor } = await import('./js/game/player.js');
@@ -34,7 +45,8 @@ const LEVEL = `
         }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
-        history.replaceState(null, '', location.pathname + location.hash);
+        ask.delete('level'); ask.delete('mail');          // (?treasure and ?regrow stay: they hold while the address has them)
+        history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
     }
     </script>`;
 const server = await startServer(root, { test: true, port, extra: LEVEL });

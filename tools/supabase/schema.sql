@@ -270,6 +270,16 @@ alter table public.shake_spots enable row level security;
 revoke all on public.shake_spots from anon, authenticated;
 grant select, insert, update, delete on public.shake_spots to service_role;
 
+-- Who is online: when each player's page last asked the "play" function (about once a minute). The
+-- sparkles regrow sooner the more players were seen lately (T.forage.onlineMs, respawnFor).
+create table if not exists public.players_seen (
+    user_id uuid primary key references auth.users (id) on delete cascade,
+    seen_at timestamptz not null
+);
+alter table public.players_seen enable row level security;
+revoke all on public.players_seen from anon, authenticated;
+grant select, insert, update, delete on public.players_seen to service_role;
+
 -- Shakes a slot for one player: only if it is still the sparkle they saw (gen) and it is there now.
 -- Two players asking at once: one gets true, the other false.
 create or replace function public.shake_take(p_spot text, p_gen int, p_now timestamptz, p_respawn_ms int) returns boolean

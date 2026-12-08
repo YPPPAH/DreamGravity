@@ -13,7 +13,7 @@ import { levelLine, levelFacts } from './level.js';
 import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
 import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor } from '../../game/fishing.js';
-import { POOLS, TREASURES_OF, TIERS, pctText } from '../../game/forage.js';
+import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor } from '../../game/forage.js';
 import { now } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
 
@@ -251,7 +251,9 @@ function foragingTab() {
             h('ul', { class: 'facts' },
                 ...Object.entries(F.slots).map(([scene, kinds]) => fact(big(MAP_NAMES[scene]), Object.entries(kinds).map(([k, n]) => `${n} ${KIND_NAMES[k]}`).join(' · '))),
                 fact('First to shake it gets it'),
-                fact('Back after', big(duration(F.respawnMs)), 'on another one, for everyone'))),
+                fact('Back on another one, for everyone, after'),
+                // (sooner the more players are online: respawnFor)
+                fact(...[1, 2, 4, 9].flatMap((n, i) => [`${i ? ' · ' : ''}${n}${n === 9 ? '+' : ''} online`, big(duration(respawnFor(n)))])))),
         part('A shake',
             h('div', { class: 'wiki-odds' },
                 h('span', { class: 'odds-tag' }, `Nothing ${+nothing.toFixed(4)}%`),

@@ -264,8 +264,13 @@ export const T = {
     // the rest give nothing. A treasure is one shake in `treasureIn`, before anything else, as at the Lake.
     // `water`: the tiers of the material fished up at the Lake (its pool's `junk` catch).
     // `geode`: what opening a Geode gives, in how many of a hundred: a gem, or it breaks into a rock material.
+    // `respawnMs`: how long a shaken thing takes to sparkle again with one player online; with n online it
+    // is that ÷ √n (two: 21 min, four: 15), never under `respawnMinMs` (js/game/forage.js respawnFor).
+    // Online: seen by the server in the last `onlineMs` (every open page asks it about once a minute).
     forage: {
         respawnMs: 30 * 60 * 1000,
+        respawnMinMs: 10 * 60 * 1000,
+        onlineMs: 150 * 1000,
         slots: {
             forest: { tree: 30, bush: 30, rock: 30 },
             lake: { tree: 3, bush: 2, rock: 2 },

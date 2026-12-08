@@ -17,7 +17,7 @@ Then open `http://localhost:8123`. Any static web host works the same way (all l
 To try changes before publishing them, without touching the real server:
 
 ```
-node tools/play-local.mjs        # then open http://localhost:8124 (add ?level=15 to jump ahead)
+node tools/play-local.mjs        # then open http://localhost:8124 (add ?level=15 to jump ahead, &treasure to find treasures)
 ```
 
 It plays against the same stand-in server as the walk-through (the real server code, run inside the
@@ -195,7 +195,9 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 
 ```
  tap a glowing one → walk up → it shakes → a card floats up ("Gravel"), or "Only leaves fell."
- shared: the first to shake it gets it; 30 min later one glows again, on another of that map's kind
+ shared: the first to shake it gets it; later one glows again, on another of that map's kind:
+ players online   1       2       3       4       6       9+
+ back after       30 min  21 min  17 min  15 min  12 min  10 min     (30 min ÷ √players, never under 10)
 ```
 
 | Map | Glowing at once | Of (`js/data/shake-spots.js`) |
@@ -219,7 +221,13 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
   every creature, Moonbloom: every creature heals 2% of its health each turn, Sunpetal +10% coins from
   fights and the Farm (with the Sunken Crown: +20%). Told to all, like the Lake's.
 - **The server** keeps one row a slot in `shake_spots` (`'<scene>.<kind>.<slot>'`: how often, when last)
-  and takes it with `shake_take`, as for the gifts; `tools/supabase/schema.sql` has both.
+  and takes it with `shake_take`, as for the gifts; `tools/supabase/schema.sql` has both. **Online** is
+  a player whose page asked in the last 2½ minutes (every open page asks about once a minute, wherever it
+  is): `players_seen` keeps when each last asked. The regrowing time is worked out when it is asked, so it
+  changes for everything already shaken as players come and go (`respawnFor` in `js/game/forage.js`).
+- **Trying it at home**: `node tools/play-local.mjs`, then `http://localhost:8124/?level=15&treasure&regrow=20`:
+  every shake and every cast finds a treasure (`?treasure=100`: one in 100), and what was shaken glows
+  again after 20 seconds.
 - **The maps** mark what can be shaken (`shake` on a prop); `tools/art/shakespots.py` writes where each
   stands and where it is shaken from, and stops the build if there are too few to reach.
 

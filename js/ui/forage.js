@@ -28,6 +28,7 @@ export function createForage({ ui, world, lobby }) {
     let lookTimer = 0;
     let dueTimer = 0;
     let shaking = false;
+    let respawnMs = T.forage.respawnMs;  // how long a shaken one takes to come back now, as the server last said (by who is online)
 
     /** What sparkles here now, on the map; and a wake-up for when the next one is due back. */
     function draw() {
@@ -54,6 +55,7 @@ export function createForage({ ui, world, lobby }) {
             const [r] = await store.request([{ type: 'shakeLook' }]);
             if (r?.result && scene) {
                 recs = { ...(r.result.shakes || {}) };
+                if (r.result.respawnMs > 0) respawnMs = r.result.respawnMs;
                 looked = true;
                 draw();
             }
@@ -65,7 +67,7 @@ export function createForage({ ui, world, lobby }) {
     function gone(kind, slot, gen) {
         const key = shakeKey(scene, kind, slot);
         if ((recs[key]?.gen ?? 0) > gen) return;
-        recs[key] = { gen: gen + 1, back: now() + T.forage.respawnMs };
+        recs[key] = { gen: gen + 1, back: now() + respawnMs };
     }
 
     /** The player tapped a sparkle: walk up to the thing and shake it. */
