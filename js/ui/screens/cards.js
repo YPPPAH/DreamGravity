@@ -214,7 +214,7 @@ function rulesOf(def, card) {
         const gives = b.coinPct ? `${b.coinPct}% more coins from fights and the Farm` : b.xpPct ? `${b.xpPct}% more XP from fights and the Farm`
             : b.rarePct ? `rarer fish at the Lake (x${1 + b.rarePct / 100})` : b.dmgPct ? `${b.dmgPct}% more damage in every fight`
                 : b.sellPct ? `${b.sellPct}% more coins for fish sold` : b.foragePct ? `rarer things shaken out (x${1 + b.foragePct / 100})`
-                    : `your creatures heal ${b.healPct}% of their health every turn`;
+                    : b.hpPct ? `${b.hpPct}% more health for your creatures` : `your creatures heal ${b.healPct}% of their health every turn`;
         const lake = def.source === 'water';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
         return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', null, card.by)) : null,

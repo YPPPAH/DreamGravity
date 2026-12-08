@@ -23,7 +23,7 @@ const give = (s, id, n = 1) => { s.cards[`${id}#${n}`] = { id, n, q: {}, xp: 0, 
 test('the pools: rock, tree, bush and water, each of four tiers, every card of one pool only and from there only', () => {
     const counts = Object.fromEntries(Object.entries(POOLS).map(([src, tiers]) => [src, Object.values(tiers).map((ids) => ids.length)]));
     assert.deepEqual(counts, { rock: [5, 7, 5, 5], tree: [6, 6, 5, 3], bush: [5, 6, 4, 2], water: [5, 3, 2, 1] });
-    assert.deepEqual(Object.fromEntries(Object.entries(TREASURES_OF).map(([k, v]) => [k, v.length])), { rock: 2, tree: 1, bush: 1, water: 3 });
+    assert.deepEqual(Object.fromEntries(Object.entries(TREASURES_OF).map(([k, v]) => [k, v.length])), { rock: 2, tree: 2, bush: 2, water: 3 });
     const pooled = Object.values(POOLS).flatMap((t) => Object.values(t).flat());
     assert.equal(new Set(pooled).size, pooled.length, 'no card is in two pools');
     // Pebble, Feather and Driftwood are of the pools and still come in packs; every other pooled card is found only
@@ -141,6 +141,13 @@ test('the treasures of the land: more damage, a heal each turn, more for fish so
     assert.deepEqual(u.passives.at(-1).triggers, [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 2 }] }]);
     give(s, 'golden_acorn');
     assert.equal(treasurePct(s, 'foragePct'), 10);
+    // the Golden Apple: a tenth more health; the Sunpetal: a tenth more coins, as the Sunken Crown's, and both add
+    give(s, 'golden_apple');
+    assert.equal(withTreasures(plain, s).maxHp, Math.round(plain.maxHp * 1.1));
+    give(s, 'sunpetal');
+    assert.equal(treasurePct(s, 'coinPct'), 10);
+    give(s, 'sunken_crown');
+    assert.equal(treasurePct(s, 'coinPct'), 20);
     // the Ancient Coin: a tenth more for fish sold
     const sell = (held) => {
         const t = newSave(6, NOW);

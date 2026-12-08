@@ -514,7 +514,9 @@ const LIST = [
     treasure('meteorite_fragment', 'Meteorite Shard', 50000, 'rock'),
     treasure('ancient_coin', 'Ancient Coin', 50000, 'rock'),
     treasure('golden_acorn', 'Golden Acorn', 50000, 'tree'),
+    treasure('golden_apple', 'Golden Apple', 50000, 'tree'),
     treasure('moonbloom', 'Moonbloom', 50000, 'bush'),
+    treasure('sunpetal', 'Sunpetal', 50000, 'bush'),
 
     // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
     // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.

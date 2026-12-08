@@ -179,7 +179,9 @@ export const T = {
             meteorite_fragment: { dmgPct: 10 },          // more damage in every fight
             ancient_coin: { sellPct: 10 },               // more coins for fish sold
             golden_acorn: { foragePct: 10 },             // rarer things shaken out (x1.1 the chance of all but the commonest)
+            golden_apple: { hpPct: 10 },                 // more health for every creature
             moonbloom: { healPct: 2 },                   // every creature heals this % of its health each turn
+            sunpetal: { coinPct: 10 },                   // more coins from fights and the Farm (as the Sunken Crown's: both add)
         },
         hits: 3,
         zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },

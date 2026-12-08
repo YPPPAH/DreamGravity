@@ -215,8 +215,9 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 - **The Geode** (a Rare stone): Open it in the chest's Items: an Epic gem 35%, else it breaks into an
   Uncommon (35%) or a common (30%) stone material.
 - **Treasures of the land**, held for good: Meteorite Shard +10% damage in every fight, Ancient Coin
-  +10% coins for fish sold, Golden Acorn rarer things shaken out (x1.1), Moonbloom: every creature heals
-  2% of its health each turn. Told to all, like the Lake's.
+  +10% coins for fish sold, Golden Acorn rarer things shaken out (x1.1), Golden Apple +10% health for
+  every creature, Moonbloom: every creature heals 2% of its health each turn, Sunpetal +10% coins from
+  fights and the Farm (with the Sunken Crown: +20%). Told to all, like the Lake's.
 - **The server** keeps one row a slot in `shake_spots` (`'<scene>.<kind>.<slot>'`: how often, when last)
   and takes it with `shake_take`, as for the gifts; `tools/supabase/schema.sql` has both.
 - **The maps** mark what can be shaken (`shake` on a prop); `tools/art/shakespots.py` writes where each
@@ -544,7 +545,7 @@ DG_AI_MODULES=<a node_modules folder with @anthropic-ai/sdk> ANTHROPIC_API_KEY=<
 ```
 
 `briefs.json` is a list of `{ "id", "name", "element", "rarity", "look", "kind" }`, where `look` says what is
-in the picture and `kind` is creature (when left out), equipment, blessing, material or treasure. Every round's code and picture land in `build/drafts/`, which git ignores; nothing in
+in the picture and `kind` is creature (when left out), equipment, blessing, material or treasure. A material also takes `source` (rock, tree, bush, water): its backdrop is `scenes.found(source)`, the place it is found. Every round's code and picture land in `build/drafts/`, which git ignores; nothing in
 `assets/` or in the creature files changes. A draft worth keeping is copied into its
 `creatures_<element>.py` by hand and finished there. A run of four creatures, three rounds each, cost
 about $1.60 with Claude Opus 5.5. The key is read from the environment only: keep it out of the repo.

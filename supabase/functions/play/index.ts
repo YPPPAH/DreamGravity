@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d0e9df748adc359bd3e334a9e3d3d546d63f3aff634b55589b2f425e3e2816ad","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"60f812067a07ef00c1421e6a9397a00cddb2f524ba24c76bacdb6c2d0b617753","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -182,8 +182,12 @@ var T = {
       // more coins for fish sold
       golden_acorn: { foragePct: 10 },
       // rarer things shaken out (x1.1 the chance of all but the commonest)
-      moonbloom: { healPct: 2 }
+      golden_apple: { hpPct: 10 },
+      // more health for every creature
+      moonbloom: { healPct: 2 },
       // every creature heals this % of its health each turn
+      sunpetal: { coinPct: 10 }
+      // more coins from fights and the Farm (as the Sunken Crown's: both add)
     },
     hits: 3,
     zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
@@ -1747,7 +1751,9 @@ var LIST = [
   treasure("meteorite_fragment", "Meteorite Shard", 5e4, "rock"),
   treasure("ancient_coin", "Ancient Coin", 5e4, "rock"),
   treasure("golden_acorn", "Golden Acorn", 5e4, "tree"),
+  treasure("golden_apple", "Golden Apple", 5e4, "tree"),
   treasure("moonbloom", "Moonbloom", 5e4, "bush"),
+  treasure("sunpetal", "Sunpetal", 5e4, "bush"),
   // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
   // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
   material("forge_charm", "Forge Charm", "any", "uncommon"),
@@ -3292,10 +3298,12 @@ function withTreasures(unit, save) {
   if (!unit) return unit;
   const dmg = treasurePct(save, "dmgPct");
   const heal2 = treasurePct(save, "healPct");
-  if (!dmg && !heal2) return unit;
+  const hp = treasurePct(save, "hpPct");
+  if (!dmg && !heal2 && !hp) return unit;
   return {
     ...unit,
     dmg: Math.round(unit.dmg * (100 + dmg) / 100),
+    maxHp: Math.round(unit.maxHp * (100 + hp) / 100),
     passives: heal2 ? [...unit.passives, { name: "Moonbloom", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: heal2 }] }] }] : unit.passives
   };
 }

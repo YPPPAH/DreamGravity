@@ -24,7 +24,7 @@ from px import Img, hx, sheet  # noqa: E402
 
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
-CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish', 'fish_epic', 'treasures')
+CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish', 'fish_epic', 'treasures', 'materials')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -72,6 +72,16 @@ ORDER = [
     # epic, fish of fantasy (fish_epic.py), and the treasures (treasures.py)
     'starlight_koi', 'glacier_pike', 'storm_eel', 'abyss_angler', 'sunscale_dragonfish',
     'sunken_crown', 'tide_pearl', 'drowned_idol',
+    # what is shaken out of stones, trees and bushes and fished up at the Lake (materials.py), a row a
+    # place: Material, Uncommon, Rare, Epic; then the treasures of the land (treasures.py)
+    'cobblestone', 'gravel', 'sand', 'clay', 'flint', 'coal', 'copper_ore', 'iron_ore', 'tin_ore', 'salt_crystals', 'lichen',
+    'gold_nugget', 'quartz', 'obsidian_shard', 'fossil', 'geode', 'ruby', 'sapphire', 'emerald', 'amethyst', 'rune_stone',
+    'wood_log', 'sticks', 'leaves', 'bark', 'sapling', 'wild_apple', 'acorn', 'pine_cone', 'resin', 'vine', 'mushroom',
+    'honeycomb', 'bird_egg', 'hardwood', 'amber', 'silk', 'heartwood', 'dryad_seed', 'petrified_wood',
+    'plant_fiber', 'seeds', 'herbs', 'grass_tuft', 'thistle', 'wild_berries', 'dye_flowers', 'mint', 'wild_onion', 'thorns', 'cotton',
+    'moonleaf', 'rare_petals', 'nectar', 'nightshade', 'ancient_seed', 'fairy_dust',
+    'seaweed', 'reed', 'snail_shell', 'river_mud', 'sea_glass', 'fish_bone', 'river_clam', 'coral', 'ammonite', 'mermaid_scale',
+    'meteorite_fragment', 'ancient_coin', 'golden_acorn', 'golden_apple', 'moonbloom', 'sunpetal',
 ]
 
 
@@ -335,8 +345,8 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish, fish_epic, treasures
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures))]     # (fish do not spar in the ring)
+    import fish, fish_epic, treasures, materials
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials))]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
 
     # ---- the world map the campfire opens

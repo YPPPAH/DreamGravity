@@ -108,16 +108,19 @@ export function treasurePct(save, key) {
 
 /**
  * A player's battle unit with what the treasures they hold give it for good: the Meteorite Fragment's
- * damage (dmgPct) and the Moonbloom's healing each turn (healPct of its health). The unit is left as it is.
+ * damage (dmgPct), the Golden Apple's health (hpPct) and the Moonbloom's healing each turn (healPct of its
+ * health). The unit is left as it is.
  */
 export function withTreasures(unit, save) {
     if (!unit) return unit;
     const dmg = treasurePct(save, 'dmgPct');
     const heal = treasurePct(save, 'healPct');
-    if (!dmg && !heal) return unit;
+    const hp = treasurePct(save, 'hpPct');
+    if (!dmg && !heal && !hp) return unit;
     return {
         ...unit,
         dmg: Math.round(unit.dmg * (100 + dmg) / 100),
+        maxHp: Math.round(unit.maxHp * (100 + hp) / 100),
         passives: heal ? [...unit.passives, { name: 'Moonbloom', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: heal }] }] }] : unit.passives,
     };
 }

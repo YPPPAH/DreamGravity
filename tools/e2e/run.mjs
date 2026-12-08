@@ -306,7 +306,7 @@ async function walk(name) {
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
     // (creatures known: a material shaken out is in the index too)
     const known = await page.evaluate(async () => { const { CARDS } = await import('./js/data/cards.js'); return Object.keys(window.__dg.store.save.index).filter((id) => CARDS[id].kind === 'creature').length; });
-    check(kinds.length === 4 && kinds[0] === `Normal ${known}/88` && kinds[1] === 'Golden 0/86' && kinds[2] === 'Rainbow 0/86' && /^Materials \d+\/77$/.test(kinds[3]),
+    check(kinds.length === 4 && kinds[0] === `Normal ${known}/88` && kinds[1] === 'Golden 0/86' && kinds[2] === 'Rainbow 0/86' && /^Materials \d+\/79$/.test(kinds[3]),
         `the index should have a tab for plain, golden and rainbow cards and for materials, each with its count (${kinds.join(' | ')})`);
     // the Materials tab: by where they are found, a row for each tier and the treasures
     await page.locator('.index-kinds .chip[data-mutation="mat"]').click();

@@ -338,3 +338,64 @@ def neutral():
     sp.dot(-30, -24, '#f2ffe0')
     sp.onto(s)
     return s
+
+
+# ------------------------------------------------------- where a material is found
+def found(source, v=0):
+    """The backdrop of a material, by where it is found (js/game/forage.js): 'rock' a stony slope, 'tree'
+    the forest, 'bush' a meadow, 'water' the Lake's bank. The ground starts at y 28, as in earth() and fire()."""
+    if source == 'tree':
+        return earth(v)
+    s = Img(W, H)
+    r = lcg(110 + v * 23)
+    if source == 'rock':
+        s.bands([(0, '#9fb0c2'), (7, '#b2c0cd'), (14, '#c3ccd5')])
+        for x in range(W):                                   # the far slope, then nearer boulders
+            hgt = int(9 + 3 * math.sin(x * .19 + v) + 1.5 * math.sin(x * .53 + 2 * v))
+            s.rect(x, 27 - hgt, x, 27, '#8a8f9c')
+        for cx, cy, rr in ((4, 24, 6), (15, 26, 4), (34, 25, 5), (45, 23, 6.5)):
+            ell(s, cx, cy, rr, rr * .75, '#767b89')
+            ell(s, cx - 1, cy - rr * .35, rr * .55, rr * .3, '#8e93a0')
+        s.rect(0, 28, W - 1, H - 1, '#6f6a66')
+        for x in range(W):
+            if (x * 3 + v) % 5 < 3:
+                s.put(x, 28, '#857f78')
+        for _ in range(16):                                  # gravel
+            s.put(int(next(r) * W), 29 + int(next(r) * 7), ('#5c5754', '#8c867e', '#9a958c')[int(next(r) * 3)])
+        return s
+    if source == 'bush':
+        s.bands([(0, '#8cc4ea'), (7, '#a6d2ef'), (14, '#c4e2f4')])
+        cloud(s, 10 + (v * 5) % 9, 6, 11, top='#f4f9ff', under='#d6e8f6')
+        for cx, cy, rr in ((2, 25, 6), (10, 24, 5), (20, 26, 4), (30, 25, 5), (39, 24, 6), (47, 26, 5)):
+            ell(s, cx, cy, rr, rr * .8, '#5f9460')                 # the hedgerow behind
+            ell(s, cx - 1, cy - rr * .35, rr * .55, rr * .35, '#74a86f')
+        s.rect(0, 28, W - 1, H - 1, '#4f8a3a')
+        for x in range(W):
+            if (x * 3 + v) % 4 < 2:
+                s.put(x, 27, '#4f8a3a')
+        for _ in range(14):
+            s.put(int(next(r) * W), 29 + int(next(r) * 7), '#3f7430' if next(r) < .7 else '#66a24a')
+        for x, y, c in ((5, 31, '#f4f0e0'), (41, 33, '#f6d34a'), (27, 34, '#f4f0e0')):   # a few flowers
+            s.put(x, y, c)
+        return s
+    # 'water': the Lake's bank, with the water behind and reeds at the sides
+    s.bands([(0, '#cfeee0'), (4, '#b3e0d4'), (8, '#93cdc8')])
+    for x in range(W):                                       # far bank
+        hgt = int(2 + 1.5 * math.sin(x * .5 + v) + math.sin(x * .23))
+        s.rect(x, 12 - max(0, hgt), x, 13, '#5f9f8c')
+    s.rect(0, 14, W - 1, 27, '#5aaec4')
+    for y in range(20, 28):
+        for x in range(W):
+            if y > 20 or (x + y) % 2 == 0:
+                s.put(x, y, '#4a9cb8')
+    for _ in range(10):                                      # ripples
+        x, y = int(next(r) * 44), 15 + int(next(r) * 11)
+        s.rect(x, y, x + 2 + int(next(r) * 3), y, '#a9e1ee')
+    s.rect(0, 28, W - 1, H - 1, '#9a8458')
+    for x in range(W):
+        s.put(x, 28, '#b39d6c' if (x * 3 + v) % 5 < 3 else '#8a7650')
+    for _ in range(12):
+        s.put(int(next(r) * W), 29 + int(next(r) * 7), ('#7f6c48', '#b8a274', '#6f6040')[int(next(r) * 3)])
+    for x, top in ((1, 8), (3, 5), (45, 6), (47, 9)):
+        _reed(s, x, top, 28, head=x % 2 == 1)
+    return s

@@ -81,11 +81,11 @@ const rules = (brief) => `You draw the card pictures of DreamGravity, a collecti
 What makes a picture good here:
 ${GOOD[fantasy(brief) ? 'fantasy' : kindOf(brief) === 'creature' ? 'real' : kindOf(brief)]}
 - Few colours used with intent: a base, a light and a shade for each material, a dark outline (OUT) round the ${subject(brief)}.
-- The backdrop is quiet and of the element, and darker or paler than the ${subject(brief)} so the ${subject(brief)} stands out.
+${kindOf(brief) === 'material' ? `- The backdrop is the place the material is found, as it is: scenes.found(<where>, v). Nothing is laid over it (no tint, halo, cloud or wind); only the material's own shadow on the ground (y 28 and below).` : `- The backdrop is quiet and of the element, and darker or paler than the ${subject(brief)} so the ${subject(brief)} stands out.`}
 
 How to write it:
 - One top-level function named exactly as the id you are given, with no arguments, returning the 48x36 picture. Helpers may be defined inside it.
-- Write it like the examples: start from a scenes.<element>(...) backdrop, build the ${subject(brief)} with Sprite (blob, line, outline, erase, img.blit, img.rect ...), then sp.onto(s, 0, 0) and return s. Everything the examples' file has at hand is at hand for you too (scenes, Sprite, E, hx, OUT, _pts and the file's other helpers and names), and math. Import nothing else, and do not read or write files.
+- Write it like the examples: start from a ${kindOf(brief) === 'material' ? 'scenes.found(...)' : 'scenes.<element>(...)'} backdrop, build the ${subject(brief)} with Sprite (blob, line, outline, erase, img.blit, img.rect ...), then sp.onto(s, 0, 0) and return s. Everything the examples' file has at hand is at hand for you too (scenes, Sprite, E, hx, OUT, _pts and the file's other helpers and names), and math. Import nothing else, and do not read or write files.
 - The picture must come out fully opaque and exactly 48x36.
 - Coordinates are easy to get wrong blind. You will be shown what your code drew and asked to improve it, so look at the render honestly: say in a sentence or two what reads badly, then fix that.
 
@@ -126,7 +126,7 @@ async function draft(brief) {
     ];
     const messages = [{
         role: 'user',
-        content: `Draw this card.\n\nid: ${brief.id}\nname: ${brief.name}\nkind: ${kindOf(brief)}\nelement: ${brief.element}\ntier: ${brief.rarity || 'common'}\nin the picture: ${brief.look}`,
+        content: `Draw this card.\n\nid: ${brief.id}\nname: ${brief.name}\nkind: ${kindOf(brief)}\nelement: ${brief.element}\ntier: ${brief.rarity || 'common'}${brief.source ? `\nfound: ${brief.source} (the backdrop: scenes.found('${brief.source}', v))` : ''}\nin the picture: ${brief.look}`,
     }];
     let best = null;
     for (let round = 1; round <= rounds; round++) {
