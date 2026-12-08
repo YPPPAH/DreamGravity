@@ -446,7 +446,7 @@ const LIST = [
 
     // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
     // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
-    // then tier (junk is the common Material tier). Pebble, Feather and Driftwood (above) are of these pools too.
+    // then tier (junk is the first tier, shown as Common: tierName in js/game/forage.js). Pebble, Feather and Driftwood (above) are of these pools too.
     wild('rock', 'stone', 'junk')('cobblestone', 'Cobblestone'),
     wild('rock', 'stone', 'junk')('gravel', 'Gravel'),
     wild('rock', 'soil', 'junk')('sand', 'Sand'),

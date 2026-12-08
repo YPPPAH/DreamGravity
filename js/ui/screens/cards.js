@@ -11,7 +11,7 @@ import { h, button, icon, pix, num, fill } from '../dom.js';
 import { cardEl, designEl, socket, bonusText, editionIcon, pickCard } from '../card.js';
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
-import { POOLS, TREASURES_OF, TIERS } from '../../game/forage.js';
+import { POOLS, TREASURES_OF, TIERS, tierName } from '../../game/forage.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
@@ -98,7 +98,7 @@ function materialIndex(ui) {
         chips(SOURCES.map(([id, name]) => [id, [name, h('span', { class: 'chip-n' }, `${sourceIds(id).filter((x) => s.index[x]).length}/${sourceIds(id).length}`)]]), src, (id) => { bookView.src = id; ui.refresh(); }),
         rows.map(([tier, ids]) => h('div', { class: 'fish-row', data: { rarity: tier } },
             h('div', { class: 'fish-row-head' },
-                h('span', { class: 'odds-tag fish-row-tag', style: { '--c': RARITY[tier].colors.tag } }, RARITY[tier].name, ` ${ids.filter((id) => s.index[id]).length}/${ids.length}`)),
+                h('span', { class: 'odds-tag fish-row-tag', style: { '--c': RARITY[tier].colors.tag } }, tier === 'treasure' ? RARITY[tier].name : tierName(tier), ` ${ids.filter((id) => s.index[id]).length}/${ids.length}`)),
             h('div', { class: 'fish-cards' }, ids.map((id) => {
                 const n = s.index[id]?.n || 0;
                 const el = designEl(CARDS[id], { found: !!n, named: !!n, note: n ? `x${num(n)}` : '', onClick: n ? () => openDesign(ui, id) : null });

@@ -323,7 +323,7 @@ def plant():
 
 def table(herbs=False):
     """A small reading table with an open book and a stool. `herbs`: the Materials book, a pressed leaf
-    and flower on its pages and a gold leaf on its spine."""
+    and flower on its pages, a gold leaf on its spine, and leaves and stones lying by it."""
     im = Img(26, 24)
     shade(im, ell(11, 8, 10.5, 6), WOOD_L, '#d9a66c', WOOD)
     paint(im, ell(11, 10, 10.5, 6) - ell(11, 8, 10.5, 6), WOOD_D)
@@ -339,6 +339,18 @@ def table(herbs=False):
         paint(im, {(12, 7)}, '#ffd24a')
         paint(im, {(13, 9), (14, 9)}, INK)
         paint(im, rect(10, 10, 11, 10), GOLD)                                    # the spine's gold leaf
+        # leaves and stones gathered beside it on the table
+        paint(im, {(2, 8), (3, 7), (3, 8), (4, 7), (3, 9), (4, 9)}, '#5fbf4a')      # a green leaf
+        paint(im, {(4, 8), (5, 8)}, '#2f7f34')                                   # its stalk
+        paint(im, {(3, 11), (4, 10), (4, 11), (5, 11), (4, 12)}, '#e8902e')        # an autumn one
+        paint(im, {(5, 10)}, '#a85a1c')
+        paint(im, {(17, 7), (18, 7), (17, 8), (18, 8), (19, 8)}, '#a6acba')        # a stone
+        paint(im, {(17, 7)}, '#dfe3ea')
+        paint(im, {(18, 9), (19, 9)}, '#6a7080')
+        paint(im, {(19, 11), (20, 11), (20, 10)}, '#c89a62')                      # a sandy pebble
+        paint(im, {(20, 12)}, '#8a6038')
+        paint(im, {(16, 11), (17, 11)}, '#7d8494')                              # a little grey one
+        paint(im, {(16, 10)}, '#b8bdc8')
     else:
         paint(im, {(8, 6), (9, 6), (8, 8), (12, 6), (13, 6), (12, 8), (13, 8)}, INK)
     shade(im, ell(21.5, 17, 3.6, 2.4), '#a8323f', '#cf5258', '#7a1f2c')      # the stool's cushion

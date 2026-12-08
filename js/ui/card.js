@@ -46,7 +46,8 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
         // an event's card wears its edition's rosette over the picture's corner (tools/art/icons.py)
         def.edition ? Object.assign(pix(`assets/icon/${editionIcon(def.edition)}.png`, def.edition, 'card-edition'), { title: def.edition }) : null,
         h('span', { class: 'card-name' }, h('span', { class: 'card-name-text' }, def.name)),
-        h('span', { class: 'card-tag' }, rarity.name),
+        // (a material of the first tier is a Common one)
+        h('span', { class: 'card-tag' }, def.kind === 'material' && def.rarity === 'junk' ? 'Common' : rarity.name),
     ]);
     return el;
 }

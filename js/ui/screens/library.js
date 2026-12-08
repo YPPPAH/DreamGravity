@@ -13,7 +13,7 @@ import { levelLine, levelFacts } from './level.js';
 import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
 import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor } from '../../game/fishing.js';
-import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor } from '../../game/forage.js';
+import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor, tierName } from '../../game/forage.js';
 import { now } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
 
@@ -161,7 +161,7 @@ function fishingTab() {
             h('div', { class: 'wiki-tree' }, poolOdds().map(([k, n]) => branch(h('span', { class: 'odds-tag' }, `${KIND[k]} ${share(n)}`), ...({
                 fish: [h('div', { class: 'wiki-odds' }, fishOdds(1).map(([r, x]) => tag(r, `${RARITY[r].name} ${share(x)}`))),
                     fact('Green zone', big(`${needleOf('common').zonePct}%`), 'to', big(`${needleOf('epic').zonePct}%`), 'of the bar')],
-                junk: [h('div', { class: 'wiki-odds' }, TIERS.map((t) => tag(t, `${RARITY[t].name} ${pctText(T.forage.water[t])}`)))],
+                junk: [h('div', { class: 'wiki-odds' }, TIERS.map((t) => tag(t, `${tierName(t)} ${pctText(T.forage.water[t])}`)))],
                 // the packs a cast can hook, each from a mastery level on
                 pack: [fact(...Object.entries(F.packs).map(([id, p]) => h('span', { class: 'wiki-packpair' }, packImg(id, 'wiki-fishpack'), p.mastery > 1 ? `from ${p.mastery}` : 'always')))],
             }[k] || []))),
@@ -215,13 +215,13 @@ function foragingTab() {
         part('A shake',
             h('div', { class: 'wiki-odds' },
                 h('span', { class: 'odds-tag' }, `Nothing ${+nothing.toFixed(4)}%`),
-                ...TIERS.map((t) => tag(t, `${RARITY[t].name} ${pctText(F.odds[t])}`)),
+                ...TIERS.map((t) => tag(t, `${tierName(t)} ${pctText(F.odds[t])}`)),
                 tag('treasure', `Treasure ${pctText(100 / F.treasureIn)}`)),
             h('ul', { class: 'facts' },
                 fact('Trees, bushes and stones each have their own finds: the Materials book in the Library'),
                 // (a foraged material has a type, not an element)
                 fact('Of ten types:', ...Object.entries(T.materialTypes).flatMap(([t, name], i) => [i ? ' · ' : ' ', icon(`type-${t}`, ''), ` ${name}`])),
-                fact('Lake fishing finds its own:', ...TIERS.map((t) => tag(t, `${RARITY[t].name} ${pctText(F.water[t])}`))))),
+                fact('Lake fishing finds its own:', ...TIERS.map((t) => tag(t, `${tierName(t)} ${pctText(F.water[t])}`))))),
         part(CARDS.geode.name,
             h('div', { class: 'wiki-odds' },
                 tag('epic', `Gem ${F.geode.gem}%`), tag('uncommon', `Breaks: Uncommon stone ${F.geode.uncommon}%`), tag('junk', `Breaks: common stone ${F.geode.junk}%`)),

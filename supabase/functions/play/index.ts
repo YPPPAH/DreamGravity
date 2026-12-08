@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"a41e54b794a3dabf761db7d8a88d0204448f5b49d97f407d0c65efb952ff8f6f","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"a40ab86172748ffa644396e2b2719304e36d62d3e21a49c679f1055dd87733d1","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1689,7 +1689,7 @@ var LIST = [
   treasure("drowned_idol", "Drowned Idol", 1e6),
   // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
   // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
-  // then tier (junk is the common Material tier). Pebble, Feather and Driftwood (above) are of these pools too.
+  // then tier (junk is the first tier, shown as Common: tierName in js/game/forage.js). Pebble, Feather and Driftwood (above) are of these pools too.
   wild("rock", "stone", "junk")("cobblestone", "Cobblestone"),
   wild("rock", "stone", "junk")("gravel", "Gravel"),
   wild("rock", "soil", "junk")("sand", "Sand"),

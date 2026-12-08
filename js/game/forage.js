@@ -120,6 +120,9 @@ export function crackGeode(seed, no) {
 }
 
 /** Text for a chance in %, as a decimal however small: 0.0001%. */
+/** A material tier's name: the first is Common (the rarity's own name, Material, is for "a material at all", as in a pack's odds). */
+export const tierName = (t) => (t === 'junk' ? 'Common' : RARITY[t].name);
+
 export function pctText(pct) {
     if (pct >= 1) return `${+pct.toFixed(2)}%`;
     const digits = Math.max(2, Math.ceil(-Math.log10(pct)) + 1);

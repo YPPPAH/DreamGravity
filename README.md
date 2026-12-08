@@ -170,7 +170,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   bites, tap three times with the needle in the green. Auto: the rod fishes by itself (slower, less
   rare) while you stay. Stop puts the rod back.
 - **What bites**: mostly fish (30, in six tiers: the five Epic ones are of fantasy), sometimes a
-  material of the water's pool (Material 90%, Uncommon 9%, Rare 0.8%, Epic 0.2%: Foraging, below), a Forge Charm, a water creature or a pack (Starter; Materials from mastery 5,
+  material of the water's pool (Common 90%, Uncommon 9%, Rare 0.8%, Epic 0.2%: Foraging, below), a Forge Charm, a water creature or a pack (Starter; Materials from mastery 5,
   Beginner from 10, Advanced from 25). Bait and better rods make rarer things bite; both open by mastery.
 - **Treasures** (3), numbered: one cast in a million, before anything else is rolled; nothing changes
   the chance. Held, each gives a bonus for good (`treasureBonus` in `js/data/tuning.js`): Sunken Crown
@@ -208,7 +208,7 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 | Outpost | 2 trees · 2 bushes | 6 · 4 (the edge trees: shaken from the nearest ground) |
 | Plaza | 3 trees | 14 firs round the square |
 
-- **A shake**: nothing 44.5199%, Material 50%, Uncommon 5%, Rare 0.4%, Epic 0.08%, a treasure
+- **A shake**: nothing 44.5199%, Common 50%, Uncommon 5%, Rare 0.4%, Epic 0.08%, a treasure
   0.0001% (one in a million, as at the Lake). What falls out comes of the shaker's own save seed, the
   slot and its count, so the page and the server agree; the server numbers the card.
 - **The pools**: stones, trees, bushes and the Lake's water each have their own materials (67 new; Pebble,
