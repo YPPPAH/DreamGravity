@@ -174,7 +174,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   Beginner from 10, Advanced from 25). Bait and better rods make rarer things bite; both open by mastery.
 - **Treasures** (3), numbered: one cast in a million, before anything else is rolled; nothing changes
   the chance. Held, each gives a bonus for good (`treasureBonus` in `js/data/tuning.js`): Sunken Crown
-  +10% coins, Drowned Idol +10% XP (fights and the Farm), Tide Pearl rarer fish (x1.1, not treasures).
+  +10% coins, Drowned Idol +10% XP (fights and the Farm), Tide Pearl +10% chance of rarer fish (not treasures).
   One fished up is told to every player for ten minutes (a gold banner:
   who, which, its number): the server keeps it in `treasure_finds` for a day and the page asks
   (`findLook`) with its once-a-minute look for the Forest's boss (`js/ui/bossnote.js`).
@@ -234,7 +234,7 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 - **The Geode** (a Rare stone): Open it in the chest's Items: an Epic gem 35%, else it breaks into an
   Uncommon (35%) or a common (30%) stone material.
 - **Treasures of the land**, held for good: Meteorite Shard +10% damage in every fight, Ancient Coin
-  +10% coins for fish sold, Golden Acorn rarer things shaken out (x1.1), Golden Apple +10% health for
+  +10% coins for fish sold, Golden Acorn +10% chance of rarer things shaken out, Golden Apple +10% health for
   every creature, Moonbloom: every creature heals 2% of its health each turn, Sunpetal +10% coins from
   fights and the Farm (with the Sunken Crown: +20%). Told to all, like the Lake's.
 - **The server** keeps one row a slot in `shake_spots` (`'<scene>.<kind>.<slot>'`: how often, when last)

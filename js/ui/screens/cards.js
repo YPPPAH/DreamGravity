@@ -217,8 +217,8 @@ function rulesOf(def, card) {
     if (def.kind === 'treasure') {
         const b = T.fishing.treasureBonus[def.id] || {};
         const gives = b.coinPct ? `${b.coinPct}% more coins from fights and the Farm` : b.xpPct ? `${b.xpPct}% more XP from fights and the Farm`
-            : b.rarePct ? `rarer fish at the Lake (x${1 + b.rarePct / 100})` : b.dmgPct ? `${b.dmgPct}% more damage in every fight`
-                : b.sellPct ? `${b.sellPct}% more coins for fish sold` : b.foragePct ? `rarer things shaken out (x${1 + b.foragePct / 100})`
+            : b.rarePct ? `${b.rarePct}% more chance of rarer fish at the Lake` : b.dmgPct ? `${b.dmgPct}% more damage in every fight`
+                : b.sellPct ? `${b.sellPct}% more coins for fish sold` : b.foragePct ? `${b.foragePct}% more chance of rarer things shaken out`
                     : b.hpPct ? `${b.hpPct}% more health for your creatures` : `your creatures heal ${b.healPct}% of their health every turn`;
         const lake = def.source === 'water';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
