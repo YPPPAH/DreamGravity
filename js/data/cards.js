@@ -18,7 +18,7 @@
 //   mods       dealPct (with an optional `when`), takePct, evadeFirstHit, auraDealPct
 // Every number is a percentage of the creature's own stats, so effects keep their weight at any level.
 //
-// To add a card: add an entry here and a 48x36 picture at assets/art/<id>.png. Nothing else changes.
+// To add a card: add an entry here and a 48x36 picture at assets/art/<id>.png (or a bigger 128x96 one: tools/art/hd/). Nothing else changes.
 import { T } from './tuning.js';
 
 /**

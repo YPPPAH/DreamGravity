@@ -560,6 +560,14 @@ node tools/battle-cli.mjs 5 1 careful 6 ember_fox,river_otter,wild_boar    # rea
 3. Run `python3 tools/art/build.py`. It redraws every image under `assets/` and writes contact sheets
    to `build/sheets/` for looking at them.
 
+### Bigger pictures (128x96)
+
+A card's picture may also be a 128x96 PNG (made with Retro Diffusion, for now the Golden Acorn and the
+Golden Apple): put it at `tools/art/hd/<id>.png` and run the build, which copies it to `assets/art/` in
+place of the drawn 48x36 one. The card shows it in the same window, with finer pixels. The drawn picture
+stays: it gives the card its silhouette in the index. `draft.mjs --size 128x96` asks the Claude API for
+one, its backdrop drawn by hand.
+
 ### A first draft of a picture from the Claude API
 
 `tools/art/draft.mjs` asks the Claude API to write a picture's drawing function, shows it what the

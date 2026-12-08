@@ -418,6 +418,7 @@ button.unit { cursor: default; }
 .recipe-title { margin: 0; font-size: 15px; }
 .recipe-needs { display: flex; flex-wrap: wrap; gap: 8px; }
 .recipe-need { display: grid; justify-items: center; gap: 3px; padding: 4px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.reward .loot-art { width: 48px; height: 36px; image-rendering: pixelated; }      /* (a card's picture may be 48x36 or 128x96) */
 .recipe-need > .pix { width: 56px; height: 42px; filter: grayscale(1) brightness(.55); }
 .recipe-need.is-ok { box-shadow: 0 0 0 2px #5fd85a; }
 .recipe-need.is-ok > .pix { filter: none; }

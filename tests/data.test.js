@@ -715,3 +715,17 @@ test('the Materials Pack: three materials, each element as likely, nothing else'
     assert.deepEqual(Object.keys(seen).sort(), ['charcoal', 'driftwood', 'feather', 'pebble']);
     for (const [id, n] of Object.entries(seen)) assert.ok(n > 2400 * 0.2 && n < 2400 * 0.3, `${id}: ${n} of 2400, near a quarter`);
 });
+
+test('a card picture is 48x36, or 128x96 from tools/art/hd/ (the bigger pictures), copied as it is', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const size = (file) => { const d = readFileSync(file); return [d.readUInt32BE(16), d.readUInt32BE(20)].join('x'); };
+    const hd = readdirSync('tools/art/hd').filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4));
+    assert.ok(hd.includes('golden_acorn') && hd.includes('golden_apple'));
+    for (const id of CARD_IDS) {
+        const want = hd.includes(id) ? '128x96' : '48x36';
+        assert.equal(size(`assets/art/${id}.png`), want, id);
+        if (hd.includes(id)) assert.ok(readFileSync(`assets/art/${id}.png`).equals(readFileSync(`tools/art/hd/${id}.png`)), `${id}: the game has its bigger picture`);
+        assert.equal(size(`assets/sil/${id}.png`), '48x36', `${id}: its silhouette`);
+    }
+    for (const id of hd) assert.ok(CARDS[id], `tools/art/hd/${id}.png is a card's`);
+});

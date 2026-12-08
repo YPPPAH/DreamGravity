@@ -29,6 +29,24 @@ CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
 SHEETS = os.path.join(ROOT, 'build', 'sheets')
+# Bigger card pictures (the user's pick of 2026-12-08: 128x96, made with Retro Diffusion): a PNG here takes
+# the place of the drawn 48x36 picture in the game. The drawn one still gives the card its silhouette (what
+# the index shows of a card not found yet) and its place on the sheets.
+HD = os.path.join(HERE, 'hd')
+HD_SIZE = (128, 96)
+
+
+def hd_picture(cid):
+    """The bytes of a card's bigger picture (tools/art/hd/<id>.png), checked, or None."""
+    path = os.path.join(HD, f'{cid}.png')
+    if not os.path.exists(path):
+        return None
+    with open(path, 'rb') as f:
+        data = f.read()
+    w, h = int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')
+    if data[:8] != b'\x89PNG\r\n\x1a\n' or (w, h) != HD_SIZE:
+        sys.exit(f'tools/art/hd/{cid}.png: must be a {HD_SIZE[0]}x{HD_SIZE[1]} PNG (it is {w}x{h})')
+    return data
 
 # One row per element: its creatures (the first six, then the ones that came later), the first equipment
 # and blessing, the second batch of items, and its crafting material.
@@ -289,6 +307,9 @@ def main():
         sys.exit(f'card list mismatch: missing {missing}, unexpected {extra}')
     if missing:
         print(f'NOT DRAWN YET, left out: {missing}')
+    for name in sorted(os.listdir(HD)) if os.path.isdir(HD) else []:
+        if name.endswith('.png') and name[:-4] not in cards:
+            sys.exit(f'tools/art/hd/{name}: there is no card of that name')
     order = [c for c in ORDER if c in cards]
 
     arts = {}
@@ -296,7 +317,12 @@ def main():
     subjects = {}
     for cid in order:
         arts[cid], sils[cid], subjects[cid] = draw(cid, cards[cid])
-        arts[cid].save(os.path.join(ASSETS, 'art', f'{cid}.png'))
+        hd = hd_picture(cid)
+        if hd:
+            with open(os.path.join(ASSETS, 'art', f'{cid}.png'), 'wb') as f:
+                f.write(hd)
+        else:
+            arts[cid].save(os.path.join(ASSETS, 'art', f'{cid}.png'))
         sils[cid].save(os.path.join(ASSETS, 'sil', f'{cid}.png'))
     # a card that has left the list leaves no picture behind. (Only when every card was drawn: with
     # --allow-missing a card that is not there may just not be drawn yet.)
