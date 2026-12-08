@@ -230,39 +230,46 @@ def clay():
 
 def flint():
     s = scenes.found('rock', 3)
-    scenes.shadow(s, 25, 32, 16, '#58534f')
+    scenes.shadow(s, 22, 32, 14, '#57524f')                                                   # its shadow on the gravel
     sp = Sprite(48, 36, 0, 0, 1)
-    CR = ('#e6e0d2', '#fbf8ef', '#ada594')
-    crust = [E(24.6, 20, 13.6, 8.4), E(15, 13, 3.2, 2.6), E(24.6, 10.6, 3.6, 2.6), E(32.6, 11.8, 3.4, 2.8),
-             E(38, 17, 3.4, 3.2), E(37.4, 24.2, 3.4, 3.2), E(29, 27.8, 4, 2.2), E(17, 28, 3.6, 1.8),
-             E(10.6, 21, 2.4, 3.4)]
-    cm = sp.blob(crust, *CR, hd=1, ld=2)                                                     # the knobbly chalk crust all round
-    for x, y in cm:                                                                          # pits in the crust
-        if sp.img.p[y][x] == hx(CR[0]) and ((x * 7 + y * 11) % 13 == 0 or (x * 5 + y * 3) % 17 == 0):
-            sp.img.p[y][x] = hx('#c4bcaa')
-    face = _pts("11.4,24.4 11.8,18 15.4,13.6 22,11.8 29.4,11.6 33.2,14.6 33.4,20.4 30.4,25.2 22.4,26.4 15.2,26.4")
-    fm = sp.mask([face])
-    sx, sy = 7.0, 30.0                                                                       # struck just off the lower-left corner
-    for x, y in fm:                                                                          # the flat glassy face with conchoidal ripples
-        d = math.hypot(x + .5 - sx, y + .5 - sy)
-        far = (x - 11) * .45 + (y - 12) * .55
-        r = d % 4.2
-        if r < 1:
-            c = '#615f72' if far < 12 else '#4c4a5a'
-        elif r < 1.8 and far < 9:
-            c = '#4a4858'
+    body = "8,31 5,25 11,17 21,11 33,6 43,3 38,13 31,21 22,27 13,32"
+    sp.blob([body], '#2e2c38', '#8a94b2', '#15131b')                                           # the knapped blank
+    sp.erase([E(17.6, 30.0, 1.2, 1.1), E(34.8, 17.4, 1.1, 1.2), E(15.6, 14.4, 1.1, 1.0)])     # chips knocked from the edges
+    m = {(x, y) for y in range(36) for x in range(48) if sp.img.p[y][x][3]}
+    A = (8.0, 28.0)
+    L = math.hypot(34, 24)
+    u = (34 / L, -24 / L)
+    n = (-u[1], u[0])                                                                          # points down-right
+
+    def tw(x, y):
+        dx, dy = x + .5 - A[0], y + .5 - A[1]
+        return dx * u[0] + dy * u[1], dx * n[0] + dy * n[1]
+
+    def at(t, w):
+        return int(A[0] + u[0] * t + n[0] * w), int(A[1] + u[1] * t + n[1] * w)
+
+    UP = ((-99, 12, '#3c3c50'), (12, 25, '#4c4e64'), (25, 99, '#3a3a4e'))                       # lit facets above the ridge
+    LO = ((-99, 8, '#28262f'), (8, 21, '#1e1c26'), (21, 99, '#2a2834'))                        # shaded facets below it
+    near = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    inner = {(x, y) for x, y in m if all((x + dx, y + dy) in m for dx, dy in near)}
+    for x, y in inner:
+        t, w = tw(x, y)
+        if abs(w) < .55:
+            c = '#9aaccc'                                                                      # the sharp ridge
         else:
-            c = '#3c3a47' if far < 6 else '#33313d' if far < 14 else '#2a2832'
+            c = next(cc for t0, t1, cc in (UP if w < 0 else LO) if t0 <= t < t1)
         sp.img.p[y][x] = hx(c)
-    for x, y in fm:                                                                          # the sharp edge: lit above-left, dark below-right
-        if (x - 1, y) not in fm or (x, y - 1) not in fm:
-            sp.img.p[y][x] = hx('#b4b2c2')
-        elif (x + 1, y) not in fm or (x, y + 1) not in fm:
-            sp.img.p[y][x] = hx('#1a1820')
     sp.outline(OUT)
-    for x, y in ((17, 16), (18, 15), (19, 15)):                                              # a glassy glint
-        sp.img.put(x, y, hx('#d4d2e0'))
-    sp.onto(s, 0, 3)
+
+    for tc, wc, hot, soft in ((5.5, -2.8, '#ffffff', '#bcd4f4'), (18.5, -3.0, '#ffffff', '#bcd4f4'), (30.5, -1.8, '#ffffff', '#bcd4f4'),
+                              (2.5, 3.0, '#8fa8d0', '#5f7090'), (14.5, 3.6, '#8fa8d0', '#5f7090'), (26.5, 2.6, '#8fa8d0', '#5f7090')):
+        for k in (-2, -1, 0, 1, 2):                                                            # a curved glint on each shell-shaped facet
+            x, y = at(tc + k, wc + .25 * k * k)
+            if (x, y) in inner:
+                sp.img.put(x, y, hx(hot if k == 0 else soft))
+    sp.onto(s, 0, 0)
+    gx, gy = at(18.5, -3.0)
+    sparkle(s, gx, gy, hx('#ffffff'), hx('#bcd4f4'))                                           # the brightest facet glitters
     return s
 
 
@@ -406,58 +413,57 @@ def iron_ore():
 
 
 def tin_ore():
-    s = scenes.found('rock', 3)
-    scenes.shadow(s, 24, 32, 16, '#33241a')
+    s = scenes.found('rock', 1)
+    s.disc(24, 31.6, 18, '#3a2a1c', ry=2.8)                                                              # the ground it was dug from
+    s.disc(23, 31.2, 13, '#2e2016', ry=1.5)
+    sp = Sprite(48, 36, 0, 0, 1)
+    R = ('#6a5e58', '#94867c', '#40362f')
+    CU = ('#d4d9e4', '#ffffff', '#7d8496')
+    VG = ('#a7b6c6', '#e4eef8', '#5f6e80')
+    body = "10.6,29 11,22 13.6,16.6 17,14.6 19,11 23.6,10.4 26,7.6 31,8.6 33.4,11.4 36.4,12.6 38.6,19 37,22.4 38,26 34,30.4 27,31.6 23,30.6 16,31.6"
+    m = sp.blob([body], *R, hd=1, ld=2)                                                                  # the broken lump
 
-    R, RH, RL = '#a49e98', '#cdc7bf', '#69635c'
-    rock = Sprite(48, 36, 0, 0, 1)
-    body = "7,31 8.6,25 12,20.4 17,17 23,15.6 29,16 34,18.6 38,22.6 40.4,27.6 39.4,31.4 33,32.6 14,32.8"
-    rm = rock.blob([body], R, RH, RL, hd=2, ld=2)                                                  # the pale rock
-    rock.outline(OUT)
-    _lines(rock, ((33, 28, 36, 30),), RL)                                                          # a small crack
-    VL, VH, VD = '#e4eaf4', '#ffffff', '#7e889c'
-    for path in (((10, 28), (15, 26), (20, 26.5), (25, 24.5)), ((27, 30), (31, 28), (37, 26.5))):  # thin silver seams
-        for (x0, y0), (x1, y1) in zip(path, path[1:]):
-            rock.img.line(round(x0), round(y0) + 1, round(x1), round(y1) + 1, hx(VD))
-        for (x0, y0), (x1, y1) in zip(path, path[1:]):
-            rock.img.line(round(x0), round(y0), round(x1), round(y1), hx(VL))
-    for x, y in ((15, 26), (25, 24), (31, 28), (19, 22), (13, 23), (35, 24)):                     # glints in the seams, and flecks
-        rock.img.put(x, y, hx(VH))
-    for x, y in ((19, 22), (13, 23), (35, 24)):
-        rock.img.put(x, y + 1, hx(VD))
-    rock.onto(s, 0, 0)
+    def inlay(shapes, *tones, **kw):
+        t = Sprite(48, 36, 0, 0, 1)
+        mm = t.blob(shapes, *tones, **kw) & m
+        for x, y in mm:
+            sp.img.p[y][x] = t.img.p[y][x]
+        return mm
 
-    LIT, BASE, DARK, MID = '#eef2f8', '#c9d1df', '#8792a8', '#dde4ee'
+    inlay(["12,18 17,14 19,10.6 23.6,10 26,7 31.4,8.2 34,11.4 29.6,16.4 21,17.6"], '#857668', '#ab9c8e', None)   # lit top facet
+    inlay(["29.6,16.4 34,11.4 37,12.4 39.2,19 37.4,22.4 38.6,26 34.4,31 31,24"], '#4e433c', None, '#372e28')     # shaded flank
+    inlay(["10,30 11,22 12,18 21,17.6 29.6,16.4 31,24 34.4,31 27,32 16,32"], '#6a5e58', None, '#443a33')       # front face
+    _lines(sp, ((13, 18, 21, 17), (21, 17, 29, 16), (30, 16, 31, 23), (31, 24, 33, 29)), '#a09284')       # ridges between the faces
+    _lines(sp, ((30, 15, 33, 12),), '#ab9c8e')
 
-    def shard(bx, by, ang, L, w):
-        ux, uy = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-        pxv, pyv = -uy, ux
-        mx, my = bx + ux * L * .72, by + uy * L * .72
-        pts = [(bx + pxv * w, by + pyv * w), (mx + pxv * w, my + pyv * w), (bx + ux * L, by + uy * L),
-               (mx - pxv * w, my - pyv * w), (bx - pxv * w, by - pyv * w)]
-        c = Sprite(48, 36, 0, 0, 1)
-        m = c.mask([pts])
-        lit_pos = (pxv + pyv) < 0
-        for x, y in m:
-            d = (x + .5 - bx) * pxv + (y + .5 - by) * pyv
-            if abs(d) < .5:
-                cc = MID
-            elif (d > 0) == lit_pos:
-                cc = LIT if abs(d) < w * .7 else BASE
-            else:
-                cc = DARK if abs(d) > w * .5 else BASE
-            c.img.p[y][x] = hx(cc)
-        c.outline(OUT)
-        tx, ty = bx + ux * (L - 1.2), by + uy * (L - 1.2)
-        c.img.put(int(tx), int(ty), hx('#ffffff'))
-        c.onto(s, 0, 0)
+    v = Sprite(48, 36, 0, 0, 1)                                                                          # bold copper veins, one seam
+    for a, b, c, d in ((13, 25, 19, 22), (19, 22, 25, 23), (25, 23, 30, 20), (24, 22, 23, 18), (26, 27, 31, 29)):
+        v.img.line(a, b, c, d, col(CU[0]))
+        v.img.line(a, b + 1, c, d + 1, col(CU[0]))
+    _lines(v, ((23, 18, 25, 13),), CU[0])
+    vein = {(x, y) for y in range(36) for x in range(48) if v.img.p[y][x][3] and (x, y) in m}
+    for x, y in vein:
+        top = (x, y - 1) not in vein
+        sp.img.p[y][x] = col(CU[1] if top and (x % 3 == 0) else CU[0] if top else CU[2])
 
-    for bx, by, ang, L, w in ((23, 20.5, -125, 6.5, 2.0), (34, 21.5, -42, 6.5, 2.0),
-                              (30.5, 19.5, -68, 9, 2.3), (26.5, 19.5, -96, 11.5, 2.6)):            # one off-centre cluster
-        shard(bx, by, ang, L, w)
+    for e in (E(15.6, 27.4, 2.6, 1.8), E(34.4, 22.4, 2.0, 2.2), E(28.6, 12.2, 2.2, 1.4)):
+        pm = inlay([e], *VG)                                                                             # verdigris patches
+        for x, y in pm:
+            if (x * 3 + y) % 5 == 0:
+                sp.img.p[y][x] = col(VG[1])
 
-    sparkle(s, 12, 9, hx('#ffffff'), hx('#c8d4e8'))
-    sparkle(s, 39, 8, hx('#ffffff'), hx('#c8d4e8'))
+    for e in (E(24.4, 23.2, 2.8, 2.2), E(18.4, 21.8, 1.9, 1.7), E(30.6, 19.6, 1.9, 1.7)):
+        inlay([e], *CU)                                                                                  # bulging copper nodules
+
+    sp.blob([E(42, 30.4, 2.4, 1.7)], *R)                                                                 # a chipped-off fragment
+    sp.outline(OUT)
+    sp.img.put(42, 30, col(CU[0]))
+    sp.img.put(41, 30, col(CU[1]))
+    for x, y in ((17, 21), (30, 19), (17, 16), (22, 12)):                                               # glints
+        sp.img.put(x, y, col('#ffffff'))
+    sp.onto(s, 0, 0)
+    sparkle(s, 24, 22, hx('#ffffff'), hx('#e4eef8'))
+    sparkle(s, 41, 9, hx('#ffffff'), hx('#e4eef8'))
     return s
 
 
@@ -1074,11 +1080,13 @@ def amethyst():
 
 
 def rune_stone():
-    s = scenes.found('rock', 0)
+    s = scenes.earth(7, light=(24, 19, 16, '#2f5a38'))
     for (cx, cy), (c0, c1, c2) in (((6, 6), ('#5a2a34', '#d0503a', '#ffc8a8')),          # four faint lights round it
                                    ((42, 6), ('#2a3e6a', '#5f98e8', '#d8f0ff')),
                                    ((6, 24), ('#2a5a30', '#6fcf5a', '#e0ffc8')),
                                    ((42, 24), ('#5a6a70', '#c8d4e0', '#ffffff'))):
+        scenes.halo(s, cx + .5, cy + .5, 4, c0)
+        scenes.halo(s, cx + .5, cy + .5, 2.4, c1)
         sparkle(s, cx, cy, hx(c2), hx(c1))
     scenes.shadow(s, 25, 28, 13, '#2a1c14')
 
@@ -1939,7 +1947,6 @@ def amber():
 
 def silk():
     s = scenes.found('tree', 3)
-    scenes.shadow(s, 30, 33, 11, '#35251a')                                                          # the skein's shadow
     SK = ('#f4f2f8', '#ffffff', '#c6c0d6')
 
     tw = Sprite(48, 36, 0, 0, 1)                                                                     # the twig it hangs from
@@ -1964,38 +1971,8 @@ def silk():
     sp.img.put(17, 8, hx('#ffffff'))
     sp.onto(s, 0, 0)
 
-    th = {}                                                                                          # a loose tangle of thread below
-    for lx, ly, lrx, lry, rot in ((27, 30.4, 7.4, 2.6, 8), (32, 31, 8.4, 2.8, -6), (29.6, 29.6, 5.2, 1.9, 14),
-                                   (34, 29.8, 5.6, 2.2, -14), (24.6, 31.4, 4.6, 1.8, -4)):
-        ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
-        for a in range(0, 360, 2):
-            u, v = lrx * math.cos(math.radians(a)), lry * math.sin(math.radians(a))
-            x, y = int(lx + u * ca - v * sa), int(ly + u * sa + v * ca)
-            th[(x, y)] = '#ffffff' if v < 0 else '#d8d3e4'
-    for x, y in th:                                                                                  # each thread casts a fine dark line
-        if (x, y + 1) not in th:
-            s.put(x, y + 1, '#2a1c14')
-    for (x, y), c in th.items():
-        s.put(x, y, c)
-
-    def curve(p0, p1, p2, p3, c, n=40):
-        pts = []
-        for i in range(n + 1):
-            t = i / n
-            b = ((1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3)
-            pts.append((round(sum(b[k] * q[0] for k, q in enumerate((p0, p1, p2, p3)))),
-                        round(sum(b[k] * q[1] for k, q in enumerate((p0, p1, p2, p3))))))
-        for x, y in pts:
-            s.put(x, y, c)
-        return pts
-
-    curve((23, 23), (28, 24), (24, 26), (27, 28), '#ffffff')                                         # threads unwinding into it
-    t2 = curve((26, 21), (34, 18), (39, 23), (36, 28), '#eeeaf6')
-    curve((19, 24), (16, 25), (18, 27), (21, 29), '#eeeaf6')
-    for x, y in (t2[12], t2[28]):                                                                    # glints along the silk
-        s.put(x, y, '#fff6c8')
-    sparkle(s, *t2[20], hx('#ffffff'), hx('#fff2c0'))
-    sparkle(s, 30, 30, hx('#ffffff'), hx('#fff2c0'))
+    sparkle(s, 31, 12, hx('#ffffff'), hx('#fff2c0'))                                                # its shine
+    sparkle(s, 12, 20, hx('#ffffff'), hx('#fff2c0'))
     return s
 
 
@@ -2043,7 +2020,11 @@ def heartwood():
 
 
 def dryad_seed():
-    s = scenes.found('tree', 3)
+    s = scenes.earth(8, light=None)
+    scenes.halo(s, 24, 19, 16, '#2c5a44')
+    scenes.halo(s, 24, 19, 12, '#3f7450')
+    scenes.halo(s, 24, 19, 8.5, '#5a9a5c')
+    scenes.halo(s, 31, 13, 6, '#7ab868')                                                              # light pouring from the split
     RAIN = ('#f0e070', '#b8f070', '#70e890', '#60d8d0', '#80b0f0', '#c0a0f0', '#f0a0c8', '#f8c080')
     for y in range(36):                                                                              # a soft rainbow ring of light
         for x in range(48):
@@ -2748,9 +2729,15 @@ def cotton():
 
 
 def moonleaf():
-    s = scenes.found('bush', 1)
+    s = scenes.water(4, 'pond')
+    for y in range(36):                                                                                  # the pond at night
+        for x in range(48):
+            s.p[y][x] = scenes.blend(s.p[y][x], '#0a1430', .62)
     s.disc(7, 5, 3, '#dfe8f6')                                                                           # the moon it drinks from
     s.disc(8, 4, 2.2, '#f4f8ff')
+    scenes.halo(s, 26, 17, 18, '#1a2e58')
+    scenes.halo(s, 26, 17, 13, '#25427a')
+    scenes.halo(s, 26, 17, 8, '#305894')
 
     ax, ay, bx, by = 12.0, 27.0, 41.0, 7.0
     L = math.hypot(bx - ax, by - ay)
@@ -2975,7 +2962,8 @@ def nightshade():
 
 
 def ancient_seed():
-    s = scenes.found('bush', 0)
+    s = scenes.earth(7, light=(24, 18, 15, '#355e34'))
+    scenes.halo(s, 24, 18, 10, '#447a3e')
     scenes.shadow(s, 24, 31, 11, '#2a1d14')
     sp = Sprite(48, 36, 0, 0, 1)
     SH = ('#8c7c64', '#bcac8e', '#56483a')
@@ -3020,7 +3008,15 @@ def ancient_seed():
 
 
 def fairy_dust():
-    s = scenes.found('bush', 1)
+    s = scenes.air(7, 'dusk')
+    for y in range(36):                                                                                  # deepen the dusk to twilight
+        for x in range(48):
+            s.p[y][x] = scenes.blend(s.p[y][x], '#140f30', .45)
+    scenes.halo(s, 30, 21, 16, '#2a2150')
+    scenes.halo(s, 30, 21, 10, '#382c66')
+    scenes.halo(s, 29, 22, 6, '#46387a')
+    s.rect(0, 32, 47, 35, '#33285a')
+    scenes.cloud(s, 24, 32, 22, top='#4a3a72', under='#33285a')
 
     PAST = ('#ffc4e4', '#c4f0ff', '#d8c8ff', '#fff2a8', '#c8ffd8', '#ffffff')
     r = scenes.lcg(321)
@@ -3401,71 +3397,79 @@ def fish_bone():
 
 
 def river_clam():
-    s = scenes.found('water', 4)
-    scenes.shadow(s, 24, 32, 19, '#7f6c48')                                                           # its shadow on the wet sand
-    SH = ('#7c6e3a', '#ac9a5e', '#4a3f22')                                                            # olive-brown upper valve
-    LO = ('#6a5d30', '#8e7e4a', '#3e341c')                                                            # the lower valve, in shade
-    RING, RIDGE = '#4e4226', '#9a8a52'
+    s = scenes.found('water', 3)
+    scenes.shadow(s, 24, 32, 14, '#7f6c48')
+    K, AX, AY = .84, 24.0, 31.0
 
-    def lipU(x):
-        u = (x - 24) / 17
-        return 21 - 3.6 * (1 - u * u)
+    def T(x, y):
+        return (AX + (x - AX) * K, AY + (y - AY) * K)
 
-    def topU(x):
-        u = max(-1.0, min(1.0, (x - 24) / 17))
-        return 21 - 11.5 * math.sqrt(1 - u * u)
+    def TP(st):
+        return [T(x, y) for x, y in _pts(st)]
 
-    def lipL(x):
-        u = (x - 24) / 16.5
-        return 21.6 + 4.4 * (1 - u * u)
+    HX, HY = T(24, 25)                                                                 # the hinge
 
-    def botL(x):
-        u = max(-1.0, min(1.0, (x - 24) / 16.5))
-        return 22 + 9.2 * math.sqrt(1 - u * u)
+    # the upper shell, standing open behind: a fan with its pearly inside towards us
+    up = Sprite(48, 36, 0, 0, 1)
+    outer = TP("21.6,26 26.4,26 33,20.6 37,14 37.6,9 34.6,5 29.6,3 24,2.4 18.4,3 13.4,5 10.4,9 11,14 15,20.6")
+    inner = TP("22.4,24.8 25.6,24.8 32,20 35.6,14 36.2,9.4 33.6,6.2 29.2,4.4 24,3.8 18.8,4.4 14.4,6.2 11.8,9.4 12.4,14 16,20")
+    om = up.blob([outer], '#e2cc9e', '#f8ecc8', '#a8885a')                             # the shell's edge, cream and sand
+    im = up.blob([inner], '#f6dce4', '#ffffff', '#d2a2b4', hd=2, ld=1)                 # mother-of-pearl
+    for a in range(205, 340, 15):                                                      # ridges fanning from the hinge
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        x1, y1 = HX + 24 * ca, HY + 24 * sa
+        tmp = scenes.Img(48, 36)
+        tmp.line(round(HX), round(HY), round(x1), round(y1), '#ffffff')
+        for y in range(36):
+            for x in range(48):
+                if tmp.p[y][x][3]:
+                    if (x, y) in im and math.hypot(x - HX, y - HY) > 3:
+                        up.img.p[y][x] = hx('#dfb2c4')
+                    elif (x, y) in om and (x, y) not in im:
+                        up.img.p[y][x] = hx('#b8986a')
+    for x, y in im:                                                                    # a rosy deep near the hinge
+        if math.hypot(x + .5 - HX, y + .5 - HY) < 4.5 and (x + y) % 2 == 0:
+            up.img.p[y][x] = hx('#d8a4b8')
+    up.outline(OUT)
+    for x, y in ((16, 11), (17, 10), (16, 12)):                                        # pearly sheen
+        up.img.put(x, y, hx('#ffffff'))
+    up.onto(s, 0, 0)
 
-    a = Sprite(48, 36, 0, 0, 1)                                                                       # the pearly inside
-    for x, y in a.mask([E(24, 22, 15.5, 5.2)]):
-        t = y + .5 - lipU(x + .5)
-        a.img.p[y][x] = col('#a87888' if t < 1.6 else '#dcbac6' if t < 3 else '#f4e4ea')
-    a.onto(s, 0, 0)
+    # the lower shell, a shallow bowl in front
+    lo = Sprite(48, 36, 0, 0, 1)
+    pts = [T(24 + 16 * math.cos(math.pi * i / 20), 23 - 3 * math.sin(math.pi * i / 20)) for i in range(21)]
+    pts += [T(24 + 16 * math.cos(math.pi * i / 20), 23 + 8.2 * math.sin(math.pi * i / 20)) for i in range(20, -1, -1)]
+    lm = lo.blob([pts], '#ead8b2', '#fff4dc', '#b08e60', hd=1, ld=2)
+    cx0, cy0 = T(24, 22.8)
+    pm = lo.mask([E(cx0, cy0, 14.2 * K, 2.2 * K + .3)])
+    bx, by = T(24, 20)
+    for x, y in lm - pm:                                                               # one growth band of sandy brown
+        d = math.hypot((x + .5 - bx) / (16 * K), (y + .5 - by) / (10 * K))
+        if .62 < d < .78 and lo.img.p[y][x] == hx('#ead8b2'):
+            lo.img.p[y][x] = hx('#d4b484')
+    for a in range(30, 160, 20):                                                       # clean ridges fanning down
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        tmp = scenes.Img(48, 36)
+        tmp.line(round(bx), round(by), round(bx + 16 * ca * 1.5), round(by + 12 * sa), '#ffffff')
+        for y in range(36):
+            for x in range(48):
+                if tmp.p[y][x][3] and (x, y) in lm and (x, y) not in pm and lo.img.p[y][x] != hx('#fff4dc'):
+                    lo.img.p[y][x] = hx('#b8966a')
+    for x, y in pm:                                                                    # the bowl's pink inside
+        lo.img.p[y][x] = hx('#ecc6d0' if (x, y - 1) in pm else '#d4a2b4')
+    lo.outline(OUT)
+    lo.onto(s, 0, 0)
 
-    b = Sprite(48, 36, 0, 0, 1)                                                                       # the pearl
-    b.blob([E(24.5, 22.4, 2.7, 2.6)], '#e6e8f2', '#ffffff', '#9ca2bc')
-    b.outline(OUT)
-    b.img.put(23, 21, col('#ffffff'))
-    b.onto(s, 0, 0)
-
-    c = Sprite(48, 36, 0, 0, 1)
-    upper = [(24 + 17 * math.cos(math.pi + i * math.pi / 28), 21 + 11.5 * math.sin(math.pi + i * math.pi / 28)) for i in range(29)]
-    upper += [(x, lipU(x)) for x in [41 - i * 34 / 20 for i in range(21)]]
-    lower = [(x, lipL(x)) for x in [7.5 + i * 33 / 20 for i in range(21)]]
-    lower += [(24 + 16.5 * math.cos(i * math.pi / 28), 22 + 9.2 * math.sin(i * math.pi / 28)) for i in range(29)]
-    lm = c.blob([lower], *LO, hd=1, ld=2)
-    um = c.blob([upper, E(22, 10.4, 3, 1.8)], *SH, hd=2, ld=1)                                        # with the umbo knob on top
-
-    def rings(m, top, bot, fs, base, skip=()):
-        for x in range(48):
-            t, l = top(x + .5), bot(x + .5)
-            if l - t < 4:
-                continue
-            for f in fs:
-                y = int(t + f * (l - t))
-                if (x, y) in m and (x, y) not in skip and c.img.p[y][x] != col(OUT):
-                    c.img.p[y][x] = col(RING)
-                    q = (x, y - 1)
-                    if q in m and q not in skip and c.img.p[y - 1][x] == col(base):
-                        c.img.p[y - 1][x] = col(RIDGE)
-
-    rings(um, topU, lipU, (.36, .58, .8), SH[0])                                                      # growth rings along the lip
-    rings(lm, lipL, botL, (.45, .75), LO[0], skip=um)
-    for x in range(12, 37):                                                                           # the pale nacre edge of the lower lip
-        ys = [yy for xx, yy in lm if xx == x and (xx, yy) not in um]
-        if ys:
-            c.img.p[min(ys)][x] = col('#d9c6b4')
-    c.outline(OUT)
-    for x, y in ((20, 10), (21, 10), (15, 13)):                                                       # a wet glint on the shell
-        c.img.put(x, y, col('#e0d4a0'))
-    c.onto(s, 0, 0)
+    # the pearl in the bowl
+    px_, py_ = T(24, 21)
+    pe = Sprite(48, 36, 0, 0, 1)
+    pe.blob([E(px_, py_ - .4, 2.9, 2.9)], '#eeeaf4', '#ffffff', '#aca6c0', hd=1, ld=2)
+    pe.outline(OUT)
+    pe.img.put(int(px_) - 2, int(py_) - 2, hx('#ffffff'))
+    pe.img.put(int(px_) - 1, int(py_) - 2, hx('#ffffff'))
+    pe.img.put(int(px_) + 1, int(py_) + 1, hx('#f0d4e2'))
+    pe.onto(s, 0, 0)
+    sparkle(s, 31, 12, hx('#ffffff'), hx('#f8d8e4'))
     return s
 
 
@@ -3582,7 +3586,12 @@ def ammonite():
 
 
 def mermaid_scale():
-    s = scenes.found('water', 1)
+    s = scenes.water(4, 'under')
+    for y in range(36):                                                                                  # deep, dim water so the scale shines
+        for x in range(48):
+            s.p[y][x] = scenes.blend(s.p[y][x], '#0b2244', .5)
+    scenes.halo(s, 24, 18, 17, '#1d5486')
+    scenes.halo(s, 24, 18, 12, '#2a72a4')
 
     CX, CY, A = 24.0, 18.0, math.radians(-14)
     ca, sa = math.cos(A), math.sin(A)
