@@ -1,0 +1,213 @@
+// Foraging: sparkling trees, bushes and stones shared by everyone, what falls out of them, the Geode,
+// the treasures of the land and what they give, and the Lake's own pool of materials.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { T } from '../js/data/tuning.js';
+import { CARDS, CARD_IDS } from '../js/data/cards.js';
+import { SHAKE_SPOTS } from '../js/data/shake-spots.js';
+import { POOLS, TREASURES_OF, SHAKE_KINDS, ALL_SLOTS, shakeAt, shakeSlots, shakeKey, rollShake, crackGeode, pctText } from '../js/game/forage.js';
+import { rollCatch, TREASURE_IDS } from '../js/game/fishing.js';
+import { withTreasures, treasurePct } from '../js/game/event.js';
+import { newSave } from '../js/game/save.js';
+import { applyOp, mintPlan } from '../js/game/ops.js';
+import { unitOf } from '../js/game/cards.js';
+import { playerXpFor, unlockLevel } from '../js/game/player.js';
+import { play } from '../server/play.js';
+import { memoryDb } from '../server/memory-db.js';
+
+const NOW = Date.UTC(2027, 2, 10, 12);
+const ctx = (now = NOW) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
+const FISH = CARD_IDS.find((id) => CARDS[id].kind === 'fish');
+const give = (s, id, n = 1) => { s.cards[`${id}#${n}`] = { id, n, q: {}, xp: 0, at: NOW }; };
+
+test('the pools: rock, tree, bush and water, each of four tiers, every card of one pool only and from there only', () => {
+    const counts = Object.fromEntries(Object.entries(POOLS).map(([src, tiers]) => [src, Object.values(tiers).map((ids) => ids.length)]));
+    assert.deepEqual(counts, { rock: [5, 7, 5, 5], tree: [6, 6, 5, 3], bush: [5, 6, 4, 2], water: [5, 3, 2, 1] });
+    assert.deepEqual(Object.fromEntries(Object.entries(TREASURES_OF).map(([k, v]) => [k, v.length])), { rock: 2, tree: 1, bush: 1, water: 3 });
+    const pooled = Object.values(POOLS).flatMap((t) => Object.values(t).flat());
+    assert.equal(new Set(pooled).size, pooled.length, 'no card is in two pools');
+    // Pebble, Feather and Driftwood are of the pools and still come in packs; every other pooled card is found only
+    assert.deepEqual(pooled.filter((id) => !CARDS[id].wild).sort(), ['driftwood', 'feather', 'pebble']);
+    assert.deepEqual(TREASURE_IDS.slice().sort(), ['drowned_idol', 'sunken_crown', 'tide_pearl'], 'the Lake gives only its own treasures');
+});
+
+test('sparkles: each slot has its own things, never two slots on one, and the next is never where the last was', () => {
+    assert.ok(ALL_SLOTS.length > 0);
+    for (const scene of Object.keys(SHAKE_SPOTS)) {
+        for (const kind of SHAKE_KINDS) {
+            const n = shakeSlots(scene, kind);
+            if (!n) continue;
+            assert.ok(n <= SHAKE_SPOTS[scene][kind].length, `${scene} ${kind}: more slots than things`);
+            const owner = new Map();
+            for (let slot = 0; slot < n; slot++) {
+                let last = null;
+                for (let gen = 0; gen < 12; gen++) {
+                    const a = shakeAt(scene, kind, slot, gen);
+                    assert.deepEqual(a, shakeAt(scene, kind, slot, gen), 'the same for everybody');
+                    assert.ok(!owner.has(a.spot) || owner.get(a.spot) === slot, `${scene} ${kind}: two slots on thing ${a.spot}`);
+                    owner.set(a.spot, slot);
+                    if (SHAKE_SPOTS[scene][kind].filter((_, i) => i % n === slot).length > 1) assert.notEqual(a.spot, last, `${scene} ${kind} ${slot}: twice in a row`);
+                    last = a.spot;
+                }
+            }
+            assert.equal(shakeAt(scene, kind, n, 0), null);
+            assert.equal(shakeAt(scene, kind, 0, -1), null);
+        }
+    }
+});
+
+test('a full round of 30 shakes gives 10 to 20 commons nine times in ten; rarer tiers come as often as T.forage says', () => {
+    assert.deepEqual(T.forage.odds, { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 });
+    assert.equal(T.forage.treasureIn, 1000000);
+    assert.equal(T.forage.respawnMs, 30 * 60000);
+    const tiers = { junk: 0, uncommon: 0, rare: 0, epic: 0, none: 0 };
+    let fair = 0;
+    const ROUNDS = 10000;
+    for (let r = 0; r < ROUNDS; r++) {
+        let commons = 0;
+        for (let i = 0; i < 30; i++) {
+            const got = rollShake(r, `forest.tree.${i}`, 0, 'tree');
+            tiers[got?.tier || 'none']++;
+            if (got?.tier === 'junk') commons++;
+            if (got) assert.ok(POOLS.tree[got.tier].includes(got.id));
+        }
+        if (commons >= 10 && commons <= 20) fair++;
+    }
+    assert.ok(fair / ROUNDS > 0.9, `${fair} of ${ROUNDS}`);
+    const pct = (k) => tiers[k] * 100 / (ROUNDS * 30);
+    assert.ok(Math.abs(pct('junk') - 50) < 0.6 && Math.abs(pct('uncommon') - 5) < 0.25, JSON.stringify(tiers));
+    assert.ok(Math.abs(pct('rare') - 0.4) < 0.06 && Math.abs(pct('epic') - 0.08) < 0.03, JSON.stringify(tiers));
+    // the Golden Acorn: everything but the commonest a tenth likelier
+    let rare = 0;
+    for (let r = 0; r < 300000; r++) if (['uncommon', 'rare', 'epic'].includes(rollShake(r, 'x', 0, 'bush', 1.1)?.tier)) rare++;
+    assert.ok(Math.abs(rare * 100 / 300000 - 5.48 * 1.1) < 0.2, String(rare));
+    assert.equal(pctText(100 / T.forage.treasureIn), '0.0001%', 'the treasure chance, shown as a decimal');
+    assert.equal(pctText(0.08), '0.08%');
+    assert.equal(pctText(44.5199), '44.52%');
+});
+
+test('the shake move: first come gets what falls out, numbered like any card; somebody late gets nothing', () => {
+    let s = newSave(5, NOW);
+    s.player.xp = playerXpFor(unlockLevel('forest'));
+    const o = { type: 'shake', scene: 'forest', kind: 'rock', slot: 0, gen: 0 };
+    assert.throws(() => applyOp(s, o, ctx()), /Someone got to it first/);
+    assert.throws(() => applyOp(s, { ...o, slot: 999, taken: true }, ctx()), /nothing to shake/);
+    assert.throws(() => applyOp(s, { ...o, scene: 'moon', taken: true }, ctx()), /nothing to shake/);
+    assert.throws(() => applyOp(newSave(5, NOW), { ...o, taken: true }, ctx()), /opens at level/);
+    let got = 0;
+    for (let slot = 0; slot < shakeSlots('forest', 'rock'); slot++) {
+        const one = { ...o, slot, taken: true };
+        const plan = mintPlan(s, one, NOW);
+        const out = applyOp(s, one, ctx());
+        assert.equal(out.result.cards.length, plan.length);
+        for (const c of out.result.cards) {
+            assert.ok(POOLS.rock[out.result.tier].includes(out.save.cards[c.uid].id));
+            got++;
+        }
+        s = out.save;
+    }
+    assert.equal(s.counters.shake, shakeSlots('forest', 'rock'));
+    assert.ok(got > 5, String(got));
+});
+
+test('a Geode opens into a gem a third of the time, else it breaks into a lesser rock material; it is used up', () => {
+    const kinds = { gem: 0, uncommon: 0, junk: 0 };
+    for (let no = 0; no < 20000; no++) {
+        const g = crackGeode(9, no);
+        kinds[g.gem ? 'gem' : CARDS[g.id].rarity]++;
+        assert.ok(g.gem ? T.forage.gems.includes(g.id) : POOLS.rock[CARDS[g.id].rarity].includes(g.id));
+    }
+    assert.ok(Math.abs(kinds.gem / 200 - 35) < 1.5 && Math.abs(kinds.uncommon / 200 - 35) < 1.5 && Math.abs(kinds.junk / 200 - 30) < 1.5, JSON.stringify(kinds));
+    const s = newSave(4, NOW);
+    give(s, 'geode', 3);
+    const out = applyOp(s, { type: 'openGeode', uid: 'geode#3' }, ctx());
+    assert.equal(out.save.cards['geode#3'], undefined);
+    assert.equal(out.result.cards.length, 1);
+    assert.equal(out.save.counters.geode, 1);
+    assert.throws(() => applyOp(out.save, { type: 'openGeode', uid: 'geode#3' }, ctx()), /not a Geode/);
+    assert.deepEqual(mintPlan(s, { type: 'openGeode', uid: 'geode#3' }).length, 1);
+});
+
+test('the treasures of the land: more damage, a heal each turn, more for fish sold, rarer shakes', () => {
+    const s = newSave(6, NOW);
+    const beast = CARD_IDS.find((id) => CARDS[id].kind === 'creature');
+    give(s, beast);
+    const plain = unitOf(s.cards[`${beast}#1`]);
+    assert.equal(withTreasures(plain, s), plain, 'nothing held: as it is');
+    give(s, 'meteorite_fragment');
+    give(s, 'moonbloom');
+    const u = withTreasures(plain, s);
+    assert.equal(u.dmg, Math.round(plain.dmg * 1.1));
+    assert.deepEqual(u.passives.at(-1).triggers, [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 2 }] }]);
+    give(s, 'golden_acorn');
+    assert.equal(treasurePct(s, 'foragePct'), 10);
+    // the Ancient Coin: a tenth more for fish sold
+    const sell = (held) => {
+        const t = newSave(6, NOW);
+        t.player.xp = playerXpFor(unlockLevel('lake'));
+        for (let n = 1; n <= 7; n++) give(t, FISH, n);
+        if (held) give(t, 'ancient_coin');
+        return applyOp(t, { type: 'sellFish' }, ctx()).result.coins;
+    };
+    assert.equal(sell(true), Math.floor(sell(false) * 1.1));
+});
+
+test('the Lake: its material catch comes from the water pool by tier, and never a treasure of the land', () => {
+    const tiers = { junk: 0, uncommon: 0, rare: 0, epic: 0 };
+    let n = 0;
+    for (let no = 0; no < 200000; no++) {
+        const c = rollCatch(1, no, 30);
+        if (c.kind !== 'card') continue;
+        const card = CARDS[c.id];
+        assert.notEqual(card.kind === 'treasure' && card.source !== 'water', true);
+        if (card.kind === 'material' && card.source === 'water') { tiers[card.rarity]++; n++; }
+    }
+    assert.ok(n > 1000);
+    assert.ok(Math.abs(tiers.junk * 100 / n - 90) < 1.5 && Math.abs(tiers.uncommon * 100 / n - 9) < 1.2, JSON.stringify(tiers));
+});
+
+test('the server: a sparkle goes to the first who shakes it and is back 30 minutes later; a treasure is told to all', async () => {
+    let value = null;
+    const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
+    const db = memoryDb(store);
+    let seeds = 500;
+    const send = (user, ops, now = NOW) => play({ user, ops, db, now, seed: () => seeds++ });
+    const join = async (user) => {
+        await send(user, [{ type: 'shakeLook' }]);
+        const v = structuredClone(value);
+        v.saves[user].data.player = { xp: playerXpFor(unlockLevel('forest')) };
+        store.set(v);
+    };
+    await join('ana');
+    await join('ben');
+    const look = async (now = NOW) => (await send('ana', [{ type: 'shakeLook' }], now)).body.results[0].result.shakes;
+    const first = await look();
+    assert.equal(Object.keys(first).length, ALL_SLOTS.length);
+    assert.deepEqual(first['forest.tree.3'], { gen: 0, back: 0 });
+    const a = await send('ana', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 0 }]);
+    assert.ok(!a.body.results[0].error, a.body.results[0].error);
+    const b = await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 0 }]);
+    assert.equal(b.body.results[0].error, 'Someone got to it first.');
+    const R = T.forage.respawnMs;
+    assert.deepEqual((await look())['forest.tree.3'], { gen: 1, back: NOW + R });
+    assert.equal((await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 1 }], NOW + R - 1)).body.results[0].error, 'Someone got to it first.');
+    assert.ok(!(await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 1 }], NOW + R)).body.results[0].error);
+    assert.notEqual(shakeAt('forest', 'tree', 3, 1).spot, shakeAt('forest', 'tree', 3, 0).spot, 'and on another tree');
+    // what falls out is numbered by the server
+    let numbered = 0;
+    for (let slot = 4; slot < 30; slot++) {
+        const r = (await send('ana', [{ type: 'shake', scene: 'forest', kind: 'tree', slot, gen: 0 }])).body.results[0].result;
+        for (const c of r.cards) { assert.ok(value.saves.ana.data.cards[c.uid].n >= 1); numbered++; }
+    }
+    assert.ok(numbered > 5);
+    // a treasure (made sure of here) is told to everybody, with who found it
+    const was = T.forage.treasureIn;
+    T.forage.treasureIn = 1;
+    try {
+        const r = (await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 0, gen: 0 }])).body.results[0].result;
+        assert.equal(r.tier, 'treasure');
+        assert.deepEqual(r.cards.map((c) => value.saves.ben.data.cards[c.uid].id), ['golden_acorn']);
+        assert.deepEqual(value.finds.map((f) => [f.user, f.card]), [['ben', 'golden_acorn']]);
+    } finally { T.forage.treasureIn = was; }
+    assert.equal(shakeKey('forest', 'bush', 0), 'forest.bush.0');
+});

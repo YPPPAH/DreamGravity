@@ -17,6 +17,7 @@ import { playOut } from './battle.js';
 import { autoAction } from './ai.js';
 import { stageInfo } from './stages.js';
 import { playerLevel } from './player.js';
+import { withTreasures } from './event.js';
 
 
 /** The spots, in order: [{ spot, ring }]. Spot numbers count from 0, the outer ring first. */
@@ -85,14 +86,14 @@ export function buddyOf(save, away = []) {
 /** The battle unit of a save's Forest creature, or null. */
 export function buddyUnit(save, away = []) {
     const b = buddyOf(save, away);
-    return b ? unitOf(save.cards[b.c], save.cards[b.e] || null, save.cards[b.b] || null) : null;
+    return b ? withTreasures(unitOf(save.cards[b.c], save.cards[b.e] || null, save.cards[b.b] || null), save) : null;
 }
 
 /** A chance in % ({ pct, perLevel, min }) for a creature `over` levels above the wild one it beat (below it: as even). */
 export const fallingPct = (rule, over) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, over));
 
-const materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === element);
-const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk');      // (an event's material comes from its shop only)
+const materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === 'material' && !CARDS[id].wild && CARDS[id].element === element);
+const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild);      // (an event's material comes from its shop only)
 
 /**
  * A fight with the wild creature in a spot: who fought and what it won. Pure: it is the same on the

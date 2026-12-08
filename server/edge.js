@@ -47,6 +47,13 @@ function database(admin) {
         async giftTake(slot, gen, now, respawnMs) {
             return must(await admin.rpc('gift_take', { p_slot: slot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
         },
+        async shakeSpots() {
+            const rows = must(await admin.from('shake_spots').select('spot, gen, gone_at'));
+            return Object.fromEntries((rows || []).map((r) => [r.spot, { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
+        },
+        async shakeTake(key, gen, now, respawnMs) {
+            return must(await admin.rpc('shake_take', { p_spot: key, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
+        },
         async forestBoss(now) {
             const B = T.forest.boss;
             const r = must(await admin.rpc('forest_boss_turn', { p_now: new Date(now).toISOString(), p_ms: B.ms, p_gap_ms: B.gapMs, p_min_gap_ms: B.minGapMs }));

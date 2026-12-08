@@ -19,6 +19,7 @@
 //   'fight'       { k, f }: player k fights a wild creature in the Forest; f is what it takes to play
 //                 the same fight again (js/ui/forest.js), so whoever passes by sees it.
 //   'gift'        { k, g }: player k took the gift g ('<scene>.<slot>.<gen>'): it is gone for everybody
+//   'shake'       { k, g }: player k shook the sparkle g ('<scene>.<kind>.<slot>.<gen>', js/game/forage.js): gone for everybody
 //   'snow'        { k, t }: player k threw a snowball at player t, just to be seen
 //   'chat'        { k, m }: player k says m (the chat: one line, CHAT_MAX letters at most; everybody
 //                 hears it, wherever they are). Its name is the one k's presence record gives.
@@ -83,11 +84,12 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {(key: string, f: object) => void} [o.onFight]   another player here fights in the Forest (what they sent: not believed further than drawing it)
  * @param {() => void} [o.onBoss]   another player here joined the boss fight
  * @param {(key: string, g: string) => void} [o.onGift]   another player here took a gift ('<scene>.<slot>.<gen>')
+ * @param {(key: string, g: string) => void} [o.onShake]  another player here shook a sparkle ('<scene>.<kind>.<slot>.<gen>')
  * @param {(from: string, to: string) => void} [o.onSnow]   another player here threw a snowball (to: a key, or 'me')
  * @param {(build: number) => void} [o.onBuild]   the newest build another player in the channel is on
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  */
-export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
+export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onShake = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -304,6 +306,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (players.get(payload.k)?.room === room) onBoss();
         } else if (event === 'gift') {
             if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onGift(payload.k, payload.g);
+        } else if (event === 'shake') {
+            if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.(tree|bush|rock)\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onShake(payload.k, payload.g);
         } else if (event === 'chat') {
             const p = players.get(payload.k);
             const m = cleanChat(payload.m);
@@ -411,6 +415,10 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         /** Tells everybody here that this player took a gift ('<scene>.<slot>.<gen>'): it is gone for them too. */
         gift(g) {
             if (live()) link.send('gift', { k: key, g });
+        },
+        /** Tells everybody here that this player shook a sparkle ('<scene>.<kind>.<slot>.<gen>'): it is gone for them too. */
+        shake(g) {
+            if (live()) link.send('shake', { k: key, g });
         },
         /** Says a line in the chat, to everybody. @returns the line as sent, or '' (not live, too soon, or nothing to say) */
         chat(text) {

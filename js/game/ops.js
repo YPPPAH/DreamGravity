@@ -18,14 +18,15 @@ import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './exped
 import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
-import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct } from './event.js';
+import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
+import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
 /** The squad as battle units (null for an empty slot). */
 export function squadUnits(save) {
-    return save.squad.map((slot) => unitOf(save.cards[slot.c] || null, save.cards[slot.e] || null, save.cards[slot.b] || null));
+    return save.squad.map((slot) => withTreasures(unitOf(save.cards[slot.c] || null, save.cards[slot.e] || null, save.cards[slot.b] || null), save));
 }
 
 /** Uids of every card that is in the squad, including what the creatures carry. */
@@ -226,8 +227,19 @@ export function mintPlan(save, op, now = 0) {
     }
     if (op.type === 'fishAuto') return save.fishing ? catchCards(save, autoCatch(save), true).map((id) => countOf(id)) : [];
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
+    if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
+    if (op.type === 'openGeode') return save.cards[op.uid]?.id === 'geode' ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
     return [];
 }
+
+/** What shaking the sparkle `op` names ({ scene, kind, slot, gen }) gives this save: { id, tier }, or null for nothing. */
+function shakeRoll(save, op) {
+    const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
+    return spot && rollShake(save.seed, shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, 'foragePct') / 100);
+}
+
+/** Map ids a level opens, for the maps that need one (js/game/player.js). */
+const SCENE_LOCK = { forest: 'forest', lake: 'lake' };
 
 /** What the rod fishing by itself lands next. */
 const pearl = (save) => 1 + treasurePct(save, 'rarePct') / 100;      // (the Tide Pearl: rarer fish, not more treasures)
@@ -556,6 +568,7 @@ function run(s, op, ctx) {
             if (!sold.length) throw new Error('You have no fish to sell.');
             let coins = 0;
             for (const c of sold) { coins += CARDS[c.id].price; delete s.cards[uidOf(c)]; }
+            coins = Math.floor(coins * (100 + treasurePct(s, 'sellPct')) / 100);          // (the Ancient Coin)
             s.coins += coins;
             return { coins, n: sold.length };
         }
@@ -804,6 +817,38 @@ function run(s, op, ctx) {
         // ---- the event (js/game/event.js)
         // A gift picked up. Only the server can say the player got it first: it takes the gift for them
         // (gifts are shared) and says so with `taken`.
+        // Shaking a sparkling tree, bush or stone (js/game/forage.js): the server says whether this player
+        // was first (`taken`); what falls out comes of their own luck, numbered like any card.
+        case 'shake': {
+            if (!SHAKE_SCENES.includes(op.scene)) throw new Error('There is nothing to shake there.');
+            if (SCENE_LOCK[op.scene] && !isOpen(s, SCENE_LOCK[op.scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[op.scene])}.`);
+            const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
+            if (!spot) throw new Error('There is nothing to shake there.');
+            if (!op.taken) throw new Error('Someone got to it first.');
+            const r = shakeRoll(s, op);
+            s.counters.shake = (s.counters.shake || 0) + 1;
+            if (!r) return { kind: op.kind, tier: null, cards: [] };
+            const rng = makeRng(hashSeed(s.seed, 'shake-mint', shakeKey(op.scene, op.kind, op.slot), op.gen));
+            const giver = serialGiver(s.serials, op.serials || null);
+            const made = mint(r.id, rng, giver.next(countOf(r.id)), ctx.now);
+            if (CARDS[r.id].kind === 'treasure') made.by = profileOf(s).name;          // (a treasure keeps who found it, as at the Lake)
+            s.serials = giver.counters;
+            return { kind: op.kind, tier: r.tier, cards: addCards(s, [made], ctx.now) };
+        }
+        // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
+        case 'openGeode': {
+            const geode = s.cards[op.uid];
+            if (!geode || geode.id !== 'geode') throw new Error('That is not a Geode.');
+            const no = s.counters.geode || 0;
+            const got = crackGeode(s.seed, no);
+            s.counters.geode = no + 1;
+            delete s.cards[op.uid];
+            const rng = makeRng(hashSeed(s.seed, 'geode-mint', no));
+            const giver = serialGiver(s.serials, op.serials || null);
+            const made = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
+            s.serials = giver.counters;
+            return { gem: got.gem, cards: addCards(s, [made], ctx.now) };
+        }
         case 'pickGift': {
             const ev = eventAt(ctx.now);
             if (!ev) throw new Error('There are no gifts now.');

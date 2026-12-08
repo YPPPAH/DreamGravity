@@ -41,7 +41,7 @@ function rollDesign(rng, pool, odds) {
  * Last, in a few packs, the extra card: it comes on top of what the pack holds.
  */
 function rollDesigns(pack, rng) {
-    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (!element || CARDS[id].element === element));
+    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && !CARDS[id].wild && (!element || CARDS[id].element === element));
     const elements = rng.shuffle(T.elements);
     const out = [];
     for (const kind of KINDS) {
@@ -50,7 +50,7 @@ function rollDesigns(pack, rng) {
         }
     }
     if (pack.extra && rng.next() * 100 < pack.extra.pct) {
-        const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity);
+        const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity && !CARDS[id].wild);
         if (pool.length) out.push(rng.pick(pool));
     }
     return out;

@@ -32,7 +32,7 @@ function loadScript(src) {
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-const LOBBY_EVENTS = ['hi', 'all', 'go', 'did', 'fight', 'boss', 'gift', 'snow', 'chat', 'pa', 'pr'];
+const LOBBY_EVENTS = ['hi', 'all', 'go', 'did', 'fight', 'boss', 'gift', 'shake', 'snow', 'chat', 'pa', 'pr'];
 const LOBBY_TRIES = 5;                  // broken this often in a row, the link gives up (the game asks again later)
 const LOBBY_WAKE_MS = [5000, 15000, 30000, 60000];     // cut off while out of sight: the connection is asked for after this long, then this, ...
 let lobbyLeft = Promise.resolve();      // the last channel being left: the next one waits for it, since both have the same name

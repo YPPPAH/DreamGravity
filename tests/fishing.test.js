@@ -34,7 +34,7 @@ test('a cast hooks what the pool says, as often as it says; the auto rod gets ra
             assert.deepEqual(rollCatch(7, no, level, auto), c, 'the same every time');
             if (c.kind === 'pack') got.pack++;
             else if (c.id === 'forge_charm') got.charm++;
-            else if (c.id === WATER_MATERIAL) got.junk++;
+            else if (CARDS[c.id].kind === 'material' && CARDS[c.id].source === 'water') got.junk++;
             else if (CARDS[c.id].kind === 'fish') { got.fish++; if (['rare', 'superior'].includes(c.rarity)) got.rare++; } else { got.creature++; assert.equal(CARDS[c.id].element, 'water'); }
         }
         return got;

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"f519d767d700aabd7f4c5f868f72734a429dc7e62f1f2167091b525c72b85d40","files":["js/data/cards.js","js/data/gift-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"55e7087b481d25794e5b6ba8ee4275eec0f3feae2c750b3a040f13dc264c6e0d","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -174,7 +174,16 @@ var T = {
     treasureBonus: {
       sunken_crown: { coinPct: 10 },
       tide_pearl: { rarePct: 10 },
-      drowned_idol: { xpPct: 10 }
+      drowned_idol: { xpPct: 10 },
+      // (the treasures shaken out of the world: js/game/forage.js)
+      meteorite_fragment: { dmgPct: 10 },
+      // more damage in every fight
+      ancient_coin: { sellPct: 10 },
+      // more coins for fish sold
+      golden_acorn: { foragePct: 10 },
+      // rarer things shaken out (x1.1 the chance of all but the commonest)
+      moonbloom: { healPct: 2 }
+      // every creature heals this % of its health each turn
     },
     hits: 3,
     zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
@@ -282,6 +291,27 @@ var T = {
   },
   // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
   letters: { keep: 30 },
+  // Foraging (js/game/forage.js): trees, bushes and stones in the world sparkle, and whoever shakes one
+  // first gets what falls out; `respawnMs` later the sparkle is back on another of that map's kind (shared
+  // by every player, like the winter gifts). `slots`: how many of each kind sparkle on a map at once.
+  // `odds`: in how many shakes of a hundred each tier falls out (junk: the commonest, the Material tier);
+  // the rest give nothing. A treasure is one shake in `treasureIn`, before anything else, as at the Lake.
+  // `water`: the tiers of the material fished up at the Lake (its pool's `junk` catch).
+  // `geode`: what opening a Geode gives, in how many of a hundred: a gem, or it breaks into a rock material.
+  forage: {
+    respawnMs: 30 * 60 * 1e3,
+    slots: {
+      forest: { tree: 30, bush: 30, rock: 30 },
+      lake: { tree: 3, bush: 2, rock: 2 },
+      outpost: { tree: 2, bush: 2 },
+      plaza: { tree: 3 }
+    },
+    odds: { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 },
+    treasureIn: 1e6,
+    water: { junk: 90, uncommon: 9, rare: 0.8, epic: 0.2 },
+    geode: { gem: 35, uncommon: 35, junk: 30 },
+    gems: ["ruby", "sapphire", "emerald", "amethyst"]
+  },
   // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
   // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
   // in how many doors of a hundred each pack is. The calendar shows these chances.
@@ -492,9 +522,10 @@ var ranged = (base) => ({ base, stats: Object.fromEntries(Object.entries(base).m
 var creature = (id, name, element, damage2, health, ability, passive = null, rarity = "common") => ({ id, kind: "creature", name, element, rarity, ...ranged({ damage: damage2, health }), ability, passive });
 var equipment = (id, name, element, base, rarity = "common") => ({ id, kind: "equipment", name, element, rarity, ...ranged(base) });
 var blessing = (id, name, element, power, valueW, short, grant, rarity = "common") => ({ id, kind: "blessing", name, element, rarity, ...ranged({ power }), valueW, short, grant });
-var material = (id, name, element, rarity = "junk") => ({ id, kind: "material", name, element, rarity, ...ranged({}) });
+var material = (id, name, element, rarity = "junk", source = null) => ({ id, kind: "material", name, element, rarity, ...source ? { source } : {}, ...ranged({}) });
+var wild = (source, element, rarity) => (id, name) => ({ ...material(id, name, element, rarity, source), wild: true });
 var fish = (id, name, rarity, price) => ({ id, kind: "fish", name, element: "water", rarity, price, ...ranged({}) });
-var treasure = (id, name, price) => ({ id, kind: "treasure", name, element: "water", rarity: "treasure", price, ...ranged({}) });
+var treasure = (id, name, price, source = "water") => ({ id, kind: "treasure", name, element: "water", rarity: "treasure", price, source, ...ranged({}) });
 var edition = (card, name) => ({ ...card, edition: name });
 var hit = (pct, extra = {}) => ({ op: "damage", to: "target", pct, ...extra });
 var LIST = [
@@ -1059,7 +1090,7 @@ var LIST = [
     { name: "Rain", triggers: [{ on: "kill", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
     "uncommon"
   ),
-  material("driftwood", "Driftwood", "water"),
+  material("driftwood", "Driftwood", "water", "junk", "water"),
   // ---------------------------------------------------------------- earth: shields and staying power
   creature(
     "wild_boar",
@@ -1331,7 +1362,7 @@ var LIST = [
     { name: "Bastion", triggers: [{ on: "kill", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
     "uncommon"
   ),
-  material("pebble", "Pebble", "earth"),
+  material("pebble", "Pebble", "earth", "junk", "rock"),
   // ---------------------------------------------------------------- air: speed and support
   creature(
     "gale_hawk",
@@ -1601,7 +1632,7 @@ var LIST = [
     { name: "Squall", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "weaken", turns: 1, power: "$" }] }] },
     "uncommon"
   ),
-  material("feather", "Feather", "air"),
+  material("feather", "Feather", "air", "junk", "tree"),
   // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
   // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
   equipment("elemental_totem", "Elemental Totem", "any", { damage: 5, health: 12 }, "rare"),
@@ -1642,6 +1673,81 @@ var LIST = [
   treasure("sunken_crown", "Sunken Crown", 5e4),
   treasure("tide_pearl", "Tide Pearl", 5e4),
   treasure("drowned_idol", "Drowned Idol", 5e4),
+  // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
+  // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
+  // then tier (junk is the common Material tier). Pebble, Feather and Driftwood (above) are of these pools too.
+  wild("rock", "earth", "junk")("cobblestone", "Cobblestone"),
+  wild("rock", "earth", "junk")("gravel", "Gravel"),
+  wild("rock", "earth", "junk")("sand", "Sand"),
+  wild("rock", "water", "junk")("clay", "Clay"),
+  wild("rock", "fire", "uncommon")("flint", "Flint"),
+  wild("rock", "fire", "uncommon")("coal", "Coal"),
+  wild("rock", "earth", "uncommon")("copper_ore", "Copper Ore"),
+  wild("rock", "earth", "uncommon")("iron_ore", "Iron Ore"),
+  wild("rock", "earth", "uncommon")("tin_ore", "Tin Ore"),
+  wild("rock", "water", "uncommon")("salt_crystals", "Salt Crystals"),
+  wild("rock", "air", "uncommon")("lichen", "Lichen"),
+  wild("rock", "earth", "rare")("gold_nugget", "Gold Nugget"),
+  wild("rock", "air", "rare")("quartz", "Quartz"),
+  wild("rock", "fire", "rare")("obsidian_shard", "Obsidian Shard"),
+  wild("rock", "earth", "rare")("fossil", "Fossil"),
+  wild("rock", "earth", "rare")("geode", "Geode"),
+  wild("rock", "fire", "epic")("ruby", "Ruby"),
+  wild("rock", "water", "epic")("sapphire", "Sapphire"),
+  wild("rock", "earth", "epic")("emerald", "Emerald"),
+  wild("rock", "air", "epic")("amethyst", "Amethyst"),
+  wild("rock", "any", "epic")("rune_stone", "Rune Stone"),
+  wild("tree", "earth", "junk")("wood_log", "Log"),
+  wild("tree", "fire", "junk")("sticks", "Sticks"),
+  wild("tree", "air", "junk")("leaves", "Leaves"),
+  wild("tree", "earth", "junk")("bark", "Bark"),
+  wild("tree", "earth", "junk")("sapling", "Sapling"),
+  wild("tree", "water", "uncommon")("wild_apple", "Wild Apple"),
+  wild("tree", "earth", "uncommon")("acorn", "Acorn"),
+  wild("tree", "fire", "uncommon")("pine_cone", "Pine Cone"),
+  wild("tree", "fire", "uncommon")("resin", "Resin"),
+  wild("tree", "earth", "uncommon")("vine", "Vine"),
+  wild("tree", "water", "uncommon")("mushroom", "Mushroom"),
+  wild("tree", "fire", "rare")("honeycomb", "Honeycomb"),
+  wild("tree", "air", "rare")("bird_egg", "Bird Egg"),
+  wild("tree", "earth", "rare")("hardwood", "Hardwood"),
+  wild("tree", "fire", "rare")("amber", "Amber"),
+  wild("tree", "air", "rare")("silk", "Silk"),
+  wild("tree", "earth", "epic")("heartwood", "Heartwood"),
+  wild("tree", "any", "epic")("dryad_seed", "Dryad Seed"),
+  wild("tree", "earth", "epic")("petrified_wood", "Petrified Wood"),
+  wild("bush", "air", "junk")("plant_fiber", "Plant Fiber"),
+  wild("bush", "air", "junk")("seeds", "Seeds"),
+  wild("bush", "water", "junk")("herbs", "Herbs"),
+  wild("bush", "air", "junk")("grass_tuft", "Grass Tuft"),
+  wild("bush", "fire", "junk")("thistle", "Thistle"),
+  wild("bush", "water", "uncommon")("wild_berries", "Wild Berries"),
+  wild("bush", "fire", "uncommon")("dye_flowers", "Dye Flowers"),
+  wild("bush", "water", "uncommon")("mint", "Mint"),
+  wild("bush", "earth", "uncommon")("wild_onion", "Wild Onion"),
+  wild("bush", "fire", "uncommon")("thorns", "Thorns"),
+  wild("bush", "air", "uncommon")("cotton", "Cotton"),
+  wild("bush", "water", "rare")("moonleaf", "Moonleaf"),
+  wild("bush", "air", "rare")("rare_petals", "Rare Petals"),
+  wild("bush", "fire", "rare")("nectar", "Nectar"),
+  wild("bush", "fire", "rare")("nightshade", "Nightshade"),
+  wild("bush", "earth", "epic")("ancient_seed", "Ancient Seed"),
+  wild("bush", "air", "epic")("fairy_dust", "Fairy Dust"),
+  wild("water", "water", "junk")("seaweed", "Seaweed"),
+  wild("water", "air", "junk")("reed", "Reed"),
+  wild("water", "earth", "junk")("snail_shell", "Snail Shell"),
+  wild("water", "earth", "junk")("river_mud", "River Mud"),
+  wild("water", "air", "uncommon")("sea_glass", "Sea Glass"),
+  wild("water", "fire", "uncommon")("fish_bone", "Fish Bone"),
+  wild("water", "water", "uncommon")("river_clam", "River Clam"),
+  wild("water", "fire", "rare")("coral", "Coral"),
+  wild("water", "earth", "rare")("ammonite", "Ammonite"),
+  wild("water", "water", "epic")("mermaid_scale", "Mermaid Scale"),
+  // treasures shaken out of the world (one shake in a million, as at the Lake)
+  treasure("meteorite_fragment", "Meteorite Shard", 5e4, "rock"),
+  treasure("ancient_coin", "Ancient Coin", 5e4, "rock"),
+  treasure("golden_acorn", "Golden Acorn", 5e4, "tree"),
+  treasure("moonbloom", "Moonbloom", 5e4, "bush"),
   // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
   // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
   material("forge_charm", "Forge Charm", "any", "uncommon"),
@@ -2007,8 +2113,71 @@ function profileOf(save) {
   return out;
 }
 
+// js/data/shake-spots.js
+var SHAKE_SPOTS = {
+  forest: { tree: [[651, 65], [442, 67], [499, 67], [478, 70], [590, 70], [517, 95], [387, 98], [603, 99], [573, 100], [719, 100], [542, 105], [365, 107], [835, 124], [802, 125], [888, 126], [564, 127], [445, 129], [616, 129], [350, 130], [855, 132], [403, 133], [477, 135], [786, 156], [403, 159], [640, 160], [937, 160], [461, 162], [666, 162], [370, 165], [693, 166], [492, 167], [898, 184], [414, 185], [437, 185], [650, 185], [682, 185], [503, 187], [804, 188], [745, 189], [945, 189], [286, 191], [463, 192], [621, 192], [593, 193], [928, 193], [769, 194], [711, 196], [821, 197], [822, 216], [849, 216], [875, 216], [401, 218], [994, 223], [296, 224], [430, 226], [448, 226], [270, 227], [968, 227], [1028, 227], [1031, 244], [529, 246], [686, 247], [1003, 247], [556, 248], [297, 249], [978, 249], [507, 250], [262, 252], [623, 252], [881, 252], [657, 257], [729, 274], [998, 275], [547, 276], [779, 276], [476, 277], [967, 277], [816, 279], [463, 282], [1033, 282], [296, 283], [341, 283], [251, 284], [513, 284], [189, 285], [431, 285], [927, 285], [220, 286], [281, 286], [757, 286], [568, 287], [795, 304], [204, 307], [521, 308], [558, 309], [1004, 309], [259, 310], [945, 312], [313, 314], [295, 315], [404, 316], [848, 334], [880, 334], [1079, 335], [1016, 337], [479, 339], [282, 341], [751, 341], [1e3, 342], [583, 343], [520, 344], [729, 346], [531, 364], [898, 365], [148, 366], [265, 368], [1106, 374], [383, 376], [507, 376], [1015, 376], [1124, 377], [927, 394], [124, 395], [247, 395], [776, 396], [1110, 396], [371, 397], [600, 397], [403, 398], [808, 407], [866, 407], [139, 424], [223, 424], [105, 425], [378, 425], [191, 429], [1134, 430], [861, 432], [1182, 436], [189, 458], [1112, 461], [159, 463], [1077, 464], [1144, 464], [301, 466], [1056, 467], [1182, 467], [886, 485], [285, 487], [318, 488], [1070, 492], [1101, 492], [972, 494], [226, 496], [480, 514], [117, 516], [973, 516], [280, 518], [1176, 520], [871, 521], [845, 522], [1080, 522], [1056, 525], [310, 527], [415, 544], [291, 548], [1092, 548], [889, 550], [1073, 550], [958, 551], [928, 552], [371, 553], [1043, 554], [302, 574], [789, 575], [1063, 576], [279, 577], [875, 577], [127, 578], [930, 581], [1169, 583], [331, 584], [1210, 584], [211, 585], [839, 586], [908, 587], [193, 604], [1107, 604], [1122, 605], [314, 606], [105, 608], [282, 608], [388, 609], [1162, 609], [229, 610], [1064, 611], [165, 613], [1181, 613], [947, 614], [1031, 617], [1091, 637], [1179, 637], [966, 639], [813, 641], [420, 643], [206, 644], [1121, 647], [201, 664], [237, 664], [468, 665], [412, 666], [835, 666], [382, 668], [866, 669], [1012, 671], [438, 673], [1122, 674], [1091, 676], [1034, 677], [1112, 694], [811, 695], [343, 696], [866, 698], [930, 698], [123, 699], [395, 699], [430, 699], [1151, 702], [520, 703], [788, 703], [1016, 704], [757, 706], [459, 707], [581, 724], [142, 726], [710, 726], [441, 728], [768, 729], [798, 729], [1016, 729], [492, 730], [114, 732], [531, 732], [862, 733], [1136, 734], [412, 735], [281, 737], [388, 737], [752, 754], [880, 755], [998, 755], [307, 756], [386, 756], [1061, 756], [277, 757], [487, 758], [790, 759], [148, 761], [1083, 763], [551, 764], [690, 764], [1111, 764], [729, 766], [568, 767], [567, 784], [987, 784], [925, 785], [1106, 785], [257, 788], [735, 790], [311, 791], [534, 792], [584, 792], [675, 792], [231, 794], [763, 794], [175, 795], [1067, 795], [134, 797], [279, 815], [1082, 816], [478, 820], [598, 821], [1020, 822], [250, 823], [689, 824], [904, 824], [717, 826], [163, 827], [543, 827], [1064, 844], [682, 846], [225, 847], [567, 847], [919, 848], [434, 849], [883, 849], [194, 850], [413, 851], [596, 851], [860, 857], [273, 875], [759, 875], [372, 876], [933, 877], [537, 878], [784, 878], [245, 881], [511, 882], [839, 882], [903, 885], [813, 886], [878, 886], [446, 887], [381, 904], [447, 906], [912, 906], [1005, 906], [831, 908], [401, 910], [321, 911], [283, 913], [347, 913], [894, 915], [971, 915], [312, 934], [847, 934], [335, 936], [397, 940], [879, 942], [781, 943], [756, 945], [356, 946], [386, 972], [435, 974]], bush: [], rock: [[602, 472], [661, 472], [558, 504], [705, 504], [547, 553], [716, 553], [577, 596], [686, 596], [632, 614]] },
+  lake: { tree: [[356, 264], [46, 266], [322, 300], [80, 304], [366, 316], [36, 318], [110, 330], [292, 330]], bush: [[330, 258], [96, 264], [276, 306], [116, 304], [156, 326]], rock: [[70, 236], [330, 236], [128, 238], [268, 238]] }
+};
+
+// js/game/forage.js
+var F = () => T.forage;
+var SHAKE_KINDS = ["tree", "bush", "rock"];
+var TIERS = ["junk", "uncommon", "rare", "epic"];
+var POOLS = Object.fromEntries(["rock", "tree", "bush", "water"].map((source) => [
+  source,
+  Object.fromEntries(TIERS.map((tier) => [tier, CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].source === source && CARDS[id].rarity === tier)]))
+]));
+var TREASURES_OF = Object.fromEntries(["rock", "tree", "bush", "water"].map((source) => [
+  source,
+  CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === source)
+]));
+var SHAKE_SCENES = Object.keys(F().slots);
+var shakeSlots = (scene, kind) => Math.min(SHAKE_SPOTS[scene]?.[kind]?.length || 0, F().slots[scene]?.[kind] || 0);
+var ALL_SLOTS = SHAKE_SCENES.flatMap((scene) => SHAKE_KINDS.flatMap((kind) => Array.from({ length: shakeSlots(scene, kind) }, (_, slot) => ({ scene, kind, slot }))));
+var shakeKey = (scene, kind, slot) => `${scene}.${kind}.${slot}`;
+function shakeAt(scene, kind, slot, gen) {
+  const n = shakeSlots(scene, kind);
+  if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
+  const mine = SHAKE_SPOTS[scene][kind].map((at, spot) => ({ at, spot })).filter((_, i) => i % n === slot);
+  const half = mine.filter((_, i) => i % 2 === gen % 2);
+  const from = half.length ? half : mine;
+  const pick = from[makeRng(hashSeed("shake", scene, kind, slot, gen)).int(from.length)];
+  return { scene, kind, slot, gen, spot: pick.spot, at: [...pick.at] };
+}
+var poolOf = (kind) => kind === "tree" ? "tree" : kind === "bush" ? "bush" : "rock";
+function rollTier(rng, odds, more = 1) {
+  let roll = rng.next() * 100;
+  for (const tier of [...TIERS].reverse()) {
+    const pct = (odds[tier] || 0) * (tier === "junk" ? 1 : more);
+    if (roll < pct) return tier;
+    roll -= pct;
+  }
+  return null;
+}
+function rollShake(seed, key, gen, kind, more = 1) {
+  const source = poolOf(kind);
+  const luck2 = makeRng(hashSeed(seed, "shake-treasure", key, gen));
+  if (TREASURES_OF[source].length && luck2.next() * F().treasureIn < 1) return { id: luck2.pick(TREASURES_OF[source]), tier: "treasure" };
+  const rng = makeRng(hashSeed(seed, "shake", key, gen));
+  const tier = rollTier(rng, F().odds, more);
+  if (!tier || !POOLS[source][tier].length) return null;
+  return { id: rng.pick(POOLS[source][tier]), tier };
+}
+function rollWater(rng) {
+  const tier = rollTier(rng, F().water) || "junk";
+  return rng.pick(POOLS.water[tier].length ? POOLS.water[tier] : POOLS.water.junk);
+}
+function crackGeode(seed, no) {
+  const rng = makeRng(hashSeed(seed, "geode", no));
+  const g = F().geode;
+  const kinds = ["gem", "uncommon", "junk"];
+  const kind = kinds[rng.weighted(kinds.map((k) => g[k]))];
+  if (kind === "gem") return { id: rng.pick(F().gems), gem: true };
+  return { id: rng.pick(POOLS.rock[kind]), gem: false };
+}
+
 // js/game/fishing.js
-var F = () => T.fishing;
+var F2 = () => T.fishing;
 var byRarity = (kind, element = null) => {
   const out = {};
   for (const id of CARD_IDS) if (CARDS[id].kind === kind && (!element || CARDS[id].element === element)) (out[CARDS[id].rarity] ||= []).push(id);
@@ -2016,22 +2185,22 @@ var byRarity = (kind, element = null) => {
 };
 var FISH = byRarity("fish");
 var WATER_CREATURES = byRarity("creature", "water");
-var WATER_MATERIAL = CARD_IDS.find((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && CARDS[id].element === "water");
-var FISH_IDS = Object.keys(F().fish).flatMap((r) => FISH[r] || []);
-var TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure");
-var masteryXpFor = (L) => F().xpBase + F().xpStep * (L - 1);
+var WATER_MATERIAL = CARD_IDS.find((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && !CARDS[id].wild && CARDS[id].element === "water");
+var FISH_IDS = Object.keys(F2().fish).flatMap((r) => FISH[r] || []);
+var TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "water");
+var masteryXpFor = (L) => F2().xpBase + F2().xpStep * (L - 1);
 function masteryInfo(xp) {
   let level = 1;
   let left = Math.max(0, Math.floor(xp || 0));
-  while (level < F().maxLevel && left >= masteryXpFor(level)) {
+  while (level < F2().maxLevel && left >= masteryXpFor(level)) {
     left -= masteryXpFor(level);
     level++;
   }
-  const max = level >= F().maxLevel;
+  const max = level >= F2().maxLevel;
   return { level, into: max ? 0 : left, need: max ? 0 : masteryXpFor(level), max };
 }
 var masteryLevel = (xp) => masteryInfo(xp).level;
-var trackBetween = (from, to) => Object.entries(F().track).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to);
+var trackBetween = (from, to) => Object.entries(F2().track).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to);
 var rodOf = (save) => {
   const id = T.fishing.rods[save?.fishing?.rod] ? save.fishing.rod : "wooden";
   return { id, ...T.fishing.rods[id] };
@@ -2064,25 +2233,25 @@ function countToday(save, dateKey, id, xp) {
   }
   save.fishing.today = t;
 }
-var perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
+var perksOf = (level) => ({ rare: 1 + (level - 1) * F2().rarePerLevel / 100, zone: (level - 1) * F2().zonePerLevel });
 var RARE = /* @__PURE__ */ new Set(["uncommon", "rare", "superior", "epic"]);
 function fishOdds(level, auto = false, more = 1) {
-  const k = perksOf(level).rare * (auto ? F().auto.rarePct / 100 : 1) * more;
-  const w = Object.entries(F().fish).filter(([r]) => FISH[r]?.length).map(([r, n]) => [r, RARE.has(r) ? n * k : n]);
+  const k = perksOf(level).rare * (auto ? F2().auto.rarePct / 100 : 1) * more;
+  const w = Object.entries(F2().fish).filter(([r]) => FISH[r]?.length).map(([r, n]) => [r, RARE.has(r) ? n * k : n]);
   const all = w.reduce((a, [, n]) => a + n, 0);
   return w.map(([r, n]) => [r, n * 100 / all]);
 }
-var packsAt = (level = 1) => Object.entries(F().packs).filter(([, p]) => level >= p.mastery).map(([id, p]) => [id, p.weight]);
+var packsAt = (level = 1) => Object.entries(F2().packs).filter(([, p]) => level >= p.mastery).map(([id, p]) => [id, p.weight]);
 function poolOdds(auto = false, level = 1) {
-  const k = auto ? F().auto.rarePct / 100 : 1;
-  const pool = { ...F().pool, pack: packsAt(level).reduce((a, [, n]) => a + n, 0) };
+  const k = auto ? F2().auto.rarePct / 100 : 1;
+  const pool = { ...F2().pool, pack: packsAt(level).reduce((a, [, n]) => a + n, 0) };
   const w = Object.entries(pool).map(([kind, n]) => [kind, kind === "fish" || kind === "junk" ? n : n * k]);
   const all = w.reduce((a, [, n]) => a + n, 0);
   return w.map(([kind, n]) => [kind, n * 100 / all]);
 }
 function rollCatch(seed, no, level = 1, auto = false, more = 1) {
   const luck2 = makeRng(hashSeed(seed, "treasure", no));
-  if (TREASURE_IDS.length && luck2.next() * F().treasureIn < 1) return { kind: "card", id: luck2.pick(TREASURE_IDS), rarity: "treasure" };
+  if (TREASURE_IDS.length && luck2.next() * F2().treasureIn < 1) return { kind: "card", id: luck2.pick(TREASURE_IDS), rarity: "treasure" };
   const rng = makeRng(hashSeed(seed, "fish", no));
   const pool = poolOdds(auto, level);
   const kind = pool[rng.weighted(pool.map(([, n]) => n))][0];
@@ -2092,18 +2261,18 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1) {
     return { kind: "card", id: rng.pick(FISH[rarity]), rarity };
   }
   if (kind === "creature") {
-    const tiers = Object.entries(F().creature).filter(([r]) => WATER_CREATURES[r]?.length);
+    const tiers = Object.entries(F2().creature).filter(([r]) => WATER_CREATURES[r]?.length);
     const rarity = tiers[rng.weighted(tiers.map(([, n]) => n))][0];
     return { kind: "card", id: rng.pick(WATER_CREATURES[rarity]), rarity };
   }
-  if (kind === "junk") return { kind: "card", id: WATER_MATERIAL, rarity: "junk" };
+  if (kind === "junk") return { kind: "card", id: rollWater(rng), rarity: "junk" };
   if (kind === "charm") return { kind: "card", id: T.upgrade.charm, rarity: "junk" };
   const packs = packsAt(level);
   return { kind: "pack", pack: packs[rng.weighted(packs.map(([, n]) => n))][0], rarity: "junk" };
 }
 function catchXp(c, auto = false) {
-  const base = c.kind !== "card" ? F().xpOther : CARDS[c.id].kind === "treasure" ? F().xpTreasure : CARDS[c.id].kind === "fish" ? F().xp[c.rarity] ?? F().xpOther : F().xpOther;
-  return Math.round(base * (auto ? F().auto.xpPct / 100 : 1));
+  const base = c.kind !== "card" ? F2().xpOther : CARDS[c.id].kind === "treasure" ? F2().xpTreasure : CARDS[c.id].kind === "fish" ? F2().xp[c.rarity] ?? F2().xpOther : F2().xpOther;
+  return Math.round(base * (auto ? F2().auto.xpPct / 100 : 1));
 }
 function catchCards(save, c, auto = false) {
   const out = c.kind === "card" ? [c.id] : [];
@@ -2137,7 +2306,7 @@ function newSave(seed, now) {
     // count (a design, or a design's variation) -> cards created so far
     index: {},
     // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
-    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0 },
+    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0 },
     squad: emptySquad(),
     // the team in use: three slots of { c, e, b }, uids or null
     team: 0,
@@ -2382,6 +2551,7 @@ function validate(save) {
   save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
   if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
   if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
+  for (const key of ["shake", "geode"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
   {
     const f = isObj(save.fishing) ? save.fishing : {};
     const whole2 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
@@ -2503,7 +2673,7 @@ function rollDesign(rng, pool, odds) {
   return rng.pick(pool.filter((id) => CARDS[id].rarity === rarity));
 }
 function rollDesigns(pack, rng) {
-  const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (!element || CARDS[id].element === element));
+  const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && !CARDS[id].wild && (!element || CARDS[id].element === element));
   const elements = rng.shuffle(T.elements);
   const out = [];
   for (const kind of KINDS) {
@@ -2512,7 +2682,7 @@ function rollDesigns(pack, rng) {
     }
   }
   if (pack.extra && rng.next() * 100 < pack.extra.pct) {
-    const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity);
+    const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity && !CARDS[id].wild);
     if (pool.length) out.push(rng.pick(pool));
   }
   return out;
@@ -3046,6 +3216,77 @@ function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }
 }
 var lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
+// js/data/gift-spots.js
+var GIFT_SPOTS = {
+  outpost: [[74, 102], [94, 102], [118, 90], [130, 106], [166, 106], [86, 150], [90, 126], [118, 146], [146, 154], [158, 178], [170, 162], [78, 222], [130, 222]],
+  plaza: [[134, 110], [206, 118], [134, 138], [170, 150], [234, 138], [262, 134], [122, 166], [170, 182], [230, 170], [254, 194], [278, 162], [162, 210], [170, 238], [238, 226], [114, 278], [134, 254], [178, 270], [222, 270], [262, 254], [286, 270], [154, 290], [174, 310], [234, 302], [262, 302]],
+  forest: [[658, 74], [446, 86], [782, 98], [346, 146], [426, 126], [562, 134], [854, 142], [314, 182], [374, 182], [502, 194], [566, 194], [654, 198], [242, 238], [414, 238], [730, 214], [774, 206], [814, 230], [858, 238], [322, 270], [370, 254], [578, 242], [698, 274], [898, 266], [166, 314], [258, 318], [378, 298], [770, 294], [846, 282], [918, 310], [982, 290], [1054, 314], [302, 326], [558, 322], [626, 330], [678, 330], [874, 342], [202, 386], [266, 398], [306, 378], [450, 374], [570, 378], [690, 390], [730, 362], [838, 374], [898, 382], [946, 378], [166, 422], [302, 430], [354, 422], [402, 426], [514, 406], [750, 418], [802, 430], [890, 430], [970, 438], [1006, 406], [1062, 414], [1106, 410], [118, 466], [218, 446], [414, 470], [462, 446], [586, 442], [642, 442], [694, 466], [850, 466], [1006, 466], [166, 482], [250, 510], [354, 498], [458, 490], [538, 490], [906, 494], [1002, 510], [154, 550], [458, 554], [530, 546], [742, 526], [802, 522], [1002, 558], [1142, 554], [1202, 534], [138, 594], [238, 566], [422, 586], [714, 590], [754, 570], [814, 586], [862, 586], [962, 578], [1042, 578], [1086, 574], [186, 614], [546, 602], [654, 622], [726, 638], [994, 614], [1066, 626], [154, 666], [210, 678], [262, 678], [298, 642], [498, 646], [570, 662], [678, 666], [898, 654], [942, 646], [1150, 646], [302, 698], [658, 710], [838, 718], [914, 706], [982, 690], [214, 734], [338, 738], [946, 746], [1026, 750], [398, 770], [514, 790], [646, 762], [862, 774], [962, 790], [194, 814], [338, 802], [450, 802], [482, 838], [762, 802], [838, 826], [998, 818], [1050, 802], [350, 858], [398, 858], [570, 866], [662, 854], [722, 858], [1026, 878], [434, 914], [498, 910], [546, 906], [638, 902], [726, 918], [806, 898], [462, 954], [602, 950], [662, 954], [802, 954], [946, 922], [590, 998], [734, 966], [538, 1002]],
+  lake: [[242, 114], [162, 122], [198, 158], [198, 190], [46, 214], [78, 234], [110, 234], [202, 218], [354, 222], [38, 274], [66, 258], [130, 262], [194, 254], [218, 270], [322, 246], [366, 278], [178, 318], [186, 282], [250, 310], [274, 286], [326, 314], [62, 322], [90, 322]]
+};
+
+// js/game/event.js
+function eventAt(now) {
+  const span = seasonSpan(now);
+  return span && T.event[span.season] ? { ...T.event[span.season], ...span } : null;
+}
+var GIFT_SCENES = Object.keys(GIFT_SPOTS);
+var slotsOf = (event, scene) => event && GIFT_SPOTS[scene] ? event.gifts.slots[scene] || 0 : 0;
+var giftKey = (scene, slot) => `${scene}.${slot}`;
+function giftAt(event, scene, slot, gen) {
+  const n = slotsOf(event, scene);
+  if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
+  const mine = GIFT_SPOTS[scene].filter((_, i) => i % n === slot);
+  const half = mine.filter((_, i) => i % 2 === gen % 2);
+  const from = half.length ? half : mine;
+  const rng = makeRng(hashSeed("gift", event.id, scene, slot, gen));
+  const at = from[rng.int(from.length)];
+  const [lo, hi] = event.gifts.flakes;
+  return { scene, slot, gen, at: [...at], flakes: lo + rng.int(hi - lo + 1), look: rng.int(4) };
+}
+var shopItem = (event, id) => event && event.shop.find((x) => x.id === id) || null;
+function dealOf(event, dateKey) {
+  if (!event) return null;
+  return event.shop[makeRng(hashSeed("deal", event.id, dateKey)).int(event.shop.length)].id;
+}
+function priceOf(event, item, dateKey) {
+  return dealOf(event, dateKey) === item.id ? Math.ceil(item.price * event.dealPct / 100) : item.price;
+}
+function stockLeft(save, event, item) {
+  if (item.limit == null) return Infinity;
+  const bought = save.event?.id === event.id ? save.event.bought[item.id] || 0 : 0;
+  return Math.max(0, item.limit - bought);
+}
+var BOOSTS = Object.keys(T.items).filter((id) => T.items[id].ms);
+var boostOn = (save, id, now) => Boolean(save.boosts?.[id] && save.boosts[id].until > now);
+function boostShare(save, id, from, to) {
+  const b = save.boosts?.[id];
+  if (!b) return 0;
+  if (to <= from) return b.from <= to && b.until > to ? 1 : 0;
+  const overlap = Math.min(to, b.until) - Math.max(from, b.from);
+  return Math.max(0, Math.min(1, overlap / (to - from)));
+}
+function boosted(n, id, share = 1, extra = 0) {
+  const pct = T.items[id][id === "luck" ? "coinPct" : "xpPct"] || 0;
+  return Math.floor(n * (100 + pct * share + extra) / 100);
+}
+function treasurePct(save, key) {
+  const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
+  return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0);
+}
+function withTreasures(unit, save) {
+  if (!unit) return unit;
+  const dmg = treasurePct(save, "dmgPct");
+  const heal2 = treasurePct(save, "healPct");
+  if (!dmg && !heal2) return unit;
+  return {
+    ...unit,
+    dmg: Math.round(unit.dmg * (100 + dmg) / 100),
+    passives: heal2 ? [...unit.passives, { name: "Moonbloom", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: heal2 }] }] }] : unit.passives
+  };
+}
+var withFury = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + T.items.fury.dmgPct) / 100) };
+var furious = (unit, save, now) => boostOn(save, "fury", now) ? withFury(unit) : unit;
+
 // js/game/forest.js
 var SPOTS = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
 var byTier = {};
@@ -3085,25 +3326,25 @@ function buddyOf(save, away = []) {
 }
 function buddyUnit(save, away = []) {
   const b = buddyOf(save, away);
-  return b ? unitOf(save.cards[b.c], save.cards[b.e] || null, save.cards[b.b] || null) : null;
+  return b ? withTreasures(unitOf(save.cards[b.c], save.cards[b.e] || null, save.cards[b.b] || null), save) : null;
 }
 var fallingPct = (rule, over) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, over));
-var materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === "material" && CARDS[id].element === element);
-var MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk");
-function forestFight({ save, wild, unit, no, serials, given = null, now }) {
+var materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === "material" && !CARDS[id].wild && CARDS[id].element === element);
+var MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && !CARDS[id].wild);
+function forestFight({ save, wild: wild2, unit, no, serials, given = null, now }) {
   const seed = hashSeed(save.seed, "forest", no);
-  const sides = [[unit], [wild.unit]];
+  const sides = [[unit], [wild2.unit]];
   const { state } = playOut({ seed, sides, policies: [autoAction, autoAction] });
   const won = state.winner === 0;
-  const out = { seed, sides, won, coins: 0, pack: null, charm: false, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild.level) };
+  const out = { seed, sides, won, coins: 0, pack: null, charm: false, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild2.level) };
   if (!won) return out;
-  const F2 = T.forest;
+  const F3 = T.forest;
   const rng = makeRng(hashSeed(save.seed, "forest-loot", no));
-  const over = unit.level - wild.level;
-  out.coins = Math.round(F2.coinBase + F2.coinPerLevel * wild.level);
-  if (rng.next() * 100 < fallingPct(F2.junk, over)) out.junk.push(materialOf(CARDS[wild.id].element));
-  if (rng.next() * 100 < fallingPct(F2.pack, over)) out.pack = F2.packs.find((p) => wild.level < p.below).pack;
-  out.charm = makeRng(hashSeed(save.seed, "forest-charm", no)).next() * 100 < fallingPct(F2.charm, over);
+  const over = unit.level - wild2.level;
+  out.coins = Math.round(F3.coinBase + F3.coinPerLevel * wild2.level);
+  if (rng.next() * 100 < fallingPct(F3.junk, over)) out.junk.push(materialOf(CARDS[wild2.id].element));
+  if (rng.next() * 100 < fallingPct(F3.pack, over)) out.pack = F3.packs.find((p) => wild2.level < p.below).pack;
+  out.charm = makeRng(hashSeed(save.seed, "forest-charm", no)).next() * 100 < fallingPct(F3.charm, over);
   const giver = serialGiver(serials, given);
   out.cards = [...out.junk, ...out.charm ? [T.upgrade.charm] : []].map((id) => mint(id, rng, giver.next(countOf(id)), now));
   out.serials = giver.counters;
@@ -3171,70 +3412,10 @@ function bossLoot({ save, boss, attempt, serials, given = null, now }) {
 }
 var bossCounts = (args) => bossLoot({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
-// js/data/gift-spots.js
-var GIFT_SPOTS = {
-  outpost: [[74, 102], [94, 102], [118, 90], [130, 106], [166, 106], [86, 150], [90, 126], [118, 146], [146, 154], [158, 178], [170, 162], [78, 222], [130, 222]],
-  plaza: [[134, 110], [206, 118], [134, 138], [170, 150], [234, 138], [262, 134], [122, 166], [170, 182], [230, 170], [254, 194], [278, 162], [162, 210], [170, 238], [238, 226], [114, 278], [134, 254], [178, 270], [222, 270], [262, 254], [286, 270], [154, 290], [174, 310], [234, 302], [262, 302]],
-  forest: [[658, 74], [446, 86], [782, 98], [346, 146], [426, 126], [562, 134], [854, 142], [314, 182], [374, 182], [502, 194], [566, 194], [654, 198], [242, 238], [414, 238], [730, 214], [774, 206], [814, 230], [858, 238], [322, 270], [370, 254], [578, 242], [698, 274], [898, 266], [166, 314], [258, 318], [378, 298], [770, 294], [846, 282], [918, 310], [982, 290], [1054, 314], [302, 326], [558, 322], [626, 330], [678, 330], [874, 342], [202, 386], [266, 398], [306, 378], [450, 374], [570, 378], [690, 390], [730, 362], [838, 374], [898, 382], [946, 378], [166, 422], [302, 430], [354, 422], [402, 426], [514, 406], [750, 418], [802, 430], [890, 430], [970, 438], [1006, 406], [1062, 414], [1106, 410], [118, 466], [218, 446], [414, 470], [462, 446], [586, 442], [642, 442], [694, 466], [850, 466], [1006, 466], [166, 482], [250, 510], [354, 498], [458, 490], [538, 490], [906, 494], [1002, 510], [154, 550], [458, 554], [530, 546], [742, 526], [802, 522], [1002, 558], [1142, 554], [1202, 534], [138, 594], [238, 566], [422, 586], [714, 590], [754, 570], [814, 586], [862, 586], [962, 578], [1042, 578], [1086, 574], [186, 614], [546, 602], [654, 622], [726, 638], [994, 614], [1066, 626], [154, 666], [210, 678], [262, 678], [298, 642], [498, 646], [570, 662], [678, 666], [898, 654], [942, 646], [1150, 646], [302, 698], [658, 710], [838, 718], [914, 706], [982, 690], [214, 734], [338, 738], [946, 746], [1026, 750], [398, 770], [514, 790], [646, 762], [862, 774], [962, 790], [194, 814], [338, 802], [450, 802], [482, 838], [762, 802], [838, 826], [998, 818], [1050, 802], [350, 858], [398, 858], [570, 866], [662, 854], [722, 858], [1026, 878], [434, 914], [498, 910], [546, 906], [638, 902], [726, 918], [806, 898], [462, 954], [602, 950], [662, 954], [802, 954], [946, 922], [590, 998], [734, 966], [538, 1002]],
-  lake: [[242, 114], [162, 122], [198, 158], [198, 190], [46, 214], [78, 234], [110, 234], [202, 218], [354, 222], [38, 274], [66, 258], [130, 262], [194, 254], [218, 270], [322, 246], [366, 278], [178, 318], [186, 282], [250, 310], [274, 286], [326, 314], [62, 322], [90, 322]]
-};
-
-// js/game/event.js
-function eventAt(now) {
-  const span = seasonSpan(now);
-  return span && T.event[span.season] ? { ...T.event[span.season], ...span } : null;
-}
-var GIFT_SCENES = Object.keys(GIFT_SPOTS);
-var slotsOf = (event, scene) => event && GIFT_SPOTS[scene] ? event.gifts.slots[scene] || 0 : 0;
-var giftKey = (scene, slot) => `${scene}.${slot}`;
-function giftAt(event, scene, slot, gen) {
-  const n = slotsOf(event, scene);
-  if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
-  const mine = GIFT_SPOTS[scene].filter((_, i) => i % n === slot);
-  const half = mine.filter((_, i) => i % 2 === gen % 2);
-  const from = half.length ? half : mine;
-  const rng = makeRng(hashSeed("gift", event.id, scene, slot, gen));
-  const at = from[rng.int(from.length)];
-  const [lo, hi] = event.gifts.flakes;
-  return { scene, slot, gen, at: [...at], flakes: lo + rng.int(hi - lo + 1), look: rng.int(4) };
-}
-var shopItem = (event, id) => event && event.shop.find((x) => x.id === id) || null;
-function dealOf(event, dateKey) {
-  if (!event) return null;
-  return event.shop[makeRng(hashSeed("deal", event.id, dateKey)).int(event.shop.length)].id;
-}
-function priceOf(event, item, dateKey) {
-  return dealOf(event, dateKey) === item.id ? Math.ceil(item.price * event.dealPct / 100) : item.price;
-}
-function stockLeft(save, event, item) {
-  if (item.limit == null) return Infinity;
-  const bought = save.event?.id === event.id ? save.event.bought[item.id] || 0 : 0;
-  return Math.max(0, item.limit - bought);
-}
-var BOOSTS = Object.keys(T.items).filter((id) => T.items[id].ms);
-var boostOn = (save, id, now) => Boolean(save.boosts?.[id] && save.boosts[id].until > now);
-function boostShare(save, id, from, to) {
-  const b = save.boosts?.[id];
-  if (!b) return 0;
-  if (to <= from) return b.from <= to && b.until > to ? 1 : 0;
-  const overlap = Math.min(to, b.until) - Math.max(from, b.from);
-  return Math.max(0, Math.min(1, overlap / (to - from)));
-}
-function boosted(n, id, share = 1, extra = 0) {
-  const pct = T.items[id][id === "luck" ? "coinPct" : "xpPct"] || 0;
-  return Math.floor(n * (100 + pct * share + extra) / 100);
-}
-function treasurePct(save, key) {
-  const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
-  return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0);
-}
-var withFury = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + T.items.fury.dmgPct) / 100) };
-var furious = (unit, save, now) => boostOn(save, "fury", now) ? withFury(unit) : unit;
-
 // js/game/ops.js
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
 function squadUnits(save) {
-  return save.squad.map((slot) => unitOf(save.cards[slot.c] || null, save.cards[slot.e] || null, save.cards[slot.b] || null));
+  return save.squad.map((slot) => withTreasures(unitOf(save.cards[slot.c] || null, save.cards[slot.e] || null, save.cards[slot.b] || null), save));
 }
 function squadUids(save) {
   return save.squad.flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
@@ -3358,9 +3539,9 @@ function mintPlan(save, op, now = 0) {
     return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements });
   }
   if (op.type === "forestFight") {
-    const wild = wildAt(op.spot, op.gen);
+    const wild2 = wildAt(op.spot, op.gen);
     const unit = furious(buddyUnit(save, awayUids(save)), save, now);
-    return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
+    return wild2 && unit ? forestCounts({ save, wild: wild2, unit, no: save.counters.forest }) : [];
   }
   if (op.type === "forestClaim") {
     const boss = bossById(op.boss);
@@ -3372,8 +3553,18 @@ function mintPlan(save, op, now = 0) {
   }
   if (op.type === "fishAuto") return save.fishing ? catchCards(save, autoCatch(save), true).map((id) => countOf(id)) : [];
   if (op.type === "payOwed") return owedList(save).map((id) => countOf(id));
+  if (op.type === "shake") {
+    const r = shakeRoll(save, op);
+    return r ? [countOf(r.id)] : [];
+  }
+  if (op.type === "openGeode") return save.cards[op.uid]?.id === "geode" ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
   return [];
 }
+function shakeRoll(save, op) {
+  const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
+  return spot && rollShake(save.seed, shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, "foragePct") / 100);
+}
+var SCENE_LOCK = { forest: "forest", lake: "lake" };
 var pearl = (save) => 1 + treasurePct(save, "rarePct") / 100;
 var autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save));
 var owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
@@ -3567,15 +3758,15 @@ function run2(s, op, ctx) {
     // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
     case "fishCast": {
       if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
-      const F2 = T.fishing;
-      if (ctx.now - s.fishing.lastCast < F2.castMs) throw new Error("Wait a moment before casting again.");
+      const F3 = T.fishing;
+      if (ctx.now - s.fishing.lastCast < F3.castMs) throw new Error("Wait a moment before casting again.");
       const bait = baitOf(s);
       if (bait && --s.fishing.bait[bait] <= 0) {
         delete s.fishing.bait[bait];
         s.fishing.use = null;
       }
       const no = s.fishing.casts;
-      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F2.bait[bait].rare : 1) * pearl(s));
+      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F3.bait[bait].rare : 1) * pearl(s));
       s.fishing.casts = no + 1;
       s.fishing.lastCast = ctx.now;
       s.fishing.lastAuto = ctx.now;
@@ -3669,6 +3860,7 @@ function run2(s, op, ctx) {
         coins += CARDS[c.id].price;
         delete s.cards[uidOf(c)];
       }
+      coins = Math.floor(coins * (100 + treasurePct(s, "sellPct")) / 100);
       s.coins += coins;
       return { coins, n: sold.length };
     }
@@ -3792,14 +3984,14 @@ function run2(s, op, ctx) {
     // player first (it is shared), and says so with `taken`. Won or lost, the creature is gone.
     case "forestFight": {
       if (!isOpen(s, "forest")) throw new Error(`The Forest opens at level ${unlockLevel("forest")}.`);
-      const wild = wildAt(op.spot, op.gen);
-      if (!wild) throw new Error("There is no such creature.");
+      const wild2 = wildAt(op.spot, op.gen);
+      if (!wild2) throw new Error("There is no such creature.");
       const unit = furious(buddyUnit(s, awayUids(s)), s, ctx.now);
       if (!unit) throw new Error("Bring a creature to the Forest first.");
       if (!op.taken) throw new Error("That creature is not there any more.");
       const no = s.counters.forest;
       s.counters.forest = no + 1;
-      const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
+      const f = forestFight({ save: s, wild: wild2, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
       const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, charm: false, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
       if (!f.won) return out;
       s.serials = f.serials;
@@ -3923,6 +4115,38 @@ function run2(s, op, ctx) {
     // ---- the event (js/game/event.js)
     // A gift picked up. Only the server can say the player got it first: it takes the gift for them
     // (gifts are shared) and says so with `taken`.
+    // Shaking a sparkling tree, bush or stone (js/game/forage.js): the server says whether this player
+    // was first (`taken`); what falls out comes of their own luck, numbered like any card.
+    case "shake": {
+      if (!SHAKE_SCENES.includes(op.scene)) throw new Error("There is nothing to shake there.");
+      if (SCENE_LOCK[op.scene] && !isOpen(s, SCENE_LOCK[op.scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[op.scene])}.`);
+      const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
+      if (!spot) throw new Error("There is nothing to shake there.");
+      if (!op.taken) throw new Error("Someone got to it first.");
+      const r = shakeRoll(s, op);
+      s.counters.shake = (s.counters.shake || 0) + 1;
+      if (!r) return { kind: op.kind, tier: null, cards: [] };
+      const rng = makeRng(hashSeed(s.seed, "shake-mint", shakeKey(op.scene, op.kind, op.slot), op.gen));
+      const giver = serialGiver(s.serials, op.serials || null);
+      const made = mint(r.id, rng, giver.next(countOf(r.id)), ctx.now);
+      if (CARDS[r.id].kind === "treasure") made.by = profileOf(s).name;
+      s.serials = giver.counters;
+      return { kind: op.kind, tier: r.tier, cards: addCards(s, [made], ctx.now) };
+    }
+    // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
+    case "openGeode": {
+      const geode = s.cards[op.uid];
+      if (!geode || geode.id !== "geode") throw new Error("That is not a Geode.");
+      const no = s.counters.geode || 0;
+      const got = crackGeode(s.seed, no);
+      s.counters.geode = no + 1;
+      delete s.cards[op.uid];
+      const rng = makeRng(hashSeed(s.seed, "geode-mint", no));
+      const giver = serialGiver(s.serials, op.serials || null);
+      const made = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
+      s.serials = giver.counters;
+      return { gem: got.gem, cards: addCards(s, [made], ctx.now) };
+    }
     case "pickGift": {
       const ev = eventAt(ctx.now);
       if (!ev) throw new Error("There are no gifts now.");
@@ -4064,9 +4288,11 @@ var MOVES = {
   sellFish: ["id"],
   buyRod: ["rod"],
   buyBait: ["bait", "n"],
-  setBait: ["bait"]
+  setBait: ["bait"],
+  shake: ["scene", "kind", "slot", "gen"],
+  openGeode: ["uid"]
 };
-var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim", "eventBuy", "fishReel", "fishAuto", "payOwed"];
+var MINTS = ["openPack", "claimExpedition", "craft", "forestFight", "forestClaim", "eventBuy", "fishReel", "fishAuto", "payOwed", "shake", "openGeode"];
 var MAX_MOVES = 400;
 var FIND_MS = 24 * 3600 * 1e3;
 var MINT_MAX = 12;
@@ -4131,10 +4357,10 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         results.push({ result: await bossLook(db, now) });
         continue;
       }
-      if (raw?.type === "forestLook" || raw?.type === "forestJoin" || raw?.type === "giftLook") {
+      if (raw?.type === "forestLook" || raw?.type === "forestJoin" || raw?.type === "giftLook" || raw?.type === "shakeLook") {
         try {
           if (raw.type === "forestJoin") await forestJoin(save, user, raw.boss, db, now);
-          results.push({ result: raw.type === "giftLook" ? await giftLook(db, now) : await forestLook(user, db, now) });
+          results.push({ result: raw.type === "giftLook" ? await giftLook(db, now) : raw.type === "shakeLook" ? await shakeLook(db, now) : await forestLook(user, db, now) });
         } catch (e) {
           if (e.constructor !== Error) throw e;
           results.push({ error: e.message });
@@ -4160,6 +4386,12 @@ async function play({ user, verified = false, ops, db, now, seed }) {
           if (!await db.giftTake(`${ev.id}/${giftKey(op.scene, op.slot)}`, op.gen, now, ev.gifts.respawnMs)) throw new Error("Someone got to it first.");
           op.taken = true;
         }
+        if (op.type === "shake") {
+          if (typeof op.scene !== "string" || typeof op.kind !== "string" || !Number.isInteger(op.slot) || !Number.isInteger(op.gen)) throw new Error("There is nothing to shake there.");
+          applyOp(save, { ...op, taken: true, serials: mintPlan(save, op, now).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+          if (!await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, T.forage.respawnMs)) throw new Error("Someone got to it first.");
+          op.taken = true;
+        }
         if (op.type === "forestClaim") {
           const boss = await bossFor(op.boss, db, now);
           const at = boss && bossState(boss, await db.forestJoins(boss.id), now).attempts.find((a) => a.attempt === op.attempt);
@@ -4173,7 +4405,7 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         }
         const out = applyOp(save, op, ctx);
         save = out.save;
-        if (op.type === "fishReel" || op.type === "fishAuto") {
+        if (op.type === "fishReel" || op.type === "fishAuto" || op.type === "shake") {
           for (const c of out.result?.cards || []) {
             const card = save.cards[c.uid];
             if (card && CARDS[card.id]?.kind === "treasure") await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
@@ -4303,6 +4535,16 @@ async function giftLook(db, now) {
   }
   return { now, event: ev.id, gifts };
 }
+async function shakeLook(db, now) {
+  const taken = await db.shakeSpots();
+  const shakes = {};
+  for (const { scene, kind, slot } of ALL_SLOTS) {
+    const key = shakeKey(scene, kind, slot);
+    const r = taken[key];
+    shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + T.forage.respawnMs };
+  }
+  return { now, shakes };
+}
 async function quiet(call) {
   try {
     return await call();
@@ -4357,6 +4599,13 @@ function database(admin) {
     },
     async giftTake(slot, gen, now, respawnMs) {
       return must(await admin.rpc("gift_take", { p_slot: slot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
+    },
+    async shakeSpots() {
+      const rows = must(await admin.from("shake_spots").select("spot, gen, gone_at"));
+      return Object.fromEntries((rows || []).map((r) => [r.spot, { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
+    },
+    async shakeTake(key, gen, now, respawnMs) {
+      return must(await admin.rpc("shake_take", { p_spot: key, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
     },
     async forestBoss(now) {
       const B = T.forest.boss;

@@ -6,7 +6,7 @@ import { bossTurn } from '../js/game/forest.js';
 import { BOARDS, boardRanks } from '../js/game/fishing.js';
 
 export function memoryDb(store) {
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, finds: [], ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, finds: [], shakes: {}, ...(store.get() || {}) });
     return {
         async lock(user, now, fresh) {
             const db = read();
@@ -55,6 +55,18 @@ export function memoryDb(store) {
             const r = db.gifts[slot] || { gen: 0, gone: null };
             if (r.gen !== gen || (r.gone != null && r.gone + respawnMs > now)) return false;
             db.gifts[slot] = { gen: gen + 1, gone: now };
+            store.set(db);
+            return true;
+        },
+        // the sparkles of trees, bushes and stones (js/game/forage.js): { 'scene.kind.slot': { gen, gone } }
+        async shakeSpots() {
+            return Object.fromEntries(Object.entries(read().shakes).map(([k, r]) => [k, { gen: r.gen, gone: r.gone }]));
+        },
+        async shakeTake(key, gen, now, respawnMs) {
+            const db = read();
+            const r = db.shakes[key] || { gen: 0, gone: null };
+            if (r.gen !== gen || (r.gone != null && r.gone + respawnMs > now)) return false;
+            db.shakes[key] = { gen: gen + 1, gone: now };
             store.set(db);
             return true;
         },

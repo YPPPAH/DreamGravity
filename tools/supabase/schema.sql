@@ -259,6 +259,34 @@ end $$;
 revoke all on function public.gift_take(text, int, timestamptz, int) from public, anon, authenticated;
 grant execute on function public.gift_take(text, int, timestamptz, int) to service_role;
 
+-- Foraging (js/game/forage.js): the sparkling trees, bushes and stones, shared by every player like the
+-- gifts. One row for each slot ever shaken, '<scene>.<kind>.<slot>': how often (gen) and when last.
+create table if not exists public.shake_spots (
+    spot    text primary key check (spot ~ '^[a-z]+\.(tree|bush|rock)\.[0-9]{1,3}$'),
+    gen     int not null default 0,
+    gone_at timestamptz
+);
+alter table public.shake_spots enable row level security;
+revoke all on public.shake_spots from anon, authenticated;
+grant select, insert, update, delete on public.shake_spots to service_role;
+
+-- Shakes a slot for one player: only if it is still the sparkle they saw (gen) and it is there now.
+-- Two players asking at once: one gets true, the other false.
+create or replace function public.shake_take(p_spot text, p_gen int, p_now timestamptz, p_respawn_ms int) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+    if p_gen < 0 then
+        raise exception 'shake_take: no such sparkle';
+    end if;
+    insert into public.shake_spots (spot) values (p_spot) on conflict (spot) do nothing;
+    update public.shake_spots set gen = gen + 1, gone_at = p_now
+        where spot = p_spot and gen = p_gen
+          and (gone_at is null or gone_at + make_interval(secs => p_respawn_ms / 1000.0) <= p_now);
+    return found;
+end $$;
+revoke all on function public.shake_take(text, int, timestamptz, int) from public, anon, authenticated;
+grant execute on function public.shake_take(text, int, timestamptz, int) to service_role;
+
 -- ---------------------------------------------------------------- the fishing leaderboard
 -- One row a player signed in with a confirmed email (guests are never written here), kept by the
 -- "play" function: the rarest rarity of fish caught (best, its order in T.rarities) and that fish,

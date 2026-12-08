@@ -29,6 +29,7 @@ import { newSave, migrate, rekey, OWN_COUNTS, keepLetters } from '../js/game/sav
 import { countOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
+import { ALL_SLOTS, shakeKey } from '../js/game/forage.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -69,8 +70,10 @@ const MOVES = {
     buyRod: ['rod'],
     buyBait: ['bait', 'n'],
     setBait: ['bait'],
+    shake: ['scene', 'kind', 'slot', 'gen'],
+    openGeode: ['uid'],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed'];
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode'];
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day
 const MINT_MAX = 12;                 // numbers the database hands out in one call
@@ -155,10 +158,10 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 results.push({ result: await bossLook(db, now) });
                 continue;
             }
-            if (raw?.type === 'forestLook' || raw?.type === 'forestJoin' || raw?.type === 'giftLook') {
+            if (raw?.type === 'forestLook' || raw?.type === 'forestJoin' || raw?.type === 'giftLook' || raw?.type === 'shakeLook') {
                 try {
                     if (raw.type === 'forestJoin') await forestJoin(save, user, raw.boss, db, now);
-                    results.push({ result: raw.type === 'giftLook' ? await giftLook(db, now) : await forestLook(user, db, now) });
+                    results.push({ result: raw.type === 'giftLook' ? await giftLook(db, now) : raw.type === 'shakeLook' ? await shakeLook(db, now) : await forestLook(user, db, now) });
                 } catch (e) {
                     if (e.constructor !== Error) throw e;
                     results.push({ error: e.message });
@@ -184,6 +187,13 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                     if (!(await db.giftTake(`${ev.id}/${giftKey(op.scene, op.slot)}`, op.gen, now, ev.gifts.respawnMs))) throw new Error('Someone got to it first.');
                     op.taken = true;
                 }
+                // a sparkling tree, bush or stone is shared the same way: the first to shake it gets what falls out
+                if (op.type === 'shake') {
+                    if (typeof op.scene !== 'string' || typeof op.kind !== 'string' || !Number.isInteger(op.slot) || !Number.isInteger(op.gen)) throw new Error('There is nothing to shake there.');
+                    applyOp(save, { ...op, taken: true, serials: mintPlan(save, op, now).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+                    if (!(await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, T.forage.respawnMs))) throw new Error('Someone got to it first.');
+                    op.taken = true;
+                }
                 // a boss fight: the server says who was in it; only one of them takes its loot
                 if (op.type === 'forestClaim') {
                     const boss = await bossFor(op.boss, db, now);
@@ -199,8 +209,8 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 }
                 const out = applyOp(save, op, ctx);
                 save = out.save;
-                // a treasure fished up: told to everybody, with who and its number
-                if (op.type === 'fishReel' || op.type === 'fishAuto') {
+                // a treasure fished up or shaken out: told to everybody, with who and its number
+                if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake') {
                     for (const c of out.result?.cards || []) {
                         const card = save.cards[c.uid];
                         if (card && CARDS[card.id]?.kind === 'treasure') await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
@@ -339,6 +349,21 @@ async function giftLook(db, now) {
         }
     }
     return { now, event: ev.id, gifts };
+}
+
+/**
+ * What is shaken now: { now, shakes: { 'scene.kind.slot': { gen, back } } } (back: when it sparkles again;
+ * 0 when it never was shaken). Every slot of every map is named.
+ */
+async function shakeLook(db, now) {
+    const taken = await db.shakeSpots();
+    const shakes = {};
+    for (const { scene, kind, slot } of ALL_SLOTS) {
+        const key = shakeKey(scene, kind, slot);
+        const r = taken[key];
+        shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + T.forage.respawnMs };
+    }
+    return { now, shakes };
 }
 
 /**

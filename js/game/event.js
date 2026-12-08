@@ -106,6 +106,22 @@ export function treasurePct(save, key) {
     return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0);
 }
 
+/**
+ * A player's battle unit with what the treasures they hold give it for good: the Meteorite Fragment's
+ * damage (dmgPct) and the Moonbloom's healing each turn (healPct of its health). The unit is left as it is.
+ */
+export function withTreasures(unit, save) {
+    if (!unit) return unit;
+    const dmg = treasurePct(save, 'dmgPct');
+    const heal = treasurePct(save, 'healPct');
+    if (!dmg && !heal) return unit;
+    return {
+        ...unit,
+        dmg: Math.round(unit.dmg * (100 + dmg) / 100),
+        passives: heal ? [...unit.passives, { name: 'Moonbloom', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: heal }] }] }] : unit.passives,
+    };
+}
+
 /** A battle unit with Fury's extra damage (the unit itself is left as it is). */
 export const withFury = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + T.items.fury.dmgPct) / 100) };
 

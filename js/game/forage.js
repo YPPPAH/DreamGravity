@@ -1,0 +1,121 @@
+// Foraging: trees, bushes and stones in the world that sparkle, and what falls out when one is shaken.
+//
+// Shared by every player, like the winter gifts (js/game/event.js): a map has a few slots of each kind
+// (T.forage.slots), and the sparkle of a slot stands on one of the map's things of that kind
+// (js/data/shake-spots.js, every one a player can walk up to), chosen by the slot and `gen`, how often
+// it was shaken (the server keeps `gen` and when; this module knows nothing of the database). Every n-th
+// thing is the slot's, and two sparkles of a slot in a row never stand on the same one.
+//
+// What falls out is the shaker's own luck: drawn from their save's seed, the slot and its gen.
+import { T, RARITY } from '../data/tuning.js';
+import { CARDS, CARD_IDS } from '../data/cards.js';
+import { SHAKE_SPOTS } from '../data/shake-spots.js';
+import { hashSeed, makeRng } from './rng.js';
+
+const F = () => T.forage;
+
+/** The kinds of thing that can be shaken, and the pool each is shaken out of. */
+export const SHAKE_KINDS = ['tree', 'bush', 'rock'];
+/** The tiers of a pool, the commonest first ('junk' is the Material tier). */
+export const TIERS = ['junk', 'uncommon', 'rare', 'epic'];
+/** The pools: rock, tree, bush and water (the Lake's), each by tier: { rock: { junk: [ids], ... } }. */
+export const POOLS = Object.fromEntries(['rock', 'tree', 'bush', 'water'].map((source) => [source,
+    Object.fromEntries(TIERS.map((tier) => [tier, CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].source === source && CARDS[id].rarity === tier)]))]));
+/** The treasures of a pool (one find in T.forage.treasureIn). */
+export const TREASURES_OF = Object.fromEntries(['rock', 'tree', 'bush', 'water'].map((source) => [source,
+    CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === source)]));
+
+/** The maps things are shaken on, in order. */
+export const SHAKE_SCENES = Object.keys(F().slots);
+
+/** How many sparkles of a kind a map has at once (0: none): never more than it has of them. */
+export const shakeSlots = (scene, kind) => Math.min(SHAKE_SPOTS[scene]?.[kind]?.length || 0, F().slots[scene]?.[kind] || 0);
+
+/** Every slot of every map: [{ scene, kind, slot }]. */
+export const ALL_SLOTS = SHAKE_SCENES.flatMap((scene) => SHAKE_KINDS.flatMap((kind) =>
+    Array.from({ length: shakeSlots(scene, kind) }, (_, slot) => ({ scene, kind, slot }))));
+
+/** The shared record's name of a slot: 'forest.tree.12'. */
+export const shakeKey = (scene, kind, slot) => `${scene}.${kind}.${slot}`;
+
+/**
+ * The sparkle of a slot at its `gen`: { scene, kind, slot, gen, spot (the thing's index), at: [x, y] }, the
+ * same for everybody; or null for a slot or gen there is not.
+ */
+export function shakeAt(scene, kind, slot, gen) {
+    const n = shakeSlots(scene, kind);
+    if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
+    const mine = SHAKE_SPOTS[scene][kind].map((at, spot) => ({ at, spot })).filter((_, i) => i % n === slot);
+    // two halves of the slot's things, taken by turns: the next sparkle is never where the last one was
+    const half = mine.filter((_, i) => i % 2 === gen % 2);
+    const from = half.length ? half : mine;
+    const pick = from[makeRng(hashSeed('shake', scene, kind, slot, gen)).int(from.length)];
+    return { scene, kind, slot, gen, spot: pick.spot, at: [...pick.at] };
+}
+
+/** The sparkle a slot holds now, from its shared record ({ gen, back }, or nothing if never shaken); null while it regrows. */
+export function shakeStanding(scene, kind, slot, rec, now) {
+    if ((rec?.back ?? 0) > now) return null;
+    return shakeAt(scene, kind, slot, rec?.gen ?? 0);
+}
+
+/** The pool a kind of thing is shaken out of. */
+export const poolOf = (kind) => (kind === 'tree' ? 'tree' : kind === 'bush' ? 'bush' : 'rock');
+
+/**
+ * The tier drawn with `rng` from `odds` (% each; what is left over is nothing: null). `more` (1.1: 10% more)
+ * makes every tier but the commonest that much likelier, taken from nothing.
+ */
+export function rollTier(rng, odds, more = 1) {
+    let roll = rng.next() * 100;
+    for (const tier of [...TIERS].reverse()) {          // the rarest first
+        const pct = (odds[tier] || 0) * (tier === 'junk' ? 1 : more);
+        if (roll < pct) return tier;
+        roll -= pct;
+    }
+    return null;
+}
+
+/**
+ * What falls out of a shake: the card's id and its tier ('treasure' for a treasure), or null for nothing.
+ * Drawn from the shaker's save seed and the slot's record, so it is the same on the page and the server.
+ * `more`: the Golden Acorn's share (1 + foragePct / 100).
+ */
+export function rollShake(seed, key, gen, kind, more = 1) {
+    const source = poolOf(kind);
+    const luck = makeRng(hashSeed(seed, 'shake-treasure', key, gen));
+    if (TREASURES_OF[source].length && luck.next() * F().treasureIn < 1) return { id: luck.pick(TREASURES_OF[source]), tier: 'treasure' };
+    const rng = makeRng(hashSeed(seed, 'shake', key, gen));
+    const tier = rollTier(rng, F().odds, more);
+    if (!tier || !POOLS[source][tier].length) return null;
+    return { id: rng.pick(POOLS[source][tier]), tier };
+}
+
+/** A material fished up at the Lake (rng: the cast's own): one of the water pool, its tier by T.forage.water. */
+export function rollWater(rng) {
+    const tier = rollTier(rng, F().water) || 'junk';
+    return rng.pick(POOLS.water[tier].length ? POOLS.water[tier] : POOLS.water.junk);
+}
+
+/**
+ * What opening Geode number `no` of a save gives: a gem (an Epic), or it breaks into a rock material
+ * of a lower tier. @returns { id, gem: boolean }
+ */
+export function crackGeode(seed, no) {
+    const rng = makeRng(hashSeed(seed, 'geode', no));
+    const g = F().geode;
+    const kinds = ['gem', 'uncommon', 'junk'];
+    const kind = kinds[rng.weighted(kinds.map((k) => g[k]))];
+    if (kind === 'gem') return { id: rng.pick(F().gems), gem: true };
+    return { id: rng.pick(POOLS.rock[kind]), gem: false };
+}
+
+/** Text for a chance in %, as a decimal however small: 0.0001%. */
+export function pctText(pct) {
+    if (pct >= 1) return `${+pct.toFixed(2)}%`;
+    const digits = Math.max(2, Math.ceil(-Math.log10(pct)) + 1);
+    return `${+pct.toFixed(digits)}%`;
+}
+
+/** The order of a tier, for sorting (RARITY's). */
+export const tierOrder = (tier) => RARITY[tier]?.order ?? 0;

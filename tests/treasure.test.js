@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
+import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { treasurePct, boosted } from '../js/game/event.js';
 import { newSave, validate } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -13,7 +14,7 @@ import { memoryDb } from '../server/memory-db.js';
 const NOW = 1_800_000_000_000;
 
 test('a treasure held gives its bonus for good; more of the same add nothing', () => {
-    assert.deepEqual(Object.keys(T.fishing.treasureBonus).sort(), [...TREASURE_IDS].sort(), 'each treasure gives something');
+    assert.deepEqual(Object.keys(T.fishing.treasureBonus).sort(), CARD_IDS.filter((id) => CARDS[id].kind === 'treasure').sort(), 'each treasure gives something');
     const s = newSave(3, NOW);
     assert.deepEqual(['coinPct', 'xpPct', 'rarePct'].map((k) => treasurePct(s, k)), [0, 0, 0]);
     s.cards['sunken_crown#1'] = { id: 'sunken_crown', n: 1, q: {}, xp: 0 };

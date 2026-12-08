@@ -4,6 +4,7 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
+import { rollWater } from './forage.js';
 
 const F = () => T.fishing;
 const byRarity = (kind, element = null) => {
@@ -14,11 +15,11 @@ const byRarity = (kind, element = null) => {
 const FISH = byRarity('fish');
 const WATER_CREATURES = byRarity('creature', 'water');
 /** The water's own material (Driftwood). */
-export const WATER_MATERIAL = CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && CARDS[id].element === 'water');
+export const WATER_MATERIAL = CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild && CARDS[id].element === 'water');
 /** Every fish there is, the commonest first. */
 export const FISH_IDS = Object.keys(F().fish).flatMap((r) => FISH[r] || []);
-/** The treasures a cast can fish up (one cast in T.fishing.treasureIn). */
-export const TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === 'treasure');
+/** The treasures a cast can fish up (one cast in T.fishing.treasureIn): the water's. */
+export const TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water');
 
 // ------------------------------------------------------------------ mastery
 /** XP from level L to L + 1. */
@@ -168,7 +169,7 @@ export function rollCatch(seed, no, level = 1, auto = false, more = 1) {
         const rarity = tiers[rng.weighted(tiers.map(([, n]) => n))][0];
         return { kind: 'card', id: rng.pick(WATER_CREATURES[rarity]), rarity };
     }
-    if (kind === 'junk') return { kind: 'card', id: WATER_MATERIAL, rarity: 'junk' };
+    if (kind === 'junk') return { kind: 'card', id: rollWater(rng), rarity: 'junk' };          // (a material of the water's pool: js/game/forage.js)
     if (kind === 'charm') return { kind: 'card', id: T.upgrade.charm, rarity: 'junk' };
     const packs = packsAt(level);
     return { kind: 'pack', pack: packs[rng.weighted(packs.map(([, n]) => n))][0], rarity: 'junk' };

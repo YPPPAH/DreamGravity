@@ -175,6 +175,11 @@ export const T = {
             sunken_crown: { coinPct: 10 },
             tide_pearl: { rarePct: 10 },
             drowned_idol: { xpPct: 10 },
+            // (the treasures shaken out of the world: js/game/forage.js)
+            meteorite_fragment: { dmgPct: 10 },          // more damage in every fight
+            ancient_coin: { sellPct: 10 },               // more coins for fish sold
+            golden_acorn: { foragePct: 10 },             // rarer things shaken out (x1.1 the chance of all but the commonest)
+            moonbloom: { healPct: 2 },                   // every creature heals this % of its health each turn
         },
         hits: 3,
         zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
@@ -250,6 +255,27 @@ export const T = {
     },
     // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
     letters: { keep: 30 },
+    // Foraging (js/game/forage.js): trees, bushes and stones in the world sparkle, and whoever shakes one
+    // first gets what falls out; `respawnMs` later the sparkle is back on another of that map's kind (shared
+    // by every player, like the winter gifts). `slots`: how many of each kind sparkle on a map at once.
+    // `odds`: in how many shakes of a hundred each tier falls out (junk: the commonest, the Material tier);
+    // the rest give nothing. A treasure is one shake in `treasureIn`, before anything else, as at the Lake.
+    // `water`: the tiers of the material fished up at the Lake (its pool's `junk` catch).
+    // `geode`: what opening a Geode gives, in how many of a hundred: a gem, or it breaks into a rock material.
+    forage: {
+        respawnMs: 30 * 60 * 1000,
+        slots: {
+            forest: { tree: 30, bush: 30, rock: 30 },
+            lake: { tree: 3, bush: 2, rock: 2 },
+            outpost: { tree: 2, bush: 2 },
+            plaza: { tree: 3 },
+        },
+        odds: { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 },
+        treasureIn: 1000000,
+        water: { junk: 90, uncommon: 9, rare: 0.8, epic: 0.2 },
+        geode: { gem: 35, uncommon: 35, junk: 30 },
+        gems: ['ruby', 'sapphire', 'emerald', 'amethyst'],
+    },
     // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
     // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
     // in how many doors of a hundred each pack is. The calendar shows these chances.

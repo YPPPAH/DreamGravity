@@ -36,12 +36,16 @@ const equipment = (id, name, element, base, rarity = 'common') =>
 // `short` is the two-word label printed on the small card; the full text is written by js/game/describe.js
 const blessing = (id, name, element, power, valueW, short, grant, rarity = 'common') =>
     ({ id, kind: 'blessing', name, element, rarity, ...ranged({ power }), valueW, short, grant });
-// a crafting material has no stats, no level and no place in the squad
-const material = (id, name, element, rarity = 'junk') => ({ id, kind: 'material', name, element, rarity, ...ranged({}) });
+// a crafting material has no stats, no level and no place in the squad. `source`: where it is found
+// ('rock', 'tree', 'bush': shaken out in the world, js/game/forage.js; 'water': fished up at the Lake);
+// one with a source and `wild` comes from there only, never from a pack or a Forest fight.
+const material = (id, name, element, rarity = 'junk', source = null) => ({ id, kind: 'material', name, element, rarity, ...(source ? { source } : {}), ...ranged({}) });
+const wild = (source, element, rarity) => (id, name) => ({ ...material(id, name, element, rarity, source), wild: true });
 // a fish from the Lake: no stats; `price` is what it sells for (coins)
 const fish = (id, name, rarity, price) => ({ id, kind: 'fish', name, element: 'water', rarity, price, ...ranged({}) });
-// a treasure fished up from the Lake (one cast in a million): no stats; `price` is what it is worth (coins)
-const treasure = (id, name, price) => ({ id, kind: 'treasure', name, element: 'water', rarity: 'treasure', price, ...ranged({}) });
+// a treasure (one find in a million): fished up at the Lake (source 'water'), or shaken out of a rock, a tree
+// or a bush. No stats; `price` is what it is worth (coins)
+const treasure = (id, name, price, source = 'water') => ({ id, kind: 'treasure', name, element: 'water', rarity: 'treasure', price, source, ...ranged({}) });
 // a card of an event: what it is, with the event it came from
 const edition = (card, name) => ({ ...card, edition: name });
 
@@ -222,7 +226,7 @@ const LIST = [
         { name: 'Frost', triggers: [{ on: 'attack', effects: [{ op: 'status', to: 'target', id: 'weaken', turns: 1, power: '$' }] }] }, 'uncommon'),
     blessing('rain_blessing', 'Rain Blessing', 'water', 8, 3, 'Rain',
         { name: 'Rain', triggers: [{ on: 'kill', effects: [{ op: 'heal', to: 'allAllies', pctMax: '$' }] }] }, 'uncommon'),
-    material('driftwood', 'Driftwood', 'water'),
+    material('driftwood', 'Driftwood', 'water', 'junk', 'water'),
 
     // ---------------------------------------------------------------- earth: shields and staying power
     creature('wild_boar', 'Wild Boar', 'earth', 20, 92,
@@ -308,7 +312,7 @@ const LIST = [
         { name: 'Quake', triggers: [{ on: 'death', effects: [{ op: 'damage', to: 'allEnemies', pct: '$' }] }] }, 'uncommon'),
     blessing('bastion_blessing', 'Bastion Blessing', 'earth', 20, 1.25, 'Bastion',
         { name: 'Bastion', triggers: [{ on: 'kill', effects: [{ op: 'shield', to: 'self', pctMax: '$' }] }] }, 'uncommon'),
-    material('pebble', 'Pebble', 'earth'),
+    material('pebble', 'Pebble', 'earth', 'junk', 'rock'),
 
     // ---------------------------------------------------------------- air: speed and support
     creature('gale_hawk', 'Gale Hawk', 'air', 26, 69,
@@ -392,7 +396,7 @@ const LIST = [
         { name: 'Storm', triggers: [{ on: 'attack', effects: [{ op: 'damage', to: 'randomEnemy', pct: '$' }] }] }, 'uncommon'),
     blessing('squall_blessing', 'Squall Blessing', 'air', 20, 1.25, 'Squall',
         { name: 'Squall', triggers: [{ on: 'damaged', effects: [{ op: 'status', to: 'attacker', id: 'weaken', turns: 1, power: '$' }] }] }, 'uncommon'),
-    material('feather', 'Feather', 'air'),
+    material('feather', 'Feather', 'air', 'junk', 'tree'),
 
     // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
     // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
@@ -435,6 +439,82 @@ const LIST = [
     treasure('sunken_crown', 'Sunken Crown', 50000),
     treasure('tide_pearl', 'Tide Pearl', 50000),
     treasure('drowned_idol', 'Drowned Idol', 50000),
+
+    // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
+    // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
+    // then tier (junk is the common Material tier). Pebble, Feather and Driftwood (above) are of these pools too.
+    wild('rock', 'earth', 'junk')('cobblestone', 'Cobblestone'),
+    wild('rock', 'earth', 'junk')('gravel', 'Gravel'),
+    wild('rock', 'earth', 'junk')('sand', 'Sand'),
+    wild('rock', 'water', 'junk')('clay', 'Clay'),
+    wild('rock', 'fire', 'uncommon')('flint', 'Flint'),
+    wild('rock', 'fire', 'uncommon')('coal', 'Coal'),
+    wild('rock', 'earth', 'uncommon')('copper_ore', 'Copper Ore'),
+    wild('rock', 'earth', 'uncommon')('iron_ore', 'Iron Ore'),
+    wild('rock', 'earth', 'uncommon')('tin_ore', 'Tin Ore'),
+    wild('rock', 'water', 'uncommon')('salt_crystals', 'Salt Crystals'),
+    wild('rock', 'air', 'uncommon')('lichen', 'Lichen'),
+    wild('rock', 'earth', 'rare')('gold_nugget', 'Gold Nugget'),
+    wild('rock', 'air', 'rare')('quartz', 'Quartz'),
+    wild('rock', 'fire', 'rare')('obsidian_shard', 'Obsidian Shard'),
+    wild('rock', 'earth', 'rare')('fossil', 'Fossil'),
+    wild('rock', 'earth', 'rare')('geode', 'Geode'),
+    wild('rock', 'fire', 'epic')('ruby', 'Ruby'),
+    wild('rock', 'water', 'epic')('sapphire', 'Sapphire'),
+    wild('rock', 'earth', 'epic')('emerald', 'Emerald'),
+    wild('rock', 'air', 'epic')('amethyst', 'Amethyst'),
+    wild('rock', 'any', 'epic')('rune_stone', 'Rune Stone'),
+    wild('tree', 'earth', 'junk')('wood_log', 'Log'),
+    wild('tree', 'fire', 'junk')('sticks', 'Sticks'),
+    wild('tree', 'air', 'junk')('leaves', 'Leaves'),
+    wild('tree', 'earth', 'junk')('bark', 'Bark'),
+    wild('tree', 'earth', 'junk')('sapling', 'Sapling'),
+    wild('tree', 'water', 'uncommon')('wild_apple', 'Wild Apple'),
+    wild('tree', 'earth', 'uncommon')('acorn', 'Acorn'),
+    wild('tree', 'fire', 'uncommon')('pine_cone', 'Pine Cone'),
+    wild('tree', 'fire', 'uncommon')('resin', 'Resin'),
+    wild('tree', 'earth', 'uncommon')('vine', 'Vine'),
+    wild('tree', 'water', 'uncommon')('mushroom', 'Mushroom'),
+    wild('tree', 'fire', 'rare')('honeycomb', 'Honeycomb'),
+    wild('tree', 'air', 'rare')('bird_egg', 'Bird Egg'),
+    wild('tree', 'earth', 'rare')('hardwood', 'Hardwood'),
+    wild('tree', 'fire', 'rare')('amber', 'Amber'),
+    wild('tree', 'air', 'rare')('silk', 'Silk'),
+    wild('tree', 'earth', 'epic')('heartwood', 'Heartwood'),
+    wild('tree', 'any', 'epic')('dryad_seed', 'Dryad Seed'),
+    wild('tree', 'earth', 'epic')('petrified_wood', 'Petrified Wood'),
+    wild('bush', 'air', 'junk')('plant_fiber', 'Plant Fiber'),
+    wild('bush', 'air', 'junk')('seeds', 'Seeds'),
+    wild('bush', 'water', 'junk')('herbs', 'Herbs'),
+    wild('bush', 'air', 'junk')('grass_tuft', 'Grass Tuft'),
+    wild('bush', 'fire', 'junk')('thistle', 'Thistle'),
+    wild('bush', 'water', 'uncommon')('wild_berries', 'Wild Berries'),
+    wild('bush', 'fire', 'uncommon')('dye_flowers', 'Dye Flowers'),
+    wild('bush', 'water', 'uncommon')('mint', 'Mint'),
+    wild('bush', 'earth', 'uncommon')('wild_onion', 'Wild Onion'),
+    wild('bush', 'fire', 'uncommon')('thorns', 'Thorns'),
+    wild('bush', 'air', 'uncommon')('cotton', 'Cotton'),
+    wild('bush', 'water', 'rare')('moonleaf', 'Moonleaf'),
+    wild('bush', 'air', 'rare')('rare_petals', 'Rare Petals'),
+    wild('bush', 'fire', 'rare')('nectar', 'Nectar'),
+    wild('bush', 'fire', 'rare')('nightshade', 'Nightshade'),
+    wild('bush', 'earth', 'epic')('ancient_seed', 'Ancient Seed'),
+    wild('bush', 'air', 'epic')('fairy_dust', 'Fairy Dust'),
+    wild('water', 'water', 'junk')('seaweed', 'Seaweed'),
+    wild('water', 'air', 'junk')('reed', 'Reed'),
+    wild('water', 'earth', 'junk')('snail_shell', 'Snail Shell'),
+    wild('water', 'earth', 'junk')('river_mud', 'River Mud'),
+    wild('water', 'air', 'uncommon')('sea_glass', 'Sea Glass'),
+    wild('water', 'fire', 'uncommon')('fish_bone', 'Fish Bone'),
+    wild('water', 'water', 'uncommon')('river_clam', 'River Clam'),
+    wild('water', 'fire', 'rare')('coral', 'Coral'),
+    wild('water', 'earth', 'rare')('ammonite', 'Ammonite'),
+    wild('water', 'water', 'epic')('mermaid_scale', 'Mermaid Scale'),
+    // treasures shaken out of the world (one shake in a million, as at the Lake)
+    treasure('meteorite_fragment', 'Meteorite Shard', 50000, 'rock'),
+    treasure('ancient_coin', 'Ancient Coin', 50000, 'rock'),
+    treasure('golden_acorn', 'Golden Acorn', 50000, 'tree'),
+    treasure('moonbloom', 'Moonbloom', 50000, 'bush'),
 
     // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
     // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
