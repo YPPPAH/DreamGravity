@@ -29,8 +29,11 @@ const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args.splice(i, 2)[1]; };
 const rounds = Number(flag('--rounds', 3));
 const model = flag('--model', 'claude-opus-5-5');
-if (args.length !== 1 || !(rounds >= 1 && rounds <= 6)) {
-    console.error('usage: node tools/art/draft.mjs <briefs.json> [--rounds 1..6] [--model id]');
+const size = flag('--size', '48x36');          // a bigger picture (a trial: 128x96): drawn whole, without scenes.py
+const [W, H] = size.split('x').map(Number);
+const big = size !== '48x36';
+if (args.length !== 1 || !(rounds >= 1 && rounds <= 6) || !(W >= 16 && W <= 256 && H >= 12 && H <= 192 && W * 3 === H * 4)) {
+    console.error('usage: node tools/art/draft.mjs <briefs.json> [--rounds 1..6] [--model id] [--size WxH, 4:3]');
     process.exit(2);
 }
 if (!process.env.DG_AI_MODULES) {
@@ -76,7 +79,7 @@ const GOOD = {
     blessing: `- It shows a glowing emblem inside a ring of light, the way the examples' blessings do: call _aura(...) for the light, then draw one simple emblem in the middle that says what the blessing does.
 - The emblem is bold and simple: a tenth to a fifth of the picture's pixels, readable as a shape before any detail.`,
 };
-const rules = (brief) => `You draw the card pictures of DreamGravity, a collectible card game in pixel art. A picture is 48x36 pixels and is written as a Python function, not painted: the function builds a backdrop from scenes.py, draws the ${subject(brief)} as a Sprite on it and returns the picture. You are given the three library files and, as the standard to reach, ${kindOf(brief) === 'creature' ? 'the finished creatures of one element' : kindOf(brief) === 'treasure' ? 'the finished treasures' : 'the finished equipment, blessings and materials'}.
+const rules = (brief) => (big ? bigRules(brief) : '') + `You draw the card pictures of DreamGravity, a collectible card game in pixel art. A picture is 48x36 pixels and is written as a Python function, not painted: the function builds a backdrop from scenes.py, draws the ${subject(brief)} as a Sprite on it and returns the picture. You are given the three library files and, as the standard to reach, ${kindOf(brief) === 'creature' ? 'the finished creatures of one element' : kindOf(brief) === 'treasure' ? 'the finished treasures' : 'the finished equipment, blessings and materials'}.
 
 What makes a picture good here:
 ${GOOD[fantasy(brief) ? 'fantasy' : kindOf(brief) === 'creature' ? 'real' : kindOf(brief)]}
@@ -90,6 +93,19 @@ How to write it:
 - Coordinates are easy to get wrong blind. You will be shown what your code drew and asked to improve it, so look at the render honestly: say in a sentence or two what reads badly, then fix that.
 
 Answer with the complete function in one \`\`\`python block each time, after at most a few sentences. The last python block in your answer is the one that is run.`;
+
+// A bigger picture: the same game and standard, but the backdrop is drawn by hand, as scenes.py only fits 48x36.
+const bigRules = (brief) => `IMPORTANT, this picture is a trial of a bigger size: it is ${W}x${H} pixels, not 48x36. Everything below
+that says 48x36 means ${W}x${H} here. scenes.py's backdrops (and its helpers that draw into a whole picture)
+are made for 48x36 and must NOT be used: draw the backdrop yourself on Img(${W}, ${H}) (rect, put, blend and the
+other px.py tools) and the ${subject(brief)} with Sprite(${W}, ${H}, ox, oy, 1). Treat the examples as the style
+to reach, at more detail: at this size there is room for real light and shade, texture and a deeper scene,
+but it stays pixel art: hard pixels, no gradients by noise, a 1-pixel dark outline (OUT) round the
+${subject(brief)}, each material a base, a light and a shade (two or three more tones on a big smooth
+surface), a quiet darker backdrop with the light falling on the ${subject(brief)}. Mind the time: no per-pixel
+loops over more than the whole picture a few times.
+
+`;
 
 const run = (cmd, argv) => new Promise((done) => {
     execFile(cmd, argv, { timeout: 60000, maxBuffer: 1 << 20 }, (err, stdout, stderr) => done({ ok: !err, out: String(stdout).trim(), err: String(stderr).trim() || (err ? String(err.message) : '') }));
@@ -145,7 +161,7 @@ async function draft(brief) {
             console.log(`${brief.id} round ${round}: no code in the answer`);
         } else {
             await writeFile(`${base}.py`, blocks[blocks.length - 1][1]);
-            const drawn = await run('python3', [join(HERE, 'draft.py'), brief.element, brief.id, `${base}.py`, base, frameOf(brief), kindOf(brief)]);
+            const drawn = await run('python3', [join(HERE, 'draft.py'), brief.element, brief.id, `${base}.py`, base, frameOf(brief), kindOf(brief), ...(big ? [size] : [])]);
             if (drawn.ok) {
                 best = round;
                 console.log(`${brief.id} round ${round}: drawn, ${drawn.out}`);
@@ -153,7 +169,7 @@ async function draft(brief) {
                 feedback = [
                     await image(`${base}.png`),
                     await image(`${base}-card.png`),
-                    { type: 'text', text: `That is what your code drew: the picture 8 times its size, then as it sits on a card. ${drawn.out}. Look at it as a player would at card size. Is it at once ${kindOf(brief) === 'material' ? 'recognisable as' : 'a'} ${brief.name}? What reads badly: the outline, the proportions, the ${kindOf(brief) === 'creature' ? 'pose' : 'shape'}, the colours against the backdrop, stray pixels? Name it briefly, then send the complete improved function.` },
+                    { type: 'text', text: `That is what your code drew: ${big ? 'the picture 4 times its size, then 2 times (about as big as on a card)' : 'the picture 8 times its size, then as it sits on a card'}. ${drawn.out}. Look at it as a player would at card size. Is it at once ${kindOf(brief) === 'material' ? 'recognisable as' : 'a'} ${brief.name}? What reads badly: the outline, the proportions, the ${kindOf(brief) === 'creature' ? 'pose' : 'shape'}, the colours against the backdrop, stray pixels? Name it briefly, then send the complete improved function.` },
                 ];
             } else {
                 const why = drawn.err.split('\n').slice(-12).join('\n');

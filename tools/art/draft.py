@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Draws a draft card picture that tools/art/draft.mjs was given by the Claude API.
 
-    python3 tools/art/draft.py <element> <id> <file.py> <out name> [rarity] [kind]
+    python3 tools/art/draft.py <element> <id> <file.py> <out name> [rarity] [kind] [WxH]
+
+WxH: a bigger picture than the cards' 48x36 (a trial of bigger card pictures, e.g. 128x96). It is drawn
+whole by the function, with no backdrop from scenes.py, and written 4 times its size (and 2 times as
+<out name>-card.png); no frame and no count of the subject's pixels.
 
 `file.py` holds one function, `def <id>():`, written the way the functions in creatures_<element>.py
 are (or, for a kind of equipment or blessing, the ones in items.py), and it is run with that file's
@@ -57,6 +61,7 @@ def main():
     element, cid, path, out = sys.argv[1:5]
     rarity = sys.argv[5] if len(sys.argv) > 5 else 'common'
     kind = sys.argv[6] if len(sys.argv) > 6 else 'creature'
+    size = tuple(int(v) for v in sys.argv[7].split('x')) if len(sys.argv) > 7 else (48, 36)
     if element not in ('fire', 'water', 'earth', 'air'):
         sys.exit(f'no such element: {element}')
     with open(path, encoding='utf-8') as f:
@@ -67,6 +72,14 @@ def main():
     names = dict(vars(importlib.import_module(f'creatures_{element}' if kind == 'creature' else 'treasures' if kind == 'treasure' else 'items')))
     names['math'] = math
     exec(compile(code, os.path.basename(path), 'exec'), names)     # noqa: S102 (read by refuse() above)
+    if size != (48, 36):
+        img = names[cid]()
+        if (getattr(img, 'w', 0), getattr(img, 'h', 0)) != size or not img.opaque():
+            sys.exit(f'the picture must be exactly {size[0]}x{size[1]} and fully opaque (it is {getattr(img, "w", "?")}x{getattr(img, "h", "?")})')
+        img.save(out + '.png', 4)
+        img.save(out + '-card.png', 2)
+        print(f'a {size[0]}x{size[1]} picture')
+        return
     img, _sil, subject = build.draw(cid, names[cid])
     own = sum(1 for row in subject for on in row if on)
     img.save(out + '.png', 8)
