@@ -7,7 +7,7 @@
 .worldbox { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; isolation: isolate; }      /* (its layers stay under what the stage puts over it: the chat, the tutorial) */
 .worldview {
     position: relative; overflow: hidden; cursor: default; user-select: none; -webkit-user-select: none;
-    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    touch-action: none; -webkit-tap-highlight-color: transparent;           /* (a finger dragged on the land walks the hero: js/ui/world.js) */
     background: #16301f url('../assets/world/canopy.png'); background-size: calc(32px * var(--k, 3)); image-rendering: pixelated;
 }
 .world {

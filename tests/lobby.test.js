@@ -257,7 +257,7 @@ test('a moment shows over a head for the others, and only what is on the list', 
     const ben = player(clock, net, 'Ben');
     ana.lobby.join(); ben.lobby.join();
     clock.pass(4000);
-    assert.deepEqual(MOMENTS, ['pack', 'boss', 'perfect', 'fish', 'treasure']);
+    assert.deepEqual(MOMENTS, ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake']);
     ben.lobby.say('pack');
     ben.lobby.say('boss');                  // too soon after the first: dropped
     ben.lobby.say('<script>');
@@ -266,11 +266,12 @@ test('a moment shows over a head for the others, and only what is on the list', 
     clock.pass(2000);
     ben.lobby.say('fish');                  // a catch at the Lake
     clock.pass(2000);
-    ben.lobby.say('treasure');
-    assert.deepEqual(ana.seen.moments, [[ben.key, 'pack'], [ben.key, 'perfect'], [ben.key, 'fish'], [ben.key, 'treasure']]);
+    ben.lobby.say('shake');                 // shaking a tree
+    ben.lobby.say('treasure');              // what it gave: told at once, however soon
+    assert.deepEqual(ana.seen.moments, [[ben.key, 'pack'], [ben.key, 'perfect'], [ben.key, 'fish'], [ben.key, 'shake'], [ben.key, 'treasure']]);
     net.forge('did', { k: 'zzzz9999', w: 'pack' });
     net.forge('did', { k: ben.key, w: 'explode' });
-    assert.equal(ana.seen.moments.length, 4, 'not from somebody who is not here, and nothing off the list');
+    assert.equal(ana.seen.moments.length, 5, 'not from somebody who is not here, and nothing off the list');
 });
 
 test('a player who is away shows as AFK to everybody, until they move or come back', () => {

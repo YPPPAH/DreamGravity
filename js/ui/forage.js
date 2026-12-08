@@ -85,6 +85,7 @@ export function createForage({ ui, world, lobby }) {
         shaking = true;
         try {
             world().wiggle?.(s.kind, s.at[0], s.at[1]);
+            lobby.say?.('shake');                                     // a leaf over this player's head, for the others
             let r;
             try {
                 [r] = await store.request([{ type: 'shake', scene: here, kind: s.kind, slot: s.slot, gen: s.gen }]);

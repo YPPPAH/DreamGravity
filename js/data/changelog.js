@@ -13,6 +13,7 @@ export const CHANGELOG = [
             'A Geode: open it for a gem, or it breaks into a lesser stone.',
             'Six treasures of the land: more damage, more health, more coins, more for fish, rarer finds, a heal each turn.',
             'The Plaza\'s side walls are gone: walk round the houses. The Forest has bushes and stones by its paths.',
+            'Press and drag on the ground to walk toward your finger. Others see a leaf over you as you shake.',
         ],
     },
     {

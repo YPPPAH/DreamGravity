@@ -27,7 +27,8 @@ browser, its database in the browser's storage).
 
 The game opens on a small world seen a little from above. Tap a place (or walk there with the arrow
 keys or WASD and press Enter) and the character walks to it and its menu opens. Tap the place a
-second time and the character runs. A tap on the ground just walks there. The menu's Back button,
+second time and the character runs. A tap on the ground just walks there; press and drag (a finger or
+the mouse) and the character walks toward it for as long as it is held. The menu's Back button,
 Escape and the browser's own Back all return to the world.
 
 A new player (level 3 or under) gets a short tutorial: a box at the bottom of the Outpost and an

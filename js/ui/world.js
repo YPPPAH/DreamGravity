@@ -28,7 +28,7 @@ const SAY_MS = 6000;                    // and a chat line
 const ACT_MS = TEST ? 60 : 520;         // a fight on the map: how long each move shows
 const END_MS = TEST ? 200 : 1300;       // ... and how long its end stays before it clears
 const BUBBLE_MS = TEST ? 5000 : 3600;   // how long a loot bubble stays (the walk-through looks at it)
-const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown' };       // what happened -> the icon shown for it
+const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown', shake: 'type-plant' };       // what happened -> the icon shown for it
 // Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
 // down so the names do not cover each other. A crowd at the cave is a group, not a pile, and nobody
 // stands inside the hero, who is always exactly on the spot.
@@ -110,6 +110,8 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     let near = null;                     // the place the hero is standing at
     let openPlace = null;
     const held = new Set();              // movement keys held down
+    let drag = null;                     // a press held and dragged on the ground: the hero walks toward it ({ id, x0, y0, cx, cy, on })
+    let draggedAt = -1e9;                // when a drag ended (the click that ends it is not a tap)
     const actors = [];
 
     // ------------------------------------------------------------ places, scenery, labels
@@ -124,6 +126,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (e.detail === 0) { visit(id); return; }             // pressed with the keyboard
+            if (justDragged()) return;
             // A button is a box, but a picture is not: a tap on the empty corner of a place's box
             // belongs to whatever is really drawn there, or to the ground.
             const [x, y] = pointOf(e);
@@ -271,11 +274,13 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     /** Moves an actor for `dt` seconds. @returns whether it is still on its way */
     function step(a, dt, t) {
         let moved = false;
-        if (a === hero && held.size && active) {
-            // walking with the keys: slide along whatever is in the way
+        const pull = a === hero && active && !held.size ? steer() : null;
+        if (a === hero && (held.size || pull) && active) {
+            // walking with the keys, or toward a held press: slide along whatever is in the way
             let dx = 0;
             let dy = 0;
             for (const key of held) { dx += KEYS[key][0]; dy += KEYS[key][1]; }
+            if (pull) [dx, dy] = pull;
             if (dx || dy) {
                 const len = Math.hypot(dx, dy);
                 const nx = a.x + dx / len * SPEED * dt;
@@ -389,7 +394,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         crowd.title = `${others.size + 1} players are here right now`;
     }
 
-    /** Shows a picture over a player's head for a moment: they opened a pack, beat a boss, found a perfect card, caught something at the Lake. */
+    /** Shows a picture over a player's head for a moment: they opened a pack, beat a boss, found a perfect card, caught something at the Lake, shook a tree. */
     function showMoment(key, what) {
         const a = others.get(key)?.actor;
         if (!a || !MOMENTS[what]) return;
@@ -463,7 +468,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
             keyed = false;
             if (!hero.path.length) tell(Math.round(hero.x), Math.round(hero.y));
         }
-        if (busy || keyed || (held.size && active)) raf = requestAnimationFrame(loop);
+        if (busy || keyed || ((held.size || drag?.on) && active)) raf = requestAnimationFrame(loop);
     }
     function wake() {
         if (raf) return;
@@ -587,7 +592,45 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         tapMark.classList.add('is-on');
         walkTo(target);
     }
+    // pressed and dragged on the ground: the hero walks toward the press for as long as it is held (the
+    // camera follows, so holding near an edge keeps walking that way); a short press is a tap, as before
+    const DRAG_PX = 10;
+    function justDragged() { return performance.now() - draggedAt < 400; }
+    function steer() {
+        if (!drag?.on || rooted) return null;
+        const [x, y] = pointOf({ clientX: drag.cx, clientY: drag.cy });
+        const dx = x - hero.x;
+        const dy = y - (hero.y - fh / 2);
+        return Math.hypot(dx, dy) < 4 ? null : [dx, dy];
+    }
+    view.addEventListener('pointerdown', (e) => {
+        if (!active || rooted || e.button !== 0 || e.target.closest('button:not(.place), .loot-bubble')) return;    // (a drag may start on a place's picture)
+        drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, on: false };
+    });
+    view.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        drag.cx = e.clientX;
+        drag.cy = e.clientY;
+        if (!drag.on && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) >= DRAG_PX) {
+            drag.on = true;
+            view.setPointerCapture?.(e.pointerId);
+            view.classList.add('is-steering');
+            hero.path = [];
+            hero.onArrive = null;
+            setGoal(null);
+            wake();
+        }
+    });
+    const letGo = (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (drag.on) draggedAt = performance.now();
+        drag = null;
+        view.classList.remove('is-steering');
+    };
+    view.addEventListener('pointerup', letGo);
+    view.addEventListener('pointercancel', letGo);
     view.addEventListener('click', (e) => {
+        if (justDragged()) return;
         if (!active || rooted || e.target.closest('button')) return;
         const [x, y] = pointOf(e);
         const who = playerAtPoint(x, y);
@@ -633,7 +676,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         }
     }, { signal: off.signal });
     document.addEventListener('keyup', (e) => { held.delete(e.key); }, { signal: off.signal });
-    window.addEventListener('blur', () => held.clear(), { signal: off.signal });
+    window.addEventListener('blur', () => { held.clear(); drag = null; view.classList.remove('is-steering'); }, { signal: off.signal });
 
     /** The other player drawn under a point of the world (their body, not their name), or null. */
     function playerAtPoint(x, y) {
