@@ -87,7 +87,7 @@ test('the Library: a room with the two indexes, the wiki and the crystal ball, a
     const grid = makeGrid(L);
     assert.deepEqual([grid.cols * L.cell, grid.rows * L.cell], L.size);
     assert.equal(grid.openAt(...L.spawn), true, 'the character starts on open floor');
-    assert.deepEqual(Object.keys(L.places).sort(), ['book', 'door', 'forgebook', 'orb', 'wiki']);
+    assert.deepEqual(Object.keys(L.places).sort(), ['book', 'door', 'forgebook', 'matbook', 'orb', 'wiki']);
     const [x0, y0, x1, y1] = L.core;
     const spots = [];
     for (const [id, p] of Object.entries(L.places)) {

@@ -275,7 +275,9 @@ test('stats grow 8% of the roll per level, and the value is the roll and the rar
     assert.ok(coinsOf(fox11) > coinsOf(fox), 'a higher level is worth more coins');
     const gold = { ...fox, m: 'gold' }, rainbow = { ...fox, m: 'rainbow' };
     assert.ok(coinsOf(rainbow) > coinsOf(gold) && coinsOf(gold) > coinsOf(fox) * 2, 'a mutation is worth more than its stats alone');
-    assert.equal(coinsOf({ id: 'candy_cane', n: 1, xp: 0, q: {} }), T.market.material, 'a material is worth a set sum');
+    assert.equal(coinsOf({ id: 'candy_cane', n: 1, xp: 0, q: {} }), 20, 'a material is worth a set sum');
+    // by its tier: 20, 100, 200, 1,000; a treasure one coin for each chance in a million
+    assert.deepEqual(['gravel', 'copper_ore', 'gold_nugget', 'ruby', 'golden_apple', 'tide_pearl'].map((id) => coinsOf({ id, n: 1, xp: 0, q: {} })), [20, 100, 200, 1000, 1000000, 1000000]);
     // a rarer card is worth about half of what getting one from a pack costs: the pack's price per card over its odds
     const perCard = (r) => Math.min(...Object.values(T.packs).filter((p) => p.price && p.odds[r]).map((p) => p.price / 3 / (p.odds[r] / 100)));
     for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior']) {

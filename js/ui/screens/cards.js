@@ -51,9 +51,9 @@ const betterCopy = (a, b) => valueOf(a) - valueOf(b) || qualityOf(a) - qualityOf
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 // an event's creatures come from its shop and the Forge, never golden or rainbow: the plain tab only
 const VARIABLE = CREATURES.filter((id) => CARDS[id].rarity !== 'event');
-// (fish and treasures have the Lake's own log; materials found in the world, the Index's Materials tab)
+// (fish and treasures have the Lake's own log; materials found in the world, the Library's Materials book)
 const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source);
-/** The Index's Materials tab: by where they are found, then by tier, and the treasures found there. */
+/** The Library's Materials book: by where they are found, then by tier, and the treasures found there. */
 const SOURCES = [['rock', 'Stones'], ['tree', 'Trees'], ['bush', 'Bushes'], ['water', 'Lake']];
 const sourceIds = (src) => [...TIERS.flatMap((t) => POOLS[src][t]), ...TREASURES_OF[src]];
 export const MATERIAL_IDS = SOURCES.flatMap(([src]) => sourceIds(src));
@@ -65,7 +65,7 @@ export function chips(options, current, pick) {
         h('button', { type: 'button', class: `chip ${id === current ? 'is-on' : ''}`, 'aria-pressed': String(id === current), onClick: () => pick(id) }, label)));
 }
 
-const bookView = { m: '', src: 'rock' };     // which cards the index shows: plain ones (''), a variation, or materials ('mat') of a source
+const bookView = { m: '', src: 'rock' };     // which cards the index shows: plain ones ('') or a variation; the Materials book: a source
 
 /**
  * The Library's index: every creature there is, found or not. The tabs show the same creatures as
@@ -73,15 +73,20 @@ const bookView = { m: '', src: 'rock' };     // which cards the index shows: pla
  */
 export function bookScreen(ui) {
     const s = ui.store.save;
-    const list = (m) => (m === 'mat' ? MATERIAL_IDS : m ? VARIABLE : CREATURES);
-    const got = (m) => list(m).filter((id) => (m && m !== 'mat' ? s.index[id]?.[m] : s.index[id])).length;
-    const tabs = [['', 'Normal'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name]), ['mat', 'Materials']];
+    const list = (m) => (m ? VARIABLE : CREATURES);
+    const got = (m) => list(m).filter((id) => (m ? s.index[id]?.[m] : s.index[id])).length;
+    const tabs = [['', 'Normal'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name])];
     return { el: h('section', { class: 'screen cards' },
         h('div', { class: 'chips index-kinds' }, tabs.map(([id, name]) => h('button', {
             type: 'button', class: `chip chip--kind ${id === bookView.m ? 'is-on' : ''}`.trim(), 'aria-pressed': String(id === bookView.m), data: { mutation: id || 'none' },
             onClick: () => { bookView.m = id; ui.refresh(); },
         }, name, h('span', { class: 'chip-n' }, `${got(id)}/${list(id).length}`)))),
-        bookView.m === 'mat' ? materialIndex(ui) : index(ui, list(bookView.m), { mutation: bookView.m || null })) };
+        index(ui, list(bookView.m), { mutation: bookView.m || null })) };
+}
+
+/** The Library's Materials book (the green book on the reading table): every material found in the world. */
+export function materialBookScreen(ui) {
+    return { el: h('section', { class: 'screen cards' }, materialIndex(ui)) };
 }
 
 /** Every material found in the world, for one source at a time: a row for each tier, and the treasures. */

@@ -44,9 +44,9 @@ export const T = {
     // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
     // golden or rainbow card, times `rarityTimes` for its rarity (so a card is worth about half of what
     // getting one from a pack costs: a Superior is ten times as hard to get as an Uncommon), in steps of
-    // `step`. A material is worth `material`.
+    // `step`. A material is worth `material` of its tier (20 for any other).
     seenMax: 64,                       // how many opened places a save keeps (there are fewer than that)
-    market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: 20 },
+    market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1000 } },
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
     // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
     // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.

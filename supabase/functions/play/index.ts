@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"70ac90916cc53581b6556f9294440c533df9227fc00e8ee9dceb0c17aa7100e9","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"f6c745f6cada14a7142b9c4f770cb1bd7b635697afe22da6acfeb78cf9641f31","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -44,10 +44,10 @@ var T = {
   // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
   // golden or rainbow card, times `rarityTimes` for its rarity (so a card is worth about half of what
   // getting one from a pack costs: a Superior is ten times as hard to get as an Uncommon), in steps of
-  // `step`. A material is worth `material`.
+  // `step`. A material is worth `material` of its tier (20 for any other).
   seenMax: 64,
   // how many opened places a save keeps (there are fewer than that)
-  market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: 20 },
+  market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1e3 } },
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
   // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
@@ -1684,9 +1684,9 @@ var LIST = [
   fish("abyss_angler", "Abyss Angler", "epic", 1800),
   fish("sunscale_dragonfish", "Sun Dragonfish", "epic", 2e3),
   // treasures: one cast in a million (T.fishing.treasureIn)
-  treasure("sunken_crown", "Sunken Crown", 1e5),
-  treasure("tide_pearl", "Tide Pearl", 1e5),
-  treasure("drowned_idol", "Drowned Idol", 1e5),
+  treasure("sunken_crown", "Sunken Crown", 1e6),
+  treasure("tide_pearl", "Tide Pearl", 1e6),
+  treasure("drowned_idol", "Drowned Idol", 1e6),
   // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
   // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
   // then tier (junk is the common Material tier). Pebble, Feather and Driftwood (above) are of these pools too.
@@ -1758,12 +1758,12 @@ var LIST = [
   wild("water", "stone", "rare")("ammonite", "Ammonite"),
   wild("water", "magic", "epic")("mermaid_scale", "Mermaid Scale"),
   // treasures shaken out of the world (one shake in a million, as at the Lake)
-  treasure("meteorite_fragment", "Meteorite Shard", 1e5, "rock"),
-  treasure("ancient_coin", "Ancient Coin", 1e5, "rock"),
-  treasure("golden_acorn", "Golden Acorn", 1e5, "tree"),
-  treasure("golden_apple", "Golden Apple", 1e5, "tree"),
-  treasure("moonbloom", "Moonbloom", 1e5, "bush"),
-  treasure("sunpetal", "Sunpetal", 1e5, "bush"),
+  treasure("meteorite_fragment", "Meteorite Shard", 1e6, "rock"),
+  treasure("ancient_coin", "Ancient Coin", 1e6, "rock"),
+  treasure("golden_acorn", "Golden Acorn", 1e6, "tree"),
+  treasure("golden_apple", "Golden Apple", 1e6, "tree"),
+  treasure("moonbloom", "Moonbloom", 1e6, "bush"),
+  treasure("sunpetal", "Sunpetal", 1e6, "bush"),
   // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
   // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
   material("forge_charm", "Forge Charm", "any", "uncommon"),

@@ -2,7 +2,7 @@
 
 One room seen from above and a little from the front, as the outpost is: a back wall of bookshelves,
 a wooden floor, and the door in the wall nearest to us. In it stand the two indexes (creatures; what
-the Forge and the expeditions give), the wiki's desk and the crystal ball.
+the Forge and the expeditions give), the Materials book on a reading table, the wiki's desk and the crystal ball.
 
 build() draws the pictures into assets/library/, writes js/data/library.js and a picture of the whole
 room into build/sheets/.
@@ -32,6 +32,7 @@ PLACES = (
     ('book', 'Index', 'lectern', (56, 108), (66, 144), 'up'),
     ('forgebook', 'Forge index', 'ironstand', (132, 108), (142, 144), 'up'),
     ('orb', 'Crystal ball', 'orb', (93, 140), (104, 178), 'up'),
+    ('matbook', 'Materials', 'herbtable', (52, 158), (64, 190), 'up'),
     ('door', 'Door', 'door', (92, 201), (104, 208), 'down'),
 )
 TO = {'door': 'plaza'}                 # a place that leads to another place to walk around in
@@ -39,12 +40,13 @@ UNDER = {'door'}                       # a place that lies on the floor: walkers
 STRIPS = {'orb': (4, 260), 'candle': (3, 170)}
 CANDLES = ((70, 66), (131, 66))
 PLANTS = ((48, 190), (150, 190))
-TABLES = ((52, 158), (134, 158))
+TABLES = ((134, 158),)               # (the one on the left holds the Materials book: a place)
 STACKS = ((48, 82), (150, 84), (120, 196))
 
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor: the foot of each place. (The foot
 # of a prop is the lowest rows of its picture: walk_rows works it out.)
-FEET = {'desk': (84, 80, 124, 91), 'lectern': (60, 130, 71, 135), 'ironstand': (136, 130, 147, 135), 'orb': (97, 160, 110, 169)}
+FEET = {'desk': (84, 80, 124, 91), 'lectern': (60, 130, 71, 135), 'ironstand': (136, 130, 147, 135), 'orb': (97, 160, 110, 169),
+        'herbtable': (53, 177, 76, 181)}
 PROP_FOOT = 5                          # how many rows of a prop's picture, from the bottom, stand on the floor
 
 PLANK, PLANK_L, PLANK_D, PLANK_DD = '#b98a56', '#cfa26c', '#9c7040', '#7a5430'
@@ -319,8 +321,9 @@ def plant():
     return outline(im)
 
 
-def table():
-    """A small reading table with an open book and a stool."""
+def table(herbs=False):
+    """A small reading table with an open book and a stool. `herbs`: the Materials book, a pressed leaf
+    and flower on its pages and a gold leaf on its spine."""
     im = Img(26, 24)
     shade(im, ell(11, 8, 10.5, 6), WOOD_L, '#d9a66c', WOOD)
     paint(im, ell(11, 10, 10.5, 6) - ell(11, 8, 10.5, 6), WOOD_D)
@@ -329,7 +332,15 @@ def table():
     paint(im, rect(6, 5, 15, 10), '#2f8f4a')                                 # a book left open
     paint(im, rect(7, 5, 10, 9), PAGE)
     paint(im, rect(11, 5, 14, 9), PAGE)
-    paint(im, {(8, 6), (9, 6), (8, 8), (12, 6), (13, 6), (12, 8), (13, 8)}, INK)
+    if herbs:
+        paint(im, {(8, 6), (9, 7), (8, 8), (9, 6)}, '#4ab04a')                     # a pressed leaf
+        paint(im, {(9, 8)}, '#2c6b38')
+        paint(im, {(12, 6), (13, 7), (12, 8), (11, 7)}, '#ff8ac8')                # a pressed flower
+        paint(im, {(12, 7)}, '#ffd24a')
+        paint(im, {(13, 9), (14, 9)}, INK)
+        paint(im, rect(10, 10, 11, 10), GOLD)                                    # the spine's gold leaf
+    else:
+        paint(im, {(8, 6), (9, 6), (8, 8), (12, 6), (13, 6), (12, 8), (13, 8)}, INK)
     shade(im, ell(21.5, 17, 3.6, 2.4), '#a8323f', '#cf5258', '#7a1f2c')      # the stool's cushion
     paint(im, rect(19, 19, 19, 22), WOOD_D)
     paint(im, rect(24, 19, 24, 22), WOOD_D)
@@ -354,7 +365,7 @@ def stack(seed):
 
 def scene():
     """Everything that stands in the room. Returns (places, props): each entry has its trimmed picture."""
-    draw = {'desk': desk, 'lectern': lectern, 'ironstand': ironstand, 'orb': orb, 'door': door}
+    draw = {'desk': desk, 'lectern': lectern, 'ironstand': ironstand, 'orb': orb, 'door': door, 'herbtable': lambda: table(herbs=True)}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
         img = draw[sprite]()

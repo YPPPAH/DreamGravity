@@ -86,6 +86,7 @@ export const LIBRARY = {
         "book": {"name": "Index", "sprite": "lectern", "at": [56, 111], "size": [20, 25], "base": 135, "spot": [66, 144], "face": "up", "label": [66, 110]},
         "forgebook": {"name": "Forge index", "sprite": "ironstand", "at": [132, 111], "size": [20, 25], "base": 135, "spot": [142, 144], "face": "up", "label": [142, 110]},
         "orb": {"name": "Crystal ball", "sprite": "orb", "at": [93, 140], "size": [22, 34], "base": 173, "spot": [104, 178], "face": "up", "label": [104, 140], "frames": 4, "ms": 260},
+        "matbook": {"name": "Materials", "sprite": "herbtable", "at": [52, 159], "size": [26, 23], "base": 181, "spot": [64, 190], "face": "up", "label": [65, 158]},
         "door": {"name": "Door", "sprite": "door", "at": [92, 201], "size": [24, 12], "base": 201, "spot": [104, 208], "face": "down", "label": [104, 200], "to": "plaza"}
     },
     "props": [
@@ -93,7 +94,6 @@ export const LIBRARY = {
         {"sprite": "candle", "at": [131, 66], "size": [8, 26], "base": 91, "frames": 3, "ms": 170},
         {"sprite": "plant", "at": [48, 190], "size": [14, 22], "base": 211},
         {"sprite": "plant", "at": [150, 190], "size": [14, 22], "base": 211},
-        {"sprite": "table", "at": [52, 159], "size": [26, 23], "base": 181},
         {"sprite": "table", "at": [134, 159], "size": [26, 23], "base": 181},
         {"sprite": "stack-0", "at": [48, 82], "size": [12, 14], "base": 95},
         {"sprite": "stack-1", "at": [151, 87], "size": [11, 11], "base": 97},

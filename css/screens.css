@@ -26,7 +26,7 @@
 .odds-list { display: grid; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
 .odds-list li { display: flex; align-items: center; gap: 10px; }
 .odds-list strong { font-family: var(--pixel); font-size: 16px; min-width: 52px; }
-.odds-tag { min-width: 96px; padding: 1px 8px 2px; background: var(--c); color: #1a1020; font-family: var(--read); font-weight: 700; font-size: 13px; text-align: center; box-shadow: 0 0 0 2px var(--line); }
+.odds-tag { min-width: 96px; padding: 1px 8px 2px; background: var(--c, #c9ced8); color: #1a1020; font-family: var(--read); font-weight: 700; font-size: 13px; text-align: center; box-shadow: 0 0 0 2px var(--line); }
 .odds-extra { margin-top: 4px; padding-top: 8px; border-top: 2px dashed var(--panel-hi); }
 /* The Items tab: packs, materials, things to use and bait in one grid, every card the same size: exactly five
    across (three on a narrow phone), the card's art pixel worked out from the room there is (the tab is a container). */
@@ -387,10 +387,11 @@ button.unit { cursor: default; }
 .wiki-table th { padding: 4px 6px; text-align: left; font-weight: 600; font-size: 13px; color: var(--soft); border-bottom: 2px solid var(--line); }
 .wiki-table th .ico { height: 14px; vertical-align: -2px; }
 .wiki-table th .odds-tag { display: inline-block; min-width: 0; padding: 1px 5px 2px; font-size: 12px; }
-/* the trips table has a column a tier: it must fit a phone */
-.wiki-table--trips th, .wiki-table--trips td { padding-left: 3px; padding-right: 3px; }
+/* the trips table has a column a tier, the fish and rod tables many: they must fit a phone */
+.wiki-table--trips th, .wiki-table--trips td, .wiki-table--tight th, .wiki-table--tight td { padding-left: 3px; padding-right: 3px; }
 .wiki-table td { padding: 6px; color: var(--plain); font-weight: 600; border-bottom: 2px solid rgba(13, 15, 31, .45); }
-.wiki-table td .odds-tag { display: inline-block; }
+.wiki-table td .odds-tag { display: inline-block; min-width: 0; padding: 1px 5px 2px; font-size: 12px; }
+.wiki-table--tight td { font-size: 14px; }
 .wiki-table tr.is-mine td { color: var(--gold); }
 .wiki-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .wiki-face { display: grid; justify-items: center; gap: 2px; width: 100px; padding: 2px 2px 3px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
@@ -696,7 +697,6 @@ button.unit { cursor: default; }
     .mr-line .mr-dot { width: 14px; height: 14px; margin-top: 7px; }
     .mr-you .mr-dot { width: 18px; height: 18px; margin-top: 5px; }
     .mr-line .fish-cards { gap: 3px; padding: 4px 0 8px; }
-}
 }
 .wiki-fishpack { height: 28px; width: auto; vertical-align: middle; margin-left: 6px; }
 

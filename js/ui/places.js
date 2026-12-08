@@ -11,7 +11,7 @@ import { num } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { shopScreen } from './screens/shop.js';
 import { chestScreen } from './screens/chest.js';
-import { bookScreen, forgeBookScreen } from './screens/cards.js';
+import { bookScreen, forgeBookScreen, materialBookScreen, MATERIAL_IDS } from './screens/cards.js';
 import { forgeScreen } from './screens/forge.js';
 import { wikiScreen, orbScreen } from './screens/library.js';
 import { caveScreen, farmScreen } from './screens/play.js';
@@ -38,6 +38,7 @@ export const PLACES = {
     trips: { title: 'Trips', screen: tripsScreen },
     book: { title: 'Index', screen: bookScreen },
     forgebook: { title: 'Forge index', screen: forgeBookScreen },
+    matbook: { title: 'Materials', screen: materialBookScreen },
     wiki: { title: 'Wiki', screen: wikiScreen },
     orb: { title: 'Crystal ball', screen: orbScreen },
     chest: { title: 'Chest', screen: chestScreen },
@@ -98,6 +99,7 @@ export function worldInfo(save) {
         // the Library's inside
         book: { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },
+        matbook: { status: found(save, MATERIAL_IDS) },
         wiki: { status: 'What is worth knowing' },
         orb: { status: 'What anybody has found' },
         door: { status: 'To the Plaza' },

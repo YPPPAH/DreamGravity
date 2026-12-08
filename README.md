@@ -91,7 +91,8 @@ room's door leads back, to the spot in front of the Library. Players in the room
 |---|---|
 | Lectern | The index of every creature, with a tab for the golden and one for the rainbow cards: found ones in their colours, the others as outlines. The save's index counts them (`gold`, `rainbow` beside `n`) |
 | Iron stand | The Forge index: every equipment, blessing and material, and what the Forge makes |
-| Desk with the question mark | The wiki: packs and their odds, elements, tiers and rolls, combos, the Farm and expeditions. Every number is read from the rules (`js/data/tuning.js`, the cards), so it cannot go out of date; a combo lists the creatures that fit it by what they do, shows those you have found and only counts the rest |
+| Reading table (left), the green book | The Materials book: every material shaken out or fished up, by where it is found (Stones, Trees, Bushes, Lake), a row a tier, and the treasures |
+| Desk with the question mark | The wiki: packs and their odds, elements, tiers and rolls, the Farm and expeditions, the player's level, fishing, foraging and events. Every number is read from the rules (`js/data/tuning.js`, the cards), so it cannot go out of date |
 | Crystal ball | How many of each creature exist in the whole game: plain, golden and rainbow. A creature you have not found stays an outline, and nobody is named. The numbers are the shared card counts (`serials` in the database, which everybody may read: no change on the server) |
 
 The whole square follows the season, **one word in `js/data/tuning.js`: `season`**.
@@ -211,7 +212,7 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
   0.0001% (one in a million, as at the Lake). What falls out comes of the shaker's own save seed, the
   slot and its count, so the page and the server agree; the server numbers the card.
 - **The pools**: stones, trees, bushes and the Lake's water each have their own materials (67 new; Pebble,
-  Feather and Driftwood are in them too and still come in packs), shown in the Index's Materials tab.
+  Feather and Driftwood are in them too and still come in packs), shown in the Library's Materials book (the green book on the reading table).
   None comes in a pack or as Forest loot (`wild` in `js/data/cards.js`). They wait for recipes.
 - **Types, not elements**: a foraged material wears its type's badge (`T.materialTypes`, `type-*` in
   `tools/art/icons.py`). The Forge does not take them; Charcoal, Driftwood, Pebble and Feather keep their
