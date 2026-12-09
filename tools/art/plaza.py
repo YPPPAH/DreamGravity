@@ -14,7 +14,7 @@ import math
 import os
 import sys
 
-from px import D, Img, blend, col, hx, lcg, sheet, text
+from px import D, Img, blend, col, hx, lcg, load_png, sheet, text
 from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, STONE_D, STONE_DD, STONE_L, WATER, WATER_D,
                    WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, canopy, cast, crop, darken, dither, edge, ell, fit, hero_sheet, lantern,
                    lawn, outline, over, paint, poly, rect, shade, shadow, strip)
@@ -28,10 +28,10 @@ VIEW = (124, 200)                      # what a screen shows of it at least: the
 SPAWN = (OX + 160, 300)
 MID = (OX + 160, 206)                  # the middle of the square: the fountain's basin, or the foot of the tree
 MID_R = (23, 10)                       # what it takes of the ground
-SQUARE = (OX + 62, 102, OX + 258, 318)                                         # the paving: x0, y0, x1, y1
+SQUARE = (30, 99, W - 30, 318)                                                 # the paving: x0, y0, x1, y1 (up to every house)
 FLOOR = (24, 104, W - 24, 326)                                                 # the character's feet stay inside this box: the square and the meadow
 MEADOW = ((26, 36), (W - 26, 36), (W - 19, 110), (W - 17, 220), (W - 20, 334), (W // 2, 338), (20, 334), (17, 220), (19, 110))
-PAVING = ((SQUARE[0] + 8, 102), (SQUARE[2] - 8, 102), (SQUARE[2], 110), (SQUARE[2], 310), (SQUARE[2] - 8, 318), (SQUARE[0] + 8, 318), (SQUARE[0], 310), (SQUARE[0], 110))
+PAVING = ((SQUARE[0] + 8, SQUARE[1]), (SQUARE[2] - 8, SQUARE[1]), (SQUARE[2], SQUARE[1] + 8), (SQUARE[2], 310), (SQUARE[2] - 8, 318), (SQUARE[0] + 8, 318), (SQUARE[0], 310), (SQUARE[0], SQUARE[1] + 8))
 GATE = (OX + 146, OX + 174)            # the gap in the south wall
 MAT_AT = (OX + 148, 307)               # where the way out lies, in the gate
 
@@ -51,10 +51,35 @@ ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], 228),
 EVENT = ('event', 'Event Shop', 'eventshop', (OX + 224, 42), (OX + 247, 110), 'up', False)
 # The chest, as in the outpost, in both seasons: on the square by the bottom left lamp.
 CHEST = ('chest', 'Chest', 'chest', (OX + 78, 282), (OX + 92, 314), 'up', False)
-# The houses people live in: canvas at, mirrored. Two at the ends of the top row, then a row down each side.
+# The houses: canvas at, mirrored. Two at the ends of the top row, then a row down each side, at the paving's edge.
 HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
-          (46, 104, False), (40, 168, True), (46, 232, False),
-          (W - 92, 104, True), (W - 86, 168, False), (W - 92, 232, True))
+          (33, 104, False), (27, 168, True), (33, 232, False),
+          (W - 79, 104, True), (W - 73, 168, False), (W - 79, 232, True))
+# The shops to come, in the houses' places (by the house's number). Each has two pictures in tools/art/shops
+# (drawn by hand, with a '-snow' twin): '<id>.png', the shop, and '<id>-cover.png', the building site it hides
+# behind until it opens. One that is not in OPENED shows its building site, and opens nothing yet (`soon`).
+# HOUSES[1] stays a house: in winter it is the Event Shop.
+SITES = {0: 'museum', 2: 'casino', 3: 'petshop', 4: 'smithy', 5: 'jeweler', 6: 'clothes', 7: 'nightshop'}
+SHOP_NAMES = {'museum': 'Museum', 'casino': 'Casino', 'petshop': 'Pet shop', 'smithy': 'Blacksmith', 'jeweler': 'Jeweler',
+              'clothes': 'Clothes shop', 'nightshop': 'Night market'}
+OPENED = set()
+SITE_NAME = 'Building site'
+SHOPS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shops')
+
+
+def site_picture(sid, snow=False):
+    tag = '-snow' if snow else ''
+    return load_png(os.path.join(SHOPS_DIR, f'{sid}{"" if sid in OPENED else "-cover"}{tag}.png'))
+
+
+def slot_box(i):
+    """Where house i's picture stands, (x, y, w, h), and its base: a shop stands on the house's middle and its line."""
+    x, y, _ = HOUSES[i]
+    cx, base = x + 23, y + 55                               # (a house's picture, its margin cut, is 44x56 from x + 1)
+    if i not in SITES:
+        return (x + 1, y, 44, 56), base
+    pic = site_picture(SITES[i])
+    return (cx - pic.w // 2, base - pic.h + 1, pic.w, pic.h), base
 BENCHES = tuple((OX + x, y) for x, y in ((98, 150), (204, 150), (98, 262), (204, 262)))
 LAMPS = tuple((OX + x, y) for x, y in ((66, 108), (244, 108), (66, 286), (244, 286), (157, 74)))
 SNOWMAN = (OX + 228, 132)
@@ -68,10 +93,14 @@ for _i, (_x, _y) in enumerate(BENCHES):
     FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)
 for _i, (_x, _y) in enumerate(LAMPS):
     FEET[f'lamp-{_i}'] = (_x + 3, _y + 19, _x + 6, _y + 22)
-# firs: where the trunk meets the ground, how tall. Beside the side houses (never on one: check_firs), behind the
-# top row, below the side rows, along the bottom. The right side is the left one mirrored.
-_LEFT_FIRS = [(34, 120), (24, 196), (28, 268), (30, 318), (58, 328), (86, 328), (62, 100)]
-SIDE_FIRS = tuple((x, y, 28 + (i * 5) % 7) for i, (x, y) in enumerate(_LEFT_FIRS + [(W - x, y) for x, y in _LEFT_FIRS]))
+# firs to be shaken: where the trunk meets the ground, how tall, the seed they are drawn from. Below the side rows
+# (never on a house: check_firs), the right side the left one mirrored, and a clump in the top right corner.
+_LEFT_FIRS = [(30, 319, 29), (58, 328, 34), (86, 328, 32)]
+SIDE_FIRS = tuple((x, y, tall, 500 + x + y) for x, y, tall in _LEFT_FIRS + [(W - x, y, tall) for x, y, tall in _LEFT_FIRS]) + \
+    tuple((x, y, tall, 500 + x) for x, y, tall in ((334, 80, 35), (356, 86, 31), (319, 94, 25), (368, 97, 23)))
+# firs in round stone planters on the paving, beside the side rows (shaken too): where the planter's foot is
+PLANTERS = ((97, 162), (97, 274), (303, 162), (303, 274))
+TUFT = (340, 91)                                     # a low bush at the clump's feet
 BACK_FIRS = tuple((x, 60 + (i * 5) % 9, 30 + (i * 3) % 8) for i, x in enumerate(range(30, W - 26, 15)))
 FRONT_FIRS = tuple((x, 357 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, W - 18, 17)))
 SNOW, SNOW_L, SNOW_D = '#e4ecf6', '#ffffff', '#b9c8dc'
@@ -172,23 +201,24 @@ def land(snow):
     if snow:                                                                     # snow blown onto the stones, thickest by the walls
         rnd = lcg(404)
         for x, y in sorted(square | way):
-            d = min(x - SQUARE[0], SQUARE[2] - x, y - 102, 318 - y) if (x, y) in square else 3
+            d = min(x - SQUARE[0], SQUARE[2] - x, y - SQUARE[1], 318 - y) if (x, y) in square else 3
             if next(rnd) < (.5 if d < 2 else .2 if d < 5 else .03):
                 g.put(x, y, SNOW if d < 5 else SNOW_L)
     wall(g, snow)
     for x, y, tall in BACK_FIRS:
         im = fir(300 + x, tall, snow)
         g.paste(im, x - im.w // 2, y - im.h)
-    for x, y, tall in SIDE_FIRS:                                                 # (the firs themselves are props: scene)
-        cast(g, x + 2, y - 1, 9, 3, .22)
+    for x, y, tall, _ in SIDE_FIRS:                                              # (the firs themselves are props: scene)
+        cast(g, x + 2, y - 1, 9 if tall > 28 else 7, 3, .22)
     for x, y, tall in FRONT_FIRS:
         im = fir(700 + x, tall, snow)
         front.paste(im, x - im.w // 2, y - im.h)
     cast(g, OX + 90, 208, 22, 5)
     cast(g, OX + 237, 210, 14, 3.5)
     cast(g, OX + 184, 301, 5, 2)
-    for x, y, _ in HOUSES[2:]:                                                   # the side houses' shade on the snow or grass
-        darken(g, rect(x + 6, y + 55, x + 44, y + 58), .22)
+    for i in range(2, len(HOUSES)):                                              # the side houses' shade on the stones
+        (x, _, w, _), base = slot_box(i)
+        darken(g, rect(x + 5, base, x + w - 1, base + 3), .22)
     for x, y in LAMPS:
         cast(g, x + 5, y + 22, 4, 2)
     for x, y in BENCHES:
@@ -618,6 +648,29 @@ def fir(seed, tall=34, snow=False):
     return fit(outline(im))[0]
 
 
+def planter_fir(seed, tall, snow=False):
+    """A fir in a round stone planter, for the paving: the planter's foot is the picture's bottom."""
+    f = fir(seed, tall, snow)
+    im = Img(max(f.w, 22), f.h + 4)
+    cx = im.w // 2
+    im.paste(f, cx - f.w // 2, 0)
+    shade(im, ell(cx - .5, im.h - 4, 10, 3.5), STONE, STONE_L, STONE_D)
+    paint(im, ell(cx - .5, im.h - 5, 7.5, 2), '#eef4fa' if snow else '#5a3a22')       # the soil, or snow on it
+    paint(im, rect(cx - 1, im.h - 8, cx, im.h - 5), '#6a4a2c')                          # the trunk going into it
+    return im
+
+
+def tuft(snow=False):
+    """A low bush."""
+    im = Img(12, 7)
+    paint(im, ell(5.5, 4, 5.5, 3), '#2f7a3a')
+    paint(im, ell(4.5, 3, 3.5, 2), '#4a9a4a')
+    im.put(4, 2, '#6aba5a')
+    if snow:
+        paint(im, {(x, y) for x, y in ell(5.5, 4, 5.5, 3) if y <= 2}, '#eef4fa')
+    return outline(im)
+
+
 def gift(c, ribbon, state='shut'):
     """A present, 16x16, for a door of the advent calendar. Open: the lid is off and the box is empty."""
     im = Img(16, 16)
@@ -747,13 +800,24 @@ def scene(snow):
         if snow and i == 1:
             places['event'] = placed(EVENT, eventshop())
             continue
+        if i in SITES:
+            sid = SITES[i]
+            (ax, ay, w, h), base = slot_box(i)
+            row = (sid, SHOP_NAMES[sid] if sid in OPENED else SITE_NAME, sid if sid in OPENED else f'{sid}-site', (ax, ay), (ax + w // 2, base + (9 if i < 2 else 6)), 'up', sid not in OPENED)     # (a side shop's is just under its foot: the next one's roof is close)
+            places[sid] = placed(row, site_picture(sid, snow), row[2] + tag)
+            continue
         prop(f'house-{i}{tag}', townhouse(*walls[(i * 3) % len(walls)], roofs[(i * 5) % len(roofs)], snow, mirrored), (x, y))
     for x, y in LAMPS:
         prop('lantern', lantern(), (x, y))
-    for x, y, tall in SIDE_FIRS:                      # the firs round the square, to be shaken (js/game/forage.js)
-        im = fir(500 + x + y, tall, snow)
+    for x, y, tall, seed in SIDE_FIRS:                # the firs round the square, to be shaken (js/game/forage.js)
+        im = fir(seed, tall, snow)
         prop(f'fir-{x}-{y}{tag}', im, (x - im.w // 2, y - im.h))
         props[-1]['shake'] = 'tree'
+    for x, y in PLANTERS:
+        im = planter_fir(900 + x + y, 26, snow)
+        prop(f'planter-{x}-{y}{tag}', im, (x - im.w // 2, y + 1 - im.h))
+        props[-1]['shake'] = 'tree'
+    prop(f'tuft{tag}', tuft(snow), TUFT)
     for x, y in BENCHES:
         prop(f'bench{tag}', bench(snow), (x, y))
     if snow:
@@ -772,10 +836,13 @@ def walk_rows():
     for x0, y0, x1, y1 in FEET.values():
         solid |= rect(x0, y0, x1, y1)
     solid |= ell(MID[0], MID[1], MID_R[0] + 2, MID_R[1] + 2)
-    for x, y, _ in HOUSES:
-        solid |= rect(x + 3, y + 44, x + 42, y + 57)
-    for x, y, _ in SIDE_FIRS:
+    for i in range(len(HOUSES)):
+        (x, _, w, _), base = slot_box(i)
+        solid |= rect(x + 2, base - 11, x + w - 3, base + 2)
+    for x, y, _, _ in SIDE_FIRS:
         solid |= rect(x - 3, y - 3, x + 3, y)
+    for x, y in PLANTERS:
+        solid |= rect(x - 9, y - 6, x + 9, y)
     solid |= {(x, y) for x, y in rect(SQUARE[0] - 5, 317, SQUARE[2] + 4, 326) if not GATE[0] <= x <= GATE[1]}
     fx0, fy0, fx1, fy1 = FLOOR
     rows = []
@@ -792,12 +859,12 @@ def walk_rows():
 
 def check_firs():
     """Stops if a fir beside the houses would stand on one: the house is drawn over it, as if the tree grew out of it."""
-    for x, y, tall in SIDE_FIRS:
-        im = fir(500 + x + y, tall, True)
+    for x, y, tall, seed in SIDE_FIRS:
+        im = fir(seed, tall, True)
         box = (x - im.w // 2, y - im.h, x - im.w // 2 + im.w, y)
-        for hx_, hy, mirrored in HOUSES:
-            house = townhouse('#eadcb6', '#c9b68a', ('#b5523a', '#d9805c', '#8a3a2a', '#5f2620'), True, mirrored)
-            if box[0] < hx_ + house.w and hx_ < box[2] and box[1] < hy + house.h and hy < box[3]:
+        for i in range(len(HOUSES)):
+            (hx_, hy, w, h), _ = slot_box(i)
+            if box[0] < hx_ + w and hx_ < box[2] and box[1] < hy + h and hy < box[3]:
                 sys.exit(f'plaza: the fir at {(x, y)} would stand on the house at {(hx_, hy)}')
 
 
@@ -861,6 +928,8 @@ HEADER = """\
 //             and its places and props. In winter the Christmas tree in the middle is a place (the
 //             advent calendar); otherwise a fountain stands there, as a prop. In winter the top row's right
 //             house is the event's shop (`event`); the chest stands by the bottom left lamp in both.
+//             The other houses are shops to come: until one opens it stands behind a building site
+//             (a `soon` place named "Building site").
 //
 // Written by tools/art/build.py (tools/art/plaza.py), which also draws the pictures: change it there.
 """

@@ -57,6 +57,7 @@ export const PLACES = {
 };
 
 const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };
+const BUILDING = { status: 'Coming soon' };
 /** A place the player's level has not opened yet says the level it opens at. */
 const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { text: `Level ${unlockLevel(id)}` } });
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
@@ -99,6 +100,8 @@ export function worldInfo(save) {
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         // the Plaza
         library: { status: 'Go in' }, sell: SOON, market: SOON, ranks: SOON,
+        // the shops to come, behind their building sites (their signs say "soon": no plate)
+        museum: BUILDING, casino: BUILDING, petshop: BUILDING, smithy: BUILDING, jeweler: BUILDING, clothes: BUILDING, nightshop: BUILDING,
         // the Library's inside
         book: { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },

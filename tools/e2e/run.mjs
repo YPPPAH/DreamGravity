@@ -1059,14 +1059,15 @@ async function walk(name) {
         await click('Close');
     }
 
-    // ---- the Plaza: gone to by the map; four places still to come, and in winter the tree with the advent calendar
+    // ---- the Plaza: gone to by the map; four places still to come, seven shops behind building sites, and in winter the tree with the advent calendar
     await visit('map');
     await page.locator('.map-place[data-place="plaza"]').click();
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => check(false, 'a press on the Plaza should take the player there'));
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the map should close'));
     const season = await page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON);
     const plazaPlaces = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort());
-    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'sell', ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
+    const SITES = ['museum', 'casino', 'petshop', 'smithy', 'jeweler', 'clothes', 'nightshop'];
+    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'sell', ...SITES, ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
     check(await dg('__dg.ui.scene') === 'plaza' && await page.locator('.world').count() === 1, 'there should be one world on the page, the Plaza');
     const plazaBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
     check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
@@ -1088,6 +1089,10 @@ async function walk(name) {
     await page.getByText('Market: coming soon.').waitFor({ timeout: 6000 }).catch(() => check(false, 'a place of the Plaza that is not built should say so when walked to'));
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
     check(await seen(), 'the view should have gone with the character to the Market');
+    await toastGone().catch(() => {});
+    await dg('__dg.world.visit("casino")');
+    await page.getByText('Building site: coming soon.').waitFor({ timeout: 8000 }).catch(() => check(false, 'a shop behind its building site should say it is coming soon when walked to'));
+    check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
     await toastGone().catch(() => {});
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
 

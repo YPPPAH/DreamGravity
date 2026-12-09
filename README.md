@@ -80,6 +80,10 @@ larger than a phone's screen, so the view follows the character there (`view` in
 signpost opens the map again, which leads back. `tools/art/plaza.py` draws it and writes `js/data/plaza.js`;
 `js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Leaderboards, the
 Market and the Sell shop stand there and can be walked to, but open nothing yet (`soon` in the data).
+The other houses are shops to come (`SITES` in `tools/art/plaza.py`; their hand-drawn pictures in
+`tools/art/shops/`, each with a building site, `-cover`, and a winter twin). Until a shop is in `OPENED` it
+stands behind its building site, a `soon` place named "Building site" with no plate (the site's own sign
+says SOON).
 
 ### The Cave
 
@@ -234,7 +238,7 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 | Forest | 30 trees · 30 bushes · 30 stones | 339 trees · 60 bushes · 51 stones |
 | Lake | 3 trees · 2 bushes · 2 stones | 8 · 5 · 4 |
 | Outpost | 2 trees · 2 bushes | 6 · 4 (the edge trees: shaken from the nearest ground) |
-| Plaza | 3 trees | 14 firs round the square |
+| Plaza | 3 trees | 14 firs: six below the side rows, a clump of four in the top right corner, four in planters on the square |
 
 - **A shake**: nothing 44.5199%, Common 50%, Uncommon 5%, Rare 0.4%, Epic 0.08%, a treasure
   0.0001% (one in a million, as at the Lake). What falls out comes of the shaker's own save seed, the

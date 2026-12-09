@@ -5,6 +5,14 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.31.0', date: '2026-12-09', title: 'Building sites',
+        notes: [
+            'Seven building sites have gone up round the Plaza. What they will be is a surprise.',
+            'The Plaza\'s paving now reaches every house, and the houses down the sides stand further out.',
+            'New firs to shake: a clump in the top right corner, and four in stone planters on the square.',
+        ],
+    },
+    {
         v: '0.30.0', date: '2026-12-09', title: 'The Cave',
         notes: [
             'Walk into the Cave: your next stage\'s monsters wait in the arena, the Daily Hunt\'s in its circle. Tap them to fight.',
@@ -52,16 +60,6 @@ export const CHANGELOG = [
             'Chat: the button at the bottom left. Your line shows over your head too.',
             'A short tutorial for new players (skip it, or see it again in Settings).',
             'Boosts: tap one in Items to see it and use it. Treasure cards gleam.',
-        ],
-    },
-    {
-        v: '0.25.0', date: '2026-12-07', title: 'Deeper waters',
-        notes: [
-            '5 Epic fish: fish of fantasy, the rarest the Lake has. Catch all five for a prize.',
-            'Treasures: one cast in a million fishes one up. Nothing makes it likelier.',
-            'More packs bite: Materials from mastery 5, Beginner from 10, Advanced from 25.',
-            'Leaderboard: Best catch counts how many of that tier; Mastery shows all your XP. Even? You share the place, and the prize.',
-            'Filters on the Items tab. Space casts. Lotus flowers on the Lake. A reload keeps you where you were.',
         ],
     },
 ];

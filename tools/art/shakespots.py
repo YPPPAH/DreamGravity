@@ -19,7 +19,7 @@ SCENES = {
     'forest': ('forest-scene.js', 'FOREST', 12),
     'lake': ('lake.js', 'LAKE', 14),
     'outpost': ('outpost.js', 'OUTPOST', 34),
-    'plaza': ('plaza.js', 'PLAZA', 14),
+    'plaza': ('plaza.js', 'PLAZA', 28),           # (the corner clump's back firs stand behind the paving's edge)
 }
 KINDS = ('tree', 'bush', 'rock')
 # how many of each kind there must be at least: the slots of T.forage (js/data/tuning.js) need that many
