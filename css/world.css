@@ -72,6 +72,10 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
     background: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f;
 }
 .nametag-said[hidden] { display: none; }
+/* what is being said or done over a head is over every other head's name and picture (later players' too);
+   the player's own catch card and loot bubbles over even that */
+.nametag:has(> .nametag-said:not([hidden])) { z-index: 2; }
+.world-tags > .lf-pop, .world-tags > .loot-bubble { z-index: 3; }
 /* a chat line: a white pixel blob over the head for a few seconds: stepped corners and a stepped tail,
    outlined as one shape (the drop-shadows of the box round both) */
 .nametag-said.nametag-said--chat { display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 200px; margin-bottom: 4px; padding: 0; background: none; box-shadow: none;
