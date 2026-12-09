@@ -775,7 +775,9 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 
 /* who is online (js/ui/online.js): a button at the bottom right of the world, the list above it */
 .online { position: absolute; right: 8px; bottom: 8px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.online[hidden] { display: none; }
 .stage:has(.world-hint:not([hidden])) .online { bottom: 64px; }
+.stage:has(.online[hidden]) .world-crowd { right: 6px; }
 .stage:has(.battle-panel) .online { display: none; }
 .online-btn { pointer-events: auto; position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; cursor: pointer; background: #2a2f48; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 rgba(0, 0, 0, .35); }
 .online-btn:hover, .online-btn:focus-visible { background: #3a4060; outline: 2px solid var(--gold); outline-offset: 1px; }

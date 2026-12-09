@@ -367,7 +367,7 @@ function start(save, backend) {
     chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save) });
     // ---- who is online, and where (js/ui/online.js)
     online = createOnline({ lobby, me: () => profileOf(store.save), here: () => sceneId, save: () => store.save, go: (id) => travel(id),
-        profile: (p) => openProfile(ui, p.name, () => lobby.profile(p.key), { room: p.room, afk: p.afk }) });
+        profile: (p) => openProfile(ui, p.name, () => lobby.profile(p.key), { room: p.room, afk: p.afk }), allowed: () => !!backend.user() && !backend.user().guest });
     // a first look round for a new player (js/ui/guide.js), skippable
     const guide = createGuide({ world: () => world, scene: () => sceneId, places: () => SCENES[sceneId].places, save: () => store.save });
     ui.guide = guide;

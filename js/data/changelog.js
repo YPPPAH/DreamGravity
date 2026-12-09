@@ -7,7 +7,7 @@ export const CHANGELOG = [
     {
         v: '0.35.0', date: '2026-12-09', title: 'Who is online',
         notes: [
-            'The button at the bottom right lists everybody online and where they are.',
+            'Signed in, the button at the bottom right lists everybody online and where they are.',
             'Tap a name to see their profile.',
             'Go takes you to the place they are in.',
         ],

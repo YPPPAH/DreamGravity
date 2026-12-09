@@ -1,6 +1,7 @@
 // Who is online: a button at the bottom right of the world, with how many are, that opens the list of
 // everybody (this player first): their look, name, the place they are in and whether they are away (AFK).
 // A name opens that player's profile; Go takes this player to the same place, when their level opens it.
+// Only for a signed-in player (one with an email): a guest sees no button.
 import { h, icon } from './dom.js';
 import { heroPicture } from './world.js';
 import { placeName } from './profile.js';
@@ -14,8 +15,9 @@ import { isOpen } from '../game/player.js';
  * @param {() => object} o.save                  the save (which places are open)
  * @param {(id: string) => void} o.go            to a place
  * @param {(p: object) => void} o.profile        opens a player's profile ({ key, name, room, afk })
+ * @param {() => boolean} o.allowed              whether this player may see it (signed in, not a guest)
  */
-export function createOnline({ lobby, me, here, save, go, profile }) {
+export function createOnline({ lobby, me, here, save, go, profile, allowed }) {
     let open = false;
     const count = h('span', { class: 'online-n' });
     const btn = h('button', { type: 'button', class: 'online-btn', 'aria-label': 'Who is online', title: 'Who is online', 'aria-expanded': 'false', onClick: () => show(!open) }, icon('people', ''), count);
@@ -47,6 +49,9 @@ export function createOnline({ lobby, me, here, save, go, profile }) {
     }
 
     function draw() {
+        const ok = allowed();
+        el.hidden = !ok;
+        if (!ok) { if (open) show(false); return; }
         const others = lobby.everyone;
         count.textContent = String(others.length + 1);
         if (!open) return;

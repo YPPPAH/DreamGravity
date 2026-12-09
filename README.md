@@ -291,7 +291,8 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 
 ### Who is online
 
-The button at the bottom right of the world (`js/ui/online.js`) counts everybody online, this player too,
+For a signed-in player (one with an email; a guest has none), the button at the bottom right of the world
+(`js/ui/online.js`) counts everybody online, this player too,
 and opens their list from the lobby's presence (`lobby.everyone`, every place):
 
 ```

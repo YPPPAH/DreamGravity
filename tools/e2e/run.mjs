@@ -2174,8 +2174,18 @@ async function lobbyWalk() {
     await cho.page.waitForTimeout(300);
     await shoot(cho.page, 'lobby-05-three-here');
 
-    // ---- who is online (the button at the bottom right): everybody, where they are; Go to one in another place
+    // ---- who is online (the button at the bottom right): everybody, where they are; Go to one in another place.
+    // Only for a signed-in player: a guest has no button. (Ben is given an email here, as adding one does.)
     {
+        check(await ben.page.locator('.online-btn').isHidden() && await ana.page.locator('.online-btn').isHidden(), 'a guest should not see who is online');
+        await ben.page.evaluate(() => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            cloud.user.email = 'ben@example.com';
+            cloud.accounts['ben@example.com'] = cloud.user.id;
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+            window.__dg.online.draw();
+        });
+        await ben.page.waitForSelector('.online-btn', { timeout: 3000 }).catch(() => check(false, 'a signed-in player should see the online button'));
         const box = await ben.page.locator('.online-btn').boundingBox();
         const vp = ben.page.viewportSize();
         check(box && box.x + box.width > vp.width - 60 && box.y + box.height > vp.height - 140, `the online button should be at the bottom right (${JSON.stringify(box)})`);
@@ -2193,6 +2203,7 @@ async function lobbyWalk() {
         await ben.page.locator(`.online-row[data-player="${cho.key}"] .online-go`).click();
         check(await ben.page.evaluate(() => window.__dg.lobby.room) === 'plaza', 'Go should take this player to the same place');
         for (const who of [cho, ben]) await who.page.evaluate(() => window.__dg.ui.travel('outpost'));
+        check(await ana.page.locator('.online-btn').isHidden(), 'and a guest still not');
         // (as they were: Ana at the chest, Ben at the Farm, the newcomer where they came in)
         await ben.page.evaluate((at) => window.__dg.world.goTo(at), spots.farm);
         await ben.page.waitForTimeout(3000);
