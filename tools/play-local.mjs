@@ -11,7 +11,8 @@
 //   http://localhost:8124/?merchant      a travelling merchant is always about (a new one every 20 minutes);
 //                                        ?merchant=curio: always that one; &where=forest: always there;
 //                                        &rare: its rare trades (the Pack of Packs) always among its offers
-//   http://localhost:8124/?goods         5,000 coins, fish and found materials of every tier, to trade with
+//   http://localhost:8124/?goods         some of everything: every material, fish, treasure, pack, thing to use
+//                                        and bait, and 20,000 coins
 //   (together: /?level=15&treasure&regrow=20)
 //
 // The game kept is this browser's own: clear the site's data to start again.
@@ -58,16 +59,23 @@ const LEVEL = `
                 { at, kind: 'boardWon', board: 'mastery', day, packs: { mutated_advanced: 1 }, coins: 1000, read: false, held: true }];
         }
         if (ask.has('goods')) {
+            // some of everything: 3 of every material (found and crafted), 2 of every fish, every treasure,
+            // 3 of every pack, 3 of every thing to use (a relic: 1), 20 of every bait, 20,000 coins
             const { CARDS } = await import('./js/data/cards.js');
-            const { MATS_OF } = await import('./js/game/merchant.js');
+            const { T } = await import('./js/data/tuning.js');
             let n = 90000;
             const add = (id) => { save.cards[id + '#' + n] = { id, n: n++, q: {}, xp: 0, at: Date.now() }; };
-            for (const [tier, k] of [['junk', 20], ['uncommon', 10], ['rare', 6], ['epic', 2]]) for (let i = 0; i < k; i++) add(MATS_OF[tier][i % MATS_OF[tier].length]);
-            for (const [tier, k] of [['common', 10], ['basic', 10], ['uncommon', 6], ['rare', 4], ['superior', 2], ['epic', 1]]) {
-                const fish = Object.keys(CARDS).filter((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === tier);
-                for (let i = 0; i < k; i++) add(fish[i % fish.length]);
+            for (const [id, d] of Object.entries(CARDS)) {
+                const k = d.kind === 'material' ? 3 : d.kind === 'fish' ? 2 : d.kind === 'treasure' ? 1 : 0;
+                for (let i = 0; i < k; i++) add(id);
             }
-            save.coins = Math.max(save.coins, 5000);
+            for (const id of Object.keys(T.packs)) save.packs[id] = (save.packs[id] || 0) + 3;
+            save.items = save.items || {};
+            for (const [id, d] of Object.entries(T.items)) save.items[id] = d.relic ? 1 : (save.items[id] || 0) + 3;
+            save.fishing = save.fishing || {};
+            save.fishing.bait = save.fishing.bait || {};
+            for (const id of Object.keys(T.fishing.bait)) save.fishing.bait[id] = (save.fishing.bait[id] || 0) + 20;
+            save.coins = Math.max(save.coins, 20000);
         }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
