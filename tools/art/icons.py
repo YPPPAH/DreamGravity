@@ -328,6 +328,8 @@ EVENT_ICONS = {
     'charm': (["..ooo..", ".o...o.", "..ooo..", ".oyWyo.", "oyWyyno", ".onnno.", "..ooo.."], pal(o=O, y='#ffb43a', W='#fff4c0', n='#c8621e')),
     # an anvil, its horn to the left: things made at the Forge (a profile's "crafted")
     'anvil': (["ooooooooo", "oLLLLLLLo", ".ooSSSSDo", "...ooSDo.", "....oSo..", "...oSSDo.", "..ooooooo"], pal(o=O, L='#e4e8f2', S='#9aa3bc', D='#5e667e')),
+    # two people: who is online (js/ui/online.js)
+    'people': (["..ooo...ooo..", ".oWWWo.oBBBo.", ".oWWWo.oBBBo.", "..ooo...ooo..", ".ooooo.ooooo.", "oWWWWWoBBBBBo", "oWWWWWoBBBBBo", "ooooooooooooo"], pal(o=O, W='#f2e7c9', B='#7fb4ff')),
     # a bell: the notices still running (js/ui/inbox.js)
     'bell': (["...o...", "..oyo..", ".oyYyo.", ".oyYyo.", "oyyyyyo", "ooooooo", "...o..."], pal(o=O, y='#ffd24a', Y='#fff1a0')),
     # the Lake's baits: a tin of worms, a tin of sweetcorn, a shrimp, a golden spoon lure with its hook, a silver minnow

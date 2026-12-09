@@ -2174,6 +2174,31 @@ async function lobbyWalk() {
     await cho.page.waitForTimeout(300);
     await shoot(cho.page, 'lobby-05-three-here');
 
+    // ---- who is online (the button at the bottom right): everybody, where they are; Go to one in another place
+    {
+        const box = await ben.page.locator('.online-btn').boundingBox();
+        const vp = ben.page.viewportSize();
+        check(box && box.x + box.width > vp.width - 60 && box.y + box.height > vp.height - 140, `the online button should be at the bottom right (${JSON.stringify(box)})`);
+        check(await ben.page.locator('.online-n').innerText() === '3', 'it should count everybody online, this player too');
+        await ben.page.locator('.online-btn').click();
+        const rows = () => ben.page.evaluate(() => [...document.querySelectorAll('.online-row')].map((r) => ({ who: r.dataset.player, text: r.innerText.replace(/\s+/g, ' '), go: !!r.querySelector('.online-go') })));
+        let list = await rows();
+        check(list.length === 3 && list[0].who === 'me' && /\(you\)/.test(list[0].text) && list.slice(1).every((r) => /Here, in the Outpost/.test(r.text) && !r.go), `the list should have this player first and the two others, here (${JSON.stringify(list)})`);
+        await shoot(ben.page, 'lobby-05b-online');
+        await cho.page.evaluate(() => window.__dg.ui.travel('plaza'));
+        await ben.page.waitForFunction((k) => document.querySelector(`.online-row[data-player="${k}"]`)?.innerText.includes('In the Plaza'), cho.key, { timeout: 35000 }).catch(() => {});
+        list = await rows();
+        const away = list.find((r) => r.who === cho.key);
+        check(away && /In the Plaza/.test(away.text) && away.go, `one gone to the Plaza should show there, with a Go (${JSON.stringify(list)})`);
+        await ben.page.locator(`.online-row[data-player="${cho.key}"] .online-go`).click();
+        check(await ben.page.evaluate(() => window.__dg.lobby.room) === 'plaza', 'Go should take this player to the same place');
+        for (const who of [cho, ben]) await who.page.evaluate(() => window.__dg.ui.travel('outpost'));
+        // (as they were: Ana at the chest, Ben at the Farm, the newcomer where they came in)
+        await ben.page.evaluate((at) => window.__dg.world.goTo(at), spots.farm);
+        await ben.page.waitForTimeout(3000);
+        await sees(ana, 2);
+    }
+
     // ---- out of sight for long (another tab, a window behind others): the player stays in the outpost,
     // marked as away, for as long as the game is open. Ten minutes pass on that page's clock at once.
     const seen = (who, key) => who.page.evaluate((k) => window.__dg.world.players.find((p) => p.key === k) || null, key);

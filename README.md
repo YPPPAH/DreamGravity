@@ -289,6 +289,19 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 - **The maps** mark what can be shaken (`shake` on a prop); `tools/art/shakespots.py` writes where each
   stands and where it is shaken from, and stops the build if there are too few to reach.
 
+### Who is online
+
+The button at the bottom right of the world (`js/ui/online.js`) counts everybody online, this player too,
+and opens their list from the lobby's presence (`lobby.everyone`, every place):
+
+```
+ [look] Zoë B (you)            In the Outpost
+ [look] Owl 444                Here, in the Outpost
+ [look] Fox 12  AFK            In the Plaza           [Go]    ← Go: only to a place this player's level opens
+```
+
+A name opens that player's profile. Those in the same place come first, then by place and name.
+
 ### Notices
 
 The big banners at the top (a Forest boss out, a treasure found, a merchant come) go after a few seconds;
