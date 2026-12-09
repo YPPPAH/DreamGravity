@@ -3,21 +3,28 @@
 // and for how many turns), and the battle's events are played on them. It is driven like the board
 // (js/ui/board.js: sync, play, setTargets). Nothing tells what a move will do before it is made: the
 // player finds out by hitting. It decides nothing: js/game/battle.js does.
+//
+// So that every number can be told to the move that made it, a move is said twice: over the one making
+// it, a bubble with its name stays while the move plays, and in the feed under the world (`feed`) each
+// turn is one row: who, the move, then every result as it lands (whose face, the number). A passive that
+// answers (Spines, ...) gets its own bubble and its own part of the row.
 import { T } from '../data/tuning.js';
 import { STATUSES } from '../data/statuses.js';
 import { OUTPOST } from '../data/outpost.js';
 import { h, pix, icon, num, wait } from './dom.js';
 import { unitLabel } from './board.js';
 
-const STEP = { action: 460, damage: 340, heal: 260, shield: 220, status: 240, death: 400, skip: 460, trigger: 180, evade: 140, round: 260 };
+const STEP = { action: 650, damage: 560, heal: 460, shield: 420, status: 460, death: 520, skip: 760, trigger: 520, evade: 380, round: 260 };
+const FLOAT_MS = 1500;                   // how long a number stays over a fighter (at speed 1)
+const FEED_ROWS = 3;                     // the turns the feed keeps
 const mini = (id) => OUTPOST.minis[id] || [20, 16];
 
 /**
  * `layer`: an element laid over the world in art pixels (world.layer()). `foes` and `mine`: where each
- * side's three stand ([x, y], their feet), left to right. `onPick(id)`: a fighter was tapped. `onLog(text)`:
- * a line of what is happening.
+ * side's three stand ([x, y], their feet), left to right. `onPick(id)`: a fighter was tapped. `feed`: the
+ * element the turns are written into, one row each.
  */
-export function createArena(layer, initial, { foes, mine, onPick = () => {}, onLog = () => {} }) {
+export function createArena(layer, initial, { foes, mine, onPick = () => {}, feed = h('div') }) {
     let state = initial;
     const fighters = {};
 
@@ -42,8 +49,9 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, onL
             h('span', { class: 'ap-row' }, icon(`el-${u.element}`, T.elementNames[u.element]), h('span', { class: 'ap-dmg', title: 'Damage' }, icon('dmg', 'Damage'), num(u.dmg)), shield, pips),
             st);
         const floats = h('span', { class: 'arena-floats', style: { '--x': x, '--y': y - ht - 2 } });
-        layer.append(el, plate, floats);
-        return { u, el, plate, floats, hpFill, hpNum, shield, pips, st, statuses: [], top: y - ht };
+        const call = h('span', { class: 'arena-call', style: { '--x': x, '--y': y - ht - 2 }, hidden: true });
+        layer.append(el, plate, floats, call);
+        return { u, el, plate, floats, call, hpFill, hpNum, shield, pips, st, statuses: [], top: y - ht };
     }
 
     function setHp(f, hp) {
@@ -77,14 +85,42 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, onL
         f.el.classList.add(cls);
         setTimeout(() => f.el.classList.remove(cls), ms);
     }
-    /** A number or a word rising over a fighter; one that comes while another still rises goes above it. */
+    let life = FLOAT_MS;
+    /** A number or a word over a fighter, for a while; one that comes while another still shows goes above it (and above its bubble). */
     function float(f, text, cls) {
-        const n = h('span', { class: `fight-num arena-num ${cls}`, style: { '--i': f.floats.childElementCount } }, text);
+        const n = h('span', { class: `fight-num arena-num ${cls}`, style: { '--i': f.floats.childElementCount + (f.call.hidden ? 0 : 1), '--life': `${life}ms` } }, text);
         f.floats.append(n);
-        setTimeout(() => n.remove(), 900);
+        setTimeout(() => n.remove(), life);
     }
+    /** The bubble over a fighter saying the move (or the passive) it is making; `ms`: it goes by itself. */
+    function shout(f, text, cls = '', ms = 0) {
+        f.call.textContent = text;
+        f.call.className = `arena-call ${cls}`.trim();
+        f.call.hidden = false;
+        clearTimeout(f.callTimer);
+        if (ms) f.callTimer = setTimeout(() => { f.call.hidden = true; }, ms);
+    }
+    const hush = () => { for (const f of Object.values(fighters)) { clearTimeout(f.callTimer); f.call.hidden = true; } };
+
+    // ---- the feed: a row a turn, its results added as they land
+    const face = (u) => h('span', { class: `feed-face ${u.side === 0 ? 'is-mine' : 'is-foe'}` }, pix(`assets/mini/${u.cardId}.png`, unitLabel(u)));
+    let row = null;
+    let up = null;                       // whose turn began, its row not written yet (it is, with the first thing it does)
+    function newRow(u) {
+        row = h('div', { class: 'feed-row is-new' }, face(u));
+        feed.append(row);
+        while (feed.childElementCount > FEED_ROWS) feed.firstChild.remove();
+        for (const r of feed.children) if (r !== row) r.classList.remove('is-new');
+    }
+    /** Adds to the row of this turn: a part (a move's name) or a result (a face and a number). */
+    const say = (...parts) => {
+        if (up) { newRow(up); up = null; }
+        if (row) row.append(...parts);
+    };
+    const result = (u, text, cls = '') => h('span', { class: 'feed-hit' }, face(u), h('b', { class: cls }, text));
 
     for (const u of initial.units) if (u) fighters[u.id] = make(u);
+    feed.setAttribute('aria-live', 'polite');
 
     /** Shows `next` exactly, with no animation. */
     function sync(next) {
@@ -104,57 +140,75 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, onL
     async function play(events, { speed = 1, alive = () => true } = {}) {
         const unit = (id) => state.units[id];
         const pause = (kind) => wait(STEP[kind] / speed);
+        life = FLOAT_MS / speed;
+        hush();
         for (const e of events) {
             if (!alive()) return;
             const f = e.unit == null ? null : fighters[e.unit];
             switch (e.t) {
-                case 'round': onLog(`Round ${e.round}`); await pause('round'); break;
-                case 'turn': for (const x of Object.values(fighters)) x.el.classList.toggle('is-turn', x === f); break;
+                case 'round': await pause('round'); break;
+                case 'turn':
+                    for (const x of Object.values(fighters)) x.el.classList.toggle('is-turn', x === f);
+                    up = unit(e.unit);
+                    break;
                 case 'charge': setCharge(f, e.charge); break;
-                case 'action':
-                    onLog(e.type === 'attack'
-                        ? `${unitLabel(unit(e.unit))} attacks ${unitLabel(unit(e.target))}.`
-                        : `${unitLabel(unit(e.unit))} uses ${e.name}${e.target == null ? '' : ` on ${unitLabel(unit(e.target))}`}.`);
+                case 'action': {
+                    const ability = e.type === 'ability';
+                    shout(f, e.name, ability ? 'is-ability' : '');
+                    say(h('b', { class: `feed-move ${ability ? 'is-ability' : ''}`.trim() }, e.name), h('span', { class: 'feed-arrow', 'aria-hidden': 'true' }, '›'));
+                    if (e.target != null) flash(fighters[e.target], 'is-aimed', STEP.action / speed);
                     flash(f, f.u.side === 0 ? 'is-acting-up' : 'is-acting-down', 400 / speed);
                     await pause('action');
                     break;
-                case 'damage':
+                }
+                case 'damage': {
                     setHp(f, e.hp);
                     setShield(f, e.shield);
-                    float(f, `-${num(e.amount)}`, e.kind === 'burn' ? 'is-burn' : e.strong ? 'is-strong' : e.weak ? 'is-weak' : '');      // (strong: gold and larger, weak: grey)
+                    const cls = e.kind === 'burn' ? 'is-burn' : e.strong ? 'is-strong' : e.weak ? 'is-weak' : '';      // (strong: gold and larger, weak: grey)
+                    float(f, `-${num(e.amount)}`, cls);
+                    // (a status hurting at the start of a turn says which, before its number)
+                    if (STATUSES[e.kind]) say(h('i', { class: 'feed-why' }, STATUSES[e.kind].name));
+                    say(result(f.u, `-${num(e.amount)}`, cls));
                     flash(f, 'is-hit', 300);
                     await pause('damage');
                     break;
-                case 'heal': setHp(f, e.hp); float(f, `+${num(e.amount)}`, 'is-heal'); await pause('heal'); break;
-                case 'shield': setShield(f, e.shield); float(f, 'Shield', 'is-word'); await pause('shield'); break;
+                }
+                case 'heal': setHp(f, e.hp); float(f, `+${num(e.amount)}`, 'is-heal'); say(result(f.u, `+${num(e.amount)}`, 'is-heal')); await pause('heal'); break;
+                case 'shield': setShield(f, e.shield); float(f, 'Shield', 'is-word'); say(result(f.u, `Shield ${num(e.shield)}`, 'is-word')); await pause('shield'); break;
                 case 'status': {
                     const rest = f.statuses.filter((s) => s.id !== e.id);
                     setStatuses(f, [...rest, { id: e.id, turns: e.turns, power: e.power }]);
                     float(f, STATUSES[e.id].name, STATUSES[e.id].bad ? 'is-bad' : 'is-word');
+                    say(result(f.u, STATUSES[e.id].name, STATUSES[e.id].bad ? 'is-bad' : 'is-word'));
                     await pause('status');
                     break;
                 }
                 case 'turns': setStatuses(f, f.statuses.map((s) => (s.id === e.id ? { ...s, turns: e.turns } : s))); break;
                 case 'expire': setStatuses(f, f.statuses.filter((s) => s.id !== e.id)); break;
                 case 'cleanse': setStatuses(f, f.statuses.filter((s) => !STATUSES[s.id].bad)); break;
-                case 'evade': float(f, 'Half', 'is-word'); await pause('evade'); break;
-                case 'trigger': float(f, e.name, 'is-word'); await pause('trigger'); break;
-                case 'skip': onLog(`${unitLabel(unit(e.unit))} is stunned and loses the turn.`); float(f, 'Stunned', 'is-bad'); await pause('skip'); break;
+                case 'evade': float(f, 'Half', 'is-word'); say(result(f.u, 'Half', 'is-word')); await pause('evade'); break;
+                case 'trigger':
+                    // a passive answering: its own bubble, and its name in the row before what it does
+                    shout(f, e.name, 'is-passive', (STEP.trigger + STEP.damage) / speed);
+                    say(h('span', { class: 'feed-trig' }, face(f.u), h('i', null, e.name)), h('span', { class: 'feed-arrow', 'aria-hidden': 'true' }, '›'));
+                    await pause('trigger');
+                    break;
+                case 'skip': shout(f, 'Stunned', 'is-bad'); say(h('b', { class: 'feed-move is-bad' }, 'Stunned: loses the turn')); await pause('skip'); break;
                 case 'death':
                     setHp(f, 0);
                     setStatuses(f, []);
                     setShield(f, 0);
-                    onLog(`${unitLabel(unit(e.unit))} is down.`);
+                    say(result(f.u, 'Down', 'is-bad'));
                     await pause('death');
                     break;
                 default: break;
             }
         }
+        // (the bubble stays up until the next move starts, so the last one can still be read)
     }
 
     return {
         sync, play,
-        log: onLog,
         /** Marks the fighters the player may pick right now. */
         setTargets(ids) {
             for (const [id, f] of Object.entries(fighters)) f.el.classList.toggle('is-target', ids.includes(Number(id)));

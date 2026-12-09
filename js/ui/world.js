@@ -516,6 +516,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             : (narrow && S.narrowView) || S.view || [S.core[2] - S.core[0], S.core[3] - S.core[1]];
         const fit = Math.min(vw / seeW, (vh - (focusBox ? 0 : PLATE_PX)) / seeH);
         k = clamp(Math.floor(fit / unit) * unit, narrow ? 1.5 : 2, 6);
+        // a scene may come a little closer while walked in (`zoom`, e.g. 1.1): the view follows the
+        // player, and the edges of the room go out of sight (in quarter steps, so the pixels stay even-ish)
+        if (S.zoom && !focusBox) k = Math.round(k * S.zoom * 4 / unit) * unit / 4;
+        // a framed part (a fight) comes as close as it fits, in quarter steps too
+        if (focusBox) k = clamp(Math.floor(fit * 4 / unit) * unit / 4, narrow ? 1.5 : 2, 6);
         world.style.setProperty('--k', String(k));
         for (const a of actors) draw(a);
         camera();

@@ -19,7 +19,8 @@ import { runBattle } from './screens/battle.js';
 
 const A = CAVE.arena;
 // the part of the room shown while a battle is on: the arena, the monsters' heads and the player behind
-const FOCUS = [A.at[0] - 64, A.foes[1][1] - 46, A.at[0] + 64, A.hero[1] + 8];
+// (with room over the monsters' heads for the numbers rising there and the bubble of the move)
+const FOCUS = [A.at[0] - 64, A.foes[1][1] - 52, A.at[0] + 64, A.hero[1] + 8];
 
 /** `world()`: the world on screen now; `scene()`: its id; `travel(id)`: goes there; `lobby`: the others. */
 export function createCave({ store, ui, world, scene, travel, lobby }) {
@@ -80,21 +81,34 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
     }
 
     let starting = false;
-    /** Starts a battle (a move only the server makes, so both sides are what it will check), then plays it here. */
+    /**
+     * Starts a battle (a move only the server makes, so both sides are what it will check), then plays it
+     * here; and the next one, when the player chose Next stage or Retry at its end.
+     */
     async function start(op) {
         if (starting || fighting) return;
         starting = true;
         try {
-            const r = await ui.ask(op);
-            if (r) await play();
+            for (let next = op; next;) {
+                if (!await ui.ask(next)) break;
+                next = await play();
+            }
         } finally {
             starting = false;
         }
     }
+    /** The fight the player chose at the end of one (`then`: 'next' or 'retry'), or null. */
+    const again = (then, b) => (then === 'next' ? { type: 'startBattle', mode: 'trail' }
+        : then === 'retry' ? { type: 'startBattle', mode: b.mode, ...(b.mode === 'trail' ? { stage: b.stage } : {}) } : null);
 
-    /** Plays the battle in the save in the arena: the player walks to it, the ring goes up, and down when it is over. */
+    /**
+     * Plays the battle in the save in the arena: the player walks to it and stands still until it is over.
+     * @returns the fight to start next (the player's choice at its end), or null
+     */
     async function play() {
-        if (fighting || !save().battle) return;
+        if (fighting || !save().battle) return null;
+        const b = save().battle;
+        let then = null;
         if (scene() !== 'cave') travel('cave');
         ui.go(null);                             // (a menu over the world closes: the fight is on the map)
         fighting = true;
@@ -110,7 +124,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
             w.root(true);                           // (the player stands and watches: nothing to walk to until it is over)
             w.frame(FOCUS);
             lobby.say?.('fight');
-            await runBattle(ui, { world: w, foes: A.foes, mine: A.mine });
+            then = await runBattle(ui, { world: w, foes: A.foes, mine: A.mine });
         } finally {
             w.fence(null);
             w.root(false);
@@ -119,6 +133,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
             fighting = false;
             draw();
         }
+        return again(then, b);
     }
 
     return {
@@ -132,7 +147,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         /** Starts a battle (from the waiting monsters): it is played in the Cave. */
         start,
         /** Plays on a battle that is still going (the page was loaded in the middle of one). */
-        resume() { if (save().battle) play(); },
+        resume() { if (save().battle) play().then((next) => { if (next) start(next); }); },
         get fighting() { return fighting; },
     };
 }

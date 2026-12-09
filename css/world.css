@@ -571,7 +571,8 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .ap-status.is-bad { background: #5a1f2a; }
 .ap-status.is-good { background: #1f4a3a; }
 .arena-floats { position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); z-index: 3200; pointer-events: none; }
-.arena-num { left: 0; top: calc(var(--i, 0) * -20px); font-size: 19px; white-space: nowrap; }
+.arena-num { left: 0; top: calc(var(--i, 0) * -22px); font-size: 20px; white-space: nowrap; animation: arena-num var(--life, 1.5s) steps(15) forwards; }
+@keyframes arena-num { 0% { transform: translate(-50%, -80%) scale(1.4); } 12% { transform: translate(-50%, -100%) scale(1); } 75% { opacity: 1; } 100% { transform: translate(-50%, calc(-100% - 10px)); opacity: 0; } }
 .arena-num.is-strong { font-size: 21px; }
 .arena-num.is-word, .arena-num.is-bad { font-size: 15px; }
 .arena-fighter { -webkit-touch-callout: none; user-select: none; }
@@ -598,7 +599,38 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .ts-face.is-now { width: 56px; height: 48px; box-shadow: 0 0 0 2px #3f9a4c, 0 0 0 4px var(--gold); }
 .ts-face.is-foe.is-now { box-shadow: 0 0 0 2px #c0503c, 0 0 0 4px var(--gold); }
 .ts-face > img { width: 100%; height: 100%; object-fit: contain; }
-.battle-log { margin: 0; min-height: 1.3em; font-size: 13px; color: var(--soft); }
+.battle-feed { display: grid; gap: 3px; min-height: 72px; align-content: end; }
+.feed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font: 700 14px/1.2 var(--read); color: var(--soft); opacity: .55; }
+.feed-row.is-new { color: #fff; opacity: 1; }
+.feed-face { display: inline-grid; place-items: center; width: 26px; height: 22px; background: var(--bg2); box-shadow: 0 0 0 2px #3f9a4c; }
+.feed-face.is-foe { box-shadow: 0 0 0 2px #c0503c; }
+.feed-face > img { width: 100%; height: 100%; object-fit: contain; }
+.feed-move.is-ability { color: var(--gold); }
+.feed-move.is-bad, .feed-hit .is-bad { color: #ff8a8a; }
+.feed-arrow { color: var(--soft); font-size: 16px; }
+.feed-hit { display: inline-flex; align-items: center; gap: 3px; }
+.feed-hit > b { font-size: 15px; }
+.feed-hit .is-strong { color: #ffd24a; }
+.feed-hit .is-weak { color: #b9bdd6; }
+.feed-hit .is-heal { color: #7cf08a; }
+.feed-hit .is-burn { color: #ff9a4a; }
+.feed-hit .is-word { color: #fff1c8; font-size: 13px; }
+.feed-trig { display: inline-flex; align-items: center; gap: 3px; }
+.feed-trig > i, .feed-why { font-style: italic; color: #c9b8ff; }
+/* the bubble over the one making a move: its name (gold for an ability, violet for a passive answering) */
+.arena-call {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -100%); z-index: 3300;
+    padding: 2px 7px; background: #fff1c8; color: #1d1a2a; box-shadow: 0 0 0 2px #0d0f1f; font: 700 14px/1.2 var(--read); white-space: nowrap; pointer-events: none;
+    animation: call-in .2s steps(3);
+}
+.arena-call[hidden] { display: none; }
+.arena-call.is-ability { background: var(--gold); }
+.arena-call.is-passive { background: #c9b8ff; }
+.arena-call.is-bad { background: #ff8a8a; }
+@keyframes call-in { from { transform: translate(-50%, -60%) scale(.6); } }
+/* the one a move is aimed at */
+.fighter.is-aimed > img { animation: fighter-aimed .3s steps(2) infinite; }
+@keyframes fighter-aimed { 50% { filter: drop-shadow(0 0 calc(1 * var(--px)) #fff) drop-shadow(0 0 calc(1 * var(--px)) #fff); } }
 .battle-panel .battle-bar { display: flex; flex-wrap: wrap; gap: 6px; }
 .btn--move { display: grid; justify-items: start; gap: 1px; flex: 1 1 140px; text-align: left; }
 .btn--move.is-on { box-shadow: 0 0 0 2px #fff; }
@@ -625,15 +657,15 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 /* while a battle's panel is under the world, the chat and the tutorial keep out of its way */
 .stage:has(.battle-panel) .chat, .stage:has(.battle-panel) .guide { display: none; }
 .battle-panel .battle-bar { min-height: 48px; }
-.battle-panel.is-over .turn-strip, .battle-panel.is-over .battle-bar, .battle-panel.is-over .battle-log, .battle-panel.is-over .battle-head .btn { display: none; }
+.battle-panel.is-over .turn-strip, .battle-panel.is-over .battle-bar, .battle-panel.is-over .battle-feed, .battle-panel.is-over .battle-head .btn { display: none; }
 /* the rewards of a win, one line each */
 .win-rewards { display: grid; gap: 6px; }
 .win-line { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 17px/1.2 var(--read); color: var(--text); }
 .win-line.reward--you { color: #8fcaff; }
 .win-line .pack-img--line { width: auto; height: 34px; }
 .win-line.reward--you .ico { height: 28px; width: 34px; object-fit: contain; }
-.foe-pic--big { width: 64px; height: 52px; }
-.foe-pic--big > img { height: 46px; }
+.foe-pic--big { width: 76px; height: 56px; }
+.foe-pic--big > img { width: 100%; height: 100%; object-fit: contain; }
 .foe-name { font-size: 16px; }
 /* while a battle's panel is up, messages show over the world, not over the moves */
 body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px); }

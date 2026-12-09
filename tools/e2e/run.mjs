@@ -410,6 +410,7 @@ async function walk(name) {
     check(den.places === 'door,tent' && den.words === 'DailyHunt,Stage1' && den.waiting >= 1 && den.hunt === 3 && den.icons === 2 && /stage 1/.test(den.hint), `the Cave should be a room with the camp and the door, the stage written in the arena and the hunt's sign, stage 1's monsters with their numbers, and today's hunt (${JSON.stringify(den)})`);
     let won = false;
     await dg('__dg.ui.act({ type: "setting", key: "speed", value: 2 })');     // (the battle's speed is in the settings only)
+    let retried = false;                 // (after a loss, Retry starts the same fight again by itself)
     for (let attempt = 1; attempt <= 4 && !won; attempt++) {
         if (attempt === 1) {
             // a right click on a monster says all about it; a plain click fights
@@ -421,7 +422,7 @@ async function walk(name) {
             await page.locator('.foe-card').getByRole('button', { name: 'Close', exact: true }).click();
             await page.waitForSelector('.foe-card', { state: 'detached' });
         }
-        await page.locator('.wild[data-wild^="trail."]').first().click();
+        if (!retried) await page.locator('.wild[data-wild^="trail."]').first().click();
         await page.waitForSelector('.battle-panel .battle-bar .btn');
         if (attempt === 1) {
             await shot('battle-start');
@@ -449,7 +450,15 @@ async function walk(name) {
                 if (move.type === 'ability') await page.locator('.battle-bar .btn').nth(1).click();
                 if (move.target != null) await page.locator(`.arena-fighter[data-id="${move.target}"]`).click();
                 else if (move.type === 'ability') await page.locator('.battle-info').getByRole('button', { name: /^Use / }).click();
-                if (!shotMid) { await page.waitForTimeout(500); await shot('battle-mid'); shotMid = true; }
+                if (!shotMid) {
+                    // the move is said over the one making it, and in the feed: who, the move, then each result
+                    await page.waitForSelector('.arena-call:not([hidden])', { timeout: 5000 });
+                    await page.waitForSelector('.battle-feed .feed-row .feed-hit', { timeout: 5000 });
+                    await shot('battle-mid');
+                    const row = await page.evaluate(() => [...document.querySelector('.battle-feed .feed-row:has(.feed-hit)').children].map((el) => el.className.split(' ')[0]));
+                    check(row[0] === 'feed-face' && row[1] === 'feed-move' && row.includes('feed-hit'), `a turn in the feed should read: who, the move, then its results (${row})`);
+                    shotMid = true;
+                }
             }
             await page.waitForTimeout(120);
         }
@@ -457,14 +466,28 @@ async function walk(name) {
         check(!(await page.getByRole('button', { name: 'Give up', exact: true }).isVisible()), 'a battle that is over cannot be given up');
         note(`battle attempt ${attempt}: ${won ? 'won' : 'lost'}`);
         await shot(won ? 'battle-won' : 'battle-lost');
-        if (!won) await click('Back');
+        if (!won) {
+            check(await page.locator('.battle-info').getByRole('button', { name: 'Exit', exact: true }).count() === 1, 'a lost battle should offer Retry and Exit');
+            await click('Retry');
+            retried = true;
+        }
     }
     check(won, 'stage 1 should be beatable within four tries');
     if (won) {
         check(await dg('__dg.store.save.progress.cleared') === 1, 'stage 1 should count as beaten');
         const you = (await page.locator('.reward--you').innerText()).replace(/\s+/g, ' ').trim();
         check(/^\+[\d,]+ XP$/.test(you), `the player's XP should read as its number and nothing more (${you})`);
-        await click('Open it');
+        // the end offers the next stage, or out; the pack won waits in the chest
+        const ends = await page.locator('.battle-info .btn').allInnerTexts();
+        check(ends.map((t) => t.trim().toLowerCase()).join() === 'next stage,exit', `a won battle should offer Next stage and Exit (${ends})`);
+        await click('Next stage');
+        await page.waitForFunction(() => /Stage 2/i.test(document.querySelector('.battle-panel .battle-head h2')?.textContent || ''), null, { timeout: 15000 });
+        await page.waitForSelector('.battle-panel .battle-bar .btn', { timeout: 15000 });
+        await click('Give up');
+        await page.locator('.confirm').getByRole('button', { name: 'Give up', exact: true }).click();
+        await page.waitForSelector('.battle-panel', { state: 'detached' });
+        await visit('chest');
+        await click('Open');
         await page.locator('.pack-open').click();
         await click('Turn all over');
         await page.waitForTimeout(700);
@@ -1295,6 +1318,7 @@ async function walk(name) {
     {
         const look = await dg('__dg.store.request([{ type: "bossLook" }]).then(([r]) => r.result)');
         if (!look.boss) await page.evaluate((ms) => window.__dg.shiftClock(ms), look.next.start - look.now + 1000);
+        await dg('__dg.bossNote.told.clear()');        // (one already out may have been told earlier in the walk, the clock having run on)
         await dg('__dg.bossNote.look()');
         const note = await page.waitForSelector('.notice--boss', { timeout: 6000 }).then(() => page.locator('.notice--boss').innerText(), () => null);
         await page.waitForTimeout(600);             // (it slides down from the top)

@@ -13,14 +13,15 @@ import { h, button, fill, icon, num, pix, wait } from '../dom.js';
 import { unitLabel } from '../board.js';
 import { createArena } from '../arena.js';
 import { elementIcons } from '../elements.js';
-import { openPacks, packImg, packsText } from './packs.js';
+import { packImg, packsText } from './packs.js';
+
+const TURN_PAUSE = 650;                  // ms the strip holds still after each move, so the order can be followed
 
 /**
  * Plays the battle in the save on the map. `world`: the world it stands in; `foes`, `mine`: where each
- * side stands. @returns a promise kept when the player has closed it (won, lost or given up)
+ * side stands. @returns a promise kept when the player has closed it (won, lost or given up), with what
+ * they chose next: 'next' (the next stage, after a win), 'retry' (the same fight, after a loss) or null
  */
-const TURN_PAUSE = 650;                  // ms the strip holds still after each move, so the order can be followed
-
 export function runBattle(ui, { world, foes, mine }) {
     const b = ui.store.save.battle;
     if (!b) return Promise.resolve();
@@ -37,7 +38,7 @@ export function runBattle(ui, { world, foes, mine }) {
 
     const title = b.mode === 'daily' ? 'Daily Hunt'
         : `Stage ${b.stage}${stageInfo(b.stage).boss ? ' (boss)' : ''}${autoAllowed ? ', practice' : ''}`;
-    const logLine = h('p', { class: 'battle-log', 'aria-live': 'polite' });
+    const feed = h('div', { class: 'battle-feed' });
     const bar = h('div', { class: 'battle-bar' });
     const info = h('div', { class: 'battle-info' });
     const strip = h('div', { class: 'turn-strip', 'aria-label': 'Who acts next' });
@@ -45,16 +46,16 @@ export function runBattle(ui, { world, foes, mine }) {
     const panel = h('div', { class: 'battle battle-panel' },
         h('div', { class: 'battle-head' }, h('h2', { class: 'head' }, title), roundEl,
             button('Give up', () => giveUp(), { cls: 'btn--quiet btn--tiny' })),
-        strip, logLine, bar, info);
-    const arena = createArena(world.layer(), state, { foes, mine, onPick: (id) => pick(id), onLog: (text) => { logLine.textContent = text; } });
+        strip, feed, bar, info);
+    const arena = createArena(world.layer(), state, { foes, mine, onPick: (id) => pick(id), feed });
     world.setPanel(panel);
 
-    function close() {
+    function close(then = null) {
         if (!open) return;
         open = false;
         arena.close();
         world.setPanel(null);
-        done();
+        done(then);
     }
 
     function head(moved = false) {
@@ -169,6 +170,7 @@ export function runBattle(ui, { world, foes, mine }) {
 
     async function giveUp() {
         if (!await ui.confirm('Give up this battle? It counts as a loss, and you can try again right away.', 'Give up', 'Keep fighting')) return;
+        if (!open) return;
         ui.store.dispatch({ type: 'leaveBattle' });
         close();
     }
@@ -189,7 +191,7 @@ export function runBattle(ui, { world, foes, mine }) {
             return;
         }
         if (r.won) {
-            // the rewards, one line each: the pack (small, with what it is for), then the player's XP
+            // the rewards, one line each: the pack (small, with what it is for; it waits in the chest), then the player's XP
             const why = r.firstClear ? 'First time reward' : r.mode === 'daily' ? 'Daily Hunt reward' : 'Reward';
             fill(info,
                 h('h2', { class: 'head head--win' }, 'Victory'),
@@ -198,16 +200,17 @@ export function runBattle(ui, { world, foes, mine }) {
                     r.player?.xp ? h('p', { class: 'win-line reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(r.player.xp)} XP`) : null,
                     r.pack || r.mode !== 'trail' ? null : h('p', { class: 'plain soft' }, 'Already beaten: no pack. The Farm replays it for XP.')),
                 h('div', { class: 'row row--wrap' },
-                    r.pack ? button(r.count > 1 ? 'Open them' : 'Open it', () => { close(); openPacks(ui, r.pack); }, { cls: 'btn--go' }) : null,
-                    button('Continue', () => close(), { cls: r.pack ? '' : 'btn--go' })));
+                    button('Next stage', () => close('next'), { cls: 'btn--go' }),
+                    button('Exit', () => close())));
         } else {
             const foesEls = [...new Set(state.units.filter((u) => u && u.side === 1).map((u) => u.element))];
             const counters = [...new Set(foesEls.map(beatenBy))];
             fill(info,
                 h('h2', { class: 'head head--loss' }, 'Defeat'),
-                h('p', { class: 'plain' }, 'Your squad fell. Nothing is lost, and you can try again as often as you like.'),
                 h('p', { class: 'plain' }, 'To get stronger: level up on the Farm, open packs, feed spare cards to your squad, or bring ', elementIcons(counters), ' creatures, which hit these enemies harder.'),
-                h('div', { class: 'row row--wrap' }, button('Back', () => close(), { cls: 'btn--go' })));
+                h('div', { class: 'row row--wrap' },
+                    button('Retry', () => close('retry'), { cls: 'btn--go' }),
+                    button('Exit', () => close())));
         }
         info.querySelector('button')?.focus();
     }
