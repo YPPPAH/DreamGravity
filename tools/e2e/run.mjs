@@ -1228,6 +1228,13 @@ async function walk(name) {
             });
             check(aim && Math.abs(Math.atan2(Math.sin(aim.turn - aim.toNear), Math.cos(aim.turn - aim.toNear))) < 0.9, `the Gift Compass should point to the nearest gift (${JSON.stringify(aim)})`);
             await shot('compass');
+            // the boost running says what it gives on hover
+            await page.locator('.boost').first().hover();
+            await page.waitForTimeout(200);
+            const tip = await page.evaluate(() => { const t = document.querySelector('.boost-tip'); const r = t.getBoundingClientRect(); return { shown: getComputedStyle(t).display !== 'none', text: t.innerText.replace(/\s+/g, ' '), on: r.left >= 0 && r.right <= innerWidth && r.top >= 0 }; });
+            check(tip.shown && /Fury/.test(tip.text) && /harder/.test(tip.text) && /min left/.test(tip.text) && tip.on, `a boost hovered should say what it gives (${JSON.stringify(tip)})`);
+            await shot('boost-tip');
+            await page.mouse.move(5, 5);
         }
     }
 

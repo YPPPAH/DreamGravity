@@ -464,7 +464,12 @@ function start(save, backend) {
         boostBox.dataset.shown = text;
         boostBox.replaceChildren(...on.map((id) => {
             const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
-            return h('span', { class: 'boost', title: `${T.items[id].name}: ${left} min left` }, icon(id, T.items[id].name), `${left}m`);
+            const def = T.items[id];
+            // on hover (a tap on a phone): its name, what it gives, the time left
+            const gives = def.dmgPct ? `Your creatures hit ${def.dmgPct}% harder` : def.coinPct ? `x${1 + def.coinPct / 100} coins from fights and the Farm`
+                : def.xpPct ? `x${1 + def.xpPct / 100} XP from fights and the Farm` : '';
+            return h('span', { class: 'boost', tabindex: '0', 'aria-label': `${def.name}: ${gives}, ${left} min left` }, icon(id, def.name), `${left}m`,
+                h('span', { class: 'boost-tip', 'aria-hidden': 'true' }, h('b', null, def.name), h('span', null, gives), h('span', { class: 'boost-left' }, `${left} min left`)));
         }));
     }
 
