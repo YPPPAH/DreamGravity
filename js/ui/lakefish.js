@@ -113,7 +113,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const mine = ++run;
         state = 'casting';
         floatIs('is-cast');
-        off.push(world().pin(by(FLOAT), float));
+        off.push(world().pin(by(FLOAT), float, { under: 1 }));          // (on the water, under the buttons and the needle)
         refresh();
         const r = await ui.ask({ type: 'fishCast' });
         if (mine !== run) return;

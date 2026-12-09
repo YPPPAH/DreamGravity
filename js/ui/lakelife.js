@@ -24,15 +24,18 @@ export function createLakeLife({ world }) {
     const any = (list) => list[Math.floor(Math.random() * list.length)];
     let fish = [], frog = null, raf = 0, last = 0, on = false, removers = [];
 
+    // (on the water: just over the ground, under everything standing in the world and under the page's own
+    // things over it, the fishing buttons, the needle and the catch)
+    const WATER = { under: 1 };
     function pinned(at, el) {
-        const off = world().pin(at, el);
+        const off = world().pin(at, el, WATER);
         removers.push(off);
         return el;
     }
 
     /** A ring spreading on the water at (x, y), gone after it spread. */
     function ring([x, y], cls = '') {
-        const off = world().pin([x, y], h('span', { class: `ll-ring ${cls}`.trim() }));
+        const off = world().pin([x, y], h('span', { class: `ll-ring ${cls}`.trim() }), WATER);
         setTimeout(off, 1400);
     }
 
