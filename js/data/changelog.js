@@ -5,6 +5,17 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.30.0', date: '2026-12-09', title: 'The Cave',
+        notes: [
+            'Walk into the Cave: your next stage\'s monsters wait in the arena, the Daily Hunt\'s in its circle. Tap them to fight.',
+            'Right-click a monster (press and hold on a phone) to see its numbers, ability and passive.',
+            'Fights are played right there, on the map: every creature with its health, damage, charge and statuses.',
+            'Each move is named over the one making it, and the history beside the turn order shows what hit whom, for how much.',
+            'After a win: Next stage. After a loss: Retry. The camp in the Cave picks your team.',
+            'The same message twice now counts up (x2) instead of piling up.',
+        ],
+    },
+    {
         v: '0.29.0', date: '2026-12-08', title: 'Foraging',
         notes: [
             'Trees, bushes and stones that glow gold can be shaken on every map. First come, first served.',
@@ -51,21 +62,6 @@ export const CHANGELOG = [
             'More packs bite: Materials from mastery 5, Beginner from 10, Advanced from 25.',
             'Leaderboard: Best catch counts how many of that tier; Mastery shows all your XP. Even? You share the place, and the prize.',
             'Filters on the Items tab. Space casts. Lotus flowers on the Lake. A reload keeps you where you were.',
-        ],
-    },
-    {
-        v: '0.24.0', date: '2026-12-07', title: 'The Lake',
-        notes: [
-            'New on the world map: the Lake, from level 10. Fish from the pier: cast, wait, tap the needle in the green 3 times.',
-            '25 fish to find (the Fish log). Sell them, buy bait and better rods at the fishing shop. Auto: the rod fishes by itself.',
-            'Fishing mastery up to 50: a reward at every level from 25, all on a timeline. Bait and rods open with it.',
-            'Fishing leaderboard: best catch, most fish, mastery. Each #1 gets a Mutated Advanced Pack in the mail every day.',
-            'Five spots on the pier: friends fish side by side, and see each other\'s rods.',
-            'The mailbox opens: letters wait in it. Envelopes stick out of it when one came.',
-            'Equipment and blessings are upgraded at the Forge, +1 to +10.',
-            'Event Shop: the Gift Compass, an arrow to the nearest gift (on or off in Items).',
-            'The Forest boss drops a chest, and everyone is told when it comes out.',
-            'Filters and sorts when picking cards. Cards drawn sharp on every screen.',
         ],
     },
 ];

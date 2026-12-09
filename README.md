@@ -38,7 +38,7 @@ right-click menu is off over the game, but not in text boxes.
 
 | Place | Opens |
 |---|---|
-| Cave | The Trail and the Daily Hunt: the fights you play yourself |
+| Cave | Leads inside the Cave, where the fights you play yourself are (below) |
 | Training ring | The Farm. While it runs, one of your squad is seen sparring there with one of the stage's creatures, and the pair changes every few seconds |
 | Signpost | Trips (expeditions) |
 | Chest | Your cards, your squad with its five teams, and your items: the packs waiting to be opened and your materials |
@@ -80,6 +80,33 @@ larger than a phone's screen, so the view follows the character there (`view` in
 signpost opens the map again, which leads back. `tools/art/plaza.py` draws it and writes `js/data/plaza.js`;
 `js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Leaderboards, the
 Market and the Sell shop stand there and can be walked to, but open nothing yet (`soon` in the data).
+
+### The Cave
+
+The Outpost's cave mouth leads inside: a room drawn with PixelLab (`tools/art/cave-room.png`; `tools/art/cave.py`
+adds the camp, the sign, the rune circle and the mat at the way out, and writes `js/data/cave.js`). It is
+seen 10% closer than it fits (`zoom` in `js/ui/scenes.js`), and the view follows the player.
+
+| In the room | What it is |
+|---|---|
+| The arena | An oval of sand with the next stage written in it. That stage's three monsters wait at its back, each with its level, health and damage over it |
+| The rune circle | Today's Daily Hunt waits in it, under a sign. Gone once won for the day |
+| The camp | A tent and a fire on the left: it opens the squad, to pick the team and what each carries |
+| The mat | The way out, to the front of the cave mouth |
+
+A tap on a waiting monster starts that fight; a right click (a finger held on a phone) shows that one
+monster's numbers, ability and passive. The fight is played where it stands (`js/ui/cave.js`,
+`js/ui/arena.js`, `js/ui/screens/battle.js`): the player walks behind the arena and stands still, their
+three creatures step out in front of the monsters, and the view comes close. Under every fighter a plate
+shows its health, element, damage, shield, the ability's charge and each status with its turns left. A
+panel under the world holds the turn order (who acts now and the next five) and, beside it, the last
+three turns: one band a turn, its side's colour on the left, then each move or passive (marked PASSIVE)
+with what it did, face by face. A bubble with the move's name stands over the one making it. Each button
+says its move in one line; an ability with no target takes a second press, **Use**. The speed is in the
+settings. A win offers **Next stage** (the pack waits in the chest), a loss **Retry**; both also offer
+**Exit**. While a fight is on the player cannot move, and the door says "Finish the fight first". A
+fight still on when the page is loaded again brings the player into the Cave and plays on. Others in the
+Cave see the player there, with a sword over their head, but not the fight.
 
 ### The Library
 
@@ -365,7 +392,7 @@ There are three ways to play, and each gives something different:
   not change when the card levels up.
 - **Teams.** Five squads are kept (`teams.count` in the tuning file), so there can be one for each
   kind of enemy. One is in use: it is the squad that fights and farms. The row of numbers on the
-  Squad tab and in the cave changes it; each number shows the elements of that team's creatures. A
+  Squad tab and at the Cave's camp changes it; each number shows the elements of that team's creatures. A
   card may be in several teams. A card in any team cannot be fed away. A creature of a team that is
   not in use may go on an expedition, and that team cannot be taken into use until it is back. In
   the save, `squad` is the team in use, `team` its number, and `teams` the others.
@@ -425,7 +452,9 @@ There are three ways to play, and each gives something different:
   element you beat does 1.5x damage; hitting the one that beats you does 0.75x.
 - **Battles.** Three against three, taking turns. A boss stage is one Elder alone: it takes a turn
   after each of yours and has about two creatures' health. A creature attacks, or uses its ability when it is
-  charged. Auto can play for you, but only on stages you have already beaten.
+  charged. Auto can play for you, but only on stages you have already beaten. Nothing says what a move
+  will do before it is made; the player finds out by hitting. The Farm's fights are still played on a
+  board of their own (`js/ui/board.js`); the Cave's are played on the map (below).
 - **Levels.** XP comes from the Farm and from feeding spare cards to a card. Each level adds 8% to a
   card's stats. A card stops at the highest level of its tier (the table above).
 - **XP a win.** A Farm win gives 15 XP plus 1 for every stage (`farm.xpBase`, `farm.xpPerStage`), so

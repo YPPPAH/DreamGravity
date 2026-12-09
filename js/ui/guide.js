@@ -10,7 +10,7 @@ const NEW_UP_TO = 3;                         // shown to players up to this leve
 
 const STEPS = [
     { place: 'chest', title: 'Open a pack', text: 'Tap a place to walk there. Your first pack is in the Chest: open it.' },
-    { place: 'cave', title: 'Cave', text: 'Fights you play yourself. Each win opens the next stage.' },
+    { place: 'cave', title: 'Cave', text: 'Walk in and tap the monsters to fight. Each win opens the next stage.' },
     { place: 'farm', title: 'Farm', text: 'Your squad fights here by itself: coins and XP, even while you are away.' },
     { place: 'trips', title: 'Expeditions', text: 'Send cards away for a while. They come back with loot.' },
     { place: 'shop', title: 'Shop', text: 'More packs, for coins.' },
