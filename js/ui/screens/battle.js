@@ -19,6 +19,8 @@ import { openPacks, packImg, packsText } from './packs.js';
  * Plays the battle in the save on the map. `world`: the world it stands in; `foes`, `mine`: where each
  * side stands. @returns a promise kept when the player has closed it (won, lost or given up)
  */
+const TURN_PAUSE = 650;                  // ms the strip holds still after each move, so the order can be followed
+
 export function runBattle(ui, { world, foes, mine }) {
     const b = ui.store.save.battle;
     if (!b) return Promise.resolve();
@@ -55,14 +57,16 @@ export function runBattle(ui, { world, foes, mine }) {
         done();
     }
 
-    function head() {
+    function head(moved = false) {
         roundEl.textContent = `Round ${state.round}`;
-        drawStrip();
+        drawStrip(moved);
     }
 
-    /** Who acts now and next: small faces, the one acting now first and larger. */
-    function drawStrip() {
+    /** Who acts now and next: small faces, the one acting now first and larger. `moved`: it slides on a step. */
+    function drawStrip(moved = false) {
         const ids = state.winner == null ? upcoming(state, 6) : [];
+        strip.classList.remove('is-moving');
+        if (moved) { void strip.offsetWidth; strip.classList.add('is-moving'); }
         fill(strip, ...ids.map((id, i) => {
             const u = state.units[id];
             return h('span', { class: `ts-face ${u.side === 0 ? 'is-mine' : 'is-foe'} ${i === 0 ? 'is-now' : ''}`.trim(), title: unitLabel(u) },
@@ -109,8 +113,8 @@ export function runBattle(ui, { world, foes, mine }) {
         const action = { type: mode, target: id };
         if (!legalActions(state).some((a) => a.type === action.type && a.target === id)) {
             const u = state.units[id];
-            if (mode === 'ability' && state.units[state.active].ability.target === 'none') return;
-            ui.toast(u.side === 0 ? 'That is one of yours. Choose an enemy.' : u.hp <= 0 ? 'That one is already down.' : 'An enemy is guarding. It has to be targeted first.');
+            if (u.side === 0 || u.hp <= 0 || (mode === 'ability' && state.units[state.active].ability.target === 'none')) return;     // (one of yours, or one that is down: nothing to say)
+            ui.toast('An enemy is guarding. It has to be targeted first.');
             return;
         }
         act(action);
@@ -122,8 +126,11 @@ export function runBattle(ui, { world, foes, mine }) {
         state = r.state;
         arena.setTargets([]);
         arena.sync({ ...before, active: null });      // keep the picture as it was while the events play
-        head();
+        // (the strip still shows the one acting while the move plays; then it steps on, and stays a moment)
         await arena.play(r.events, { speed, alive: () => open });
+        if (!open) return;
+        head(true);
+        await wait(TURN_PAUSE / speed);
     }
 
     async function act(action) {

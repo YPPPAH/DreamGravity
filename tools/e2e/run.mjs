@@ -34,8 +34,8 @@ function outpost(page) {
     const enterCave = async () => { await leave(); if (await scene() !== 'cave') await through('cave', 'cave'); };
     const visit = async (place) => {
         await leave();
-        // the Cave's menu is its tablet, inside; every other place is in the Outpost
-        if (place === 'cave') await enterCave();
+        // the camp is in the Cave; every other place is in the Outpost
+        if (place === 'tent') await enterCave();
         else if (await scene() === 'cave') await through('door', 'outpost');
         await page.locator(`.place[data-place="${place}"]`).click();
         await page.waitForSelector(`.placepanel[data-place="${place}"]`);
@@ -406,8 +406,8 @@ async function walk(name) {
     // ---- the cave: a room walked into; the Trail's monsters wait in its arena, and the battle is played there
     await enterCave();
     await shot('cave-room');
-    const den = await page.evaluate(() => ({ places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join(), waiting: document.querySelectorAll('.wild[data-wild^="trail."]').length, hunt: document.querySelectorAll('.wild[data-wild^="hunt."]').length, icons: document.querySelectorAll('.wild[data-wild^="trail."] .wild-plate .ico').length / document.querySelectorAll('.wild[data-wild^="trail."]').length, hint: document.querySelector('.world-hint')?.textContent }));
-    check(den.places === 'cave,door,hunt' && den.waiting >= 1 && den.hunt === 3 && den.icons === 2 && /stage 1/.test(den.hint), `the Cave should be a room with the tablet, the hunt's circle and the door, stage 1's monsters with their numbers, and today's hunt (${JSON.stringify(den)})`);
+    const den = await page.evaluate(() => ({ words: [...document.querySelectorAll('.world-words')].map((el) => el.textContent).sort().join(), places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join(), waiting: document.querySelectorAll('.wild[data-wild^="trail."]').length, hunt: document.querySelectorAll('.wild[data-wild^="hunt."]').length, icons: document.querySelectorAll('.wild[data-wild^="trail."] .wild-plate .ico').length / document.querySelectorAll('.wild[data-wild^="trail."]').length, hint: document.querySelector('.world-hint')?.textContent }));
+    check(den.places === 'door,tent' && den.words === 'DailyHunt,Stage1' && den.waiting >= 1 && den.hunt === 3 && den.icons === 2 && /stage 1/.test(den.hint), `the Cave should be a room with the camp and the door, the stage written in the arena and the hunt's sign, stage 1's monsters with their numbers, and today's hunt (${JSON.stringify(den)})`);
     let won = false;
     await dg('__dg.ui.act({ type: "setting", key: "speed", value: 2 })');     // (the battle's speed is in the settings only)
     for (let attempt = 1; attempt <= 4 && !won; attempt++) {
@@ -418,7 +418,7 @@ async function walk(name) {
             const about = await page.locator('.foe-card').innerText();
             check(await page.locator('.foe-card .foe-row').count() === 1 && !/First win/.test(about) && /Lv 1/.test(about), `a right click on a monster should say all about that one (${about.replace(/\s+/g, ' ')})`);
             await shot('cave-card');
-            await page.keyboard.press('Escape');
+            await page.locator('.foe-card').getByRole('button', { name: 'Close', exact: true }).click();
             await page.waitForSelector('.foe-card', { state: 'detached' });
         }
         await page.locator('.wild[data-wild^="trail."]').first().click();
@@ -431,6 +431,14 @@ async function walk(name) {
             await page.locator('.place[data-place="door"]').click({ force: true });
             await page.waitForSelector('.toast', { timeout: 3000 });
             check(/Finish the fight/.test(await page.locator('.toast').last().innerText()) && await scene() === 'cave', 'the door should be refused while the battle is on');
+            // the same message again counts up on the first, and a tap on one of your own says nothing
+            await page.locator('.place[data-place="door"]').click({ force: true });
+            await page.waitForTimeout(200);
+            await page.locator('.fighter--mine').first().click({ force: true });
+            await page.waitForTimeout(200);
+            const said = await page.locator('.toast').allInnerTexts();
+            const fin = said.filter((t) => /Finish the fight/.test(t));
+            check(fin.length === 1 && /Finish the fight first\.\s*x2$/.test(fin[0]) && !said.some((t) => /yours/i.test(t)), `the same message twice should show once, with x2, and an ally tap nothing (${JSON.stringify(said)})`);
         }
         let shotMid = attempt > 1;
         for (let i = 0; i < 900; i++) {
@@ -531,10 +539,10 @@ async function walk(name) {
             check(JSON.stringify(await dg('__dg.store.save.teams[0]')) === JSON.stringify(first), 'the first team should be kept as it was');
             await dg('__dg.store.sync()');
             check(await dg('__dg.store.save.team') === 1 && JSON.stringify(await dg('__dg.store.save.squad')) === JSON.stringify(second), 'and the server should keep the teams the same way');
-            // the cave has the same row, to change team in front of the enemy
+            // the Cave's camp has the squad too, to change team in front of the enemy
             await leave();
-            await visit('cave');
-            check(await page.locator('.placebody .team-tab').count() === 5 && await page.locator('.placebody .team-tab.is-on[data-team="1"]').count() === 1, 'the cave should offer the teams too');
+            await visit('tent');
+            check(await page.locator('.placebody .team-tab').count() === 5 && await page.locator('.placebody .team-tab.is-on[data-team="1"]').count() === 1, 'the camp in the Cave should offer the teams too');
             await page.locator('.placebody .team-tab[data-team="0"]').click();
             await page.waitForSelector('.placebody .team-tab[data-team="0"].is-on');
             await shot('cave-teams');
@@ -576,26 +584,23 @@ async function walk(name) {
         check(found.cards.every((c) => c.lines === c.stats && !/null|undefined/.test(c.text)), `a found item should show each of its stats once and nothing else (${JSON.stringify(found.cards)})`);
     }
 
-    // ---- the info mode of the battle, on a practice fight with Auto
+    // ---- a right click on a creature in a battle opens nothing
     if (won) {
-        await visit('cave');
-        await click('Practise');
-        await page.waitForSelector('.battle');
+        await enterCave();
+        await page.locator('.wild[data-wild^="trail."]').first().click();
+        await page.waitForSelector('.battle-panel .battle-bar .btn');
         await page.locator('.fighter--foe').first().click({ button: 'right' });
-        check(!/ready in|Ready\./.test(await page.locator('.battle-info').innerText()) && await page.locator('.overlay').count() === 0, 'a right click on a creature in a battle should open nothing');
-        await shot('battle-info');
-        await click('Auto');
-        await page.waitForSelector('.head--win, .head--loss', { timeout: 120000 });
-        await shot('battle-auto-end');
-        await page.locator('.battle-info .btn').last().click();
+        check(await page.locator('.overlay').count() === 0, 'a right click on a creature in a battle should open nothing');
+        await shot('battle-stage-2');
+        await click('Give up');
+        await page.locator('.confirm').getByRole('button', { name: 'Give up', exact: true }).click();
+        await page.waitForSelector('.battle-panel', { state: 'detached' });
     }
 
-    // ---- the Daily Hunt (its circle in the Cave), and giving up a battle
+    // ---- the Daily Hunt (its monsters in the Cave's circle), and giving up a battle
     await enterCave();
-    await page.locator('.place[data-place="hunt"]').click();
-    await page.waitForSelector('.foe-card');
     await shot('cave-hunt');
-    await page.locator('.foe-card').getByRole('button', { name: 'Fight', exact: true }).click();
+    await page.locator('.wild[data-wild^="hunt."]').first().click();
     await page.waitForSelector('.battle-panel .battle-bar .btn');
     await click('Give up');
     await page.locator('.confirm').getByRole('button', { name: 'Give up', exact: true }).click();
@@ -1548,8 +1553,7 @@ async function walk(name) {
     // a battle still on when the page is loaded again is played on, in the Cave
     await leave();
     await enterCave();
-    await page.locator('.place[data-place="hunt"]').click();
-    await page.locator('.foe-card').getByRole('button', { name: 'Fight', exact: true }).click();
+    await page.locator('.wild[data-wild^="hunt."]').first().click();
     await page.waitForSelector('.battle-panel .battle-bar .btn');
     await page.evaluate(() => window.__dg.ui.travel('outpost'));        // (as if the page were left from elsewhere)
     await dg('__dg.store.sync()');

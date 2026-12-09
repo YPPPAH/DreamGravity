@@ -14,7 +14,8 @@ import { chestScreen } from './screens/chest.js';
 import { bookScreen, forgeBookScreen, materialBookScreen, MATERIAL_IDS } from './screens/cards.js';
 import { forgeScreen } from './screens/forge.js';
 import { wikiScreen, orbScreen } from './screens/library.js';
-import { caveScreen, farmScreen } from './screens/play.js';
+import { farmScreen } from './screens/play.js';
+import { squadScreen } from './screens/squad.js';
 import { tripsScreen, timeLeft } from './screens/expeditions.js';
 import { settingsScreen } from './screens/settings.js';
 import { mapScreen } from './screens/map.js';
@@ -34,7 +35,7 @@ import { awayUids } from '../game/expeditions.js';
 export const PLACES = {
     shop: { title: 'Shop', screen: shopScreen },
     forge: { title: 'Forge', screen: forgeScreen },
-    cave: { title: 'Cave', screen: caveScreen },
+    tent: { title: 'Camp', screen: squadScreen },             // (the Cave's camp: the squad, its teams and what each carries)
     trips: { title: 'Trips', screen: tripsScreen },
     book: { title: 'Index', screen: bookScreen },
     forgebook: { title: 'Forge index', screen: forgeBookScreen },
@@ -94,8 +95,8 @@ export function worldInfo(save) {
         // "12 games won in stage 3" while it runs (the count starts again when the stage is changed)
         farm: { status: save.farm.on ? `${num(save.farm.wins)} ${save.farm.wins === 1 ? 'game' : 'games'} won in stage ${num(save.farm.stage)}` : 'Stopped', plate: { mark: save.farm.on ? 'fight' : 'sleep' } },
         map: { status: 'World map' },
-        // the Cave's inside (its stone is `cave` too: the same menu): the sign by the Daily Hunt's circle says what it is
-        hunt: { status: huntOpen(save) ? 'Open today' : hasSquad(save) ? 'Won today' : 'Build a squad first', plate: { head: 'Daily', text: 'Hunt', inside: true, carved: true } },
+        // the Cave's inside: its camp
+        tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         // the Plaza
         library: { status: 'Go in' }, sell: SOON, market: SOON, ranks: SOON,
         // the Library's inside
@@ -131,7 +132,7 @@ const unreadMail = (save) => (save.letters || []).filter((l) => !l.read || l.hel
 export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
     if (scene === 'library') return null;
     if (scene === 'cave') {
-        if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest in the Outpost.';
+        if (!hasSquad(save)) return 'Your squad is empty. Choose one at the camp.';
         const next = stageInfo(save.progress.cleared + 1);
         return `Tap the monsters at the back to fight stage ${num(next.n)}${next.boss ? ', a boss' : ''}.`;
     }

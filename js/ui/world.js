@@ -791,6 +791,27 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
      * The creatures standing about: [{ key, cardId, x, y, level, big, plate }] (x, y: where the feet are).
      * A tap on one calls the handler with its key. `big` draws it twice as large (the boss).
      */
+    // words written in the world, scaled with it (the Cave's stage in its arena, its sign's words)
+    const written = new Map();
+    /** [{ key, at: [x, y], head, text, cls }]: words standing at `at` (their middle); the rest go. */
+    function setWords(list) {
+        const keep = new Set();
+        for (const w of list) {
+            keep.add(w.key);
+            let el = written.get(w.key);
+            if (!el) {
+                el = h('span', { class: `world-words ${w.cls || ''}`.trim(), 'aria-hidden': 'true' }, h('b'), h('i'));
+                labels.append(el);
+                written.set(w.key, el);
+            }
+            el.style.setProperty('--x', w.at[0]);
+            el.style.setProperty('--y', w.at[1]);
+            el.children[0].textContent = w.head || '';
+            el.children[1].textContent = w.text || '';
+        }
+        for (const [key, el] of written) if (!keep.has(key)) { el.remove(); written.delete(key); }
+    }
+
     let onWildHold = null;
     /** `onHold(key)`, if given: a right click or a held finger on one (its numbers, before a fight). */
     function setCreatures(list, onTap, onHold_ = null) {
@@ -803,7 +824,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const old = wilds.get(c.key);
             const words = c.plate || `Lv ${c.level}`;
             // (with `stats`, [health, damage], the plate shows them too, each after its icon)
-            const fillPlate = (el) => el.replaceChildren(words, ...(c.stats ? [' ', icon('hp', 'Health'), num(c.stats[0]), ' ', icon('dmg', 'Damage'), num(c.stats[1])] : []));
+            // (on a line of their own under the level, so three monsters side by side keep their plates apart)
+            const fillPlate = (el) => el.replaceChildren(words, ...(c.stats ? [h('span', { class: 'wild-stats' }, icon('hp', 'Health'), num(c.stats[0]), ' ', icon('dmg', 'Damage'), num(c.stats[1]))] : []));
             if (old && old.sig === sig) {
                 if (old.words !== words) { fillPlate(old.plate); old.words = words; }         // (the boss's counts down)
                 continue;
@@ -1083,7 +1105,6 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 // words written in the picture's own dark opening, when the plate asks for it and the place has one
                 const inside = !!(plate?.inside && p.inside);
                 p.label.classList.toggle('place-label--inside', inside);
-                p.label.classList.toggle('place-label--carved', inside && !!plate.carved);      // (cut or painted on the thing itself)
                 const [x, y] = inside ? p.inside : p.over;
                 p.label.style.setProperty('--x', x);
                 p.label.style.setProperty('--y', y);
@@ -1101,6 +1122,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         setRing,
         setCreatures,
+        setWords,
         setGifts,
         setShakes,
         wiggle,

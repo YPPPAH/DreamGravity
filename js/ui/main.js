@@ -174,10 +174,19 @@ function start(save, backend) {
         get scene() { return sceneId; },
         travel: (id) => travel(id),
 
+        /** A message for a few seconds. The same one again while it shows counts up on it (x2, x3...) instead of piling up. */
         toast(text) {
-            const el = h('div', { class: 'toast' }, text);
+            const same = [...toasts.children].find((el) => el.dataset.text === text);
+            if (same) {
+                same.dataset.n = String(Number(same.dataset.n) + 1);
+                same.querySelector('.toast-n').textContent = ` x${same.dataset.n}`;
+                clearTimeout(same.timer);
+                same.timer = setTimeout(() => same.remove(), 3200);
+                return;
+            }
+            const el = h('div', { class: 'toast', data: { text, n: '1' } }, text, h('b', { class: 'toast-n' }));
             toasts.append(el);
-            setTimeout(() => el.remove(), 3200);
+            el.timer = setTimeout(() => el.remove(), 3200);
         },
 
         /**
@@ -255,7 +264,6 @@ function start(save, backend) {
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
-            else if (id === 'hunt' && sceneId === 'cave') { firstVisit(id); cave.hunt(); }            // (the Daily Hunt's monsters wait in their circle: a card, not a menu)
             else ui.go(id);
             guide?.visited(id);
         },
@@ -461,8 +469,6 @@ function start(save, backend) {
     /** How each place stands (js/ui/places.js), and a place that is open but never opened yet sparkles over whatever it would show. */
     function placesNow() {
         const info = worldInfo(store.save);
-        // in the Cave, the stage the player is on is cut in its stone
-        if (sceneId === 'cave' && info.cave?.plate) info.cave = { ...info.cave, plate: { text: info.cave.plate.text, inside: true, carved: true } };
         for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
             if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }

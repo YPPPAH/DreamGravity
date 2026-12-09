@@ -114,13 +114,14 @@ test('the Library: a room with the two indexes, the wiki and the crystal ball, a
     assert.deepEqual(Object.entries(O.places).filter(([, p]) => p.to).map(([id, p]) => [id, p.to]), [['cave', 'cave']], 'the Outpost\'s one door in: the Cave');
 });
 
-test('the Cave: a room with the arena, the Daily Hunt\'s circle, the tablet and a door back to the Outpost', () => {
+test('the Cave: a room with the arena, the Daily Hunt\'s circle, a camp and a door back to the Outpost', () => {
     const grid = makeGrid(C);
     assert.deepEqual([grid.cols * C.cell, grid.rows * C.cell], C.size);
     assert.equal(grid.openAt(...C.spawn), true, 'the character starts on open floor');
-    assert.deepEqual(Object.keys(C.places).sort(), ['cave', 'door', 'hunt']);
+    assert.deepEqual(Object.keys(C.places).sort(), ['door', 'tent']);
     assert.equal(C.places.door.to, 'outpost');
-    assert.ok(!C.places.cave.to && !C.places.hunt.to, 'the tablet and the circle open no other scene');
+    assert.ok(!C.places.tent.to, 'the camp opens no other scene');
+    for (const at of Object.values(C.words)) assert.equal(at.length, 2, 'words are written at a point');
     const inRing = ([x, y]) => ((x - C.arena.at[0]) / C.arena.r[0]) ** 2 + ((y - C.arena.at[1]) / C.arena.r[1]) ** 2 <= 1;
     for (const [id, p] of Object.entries(C.places)) {
         assert.equal(grid.openAt(...p.spot), true, `${id}: the standing spot is open floor`);

@@ -1,22 +1,21 @@
 // The Cave on screen: a room the player walks into (js/data/cave.js). The monsters of the player's next
-// Trail stage wait at the back of the arena, and today's Daily Hunt in its rune circle by the sign. A tap
-// on them starts the fight; a right click (or a finger held on one) says all about that monster. The sign
-// says who waits in the hunt and what a win gives. The battle is played on the map (js/ui/screens/battle.js):
-// the player's three creatures step out in front of the monsters, and the player stands still behind them
-// until it is over. The stone, with the stage cut in it, opens the Cave's menu (practice, teams).
+// Trail stage wait at the back of the arena, with the stage written in its middle, and today's Daily Hunt
+// in its rune circle by the sign. A tap on them starts the fight; a right click (or a finger held on one)
+// says all about that monster. The battle is played on the map (js/ui/screens/battle.js): the player's
+// three creatures step out in front of the monsters, and the player stands still behind them until it is
+// over. The camp on the left is where the squad is chosen (the squad screen).
 //
-// Every battle of the Cave is played here: one started from the menu, or one still going when the page
-// was loaded, brings the player into the Cave first.
+// Every battle of the Cave is played here: one still going when the page was loaded brings the player
+// into the Cave first.
 import { T } from '../data/tuning.js';
 import { CAVE } from '../data/cave.js';
-import { stageInfo, stageEnemies, stageReward, dailyReward, dailyEnemies } from '../game/stages.js';
+import { stageInfo, stageEnemies, dailyEnemies } from '../game/stages.js';
 import { squadUnits } from '../game/ops.js';
-import { moveLine, creatureText } from '../game/describe.js';
+import { creatureText } from '../game/describe.js';
 import { CARDS } from '../data/cards.js';
 import { h, button, icon, num, pix } from './dom.js';
 import { dateKey } from './platform.js';
 import { runBattle } from './screens/battle.js';
-import { packsText } from './screens/packs.js';
 
 const A = CAVE.arena;
 // the part of the room shown while a battle is on: the arena, the monsters' heads and the player behind
@@ -48,20 +47,27 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         }
         const mode = (key) => (key.startsWith('hunt') ? 'daily' : 'trail');
         world().setCreatures(list, (key) => fight(mode(key)), (key) => monster(list.find((c) => c.key === key)?.unit));
+        // the stage in the middle of the arena, as over the Outpost's cave mouth (not while a fight stands there),
+        // and the sign's words
+        world().setWords([
+            ...(fighting ? [] : [{ key: 'stage', at: CAVE.words.stage, head: 'Stage', text: num(next().n) }]),
+            { key: 'hunt', at: CAVE.words.hunt, head: 'Daily', text: 'Hunt', cls: 'world-words--sign' },
+        ]);
     }
 
     /** All about one waiting monster: its numbers, its ability and what else it has. */
     function monster(u) {
         if (!u || fighting) return;
         const t = creatureText(CARDS[u.cardId]);
-        ui.modal(h('div', { class: 'foe-card' },
+        const close = ui.modal(h('div', { class: 'foe-card' },
             h('div', { class: 'foe-row' },
                 h('span', { class: 'foe-pic foe-pic--big' }, pix(`assets/mini/${u.cardId}.png`, '')),
                 h('span', { class: 'foe-text' },
                     h('b', { class: 'foe-name' }, `${u.elder ? 'Boss ' : ''}${u.name}`, h('span', { class: 'soft' }, ` Lv ${u.level}`)),
                     h('span', { class: 'foe-stats' }, icon(`el-${u.element}`, T.elementNames[u.element]), ` ${T.elementNames[u.element]}  `, icon('hp', 'Health'), num(u.maxHp), '  ', icon('dmg', 'Damage'), num(u.dmg)))),
             h('p', { class: 'plain' }, h('strong', null, `${u.ability.name}: `), t.ability.text),
-            ...u.passives.map((p) => h('p', { class: 'plain' }, h('strong', null, `${p.name}: `), t.passive && p.name === t.passive.name ? t.passive.text : 'Always on.'))),
+            ...u.passives.map((p) => h('p', { class: 'plain' }, h('strong', null, `${p.name}: `), t.passive && p.name === t.passive.name ? t.passive.text : 'Always on.')),
+            h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' }))),
         { cls: 'sheet--small' });
     }
 
@@ -71,34 +77,6 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         if (!hasSquad()) { ui.toast('Your squad is empty: build one at the chest.'); return; }
         if (mode === 'daily' && !huntOpen()) { ui.toast('You won today\'s hunt. A new one starts at midnight.'); return; }
         start({ type: 'startBattle', mode });
-    }
-
-    /** One enemy's row on the card: its picture, name, numbers and ability in one line. */
-    const row = (u) => h('div', { class: 'foe-row' },
-        h('span', { class: 'foe-pic' }, pix(`assets/mini/${u.cardId}.png`, '')),
-        h('span', { class: 'foe-text' },
-            h('b', null, `${u.elder ? 'Boss ' : ''}${u.name}`, h('span', { class: 'soft' }, ` Lv ${u.level}`)),
-            h('span', { class: 'foe-stats' }, icon(`el-${u.element}`, T.elementNames[u.element]), icon('hp', 'Health'), num(u.maxHp), ' ', icon('dmg', 'Damage'), num(u.dmg)),
-            h('span', { class: 'foe-move' }, h('b', null, `${u.ability.name}: `), moveLine(u.ability))));
-
-    /** Who waits, and what a win gives, with the button that starts the fight. */
-    function card(mode) {
-        if (fighting) return;
-        const daily = mode === 'daily';
-        if (daily && !huntOpen()) { ui.toast('You won today\'s hunt. A new one starts at midnight.'); return; }
-        const n = next();
-        const foes = (daily ? dailyEnemies(save().seed, dateKey(), save().progress.cleared) : stageEnemies(n.n)).filter(Boolean);
-        const reward = daily ? dailyReward() : stageReward(n.n);
-        const close = ui.modal(h('div', { class: 'foe-card' },
-            h('p', { class: 'mode-when' }, daily ? 'Once a day' : `${T.elementNames[n.element]} area${n.lap > 1 ? `, lap ${n.lap}` : ''}`),
-            h('h2', { class: 'head' }, daily ? 'Daily Hunt' : `Stage ${num(n.n)}`, !daily && n.boss ? h('span', { class: 'boss-tag' }, icon('elder', ''), ' Boss') : null),
-            ...foes.map(row),
-            h('p', { class: 'plain' }, `${daily ? 'A win gives' : 'First win:'} ${packsText(reward.pack, reward.count)}.`),
-            hasSquad() ? null : h('p', { class: 'plain soft' }, 'Your squad is empty: build one at the chest.'),
-            h('div', { class: 'row row--wrap' },
-                button('Fight', () => { close(); start({ type: 'startBattle', mode }); }, { cls: 'btn--go btn--big', disabled: !hasSquad() }),
-                button('Teams and practice', () => { close(); ui.go(daily ? 'cave/hunt' : 'cave'); }, { cls: 'btn--quiet' }))),
-        { cls: 'sheet--small' });
     }
 
     let starting = false;
@@ -151,9 +129,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         },
         /** The save changed: the next stage, or the hunt won. */
         refresh() { if (here && !fighting) draw(); },
-        /** The Daily Hunt's sign was walked to: who waits in the circle, and what a win gives. */
-        hunt() { card('daily'); },
-        /** Starts a battle from a menu (the Trail, practice, the hunt): it is played in the Cave. */
+        /** Starts a battle (from the waiting monsters): it is played in the Cave. */
         start,
         /** Plays on a battle that is still going (the page was loaded in the middle of one). */
         resume() { if (save().battle) play(); },

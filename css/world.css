@@ -283,6 +283,8 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
     background: rgba(13, 15, 31, .78); color: #fff; font: 700 10px/1.25 var(--read); white-space: nowrap; pointer-events: none;
 }
 .wild--big .wild-plate { color: var(--gold); font-size: 11px; }
+.wild-plate:has(.wild-stats) { font-size: 9px; padding: 0 2px; text-align: center; }
+.wild-stats { display: block; }
 .buddy { pointer-events: none; }
 /* the Frost Elder: the winter's boss, icy blue, a cold glow round it */
 .wild--frozen > img { filter: hue-rotate(185deg) saturate(.55) brightness(1.3) drop-shadow(0 0 calc(2 * var(--px)) #bfe8ff); }
@@ -546,7 +548,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 /* the plate under each fighter's feet: health, element, damage, the ability's charge, what it suffers */
 .arena-plate {
     position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translateX(-50%);
-    display: grid; gap: 2px; width: 72px; padding: 2px 3px; background: rgba(13, 15, 31, .85); color: #fff;
+    display: grid; gap: 2px; width: max-content; min-width: 72px; padding: 2px 3px; background: rgba(13, 15, 31, .85); color: #fff;
     font: 700 13px/1.1 var(--read); pointer-events: none;
 }
 .arena-plate.is-down { opacity: .45; }
@@ -630,14 +632,26 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .win-line.reward--you { color: #8fcaff; }
 .win-line .pack-img--line { width: auto; height: 34px; }
 .win-line.reward--you .ico { height: 28px; width: 34px; object-fit: contain; }
-/* words cut or painted on a thing in the world (the Cave's stone: its stage; the hunt's sign): they scale with it */
-.place-label.place-label--carved { font-family: var(--read); text-align: center; gap: 0; }
-.place-label.place-label--carved i, .place-label.place-label--carved b:empty + i {
-    font: 800 calc(var(--px) * 10)/1 var(--read); letter-spacing: 0; color: #161822; text-shadow: 0 var(--px) 0 rgba(160, 168, 200, .45); }
-.place-label.place-label--carved b:not(:empty), .place-label.place-label--carved b:not(:empty) + i {
-    font: 800 calc(var(--px) * 5.5)/1.05 var(--read); letter-spacing: 0; text-transform: uppercase; color: #f2dcaa; text-shadow: 0 var(--px) 0 #3a2414; }
 .foe-pic--big { width: 64px; height: 52px; }
 .foe-pic--big > img { height: 46px; }
 .foe-name { font-size: 16px; }
 /* while a battle's panel is up, messages show over the world, not over the moves */
 body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px); }
+/* words written in the world (js/ui/world.js setWords): like the stage over the Outpost's cave mouth */
+.world-words {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: calc(var(--px) * 1); pointer-events: none;
+    font-family: var(--pixel); line-height: 1; white-space: nowrap; color: #fff1c8; text-shadow: 0 var(--px) 0 rgba(13, 15, 31, .5);
+}
+.world-words b { font-weight: 400; font-size: calc(var(--px) * 5); color: #e8d2a4; }
+.world-words i { font-style: normal; font-weight: 400; font-size: calc(var(--px) * 14); color: #fff1c8; }
+.world-words b:empty, .world-words i:empty { display: none; }
+/* the Daily Hunt's sign: its two words painted on the board */
+.world-words--sign { gap: calc(var(--px) * 1.5); text-shadow: 0 var(--px) 0 #3a2414; }
+.world-words--sign b, .world-words--sign i { font-size: calc(var(--px) * 4.5); color: #f2dcaa; }
+/* the strip steps on after each move */
+.turn-strip.is-moving .ts-face { animation: ts-step .4s steps(5); }
+.turn-strip.is-moving .ts-face.is-now { animation: ts-now .5s steps(5); }
+@keyframes ts-step { from { transform: translateX(48px); } }
+@keyframes ts-now { from { transform: translateX(48px) scale(.8); } 70% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .turn-strip.is-moving .ts-face { animation: none; } }

@@ -13,16 +13,6 @@ export function unitLabel(u) {
     return u.side === 0 ? u.name : `Enemy ${u.name}`;
 }
 
-/** A small read-only summary of a unit, for stage previews. */
-export function unitChip(u) {
-    return h('div', { class: 'chip-unit' },
-        h('span', { class: 'chip-art' }, pix(`assets/art/${u.cardId}.png`, ''), u.elder ? icon('elder', 'Boss', 'chip-elder') : null),
-        h('span', { class: 'chip-text' },
-            h('span', { class: 'chip-name' }, icon(`el-${u.element}-lg`, T.elementNames[u.element]), ` ${u.name}`),
-            h('span', { class: 'chip-sub' }, `LV ${u.level}  `, icon('dmg', 'Damage'), ` ${num(u.dmg)}  `, icon('hp', 'Health'), ` ${num(u.maxHp)}`),
-            h('span', { class: 'chip-sub soft' }, u.ability.name)));
-}
-
 /**
  * `under(unit)` may give something to show right under a unit's health: the Farm puts the creature's level there.
  */

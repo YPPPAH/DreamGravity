@@ -1,90 +1,20 @@
-// The cave: the Trail (you fight) and the Daily Hunt (you fight, once a day). The training ring: the
-// Farm (Auto fights for XP and coins).
-import { T } from '../../data/tuning.js';
-import { CARDS } from '../../data/cards.js';
+// The training ring: the Farm (Auto fights for XP and coins). (The Cave's fights are played in the Cave
+// itself: js/ui/cave.js.)
 import { levelInfo, isMaxLevel } from '../../game/cards.js';
 import { winXp } from '../../game/player.js';
 import { playOut } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
-import { stageInfo, stageEnemies, stageReward, dailyReward, farmXp, dailyEnemies } from '../../game/stages.js';
-import { squadUnits, fightMs, teamUids } from '../../game/ops.js';
-import { teamTabs } from './squad.js';
+import { stageEnemies, farmXp } from '../../game/stages.js';
+import { squadUnits, fightMs } from '../../game/ops.js';
 import { hashSeed } from '../../game/rng.js';
 import { h, button, fill, icon, num } from '../dom.js';
-import { dateKey } from '../platform.js';
-import { createBoard, unitChip, replayMs } from '../board.js';
-import { packsText } from './packs.js';
+import { createBoard, replayMs } from '../board.js';
 import { coinsPerHour } from '../../game/idle.js';
-
-let practiceStage = null;
-
-/** The cave: the Trail, and the Daily Hunt. */
-export function caveScreen(ui) {
-    const sub = ui.route[1] === 'hunt' ? 'hunt' : 'trail';
-    const tab = (id, label) => h('button', { type: 'button', class: `seg-b ${sub === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'trail' ? 'cave' : 'cave/hunt') }, label);
-    const part = sub === 'hunt' ? daily(ui) : trail(ui);
-    return { el: h('section', { class: 'screen play' }, h('div', { class: 'seg' }, tab('trail', 'Trail'), tab('hunt', 'Daily Hunt')), part.el) };
-}
 
 /** The training ring: the Farm. */
 export function farmScreen(ui) {
     const part = farm(ui);
     return { el: h('section', { class: 'screen play' }, part.el), onTick: part.onTick, onSync: part.onSync, unmount: part.unmount };
-}
-
-// a battle starts on the server, so both sides are exactly what the server will check against; it is
-// played in the Cave's arena (js/ui/cave.js), which this menu closes for
-const fight = (ui, op) => ui.fight(op);
-
-const noSquad = (ui) => h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, 'Your squad is empty'), button('Build a squad', () => ui.go('chest/squad'), { cls: 'btn--go' }));
-
-function trail(ui) {
-    const s = ui.store.save;
-    const hasSquad = squadUnits(s).some(Boolean);
-    const next = stageInfo(s.progress.cleared + 1);
-    const reward = stageReward(next.n);
-    if (!practiceStage || practiceStage > s.progress.cleared) practiceStage = s.progress.cleared;
-    const stepper = h('div', { class: 'stepper' },
-        button('-', () => { practiceStage = Math.max(1, practiceStage - 1); ui.refresh(); }, { disabled: practiceStage <= 1, title: 'Earlier stage' }),
-        h('span', { class: 'stepper-n' }, `Stage ${practiceStage}`),
-        button('+', () => { practiceStage = Math.min(s.progress.cleared, practiceStage + 1); ui.refresh(); }, { disabled: practiceStage >= s.progress.cleared, title: 'Later stage' }));
-    return {
-        el: h('div', null,
-            hasSquad ? null : noSquad(ui),
-            h('div', { class: 'panel' },
-                h('p', { class: 'mode-when' }, `${T.elementNames[next.element]} area${next.lap > 1 ? `, lap ${next.lap}` : ''}`),
-                h('h1', { class: 'title' }, `Stage ${next.n}`, next.boss ? h('span', { class: 'boss-tag' }, icon('elder', ''), ' Boss') : null),
-                h('div', { class: 'chips-units' }, stageEnemies(next.n).filter(Boolean).map(unitChip)),
-                hasSquad || teamUids(s).length ? teamTabs(ui) : null,
-                h('p', { class: 'plain' }, `You play this one yourself. First win: ${packsText(reward.pack, reward.count)}.`),
-                button('Fight', () => fight(ui, { type: 'startBattle', mode: 'trail' }), { cls: 'btn--go btn--big', disabled: !hasSquad })),
-            s.progress.cleared ? h('div', { class: 'panel' },
-                h('h2', { class: 'head' }, 'Stages you have beaten'),
-                h('p', { class: 'plain' }, 'Fight one again to practise, with Auto if you like. It gives no pack. The Farm replays them for XP and coins.'),
-                stepper,
-                h('div', { class: 'row row--wrap' },
-                    button('Practise', () => fight(ui, { type: 'startBattle', mode: 'trail', stage: practiceStage }), { disabled: !hasSquad }),
-                    button('Farm it', () => { if (ui.act({ type: 'farm', on: false, stage: practiceStage })) ui.go('farm'); }))) : null),
-    };
-}
-
-function daily(ui) {
-    const s = ui.store.save;
-    const today = dateKey();
-    const done = s.daily.date === today && s.daily.done;
-    const hasSquad = squadUnits(s).some(Boolean);
-    return {
-        el: h('div', null,
-            hasSquad ? null : noSquad(ui),
-            h('div', { class: 'panel' },
-                h('p', { class: 'mode-when' }, 'Once a day'),
-                h('h1', { class: 'title' }, 'Daily Hunt'),
-                done ? h('p', { class: 'plain' }, 'You won today\'s hunt. A new one starts at midnight.')
-                    : [h('div', { class: 'chips-units' }, dailyEnemies(s.seed, today, s.progress.cleared).map(unitChip)),
-                        hasSquad || teamUids(s).length ? teamTabs(ui) : null,
-                        h('p', { class: 'plain' }, `A random squad about as strong as your next stage. You play it yourself. A win gives ${packsText(dailyReward().pack, dailyReward().count)}${T.rewards.dailyBonus ? `, or ${T.rewards.dailyBonus.pct}% of the time ${packsText(T.rewards.dailyBonus.pack)} instead` : ''}. You can retry until you win.`)],
-                button(done ? 'Done for today' : 'Fight', () => fight(ui, { type: 'startBattle', mode: 'daily' }), { cls: 'btn--go btn--big', disabled: done || !hasSquad }))),
-    };
 }
 
 const STILL = -2;                        // what the Farm's board shows while the Farm is stopped
@@ -94,7 +24,7 @@ function farm(ui) {
     if (!s.progress.cleared) {
         return { el: h('div', { class: 'panel' },
             h('p', { class: 'plain' }, 'On the Farm, Auto replays a stage you have beaten, all the time, even with the game closed. Wins give XP and coins. Beat stage 1 on the Trail to open it.'),
-            button('To the cave', () => ui.go('cave'), { cls: 'btn--go' })) };
+            button('To the cave', () => { ui.go(null); ui.travel('cave'); }, { cls: 'btn--go' })) };
     }
     const stage = s.farm.stage || s.progress.cleared;
     const squad = squadUnits(s);

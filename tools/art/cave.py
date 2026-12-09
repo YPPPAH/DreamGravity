@@ -2,10 +2,10 @@
 
 A wide cave seen from above: rock walls round it, a tunnel going deeper at the back with a torch either
 side, a floor of earth, and the way out in the wall nearest to us. In the middle is the arena, an oval
-of sand: the monsters of the player's next stage wait at its back, and fights are played on it
-(js/ui/cave.js). On the right the Daily Hunt's rune circle glows; on the left stands the stone tablet
-with the Cave's menu. The room is a picture drawn with PixelLab (cave-room.png); the tablet, the circle
-and the step at the way out are drawn here, over it.
+of sand with the next stage written in it: the monsters of the player's next stage wait at its back, and
+fights are played on it (js/ui/cave.js). On the right the Daily Hunt's monsters wait in a rune circle, a
+sign behind them; on the left is a small camp, where the squad is chosen. The room is a picture drawn
+with PixelLab (cave-room.png); the camp, the circle, the sign and the mat at the way out are drawn here.
 
 build() draws the pictures into assets/cave/, writes js/data/cave.js and a picture of the whole room
 into build/sheets/.
@@ -16,8 +16,9 @@ import os
 import sys
 
 from px import Img, blend, load_png
-from world import (CELL, GOLD_L, ROCK_D, ROCK_DD, STONE, STONE_D, STONE_L, crop, edge, ell, fit,
-                   hero_sheet, outline, over, paint, poly, rect, shade, shadow, strip)
+from library import door as library_door
+from world import (CELL, crop, ell, fit,
+                   hero_sheet, outline, over, paint, poly, rect, shade, shadow, strip, campfire)
 
 # The room itself is a picture drawn with PixelLab (tools/art/cave-room.png, 320x240, chosen by the
 # player of the game on 2026-12-09): its walls, floor, torches, crystals and the arena's oval are in it.
@@ -40,20 +41,21 @@ HUNTERS = ((230, 167), (248, 160), (266, 167))  # where today's hunt waits
 
 #          id          name           sprite     canvas at    stands at   faces
 PLACES = (
-    ('cave', 'Stages', 'stone', (56, 136), (70, 168), 'up'),         # (the Cave's menu: its id is the Outpost cave's, js/ui/places.js)
-    ('hunt', 'Daily Hunt', 'sign', (231, 106), (250, 184), 'up'),     # (a sign behind the circle the hunt's monsters wait in)
-    ('door', 'Way out', 'door', (145, 222), (161, 230), 'down'),
+    ('tent', 'Camp', 'tent', (50, 124), (64, 160), 'up'),            # (where the team and what it carries are chosen: the squad)
+    ('door', 'Way out', 'door', (149, 224), (161, 230), 'down'),
 )
 TO = {'door': 'outpost'}               # a place that leads to another place to walk around in
 UNDER = {'door'}                       # places that lie on the floor: walkers are drawn over them
-STRIPS = {'runes': (3, 380)}
+STRIPS = {'runes': (3, 380), 'campfire': (4, 140)}
 RUNES_AT = (232, 152)                  # the Daily Hunt's circle on the floor, round HUNT_AT
-# where words are written on a place's picture (js/ui/world.js, an `inside` plate): the stage on the
-# stone's face, "Daily Hunt" on the sign's board; from the picture's top left
-INSIDE = {'stone': (14, 11), 'sign': (17, 9)}
+SIGN_AT = (231, 106)                   # the sign behind it (scenery: its words are written on it by js/ui/cave.js)
+FIRE_AT = (79, 138)                    # the camp's fire, beside the tent
+# words written in the room (js/ui/cave.js): the next stage in the middle of the arena, as over the
+# Outpost's cave mouth, and "Daily Hunt" on the sign's board
+WORDS = {'stage': (162, 146), 'hunt': (SIGN_AT[0] + 17, SIGN_AT[1] + 9)}
 
 # What may not be stepped on, as boxes on the floor: the foot of each place.
-FEET = {'stone': (57, 153, 83, 157), 'sign': (233, 132, 263, 136)}
+FEET = {'tent': (52, 140, 74, 144)}
 
 RUNE, RUNE_L = '#7a5cff', '#c8b6ff'
 
@@ -75,20 +77,17 @@ def land():
 
 # ------------------------------------------------------------- what stands in it
 # the room's own colours (cave-room.png): its rock, its earth, and the daylight at the way out
-ROCK_C, ROCK_CL, ROCK_CD, ROCK_CO = '#3a3e52', '#565b74', '#262a38', '#12131c'
-EARTH_C, EARTH_CL = '#6b4029', '#8c5a38'
-DAY, DAY_L = '#d8b47a', '#f2dcaa'
+ROCK_CO = '#12131c'                    # the room's darkest rock (cave-room.png): the outline of what stands in it
 
 
-def stone():
-    """A rough standing rock, like the ones in the walls, with a flat face the stage is cut into."""
-    im = Img(28, 22)
-    body = poly([(1, 21), (1.5, 10), (4, 4), (10, 1), (18, 1), (24, 4), (27, 10), (27, 21)])
-    shade(im, body, ROCK_C, ROCK_CL, ROCK_CD, hd=2)
-    face = poly([(6, 17), (6, 7), (9, 4), (19, 4), (22, 7), (22, 17)])         # smoothed where the number is cut
-    paint(im, face, blend(ROCK_C, ROCK_CL, .35))
-    paint(im, edge(face, 0, 1) - face, ROCK_CD)
-    paint(im, {(3, 15), (24, 13), (25, 13)}, ROCK_CD)
+def tent():
+    """A small tent of patched canvas: the camp the squad gets ready at."""
+    im = Img(26, 21)
+    body = poly([(1, 20), (13, 2), (25, 20)])
+    shade(im, body, '#b89466', '#d8b888', '#8a6a44', hd=2)
+    paint(im, poly([(9, 20), (13, 9), (17, 20)]), '#2a1e18')                    # its door, open
+    paint(im, {(13, 1), (13, 2), (13, 3)}, '#56351f')                           # the pole's top
+    paint(im, rect(4, 14, 7, 16), '#9a7a50')                                    # a patch
     return outline(im, ROCK_CO)
 
 
@@ -129,27 +128,11 @@ def runes():
     return strip([runes_frame(i) for i in range(3)])
 
 
-def door():
-    """The way out: daylight lying on the earth in the gap, and a chevron pointing out of the room."""
-    im = Img(32, 16)
-    for y in range(16):
-        for x in range(32):
-            d = abs(x - 15.5) / 16 + (15 - y) / 22
-            if d < .55:
-                im.put(x, y, blend(DAY, EARTH_C, d / .55) if (x + y) % 2 or d < .4 else EARTH_CL)
-    for i in range(5):                                                         # v: down, toward the way out
-        for t in (0, 1):
-            im.put(11 + i, 6 + i + t, DAY_L)
-            im.put(20 - i, 6 + i + t, DAY_L)
-    return im
-
-
 def scene():
     """Everything that stands in the room. Returns (places, props): each entry has its trimmed picture."""
-    draw = {'stone': stone, 'sign': sign, 'door': door}
+    draw = {'tent': tent, 'door': library_door}      # (the way out is a mat with an arrow, as at the Library's door)
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
-        drawn_at = at                                   # (where the untrimmed picture's corner goes: INSIDE counts from it)
         img = draw[sprite]()
         frames, ms = STRIPS.get(sprite, (1, 0))
         if frames == 1:
@@ -162,8 +145,6 @@ def scene():
             p.update(frames=frames, ms=ms)
         if pid in TO:
             p['to'] = TO[pid]
-        if sprite in INSIDE:
-            p['inside'] = [drawn_at[0] + INSIDE[sprite][0], drawn_at[1] + INSIDE[sprite][1]]
         places[pid] = p
     props = []
 
@@ -176,6 +157,8 @@ def scene():
         props.append(entry)
 
     prop('runes', runes(), RUNES_AT, *STRIPS['runes'], foot=False, flat=True)     # (on the floor: everybody stands over it)
+    prop('sign', sign(), SIGN_AT)
+    prop('campfire', campfire(), FIRE_AT, *STRIPS['campfire'])
     return places, props
 
 
@@ -266,6 +249,7 @@ HEADER = """\
 //             `hero` is where the player stands to fight. While a fight is on, the player keeps
 //             inside the ring.
 //   hunt      the middle of the Daily Hunt's rune circle, and where today's hunt waits (`at`, feet)
+//   words     where words are written in the room: the next stage in the arena, "Daily Hunt" on its sign
 //
 // The monsters are not in this file: they are the player's next stage (js/game/stages.js), drawn by
 // js/ui/cave.js.
@@ -331,9 +315,10 @@ def build(root, sheets):
 
     arena = {'at': list(ARENA), 'r': list(RING), 'foes': [list(p) for p in FOES], 'mine': [list(p) for p in MINE], 'hero': list(HERO)}
     hunt = {'at': list(HUNT_AT), 'stand': [list(p) for p in HUNTERS]}
+    words = {k: list(v) for k, v in WORDS.items()}
     lines = ['    "dir": "cave"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(CORE))}', f'    "spawn": {_flat(list(SPAWN))}',
              f'    "cell": {CELL}', '    "ground": "ground"', '    "front": "front"', '    "tile": "tile"',
-             f'    "arena": {_flat(arena)}', f'    "hunt": {_flat(hunt)}',
+             f'    "arena": {_flat(arena)}', f'    "hunt": {_flat(hunt)}', f'    "words": {_flat(words)}',
              '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]',
              '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(_place(v))}' for k, v in places.items()) + '\n    }',
              '    "props": [\n' + ',\n'.join(f'        {_flat(_prop(v))}' for v in props) + '\n    ]']
