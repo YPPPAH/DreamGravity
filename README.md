@@ -289,6 +289,38 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 - **The maps** mark what can be shaken (`shake` on a prop); `tools/art/shakespots.py` writes where each
   stands and where it is shaken from, and stops the build if there are too few to reach.
 
+### Travelling merchants
+
+Now and then a merchant comes to the Plaza, the Forest or the Lake with a cart, stays 20 minutes and
+trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data/tuning.js`, the page
+`js/ui/merchants.js` and `js/ui/screens/merchant.js`).
+
+```
+ every hour, 60 in 100: a merchant, the same for everybody → a banner: "Fishmonger is here in the Lake!" [Go]
+ its cart stands at that map's one merchant spot (tools/art/merchantspots.py: near where the player arrives)
+ walk up → the stall: 3 or 4 of its trades, picked for this player (the visit and the save's seed)
+```
+
+| Merchant | How often | Trades |
+|---|---|---|
+| Pack Peddler | 35 in 100 | the packs for coins (a shop's for less), 3 of a pack for 1 of the next tier, a mystery pack |
+| Fishmonger | 25 | fish for packs, coins, bait, a Lucky Charm and Hot Cocoa |
+| Collector | 28 | found materials traded up a tier, or for packs and coins |
+| Curio Dealer | 12 | boosts, the Forge Charm and rare packs, for coins and a found material |
+
+- **The trades are made, not listed.** `poolOf` builds each merchant's from the game's data by the rules
+  in the tuning file, so a new pack, fish rarity, bait, boost or tier of materials brings its own.
+- **No database.** When and who come from the clock alone (the hour's number decides it); what was taken
+  is kept in the save (`merchant`: the visit last traded with and how often each trade was taken).
+- **Picking.** A trade that takes found materials lets the player pick which (the move's `cards`); fish
+  are picked for them, the cheapest first. A card got is shown face down and turned over.
+- **Two packs only merchants have.** The Advanced Materials Pack (3 materials, found ones of every tier
+  too) and the Pack of Packs: one other pack, each as likely. It is a rare trade (`rare`, weight 0.12)
+  of the Collector and the Curio Dealer: about one visit of theirs in 14.
+- **Trying it at home**: `node tools/play-local.mjs`, then
+  `http://localhost:8124/?level=15&goods&merchant=curio&where=plaza&rare`: a merchant always about
+  (`=kind`, `&where=map` to choose), its rare trades among its offers, and some of everything to trade.
+
 ### Winter: the first event
 
 The season goes by the date, the same for everybody (UTC): **winter is 23 November to 18 January**,
@@ -442,7 +474,7 @@ There are three ways to play, and each gives something different:
   `m` (`gold` or `rainbow`). Only the three mutated packs hold them. Each is a pack that is sold,
   mutated (the Mutated Starter, Beginner and Advanced Pack): three creatures by the same tiers,
   each golden 85 times in 100 and rainbow 15, and no material on top. They are not sold. The
-  Mutated Advanced Pack comes only from the advent calendar. Every pack's ends and ring are white,
+  Mutated Advanced Pack is in no shop: the advent calendar, prizes and the travelling merchants give it. Every pack's ends and ring are white,
   a mutated pack's yellow (`PLAIN` and `MUTATED` in `tools/art/packs.py`). The day's first Daily Hunt
   win gives a Mutated Starter Pack in place of its Starter Pack, 50 times in 100
   (`rewards.dailyBonus`); which days

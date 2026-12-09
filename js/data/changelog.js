@@ -5,6 +5,16 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.33.0', date: '2026-12-09', title: 'Travelling merchants',
+        notes: [
+            'Now and then a travelling merchant sets up in the Plaza, the Forest or the Lake for 20 minutes. A banner says where.',
+            'Four of them: the Pack Peddler, the Fishmonger, the Collector and, rarely, the Curio Dealer.',
+            'Trade coins, fish, materials and spare packs for packs, boosts, bait and more. Everyone gets their own offers.',
+            'You pick which materials to hand over, and turn over the card you get back.',
+            'New packs: the Advanced Materials Pack, and the very rare Pack of Packs, with another pack inside.',
+        ],
+    },
+    {
         v: '0.32.0', date: '2026-12-09', title: 'Heavy fish',
         notes: [
             'Every fish is weighed. Each rarity has its range, and they overlap: a big one can outweigh a rarer one.',
@@ -51,15 +61,6 @@ export const CHANGELOG = [
             'The fishing leaderboard starts from 0 every day at midnight UTC: only that day\'s catches count.',
             'Prizes wait in the mailbox: press Claim (or Claim all) to get them.',
             'The Forest is seen wider on a phone. Nothing scrolls sideways in the chest or a profile.',
-        ],
-    },
-    {
-        v: '0.27.0', date: '2026-12-07', title: 'Profiles',
-        notes: [
-            'Right-click a player (press and hold on a phone): Profile shows their outfit, level, stage and where they are.',
-            '15 badges to earn, the monster collection by element, their numbers, squad and treasures.',
-            'Fish and treasures caught show over the catcher\'s head, like a pack opened.',
-            'No more x4 catching up on the Farm. The Earth icon is a mountain.',
         ],
     },
 ];
