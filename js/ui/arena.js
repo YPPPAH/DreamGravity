@@ -109,11 +109,12 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
     let up = null;                       // whose turn began, its row not written yet (it is, with the first thing it does)
     // the part of the row being written: whose move or passive it is (`subject`: its own results need no face again),
     // and the last result in it (more results on the same one join it, behind the same face)
-    let part = { subject: null, last: null };
+    // (each part is its own piece of the row: a turn too long for one line breaks between them, never inside one)
+    let part = { subject: null, last: null, el: null };
     function newRow(u) {
         row = h('div', { class: 'feed-row is-new' }, face(u));
         owner = u.id;
-        part = { subject: u.id, last: null };
+        begin(u.id);
         feed.append(row);
         while (feed.childElementCount > FEED_ROWS) feed.firstChild.remove();
         for (const r of feed.children) if (r !== row) r.classList.remove('is-new');
@@ -122,19 +123,32 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
     /** Adds to the row of this turn: a part (a move's name) or a result (made by `result`). */
     const say = (...parts) => {
         ensureRow();
-        if (row) row.append(...parts.filter(Boolean));
+        part.el?.append(...parts.filter(Boolean));
     };
-    /** A result on `u`: its face and the number, or only the number when it joins the last one or is the subject's own. */
+    /**
+     * A result on `u`: its face and the number. To keep a turn short: more results on the same one join
+     * behind its face; the same result on several (a hit on all for -16 each) shows their faces once with
+     * the number; and the subject's own needs no face.
+     */
     function result(u, text, cls = '') {
         ensureRow();
-        const n = h('b', { class: cls }, text);
-        if (part.last?.id === u.id) { part.last.el.append(n); return null; }
-        const el = h('span', { class: 'feed-hit' }, u.id === part.subject ? null : face(u), n);
-        part.last = { id: u.id, el };
+        const last = part.last;
+        if (last && last.ids.includes(u.id) && last.ids.length === 1) { last.el.append(h('b', { class: cls }, text)); last.texts.push(text); return null; }
+        if (last && !last.ids.includes(u.id) && last.texts.length === 1 && last.texts[0] === text && u.id !== part.subject && !last.ids.includes(part.subject)) {
+            last.faces.append(face(u));
+            last.ids.push(u.id);
+            return null;
+        }
+        const faces = h('span', { class: 'feed-faces' }, u.id === part.subject ? null : face(u));
+        const el = h('span', { class: 'feed-hit' }, faces, h('b', { class: cls }, text));
+        part.last = { ids: [u.id], el, faces, texts: [text] };
         return el;
     }
     /** A new part of the row: a move (or a passive) of `id`. */
-    const begin = (id) => { part = { subject: id, last: null }; };
+    function begin(id) {
+        part = { subject: id, last: null, el: h('span', { class: 'feed-part' }) };
+        row?.append(part.el);
+    }
 
     for (const u of initial.units) if (u) fighters[u.id] = make(u);
     feed.setAttribute('aria-live', 'polite');
@@ -212,8 +226,8 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
                     // a passive answering: its own bubble, and its name in the row before what it does
                     shout(f, e.name, 'is-passive', (STEP.trigger + STEP.damage) / speed, 'Passive');
                     ensureRow();
-                    say(h('span', { class: 'feed-trig' }, e.unit === owner ? null : face(f.u), h('small', { class: 'feed-tag' }, 'Passive'), h('i', null, e.name)), h('span', { class: 'feed-arrow', 'aria-hidden': 'true' }, '›'));
                     begin(e.unit);
+                    say(h('span', { class: 'feed-trig' }, e.unit === owner ? null : face(f.u), h('small', { class: 'feed-tag' }, 'Passive'), h('i', null, e.name)), h('span', { class: 'feed-arrow', 'aria-hidden': 'true' }, '›'));
                     await pause('trigger');
                     break;
                 case 'skip': if (!up && owner !== e.unit) up = unit(e.unit); shout(f, 'Stunned', 'is-bad'); say(h('b', { class: 'feed-move is-bad' }, 'Stunned: loses the turn')); await pause('skip'); break;
@@ -227,7 +241,8 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
                 default: break;
             }
         }
-        // (the bubble stays up until the next move starts, so the last one can still be read)
+        // (the bubble stays a moment after the move, then goes)
+        for (const x of Object.values(fighters)) if (!x.call.hidden) { clearTimeout(x.callTimer); x.callTimer = setTimeout(() => { x.call.hidden = true; }, 600 / speed); }
     }
 
     return {

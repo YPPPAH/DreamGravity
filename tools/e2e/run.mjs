@@ -457,8 +457,10 @@ async function walk(name) {
                     await page.waitForSelector('.arena-call:not([hidden])', { timeout: 5000 });
                     await page.waitForSelector('.battle-feed .feed-row .feed-hit', { timeout: 5000 });
                     await shot('battle-mid');
-                    const row = await page.evaluate(() => [...document.querySelector('.battle-feed .feed-row:has(.feed-hit)').children].map((el) => el.className.split(' ')[0]));
+                    const row = await page.evaluate(() => { const r = document.querySelector('.battle-feed .feed-row:has(.feed-hit)'); return [r.children[0].className.split(' ')[0], ...[...r.querySelector('.feed-part:has(.feed-hit)').children].map((el) => el.className.split(' ')[0])]; });
                     check(row[0] === 'feed-face' && row[1] === 'feed-move' && row.includes('feed-hit'), `a turn in the feed should read: who, the move, then its results (${row})`);
+                    // the move's name leaves the head once the move has played
+                    await page.waitForSelector('.arena-call:not([hidden])', { state: 'detached', timeout: 8000 }).then(() => {}, () => page.waitForFunction(() => !document.querySelector('.arena-call:not([hidden])'), null, { timeout: 8000 })).catch(() => check(false, 'the bubble over a creature should go after its move'));
                     shotMid = true;
                 }
             }

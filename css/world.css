@@ -602,10 +602,21 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 /* the order, and on its right what has happened (under it when there is no room) */
 .battle-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .battle-now > .turn-strip { flex: none; }
-.battle-feed { flex: 1 1 280px; min-width: 0; display: grid; gap: 6px; min-height: 72px; align-content: end; }
+.battle-feed { flex: 1 1 280px; min-width: 0; display: grid; gap: 4px; min-height: 72px; align-content: end; }
 .feed-tag { padding: 0 4px; background: #c9b8ff; color: #1d1a2a; font: 700 10px/1.4 var(--read); text-transform: uppercase; letter-spacing: .5px; }
 .feed-hit > b + b { margin-left: 4px; }
-.feed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 6px; font: 700 14px/1.2 var(--read); color: var(--soft); opacity: .55; }
+/* a turn: one band, its side's colour on the left; a turn too long for one line goes on under its first, inside the same band */
+.feed-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 3px 6px 3px 8px;
+    background: rgba(255, 255, 255, .04); border-left: 4px solid #3f9a4c;
+    font: 700 14px/1.2 var(--read); color: var(--soft); opacity: .55;
+}
+.feed-row:has(> .feed-face.is-foe:first-child) { border-left-color: #c0503c; }
+.feed-row.is-new { background: rgba(255, 255, 255, .09); }
+.feed-faces { display: inline-flex; gap: 3px; }
+.feed-part { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.feed-part:empty { display: none; }
+.feed-faces:empty { display: none; }
 .feed-row.is-new { color: #fff; opacity: 1; }
 .feed-face { display: inline-grid; place-items: center; width: 26px; height: 22px; background: var(--bg2); box-shadow: 0 0 0 2px #3f9a4c; }
 .feed-face.is-foe { box-shadow: 0 0 0 2px #c0503c; }
