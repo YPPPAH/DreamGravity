@@ -170,13 +170,17 @@ function fishingTab() {
             branch(tag('treasure', `Treasure ${pctText(100 / F.treasureIn)}`), ...TREASURE_IDS.map((id) => fact(CARDS[id].name, big(treasureBonusText(id))))))),
         part('Fish',
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Kinds'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'kg'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),
                 h('tbody', null, Object.keys(F.xp).map((r) => {
                     const prices = FISH_IDS.filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price);
                     const set = F.sets[r] || {};
-                    return h('tr', null, h('td', null, tag(r)), h('td', null, num(prices.length)), h('td', null, `${num(Math.min(...prices))}-${num(Math.max(...prices))}`), h('td', null, `+${F.xp[r]}`),
+                    const [lo, hi] = F.kg[r] || [0, 0];
+                    return h('tr', null, h('td', null, tag(r)), h('td', { class: 'wiki-nowrap', title: `${lo} to ${hi} kg` }, `${lo}-${hi}`), h('td', null, `${num(Math.min(...prices))}-${num(Math.max(...prices))}`), h('td', null, `+${F.xp[r]}`),
                         h('td', null, Object.entries(set.packs || {}).map(([p, n]) => `${n > 1 ? `${n} ` : ''}${packName(p)}`).join(', '), set.coins ? [', ', icon('coin', 'Coins'), ` ${num(set.coins)}`] : null));
-                })))),
+                }))),
+            h('ul', { class: 'facts' },
+                fact('Every fish is weighed: the heavy end of a range is rarer'),
+                fact('Best catch on the leaderboard:', big('the day\'s heaviest fish')))),
         part('Rods',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Mastery'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Zone'), h('th', null, 'Rare'), h('th', null, 'Auto'))),
@@ -187,9 +191,11 @@ function fishingTab() {
                 fact(icon('rod', ''), 'By itself, while you stay at the rod: rarer', big(`x${F.auto.rarePct / 100}`), 'mastery', big(`x${F.auto.xpPct / 100}`)))),
         part('Bait',
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, 'Bait'), h('th', null, 'Rare fish'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'))),
-                h('tbody', null, Object.entries(F.bait).map(([id, b]) => h('tr', null, h('td', null, icon(`bait-${id}`, ''), ` ${b.name}`), h('td', null, `x${b.rare}`), h('td', null, num(b.price)), h('td', null, num(b.mastery || 1)))))),
-            h('ul', { class: 'facts' }, fact('One used up', big('each cast'), 'by hand'), fact('Fishing without bait works too'))),
+                h('thead', null, h('tr', null, h('th', null, 'Bait'), h('th', null, 'Rare fish'), h('th', null, 'Size'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'))),
+                h('tbody', null, Object.entries(F.bait).map(([id, b]) => h('tr', null, h('td', null, icon(`bait-${id}`, ''), ` ${b.name}`), h('td', null, `x${b.rare}`),
+                    h('td', null, b.big > 1 ? h('strong', { class: 'fact-n' }, `best of ${b.big}`) : '-'), h('td', null, num(b.price)), h('td', null, num(b.mastery || 1)))))),
+            h('ul', { class: 'facts' }, fact('One used up', big('each cast'), 'by hand'), fact('Fishing without bait works too'),
+                ...Object.values(F.bait).filter((b) => b.big > 1).map((b) => fact(b.name, 'weighs each fish', big(`${b.big} times`), 'and keeps the heaviest')))),
         part('Mastery',
             h('ul', { class: 'facts' },
                 fact('Each level', big(`+${F.rarePerLevel}%`), 'rare fish,', big(`+${F.zonePerLevel}%`), 'zone'),

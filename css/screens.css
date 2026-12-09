@@ -393,12 +393,14 @@ button.unit { cursor: default; }
 .wiki-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .wiki-table th { padding: 4px 6px; text-align: left; font-weight: 600; font-size: 13px; color: var(--soft); border-bottom: 2px solid var(--line); }
 .wiki-table th .ico { height: 14px; vertical-align: -2px; }
+.wiki-table .wiki-nowrap { white-space: nowrap; }
 .wiki-table th .odds-tag { display: inline-block; min-width: 0; padding: 1px 5px 2px; font-size: 12px; }
 /* the trips table has a column a tier, the fish and rod tables many: they must fit a phone */
 .wiki-table--trips th, .wiki-table--trips td, .wiki-table--tight th, .wiki-table--tight td { padding-left: 3px; padding-right: 3px; }
 .wiki-table td { padding: 6px; color: var(--plain); font-weight: 600; border-bottom: 2px solid rgba(13, 15, 31, .45); }
 .wiki-table td .odds-tag { display: inline-block; min-width: 0; padding: 1px 5px 2px; font-size: 12px; }
 .wiki-table--tight td { font-size: 14px; }
+@media (max-width: 440px) { .wiki-table--tight td { font-size: 13px; } .wiki-table--tight th, .wiki-table--tight td { padding-left: 2px; padding-right: 2px; } }
 .wiki-table tr.is-mine td { color: var(--gold); }
 .wiki-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .wiki-face { display: grid; justify-items: center; gap: 2px; width: 100px; padding: 2px 2px 3px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }

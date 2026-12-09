@@ -206,7 +206,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   Beginner from 10, Advanced from 25). Bait and better rods make rarer things bite; both open by mastery.
 - **Weight**: every fish is weighed (`fishGrams` in `js/game/fishing.js`, its own draw of the cast), in
   its rarity's range (`kg` in `js/data/tuning.js`; they overlap), the heavy end rarer. The Silver Minnow
-  (Superior bait, mastery 30) makes no fish rarer: it weighs each three times and keeps the heaviest. The fish card keeps its weight (`g`, grams).
+  (Superior bait, mastery 30) makes rarer fish x2 and weighs each three times, keeping the heaviest. The fish card keeps its weight (`g`, grams).
 
   | Common | Basic | Uncommon | Rare | Superior | Epic |
   |---|---|---|---|---|---|

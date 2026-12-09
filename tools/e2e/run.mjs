@@ -1265,14 +1265,15 @@ async function walk(name) {
     const packsText = await page.locator('.wiki').innerText();
     check(await page.locator('.wiki-pack').count() === 9 && /1 pack: any of the other 8, each as likely/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
-    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%/, 'the treasure among the odds of a cast'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
+    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%[\s\S]*\bkg\b[\s\S]*12-60[\s\S]*best of 3/, 'the treasure among the odds of a cast, the fish\'s weights and the bait that weighs bigger'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
         await page.waitForFunction((l) => document.querySelector('.wiki-tabs .chip.is-on')?.innerText.trim() === l, label);
         const body = await page.locator('.wiki').innerText();
         check(want.test(body) && !/\b(null|undefined|NaN)\b/.test(body), `the ${label} tab should say ${text}`);
         const wide = await page.evaluate(() => document.querySelector('.placebody').scrollWidth <= document.querySelector('.placebody').clientWidth + 1);
         const spill = await page.evaluate(() => [...document.querySelectorAll('.wiki-table')].map((t) => Math.round(t.getBoundingClientRect().right - (t.closest('.panel').getBoundingClientRect().right - parseFloat(getComputedStyle(t.closest('.panel')).paddingRight)))).filter((d) => d > 1));
-        check(spill.length === 0, `on the ${label} tab every table should fit inside its panel (over by ${spill.join(', ')} px)`);
+        const spillWho = await page.evaluate(() => [...document.querySelectorAll('.wiki-table')].map((t) => [t.querySelector('th')?.textContent + '|' + [...t.querySelectorAll('th')].map((x) => x.textContent).join('/'), Math.round(t.getBoundingClientRect().right - (t.closest('.panel').getBoundingClientRect().right - parseFloat(getComputedStyle(t.closest('.panel')).paddingRight)))]).filter(([, d]) => d > 1).map(([n, d]) => `${n}: ${d}`));
+        check(spill.length === 0, `on the ${label} tab every table should fit inside its panel (over by ${spill.join(', ')} px: ${spillWho.join('; ')})`);
         check(wide, `the ${label} tab should fit the menu's width`);
         await shot(`wiki-${label.split(' ')[0].toLowerCase()}`);
     }
@@ -2081,16 +2082,18 @@ async function lobbyWalk() {
         const { TREASURE_IDS } = await import('./js/game/fishing.js');
         window.__dg.ui.foundTreasure({ id: TREASURE_IDS[0], n: 1 });
     });
-    const fire = await ben.page.waitForSelector('.actor--other .actor-aura', { timeout: 8000 }).then(() => true, () => false);
+    // (a presence record is written 4 times in 30 s at most: the others may hear of it up to half a minute later)
+    const fire = await ben.page.waitForSelector('.actor--other .actor-aura', { timeout: 35000 }).then(() => true, () => false);
     const mine = await ana.page.waitForSelector('.actor--me .actor-aura', { timeout: 8000 }).then(() => true, () => false);
-    check(fire && mine, `a treasure found should put a gold fire round the finder, for them and the others (others: ${fire}, own: ${mine})`);
+    const why = fire ? '' : JSON.stringify({ ana: await ana.page.evaluate(() => [window.__dg.now(), window.__dg.store.save.aura]), ben: await ben.page.evaluate(() => [window.__dg.now(), window.__dg.lobby.players.map((p) => [p.name, p.aura, p.room])]) });
+    check(fire && mine, `a treasure found should put a gold fire round the finder, for them and the others (others: ${fire}, own: ${mine} ${why})`);
     check(await ana.page.locator('.chat-line.is-news').count() === 1, 'a treasure found should be told in the chat');
     await shoot(ben.page, 'lobby-04d-treasure-fire');
     // turned off in the settings: gone for everybody
     await ana.page.evaluate(() => window.__dg.ui.act({ type: 'setting', key: 'aura', value: 'off' }));
     await ana.page.waitForTimeout(400);
     await ana.page.evaluate(() => window.__dg.lobby.refresh());
-    check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 8000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
+    check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 35000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
     // Try it (in the settings): the fire on this player's own screen for a while, nobody else's
     await ana.page.evaluate(() => window.__dg.ui.tryAura());
     await ben.page.waitForTimeout(1500);
