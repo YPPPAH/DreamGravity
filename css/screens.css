@@ -584,9 +584,10 @@ button.unit { cursor: default; }
 /* the Pack of Packs: it glows wherever it is shown; when it is opened, the pack it held comes out of a burst of light */
 .pack-img[src$="/pack_of_packs.png"] { filter: drop-shadow(0 0 3px #e0a8ff) drop-shadow(0 0 8px rgba(176, 138, 224, .8)); animation: pop-glow 1.6s steps(4) infinite alternate; }
 @keyframes pop-glow { to { filter: drop-shadow(0 0 4px #ffe07a) drop-shadow(0 0 14px rgba(224, 168, 255, .95)); } }
-.pack-got { position: relative; display: flex; justify-content: center; margin: 24px auto; isolation: isolate; }
+/* (the light is clipped to its own box, and lets taps through: the buttons under it stay free) */
+.pack-got { position: relative; display: flex; justify-content: center; margin: 4px auto; padding: 28px 0; overflow: hidden; isolation: isolate; }
 .pack-got::before {
-    content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 340px; height: 340px; margin: -170px 0 0 -170px; border-radius: 50%;
+    content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 340px; height: 340px; margin: -170px 0 0 -170px; border-radius: 50%; pointer-events: none;
     background: repeating-conic-gradient(rgba(255, 224, 122, .45) 0 9deg, rgba(224, 168, 255, .25) 9deg 18deg, transparent 18deg 30deg);
     -webkit-mask: radial-gradient(circle, #000 25%, transparent 70%); mask: radial-gradient(circle, #000 25%, transparent 70%);
     animation: pop-rays 9s linear infinite;
