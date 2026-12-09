@@ -270,13 +270,12 @@ def land(snow):
             c = DEEPER
         g.p[y][x] = cold(c)
     rnd = lcg(83)
-    for _ in range(260):                                                 # the current: short streaks down the water
+    for _ in range(420):                                                 # the surface: little crests across the current (they move: riverlife.js)
         x, y = int(next(rnd) * W), int(next(rnd) * H)
-        n = 3 + int(next(rnd) * 5)
-        if all((x, y + i) in water and deep[(x, y + i)] > 4 for i in range(n + 1)):
-            paint(g, rect(x, y, x, y + n), cold(WATER_L) if deep[(x, y)] < 14 else cold(blend(WATER_L, WATER, .4)))
-            if next(rnd) < .25:
-                g.put(x + 1, y + n // 2, '#e2f6ff')
+        n = 2 + int(next(rnd) * 3)
+        if all((x + i, y) in water and (x + i, y + 1) in water and deep[(x + i, y)] > 4 for i in range(n + 1)):
+            paint(g, rect(x, y, x + n, y), cold(blend(WATER_L, WATER, .25)) if deep[(x, y)] < 14 else cold(blend(WATER_L, WATER, .5)))
+            paint(g, rect(x + 1, y + 1, x + n + 1, y + 1), cold(blend(WATER, WATER_D, .5)))
     if snow:                                                             # thin ice along the banks
         for (x, y), d in deep.items():
             lip = 3 + 1.5 * math.sin(x * .13 + y * .05) + math.sin(x * .37 + y * .21)
@@ -540,7 +539,7 @@ def placed(row, img):
     return p
 
 
-def scene(snow, ground):
+def scene(snow, ground, way=frozenset()):
     """One season's places and props. In winter every picture has a name of its own ('<name>-winter')."""
     tag = '-winter' if snow else ''
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
@@ -553,6 +552,10 @@ def scene(snow, ground):
     props = []
 
     def prop(sprite, img, at, shake=None, frames=None):
+        if sprite.startswith(('tree-', 'bush-')):                        # nothing grows on a path
+            cx, base = at[0] + img.w // 2, at[1] + img.h - 1
+            if any((cx + dx, base + dy) in way for dx in range(-7, 8) for dy in range(-4, 3)):
+                return
         if frames:
             props.append({'sprite': sprite + tag, 'img': img, 'at': at, 'size': (img.w // frames[0], img.h), 'base': at[1] + img.h - 1, 'frames': frames[0], 'ms': frames[1]})
             return
@@ -691,7 +694,8 @@ HEADER = """\
 // layer, tile, places and props. The places: `mill` (the River's fishing shop), `chest` (the outpost's
 // chest) and `map` (the way out, at the bottom of the path: it opens the world map). `bank`: the middles of
 // the squares one can fish from, anywhere along the water and on the stepping stones. `flow`: the lanes the
-// current runs down (js/ui/riverlife.js), a point every `step` pixels.
+// current runs down (js/ui/riverlife.js), a point every `step` pixels; the calm `pool` (middle, radii), the
+// stepping `stones` and the waterwheel's foot (`wheel`), where the water breaks white.
 //
 // Written by tools/art/build.py (tools/art/river.py), which also draws the pictures: change it there.
 """
@@ -745,8 +749,8 @@ def build(root, sheets):
     wanted, seasons, seen, rows = {}, {}, None, None
     for sid, snow in (('normal', False), ('winter', True)):
         tag = '-winter' if snow else ''
-        ground, front, tile, _ = land(snow)
-        places, props = scene(snow, ground)
+        ground, front, tile, way = land(snow)
+        places, props = scene(snow, ground, way)
         shadows(ground, places, props)
         if not ground.opaque():
             sys.exit('river: the ground must be a full picture with no holes')
@@ -779,7 +783,8 @@ def build(root, sheets):
     lines = ['    "dir": "river"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(CORE))}', f'    "view": {_flat(list(VIEW))}',
              f'    "spawn": {_flat(list(SPAWN))}', f'    "cell": {CELL}',
              f'    "bank": {_flat(bank)}',
-             f'    "flow": {{ "step": {FLOW_STEP}, "lanes": {_flat(flow)} }}',
+             f'    "flow": {{ "step": {FLOW_STEP}, "lanes": {_flat(flow)}, "pool": {_flat(list(POOL))}, "stones": {_flat([list(p) for p in stone_spots()])}, '
+             f'"wheel": {_flat([WHEEL_AT[0] + WHEEL // 2, WHEEL_AT[1] + WHEEL - SUNK + 1])} }}',
              '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]']
     parts = []
     for sid, s in seasons.items():
