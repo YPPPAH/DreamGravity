@@ -23,6 +23,7 @@ import { autoFishing } from './autofish.js';
 import { createLakeFishing } from './lakefish.js';
 import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
+import { createRiverLife } from './riverlife.js';
 import { createGifts } from './gifts.js';
 import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
@@ -307,6 +308,7 @@ function start(save, backend) {
             cave.setHere(id === 'cave');
             lakeFish.setHere(id === 'lake');
             lakeLife.setHere(id === 'lake');
+            riverLife.setHere(id === 'river');
             gifts.setScene(id);
             forage.setScene(id);
             merchants.setScene(id);
@@ -376,6 +378,9 @@ function start(save, backend) {
     // the fish and the frog at the Lake, for the eye only
     const lakeLife = createLakeLife({ world: () => world });
     lakeLife.setHere(sceneId === 'lake');
+    // the River's water running by, for the eye only
+    const riverLife = createRiverLife({ world: () => world });
+    riverLife.setHere(sceneId === 'river');
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     /** The treasure fire on this player for 15 seconds, to see it (Settings): on this screen only, nobody else's. */
@@ -809,6 +814,7 @@ function start(save, backend) {
         cave.setHere(sceneId === 'cave');
         lakeFish.setHere(sceneId === 'lake');
         lakeLife.setHere(sceneId === 'lake');
+        riverLife.setHere(sceneId === 'river');
         if (goOn.dir) world.face(goOn.dir);
         if (goOn.fishing && sceneId === 'lake') {
             lakeFish.start(goOn.xy);

@@ -29,43 +29,43 @@ from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEA
 from plaza import SNOW_D, SNOW_L, fir, forest_tile, snowfield
 from lake import depth, reeds, round_tree, spread
 
-W, H = 480, 400
+W, H = 640, 800
 VIEW = (124, 200)                       # what a screen shows of it at least: the Plaza's scale
-CORE = (24, 28, 456, 372)               # every place is in here
-FLOOR = (20, 30, 460, 376)              # the character's feet stay inside this box
-LAND = ((16, 22), (W - 16, 22), (W - 12, 120), (W - 14, 260), (W - 16, H - 18), (W // 2, H - 14), (16, H - 18), (12, 260), (14, 120))
+CORE = (24, 28, W - 24, H - 28)         # every place is in here
+FLOOR = (20, 30, W - 20, H - 24)        # the character's feet stay inside this box
+LAND = ((16, 22), (W - 16, 22), (W - 12, 200), (W - 14, 520), (W - 16, H - 18), (W // 2, H - 14), (16, H - 18), (12, 520), (14, 200))
 # the river's middle, from where it comes in at the top to where it leaves at the bottom, and how wide it is
-RIVER = ((236, -24), (246, 36), (238, 96), (224, 156), (230, 214), (250, 268), (262, 318), (252, 370), (244, 430))
-HALF = 26                               # half its width
-POOL = (266, 300, 50, 30)               # where it widens into a calm pool: middle and radii
-FORD_Y = 214                            # the stepping stones' row, across the river
-FORD = (196, 268)                       # from the west bank to the east one
+RIVER = ((300, -24), (310, 60), (298, 150), (278, 240), (284, 330), (304, 420), (298, 500), (280, 580), (292, 660), (312, 730), (304, 830))
+HALF = 28                               # half its width
+POOL = (318, 610, 58, 34)               # where it widens into a calm pool: middle and radii
+FORD_Y = 430                            # the stepping stones' row, across the river
 STONES = 6                              # how many stones
-SPAWN = (92, 344)
-MAT_AT = (80, 362)                      # where the way out lies, on the path at the bottom (its top left)
-MILL_AT = (144, 38)                     # the mill's top left
-WHEEL_AT = (198, 56)                    # the waterwheel's top left (it turns in the river by the mill)
-WHEEL = 34                              # its frames' size
-CHEST_AT = (70, 104)
-# the path: from the way out up the shore to the mill, a branch to the stepping stones
-PATH = ((92, 380), (94, 340), (106, 300), (118, 258), (130, 214), (150, 170), (164, 130), (172, 104))
-TO_FORD = ((128, 222), (160, 216), (196, 214))
-WOOD_PATH = ((268, 214), (300, 206), (330, 190), (360, 176), (392, 182), (420, 200))
-WOOD_PATH2 = ((300, 206), (316, 240), (330, 280), (360, 310), (396, 330))
-CLEARINGS = ((370, 160, 34, 22), (400, 300, 34, 24), (330, 96, 26, 18))      # open ground in the woods (for what comes later)
-PLACES = (
-    # id, name, sprite, top left, where the character stands to use it, which way they face
-    ('mill', 'Mill', 'mill', MILL_AT, (172, 100), 'up'),
-    ('chest', 'Chest', 'chest', CHEST_AT, (84, 136), 'up'),
-    ('map', 'Way out', 'exitmat', MAT_AT, (92, 370), 'down'),
-)
+SPAWN = (122, 744)
+MAT_AT = (110, 762)                     # where the way out lies, on the path at the bottom (its top left)
+MILL_Y = 182                            # the mill's top (it stands on the bank, its waterwheel in the river)
+WHEEL = 36                              # the waterwheel's frames' size
+SUNK = 9                                # how much of the wheel is under the water
+CHEST_AT = (132, 214)
+# the farm fields north of the mill, by the river (for later use): x0, y0, x1, y1, what grows
+FIELDS = ((112, 44, 180, 96, 'wheat'), (192, 44, 252, 96, 'cabbage'), (112, 108, 180, 152, 'carrot'), (192, 108, 246, 152, 'soil'))
+FENCE = (104, 36, 258, 160)             # round the fields, open at the bottom middle
+SCARECROW = (183, 100)                  # its foot, between the fields
+# the paths: from the way out up the shore to the mill, a branch to the stepping stones and one to the fields
+PATH = ((122, 800), (124, 740), (140, 680), (150, 600), (160, 520), (176, 440), (190, 360), (200, 300), (210, 256), (216, 244))
+TO_FIELDS = ((200, 300), (186, 240), (182, 196), (182, 162))
+TO_FORD = ((176, 436), (220, 432), (264, 430))
+WOOD_PATH = ((340, 430), (380, 420), (430, 400), (480, 380), (530, 360), (580, 372))
+WOOD_PATH2 = ((380, 420), (400, 480), (420, 560), (460, 620), (520, 660), (570, 700))
+WOOD_PATH3 = ((430, 400), (440, 330), (452, 250), (472, 170), (500, 110))
+CLEARINGS = ((530, 352, 34, 22), (568, 690, 38, 26), (500, 104, 30, 20), (424, 562, 26, 18))   # open ground in the woods (for what comes later)
+FLOW_STEP = 8                           # the current's lanes: a point every this many pixels down
 UNDER = {'map'}                         # a place that lies on the ground: walkers are drawn over it
 FRAMES = {'wheel': (4, 180)}            # the waterwheel turns
-REED_BEDS = ((196, 300, (9, 12, 8, 11)), (204, 330, (8, 10, 12)), (186, 150, (10, 8, 11)), (280, 120, (9, 11, 8)), (312, 330, (8, 12, 9, 10)))
-SHORE_TREES = ((40, 180, 0), (36, 236, 2), (52, 300, 1), (178, 330, 3), (60, 60, 4))
-SHORE_BUSHES = ((44, 140, 1), (170, 250, 2), (36, 340, 3))
-BANK_ROCKS = ((206, 260, 1), (284, 168, 2), (298, 250, 3), (204, 120, 4))
-FRONT_FIRS = tuple((x, H - 1 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, W - 18, 17)) if not 66 <= x <= 118 and not 214 <= x <= 286)
+REED_BEDS = ((262, 560, (9, 12, 8, 11)), (268, 640, (8, 10, 12)), (250, 330, (10, 8, 11)), (344, 260, (9, 11, 8)), (372, 640, (8, 12, 9, 10)),
+             (270, 120, (9, 12, 10)), (332, 520, (10, 8, 12)), (346, 740, (8, 11, 9)))
+BANK_ROCKS = ((262, 470, 1), (342, 360, 2), (342, 470, 3), (258, 600, 4))
+FLOWERS = ('#ff6a7a', '#ffd34d', '#ffffff', '#c58aff', '#ff9a3c')
+FRONT_FIRS = tuple((x, H - 1 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, W - 18, 17)) if not 96 <= x <= 150 and not 270 <= x <= 344)
 
 
 # ------------------------------------------------------------------ the shapes
@@ -80,17 +80,43 @@ def mid_x(y):
     return pts[-1][0]
 
 
+def half_at(y):
+    return HALF + 2.5 * math.sin(y * .07 + 1.3) + 1.5 * math.sin(y * .19)
+
+
+_WATER = None
+
+
 def water_set():
-    out = set()
-    for y in range(-4, H + 4):
-        cx = mid_x(y)
-        half = HALF + 2.5 * math.sin(y * .07 + 1.3) + 1.5 * math.sin(y * .19)
-        for x in range(int(cx - half - 1), int(cx + half + 2)):
-            if abs(x + .5 - cx) <= half:
-                out.add((x, y))
-    cx, cy, rx, ry = POOL
-    out |= ell(cx, cy, rx, ry)
-    return {(x, y) for x, y in out if 0 <= x < W and 0 <= y < H}
+    global _WATER
+    if _WATER is None:
+        out = set()
+        for y in range(-4, H + 4):
+            cx, half = mid_x(y), half_at(y)
+            for x in range(int(cx - half - 1), int(cx + half + 2)):
+                if abs(x + .5 - cx) <= half:
+                    out.add((x, y))
+        cx, cy, rx, ry = POOL
+        out |= ell(cx, cy, rx, ry)
+        _WATER = frozenset((x, y) for x, y in out if 0 <= x < W and 0 <= y < H)
+    return _WATER
+
+
+def west_edge(y0, y1):
+    """The west bank's water's edge between two heights: its smallest x."""
+    return min(x for x, y in water_set() if y0 <= y <= y1)
+
+
+EDGE = west_edge(MILL_Y + 18, MILL_Y + 44)
+MILL_AT = (EDGE - 58, MILL_Y)           # the mill's top left: its east wall at the water
+WHEEL_AT = (EDGE - 2, MILL_Y + 12)      # the waterwheel's top left: out in the river on its axle, its foot under the water
+FORD = (west_edge(FORD_Y - 5, FORD_Y + 5) - 6, max(x for x, y in water_set() if abs(y - FORD_Y) <= 5) + 6)
+PLACES = (
+    # id, name, sprite, top left, where the character stands to use it, which way they face
+    ('mill', 'Mill', 'mill', MILL_AT, (MILL_AT[0] + 27, MILL_Y + 60), 'up'),
+    ('chest', 'Chest', 'chest', CHEST_AT, (CHEST_AT[0] + 14, CHEST_AT[1] + 32), 'up'),
+    ('map', 'Way out', 'exitmat', MAT_AT, (MAT_AT[0] + 12, MAT_AT[1] + 8), 'down'),
+)
 
 
 def is_east(x, y):
@@ -113,15 +139,29 @@ def clearings():
     return out
 
 
+def fields_set():
+    x0, y0, x1, y1 = FENCE
+    return rect(x0 - 6, y0 - 6, x1 + 6, y1 + 22)
+
+
+def mill_set():
+    return rect(MILL_AT[0] - 10, MILL_Y - 4, MILL_AT[0] + 66, MILL_Y + 70) | rect(CHEST_AT[0] - 8, CHEST_AT[1] - 6, CHEST_AT[0] + 36, CHEST_AT[1] + 40)
+
+
+_WOODS = None
+
+
 def woods_trees():
     """Where the woods' trees stand (x, foot y, kind): a jittered grid, clear of the river, the paths and the clearings."""
+    global _WOODS
+    if _WOODS is not None:
+        return _WOODS
     rnd = lcg(91)
-    water = water_set()
-    near_water = set(spread(water, 16))
-    ways = stroke(WOOD_PATH, 12) | stroke(WOOD_PATH2, 12) | clearings()
+    near_water = set(spread(water_set(), 16))
+    ways = stroke(WOOD_PATH, 12) | stroke(WOOD_PATH2, 12) | stroke(WOOD_PATH3, 12) | clearings()
     out = []
     for gy in range(52, H - 40, 24):
-        for gx in range(266, W - 24, 23):
+        for gx in range(300, W - 24, 23):
             x = int(gx + (next(rnd) - .5) * 14 + (11 if (gy // 24) % 2 else 0))
             y = int(gy + (next(rnd) - .5) * 10)
             if x > W - 30 or (x, y) in near_water or any((x + dx, y + dy) in ways for dx in (-8, 0, 8) for dy in (-6, 0)):
@@ -129,20 +169,48 @@ def woods_trees():
             if not is_east(x - 30, y):
                 continue
             out.append((x, y, int(next(rnd) * 10)))
+    _WOODS = out
     return out
 
 
 def woods_bushes():
     rnd = lcg(44)
     trees = woods_trees()
+    wet, clear = set(spread(water_set(), 10)), clearings()
     out = []
-    for i in range(70):
-        x, y = int(282 + next(rnd) * 160), int(60 + next(rnd) * 280)
-        if all(math.hypot(x - tx, y - ty) > 16 for tx, ty, _ in trees) and all(math.hypot(x - bx, y - by) > 24 for bx, by, _ in out) \
-                and (x, y) not in spread(water_set(), 10) and (x, y) not in clearings() and is_east(x - 30, y):
+    for i in range(300):
+        x, y = int(340 + next(rnd) * 270), int(60 + next(rnd) * 680)
+        if all(math.hypot(x - tx, y - ty) > 16 for tx, ty, _ in trees) and all(math.hypot(x - bx, y - by) > 30 for bx, by, _ in out) \
+                and (x, y) not in wet and (x, y) not in clear and is_east(x - 30, y):
             out.append((x, y, 1 + i % 5))
-        if len(out) >= 8:
+        if len(out) >= 14:
             break
+    return out
+
+
+_SHORE = None
+
+
+def shore_green():
+    """The west shore's trees and bushes (x, foot y, kind, 'tree' or 'bush'): along its edge and here and there, clear of the
+    paths, the fields, the mill and the water."""
+    global _SHORE
+    if _SHORE is not None:
+        return _SHORE
+    rnd = lcg(63)
+    wet = set(spread(water_set(), 14))
+    ways = stroke(PATH, 16) | stroke(TO_FORD, 14) | stroke(TO_FIELDS, 14) | fields_set() | mill_set() | rect(MAT_AT[0] - 20, MAT_AT[1] - 40, MAT_AT[0] + 44, H)
+    out = []
+    for i in range(900):
+        x, y = int(30 + next(rnd) * 230), int(60 + next(rnd) * 700)
+        edge_ = x < 60
+        if (x, y) in wet or (x, y) in ways or is_east(x + 20, y):
+            continue
+        if any(math.hypot(x - ox, y - oy) < (26 if edge_ else 46) for ox, oy, _, _ in out):
+            continue
+        kind = 'tree' if edge_ or next(rnd) < .55 else 'bush'
+        out.append((x, y, int(next(rnd) * 5), kind))
+    _SHORE = out
     return out
 
 
@@ -229,11 +297,25 @@ def land(snow):
         else:
             paint(g, {(x, y) for x, y in st if y <= sy - 2}, SNOW_L)
 
+    # the waterwheel's foot: white water churned up where it dips into the river
+    wx, wy = WHEEL_AT
+    churn = {(x, y) for x in range(wx + 6, wx + WHEEL - 4) for y in range(wy + WHEEL - SUNK, wy + WHEEL - SUNK + 3) if (x, y) in water}
+    darken(g, churn, .2)
+    for x, y in churn:
+        if (x * 3 + y * 5) % 5 == 0:
+            g.put(x, y, '#e2f6ff')
+    paint(g, rect(wx + WHEEL // 2 + 4, wy + WHEEL // 2, wx + WHEEL // 2 + 5, wy + WHEEL - SUNK + 1), WOOD_DD)   # its post, down into the water
+
+    fields(g, snow)
+    if not snow:
+        flowers(g, meadow - water)
+
     # the paths
-    way = (stroke(PATH, 6.2) | stroke(TO_FORD, 5.2)) & meadow
-    way |= (stroke(WOOD_PATH, 5.2) | stroke(WOOD_PATH2, 4.4)) & meadow
-    way |= rect(84, 370, 100, H - 1) & meadow
+    way = (stroke(PATH, 6.2) | stroke(TO_FORD + ((FORD[0] + 4, FORD_Y),), 5.2) | stroke(TO_FIELDS, 4.4)) & meadow
+    way |= (stroke(((FORD[1] - 4, FORD_Y),) + WOOD_PATH, 5.2) | stroke(WOOD_PATH2, 4.4) | stroke(WOOD_PATH3, 4.4)) & meadow
+    way |= rect(MAT_AT[0] + 4, MAT_AT[1] + 4, MAT_AT[0] + 20, H - 1) & meadow
     way -= water
+    way -= fields_inside()
     for cx, cy, rx, ry in CLEARINGS:                                     # the clearings: bare, trodden earth
         way |= ell(cx, cy, rx * .7, ry * .7) & meadow
     if snow:
@@ -249,6 +331,98 @@ def land(snow):
         im = fir(900 + x, tall, snow)
         front.paste(im, x - im.w // 2, y - im.h)
     return g, front, tile, way
+
+
+def fields_inside():
+    out = set()
+    for x0, y0, x1, y1, _ in FIELDS:
+        out |= rect(x0, y0, x1, y1)
+    return out
+
+
+def fence_line():
+    """The fence round the fields: its rails, open at the bottom middle (the gate)."""
+    x0, y0, x1, y1 = FENCE
+    ring = rect(x0, y0, x1, y1) - rect(x0 + 2, y0 + 2, x1 - 2, y1 - 2)
+    gate = rect(174, y1 - 2, 192, y1)
+    return ring - gate
+
+
+def fields(g, snow):
+    """The farm fields: furrows, and what grows in each; a wooden fence round them all."""
+    soil, soil_d, soil_dd = ('#9a6a3e', '#7a5030', '#5a3820') if not snow else (winter.SNOW, winter.SNOW_D, winter.SNOW_DD)
+    for x0, y0, x1, y1, crop_ in FIELDS:
+        box = rect(x0, y0, x1, y1)
+        paint(g, box, soil)
+        for y in range(y0 + 1, y1, 4):                                   # the furrows
+            paint(g, rect(x0, y, x1, y), soil_d)
+            paint(g, {(x, y + 1) for x in range(x0, x1 + 1) if x % 3 == 0}, soil_dd)
+        paint(g, edge(box, 0, -1) | edge(box, -1, 0), soil_dd)
+        if snow:                                                         # under snow: only stubble shows
+            for y in range(y0 + 3, y1, 4):
+                paint(g, {(x, y) for x in range(x0 + 1, x1, 3)}, '#c8b080' if crop_ == 'wheat' else '#6a8a5a' if crop_ != 'soil' else soil_d)
+            continue
+        if crop_ == 'wheat':
+            for y in range(y0 + 4, y1 + 1, 4):
+                for x in range(x0 + 1, x1, 2):
+                    paint(g, {(x, y - 1), (x, y - 2)}, '#d9a52c' if (x + y) % 3 else '#c08a20')
+                    g.put(x, y - 3, '#ffe08a')
+        elif crop_ == 'cabbage':
+            for y in range(y0 + 3, y1, 8):
+                for x in range(x0 + 3, x1 - 1, 7):
+                    xx = x + (3 if (y // 8) % 2 else 0)
+                    shade(g, ell(xx, y, 2.6, 2.2), '#7cc35f', '#a8e07a', '#3f8540', 1, 1)
+        elif crop_ == 'carrot':
+            for y in range(y0 + 3, y1, 4):
+                for x in range(x0 + 2, x1, 4):
+                    paint(g, {(x, y - 1), (x - 1, y - 2), (x + 1, y - 2)}, '#5fb04e')
+                    g.put(x, y, '#ff8a2a')
+    # the fence: rails with a post every few pixels
+    wood_, wood_d = (WOOD_L, WOOD_D)
+    for x, y in fence_line():
+        g.put(x, y, wood_ if (x + y) % 2 else wood_d)
+    x0, y0, x1, y1 = FENCE
+    for x in range(x0, x1 + 1, 8):
+        for y in (y0, y1):
+            if (x, y) in fence_line():
+                paint(g, rect(x, y - 2, x + 1, y + 1), WOOD_DD)
+                g.put(x, y - 2, SNOW_L if snow else WOOD_L)
+    for y in range(y0, y1 + 1, 8):
+        for x in (x0, x1):
+            paint(g, rect(x, y - 1, x + 1, y + 1), WOOD_DD)
+
+
+def flowers(g, ground):
+    """Little clusters of wild flowers on the west shore, clear of the paths and the fields."""
+    rnd = lcg(29)
+    keep = stroke(PATH, 9) | stroke(TO_FIELDS, 8) | stroke(TO_FORD, 8) | fields_set() | mill_set()
+    for _ in range(70):
+        cx, cy = int(28 + next(rnd) * 230), int(40 + next(rnd) * 720)
+        if (cx, cy) in keep or is_east(cx + 26, cy):
+            continue
+        c = FLOWERS[int(next(rnd) * len(FLOWERS))]
+        for _ in range(5 + int(next(rnd) * 6)):
+            x, y = cx + int((next(rnd) - .5) * 12), cy + int((next(rnd) - .5) * 7)
+            if (x, y) in ground and (x, y) not in keep:
+                g.put(x, y + 1, LEAF_D)
+                g.put(x, y, c)
+
+
+def scarecrow(snow=False):
+    """A scarecrow on its post between the fields: a straw hat, a patched shirt, arms out."""
+    im = Img(17, 26)
+    paint(im, rect(8, 8, 8, 25), WOOD_D)
+    paint(im, rect(1, 11, 15, 12), WOOD)
+    paint(im, rect(5, 10, 11, 18), '#4a78c0')
+    paint(im, rect(6, 14, 7, 15), '#c0503a')
+    paint(im, rect(1, 13, 3, 14) | rect(13, 13, 15, 14), '#e0c060')
+    paint(im, ell(8.5, 6.5, 3, 3), '#f0d8a8')
+    im.put(7, 6, '#3a2416')
+    im.put(10, 6, '#3a2416')
+    paint(im, rect(3, 3, 13, 3), '#d9a52c')
+    paint(im, rect(6, 0, 11, 2), '#e0b84a')
+    out = outline(im)
+    return winter.snowy(out, 2) if snow else out
 
 
 # --------------------------------------------------------------------- things
@@ -292,7 +466,8 @@ def mill(snow=False):
 
 
 def wheel(snow=False):
-    """The waterwheel turning: a strip of frames, a rim with paddles and spokes, the water splashing at its foot."""
+    """The waterwheel turning, a strip of frames: on an axle out of the mill's wall, a rim with paddles and spokes,
+    its foot (SUNK pixels) under the water, white water breaking where the paddles go in."""
     frames = []
     r = WHEEL / 2 - 3
     c = WHEEL / 2 - .5
@@ -311,12 +486,18 @@ def wheel(snow=False):
             for t in range(int(r)):
                 im.put(int(round(c + math.cos(a) * t)), int(round(c + math.sin(a) * t)), WOOD_D)
                 im.put(int(round(c - math.cos(a) * t)), int(round(c - math.sin(a) * t)), WOOD_D)
-        paint(im, ell(c + .5, c + .5, 2.5), WOOD_DD)
+        paint(im, rect(0, int(c) - 1, int(c), int(c) + 1), WOOD_DD)        # the axle, out of the mill's wall to the hub
+        paint(im, rect(0, int(c) - 1, int(c), int(c) - 1), WOOD_D)
+        paint(im, ell(c + .5, c + .5, 3), STONE_D)
+        paint(im, ell(c + .5, c + .5, 1.6), STONE_L)
         im = outline(im)
-        # the water it churns at its foot
-        for x in range(4, WHEEL - 4):
-            if (x + f) % 3:
-                im.put(x, WHEEL - 3 - (x + f) % 2, '#e2f6ff')
+        cut = WHEEL - SUNK                                               # under the water: gone, a line of white where it goes in
+        for y in range(cut, WHEEL):
+            for x in range(WHEEL):
+                im.clear(x, y)
+        for x in range(2, WHEEL - 2):
+            if im.get(x, cut - 1)[3] or (x + f) % 2:
+                im.put(x, cut - 1 + (x + f) % 2, '#e2f6ff' if (x + f) % 3 else '#a8dcf0')
         frames.append(winter.snowy(im, 1) if snow else im)
     return strip(frames)
 
@@ -339,8 +520,9 @@ def exitmat(ground, snow):
     return im
 
 
-def tree(x, y, kind, snow):
-    return fir(1500 + x * 3 + y, 28 + kind % 4 * 3, snow) if kind >= 5 else round_tree(kind % 5, snow)
+def tree(kind, snow):
+    """One of ten trees (pictures shared by all that look alike): 0-4 round ones, 5-9 firs."""
+    return fir(1500 + kind * 37, 28 + kind % 4 * 3, snow) if kind >= 5 else round_tree(kind % 5, snow)
 
 
 # ------------------------------------------------------------- putting it down
@@ -378,15 +560,22 @@ def scene(snow, ground):
         props.append({'sprite': sprite + tag, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, **({'shake': shake} if shake else {})})
 
     prop('wheel', wheel(snow), WHEEL_AT, frames=FRAMES['wheel'])
-    for x, y, kind in SHORE_TREES:
-        im = round_tree(kind, snow)
-        prop(f'tree-{x}-{y}', im, (x - im.w // 2, y - im.h + 1), 'tree')
+    for x, y, kind, what in shore_green():
+        if what == 'tree':
+            k = kind if (x + y) % 3 else 5 + kind
+            im = tree(k, snow)
+            prop(f'tree-{k}', im, (x - im.w // 2, y - im.h + 1), 'tree')
+        else:
+            im = cold(bush(1 + kind))
+            prop(f'bush-{1 + kind}', im, (x - im.w // 2, y - im.h + 1), 'bush')
     for x, y, kind in woods_trees():
-        im = tree(x, y, kind, snow)
-        prop(f'tree-{x}-{y}', im, (x - im.w // 2, y - im.h + 1), 'tree' if kind < 5 else None)
-    for x, y, seed in SHORE_BUSHES + tuple(woods_bushes()):
+        im = tree(kind, snow)
+        prop(f'tree-{kind}', im, (x - im.w // 2, y - im.h + 1), 'tree' if kind < 5 else None)
+    for x, y, seed in woods_bushes():
         im = cold(bush(seed))
         prop(f'bush-{seed}', im, (x - im.w // 2, y - im.h + 1), 'bush')
+    sc = scarecrow(snow)
+    prop('scarecrow', sc, (SCARECROW[0] - sc.w // 2, SCARECROW[1] - sc.h + 1))
     for x, y, seed in BANK_ROCKS:
         im = cold(rock(seed))
         prop(f'rock-{seed}', im, (x - im.w // 2, y - im.h + 1), 'rock')
@@ -426,7 +615,7 @@ def walkable():
     meadow = poly(LAND)
     inner = {(x, y) for x, y in meadow if all((x + dx, y + dy) in meadow for dx, dy in ((-10, 0), (10, 0), (0, 8), (0, -8)))}
     wet = set(spread(water_set(), 4))
-    return (inner - wet) | ford()
+    return ((inner - wet) | ford()) - {(x + dx, y + dy) for x, y in fence_line() for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
 
 
 def walk_rows(places, props):
@@ -501,7 +690,8 @@ HEADER = """\
 // follows the character), and `seasons` (by the date: js/game/season.js), each with its own ground, top
 // layer, tile, places and props. The places: `mill` (the River's fishing shop), `chest` (the outpost's
 // chest) and `map` (the way out, at the bottom of the path: it opens the world map). `bank`: the middles of
-// the squares one can fish from, anywhere along the water and on the stepping stones.
+// the squares one can fish from, anywhere along the water and on the stepping stones. `flow`: the lanes the
+// current runs down (js/ui/riverlife.js), a point every `step` pixels.
 //
 // Written by tools/art/build.py (tools/art/river.py), which also draws the pictures: change it there.
 """
@@ -584,9 +774,12 @@ def build(root, sheets):
             os.remove(os.path.join(out_dir, name))
 
     bank = [c for c in bank_cells(rows) if (c[0] // CELL, c[1] // CELL) in seen]
+    # the current's lanes (js/ui/riverlife.js): points down the water every FLOW_STEP pixels, across it from bank to bank
+    flow = [[[round(mid_x(y) + k * half_at(y) * .82), y] for y in range(-FLOW_STEP, H + FLOW_STEP + 1, FLOW_STEP)] for k in (-.62, -.32, 0, .32, .62)]
     lines = ['    "dir": "river"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(CORE))}', f'    "view": {_flat(list(VIEW))}',
              f'    "spawn": {_flat(list(SPAWN))}', f'    "cell": {CELL}',
              f'    "bank": {_flat(bank)}',
+             f'    "flow": {{ "step": {FLOW_STEP}, "lanes": {_flat(flow)} }}',
              '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]']
     parts = []
     for sid, s in seasons.items():
