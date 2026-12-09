@@ -374,7 +374,10 @@ function start(save, backend) {
     // the fish and the frog at the Lake, for the eye only
     const lakeLife = createLakeLife({ world: () => world });
     lakeLife.setHere(sceneId === 'lake');
-    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners });
+    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners,
+        onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
+    /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
+    ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby });
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
@@ -404,6 +407,7 @@ function start(save, backend) {
         else if ((op.type === 'fishReel' || op.type === 'fishAuto') && result.caught) {
             const card = result.cards?.[0] ? store.save.cards[result.cards[0].uid] : null;
             lobby.say(card && CARDS[card.id]?.kind === 'treasure' ? 'treasure' : result.pack && !card ? 'pack' : 'fish');
+            if (card && CARDS[card.id]?.kind === 'treasure') ui.foundTreasure(card);
         }
     }
 

@@ -110,6 +110,7 @@ export function createForage({ ui, world, lobby }) {
             else world().bubble(over, got.map((c) => cardEl(c, { size: 'pop' })), { cls: 'loot-bubble--cards', tap: true });
             if (r.result.tier === 'treasure') {
                 lobby.say('treasure');
+                ui.foundTreasure?.(got[0]);
                 ui.toast([icon('crown', ''), ` A treasure! ${CARDS[got[0].id].name} #${got[0].n}`]);
             }
         } finally {

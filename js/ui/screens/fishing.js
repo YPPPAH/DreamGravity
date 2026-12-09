@@ -4,7 +4,7 @@
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats } from '../../game/fishing.js';
+import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, kgText } from '../../game/fishing.js';
 import { dateKey } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
@@ -34,11 +34,11 @@ export function fishShopScreen(ui) {
         // (a bait that needs more fishing mastery: shut, the level named)
         if (!baitOpen(s, id)) {
             return h('div', { data: { bait: id }, class: 'shop-cell is-shut' }, item(
-                gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`] }),
+                gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b) }),
                 h('span', { class: 'shop-tag shop-tag--shut' }, `Mastery ${b.mastery}`)));
         }
         return h('div', { data: { bait: id }, class: `shop-cell ${baitOf(s) === id ? 'is-on' : ''}`.trim() }, item(
-            gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: held ? `x${num(held)}` : '' }),
+            gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b), count: held ? `x${num(held)}` : '' }),
             button(coins(b.price), () => buy({ type: 'buyBait', bait: id, n: 1 }, `${b.name} +1`), { cls: 'btn--go', disabled: s.coins < b.price }),
             button(['x10', ...coins(b.price * 10)], () => buy({ type: 'buyBait', bait: id, n: 10 }, `${b.name} +10`), { cls: 'btn--go', disabled: s.coins < b.price * 10 })));
     };
@@ -171,7 +171,7 @@ function masteryThings(lv) {
     }
     for (const [id, n] of Object.entries(r.cards || {})) out.push(designEl(CARDS[id], { note: n > 1 ? `x${n}` : '' }));
     for (const [id, rod] of Object.entries(F.rods)) if (rod.mastery === lv) out.push(gearEl({ id, name: rod.name, rarity: rod.rarity, lines: ['Rod', `Rare fish x${rod.rare}`] }));
-    for (const [id, b] of Object.entries(F.bait)) if ((b.mastery || 1) === lv) out.push(gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`] }));
+    for (const [id, b] of Object.entries(F.bait)) if ((b.mastery || 1) === lv) out.push(gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b) }));
     return out;
 }
 
@@ -209,16 +209,19 @@ async function askBoard(ui) {
     if (ui.route[0] === 'fishboard') ui.refresh();
 }
 
+/** What a bait's card says: what it is, its rarer fish, and bigger fish when it weighs more. */
+const baitLines = (b) => ['Bait', `Rare fish x${b.rare}`, b.big ? 'Bigger fish' : null].filter(Boolean);
+
 /**
- * What a row of a tab shows on its right: the best fish (its picture, its rarity and how many of that
- * rarity), how many fish, or the mastery XP in all.
+ * What a row of a tab shows on its right: the heaviest fish (its picture, its rarity, what it weighed),
+ * how many fish, or the mastery XP in all.
  */
 function boardValue(tab, r) {
     if (tab === 'best') {
         const card = CARDS[r.bestFish];
         return card ? h('span', { class: 'fb-val' }, pix(`assets/art/${r.bestFish}.png`, card.name, 'fb-fish'),
             h('span', { class: 'odds-tag', style: { '--c': RARITY[card.rarity].colors.tag } }, RARITY[card.rarity].name),
-            r.bestN ? h('span', { class: 'fb-n', title: `${num(r.bestN)} ${RARITY[card.rarity].name} fish caught` }, `x${num(r.bestN)}`) : null) : h('span', { class: 'fb-val' }, '-');
+            h('span', { class: 'fb-kg', title: `The heaviest fish caught today: a ${card.name}` }, kgText(Math.max(0, r.best)))) : h('span', { class: 'fb-val' }, '-');
     }
     if (tab === 'most') return h('span', { class: 'fb-val fb-num' }, num(r.fish));
     return h('span', { class: 'fb-val fb-num', title: 'Mastery XP got today' }, icon('fxp', 'Mastery XP'), ` ${num(r.xp)} XP`);

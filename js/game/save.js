@@ -10,7 +10,7 @@ import { FISH_IDS } from './fishing.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -59,6 +59,7 @@ export function newSave(seed, now) {
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
         boosts: {},                      // boosts that were used: id -> { from, until } (ms)
         hat: null,                       // what the character wears on its head ('santa'), for everyone to see
+        aura: 0,                         // until when a fire of gold burns round the character (a treasure found: js/game/ops.js addCards)
         letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
         seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
         fishing: newFishing(),           // the Lake: mastery XP, casts so far, the cast waiting to be reeled, when the rod last fished
@@ -148,6 +149,13 @@ const MIGRATIONS = {
     17: (s) => {
         const { charm = 0, ...items } = s.items || {};
         return { ...s, v: 18, items, owed: charm > 0 ? { forge_charm: charm } : {}, fishing: { ...s.fishing, rod: 'wooden', bait: {}, use: null } };
+    },
+    // 18 -> 19: fish are weighed: the day's best catch is its heaviest fish (one caught before is counted
+    // with no weight: 0 g); a treasure found puts a fire round the player for an hour (none yet)
+    18: (s) => {
+        const t = s.fishing?.today;
+        const today = t && typeof t === 'object' ? { d: t.d, g: 0, bestFish: t.bestFish || null, fish: t.fish || 0, xp: t.xp || 0 } : null;
+        return { ...s, v: 19, aura: 0, fishing: s.fishing ? { ...s.fishing, today } : s.fishing };
     },
     // 16 -> 17: fishing at the Lake
     16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
@@ -243,6 +251,8 @@ export function validate(save) {
         // `by`: on a treasure, who fished it up
         if (kind === 'treasure' && typeof card.by === 'string' && card.by.trim()) card.by = card.by.trim().slice(0, 40);
         else delete card.by;
+        // `g`: on a fish, what it weighed (grams)
+        if (kind === 'fish' && Number.isInteger(card.g) && card.g > 0 && card.g <= 1e6) { /* kept */ } else delete card.g;
         if ((kind === 'equipment' || kind === 'blessing') && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
         else delete card.u;
         if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
@@ -279,6 +289,7 @@ export function validate(save) {
         .filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until)
         .map(([id, b]) => [id, { from: b.from, until: b.until }]));
     save.hat = save.hat === 'santa' ? save.hat : null;
+    save.aura = Number.isFinite(save.aura) && save.aura > 0 ? save.aura : 0;           // (until when a treasure's fire of gold is on)
     save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === 'string')
         .map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
     if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
@@ -302,9 +313,8 @@ export function validate(save) {
             today: (() => {
                 const t = f.today;
                 if (!isObj(t) || typeof t.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(t.d)) return null;
-                const best = Number.isInteger(t.best) && t.best >= -1 ? t.best : -1;
-                const fish = FISH_IDS.includes(t.bestFish) ? t.bestFish : null;
-                return { d: t.d, best: fish ? best : -1, bestFish: fish, bestN: fish ? whole(t.bestN) : 0, fish: whole(t.fish), xp: whole(t.xp) };
+                const fish = FISH_IDS.includes(t.bestFish) && whole(t.fish) ? t.bestFish : null;
+                return { d: t.d, g: fish ? whole(t.g) : 0, bestFish: fish, fish: whole(t.fish), xp: whole(t.xp) };
             })(),
         };
         save.fishing.use = save.fishing.bait[f.use] ? f.use : null;

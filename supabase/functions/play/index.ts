@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6d696c16427c58c0efd567a30bef84ec4df3c31f6251462c2981829ba2634b82","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"9a825c5d4c156929d1ec629f661dc06ced039fd7338bea23ff72189f6bf7c69a","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -209,13 +209,20 @@ var T = {
       golden: { name: "Golden Rod", rarity: "superior", mastery: 40, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3 }
     },
     // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
-    // `mastery`: sold only from that fishing mastery level on.
+    // `mastery`: sold only from that fishing mastery level on. `big`: the fish's weight is weighed that many
+    // times and the heaviest kept (bigger catches).
     bait: {
       worms: { name: "Worms", rarity: "common", price: 5, rare: 1.25 },
       corn: { name: "Sweetcorn", rarity: "basic", mastery: 5, price: 10, rare: 1.4 },
       shrimp: { name: "Shrimp", rarity: "uncommon", mastery: 10, price: 20, rare: 1.6 },
-      lure: { name: "Golden Lure", rarity: "rare", mastery: 25, price: 80, rare: 2.5 }
+      lure: { name: "Golden Lure", rarity: "rare", mastery: 25, price: 80, rare: 2.5 },
+      minnow: { name: "Silver Minnow", rarity: "superior", mastery: 30, price: 200, rare: 2.5, big: 3 }
     },
+    // A fish's weight, in kg: each fish caught weighs between its rarity's lightest and heaviest (the
+    // rarities overlap: a big one of a rarity outweighs a small one of the next). Heavy ones are rarer:
+    // the place in the range is a draw to the power `kgSkew`. The Best catch board: the day's heaviest.
+    kg: { common: [0.1, 1.5], basic: [0.3, 3], uncommon: [0.8, 6], rare: [2, 12], superior: [5, 25], epic: [12, 60] },
+    kgSkew: 2.2,
     xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250 },
     xpTreasure: 1e3,
     // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
@@ -475,6 +482,8 @@ var T = {
     nameMin: 2,
     nameMax: 14,
     looks: ["teal", "red", "blue", "green", "purple", "gold"],
+    auraMs: 60 * 60 * 1e3,
+    // a player who found a treasure is in a fire of gold this long (it can be turned off)
     words: ["Fox", "Otter", "Boar", "Hawk", "Owl", "Crab", "Frog", "Mole", "Badger", "Pike", "Moth", "Toad", "Bat", "Swift", "Beetle", "Turtle"]
   },
   battle: {
@@ -2126,6 +2135,7 @@ function profileOf(save) {
   const made = defaultProfile(save.seed);
   const out = { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
   if (save.hat) out.hat = save.hat;
+  if (save.aura && save.settings?.aura !== "off") out.aura = save.aura;
   return out;
 }
 
@@ -2248,22 +2258,16 @@ var baitOf = (save) => {
 var baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
 function dayStats(save, dateKey) {
   const t = save.fishing?.today;
-  return t && t.d === dateKey ? { best: t.best, bestFish: t.bestFish, bestN: t.bestN, fish: t.fish, xp: t.xp } : { best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 };
+  return t && t.d === dateKey && t.fish ? { best: t.g, bestFish: t.bestFish, bestN: 0, fish: t.fish, xp: t.xp } : { best: -1, bestFish: null, bestN: 0, fish: 0, xp: t && t.d === dateKey ? t.xp : 0 };
 }
-function countToday(save, dateKey, id, xp) {
-  const t = save.fishing.today?.d === dateKey ? save.fishing.today : { d: dateKey, best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 };
+function countToday(save, dateKey, id, xp, g = 0) {
+  const t = save.fishing.today?.d === dateKey ? save.fishing.today : { d: dateKey, g: 0, bestFish: null, fish: 0, xp: 0 };
   t.xp += xp;
   if (id && FISH_IDS.includes(id)) {
     t.fish += 1;
-    const order = RARITY[CARDS[id].rarity].order;
-    if (order > t.best) {
-      t.best = order;
+    if (!t.bestFish || g > t.g) {
+      t.g = g;
       t.bestFish = id;
-      t.bestN = 0;
-    }
-    if (order === t.best) {
-      t.bestN += 1;
-      if (CARDS[id].price > CARDS[t.bestFish].price) t.bestFish = id;
     }
   }
   save.fishing.today = t;
@@ -2284,7 +2288,14 @@ function poolOdds(auto = false, level = 1) {
   const all = w.reduce((a, [, n]) => a + n, 0);
   return w.map(([kind, n]) => [kind, n * 100 / all]);
 }
-function rollCatch(seed, no, level = 1, auto = false, more = 1) {
+function fishGrams(seed, no, rarity, big = 1) {
+  const [lo, hi] = F2().kg[rarity] || F2().kg.common;
+  const rng = makeRng(hashSeed(seed, "kg", no));
+  let u = 0;
+  for (let i = 0; i < Math.max(1, big); i++) u = Math.max(u, rng.next());
+  return Math.round((lo + (hi - lo) * u ** F2().kgSkew) * 1e3);
+}
+function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1) {
   const luck2 = makeRng(hashSeed(seed, "treasure", no));
   if (TREASURE_IDS.length && luck2.next() * F2().treasureIn < 1) return { kind: "card", id: luck2.pick(TREASURE_IDS), rarity: "treasure" };
   const rng = makeRng(hashSeed(seed, "fish", no));
@@ -2293,7 +2304,7 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1) {
   if (kind === "fish") {
     const odds = fishOdds(level, auto, more);
     const rarity = odds[rng.weighted(odds.map(([, n]) => n))][0];
-    return { kind: "card", id: rng.pick(FISH[rarity]), rarity };
+    return { kind: "card", id: rng.pick(FISH[rarity]), rarity, g: fishGrams(seed, no, rarity, big) };
   }
   if (kind === "creature") {
     const tiers = Object.entries(F2().creature).filter(([r]) => WATER_CREATURES[r]?.length);
@@ -2319,7 +2330,7 @@ function catchCards(save, c, auto = false) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 18;
+var SAVE_VERSION = 19;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], today: null });
@@ -2369,6 +2380,8 @@ function newSave(seed, now) {
     // boosts that were used: id -> { from, until } (ms)
     hat: null,
     // what the character wears on its head ('santa'), for everyone to see
+    aura: 0,
+    // until when a fire of gold burns round the character (a treasure found: js/game/ops.js addCards)
     letters: [],
     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
     seen: [],
@@ -2461,6 +2474,13 @@ var MIGRATIONS = {
     const { charm = 0, ...items } = s.items || {};
     return { ...s, v: 18, items, owed: charm > 0 ? { forge_charm: charm } : {}, fishing: { ...s.fishing, rod: "wooden", bait: {}, use: null } };
   },
+  // 18 -> 19: fish are weighed: the day's best catch is its heaviest fish (one caught before is counted
+  // with no weight: 0 g); a treasure found puts a fire round the player for an hour (none yet)
+  18: (s) => {
+    const t = s.fishing?.today;
+    const today = t && typeof t === "object" ? { d: t.d, g: 0, bestFish: t.bestFish || null, fish: t.fish || 0, xp: t.xp || 0 } : null;
+    return { ...s, v: 19, aura: 0, fishing: s.fishing ? { ...s.fishing, today } : s.fishing };
+  },
   // 16 -> 17: fishing at the Lake
   16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
   // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
@@ -2547,6 +2567,8 @@ function validate(save) {
     const kind = CARDS[card.id].kind;
     if (kind === "treasure" && typeof card.by === "string" && card.by.trim()) card.by = card.by.trim().slice(0, 40);
     else delete card.by;
+    if (kind === "fish" && Number.isInteger(card.g) && card.g > 0 && card.g <= 1e6) {
+    } else delete card.g;
     if ((kind === "equipment" || kind === "blessing") && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
     else delete card.u;
     if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
@@ -2583,6 +2605,7 @@ function validate(save) {
   save.items = Object.fromEntries(Object.entries(isObj(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
   save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
   save.hat = save.hat === "santa" ? save.hat : null;
+  save.aura = Number.isFinite(save.aura) && save.aura > 0 ? save.aura : 0;
   save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
   if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
   if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
@@ -2609,9 +2632,8 @@ function validate(save) {
       today: (() => {
         const t = f.today;
         if (!isObj(t) || typeof t.d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(t.d)) return null;
-        const best = Number.isInteger(t.best) && t.best >= -1 ? t.best : -1;
-        const fish2 = FISH_IDS.includes(t.bestFish) ? t.bestFish : null;
-        return { d: t.d, best: fish2 ? best : -1, bestFish: fish2, bestN: fish2 ? whole2(t.bestN) : 0, fish: whole2(t.fish), xp: whole2(t.xp) };
+        const fish2 = FISH_IDS.includes(t.bestFish) && whole2(t.fish) ? t.bestFish : null;
+        return { d: t.d, g: fish2 ? whole2(t.g) : 0, bestFish: fish2, fish: whole2(t.fish), xp: whole2(t.xp) };
       })()
     };
     save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
@@ -3470,6 +3492,7 @@ function noBattle(s) {
   if (s.battle) throw new Error("Finish the battle first.");
 }
 function addCards(s, cards, now) {
+  if (cards.some((card) => CARDS[card.id]?.kind === "treasure")) s.aura = now + T.profile.auraMs;
   return cards.map((card) => {
     const uid = uidOf(card);
     if (s.cards[uid]) throw new Error("That card number is already in your collection.");
@@ -3609,12 +3632,15 @@ var autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(
 var owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
 function landCatch(s, c, { auto, given, now, cast, day }) {
   const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null };
+  const grams = c.kind === "card" && CARDS[c.id]?.kind === "fish" ? Number.isInteger(c.g) && c.g > 0 ? c.g : fishGrams(s.seed, cast, c.rarity) : 0;
+  if (grams) out.g = grams;
   const ids = catchCards(s, c, auto);
   if (ids.length) {
     const rng = makeRng(hashSeed(s.seed, "fish-mint", cast));
     const giver = serialGiver(s.serials, given);
     const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
     for (const card of cards) if (CARDS[card.id].kind === "treasure") card.by = profileOf(s).name;
+    if (grams && cards[0]?.id === c.id) cards[0].g = grams;
     s.serials = giver.counters;
     out.cards = addCards(s, cards, now);
   }
@@ -3633,7 +3659,7 @@ function landCatch(s, c, { auto, given, now, cast, day }) {
   const before2 = masteryLevel(s.fishing.xp);
   out.xp = catchXp(c, auto);
   s.fishing.xp += out.xp;
-  if (day) countToday(s, day, c.kind === "card" ? c.id : null, out.xp);
+  if (day) countToday(s, day, c.kind === "card" ? c.id : null, out.xp, grams);
   out.level = masteryLevel(s.fishing.xp);
   out.levelUp = out.level > before2 ? out.level : null;
   out.rewards = trackBetween(before2, out.level);
@@ -3805,7 +3831,7 @@ function run2(s, op, ctx) {
         s.fishing.use = null;
       }
       const no = s.fishing.casts;
-      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F3.bait[bait].rare : 1) * pearl(s));
+      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F3.bait[bait].rare : 1) * pearl(s), bait && F3.bait[bait].big || 1);
       s.fishing.casts = no + 1;
       s.fishing.lastCast = ctx.now;
       s.fishing.lastAuto = ctx.now;
@@ -4346,7 +4372,7 @@ function clean(op) {
   if (!fields) return null;
   const out = { type: op.type };
   for (const key of fields) if (op[key] !== void 0) out[key] = op[key];
-  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && (out.value === "card" || out.value === "line"))) return null;
+  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && (out.value === "card" || out.value === "line") || out.key === "aura" && (out.value === "on" || out.value === "off"))) return null;
   return out;
 }
 async function play({ user, verified = false, ops, db, now, seed }) {

@@ -204,18 +204,27 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
 - **What bites**: mostly fish (30, in six tiers: the five Epic ones are of fantasy), sometimes a
   material of the water's pool (Common 90%, Uncommon 9%, Rare 0.8%, Epic 0.2%: Foraging, below), a Forge Charm, a water creature or a pack (Starter; Materials from mastery 5,
   Beginner from 10, Advanced from 25). Bait and better rods make rarer things bite; both open by mastery.
+- **Weight**: every fish is weighed (`fishGrams` in `js/game/fishing.js`, its own draw of the cast), in
+  its rarity's range (`kg` in `js/data/tuning.js`; they overlap), the heavy end rarer. The Silver Minnow
+  (Superior bait, mastery 30) weighs it three times and keeps the heaviest. The fish card keeps its weight (`g`, grams).
+
+  | Common | Basic | Uncommon | Rare | Superior | Epic |
+  |---|---|---|---|---|---|
+  | 0.1-1.5 kg | 0.3-3 | 0.8-6 | 2-12 | 5-25 | 12-60 |
 - **Treasures** (3), numbered: one cast in a million, before anything else is rolled; nothing changes
   the chance. Held, each gives a bonus for good (`treasureBonus` in `js/data/tuning.js`): Sunken Crown
   +10% coins, Drowned Idol +10% XP (fights and the Farm), Tide Pearl +10% chance of rarer fish (not treasures).
   One fished up is told to every player for ten minutes (a gold banner:
-  who, which, its number): the server keeps it in `treasure_finds` for a day and the page asks
+  who, which, its number, and a gold line in the chat): the server keeps it in `treasure_finds` for a day and the page asks
   (`findLook`) with its once-a-minute look for the Forest's boss (`js/ui/bossnote.js`).
+  Whoever finds a treasure (fished or shaken) burns in a gold fire for an hour (`aura` in the save, sent with
+  the cloak to the others; off in the settings: Treasure fire).
 - **Mastery** (1 to 50): every catch gives XP; each level makes rarer fish likelier and the green
   wider. Rewards on a timeline: every fifth level, and every level from 25.
 - **The shop** sells bait and rods and buys fish. **The Fish log** shows the fish found, with a prize
   for each tier completed.
 - **The leaderboard** (verified accounts only) is **of one day** (UTC) and starts from 0 at midnight: best
-  catch (the rarest tier caught that day, then how many of it), most fish that day, mastery XP got that
+  catch (the heaviest fish caught that day: its weight goes in `fish_board.best`, in grams), most fish that day, mastery XP got that
   day. Players even on a tab share its place. At midnight each tab's first (all who share it) gets a
   Mutated Advanced Pack and 1,000 coins in a letter (`fish_board`, a row a player with its `day`, and
   `fish_prizes` on the server; the save counts the day's catches in `fishing.today`).

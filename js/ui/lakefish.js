@@ -8,7 +8,7 @@
 // there for it). The rules: js/game/fishing.js.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { masteryInfo, needleOf, rodOf, baitOf } from '../game/fishing.js';
+import { masteryInfo, needleOf, rodOf, baitOf, kgText } from '../game/fishing.js';
 import { h, icon, pix, num } from './dom.js';
 import { cardEl } from './card.js';
 import { SCENES } from './scenes.js';
@@ -194,7 +194,8 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${id ? CARDS[id].name : r.pack ? packName(r.pack) : 'something'}, ${r.xp} mastery` },
             h('span', { class: 'lf-pop-what' }, what,
                 r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null,
-                h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`))));
+                h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`)),
+                r.g ? h('span', { class: 'lf-kg', title: 'What it weighed' }, kgText(r.g)) : null));
         const unpin = w.pin(by(CATCH), pop);
         setTimeout(() => pop.classList.add('is-going'), 3000);
         setTimeout(unpin, 3600);

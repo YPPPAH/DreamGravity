@@ -74,6 +74,8 @@ export function settingsScreen(ui) {
 
     const speed = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'speed', value }), { cls: (s.settings.speed === 2 ? 2 : 1) === value ? 'btn--go is-on' : '' });
     // what a shake shows of its find: the card itself (a tap closes it), or a line with its name
+    // the fire of gold round the character for an hour after a treasure found, for everybody to see
+    const aura = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'aura', value }), { cls: (s.settings.aura === 'off' ? 'off' : 'on') === value ? 'btn--go is-on' : '' });
     const finds = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'finds', value }), { cls: (s.settings.finds === 'line' ? 'line' : 'card') === value ? 'btn--go is-on' : '' });
 
     return {
@@ -87,6 +89,10 @@ export function settingsScreen(ui) {
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Shake finds'),
                 h('div', { class: 'row' }, finds('card', 'Card'), finds('line', 'Line'))),
+            h('div', { class: 'panel' },
+                h('h2', { class: 'head' }, 'Treasure fire'),
+                h('p', { class: 'plain' }, 'A gold fire round you for an hour after you find a treasure.'),
+                h('div', { class: 'row' }, aura('on', 'On'), aura('off', 'Off'))),
             account,
             ui.guide ? h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Tutorial'),

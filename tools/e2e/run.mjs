@@ -1487,6 +1487,10 @@ async function walk(name) {
         await page.waitForTimeout(750);                // (it grows in)
         const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), star: /^\+\d+$/.test(p?.querySelector('.lf-star')?.textContent || ''), bare: !p?.querySelector('.lf-pop-xp, .lf-pop-coin') && !/mastery/i.test(p?.innerText || ''), card: !!p?.querySelector('.card .card-frame, .pack-img, img'), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom && b.left >= v.left && b.right <= v.right, needle: !!document.querySelector('.lf-needle') }; });
         check(landed.star && landed.bare && landed.card && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen as its card, its mastery a star on it (${JSON.stringify(landed)})`);
+        // a fish says what it weighed, under its card (and its card keeps it)
+        const weighed = await page.evaluate(() => { const s = window.__dg.store.save; const fish = Object.values(s.cards).filter((c) => c.g); return { kg: document.querySelector('.lf-pop .lf-kg')?.textContent || null, fish: fish.length, today: s.fishing.today?.g || 0 }; });
+        if (weighed.fish) check(/^\d+\.\d{1,2} kg$/.test(weighed.kg || '') && weighed.today > 0, `a fish caught should show its weight in kg (${JSON.stringify(weighed)})`);
+        else note('lake: the first catch was not a fish (no weight to see)');
         await shot('lake-caught');
         // T opens the chat, and fishing goes on: in it a space is a space (no cast), but at a bite Space goes to the needle
         await page.waitForTimeout(4200);
@@ -1548,10 +1552,10 @@ async function walk(name) {
         check(!away.hud && !away.auto && !/rodstand/.test(away.stand || ''), `walking away should put the rod back and stop it fishing by itself (${JSON.stringify(away)})`);
         // the shop: bait (bought, chosen at once), rods (the next one shut by mastery), fish sold
         const shopBait = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.bait}:${!!r.querySelector('.card .card-frame')}`));
-        check(shopBait.join() === 'worms:true,corn:true,shrimp:true,lure:true', `the shop should sell four baits, each a card (${shopBait})`);
+        check(shopBait.join() === 'worms:true,corn:true,shrimp:true,lure:true,minnow:true', `the shop should sell five baits, each a card (${shopBait})`);
         check(await page.locator('.fishshop p').count() === 0, 'and say nothing under them');
-        const shut = await page.evaluate(() => ['shrimp', 'lure'].map((b) => document.querySelector(`.shop-cell[data-bait="${b}"].is-shut .shop-tag`)?.textContent).join());
-        check(shut === 'Mastery 10,Mastery 25', `Shrimp should open at mastery 10 and the Golden Lure at 25 (${shut})`);
+        const shut = await page.evaluate(() => ['shrimp', 'lure', 'minnow'].map((b) => document.querySelector(`.shop-cell[data-bait="${b}"].is-shut .shop-tag`)?.textContent).join());
+        check(shut === 'Mastery 10,Mastery 25,Mastery 30', `Shrimp should open at mastery 10, the Golden Lure at 25, the Silver Minnow at 30 (${shut})`);
         await shot('lake-shop');
         await page.locator('.shop-cell[data-bait="worms"] .btn').first().click();
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
@@ -2036,6 +2040,27 @@ async function lobbyWalk() {
     await ben.page.waitForTimeout(350);
     await shoot(ben.page, 'lobby-04b-fish-caught');
     await ben.page.waitForSelector('.nametag--other .nametag-said', { state: 'hidden', timeout: 8000 }).catch(() => check(false, 'and go away again'));
+    // a treasure found: a gold fire round the finder for an hour, seen by the others too, and a gold line in their own chat
+    // (the save's aura, as the server sets it, put here directly; the chat line as the game writes it after the catch)
+    await ana.page.evaluate(() => {
+        const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        cloud.db.saves[cloud.user.id].data.aura = window.__dg.now() + 3600000;
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+    });
+    await ana.page.evaluate(() => window.__dg.store.sync());
+    await ana.page.evaluate(async () => {
+        const { TREASURE_IDS } = await import('./js/game/fishing.js');
+        window.__dg.ui.foundTreasure({ id: TREASURE_IDS[0], n: 1 });
+    });
+    const fire = await ben.page.waitForSelector('.actor--other .actor-aura', { timeout: 8000 }).then(() => true, () => false);
+    check(fire && await ana.page.locator('.actor--me .actor-aura').count() === 1, 'a treasure found should put a gold fire round the finder, for them and the others');
+    check(await ana.page.locator('.chat-line.is-news').count() === 1, 'a treasure found should be told in the chat');
+    await shoot(ben.page, 'lobby-04d-treasure-fire');
+    // turned off in the settings: gone for everybody
+    await ana.page.evaluate(() => window.__dg.ui.act({ type: 'setting', key: 'aura', value: 'off' }));
+    await ana.page.waitForTimeout(400);
+    await ana.page.evaluate(() => window.__dg.lobby.refresh());
+    check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 8000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
     // ---- a right click on another player: a menu, and their profile, asked of their game
     {
         if (await ana.page.locator('.placewrap').isVisible()) { await ana.page.locator('.place-close').click(); await ana.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }); }
@@ -2232,8 +2257,8 @@ async function lobbyWalk() {
     check(!end.broken.length, `the channel's limits should be kept (${end.broken.join('; ')})`);
     const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
     // (s: the place they are in when it is not the outpost; b: the creature walking with them in the Forest;
-    // h: a hat; v: the build of the page they are on)
-    check(records.length >= 4 && records.every((keys) => /^b?,?(h,)?look,n,name,(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them and the build, nothing else (${[...new Set(records)].join(' | ')})`);
+    // h: a hat; v: the build of the page they are on; a: until when a treasure's fire burns round them)
+    check(records.length >= 4 && records.every((keys) => /^(a,)?b?,?(h,)?look,n,name,(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them, a treasure's fire and the build, nothing else (${[...new Set(records)].join(' | ')})`);
     check(records.includes('b,look,n,name,s,v,x,y'), 'and in the Forest the creature with them');
     check(records.includes('look,n,name,v,x,y,z'), 'and a player who was away should have said so in it');
     check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');

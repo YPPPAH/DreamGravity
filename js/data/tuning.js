@@ -200,13 +200,20 @@ export const T = {
             golden: { name: 'Golden Rod', rarity: 'superior', mastery: 40, price: 50000, zone: 12, rare: 2, autoMs: 60 * 1000 },
         },
         // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
-        // `mastery`: sold only from that fishing mastery level on.
+        // `mastery`: sold only from that fishing mastery level on. `big`: the fish's weight is weighed that many
+        // times and the heaviest kept (bigger catches).
         bait: {
             worms: { name: 'Worms', rarity: 'common', price: 5, rare: 1.25 },
             corn: { name: 'Sweetcorn', rarity: 'basic', mastery: 5, price: 10, rare: 1.4 },
             shrimp: { name: 'Shrimp', rarity: 'uncommon', mastery: 10, price: 20, rare: 1.6 },
             lure: { name: 'Golden Lure', rarity: 'rare', mastery: 25, price: 80, rare: 2.5 },
+            minnow: { name: 'Silver Minnow', rarity: 'superior', mastery: 30, price: 200, rare: 2.5, big: 3 },
         },
+        // A fish's weight, in kg: each fish caught weighs between its rarity's lightest and heaviest (the
+        // rarities overlap: a big one of a rarity outweighs a small one of the next). Heavy ones are rarer:
+        // the place in the range is a draw to the power `kgSkew`. The Best catch board: the day's heaviest.
+        kg: { common: [0.1, 1.5], basic: [0.3, 3], uncommon: [0.8, 6], rare: [2, 12], superior: [5, 25], epic: [12, 60] },
+        kgSkew: 2.2,
         xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250 },
         xpTreasure: 1000,
         // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
@@ -428,6 +435,7 @@ export const T = {
         nameMin: 2,
         nameMax: 14,
         looks: ['teal', 'red', 'blue', 'green', 'purple', 'gold'],
+        auraMs: 60 * 60 * 1000,         // a player who found a treasure is in a fire of gold this long (it can be turned off)
         words: ['Fox', 'Otter', 'Boar', 'Hawk', 'Owl', 'Crab', 'Frog', 'Mole', 'Badger', 'Pike', 'Moth', 'Toad', 'Bat', 'Swift', 'Beetle', 'Turtle'],
     },
 

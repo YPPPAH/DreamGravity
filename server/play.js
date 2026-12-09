@@ -94,7 +94,7 @@ function clean(op) {
     if (!fields) return null;
     const out = { type: op.type };
     for (const key of fields) if (op[key] !== undefined) out[key] = op[key];
-    if (out.type === 'setting' && !((out.key === 'speed' && (out.value === 1 || out.value === 2)) || (out.key === 'finds' && (out.value === 'card' || out.value === 'line')))) return null;
+    if (out.type === 'setting' && !((out.key === 'speed' && (out.value === 1 || out.value === 2)) || (out.key === 'finds' && (out.value === 'card' || out.value === 'line')) || (out.key === 'aura' && (out.value === 'on' || out.value === 'off')))) return null;
     return out;
 }
 

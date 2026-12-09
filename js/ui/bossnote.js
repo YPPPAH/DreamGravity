@@ -20,10 +20,11 @@ const toldFinds = () => { try { return new Set(JSON.parse(localStorage.getItem(T
 const keepTold = (set) => { try { localStorage.setItem(TOLD_KEY, JSON.stringify([...set].slice(-60))); } catch { /* (private mode: told again next time) */ } };
 
 /**
- * @param {{ store, ui, open: () => boolean, here: () => boolean, go: () => void, el: HTMLElement }} o
- *   open: the Forest is open to the player; here: the player is in it; go: travel there; el: where notices go
+ * @param {{ store, ui, open: () => boolean, here: () => boolean, go: () => void, el: HTMLElement, onFind?: (f) => void }} o
+ *   open: the Forest is open to the player; here: the player is in it; go: travel there; el: where notices go;
+ *   onFind: told every treasure another player found ({ name, card, n }), for the chat
  */
-export function bossNotice({ store, open, here, go, el }) {
+export function bossNotice({ store, open, here, go, el, onFind = () => {} }) {
     const told = new Set();
     let timer = 0;
     let stopped = false;
@@ -69,6 +70,7 @@ export function bossNotice({ store, open, here, go, el }) {
         for (const f of res?.finds || []) told.add(f.id);          // (old ones too: never told later)
         keepTold(told);
         fresh.slice(0, 2).reverse().forEach((f, i) => setTimeout(() => tellFind(f), i * 1500));
+        for (const f of fresh.slice().reverse()) if (CARDS[f.card]) onFind(f);          // (and in the chat, every one, oldest first)
     }
 
     async function look() {

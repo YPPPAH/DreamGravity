@@ -4,7 +4,7 @@ winter event's four goods drawn as cards too.
 
     python3 tools/art/gear.py          # writes assets/art/gear-*.png and build/preview/gear.png
 
-    baits  Sweetcorn (basic), Worms (common), Shrimp (uncommon), Golden Lure (rare)
+    baits  Sweetcorn (basic), Worms (common), Shrimp (uncommon), Golden Lure (rare), Silver Minnow (superior)
     rods   Wooden (common), Bamboo (uncommon), Carbon (rare), Golden (superior)
     event  Hot Cocoa (basic), Fury, Lucky Charm, Study Lamp (uncommon); the Gift Compass (event, a relic)
 
@@ -997,7 +997,63 @@ def compass():
     return s
 
 
-CARDS = {'gear-worms': worms, 'gear-corn': corn, 'gear-shrimp': shrimp, 'gear-lure': lure,
+SILVER = ('#b8c4d8', '#f4f8ff', '#6a7896')      # icons.py bait-minnow
+
+
+def minnow():
+    """Silver Minnow (superior): a live little fish on the hook, its silver catching the light in clear green
+    water, a shoal of its kind further off and the shadow of something big below (bigger catches)."""
+    s = Img(48, 36)
+    s.bands([(0, '#3a8a9a'), (7, '#2f7a8c'), (14, '#276a7e'), (22, '#1f5a70'), (29, '#184a60')])
+    for x in range(-14, 48, 6):                                                                           # light from above
+        for y in range(0, 26):
+            xx = x + y // 3
+            if 0 <= xx < 48 and (xx + y) % 2 == 0:
+                s.put(xx, y, blend(s.p[y][xx], '#c8f0f0', .16 - y * .005))
+    big = layer()                                                                                         # something big below, a shadow
+    big.blob([E(30, 32, 14, 3.2), "40,31 47,28 47,35"], '#123a50')
+    big.onto(s)
+    for x0, y0 in ((5, 6), (9, 4), (7, 9), (40, 6), (43, 9)):                                             # a shoal, far off
+        s.dots(((x0, y0), (x0 + 1, y0), (x0 + 2, y0)), '#5aa0b0')
+        s.put(x0 + 3, y0 - 1, '#5aa0b0')
+        s.put(x0 + 3, y0 + 1, '#5aa0b0')
+    for y in range(0, 13):
+        s.put(17, y, '#e0f6ff' if y % 2 else '#a8d0e0')                                                   # the line, down to the hook
+    f = layer()
+    body = ["12.5,17 16,13.6 22,12.4 29,12.8 34,14.6 36.4,16.8 34,19.2 29,21 22,21.4 16,20.4"]
+    m = f.blob(body, SILVER[0], SILVER[1], SILVER[2], hd=2, ld=2)
+    for x, y in m:                                                                                        # its back dark, a line of light down its side
+        if y <= 14 or (y == 15 and 18 < x < 33):
+            f.img.p[y][x] = col('#5a7aa0')
+        if y == 17 and 16 < x < 34 and x % 2 == 0:
+            f.img.p[y][x] = col('#ffffff')
+    f.blob(["35,16.8 41.6,12.4 40,16.8 41.6,21.2"], '#9aa8c4', '#e0e8f8', '#5a6884')                     # the tail, forked
+    f.blob(["23,12.8 27,9.8 29,12.8"], '#8a9ab8', '#c8d4e8')                                              # the fin on its back
+    f.blob(["22,20.8 25,23.6 27,21"], '#8a9ab8', '#c8d4e8')                                               # and below
+    f.outline(OUT)
+    f.onto(s)
+    hk = layer()                                                                                          # the hook through its lip
+    for x, y in ((17, 13), (17, 14), (16, 15), (15, 16)):
+        hk.img.put(x, y, col(STEEL[1]))
+    for x, y in ((13, 17), (12, 18), (12, 19), (13, 20), (14, 20), (15, 19)):
+        hk.img.put(x, y, col(STEEL[1]))
+    hk.img.put(15, 18, col(STEEL[0]))
+    hk.outline(OUT)
+    hk.onto(s)
+    for x, y in ((19, 15), (20, 15), (19, 16), (20, 16)):                                                 # the eye, behind the hook, on silver
+        s.put(x, y, '#1d1a2a')
+    s.put(19, 15, '#ffffff')
+    for x, y in ((18, 14), (21, 14), (18, 17), (21, 17), (19, 17), (20, 17)):
+        s.put(x, y, SILVER[1])
+    for x, y, r in ((38, 8, 1), (40, 4, 1.4), (11, 26, 1)):                                              # bubbles
+        s.disc(x, y, r, '#a8e0f0')
+        s.put(round(x - r / 2), round(y - r / 2), '#ffffff')
+    sparkle(s, 28, 9, hx('#ffffff'), hx('#c8f0ff'))
+    sparkle(s, 33, 24, hx('#ffffff'), hx('#c8f0ff'))
+    return s
+
+
+CARDS = {'gear-worms': worms, 'gear-corn': corn, 'gear-shrimp': shrimp, 'gear-lure': lure, 'gear-minnow': minnow,
          'gear-wooden': wooden, 'gear-bamboo': bamboo, 'gear-carbon': carbon, 'gear-golden': golden,
          'gear-cocoa': cocoa, 'gear-fury': fury, 'gear-luck': luck, 'gear-study': study, 'gear-compass': compass}
 
