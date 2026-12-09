@@ -377,8 +377,7 @@ def cashier_desk():
             paint(im, rect(x, y - hgt, x + 6, y - 1), side)
             for k in range(y - hgt, y, 2):
                 paint(im, rect(x, k, x + 6, k), face)
-    paste_at = (72, 50)
-    im.paste(dealer('gold'), *paste_at)
+    im.paste(dealer('gold'), 64, 46)
     # the grille: gilded bars, an arch on top, a gap to pass things under
     for x in range(18, 143, 8):
         paint(im, rect(x, 24, x + 1, 84), GOLD_D)
@@ -423,21 +422,101 @@ def cashier_desk():
 
 
 # ------------------------------------------------------------------ the dealers
+HAIR = {'red': ('#c8323e', '#e8606a', '#7a1626'), 'blue': ('#2f5fa8', '#5a8ad8', '#1b3a70'), 'gold': ('#e0a82a', '#f8d060', '#8a6014'),
+        'purple': ('#7a4fb0', '#a87ad8', '#4a2c70'), 'green': ('#2f8a4a', '#5ab070', '#1f5c32'), 'teal': ('#2a9a9a', '#5ad0c8', '#186060')}
+SKIN, SKIN_D, SKIN_L = '#f0c8a0', '#d0a07a', '#fde0c0'
+
+
 def dealer(look):
-    """A dealer, from the waist up, behind the far rail: the player's figure, a bow tie at the neck."""
-    fig = crop(hero_sheet(look), 0, 0, 15, 21)
-    paint(fig, {(6, 12), (9, 12), (7, 13), (8, 13), (6, 14), (9, 14)}, D)
-    paint(fig, {(7, 13), (8, 13)}, GOLD)
-    return fig
+    """A dealer seen close, head and shoulders, 32 x 36: their hair in the table's colour, a white shirt,
+    a dark waistcoat and a bow tie. The table's rail hides them from the chest down."""
+    hair, hair_l, hair_d = HAIR[look]
+    im = Img(32, 36)
+    # shoulders: the waistcoat over a white shirt, its collar open in a V to the bow tie
+    body = ell(16, 33, 14, 11) | rect(3, 28, 28, 35)
+    paint(im, body, '#2a2030')
+    paint(im, {(x, y) for x, y in body if x < 8}, '#3a3044')
+    shirt = {(x, y) for y in range(21, 36) for x in range(16 - (y - 21) // 2 - 2, 16 + (y - 21) // 2 + 2)} & body
+    paint(im, shirt | rect(13, 21, 18, 23), '#f4f0e6')
+    paint(im, {(x, y) for x, y in shirt if x == 16 or x == 15}, '#d8d4ca')
+    paint(im, rect(11, 23, 20, 25) - {(15, 23), (16, 23), (15, 25), (16, 25)}, '#c8323e')       # the bow tie
+    paint(im, {(15, 24), (16, 24)}, '#8a1626')
+    paint(im, {(11, 23), (20, 23)}, '#e8606a')
+    # the neck and head
+    paint(im, rect(13, 17, 18, 21), SKIN_D)
+    face = ell(16, 11, 7.2, 8)
+    shade(im, face, SKIN, SKIN_L, SKIN_D, hd=1, ld=2)
+    paint(im, {(8, 11), (8, 12), (23, 11), (23, 12)}, SKIN_D)                                   # ears
+    # hair: a cap over the head, down past the ears, a fringe over the forehead
+    cap = (ell(16, 8, 8.6, 7.4) - ell(16, 12, 6.4, 6.8)) | rect(8, 4, 23, 6) | {(x, y) for x in (7, 8, 23, 24) for y in range(8, 15)}
+    cap -= {(x, y) for x, y in cap if y > 14}
+    shade(im, cap, hair, hair_l, hair_d, hd=1, ld=2)
+    paint(im, {(10, 7), (11, 7), (12, 8), (19, 7), (20, 7), (14, 7)}, hair)                    # the fringe's points
+    paint(im, {(11, 3), (12, 2), (13, 2), (14, 2)}, hair_l)
+    # the face: eyes with a glint, cheeks, a smile
+    for x in (12, 19):
+        paint(im, {(x, 11), (x + 1, 11), (x, 12), (x + 1, 12)}, '#2a1830')
+        im.put(x, 11, '#ffffff')
+    paint(im, {(10, 14), (11, 14), (20, 14), (21, 14)}, '#f0a090')
+    paint(im, {(14, 15), (15, 16), (16, 16), (17, 15)}, '#a0504a')
+    return outline(im)
 
 
 DEALERS = ('red', 'blue', 'gold', 'purple', 'green', 'teal')
 
 
+def exit_sign():
+    """The way out of a game: a red sign in a gold frame, EXIT and an arrow, 50 x 16."""
+    im = Img(50, 16)
+    paint(im, rounded(0, 0, 49, 15, 2), GOLD_D)
+    paint(im, rounded(1, 1, 48, 14, 2), '#8a1626')
+    paint(im, rect(2, 2, 47, 2), '#c8323e')
+    paint(im, rect(1, 1, 1, 14) | rect(1, 1, 48, 1), GOLD)
+    paint(im, {(5, 7), (6, 6), (6, 7), (6, 8), (7, 5), (7, 7), (7, 9), (8, 7), (9, 7), (10, 7)}, '#fff6d0')   # an arrow, out
+    text(im, 31, 3, 'EXIT', '#fff6d0', 2)
+    return im
+
+
+def bet_lit():
+    """A slot machine's bet button, pressed and lit: 13 x 13."""
+    im = Img(13, 13)
+    paint(im, ell(6.5, 6.5, 6.5, 6.5), '#1a1020')
+    shade(im, ell(6.5, 6.2, 5.6, 5.6), GOLD, '#fff6c8', GOLD_D, hd=1, ld=1)
+    paint(im, {(3, 3), (4, 3), (3, 4)}, '#ffffff')
+    return im
+
+
+def ring_lit():
+    """The ring a cup stood on, lit in gold when it was the one picked: 36 x 14, like the printed one."""
+    im = Img(36, 14)
+    inside = ell(18, 7, 17.4, 6.6)
+    edge = {(x, y) for x, y in inside if any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    inner = inside - edge
+    edge2 = {(x, y) for x, y in inner if any((x + dx, y + dy) not in inner for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    paint(im, edge, GOLD)
+    paint(im, edge2, GOLD_D)
+    paint(im, {(x, y) for x, y in edge if y < 3}, GOLD_L)
+    return im
+
+
+def step(lit):
+    """One of the pot's five steps, 5 x 5: a gold dot, or its empty ring."""
+    im = Img(5, 5)
+    dot = rect(1, 0, 3, 4) | rect(0, 1, 4, 3)
+    if lit:
+        paint(im, dot, GOLD)
+        paint(im, {(1, 1), (2, 1), (1, 2)}, GOLD_L)
+        paint(im, {(3, 3), (2, 4), (4, 2)}, GOLD_D)
+    else:
+        paint(im, dot - rect(1, 1, 3, 3), INK_D)
+    return im
+
+
 def pictures():
     """{file name without .png: Img} for assets/casino/."""
     out = {'table-shell': shell_table(), 'table-coin': coin_table(), 'coin-spin': coin_spin(), 'table-cup': cup(), 'table-gem': gem(),
-           'slot-lights': slot_lights(), 'slot-lever': slot_lever(), 'cashier-desk': cashier_desk()}
+           'slot-lights': slot_lights(), 'slot-lever': slot_lever(), 'cashier-desk': cashier_desk(),
+           'exit': exit_sign(), 'slot-bet-lit': bet_lit(), 'ring-lit': ring_lit(), 'step-on': step(True), 'step-off': step(False)}
     for look in CABINET:
         out[f'slot-{look}-front'] = slot_machine(look)
     for v in CHIPS:

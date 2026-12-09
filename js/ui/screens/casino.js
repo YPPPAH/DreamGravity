@@ -10,7 +10,7 @@
 import { T } from '../../data/tuning.js';
 import { canBuy, freeSpin } from '../../game/casino.js';
 import { dateKey } from '../platform.js';
-import { h, icon, pix, num, wait } from '../dom.js';
+import { h, pix, num, wait } from '../dom.js';
 import { packName } from './packs.js';
 
 const C = () => T.casino;
@@ -39,13 +39,13 @@ const at = (el, x, y, w, h) => {
     return el;
 };
 
-/** A pixel picture filling the menu (a table, a machine, the counter), `kids` laid over it. */
-function pxPicture(src, ...kids) {
-    const top = h('div', { class: 'ptable' }, pix(src, '', 'ptable-felt'), ...kids);
+/** A pixel picture filling the menu (a table, a machine, the counter), `behind` it and `kids` laid over it. */
+function pxPicture(src, behind, ...kids) {
+    const top = h('div', { class: 'ptable' }, ...behind, pix(src, '', 'ptable-felt'), ...kids);
     return h('div', { class: 'ptable-wrap' }, top);
 }
-/** A table: its picture with its dealer behind it. */
-const pxTable = (kind, look, ...kids) => pxPicture(`${ART}/table-${kind}.png`, at(pix(`${ART}/dealer-${look}.png`, '', 'ptable-dealer'), 79.5, 14.5, 15, 21), ...kids);
+/** A table: its picture, its dealer standing behind it (the rail hides them from the chest down). */
+const pxTable = (kind, look, ...kids) => pxPicture(`${ART}/table-${kind}.png`, [at(pix(`${ART}/dealer-${look}.png`, '', 'ptable-dealer'), 80, 18, 32, 36)], ...kids);
 
 /** Chips for `n`: the biggest first, at most 10 of them (a stack shows how much, not every chip). */
 function chipsFor(n) {
@@ -157,7 +157,7 @@ export function cashierScreen(ui) {
     draw();
     return {
         el: h('section', { class: 'screen casino casino--cashier' },
-            pxPicture(`${ART}/cashier-desk.png`, stack.el, chipsN, coinsN, meter, meterN, ...buys.map((b) => b.el), ...cashes.map((b) => b.el))),
+            pxPicture(`${ART}/cashier-desk.png`, [], stack.el, chipsN, coinsN, meter, meterN, ...buys.map((b) => b.el), ...cashes.map((b) => b.el))),
         onSync: draw,
         inPlace: true,                            // (buying and cashing in are played on the page: the chips go on moving)
     };
@@ -173,7 +173,7 @@ export function slotsScreen(ui) {
     const S = C().slots;
     const look = MACHINES[ui.route[0]] || 'red';
     const SYMS = Object.keys(S.weight);
-    const reelSym = (sym) => icon(SYMBOL_ICON[sym], sym, 'preel-sym');
+    const reelSym = (sym) => pix(`assets/icon/${SYMBOL_ICON[sym]}.png`, sym, 'preel-sym');
     const reels = REELS_X.map((x, i) => at(h('div', { class: 'preel' }, reelSym(SYMS[(i * 3 + 3) % SYMS.length])), x, 62, 30, 36));
     const said = says(80, 95, 'ptext--led', 100);
     said.textContent = 'PULL';
@@ -221,7 +221,7 @@ export function slotsScreen(ui) {
 
     return {
         el: h('section', { class: `screen casino casino--slots slot--${look}` },
-            pxPicture(`${ART}/slot-${look}-front.png`, lights, ...reels, said, ...pays, ...betBtns, spin, lever, stack.el, payout.el)),
+            pxPicture(`${ART}/slot-${look}-front.png`, [], lights, ...reels, said, ...pays, ...betBtns, spin, lever, stack.el, payout.el)),
         onSync: () => {},
     };
 }

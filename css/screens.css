@@ -852,7 +852,13 @@ button.unit { cursor: default; }
    or the wheel on its felt. The chips held show in the top bar. */
 /* no window round them: the game stands over the dimmed room, under the menu's title bar, and never scrolls */
 .placepanel:has(> .placebody > .casino) { height: 100%; max-height: 100%; background: none; border-color: transparent; box-shadow: none; }
-.placepanel:has(> .placebody > .casino) > .placehead { border: 4px solid var(--wood); box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 var(--wood-hi), inset 0 -4px 0 var(--wood-lo); }
+.placepanel:has(> .placebody > .casino) > .placehead { min-height: 0; padding: 0; background: none; box-shadow: none; justify-content: flex-end; }
+.placepanel:has(> .placebody > .casino) .placehead-icon { display: none; }
+.placepanel:has(> .placebody > .casino) .placehead-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.place-close.is-exit { min-height: 0; padding: 0; background: none; box-shadow: none; border: 0; }
+.place-close.is-exit img { display: block; width: 100px; height: 32px; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
+.place-close.is-exit:hover img { filter: brightness(1.15) drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
+.place-close.is-exit:active img { transform: translateY(2px); }
 .placebody:has(> .casino) { display: flex; padding: 8px 0 0; overflow: hidden; }
 .casino { --felt: #2c7a48; --felt-l: #3f9a5e; --felt-d: #1c5232; --ink: rgba(255, 238, 190, .82); --ink-soft: rgba(255, 238, 190, .45);
     flex: 1; gap: 8px; min-height: 100%; }
@@ -919,14 +925,14 @@ button.unit { cursor: default; }
 .plever img { display: block; width: 100%; height: 100%; }
 .plever.is-down { transform: scaleY(-.9); }
 .preel { display: grid; place-items: center; overflow: hidden; pointer-events: none; }
-.preel-sym { width: 66%; height: auto; image-rendering: pixelated; }
+.preel-sym { width: 70%; aspect-ratio: 1; height: auto; object-fit: contain; image-rendering: pixelated; }
 .preel.is-spin .preel-sym { animation: preel .14s linear infinite; filter: blur(calc(.4 * var(--p))); }
 @keyframes preel { from { transform: translateY(-60%); } to { transform: translateY(60%); } }
 .ptext--led { font-size: calc(6.5 * var(--p)); color: #ff6a3a; text-shadow: 0 0 calc(3 * var(--p)) rgba(255, 90, 40, .8); }
 .ptext--led.is-win { color: var(--gold); text-shadow: 0 0 calc(3 * var(--p)) rgba(255, 210, 74, .9); }
 .ptext--pay { font-size: calc(5.5 * var(--p)); color: var(--gold); }
 .pbet { display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; font-family: var(--pixel); font-size: calc(5.5 * var(--p)); color: #1a1020; }
-.pbet.is-on { background: radial-gradient(circle, #fff6c8, var(--gold) 70%); box-shadow: 0 0 0 calc(.8 * var(--p)) #1a1020, 0 0 calc(5 * var(--p)) rgba(255, 210, 74, .8); }
+.pbet.is-on { background: url('../assets/casino/slot-bet-lit.png') 0 0 / 100% 100%; image-rendering: pixelated; }
 .pbet:hover:not(.is-on) { background: rgba(255, 255, 255, .35); }
 /* the Wheel of Fortune: big, pixel by pixel */
 .felt--wheel { background: radial-gradient(ellipse at 50% 40%, #5e3066, #3a1c40 60%, #22102a); box-shadow: inset 0 0 0 2px #2a140a, inset 0 0 0 7px #22102a, inset 0 0 0 9px rgba(255, 210, 74, .45), 0 0 0 2px var(--line), 0 0 0 4px #8a4a2a, 0 0 0 6px var(--line), 0 8px 0 6px rgba(0, 0, 0, .35); }
@@ -941,15 +947,15 @@ button.unit { cursor: default; }
 .pcup-img { width: 100%; height: 100%; display: block; transition: translate .3s ease-out; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
 .pcup:not(:disabled):hover .pcup-img { translate: 0 -12%; }
 .pcup.is-up .pcup-img { translate: 0 -75%; }
-.pcup.is-mine::after { content: ''; position: absolute; left: -8%; right: -8%; bottom: -6%; height: 40%; border: calc(.8 * var(--p)) solid var(--gold); border-radius: 50%; }
+.pcup.is-mine::after { content: ''; position: absolute; z-index: -1; left: -25%; width: 150%; top: 54.5%; height: 63.6%; background: url('../assets/casino/ring-lit.png') 0 0 / 100% 100%; image-rendering: pixelated; }
 .pgem { z-index: 1; }
 /* the coin flip: the coin turns through its twelve pictures (--f), its shadow on the felt */
 .pcoin { z-index: 2; background: url('../assets/casino/coin-spin.png') 0 0 / 1200% 100% no-repeat; background-position-x: calc(var(--f, 0) * 100% / 11);
     image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .3)); }
 .pcoin-shadow { z-index: 1; border-radius: 50%; background: rgba(0, 0, 0, .3); }
-.psteps { display: flex; justify-content: center; gap: calc(2 * var(--p)); pointer-events: none; }
-.psteps i { width: calc(4 * var(--p)); height: calc(4 * var(--p)); border-radius: 50%; box-shadow: inset 0 0 0 calc(.8 * var(--p)) rgba(255, 238, 190, .5); }
-.psteps i.is-on { background: var(--gold); box-shadow: none; }
+.psteps { display: flex; justify-content: center; gap: calc(1 * var(--p)); pointer-events: none; }
+.psteps i { width: calc(5 * var(--p)); height: calc(5 * var(--p)); background: url('../assets/casino/step-off.png') 0 0 / 100% 100%; image-rendering: pixelated; }
+.psteps i.is-on { background-image: url('../assets/casino/step-on.png'); }
 @media (max-height: 860px) {
     .felt { gap: 6px; padding: 12px 10px 10px; }
     .felt-said { font-size: 17px; min-height: 22px; }

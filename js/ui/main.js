@@ -590,6 +590,12 @@ function start(save, backend) {
             if (was === name) keepFits(placeBody, current.el);
             fill(placeBody, current.el);
             placeTitle.textContent = place.title;
+            // (in the casino the title bar is only a sign to leave by: js/ui/screens/casino.js, css/screens.css)
+            const exit = current.el.classList.contains('casino');
+            if (exit !== placeClose.classList.contains('is-exit')) {
+                placeClose.classList.toggle('is-exit', exit);
+                placeClose.replaceChildren(exit ? h('img', { src: 'assets/casino/exit.png', alt: 'Exit' }) : 'Back');
+            }
             const spot = SCENES[sceneId].places[name];
             const sprite = spot?.sprite;
             placeIcon.hidden = !sprite;
