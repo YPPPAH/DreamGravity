@@ -6,7 +6,7 @@
 // The rules: js/game/river.js.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { masteryLevel, ROD_IDS, fishOf } from '../../game/fishing.js';
+import { masteryLevel, ROD_IDS } from '../../game/fishing.js';
 import { playerLevel } from '../../game/player.js';
 import { workingOtter, basketOf, hutWant, hutReward, cookState } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
@@ -31,16 +31,15 @@ function workshop(ui) {
     const ok = !owned && parts.every(([k]) => has(k) > 0) && s.coins >= rod.price;
     return h('div', { class: 'cook-list river-workshop' },
         h('div', { class: `cook-row ${ok ? 'is-ok' : ''}`.trim() },
-            h('div', { class: 'cook-needs', style: { '--n': parts.length, '--extra': '96px' } },
+            h('div', { class: 'cook-needs cook-needs--full' },
                 parts.map(([k, name]) => h('div', { class: `cook-need ${has(k) || owned ? 'is-ok' : ''}`.trim(), data: { part: k } },
                     gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part'], count: `${Math.min(has(k), 1)}/1` }))),
                 h('div', { class: `cook-need cook-coins ${s.coins >= rod.price || owned ? 'is-ok' : ''}`.trim() },
                     icon('coin', 'Coins'), h('b', null, num(rod.price)))),
-            h('span', { class: 'cook-arrow', 'aria-hidden': 'true' }),
+            owned ? h('span', { class: 'shop-tag cook-go' }, 'In use')
+                : button('Build', () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); }, { cls: 'btn--go cook-go', disabled: !ok }),
             h('div', { class: 'cook-dish' },
-                gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Run x${rod.runWide} wide`] }),
-                owned ? h('span', { class: 'shop-tag' }, 'In use')
-                    : button('Build', () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); }, { cls: 'btn--go', disabled: !ok }))));
+                gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Fish run ${rod.runWide}x wider`] }))));
 }
 
 /** An otter's card: its face, its rarity, its speed and basket. */
@@ -139,21 +138,20 @@ export function campfireScreen(ui) {
             h('div', { class: 'cook-list' }, Object.keys(R().cook).map((id) => {
                 const def = T.items[id];
                 const st = cookState(s, id);
-                // the fish: the River fish that would go in (the one held most of that rarity), else the first of them
-                const fishId = st.use.find((c) => CARDS[c.id].kind === 'fish')?.id || fishOf('river').find((f) => CARDS[f].rarity === st.fish.rarity);
+                // the fish: any River fish of a rarity, one card standing for them all
+                const r = st.fish.rarity;
                 const needs = [
                     h('div', { class: `cook-need ${st.fish.have >= st.fish.need ? 'is-ok' : ''}`.trim() },
-                        thing(fishId, `${num(Math.min(st.fish.have, st.fish.need))}/${st.fish.need}`, !!s.index[fishId]),
-                        h('span', { class: 'cook-any' }, `any ${RARITY[st.fish.rarity].name}`)),
+                        gearEl({ id: 'anyfish', name: 'Any River fish', rarity: r, lines: [`Any ${RARITY[r].name}`, 'River fish'], count: `${num(Math.min(st.fish.have, st.fish.need))}/${st.fish.need}` })),
                     ...st.needs.map((n) => h('div', { class: `cook-need ${n.have >= n.need ? 'is-ok' : ''}`.trim() },
                         thing(n.id, `${num(Math.min(n.have, n.need))}/${n.need}`, !!s.index[n.id]))),
                 ];
+                // what it takes, Cook (pointing on to it), the dish
                 return h('div', { class: `cook-row ${st.ok ? 'is-ok' : ''}`.trim(), data: { dish: id } },
                     h('div', { class: 'cook-needs', style: { '--n': needs.length } }, needs),
-                    h('span', { class: 'cook-arrow', 'aria-hidden': 'true' }),
+                    button('Cook', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`${def.name}: in the chest's Items.`); }, { cls: 'btn--go cook-go', disabled: !st.ok }),
                     h('div', { class: 'cook-dish' },
-                        gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: s.items[id] ? `x${num(s.items[id])}` : '' }),
-                        button('Cook', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`${def.name}: in the chest's Items.`); }, { cls: 'btn--go', disabled: !st.ok })));
+                        gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: s.items[id] ? `x${num(s.items[id])}` : '' })));
             }))),
     };
 }

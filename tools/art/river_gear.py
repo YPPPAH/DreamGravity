@@ -1019,12 +1019,46 @@ def treasure_map():
     return s
 
 
+# ------------------------------------------------------ any River fish (what a campfire recipe takes)
+def anyfish():
+    """Any River fish of a rarity, for a recipe that takes whichever: three fish of different shapes swimming
+    in clear river water, a question mark over them (the card's frame tells the rarity)."""
+    s = Img(48, 36)
+    s.bands([(0, '#3a8aa0'), (7, '#2e7a92'), (15, '#266a84'), (23, '#1e5a74'), (30, '#184c64')])
+    for x in range(-14, 48, 7):
+        for y in range(0, 28):
+            xx = x + y // 3
+            if 0 <= xx < 48 and (xx + y) % 2 == 0:
+                s.put(xx, y, blend(s.p[y][xx], '#c8f0f0', .14 - y * .004))
+    for x in range(48):
+        top = 32 + round(math.sin(x * .6) * 1.1)
+        s.rect(x, top, x, 35, '#2a4a52' if (x // 4) % 2 else '#335860')
+        s.put(x, top, '#4a6e74')
+    sp = layer()
+    _fish(sp, 13, 26, 16, 6, deg=4, back='#4a5a3a', side='#9aa870', belly='#e0e4c0')                          # a chub
+    _fish(sp, 34, 25, 18, 7, deg=-6, flip=True, back='#5a6a7a', side='#c0c8d4', belly='#eef2f6')            # a grayling
+    _fish(sp, 24, 15, 13, 5, deg=-10, back='#6a5a3a', side='#c8a868', belly='#f0e4c0', dorsal=False)        # a dace
+    sp.outline(OUT)
+    sp.onto(s)
+    q = layer()                                                                                           # the question mark
+    pts = [(21, 2), (22, 2), (23, 2), (24, 2), (25, 3), (25, 4), (25, 5), (24, 6), (23, 7), (23, 8), (23, 10)]
+    for x, y in pts:
+        q.img.put(x, y, col('#ffffff'))
+        q.img.put(x + 1, y, col('#e0f0ff'))
+    q.img.put(20, 3, col('#ffffff'))
+    q.outline(OUT)
+    q.onto(s)
+    for x, y in ((6, 8), (7, 5), (41, 9), (42, 6)):
+        s.put(x, y, '#b8e6f4')
+    return s
+
+
 IDS = ['gear-roe', 'gear-leaping', 'gear-blank', 'gear-reel', 'gear-line', 'gear-leapure',
        'gear-grilled_dace', 'gear-fish_skewer', 'gear-herb_trout', 'gear-river_chowder', 'gear-smoked_fish',
-       'gear-golden_pie', 'gear-hunters_stew', 'gear-feast', 'gear-map_piece', 'gear-treasure_map']
+       'gear-golden_pie', 'gear-hunters_stew', 'gear-feast', 'gear-map_piece', 'gear-treasure_map', 'gear-anyfish']
 CARDS = {'gear-roe': roe, 'gear-leaping': leaping, 'gear-blank': blank, 'gear-reel': reel, 'gear-line': line,
          'gear-leapure': leapure, 'gear-grilled_dace': grilled_dace, 'gear-fish_skewer': fish_skewer,
          'gear-herb_trout': herb_trout, 'gear-river_chowder': river_chowder, 'gear-smoked_fish': smoked_fish,
          'gear-golden_pie': golden_pie, 'gear-hunters_stew': hunters_stew, 'gear-feast': feast,
-         'gear-map_piece': map_piece, 'gear-treasure_map': treasure_map}
+         'gear-map_piece': map_piece, 'gear-treasure_map': treasure_map, 'gear-anyfish': anyfish}
 assert list(CARDS) == IDS
