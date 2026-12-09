@@ -461,8 +461,8 @@ function start(save, backend) {
     /** How each place stands (js/ui/places.js), and a place that is open but never opened yet sparkles over whatever it would show. */
     function placesNow() {
         const info = worldInfo(store.save);
-        // in the Cave, its stone just says the stage the player is on ("Stage 4")
-        if (sceneId === 'cave' && info.cave?.plate) info.cave = { ...info.cave, plate: { text: `Stage ${info.cave.plate.text}` } };
+        // in the Cave, the stage the player is on is cut in its stone
+        if (sceneId === 'cave' && info.cave?.plate) info.cave = { ...info.cave, plate: { text: info.cave.plate.text, inside: true, carved: true } };
         for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
             if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }

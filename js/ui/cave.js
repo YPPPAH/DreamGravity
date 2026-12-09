@@ -1,9 +1,9 @@
 // The Cave on screen: a room the player walks into (js/data/cave.js). The monsters of the player's next
 // Trail stage wait at the back of the arena, and today's Daily Hunt in its rune circle by the sign. A tap
-// on them starts the fight; a right click (or a finger held on them) shows who they are and what a win
-// gives first, and so does the sign. The battle is played on the map (js/ui/screens/battle.js): the
-// player's three creatures step out in front of them, a ring is drawn round the arena, and the player
-// stands still behind them until it is over. The stone opens the Cave's menu (practice, teams).
+// on them starts the fight; a right click (or a finger held on one) says all about that monster. The sign
+// says who waits in the hunt and what a win gives. The battle is played on the map (js/ui/screens/battle.js):
+// the player's three creatures step out in front of the monsters, and the player stands still behind them
+// until it is over. The stone, with the stage cut in it, opens the Cave's menu (practice, teams).
 //
 // Every battle of the Cave is played here: one started from the menu, or one still going when the page
 // was loaded, brings the player into the Cave first.
@@ -11,7 +11,8 @@ import { T } from '../data/tuning.js';
 import { CAVE } from '../data/cave.js';
 import { stageInfo, stageEnemies, stageReward, dailyReward, dailyEnemies } from '../game/stages.js';
 import { squadUnits } from '../game/ops.js';
-import { moveLine } from '../game/describe.js';
+import { moveLine, creatureText } from '../game/describe.js';
+import { CARDS } from '../data/cards.js';
 import { h, button, icon, num, pix } from './dom.js';
 import { dateKey } from './platform.js';
 import { runBattle } from './screens/battle.js';
@@ -37,16 +38,31 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         const list = [];
         if (!fighting) {
             stageEnemies(next().n).forEach((u, slot) => {
-                if (u) list.push({ key: `trail.${slot}`, cardId: u.cardId, x: A.foes[slot][0], y: A.foes[slot][1], level: u.level, big: !!u.elder, stats: [u.maxHp, u.dmg] });
+                if (u) list.push({ unit: u, key: `trail.${slot}`, cardId: u.cardId, x: A.foes[slot][0], y: A.foes[slot][1], level: u.level, big: !!u.elder, stats: [u.maxHp, u.dmg] });
             });
             if (huntOpen()) {
                 dailyEnemies(save().seed, dateKey(), save().progress.cleared).forEach((u, i) => {
-                    list.push({ key: `hunt.${i}`, cardId: u.cardId, x: CAVE.hunt.stand[i][0], y: CAVE.hunt.stand[i][1], level: u.level });
+                    list.push({ unit: u, key: `hunt.${i}`, cardId: u.cardId, x: CAVE.hunt.stand[i][0], y: CAVE.hunt.stand[i][1], level: u.level });
                 });
             }
         }
         const mode = (key) => (key.startsWith('hunt') ? 'daily' : 'trail');
-        world().setCreatures(list, (key) => fight(mode(key)), (key) => card(mode(key)));
+        world().setCreatures(list, (key) => fight(mode(key)), (key) => monster(list.find((c) => c.key === key)?.unit));
+    }
+
+    /** All about one waiting monster: its numbers, its ability and what else it has. */
+    function monster(u) {
+        if (!u || fighting) return;
+        const t = creatureText(CARDS[u.cardId]);
+        ui.modal(h('div', { class: 'foe-card' },
+            h('div', { class: 'foe-row' },
+                h('span', { class: 'foe-pic foe-pic--big' }, pix(`assets/mini/${u.cardId}.png`, '')),
+                h('span', { class: 'foe-text' },
+                    h('b', { class: 'foe-name' }, `${u.elder ? 'Boss ' : ''}${u.name}`, h('span', { class: 'soft' }, ` Lv ${u.level}`)),
+                    h('span', { class: 'foe-stats' }, icon(`el-${u.element}`, T.elementNames[u.element]), ` ${T.elementNames[u.element]}  `, icon('hp', 'Health'), num(u.maxHp), '  ', icon('dmg', 'Damage'), num(u.dmg)))),
+            h('p', { class: 'plain' }, h('strong', null, `${u.ability.name}: `), t.ability.text),
+            ...u.passives.map((p) => h('p', { class: 'plain' }, h('strong', null, `${p.name}: `), t.passive && p.name === t.passive.name ? t.passive.text : 'Always on.'))),
+        { cls: 'sheet--small' });
     }
 
     /** A tap on the monsters: the fight starts. */
@@ -112,7 +128,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
                 w.goTo(A.hero, arrived, A.at);
                 setTimeout(arrived, 4000);          // (in case the walk is cut short)
             });
-            w.fence({ at: A.at, r: A.r });
+            w.fence({ at: A.at, r: A.r, hidden: true });     // (no ring drawn: the player stands still; only the door and the rest are held back)
             w.root(true);                           // (the player stands and watches: nothing to walk to until it is over)
             w.frame(FOCUS);
             lobby.say?.('fight');

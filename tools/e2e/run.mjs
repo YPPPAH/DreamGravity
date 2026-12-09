@@ -412,10 +412,11 @@ async function walk(name) {
     await dg('__dg.ui.act({ type: "setting", key: "speed", value: 2 })');     // (the battle's speed is in the settings only)
     for (let attempt = 1; attempt <= 4 && !won; attempt++) {
         if (attempt === 1) {
-            // a right click on the monsters says who they are and what a win gives; a plain click fights
+            // a right click on a monster says all about it; a plain click fights
             await page.locator('.wild[data-wild^="trail."]').first().click({ button: 'right' });
             await page.waitForSelector('.foe-card');
-            check(await page.locator('.foe-card .foe-row').count() >= 1 && /First win/.test(await page.locator('.foe-card').innerText()), 'a right click on the monsters should show who they are and what a win gives');
+            const about = await page.locator('.foe-card').innerText();
+            check(await page.locator('.foe-card .foe-row').count() === 1 && !/First win/.test(about) && /Lv 1/.test(about), `a right click on a monster should say all about that one (${about.replace(/\s+/g, ' ')})`);
             await shot('cave-card');
             await page.keyboard.press('Escape');
             await page.waitForSelector('.foe-card', { state: 'detached' });
@@ -580,8 +581,8 @@ async function walk(name) {
         await visit('cave');
         await click('Practise');
         await page.waitForSelector('.battle');
-        await page.locator('.fighter--foe').first().click({ button: 'right' });       // (all about a creature: a right click on it)
-        check(/ready/i.test(await page.locator('.battle-info').innerText()), 'a right click on a creature in a battle should tell all about it');
+        await page.locator('.fighter--foe').first().click({ button: 'right' });
+        check(!/ready in|Ready\./.test(await page.locator('.battle-info').innerText()) && await page.locator('.overlay').count() === 0, 'a right click on a creature in a battle should open nothing');
         await shot('battle-info');
         await click('Auto');
         await page.waitForSelector('.head--win, .head--loss', { timeout: 120000 });
@@ -591,8 +592,7 @@ async function walk(name) {
 
     // ---- the Daily Hunt (its circle in the Cave), and giving up a battle
     await enterCave();
-    // (a direct tap: Playwright hangs scrolling the animated circle into view)
-    await page.locator('.place[data-place="hunt"]').dispatchEvent('click');
+    await page.locator('.place[data-place="hunt"]').click();
     await page.waitForSelector('.foe-card');
     await shot('cave-hunt');
     await page.locator('.foe-card').getByRole('button', { name: 'Fight', exact: true }).click();
@@ -1548,14 +1548,14 @@ async function walk(name) {
     // a battle still on when the page is loaded again is played on, in the Cave
     await leave();
     await enterCave();
-    await page.locator('.place[data-place="hunt"]').dispatchEvent('click');
+    await page.locator('.place[data-place="hunt"]').click();
     await page.locator('.foe-card').getByRole('button', { name: 'Fight', exact: true }).click();
     await page.waitForSelector('.battle-panel .battle-bar .btn');
     await page.evaluate(() => window.__dg.ui.travel('outpost'));        // (as if the page were left from elsewhere)
     await dg('__dg.store.sync()');
     await page.reload({ waitUntil: 'load' });
     await page.waitForSelector('.battle-panel .battle-bar .btn', { timeout: 15000 });
-    check(await scene() === 'cave' && await page.locator('.arena-fighter').count() === 6 && await page.locator('.fight-ring:not([hidden])').count() === 1, 'a reload in the middle of a battle should bring the player back to it, in the Cave');
+    check(await scene() === 'cave' && await page.locator('.arena-fighter').count() === 6 && await page.locator('.fight-ring:not([hidden])').count() === 0 && await dg('__dg.world.inRing(0, 0)') === false, 'a reload in the middle of a battle should bring the player back to it, in the Cave (no ring drawn: the player stands still)');
     await shot('battle-reloaded');
     await click('Give up');
     await page.locator('.confirm').getByRole('button', { name: 'Give up', exact: true }).click();

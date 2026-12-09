@@ -1083,6 +1083,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 // words written in the picture's own dark opening, when the plate asks for it and the place has one
                 const inside = !!(plate?.inside && p.inside);
                 p.label.classList.toggle('place-label--inside', inside);
+                p.label.classList.toggle('place-label--carved', inside && !!plate.carved);      // (cut or painted on the thing itself)
                 const [x, y] = inside ? p.inside : p.over;
                 p.label.style.setProperty('--x', x);
                 p.label.style.setProperty('--y', y);
@@ -1141,11 +1142,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         pin,
         /**
          * Draws a fight's ring and keeps the hero inside it ({ at: [x, y], r: [rx, ry] }, an oval), or takes it
-         * away (null). Places outside it cannot be walked to meanwhile (onFenced is told instead).
+         * away (null). Places outside it cannot be walked to meanwhile (onFenced is told instead). With
+         * `hidden`, the ring is not drawn (a fight the hero stands still for: only the places are held back).
          */
         fence(f) {
             fenced = f ? { at: [...f.at], r: [...f.r] } : null;
-            ringEl.hidden = !fenced;
+            ringEl.hidden = !fenced || !!f.hidden;
             if (fenced) {
                 ringEl.style.setProperty('--x', fenced.at[0]);
                 ringEl.style.setProperty('--y', fenced.at[1]);

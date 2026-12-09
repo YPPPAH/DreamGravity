@@ -568,14 +568,6 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .ap-status { display: inline-flex; align-items: center; gap: 1px; padding: 0 1px; }
 .ap-status.is-bad { background: #5a1f2a; }
 .ap-status.is-good { background: #1f4a3a; }
-/* what the chosen move would do to this one, over its head */
-.arena-badge {
-    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -100%);
-    padding: 1px 6px; background: #fff1c8; color: #8a5a00; box-shadow: 0 0 0 2px #0d0f1f;
-    font: 700 13px/1.2 var(--read); white-space: nowrap; pointer-events: none;
-}
-.arena-badge.is-weak { color: #5a5f88; }
-.arena-badge[hidden] { display: none; }
 .arena-floats { position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); z-index: 3200; pointer-events: none; }
 .arena-num { left: 0; top: calc(var(--i, 0) * -20px); font-size: 19px; white-space: nowrap; }
 .arena-num.is-strong { font-size: 21px; }
@@ -586,9 +578,13 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .fight-num.is-bad { color: #ff8a8a; font-size: 12px; }
 /* the panel under the world while a battle is on */
 .battle-panel {
-    display: grid; grid-template-columns: minmax(0, 720px); justify-content: center; gap: 6px; padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); max-height: 46vh; overflow: auto;
+    /* (one height for the whole battle, whatever it holds, so the world above never moves or zooms) */
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); height: clamp(240px, 36vh, 300px); overflow: auto;
     background: var(--bg); border-top: 2px solid var(--gold); color: var(--plain);
 }
+.battle-panel > * { flex: none; width: min(100%, 720px); margin-top: 0; margin-bottom: 0; }
+.battle-panel .battle-info { min-height: 0; }
 .battle-head { display: flex; align-items: center; gap: 8px; }
 .battle-head .head { margin: 0; font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .battle-round { font-size: 12px; color: var(--soft); white-space: nowrap; }
@@ -605,7 +601,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .btn--move { display: grid; justify-items: start; gap: 1px; flex: 1 1 140px; text-align: left; }
 .btn--move.is-on { box-shadow: 0 0 0 2px #fff; }
 .mv-name { display: flex; align-items: center; gap: 4px; font-weight: 700; }
-.mv-line { font-size: 11px; font-weight: 500; opacity: .9; }
+.mv-line { font: 600 13px/1.2 var(--read); text-transform: none; letter-spacing: 0; opacity: .92; }
 .mv-pips { display: inline-flex; gap: 2px; margin-left: 2px; }
 .mv-pips > i { width: 6px; height: 6px; background: #3a3f63; }
 .mv-pips > i.is-full { background: var(--gold); }
@@ -634,3 +630,14 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .win-line.reward--you { color: #8fcaff; }
 .win-line .pack-img--line { width: auto; height: 34px; }
 .win-line.reward--you .ico { height: 28px; width: 34px; object-fit: contain; }
+/* words cut or painted on a thing in the world (the Cave's stone: its stage; the hunt's sign): they scale with it */
+.place-label.place-label--carved { font-family: var(--read); text-align: center; gap: 0; }
+.place-label.place-label--carved i, .place-label.place-label--carved b:empty + i {
+    font: 800 calc(var(--px) * 10)/1 var(--read); letter-spacing: 0; color: #161822; text-shadow: 0 var(--px) 0 rgba(160, 168, 200, .45); }
+.place-label.place-label--carved b:not(:empty), .place-label.place-label--carved b:not(:empty) + i {
+    font: 800 calc(var(--px) * 5.5)/1.05 var(--read); letter-spacing: 0; text-transform: uppercase; color: #f2dcaa; text-shadow: 0 var(--px) 0 #3a2414; }
+.foe-pic--big { width: 64px; height: 52px; }
+.foe-pic--big > img { height: 46px; }
+.foe-name { font-size: 16px; }
+/* while a battle's panel is up, messages show over the world, not over the moves */
+body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px); }

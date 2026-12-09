@@ -95,7 +95,7 @@ export function worldInfo(save) {
         farm: { status: save.farm.on ? `${num(save.farm.wins)} ${save.farm.wins === 1 ? 'game' : 'games'} won in stage ${num(save.farm.stage)}` : 'Stopped', plate: { mark: save.farm.on ? 'fight' : 'sleep' } },
         map: { status: 'World map' },
         // the Cave's inside (its stone is `cave` too: the same menu): the sign by the Daily Hunt's circle says what it is
-        hunt: huntOpen(save) ? { status: 'Open today', plate: { text: 'Daily Hunt' } } : { status: hasSquad(save) ? 'Won today' : 'Build a squad first', plate: { head: 'Daily Hunt', text: 'Won today' } },
+        hunt: { status: huntOpen(save) ? 'Open today' : hasSquad(save) ? 'Won today' : 'Build a squad first', plate: { head: 'Daily', text: 'Hunt', inside: true, carved: true } },
         // the Plaza
         library: { status: 'Go in' }, sell: SOON, market: SOON, ranks: SOON,
         // the Library's inside

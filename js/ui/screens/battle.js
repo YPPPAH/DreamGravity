@@ -1,21 +1,18 @@
 // A Cave battle, played on the map: the fighters stand in the arena (js/ui/arena.js) and a panel under
-// the world holds the moves. The player picks Attack or the ability and a target; the targets the move is
-// strong or weak against are marked (js/game/preview.js; never how much it would take off), and each
-// button says the move in one line. A strip shows who acts now and next. A right click (or a finger held)
-// on any creature tells all about it. The battle's speed is chosen in the settings. Every choice is
+// the world holds the moves. The player picks Attack or the ability and a target; each button says the
+// move in one line, and nothing tells what it will do before it is made. A strip shows who acts now and
+// next (js/game/preview.js). The battle's speed is chosen in the settings. Every choice is
 // recorded through the store, so closing the page in the middle loses nothing (the Cave plays it on
 // from where it was: js/ui/cave.js).
-import { CARDS } from '../../data/cards.js';
-import { STATUSES } from '../../data/statuses.js';
 import { applyAction, legalActions, replay } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
-import { creatureText, beatenBy, moveLine } from '../../game/describe.js';
-import { previewAction, upcoming } from '../../game/preview.js';
+import { beatenBy, moveLine } from '../../game/describe.js';
+import { upcoming } from '../../game/preview.js';
 import { stageInfo } from '../../game/stages.js';
 import { h, button, fill, icon, num, pix, wait } from '../dom.js';
 import { unitLabel } from '../board.js';
 import { createArena } from '../arena.js';
-import { elementWheel, elementIcons } from '../elements.js';
+import { elementIcons } from '../elements.js';
 import { openPacks, packImg, packsText } from './packs.js';
 
 /**
@@ -47,7 +44,7 @@ export function runBattle(ui, { world, foes, mine }) {
         h('div', { class: 'battle-head' }, h('h2', { class: 'head' }, title), roundEl,
             button('Give up', () => giveUp(), { cls: 'btn--quiet btn--tiny' })),
         strip, logLine, bar, info);
-    const arena = createArena(world.layer(), state, { foes, mine, onPick: (id) => pick(id), onInfo: (id) => about(id), onLog: (text) => { logLine.textContent = text; } });
+    const arena = createArena(world.layer(), state, { foes, mine, onPick: (id) => pick(id), onLog: (text) => { logLine.textContent = text; } });
     world.setPanel(panel);
 
     function close() {
@@ -73,42 +70,12 @@ export function runBattle(ui, { world, foes, mine }) {
         }));
     }
 
-    function describe(u) {
-        const def = CARDS[u.cardId];
-        const t = creatureText(def);
-        const left = u.cost - u.charge;
-        const lines = [
-            h('p', { class: 'plain' }, h('strong', null, unitLabel(u)), `  LV ${u.level}  `, icon('dmg', 'Damage'), ` ${num(u.dmg)}  `, icon('hp', 'Health'), ` ${num(u.hp)}/${num(u.maxHp)}`, u.shield ? `  Shield ${num(u.shield)}` : ''),
-            h('p', { class: 'plain' }, h('strong', null, `${t.ability.name}: `), t.ability.text, ' ', h('span', { class: 'soft' }, left <= 0 ? 'Ready.' : `Ready in ${left} ${left === 1 ? 'turn' : 'turns'}.`)),
-        ];
-        for (const p of u.passives) {
-            const own = t.passive && p.name === t.passive.name;
-            lines.push(h('p', { class: 'plain' }, h('strong', null, `${p.name}: `), own ? t.passive.text : 'From its blessing.'));
-        }
-        for (const st of u.statuses) lines.push(h('p', { class: 'plain soft' }, `${STATUSES[st.id].name}: ${STATUSES[st.id].text.replace('{power}', st.power)} ${st.turns} ${st.turns === 1 ? 'turn' : 'turns'} left.`));
-        lines.push(elementWheel(u.element));
-        return lines;
-    }
-
     /** A move's button: its name (and charge), and under it what it does in one line. */
     const moveBtn = (label, line, onClick, { on = false, disabled = false } = {}) => button(
         [h('span', { class: 'mv-name' }, ...label), h('span', { class: 'mv-line' }, line)], onClick,
         { cls: `btn--move ${on ? 'btn--go is-on' : ''}`.trim(), disabled });
 
-    /** Which targets the chosen move is strong or weak against (a move with no target: all it hits). */
-    function showPreview(legal) {
-        const moves = legal.filter((a) => a.type === mode);
-        const map = {};
-        if (moves.length === 1 && moves[0].target == null) Object.assign(map, previewAction(state, moves[0]));
-        else for (const a of moves) { const p = previewAction(state, a)[a.target]; if (p) map[a.target] = p; }
-        arena.preview(map);
-    }
 
-    /** All about one creature, in the panel, until the next move or Close. */
-    function about(id) {
-        if (locked || state.winner != null || !state.units[id]) return;
-        fill(info, ...describe(state.units[id]), h('div', { class: 'row' }, button('Close', () => prompt(), { cls: 'btn--quiet' })));
-    }
 
     function prompt() {
         head();
@@ -120,7 +87,6 @@ export function runBattle(ui, { world, foes, mine }) {
         if (mode === 'ability' && !canAbility) mode = 'attack';
         const targets = legal.filter((a) => a.type === mode && a.target != null).map((a) => a.target);
         arena.setTargets(targets);
-        showPreview(legal);
         const left = u.cost - u.charge;
         const pips = h('span', { class: 'mv-pips' }, ...Array.from({ length: u.cost }, (_, i) => h('i', { class: i < u.charge ? 'is-full' : '' })));
         const set = (next) => () => { mode = next; prompt(); };
@@ -130,7 +96,7 @@ export function runBattle(ui, { world, foes, mine }) {
             moveBtn([u.ability.name, ' ', pips], canAbility ? moveLine(u.ability) : `Ready in ${left} ${left === 1 ? 'turn' : 'turns'}`,
                 () => { if (mode === 'ability' && none) act({ type: 'ability', target: null }); else set('ability')(); },
                 { on: mode === 'ability', disabled: !canAbility }),
-            autoAllowed ? button('Auto', () => { auto = true; arena.preview(null); step(); }, { cls: 'btn--quiet' }) : null);
+            autoAllowed ? button('Auto', () => { auto = true; step(); }, { cls: 'btn--quiet' }) : null);
         const hint = mode === 'ability' && none ? `${u.ability.name} needs no target: use it, or choose Attack.`
                 : mode === 'ability' ? `Tap an enemy to use ${u.ability.name} on it.`
                     : `${u.name}'s turn: tap an enemy to attack it${canAbility ? `, or choose ${u.ability.name}` : ''}.`;
@@ -155,7 +121,6 @@ export function runBattle(ui, { world, foes, mine }) {
         const before = state;
         state = r.state;
         arena.setTargets([]);
-        arena.preview(null);
         arena.sync({ ...before, active: null });      // keep the picture as it was while the events play
         head();
         await arena.play(r.events, { speed, alive: () => open });
@@ -205,7 +170,6 @@ export function runBattle(ui, { world, foes, mine }) {
         await wait(500 / speed);
         if (!open) return;
         arena.setTargets([]);
-        arena.preview(null);
         fill(bar);
         panel.classList.add('is-over');            // (the strip and the moves give way to the result)
         // the server replays the moves and says how it ended

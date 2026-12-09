@@ -16,7 +16,7 @@ import os
 import sys
 
 from px import Img, blend, load_png
-from world import (CELL, GOLD_L, ROCK_D, ROCK_DD, STONE, STONE_D, STONE_L, crop, ell, fit,
+from world import (CELL, GOLD_L, ROCK_D, ROCK_DD, STONE, STONE_D, STONE_L, crop, edge, ell, fit,
                    hero_sheet, outline, over, paint, poly, rect, shade, shadow, strip)
 
 # The room itself is a picture drawn with PixelLab (tools/art/cave-room.png, 320x240, chosen by the
@@ -35,22 +35,25 @@ RING = (64, 60)
 FOES = ((130, 124), (162, 120), (194, 124))     # where the three monsters stand (their feet), left to right
 MINE = ((130, 166), (162, 170), (194, 166))     # where the player's three creatures stand in a fight
 HERO = (162, 203)                      # where the player stands to fight, behind the squad (clear of its plates)
-HUNT_AT = (248, 154)                   # the middle of the Daily Hunt's rune circle
-HUNTERS = ((228, 160), (248, 153), (268, 160))  # where today's hunt waits
+HUNT_AT = (248, 160)                   # the middle of the Daily Hunt's rune circle
+HUNTERS = ((230, 167), (248, 160), (266, 167))  # where today's hunt waits
 
 #          id          name           sprite     canvas at    stands at   faces
 PLACES = (
-    ('cave', 'Stages', 'stone', (60, 140), (70, 168), 'up'),         # (the Cave's menu: its id is the Outpost cave's, js/ui/places.js)
-    ('hunt', 'Daily Hunt', 'sign', (214, 166), (222, 194), 'up'),     # (a sign in front of the circle the hunt's monsters wait in)
+    ('cave', 'Stages', 'stone', (56, 136), (70, 168), 'up'),         # (the Cave's menu: its id is the Outpost cave's, js/ui/places.js)
+    ('hunt', 'Daily Hunt', 'sign', (231, 106), (250, 184), 'up'),     # (a sign behind the circle the hunt's monsters wait in)
     ('door', 'Way out', 'door', (145, 222), (161, 230), 'down'),
 )
 TO = {'door': 'outpost'}               # a place that leads to another place to walk around in
 UNDER = {'door'}                       # places that lie on the floor: walkers are drawn over them
 STRIPS = {'runes': (3, 380)}
-RUNES_AT = (232, 146)                  # the Daily Hunt's circle on the floor, round HUNT_AT
+RUNES_AT = (232, 152)                  # the Daily Hunt's circle on the floor, round HUNT_AT
+# where words are written on a place's picture (js/ui/world.js, an `inside` plate): the stage on the
+# stone's face, "Daily Hunt" on the sign's board; from the picture's top left
+INSIDE = {'stone': (14, 11), 'sign': (17, 9)}
 
 # What may not be stepped on, as boxes on the floor: the foot of each place.
-FEET = {'stone': (61, 153, 79, 157), 'sign': (219, 182, 226, 185)}
+FEET = {'stone': (57, 153, 83, 157), 'sign': (233, 132, 263, 136)}
 
 RUNE, RUNE_L = '#7a5cff', '#c8b6ff'
 
@@ -78,26 +81,30 @@ DAY, DAY_L = '#d8b47a', '#f2dcaa'
 
 
 def stone():
-    """A rough standing rock, like the ones in the walls (its label says the stage the player is on)."""
-    im = Img(20, 18)
-    body = poly([(1, 17), (1.5, 9), (4, 3.5), (9, 1), (14, 2), (18, 7), (19, 17)])
+    """A rough standing rock, like the ones in the walls, with a flat face the stage is cut into."""
+    im = Img(28, 22)
+    body = poly([(1, 21), (1.5, 10), (4, 4), (10, 1), (18, 1), (24, 4), (27, 10), (27, 21)])
     shade(im, body, ROCK_C, ROCK_CL, ROCK_CD, hd=2)
-    paint(im, {(5, 13), (14, 12), (15, 12)}, ROCK_CD)
+    face = poly([(6, 17), (6, 7), (9, 4), (19, 4), (22, 7), (22, 17)])         # smoothed where the number is cut
+    paint(im, face, blend(ROCK_C, ROCK_CL, .35))
+    paint(im, edge(face, 0, 1) - face, ROCK_CD)
+    paint(im, {(3, 15), (24, 13), (25, 13)}, ROCK_CD)
     return outline(im, ROCK_CO)
 
 
 def sign():
-    """A small wooden sign on a post: what waits in the circle beside it."""
-    im = Img(16, 20)
+    """A wooden sign on two posts, its board wide enough for two words painted on it."""
+    im = Img(34, 31)
     wood, wood_l, wood_d = '#8a5a34', '#b07a48', '#56351f'
-    paint(im, rect(7, 8, 8, 19), wood_d)
-    paint(im, rect(7, 8, 7, 18), wood)
-    paint(im, rect(1, 2, 14, 9), wood)
-    paint(im, rect(1, 2, 14, 2), wood_l)
-    paint(im, rect(1, 9, 14, 9), wood_d)
-    for x0, x1, y in ((3, 7, 4), (9, 12, 4), (3, 11, 6)):                     # scratched letters
-        paint(im, rect(x0, y, x1, y), wood_d)
-    paint(im, {(12, 6), (12, 7), (11, 7), (13, 7)}, '#c8b6ff')                  # a rune, as on the circle
+    for x in (6, 26):                                                          # the posts
+        paint(im, rect(x, 14, x + 1, 30), wood_d)
+        paint(im, rect(x, 14, x, 29), wood)
+    paint(im, rect(1, 1, 32, 17), wood)
+    for y in (6, 12):                                                          # the planks
+        paint(im, rect(2, y, 31, y), blend(wood, wood_d, .5))
+    paint(im, rect(1, 1, 32, 1), wood_l)
+    paint(im, rect(1, 17, 32, 17), wood_d)
+    paint(im, {(3, 3), (30, 3), (3, 15), (30, 15)}, '#3a2414')                  # the nails
     return outline(im, ROCK_CO)
 
 
@@ -123,16 +130,17 @@ def runes():
 
 
 def door():
-    """The way out: daylight lying on the earth in the gap, and worn steps showing the way."""
+    """The way out: daylight lying on the earth in the gap, and a chevron pointing out of the room."""
     im = Img(32, 16)
     for y in range(16):
         for x in range(32):
             d = abs(x - 15.5) / 16 + (15 - y) / 22
             if d < .55:
                 im.put(x, y, blend(DAY, EARTH_C, d / .55) if (x + y) % 2 or d < .4 else EARTH_CL)
-    for y, (a, b) in enumerate(((14, 17), (13, 18), (12, 19)), 5):                # a soft arrow, pointing out
-        paint(im, rect(a, y, b, y), DAY_L)
-    paint(im, rect(15, 8, 16, 12), DAY_L)
+    for i in range(5):                                                         # v: down, toward the way out
+        for t in (0, 1):
+            im.put(11 + i, 6 + i + t, DAY_L)
+            im.put(20 - i, 6 + i + t, DAY_L)
     return im
 
 
@@ -141,6 +149,7 @@ def scene():
     draw = {'stone': stone, 'sign': sign, 'door': door}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
+        drawn_at = at                                   # (where the untrimmed picture's corner goes: INSIDE counts from it)
         img = draw[sprite]()
         frames, ms = STRIPS.get(sprite, (1, 0))
         if frames == 1:
@@ -153,6 +162,8 @@ def scene():
             p.update(frames=frames, ms=ms)
         if pid in TO:
             p['to'] = TO[pid]
+        if sprite in INSIDE:
+            p['inside'] = [drawn_at[0] + INSIDE[sprite][0], drawn_at[1] + INSIDE[sprite][1]]
         places[pid] = p
     props = []
 
@@ -274,6 +285,8 @@ def _place(p):
         entry.update(frames=p['frames'], ms=p['ms'])
     if p.get('to'):
         entry['to'] = p['to']
+    if p.get('inside'):
+        entry['inside'] = p['inside']
     return entry
 
 
