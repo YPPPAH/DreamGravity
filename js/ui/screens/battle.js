@@ -200,8 +200,9 @@ export function runBattle(ui, { world, foes, mine }) {
                     r.player?.xp ? h('p', { class: 'win-line reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(r.player.xp)} XP`) : null,
                     r.pack || r.mode !== 'trail' ? null : h('p', { class: 'plain soft' }, 'Already beaten: no pack. The Farm replays it for XP.')),
                 h('div', { class: 'row row--wrap' },
-                    button('Next stage', () => close('next'), { cls: 'btn--go' }),
-                    button('Exit', () => close())));
+                    // (the Daily Hunt is not a stage: after it, only the way out)
+                    r.mode === 'daily' ? null : button('Next stage', () => close('next'), { cls: 'btn--go' }),
+                    button('Exit', () => close(), { cls: r.mode === 'daily' ? 'btn--go' : '' })));
         } else {
             const foesEls = [...new Set(state.units.filter((u) => u && u.side === 1).map((u) => u.element))];
             const counters = [...new Set(foesEls.map(beatenBy))];
