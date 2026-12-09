@@ -1,7 +1,8 @@
-"""Where a travelling merchant may stand (js/game/merchant.js), in each scene: spots on open ground that can be
-walked to, with room for the merchant's picture (39x26, the feet at its x + 8 and bottom: assets/merchant,
-tools/art/merchants.py) clear of every place and picture, of the places' spots, of what goes over the
-walkers (a tree's top) and in the Forest of the wild creatures and the boss; apart from each other.
+"""Where a travelling merchant stands (js/game/merchant.js), in each scene: one spot on open ground that can be
+walked to, near where the player arrives (not on it), with room for the merchant's picture (39x26, the
+feet at its x + 8 and bottom: assets/merchant, tools/art/merchants.py) clear of every place and picture,
+of the places' spots, of what goes over the walkers (a tree's top) and in the Forest of the wild creatures
+and the boss.
 
 It reads what the scenes' builds wrote (as giftspots.py does) and writes js/data/merchant-spots.js. build.py
 runs it after the scenes; it can also run alone:
@@ -14,15 +15,16 @@ import os
 import sys
 
 from giftspots import SCENES as GIFT_SCENES, boxes_of, load, reachable
-from px import lcg, load_png
+from px import load_png
 
 W, H, FOOT = 39, 26, 8                   # the merchant's picture, and where in it the feet are (from the left)
-# scene: how many spots, how far apart at least
-SCENES = {'plaza': (12, 40), 'forest': (40, 60), 'lake': (4, 24)}         # (the Outpost is too full for a cart)
+# the scenes a merchant comes to (the Outpost is too full for a cart), and how far from where the player
+# arrives its spot is at least
+SCENES = ('plaza', 'forest', 'lake')
+FROM_ARRIVAL = 36
 
 
 def spots_for(root, sid, data):
-    want, apart = SCENES[sid]
     cell = data['cell']
     looks = [data, *data.get('seasons', {}).values()]
     places = [p for s in looks for p in s.get('places', {}).values()]
@@ -40,9 +42,9 @@ def spots_for(root, sid, data):
     is_open = lambda x, y: 0 <= y // cell < len(walk) and 0 <= x // cell < len(walk[0]) and walk[y // cell][x // cell] == '1'
     core = data.get('core', [0, 0, data['size'][0], data['size'][1]])
     cells = sorted(reachable(walk, cell, data['spawn']))
-    rnd = lcg(sum(map(ord, sid)) * 17 + 3)
+    sx, sy = data['spawn']
     out = []
-    for c, r in sorted(cells, key=lambda _: next(rnd)):
+    for c, r in cells:
         x, y = c * cell + cell // 2, r * cell + cell // 2
         x0, y0, x1, y1 = x - FOOT, y - H + 1, x - FOOT + W - 1, y
         if not (core[0] + 4 <= x0 and x1 <= core[2] - 4 and core[1] <= y0 and y1 <= core[3]):
@@ -55,19 +57,17 @@ def spots_for(root, sid, data):
             continue
         if any(f.p[py_][px_][3] for f in fronts for px_ in range(x0, x1 + 1) for py_ in range(y0, y1 + 1) if 0 <= px_ < f.w and 0 <= py_ < f.h):
             continue
-        if any(math.hypot(x - ox, y - oy) < apart for ox, oy in out):
+        if math.hypot(x - sx, y - sy) < FROM_ARRIVAL:
             continue
         out.append((x, y))
-        if len(out) >= want:
-            break
-    if len(out) < max(2, want // 2):
-        sys.exit(f'merchant spots: {sid} has room for {len(out)} only, {want} were wanted')
-    return sorted(out, key=lambda q: (q[1] // 40, q[0]))
+    if not out:
+        sys.exit(f'merchant spots: {sid} has no room for a merchant')
+    return [min(out, key=lambda q: (math.hypot(q[0] - sx, q[1] - sy), q))]
 
 
 HEADER = """\
-// Where a travelling merchant may stand, in each scene: spots on open ground that can be walked to, with
-// room for its picture clear of every place and picture (js/game/merchant.js picks one for each visit).
+// Where a travelling merchant stands, in each scene: one spot on open ground near where the player arrives,
+// with room for its picture clear of every place and picture (js/game/merchant.js).
 //
 // Written by tools/art/merchantspots.py from the scenes' data: change it there, not here.
 """

@@ -3,7 +3,7 @@
 // can be taken this visit. Packs and things to use go to the chest; cards to the collection.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { tradesLeft, heldOf } from '../../game/merchant.js';
+import { offersOf, tradesLeft, heldOf } from '../../game/merchant.js';
 import { tierName } from '../../game/forage.js';
 import { h, button, icon, num, duration } from '../dom.js';
 import { now } from '../platform.js';
@@ -95,6 +95,6 @@ export function merchantScreen(ui) {
                 h('span', { class: 'merchant-face' }, h('img', { class: 'pix', src: `assets/merchant/${v.kind}.png`, alt: '' })),
                 h('span', { class: 'merchant-says' }, h('b', null, v.name), h('span', null, ABOUT[v.kind] || ''),
                     h('small', { class: 'event-ends' }, `Leaves in ${duration(Math.max(60000, v.end - now()))}`))),
-            h('div', { class: 'offers' }, v.offers.map(tile))),
+            h('div', { class: 'offers' }, offersOf(v, s.seed).map(tile))),
     };
 }

@@ -2,10 +2,12 @@
 // random map, stays a while, and sells or trades a few things picked at random: packs for coins, or
 // packs and better things for the fish and the found materials a player has piled up.
 //
-// When, where, who and what come only from the clock: time is cut into windows (T.merchants.everyMs), and
-// the window's number decides everything about its visit, the same for every player and the server. So
-// nothing is kept in a database; a player's save only keeps what they took of the visit they last traded
-// with (save.merchant: { visit, bought: { offer: n } }).
+// When and who come only from the clock: time is cut into windows (T.merchants.everyMs), and the window's
+// number decides its visit (which merchant, to which map, when), the same for every player and the server.
+// A map has one spot a merchant stands at (js/data/merchant-spots.js). What the merchant offers is each
+// player's own: picked by the visit and the player's save seed, so everybody gets other trades. Nothing is
+// kept in a database; a player's save only keeps what they took of the visit they last traded with
+// (save.merchant: { visit, bought: { offer: n } }).
 import { T } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { MERCHANT_SPOTS } from '../data/merchant-spots.js';
@@ -28,9 +30,8 @@ function weighted(rng, weights) {
 }
 
 /**
- * The visit of window `no` (whole windows since 1970): { id, kind, name, scene, at: [x, y], start, end,
- * offers: [offer] }, or null when no merchant comes in it. An offer keeps its place in the merchant's pool
- * as `i`.
+ * The visit of window `no` (whole windows since 1970): { id, kind, name, scene, at: [x, y], start, end },
+ * or null when no merchant comes in it. What it offers a player: offersOf.
  */
 export function visitOf(no) {
     if (!Number.isInteger(no) || no < 0) return null;
@@ -41,16 +42,23 @@ export function visitOf(no) {
     const scene = weighted(rng, m.scenes);
     const spots = MERCHANT_SPOTS[scene] || [];
     if (!spots.length) return null;
-    const at = spots[rng.int(spots.length)];
     const start = no * m.everyMs + rng.int(m.arriveMs);
-    const def = m.kinds[kind];
+    return { id: no, kind, name: m.kinds[kind].name, scene, at: [...spots[0]], start, end: start + m.stayMs };
+}
+
+/**
+ * What a visit's merchant offers the player whose save seed is `seed`: `offers` of its pool, picked by the
+ * visit and the seed (another player gets others). An offer keeps its place in the pool as `i`.
+ */
+export function offersOf(visit, seed) {
+    const def = M().kinds[visit.kind];
+    const rng = makeRng(hashSeed('merchant-offers', visit.id, seed >>> 0));
     const order = def.pool.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) {                    // (shuffled: the first `offers` of it come)
         const j = rng.int(i + 1);
         [order[i], order[j]] = [order[j], order[i]];
     }
-    const offers = order.slice(0, def.offers).sort((a, b) => a - b).map((i) => ({ ...def.pool[i], i }));
-    return { id: no, kind, name: def.name, scene, at: [...at], start, end: start + m.stayMs, offers };
+    return order.slice(0, def.offers).sort((a, b) => a - b).map((i) => ({ ...def.pool[i], i }));
 }
 
 /** The visit going on at `now` (or ending less than `grace` ms ago), or null. */

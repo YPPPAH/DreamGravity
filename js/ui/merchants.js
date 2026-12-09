@@ -1,8 +1,7 @@
 // The travelling merchant on screen (js/game/merchant.js): where one is now comes from the clock alone,
-// so the page works it out itself, every few seconds. In the map it came to, it stands at its spot; a tap
+// so the page works it out itself, every few seconds. In the map it came to, it stands at the map's merchant spot; a tap
 // walks the player up to it and opens what it sells (js/ui/screens/merchant.js). Wherever the player is,
-// a merchant that arrives is told once, as a banner: which merchant, on which map, how long it stays. Not
-// where on the map: finding it is the hunt.
+// a merchant that arrives is told once, as a banner: which merchant, on which map, how long it stays.
 import { T } from '../data/tuning.js';
 import { merchantAt } from '../game/merchant.js';
 import { isOpen, unlockLevel } from '../game/player.js';
@@ -41,7 +40,7 @@ export function createMerchants({ ui, world, scene, travel, el }) {
             h('span', { class: 'notice-pic' }, pix(`assets/merchant/${v.kind}.png`, '')),
             h('span', { class: 'notice-text' },
                 h('b', null, v.name),
-                h('span', null, here ? `is somewhere in ${SCENE_NAMES[v.scene]}. Find them!` : `was seen in ${SCENE_NAMES[v.scene]}.`),
+                h('span', null, here ? `is here in ${SCENE_NAMES[v.scene]}!` : `was seen in ${SCENE_NAMES[v.scene]}.`),
                 h('span', { class: 'notice-time' }, reachable(v) ? `${minsLeft(v)} min left` : `${SCENE_NAMES[v.scene]} opens at level ${unlockLevel(LOCK[v.scene])}`)),
             !here && reachable(v) ? button('Go', () => { gone(); travel(v.scene); }, { cls: 'btn--go btn--big notice-go' }) : null,
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));

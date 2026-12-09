@@ -20,7 +20,7 @@ import { winXp, gainPlayerXp, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
-import { merchantAt, tradesLeft, cardsToGive, cardGot } from './merchant.js';
+import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot } from './merchant.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -230,7 +230,7 @@ export function mintPlan(save, op, now = 0) {
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
     if (op.type === 'merchantTrade') {
-        const offer = merchantOffer(op, now);
+        const offer = merchantOffer(save, op, now);
         const id = offer && cardGot(save, offer);
         return id ? [countOf(id)] : [];
     }
@@ -238,10 +238,10 @@ export function mintPlan(save, op, now = 0) {
     return [];
 }
 
-/** The offer a merchantTrade names ({ visit, offer: its place in the pool }), of the visit going on at `now`; or null. */
-function merchantOffer(op, now) {
+/** The offer a merchantTrade names ({ visit, offer: its place in the pool }), of the visit going on at `now`, as offered to this save; or null. */
+function merchantOffer(save, op, now) {
     const v = merchantAt(now, T.merchants.graceMs);
-    return v && v.id === op.visit ? v.offers.find((o) => o.i === op.offer) || null : null;
+    return v && v.id === op.visit ? offersOf(v, save.seed).find((o) => o.i === op.offer) || null : null;
 }
 
 /** What shaking the sparkle `op` names ({ scene, kind, slot, gen }) gives this save: { id, tier }, or null for nothing. */
@@ -909,8 +909,8 @@ function run(s, op, ctx) {
             const v = merchantAt(ctx.now, T.merchants.graceMs);
             if (!v || v.id !== op.visit) throw new Error('The merchant has moved on.');
             if (SCENE_LOCK[v.scene] && !isOpen(s, SCENE_LOCK[v.scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[v.scene])}.`);
-            const offer = v.offers.find((o) => o.i === op.offer);
-            if (!offer) throw new Error('The merchant has no such thing.');
+            const offer = offersOf(v, s.seed).find((o) => o.i === op.offer);
+            if (!offer) throw new Error('The merchant has no such thing for you.');
             if (tradesLeft(s, v, offer) <= 0) throw new Error('You have taken all you may of that.');
             const coins = offer.give.coins || 0;
             if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);

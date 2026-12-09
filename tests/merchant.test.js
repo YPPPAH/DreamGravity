@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { MERCHANT_SPOTS } from '../js/data/merchant-spots.js';
-import { visitOf, merchantAt, nextMerchant, tradesLeft, cardsToGive, MATS_OF, MERCHANT_KINDS } from '../js/game/merchant.js';
+import { visitOf, offersOf, merchantAt, nextMerchant, tradesLeft, cardsToGive, MATS_OF, MERCHANT_KINDS } from '../js/game/merchant.js';
 import { newSave, migrate, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor } from '../js/game/player.js';
@@ -46,14 +46,26 @@ test('a visit comes from its window\'s number alone: who, where, when, what', ()
         kinds.add(v.kind);
         assert.ok(MERCHANT_KINDS.includes(v.kind));
         assert.ok(Object.keys(M.scenes).includes(v.scene));
-        assert.ok(MERCHANT_SPOTS[v.scene].some(([x, y]) => x === v.at[0] && y === v.at[1]), 'it stands on a spot anyone can walk to');
+        assert.deepEqual(v.at, MERCHANT_SPOTS[v.scene][0], 'it stands at the map\'s merchant spot');
         assert.ok(v.start >= n * M.everyMs && v.start < n * M.everyMs + M.arriveMs);
         assert.equal(v.end - v.start, M.stayMs);
-        assert.equal(v.offers.length, M.kinds[v.kind].offers);
-        assert.equal(new Set(v.offers.map((o) => o.i)).size, v.offers.length, 'no offer twice');
+        const offers = offersOf(v, 42);
+        assert.equal(offers.length, M.kinds[v.kind].offers);
+        assert.equal(new Set(offers.map((o) => o.i)).size, offers.length, 'no offer twice');
+        assert.deepEqual(offersOf(v, 42), offers, 'the same for the same player');
     }
     assert.ok(visits > 500 && visits < 700, `about ${M.chance * 100}% of windows have a merchant (${visits} of 1000)`);
     assert.equal(kinds.size, MERCHANT_KINDS.length, 'every merchant comes');
+});
+
+test('every map a merchant comes to has one spot; players get other offers of the same visit', () => {
+    for (const scene of Object.keys(M.scenes)) assert.equal(MERCHANT_SPOTS[scene]?.length, 1, scene);
+    let differ = 0;
+    for (let n = 400000; n < 400200; n++) {
+        const v = visitOf(n);
+        if (v && JSON.stringify(offersOf(v, 1).map((o) => o.i)) !== JSON.stringify(offersOf(v, 2).map((o) => o.i))) differ++;
+    }
+    assert.ok(differ > 50, `two players mostly get other offers (${differ})`);
 });
 
 test('the merchant here now: from its start to its end (and a grace after), and the next to come', () => {
@@ -82,19 +94,19 @@ test('trading: coins for a pack, fish for a pack, found materials for a rarer on
     const ctx = ctxAt(peddler.start + 1000);
     let s = newSave(1, BASE);
     s.coins = 100000;
-    for (const o of peddler.offers) {
+    for (const o of offersOf(peddler, s.seed)) {
         const before = s.packs[o.get.pack] || 0;
         for (let k = 0; k < o.limit; k++) s = applyOp(s, { type: 'merchantTrade', visit: peddler.id, offer: o.i }, ctx).save;
         assert.equal(s.packs[o.get.pack], before + o.limit);
         assert.throws(() => applyOp(s, { type: 'merchantTrade', visit: peddler.id, offer: o.i }, ctx), /taken all you may/);
         assert.equal(tradesLeft(s, peddler, o), 0);
     }
-    assert.throws(() => applyOp(s, { type: 'merchantTrade', visit: peddler.id, offer: peddler.offers[0].i }, ctxAt(peddler.end + M.graceMs + 1)), /moved on/);
+    assert.throws(() => applyOp(s, { type: 'merchantTrade', visit: peddler.id, offer: offersOf(peddler, s.seed)[0].i }, ctxAt(peddler.end + M.graceMs + 1)), /moved on/);
     assert.throws(() => applyOp(s, { type: 'merchantTrade', visit: peddler.id + 1, offer: 0 }, ctx), /moved on/);
 
     // found materials, traded up: the commonest designs go first, and the last of a design stays while it can
     const coll = findVisit('collector', 'plaza');
-    const up = coll.offers.find((o) => o.give.mat);
+    const up = offersOf(coll, 2).find((o) => o.give.mat);
     if (up) {
         const [tier, n] = up.give.mat;
         const [a, b] = MATS_OF[tier];
@@ -110,13 +122,13 @@ test('trading: coins for a pack, fish for a pack, found materials for a rarer on
             assert.equal(r.result.cards.length, 1);
             assert.equal(CARDS[t.cards[r.result.cards[0].uid].id].rarity, up.get.mat);
         }
-        const poor = withCards(newSave(3, BASE), Array(n - 1).fill(a));
+        const poor = withCards(newSave(2, BASE), Array(n - 1).fill(a));
         assert.throws(() => applyOp(poor, { type: 'merchantTrade', visit: coll.id, offer: up.i }, ctxAt(coll.start + 1000)), /not have enough/);
     }
 
     // a merchant in the Forest or at the Lake cannot be traded with before the player's level opens it
     const far = findVisit('fishmonger', 'lake');
-    const fish = far.offers[0];
+    const fish = offersOf(far, 4)[0];
     let f = withCards(newSave(4, BASE), Array(fish.give.fish[1]).fill(Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === fish.give.fish[0])));
     assert.throws(() => applyOp(f, { type: 'merchantTrade', visit: far.id, offer: fish.i }, ctxAt(far.start + 1000)), /opens at level/);
     f.player.xp = playerXpFor(40);
