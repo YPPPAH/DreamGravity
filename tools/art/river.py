@@ -61,6 +61,7 @@ WOOD_PATH3 = ((430, 400), (440, 330), (452, 250), (472, 170), (500, 110))
 CLEARINGS = ((530, 352, 34, 22), (568, 690, 38, 26), (500, 104, 30, 20), (424, 562, 26, 18))   # open ground in the woods
 CAMPFIRE_AT = (518, 334)                # (the first clearing)
 HUT_AT = (542, 660)                     # (the second)
+WOODPILE_AT = (478, 88)                 # the woodcutter's corner, where the north path ends (the third clearing)
 DAM_AT = (380, 590)                     # on the bank by the calm pool (the fourth clearing and the third are still free)
 RIVERLOG_AT = (204, 386)                # by the road to the stepping stones, on its north side
 WORKSHOP_AT = (144, 216)                # the rod workshop, right of the chest
@@ -157,7 +158,7 @@ def stone_spots():
 
 
 # what stands in the woods, room kept round it (top left, size): no tree's foot below it hides it, none behind it
-WOODS_THINGS = ((CAMPFIRE_AT, (24, 24)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
+WOODS_THINGS = ((WOODPILE_AT, (46, 26)), (CAMPFIRE_AT, (24, 24)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
 
 
 def clearings():
@@ -772,6 +773,7 @@ def scene(snow, ground, way=frozenset()):
         im = cold(bush(seed))
         prop(f'bush-{seed}', im, (x - im.w // 2, y - im.h + 1), 'bush')
     prop('smoke', smoke(), (MILL_AT[0] + 10 + 39, MILL_Y - 19), frames=FRAMES['smoke'])
+    prop('woodpile', rp.woodpile(snow), WOODPILE_AT)
     fi = rp.fisher(snow)
     prop('fisher', fi, (HUT_AT[0] + 52, HUT_AT[1] + 46 - fi.h), frames=FRAMES['fisher'])
     bv = rp.beaver()

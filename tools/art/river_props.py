@@ -970,6 +970,50 @@ def workshop(snow=False):
     return winter.snowy(out, 2) if snow else out
 
 
+def woodpile(snow=False):
+    """46 x 26: a woodcutter's corner in a clearing: a stack of split logs, their ends showing rings, a chopping
+    stump with an axe bitten into it, a log waiting to be split and chips about."""
+    W_, H_ = 46, 26
+    im = Img(W_, H_)
+    # the stack: three rows of log ends, set back between two stakes
+    for x in (1, 25):
+        paint(im, rect(x, 3, x + 1, 22), WOOD_D)
+        paint(im, rect(x, 3, x, 22), WOOD)
+    for row, y in enumerate((18, 13, 8)):
+        for i in range(4 - (row == 2)):
+            cx = 5.5 + i * 5.5 + (row % 2) * 2.7
+            end = ell(cx, y, 2.6, 2.4)
+            paint(im, end, '#c8a070')
+            paint(im, {(a, b) for a, b in end if (a + 1, b + 1) not in end}, WOOD_D)
+            paint(im, ell(cx, y, 1.2, 1.1) - ell(cx, y, .5, .5), '#a87a4a')
+            im.put(int(cx), y, '#8a5a30')
+    if snow:
+        paint(im, {(x, y) for x in range(2, 25) for y in (5, 6) if (x * 3) % 5}, winter.SNOW_L)
+    # the chopping stump, the axe in it
+    stump = rect(30, 15, 39, 23)
+    shade(im, stump, WOOD, WOOD_L, WOOD_D)
+    for x in range(31, 39, 3):
+        paint(im, rect(x, 16, x, 22), WOOD_D)
+    top = ell(34.5, 15, 5, 1.8)
+    paint(im, top, '#d8b080')
+    paint(im, ell(34.5, 15, 2.6, .9) - ell(34.5, 15, 1.2, .4), '#b08a58')
+    for k in range(9):                                                    # the axe's handle, slanting up right
+        im.put(34 + k // 2 + (k > 6), 14 - k, '#a87a4a' if k % 3 else '#8a5a30')
+    paint(im, rect(31, 11, 35, 14), STEEL)                                # its head, bitten in
+    paint(im, rect(31, 11, 35, 11), STEEL_L)
+    paint(im, rect(31, 14, 33, 14), STEEL_D)
+    if snow:
+        paint(im, {(x, y) for x, y in top if y <= 15}, winter.SNOW_L)
+    # a log waiting, lying in front; chips about
+    log = rect(36, 21, 45, 24)
+    shade(im, log, WOOD, WOOD_L, WOOD_D)
+    paint(im, ell(45, 22.5, 1.4, 1.8), '#c8a070')
+    for x, y in ((28, 24), (41, 18), (26, 21), (43, 20)):
+        paint(im, {(x, y), (x + 1, y)}, '#e0c090')
+    out = outline(im)
+    return winter.snowy(out, 2) if snow else out
+
+
 def preview():
     hero = crop(hero_sheet('teal'), 0, 44, 15, 65)                       # facing the side, standing
     rows = []

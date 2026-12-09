@@ -20,23 +20,27 @@ const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div', { class: 'shop-under' }, ...under));
 const clock = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); const hh = Math.floor(t / 3600); const mm = Math.floor((t % 3600) / 60); return hh ? `${hh}h ${String(mm).padStart(2, '0')}m` : `${mm}:${String(t % 60).padStart(2, '0')}`; };
 
-/** The workshop: the four rod parts, and the Leaping Salmon Rod built of them. */
+/** The workshop, as a campfire row (and the Forge's recipes): the four rod parts and the coins it takes, an
+arrow, the Leaping Salmon Rod and Build. */
 function workshop(ui) {
     const s = ui.store.save;
     const rod = T.fishing.rods.leaping;
     const parts = Object.entries(R().parts);
     const has = (k) => s.river.parts[k] || 0;
-    const all = parts.every(([k]) => has(k) > 0);
     const owned = s.fishing.rod === 'leaping';
-    return h('div', { class: 'river-workshop' },
-        h('p', { class: 'plain' }, 'Casts into the fish run sometimes hook a rod part. Bring all four here to build the Leaping Salmon Rod: as good as the Golden Rod, and the fish run counts twice as wide for you.'),
-        h('div', { class: 'grid shop-grid' }, parts.map(([k, name]) => h('div', { class: `shop-cell ${has(k) ? '' : 'is-shut'}`.trim(), data: { part: k } }, item(
-            gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part', 'From the fish run'], count: has(k) ? `x${num(has(k))}` : '' }),
-            h('span', { class: `shop-tag ${has(k) ? '' : 'shop-tag--shut'}`.trim() }, has(k) ? 'Found' : 'Not yet'))))),
-        h('div', { class: 'river-build' }, item(
-            gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Run x${rod.runWide} wide`] }),
-            owned ? h('span', { class: 'shop-tag' }, 'In use')
-                : button(['Build', ...coins(rod.price)], () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); }, { cls: 'btn--go', disabled: !all || s.coins < rod.price }))));
+    const ok = !owned && parts.every(([k]) => has(k) > 0) && s.coins >= rod.price;
+    return h('div', { class: 'cook-list river-workshop' },
+        h('div', { class: `cook-row ${ok ? 'is-ok' : ''}`.trim() },
+            h('div', { class: 'cook-needs' },
+                parts.map(([k, name]) => h('div', { class: `cook-need ${has(k) || owned ? 'is-ok' : ''}`.trim(), data: { part: k } },
+                    gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part'], count: `${Math.min(has(k), 1)}/1` }))),
+                h('div', { class: `cook-need cook-coins ${s.coins >= rod.price || owned ? 'is-ok' : ''}`.trim() },
+                    icon('coin', 'Coins'), h('b', null, num(rod.price)))),
+            h('span', { class: 'cook-arrow', 'aria-hidden': 'true' }),
+            h('div', { class: 'cook-dish' },
+                gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Run x${rod.runWide} wide`] }),
+                owned ? h('span', { class: 'shop-tag' }, 'In use')
+                    : button('Build', () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); }, { cls: 'btn--go', disabled: !ok }))));
 }
 
 /** An otter's card: its face, its rarity, its speed and basket. */
@@ -113,7 +117,7 @@ export function hutScreen(ui) {
             h('p', { class: 'plain river-say' }, done ? '"Thank you kindly. Come back tomorrow."' : '"Would you bring me these?"'),
             h('div', { class: 'grid shop-grid' }, want.map((w) => h('div', { class: `shop-cell ${have(w.id) >= w.n || done ? '' : 'is-shut'}`.trim() },
                 thing(w.id, `${num(Math.min(have(w.id), w.n))}/${w.n}`, !!s.index[w.id])))),
-            h('h3', { class: 'head river-for' }, 'For them'),
+            h('h3', { class: 'head river-for' }, 'Rewards'),
             // what it gives: the finds as cards, the pack, then coins, mastery and player XP as big icons
             h('div', { class: 'river-reward' },
                 ...reward.finds.map((id) => h('div', { class: 'river-gift river-gift--card' }, thing(id, '', true))),
@@ -146,7 +150,7 @@ export function campfireScreen(ui) {
                 ];
                 return h('div', { class: `cook-row ${st.ok ? 'is-ok' : ''}`.trim(), data: { dish: id } },
                     h('div', { class: 'cook-needs' }, needs),
-                    h('span', { class: 'cook-arrow', 'aria-hidden': 'true' }, '\u2192'),
+                    h('span', { class: 'cook-arrow', 'aria-hidden': 'true' }),
                     h('div', { class: 'cook-dish' },
                         gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: s.items[id] ? `x${num(s.items[id])}` : '' }),
                         button('Cook', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`${def.name}: in the chest's Items.`); }, { cls: 'btn--go', disabled: !st.ok })));
