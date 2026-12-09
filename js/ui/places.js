@@ -63,8 +63,12 @@ export const PLACES = {
     slots_blue: { title: 'Slot machine', screen: slotsScreen },
     slots_gold: { title: 'Slot machine', screen: slotsScreen },
     wheel: { title: 'Wheel of Fortune', screen: wheelScreen },
-    shell: { title: 'Shell game', screen: shellScreen },
+    shell: { title: 'Shell game', screen: shellScreen },        // (three shell tables and three coin tables: one game each, their own dealers)
+    shell_blue: { title: 'Shell game', screen: shellScreen },
+    shell_gold: { title: 'Shell game', screen: shellScreen },
     coinflip: { title: 'Coin flip', screen: flipScreen },
+    coinflip_green: { title: 'Coin flip', screen: flipScreen },
+    coinflip_teal: { title: 'Coin flip', screen: flipScreen },
 };
 
 const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };

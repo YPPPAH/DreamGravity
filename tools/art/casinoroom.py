@@ -18,6 +18,7 @@ from px import Img, blend, lcg
 from world import (CELL, GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, cast, crop, ell, fit, hero_sheet,
                    outline, over, paint, rect, shade, shadow, strip)
 from library import door, plant
+import casinotables
 
 W, H = 304, 280
 ROOM = (32, 28, 271, 251)              # the walls' outer edge: x0, y0, x1, y1
@@ -37,24 +38,27 @@ PLACES = (
     ('slots_gold', 'Slot machine', 'slot-gold', (99, 50), (107, 100), 'up'),
     ('wheel', 'Wheel of Fortune', 'wheel', (132, 34), (152, 100), 'up'),
     ('cashier', 'Cashier', 'cashier', (208, 42), (230, 100), 'up'),
-    ('shell', 'Shell game', 'shelltable', (48, 114), (70, 164), 'up'),
+    ('shell', 'Shell game', 'shelltable', (48, 114), (70, 164), 'up'),          # (every table can be played: one game, its own dealer)
+    ('shell_blue', 'Shell game', 'shelltable-blue', (98, 114), (120, 164), 'up'),
+    ('coinflip_green', 'Coin flip', 'cointable-green', (162, 114), (184, 164), 'up'),
     ('coinflip', 'Coin flip', 'cointable', (212, 114), (234, 164), 'up'),
-    ('stairs', 'Upper floor', 'stairs', (40, 200), (86, 232), 'left'),
+    ('coinflip_teal', 'Coin flip', 'cointable-teal', (84, 172), (106, 222), 'up'),
+    ('shell_gold', 'Shell game', 'shelltable-gold', (176, 172), (198, 222), 'up'),
+    ('stairs', 'Upper floor', 'stairs', (40, 190), (60, 241), 'up'),
     ('door', 'Door', 'door', (140, 233), (152, 240), 'down'),
 )
 TO = {'door': 'plaza'}                 # a place that leads to another place to walk around in
 SOON = {'stairs'}                      # a place that opens nothing yet
 UNDER = {'door'}                       # a place that lies on the floor: walkers are drawn over it
 STRIPS = {'slot-red': (2, 420), 'slot-purple': (2, 460), 'slot-blue': (2, 400), 'slot-gold': (2, 440), 'wheel': (2, 500)}
-TABLES = (('shelltable-2', 'shell', 'blue', (98, 114)), ('cointable-2', 'coin', 'green', (162, 114)),
-          ('cointable-3', 'coin', 'teal', (84, 172)), ('shelltable-3', 'shell', 'gold', (176, 172)))   # more tables, for the look of it
 PLANTS = ((248, 214), (250, 176))
 POSTS = ((132, 224), (166, 224))       # the brass posts of the velvet rope either side of the way in
 
 # What may not be stepped on, as boxes on the floor: the foot of each place (the lowest rows of its picture
 # for a prop: walk_rows works it out; a table's is deeper).
 FEET = {'slot-purple': (43, 80, 57, 87), 'slot-red': (62, 80, 76, 87), 'slot-blue': (81, 80, 95, 87), 'slot-gold': (100, 80, 114, 87), 'wheel': (142, 80, 161, 87), 'cashier': (209, 78, 253, 87),
-        'shelltable': (50, 138, 90, 151), 'cointable': (214, 138, 254, 151), 'stairs': (40, 200, 74, 249)}
+        'shelltable': (50, 138, 90, 151), 'cointable': (214, 138, 254, 151), 'shelltable-blue': (100, 138, 140, 151), 'cointable-green': (164, 138, 204, 151),
+        'cointable-teal': (86, 196, 126, 209), 'shelltable-gold': (178, 196, 218, 209), 'stairs': (40, 202, 80, 235)}
 TABLE_FOOT = 14
 PROP_FOOT = 5
 
@@ -300,34 +304,52 @@ def game_table(kind, look=None):
 
 
 def stairs():
-    """The stairs up, along the left wall: wooden steps rising away from us, a gold banister, and a velvet
-    rope across the foot with a small plate, while the upper floor is shut."""
-    im = Img(36, 46)
-    for k in range(8):                                                            # the steps, the higher ones further back
-        y = 40 - k * 5
-        x0, x1 = 2, 30 - k
-        paint(im, rect(x0, y, x1, y + 1), WOOD_L)                                 # the tread
-        paint(im, rect(x0, y + 2, x1, y + 4), WOOD_D)                             # the riser
-        paint(im, rect(x0, y + 4, x1, y + 4), WOOD_DD)
-        paint(im, rect(x0 + 6, y, x1 - 4, y + 1), CARPET_L)                       # the carpet running up them
-        paint(im, rect(x0 + 6, y + 2, x1 - 4, y + 4), CARPET)
-    for k in range(9):                                                            # the banister on the open side
-        x, y = 31 - k, 38 - k * 5
-        paint(im, rect(x, y, x, y + 6), GOLD_D)
-        im.put(x, y, GOLD_L)
-    paint(im, {(31 - k, 36 - k * 5 + j) for k in range(8) for j in range(-1, 1)}, GOLD)
-    paint(im, rect(31, 30, 32, 45), GOLD_D)                                       # its newel post
-    paint(im, rect(30, 29, 33, 30), GOLD)
-    # the rope across the foot, between the newel and a brass post on the left
-    paint(im, rect(1, 36, 2, 45), GOLD_D)
-    paint(im, rect(0, 35, 3, 36), GOLD)
-    for x in range(3, 31):
-        sag = round(2.5 * math.sin(math.pi * (x - 3) / 28))
-        im.put(x, 38 + sag, '#c8323e')
-        im.put(x, 39 + sag, '#7a1626')
-    paint(im, rect(12, 41, 22, 45), '#2a1830')                                    # the plate hanging from it
-    paint(im, rect(12, 41, 22, 41), GOLD)
-    paint(im, rect(14, 43, 20, 43), GOLD_L)
+    """The way up, seen from the front: a grand staircase of red-carpeted steps narrowing to a gilded arch, gold
+    banisters either side, a lamp on each newel post, and a velvet rope across its foot while the upper floor is shut."""
+    im = Img(40, 46)
+    # the arch at the top, dark beyond
+    arch = rect(9, 4, 30, 13) | ell(19.5, 5, 10.5, 5)
+    paint(im, arch, GOLD_D)
+    paint(im, rect(11, 5, 28, 13) | ell(19.5, 5.5, 8.6, 4), '#140c18')
+    paint(im, ell(19.5, 5, 10.5, 5) - ell(19.5, 5.5, 9.6, 4.6) - rect(0, 6, 39, 45), GOLD)
+    im.put(19, 0, GOLD_L)
+    im.put(20, 0, GOLD_L)
+    # the steps: the far ones narrower, each a lit tread over a darker riser, the carpet up their middle
+    for k in range(8):
+        y = 14 + k * 4
+        half = 9 + k * 1.4
+        a, b = round(19.5 - half), round(19.5 + half)
+        paint(im, rect(a, y, b, y), WOOD_L)
+        paint(im, rect(a, y + 1, b, y + 3), WOOD_D)
+        paint(im, rect(a, y + 3, b, y + 3), WOOD_DD)
+        ca, cb = round(19.5 - half * .55), round(19.5 + half * .55)
+        paint(im, rect(ca, y, cb, y), CARPET_L)
+        paint(im, rect(ca, y + 1, cb, y + 3), CARPET)
+        im.put(ca, y + 1, GOLD_D)                                                  # its brass stair rods
+        im.put(cb, y + 1, GOLD_D)
+    # the banisters along the steps' ends, and their newel posts with lamps
+    for k in range(9):
+        y = 13 + k * 4
+        half = 9 + k * 1.4
+        for side in (-1, 1):
+            x = round(19.5 + side * (half + 1.5))
+            paint(im, rect(x, y - 4, x, y), GOLD_D)                                # a baluster
+            for j in range(4):                                                     # the rail, sloping down to us
+                im.put(round(19.5 + side * (half + 1.5 + j * .35)), y - 4 + j, GOLD)
+    for x in (1, 37):
+        paint(im, rect(x, 34, x + 2, 44), GOLD_D)
+        paint(im, rect(x, 34, x, 44), GOLD_L)
+        paint(im, rect(x - 1, 43, x + 3, 45), GOLD_D)
+        paint(im, ell(x + 1.5, 31, 2.4, 2.4), '#ffe7a0')                          # its lamp
+        im.put(x + 1, 30, '#ffffff')
+    # the velvet rope across the foot, and its plate
+    for x in (3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36):
+        sag = round(3 * math.sin(math.pi * (x - 3) / 33))
+        im.put(x, 37 + sag, '#c8323e')
+        im.put(x, 38 + sag, '#7a1626')
+    paint(im, rect(14, 41, 25, 45), '#2a1830')
+    paint(im, rect(14, 41, 25, 41), GOLD)
+    paint(im, rect(16, 43, 23, 43), GOLD_L)
     return outline(im)
 
 
@@ -386,7 +408,8 @@ GAME_PICTURES = {'game-cup': big_cup, 'game-gem': big_gem, 'game-heads': lambda:
 def scene():
     """Everything that stands in the room. Returns (places, props): each entry has its trimmed picture."""
     draw = {**{look: (lambda look=look: machine(look)) for look in CABINETS}, 'wheel': wheel, 'cashier': cashier, 'shelltable': lambda: game_table('shell'),
-            'cointable': lambda: game_table('coin'), 'stairs': stairs, 'door': door}
+            'cointable': lambda: game_table('coin'), 'shelltable-blue': lambda: game_table('shell', 'blue'), 'shelltable-gold': lambda: game_table('shell', 'gold'),
+            'cointable-green': lambda: game_table('coin', 'green'), 'cointable-teal': lambda: game_table('coin', 'teal'), 'stairs': stairs, 'door': door}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
         img = draw[sprite]()
@@ -415,8 +438,6 @@ def scene():
             entry.update(frames=frames, ms=ms)
         props.append(entry)
 
-    for sprite, kind, look, at in TABLES:
-        prop(sprite, game_table(kind, look), at, TABLE_FOOT)
     for at in PLANTS:
         prop('plant', plant(), at)
     for at in POSTS:
@@ -551,6 +572,8 @@ def build(root, sheets):
         wanted[f'{p["sprite"]}.png'] = p['img']
     for name, draw in GAME_PICTURES.items():               # (the games' menus show these, big)
         wanted[f'{name}.png'] = draw()
+    for name, img in casinotables.pictures().items():       # (the tables up close, their chips, coin and dealers)
+        wanted[f'{name}.png'] = img
     for name, img in wanted.items():
         img.save(os.path.join(out_dir, name))
     for name in os.listdir(out_dir):                        # a picture nothing uses any more

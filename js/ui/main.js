@@ -119,6 +119,9 @@ function start(save, backend) {
     keepStorage();
     const store = createStore(save, backend);
     const coins = h('span', { class: 'wallet-n' });
+    // (in the casino it shows the chips held instead; the coins again at its cashier)
+    const walletIcon = icon('coin', 'Coins');
+    const wallet = h('span', { class: 'wallet', title: 'Coins' }, walletIcon, coins);
     // the event's currency, while one is on (only shown: like the coins and the packs, it opens nothing)
     const flakes = h('span', { class: 'wallet-n' });
     const flakeBtn = h('span', { class: 'wallet wallet--event', hidden: true }, icon('flake', ''), flakes);
@@ -441,8 +444,12 @@ function start(save, backend) {
         levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
-        coins.textContent = narrow ? short(store.save.coins) : num(store.save.coins);
-        coins.parentElement.title = `Coins: ${num(store.save.coins)}`;
+        const chipsShown = sceneId === 'casino' && ui.route[0] !== 'cashier';
+        const money = chipsShown ? store.save.casino.chips : store.save.coins;
+        coins.textContent = narrow ? short(money) : num(money);
+        wallet.title = `${chipsShown ? 'Chips' : 'Coins'}: ${num(money)}`;
+        walletIcon.src = `assets/icon/${chipsShown ? 'chip' : 'coin'}.png`;
+        walletIcon.alt = chipsShown ? 'Chips' : 'Coins';
         const ev = eventAt(now());
         flakeBtn.hidden = !ev;
         if (ev) {
@@ -554,6 +561,7 @@ function start(save, backend) {
     }
 
     function render(fresh = null) {
+        header();                             // (the top bar's coins are chips inside the casino)
         pending++;                                     // (a redraw waiting for its pictures is out of date now)
         // (a place the player's level has not opened has no menu yet, whatever the address says: back to the world)
         if (PLACES[ui.route[0]] && !isOpen(store.save, ui.route[0])) history.replaceState(null, '', '#/');
@@ -679,7 +687,7 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
-            h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
+            wallet,
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),

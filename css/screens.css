@@ -855,8 +855,6 @@ button.unit { cursor: default; }
 .placebody:has(> .casino) { display: flex; padding: 8px; }
 .casino { --felt: #2c7a48; --felt-l: #3f9a5e; --felt-d: #1c5232; --ink: rgba(255, 238, 190, .82); --ink-soft: rgba(255, 238, 190, .45);
     flex: 1; gap: 8px; min-height: 100%; }
-.casino-top { display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--pixel); font-size: 18px; color: var(--gold); }
-.casino-top .ico { height: 18px; }
 /* the felt */
 .felt { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 10px; padding: 22px 14px 18px;
     background: radial-gradient(ellipse at 50% 35%, var(--felt-l), var(--felt) 55%, var(--felt-d)),
@@ -877,29 +875,34 @@ button.unit { cursor: default; }
 .felt-btn:active:not(:disabled) { transform: translateY(2px); }
 .felt-btn:disabled { opacity: .45; cursor: default; }
 .felt-btn--gold { border-color: var(--gold); color: var(--gold); }
-/* chips: their colour by their value */
-.chip-tok { --c: #e6ecf8; --t: #1a1020; display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; flex: none;
-    background: radial-gradient(circle, var(--c) 0 52%, #fff 53% 57%, var(--c) 58%); color: var(--t);
-    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 4px var(--c), 0 4px 0 rgba(0, 0, 0, .35);
-    -webkit-mask: none; position: relative; }
-.chip-tok::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 5px dashed #fff; opacity: .9; }
-.chip-tok b { position: relative; font-family: var(--pixel); font-size: 15px; }
-.chip-tok--1, .chip-tok--2 { --c: #e6ecf8; }
-.chip-tok--2 { --c: #f0c8d8; }
-.chip-tok--5 { --c: #c8323e; --t: #fff; }
-.chip-tok--10 { --c: #2f5fa8; --t: #fff; }
-.chip-tok--25 { --c: #2f8a4a; --t: #fff; }
-.chip-tok--50 { --c: #c8901a; --t: #1a1020; }
-.chip-tok--inline { width: 34px; height: 34px; }
-.chip-tok--inline::before { border-width: 3px; }
-.chip-tok--inline b { font-size: 11px; }
-.chip-rack { display: flex; justify-content: center; gap: 10px; padding: 8px 14px 10px; background: rgba(0, 0, 0, .22); border: 2px solid var(--ink-soft); border-radius: 12px; }
-.chip-pick { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; transition: transform .12s; }
-.chip-pick:hover { transform: translateY(-3px); }
-.chip-pick.is-on { transform: translateY(-8px); }
-.chip-pick.is-on .chip-tok { box-shadow: 0 0 0 2px var(--line), 0 0 0 5px var(--gold), 0 10px 0 rgba(0, 0, 0, .35); }
-.bet-spot { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 86px; height: 86px; border: 3px solid var(--ink); border-radius: 50%; }
-.bet-spot small { font-family: var(--pixel); font-size: 11px; color: var(--ink); }
+/* a table drawn in pixels (tools/art/casinotables.py), as big as the menu lets it be; what moves on it is
+   laid over it at its picture's pixels: --x, --y its middle, --w x --h its size, all in those pixels (--p) */
+.ptable-wrap { flex: 1; display: grid; place-items: center; min-height: 0; container-type: size; }
+.ptable { position: relative; width: min(100cqw, 80cqh); aspect-ratio: 160 / 200; container-type: inline-size; --p: calc(100cqw / 160); }
+.ptable .pix { image-rendering: pixelated; image-rendering: crisp-edges; }
+.ptable-felt { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 calc(3 * var(--p)) 0 rgba(0, 0, 0, .4)); }
+.at { position: absolute; box-sizing: border-box; margin: 0; padding: 0;
+    left: calc((var(--x) - var(--w) / 2) * var(--p)); top: calc((var(--y) - var(--h) / 2) * var(--p));
+    width: calc(var(--w) * var(--p)); height: calc(var(--h) * var(--p)); }
+.ptext { display: flex; align-items: center; justify-content: center; white-space: nowrap; font-family: var(--pixel); font-size: calc(7 * var(--p)); line-height: 1;
+    text-transform: uppercase; color: #fff6d0; text-shadow: 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .45); pointer-events: none; }
+.ptext.is-win { color: var(--gold); text-shadow: 0 0 calc(4 * var(--p)) rgba(255, 210, 74, .7), 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .45); }
+.ptext--small { font-size: calc(5.5 * var(--p)); }
+.ptext--gold { color: var(--gold); }
+.ptext--pot { font-size: calc(6.5 * var(--p)); color: var(--gold); }
+.ptext--bet { font-size: calc(10 * var(--p)); color: var(--gold); }
+/* the printed places that can be pressed: they light up under a finger, the pot when it can be taken */
+.phit { border: 0; background: none; cursor: pointer; border-radius: calc(2 * var(--p)); transition: background .15s, box-shadow .15s; }
+.phit--ring, .phit--oval { border-radius: 50%; }
+.phit:hover:not(:disabled), .phit:focus-visible { background: rgba(255, 238, 190, .16); }
+.phit:active:not(:disabled) { background: rgba(255, 238, 190, .28); }
+.phit:disabled { cursor: default; background: rgba(0, 0, 0, .12); }
+.phit--box:not([hidden]) { box-shadow: 0 0 0 calc(.8 * var(--p)) var(--gold), 0 0 calc(5 * var(--p)) rgba(255, 210, 74, .55); animation: phit-glow 1.2s ease-in-out infinite alternate; }
+@keyframes phit-glow { to { box-shadow: 0 0 0 calc(.8 * var(--p)) var(--gold), 0 0 calc(9 * var(--p)) rgba(255, 210, 74, .85); } }
+/* chips stacked: each two pixels over the one below */
+.stack { pointer-events: none; }
+.stack-chip { position: absolute; left: 0; width: 100%; bottom: calc(var(--i) * 2 * var(--p)); }
+.ptable-dealer { pointer-events: none; }
 /* the cashier: a counter of wood */
 .cash-counter { flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: center; padding: 18px;
     background: #6b4424 repeating-linear-gradient(0deg, transparent 0 14px, rgba(0, 0, 0, .12) 14px 16px); border: 3px solid var(--line); box-shadow: inset 0 3px 0 #9a6a3a, inset 0 -6px 0 #4a2c14; }
@@ -954,50 +957,27 @@ button.unit { cursor: default; }
 /* the Wheel of Fortune: big, pixel by pixel */
 .felt--wheel { background: radial-gradient(ellipse at 50% 40%, #5e3066, #3a1c40 60%, #22102a); box-shadow: inset 0 0 0 2px #2a140a, inset 0 0 0 7px #22102a, inset 0 0 0 9px rgba(255, 210, 74, .45), 0 0 0 2px var(--line), 0 0 0 4px #8a4a2a, 0 0 0 6px var(--line), 0 8px 0 6px rgba(0, 0, 0, .35); }
 .wheel-stand { display: grid; place-items: center; width: 100%; }
-.wheel-px { width: min(100%, calc(100dvh - 400px), 576px); height: auto; aspect-ratio: 1; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .4)); }
+.wheel-px { width: min(100%, calc(100dvh - 380px), 600px); height: auto; aspect-ratio: 1; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .4)); }
 .wheel-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-family: var(--read); font-size: 13px; color: #f3e3bf; }
 .wheel-key span { display: inline-flex; align-items: center; gap: 6px; }
 .wheel-swatch { width: 14px; height: 18px; border: 2px solid; box-shadow: 0 0 0 2px var(--line); }
-/* the shell game */
-.shell-cups { display: flex; gap: clamp(18px, 7vw, 56px); padding: 10px 0; }
-.shell-cup { position: relative; display: grid; place-items: end center; width: 96px; height: 120px; padding: 0 0 6px; border: 0; background: none; cursor: pointer; }
-.shell-cup::before { content: ''; position: absolute; left: 4px; right: 4px; bottom: 0; height: 30px; border: 3px solid var(--ink-soft); border-radius: 50%; }
-.shell-cup:disabled { cursor: default; }
-.shell-cup-img { position: relative; z-index: 1; width: 80px; transition: transform .35s ease-out; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .35)); }
-.shell-gem { position: absolute; bottom: 10px; left: 50%; width: 44px; margin-left: -22px; visibility: hidden; }
-.shell-cup.has-gem .shell-gem { visibility: visible; }
-.shell-cup.is-up .shell-cup-img { transform: translateY(-52px); }
-.shell-cup.is-mine::before { border-color: var(--gold); border-width: 4px; }
-.shell-cup:not(:disabled):hover .shell-cup-img { transform: translateY(-6px); }
-.shell-cups.is-shuffling .shell-cup:nth-child(1) .shell-cup-img { animation: shell-a .5s ease-in-out 3; }
-.shell-cups.is-shuffling .shell-cup:nth-child(2) .shell-cup-img { animation: shell-b .5s ease-in-out 3; }
-.shell-cups.is-shuffling .shell-cup:nth-child(3) .shell-cup-img { animation: shell-c .5s ease-in-out 3; }
-@keyframes shell-a { 50% { transform: translate(clamp(110px, 32vw, 150px), 8px); } }
-@keyframes shell-b { 50% { transform: translate(clamp(-150px, -32vw, -110px), -8px); } }
-@keyframes shell-c { 25% { transform: translateX(-40px); } 75% { transform: translateX(14px); } }
-/* the coin flip */
-.flip-coin { width: 132px; height: 132px; display: grid; place-items: center; }
-.flip-face { width: 132px; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .35)); }
-.flip-coin.is-flip { animation: flip-spin .9s ease-in-out; }
-@keyframes flip-spin { 0% { transform: translateY(0) scaleY(1); } 25% { transform: translateY(-60px) scaleY(.1); } 50% { transform: translateY(-84px) scaleY(1); } 75% { transform: translateY(-48px) scaleY(.1); } 100% { transform: translateY(0) scaleY(1); } }
-.flip-calls { display: flex; gap: clamp(10px, 4vw, 30px); justify-content: center; width: 100%; }
-.flip-call { flex: 1; max-width: 220px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 10px; border: 3px solid var(--ink); border-radius: 50%; cursor: pointer; background: rgba(0, 0, 0, .12); color: var(--ink); }
-.flip-call:hover:not(:disabled) { background: rgba(255, 238, 190, .14); }
-.flip-call:disabled { opacity: .5; cursor: default; }
-.flip-call-img { width: 44px; }
-.flip-call b { font-family: var(--pixel); font-size: 20px; text-transform: uppercase; }
-.flip-call small { font-family: var(--pixel); font-size: 11px; text-transform: uppercase; color: var(--ink-soft); }
-.flip-pot { display: flex; align-items: center; gap: 12px; padding: 6px 18px; border: 3px solid var(--ink-soft); border-radius: 8px; font-family: var(--pixel); color: var(--ink); }
-.flip-pot small { font-size: 12px; }
-.flip-pot b { font-size: 22px; color: var(--gold); min-width: 40px; text-align: center; }
-.flip-steps { display: inline-flex; gap: 4px; }
-.flip-steps i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink-soft); }
-.flip-steps i.is-on { background: var(--gold); border-color: var(--gold); }
-.flip-bottom { display: flex; justify-content: center; }
+/* the shell game: cups slide from one printed ring to another */
+.pcup { border: 0; background: none; cursor: pointer; z-index: 2; transition: left .25s ease-in-out; }
+.pcup:disabled { cursor: default; }
+.pcup-img { width: 100%; height: 100%; display: block; transition: translate .3s ease-out; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pcup:not(:disabled):hover .pcup-img { translate: 0 -12%; }
+.pcup.is-up .pcup-img { translate: 0 -75%; }
+.pcup.is-mine::after { content: ''; position: absolute; left: -8%; right: -8%; bottom: -6%; height: 40%; border: calc(.8 * var(--p)) solid var(--gold); border-radius: 50%; }
+.pgem { z-index: 1; }
+/* the coin flip: the coin turns through its twelve pictures (--f), its shadow on the felt */
+.pcoin { z-index: 2; background: url('../assets/casino/coin-spin.png') 0 0 / 1200% 100% no-repeat; background-position-x: calc(var(--f, 0) * 100% / 11);
+    image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .3)); }
+.pcoin-shadow { z-index: 1; border-radius: 50%; background: rgba(0, 0, 0, .3); }
+.psteps { display: flex; justify-content: center; gap: calc(2 * var(--p)); pointer-events: none; }
+.psteps i { width: calc(4 * var(--p)); height: calc(4 * var(--p)); border-radius: 50%; box-shadow: inset 0 0 0 calc(.8 * var(--p)) rgba(255, 238, 190, .5); }
+.psteps i.is-on { background: var(--gold); box-shadow: none; }
 @media (max-width: 520px) {
     .felt { border-width: 10px; padding: 16px 8px 12px; }
-    .chip-tok { width: 42px; height: 42px; }
-    .shell-cup { width: 80px; } .shell-cup-img { width: 66px; }
     .slot-glass { gap: 3px 8px; padding: 8px; }
     .slot-bet { width: 44px; height: 44px; }
     .slot-spin { min-width: 84px; }
@@ -1008,12 +988,6 @@ button.unit { cursor: default; }
     .felt-title { font-size: 26px; }
     .felt-said { font-size: 17px; min-height: 22px; }
     .felt-btn { min-height: 44px; font-size: 17px; }
-    .chip-tok { width: 40px; height: 40px; }
-    .chip-rack { padding: 6px 10px 8px; }
-    .bet-spot { width: 70px; height: 70px; }
-    .shell-cup { height: 96px; } .shell-cup-img { width: 64px; } .shell-cup.is-up .shell-cup-img { transform: translateY(-40px); }
-    .flip-coin, .flip-face { width: 96px; height: 96px; }
-    .flip-call { padding: 6px 10px; } .flip-call-img { width: 32px; }
     .slot-cabinet { gap: 6px; padding-bottom: 10px; }
     .slot-marquee { padding: 4px 10px; } .slot-marquee span { font-size: 26px; }
     .reel { height: clamp(64px, 13vh, 120px); } .reel .reel-sym { height: clamp(36px, 7vh, 60px); }
@@ -1022,4 +996,4 @@ button.unit { cursor: default; }
     .slot-glass { padding: 6px 10px; gap: 2px 10px; } .pay-syms .reel-sym, .pay-any { height: 18px; width: auto; } .pay-any { width: 18px; }
     .slot-deck { padding: 8px; } .slot-bet { width: 42px; height: 42px; } .slot-spin { height: 48px; }
 }
-@media (prefers-reduced-motion: reduce) { .slot-bulbs, .flip-coin.is-flip, .shell-cups.is-shuffling .shell-cup-img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .slot-bulbs, .phit--box { animation: none; } .pcup { transition: none; } }
