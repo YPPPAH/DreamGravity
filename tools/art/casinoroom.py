@@ -19,37 +19,43 @@ from world import (CELL, GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, ca
                    outline, over, paint, rect, shade, shadow, strip)
 from library import door, plant
 
-W, H = 240, 248
-ROOM = (32, 28, 207, 219)              # the walls' outer edge: x0, y0, x1, y1
+W, H = 304, 280
+ROOM = (32, 28, 271, 251)              # the walls' outer edge: x0, y0, x1, y1
 WALL = 6                               # how thick a wall's top is
 BACK_TOP, BACK_FOOT = 32, 75           # the back wall, seen from the front
 CORE = (ROOM[0], ROOM[1], ROOM[2] + 1, ROOM[3] + 1)
-FLOOR = (44, 80, 196, 211)             # the character's feet stay inside this box
-DOOR = (110, 129)                      # the gap in the wall nearest to us
-SPAWN = (120, 198)                     # just inside the door
+FLOOR = (44, 80, 260, 243)             # the character's feet stay inside this box
+DOOR = (142, 161)                      # the gap in the wall nearest to us
+SPAWN = (152, 228)                     # just inside the door
 DARK = '#140c18'                       # what is outside the room
 
-#          id          name               sprite      canvas at    stands at   faces
+#          id          name               sprite        canvas at    stands at   faces
 PLACES = (
-    ('slots', 'Slot machines', 'slots', (46, 50), (68, 100), 'up'),
-    ('wheel', 'Wheel of Fortune', 'wheel', (100, 34), (120, 100), 'up'),
-    ('cashier', 'Cashier', 'cashier', (152, 42), (176, 100), 'up'),
-    ('shell', 'Shell game', 'shelltable', (64, 116), (86, 166), 'up'),
-    ('coinflip', 'Coin flip', 'cointable', (140, 116), (162, 166), 'up'),
-    ('stairs', 'Upper floor', 'stairs', (40, 160), (84, 200), 'left'),
-    ('door', 'Door', 'door', (108, 201), (120, 208), 'down'),
+    ('slots_purple', 'Slot machine', 'slot-purple', (42, 50), (50, 100), 'up'),       # (four machines, one game: only their look differs)
+    ('slots', 'Slot machine', 'slot-red', (61, 50), (69, 100), 'up'),
+    ('slots_blue', 'Slot machine', 'slot-blue', (80, 50), (88, 100), 'up'),
+    ('slots_gold', 'Slot machine', 'slot-gold', (99, 50), (107, 100), 'up'),
+    ('wheel', 'Wheel of Fortune', 'wheel', (132, 34), (152, 100), 'up'),
+    ('cashier', 'Cashier', 'cashier', (208, 42), (230, 100), 'up'),
+    ('shell', 'Shell game', 'shelltable', (48, 114), (70, 164), 'up'),
+    ('coinflip', 'Coin flip', 'cointable', (212, 114), (234, 164), 'up'),
+    ('stairs', 'Upper floor', 'stairs', (40, 200), (86, 232), 'left'),
+    ('door', 'Door', 'door', (140, 233), (152, 240), 'down'),
 )
 TO = {'door': 'plaza'}                 # a place that leads to another place to walk around in
 SOON = {'stairs'}                      # a place that opens nothing yet
 UNDER = {'door'}                       # a place that lies on the floor: walkers are drawn over it
-STRIPS = {'slots': (2, 420), 'wheel': (2, 500)}
-PLANTS = ((184, 176), (186, 98))
-POSTS = ((100, 188), (134, 188))       # the brass posts of the velvet rope either side of the way in
+STRIPS = {'slot-red': (2, 420), 'slot-purple': (2, 460), 'slot-blue': (2, 400), 'slot-gold': (2, 440), 'wheel': (2, 500)}
+TABLES = (('shelltable-2', 'shell', 'blue', (98, 114)), ('cointable-2', 'coin', 'green', (162, 114)),
+          ('cointable-3', 'coin', 'teal', (84, 172)), ('shelltable-3', 'shell', 'gold', (176, 172)))   # more tables, for the look of it
+PLANTS = ((248, 214), (250, 176))
+POSTS = ((132, 224), (166, 224))       # the brass posts of the velvet rope either side of the way in
 
 # What may not be stepped on, as boxes on the floor: the foot of each place (the lowest rows of its picture
-# for a prop: walk_rows works it out).
-FEET = {'slots': (47, 80, 89, 87), 'wheel': (110, 82, 130, 87), 'cashier': (153, 78, 197, 87),
-        'shelltable': (66, 140, 106, 153), 'cointable': (142, 140, 182, 153), 'stairs': (40, 160, 74, 205)}
+# for a prop: walk_rows works it out; a table's is deeper).
+FEET = {'slot-purple': (43, 80, 57, 87), 'slot-red': (62, 80, 76, 87), 'slot-blue': (81, 80, 95, 87), 'slot-gold': (100, 80, 114, 87), 'wheel': (142, 80, 161, 87), 'cashier': (209, 78, 253, 87),
+        'shelltable': (50, 138, 90, 151), 'cointable': (214, 138, 254, 151), 'stairs': (40, 200, 74, 249)}
+TABLE_FOOT = 14
 PROP_FOOT = 5
 
 CARPET, CARPET_L, CARPET_D = '#8a1f2e', '#a8323e', '#64141f'
@@ -67,20 +73,20 @@ def land():
     # the carpet: crimson with a lattice of gold diamonds
     for y in range(BACK_FOOT + 1, y1 + 1):
         for x in range(x0, x1 + 1):
-            u, v = (x - 120) % 16, (y - 80) % 16
+            u, v = (x - 152) % 16, (y - 80) % 16
             d = abs(u - 8) + abs(v - 8)
             c = CARPET_D if d == 8 else CARPET_L if d == 0 or (d == 4 and (u + v) % 4 == 0) else CARPET
             g.put(x, y, c)
             if d == 0:
                 g.put(x, y, GOLD_D)
     # a runner from the door to the wheel: darker, with gold edges
-    rx0, rx1 = 112, 127
+    rx0, rx1 = 144, 159
     paint(g, rect(rx0, 92, rx1, y1 - WALL), '#5a1220')
     paint(g, rect(rx0, 92, rx0, y1 - WALL), GOLD)
     paint(g, rect(rx1, 92, rx1, y1 - WALL), GOLD)
     paint(g, rect(rx0, 92, rx1, 92), GOLD)
     for y in range(98, y1 - WALL - 3, 10):
-        paint(g, {(119, y), (120, y), (118, y + 1), (121, y + 1), (119, y + 2), (120, y + 2)}, GOLD_D)
+        paint(g, {(151, y), (152, y), (150, y + 1), (153, y + 1), (151, y + 2), (152, y + 2)}, GOLD_D)
     # a soft shadow under the back wall
     for y in range(BACK_FOOT + 1, BACK_FOOT + 5):
         for x in range(x0 + WALL, x1 - WALL + 1):
@@ -99,7 +105,7 @@ def land():
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 2), WOOD_D)
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 8), WOOD)
     # lamps on the wall, between the things that stand against it
-    for lx in (96, 145):
+    for lx in (118, 184):
         paint(g, rect(lx, 44, lx + 2, 47), GOLD_D)
         paint(g, rect(lx - 1, 40, lx + 3, 43), '#ffe7a0')
         paint(g, rect(lx, 39, lx + 2, 39), '#fff6d0')
@@ -140,41 +146,45 @@ def bulbs(im, pts, frame, every=2):
         im.put(x, y, BULB_ON if (n + frame) % every == 0 else BULB_OFF)
 
 
-def slots_frame(i):
-    """Three slot machines side by side: red cabinets, a window of three reels each, a lever on the right."""
-    im = Img(46, 38)
-    for k, x0 in enumerate((1, 16, 31)):
-        body = rect(x0, 6, x0 + 12, 35)
-        shade(im, body, '#b8283a', '#e0505a', '#7a1626')
-        paint(im, rect(x0, 2, x0 + 12, 5), GOLD)                                  # the lit top
-        paint(im, rect(x0 + 1, 2, x0 + 11, 2), GOLD_L)
-        bulbs(im, [(x, 3) for x in range(x0 + 1, x0 + 12, 2)], i + k)
-        paint(im, rect(x0 + 2, 9, x0 + 10, 16), '#1a1020')                        # the window
-        reels = (('7', '#e0283a'), ('*', GOLD_L), ('o', '#7dd06a'))
-        for r in range(3):
-            rx = x0 + 3 + r * 3
-            paint(im, rect(rx, 10, rx + 1, 15), '#f6efe0')
-            sym, c = reels[(r + k + i) % 3]
-            if sym == '7':
-                paint(im, {(rx, 11), (rx + 1, 11), (rx + 1, 12), (rx, 13), (rx, 14)}, c)
-            elif sym == '*':
-                paint(im, {(rx, 12), (rx + 1, 12), (rx, 13), (rx + 1, 13)}, c)
-                paint(im, {(rx, 11), (rx + 1, 14)}, GOLD)
-            else:
-                paint(im, {(rx, 12), (rx + 1, 12), (rx, 13), (rx + 1, 13)}, c)
-                im.put(rx + 1, 11, '#2f8f4a')
-        paint(im, rect(x0 + 2, 18, x0 + 10, 19), GOLD_D)                          # the tray and the coin slot
-        paint(im, rect(x0 + 3, 23, x0 + 9, 26), '#2a1020')
-        paint(im, rect(x0 + 3, 23, x0 + 9, 23), '#4a2030')
-        paint(im, {(x0 + 5, 25), (x0 + 7, 25)}, GOLD_L)                           # coins in the tray
-        paint(im, rect(x0 + 1, 29, x0 + 11, 29), GOLD_D)
-        paint(im, rect(x0 + 13, 10, x0 + 13, 20), '#9aa0b0')                      # the lever, a red knob on top
-        paint(im, rect(x0 + 13, 8, x0 + 14, 9), '#e0283a')
+CABINETS = {'slot-red': ('#b8283a', '#e0505a', '#7a1626'), 'slot-purple': ('#6a3a9a', '#9a6ad0', '#3d2468'),
+            'slot-blue': ('#2f5fa8', '#5f8fd8', '#1b3a70'), 'slot-gold': ('#c8901a', '#ecc04a', '#7a5410')}
+
+
+def machine_frame(look, i):
+    """One slot machine: a cabinet of its colour, its top lit with bulbs, a window of three reels, a lever on the right."""
+    im = Img(17, 38)
+    x0 = 1
+    k = list(CABINETS).index(look)
+    shade(im, rect(x0, 6, x0 + 12, 35), *CABINETS[look])
+    paint(im, rect(x0, 2, x0 + 12, 5), GOLD)                                      # the lit top
+    paint(im, rect(x0 + 1, 2, x0 + 11, 2), GOLD_L)
+    bulbs(im, [(x, 3) for x in range(x0 + 1, x0 + 12, 2)], i + k)
+    paint(im, rect(x0 + 2, 9, x0 + 10, 16), '#1a1020')                            # the window
+    reels = (('7', '#e0283a'), ('*', GOLD_L), ('o', '#7dd06a'))
+    for r in range(3):
+        rx = x0 + 3 + r * 3
+        paint(im, rect(rx, 10, rx + 1, 15), '#f6efe0')
+        sym, c = reels[(r + k + i) % 3]
+        if sym == '7':
+            paint(im, {(rx, 11), (rx + 1, 11), (rx + 1, 12), (rx, 13), (rx, 14)}, c)
+        elif sym == '*':
+            paint(im, {(rx, 12), (rx + 1, 12), (rx, 13), (rx + 1, 13)}, c)
+            paint(im, {(rx, 11), (rx + 1, 14)}, GOLD)
+        else:
+            paint(im, {(rx, 12), (rx + 1, 12), (rx, 13), (rx + 1, 13)}, c)
+            im.put(rx + 1, 11, '#2f8f4a')
+    paint(im, rect(x0 + 2, 18, x0 + 10, 19), GOLD_D)                              # the tray and the coin slot
+    paint(im, rect(x0 + 3, 23, x0 + 9, 26), '#2a1020')
+    paint(im, rect(x0 + 3, 23, x0 + 9, 23), '#4a2030')
+    paint(im, {(x0 + 5, 25), (x0 + 7, 25)}, GOLD_L)                               # coins in the tray
+    paint(im, rect(x0 + 1, 29, x0 + 11, 29), GOLD_D)
+    paint(im, rect(x0 + 13, 10, x0 + 13, 20), '#9aa0b0')                          # the lever, a red knob on top
+    paint(im, rect(x0 + 13, 8, x0 + 14, 9), '#e0283a')
     return outline(im)
 
 
-def slots():
-    return strip([slots_frame(i) for i in range(2)])
+def machine(look):
+    return strip([machine_frame(look, i) for i in range(2)])
 
 
 def wheel_frame(i):
@@ -262,11 +272,11 @@ def cashier():
     return outline(im)
 
 
-def game_table(kind):
+def game_table(kind, look=None):
     """A round table of green felt with a gold rim, its dealer behind it: the shell game's three cups and a gem,
     or the coin flip's big coin and a stack of chips."""
     im = Img(44, 38)
-    im.paste(figure('red' if kind == 'shell' else 'purple'), 14, 0)               # the dealer, behind the table
+    im.paste(figure(look or ('red' if kind == 'shell' else 'purple')), 14, 0)    # the dealer, behind the table
     top = ell(21.5, 20, 20.5, 8)
     paint(im, top, GOLD_D)
     shade(im, ell(21.5, 19.5, 19, 7), FELT, FELT_L, FELT_D)
@@ -375,7 +385,7 @@ GAME_PICTURES = {'game-cup': big_cup, 'game-gem': big_gem, 'game-heads': lambda:
 
 def scene():
     """Everything that stands in the room. Returns (places, props): each entry has its trimmed picture."""
-    draw = {'slots': slots, 'wheel': wheel, 'cashier': cashier, 'shelltable': lambda: game_table('shell'),
+    draw = {**{look: (lambda look=look: machine(look)) for look in CABINETS}, 'wheel': wheel, 'cashier': cashier, 'shelltable': lambda: game_table('shell'),
             'cointable': lambda: game_table('coin'), 'stairs': stairs, 'door': door}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
@@ -396,10 +406,17 @@ def scene():
         places[pid] = p
     props = []
 
-    def prop(sprite, img, at):
-        img, at = fit(img, at)
-        props.append({'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1})
+    def prop(sprite, img, at, foot=PROP_FOOT):
+        frames, ms = STRIPS.get(sprite, (1, 0))
+        if frames == 1:
+            img, at = fit(img, at)
+        entry = {'sprite': sprite, 'img': img, 'at': at, 'size': (img.w // frames, img.h), 'base': at[1] + img.h - 1, 'foot': foot}
+        if frames > 1:
+            entry.update(frames=frames, ms=ms)
+        props.append(entry)
 
+    for sprite, kind, look, at in TABLES:
+        prop(sprite, game_table(kind, look), at, TABLE_FOOT)
     for at in PLANTS:
         prop('plant', plant(), at)
     for at in POSTS:
@@ -413,7 +430,7 @@ def walk_rows(props):
     for x0, y0, x1, y1 in FEET.values():
         solid |= rect(x0, y0, x1, y1)
     for p in props:
-        solid |= rect(p['at'][0] + 1, p['base'] - PROP_FOOT + 1, p['at'][0] + p['size'][0] - 2, p['base'])
+        solid |= rect(p['at'][0] + 1, p['base'] - p['foot'] + 1, p['at'][0] + p['size'][0] - 2, p['base'])
     fx0, fy0, fx1, fy1 = FLOOR
     rows = []
     for cy in range(H // CELL):
@@ -492,7 +509,10 @@ def _place(p):
 
 
 def _prop(p):
-    return {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base']}
+    entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base']}
+    if 'frames' in p:
+        entry.update(frames=p['frames'], ms=p['ms'])
+    return entry
 
 
 def compose(ground, places, props, hero, shade_):

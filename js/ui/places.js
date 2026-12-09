@@ -58,7 +58,10 @@ export const PLACES = {
     settings: { title: 'Settings', screen: settingsScreen },
     merchant: { title: 'Merchant', screen: merchantScreen },
     cashier: { title: 'Cashier', screen: cashierScreen },      // (the casino's ground floor)
-    slots: { title: 'Slot machines', screen: slotsScreen },
+    slots: { title: 'Slot machine', screen: slotsScreen },     // (four machines, one game: each its own colour)
+    slots_purple: { title: 'Slot machine', screen: slotsScreen },
+    slots_blue: { title: 'Slot machine', screen: slotsScreen },
+    slots_gold: { title: 'Slot machine', screen: slotsScreen },
     wheel: { title: 'Wheel of Fortune', screen: wheelScreen },
     shell: { title: 'Shell game', screen: shellScreen },
     coinflip: { title: 'Coin flip', screen: flipScreen },
