@@ -20,7 +20,7 @@ import { winXp, gainPlayerXp, isOpen, unlockLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
-import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot } from './merchant.js';
+import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -241,7 +241,7 @@ export function mintPlan(save, op, now = 0) {
 /** The offer a merchantTrade names ({ visit, offer: its place in the pool }), of the visit going on at `now`, as offered to this save; or null. */
 function merchantOffer(save, op, now) {
     const v = merchantAt(now, T.merchants.graceMs);
-    return v && v.id === op.visit ? offersOf(v, save.seed).find((o) => o.i === op.offer) || null : null;
+    return v && v.id === op.visit ? offersOf(v, save.seed).find((o) => o.id === op.offer) || null : null;
 }
 
 /** What shaking the sparkle `op` names ({ scene, kind, slot, gen }) gives this save: { id, tier }, or null for nothing. */
@@ -904,24 +904,29 @@ function run(s, op, ctx) {
             return out;
         }
         // A trade with the travelling merchant here now (js/game/merchant.js): what the offer asks is
-        // taken (coins, and fish or found materials, picked by cardsToGive), and what it gives is added.
+        // taken (coins, packs, and fish or found materials, picked by cardsToGive), and what it gives is added.
         case 'merchantTrade': {
             const v = merchantAt(ctx.now, T.merchants.graceMs);
             if (!v || v.id !== op.visit) throw new Error('The merchant has moved on.');
             if (SCENE_LOCK[v.scene] && !isOpen(s, SCENE_LOCK[v.scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[v.scene])}.`);
-            const offer = offersOf(v, s.seed).find((o) => o.i === op.offer);
+            const offer = offersOf(v, s.seed).find((o) => o.id === op.offer);
             if (!offer) throw new Error('The merchant has no such thing for you.');
             if (tradesLeft(s, v, offer) <= 0) throw new Error('You have taken all you may of that.');
             const coins = offer.give.coins || 0;
             if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
+            const [packIn, packsN] = offer.give.packs || [];
+            if (packIn && !((s.packs[packIn] || 0) >= packsN)) throw new Error(`You need ${packsN} ${T.packs[packIn].name}s.`);
             const given = cardsToGive(s, offer);
             if (!given) throw new Error('You do not have enough to trade.');
             const get = offer.get;
             if (get.item && T.items[get.item]?.relic && s.items[get.item] > 0) throw new Error('You have it already.');
             s.coins -= coins;
+            if (packIn && (s.packs[packIn] -= packsN) <= 0) delete s.packs[packIn];
             for (const uid of given) delete s.cards[uid];               // (fish and found materials: never in a squad)
-            const out = { offer: offer.i, given: given.length, cards: [] };
-            if (get.pack) { s.packs[get.pack] = (s.packs[get.pack] || 0) + 1; out.pack = get.pack; }
+            const out = { offer: offer.id, given: given.length, cards: [] };
+            const pack = get.mystery ? mysteryPack(s.seed, s.counters.merchant || 0) : get.pack;
+            if (pack) { s.packs[pack] = (s.packs[pack] || 0) + 1; out.pack = pack; }
+            if (get.bait) { s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1]; out.bait = get.bait; }
             if (get.item) { s.items[get.item] = (s.items[get.item] || 0) + 1; out.item = get.item; }
             if (get.coins) { s.coins += get.coins; out.coins = get.coins; }
             const id = cardGot(s, offer);
@@ -934,7 +939,7 @@ function run(s, op, ctx) {
             }
             s.counters.merchant = (s.counters.merchant || 0) + 1;
             if (s.merchant?.visit !== v.id) s.merchant = { visit: v.id, bought: {} };
-            s.merchant.bought[offer.i] = (s.merchant.bought[offer.i] || 0) + 1;
+            s.merchant.bought[offer.id] = (s.merchant.bought[offer.id] || 0) + 1;
             return out;
         }
         // One of the things that are used up (T.items): a boost starts (or runs on longer), Hot Cocoa

@@ -72,15 +72,20 @@ export const T = {
     // `mutation`: every card of that pack is a variation, golden or rainbow, by these odds in a hundred,
     // rolled for each card. A mutated pack is one of the packs that are sold, mutated: the same cards and tiers.
     packs: {
-        starter: { name: 'Starter Pack', price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 } },
-        beginner: { name: 'Beginner Pack', price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, extra: { rarity: 'junk', pct: 4 } },
+        // `up`: the pack of the next tier (a travelling merchant swaps three of this for one of that);
+        // `of`: the plain pack a mutated one is the variation of; `wild`: it also holds what is found in
+        // the world (the materials shaken out or fished up)
+        starter: { name: 'Starter Pack', up: 'beginner', price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 } },
+        beginner: { name: 'Beginner Pack', up: 'advanced', price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, extra: { rarity: 'junk', pct: 4 } },
         // (the only pack that holds Superior creatures)
         advanced: { name: 'Advanced Pack', price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: 'junk', pct: 4 } },
-        mutated: { name: 'Mutated Starter Pack', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
-        mutated_beginner: { name: 'Mutated Beginner Pack', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
-        mutated_advanced: { name: 'Mutated Advanced Pack', price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated: { name: 'Mutated Starter Pack', of: 'starter', up: 'mutated_beginner', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated_beginner: { name: 'Mutated Beginner Pack', of: 'beginner', up: 'mutated_advanced', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated_advanced: { name: 'Mutated Advanced Pack', of: 'advanced', price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
         // crafting materials: each one of the elements' materials, all as likely (the Event Shop sells it)
-        materials: { name: 'Materials Pack', price: null, holds: { material: 3 }, odds: { junk: 100 } },
+        materials: { name: 'Materials Pack', up: 'materials_advanced', price: null, holds: { material: 3 }, odds: { junk: 100 } },
+        // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
+        materials_advanced: { name: 'Advanced Materials Pack', price: null, wild: true, holds: { material: 3 }, odds: { junk: 60, uncommon: 28, rare: 9, epic: 3 } },
     },
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -287,11 +292,21 @@ export const T = {
     },
     // Travelling merchants (js/game/merchant.js): time is cut into windows of `everyMs`; in `chance` of
     // them (decided by the window's number, the same for everybody: no database) a merchant comes, at a
-    // random moment of its first `arriveMs`, to a random open spot (js/data/merchant-spots.js) of one of
-    // `scenes` (by weight), and stays `stayMs`. Which merchant: by `weight`. It brings `offers` of its
-    // `pool`, picked at random. An offer: `give` (coins, and/or [tier, n] fish or found materials of a
-    // tier: 'junk' is the Common tier) for `get` (a pack, a thing to use (`item`), a card, coins, or `mat`:
-    // a found material of that tier at random), at most `limit` times a visit for each player.
+    // random moment of its first `arriveMs`, to the merchant spot (js/data/merchant-spots.js) of one of
+    // `scenes` (by weight), and stays `stayMs`. Which merchant: by `weight`. It brings each player `offers`
+    // of its trades, picked for that player.
+    // Its trades are not a list: they are made from what the game has (merchant.js poolOf), so a new pack,
+    // fish, bait, boost or tier of materials brings its own trades. The rules, by merchant:
+    //   peddler     every pack for coins: one sold in the shop at `pct`% of its price, a mutated one at
+    //               `mutatedTimes` its plain pack's price, the others at `coins`; `swap` of a pack for one
+    //               of its next tier (T.packs `up`); a mystery pack (any pack, the cheaper ones likelier)
+    //   fishmonger  fish of a rarity for a pack (`packs`) or a thing to use (`items`); small fish for
+    //               `coinTimes` their price; a rare fish for some of a bait; fish for each treat (Hot Cocoa)
+    //   collector   found materials traded up a tier (`up`: how many of each), for packs, for coins
+    //   curio       each boost, the Forge Charm and some packs for coins and a found material
+    // Gives: `coins`, `fish`/`mat` ([tier, n]: fish or found materials of that tier), `packs` ([pack, n]).
+    // Gets: `pack`, `item`, `card`, `coins`, `mat` (a found material of that tier at random), `bait`
+    // ([bait, n]), `mystery` (a pack at random). Each trade at most `limit` times a visit for each player.
     merchants: {
         everyMs: 60 * 60 * 1000,
         chance: 0.6,
@@ -300,47 +315,33 @@ export const T = {
         graceMs: 60 * 1000,              // a trade asked for just after it left still goes through
         scenes: { plaza: 3, forest: 4, lake: 3 },        // (not the Outpost: no room there for a cart)
         kinds: {
-            peddler: {
-                name: 'Pack Peddler', weight: 35, offers: 3, pool: [
-                    { give: { coins: 160 }, get: { pack: 'beginner' }, limit: 3 },
-                    { give: { coins: 320 }, get: { pack: 'advanced' }, limit: 2 },
-                    { give: { coins: 150 }, get: { pack: 'materials' }, limit: 3 },
-                    { give: { coins: 900 }, get: { pack: 'mutated' }, limit: 1 },
-                    { give: { coins: 1500 }, get: { pack: 'mutated_beginner' }, limit: 1 },
-                    { give: { coins: 3000 }, get: { pack: 'mutated_advanced' }, limit: 1 },
-                ],
-            },
-            fishmonger: {
-                name: 'Fishmonger', weight: 25, offers: 3, pool: [
-                    { give: { fish: ['common', 5] }, get: { pack: 'beginner' }, limit: 2 },
-                    { give: { fish: ['basic', 5] }, get: { item: 'luck' }, limit: 1 },
-                    { give: { fish: ['uncommon', 3] }, get: { pack: 'advanced' }, limit: 1 },
-                    { give: { fish: ['rare', 2] }, get: { pack: 'mutated' }, limit: 1 },
-                    { give: { fish: ['superior', 1] }, get: { pack: 'mutated_beginner' }, limit: 1 },
-                    { give: { fish: ['epic', 1] }, get: { pack: 'mutated_advanced' }, limit: 1 },
-                ],
-            },
-            collector: {
-                name: 'Collector', weight: 28, offers: 3, pool: [
-                    { give: { mat: ['junk', 5] }, get: { mat: 'uncommon' }, limit: 3 },
-                    { give: { mat: ['uncommon', 4] }, get: { mat: 'rare' }, limit: 2 },
-                    { give: { mat: ['rare', 3] }, get: { mat: 'epic' }, limit: 1 },
-                    { give: { mat: ['junk', 6] }, get: { pack: 'materials' }, limit: 2 },
-                    { give: { mat: ['uncommon', 3] }, get: { pack: 'advanced' }, limit: 1 },
-                    { give: { mat: ['rare', 2] }, get: { coins: 1000 }, limit: 1 },
-                ],
-            },
-            // the rarest: things found nowhere else for coins, for coins and something found
-            curio: {
-                name: 'Curio Dealer', weight: 12, offers: 3, pool: [
-                    { give: { coins: 400, mat: ['uncommon', 2] }, get: { item: 'fury' }, limit: 1 },
-                    { give: { coins: 400, mat: ['uncommon', 2] }, get: { item: 'study' }, limit: 1 },
-                    { give: { coins: 400, mat: ['uncommon', 2] }, get: { item: 'luck' }, limit: 1 },
-                    { give: { coins: 300, fish: ['uncommon', 2] }, get: { item: 'cocoa' }, limit: 2 },
-                    { give: { coins: 800, mat: ['rare', 1] }, get: { card: 'forge_charm' }, limit: 1 },
-                    { give: { coins: 2000, mat: ['epic', 1] }, get: { pack: 'mutated_advanced' }, limit: 1 },
-                ],
-            },
+            peddler: { name: 'Pack Peddler', weight: 35, offers: 4 },
+            fishmonger: { name: 'Fishmonger', weight: 25, offers: 4 },
+            collector: { name: 'Collector', weight: 28, offers: 4 },
+            curio: { name: 'Curio Dealer', weight: 12, offers: 3 },          // the rarest
+        },
+        peddler: {
+            pct: 80, limit: 3, mutatedTimes: 6, mutatedLimit: 1, coins: { materials: 150, materials_advanced: 600 },
+            swap: 3, swapLimit: 2,
+            mystery: { coins: 300, limit: 1 },          // each pack as likely as 10,000 ÷ its coins here
+        },
+        fishmonger: {
+            packs: { common: [5, 'beginner'], uncommon: [3, 'advanced'], rare: [2, 'mutated'], superior: [1, 'mutated_beginner'], epic: [1, 'mutated_advanced'] },
+            items: { basic: [5, 'luck'] },
+            coins: { common: 10, basic: 10 }, coinTimes: 3,                 // (10 Common fish: 3x what the fishing shop pays)
+            bait: { fish: ['rare', 1], n: 10 },                              // every bait that mastery opens
+            treat: { fish: ['uncommon', 3] },
+            limit: 2,
+        },
+        collector: {
+            up: { junk: 5, uncommon: 4, rare: 3 }, upLimit: 3,
+            packs: { materials: ['junk', 6], materials_advanced: ['uncommon', 3], advanced: ['uncommon', 3] }, packLimit: 2,
+            coins: { rare: [2, 1000], epic: [1, 2500] },
+        },
+        curio: {
+            boost: { coins: 400, mat: ['uncommon', 2] },
+            charm: { coins: 800, mat: ['rare', 1] },
+            packs: { mutated_advanced: { coins: 2000, mat: ['epic', 1] }, materials_advanced: { coins: 300, mat: ['rare', 1] } },
         },
     },
     // The advent calendar, open while the season is winter: each of the first `days` days of `month` has

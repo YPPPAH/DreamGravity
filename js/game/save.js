@@ -54,7 +54,7 @@ export function newSave(seed, now) {
         daily: { date: null, done: false },
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
         forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
-        merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { offer (its place in the pool): n } }
+        merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
@@ -286,10 +286,10 @@ export function validate(save) {
         .map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
     if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
     if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
-    // the merchant's visit last traded with: its window's number, and how often each offer (by its place in the pool) was taken
+    // the merchant's visit last traded with: its window's number, and how often each trade (by its id) was taken
     const mer = isObj(save.merchant) ? save.merchant : null;
     save.merchant = mer && Number.isInteger(mer.visit) && mer.visit >= 0 ? {
-        visit: mer.visit, bought: Object.fromEntries(Object.entries(isObj(mer.bought) ? mer.bought : {}).filter(([i, n]) => /^\d{1,2}$/.test(i) && count(n))),
+        visit: mer.visit, bought: Object.fromEntries(Object.entries(isObj(mer.bought) ? mer.bought : {}).filter(([id, n]) => /^[a-z_]{1,12}(:[a-z_]{1,24})?$/.test(id) && count(n)).slice(0, 20)),
     } : null;
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // fishing: whole numbers from 0; a cast waiting to be reeled is dropped unless it is whole

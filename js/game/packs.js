@@ -41,7 +41,8 @@ function rollDesign(rng, pool, odds) {
  * Last, in a few packs, the extra card: it comes on top of what the pack holds.
  */
 function rollDesigns(pack, rng) {
-    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && !CARDS[id].wild && (!element || CARDS[id].element === element));
+    // (what is found in the world only, `wild`, is in a pack only when the pack says so: the Advanced Materials Pack)
+    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && (!element || CARDS[id].element === element));
     const elements = rng.shuffle(T.elements);
     const out = [];
     for (const kind of KINDS) {

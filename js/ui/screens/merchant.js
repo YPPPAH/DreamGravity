@@ -27,6 +27,8 @@ function gotName(get) {
     if (get.card) return CARDS[get.card].name;
     if (get.coins) return `${num(get.coins)} coins`;
     if (get.mat) return `A random ${tierName(get.mat)} material`;
+    if (get.bait) return `${get.bait[1]} ${T.fishing.bait[get.bait[0]].name}`;
+    if (get.mystery) return 'A mystery pack';
     return '';
 }
 
@@ -39,6 +41,8 @@ function gotPic(get) {
         return gearEl({ id: get.item, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def) });
     }
     if (get.coins) return h('span', { class: 'merchant-big' }, icon('coin', 'Coins'));
+    if (get.bait) return h('span', { class: 'merchant-big' }, icon(`bait-${get.bait[0]}`, T.fishing.bait[get.bait[0]].name));
+    if (get.mystery) return h('span', { class: 'merchant-big merchant-mystery merchant-mystery--pack' }, icon('pack', ''), h('b', null, '?'));
     return h('span', { class: `merchant-big merchant-mystery merchant-mystery--${get.mat}` }, '?');
 }
 
@@ -46,6 +50,11 @@ function gotPic(get) {
 function gives(save, give) {
     const out = [];
     if (give.coins) out.push([icon('coin', 'Coins'), `${num(give.coins)}`, save.coins >= give.coins, `${num(save.coins)} held`]);
+    if (give.packs) {
+        const [id, n] = give.packs;
+        const held = save.packs[id] || 0;
+        out.push([icon('pack', 'Packs'), `${n} ${T.packs[id].name}s`, held >= n, `${num(held)} held`]);
+    }
     if (give.fish) {
         const [tier, n] = give.fish;
         const held = heldOf(save, 'fish', tier);
@@ -65,11 +74,13 @@ export function merchantScreen(ui) {
     if (!v || v.scene !== ui.scene) return { el: h('section', { class: 'screen merchant' }, h('p', { class: 'plain' }, 'The merchant has moved on. Another will come.')) };
 
     async function trade(offer) {
-        const r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.i });
+        const r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.id });
         if (!r) return;
         const get = offer.get;
         const card = r.cards?.length ? CARDS[ui.store.save.cards[r.cards[0].uid]?.id] : null;
         ui.toast(card ? `${card.name}! It is in your collection.` : get.coins ? `+${num(get.coins)} coins.`
+            : get.mystery ? `It was a ${T.packs[r.pack].name}! It is in the chest.`
+            : get.bait ? `${gotName(get)}: in your tackle at the Lake.`
             : get.item ? `${gotName(get)}: use it from the chest, under Items.` : `${gotName(get)}: it is in the chest.`);
     }
 
@@ -77,11 +88,11 @@ export function merchantScreen(ui) {
         const left = tradesLeft(s, v, offer);
         const parts = gives(s, offer.give);
         const short = parts.some(([, , ok]) => !ok);
-        const swap = !!(offer.give.fish || offer.give.mat);
+        const swap = !!(offer.give.fish || offer.give.mat || offer.give.packs);
         const btn = left <= 0 ? button('Sold out', () => {}, { cls: 'offer-buy', disabled: true })
             : button([h('span', null, swap ? 'Trade' : 'Buy'), h('small', { class: 'event-left' }, `${left} left`)], () => trade(offer),
                 { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? 'You do not have enough' : `${swap ? 'Trade for' : 'Buy'}: ${gotName(offer.get)}` });
-        return h('div', { class: `offer event-offer merchant-offer ${left <= 0 ? 'is-gone' : ''}`.trim(), data: { offer: offer.i } },
+        return h('div', { class: `offer event-offer merchant-offer ${left <= 0 ? 'is-gone' : ''}`.trim(), data: { offer: offer.id } },
             left <= 0 ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : null,
             h('div', { class: 'event-pic' }, gotPic(offer.get)),
             h('h3', { class: 'head head--small offer-name' }, gotName(offer.get)),

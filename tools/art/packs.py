@@ -129,7 +129,7 @@ MUTATED = '#ffd24a'
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials']
+IN_GAME = ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials', 'materials_advanced']
 
 
 def build():
@@ -142,6 +142,8 @@ def build():
         'mutated_beginner': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', MUTATED, _emblem_mutation),
         'mutated_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', MUTATED, _emblem_mutation),
         'materials': lambda: pack('#8a6a44', '#4f3a22', '#c49c68', PLAIN, _emblem_elements),
+        # (the Advanced Pack's red: red is the advanced tier's colour)
+        'materials_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', PLAIN, _emblem_elements),
         'fire': lambda: pack('#c8382a', '#7a1c1c', '#f0704a', PLAIN, _emblem_flame),
         'water': lambda: pack('#2f6fc8', '#1b3f86', '#6fb0ff', PLAIN, _emblem_drop),
         'earth': lambda: pack('#3f8a3a', '#1f5a2a', '#7fc85a', PLAIN, _emblem_leaf),

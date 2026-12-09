@@ -540,6 +540,9 @@ button.unit { cursor: default; }
 .merchant-mystery--uncommon { color: #7dd06a; }
 .merchant-mystery--rare { color: #6fb0ff; }
 .merchant-mystery--epic { color: #e0a8ff; }
+.merchant-mystery--pack { position: relative; color: #ffd24a; }
+.merchant-mystery--pack .ico { height: 72px; opacity: .55; }
+.merchant-mystery--pack b { position: absolute; font: inherit; }
 .merchant-gives { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; }
 .merchant-gives li { display: flex; align-items: center; gap: 6px; font: 700 13px/1.2 var(--read); }
 .merchant-gives li .ico { height: 18px; width: auto; flex: none; }

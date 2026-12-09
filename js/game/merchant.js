@@ -7,8 +7,12 @@
 // A map has one spot a merchant stands at (js/data/merchant-spots.js). What the merchant offers is each
 // player's own: picked by the visit and the player's save seed, so everybody gets other trades. Nothing is
 // kept in a database; a player's save only keeps what they took of the visit they last traded with
-// (save.merchant: { visit, bought: { offer: n } }).
-import { T } from '../data/tuning.js';
+// (save.merchant: { visit, bought: { offer id: n } }).
+//
+// A merchant's trades are made from what the game has (poolOf, by the rules in T.merchants): every pack,
+// fish rarity, bait, boost and tier of found materials brings its own, so new ones come in by themselves.
+// A trade has an id that says what it is ('buy:advanced', 'swap:starter', 'up:rare', ...).
+import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { MERCHANT_SPOTS } from '../data/merchant-spots.js';
 import { hashSeed, makeRng } from './rng.js';
@@ -21,6 +25,74 @@ export const MERCHANT_KINDS = Object.keys(T.merchants.kinds);
 /** The found materials (shaken out or fished up) of a tier: what `mat` gives and takes. */
 export const MATS_OF = Object.fromEntries(['junk', 'uncommon', 'rare', 'epic'].map((tier) => [tier,
     CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].source && CARDS[id].rarity === tier)]));
+
+/** Coins rounded to tens. */
+const tens = (n) => Math.max(10, Math.round(n / 10) * 10);
+
+/** What a pack costs at the Pack Peddler, or null when it sells none of it. */
+export function packCoins(id) {
+    const c = M().peddler;
+    const p = T.packs[id];
+    if (!p) return null;
+    if (p.price != null) return tens(p.price * c.pct / 100);
+    if (p.mutation && T.packs[p.of]?.price != null) return tens(T.packs[p.of].price * c.mutatedTimes);
+    return c.coins[id] ?? null;
+}
+
+/** The trades a merchant can make, made from what the game has: [{ id, give, get, limit }]. */
+const POOLS = {};
+export function poolOf(kind) {
+    if (POOLS[kind]) return POOLS[kind];
+    const m = M();
+    const out = [];
+    const add = (id, give, get, limit) => out.push({ id, give, get, limit });
+    if (kind === 'peddler') {
+        const c = m.peddler;
+        for (const [id, p] of Object.entries(T.packs)) {
+            const coins = packCoins(id);
+            if (coins != null) add(`buy:${id}`, { coins }, { pack: id }, p.mutation ? c.mutatedLimit : c.limit);
+            if (p.up && T.packs[p.up]) add(`swap:${id}`, { packs: [id, c.swap] }, { pack: p.up }, c.swapLimit);
+        }
+        add('mystery', { coins: c.mystery.coins }, { mystery: true }, c.mystery.limit);
+    } else if (kind === 'fishmonger') {
+        const c = m.fishmonger;
+        const fish = CARD_IDS.filter((id) => CARDS[id].kind === 'fish');
+        const rarities = Object.keys(RARITY).filter((r) => fish.some((id) => CARDS[id].rarity === r));
+        for (const r of rarities) {
+            const [n, pack] = c.packs[r] || [];
+            if (pack && T.packs[pack]) add(`fish:${r}`, { fish: [r, n] }, { pack }, c.limit);
+            const [k, item] = c.items[r] || [];
+            if (item && T.items[item]) add(`fishitem:${r}`, { fish: [r, k] }, { item }, c.limit);
+            if (c.coins[r]) {
+                const cheapest = Math.min(...fish.filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price));
+                add(`fishcoins:${r}`, { fish: [r, c.coins[r]] }, { coins: tens(cheapest * c.coins[r] * c.coinTimes) }, c.limit);
+            }
+        }
+        for (const [id, b] of Object.entries(T.fishing.bait)) if (b.mastery) add(`bait:${id}`, { fish: c.bait.fish }, { bait: [id, c.bait.n] }, c.limit);
+        for (const [id, def] of Object.entries(T.items)) if (def.farmWins) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
+    } else if (kind === 'collector') {
+        const c = m.collector;
+        const tiers = Object.keys(MATS_OF).filter((t) => MATS_OF[t].length);
+        tiers.forEach((t, i) => { if (c.up[t] && tiers[i + 1]) add(`up:${t}`, { mat: [t, c.up[t]] }, { mat: tiers[i + 1] }, c.upLimit); });
+        for (const [pack, [t, n]] of Object.entries(c.packs)) if (T.packs[pack]) add(`matpack:${pack}`, { mat: [t, n] }, { pack }, c.packLimit);
+        for (const [t, [n, coins]] of Object.entries(c.coins)) add(`matcoins:${t}`, { mat: [t, n] }, { coins }, 1);
+    } else if (kind === 'curio') {
+        const c = m.curio;
+        for (const [id, def] of Object.entries(T.items)) if (def.ms && !def.relic) add(`boost:${id}`, { ...c.boost }, { item: id }, 1);
+        if (CARDS.forge_charm) add('charm', { ...c.charm }, { card: 'forge_charm' }, 1);
+        for (const [pack, give] of Object.entries(c.packs)) if (T.packs[pack]) add(`curio:${pack}`, { ...give }, { pack }, 1);
+    }
+    return (POOLS[kind] = out);
+}
+
+/** A trade of a merchant by its id, or null. */
+export const tradeOf = (kind, id) => poolOf(kind).find((o) => o.id === id) || null;
+
+/** The pack a mystery pack turns out to be, for this save's `no`-th trade: any pack, each as likely as 10,000 ÷ its coins. */
+export function mysteryPack(seed, no) {
+    const w = Object.fromEntries(Object.keys(T.packs).filter((id) => packCoins(id)).map((id) => [id, 10000 / packCoins(id)]));
+    return weighted(makeRng(hashSeed(seed, 'merchant-mystery', no)), w);
+}
 
 function weighted(rng, weights) {
     const list = Object.entries(weights);
@@ -47,18 +119,18 @@ export function visitOf(no) {
 }
 
 /**
- * What a visit's merchant offers the player whose save seed is `seed`: `offers` of its pool, picked by the
- * visit and the seed (another player gets others). An offer keeps its place in the pool as `i`.
+ * What a visit's merchant offers the player whose save seed is `seed`: `offers` of its trades, picked by
+ * the visit and the seed (another player gets others), in the order of its pool.
  */
 export function offersOf(visit, seed) {
-    const def = M().kinds[visit.kind];
+    const pool = poolOf(visit.kind);
     const rng = makeRng(hashSeed('merchant-offers', visit.id, seed >>> 0));
-    const order = def.pool.map((_, i) => i);
+    const order = pool.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) {                    // (shuffled: the first `offers` of it come)
         const j = rng.int(i + 1);
         [order[i], order[j]] = [order[j], order[i]];
     }
-    return order.slice(0, def.offers).sort((a, b) => a - b).map((i) => ({ ...def.pool[i], i }));
+    return order.slice(0, M().kinds[visit.kind].offers).sort((a, b) => a - b).map((i) => pool[i]);
 }
 
 /** The visit going on at `now` (or ending less than `grace` ms ago), or null. */
@@ -81,9 +153,9 @@ export function nextMerchant(now, windows = 48) {
     return null;
 }
 
-/** How many more times a save may take an offer (by its place `i` in the pool) of this visit. */
+/** How many more times a save may take an offer of this visit. */
 export function tradesLeft(save, visit, offer) {
-    const took = save.merchant?.visit === visit.id ? save.merchant.bought[offer.i] || 0 : 0;
+    const took = save.merchant?.visit === visit.id ? save.merchant.bought[offer.id] || 0 : 0;
     return Math.max(0, offer.limit - took);
 }
 
