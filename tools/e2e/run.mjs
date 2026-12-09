@@ -440,6 +440,10 @@ async function walk(name) {
             const said = await page.locator('.toast').allInnerTexts();
             const fin = said.filter((t) => /Finish the fight/.test(t));
             check(fin.length === 1 && /Finish the fight first\.\s*x2$/.test(fin[0]) && !said.some((t) => /yours/i.test(t)), `the same message twice should show once, with x2, and an ally tap nothing (${JSON.stringify(said)})`);
+            // nothing outside the ring can be walked to and used meanwhile (a sparkle, a gift, a creature)
+            await page.evaluate(() => { window.__reached = false; window.__dg.world.goTo([2, 2], () => { window.__reached = true; }); window.__dg.world.approach([2, 2], () => { window.__reached = true; }); });
+            await page.waitForTimeout(600);
+            check(await page.evaluate(() => window.__reached) === false && /x4$/.test((await page.locator('.toast').allInnerTexts()).find((t) => /Finish the fight/.test(t)) || ''), 'a thing outside the ring should be refused, not walked to and used');
         }
         let shotMid = attempt > 1;
         for (let i = 0; i < 900; i++) {

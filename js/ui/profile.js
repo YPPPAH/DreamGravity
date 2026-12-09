@@ -82,7 +82,7 @@ export function sheetView(p, where = null) {
         section('Numbers',
             h('div', { class: 'prof-stats' },
                 stat('dmg', num(p.s.fights), 'fights'), stat('pack', num(p.s.packs), 'packs opened'), stat('fish', num(p.s.fish), 'fish caught'),
-                stat('fxp', `LV ${num(p.s.mastery)}`, 'fishing'), stat('compass-arrow', num(p.s.trips), 'expeditions'), stat('charm', num(p.s.crafts), 'crafted')),
+                stat('fxp', `LV ${num(p.s.mastery)}`, 'fishing'), stat('compass-arrow', num(p.s.trips), 'expeditions'), stat('anvil', num(p.s.crafts), 'crafted')),
             best ? h('p', { class: 'prof-soft prof-best' }, 'Best catch: ', h('b', { style: { color: RARITY[best.rarity].colors.tag } }, best.name)) : null),
         section('Squad',
             p.sq.some((slot) => slot[0]) ? h('div', { class: 'prof-squad' }, p.sq.map((slot) => h('div', { class: 'prof-slot' },

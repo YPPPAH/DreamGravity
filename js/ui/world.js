@@ -724,6 +724,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
     /** Walks the hero to a point (a gift), and calls `then` there; `look`: a point to face once there. */
     function goTo([x, y], then, look = null) {
+        // (a fight is on and this is outside its ring: nothing there can be reached, nor used, until it is over)
+        if (!inRing(x, y)) { onFenced(null); return; }
         const spot = nearestOpen(walk, x, y + 1);
         if (spot) walkTo(spot, () => { hero.run = false; if (look) face(hero, look[0] - hero.x, look[1] - hero.y); draw(hero); then?.(); });
     }
@@ -895,6 +897,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     /** Walks the hero up to `away` art pixels beside a point (a creature), then calls `then`, facing it. */
     function approach([x, y], then, away = 40) {
+        if (!inRing(x, y)) { onFenced(null); return; }            // (as goTo: outside a fight's ring)
         const side = hero.x <= x ? -1 : 1;
         const spot = nearestOpen(walk, x + side * away, y + 1) || nearestOpen(walk, x - side * away, y + 1) || nearestOpen(walk, x, y + 14);
         if (!spot) return;
