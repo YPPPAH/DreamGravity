@@ -45,7 +45,8 @@ function rollDesign(rng, pool, odds) {
  */
 function rollDesigns(pack, rng) {
     // (what is found in the world only, `wild`, is in a pack only when the pack says so: the Advanced Materials Pack)
-    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && (!element || CARDS[id].element === element));
+    // (nor the fish run's creatures, `run`: only it gives them)
+    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && !CARDS[id].run && (!element || CARDS[id].element === element));
     const elements = rng.shuffle(T.elements);
     const out = [];
     for (const kind of KINDS) {
@@ -54,7 +55,7 @@ function rollDesigns(pack, rng) {
         }
     }
     if (pack.extra && rng.next() * 100 < pack.extra.pct) {
-        const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity && !CARDS[id].wild);
+        const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity && !CARDS[id].wild && !CARDS[id].run);
         if (pool.length) out.push(rng.pick(pool));
     }
     return out;

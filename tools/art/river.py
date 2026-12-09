@@ -58,6 +58,8 @@ WOOD_PATH = ((340, 430), (380, 420), (430, 400), (480, 380), (530, 360), (580, 3
 WOOD_PATH2 = ((380, 420), (400, 480), (420, 560), (460, 620), (520, 660), (570, 700))
 WOOD_PATH3 = ((430, 400), (440, 330), (452, 250), (472, 170), (500, 110))
 CLEARINGS = ((530, 352, 34, 22), (568, 690, 38, 26), (500, 104, 30, 20), (424, 562, 26, 18))   # open ground in the woods (for what comes later)
+RUN_YS = (92, 318, 506, 612, 700, 772)  # where the fish run may be, down the river's middle (js/data/river-spots.js)
+DIGS = 8                                # how many places in the woods a Treasure Map may mark
 FLOW_STEP = 8                           # the current's lanes: a point every this many pixels down
 UNDER = {'map'}                         # a place that lies on the ground: walkers are drawn over it
 FRAMES = {'wheel': (4, 180), 'smoke': (6, 220)}            # the waterwheel turns
@@ -907,6 +909,29 @@ def compose(ground, front, places, props, hero, shade_):
     return out
 
 
+def dig_spots(rows, seen):
+    """Where a Treasure Map may mark the woods: DIGS open squares east of the river, spread far apart (the
+    first the farthest from the stepping stones, then each the farthest from those chosen), clear of the clearings."""
+    free = sorted((cx * CELL + CELL // 2, cy * CELL + CELL // 2) for cx, cy in seen if is_east(cx * CELL, cy * CELL))
+    free = [p for p in free if p[0] > FORD[1] + 30 and 60 < p[1] < H - 60
+            and all(((p[0] - x) / (w + 14)) ** 2 + ((p[1] - y) / (h + 14)) ** 2 > 1 for x, y, w, h in CLEARINGS)]
+    out = [max(free, key=lambda p: math.hypot(p[0] - FORD[1], p[1] - FORD_Y))]
+    while len(out) < DIGS:
+        out.append(max(free, key=lambda p: min(math.hypot(p[0] - q[0], p[1] - q[1]) for q in out)))
+    return out
+
+
+def write_spots(root, rows, seen):
+    """js/data/river-spots.js: the few spots the rules need (js/game/fishing.js, js/game/river.js), apart from the
+    big scene file: where the fish run may be, and the places a Treasure Map may mark."""
+    runs = [[round(mid_x(y)), y] for y in RUN_YS]
+    digs = [list(p) for p in dig_spots(rows, seen)]
+    with open(os.path.join(root, 'js', 'data', 'river-spots.js'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('// Written by tools/art/river.py: do not edit. The River\'s spots the rules use (art pixels): where the fish run\n'
+                '// may be (T.fishing.river.run), and where a Treasure Map may mark the woods for digging.\n'
+                f'export const RIVER_SPOTS = {{ "runs": {_flat(runs)}, "digs": {_flat(digs)} }};\n')
+
+
 def build(root, sheets):
     """Draws everything, writes js/data/river.js, and returns one line saying what was made."""
     out_dir = os.path.join(root, 'assets', 'river')
@@ -961,6 +986,7 @@ def build(root, sheets):
     lines.append('    "seasons": {\n' + ',\n'.join(parts) + '\n    }')
     with open(os.path.join(root, 'js', 'data', 'river.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const RIVER = {\n' + ',\n'.join(lines) + '\n};\n')
+    write_spots(root, rows, seen)
     return f'river {W}x{H}: {len(seasons["normal"]["places"])} places, {len(seasons["normal"]["props"])} props, {len(seen)} open squares, {len(bank)} bank squares'
 
 

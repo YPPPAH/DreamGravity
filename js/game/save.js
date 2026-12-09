@@ -6,6 +6,7 @@ import { earlierXp } from './player.js';
 import { adventPackBefore } from './advent.js';
 import { cleanName, isLook } from './profile.js';
 import { FISH_IDS } from './fishing.js';
+import { newRiver, cleanRiver } from './river.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
@@ -22,7 +23,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
  * Fishing as it starts: { xp (mastery), casts, pending: { no, at, catch } or null, lastCast, lastAuto (ms),
  * rod (the best owned), bait: { id: how many }, use (the bait chosen, or null) }.
  */
-const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null });
+const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
 export const HOLDING = ['boardWon', 'eventEnd'];
@@ -64,6 +65,7 @@ export function newSave(seed, now) {
         letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
         seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
         fishing: newFishing(),           // the Lake: mastery XP, casts so far, the cast waiting to be reeled, when the rod last fished
+        river: newRiver(),               // the River's own things (js/game/river.js): otters, rod parts, the map, the hut, the dam
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
@@ -308,13 +310,16 @@ export function validate(save) {
         const f = isObj(save.fishing) ? save.fishing : {};
         const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
         const p = f.pending;
-        const okCatch = (c) => isObj(c) && typeof c.rarity === 'string' && (c.kind === 'card' ? !!CARDS[c.id] : c.kind === 'pack' && !!T.packs[c.pack]);
+        const okCatch = (c) => isObj(c) && typeof c.rarity === 'string' && (c.kind === 'card' ? !!CARDS[c.id] : c.kind === 'pack' ? !!T.packs[c.pack]
+            : c.kind === 'part' ? !!T.fishing.river.parts[c.part] : c.kind === 'roe' ? Number.isInteger(c.n) && c.n > 0
+                : c.kind === 'otter' && !!T.fishing.river.otters[c.rarity]?.skins?.includes(c.skin));
         save.fishing = {
             xp: whole(f.xp), casts: whole(f.casts), lastCast: whole(f.lastCast), lastAuto: whole(f.lastAuto),
             pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
+            autoWater: f.autoWater === 'river' ? 'river' : 'lake',         // (where the rod fishes by itself: the Lake or the River)
             rod: T.fishing.rods[f.rod] ? f.rod : 'wooden',
             bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
-            sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => T.fishing.sets[r]))],
+            sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => typeof r === 'string' && T.fishing.sets[r.replace(/^river:/, '')]))],
             boardDay: typeof f.boardDay === 'string' ? f.boardDay.slice(0, 10) : '',      // (the day the leaderboard's prizes were last looked for)
             won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-60),     // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
             // the day's numbers for the leaderboard (js/game/fishing.js dayStats): of one day, whole, a known fish
@@ -327,6 +332,7 @@ export function validate(save) {
         };
         save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
     }
+    save.river = cleanRiver(save.river);
     // cards owed: known designs, whole numbers
     {
         const o = isObj(save.owed) ? save.owed : {};

@@ -41,16 +41,18 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
-    assert.equal(CARD_IDS.length, 182 + 67 + 6, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js)');
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish').length, 30, 'and the Lake\'s fish, five of each rarity');
+    assert.equal(CARD_IDS.length, 182 + 67 + 6 + 30 + 10 + 3, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds and 3 run creatures');
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && !CARDS[id].water).length, 30, 'and the Lake\'s fish, five of each rarity');
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && CARDS[id].water === 'river').length, 30, 'and the River\'s, as many');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water').length, 3, 'and its treasures');
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 88);
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 88 + 3, 'and the fish run\'s three');
+    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].run), ['giant_otter', 'pink_river_dolphin', 'giant_salamander'], 'the fish run\'s creatures: water, Superior');
     // a few cards are of every element: what the Forge makes of the four materials, and of the event's Candy Canes
     assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element) && !CARDS[id].wild).map((id) => [id, CARDS[id].element, CARDS[id].kind]),
         [['elemental_totem', 'any', 'equipment'], ['forge_charm', 'any', 'material'], ['candy_cane', 'any', 'material'], ['peppermint_blade', 'any', 'equipment'], ['yule_blessing', 'any', 'blessing']]);
     assert.deepEqual(T.recipes.totem, { makes: 'elemental_totem', needs: Object.fromEntries(CARD_IDS.filter((id) => CARDS[id].rarity === 'junk' && !CARDS[id].wild).map((id) => [id, 1])) }, 'it takes one of each pack material');
     for (const el of T.elements) {
-        const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el && c.rarity !== 'event' && c.kind !== 'fish' && c.kind !== 'treasure' && !c.wild);
+        const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el && c.rarity !== 'event' && c.kind !== 'fish' && c.kind !== 'treasure' && !c.wild && !c.run);
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
         // (the Advanced Pack's creatures came as drafts and two were dropped: earth has a Superior less, air a Rare less)
         assert.deepEqual(['common', 'basic', 'uncommon', 'rare', 'superior'].map((r) => count('creature', r)),
@@ -377,8 +379,9 @@ test('packs: three for sale and three that are won, their size, serial numbers a
         }
         serials = r.serials;
     }
-    const creatures = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity !== 'event');
+    const creatures = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity !== 'event' && !CARDS[id].run);
     assert.ok(creatures.every((id) => seen[id] > 0), 'every creature can drop');
+    assert.ok(CARD_IDS.filter((id) => CARDS[id].run).every((id) => !seen[id]), 'the fish run\'s creatures never do');
     assert.ok(!Object.keys(seen).some((id) => CARDS[id].rarity === 'event'), 'an event\'s cards come from no pack');
     assert.ok(Object.keys(seen).every((id) => ['creature', 'material'].includes(CARDS[id].kind)), 'packs hold creatures, and now and then a material');
     assert.throws(() => openPack('nope', { seed: 1, packNo: 0, serials: {}, now: 0 }));

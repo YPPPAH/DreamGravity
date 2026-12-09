@@ -47,6 +47,10 @@ const wild = (source, type, rarity) => (id, name) => {
 };
 // a fish from the Lake: no stats; `price` is what it sells for (coins)
 const fish = (id, name, rarity, price) => ({ id, kind: 'fish', name, element: 'water', rarity, price, ...ranged({}) });
+// a fish from the River (`water`): caught there only, never at the Lake
+const riverFish = (id, name, rarity, price) => ({ ...fish(id, name, rarity, price), water: 'river' });
+// a creature of the River's fish run (`run`): hooked there only, never from a pack, a Forest fight or the Lake
+const runCreature = (...args) => ({ ...creature(...args), run: true });
 // a treasure (one find in a million): fished up at the Lake (source 'water'), or shaken out of a rock, a tree
 // or a bush. No stats; `price` is what it is worth (coins)
 // `type`: what it is (T.materialTypes), its badge in the card's corner
@@ -445,6 +449,50 @@ const LIST = [
     treasure('tide_pearl', 'Tide Pearl', 1000000, 'water', 'gem'),
     treasure('drowned_idol', 'Drowned Idol', 1000000, 'water', 'magic'),
 
+    // ---------------------------------------------------------------- the River's fish (js/game/fishing.js): none live in the Lake
+    // five of each rarity, Common to Epic, priced like the Lake's of each rarity (fishing at either is worth the same)
+    riverFish('dace', 'Dace', 'common', 10),
+    riverFish('gudgeon', 'Gudgeon', 'common', 12),
+    riverFish('bleak', 'Bleak', 'common', 11),
+    riverFish('stone_loach', 'Stone Loach', 'common', 9),
+    riverFish('ruffe', 'Ruffe', 'common', 13),
+    riverFish('chub', 'Chub', 'basic', 22),
+    riverFish('grayling', 'Grayling', 'basic', 25),
+    riverFish('barbel', 'Barbel', 'basic', 28),
+    riverFish('brook_trout', 'Brook Trout', 'basic', 20),
+    riverFish('nase', 'Nase', 'basic', 24),
+    riverFish('brown_trout', 'Brown Trout', 'uncommon', 50),
+    riverFish('ide', 'Ide', 'uncommon', 55),
+    riverFish('burbot', 'Burbot', 'uncommon', 48),
+    riverFish('asp', 'Asp', 'uncommon', 60),
+    riverFish('walleye', 'Walleye', 'uncommon', 65),
+    riverFish('steelhead', 'Steelhead', 'rare', 140),
+    riverFish('huchen', 'Huchen', 'rare', 160),
+    riverFish('nile_perch', 'Nile Perch', 'rare', 150),
+    riverFish('peacock_bass', 'Peacock Bass', 'rare', 130),
+    riverFish('golden_dorado', 'Golden Dorado', 'rare', 175),
+    riverFish('wels_catfish', 'Wels Catfish', 'superior', 450),
+    riverFish('giant_snakehead', 'Giant Snakehead', 'superior', 480),
+    riverFish('mekong_catfish', 'Mekong Catfish', 'superior', 420),
+    riverFish('piraiba', 'Piraiba', 'superior', 500),
+    riverFish('river_stingray', 'River Stingray', 'superior', 550),
+    // Epic: fish of fantasy
+    riverFish('rapids_serpent', 'Rapids Serpent', 'epic', 1400),
+    riverFish('moonlit_salmon', 'Moonlit Salmon', 'epic', 1500),
+    riverFish('ember_trout', 'Ember Trout', 'epic', 1600),
+    riverFish('mossback_pike', 'Mossback Pike', 'epic', 1800),
+    riverFish('crystal_gar', 'Crystal Gar', 'epic', 2000),
+    // the fish run's own creatures: a cast into the run only (T.fishing.river.run)
+    runCreature('giant_otter', 'Giant Otter', 'water', 29, 104,
+        { name: 'Pack Hunt', cost: 3, target: 'none', ai: 'always', effects: [{ op: 'damage', to: 'randomEnemy', pct: 80, hits: 3 }] },
+        { name: 'River Wolf', mods: [{ mod: 'dealPct', pct: 30, when: 'targetBelowHalf' }] }, 'superior'),
+    runCreature('pink_river_dolphin', 'River Dolphin', 'water', 26, 110,
+        { name: 'Sonar Song', cost: 3, target: 'none', ai: 'allyHurt', effects: [{ op: 'heal', to: 'allAllies', pctMax: 18 }, { op: 'status', to: 'allAllies', id: 'boost', turns: 2, power: 25 }] },
+        { name: 'Playful', mods: [{ mod: 'evadeFirstHit', pct: 50 }] }, 'superior'),
+    runCreature('giant_salamander', 'Giant Salamander', 'water', 22, 140,
+        { name: 'Ambush Bite', cost: 4, target: 'enemy', ai: 'always', effects: [hit(210), { op: 'status', to: 'target', id: 'weaken', turns: 2, power: 40 }] },
+        { name: 'Regrow', mods: [{ mod: 'takePct', pct: -10 }], triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 6 }] }] }, 'superior'),
+
     // ---------------------------------------------------------------- foraged and fished materials (js/game/forage.js)
     // Shaken out of rocks, trees and bushes in the world, or fished up at the Lake: from there only. By source,
     // then tier (junk is the first tier, shown as Common: tierName in js/game/forage.js). Pebble, Feather and Driftwood (above) are of these pools too.
@@ -515,6 +563,17 @@ const LIST = [
     wild('water', 'animal', 'rare')('coral', 'Coral'),
     wild('water', 'stone', 'rare')('ammonite', 'Ammonite'),
     wild('water', 'magic', 'epic')('mermaid_scale', 'Mermaid Scale'),
+    // fished up at the River, in place of the Lake's water finds (source 'river')
+    wild('river', 'stone', 'junk')('smooth_pebble', 'Smooth Pebble'),
+    wild('river', 'wood', 'junk')('willow_twig', 'Willow Twig'),
+    wild('river', 'animal', 'junk')('caddis_case', 'Caddis Case'),
+    wild('river', 'plant', 'junk')('watercress', 'Watercress'),
+    wild('river', 'metal', 'uncommon')('gold_flake', 'Gold Flake'),
+    wild('river', 'animal', 'uncommon')('kingfisher_feather', 'Kingfisher Plume'),
+    wild('river', 'gem', 'uncommon')('river_agate', 'River Agate'),
+    wild('river', 'wood', 'rare')('bog_oak', 'Bog Oak'),
+    wild('river', 'animal', 'rare')('beaver_tooth', 'Beaver Tooth'),
+    wild('river', 'magic', 'epic')('naiad_tear', 'Naiad Tear'),
     // treasures shaken out of the world (one shake in a million, as at the Lake)
     treasure('meteorite_fragment', 'Meteorite Shard', 1000000, 'rock', 'stone'),
     treasure('ancient_coin', 'Ancient Coin', 1000000, 'rock', 'metal'),

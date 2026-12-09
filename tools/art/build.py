@@ -24,7 +24,8 @@ from px import Img, hx, sheet  # noqa: E402
 
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
-CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish', 'fish_epic', 'treasures', 'materials')
+CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish', 'fish_epic', 'treasures', 'materials',
+              'river_fish', 'river_fish_big', 'river_finds')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -100,6 +101,13 @@ ORDER = [
     'moonleaf', 'rare_petals', 'nectar', 'nightshade', 'ancient_seed', 'fairy_dust',
     'seaweed', 'reed', 'snail_shell', 'river_mud', 'sea_glass', 'fish_bone', 'river_clam', 'coral', 'ammonite', 'mermaid_scale',
     'meteorite_fragment', 'ancient_coin', 'golden_acorn', 'golden_apple', 'moonbloom', 'sunpetal',
+    # the River (river_fish.py, river_fish_big.py, river_finds.py): its fish by rarity, its finds, the fish run's creatures
+    'dace', 'gudgeon', 'bleak', 'stone_loach', 'ruffe', 'chub', 'grayling', 'barbel', 'brook_trout', 'nase',
+    'brown_trout', 'ide', 'burbot', 'asp', 'walleye', 'steelhead', 'huchen', 'nile_perch', 'peacock_bass', 'golden_dorado',
+    'wels_catfish', 'giant_snakehead', 'mekong_catfish', 'piraiba', 'river_stingray',
+    'rapids_serpent', 'moonlit_salmon', 'ember_trout', 'mossback_pike', 'crystal_gar',
+    'smooth_pebble', 'willow_twig', 'caddis_case', 'watercress', 'gold_flake', 'kingfisher_feather', 'river_agate',
+    'bog_oak', 'beaver_tooth', 'naiad_tear', 'giant_otter', 'pink_river_dolphin', 'giant_salamander',
 ]
 
 
@@ -371,8 +379,9 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish, fish_epic, treasures, materials
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials))]     # (fish do not spar in the ring)
+    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big))
+                 and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
 
     # ---- the world map the campfire opens

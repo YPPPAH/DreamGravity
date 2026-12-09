@@ -7,7 +7,7 @@ import { coinsOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
-import { rollCatch, fishOdds, poolOdds, needleOf, masteryInfo, masteryXpFor, trackBetween, FISH_IDS, WATER_MATERIAL, catchXp, packsAt, TREASURE_IDS, boardRanks, boardStats, dayStats, countToday, fishGrams, kgText } from '../js/game/fishing.js';
+import { rollCatch, fishOdds, poolOdds, needleOf, masteryInfo, masteryXpFor, trackBetween, FISH_IDS, fishOf, WATER_MATERIAL, catchXp, packsAt, TREASURE_IDS, boardRanks, boardStats, dayStats, countToday, fishGrams, kgText } from '../js/game/fishing.js';
 
 const NOW = 1_800_000_000_000;
 const at = (s, o, now) => applyOp(s, o, { now, dateKey: '2026-12-07' });
@@ -18,8 +18,16 @@ function angler(level = unlockLevel('lake')) {
 }
 
 test('fish: five of each rarity, of kind fish, water, with a price; sold for that price', () => {
-    assert.equal(FISH_IDS.length, 30);
-    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic']) assert.equal(FISH_IDS.filter((id) => CARDS[id].rarity === r).length, 5, r);
+    assert.equal(FISH_IDS.length, 60, 'the Lake\'s 30 and the River\'s 30');
+    for (const w of ['lake', 'river']) {
+        for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic']) assert.equal(fishOf(w).filter((id) => CARDS[id].rarity === r).length, 5, `${w} ${r}`);
+    }
+    assert.ok(fishOf('lake').every((id) => !fishOf('river').includes(id)), 'none of the Lake\'s fish are at the River');
+    // the same worth: each rarity's prices at the River are the Lake's
+    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic']) {
+        const prices = (w) => fishOf(w).filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price).sort((a, b) => a - b);
+        assert.deepEqual(prices('river'), prices('lake'), r);
+    }
     assert.ok(T.fishing.sets.epic && T.fishing.xp.epic > T.fishing.xp.superior && needleOf('epic').zonePct < needleOf('superior').zonePct, 'Epic: a set, more XP, a harder needle');
     for (const id of FISH_IDS) assert.deepEqual([CARDS[id].kind, CARDS[id].element, CARDS[id].price > 0], ['fish', 'water', true]);
     assert.equal(coinsOf({ id: 'arapaima', n: 1, q: {}, xp: 0 }), CARDS.arapaima.price);
@@ -147,10 +155,10 @@ test('a version 16 save: starts fishing from nothing; a broken fishing record is
     delete v16.fishing;
     const up = migrate(JSON.stringify(v16));
     assert.equal(up.v, SAVE_VERSION);
-    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null });
+    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null, autoWater: 'lake' });
     const odd = structuredClone(up);
     odd.fishing = { xp: -4, casts: 2.5, pending: { no: 1, at: 5, catch: { kind: 'card', id: 'nope', rarity: 'x' } }, lastCast: 'x' };
-    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, rod: 'wooden', bait: {}, sets: [], boardDay: '', won: [], today: null, use: null });
+    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, autoWater: 'lake', rod: 'wooden', bait: {}, sets: [], boardDay: '', won: [], today: null, use: null });
 });
 
 test('the fishing shop: rods by mastery and coins, bait used up by casts and making rare fish likelier', () => {
@@ -226,12 +234,12 @@ test('the Forge Charm is a card: caught as one, and an old save\'s charms come a
 
 test('every fish of a rarity caught: its reward, once, on the catch that makes it whole', async () => {
     const { applyOp } = await import('../js/game/ops.js');
-    const { FISH_IDS } = await import('../js/game/fishing.js');
+    const { fishOf } = await import('../js/game/fishing.js');
     const { CARDS } = await import('../js/data/cards.js');
     const now = 1_800_000_000_000;
     const ctx = { now, dateKey: '2027-01-10' };
     let s = newSave(9, now);
-    const common = FISH_IDS.filter((id) => CARDS[id].rarity === 'common');
+    const common = fishOf('lake').filter((id) => CARDS[id].rarity === 'common');
     for (const id of common.slice(1)) s.index[id] = { n: 1, first: now, best: 0 };
     const land = (save, id, n) => {
         const t = save.fishing.lastCast + T.fishing.castMs + 1000;
@@ -240,7 +248,7 @@ test('every fish of a rarity caught: its reward, once, on the catch that makes i
     };
     const coins = s.coins;
     const one = land(structuredClone(s), common[0], 501);
-    assert.deepEqual(one.result.set, { rarity: 'common', ...T.fishing.sets.common });
+    assert.deepEqual(one.result.set, { rarity: 'common', water: 'lake', ...T.fishing.sets.common });
     assert.deepEqual([one.save.fishing.sets, one.save.coins - coins, one.save.packs.beginner || 0], [['common'], T.fishing.sets.common.coins, (s.packs.beginner || 0) + 1]);
     const two = land(one.save, common[0], 502);
     assert.equal(two.result.set, undefined, 'given once');
@@ -248,6 +256,12 @@ test('every fish of a rarity caught: its reward, once, on the catch that makes i
     const s2 = structuredClone(s);
     delete s2.index[common[1]];
     assert.equal(land(s2, common[0], 503).result.set, undefined);
+    // the River's fish are a set of their own: kept as 'river:common', the Lake's not touched
+    const rc = fishOf('river').filter((id) => CARDS[id].rarity === 'common');
+    const s3 = structuredClone(s);
+    for (const id of rc.slice(1)) s3.index[id] = { n: 1, first: now, best: 0 };
+    const three = land(s3, rc[0], 504);
+    assert.deepEqual([three.result.set.water, three.save.fishing.sets], ['river', ['river:common']]);
 });
 
 test('the fishing leaderboard: confirmed players only, three tabs; the first of each gets a prize at the day\'s change, once', async () => {
