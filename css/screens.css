@@ -529,7 +529,7 @@ button.unit { cursor: default; }
 /* ---------------------------------------------------------------- the travelling merchant (js/ui/screens/merchant.js) */
 .placepanel[data-place="merchant"] { border-image: repeating-linear-gradient(90deg, #8f5d36 0 10px, #ffd24a 10px 12px) 6; border-width: 6px; border-style: solid; }
 .merchant-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-.merchant-face { flex: none; width: 117px; height: 78px; background: #2f5a2a; box-shadow: 0 0 0 3px #0d0f1f; display: flex; align-items: end; justify-content: center; }
+.merchant-face { flex: none; width: 117px; height: 78px; display: flex; align-items: end; justify-content: center; }
 .merchant-face .pix { width: 117px; height: 78px; image-rendering: pixelated; }
 .merchant-says { display: grid; gap: 4px; }
 .merchant-says b { font: 20px/1 var(--pixel); color: var(--gold); text-transform: uppercase; }
