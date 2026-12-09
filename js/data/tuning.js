@@ -285,6 +285,64 @@ export const T = {
         geode: { gem: 35, uncommon: 35, junk: 30 },
         gems: ['ruby', 'sapphire', 'emerald', 'amethyst'],
     },
+    // Travelling merchants (js/game/merchant.js): time is cut into windows of `everyMs`; in `chance` of
+    // them (decided by the window's number, the same for everybody: no database) a merchant comes, at a
+    // random moment of its first `arriveMs`, to a random open spot (js/data/merchant-spots.js) of one of
+    // `scenes` (by weight), and stays `stayMs`. Which merchant: by `weight`. It brings `offers` of its
+    // `pool`, picked at random. An offer: `give` (coins, and/or [tier, n] fish or found materials of a
+    // tier: 'junk' is the Common tier) for `get` (a pack, a thing to use (`item`), a card, coins, or `mat`:
+    // a found material of that tier at random), at most `limit` times a visit for each player.
+    merchants: {
+        everyMs: 60 * 60 * 1000,
+        chance: 0.6,
+        arriveMs: 40 * 60 * 1000,
+        stayMs: 20 * 60 * 1000,
+        graceMs: 60 * 1000,              // a trade asked for just after it left still goes through
+        scenes: { plaza: 3, forest: 4, lake: 3 },        // (not the Outpost: no room there for a cart)
+        kinds: {
+            peddler: {
+                name: 'Pack Peddler', weight: 35, offers: 3, pool: [
+                    { give: { coins: 160 }, get: { pack: 'beginner' }, limit: 3 },
+                    { give: { coins: 320 }, get: { pack: 'advanced' }, limit: 2 },
+                    { give: { coins: 150 }, get: { pack: 'materials' }, limit: 3 },
+                    { give: { coins: 900 }, get: { pack: 'mutated' }, limit: 1 },
+                    { give: { coins: 1500 }, get: { pack: 'mutated_beginner' }, limit: 1 },
+                    { give: { coins: 3000 }, get: { pack: 'mutated_advanced' }, limit: 1 },
+                ],
+            },
+            fishmonger: {
+                name: 'Fishmonger', weight: 25, offers: 3, pool: [
+                    { give: { fish: ['common', 5] }, get: { pack: 'beginner' }, limit: 2 },
+                    { give: { fish: ['basic', 5] }, get: { item: 'luck' }, limit: 1 },
+                    { give: { fish: ['uncommon', 3] }, get: { pack: 'advanced' }, limit: 1 },
+                    { give: { fish: ['rare', 2] }, get: { pack: 'mutated' }, limit: 1 },
+                    { give: { fish: ['superior', 1] }, get: { pack: 'mutated_beginner' }, limit: 1 },
+                    { give: { fish: ['epic', 1] }, get: { pack: 'mutated_advanced' }, limit: 1 },
+                ],
+            },
+            collector: {
+                name: 'Collector', weight: 28, offers: 3, pool: [
+                    { give: { mat: ['junk', 5] }, get: { mat: 'uncommon' }, limit: 3 },
+                    { give: { mat: ['uncommon', 4] }, get: { mat: 'rare' }, limit: 2 },
+                    { give: { mat: ['rare', 3] }, get: { mat: 'epic' }, limit: 1 },
+                    { give: { mat: ['junk', 6] }, get: { pack: 'materials' }, limit: 2 },
+                    { give: { mat: ['uncommon', 3] }, get: { pack: 'advanced' }, limit: 1 },
+                    { give: { mat: ['rare', 2] }, get: { coins: 1000 }, limit: 1 },
+                ],
+            },
+            // the rarest: things found nowhere else for coins, for coins and something found
+            curio: {
+                name: 'Curio Dealer', weight: 12, offers: 3, pool: [
+                    { give: { coins: 400, mat: ['uncommon', 2] }, get: { item: 'fury' }, limit: 1 },
+                    { give: { coins: 400, mat: ['uncommon', 2] }, get: { item: 'study' }, limit: 1 },
+                    { give: { coins: 400, mat: ['uncommon', 2] }, get: { item: 'luck' }, limit: 1 },
+                    { give: { coins: 300, fish: ['uncommon', 2] }, get: { item: 'cocoa' }, limit: 2 },
+                    { give: { coins: 800, mat: ['rare', 1] }, get: { card: 'forge_charm' }, limit: 1 },
+                    { give: { coins: 2000, mat: ['epic', 1] }, get: { pack: 'mutated_advanced' }, limit: 1 },
+                ],
+            },
+        },
+    },
     // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
     // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
     // in how many doors of a hundred each pack is. The calendar shows these chances.

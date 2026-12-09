@@ -207,6 +207,11 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .notice--treasure .notice-text > b { color: #ffe07a; }
 .notice--treasure .notice-text span b { font-family: var(--read); font-size: inherit; color: #fff; text-transform: none; text-shadow: none; }
 .notice--treasure .notice-find { color: #ffd24a; }
+/* a travelling merchant came: warm brown and gold */
+.notice--merchant { background: linear-gradient(180deg, #4a3014, #24180a); border-color: #e0a060; box-shadow: 0 0 0 2px #0d0f1f, 0 0 24px rgba(224, 160, 96, .5), 0 8px 0 rgba(0, 0, 0, .45); }
+.notice--merchant .notice-pic { width: 117px; background: #2f5a2a; box-shadow: 0 0 0 3px #0d0f1f, 0 0 0 5px #e0a060; animation: none; display: flex; align-items: end; }
+.notice--merchant .notice-text > b { color: #ffd76b; }
+@media (max-width: 520px) { .notice--merchant .notice-pic { width: 78px; height: 52px; } }
 @keyframes notice-in { from { transform: translateY(-140%); opacity: 0; } }
 @keyframes notice-out { to { transform: translateY(-140%); opacity: 0; } }
 @keyframes notice-pulse { 0%, 100% { box-shadow: 0 0 0 3px #0d0f1f, 0 0 0 5px #ff6a5a; } 50% { box-shadow: 0 0 0 3px #0d0f1f, 0 0 0 5px #ffd24a, 0 0 16px #ff6a5a; } }

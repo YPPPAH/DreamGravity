@@ -10,7 +10,7 @@ import { FISH_IDS } from './fishing.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -43,7 +43,7 @@ export function newSave(seed, now) {
         cards: {},                       // uid -> { id, n, q, xp, at }, see js/game/cards.js
         serials: {},                     // count (a design, or a design's variation) -> cards created so far
         index: {},                       // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
-        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0 },
+        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0, merchant: 0 },
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
@@ -54,6 +54,7 @@ export function newSave(seed, now) {
         daily: { date: null, done: false },
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
         forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
+        merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { offer (its place in the pool): n } }
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
@@ -144,6 +145,8 @@ const MIGRATIONS = {
     // 14 -> 15: the places opened. A save from before did not keep them: those the save shows were used
     // count as opened (the chest with cards in it, the cave with a stage won, ...); the rest get the sparkle.
     14: (s) => ({ ...s, v: 15, seen: usedPlaces(s) }),
+    // 18 -> 19: travelling merchants. A save from before traded with none.
+    18: (s) => ({ ...s, v: 19, merchant: null, counters: { ...s.counters, merchant: 0 } }),
     // 17 -> 18: rods and bait at the Lake; the Forge Charm is a card now (the ones held are owed as cards)
     17: (s) => {
         const { charm = 0, ...items } = s.items || {};
@@ -283,7 +286,12 @@ export function validate(save) {
         .map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
     if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
     if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
-    for (const key of ['shake', 'geode']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
+    // the merchant's visit last traded with: its window's number, and how often each offer (by its place in the pool) was taken
+    const mer = isObj(save.merchant) ? save.merchant : null;
+    save.merchant = mer && Number.isInteger(mer.visit) && mer.visit >= 0 ? {
+        visit: mer.visit, bought: Object.fromEntries(Object.entries(isObj(mer.bought) ? mer.bought : {}).filter(([i, n]) => /^\d{1,2}$/.test(i) && count(n))),
+    } : null;
+    for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // fishing: whole numbers from 0; a cast waiting to be reeled is dropped unless it is whole
     {
         const f = isObj(save.fishing) ? save.fishing : {};

@@ -25,6 +25,7 @@ import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createGifts } from './gifts.js';
 import { createForage } from './forage.js';
+import { createMerchants } from './merchants.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
@@ -308,6 +309,7 @@ function start(save, backend) {
             lakeLife.setHere(id === 'lake');
             gifts.setScene(id);
             forage.setScene(id);
+            merchants.setScene(id);
             world.setPlayers(lobby.players);
             lakeFish.setOthers(lobby.players);
             outpost();
@@ -379,6 +381,9 @@ function start(save, backend) {
     const gifts = createGifts({ ui, world: () => world, lobby });
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
     const forage = createForage({ ui, world: () => world, lobby });
+    // ---- the travelling merchant, when one is about (js/ui/merchants.js)
+    const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners });
+    ui.merchant = () => merchants.now;
     let petShown = null;
     function forestNow() {
         forest.update();
@@ -768,6 +773,7 @@ function start(save, backend) {
             stopped = true;
             clearInterval(timer);
             bossNote.stop();
+            merchants.stop();
             ui.autoFish.stop();
             clearTimeout(lobbyRetry);
             lobby.leave();
@@ -777,11 +783,12 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, forage, bossNote, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, forage, merchants, bossNote, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     gifts.setScene(sceneId);
     forage.setScene(sceneId);
+    merchants.start();
     if (goOn) {
         // (as travel() does for a place, but the world is already the one they were in)
         lobby.setRoom(sceneId, world.hero.x, world.hero.y);

@@ -18,6 +18,7 @@ import { farmScreen } from './screens/play.js';
 import { squadScreen } from './screens/squad.js';
 import { tripsScreen, timeLeft } from './screens/expeditions.js';
 import { settingsScreen } from './screens/settings.js';
+import { merchantScreen } from './screens/merchant.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
@@ -54,6 +55,7 @@ export const PLACES = {
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
     mail: { title: 'Mailbox', screen: mailScreen },
     settings: { title: 'Settings', screen: settingsScreen },
+    merchant: { title: 'Merchant', screen: merchantScreen },
 };
 
 const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };

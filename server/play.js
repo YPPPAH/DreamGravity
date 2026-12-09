@@ -74,8 +74,9 @@ const MOVES = {
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
     openGeode: ['uid'],
+    merchantTrade: ['visit', 'offer'],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode'];
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade'];
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day
 const MINT_MAX = 12;                 // numbers the database hands out in one call

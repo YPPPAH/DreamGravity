@@ -730,6 +730,25 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (spot) walkTo(spot, () => { hero.run = false; if (look) face(hero, look[0] - hero.x, look[1] - hero.y); draw(hero); then?.(); });
     }
 
+    // ------------------------------------------------------------ a travelling merchant (js/ui/merchants.js)
+    let merchant = null;                 // { key, el, x, y }
+    /**
+     * The merchant standing here, or nobody (null): { key, kind, x, y } (x, y: their feet, a spot anyone can
+     * walk to). Drawn as its picture (assets/merchant/<kind>.png, 39x26: the figure on the left, its feet at
+     * x + 8); a tap calls `onTap`.
+     */
+    function setMerchant(m, onTap) {
+        if (merchant && merchant.key === m?.key) return;
+        merchant?.el.remove();
+        merchant = null;
+        if (!m) return;
+        const el = thing('button', 'merchant', [m.x - 8, m.y - 25], [39, 26], m.y, { type: 'button', data: { merchant: m.kind }, 'aria-label': m.name, tabindex: '-1' });
+        el.append(pix(`assets/merchant/${m.kind}.png`, ''));
+        el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onTap?.(); });
+        things.append(el);
+        merchant = { key: m.key, el, x: m.x, y: m.y };
+    }
+
     // ------------------------------------------------------------ foraging: what sparkles, and shaking it
     const sparks = new Map();            // key -> { el (the button), prop }
     let onShake = () => {};
@@ -1139,6 +1158,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setCreatures,
         setWords,
         setGifts,
+        setMerchant,
+        get merchant() { return merchant && { key: merchant.key, x: merchant.x, y: merchant.y }; },
         setShakes,
         wiggle,
         goTo,

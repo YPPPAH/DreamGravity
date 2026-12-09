@@ -301,6 +301,10 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .prop.is-shaking { animation: shake-it .12s steps(1) 5, shake-glow 1.4s steps(1) infinite; }
 @keyframes shake-it { 0% { translate: var(--px) 0; } 50% { translate: calc(-1 * var(--px)) 0; } }
 .gift > img { display: block; width: 100%; height: 100%; }
+/* a travelling merchant (js/ui/merchants.js): a tap opens what they sell */
+.merchant { padding: 0; border: 0; background: none; cursor: pointer; }
+.merchant > img { display: block; width: 100%; height: 100%; }
+.merchant:hover > img, .merchant:focus-visible > img { filter: drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff); }
 .gift:hover > img, .gift:focus-visible > img { filter: drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff); }
 @keyframes gift-bob { 50% { transform: translateY(calc(-1 * var(--px))); } }
 .snowball, .splat { pointer-events: none; }

@@ -1,0 +1,81 @@
+// The travelling merchant on screen (js/game/merchant.js): where one is now comes from the clock alone,
+// so the page works it out itself, every few seconds. In the map it came to, it stands at its spot; a tap
+// walks the player up to it and opens what it sells (js/ui/screens/merchant.js). Wherever the player is,
+// a merchant that arrives is told once, as a banner: which merchant, on which map, how long it stays. Not
+// where on the map: finding it is the hunt.
+import { T } from '../data/tuning.js';
+import { merchantAt } from '../game/merchant.js';
+import { isOpen, unlockLevel } from '../game/player.js';
+import { h, button, pix } from './dom.js';
+import { now } from './platform.js';
+
+const CHECK_MS = 5 * 1000;
+const SHOW_MS = 12 * 1000;
+const TOLD_KEY = 'dreamgravity.merchants';            // the visits told on this device (their numbers)
+const SCENE_NAMES = { outpost: 'the Outpost', plaza: 'the Plaza', forest: 'the Forest', lake: 'the Lake' };
+const LOCK = { forest: 'forest', lake: 'lake' };
+
+const told = () => { try { return new Set(JSON.parse(localStorage.getItem(TOLD_KEY) || '[]')); } catch { return new Set(); } };
+const keepTold = (set) => { try { localStorage.setItem(TOLD_KEY, JSON.stringify([...set].slice(-20))); } catch { /* (told again next time) */ } };
+
+/**
+ * @param {object} o
+ * @param {object} o.ui          the page (store, go)
+ * @param {() => object} o.world the world on screen now (js/ui/world.js)
+ * @param {() => string} o.scene the place the player is in
+ * @param {(id: string) => void} o.travel  takes the player to another map
+ * @param {HTMLElement} o.el     where banners go
+ */
+export function createMerchants({ ui, world, scene, travel, el }) {
+    let timer = 0;
+    let stopped = false;
+
+    const minsLeft = (v) => Math.max(1, Math.ceil((v.end - now()) / 60000));
+    const reachable = (v) => !LOCK[v.scene] || isOpen(ui.store.save, LOCK[v.scene]);
+
+    function tell(v) {
+        el.querySelector('.notice--merchant')?.remove();
+        const gone = () => { note.classList.add('is-going'); setTimeout(() => note.remove(), 400); };
+        const here = scene() === v.scene;
+        const note = h('div', { class: 'notice notice--merchant', role: 'status', data: { merchant: v.kind } },
+            h('span', { class: 'notice-pic' }, pix(`assets/merchant/${v.kind}.png`, '')),
+            h('span', { class: 'notice-text' },
+                h('b', null, v.name),
+                h('span', null, here ? `is somewhere in ${SCENE_NAMES[v.scene]}. Find them!` : `was seen in ${SCENE_NAMES[v.scene]}.`),
+                h('span', { class: 'notice-time' }, reachable(v) ? `${minsLeft(v)} min left` : `${SCENE_NAMES[v.scene]} opens at level ${unlockLevel(LOCK[v.scene])}`)),
+            !here && reachable(v) ? button('Go', () => { gone(); travel(v.scene); }, { cls: 'btn--go btn--big notice-go' }) : null,
+            h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
+        el.append(note);
+        setTimeout(gone, SHOW_MS);
+    }
+
+    /** Walks up to the merchant, and opens what they sell. */
+    function tap() {
+        const v = merchantAt(now());
+        if (!v || v.scene !== scene()) { check(); return; }
+        world().goTo(v.at, () => ui.go('merchant'));
+    }
+
+    function check() {
+        clearTimeout(timer);
+        if (stopped) return;
+        const v = merchantAt(now());
+        const w = world();
+        w.setMerchant(v && v.scene === scene() ? { key: v.id, kind: v.kind, name: v.name, x: v.at[0], y: v.at[1] } : null, tap);
+        if (v) {
+            const seen = told();
+            if (!seen.has(v.id)) { seen.add(v.id); keepTold(seen); tell(v); }
+        }
+        timer = setTimeout(check, CHECK_MS);
+    }
+
+    return {
+        /** The player is in another map now. */
+        setScene() { check(); },
+        start() { stopped = false; check(); },
+        stop() { stopped = true; clearTimeout(timer); },
+        /** The visit going on now (for the screen), or null. */
+        get now() { return merchantAt(now(), T.merchants.graceMs); },
+        check,
+    };
+}
