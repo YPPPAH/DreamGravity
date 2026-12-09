@@ -268,6 +268,7 @@ function start(save, backend) {
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
+            else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
             else ui.go(id);
             guide?.visited(id);
         },

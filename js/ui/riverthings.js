@@ -9,7 +9,8 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { RIVER_SPOTS } from '../data/river-spots.js';
 import { runAt } from '../game/fishing.js';
-import { bottleNext, digSpotOf, workingOtter, basketOf } from '../game/river.js';
+import { bottleNext, digSpotOf, workingOtter, basketOf, damNext } from '../game/river.js';
+import { timeLeft } from './screens/expeditions.js';
 import { SCENES } from './scenes.js';
 import { h, pix, icon, num, button } from './dom.js';
 import { packImg, packName } from './screens/packs.js';
@@ -182,8 +183,32 @@ export function createRiverThings({ ui, store, world }) {
         if (here) lookTimer = setTimeout(look, LOOK_MS);
     }
 
+    // ---- the beaver dam: a tap helps the beavers (no menu): what they share, or how long they are busy
+    let damBusy = false;
+    async function dam() {
+        const p = SCENES.river.places.dam;
+        const over = [p.label[0], p.label[1] - 6];
+        const left = damNext(store.save) - now();
+        if (left > 0) { world().bubble(over, [h('span', null, `The beavers are busy: ${timeLeft(left)}`)], { ms: 2500 }); return; }
+        if (damBusy) return;
+        damBusy = true;
+        try {
+            const r = await ui.ask({ type: 'damTap' });
+            const c = r?.cards?.[0] && store.save.cards[r.cards[0].uid];
+            if (c) world().bubble(over, [h('span', null, 'The beavers share:'), h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'), ` ${CARDS[c.id].name}`)], { ms: 4000 });
+        } finally { damBusy = false; }
+    }
+
+    // the basket by the otters' house: empty, some in it, full
+    function drawBasket() {
+        const b = basketOf(store.save, now());
+        const p = SCENES.river.places.basket;
+        if (p) world().setSprite('basket', `basket-${b.full ? 2 : b.n ? 1 : 0}${p.sprite.endsWith('-winter') ? '-winter' : ''}`);
+    }
+
     function refresh() {
         if (!here) return;
+        drawBasket();
         drawRun();
         drawBottle();
         drawDig();
@@ -199,6 +224,7 @@ export function createRiverThings({ ui, store, world }) {
             if (here) { refresh(); look(); }
         },
         refresh,
+        dam,
         stop() { here = false; clear(); clearTimeout(lookTimer); },
     };
 }

@@ -7,6 +7,7 @@ import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { rollCatch, rodOf, fishOf, masteryLevel } from './fishing.js';
 import { rollWater } from './forage.js';
+import { playerXpForNext } from './player.js';
 import { RIVER_SPOTS } from '../data/river-spots.js';
 
 const R = () => T.fishing.river;
@@ -123,12 +124,14 @@ export function hutWant(seed, dateKey) {
     const second = rng.pick(of(b).filter((id) => id !== first));
     return [{ id: first, n: 2 }, { id: second, n: 1 }];
 }
-/** What helping the fisher on a day gives: coins (`times` the fish's price) and a River find. */
-export function hutReward(seed, dateKey) {
+/** What helping the fisher on a day gives: coins (`times` the fish's price), River finds, packs, mastery XP, player XP (at a player level). */
+export function hutReward(seed, dateKey, level = 1) {
+    const H = R().hut;
     const want = hutWant(seed, dateKey);
-    const coins = want.reduce((a, w) => a + CARDS[w.id].price * w.n, 0) * R().hut.times;
-    const find = rollWater(makeRng(hashSeed(seed, 'hut-find', dateKey)), 'river');
-    return { coins, find, xp: R().hut.xp };
+    const coins = want.reduce((a, w) => a + CARDS[w.id].price * w.n, 0) * H.times;
+    const rng = makeRng(hashSeed(seed, 'hut-find', dateKey));
+    const finds = Array.from({ length: H.finds }, () => rollWater(rng, 'river'));
+    return { coins, finds, packs: { ...H.packs }, xp: H.xp, player: Math.round(playerXpForNext(level) * H.playerPct / 100) };
 }
 
 // ------------------------------------------------------------------ the beaver dam

@@ -314,6 +314,17 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 if (walk.openAt(nx, ny)) { a.x = nx; a.y = ny; moved = true; }
                 else if (walk.openAt(nx, a.y)) { a.x = nx; moved = true; }
                 else if (walk.openAt(a.x, ny)) { a.y = ny; moved = true; }
+                else {
+                    // a jagged edge (a river's bank) catches both slides: turn a little either way, up to
+                    // almost square to the way pressed, and go along it rather than stop dead
+                    const d = SPEED * dt;
+                    const base = Math.atan2(dy, dx);
+                    for (const turn of [.4, -.4, .8, -.8, 1.2, -1.2, 1.5, -1.5]) {
+                        const tx = a.x + Math.cos(base + turn) * d;
+                        const ty = a.y + Math.sin(base + turn) * d;
+                        if (walk.openAt(tx, ty)) { a.x = tx; a.y = ty; moved = true; break; }
+                    }
+                }
                 keysMoved = keysMoved || moved;
             }
         } else if (a.path.length) {
@@ -1332,7 +1343,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         showMoment,
         say,
         get near() { return near; },
-        get hero() { return { x: hero.x, y: hero.y, moving: hero.moving, dir: hero.dir }; },
+        get hero() { return { x: hero.x, y: hero.y, moving: hero.moving, dir: hero.dir, steering: !!drag?.on }; },
         /** Turns the hero to look a way ('up', 'down', 'left', 'right'). */
         face(dir) { turn(hero, dir); draw(hero); },
         /** The other players as they are drawn: [{ key, name, look, x, y, moving, afk }] */

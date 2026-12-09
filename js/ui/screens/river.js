@@ -1,15 +1,17 @@
 // The River's menus (fishing itself is on the bank: js/ui/riverfish.js). The mill is the River's fishing
-// shop (js/ui/screens/fishing.js) with two tabs of its own: the workshop, where the fish run's four rod parts
-// become the Leaping Salmon Rod, and the otters: the fisher otters held, the one at work, its rod and its
-// basket. Then the old fisher's hut (the day's three fish), the campfire (dishes) and the beaver dam.
+// shop (js/ui/screens/fishing.js) with a tab of its own: the workshop, where the fish run's four rod parts
+// become the Leaping Salmon Rod. The otters' house (and its basket beside it): the fisher otters held, the one
+// at work, its rod and its basket. Then the old fisher's hut (the day's three fish) and the campfire (dishes).
+// (The beaver dam has no menu: a tap there helps the beavers: js/ui/riverthings.js.)
 // The rules: js/game/river.js.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { masteryLevel, ROD_IDS, rodOf } from '../../game/fishing.js';
-import { workingOtter, basketOf, hutWant, hutReward, damNext, cookState } from '../../game/river.js';
+import { masteryLevel, ROD_IDS, fishOf } from '../../game/fishing.js';
+import { playerLevel } from '../../game/player.js';
+import { workingOtter, basketOf, hutWant, hutReward, cookState } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
-import { h, button, icon, pix, num, duration } from '../dom.js';
+import { h, button, icon, pix, num } from '../dom.js';
 import { packImg, packName } from './packs.js';
 import { itemLines } from './event.js';
 
@@ -59,7 +61,7 @@ function otters(ui) {
     const nextRods = ROD_IDS.filter((id) => !T.fishing.rods[id].built && (!r.otterRod || ROD_IDS.indexOf(id) > ROD_IDS.indexOf(r.otterRod)));
     const work = (no) => { const x = ui.act({ type: 'otterWork', no }); if (x) ui.toast('Off it goes, fishing up and down the river.'); };
     return h('div', { class: 'river-otters' },
-        !r.otters.length ? h('p', { class: 'plain' }, 'No otters yet. About one cast in 500 into the fish run hooks a fisher otter. Give it a rod and it fishes the River for you, even while you are away, into a basket by the mill.') : null,
+        !r.otters.length ? h('p', { class: 'plain' }, 'No otters yet: 1 cast in 500 into the fish run hooks one. Give it a rod and it fishes for you, even while you are away.') : null,
         // the one at work: its basket
         o ? h('div', { class: 'otter-basket' },
             pix(`assets/river/basket-${b.full ? 2 : b.n ? 1 : 0}.png`, 'The basket', 'otter-basket-img'),
@@ -80,71 +82,69 @@ function otters(ui) {
                     { cls: 'btn--go', disabled: level < rod.mastery || s.coins < rod.price || b.n > 0, title: level < rod.mastery ? `Fishing mastery ${rod.mastery}` : '' });
             }))) : null,
         r.otters.length ? h('div', { class: 'otter-grid' }, r.otters.map((x) => otterCard(x, { rod: r.otterRod, working: o?.no === x.no, onWork: () => work(x.no) }))) : null,
-        h('p', { class: 'plain small' }, `You can have ${R().otters.slots} otter at work. Otters keep fishing while you are away, until the basket is full; they never catch treasures or the fish run's own things, and give no mastery XP.`));
+        h('p', { class: 'plain small' }, `${R().otters.slots} otter at work at a time. It fishes until its basket is full: no treasures, no mastery XP.`));
 }
 
-/** The mill's own tabs (js/ui/screens/fishing.js puts them by the shop's). */
-export const MILL_TABS = { workshop, otters };
+/** The mill's own tab (js/ui/screens/fishing.js puts it by the shop's). */
+export const MILL_TABS = { workshop };
 
-/** The basket by the mill: the otters' tab. */
-export function basketScreen(ui) {
+/** The otters' house, and the basket by it: the otters, their rod, the basket. */
+export function otterHouseScreen(ui) {
     return { el: h('section', { class: 'screen fishshop' }, otters(ui)) };
 }
+
+/** A card standing for something given or needed: its picture and name, a count under it. */
+const thing = (id, note, found = true) => designEl(CARDS[id], { found, named: true, note });
 
 /** The old fisher's hut: today's three fish, and what bringing them gives. */
 export function hutScreen(ui) {
     const s = ui.store.save;
     const day = dateKey();
     const want = hutWant(s.seed, day);
-    const reward = hutReward(s.seed, day);
+    const reward = hutReward(s.seed, day, playerLevel(s));
     const done = s.river.hut === day;
     const have = (id) => Object.values(s.cards).filter((c) => c.id === id).length;
     const ok = want.every((w) => have(w.id) >= w.n);
     return {
         el: h('section', { class: 'screen river-hut' },
-            h('p', { class: 'plain river-say' }, done ? '"Thank you kindly. Come back tomorrow, I\'ll be hungry again."'
-                : '"My old knees won\'t take me to the water today. Would you bring me these?"'),
-            h('div', { class: 'grid shop-grid' }, want.map((w) => {
-                const el = designEl(CARDS[w.id], { found: !!s.index[w.id], note: `${num(Math.min(have(w.id), w.n))}/${w.n}` });
-                return h('div', { class: `shop-cell ${have(w.id) >= w.n || done ? '' : 'is-shut'}`.trim() }, item(el, h('span', { class: 'shop-tag shop-tag--soft' }, `${w.n} ${CARDS[w.id].name}`)));
-            })),
-            h('div', { class: 'river-reward' }, 'For them: ', ...coins(reward.coins), ' · ', pix(`assets/art/${reward.find}.png`, CARDS[reward.find].name, 'loot-art'), ` ${CARDS[reward.find].name} · `, icon('fxp', 'Mastery'), ` +${num(reward.xp)}`),
-            done ? h('p', { class: 'plain' }, 'Done for today. New fish tomorrow (midnight UTC).')
-                : button('Give them', async () => { const r = await ui.ask({ type: 'hutGive' }); if (r) ui.toast(`+${num(r.coins)} coins, a ${CARDS[reward.find].name} and +${num(r.xp)} mastery.`); }, { cls: 'btn--go btn--big', disabled: !ok })),
+            h('p', { class: 'plain river-say' }, done ? '"Thank you kindly. Come back tomorrow."' : '"Would you bring me these?"'),
+            h('div', { class: 'grid shop-grid' }, want.map((w) => h('div', { class: `shop-cell ${have(w.id) >= w.n || done ? '' : 'is-shut'}`.trim() },
+                thing(w.id, `${num(Math.min(have(w.id), w.n))}/${w.n}`, !!s.index[w.id])))),
+            h('h3', { class: 'head river-for' }, 'For them'),
+            h('div', { class: 'river-reward' },
+                h('span', { class: 'river-gift' }, icon('coin', 'Coins'), h('b', null, num(reward.coins))),
+                ...Object.entries(reward.packs).map(([p, n]) => h('span', { class: 'river-gift', title: packName(p) }, packImg(p, 'river-gift-pack'), h('b', null, n > 1 ? `x${n}` : packName(p)))),
+                ...reward.finds.map((id) => h('span', { class: 'river-gift', title: CARDS[id].name }, pix(`assets/art/${id}.png`, CARDS[id].name, 'river-gift-art'), h('b', null, CARDS[id].name))),
+                h('span', { class: 'river-gift', title: 'Fishing mastery XP' }, icon('fxp', 'Mastery'), h('b', null, `+${num(reward.xp)}`)),
+                h('span', { class: 'river-gift', title: 'Player XP' }, h('b', { class: 'river-xp' }, 'XP'), h('b', null, `+${num(reward.player)}`))),
+            done ? h('p', { class: 'plain' }, 'New fish tomorrow (midnight UTC).')
+                : button('Give them', async () => { const r = await ui.ask({ type: 'hutGive' }); if (r) ui.toast(`+${num(r.coins)} coins, +${num(r.player?.xp || 0)} XP${r.player?.level > r.player?.before ? `: level ${r.player.level}!` : ''}`); }, { cls: 'btn--go btn--big', disabled: !ok })),
     };
 }
 
-/** The campfire: the dishes, what each takes, and cooking one. */
+/** The campfire: the dishes; for each, what it takes as cards (a count on each: held/needed), and Cook. */
 export function campfireScreen(ui) {
     const s = ui.store.save;
     return {
         el: h('section', { class: 'screen river-cook' },
-            h('p', { class: 'plain' }, 'Cook River fish into dishes. Use them from the chest\'s Items, like the Lucky Charm.'),
-            h('div', { class: 'grid shop-grid' }, Object.keys(R().cook).map((id) => {
+            h('div', { class: 'cook-list' }, Object.keys(R().cook).map((id) => {
                 const def = T.items[id];
                 const st = cookState(s, id);
-                const need = [`${st.fish.need} ${RARITY[st.fish.rarity].name} River fish (${num(st.fish.have)})`, ...st.needs.map((n) => `${n.need} ${CARDS[n.id].name} (${num(n.have)})`)];
-                return h('div', { class: `shop-cell ${st.ok ? '' : 'is-shut'}`.trim(), data: { dish: id } }, item(
-                    gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: s.items[id] ? `x${num(s.items[id])}` : '' }),
-                    h('ul', { class: 'cook-needs' }, need.map((t) => h('li', null, t))),
-                    button('Cook', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`${def.name}: cooked. It is in the chest's Items.`); }, { cls: 'btn--go', disabled: !st.ok })));
+                // the fish: the River fish that would go in (the one held most of that rarity), else the first of them
+                const fishId = st.use.find((c) => CARDS[c.id].kind === 'fish')?.id || fishOf('river').find((f) => CARDS[f].rarity === st.fish.rarity);
+                const needs = [
+                    h('div', { class: `cook-need ${st.fish.have >= st.fish.need ? 'is-ok' : ''}`.trim() },
+                        thing(fishId, `${num(Math.min(st.fish.have, st.fish.need))}/${st.fish.need}`, !!s.index[fishId]),
+                        h('span', { class: 'cook-any' }, `any ${RARITY[st.fish.rarity].name}`)),
+                    ...st.needs.map((n) => h('div', { class: `cook-need ${n.have >= n.need ? 'is-ok' : ''}`.trim() },
+                        thing(n.id, `${num(Math.min(n.have, n.need))}/${n.need}`, !!s.index[n.id]))),
+                ];
+                return h('div', { class: `cook-row ${st.ok ? 'is-ok' : ''}`.trim(), data: { dish: id } },
+                    h('div', { class: 'cook-needs' }, needs),
+                    h('span', { class: 'cook-arrow', 'aria-hidden': 'true' }, '\u2192'),
+                    h('div', { class: 'cook-dish' },
+                        gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: s.items[id] ? `x${num(s.items[id])}` : '' }),
+                        button('Cook', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`${def.name}: in the chest's Items.`); }, { cls: 'btn--go', disabled: !st.ok })));
             }))),
-    };
-}
-
-/** The beaver dam: tapped every little while for a Willow Twig, or a Beaver Tooth now and then. */
-export function damScreen(ui) {
-    const s = ui.store.save;
-    const left = damNext(s) - now();
-    return {
-        el: h('section', { class: 'screen river-dam' },
-            pix('assets/river/beaver-face.png', 'A beaver', 'river-dam-img'),
-            h('p', { class: 'plain' }, `The beavers are hard at work. Help them, and they share what they find: a Willow Twig, or 1 time in ${R().dam.toothIn} a Beaver Tooth.`),
-            left > 0 ? h('p', { class: 'plain' }, `The beavers are busy. Come back in ${clock(left)}.`)
-                : button('Help the beavers', async () => {
-                    const r = await ui.ask({ type: 'damTap' });
-                    const c = r?.cards?.[0] && ui.store.save.cards[r.cards[0].uid];
-                    if (c) ui.toast(`The beavers gave you a ${CARDS[c.id].name}.`);
-                }, { cls: 'btn--go btn--big' })),
     };
 }

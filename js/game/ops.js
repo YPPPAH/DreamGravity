@@ -16,7 +16,7 @@ import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, 
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
 import { cleanName, isLook, profileOf } from './profile.js';
-import { winXp, gainPlayerXp, isOpen, unlockLevel } from './player.js';
+import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
@@ -233,7 +233,7 @@ export function mintPlan(save, op, now = 0) {
     // the River's (js/game/river.js)
     if (op.type === 'otterBasket') return save.river ? basketCatches(save, now).filter((c) => c.kind === 'card').map((c) => countOf(c.id)) : [];
     if (op.type === 'riverDig') { const f = save.river && chestOf(save.seed, save.river.dug).find; return f ? [countOf(f)] : []; }
-    if (op.type === 'hutGive') { const r = hutReward(save.seed, now ? dateKeyAt(now) : ''); return [r.find, ...trackIds(save, r.xp)].map((id) => countOf(id)); }
+    if (op.type === 'hutGive') { const r = hutReward(save.seed, now ? dateKeyAt(now) : ''); return [...r.finds, ...trackIds(save, r.xp)].map((id) => countOf(id)); }
     if (op.type === 'damTap') return save.river ? [countOf(damFind(save.seed, save.river.dams))] : [];
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
@@ -649,7 +649,7 @@ function run(s, op, ctx) {
             if (!rod || rod.built) throw new Error('There is no such rod.');
             if (s.river.otterRod && ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(s.river.otterRod)) throw new Error('The otters have that rod or a better one.');
             if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing mastery ${rod.mastery} first.`);
-            if (basketOf(s, ctx.now).n) throw new Error('Empty the basket by the mill first.');
+            if (basketOf(s, ctx.now).n) throw new Error('Empty the otters\' basket first.');
             if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
             s.coins -= rod.price;
             s.river.otterRod = op.rod;
@@ -661,17 +661,17 @@ function run(s, op, ctx) {
             const otter = s.river.otters.find((x) => x.no === op.no);
             if (!otter) throw new Error('There is no such otter.');
             if (!s.river.otterRod) throw new Error('Buy the otters a rod at the mill first.');
-            if (basketOf(s, ctx.now).n) throw new Error('Empty the basket by the mill first.');
+            if (basketOf(s, ctx.now).n) throw new Error('Empty the otters\' basket first.');
             s.river.work = { no: otter.no, since: ctx.now };
             return { no: otter.no, ...basketOf(s, ctx.now) };
         }
         case 'otterStop': {
             if (!s.river.work) throw new Error('No otter is at work.');
-            if (basketOf(s, ctx.now).n) throw new Error('Empty the basket by the mill first.');
+            if (basketOf(s, ctx.now).n) throw new Error('Empty the otters\' basket first.');
             s.river.work = null;
             return {};
         }
-        // The basket by the mill emptied: what the otter caught (cards, packs), no mastery XP; full, it starts again now.
+        // The basket by the otters' house emptied: what the otter caught (cards, packs), no mastery XP; full, it starts again now.
         case 'otterBasket': {
             const o = workingOtter(s);
             if (!o) throw new Error('No otter is at work.');
@@ -731,13 +731,15 @@ function run(s, op, ctx) {
                 give.push(...have.slice(0, w.n));
             }
             takeCards(s, give);
-            const r = hutReward(s.seed, ctx.dateKey);
+            const r = hutReward(s.seed, ctx.dateKey, playerLevel(s));
             s.coins += r.coins;
+            for (const [pack, n] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + n;
             s.river.hut = ctx.dateKey;
-            const ids = [r.find, ...trackIds(s, r.xp)];
+            const ids = [...r.finds, ...trackIds(s, r.xp)];
             const m = gainMastery(s, r.xp);
+            const player = gainPlayerXp(s, r.player);
             const cards = mintIds(s, ids, op.serials || null, ['hut-mint', ctx.dateKey], ctx.now);
-            return { coins: r.coins, cards, ...m };
+            return { coins: r.coins, packs: r.packs, cards, player, ...m };
         }
         // The beaver dam, tapped (every T.fishing.river.dam.everyMs): a Willow Twig, or a Beaver Tooth.
         case 'damTap': {

@@ -65,7 +65,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
     function look() {
         if (!here || on) { hideFish(); return; }
         const p = world().hero;
-        const b = !p.moving && bankAt(p.x, p.y);
+        const b = !p.moving && !p.steering && bankAt(p.x, p.y);           // (not while the hero is steered by a held press)
         if (b && !unFish) unFish = world().pin([p.x, p.y - 30], fishBtn);
         else if (b && unFish) { fishBtn.style.setProperty('--x', Math.round(p.x)); fishBtn.style.setProperty('--y', Math.round(p.y - 30)); }
         else hideFish();

@@ -287,8 +287,9 @@ export const T = {
             bottle: { everyMs: 15 * 60 * 1000, coins: [20, 80], bait: [2, 5], baitOf: ['worms', 'corn', 'shrimp'], pieceIn: 20, packIn: 100, pack: 'mutated_advanced' },
             map: { pieces: 4, chest: { packs: { advanced: 1 }, coins: [2000, 5000], findIn: 4 } },
             // The old fisher's hut: each day (UTC) three River fish wanted (`want`: two of one kind of the first rarities,
-            // one of the second's); brought, `times` their price in coins, a River find and `xp` mastery XP.
-            hut: { want: [['common', 'basic'], ['basic', 'uncommon']], times: 2, xp: 100 },
+            // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` mastery XP
+            // and player XP: `playerPct` % of what the player's level takes.
+            hut: { want: [['common', 'basic'], ['basic', 'uncommon']], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
             // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
             dam: { everyMs: 30 * 60 * 1000, toothIn: 20 },
             // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards.

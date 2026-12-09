@@ -127,7 +127,7 @@ test('a fisher otter: given a rod, it fills its basket while the player is away,
     at(s, { type: 'otterWork', no: 1 });
     const every = T.fishing.rods.wooden.autoMs * R.otters.common.slow;
     assert.equal(basketOf(s, NOW + every * 3 + 5).n, 3);
-    assert.throws(() => at(s, { type: 'otterStop' }, NOW + every * 3 + 5), /Empty the basket/);
+    assert.throws(() => at(s, { type: 'otterStop' }, NOW + every * 3 + 5), /Empty the otters' basket/);
     const later = NOW + every * 1000;                            // long away: only a basketful
     const b = basketOf(s, later);
     assert.equal(b.n, R.otters.common.basket);
@@ -175,11 +175,14 @@ test('the old fisher wants three fish a day, and pays for them once', () => {
     assert.ok(want.every((w) => CARDS[w.id].kind === 'fish' && CARDS[w.id].water === 'river'));
     assert.throws(() => at(s, { type: 'hutGive' }), /wants/);
     for (const w of want) give(s, w.id, w.n);
-    const coins = s.coins, xp = s.fishing.xp;
+    const coins = s.coins, xp = s.fishing.xp, pxp = s.player.xp, packs = s.packs.advanced || 0;
     const r = at(s, { type: 'hutGive' });
     for (const w of want) assert.equal(count(s, w.id), 0);
     assert.equal(s.coins, coins + r.coins);
     assert.equal(s.fishing.xp, xp + R.hut.xp);
+    assert.ok(r.player.xp > 0 && s.player.xp === pxp + r.player.xp, 'player XP too');
+    assert.equal(s.packs.advanced, packs + 1);
+    assert.equal(r.cards.length >= R.hut.finds, true, 'its River finds');
     for (const w of want) give(s, w.id, w.n);
     assert.throws(() => at(s, { type: 'hutGive' }), /tomorrow/);
 });

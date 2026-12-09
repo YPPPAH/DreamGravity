@@ -15,8 +15,8 @@ const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t 
 const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'treasure'];      // (the last row: the treasures)
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 
-/** The shop's tabs and their addresses: at the Lake's shop (`fishshop`) or the River's mill (`mill`, with two of its own). */
-const tabsOf = (base) => ({ bait: base, rods: `${base}/rods`, sell: `${base}/sell`, ...(base === 'mill' ? { workshop: 'mill/workshop', otters: 'mill/otters' } : {}) });
+/** The shop's tabs and their addresses: at the Lake's shop (`fishshop`) or the River's mill (`mill`, with its workshop). */
+const tabsOf = (base) => ({ bait: base, rods: `${base}/rods`, sell: `${base}/sell`, ...(base === 'mill' ? { workshop: 'mill/workshop' } : {}) });
 
 /** A card with what can be done with it under it. */
 const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div', { class: 'shop-under' }, ...under));
@@ -85,7 +85,7 @@ export function fishShopScreen(ui) {
     return {
         el: h('section', { class: 'screen fishshop' },
             h('div', { class: 'seg' }, seg('bait', 'Bait'), seg('rods', 'Rods'), seg('sell', 'Sell fish', fish.length ? num(fish.length) : null),
-                base === 'mill' ? [seg('workshop', 'Workshop'), seg('otters', 'Otters', s.river?.otters?.length ? num(s.river.otters.length) : null)] : null),
+                base === 'mill' ? seg('workshop', 'Workshop') : null),
             MILL_TABS[tab] ? MILL_TABS[tab](ui)
             : tab === 'bait' ? h('div', { class: 'grid shop-grid' }, Object.keys(T.fishing.bait).filter((id) => T.fishing.bait[id].sold !== false || s.fishing.bait[id] > 0).map(baitCard))
                 : tab === 'rods' ? h('div', { class: 'grid shop-grid' }, ROD_IDS.map(rodCard))

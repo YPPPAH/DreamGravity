@@ -62,8 +62,11 @@ CLEARINGS = ((530, 352, 34, 22), (568, 690, 38, 26), (500, 104, 30, 20), (424, 5
 CAMPFIRE_AT = (518, 334)                # (the first clearing)
 HUT_AT = (542, 660)                     # (the second)
 DAM_AT = (380, 590)                     # on the bank by the calm pool (the fourth clearing and the third are still free)
-RIVERLOG_AT = (40, 228)                 # by the chest
-BASKET_AT = (142, 266)                  # by the mill, where the otters leave their catches
+RIVERLOG_AT = (212, 304)                # south of the mill, by the path down from its door
+OTTERS_AT = (90, 288)                   # the otters' house, south-west of the mill
+BASKET_AT = (136, 312)                  # by the otters' house, where they leave their catches
+# room kept clear of the shore's trees and bushes round what stands by the mill
+SHORE_THINGS = ((RIVERLOG_AT, (32, 36)), (OTTERS_AT, (44, 38)), (BASKET_AT, (16, 14)))
 RUN_YS = (92, 318, 506, 612, 700, 772)  # where the fish run may be, down the river's middle (js/data/river-spots.js)
 DIGS = 8                                # how many places in the woods a Treasure Map may mark
 FLOW_STEP = 8                           # the current's lanes: a point every this many pixels down
@@ -130,7 +133,8 @@ PLACES = (
     # the River's own (js/ui/screens/river.js): its fish log, the otters' basket, and in the woods' clearings the
     # old fisher's hut, the campfire and the beaver dam
     ('riverlog', 'River fish log', 'riverlog', RIVERLOG_AT, (RIVERLOG_AT[0] + 16, RIVERLOG_AT[1] + 42), 'up'),
-    ('basket', 'Otter basket', 'basket', BASKET_AT, (BASKET_AT[0] + 8, BASKET_AT[1] + 22), 'up'),
+    ('otters', 'Otter house', 'otterhouse', OTTERS_AT, (OTTERS_AT[0] + 15, OTTERS_AT[1] + 44), 'up'),
+    ('basket', 'Otter basket', 'basket', BASKET_AT, (BASKET_AT[0] + 8, BASKET_AT[1] + 20), 'up'),
     ('hut', "Old fisher's hut", 'hut', HUT_AT, (HUT_AT[0] + 22, HUT_AT[1] + 54), 'up'),
     ('campfire', 'Campfire', 'campfire', CAMPFIRE_AT, (CAMPFIRE_AT[0] + 12, CAMPFIRE_AT[1] + 32), 'up'),
     ('dam', 'Beaver dam', 'dam', DAM_AT, (DAM_AT[0] + 32, DAM_AT[1] + 38), 'up'),
@@ -224,6 +228,8 @@ def shore_green():
     rnd = lcg(63)
     wet = set(spread(water_set(), 14))
     ways = stroke(PATH, 16) | stroke(TO_FORD, 14) | stroke(TO_FIELDS, 14) | fields_set() | mill_set() | rect(MAT_AT[0] - 20, MAT_AT[1] - 40, MAT_AT[0] + 44, H)
+    for (x, y), (w, h) in SHORE_THINGS:
+        ways |= rect(x - 14, y - 6, x + w + 14, y + h + 26)
     out = []
     for i in range(900):
         x, y = int(30 + next(rnd) * 230), int(60 + next(rnd) * 700)
@@ -728,7 +734,7 @@ def scene(snow, ground, way=frozenset()):
     tag = '-winter' if snow else ''
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
     draw = {'mill': lambda: mill(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow),
-            'riverlog': lambda: fishlog(snow), 'basket': lambda: cold(rp.basket(0)), 'hut': lambda: rp.hut(snow),
+            'riverlog': lambda: fishlog(snow), 'basket': lambda: cold(rp.basket(0)), 'otterhouse': lambda: rp.otter_house(snow), 'hut': lambda: rp.hut(snow),
             'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow)}
     places = {}
     for row in PLACES:

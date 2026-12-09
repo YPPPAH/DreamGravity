@@ -825,6 +825,74 @@ def _row(images, gap=3, bg=None):
     return out
 
 
+def otter_house(snow=False):
+    """44 x 38: the fisher otters' house by the mill: a little plank lodge with a reed-thatched roof, a round
+    otter-sized door with a ramp down to the grass, a round window, a fish-shaped sign over the door, and a row
+    of tiny rods leaning on the wall."""
+    W_, H_ = 44, 38
+    im = Img(W_, H_)
+    x0, x1, top, base = 6, 33, 17, 34
+    # the walls: upright planks, a stone foot
+    walls = rect(x0, top, x1, base)
+    for x, y in walls:
+        c = '#a87a4a' if (x - x0) % 4 else '#7a5230'
+        if (x - x0) % 4 == 1:
+            c = '#c09060'
+        if y in (top + 6, top + 12) and (x * 3 + y) % 5 == 0:
+            c = '#7a5230'
+        im.put(x, y, c)
+    paint(im, rect(x0, base - 1, x1, base + 1), STONE)
+    for x in range(x0, x1 + 1, 3):
+        im.put(x, base, STONE_D)
+    paint(im, rect(x0, base - 1, x1, base - 1), STONE_L)
+    # the thatch: a steep reed roof over the eaves, its ridge bound
+    roof = poly([(1, top + 2), (38, top + 2), (24, 2), (15, 2)])
+    for x, y in roof:
+        c = '#c8a85a'
+        if (x + y * 2) % 5 == 0:
+            c = '#a88a40'
+        elif (x * 2 + y) % 7 == 0:
+            c = '#e0c478'
+        im.put(x, y, c)
+    paint(im, {(x, top + 2) for x in range(1, 39)} | {(x, top + 1) for x in range(1, 39) if x % 2}, '#8a6e30')
+    paint(im, rect(15, 2, 24, 3), '#7a5e28')
+    paint(im, {(x, 3) for x in range(16, 24, 2)}, '#a88a40')
+    if snow:
+        for x, y in roof:
+            if y <= top - 2 - (x * 5 % 3 == 0):
+                im.put(x, y, winter.SNOW_L if y < 7 else winter.SNOW if (x + 1, y) in roof else winter.SNOW_D)
+    # the round window, lit
+    win = ell(27.5, top + 6.5, 2.6)
+    paint(im, ell(27.5, top + 6.5, 3.6), WOOD_DD)
+    paint(im, win, '#ffe9a0')
+    im.put(26, top + 5, '#fff6c8')
+    paint(im, rect(27, top + 4, 27, top + 9) | rect(25, top + 6, 30, top + 6), WOOD_DD)
+    # the round door, low, otter-sized; a ramp of planks down from it
+    door = {(x, y) for x, y in ell(15, top + 11, 4.6, 6.2) if y <= base - 1}
+    paint(im, {(x, y) for x, y in ell(15, top + 11, 5.6, 7.2) if y <= base - 1}, WOOD_DD)
+    paint(im, door, '#3a2416')
+    paint(im, {(x, y) for x, y in door if (x - 1, y - 1) not in door}, '#5a3a22')
+    ramp = poly([(10, base - 1), (20, base - 1), (22, base + 3), (8, base + 3)])
+    shade(im, ramp, WOOD, WOOD_L, WOOD_D)
+    for y in range(base, base + 4, 2):
+        paint(im, {(x, y) for x, y_ in ramp if y_ == y for x in [x]}, WOOD_D)
+    # the sign over the door: a little wooden fish on the wall
+    fish = ell(14, top + 2.5, 3.4, 1.4) | poly([(17, top + 2), (20, top), (20, top + 5)])
+    paint(im, fish, D)
+    shade(im, {(x, y) for x, y in fish if (x - 1, y) in fish and (x + 1, y) in fish}, '#5aa0c8', '#8ad0f0', '#2f6a94')
+    im.put(12, top + 2, D)
+    # two tiny rods leaning on the east wall, their red floats hanging
+    for x, c, cl in ((35, '#8a5a30', '#b07a48'), (39, '#9a9a3a', '#c4c460')):
+        for k in range(15):
+            im.put(x + k // 4, base - k, cl if k % 4 == 0 else c)
+        tip = (x + 3, base - 14)
+        im.put(tip[0] + 1, tip[1] + 1, '#e8f0f4')
+        im.put(tip[0] + 1, tip[1] + 2, '#e8f0f4')
+        im.put(tip[0] + 1, tip[1] + 3, '#e0483a')
+    out = outline(im)
+    return winter.snowy(out, 2) if snow else out
+
+
 def preview():
     hero = crop(hero_sheet('teal'), 0, 44, 15, 65)                       # facing the side, standing
     rows = []
@@ -833,8 +901,8 @@ def preview():
     otters = sheet(rows, 1, pad=3, labels=SKINS)
     props = sheet([basket(0), basket(1), basket(2), bottle(), leap(), dig('x'), dig('dug'), beaver(), fisher(), fisher(True)], 5, pad=4,
                   labels=['basket0', 'basket1', 'basket2', 'bottle', 'leap', 'dig x', 'dig dug', 'beaver', 'fisher', 'fisher snow'])
-    big = sheet([hut(), hut(True), campfire(), campfire(True), dam(), dam(True)], 2, pad=4,
-                labels=['hut', 'hut snow', 'campfire', 'campfire snow', 'dam', 'dam snow'])
+    big = sheet([otter_house(), otter_house(True), hut(), hut(True), campfire(), campfire(True), dam(), dam(True)], 2, pad=4,
+                labels=['otters', 'otters snow', 'hut', 'hut snow', 'campfire', 'campfire snow', 'dam', 'dam snow'])
     # the otters beside the old fisher and the hero, at game size, on grass and water
     scene = Img(120, 40, '#62b04e')
     paint(scene, rect(60, 0, 119, 39), '#3f9cc0')
