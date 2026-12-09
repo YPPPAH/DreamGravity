@@ -235,7 +235,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         off.length = 0;
         const unhud = world().pin(by(HUD), hud);
         world().root(true);                        // (the rod in hand, the hero stays: Stop lets them go)
-        const unheld = world().pin(by(HELD), held);
+        const unheld = world().pin(by(HELD), held, { under: at[1] });        // (held out in front: the hero's body hides its handle)
         // Space: the needle's tap at a bite, and a cast when the rod is idle (not a button's own press: the
         // key is the game's here; held down, it casts once)
         const space = (e) => e.code === 'Space' || e.key === ' ';
@@ -286,7 +286,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
             if (o && o.x !== p.x) { o.off(); o = null; }
             if (!o) {
                 const img = h('img', { class: 'lf-held', alt: '', 'aria-hidden': 'true', draggable: 'false', src });
-                o = { img, x: p.x, off: world().pin([HELD[0] + p.x - SPOT[0], HELD[1]], img) };
+                o = { img, x: p.x, off: world().pin([HELD[0] + p.x - SPOT[0], HELD[1]], img, { under: p.y }) };
                 theirs.set(p.key, o);
             } else if (o.img.getAttribute('src') !== src) o.img.src = src;
         }

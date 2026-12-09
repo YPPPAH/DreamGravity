@@ -998,13 +998,19 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     /**
      * Something of the page's own standing at a point of the world (the fishing on the pier): it moves with
-     * the world, over everything in it. @returns a function that takes it away
+     * the world, over everything in it; or, with `under` (a point's y), among the things there, just behind
+     * whatever stands at that y (the rod in the hero's hands: the hero's body is in front of its handle).
+     * @returns a function that takes it away
      */
-    function pin([x, y], el) {
+    function pin([x, y], el, { under = null } = {}) {
         el.style.setProperty('--x', Math.round(x));
         el.style.setProperty('--y', Math.round(y));
         el.classList.add('world-pin');
-        tags.append(el);
+        if (under == null) tags.append(el);
+        else {
+            el.style.zIndex = String(Math.round(under) - 1);
+            things.append(el);
+        }
         return () => el.remove();
     }
 
