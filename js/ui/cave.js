@@ -52,7 +52,9 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         // and the sign's words
         world().setWords([
             ...(fighting ? [] : [{ key: 'stage', at: CAVE.words.stage, head: 'Stage', text: num(next().n) }]),
-            { key: 'hunt', at: CAVE.words.hunt, head: 'Daily', text: 'Hunt', cls: 'world-words--sign' },
+            { key: 'hunt', at: CAVE.words.hunt, head: 'Daily', text: 'Hunt', cls: `world-words--sign ${huntOpen() ? '' : 'is-done'}`.trim() },
+            // today's hunt won: a stamp across the sign until it comes back at midnight
+            ...(huntOpen() ? [] : [{ key: 'huntDone', at: CAVE.words.hunt, text: 'Done', cls: 'world-words--stamp' }]),
         ]);
     }
 

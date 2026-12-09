@@ -809,6 +809,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 labels.append(el);
                 written.set(w.key, el);
             }
+            el.className = `world-words ${w.cls || ''}`.trim();          // (its look may change: the hunt's sign once it is won)
             el.style.setProperty('--x', w.at[0]);
             el.style.setProperty('--y', w.at[1]);
             el.children[0].textContent = w.head || '';
