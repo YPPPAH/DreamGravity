@@ -65,7 +65,7 @@ export function createRiverThings({ ui, store, world }) {
         if (leapAt === key) return;
         if (leap) leap();
         leapAt = key;
-        const el = h('span', { class: 'rv-run', title: 'The fish run: cast here' },
+        const el = h('span', { class: 'rv-run', title: 'A fishing spot: cast here' },
             strip('leap', 6, [16, 16], 140, 'rv-leap'),
             strip('leap', 6, [16, 16], 170, 'rv-leap rv-leap--2'));
         leap = world().pin(r.at, el, { under: 1 });

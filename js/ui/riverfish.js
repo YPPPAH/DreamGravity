@@ -86,7 +86,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
     const stopBtn = h('button', { type: 'button', class: 'lf-btn lf-stop', title: 'Put the rod away', onClick: () => stop() }, 'Stop');
     const levelN = h('span', { class: 'wallet-n' });
     const fillEl = h('i');
-    const runTag = h('span', { class: 'rf-runtag', hidden: true }, 'Fish run! XP x1.5');
+    const runTag = h('span', { class: 'rf-runtag', hidden: true }, 'Fishing spot! XP x1.5');
     const hud = h('div', { class: 'lf-hud rf-hud', role: 'group', 'aria-label': 'Fishing' },
         h('div', { class: 'lf-row' }, castBtn, autoBtn, baitBtn, stopBtn),
         h('div', { class: 'lf-mastery' }, h('b', { class: 'lf-lv', title: 'Fishing mastery' }, icon('fxp', 'Mastery'), levelN), h('span', { class: 'lf-bar' }, fillEl)),
@@ -117,7 +117,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling';
         const inside = float && inRun(s, float, now());
         runTag.hidden = !inside;
-        runTag.textContent = dishOn(s, 'feast', now()) ? 'Fish run! XP x3' : 'Fish run! XP x1.5';
+        runTag.textContent = dishOn(s, 'feast', now()) ? 'Fishing spot! XP x3' : 'Fishing spot! XP x1.5';
         const [shaft, top] = ROD_LOOK[rodOf(s).id] || ROD_LOOK.wooden;
         rodEl.style.setProperty('--c', shaft);
         rodEl.style.setProperty('--t', top);

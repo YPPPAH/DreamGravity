@@ -38,7 +38,7 @@ export function fishShopScreen(ui) {
         if (b.sold === false) {
             return h('div', { data: { bait: id }, class: `shop-cell ${baitOf(s) === id ? 'is-on' : ''}`.trim() }, item(
                 gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b), count: `x${num(held)}` }),
-                h('span', { class: 'shop-tag shop-tag--soft' }, 'From the fish run')));
+                h('span', { class: 'shop-tag shop-tag--soft' }, 'From fishing spots')));
         }
         // (a bait that needs more fishing mastery: shut, the level named)
         if (!baitOpen(s, id)) {
@@ -59,7 +59,7 @@ export function fishShopScreen(ui) {
         const shut = level < r.mastery;
         if (r.built && !using) {
             return h('div', { data: { rod: id }, class: 'shop-cell is-shut' }, item(
-                gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Fish run ${r.runWide}x wider`] }),
+                gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Fishing spot x${r.runWide}`] }),
                 base === 'mill' ? button('Workshop', () => ui.go('workshop'), { cls: 'btn--go' }) : h('span', { class: 'shop-tag shop-tag--shut' }, 'Built at the mill')));
         }
         return h('div', { data: { rod: id }, class: `shop-cell ${using ? 'is-on' : ''} ${shut && !owned ? 'is-shut' : ''}`.trim() }, item(

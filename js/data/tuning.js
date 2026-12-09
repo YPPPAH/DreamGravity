@@ -161,7 +161,7 @@ export const T = {
         smoked_fish: { name: 'Smoked Fish', rarity: 'rare', dish: true, ms: 30 * 60 * 1000, autoPct: 25 },              // the rod fishing by itself quicker
         golden_pie: { name: 'Golden Pie', rarity: 'rare', dish: true, ms: 30 * 60 * 1000, coinPct: 50 },                // more coins from fights and the Farm
         hunters_stew: { name: "Hunter's Stew", rarity: 'superior', dish: true, ms: 60 * 60 * 1000, dmgPct: 20, healPct: 2 },
-        feast: { name: 'Feast of the Run', rarity: 'epic', dish: true, ms: 60 * 60 * 1000, kgTimes: 2, runTimes: 2 },  // fish weigh twice as much; the run's XP doubled
+        feast: { name: 'Riverside Feast', rarity: 'epic', dish: true, ms: 60 * 60 * 1000, kgTimes: 2, runTimes: 2 },  // fish weigh twice as much; the run's XP doubled
     },
     // Fishing at the Lake (js/game/fishing.js). A cast hooks something from `pool` (in how many casts of a
     // hundred): a fish (its rarity by `fish`, then any fish of it), the water's material, a Forge Charm, a

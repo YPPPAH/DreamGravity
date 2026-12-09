@@ -39,7 +39,7 @@ function workshop(ui) {
             owned ? h('span', { class: 'shop-tag cook-go' }, 'In use')
                 : button('Build', () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); }, { cls: 'btn--go cook-go', disabled: !ok }),
             h('div', { class: 'cook-dish' },
-                gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Fish run ${rod.runWide}x wider`] }))));
+                gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Fishing spot x${rod.runWide}`] }))));
 }
 
 /** An otter's card: its face, its rarity, its speed and basket. */

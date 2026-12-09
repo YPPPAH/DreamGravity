@@ -42,7 +42,7 @@ export function itemText(def) {
     if (def.zone) return `The fishing needle's green zone is ${def.zone} points wider, for ${time}.${again}`;
     if (def.hpPct) return `Your creatures have ${def.hpPct}% more health in every fight, for ${time}.${again}`;
     if (def.autoPct) return `The rod fishing by itself catches ${def.autoPct}% sooner, for ${time}.${again}`;
-    if (def.kgTimes) return `Every fish you catch weighs ${def.kgTimes} times as much, and casts into the fish run give ${def.runTimes} times its XP, for ${time}.${again}`;
+    if (def.kgTimes) return `Every fish you catch weighs ${def.kgTimes} times as much, and casts on a fishing spot give ${def.runTimes} times its XP, for ${time}.${again}`;
     if (def.healPct) return `Your creatures hit ${def.dmgPct}% harder and heal ${def.healPct}% of their health each turn in every fight, for ${time}.${again}`;
     if (def.dmgPct) return `Your creatures hit ${def.dmgPct}% harder in every fight you start, for ${time}.${again}`;
     if (def.coinPct) return `x${1 + def.coinPct / 100} coins from fights and the Farm, for ${time}.${again}`;

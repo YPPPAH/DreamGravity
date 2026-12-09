@@ -635,7 +635,7 @@ function run(s, op, ctx) {
             const rod = T.fishing.rods.leaping;
             if (s.fishing.rod === 'leaping') throw new Error(`You have the ${rod.name}.`);
             const missing = Object.keys(T.fishing.river.parts).filter((k) => !(s.river.parts[k] > 0));
-            if (missing.length) throw new Error(`Still missing: ${missing.map((k) => T.fishing.river.parts[k]).join(', ')} (the fish run gives them).`);
+            if (missing.length) throw new Error(`Still missing: ${missing.map((k) => T.fishing.river.parts[k]).join(', ')} (fishing spots give them).`);
             if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
             s.coins -= rod.price;
             for (const k of Object.keys(T.fishing.river.parts)) if (--s.river.parts[k] <= 0) delete s.river.parts[k];
