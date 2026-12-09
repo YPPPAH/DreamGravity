@@ -94,8 +94,8 @@ export function worldInfo(save) {
         // "12 games won in stage 3" while it runs (the count starts again when the stage is changed)
         farm: { status: save.farm.on ? `${num(save.farm.wins)} ${save.farm.wins === 1 ? 'game' : 'games'} won in stage ${num(save.farm.stage)}` : 'Stopped', plate: { mark: save.farm.on ? 'fight' : 'sleep' } },
         map: { status: 'World map' },
-        // the Cave's inside (its tablet is `cave` too: the same menu): the Daily Hunt's circle, crossed swords while it is open
-        hunt: huntOpen(save) ? { status: 'Open today', plate: { mark: 'fight' } } : { status: hasSquad(save) ? 'Won today' : 'Build a squad first' },
+        // the Cave's inside (its tablet is `cave` too: the same menu): the Daily Hunt's circle (while it is open, its monsters stand in it)
+        hunt: { status: huntOpen(save) ? 'Open today' : hasSquad(save) ? 'Won today' : 'Build a squad first' },
         // the Plaza
         library: { status: 'Go in' }, sell: SOON, market: SOON, ranks: SOON,
         // the Library's inside

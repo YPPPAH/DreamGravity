@@ -1,10 +1,11 @@
 """The inside of the Cave: a room of the Outpost the player walks around in, read like the Library.
 
-One cave seen from above and a little from the front: a back wall of rock with a dark tunnel going
-deeper and a torch either side, a floor of packed earth, and the way out in the wall nearest to us. In
-the middle is the arena, a ring of sand: the monsters of the player's next stage wait at its back, and
-fights are played on it (js/ui/cave.js). At the side the Daily Hunt's rune circle glows; at the other
-side stands the stone tablet with the Cave's menu.
+A wide cave seen from above: rock walls round it, a tunnel going deeper at the back with a torch either
+side, a floor of earth, and the way out in the wall nearest to us. In the middle is the arena, an oval
+of sand: the monsters of the player's next stage wait at its back, and fights are played on it
+(js/ui/cave.js). On the right the Daily Hunt's rune circle glows; on the left stands the stone tablet
+with the Cave's menu. The room is a picture drawn with PixelLab (cave-room.png); the tablet, the circle
+and the step at the way out are drawn here, over it.
 
 build() draws the pictures into assets/cave/, writes js/data/cave.js and a picture of the whole room
 into build/sheets/.
@@ -14,154 +15,57 @@ import math
 import os
 import sys
 
-from px import Img, blend, lcg
-from world import (CELL, GOLD_L, ROCK, ROCK_D, ROCK_DD, ROCK_L, STONE, STONE_D, STONE_L, cast, crop, dither, edge, ell, fit,
-                   hero_sheet, outline, over, paint, poly, rect, shade, shadow, strip, torch)
+from px import Img, blend, load_png
+from world import (CELL, GOLD_L, ROCK_D, ROCK_DD, STONE, STONE_D, STONE_L, crop, ell, fit,
+                   hero_sheet, outline, over, paint, poly, rect, shade, shadow, strip)
 
-W, H = 208, 288
-ROOM = (40, 28, 167, 259)              # the walls' outer edge: x0, y0, x1, y1
-WALL = 6                               # how thick a wall's top is
-BACK_TOP, BACK_FOOT = 32, 70           # the back wall, seen from the front
-CORE = (ROOM[0], ROOM[1], ROOM[2] + 1, ROOM[3] + 1)
-FLOOR = (52, 80, 158, 251)             # the character's feet stay inside this box
-DOOR = (93, 114)                       # the gap in the wall nearest to us
-SPAWN = (104, 238)                     # just inside the way out
-DARK = '#0c0a14'                       # what is outside the cave
+# The room itself is a picture drawn with PixelLab (tools/art/cave-room.png, 320x240, chosen by the
+# player of the game on 2026-12-09): its walls, floor, torches, crystals and the arena's oval are in it.
+# What is walked on is read from it (the floor is brown, the rock blue-grey); the places stand on it.
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cave-room.png')
+W, H = 320, 240
+CORE = (40, 24, 284, 240)              # the room's inside, walls' foot to walls' foot
+SPAWN = (161, 220)                     # just inside the way out
+EDGE = '#1d202b'                       # the rock at the picture's edge: what is drawn round it
 
 # The arena: the middle of its ring, and how far the ring reaches each way (an oval, as the floor is
 # seen a little from the front). While a fight is on the player keeps inside it (js/ui/world.js fence).
-ARENA = (104, 134)
-RING = (56, 46)
-SAND = (50, 39)                        # the sand drawn on the floor, a little inside the ring
-FOES = ((72, 102), (104, 98), (136, 102))      # where the three monsters stand (their feet), left to right
-MINE = ((72, 150), (104, 154), (136, 150))     # where the player's three creatures stand in a fight
-HERO = (104, 176)                      # where the player stands to fight, behind the squad
-HUNT_AT = (137, 207)                   # the middle of the Daily Hunt's rune circle
-HUNTERS = ((125, 210), (137, 204), (149, 210))  # where today's hunt waits
+ARENA = (162, 140)                     # (the oval drawn in the picture: 116..207 x 106..174)
+RING = (62, 50)
+FOES = ((130, 124), (162, 120), (194, 124))     # where the three monsters stand (their feet), left to right
+MINE = ((130, 166), (162, 170), (194, 166))     # where the player's three creatures stand in a fight
+HERO = (162, 186)                      # where the player stands to fight, behind the squad
+HUNT_AT = (248, 154)                   # the middle of the Daily Hunt's rune circle
+HUNTERS = ((228, 160), (248, 153), (268, 160))  # where today's hunt waits
 
 #          id          name           sprite     canvas at    stands at   faces
 PLACES = (
-    ('cave', 'Stages', 'tablet', (51, 180), (62, 214), 'up'),        # (the Cave's menu: its id is the Outpost cave's, js/ui/places.js)
-    ('hunt', 'Daily Hunt', 'runes', (121, 199), (128, 228), 'up'),
-    ('door', 'Way out', 'door', (92, 241), (104, 248), 'down'),
+    ('cave', 'Stages', 'tablet', (62, 138), (70, 166), 'up'),        # (the Cave's menu: its id is the Outpost cave's, js/ui/places.js)
+    ('hunt', 'Daily Hunt', 'runes', (232, 146), (248, 176), 'up'),
+    ('door', 'Way out', 'door', (149, 226), (161, 230), 'down'),
 )
 TO = {'door': 'outpost'}               # a place that leads to another place to walk around in
 UNDER = {'door', 'hunt'}               # places that lie on the floor: walkers are drawn over them
-STRIPS = {'runes': (3, 380), 'torch': (3, 150), 'crystals': (2, 700)}
-TORCHES = ((62, 46), (139, 46))
-CRYSTALS = ((146, 74), (48, 214))
-BOULDERS = ((48, 80), (151, 230))
+STRIPS = {'runes': (3, 380)}
 
-# What may not be stepped on, as boxes on the floor: the foot of each place (a prop's foot is worked
-# out by walk_rows from its picture).
-FEET = {'tablet': (52, 196, 66, 201)}
-PROP_FOOT = 5
+# What may not be stepped on, as boxes on the floor: the foot of each place.
+FEET = {'tablet': (63, 154, 77, 159)}
 
-EARTH, EARTH_L, EARTH_D, EARTH_DD = '#5b4a3e', '#6e5b4b', '#47392f', '#33281f'
-SANDC, SANDC_L, SANDC_D = '#9a8060', '#b09370', '#7c6549'
-CAVE, CAVE_L, CAVE_D, CAVE_DD = '#4a4258', '#625a74', '#342e42', '#221d2e'
 RUNE, RUNE_L = '#7a5cff', '#c8b6ff'
 
 
 # ------------------------------------------------------------------ the room
-def rock_face(g, x0, x1, top, foot, seed):
-    """Rough blocks of rock between two x: the back wall."""
-    rnd = lcg(seed)
-    x = x0
-    while x <= x1:
-        end = min(x1, x + 5 + int(next(rnd) * 8))
-        if x1 - end < 5:
-            end = x1
-        y = top
-        while y <= foot:
-            below = min(foot, y + 6 + int(next(rnd) * 8))
-            tone = next(rnd)
-            base = CAVE_L if tone > .7 else CAVE_D if tone < .25 else CAVE
-            for cx in range(x, end + 1):
-                for cy in range(y, below + 1):
-                    c = base
-                    if cy == y:
-                        c = blend(base, CAVE_L, .6)
-                    elif cy == below or cx == end:
-                        c = CAVE_DD
-                    elif cx == x and tone > .3:
-                        c = blend(base, CAVE_L, .4)
-                    g.put(cx, cy, c)
-            y = below + 1
-        x = end + 1
+def is_floor(c):
+    """Earth, sand or the lit arena: warm. Rock, crystals and the dark are cool."""
+    r, g, b, a = c
+    return a and r >= b + 18 and r >= g
 
 
 def land():
-    """The floor and the walls: one full picture. Nothing in this room goes over the walkers."""
-    g = Img(W, H, DARK)
-    x0, y0, x1, y1 = ROOM
-    # the floor: packed earth with stones in it and cracks across
-    rnd = lcg(23)
-    for y in range(BACK_FOOT + 1, y1 + 1):
-        for x in range(x0, x1 + 1):
-            g.put(x, y, EARTH if (x * 7 + y * 3) % 11 else blend(EARTH, EARTH_L, .5))
-    for _ in range(70):                                                      # pebbles
-        x, y = x0 + 8 + int(next(rnd) * (x1 - x0 - 16)), BACK_FOOT + 4 + int(next(rnd) * (y1 - BACK_FOOT - 12))
-        g.put(x, y, EARTH_L)
-        g.put(x + 1, y, EARTH_D)
-    for _ in range(9):                                                       # cracks
-        x, y = x0 + 10 + int(next(rnd) * (x1 - x0 - 20)), BACK_FOOT + 8 + int(next(rnd) * (y1 - BACK_FOOT - 20))
-        for i in range(4 + int(next(rnd) * 5)):
-            g.put(x + i, y + (i // 2) * (1 if next(rnd) < .5 else -1), EARTH_DD)
-    # the arena: an oval of sand with worn stones round it
-    ax, ay = ARENA
-    sand = ell(ax, ay, SAND[0], SAND[1])
-    paint(g, sand, SANDC)
-    dither(g, sand - ell(ax, ay, SAND[0] - 3, SAND[1] - 3), SANDC_D)
-    for x, y in sand:
-        if (x * 5 + y * 3) % 17 == 0:
-            g.put(x, y, SANDC_L)
-    for a in range(0, 360, 20):                                              # stones set round the sand
-        sx, sy = round(ax + (SAND[0] + 3) * math.cos(math.radians(a))), round(ay + (SAND[1] + 3) * math.sin(math.radians(a)))
-        paint(g, {(sx, sy), (sx + 1, sy), (sx, sy + 1), (sx + 1, sy + 1)}, STONE_D)
-        g.put(sx, sy, STONE)
-    # a soft shadow under the back wall
-    for y in range(BACK_FOOT + 1, BACK_FOOT + 6):
-        for x in range(x0 + WALL, x1 - WALL + 1):
-            if y < BACK_FOOT + 3 or (x + y) % 2 == 0:
-                g.p[y][x] = blend(g.p[y][x], '#0c0a14', .4)
-    # the back wall: rock, and in the middle the tunnel going deeper into the dark
-    rock_face(g, x0, x1, BACK_TOP, BACK_FOOT, 7)
-    mouth = ell(104, 60, 16, 22) & {(x, y) for x in range(W) for y in range(BACK_TOP + 6, BACK_FOOT + 1)}
-    for x, y in mouth:
-        d = math.hypot(x - 104, (y - 66) * .8)
-        g.put(x, y, '#05040a' if d < 10 else '#0f0c18' if d < 13 or (x + y) % 2 else '#1a1626')
-    paint(g, edge(mouth, 0, -1) - mouth, CAVE_L)
-    for x in range(91, 118, 4):                                              # teeth of rock over it
-        for i in range(2 + (x % 3)):
-            g.put(x, BACK_TOP + 7 + i + abs(x - 104) // 4, CAVE_DD)
-    paint(g, rect(x0, BACK_FOOT - 1, x1, BACK_FOOT), CAVE_DD)
-    # the walls' tops: rock, lit along the inner edge
-    for box in ((x0, y0, x1, BACK_TOP - 1), (x0, y0, x0 + WALL - 1, y1), (x1 - WALL + 1, y0, x1, y1), (x0, y1 - WALL + 1, x1, y1)):
-        paint(g, rect(*box), ROCK_D)
-    paint(g, rect(x0, y0, x1, y0), ROCK)
-    paint(g, rect(x0, y0, x0, y1), ROCK)
-    paint(g, rect(x0 + WALL - 1, BACK_TOP, x0 + WALL - 1, y1 - WALL), ROCK_DD)
-    paint(g, rect(x1 - WALL + 1, BACK_TOP, x1 - WALL + 1, y1 - WALL), ROCK)
-    paint(g, rect(x1, y0, x1, y1), ROCK_DD)
-    paint(g, rect(x0, y1, x1, y1), ROCK_DD)
-    paint(g, rect(x0 + WALL, y1 - WALL + 1, x1 - WALL, y1 - WALL + 1), ROCK)
-    paint(g, rect(x0, BACK_TOP - 1, x1, BACK_TOP - 1), ROCK_DD)
-    for x in range(x0 + 7, x1, 11):                                          # cracks in the rock
-        paint(g, rect(x, y0 + 1, x, BACK_TOP - 2), ROCK_DD)
-        paint(g, rect(x + 4, y1 - WALL + 2, x + 4, y1 - 1), ROCK_DD)
-    for y in range(BACK_TOP + 8, y1 - WALL, 13):
-        paint(g, rect(x0 + 1, y, x0 + WALL - 2, y), ROCK_DD)
-        paint(g, rect(x1 - WALL + 2, y + 5, x1 - 1, y + 5), ROCK_DD)
-    # the way out: the wall is open, and daylight lies on the step
-    paint(g, rect(DOOR[0], y1 - WALL + 1, DOOR[1], y1), '#e9d9a8')
-    paint(g, rect(DOOR[0], y1 - WALL + 1, DOOR[0] + 1, y1), ROCK_DD)
-    paint(g, rect(DOOR[1] - 1, y1 - WALL + 1, DOOR[1], y1), ROCK_DD)
-    paint(g, rect(DOOR[0] + 2, y1 - 1, DOOR[1] - 2, y1), '#cdb47c')
-    for y in range(y1 + 1, y1 + 7):
-        for x in range(DOOR[0] + 2 + (y - y1), DOOR[1] - 1 - (y - y1)):
-            if y < y1 + 3 or (x + y) % 2 == 0:
-                g.put(x, y, blend('#e9d9a8', DARK, (y - y1) / 8))
+    """The room's picture, as it was drawn; nothing in this room goes over the walkers."""
+    g = load_png(SRC)
+    if (g.w, g.h) != (W, H):
+        sys.exit(f'cave: {SRC} must be {W}x{H} (it is {g.w}x{g.h})')
     return g, Img(W, H)
 
 
@@ -210,33 +114,6 @@ def door():
     return outline(im, '#1a1626')
 
 
-def crystals_frame(i):
-    """A cluster of glowing crystals growing out of the rock."""
-    im = Img(16, 18)
-    lit = (.0, .35)[i]
-    for (bx, top, w), c in (((3, 5, 2.4), '#7fd8ff'), ((8, 1, 2.8), '#a9e8ff'), ((12, 7, 2.0), '#5fb8e6')):
-        body = poly([(bx - w, 16), (bx - w * .7, top + 3), (bx, top), (bx + w * .7, top + 3), (bx + w, 16)])
-        shade(im, body, blend(c, '#ffffff', lit * .5), blend(c, '#ffffff', .5), blend(c, '#1a4a70', .45))
-    paint(im, rect(1, 15, 14, 17), ROCK_D)
-    paint(im, rect(2, 15, 13, 15), ROCK)
-    return outline(im, '#12223a')
-
-
-def crystals():
-    return strip([crystals_frame(i) for i in range(2)])
-
-
-def boulder(seed):
-    rnd = lcg(seed)
-    im = Img(14, 12)
-    body = poly([(1, 11), (2, 5), (5, 2), (9, 1.5), (12.5, 4), (13, 11)])
-    shade(im, body, CAVE, CAVE_L, CAVE_D, hd=2)
-    for _ in range(3):
-        x, y = 3 + int(next(rnd) * 8), 4 + int(next(rnd) * 5)
-        im.put(x, y, CAVE_D)
-    return fit(outline(im))[0]
-
-
 def scene():
     """Everything that stands in the room. Returns (places, props): each entry has its trimmed picture."""
     draw = {'tablet': tablet, 'runes': runes, 'door': door}
@@ -265,34 +142,35 @@ def scene():
             entry.update(frames=frames, ms=ms)
         props.append(entry)
 
-    for at in TORCHES:                                                       # on the wall: nothing to trip on
-        prop('torch', torch(), at, *STRIPS['torch'], foot=False)
-    for at in CRYSTALS:
-        prop('crystals', crystals(), at, *STRIPS['crystals'])
-    for i, at in enumerate(BOULDERS):
-        prop(f'boulder-{i}', boulder(5 + i * 4), at)
     return places, props
 
 
 # ------------------------------------------------------------ where to walk
-def walk_rows(props):
+def walk_rows(ground):
+    """A square is walked on when the floor shows all over it (and a little to each side) and nothing
+    stands there; then only the squares that can be reached from the way in are kept."""
     solid = set()
     for x0, y0, x1, y1 in FEET.values():
         solid |= rect(x0, y0, x1, y1)
-    for p in props:
-        if p['foot']:
-            solid |= rect(p['at'][0] + 1, p['base'] - PROP_FOOT + 1, p['at'][0] + p['size'][0] - 2, p['base'])
-    fx0, fy0, fx1, fy1 = FLOOR
-    rows = []
-    for cy in range(H // CELL):
-        row = ''
-        for cx in range(W // CELL):
+    cols, nrows = W // CELL, H // CELL
+    ok = set()
+    for cy in range(nrows):
+        for cx in range(cols):
             x0, y0 = cx * CELL, cy * CELL
             box = rect(x0 - 2, y0, x0 + CELL + 1, y0 + CELL - 1)
-            ok = x0 - 2 >= fx0 and x0 + CELL + 1 <= fx1 and y0 >= fy0 and y0 + CELL - 1 <= fy1 and not (box & solid)
-            row += '1' if ok else '0'
-        rows.append(row)
-    return rows
+            if y0 + CELL > H - 4 or box & solid:
+                continue
+            if all(0 <= x < W and is_floor(ground.p[y][x]) for x, y in box):
+                ok.add((cx, cy))
+    start = (SPAWN[0] // CELL, SPAWN[1] // CELL)
+    seen, todo = {start} & ok, [start]
+    while todo:
+        cx, cy = todo.pop()
+        for q in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if q in ok and q not in seen:
+                seen.add(q)
+                todo.append(q)
+    return [''.join('1' if (cx, cy) in seen else '0' for cx in range(cols)) for cy in range(nrows)]
 
 
 def check_layout(rows, places):
@@ -401,18 +279,9 @@ def build(root, sheets):
     out_dir = os.path.join(root, 'assets', 'cave')
     os.makedirs(out_dir, exist_ok=True)
     places, props = scene()
-    rows = walk_rows(props)
     ground, front = land()
-    for p in list(places.values()) + props:                 # what stands on the floor throws a little shadow on it
-        if p['sprite'] not in ('door', 'runes', 'torch'):
-            cast(ground, p['at'][0] + p['size'][0] / 2, p['base'] + .5, p['size'][0] / 2 + 1, 2.4, .3)
-    if not ground.opaque() or (ground.w, ground.h) != (W, H):
-        sys.exit('cave: the floor must be a full picture with no holes')
-    tile = Img(32, 32, DARK)
-    rim = [(x, y) for x in range(W) for y in (0, H - 1)] + [(x, y) for y in range(H) for x in (0, W - 1)]
-    for x, y in rim:
-        if ground.p[y][x] != tile.p[y % 32][x % 32]:
-            sys.exit(f'cave: something reaches the edge of the picture at ({x}, {y})')
+    rows = walk_rows(ground)
+    tile = Img(32, 32, EDGE)
     reached = check_layout(rows, places)
     wanted = {'ground.png': ground, 'front.png': front, 'tile.png': tile}
     for p in list(places.values()) + props:

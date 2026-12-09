@@ -251,3 +251,45 @@ def sheet(items, cols, pad=3, bg='#3a3f58', labels=None, cell=None):
         if labels:
             text(out, x, y + ch + 1, labels[n][:cw // 4])
     return out
+
+
+def load_png(path):
+    """Reads an 8-bit RGB or RGBA PNG (no palette, not interlaced) into an Img: for pictures drawn elsewhere."""
+    import struct
+    import zlib
+    data = open(path, 'rb').read()
+    if data[:8] != b'\x89PNG\r\n\x1a\n':
+        raise ValueError(f'{path}: not a PNG')
+    i, idat, w, h, ct = 8, b'', 0, 0, 6
+    while i < len(data):
+        n = struct.unpack('>I', data[i:i + 4])[0]
+        kind, body = data[i + 4:i + 8], data[i + 8:i + 8 + n]
+        i += 12 + n
+        if kind == b'IHDR':
+            w, h, depth, ct, _, _, lace = struct.unpack('>IIBBBBB', body)
+            if depth != 8 or ct not in (2, 6) or lace:
+                raise ValueError(f'{path}: only 8-bit RGB or RGBA, not interlaced')
+        elif kind == b'IDAT':
+            idat += body
+    raw, bpp = zlib.decompress(idat), 4 if ct == 6 else 3
+    stride, prev, pos = w * bpp, bytearray(w * bpp), 0
+    im = Img(w, h)
+    for y in range(h):
+        f, line = raw[pos], bytearray(raw[pos + 1:pos + 1 + stride])
+        pos += 1 + stride
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0
+            up, c = prev[x], (prev[x - bpp] if x >= bpp else 0)
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + up) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + up) // 2) & 255
+            elif f == 4:
+                p = a + up - c
+                pa, pb, pc = abs(p - a), abs(p - up), abs(p - c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else up if pb <= pc else c)) & 255
+        im.p[y] = [(line[x * bpp], line[x * bpp + 1], line[x * bpp + 2], line[x * bpp + 3] if bpp == 4 else 255) for x in range(w)]
+        prev = line
+    return im
