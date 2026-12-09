@@ -23,9 +23,9 @@ const keepTold = (set) => { try { localStorage.setItem(TOLD_KEY, JSON.stringify(
 /**
  * @param {{ store, ui, open: () => boolean, here: () => boolean, go: () => void, el: HTMLElement, onFind?: (f) => void }} o
  *   open: the Forest is open to the player; here: the player is in it; go: travel there; el: where notices go;
- *   onFind: told every treasure another player found ({ name, card, n }), for the chat; onNote: every notice, to keep (js/ui/inbox.js)
+ *   onFind: told every treasure another player found ({ name, card, n }), for the chat; onNote: every notice, to keep (js/ui/inbox.js); onGone: a notice's key, when what it told of is over early (a boss beaten)
  */
-export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNote = () => {} }) {
+export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNote = () => {}, onGone = () => {} }) {
     const told = new Set();
     let timer = 0;
     let stopped = false;
@@ -100,7 +100,12 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
                 const [r, f] = await store.request([{ type: 'bossLook' }, { type: 'findLook' }]);
                 finds(f?.result);
                 const res = r?.result;
-                if (res?.boss && !told.has(res.boss.id)) {
+                if (res?.boss?.beaten) {
+                    // beaten: nothing more to join. Its notice goes (the bell's and the banner), and none comes
+                    told.add(res.boss.id);
+                    onGone(`boss:${res.boss.id}`);
+                    el.querySelector('.notice--boss')?.remove();
+                } else if (res?.boss && !told.has(res.boss.id)) {
                     told.add(res.boss.id);
                     note(res.boss);
                     if (!here()) tell(res.boss, res.now);

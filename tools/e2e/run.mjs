@@ -2283,6 +2283,9 @@ async function lobbyWalk() {
             f.onBoss();
         });
         const bossKey = await ana.page.waitForSelector('.wild--big', { timeout: 8000 }).then((el) => el.getAttribute('data-wild'), () => null);
+        // kept in the bell while it is out (asked of the server here, as every minute)
+        await ana.page.evaluate(() => { window.__dg.bossNote.told.clear(); return window.__dg.bossNote.look(); });
+        check(await ana.page.evaluate(() => window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a boss out should be kept in the bell');
         check(await ana.page.waitForFunction(() => window.__dg.world.sign === null, null, { timeout: 4000 }).then(() => true, () => false), 'while the boss is out, no sign over its spot');
         check(!!bossKey, 'when a boss is out, it should stand in the middle of the Forest');
         const plate = () => ana.page.evaluate((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent, bossKey);
@@ -2327,6 +2330,9 @@ async function lobbyWalk() {
         check(await ana.page.locator('.placewrap').isHidden(), 'with no menu');
         await shoot(ana.page, 'lobby-10-boss-fight');
         check(await ana.page.waitForFunction((key) => window.__dg.store.save.forest.claimed.includes(key), `${joined.boss}.${joined.attempt}`, { timeout: 20000 }).then(() => true, () => false), 'a won fight should pay each who was in it');
+        // beaten: its notice leaves the bell, though its time is not over
+        await ana.page.evaluate(() => window.__dg.bossNote.look());
+        check(await ana.page.evaluate(() => !window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a beaten boss should leave the bell');
         // the reward drops in a chest on the stones; a tap opens it and what it held rises out
         check(await ana.page.waitForSelector('.boss-chest', { timeout: 6000 }).then(() => true, () => false), 'a beaten boss should drop a chest');
         await ana.page.waitForTimeout(900);

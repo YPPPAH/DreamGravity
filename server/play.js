@@ -334,7 +334,9 @@ async function forestLook(user, db, now) {
 async function bossLook(db, now) {
     const rec = await db.forestBoss(now);
     const boss = bossAt(rec, now);
-    return { now, boss: boss && { id: boss.id, start: boss.start, end: boss.end }, next: { start: bossDue(rec) } };
+    // beaten: a party won a fight with it (it stays out till its end, but there is nothing more to join)
+    const beaten = boss ? bossState(boss, await db.forestJoins(boss.id), now).beaten : false;
+    return { now, boss: boss && { id: boss.id, start: boss.start, end: boss.end, beaten }, next: { start: bossDue(rec) } };
 }
 
 /**

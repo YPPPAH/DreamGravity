@@ -74,6 +74,8 @@ export function createInbox({ go }) {
             while (notes.length > KEEP) notes.shift();
             draw();
         },
+        /** Puts a notice away (what it told of is over before its time). */
+        drop(key) { if (notes.some((n) => n.key === key)) drop(key); },
         /** The notices still running. */
         get notes() { return notes.filter((n) => n.until > now()).map((n) => ({ ...n })); },
     };

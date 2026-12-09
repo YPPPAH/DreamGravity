@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"ce407ed6e25c9c45793f42d3ddab08aaf9203869587f560b8cbc7aef329df521","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"4a055c56db3f0787ebf6b2acd37f655df11ea2c03a7023cfd8cc72267ddfbc0b","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -4908,7 +4908,8 @@ async function forestLook(user, db, now) {
 async function bossLook(db, now) {
   const rec = await db.forestBoss(now);
   const boss = bossAt(rec, now);
-  return { now, boss: boss && { id: boss.id, start: boss.start, end: boss.end }, next: { start: bossDue(rec) } };
+  const beaten = boss ? bossState(boss, await db.forestJoins(boss.id), now).beaten : false;
+  return { now, boss: boss && { id: boss.id, start: boss.start, end: boss.end, beaten }, next: { start: bossDue(rec) } };
 }
 async function giftLook(db, now) {
   const ev = eventAt(now);
