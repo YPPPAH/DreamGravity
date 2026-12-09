@@ -22,12 +22,19 @@ const keepTold = (set) => { try { localStorage.setItem(TOLD_KEY, JSON.stringify(
 /**
  * @param {{ store, ui, open: () => boolean, here: () => boolean, go: () => void, el: HTMLElement, onFind?: (f) => void }} o
  *   open: the Forest is open to the player; here: the player is in it; go: travel there; el: where notices go;
- *   onFind: told every treasure another player found ({ name, card, n }), for the chat
+ *   onFind: told every treasure another player found ({ name, card, n }), for the chat; onNote: every notice, to keep (js/ui/inbox.js)
  */
-export function bossNotice({ store, open, here, go, el, onFind = () => {} }) {
+export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNote = () => {} }) {
     const told = new Set();
     let timer = 0;
     let stopped = false;
+
+    /** The boss, kept with the other notices until it leaves (js/ui/inbox.js): in the Forest too, where no banner comes. */
+    function note(boss) {
+        const cardId = bossById(boss.id)?.cardId;
+        const name = SEASON === 'winter' ? 'Frost Elder' : `Elder ${CARDS[cardId]?.name || ''}`.trim();
+        onNote({ key: `boss:${boss.id}`, pic: cardId ? `assets/art/${cardId}.png` : null, icon: 'elder', title: 'Forest boss!', text: `${name} · Lv ${T.forest.boss.level}`, until: boss.end, go: 'forest' });
+    }
 
     function tell(boss, serverNow) {
         const mins = Math.max(1, Math.round((boss.end - serverNow) / 60000));
@@ -52,6 +59,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {} }) {
     function tellFind(f) {
         const card = CARDS[f.card];
         if (!card) return;
+        onNote({ key: `find:${f.id}`, pic: `assets/art/${f.card}.png`, title: 'Treasure!', text: `${f.name} ${card.source === 'water' ? 'fished up' : 'found'} ${card.name} #${f.n}`, until: f.at + FIND_NEW_MS });
         const gone = () => { note.classList.add('is-going'); setTimeout(() => note.remove(), 400); };
         const note = h('div', { class: 'notice notice--treasure', role: 'status', data: { find: f.id } },
             h('span', { class: 'notice-pic' }, pix(`assets/art/${f.card}.png`, '')),
@@ -89,6 +97,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {} }) {
                 const res = r?.result;
                 if (res?.boss && !told.has(res.boss.id)) {
                     told.add(res.boss.id);
+                    note(res.boss);
                     if (!here()) tell(res.boss, res.now);
                 }
                 // the next one due soon: ask just after it comes

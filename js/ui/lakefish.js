@@ -144,7 +144,8 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const frame = () => { if (!needle || needle.done) return; hand.style.left = `${needle.at()}%`; raf = requestAnimationFrame(frame); };
         raf = requestAnimationFrame(frame);
         refresh();
-        castBtn.focus({ preventScroll: true });
+        // the TAP button takes the keys, unless the player is typing (the chat): they keep their line, and Space taps
+        if (!document.activeElement?.closest?.('input, textarea, select, [contenteditable="true"]')) castBtn.focus({ preventScroll: true });
     }
     function place() {
         const n = needle;

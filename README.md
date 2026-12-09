@@ -289,6 +289,18 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 - **The maps** mark what can be shaken (`shake` on a prop); `tools/art/shakespots.py` writes where each
   stands and where it is shaken from, and stops the build if there are too few to reach.
 
+### Notices
+
+The big banners at the top (a Forest boss out, a treasure found, a merchant come) go after a few seconds;
+each is also kept under the bell at the top right of the world for as long as what it tells of lasts
+(`js/ui/inbox.js`, on the device: a reload keeps them).
+
+| Notice | Kept until | Go |
+|---|---|---|
+| Forest boss | it leaves (30 min) | the Forest |
+| Treasure found | 10 min after | - |
+| Merchant | it moves on (20 min) | its map |
+
 ### Travelling merchants
 
 Now and then a merchant comes to the Plaza, the Forest or the Lake with a cart, stays 20 minutes and

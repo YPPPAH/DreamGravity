@@ -24,8 +24,9 @@ const keepTold = (set) => { try { localStorage.setItem(TOLD_KEY, JSON.stringify(
  * @param {() => string} o.scene the place the player is in
  * @param {(id: string) => void} o.travel  takes the player to another map
  * @param {HTMLElement} o.el     where banners go
+ * @param {(note: object) => void} [o.onNote]   each notice, to keep with the others (js/ui/inbox.js)
  */
-export function createMerchants({ ui, world, scene, travel, el }) {
+export function createMerchants({ ui, world, scene, travel, el, onNote = () => {} }) {
     let timer = 0;
     let stopped = false;
 
@@ -33,6 +34,8 @@ export function createMerchants({ ui, world, scene, travel, el }) {
     const reachable = (v) => !LOCK[v.scene] || isOpen(ui.store.save, LOCK[v.scene]);
 
     function tell(v) {
+        // kept with the other notices until the merchant moves on (js/ui/inbox.js)
+        onNote({ key: `merchant:${v.kind}:${v.end}`, pic: `assets/merchant/${v.kind}.png`, title: v.name, text: `In ${SCENE_NAMES[v.scene]}`, until: v.end, go: reachable(v) ? v.scene : null });
         el.querySelector('.notice--merchant')?.remove();
         const gone = () => { note.classList.add('is-going'); setTimeout(() => note.remove(), 400); };
         const here = scene() === v.scene;

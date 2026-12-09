@@ -5,6 +5,15 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.34.0', date: '2026-12-09', title: 'Notices',
+        notes: [
+            'The bell at the top right keeps each notice while it lasts.',
+            'A boss until it leaves, a merchant until it moves on, a treasure for 10 min.',
+            'Each shows its time left, and Go takes you there.',
+            'Writing in the chat while fishing keeps your line: a bite no longer takes the focus away.',
+        ],
+    },
+    {
         v: '0.33.0', date: '2026-12-09', title: 'Travelling merchants',
         notes: [
             'Now and then a travelling merchant sets up in the Plaza, the Forest or the Lake for 20 minutes. A banner says where.',
@@ -53,14 +62,6 @@ export const CHANGELOG = [
             'Six treasures of the land: more damage, more health, more coins, more for fish, rarer finds, a heal each turn.',
             'The Plaza\'s side walls are gone: walk round the houses. The Forest has bushes and stones by its paths.',
             'Press and drag on the ground to walk toward your finger. Others see a leaf over you as you shake.',
-        ],
-    },
-    {
-        v: '0.28.0', date: '2026-12-08', title: 'A fair day',
-        notes: [
-            'The fishing leaderboard starts from 0 every day at midnight UTC: only that day\'s catches count.',
-            'Prizes wait in the mailbox: press Claim (or Claim all) to get them.',
-            'The Forest is seen wider on a phone. Nothing scrolls sideways in the chest or a profile.',
         ],
     },
 ];

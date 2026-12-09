@@ -26,6 +26,7 @@ import { createLakeLife } from './lakelife.js';
 import { createGifts } from './gifts.js';
 import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
+import { createInbox } from './inbox.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
@@ -376,7 +377,9 @@ function start(save, backend) {
     // the fish and the frog at the Lake, for the eye only
     const lakeLife = createLakeLife({ world: () => world });
     lakeLife.setHere(sceneId === 'lake');
-    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners,
+    // ---- the notices still running, kept in one place (js/ui/inbox.js)
+    const inbox = createInbox({ go: (id) => travel(id) });
+    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     /** The treasure fire on this player for 15 seconds, to see it (Settings): on this screen only, nobody else's. */
     ui.tryAura = () => {
@@ -390,7 +393,7 @@ function start(save, backend) {
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
     const forage = createForage({ ui, world: () => world, lobby });
     // ---- the travelling merchant, when one is about (js/ui/merchants.js)
-    const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners });
+    const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add });
     ui.merchant = () => merchants.now;
     let petShown = null;
     function forestNow() {
@@ -683,7 +686,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, boostBox, guide.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, boostBox, inbox.el, guide.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
@@ -796,7 +799,7 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, forage, merchants, bossNote, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, forage, merchants, bossNote, inbox, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     gifts.setScene(sceneId);
