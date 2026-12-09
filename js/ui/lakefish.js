@@ -8,7 +8,7 @@
 // there for it). The rules: js/game/fishing.js.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { masteryInfo, needleOf, rodOf, baitOf } from '../game/fishing.js';
+import { masteryInfo, needleOf, rodOf, baitOf, kgText } from '../game/fishing.js';
 import { h, icon, pix, num } from './dom.js';
 import { cardEl } from './card.js';
 import { SCENES } from './scenes.js';
@@ -63,7 +63,8 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
     } });
     const baitBtn = h('button', { type: 'button', class: 'lf-btn lf-bait', onClick: () => nextBait() });
     const stopBtn = h('button', { type: 'button', class: 'lf-btn lf-stop', title: 'Put the rod back', onClick: () => stop() }, 'Stop');
-    const level = h('b', { class: 'lf-lv' });
+    const levelN = h('span', { class: 'wallet-n' });
+    const level = h('b', { class: 'lf-lv', title: 'Fishing mastery' }, icon('fxp', 'Mastery'), levelN);       // (written like the money)
     const fillEl = h('i');
     const hud = h('div', { class: 'lf-hud', role: 'group', 'aria-label': 'Fishing' },
         h('div', { class: 'lf-row' }, castBtn, autoBtn, baitBtn, stopBtn),
@@ -76,7 +77,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         if (!on) return;
         const s = store.save;
         const m = masteryInfo(s.fishing.xp);
-        level.textContent = `Mastery ${m.level}`;
+        levelN.textContent = String(m.level);
         fillEl.style.width = `${m.max ? 100 : Math.round(m.into * 100 / m.need)}%`;
         const a = ui.autoFish;
         autoBtn.classList.toggle('is-on', a.on);
@@ -113,7 +114,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const mine = ++run;
         state = 'casting';
         floatIs('is-cast');
-        off.push(world().pin(by(FLOAT), float));
+        off.push(world().pin(by(FLOAT), float, { under: 1 }));          // (on the water, under the buttons and the needle)
         refresh();
         const r = await ui.ask({ type: 'fishCast' });
         if (mine !== run) return;
@@ -193,7 +194,8 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${id ? CARDS[id].name : r.pack ? packName(r.pack) : 'something'}, ${r.xp} mastery` },
             h('span', { class: 'lf-pop-what' }, what,
                 r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null,
-                h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`))));
+                h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`)),
+                r.g ? h('span', { class: 'lf-kg', title: 'What it weighed' }, kgText(r.g)) : null));
         const unpin = w.pin(by(CATCH), pop);
         setTimeout(() => pop.classList.add('is-going'), 3000);
         setTimeout(unpin, 3600);

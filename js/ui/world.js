@@ -11,7 +11,7 @@ import { hashSeed } from '../game/rng.js';
 import { h, pix, icon, num, onHold } from './dom.js';
 import { CARDS } from '../data/cards.js';
 import { makeGrid, findPath, nearestOpen } from './path.js';
-import { TEST } from './platform.js';
+import { TEST, now } from './platform.js';
 
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
@@ -234,6 +234,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     function dropActor(a) {
         clearTimeout(a.saidTimer);
+        clearTimeout(a.auraTimer);
         a.pet?.el.remove();
         a.el.remove();
         a.tag.remove();
@@ -243,6 +244,20 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     function dress(a, name, actorLook) {
         if (a.look !== actorLook) { a.look = actorLook; a.sheet.src = sprite(`hero-${actorLook}`); }
         if (a.named.textContent !== name) a.named.textContent = name;
+    }
+
+    /**
+     * A fire of gold round an actor until `until` (ms, the game's clock): a treasure found in the last hour.
+     * 0 (or a time past) puts it out. Drawn behind the actor's picture (assets/world/aura.png, tools/art/aura.py).
+     */
+    function setAura(a, until) {
+        const on = Number.isFinite(until) && until > now();
+        if (a.auraUntil === (on ? until : 0)) return;
+        a.auraUntil = on ? until : 0;
+        clearTimeout(a.auraTimer);
+        if (!on) { a.aura?.remove(); a.aura = null; return; }
+        if (!a.aura) { a.aura = h('span', { class: 'actor-aura' }); a.el.insertBefore(a.aura, a.clip); }
+        a.auraTimer = setTimeout(() => setAura(a, 0), Math.min(until - now(), 2 ** 31 - 1));
     }
 
     /** Marks an actor as away from the game (or back): "AFK zzz" over the head, the z's moving, and it stands still and a little faded. */
@@ -280,8 +295,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     /** Moves an actor for `dt` seconds. @returns whether it is still on its way */
     function step(a, dt, t) {
         let moved = false;
-        const pull = a === hero && active && !held.size ? steer() : null;
-        if (a === hero && (held.size || pull) && active) {
+        const pull = a === hero && active && !rooted && !held.size ? steer() : null;
+        if (a === hero && (held.size || pull) && active && !rooted) {
             // walking with the keys, or toward a held press: slide along whatever is in the way
             let dx = 0;
             let dy = 0;
@@ -324,6 +339,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     const hero = makeActor(wearing(me.look, me.hat), S.spawn, me.name, 'me');
+    setAura(hero, me.aura);
 
     // ------------------------------------------------------------ other players
     const others = new Map();            // key -> { actor, n }: n counts the player's moves (see js/ui/lobby.js)
@@ -378,11 +394,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 settle(o.actor, p.x, p.y);
                 rest(o.actor, p.afk);
                 setPet(o.actor, p.pet);
+                setAura(o.actor, p.aura);
                 continue;
             }
             dress(o.actor, p.name, wearing(p.look, p.hat));
             rest(o.actor, p.afk);
             setPet(o.actor, p.pet);
+            setAura(o.actor, p.aura);
             if (o.n === p.n) continue;
             o.n = p.n;
             o.at = [p.x, p.y];
@@ -550,6 +568,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function walkTo(point, then = null, run = false) {
+        if (rooted) return;                  // (the rod in hand, a fight watched: no walking off, by any way)
         setGoal(null);
         const way = findPath(walk, [hero.x, hero.y], point);
         if (way === null || calm) {
@@ -1306,7 +1325,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
         /** The player's own name, cloak or hat changed. */
-        setMe({ name, look, hat }) { dress(hero, name, wearing(look, hat)); },
+        setMe({ name, look, hat, aura }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); },
         /** The player went away from the game, or came back: the hero shows it as everybody else's does. */
         setAway(away) { rest(hero, away); },
         setPlayers,

@@ -34,5 +34,6 @@ export function profileOf(save) {
     const made = defaultProfile(save.seed);
     const out = { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
     if (save.hat) out.hat = save.hat;
+    if (save.aura && save.settings?.aura !== 'off') out.aura = save.aura;          // (until when: a treasure's fire of gold)
     return out;
 }

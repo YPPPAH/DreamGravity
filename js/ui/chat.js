@@ -2,7 +2,8 @@
 // online (the lobby's live channel, js/ui/lobby.js 'chat'), wherever they are, and shows for a few seconds
 // in a speech bubble over the speaker's head when they are in the same place. Nothing is kept: who comes
 // online later does not see what was said before. Every line is shown as text, never as markup.
-import { h, button } from './dom.js';
+import { h, button, icon, pix } from './dom.js';
+import { CARDS } from '../data/cards.js';
 import { CHAT_MAX } from './lobby.js';
 
 const KEEP = 50;                 // lines kept in the panel
@@ -88,6 +89,17 @@ export function createChat({ lobby, world, me }) {
         heard(from, text) {
             add(from.name, text);
             if (from.here) world().say(from.key, text);
+        },
+        /** A treasure found, by this player (`mine`) or another: a gold line, its picture, who and which. */
+        news({ name, id, n, water, mine = false }) {
+            const card = CARDS[id];
+            if (!card) return;
+            list.querySelector('.chat-empty')?.remove();
+            list.append(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', null, name), water ? ' fished up ' : ' found ',
+                pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)));
+            while (list.children.length > KEEP) list.firstChild.remove();
+            list.scrollTop = list.scrollHeight;
+            if (!open && !mine) { unread++; badgeShow(); }
         },
         refresh,
     };

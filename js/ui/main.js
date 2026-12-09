@@ -122,8 +122,8 @@ function start(save, backend) {
     // the event's currency, while one is on (only shown: like the coins and the packs, it opens nothing)
     const flakes = h('span', { class: 'wallet-n' });
     const flakeBtn = h('span', { class: 'wallet wallet--event', hidden: true }, icon('flake', ''), flakes);
-    // the boosts running, each with the time it has left
-    const boostBox = h('span', { class: 'boosts', hidden: true });
+    // the boosts running, each with the time it has left (bottom right, over the world)
+    const boostBox = h('div', { class: 'boosts', hidden: true, role: 'status', 'aria-label': 'Boosts running' });
     const packs = h('span', { class: 'wallet-n' });
     const net = h('span', { class: 'net', hidden: true }, 'offline');
     // the player's own level: "LV 12" over a thin bar that fills towards the next one; a press shows what gives XP and what opens
@@ -376,7 +376,15 @@ function start(save, backend) {
     // the fish and the frog at the Lake, for the eye only
     const lakeLife = createLakeLife({ world: () => world });
     lakeLife.setHere(sceneId === 'lake');
-    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners });
+    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners,
+        onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
+    /** The treasure fire on this player for 15 seconds, to see it (Settings): on this screen only, nobody else's. */
+    ui.tryAura = () => {
+        world.setMe({ ...profileOf(store.save), aura: now() + 15000 });
+        setTimeout(() => world.setMe(profileOf(store.save)), 15100);
+    };
+    /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
+    ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby });
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
@@ -409,6 +417,7 @@ function start(save, backend) {
         else if ((op.type === 'fishReel' || op.type === 'fishAuto') && result.caught) {
             const card = result.cards?.[0] ? store.save.cards[result.cards[0].uid] : null;
             lobby.say(card && CARDS[card.id]?.kind === 'treasure' ? 'treasure' : result.pack && !card ? 'pack' : 'fish');
+            if (card && CARDS[card.id]?.kind === 'treasure') ui.foundTreasure(card);
         }
     }
 
@@ -450,7 +459,7 @@ function start(save, backend) {
         net.title = store.updating || 'The server cannot be reached. Your moves are kept and sent when it can.';
     }
 
-    /** The boosts running, in the top bar: each one's icon and the minutes it has left. */
+    /** The boosts running, at the bottom right of the world: each one's icon and the minutes it has left. */
     function boosts() {
         const t = now();
         const on = BOOSTS.filter((id) => boostOn(store.save, id, t));
@@ -460,7 +469,12 @@ function start(save, backend) {
         boostBox.dataset.shown = text;
         boostBox.replaceChildren(...on.map((id) => {
             const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
-            return h('span', { class: 'boost', title: `${T.items[id].name}: ${left} min left` }, icon(id, T.items[id].name), `${left}m`);
+            const def = T.items[id];
+            // on hover (a tap on a phone): its name, what it gives, the time left
+            const gives = def.dmgPct ? `Your creatures hit ${def.dmgPct}% harder` : def.coinPct ? `x${1 + def.coinPct / 100} coins from fights and the Farm`
+                : def.xpPct ? `x${1 + def.xpPct / 100} XP from fights and the Farm` : '';
+            return h('span', { class: 'boost', tabindex: '0', 'aria-label': `${def.name}: ${gives}, ${left} min left` }, icon(id, def.name), `${left}m`,
+                h('span', { class: 'boost-tip', 'aria-hidden': 'true' }, h('b', null, def.name), h('span', null, gives), h('span', { class: 'boost-left' }, `${left} min left`)));
         }));
     }
 
@@ -665,12 +679,11 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
-            boostBox,
             h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, guide.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, boostBox, guide.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn

@@ -175,7 +175,8 @@ test('the save keeps the visit last traded with; an older save traded with none'
     assert.equal(s.merchant, null);
     const ok = validate({ ...structuredClone(s), merchant: { visit: 12, bought: { 'buy:advanced': 2, 'up:rare': 1, 'X!': 4, mystery: -1 } } });
     assert.deepEqual(ok.merchant, { visit: 12, bought: { 'buy:advanced': 2, 'up:rare': 1 } });
-    const old = migrate({ ...structuredClone(s), v: 18, merchant: undefined });
+    const { merchant, ...counters } = s.counters;
+    const old = migrate({ ...structuredClone(s), v: 19, merchant: undefined, counters });
     assert.equal(old.merchant, null);
     assert.equal(old.counters.merchant, 0);
 });

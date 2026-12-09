@@ -328,11 +328,13 @@ EVENT_ICONS = {
     'charm': (["..ooo..", ".o...o.", "..ooo..", ".oyWyo.", "oyWyyno", ".onnno.", "..ooo.."], pal(o=O, y='#ffb43a', W='#fff4c0', n='#c8621e')),
     # an anvil, its horn to the left: things made at the Forge (a profile's "crafted")
     'anvil': (["ooooooooo", "oLLLLLLLo", ".ooSSSSDo", "...ooSDo.", "....oSo..", "...oSSDo.", "..ooooooo"], pal(o=O, L='#e4e8f2', S='#9aa3bc', D='#5e667e')),
-    # the Lake's baits: a tin of worms, a tin of sweetcorn, a shrimp, a golden spoon lure with its hook
+    # the Lake's baits: a tin of worms, a tin of sweetcorn, a shrimp, a golden spoon lure with its hook, a silver minnow
     'bait-worms': ([".p..p..", "pp.pp.p", "op.p.po", "ossssso", "osSSSso", "osSSSso", "ooooooo"], pal(o=O, p='#e88aa0', s='#8a95ab', S='#c0c8d8')),
     'bait-corn': (["..YyY..", ".YyYyY.", "oyYyYyo", "ossssso", "ogGgGgo", "osSSSso", "ooooooo"], pal(o=O, y='#f6c62a', Y='#ffe68a', s='#8a95ab', S='#c0c8d8', g='#3a9a3a', G='#ffe68a')),
     'bait-shrimp': (["....aa.", "..oooa.", ".orrro.", "orrRro.", "orRro..", ".oro...", "rr.r..."], pal(o=O, a='#ffb08a', r='#f07a4a', R='#ffd0b0')),
     'bait-lure': (["...o...", "..ogo..", ".ogGgo.", ".ogGgo.", "..ogo..", "...s.s.", "...sss."], pal(o=O, g='#e0a820', G='#fff1a0', s='#8a95ab')),
+    # Silver Minnow: a live little fish, silver, its eye dark: bigger catches (heavier fish)
+    'bait-minnow': ([".......", "..ooo.o", ".oSSsoo", "obSssso", ".osssoo", "..ooo.o", "......."], pal(o=O, S='#eef4ff', s='#a8b4c8', b='#1d1a2a')),
     # a fishing rod bent by a bite, its line and a red float: fishing at the Lake
     'rod': (["......o", ".....ow", "....ow.", "...ow..", "..bw..w", ".bb...r", "bb....r"], pal(o=O, w='#c8a46a', b='#6a4428', r='#e0402a')),
     # the snowball a player throws, and where it hit

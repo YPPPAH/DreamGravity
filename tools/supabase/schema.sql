@@ -299,8 +299,9 @@ grant execute on function public.shake_take(text, int, timestamptz, int) to serv
 
 -- ---------------------------------------------------------------- the fishing leaderboard
 -- One row a player signed in with a confirmed email (guests are never written here), kept by the
--- "play" function: the rarest rarity of fish caught (best, its order in T.rarities) and that fish,
--- the fish caught in all, the fishing mastery XP. Players never read it themselves.
+-- "play" function: the best catch (best: since 0.32, the weight of the day's heaviest fish in grams;
+-- before, the order of its rarity) and that fish, the fish caught in all, the fishing mastery XP.
+-- Players never read it themselves. (best_n is no longer used: 0.)
 create table if not exists public.fish_board (
     user_id    uuid primary key references auth.users (id) on delete cascade,
     name       text not null check (char_length(name) <= 40),

@@ -5,6 +5,16 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.32.0', date: '2026-12-09', title: 'Heavy fish',
+        notes: [
+            'Every fish is weighed. Each rarity has its range, and they overlap: a big one can outweigh a rarer one.',
+            'Best catch on the leaderboard is now the day\'s heaviest fish.',
+            'New bait at mastery 30: the Silver Minnow, for bigger fish.',
+            'A treasure found is told in the chat too.',
+            'Find a treasure and a gold fire burns round you for an hour. Turn it off in the settings.',
+        ],
+    },
+    {
         v: '0.31.0', date: '2026-12-09', title: 'Building sites',
         notes: [
             'Seven building sites have gone up round the Plaza. What they will be is a surprise.',
@@ -50,16 +60,6 @@ export const CHANGELOG = [
             '15 badges to earn, the monster collection by element, their numbers, squad and treasures.',
             'Fish and treasures caught show over the catcher\'s head, like a pack opened.',
             'No more x4 catching up on the Farm. The Earth icon is a mountain.',
-        ],
-    },
-    {
-        v: '0.26.0', date: '2026-12-07', title: 'Treasure news',
-        notes: [
-            'Treasures give a bonus for good: Sunken Crown +10% coins, Drowned Idol +10% XP, Tide Pearl rarer fish.',
-            'A treasure fished up is told to everyone: who, and its number.',
-            'Chat: the button at the bottom left. Your line shows over your head too.',
-            'A short tutorial for new players (skip it, or see it again in Settings).',
-            'Boosts: tap one in Items to see it and use it. Treasure cards gleam.',
         ],
     },
 ];

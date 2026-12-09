@@ -72,34 +72,29 @@ export function boardStats(save) {
 
 /**
  * What a save stands on the day's leaderboard with (it starts anew at each day's change, midnight UTC):
- * boardStats' numbers counted over the fish caught on `dateKey` only, and the mastery XP got that day.
+ * `best` the weight of the heaviest fish caught on `dateKey` in grams (-1: none) and `bestFish` that fish,
+ * `fish` how many fish, `xp` the mastery XP got that day. (`bestN` is no longer used: 0.)
  */
 export function dayStats(save, dateKey) {
     const t = save.fishing?.today;
-    return t && t.d === dateKey ? { best: t.best, bestFish: t.bestFish, bestN: t.bestN, fish: t.fish, xp: t.xp }
-        : { best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 };
+    return t && t.d === dateKey && t.fish ? { best: t.g, bestFish: t.bestFish, bestN: 0, fish: t.fish, xp: t.xp }
+        : { best: -1, bestFish: null, bestN: 0, fish: 0, xp: t && t.d === dateKey ? t.xp : 0 };
 }
 
-/** Counts a catch in the day's numbers (save.fishing.today): a fish of `id` (null: none), `xp` mastery XP. */
-export function countToday(save, dateKey, id, xp) {
-    const t = save.fishing.today?.d === dateKey ? save.fishing.today : { d: dateKey, best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 };
+/** Counts a catch in the day's numbers (save.fishing.today): a fish of `id` weighing `g` grams (id null: none), `xp` mastery XP. */
+export function countToday(save, dateKey, id, xp, g = 0) {
+    const t = save.fishing.today?.d === dateKey ? save.fishing.today : { d: dateKey, g: 0, bestFish: null, fish: 0, xp: 0 };
     t.xp += xp;
     if (id && FISH_IDS.includes(id)) {
         t.fish += 1;
-        const order = RARITY[CARDS[id].rarity].order;
-        if (order > t.best) { t.best = order; t.bestFish = id; t.bestN = 0; }
-        if (order === t.best) {
-            t.bestN += 1;
-            if (CARDS[id].price > CARDS[t.bestFish].price) t.bestFish = id;
-        }
+        if (!t.bestFish || g > t.g) { t.g = g; t.bestFish = id; }
     }
     save.fishing.today = t;
 }
 
 /**
  * The leaderboard's tabs, each comparing two rows ({ user, best, bestN, fish, xp }), the first first:
- * Best catch: the rarest rarity, then the most of it; Most fish: the most, then the best catch; Mastery:
- * the most XP. Rows even on all of it share a place (boardRanks); in the list they go by account.
+ * Best catch: the heaviest fish (best: grams); Most fish: the most, then the heaviest; Mastery: the most XP. Rows even on all of it share a place (boardRanks); in the list they go by account.
  * (tools/supabase/schema.sql orders them the same.)
  */
 export const BOARDS = {
@@ -148,11 +143,25 @@ export function poolOdds(auto = false, level = 1) {
 }
 
 /**
- * What cast number `no` of a save hooks: { kind: 'card', id, rarity } (a fish, Driftwood, a Forge Charm, a
+ * What a fish of `rarity` hooked at cast `no` weighs, in grams: its own draw (the cast's other draws stay as
+ * they were), weighed `big` times with the heaviest kept (T.fishing.bait[...].big).
+ */
+export function fishGrams(seed, no, rarity, big = 1) {
+    const [lo, hi] = F().kg[rarity] || F().kg.common;
+    const rng = makeRng(hashSeed(seed, 'kg', no));
+    let u = 0;
+    for (let i = 0; i < Math.max(1, big); i++) u = Math.max(u, rng.next());
+    return Math.round((lo + (hi - lo) * u ** F().kgSkew) * 1000);
+}
+/** A weight in grams as the page writes it: '3.42 kg' (under 10 kg two decimals, else one). */
+export const kgText = (g) => `${(g / 1000).toFixed(g < 10000 ? 2 : 1)} kg`;
+
+/**
+ * What cast number `no` of a save hooks: { kind: 'card', id, rarity, g (a fish's weight) } (a fish, Driftwood, a Forge Charm, a
  * water creature or a treasure) or { kind: 'pack', pack, rarity }. `rarity` sets the needle
  * game ('junk' for what is not a fish, creature or treasure).
  */
-export function rollCatch(seed, no, level = 1, auto = false, more = 1) {
+export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1) {
     // a treasure: its own draw (the same chance for every cast, nothing changes it)
     const luck = makeRng(hashSeed(seed, 'treasure', no));
     if (TREASURE_IDS.length && luck.next() * F().treasureIn < 1) return { kind: 'card', id: luck.pick(TREASURE_IDS), rarity: 'treasure' };
@@ -162,7 +171,7 @@ export function rollCatch(seed, no, level = 1, auto = false, more = 1) {
     if (kind === 'fish') {
         const odds = fishOdds(level, auto, more);
         const rarity = odds[rng.weighted(odds.map(([, n]) => n))][0];
-        return { kind: 'card', id: rng.pick(FISH[rarity]), rarity };
+        return { kind: 'card', id: rng.pick(FISH[rarity]), rarity, g: fishGrams(seed, no, rarity, big) };
     }
     if (kind === 'creature') {
         const tiers = Object.entries(F().creature).filter(([r]) => WATER_CREATURES[r]?.length);

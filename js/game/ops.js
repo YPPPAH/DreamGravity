@@ -21,7 +21,7 @@ import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFi
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
-import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday } from './fishing.js';
+import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -73,6 +73,8 @@ function noBattle(s) {
 
 /** Puts new cards into the save and the index. @returns [{ uid, isNew }] */
 function addCards(s, cards, now) {
+    // a treasure found: a fire of gold round the player for a while (js/ui/world.js; it can be turned off)
+    if (cards.some((card) => CARDS[card.id]?.kind === 'treasure')) s.aura = now + T.profile.auraMs;
     return cards.map((card) => {
         const uid = uidOf(card);
         if (s.cards[uid]) throw new Error('That card number is already in your collection.');
@@ -266,13 +268,17 @@ const owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => A
  */
 function landCatch(s, c, { auto, given, now, cast, day }) {
     const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null };
+    // a fish's weight (a cast from before fish were weighed: weighed now, as by no bait)
+    const grams = c.kind === 'card' && CARDS[c.id]?.kind === 'fish' ? (Number.isInteger(c.g) && c.g > 0 ? c.g : fishGrams(s.seed, cast, c.rarity)) : 0;
+    if (grams) out.g = grams;
     const ids = catchCards(s, c, auto);
     if (ids.length) {
         const rng = makeRng(hashSeed(s.seed, 'fish-mint', cast));
         const giver = serialGiver(s.serials, given);
         const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
-        // a treasure keeps, for good, the name of who fished it up (as it was then)
+        // a treasure keeps, for good, the name of who fished it up (as it was then); a fish, what it weighed
         for (const card of cards) if (CARDS[card.id].kind === 'treasure') card.by = profileOf(s).name;
+        if (grams && cards[0]?.id === c.id) cards[0].g = grams;
         s.serials = giver.counters;
         out.cards = addCards(s, cards, now);
     }
@@ -292,7 +298,7 @@ function landCatch(s, c, { auto, given, now, cast, day }) {
     const before = masteryLevel(s.fishing.xp);
     out.xp = catchXp(c, auto);
     s.fishing.xp += out.xp;
-    if (day) countToday(s, day, c.kind === 'card' ? c.id : null, out.xp);      // (the day's leaderboard)
+    if (day) countToday(s, day, c.kind === 'card' ? c.id : null, out.xp, grams);      // (the day's leaderboard)
     out.level = masteryLevel(s.fishing.xp);
     out.levelUp = out.level > before ? out.level : null;
     out.rewards = trackBetween(before, out.level);
@@ -489,7 +495,7 @@ function run(s, op, ctx) {
             const bait = baitOf(s);
             if (bait && --s.fishing.bait[bait] <= 0) { delete s.fishing.bait[bait]; s.fishing.use = null; }
             const no = s.fishing.casts;
-            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s));
+            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s), (bait && F.bait[bait].big) || 1);
             s.fishing.casts = no + 1;
             s.fishing.lastCast = ctx.now;
             s.fishing.lastAuto = ctx.now;

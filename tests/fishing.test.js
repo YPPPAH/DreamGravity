@@ -7,7 +7,7 @@ import { coinsOf } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
-import { rollCatch, fishOdds, poolOdds, needleOf, masteryInfo, masteryXpFor, trackBetween, FISH_IDS, WATER_MATERIAL, catchXp, packsAt, TREASURE_IDS, boardRanks, boardStats, dayStats, countToday } from '../js/game/fishing.js';
+import { rollCatch, fishOdds, poolOdds, needleOf, masteryInfo, masteryXpFor, trackBetween, FISH_IDS, WATER_MATERIAL, catchXp, packsAt, TREASURE_IDS, boardRanks, boardStats, dayStats, countToday, fishGrams, kgText } from '../js/game/fishing.js';
 
 const NOW = 1_800_000_000_000;
 const at = (s, o, now) => applyOp(s, o, { now, dateKey: '2026-12-07' });
@@ -262,11 +262,12 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     // what they caught the next day (put in their saves; that day's first request writes it)
     const day1 = new Date(NOW + DAY).toISOString().slice(0, 10);
     const caught = { ana: { tench: 3, roach: 40 }, ben: { roach: 90 }, guest: { carp: 500 } };
+    const weighs = { tench: 2500, roach: 800, carp: 9000 };          // (grams: ana's heaviest is a tench, ben's a roach)
     const mastery = { ana: 400, ben: 900, guest: 99999 };
     const v = structuredClone(value);
     for (const [u, fish] of Object.entries(caught)) {
         const sv = v.saves[u].data;
-        for (const [id, n] of Object.entries(fish)) for (let i = 0; i < n; i++) countToday(sv, day1, id, 0);
+        for (const [id, n] of Object.entries(fish)) for (let i = 0; i < n; i++) countToday(sv, day1, id, 0, weighs[id] - i);
         countToday(sv, day1, null, mastery[u]);
         sv.index.carp = { n: 9999, first: NOW, best: 0 };          // (fish of other days do not count)
     }
@@ -280,9 +281,8 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     const look = (await send('guest', [{ type: 'boardLook' }], NOW + DAY + 1000)).body.results[0].result;
     assert.equal(look.verified, false);
     assert.deepEqual(look.mine, { best: null, most: null, mastery: null });
-    const rare = (id) => RARITY[CARDS[id].rarity].order;
-    const bestFirst = rare('tench') > rare('roach') ? 'ana' : 'ben';
-    assert.deepEqual(look.best.map((r) => r.fish), bestFirst === 'ana' ? [43, 90] : [90, 43]);
+    const bestFirst = 'ana';                                     // (the heaviest fish: her tench)
+    assert.deepEqual(look.best.map((r) => [r.fish, r.best, r.bestFish]), [[43, 2500, 'tench'], [90, 800, 'roach']]);
     assert.deepEqual(look.most.map((r) => r.fish), [90, 43]);
     assert.deepEqual(look.mastery.map((r) => r.xp), [900, 400]);
     const mine = (await send('ana', [{ type: 'boardLook' }], NOW + DAY + 2000)).body.results[0].result;
@@ -366,15 +366,15 @@ test('leaderboard order: Best catch by rarity then how many of it; rows even sha
 test('the day\'s numbers: only what was caught that day (UTC), from 0 the next', () => {
     const s = newSave(7, NOW);
     assert.deepEqual(dayStats(s, '2026-12-08'), { best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 });
-    countToday(s, '2026-12-08', 'roach', 10);
-    countToday(s, '2026-12-08', 'muskie', 30);
-    countToday(s, '2026-12-08', 'sturgeon', 30);
+    countToday(s, '2026-12-08', 'roach', 10, 1400);
+    countToday(s, '2026-12-08', 'muskie', 30, 9100);
+    countToday(s, '2026-12-08', 'sturgeon', 30, 5200);           // (rarer, but lighter: the muskie stays the best)
     countToday(s, '2026-12-08', null, 5);                       // (a pack or a material: XP, no fish)
     countToday(s, '2026-12-08', 'sunken_crown', 50);            // (a treasure is no fish)
-    assert.deepEqual(dayStats(s, '2026-12-08'), { best: RARITY.rare.order, bestFish: 'muskie', bestN: 2, fish: 3, xp: 125 });
+    assert.deepEqual(dayStats(s, '2026-12-08'), { best: 9100, bestFish: 'muskie', bestN: 0, fish: 3, xp: 125 });
     assert.deepEqual(dayStats(s, '2026-12-09'), { best: -1, bestFish: null, bestN: 0, fish: 0, xp: 0 });
-    countToday(s, '2026-12-09', 'roach', 10);
-    assert.deepEqual(dayStats(s, '2026-12-09'), { best: RARITY[CARDS.roach.rarity].order, bestFish: 'roach', bestN: 1, fish: 1, xp: 10 });
+    countToday(s, '2026-12-09', 'roach', 10, 700);
+    assert.deepEqual(dayStats(s, '2026-12-09'), { best: 700, bestFish: 'roach', bestN: 0, fish: 1, xp: 10 });
     // a reel counts in the day's numbers by the server's date
     const t = angler();
     const cast = applyOp(t, { type: 'fishCast' }, { now: NOW, dateKey: '2026-12-08' }).save;
@@ -382,6 +382,33 @@ test('the day\'s numbers: only what was caught that day (UTC), from 0 the next',
     assert.ok(reeled.result.caught);
     assert.equal(dayStats(reeled.save, '2026-12-08').xp, reeled.result.xp);
     assert.equal(dayStats(reeled.save, '2026-12-08').fish, FISH_IDS.includes(reeled.save.cards[reeled.result.cards[0]?.uid]?.id) ? 1 : 0);
+});
+
+test('a fish is weighed: within its rarity\'s range, the same for the same cast, heavier with a bait that weighs more', () => {
+    for (const [r, [lo, hi]] of Object.entries(T.fishing.kg)) {
+        const gs = Array.from({ length: 400 }, (_, no) => fishGrams(7, no, r));
+        assert.ok(gs.every((g) => Number.isInteger(g) && g >= lo * 1000 && g <= hi * 1000), r);
+        // the heavy end is rarer: most fish weigh under the middle of the range
+        assert.ok(gs.filter((g) => g < (lo + hi) * 500).length > 240, r);
+        const big = Array.from({ length: 400 }, (_, no) => fishGrams(7, no, r, T.fishing.bait.minnow.big));
+        assert.ok(big.every((g, i) => g >= gs[i]), 'a bigger bait never weighs a cast lighter');
+        assert.ok(big.reduce((a, b) => a + b) > gs.reduce((a, b) => a + b) * 1.3, 'and on the whole much heavier');
+    }
+    assert.equal(fishGrams(7, 12, 'rare'), fishGrams(7, 12, 'rare'));
+    assert.deepEqual([kgText(3421), kgText(12345)], ['3.42 kg', '12.3 kg']);
+    // a reel of a fish keeps its weight on the card, and in the day's numbers
+    let t = angler();
+    for (let i = 0; i < 60; i++) {
+        const cast = applyOp(t, { type: 'fishCast' }, { now: NOW + i * 10000, dateKey: '2026-12-08' });
+        const r = applyOp(cast.save, { type: 'fishReel', hits: T.fishing.hits }, { now: NOW + i * 10000 + 3000, dateKey: '2026-12-08' });
+        t = r.save;
+        const card = t.cards[r.result.cards[0]?.uid];
+        if (CARDS[card?.id]?.kind !== 'fish') continue;
+        assert.ok(card.g > 0 && card.g === r.result.g, 'the fish card weighs what the catch said');
+        assert.ok(dayStats(t, '2026-12-08').best >= card.g);
+    }
+    // the Silver Minnow: superior, from mastery 30
+    assert.deepEqual([T.fishing.bait.minnow.rarity, T.fishing.bait.minnow.mastery, T.fishing.bait.minnow.rare], ['superior', 30, 1], 'bigger fish, not rarer');
 });
 
 test('the leaderboard: players even at the top share the day\'s prize', async () => {
@@ -405,4 +432,27 @@ test('the leaderboard: players even at the top share the day\'s prize', async ()
     await send('ben', [], NOW + 2 * DAY + 1000);
     assert.deepEqual(won('ana'), ['best', 'mastery', 'most']);
     assert.deepEqual(won('ben'), ['best', 'mastery', 'most']);
+});
+
+test('a treasure found puts a fire of gold round the player for an hour; it can be turned off', async () => {
+    const { profileOf } = await import('../js/game/profile.js');
+    const t = angler();
+    const cast = applyOp(t, { type: 'fishCast' }, { now: NOW, dateKey: '2026-12-08' }).save;
+    cast.fishing.pending.catch = { kind: 'card', id: TREASURE_IDS[0], rarity: 'treasure' };
+    const r = applyOp(cast, { type: 'fishReel', hits: T.fishing.hits }, { now: NOW + 3000, dateKey: '2026-12-08' });
+    assert.equal(r.save.aura, NOW + 3000 + T.profile.auraMs);
+    assert.equal(profileOf(r.save).aura, r.save.aura, 'others see it (the lobby sends it with the cloak)');
+    assert.equal(profileOf(t).aura, undefined, 'none before');
+    const off = applyOp(r.save, { type: 'setting', key: 'aura', value: 'off' }, { now: NOW + 4000 }).save;
+    assert.equal(profileOf(off).aura, undefined, 'turned off: not shown');
+    // the server takes only on and off
+    const { play } = await import('../server/play.js');
+    const { memoryDb } = await import('../server/memory-db.js');
+    let value = null;
+    const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
+    await play({ user: 'ana', verified: true, ops: [], db, now: NOW, seed: () => 7 });
+    const ok = await play({ user: 'ana', verified: true, ops: [{ type: 'setting', key: 'aura', value: 'off' }], db, now: NOW + 1000, seed: () => 7 });
+    assert.equal(ok.body.save.settings.aura, 'off');
+    const bad = await play({ user: 'ana', verified: true, ops: [{ type: 'setting', key: 'aura', value: 'blue' }], db, now: NOW + 2000, seed: () => 7 });
+    assert.notEqual(bad.body.save.settings.aura, 'blue');
 });

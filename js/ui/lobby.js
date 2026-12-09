@@ -168,8 +168,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             return;
         }
         tracks.push(t);
-        const { name, look, pet, hat, rod } = me();
-        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), v: BUILD });
+        const { name, look, pet, hat, rod, aura } = me();
+        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), v: BUILD });
     }
 
     function sendGo() {
@@ -250,9 +250,11 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             const hat = HATS.includes(best.meta.h) ? best.meta.h : null;
             // the rod in their hands, fishing at the Lake (a name only: js/ui/lakefish.js draws it if it is a rod)
             const rod = typeof best.meta.r === 'string' && /^[a-z]{1,16}$/.test(best.meta.r) ? best.meta.r : null;
+            // until when a fire of gold burns round them (a treasure found: a time, no more than an hour and a bit off)
+            const aura = Number.isFinite(best.meta.a) && best.meta.a > 0 && best.meta.a < now() + T.profile.auraMs + 600000 ? best.meta.a : 0;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet, hat, rod });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet, hat, rod, aura });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run);
@@ -264,6 +266,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
                 p.pet = pet;
                 p.hat = hat;
                 p.rod = rod;
+                p.aura = aura;
                 place(k, best.pos, false);
             }
         }
@@ -457,7 +460,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             bossAt = now();
             link.send('boss', { k: key });
         },
-        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod }] */
+        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura }] */
         get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
         /** state: 'on' | 'joining' | 'off'; why: what the link said when it went off; others: how many else are here */
         get status() { return { state, why, others: [...players.values()].filter((p) => p.room === room).length }; },

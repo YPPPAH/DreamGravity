@@ -465,6 +465,27 @@ async function walk(name) {
                     check(row[0] === 'feed-face' && row[1] === 'feed-move' && row.includes('feed-hit'), `a turn in the feed should read: who, the move, then its results (${row})`);
                     // the move's name leaves the head once the move has played
                     await page.waitForSelector('.arena-call:not([hidden])', { state: 'detached', timeout: 8000 }).then(() => {}, () => page.waitForFunction(() => !document.querySelector('.arena-call:not([hidden])'), null, { timeout: 8000 })).catch(() => check(false, 'the bubble over a creature should go after its move'));
+                    // a long log keeps the feed one size: a copy of a row, many times longer, in a test feed beside it
+                    const fit = await page.evaluate(() => {
+                        const feed = document.querySelector('.battle-feed');
+                        const h0 = feed.getBoundingClientRect().height;
+                        const test = feed.cloneNode(true);
+                        test.classList.add('is-test');
+                        const r = test.querySelector('.feed-row:has(.feed-hit)');
+                        const hit = r.querySelector('.feed-hit');
+                        for (let i = 0; i < 14; i++) r.lastElementChild.append(hit.cloneNode(true));
+                        for (let i = 0; i < 3; i++) test.append(r.cloneNode(true));
+                        feed.after(test);
+                        feed.hidden = true;
+                        const b = test.getBoundingClientRect();
+                        const rows = [...test.querySelectorAll('.feed-row')].map((x) => x.getBoundingClientRect());
+                        const panel = document.querySelector('.battle-panel');
+                        const out = { h: Math.round(b.height), h0: Math.round(h0), wide: rows.some((x) => x.right > b.right + 1), scrolls: panel.scrollWidth > panel.clientWidth + 1 };
+                        test.remove();
+                        feed.hidden = false;
+                        return out;
+                    });
+                    check(fit.h === fit.h0 && !fit.wide && !fit.scrolls, `a long log should keep the feed its size and inside the panel (${JSON.stringify(fit)})`);
                     shotMid = true;
                 }
             }
@@ -1155,8 +1176,11 @@ async function walk(name) {
         await page.locator('.detail .item-use').click();
         await page.waitForTimeout(400);
         if (await page.locator('.detail .item-use').count()) await page.locator('.sheet button', { hasText: /^Close$/i }).click();
-        await page.waitForSelector('.boost', { timeout: 4000 }).catch(() => check(false, 'a boost in use should show in the top bar'));
+        await page.waitForSelector('.boost', { timeout: 4000 }).catch(() => check(false, 'a boost in use should show'));
         await shot('items');
+        // it shows at the bottom right of the world, in a frame, not in the top bar
+        const bx = await page.evaluate(() => { const b = document.querySelector('.boost').getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); const cs = getComputedStyle(document.querySelector('.boost')); return { inTop: !!document.querySelector('.top .boost'), right: Math.round(v.right - b.right), low: b.top > v.top + v.height / 2, framed: cs.borderTopWidth !== '0px' }; });
+        check(!bx.inTop && bx.right >= 0 && bx.right < 30 && bx.low && bx.framed, `a boost should show framed at the bottom right of the world (${JSON.stringify(bx)})`);
         check(await page.locator('.usable[data-item="cocoa"]').count() === 1, 'Hot Cocoa should be in the Items');
         const sw = page.locator('.usable[data-item="compass"] .relic-switch');
         check(/^on$/i.test((await sw.innerText()).trim()), 'the Gift Compass should be in the Items, its arrow on');
@@ -1204,6 +1228,13 @@ async function walk(name) {
             });
             check(aim && Math.abs(Math.atan2(Math.sin(aim.turn - aim.toNear), Math.cos(aim.turn - aim.toNear))) < 0.9, `the Gift Compass should point to the nearest gift (${JSON.stringify(aim)})`);
             await shot('compass');
+            // the boost running says what it gives on hover
+            await page.locator('.boost').first().hover();
+            await page.waitForTimeout(200);
+            const tip = await page.evaluate(() => { const t = document.querySelector('.boost-tip'); const r = t.getBoundingClientRect(); return { shown: getComputedStyle(t).display !== 'none', text: t.innerText.replace(/\s+/g, ' '), on: r.left >= 0 && r.right <= innerWidth && r.top >= 0 }; });
+            check(tip.shown && /Fury/.test(tip.text) && /harder/.test(tip.text) && /min left/.test(tip.text) && tip.on, `a boost hovered should say what it gives (${JSON.stringify(tip)})`);
+            await shot('boost-tip');
+            await page.mouse.move(5, 5);
         }
     }
 
@@ -1466,6 +1497,10 @@ async function walk(name) {
         await page.waitForTimeout(750);                // (it grows in)
         const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), star: /^\+\d+$/.test(p?.querySelector('.lf-star')?.textContent || ''), bare: !p?.querySelector('.lf-pop-xp, .lf-pop-coin') && !/mastery/i.test(p?.innerText || ''), card: !!p?.querySelector('.card .card-frame, .pack-img, img'), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom && b.left >= v.left && b.right <= v.right, needle: !!document.querySelector('.lf-needle') }; });
         check(landed.star && landed.bare && landed.card && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen as its card, its mastery a star on it (${JSON.stringify(landed)})`);
+        // a fish says what it weighed, under its card (and its card keeps it)
+        const weighed = await page.evaluate(() => { const s = window.__dg.store.save; const fish = Object.values(s.cards).filter((c) => c.g); return { kg: document.querySelector('.lf-pop .lf-kg')?.textContent || null, fish: fish.length, today: s.fishing.today?.g || 0 }; });
+        if (weighed.fish) check(/^\d+\.\d{1,2} kg$/.test(weighed.kg || '') && weighed.today > 0, `a fish caught should show its weight in kg (${JSON.stringify(weighed)})`);
+        else note('lake: the first catch was not a fish (no weight to see)');
         await shot('lake-caught');
         // T opens the chat, and fishing goes on: in it a space is a space (no cast), but at a bite Space goes to the needle
         await page.waitForTimeout(4200);
@@ -1520,6 +1555,25 @@ async function walk(name) {
         await page.waitForTimeout(700);
         const still = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y]);
         check(still[0] === at[0] && still[1] === at[1] && await page.locator('.lf-hud').count() === 1, `fishing, the hero should stay at the rod (${at} -> ${still})`);
+        // nor does a drag: not on the ground, not starting on the rod's picture or the catch over the water
+        const camAt = () => page.evaluate(() => { const v = document.querySelector('.worldview'); const w = document.querySelector('.world'); const r = w.getBoundingClientRect(); return [v.scrollLeft, v.scrollTop, Math.round(r.left), Math.round(r.top), document.scrollingElement.scrollTop]; });
+        const cam0 = await camAt();
+        for (const [fx, fy] of [[0.5, 0.85], [0.5, 0.45], [0.3, 0.6]]) {
+            await page.mouse.move(vb.x + vb.width * fx, vb.y + vb.height * fy);
+            await page.mouse.down();
+            for (let i = 1; i <= 8; i++) { await page.mouse.move(vb.x + vb.width * fx + i * 12, vb.y + vb.height * fy + i * 9); await page.waitForTimeout(40); }
+            await page.waitForTimeout(300);
+            await page.mouse.up();
+        }
+        await page.waitForTimeout(500);
+        const dragged = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y]);
+        check(dragged[0] === at[0] && dragged[1] === at[1], `fishing, a drag should not move the hero (${at} -> ${dragged})`);
+        // nor a tap on another place's name: the hero does not walk off with the rod
+        if (await page.evaluate(() => { const l = document.querySelector('.place-label:not([data-place="rod"])'); l?.click(); return !!l; })) await page.waitForTimeout(800);
+        const labelled = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y, document.querySelectorAll('.lf-hud').length]);
+        check(labelled[0] === at[0] && labelled[1] === at[1] && labelled[2] === 1, `fishing, a tap on a place's name should not walk the hero off (${at} -> ${labelled})`);
+        const cam1 = await camAt();
+        check(cam0.join() === cam1.join(), `fishing, a drag should not move the view either (${cam0} -> ${cam1})`);
         // Stop puts the buttons and the rod back, stops the rod fishing by itself, and the hero may go
         await page.locator('.lf-stop').click();
         await go('fishshop');
@@ -1527,10 +1581,10 @@ async function walk(name) {
         check(!away.hud && !away.auto && !/rodstand/.test(away.stand || ''), `walking away should put the rod back and stop it fishing by itself (${JSON.stringify(away)})`);
         // the shop: bait (bought, chosen at once), rods (the next one shut by mastery), fish sold
         const shopBait = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.bait}:${!!r.querySelector('.card .card-frame')}`));
-        check(shopBait.join() === 'worms:true,corn:true,shrimp:true,lure:true', `the shop should sell four baits, each a card (${shopBait})`);
+        check(shopBait.join() === 'worms:true,corn:true,shrimp:true,lure:true,minnow:true', `the shop should sell five baits, each a card (${shopBait})`);
         check(await page.locator('.fishshop p').count() === 0, 'and say nothing under them');
-        const shut = await page.evaluate(() => ['shrimp', 'lure'].map((b) => document.querySelector(`.shop-cell[data-bait="${b}"].is-shut .shop-tag`)?.textContent).join());
-        check(shut === 'Mastery 10,Mastery 25', `Shrimp should open at mastery 10 and the Golden Lure at 25 (${shut})`);
+        const shut = await page.evaluate(() => ['shrimp', 'lure', 'minnow'].map((b) => document.querySelector(`.shop-cell[data-bait="${b}"].is-shut .shop-tag`)?.textContent).join());
+        check(shut === 'Mastery 10,Mastery 25,Mastery 30', `Shrimp should open at mastery 10, the Golden Lure at 25, the Silver Minnow at 30 (${shut})`);
         await shot('lake-shop');
         await page.locator('.shop-cell[data-bait="worms"] .btn').first().click();
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
@@ -2015,6 +2069,32 @@ async function lobbyWalk() {
     await ben.page.waitForTimeout(350);
     await shoot(ben.page, 'lobby-04b-fish-caught');
     await ben.page.waitForSelector('.nametag--other .nametag-said', { state: 'hidden', timeout: 8000 }).catch(() => check(false, 'and go away again'));
+    // a treasure found: a gold fire round the finder for an hour, seen by the others too, and a gold line in their own chat
+    // (the save's aura, as the server sets it, put here directly; the chat line as the game writes it after the catch)
+    await ana.page.evaluate(() => {
+        const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        cloud.db.saves[cloud.user.id].data.aura = window.__dg.now() + 3600000;
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+    });
+    await ana.page.evaluate(() => window.__dg.store.sync());
+    await ana.page.evaluate(async () => {
+        const { TREASURE_IDS } = await import('./js/game/fishing.js');
+        window.__dg.ui.foundTreasure({ id: TREASURE_IDS[0], n: 1 });
+    });
+    const fire = await ben.page.waitForSelector('.actor--other .actor-aura', { timeout: 8000 }).then(() => true, () => false);
+    const mine = await ana.page.waitForSelector('.actor--me .actor-aura', { timeout: 8000 }).then(() => true, () => false);
+    check(fire && mine, `a treasure found should put a gold fire round the finder, for them and the others (others: ${fire}, own: ${mine})`);
+    check(await ana.page.locator('.chat-line.is-news').count() === 1, 'a treasure found should be told in the chat');
+    await shoot(ben.page, 'lobby-04d-treasure-fire');
+    // turned off in the settings: gone for everybody
+    await ana.page.evaluate(() => window.__dg.ui.act({ type: 'setting', key: 'aura', value: 'off' }));
+    await ana.page.waitForTimeout(400);
+    await ana.page.evaluate(() => window.__dg.lobby.refresh());
+    check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 8000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
+    // Try it (in the settings): the fire on this player's own screen for a while, nobody else's
+    await ana.page.evaluate(() => window.__dg.ui.tryAura());
+    await ben.page.waitForTimeout(1500);
+    check(await ana.page.locator('.actor--me .actor-aura').count() === 1 && await ben.page.locator('.actor--other .actor-aura').count() === 0, 'Try it should show the fire to the player alone');
     // ---- a right click on another player: a menu, and their profile, asked of their game
     {
         if (await ana.page.locator('.placewrap').isVisible()) { await ana.page.locator('.place-close').click(); await ana.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }); }
@@ -2149,6 +2229,8 @@ async function lobbyWalk() {
         await ana.page.locator(`.wild[data-wild="${bossKey}"]`).click();
         check(await ana.page.waitForFunction((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent?.startsWith('1/3'), bossKey, { timeout: 15000 }).then(() => true, () => false), `a tap should join the fight against it (${await plate()})`);
         await shoot(ana.page, 'lobby-08-boss-joined');
+        // joined, alone, the player is held at the stones already, with a way out under the ring
+        check(await ana.page.evaluate(() => !window.__dg.world.inRing(0, 0) && !document.querySelector('.fight-ring').hidden && !!document.querySelector('.boss-away')), 'a player who joined the boss fight should be kept in its ring, with Walk away under it');
         // a friend joins too (put in the stand-in server's book of who joined, strong enough to win)
         const joined = await ana.page.evaluate(async () => {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
@@ -2165,6 +2247,11 @@ async function lobbyWalk() {
         await shoot(ana.page, 'lobby-09-boss-party');
         // counting down, the player who joined is held at the stones by the fight's ring (drawn) until it starts
         check(await ana.page.evaluate(() => !window.__dg.world.inRing(0, 0) && !document.querySelector('.fight-ring').hidden), 'a joined player should be kept in the ring while the boss fight counts down');
+        // Walk away lets them go, and they are not held again for this fight
+        await ana.page.locator('.boss-away').click();
+        await ana.page.evaluate(() => window.__dg.forest.onBoss());
+        await ana.page.waitForTimeout(800);
+        check(await ana.page.evaluate(() => window.__dg.world.inRing(0, 0) && document.querySelector('.fight-ring').hidden && !document.querySelector('.boss-away')), 'Walk away should take the ring away, and it should not come back before the fight');
         // a minute later it starts: played on the stones, without a menu, and what it gave floats up
         const packs0 = await ana.page.evaluate(() => Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0));
         await ana.page.evaluate(() => { window.__dg.shiftClock(61000); window.__dg.forest.onBoss(); });
@@ -2204,8 +2291,8 @@ async function lobbyWalk() {
     check(!end.broken.length, `the channel's limits should be kept (${end.broken.join('; ')})`);
     const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
     // (s: the place they are in when it is not the outpost; b: the creature walking with them in the Forest;
-    // h: a hat; v: the build of the page they are on)
-    check(records.length >= 4 && records.every((keys) => /^b?,?(h,)?look,n,name,(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them and the build, nothing else (${[...new Set(records)].join(' | ')})`);
+    // h: a hat; v: the build of the page they are on; a: until when a treasure's fire burns round them)
+    check(records.length >= 4 && records.every((keys) => /^(a,)?b?,?(h,)?look,n,name,(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them, a treasure's fire and the build, nothing else (${[...new Set(records)].join(' | ')})`);
     check(records.includes('b,look,n,name,s,v,x,y'), 'and in the Forest the creature with them');
     check(records.includes('look,n,name,v,x,y,z'), 'and a player who was away should have said so in it');
     check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');
