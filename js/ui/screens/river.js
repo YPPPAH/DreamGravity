@@ -31,7 +31,7 @@ function workshop(ui) {
     const ok = !owned && parts.every(([k]) => has(k) > 0) && s.coins >= rod.price;
     return h('div', { class: 'cook-list river-workshop' },
         h('div', { class: `cook-row ${ok ? 'is-ok' : ''}`.trim() },
-            h('div', { class: 'cook-needs' },
+            h('div', { class: 'cook-needs', style: { '--n': parts.length, '--extra': '96px' } },
                 parts.map(([k, name]) => h('div', { class: `cook-need ${has(k) || owned ? 'is-ok' : ''}`.trim(), data: { part: k } },
                     gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part'], count: `${Math.min(has(k), 1)}/1` }))),
                 h('div', { class: `cook-need cook-coins ${s.coins >= rod.price || owned ? 'is-ok' : ''}`.trim() },
@@ -149,7 +149,7 @@ export function campfireScreen(ui) {
                         thing(n.id, `${num(Math.min(n.have, n.need))}/${n.need}`, !!s.index[n.id]))),
                 ];
                 return h('div', { class: `cook-row ${st.ok ? 'is-ok' : ''}`.trim(), data: { dish: id } },
-                    h('div', { class: 'cook-needs' }, needs),
+                    h('div', { class: 'cook-needs', style: { '--n': needs.length } }, needs),
                     h('span', { class: 'cook-arrow', 'aria-hidden': 'true' }),
                     h('div', { class: 'cook-dish' },
                         gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: s.items[id] ? `x${num(s.items[id])}` : '' }),

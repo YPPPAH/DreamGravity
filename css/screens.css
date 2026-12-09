@@ -870,12 +870,20 @@ button.unit { cursor: default; }
 .otter-face--none { width: 80px; height: 80px; opacity: .55; filter: grayscale(.6); }
 /* the campfire: a row a dish: what it takes (cards), an arrow, the dish and Cook */
 .cook-list { display: grid; gap: 12px; }
-.cook-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
+/* a row: what it takes fills the room left of the arrow, its cards as big as fit (at most 4px an art pixel):
+   --n cards side by side, --extra pixels of other things (the workshop's coins) */
+.cook-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
+.cook-needs { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cook-need .card.card--tile {
+    --u: clamp(2px, calc((100cqw - (var(--n, 2) - 1) * 8px - var(--extra, 0px)) / (var(--n, 2) * 60)), 4px);
+    --f-big: max(14px, calc(var(--u) * 6)); --f-name: max(11px, calc(var(--u) * 4.3)); --f-bar: max(11px, calc(var(--u) * 4)); --f-small: max(10px, calc(var(--u) * 3.8)); --f-meta: max(10px, calc(var(--u) * 3.5)); --f-tag: max(9px, calc(var(--u) * 3.3));
+}
+/* (cards round their size up to whole screen dots; these round down, so a row never spills onto a second line) */
+@supports (width: round(up, 1.5px, 1px)) { .cook-need .card.card--tile { --uu: round(down, var(--u), var(--px, 0.01px)); } }
+@media (max-width: 560px) { .cook-row { grid-template-columns: 1fr; justify-items: center; } .cook-arrow { transform: rotate(90deg); } }
 .cook-row.is-ok { box-shadow: inset 0 0 0 2px var(--gold); }
-.cook-needs { display: flex; flex-wrap: wrap; gap: 8px; }
 .cook-need { display: grid; justify-items: center; gap: 2px; opacity: .6; }
 .cook-need.is-ok { opacity: 1; }
-.cook-need .card.card--tile, .river-workshop .cook-need .card { --u: 2px; --f-big: 14px; --f-name: 11px; --f-bar: 11px; --f-small: 10px; --f-meta: 10px; --f-tag: 9px; }
 .cook-dish .card.card--tile { --u: 3px; --f-big: 18px; --f-name: 13px; --f-bar: 13px; --f-small: 12px; --f-meta: 11px; --f-tag: 10px; }
 .cook-any { font-size: 11px; color: var(--soft); }
 .cook-coins { align-self: center; padding: 10px; }
