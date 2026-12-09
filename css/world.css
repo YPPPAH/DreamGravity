@@ -788,3 +788,8 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 .rv-otter.is-flip > .rv-strip { transform: scaleX(-1); }
 .rv-otter-name { grid-row: 1; font: 700 10px/1.2 var(--read); color: #fff; padding: 0 3px; background: rgba(13, 15, 31, .7); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .rv-strip > img, .rv-dig { animation: none !important; } }
+/* (the run's water rippling, so the spot shows from afar) */
+.rv-run::before, .rv-run::after { content: ''; position: absolute; left: 50%; top: 60%; width: calc(26 * var(--px)); height: calc(9 * var(--px)); border-radius: 50%; transform: translate(-50%, -50%) scale(.4); box-shadow: 0 0 0 calc(1 * var(--px)) rgba(220, 245, 255, .8); animation: rv-ring 2.4s ease-out infinite; }
+.rv-run::after { animation-delay: -1.2s; }
+@keyframes rv-ring { to { transform: translate(-50%, -50%) scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rv-run::before, .rv-run::after { animation: none; } }
