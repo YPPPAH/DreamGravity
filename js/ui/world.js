@@ -100,7 +100,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const labels = h('div', { class: 'world-labels' });
     const tags = h('div', { class: 'world-tags', 'aria-hidden': 'true' });        // the players' names, over everything else in the world
     const tapMark = h('span', { class: 'tapmark', hidden: true, 'aria-hidden': 'true' });
-    const ringEl = h('span', { class: 'fight-ring', hidden: true, 'aria-hidden': 'true' });
+    const ringEl = h('canvas', { class: 'fight-ring', hidden: true, 'aria-hidden': 'true' });
     const world = h('div', { class: 'world', style: { '--W': W, '--H': H, '--fw': fw, '--fh': fh, '--cols': O.hero.idle.length + O.hero.walk.length, '--rows': O.hero.rows.length } },
         pix(art(S.ground || 'ground'), '', 'world-ground'), ringEl, things, tapMark, pix(art(S.front || 'front'), '', 'world-front'), labels, tags);
     // how many players are in the outpost; it shows only when somebody else is
@@ -820,6 +820,49 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         for (const [key, el] of written) if (!keep.has(key)) { el.remove(); written.delete(key); }
     }
 
+    /**
+     * The ring drawn in the world's own pixels: an oval of gold dashes (light and dark in turn) with a dark
+     * edge under it and a faint gold floor inside, on a canvas one art pixel to a pixel, scaled like the rest.
+     */
+    function drawRing({ at, r }) {
+        const [rx, ry] = r.map((v) => Math.round(v));
+        const [w, ht] = [rx * 2 + 3, ry * 2 + 3];
+        ringEl.width = w;
+        ringEl.height = ht;
+        ringEl.style.setProperty('--x', Math.round(at[0]) - rx - 1);
+        ringEl.style.setProperty('--y', Math.round(at[1]) - ry - 1);
+        ringEl.style.setProperty('--w', w);
+        ringEl.style.setProperty('--h', ht);
+        const g = ringEl.getContext('2d');
+        g.clearRect(0, 0, w, ht);
+        // the outline's pixels, in order round the oval (no pixel twice)
+        const pts = [];
+        const seen = new Set();
+        const steps = Math.ceil(2 * Math.PI * Math.max(rx, ry) * 2);
+        for (let i = 0; i < steps; i++) {
+            const t = (i / steps) * 2 * Math.PI;
+            const p = [Math.round(rx + 1 + rx * Math.cos(t)), Math.round(ry + 1 + ry * Math.sin(t))];
+            const k = p.join();
+            if (!seen.has(k)) { seen.add(k); pts.push(p); }
+        }
+        // the floor inside, faint
+        g.fillStyle = 'rgba(255, 214, 107, .10)';
+        for (let y = 0; y < ht; y++) {
+            const dy = (y - ry - 1) / ry;
+            if (Math.abs(dy) >= 1) continue;
+            const half = Math.round(rx * Math.sqrt(1 - dy * dy)) - 1;
+            if (half > 0) g.fillRect(rx + 1 - half, y, half * 2 + 1, 1);
+        }
+        g.fillStyle = 'rgba(13, 15, 31, .55)';               // the dark edge, a pixel under the ring
+        for (const [x, y] of pts) if (!seen.has(`${x},${y + 1}`)) g.fillRect(x, y + 1, 1, 1);
+        pts.forEach(([x, y], i) => {
+            const n = Math.floor(i / 3) % 3;                  // dashes of three: light, dark, and a gap
+            if (n === 2) return;
+            g.fillStyle = n === 0 ? '#ffd66b' : '#c8901a';
+            g.fillRect(x, y, 1, 1);
+        });
+    }
+
     let onWildHold = null;
     /** `onHold(key)`, if given: a right click or a held finger on one (its numbers, before a fight). */
     function setCreatures(list, onTap, onHold_ = null) {
@@ -1186,10 +1229,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             fenced = f ? { at: [...f.at], r: [...f.r] } : null;
             ringEl.hidden = !fenced || !!f.hidden;
             if (fenced) {
-                ringEl.style.setProperty('--x', fenced.at[0]);
-                ringEl.style.setProperty('--y', fenced.at[1]);
-                ringEl.style.setProperty('--rx', fenced.r[0]);
-                ringEl.style.setProperty('--ry', fenced.r[1]);
+                drawRing(fenced);
                 // somebody standing outside (should not happen: fights start inside) is brought in
                 if (!inRing(hero.x, hero.y)) { const p = nearestOpen(walk, fenced.at[0], fenced.at[1]); if (p) { hero.x = p[0]; hero.y = p[1]; hero.path = []; draw(hero); } }
                 else if (hero.path.length && !hero.path.every(([x, y]) => inRing(x, y))) { hero.path = []; hero.onArrive = null; setGoal(null); }

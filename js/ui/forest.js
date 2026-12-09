@@ -142,8 +142,25 @@ export function createForest({ ui, world, lobby }) {
         }
         // the moment the gathering party's fight starts, it is asked about again (and so played)
         const a = openFight();
+        holdForStart(a);
         if (a?.startsAt) startTimer = setTimeout(look, Math.max(0, a.startsAt - now()) + 300);
         if (a?.members.some((m) => m.me) && !a.startsAt) startTimer = setTimeout(look, PARTY_MS);
+    }
+
+    // A member near the stones whose fight is counting down to its start keeps inside its ring until then (and
+    // through the fight, which puts up its own). Not one alone without a start time: they could wait long.
+    let waiting = false;
+    function holdForStart(a) {
+        const w = world();
+        const [x, y] = FOREST.den;
+        const due = here && !bossBusy && a && !a.started && a.startsAt && a.startsAt - now() <= 3 * 60 * 1000 && a.members.some((m) => m.me);
+        if (due && !waiting && Math.hypot(w.hero.x - x, w.hero.y - y) < 120) {
+            waiting = true;
+            w.fence(ringRound([x, y], [w.hero.x, w.hero.y], [x + PARTY_AT[1][0], y + PARTY_AT[1][1]]));
+        } else if (!due && waiting) {
+            waiting = false;
+            if (!bossBusy) w.fence(null);
+        }
     }
 
     /** Plays a fight against the boss on the old stones, for everybody here. */
@@ -157,11 +174,13 @@ export function createForest({ ui, world, lobby }) {
             { id: 3, side: 1, cardId: boss.cardId, maxHp: fight.sides[1][0].maxHp, x: x + 6, y, turned: true, big: true, frozen: FROZEN },
         ];
         bossBusy = true;
+        const held = waiting;                    // (the fight's own ring takes over from the one of the wait)
+        waiting = false;
         draw();
         const w = world();                       // (the world this fight is played in, even if the player leaves it)
         if (mine) w.holdBuddy(true);
         // a member standing near keeps inside the fight's ring until it is over (one far off only watches)
-        const near = mine && Math.hypot(w.hero.x - x, w.hero.y - y) < 120;
+        const near = mine && (held || Math.hypot(w.hero.x - x, w.hero.y - y) < 120);
         if (near) w.fence(ringRound([x, y], [w.hero.x, w.hero.y], [x + PARTY_AT[1][0], y + PARTY_AT[1][1]]));
         try {
             await w.playFight({ units: fighters, events: fight.events });
@@ -327,6 +346,7 @@ export function createForest({ ui, world, lobby }) {
         /** The player came into the Forest (or left it, with false). */
         setHere(on) {
             here = !!on;
+            if (!here) waiting = false;          // (the ring went with the world left)
             clearTimeout(lookTimer);
             clearTimeout(dueTimer);
             clearTimeout(startTimer);

@@ -1467,6 +1467,23 @@ async function walk(name) {
         const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), star: /^\+\d+$/.test(p?.querySelector('.lf-star')?.textContent || ''), bare: !p?.querySelector('.lf-pop-xp, .lf-pop-coin') && !/mastery/i.test(p?.innerText || ''), card: !!p?.querySelector('.card .card-frame, .pack-img, img'), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom && b.left >= v.left && b.right <= v.right, needle: !!document.querySelector('.lf-needle') }; });
         check(landed.star && landed.bare && landed.card && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen as its card, its mastery a star on it (${JSON.stringify(landed)})`);
         await shot('lake-caught');
+        // T opens the chat, and fishing goes on: in it a space is a space (no cast), but at a bite Space goes to the needle
+        await page.waitForTimeout(4200);
+        await page.keyboard.press('t');
+        await page.waitForSelector('.chat-panel:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'T should open the chat'));
+        await page.keyboard.type('hi there');
+        check(await page.locator('.chat-input').inputValue() === 'hi there' && await page.locator('.lf-float').count() === 0, 'typing in the chat while fishing should type its spaces, not cast');
+        await page.locator('.lf-cast').click();
+        await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite'));
+        await page.locator('.chat-input').focus();
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(150);
+        const took = await page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !!document.querySelector('.lf-needle.is-hit, .lf-needle.is-miss, .loot-bubble.is-lost, .lf-pip.is-on, .lf-pips .is-on') || !document.querySelector('.lf-needle') }));
+        check(took.typed === 'hi there' && took.tapped, `at a bite, Space in the chat should go to the needle (${JSON.stringify(took)})`);
+        if (await page.locator('.lf-needle').count()) await tapNeedle(true);       // (let that fish go)
+        await page.waitForSelector('.lf-needle', { state: 'detached', timeout: 6000 }).catch(() => {});
+        await page.locator('.chat-input').press('Escape');
+        await page.waitForSelector('.chat-panel', { state: 'hidden', timeout: 3000 }).catch(() => {});
         // a miss: the fish gets away (casts are four seconds apart); this cast by Space, the needle's key
         await page.waitForTimeout(4200);
         await page.keyboard.press('Space');
@@ -2146,6 +2163,8 @@ async function lobbyWalk() {
         check(await ana.page.waitForFunction((k) => /^2\/3 · [01]:\d\d$/.test(document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent || ''), bossKey, { timeout: 8000 }).then(() => true, () => false),
             `with two, the fight should count down to its start (${await plate()})`);
         await shoot(ana.page, 'lobby-09-boss-party');
+        // counting down, the player who joined is held at the stones by the fight's ring (drawn) until it starts
+        check(await ana.page.evaluate(() => !window.__dg.world.inRing(0, 0) && !document.querySelector('.fight-ring').hidden), 'a joined player should be kept in the ring while the boss fight counts down');
         // a minute later it starts: played on the stones, without a menu, and what it gave floats up
         const packs0 = await ana.page.evaluate(() => Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0));
         await ana.page.evaluate(() => { window.__dg.shiftClock(61000); window.__dg.forest.onBoss(); });

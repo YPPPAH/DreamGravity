@@ -240,7 +240,9 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         // key is the game's here; held down, it casts once)
         const space = (e) => e.code === 'Space' || e.key === ' ';
         keys = (e) => {
-            if (!on || !space(e) || e.target.closest?.('input, textarea, select')) return;
+            if (!on || !space(e)) return;
+            // typing (in the chat): a space is a space, but a bite takes it, for the needle
+            if (e.target.closest?.('input, textarea, select') && !(state === 'bite' && e.target.closest('.chat'))) return;
             if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); return; }
             e.preventDefault();
             e.stopPropagation();

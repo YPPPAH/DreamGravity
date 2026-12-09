@@ -123,14 +123,14 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .world-layer { position: absolute; inset: 0; pointer-events: none; }
 .world-layer > button { pointer-events: auto; }
 .worldbox.has-panel .world-hint { display: none; }
-/* a fight's ring: the hero keeps inside it while the fight is on (js/ui/world.js fence) */
+/* a fight's ring: the hero keeps inside it while the fight is on (js/ui/world.js fence, drawn in art pixels by drawRing) */
 .fight-ring {
-    position: absolute; left: calc((var(--x) - var(--rx)) * var(--px)); top: calc((var(--y) - var(--ry)) * var(--px));
-    width: calc(var(--rx) * 2 * var(--px)); height: calc(var(--ry) * 2 * var(--px)); border-radius: 50%;
-    border: calc(var(--px) * 1) dashed rgba(255, 214, 107, .85); box-shadow: 0 0 0 var(--px) rgba(13, 15, 31, .45), inset 0 0 0 var(--px) rgba(13, 15, 31, .45);
-    pointer-events: none; animation: fight-ring 1.6s steps(8) infinite;
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px));
+    width: calc(var(--w) * var(--px)); height: calc(var(--h) * var(--px)); image-rendering: pixelated;
+    pointer-events: none; animation: fight-ring 1.6s steps(2) infinite;
 }
-@keyframes fight-ring { 50% { border-color: rgba(255, 214, 107, .45); } }
+.fight-ring[hidden] { display: none; }
+@keyframes fight-ring { 50% { opacity: .7; } }
 @keyframes tapmark { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(1.3); } }
 
 /* ---------------------------------------------------------------- the training ring */
@@ -438,7 +438,6 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .lf-bite { font: 700 16px/1 var(--pixel); color: #ffd24a; text-shadow: 2px 2px 0 #0d0f1f; animation: lf-pulse .5s ease-in-out infinite; }
 .lf-needle { pointer-events: auto; position: relative; width: 100%; height: 34px; background: #1a2238; box-shadow: inset 0 0 0 3px #0d0f1f, 0 0 0 2px #fff1c8; cursor: pointer; touch-action: manipulation; }
 .lf-zone { position: absolute; top: 3px; bottom: 3px; background: linear-gradient(180deg, #5fd85a, #2f9a3a); box-shadow: inset 0 0 0 2px #8af0a0; }
-.lf-needle[data-rarity="rare"] .lf-zone { background: linear-gradient(180deg, #ffd24a, #d8962a); box-shadow: inset 0 0 0 2px #fff1c8; }
 .lf-hand { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 2px #0d0f1f; }
 .lf-needle.is-hit { animation: lf-hit .25s ease-out; }
 .lf-needle.is-miss { box-shadow: inset 0 0 0 3px #ff6a5a, 0 0 0 2px #fff1c8; animation: up-shake .4s ease-in-out; }
