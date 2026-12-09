@@ -45,14 +45,14 @@ MAT_AT = (110, 762)                     # where the way out lies, on the path at
 MILL_Y = 182                            # the mill's top (it stands on the bank, its waterwheel in the river)
 WHEEL = 36                              # the waterwheel's frames' size
 SUNK = 9                                # how much of the wheel is under the water
-CHEST_AT = (132, 214)
+CHEST_AT = (100, 224)
 # the farm fields north of the mill, by the river (for later use): x0, y0, x1, y1, what grows
 FIELDS = ((112, 44, 180, 96, 'wheat'), (192, 44, 252, 96, 'cabbage'), (112, 108, 180, 152, 'carrot'), (192, 108, 246, 152, 'soil'))
 FENCE = (104, 36, 258, 160)             # round the fields, open at the bottom middle
 SCARECROW = (183, 100)                  # its foot, between the fields
 # the paths: from the way out up the shore to the mill, a branch to the stepping stones and one to the fields
-PATH = ((122, 800), (124, 740), (140, 680), (150, 600), (160, 520), (176, 440), (190, 360), (200, 300), (210, 256), (216, 244))
-TO_FIELDS = ((200, 300), (186, 240), (182, 196), (182, 162))
+PATH = ((122, 800), (124, 740), (140, 680), (150, 600), (160, 520), (176, 440), (190, 360), (200, 300), (222, 284), (240, 270))
+TO_FIELDS = ((200, 300), (146, 272), (132, 220), (150, 180), (182, 162))
 TO_FORD = ((176, 436), (220, 432), (264, 430))
 WOOD_PATH = ((340, 430), (380, 420), (430, 400), (480, 380), (530, 360), (580, 372))
 WOOD_PATH2 = ((380, 420), (400, 480), (420, 560), (460, 620), (520, 660), (570, 700))
@@ -60,7 +60,7 @@ WOOD_PATH3 = ((430, 400), (440, 330), (452, 250), (472, 170), (500, 110))
 CLEARINGS = ((530, 352, 34, 22), (568, 690, 38, 26), (500, 104, 30, 20), (424, 562, 26, 18))   # open ground in the woods (for what comes later)
 FLOW_STEP = 8                           # the current's lanes: a point every this many pixels down
 UNDER = {'map'}                         # a place that lies on the ground: walkers are drawn over it
-FRAMES = {'wheel': (4, 180)}            # the waterwheel turns
+FRAMES = {'wheel': (4, 180), 'smoke': (6, 220)}            # the waterwheel turns
 REED_BEDS = ((262, 560, (9, 12, 8, 11)), (268, 640, (8, 10, 12)), (250, 330, (10, 8, 11)), (344, 260, (9, 11, 8)), (372, 640, (8, 12, 9, 10)),
              (270, 120, (9, 12, 10)), (332, 520, (10, 8, 12)), (346, 740, (8, 11, 9)))
 BANK_ROCKS = ((262, 470, 1), (342, 360, 2), (342, 470, 3), (258, 600, 4))
@@ -107,13 +107,16 @@ def west_edge(y0, y1):
     return min(x for x, y in water_set() if y0 <= y <= y1)
 
 
-EDGE = west_edge(MILL_Y + 18, MILL_Y + 44)
-MILL_AT = (EDGE - 58, MILL_Y)           # the mill's top left: its east wall at the water
-WHEEL_AT = (EDGE - 2, MILL_Y + 12)      # the waterwheel's top left: out in the river on its axle, its foot under the water
+EDGE = west_edge(MILL_Y + 50, MILL_Y + 80)
+MILL_SIZE = (70, 80)                    # the mill's picture: its sign hangs off the west wall, 10 pixels out
+MILL_AT = (EDGE - 66, MILL_Y)           # the mill's top left: its east wall at the water
+MILL_DOOR = MILL_AT[0] + 52             # the middle of its door
+MILL_BASE = MILL_Y + MILL_SIZE[1] - 1
+WHEEL_AT = (EDGE - 2, MILL_BASE - (WHEEL - SUNK) - 1)   # the waterwheel's top left: out in the river on its axle, its foot under the water
 FORD = (west_edge(FORD_Y - 5, FORD_Y + 5) - 6, max(x for x, y in water_set() if abs(y - FORD_Y) <= 5) + 6)
 PLACES = (
     # id, name, sprite, top left, where the character stands to use it, which way they face
-    ('mill', 'Mill', 'mill', MILL_AT, (MILL_AT[0] + 27, MILL_Y + 60), 'up'),
+    ('mill', 'Mill', 'mill', MILL_AT, (MILL_DOOR, MILL_BASE + 7), 'up'),
     ('chest', 'Chest', 'chest', CHEST_AT, (CHEST_AT[0] + 14, CHEST_AT[1] + 32), 'up'),
     ('map', 'Way out', 'exitmat', MAT_AT, (MAT_AT[0] + 12, MAT_AT[1] + 8), 'down'),
 )
@@ -145,7 +148,7 @@ def fields_set():
 
 
 def mill_set():
-    return rect(MILL_AT[0] - 10, MILL_Y - 4, MILL_AT[0] + 66, MILL_Y + 70) | rect(CHEST_AT[0] - 8, CHEST_AT[1] - 6, CHEST_AT[0] + 36, CHEST_AT[1] + 40)
+    return rect(MILL_AT[0] - 34, MILL_Y - 4, MILL_AT[0] + 72, MILL_BASE + 20) | rect(CHEST_AT[0] - 8, CHEST_AT[1] - 6, CHEST_AT[0] + 36, CHEST_AT[1] + 40)
 
 
 _WOODS = None
@@ -425,43 +428,200 @@ def scarecrow(snow=False):
 
 
 # --------------------------------------------------------------------- things
+def window(im, x, y, w=6, h=6, lit='#ffe9a0'):
+    paint(im, rect(x, y, x + w - 1, y + h - 1), '#3a2416')
+    paint(im, rect(x + 1, y + 1, x + w - 2, y + h - 2), lit)
+    paint(im, rect(x + w // 2 - 1 + (w % 2), y + 1, x + w // 2 - 1 + (w % 2), y + h - 2) | rect(x + 1, y + h // 2 - 1, x + w - 2, y + h // 2 - 1), '#3a2416')
+
+
 def mill(snow=False):
-    """The mill: a stone foot, timber walls, a red roof, a door at the front and a sack by it."""
-    w, h = 56, 54
+    """The mill, the River's fishing shop: two storeys. Below, timber walls with the shop counter under a striped
+    awning (fish hanging over it) and the door; above, white plaster and dark beams; a blue roof with a brick
+    chimney; a fish sign hanging off the west wall on an iron bracket. MILL_SIZE, its east wall at x 65."""
+    w, h = 60, MILL_SIZE[1]
     im = Img(w, h)
-    roof, roof_l, roof_d = '#b0483a', '#d0664e', '#7a2c26'
-    # the roof: a steep gable
-    for y in range(0, 22):
-        half = 6 + y * 1.25
-        for x in range(int(w / 2 - half), int(w / 2 + half) + 1):
-            if 0 <= x < w:
-                im.put(x, y, roof_l if x < w / 2 - half + 2 else roof_d if x > w / 2 + half - 2 else roof)
-    for y in range(3, 22, 4):                                            # rows of shingles
-        half = 6 + y * 1.25
-        paint(im, {(x, y) for x in range(int(w / 2 - half) + 1, int(w / 2 + half)) if 0 <= x < w and x % 4 != y % 4}, roof_d)
-    # the walls: timber planks over a stone foot
-    paint(im, rect(4, 22, w - 5, h - 9), WOOD)
+    roof, roof_l, roof_d = '#3f6f9a', '#5a8cb8', '#2a4a6a'
+    mid = (w - 1) / 2
+    slope = lambda x: (abs(x - mid) - 3) / (w / 2 - 3) * 26        # the roof's edge, how far down at x
+    for y in range(0, 27):
+        half = 3 + y / 26 * (w / 2 - 3)
+        for x in range(int(mid - half), int(mid + half) + 1):
+            im.put(x, y, roof_l if x < mid - half + 2 else roof_d if x > mid + half - 2 else roof)
+    for y in range(3, 27, 4):                                            # rows of slates
+        half = 3 + y / 26 * (w / 2 - 3)
+        paint(im, {(x, y) for x in range(int(mid - half) + 1, int(mid + half)) if x % 4 != y % 4}, roof_d)
+    # the chimney: bricks standing out of the roof's east slope, a cap on top, its foot along the slope
+    cx0, cx1 = 41, 46
+    for x in range(cx0, cx1 + 1):
+        foot = int(slope(x)) + 1
+        for y in range(1, foot + 1):
+            c = '#b0604a' if x == cx0 else '#7a3a2e' if x == cx1 else '#964c3c'
+            if (y % 3 == 0) or (y % 6 in (1, 2) and x == cx0 + 3) or (y % 6 in (4, 5) and x == cx0 + 1):
+                c = '#6a3428'
+            im.put(x, y, c)
+        im.put(x, foot + 1, roof_d)                                      # its shadow on the slates
+    paint(im, rect(cx0 - 1, 0, cx1 + 1, 1), '#5a2c22')
+    paint(im, rect(cx0 - 1, 0, cx1 + 1, 0), '#8a4a3a')
+    window(im, 27, 12, 6, 7)
+    # the upper floor: plaster and beams
+    paint(im, rect(4, 26, w - 5, 47), '#efe6d2')
+    beams = rect(4, 26, w - 5, 27) | rect(4, 46, w - 5, 47)
+    for x in (4, 17, 40, w - 5):
+        beams |= rect(x, 26, x + 1, 47)
+    for i in range(17):
+        beams |= {(6 + i * 10 // 17, 28 + i), (38 - i * 10 // 17, 28 + i)}
+    paint(im, beams, '#4a2e1a')
+    window(im, 24, 31, 9, 9)
+    window(im, 46, 32, 6, 7)
+    # the ground floor: timber, the counter under its awning on the left, the door on the right
+    top = 48
+    paint(im, rect(4, top, w - 5, h - 9), WOOD)
     for x in range(6, w - 5, 5):
-        paint(im, rect(x, 22, x, h - 9), WOOD_D)
-    paint(im, rect(4, 22, w - 5, 23), WOOD_DD)
-    foot = rect(2, h - 9, w - 3, h - 1)
-    paint(im, foot, STONE)
+        paint(im, rect(x, top, x, h - 9), WOOD_D)
+    for x in range(5, 32):
+        c = '#f2f2f2' if (x // 4) % 2 else '#d04a3a'
+        paint(im, {(x, top + 1), (x, top + 2), (x, top + 3)}, c)
+        if x % 4 == 2:
+            im.put(x, top + 4, c)
+    paint(im, rect(6, top + 5, 30, h - 10), '#3a2416')
+    paint(im, rect(6, top + 13, 30, top + 14), WOOD_L)                  # the counter
+    paint(im, rect(6, top + 15, 30, top + 15), WOOD_DD)
+    for x, col_ in ((9, '#9ab0c0'), (15, '#c0d070'), (21, '#e0907a'), (27, '#9ab0c0')):
+        im.put(x, top + 5, '#d9c9a0')
+        paint(im, ell(x, top + 8, 1.6, 2.4), col_)
+        paint(im, {(x - 1, top + 11), (x + 1, top + 11)}, col_)
+    paint(im, rect(33, top + 3, 35, top + 6), '#ffd76b')                 # a lantern between them
+    im.put(34, top + 2, '#3a2416')
+    # the door: a beam frame, planks, a small window, the handle, a stone step
+    paint(im, rect(36, h - 24, 49, h - 9), '#4a2e1a')
+    paint(im, rect(38, h - 22, 47, h - 9), '#7a4a28')
+    for x in (40, 43, 46):
+        paint(im, rect(x, h - 22, x, h - 9), '#6a3c20')
+    paint(im, rect(41, h - 20, 44, h - 17), '#3a2416')
+    paint(im, rect(42, h - 19, 43, h - 18), '#ffe9a0')
+    im.put(46, h - 14, '#ffd76b')
+    paint(im, rect(2, h - 9, w - 3, h - 1), STONE)
     for x0 in range(2, w - 3, 7):
         paint(im, rect(x0, h - 9, x0, h - 1), STONE_D)
-    paint(im, rect(2, h - 5, w - 3, h - 5), STONE_D)
     paint(im, rect(2, h - 9, w - 3, h - 9), STONE_L)
-    # the door and a window under the gable
-    paint(im, rect(22, h - 22, 33, h - 2), WOOD_DD)
-    paint(im, rect(23, h - 21, 32, h - 2), '#6a4024')
-    im.put(31, h - 12, '#ffd76b')
-    paint(im, rect(24, 10, 31, 17), '#3a2416')
-    paint(im, rect(25, 11, 30, 16), '#ffe9a0')
-    paint(im, rect(27, 11, 28, 16) | rect(25, 13, 30, 14), '#3a2416')
-    # a flour sack by the door
-    paint(im, ell(40, h - 5, 4, 4), '#efe3c4')
-    im.put(40, h - 9, '#b8a070')
+    paint(im, rect(37, h - 9, 48, h - 8), STONE_L)                       # the step
+    paint(im, rect(37, h - 7, 48, h - 7), STONE_D)
     out = outline(im)
-    return winter.snowy(out, 3) if snow else out
+    # the sign, hanging off an iron bracket on the west wall
+    sign = Img(14, 11)
+    paint(sign, rect(0, 2, 13, 10), WOOD_L)
+    paint(sign, rect(0, 2, 13, 2) | rect(0, 10, 13, 10), WOOD_D)
+    paint(sign, ell(6, 6.5, 3.5, 2), '#4fa3d6')
+    paint(sign, {(10, 5), (10, 8), (11, 6), (11, 7)}, '#4fa3d6')
+    sign.put(5, 6, '#1a1020')
+    paint(sign, {(3, 0), (3, 1), (10, 0), (10, 1)}, '#3a3a44')
+    sign = outline(sign)
+    big = Img(*MILL_SIZE)
+    big.paste(out, 10, 0)
+    paint(big, rect(2, 30, 14, 30), '#3a3a44')
+    big.paste(sign, 0, 31)
+    if snow:
+        big = winter.snowy(big, 3)
+    return big
+
+
+# ----------------------------------------------- what stands round the mill
+def fish_crate(snow=False):
+    """A crate of the day's catch: slats, fish heads and tails over the top."""
+    im = Img(14, 11)
+    shade(im, rect(0, 3, 13, 10), '#b8885a', '#d0a070', '#8a6038', 1, 1)
+    paint(im, rect(0, 6, 13, 6), '#8a6038')
+    for x, c in ((2, '#9ab0c0'), (6, '#e0907a'), (10, '#c0d070')):
+        paint(im, ell(x + 1, 3, 2.2, 1.5), c)
+        im.put(x, 3, '#1a1020')
+    out = outline(im)
+    return winter.snowy(out, 1) if snow else out
+
+
+def sacks(snow=False):
+    """Two flour sacks leaning together."""
+    im = Img(16, 12)
+    for cx in (5, 11):
+        shade(im, ell(cx, 7, 4.5, 4.6), '#efe3c4', '#fff6e0', '#c8b48a', 1, 1)
+        paint(im, rect(cx - 1, 1, cx, 3), '#c8b48a')
+    paint(im, rect(4, 7, 6, 8), '#b0503a')
+    out = outline(im)
+    return winter.snowy(out, 2) if snow else out
+
+
+def net_rack(snow=False):
+    """A fishing net hung to dry between two posts, a float or two on it."""
+    im = Img(26, 22)
+    for x in (1, 23):
+        paint(im, rect(x, 2, x + 1, 21), WOOD_D)
+    paint(im, rect(0, 2, 25, 3), WOOD)
+    for y in range(4, 17):
+        for x in range(3, 23):
+            if (x + y) % 3 == 0 or (x - y) % 3 == 0:
+                if y < 16 - abs(x - 13) // 4:
+                    im.put(x, y, '#d9c9a0')
+    paint(im, ell(8, 8, 1.4, 1.4), '#e0483a')
+    paint(im, ell(17, 11, 1.4, 1.4), '#f2f2f2')
+    out = outline(im)
+    return winter.snowy(out, 1) if snow else out
+
+
+def rod_rack(snow=False):
+    """A rack with three rods leaning in it."""
+    im = Img(14, 26)
+    paint(im, rect(0, 20, 13, 21), WOOD)
+    paint(im, rect(0, 24, 13, 25), WOOD_D)
+    paint(im, rect(1, 20, 2, 25) | rect(11, 20, 12, 25), WOOD_D)
+    for i, (x, tip) in enumerate(((3, '#e0483a'), (7, '#7ff0e0'), (10, '#ffd76b'))):
+        for y in range(1 + i * 2, 24):
+            im.put(x + (24 - y) // 10, y, WOOD_DD if i == 1 else '#8a5a30')
+        im.put(x + (24 - (1 + i * 2)) // 10, i * 2, tip)
+    out = outline(im)
+    return winter.snowy(out, 1) if snow else out
+
+
+def flower_pot(seed, snow=False):
+    im = Img(7, 8)
+    paint(im, rect(1, 4, 5, 7), '#b0603a')
+    paint(im, rect(1, 4, 5, 4), '#d07a4a')
+    if not snow:
+        paint(im, {(2, 2), (4, 1), (3, 3), (2, 3), (4, 3)}, LEAF)
+        paint(im, {(2, 1), (4, 0), (3, 2)}, FLOWERS[seed % len(FLOWERS)])
+    out = outline(im)
+    return winter.snowy(out, 1) if snow else out
+
+
+def bench(snow=False):
+    im = Img(20, 9)
+    paint(im, rect(0, 2, 19, 3), WOOD)
+    paint(im, rect(0, 2, 19, 2), WOOD_L)
+    paint(im, rect(2, 4, 3, 8) | rect(16, 4, 17, 8), WOOD_D)
+    out = outline(im)
+    return winter.snowy(out, 2) if snow else out
+
+
+def smoke():
+    """The chimney's smoke, rising and fading: a strip of frames (the same in both seasons)."""
+    frames = []
+    n = FRAMES['smoke'][0]
+    for f in range(n):
+        im = Img(12, 20)
+        for k in range(3):
+            t = (k + f / n) / 3                                          # how far up this puff is, 0..1
+            cx, cy, r = 4 + t * 5, 18 - t * 16, 1.4 + t * 2.2
+            c = blend('#f4f8fc', '#c8d4e0', t)
+            paint(im, {(x, y) for x, y in ell(cx, cy, r, r * .85) if 0 <= x < 12 and 0 <= y < 20 and (t < .7 or (x + y) % 2)}, c)
+        frames.append(im)
+    return strip(frames)
+
+
+def mill_props(snow):
+    """What stands round the mill: (name, picture, foot middle x, foot y)."""
+    mx, base = MILL_AT[0], MILL_BASE
+    return [('fishcrate', fish_crate(snow), mx + 20, base + 9), ('fishcrate', fish_crate(snow), mx + 33, base + 7),
+            ('sacks', sacks(snow), mx + 4, base + 2), ('rodrack', rod_rack(snow), mx - 4, base - 12),
+            ('netrack', net_rack(snow), mx - 20, base - 28), ('pot-0', flower_pot(0, snow), mx + 43, base + 4),
+            ('pot-1', flower_pot(1, snow), mx + 61, base + 4), ('bench', bench(snow), mx - 12, base + 14)]
 
 
 def wheel(snow=False):
@@ -577,6 +737,9 @@ def scene(snow, ground, way=frozenset()):
     for x, y, seed in woods_bushes():
         im = cold(bush(seed))
         prop(f'bush-{seed}', im, (x - im.w // 2, y - im.h + 1), 'bush')
+    prop('smoke', smoke(), (MILL_AT[0] + 10 + 39, MILL_Y - 19), frames=FRAMES['smoke'])
+    for name, im, fx, fy in mill_props(snow):
+        prop(name, im, (fx - im.w // 2, fy - im.h + 1))
     sc = scarecrow(snow)
     prop('scarecrow', sc, (SCARECROW[0] - sc.w // 2, SCARECROW[1] - sc.h + 1))
     for x, y, seed in BANK_ROCKS:
@@ -588,7 +751,7 @@ def scene(snow, ground, way=frozenset()):
 def shadows(g, places, props):
     """What stands on the ground throws a little shadow on it."""
     for p in list(places.values()) + props:
-        if p['sprite'].startswith(('exitmat', 'wheel', 'rock-')):
+        if p['sprite'].startswith(('exitmat', 'wheel', 'smoke', 'rock-')):
             continue
         w = p['size'][0]
         if p['sprite'].startswith('tree-'):
@@ -603,7 +766,7 @@ def solid_feet(places, props):
             continue
         solid |= rect(p['at'][0] + 1, p['base'] - 6, p['at'][0] + p['size'][0] - 2, p['base'])
     for p in props:
-        if p['sprite'].startswith('wheel'):
+        if p['sprite'].startswith(('wheel', 'smoke')):
             continue
         if p['sprite'].startswith('tree-'):
             cx = p['at'][0] + p['size'][0] // 2
