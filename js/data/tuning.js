@@ -374,15 +374,15 @@ export const T = {
     casino: {
         chipCoins: 10,
         buyCap: 500,
-        flip: { bet: [2, 25], pays: 1.95, most: 5 },
+        flip: { bet: [2, 200], pays: 1.95, most: 5 },
         slots: {
-            bet: [1, 10],
+            bet: [1, 100],
             weight: { star: 1, pack: 3, fish: 4, fire: 6, water: 6, earth: 6, air: 6 },
             three: { star: 250, pack: 50, fish: 25 }, element: 10,
             stars: [0, 2, 15, 250],
             pair: 3,
         },
-        shell: { bet: [1, 25], pays: 2.85 },
+        shell: { bet: [1, 200], pays: 2.85 },
         wheel: {
             cost: 50,
             slices: [

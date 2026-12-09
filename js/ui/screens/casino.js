@@ -14,8 +14,8 @@ import { h, pix, num, wait } from '../dom.js';
 import { packName } from './packs.js';
 
 const C = () => T.casino;
-const BETS = { flip: [2, 5, 10, 25], slots: [1, 2, 5, 10], shell: [1, 5, 10, 25] };
-const bets = { flip: 5, slots: 1, shell: 5 };              // the bet last chosen at each game, while the page is open
+const RACK = [1, 5, 10, 25, 50, 100];                     // the chips there are (tools/art/casinotables.py RACK)
+const bets = { flip: 5, slots: 1, shell: 5 };              // the bet last made at each game, while the page is open
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SYMBOL_ICON = { star: 'star', pack: 'pack', fish: 'fish', fire: 'el-fire-lg', water: 'el-water-lg', earth: 'el-earth-lg', air: 'el-air-lg' };
 const ART = 'assets/casino';
@@ -28,8 +28,29 @@ const noChips = (ui, n) => {
     ui.toast('Not enough chips: the cashier sells them.');
     return true;
 };
-/** The next bet of a game's list (a press on the bet goes round them). */
-const nextBet = (game) => { const list = BETS[game]; bets[game] = list[(list.indexOf(bets[game]) + 1) % list.length]; return bets[game]; };
+/** Puts a chip of `v` on a game's bet, as long as the bet stays within the game's most and the chips held. */
+function addChip(ui, game, v) {
+    const most = C()[game].bet[1];
+    if (bets[game] + v > most) { ui.toast(`The most on one bet is ${num(most)} chips.`); return false; }
+    if (noChips(ui, bets[game] + v)) return false;
+    bets[game] += v;
+    return true;
+}
+/** The bet made last, if the chips held still cover it (or nothing). */
+const keptBet = (ui, game) => { if (bets[game] > ui.store.save.casino.chips) bets[game] = 0; return bets[game]; };
+const tooSmall = (ui, game) => {
+    if (bets[game] >= C()[game].bet[0]) return false;
+    ui.toast(bets[game] ? `The least on a bet is ${C()[game].bet[0]} chips.` : 'Put chips on the bet: tap them on your rack.');
+    return true;
+};
+
+// Pixels of the rack under a table (tools/art/casinotables.py rack): its chips, at y 211.
+const RACK_X = [18, 43, 68, 93, 118, 143];
+/** The player's rack of chips in front of a table: a press on a chip puts one like it on the bet. */
+function chipRack(onPick) {
+    const btns = RACK.map((v, i) => at(h('button', { type: 'button', class: 'prack', 'aria-label': `Put a ${v} chip on the bet`, onClick: () => onPick(v) }), RACK_X[i], 211, 22, 20));
+    return { els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...btns], enable: (on) => btns.forEach((b) => { b.disabled = !on; }) };
+}
 
 // ------------------------------------------------------------------ a table, in its pixels
 /** Something laid over a table, its middle at pixel (x, y) of the table's picture, `w` x `h` of its pixels big. */
@@ -45,7 +66,11 @@ function pxPicture(src, behind, ...kids) {
     return h('div', { class: 'ptable-wrap' }, top);
 }
 /** A table: its picture, its dealer standing behind it (the rail hides them from the chest down). */
-const pxTable = (kind, look, ...kids) => pxPicture(`${ART}/table-${kind}.png`, [at(pix(`${ART}/dealer-${look}.png`, '', 'ptable-dealer'), 80, 18, 32, 36)], ...kids);
+const pxTable = (kind, look, ...kids) => {
+    const wrap = pxPicture(`${ART}/table-${kind}.png`, [at(pix(`${ART}/dealer-${look}.png`, '', 'ptable-dealer'), 80, 18, 32, 36)], ...kids);
+    wrap.firstChild.classList.add('ptable--rack');         // (the player's rack of chips in front of it)
+    return wrap;
+};
 
 /** Chips for `n`: the biggest first, at most 10 of them (a stack shows how much, not every chip). */
 function chipsFor(n) {
@@ -77,6 +102,17 @@ function chipStack(x, y) {
     return {
         el,
         clear,
+        /** One more chip on top, come from the rack. */
+        async add(v) {
+            const [c] = add([v]);
+            if (c && !still()) await c.animate([{ transform: 'translateY(700%)', opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none', opacity: 1 }],
+                { duration: 300, easing: 'cubic-bezier(.25, 1.2, .6, 1)' }).finished;
+        },
+        /** Taken back by the player. */
+        async back() {
+            if (!still() && el.children.length) await glide([{ transform: 'none', opacity: 1 }, { transform: 'translateY(500%)', opacity: 0 }], 320);
+            clear();
+        },
         async set(n) {
             clear();
             const chips = add(chipsFor(n));
@@ -166,7 +202,7 @@ export function cashierScreen(ui) {
 // ------------------------------------------------------------------ the slot machines
 // Pixels of its picture (tools/art/casinotables.py slot_machine).
 const REELS_X = [44, 80, 116];
-const BET_X = [32, 50, 68, 86];
+const BET_X = [24, 38, 52, 66, 80, 94];
 const PAY_ROWS = [109, 119, 129, 139];
 
 export function slotsScreen(ui) {
@@ -179,14 +215,15 @@ export function slotsScreen(ui) {
     said.textContent = 'PULL';
     const lights = at(h('i', { class: 'plights', 'aria-hidden': 'true' }), 80, 18, 160, 36);
     const lever = at(h('button', { type: 'button', class: 'plever', 'aria-label': 'Pull the lever', onClick: () => go() }, pix(`${ART}/slot-lever.png`, '')), 150, 42, 10, 40);
-    const spin = at(h('button', { type: 'button', class: 'phit', 'aria-label': 'Spin', onClick: () => go() }), 117, 166, 38, 17);
-    const betBtns = BETS.slots.map((v, i) => at(h('button', { type: 'button', class: 'pbet', 'aria-label': `Bet ${v}`, onClick: () => { if (!spinning) { bets.slots = v; drawBets(); stack.set(v); } } }, `${v}`), BET_X[i], 166, 13, 13));
+    const spin = at(h('button', { type: 'button', class: 'phit', 'aria-label': 'Spin', onClick: () => go() }), 122, 166.5, 35, 17);
+    const betBtns = RACK.map((v, i) => at(h('button', { type: 'button', class: 'pbet', 'aria-label': `Bet ${v}`, onClick: () => { if (!spinning) { bets.slots = v; drawBets(); stack.set(v); } } }, `${v}`), BET_X[i], 166, 14, 14));
     const pays = [[S.three.star, S.three.pack, S.three.fish, S.element], [S.stars[2], S.pair, S.stars[1]]]
         .flatMap((col, c) => col.map((n, r) => { const t = says(c ? 124 : 66, PAY_ROWS[r] + 3.5, 'ptext--pay', 24); t.removeAttribute('role'); t.textContent = `${n}`; return t; }));
     const stack = chipStack(46, 191);
     const payout = chipStack(100, 191);
     let spinning = false;
-    const drawBets = () => betBtns.forEach((b, i) => { b.classList.toggle('is-on', BETS.slots[i] === bets.slots); b.setAttribute('aria-pressed', String(BETS.slots[i] === bets.slots)); });
+    if (!RACK.includes(bets.slots)) bets.slots = 1;
+    const drawBets = () => betBtns.forEach((b, i) => { b.classList.toggle('is-on', RACK[i] === bets.slots); b.setAttribute('aria-pressed', String(RACK[i] === bets.slots)); });
     drawBets();
     stack.set(bets.slots);
 
@@ -417,27 +454,32 @@ export function shellScreen(ui) {
     const gem = at(pix(`${ART}/table-gem.png`, '', 'pgem'), CUP_X[1], CUP_Y - 2, 14, 11);
     gem.hidden = true;
     const said = says(80, 126);
-    said.textContent = 'Tap the bet, then shuffle';
+    said.textContent = 'Bet, then shuffle';
     const stack = chipStack(50, 163);
     const betBtn = at(h('button', { type: 'button', class: 'phit phit--ring', 'aria-label': 'Change the bet' }), 50, 160, 36, 26);
     const shuffleBtn = at(h('button', { type: 'button', class: 'phit', 'aria-label': 'Shuffle' }), 110, 160, 54, 18);
     const betN = says(50, 179, 'ptext--small', 30);
     let stage = 'bet';                              // bet -> shuffling -> pick -> asking -> shown
-    const showBet = () => { betN.textContent = `${bets.shell}`; return stack.set(bets.shell); };
+    const showBet = () => { betN.textContent = `${keptBet(ui, 'shell')}`; return stack.set(bets.shell); };
     showBet();
-    betBtn.addEventListener('click', () => { if (stage === 'bet' || stage === 'shown') { nextBet('shell'); showBet(); } });
+    const betting = () => stage === 'bet' || stage === 'shown';
+    // a chip from the rack onto the bet; a press on the bet takes it all back
+    const rack = chipRack((v) => { if (betting() && addChip(ui, 'shell', v)) { betN.textContent = `${bets.shell}`; stack.add(v); } });
+    betBtn.addEventListener('click', () => { if (betting() && bets.shell) { bets.shell = 0; betN.textContent = '0'; stack.back(); } });
     shuffleBtn.addEventListener('click', () => shuffle());
 
     const place = (cup, slot) => { cups[cup].style.setProperty('--x', CUP_X[slot]); };
     async function shuffle() {
-        if (!['bet', 'shown'].includes(stage) || noChips(ui, bets.shell)) return;
+        if (!betting() || tooSmall(ui, 'shell') || noChips(ui, bets.shell)) return;
         if (stage === 'shown') {                    // (the last round's cups come down first)
             cups.forEach((c) => c.classList.remove('is-up', 'is-mine'));
             gem.hidden = true;
             if (!still()) await wait(300);
+            if (stage !== 'shown') return;
         }
         stage = 'shuffling';
         shuffleBtn.disabled = true;
+        rack.enable(false);
         said.textContent = 'Watch the cups…';
         said.classList.remove('is-win');
         // the dealer swaps two cups at a time, any two, eight times: every cup moves
@@ -482,12 +524,13 @@ export function shellScreen(ui) {
             said.classList.toggle('is-win', !!out.win);
             await (out.win ? stack.win(out.win) : stack.lose());
             await showBet();                        // (the next bet, ready on the felt)
-        } else said.textContent = 'Tap the bet, then shuffle';
+        } else said.textContent = 'Bet, then shuffle';
         stage = 'shown';
         shuffleBtn.disabled = false;
+        rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--shell' }, pxTable('shell', look, gem, ...cups, stack.el, betN, said, betBtn, shuffleBtn)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--shell' }, pxTable('shell', look, gem, ...cups, stack.el, betN, said, betBtn, shuffleBtn, ...rack.els)), onSync: () => {} };
 }
 
 // ------------------------------------------------------------------ the coin flip
@@ -537,7 +580,7 @@ export function flipScreen(ui) {
 
     async function flip(call) {
         const again = !!ui.store.save.casino.flip;
-        if (flipping || (!again && noChips(ui, bets.flip))) return;
+        if (flipping || (!again && (tooSmall(ui, 'flip') || noChips(ui, bets.flip)))) return;
         flipping = true;
         draw();
         said.classList.remove('is-win');
@@ -557,7 +600,7 @@ export function flipScreen(ui) {
             }
         }
         flipping = false;
-        if (!ui.store.save.casino.flip) drawn = '';   // (the round is over, its chips gone: the next bet stacked anew)
+        if (!ui.store.save.casino.flip) { drawn = ''; keptBet(ui, 'flip'); }   // (the round is over, its chips gone: the next bet stacked anew)
         draw();
     }
     async function take() {
@@ -581,25 +624,40 @@ export function flipScreen(ui) {
         takeBtn.disabled = flipping;
         betBtn.disabled = flipping || !!p;
         betN.textContent = p ? '' : `${bets.flip}`;
+        rack.enable(!flipping && !p);
         // (the stacks are put back only when what they show changed: not while chips are moving)
         const want = `${p ? p.pot : ''}|${p ? '' : bets.flip}`;
         if (!flipping && want !== drawn) {
             drawn = want;
             if (p) { stack.clear(); potStack.set(p.pot); } else { potStack.clear(); stack.set(bets.flip); }
         }
-        if (!said.textContent) said.textContent = p ? 'Take the pot, or call again' : 'Tap the bet, call a side';
+        if (!said.textContent) said.textContent = p ? 'Take the pot, or call again' : 'Bet, then call a side';
     }
-    betBtn.addEventListener('click', () => { if (!flipping && !ui.store.save.casino.flip) { nextBet('flip'); draw(); } });
+    // a chip from the rack onto the bet; a press on the bet takes it all back
+    const rack = chipRack((v) => {
+        if (flipping || ui.store.save.casino.flip || !addChip(ui, 'flip', v)) return;
+        drawn = `|${bets.flip}`;                            // (this chip is put on by hand: the stack is not stacked anew)
+        stack.add(v);
+        draw();
+    });
+    betBtn.addEventListener('click', () => {
+        if (flipping || ui.store.save.casino.flip || !bets.flip) return;
+        bets.flip = 0;
+        drawn = '|0';
+        stack.back();
+        draw();
+    });
+    keptBet(ui, 'flip');
     draw();
 
-    return { el: h('section', { class: 'screen casino casino--flip' }, pxTable('coin', look, shadow, coin, said, ...calls, ...doubles, stack.el, betN, betBtn, potStack.el, potN, steps, takeBtn)),
+    return { el: h('section', { class: 'screen casino casino--flip' }, pxTable('coin', look, shadow, coin, said, ...calls, ...doubles, stack.el, betN, betBtn, potStack.el, potN, steps, takeBtn, ...rack.els)),
         onSync: () => { if (!flipping) draw(); } };
 }
 
 /** What the casino's places say, under their names. */
 export function casinoInfo(save) {
     const c = save.casino;
-    const bet = (game) => ({ status: `Bet ${BETS[game][0]} to ${BETS[game].at(-1)}` });
+    const bet = (game) => ({ status: `Bet ${C()[game].bet[0]} to ${C()[game].bet[1]}` });
     return {
         casino: { status: 'Go in' },
         cashier: { status: `${num(c.chips)} chips` },

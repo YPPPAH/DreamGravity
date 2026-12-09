@@ -36,8 +36,8 @@ PLACES = (
     ('slots', 'Slot machine', 'slot-red', (61, 50), (69, 100), 'up'),
     ('slots_blue', 'Slot machine', 'slot-blue', (80, 50), (88, 100), 'up'),
     ('slots_gold', 'Slot machine', 'slot-gold', (99, 50), (107, 100), 'up'),
-    ('stairs', 'Upper floor', 'stairs', (156, 36), (176, 100), 'up'),             # (in the middle of the back wall, at the top of the runner)
-    ('wheel', 'Wheel of Fortune', 'wheel', (212, 34), (232, 100), 'up'),
+    ('stairs', 'Upper floor', 'stairs', (148, 34), (176, 104), 'up'),             # (in the middle of the back wall, at the top of the runner)
+    ('wheel', 'Wheel of Fortune', 'wheel', (212, 41), (232, 100), 'up'),
     ('cashier', 'Cashier', 'cashier', (262, 42), (284, 100), 'up'),
     ('shell', 'Shell game', 'shelltable', (72, 114), (94, 164), 'up'),          # (every table can be played: one game, its own dealer)
     ('shell_blue', 'Shell game', 'shelltable-blue', (122, 114), (144, 164), 'up'),
@@ -57,7 +57,7 @@ POSTS = ((156, 224), (190, 224))       # the brass posts of the velvet rope eith
 # What may not be stepped on, as boxes on the floor: the foot of each place (the lowest rows of its picture
 # for a prop: walk_rows works it out; a table's is deeper).
 FEET = {'slot-purple': (43, 80, 57, 87), 'slot-red': (62, 80, 76, 87), 'slot-blue': (81, 80, 95, 87), 'slot-gold': (100, 80, 114, 87), 'wheel': (222, 80, 241, 87), 'cashier': (263, 78, 307, 87),
-        'stairs': (156, 76, 195, 82), 'shelltable': (74, 138, 114, 151), 'cointable': (238, 138, 278, 151), 'shelltable-blue': (124, 138, 164, 151), 'cointable-green': (188, 138, 228, 151),
+        'stairs': (148, 76, 203, 93), 'shelltable': (74, 138, 114, 151), 'cointable': (238, 138, 278, 151), 'shelltable-blue': (124, 138, 164, 151), 'cointable-green': (188, 138, 228, 151),
         'cointable-teal': (110, 196, 150, 209), 'shelltable-gold': (202, 196, 242, 209)}
 TABLE_FOOT = 14
 PROP_FOOT = 5
@@ -108,7 +108,7 @@ def land():
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 2), WOOD_D)
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 8), WOOD)
     # lamps on the wall, between the things that stand against it
-    for lx in (126, 201, 254):
+    for lx in (130, 254):
         paint(g, rect(lx, 44, lx + 2, 47), GOLD_D)
         paint(g, rect(lx - 1, 40, lx + 3, 43), '#ffe7a0')
         paint(g, rect(lx, 39, lx + 2, 39), '#fff6d0')
@@ -192,7 +192,7 @@ def machine(look):
 
 def wheel_frame(i):
     """The Wheel of Fortune: a great wheel of coloured slices on a gold stand, bulbs round its rim, a pointer on top."""
-    im = Img(40, 54)
+    im = Img(40, 47)
     cx, cy, r = 19.5, 20.5, 17.5
     cols = ('#c8323e', GOLD, '#4a2450', '#2f7a4a', '#c8323e', '#3e6fc8', '#4a2450', GOLD, '#c8323e', '#2f7a4a', '#4a2450', '#e6ecf8')
     for y in range(40):
@@ -216,11 +216,11 @@ def wheel_frame(i):
         x, y = round(cx - .5 + (r - 1) * math.cos(a)), round(cy - .5 + (r - 1) * math.sin(a))
         im.put(x, y, BULB_ON if (n + i) % 2 == 0 else BULB_OFF)
     paint(im, {(18, 0), (19, 0), (20, 0), (21, 0), (19, 1), (20, 1), (19, 2), (20, 2), (19, 3)}, '#e6ecf8')   # the pointer
-    paint(im, rect(17, 38, 22, 47), GOLD)                                         # the stand
-    paint(im, rect(17, 38, 17, 47), GOLD_L)
-    paint(im, rect(22, 38, 22, 47), GOLD_D)
-    shade(im, rect(10, 47, 29, 52), WOOD, WOOD_L, WOOD_DD)
-    paint(im, rect(10, 47, 29, 47), GOLD)
+    paint(im, rect(17, 38, 22, 40), GOLD)                                         # the stand: short, the wheel close over its base
+    paint(im, rect(17, 38, 17, 40), GOLD_L)
+    paint(im, rect(22, 38, 22, 40), GOLD_D)
+    shade(im, rect(10, 41, 29, 45), WOOD, WOOD_L, WOOD_DD)
+    paint(im, rect(10, 41, 29, 41), GOLD)
     return outline(im)
 
 
@@ -303,52 +303,53 @@ def game_table(kind, look=None):
 
 
 def stairs():
-    """The way up, seen from the front: a grand staircase of red-carpeted steps narrowing to a gilded arch, gold
-    banisters either side, a lamp on each newel post, and a velvet rope across its foot while the upper floor is shut."""
-    im = Img(40, 46)
+    """The way up, seen from the front: a grand staircase of red-carpeted steps narrowing to a gilded arch in the
+    back wall, gold banisters either side, a lamp on each newel post, and a velvet rope across its foot while the
+    upper floor is shut. 56 x 60: its lower steps come out onto the floor."""
+    im = Img(56, 60)
+    c = 27.5
     # the arch at the top, dark beyond
-    arch = rect(9, 4, 30, 13) | ell(19.5, 5, 10.5, 5)
-    paint(im, arch, GOLD_D)
-    paint(im, rect(11, 5, 28, 13) | ell(19.5, 5.5, 8.6, 4), '#140c18')
-    paint(im, ell(19.5, 5, 10.5, 5) - ell(19.5, 5.5, 9.6, 4.6) - rect(0, 6, 39, 45), GOLD)
-    im.put(19, 0, GOLD_L)
-    im.put(20, 0, GOLD_L)
+    paint(im, rect(12, 6, 43, 18) | ell(c, 7, 15.5, 7), GOLD_D)
+    paint(im, rect(14, 7, 41, 18) | ell(c, 7.5, 13.6, 6), '#140c18')
+    paint(im, ell(c, 7, 15.5, 7) - ell(c, 7.5, 14.6, 6.6) - rect(0, 8, 55, 59), GOLD)
+    paint(im, {(27, 0), (28, 0), (27, 1), (28, 1)}, GOLD_L)                           # the keystone
     # the steps: the far ones narrower, each a lit tread over a darker riser, the carpet up their middle
-    for k in range(8):
-        y = 14 + k * 4
-        half = 9 + k * 1.4
-        a, b = round(19.5 - half), round(19.5 + half)
+    for k in range(10):
+        y = 19 + k * 4
+        half = 13 + k * 1.5
+        a, b = round(c - half), round(c + half)
         paint(im, rect(a, y, b, y), WOOD_L)
         paint(im, rect(a, y + 1, b, y + 3), WOOD_D)
         paint(im, rect(a, y + 3, b, y + 3), WOOD_DD)
-        ca, cb = round(19.5 - half * .55), round(19.5 + half * .55)
+        ca, cb = round(c - half * .55), round(c + half * .55)
         paint(im, rect(ca, y, cb, y), CARPET_L)
         paint(im, rect(ca, y + 1, cb, y + 3), CARPET)
-        im.put(ca, y + 1, GOLD_D)                                                  # its brass stair rods
-        im.put(cb, y + 1, GOLD_D)
+        paint(im, rect(ca + 2, y + 2, cb - 2, y + 2) & {(x, y + 2) for x in range(ca, cb + 1) if (x + k) % 6 == 0}, GOLD_D)   # its pattern
+        im.put(ca, y + 1, GOLD)                                                    # its brass stair rods
+        im.put(cb, y + 1, GOLD)
     # the banisters along the steps' ends, and their newel posts with lamps
-    for k in range(9):
-        y = 13 + k * 4
-        half = 9 + k * 1.4
+    for k in range(11):
+        y = 18 + k * 4
+        half = 13 + k * 1.5
         for side in (-1, 1):
-            x = round(19.5 + side * (half + 1.5))
+            x = round(c + side * (half + 1.5))
             paint(im, rect(x, y - 4, x, y), GOLD_D)                                # a baluster
             for j in range(4):                                                     # the rail, sloping down to us
-                im.put(round(19.5 + side * (half + 1.5 + j * .35)), y - 4 + j, GOLD)
-    for x in (1, 37):
-        paint(im, rect(x, 34, x + 2, 44), GOLD_D)
-        paint(im, rect(x, 34, x, 44), GOLD_L)
-        paint(im, rect(x - 1, 43, x + 3, 45), GOLD_D)
-        paint(im, ell(x + 1.5, 31, 2.4, 2.4), '#ffe7a0')                          # its lamp
-        im.put(x + 1, 30, '#ffffff')
+                im.put(round(c + side * (half + 1.5 + j * .38)), y - 4 + j, GOLD)
+    for x in (0, 52):
+        paint(im, rect(x, 46, x + 3, 58), GOLD_D)
+        paint(im, rect(x, 46, x, 58), GOLD_L)
+        paint(im, rect(x - 1, 57, x + 4, 59) & rect(0, 0, 55, 59), GOLD_D)
+        paint(im, ell(x + 2, 42.5, 3, 3), '#ffe7a0')                              # its lamp
+        paint(im, {(x + 1, 41), (x + 2, 41)}, '#ffffff')
     # the velvet rope across the foot, and its plate
-    for x in (3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36):
-        sag = round(3 * math.sin(math.pi * (x - 3) / 33))
-        im.put(x, 37 + sag, '#c8323e')
-        im.put(x, 38 + sag, '#7a1626')
-    paint(im, rect(14, 41, 25, 45), '#2a1830')
-    paint(im, rect(14, 41, 25, 41), GOLD)
-    paint(im, rect(16, 43, 23, 43), GOLD_L)
+    for x in range(4, 52):
+        sag = round(4 * math.sin(math.pi * (x - 4) / 47))
+        im.put(x, 49 + sag, '#c8323e')
+        im.put(x, 50 + sag, '#7a1626')
+    paint(im, rect(19, 54, 36, 59), '#2a1830')
+    paint(im, rect(19, 54, 36, 54), GOLD)
+    paint(im, rect(22, 56, 33, 57), GOLD_L)
     return outline(im)
 
 

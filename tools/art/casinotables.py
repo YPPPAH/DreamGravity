@@ -144,7 +144,7 @@ def coin_table():
 
 # ------------------------------------------------------------------ chips, seen a little from above
 CHIPS = {1: ('#e6ecf8', '#b8c0d0', '#8a94a8'), 5: ('#c8323e', '#8a1f2e', '#5a1020'), 10: ('#2f5fa8', '#1b3a70', '#10244a'),
-         25: ('#2f8a4a', '#1f5c32', '#123a20'), 50: ('#e0a82a', '#a8741a', '#6a4810')}
+         25: ('#2f8a4a', '#1f5c32', '#123a20'), 50: ('#e0a82a', '#a8741a', '#6a4810'), 100: ('#3a3448', '#201c2a', '#0c0a12')}
 
 
 def chip(value):
@@ -244,7 +244,7 @@ CABINET = {'purple': ('#7a4fb0', '#a87ad8', '#4a2c70'), 'red': ('#c8323e', '#e86
            'blue': ('#2f5fa8', '#5a8ad8', '#1b3a70'), 'gold': ('#d8a02a', '#f8d060', '#8a6014')}
 # where its parts are (js/ui/screens/casino.js lays the reels, numbers and chips over them at the same pixels)
 REELS_X = (44, 80, 116)                   # each reel's middle; the reels run from y 44 to 80
-BET_X = (32, 50, 68, 86)                  # the bet buttons, at y 166
+BET_X = (24, 38, 52, 66, 80, 94)          # the bet buttons (1, 5, 10, 25, 50, 100), at y 166
 PAY_ROWS = (109, 119, 129, 139)           # the paytable's rows (their tops), two columns at x 26 and 84
 BULBS = [(x, 6) for x in range(30, 131, 10)] + [(24, y) for y in (14, 24)] + [(136, y) for y in (14, 24)]
 
@@ -319,13 +319,13 @@ def slot_machine(look):
     paint(im, rect(16, 154, 143, 178), lo)
     paint(im, rect(16, 154, 143, 155), hi)
     for x in BET_X:
-        paint(im, ell(x, 166.5, 7, 7), '#1a1020')
-        paint(im, ell(x, 166, 6, 6), '#e8e0d0')
-        paint(im, ell(x, 167.5, 5.2, 4.2) - ell(x, 165.5, 5.2, 4.2), '#a8a090')
-    paint(im, rounded(98, 158, 136, 175, 4), '#1a1020')
-    paint(im, rounded(99, 158, 135, 173, 4), '#e0283a')
-    paint(im, rect(101, 159, 133, 159), '#ff7080')
-    text(im, 117, 163, 'SPIN', '#fff6d0')
+        paint(im, ell(x, 166.5, 6, 6), '#1a1020')
+        paint(im, ell(x, 166, 5, 5), '#e8e0d0')
+        paint(im, ell(x, 167.5, 4.2, 3.4) - ell(x, 165.5, 4.2, 3.4), '#a8a090')
+    paint(im, rounded(104, 158, 139, 175, 4), '#1a1020')
+    paint(im, rounded(105, 158, 138, 173, 4), '#e0283a')
+    paint(im, rect(107, 159, 136, 159), '#ff7080')
+    text(im, 122, 163, 'SPIN', '#fff6d0')
     paint(im, rect(24, 181, 136, 195), '#8a8c98')
     paint(im, rect(26, 183, 134, 194), '#2a2a34')
     paint(im, rect(26, 183, 134, 184), '#14141c')
@@ -478,12 +478,35 @@ def exit_sign():
 
 
 def bet_lit():
-    """A slot machine's bet button, pressed and lit: 13 x 13."""
-    im = Img(13, 13)
-    paint(im, ell(6.5, 6.5, 6.5, 6.5), '#1a1020')
-    shade(im, ell(6.5, 6.2, 5.6, 5.6), GOLD, '#fff6c8', GOLD_D, hd=1, ld=1)
-    paint(im, {(3, 3), (4, 3), (3, 4)}, '#ffffff')
+    """A slot machine's bet button, pressed and lit: 14 x 14, its pixels where the printed one's are
+    (slot_machine draws it at (x, 166); this picture stands at (x - 7, 159))."""
+    im = Img(14, 14)
+    paint(im, ell(7, 7.5, 6, 6), '#1a1020')
+    shade(im, ell(7, 7, 5, 5), GOLD, '#fff6c8', GOLD_D, hd=1, ld=1)
+    paint(im, ell(7, 8.5, 4.2, 3.4) - ell(7, 6.5, 4.2, 3.4), GOLD_D)
+    paint(im, {(4, 4), (5, 4), (4, 5)}, '#ffffff')
     return im
+
+
+RACK = (1, 5, 10, 25, 50, 100)
+RACK_X = (18, 43, 68, 93, 118, 143)        # each chip's place on the rack (js/ui/screens/casino.js), the rack 160 x 26
+
+
+def rack():
+    """The player's chips, on a wooden rack in front of the table: a short stack of each value, its value
+    printed under it."""
+    im = Img(TW, 26)
+    paint(im, rounded(2, 0, 157, 25, 4), WOOD_D)
+    paint(im, rect(6, 0, 153, 1), WOOD_L)
+    paint(im, rect(4, 23, 155, 25) & rounded(2, 0, 157, 25, 4), WOOD_DD)
+    for v, cx in zip(RACK, RACK_X):
+        paint(im, rounded(cx - 10, 3, cx + 10, 19, 3), '#2a1608')                       # its groove
+        paint(im, rect(cx - 9, 3, cx + 9, 3), '#1a0c04')
+        c = chip(v)
+        for k in range(3):
+            im.paste(c, cx - c.w // 2, 10 - k * 2)
+        text(im, cx, 20, str(v), GOLD)
+    return outline(im)
 
 
 def ring_lit():
@@ -516,7 +539,7 @@ def pictures():
     """{file name without .png: Img} for assets/casino/."""
     out = {'table-shell': shell_table(), 'table-coin': coin_table(), 'coin-spin': coin_spin(), 'table-cup': cup(), 'table-gem': gem(),
            'slot-lights': slot_lights(), 'slot-lever': slot_lever(), 'cashier-desk': cashier_desk(),
-           'exit': exit_sign(), 'slot-bet-lit': bet_lit(), 'ring-lit': ring_lit(), 'step-on': step(True), 'step-off': step(False)}
+           'exit': exit_sign(), 'rack': rack(), 'slot-bet-lit': bet_lit(), 'ring-lit': ring_lit(), 'step-on': step(True), 'step-off': step(False)}
     for look in CABINET:
         out[f'slot-{look}-front'] = slot_machine(look)
     for v in CHIPS:

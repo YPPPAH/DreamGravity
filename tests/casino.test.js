@@ -105,7 +105,7 @@ test('chips: bought at their price up to the day\'s cap, cashed back at the same
 
 test('the coin flip: a pot can be flipped again up to five times, and a lost flip loses it all', () => {
     let s = player({ chips: 100 });
-    assert.throws(() => run(s, { type: 'casinoFlip', bet: 1, call: 'heads' }, [0.1]), /2 to 25 chips/);
+    assert.throws(() => run(s, { type: 'casinoFlip', bet: 1, call: 'heads' }, [0.1]), /2 to 200 chips/);
     assert.throws(() => run(s, { type: 'casinoFlip', bet: 2, call: 'edge' }, [0.1]), /heads or tails/);
     let r = run(s, { type: 'casinoFlip', bet: 20, call: 'heads' }, [0.1]);
     assert.deepEqual(r.result, { side: 'heads', won: true, pot: 39, n: 1 });
@@ -134,7 +134,7 @@ test('the slot machine, the shell game and the wheel pay what their tables say',
     r = run(player({ chips: 10 }), { type: 'casinoSlots', bet: 10 }, [0.99, 0.5, 0.99]);
     assert.deepEqual([r.result.win, r.save.casino.chips], [0, 0]);
     assert.throws(() => run(player({ chips: 5 }), { type: 'casinoSlots', bet: 6 }, [0, 0, 0]), /that many chips/);
-    assert.throws(() => run(player({ chips: 50 }), { type: 'casinoSlots', bet: 11 }, [0, 0, 0]), /1 to 10 chips/);
+    assert.throws(() => run(player({ chips: 500 }), { type: 'casinoSlots', bet: 101 }, [0, 0, 0]), /1 to 100 chips/);
     r = run(player({ chips: 25 }), { type: 'casinoShell', bet: 25, cup: 2 }, [0.9]);
     assert.deepEqual([r.result.gem, r.result.win, r.save.casino.chips], [2, 71, 71]);
     r = run(player({ chips: 25 }), { type: 'casinoShell', bet: 25, cup: 0 }, [0.9]);

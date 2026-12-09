@@ -885,9 +885,9 @@ button.unit { cursor: default; }
 /* a table drawn in pixels (tools/art/casinotables.py), as big as the menu lets it be; what moves on it is
    laid over it at its picture's pixels: --x, --y its middle, --w x --h its size, all in those pixels (--p) */
 .ptable-wrap { flex: 1; display: grid; place-items: center; min-height: 0; container-type: size; }
-.ptable { position: relative; width: min(100cqw, 80cqh); aspect-ratio: 160 / 200; container-type: inline-size; --p: calc(100cqw / 160); }
+.ptable { position: relative; width: min(100cqw, 80cqh); aspect-ratio: 160 / 200; flex: none; container-type: inline-size; --p: calc(100cqw / 160); }
 .ptable .pix { image-rendering: pixelated; image-rendering: crisp-edges; }
-.ptable-felt { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 calc(3 * var(--p)) 0 rgba(0, 0, 0, .4)); }
+.ptable-felt { position: absolute; left: 0; top: 0; width: 100%; height: auto; filter: drop-shadow(0 calc(3 * var(--p)) 0 rgba(0, 0, 0, .4)); }
 .at { position: absolute; box-sizing: border-box; margin: 0; padding: 0;
     left: calc((var(--x) - var(--w) / 2) * var(--p)); top: calc((var(--y) - var(--h) / 2) * var(--p));
     width: calc(var(--w) * var(--p)); height: calc(var(--h) * var(--p)); }
@@ -910,6 +910,13 @@ button.unit { cursor: default; }
 .stack { pointer-events: none; }
 .stack-chip { position: absolute; left: 0; width: 100%; bottom: calc(var(--i) * 2 * var(--p)); }
 .ptable-dealer { pointer-events: none; }
+/* a table with the player's rack of chips in front of it: 26 of its pixels more */
+.ptable--rack { width: min(100cqw, 100cqh * 160 / 226); aspect-ratio: 160 / 226; }
+.prack { border: 0; padding: 0; background: none; cursor: pointer; border-radius: calc(3 * var(--p)); transition: background .12s, translate .12s; }
+.prack:hover:not(:disabled), .prack:focus-visible { background: rgba(255, 238, 190, .18); translate: 0 calc(-1 * var(--p)); }
+.prack:active:not(:disabled) { translate: 0 0; }
+.prack:disabled { cursor: default; background: rgba(10, 6, 16, .45); }
+.prack-img { pointer-events: none; }
 /* the cashier and the slot machines: pixel pictures too, their buttons printed on them */
 .phit--plate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1 * var(--p)); font-family: var(--pixel); line-height: 1; color: #fff6d0; }
 .phit--plate b { font-size: calc(6.5 * var(--p)); font-weight: 400; color: #fff6d0; text-shadow: 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .5); }
@@ -931,7 +938,7 @@ button.unit { cursor: default; }
 .ptext--led { font-size: calc(6.5 * var(--p)); color: #ff6a3a; text-shadow: 0 0 calc(3 * var(--p)) rgba(255, 90, 40, .8); }
 .ptext--led.is-win { color: var(--gold); text-shadow: 0 0 calc(3 * var(--p)) rgba(255, 210, 74, .9); }
 .ptext--pay { font-size: calc(5.5 * var(--p)); color: var(--gold); }
-.pbet { display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; font-family: var(--pixel); font-size: calc(5.5 * var(--p)); color: #1a1020; }
+.pbet { display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; font-family: var(--pixel); font-size: calc(4 * var(--p)); letter-spacing: calc(-.3 * var(--p)); color: #1a1020; }
 .pbet.is-on { background: url('../assets/casino/slot-bet-lit.png') 0 0 / 100% 100%; image-rendering: pixelated; }
 .pbet:hover:not(.is-on) { background: rgba(255, 255, 255, .35); }
 /* the Wheel of Fortune: big, pixel by pixel */
