@@ -9,7 +9,7 @@ const KIND_WORDS = { creature: ['creature', 'creatures'], equipment: ['equipment
 export const packName = (id) => T.packs[id].name;
 export const packImg = (id, cls = '') => pix(`assets/pack/${id}.png`, packName(id), `pack-img ${cls}`.trim());
 /** "a Starter Pack" or "2 Starter Packs". */
-export const packsText = (id, count = 1) => (count === 1 ? `a ${packName(id)}` : `${count} ${packName(id)}s`);
+export const packsText = (id, count = 1) => (count === 1 ? `${/^[AEIOU]/.test(packName(id)) ? 'an' : 'a'} ${packName(id)}` : `${count} ${packName(id)}s`);
 /** "3 creatures, 1 equipment, 1 blessing" */
 export const packHolds = (id) => Object.entries(T.packs[id].holds).filter(([, n]) => n > 0).map(([kind, n]) => `${n} ${KIND_WORDS[kind][n === 1 ? 0 : 1]}`).join(', ');
 
@@ -36,6 +36,15 @@ export function openPacks(ui, first = null) {
         const r = await ui.ask({ type: 'openPack', pack: id });
         opening = false;
         if (!r) { close(); return; }
+        if (r.pack) {                                        // a Pack of Packs: the pack it held, to open now or later
+            fill(body,
+                h('h2', { class: 'head' }, packName(id)),
+                h('p', { class: 'plain center' }, `It held ${packsText(r.pack)}!`),
+                h('div', { class: 'pack-got' }, packImg(r.pack, 'pack-img--big')),
+                h('div', { class: 'row row--center' }, button('Open it', () => offer(r.pack), { cls: 'btn--go' }), button('Later', close)));
+            body.querySelector('.btn--go').focus();
+            return;
+        }
         const save = ui.store.save;
         const fresh = !squadUnits(save).some(Boolean);          // first pack ever: build the squad for the player
         let hidden = r.cards.length;

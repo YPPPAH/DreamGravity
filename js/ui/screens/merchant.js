@@ -3,12 +3,12 @@
 // can be taken this visit. Packs and things to use go to the chest; cards to the collection.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { offersOf, tradesLeft, heldOf } from '../../game/merchant.js';
+import { offersOf, tradesLeft, heldOf, cardsToGive } from '../../game/merchant.js';
 import { tierName } from '../../game/forage.js';
-import { h, button, icon, num, duration } from '../dom.js';
+import { h, button, icon, num, duration, fill } from '../dom.js';
 import { now } from '../platform.js';
 import { packImg } from './packs.js';
-import { designEl, gearEl } from '../card.js';
+import { designEl, gearEl, cardEl, cardBack } from '../card.js';
 import { itemLines } from './event.js';
 
 const ABOUT = {
@@ -50,7 +50,11 @@ function gotPic(get) {
         return gearEl({ id: get.item, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def) });
     }
     if (get.coins) return h('span', { class: 'merchant-big' }, icon('coin', 'Coins'));
-    if (get.bait) return h('span', { class: 'merchant-big' }, icon(`bait-${get.bait[0]}`, T.fishing.bait[get.bait[0]].name));
+    if (get.bait) {                                            // a card, as in the tackle and the fishing shop
+        const [id, n] = get.bait;
+        const b = T.fishing.bait[id];
+        return gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: `x${n}` });
+    }
     if (get.mystery) return h('span', { class: 'merchant-big merchant-mystery merchant-mystery--pack' }, icon('pack', ''), h('b', null, '?'));
     return h('span', { class: `merchant-big merchant-mystery merchant-mystery--${get.mat}` }, '?');
 }
@@ -77,20 +81,81 @@ function gives(save, give) {
     return out;
 }
 
+/** The found materials of a tier a save holds, by design: [[id, uids, plain ones first]], the designs held most first. */
+function matsHeld(save, tier) {
+    const by = {};
+    for (const [uid, c] of Object.entries(save.cards)) {
+        const d = CARDS[c.id];
+        if (d.kind === 'material' && d.source && d.rarity === tier) (by[c.id] ||= []).push([uid, c]);
+    }
+    return Object.entries(by)
+        .map(([id, list]) => [id, list.sort(([, a], [, b]) => !!a.m - !!b.m).map(([uid]) => uid)])
+        .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
+}
+
 export function merchantScreen(ui) {
     const s = ui.store.save;
     const v = ui.merchant?.();
     if (!v || v.scene !== ui.scene) return { el: h('section', { class: 'screen merchant' }, h('p', { class: 'plain' }, 'The merchant has moved on. Another will come.')) };
 
-    async function trade(offer) {
-        const r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.id });
+    async function trade(offer, cards = null) {
+        const r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.id, ...(cards ? { cards } : {}) });
         if (!r) return;
         const get = offer.get;
-        const card = r.cards?.length ? CARDS[ui.store.save.cards[r.cards[0].uid]?.id] : null;
-        ui.toast(card ? `${card.name}! It is in your collection.` : get.coins ? `+${num(get.coins)} coins.`
+        if (r.cards?.length) { showGot(r.cards[0]); return; }
+        ui.toast(get.coins ? `+${num(get.coins)} coins.`
             : get.mystery ? `It was a ${T.packs[r.pack].name}! It is in the chest.`
             : get.bait ? `${gotName(get)}: in your tackle at the Lake.`
             : get.item ? `${gotName(get)}: use it from the chest, under Items.` : `${gotName(get)}: it is in the chest.`);
+    }
+
+    /** The card a trade gave, face down: the player turns it over. */
+    function showGot(got) {
+        const body = h('div', { class: 'opening' });
+        const close = ui.modal(body, { cls: 'sheet--wide', dismissable: false });
+        const row = h('div', { class: 'opening-cards' });
+        const footer = h('div', { class: 'row row--center' });
+        const back = cardBack({ size: 'tile', onClick: () => {
+            back.replaceWith(cardEl(ui.store.save.cards[got.uid], { size: 'tile', badge: got.isNew ? 'New' : null, cls: 'card--flip' }));
+            fill(footer, button('Done', close, { cls: 'btn--go' }));
+            footer.querySelector('button').focus();
+        } });
+        row.append(back);
+        fill(footer, button('Turn it over', () => back.click(), { cls: 'btn--go' }));
+        fill(body, h('h2', { class: 'head' }, `${v.name}: for you`), row, footer);
+        footer.querySelector('button').focus();
+    }
+
+    /** The found materials a trade takes, picked by the player (it starts with what would be picked for them). */
+    function pickMats(offer) {
+        const [tier, n] = offer.give.mat;
+        const held = matsHeld(s, tier);
+        const mine = new Set(held.flatMap(([, uids]) => uids));
+        const count = {};
+        for (const uid of cardsToGive(s, offer) || []) if (mine.has(uid)) count[s.cards[uid].id] = (count[s.cards[uid].id] || 0) + 1;
+        const total = () => Object.values(count).reduce((a, b) => a + b, 0);
+        const body = h('div', { class: 'matpick' });
+        const close = ui.modal(body, { cls: 'sheet--wide' });
+        const draw = () => {
+            fill(body,
+                h('h2', { class: 'head' }, `Pick ${n} ${tierName(tier)} material${n === 1 ? '' : 's'}`),
+                h('p', { class: 'plain center' }, `You get: ${gotName(offer.get)}. Tap a card to give one more of it, − for one less.`),
+                h('div', { class: 'matpick-grid' }, held.map(([id, uids]) => {
+                    const k = count[id] || 0;
+                    const more = k < uids.length && total() < n;
+                    return h('div', { class: `matpick-one ${k ? 'is-on' : ''}`.trim(), data: { id } },
+                        designEl(CARDS[id], { size: 'tile', onClick: more ? () => { count[id] = k + 1; draw(); } : null }),
+                        h('div', { class: 'matpick-n' },
+                            button('−', () => { count[id] = k - 1; draw(); }, { cls: 'matpick-less', disabled: !k, title: 'One less' }),
+                            h('b', null, `${k} of ${uids.length}`),
+                            k === uids.length ? h('small', null, 'your last') : null));
+                })),
+                h('div', { class: 'row row--center' },
+                    button(`Trade ${total()} of ${n}`, () => { close(); trade(offer, held.flatMap(([id, uids]) => uids.slice(0, count[id] || 0))); },
+                        { cls: 'btn--go', disabled: total() !== n }),
+                    button('Cancel', close, { cls: 'btn--quiet' })));
+        };
+        draw();
     }
 
     const tile = (offer) => {
@@ -99,10 +164,11 @@ export function merchantScreen(ui) {
         const short = parts.some(([, , ok]) => !ok);
         const swap = !!(offer.give.fish || offer.give.mat || offer.give.packs);
         const btn = left <= 0 ? button('Sold out', () => {}, { cls: 'offer-buy', disabled: true })
-            : button([h('span', null, swap ? 'Trade' : 'Buy'), h('small', { class: 'event-left' }, `${left} left`)], () => trade(offer),
+            : button([h('span', null, swap ? 'Trade' : 'Buy'), h('small', { class: 'event-left' }, `${left} left`)], () => (offer.give.mat ? pickMats(offer) : trade(offer)),
                 { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? 'You do not have enough' : `${swap ? 'Trade for' : 'Buy'}: ${gotName(offer.get)}` });
-        return h('div', { class: `offer event-offer merchant-offer merchant-tag ${left <= 0 ? 'is-gone' : ''}`.trim(), data: { offer: offer.id } },
-            left <= 0 ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : null,
+        const rare = offer.id.startsWith('rare:');                     // a trade the merchant only seldom brings (T.merchants `rare`)
+        return h('div', { class: `offer event-offer merchant-offer merchant-tag ${rare ? 'is-rare' : ''} ${left <= 0 ? 'is-gone' : ''}`.replace(/ +/g, ' ').trim(), data: { offer: offer.id } },
+            left <= 0 ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : rare ? h('span', { class: 'event-tag merchant-rare' }, 'Rare find') : null,
             h('div', { class: 'event-pic' }, gotPic(offer.get)),
             h('h3', { class: 'head head--small offer-name' }, gotName(offer.get)),
             h('ul', { class: 'merchant-gives' }, parts.map(([ic, words, ok, held]) => h('li', { class: ok ? '' : 'is-short', title: held }, ic, h('span', null, words), h('small', null, held)))),

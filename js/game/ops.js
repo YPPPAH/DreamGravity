@@ -382,7 +382,8 @@ function run(s, op, ctx) {
             s.packs[op.pack]--;
             const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = opened.serials;
-            return { cards: addCards(s, opened.cards, ctx.now) };
+            if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;     // (a Pack of Packs)
+            return { cards: addCards(s, opened.cards, ctx.now), ...(opened.pack ? { pack: opened.pack } : {}) };
         }
         case 'openAdvent': {
             const today = adventDay(ctx.dateKey);
@@ -916,7 +917,9 @@ function run(s, op, ctx) {
             if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
             const [packIn, packsN] = offer.give.packs || [];
             if (packIn && !((s.packs[packIn] || 0) >= packsN)) throw new Error(`You need ${packsN} ${T.packs[packIn].name}s.`);
-            const given = cardsToGive(s, offer);
+            if (op.cards != null && !(Array.isArray(op.cards) && op.cards.length <= 20 && op.cards.every((u) => typeof u === 'string'))) throw new Error('Those are not cards to trade.');
+            const given = cardsToGive(s, offer, op.cards ?? null);
+            if (given === false) throw new Error('Those cards are not what the merchant asks for.');
             if (!given) throw new Error('You do not have enough to trade.');
             const get = offer.get;
             if (get.item && T.items[get.item]?.relic && s.items[get.item] > 0) throw new Error('You have it already.');

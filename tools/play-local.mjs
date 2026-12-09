@@ -9,7 +9,8 @@
 //                                        told to all as a real one is; for as long as the address has it
 //   http://localhost:8124/?regrow=20     what was shaken sparkles again after 20 seconds (to shake again soon)
 //   http://localhost:8124/?merchant      a travelling merchant is always about (a new one every 20 minutes);
-//                                        ?merchant=curio: always that one; &where=forest: always there
+//                                        ?merchant=curio: always that one; &where=forest: always there;
+//                                        &rare: its rare trades (the Pack of Packs) always among its offers
 //   http://localhost:8124/?goods         5,000 coins, fish and found materials of every tier, to trade with
 //   (together: /?level=15&treasure&regrow=20)
 //
@@ -33,6 +34,7 @@ const LEVEL = `
         if (m.kinds[kind]) for (const k of Object.keys(m.kinds)) m.kinds[k].weight = k === kind ? 1 : 0;
         const where = ask.get('where');
         if (m.scenes[where]) for (const k of Object.keys(m.scenes)) m.scenes[k] = k === where ? 1 : 0;
+        if (ask.has('rare')) for (const k of Object.keys(m.kinds)) for (const t of Object.values(m[k]?.rare || {})) t.weight = 1000;
     }
     if (ask.has('treasure') || ask.has('regrow')) {
         const { T } = await import('./js/data/tuning.js');

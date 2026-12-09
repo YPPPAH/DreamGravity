@@ -77,6 +77,16 @@ def _emblem_elements(img, cx, cy, *_):
                     img.put(cx + dx + x, cy + dy + y, '#ffffff' if (x, y) in ((-1, -1), (-1, 0), (0, -1)) else d if x + y >= 1 else c)
 
 
+def _emblem_packs(img, cx, cy, *_):
+    """Three little packs fanned out, the Starter's, the Beginner's and the Advanced's colours: a pack of packs."""
+    for ox, oy, body, light in ((-6, -2, '#2f8a8a', '#6fd0c8'), (2, -2, '#a8323e', '#e0686a'), (-2, -5, '#7a5ad0', '#b8a0f0')):
+        for y in range(0, 9):
+            for x in range(0, 5):
+                edge = x in (0, 4) or y in (0, 8)
+                c = O if edge else ('#e6ecf8' if y in (1, 7) else light if x == 1 else body)
+                img.put(cx + ox + x, cy + oy + y, c)
+
+
 def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
     img = Img(W, H)
     body_c, dark_c, light_c, trim_c = hx(body), hx(dark), hx(light), hx(trim)
@@ -121,6 +131,36 @@ def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
     return img
 
 
+def pack_of_packs():
+    """The rarest pack: epic purple foil sprinkled with stars, crimped ends in every colour of the rainbow,
+    a gold ring, and the three packs fanned out under a gold star."""
+    import colorsys
+    img = pack('#4a1f8a', '#24104a', '#8a5ad0', PLAIN, _emblem_packs)
+    trim = hx(PLAIN)
+    for y in range(H):
+        for x in range(W):
+            c = img.p[y][x]
+            if not c[3] or c == hx(O):
+                continue
+            if y < Y0 + 5 or y > Y1 - 5:                          # rainbow ends, a darker shade on every other pixel
+                r, g, b = colorsys.hsv_to_rgb((x - X0) / (X1 - X0 + 1), .55 if x % 2 == 0 else .75, 1 if x % 2 == 0 else .85)
+                img.p[y][x] = (int(r * 255), int(g * 255), int(b * 255), 255)
+    cx, cy = 20, 26
+    for y in range(cy - 11, cy + 12):                               # a gold ring, lit at the top
+        for x in range(cx - 11, cx + 12):
+            d = math.hypot(x - cx + .5, y - cy + .5)
+            if 9 < d <= 10.5:
+                img.p[y][x] = hx('#ffe07a' if y < cy - 3 else '#ffd24a' if y < cy + 4 else '#e89a2c')
+    for dx, dy in ((0, -9), (0, -8), (0, -7), (-1, -8), (1, -8)):  # the star over the packs
+        img.put(cx + dx, cy + dy, '#ffffff' if (dx, dy) == (0, -8) else '#ffd24a')
+    for x, y, big in ((10, 11, True), (29, 12, False), (9, 40, False), (28, 41, True), (31, 26, False), (12, 30, False), (25, 9, False)):
+        img.put(x, y, '#ffffff')                                    # stars on the foil
+        if big:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                img.put(x + dx, y + dy, '#ffe07a')
+    return img
+
+
 # The trim (the crimped ends and the ring round the emblem): white on every pack, yellow on every
 # mutated one, so a mutated pack is told apart at once (the user's rule of 2026-12-05).
 PLAIN = '#e6ecf8'
@@ -129,7 +169,7 @@ MUTATED = '#ffd24a'
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials', 'materials_advanced']
+IN_GAME = ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials', 'materials_advanced', 'pack_of_packs']
 
 
 def build():
@@ -144,6 +184,8 @@ def build():
         'materials': lambda: pack('#8a6a44', '#4f3a22', '#c49c68', PLAIN, _emblem_elements),
         # (the Advanced Pack's red: red is the advanced tier's colour)
         'materials_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', PLAIN, _emblem_elements),
+        # the rarest pack there is: epic purple, rainbow ends, a gold ring (its own drawing)
+        'pack_of_packs': pack_of_packs,
         'fire': lambda: pack('#c8382a', '#7a1c1c', '#f0704a', PLAIN, _emblem_flame),
         'water': lambda: pack('#2f6fc8', '#1b3f86', '#6fb0ff', PLAIN, _emblem_drop),
         'earth': lambda: pack('#3f8a3a', '#1f5a2a', '#7fc85a', PLAIN, _emblem_leaf),

@@ -45,7 +45,8 @@ export function poolOf(kind) {
     if (POOLS[kind]) return POOLS[kind];
     const m = M();
     const out = [];
-    const add = (id, give, get, limit) => out.push({ id, give, get, limit });
+    const add = (id, give, get, limit, weight = 1) => out.push({ id, give, get, limit, weight });
+    const rare = (c) => { for (const [pack, t] of Object.entries(c.rare || {})) if (T.packs[pack]) add(`rare:${pack}`, { ...t.give }, { pack }, t.limit, t.weight); };
     if (kind === 'peddler') {
         const c = m.peddler;
         for (const [id, p] of Object.entries(T.packs)) {
@@ -76,11 +77,13 @@ export function poolOf(kind) {
         tiers.forEach((t, i) => { if (c.up[t] && tiers[i + 1]) add(`up:${t}`, { mat: [t, c.up[t]] }, { mat: tiers[i + 1] }, c.upLimit); });
         for (const [pack, [t, n]] of Object.entries(c.packs)) if (T.packs[pack]) add(`matpack:${pack}`, { mat: [t, n] }, { pack }, c.packLimit);
         for (const [t, [n, coins]] of Object.entries(c.coins)) add(`matcoins:${t}`, { mat: [t, n] }, { coins }, 1);
+        rare(c);
     } else if (kind === 'curio') {
         const c = m.curio;
         for (const [id, def] of Object.entries(T.items)) if (def.ms && !def.relic) add(`boost:${id}`, { ...c.boost }, { item: id }, 1);
         if (CARDS.forge_charm) add('charm', { ...c.charm }, { card: 'forge_charm' }, 1);
         for (const [pack, give] of Object.entries(c.packs)) if (T.packs[pack]) add(`curio:${pack}`, { ...give }, { pack }, 1);
+        rare(c);
     }
     return (POOLS[kind] = out);
 }
@@ -120,17 +123,18 @@ export function visitOf(no) {
 
 /**
  * What a visit's merchant offers the player whose save seed is `seed`: `offers` of its trades, picked by
- * the visit and the seed (another player gets others), in the order of its pool.
+ * the visit and the seed (another player gets others), each by its weight, in the order of its pool.
  */
 export function offersOf(visit, seed) {
     const pool = poolOf(visit.kind);
     const rng = makeRng(hashSeed('merchant-offers', visit.id, seed >>> 0));
-    const order = pool.map((_, i) => i);
-    for (let i = order.length - 1; i > 0; i--) {                    // (shuffled: the first `offers` of it come)
-        const j = rng.int(i + 1);
-        [order[i], order[j]] = [order[j], order[i]];
+    const left = pool.map((_, i) => i);
+    const picked = [];
+    while (picked.length < M().kinds[visit.kind].offers && left.length) {
+        const at = rng.weighted(left.map((i) => pool[i].weight));
+        picked.push(left.splice(at, 1)[0]);
     }
-    return order.slice(0, M().kinds[visit.kind].offers).sort((a, b) => a - b).map((i) => pool[i]);
+    return picked.sort((a, b) => a - b).map((i) => pool[i]);
 }
 
 /** The visit going on at `now` (or ending less than `grace` ms ago), or null. */
@@ -173,9 +177,10 @@ export const heldOf = (save, kind, tier) => payable(save, kind, tier).length;
 /**
  * The cards an offer would take (their uids), or null when the save has not enough. Plain ones before
  * golden or rainbow ones; of fish the cheapest first, of materials the designs held most first; and the
- * last one of a design only once there is nothing else.
+ * last one of a design only once there is nothing else. `chosen`: the found materials the player picked
+ * (uids); false when they are not just as many as asked, each one of the tier asked.
  */
-export function cardsToGive(save, offer) {
+export function cardsToGive(save, offer, chosen = null) {
     const out = [];
     for (const kind of ['fish', 'mat']) {
         const want = offer.give[kind];
@@ -183,6 +188,12 @@ export function cardsToGive(save, offer) {
         const [tier, n] = want;
         const list = payable(save, kind, tier);
         if (list.length < n) return null;
+        if (kind === 'mat' && chosen) {                             // the player's own pick: just as many, each one of them
+            const ok = new Set(list.map(([uid]) => uid));
+            if (chosen.length !== n || new Set(chosen).size !== n || !chosen.every((uid) => ok.has(uid))) return false;
+            out.push(...chosen);
+            continue;
+        }
         const left = {};
         for (const [, c] of list) left[c.id] = (left[c.id] || 0) + 1;
         const held = { ...left };

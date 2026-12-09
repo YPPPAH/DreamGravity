@@ -86,6 +86,8 @@ export const T = {
         materials: { name: 'Materials Pack', up: 'materials_advanced', price: null, holds: { material: 3 }, odds: { junk: 100 } },
         // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
         materials_advanced: { name: 'Advanced Materials Pack', price: null, wild: true, holds: { material: 3 }, odds: { junk: 60, uncommon: 28, rare: 9, epic: 3 } },
+        // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
+        pack_of_packs: { name: 'Pack of Packs', price: null, contains: 'pack', holds: {}, odds: {} },
     },
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
@@ -304,7 +306,10 @@ export const T = {
     //               `coinTimes` their price; a rare fish for some of a bait; fish for each treat (Hot Cocoa)
     //   collector   found materials traded up a tier (`up`: how many of each), for packs, for coins
     //   curio       each boost, the Forge Charm and some packs for coins and a found material
+    // `rare`: trades a merchant only seldom brings (`weight` against 1 for every other trade; the offers
+    // are picked by weight).
     // Gives: `coins`, `fish`/`mat` ([tier, n]: fish or found materials of that tier), `packs` ([pack, n]).
+    // A player picks which found materials go (the move's `cards`); fish are picked for them.
     // Gets: `pack`, `item`, `card`, `coins`, `mat` (a found material of that tier at random), `bait`
     // ([bait, n]), `mystery` (a pack at random). Each trade at most `limit` times a visit for each player.
     merchants: {
@@ -337,11 +342,13 @@ export const T = {
             up: { junk: 5, uncommon: 4, rare: 3 }, upLimit: 3,
             packs: { materials: ['junk', 6], materials_advanced: ['uncommon', 3], advanced: ['uncommon', 3] }, packLimit: 2,
             coins: { rare: [2, 1000], epic: [1, 2500] },
+            rare: { pack_of_packs: { give: { mat: ['epic', 3] }, weight: 0.12, limit: 1 } },
         },
         curio: {
             boost: { coins: 400, mat: ['uncommon', 2] },
             charm: { coins: 800, mat: ['rare', 1] },
             packs: { mutated_advanced: { coins: 2000, mat: ['epic', 1] }, materials_advanced: { coins: 300, mat: ['rare', 1] } },
+            rare: { pack_of_packs: { give: { coins: 3000, mat: ['epic', 2] }, weight: 0.12, limit: 1 } },
         },
     },
     // The advent calendar, open while the season is winter: each of the first `days` days of `month` has

@@ -7,7 +7,7 @@ import { MERCHANT_SPOTS } from '../js/data/merchant-spots.js';
 import { visitOf, offersOf, poolOf, packCoins, mysteryPack, merchantAt, nextMerchant, tradesLeft, cardsToGive, MATS_OF, MERCHANT_KINDS } from '../js/game/merchant.js';
 import { newSave, migrate, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
-import { openPack } from '../js/game/packs.js';
+import { openPack, PACKS_IN_PACK } from '../js/game/packs.js';
 import { playerXpFor } from '../js/game/player.js';
 import { mint } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
@@ -95,7 +95,7 @@ test('the trades are made from what the game has: every one gives something ther
     const ids = (kind) => poolOf(kind).map((o) => o.id);
     // every pack is sold (each with a price), and swapped three for one of its next tier
     for (const [id, p] of Object.entries(T.packs)) {
-        assert.ok(ids('peddler').includes(`buy:${id}`), `the Peddler sells the ${p.name}`);
+        assert.equal(ids('peddler').includes(`buy:${id}`), !p.contains, `the Peddler sells the ${p.name}${p.contains ? ': no, it is a rare trade' : ''}`);
         if (p.up) assert.deepEqual(poolOf('peddler').find((o) => o.id === `swap:${id}`)?.give.packs, [id, 3], `3 ${p.name}s for one ${T.packs[p.up].name}`);
     }
     assert.equal(packCoins('mutated'), T.packs.starter.price * M.peddler.mutatedTimes);
@@ -178,4 +178,62 @@ test('the save keeps the visit last traded with; an older save traded with none'
     const old = migrate({ ...structuredClone(s), v: 18, merchant: undefined });
     assert.equal(old.merchant, null);
     assert.equal(old.counters.merchant, 0);
+});
+
+test('the Pack of Packs: one other pack, each as likely; a rare trade of the Collector and the Curio Dealer', () => {
+    const got = {};
+    for (let i = 0; i < 4000; i++) {
+        const r = openPack('pack_of_packs', { seed: 5, packNo: i, serials: {}, now: 0 });
+        assert.deepEqual(r.cards, []);
+        got[r.pack] = (got[r.pack] || 0) + 1;
+    }
+    assert.deepEqual(Object.keys(got).sort(), PACKS_IN_PACK().sort(), 'every other pack, and never itself');
+    for (const n of Object.values(got)) assert.ok(Math.abs(n - 4000 / PACKS_IN_PACK().length) < 120, JSON.stringify(got));
+    // opened as a move: the pack it holds goes to the chest
+    let s = newSave(3, BASE);
+    s.packs = { pack_of_packs: 1 };
+    const r = applyOp(s, { type: 'openPack', pack: 'pack_of_packs' }, ctxAt(BASE));
+    assert.equal(r.save.packs.pack_of_packs || 0, 0);
+    assert.equal(r.save.packs[r.result.pack], 1);
+    assert.deepEqual(r.result.cards, []);
+    // a rare trade: in the pools of both, seldom brought
+    for (const kind of ['collector', 'curio']) {
+        const o = poolOf(kind).find((x) => x.id === 'rare:pack_of_packs');
+        assert.ok(o && o.weight < 0.5 && o.limit === 1, kind);
+        let seen = 0, visits = 0;
+        for (let no = 0; no < 6000; no++) {
+            const v = visitOf(no);
+            if (v?.kind !== kind) continue;
+            visits++;
+            if (offersOf(v, 77).some((x) => x.id === o.id)) seen++;
+        }
+        assert.ok(seen > 0 && seen / visits < 0.15, `${kind}: in ${seen} of ${visits} visits`);
+    }
+});
+
+test('the player picks the found materials a trade takes; the wrong ones are refused', () => {
+    const coll = findVisit('collector', 'plaza');
+    const ctx = ctxAt(coll.start + 1000);
+    const up = poolOf('collector').find((o) => o.id === 'up:junk');
+    let s = newSave(8, BASE);
+    const mats = MATS_OF.junk.slice(0, 3);
+    let k = 0;
+    for (const id of [mats[0], mats[0], mats[0], mats[1], mats[1], mats[2], mats[2]]) s.cards[`m${k++}`] = { id, n: k, at: BASE };
+    s.cards.f1 = { id: Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish'), n: 1, at: BASE };
+    // force the offer into this player's visit (offers are picked per player)
+    const visit = { ...coll };
+    const seed = [...Array(400).keys()].find((x) => offersOf(visit, x).some((o) => o.id === up.id));
+    s.seed = seed;
+    const chosen = ['m3', 'm4', 'm5', 'm6', 'm0'];                 // the player's pick, not the one that would be made
+    const r = applyOp(s, { type: 'merchantTrade', visit: coll.id, offer: up.id, cards: chosen }, ctx);
+    for (const uid of chosen) assert.equal(r.save.cards[uid], undefined, uid);
+    assert.ok(r.save.cards.m1 && r.save.cards.m2, 'the others stay');
+    assert.equal(r.result.cards.length, 1);
+    assert.equal(CARDS[r.save.cards[r.result.cards[0].uid].id].rarity, 'uncommon');
+    const no = (cards, why) => assert.throws(() => applyOp(s, { type: 'merchantTrade', visit: coll.id, offer: up.id, cards }, ctx), why);
+    no(['m0', 'm1', 'm2', 'm3'], /not what the merchant asks/);              // too few
+    no(['m0', 'm0', 'm1', 'm2', 'm3'], /not what the merchant asks/);        // one twice
+    no(['m0', 'm1', 'm2', 'm3', 'f1'], /not what the merchant asks/);        // a fish
+    no(['m0', 'm1', 'm2', 'm3', 'nope'], /not what the merchant asks/);      // none such
+    no('m0', /not cards to trade/);
 });

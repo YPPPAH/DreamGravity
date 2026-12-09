@@ -9,7 +9,7 @@ import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPe
 
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
-import { openPack, packSize, packCounts, packOdds } from '../js/game/packs.js';
+import { openPack, packSize, packCounts, packOdds, PACKS_IN_PACK } from '../js/game/packs.js';
 import { expeditionLoot, tierOf, returnsAt } from '../js/game/expeditions.js';
 import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
 import { creatureText, attachmentText, elementLine, beatenBy } from '../js/game/describe.js';
@@ -349,14 +349,14 @@ test('attachments add to their creature, half as much again when the element mat
 });
 
 test('packs: three for sale and three that are won, their size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials', 'materials_advanced']);
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials', 'materials_advanced', 'pack_of_packs']);
     assert.deepEqual([T.packs.advanced.name, T.packs.advanced.price > T.packs.beginner.price], ['Advanced Pack', true]);
     // the better packs open with the player's level, the second one early; the first is open from the start
     assert.deepEqual([T.player.unlocks.starter, T.player.unlocks.beginner < T.player.unlocks.advanced, T.player.unlocks.beginner <= 5], [undefined, true, true]);
     assert.deepEqual([T.packs.mutated.price, T.packs.mutated_beginner.price, T.packs.mutated_advanced.price], [null, null, null], 'a mutated pack cannot be bought');
     assert.deepEqual([T.packs.starter.name, T.packs.beginner.name, T.packs.beginner.price], ['Starter Pack', 'Beginner Pack', 200]);
     assert.ok(T.packs.starter.price > 0 && T.packs.starter.price < T.packs.beginner.price, 'both can be bought, the better one for more');
-    for (const id of Object.keys(T.packs)) {
+    for (const id of PACKS_IN_PACK()) {             // (packs of cards; the Pack of Packs: tests/merchant.test.js)
         const ctx = { seed: 42, packNo: 0, serials: {}, now: 1000 };
         const a = openPack(id, ctx);
         assert.equal(packSize(id), Object.values(T.packs[id].holds).reduce((x, y) => x + y, 0));
@@ -398,7 +398,7 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
         }
         return got;
     };
-    for (const [id, pack] of Object.entries(T.packs)) {
+    for (const [id, pack] of Object.entries(T.packs).filter(([, p]) => !p.contains)) {
         const written = Object.entries(pack.odds);
         for (let i = 1; i < written.length; i++) {
             assert.ok(written[i][1] < written[i - 1][1], `${id}: ${written[i][0]} is harder to get than ${written[i - 1][0]}`);
@@ -439,7 +439,7 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
 });
 
 test('a pack holds what its recipe says, and its creatures are of different elements', () => {
-    for (const id of Object.keys(T.packs)) {
+    for (const id of PACKS_IN_PACK()) {
         const { holds } = T.packs[id];
         const want = ['creature', 'equipment', 'blessing', 'material'].flatMap((kind) => Array(holds[kind] || 0).fill(kind));
         if (T.packs[id].price != null) assert.ok(holds.creature >= 3, 'a pack that is sold has to fill a squad');

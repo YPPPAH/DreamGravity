@@ -74,7 +74,7 @@ const MOVES = {
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
     openGeode: ['uid'],
-    merchantTrade: ['visit', 'offer'],
+    merchantTrade: ['visit', 'offer', 'cards'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade'];
 const MAX_MOVES = 400;

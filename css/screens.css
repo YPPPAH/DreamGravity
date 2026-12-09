@@ -573,6 +573,31 @@ button.unit { cursor: default; }
     .merchant-says { flex: 1 1 160px; }
     .merchant-sign { margin: 0 0 8px; }
 }
+/* picking the found materials a trade takes: each design held, how many of it go */
+.matpick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 45%), 1fr)); gap: 12px; margin: 12px 0 16px; max-height: 60vh; overflow: hidden auto; padding: 4px; }
+.matpick-one { display: grid; justify-items: center; gap: 6px; padding: 6px 4px; min-width: 0; border: 2px solid transparent; }
+.matpick-one .card--tile { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; }
+.matpick-one.is-on { border-color: var(--gold); background: rgba(255, 210, 74, .08); }
+.matpick-n { display: flex; align-items: center; gap: 8px; font: 700 14px/1 var(--read); flex-wrap: wrap; justify-content: center; }
+.matpick-n small { flex-basis: 100%; text-align: center; color: #ff9a8a; font-weight: 500; }
+.matpick-less { min-width: 40px; min-height: 36px; padding: 0 10px; }
+/* the Pack of Packs: it glows wherever it is shown; when it is opened, the pack it held comes out of a burst of light */
+.pack-img[src$="/pack_of_packs.png"] { filter: drop-shadow(0 0 3px #e0a8ff) drop-shadow(0 0 8px rgba(176, 138, 224, .8)); animation: pop-glow 1.6s steps(4) infinite alternate; }
+@keyframes pop-glow { to { filter: drop-shadow(0 0 4px #ffe07a) drop-shadow(0 0 14px rgba(224, 168, 255, .95)); } }
+.pack-got { position: relative; display: flex; justify-content: center; margin: 24px auto; isolation: isolate; }
+.pack-got::before {
+    content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 340px; height: 340px; margin: -170px 0 0 -170px; border-radius: 50%;
+    background: repeating-conic-gradient(rgba(255, 224, 122, .45) 0 9deg, rgba(224, 168, 255, .25) 9deg 18deg, transparent 18deg 30deg);
+    -webkit-mask: radial-gradient(circle, #000 25%, transparent 70%); mask: radial-gradient(circle, #000 25%, transparent 70%);
+    animation: pop-rays 9s linear infinite;
+}
+@keyframes pop-rays { to { transform: rotate(1turn); } }
+.pack-got .pack-img { animation: pop-out .5s steps(5) both; }
+@keyframes pop-out { from { transform: scale(.2) rotate(-20deg); opacity: 0; } 70% { transform: scale(1.15) rotate(4deg); opacity: 1; } to { transform: none; } }
+/* a rare trade (the Pack of Packs) on the merchant's shelf */
+.merchant-tag.is-rare { border-color: #7a4ac0; box-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 0 0 3px #e0a8ff, 0 0 18px rgba(224, 168, 255, .7); }
+.merchant-rare { background: #7a4ac0; transform: rotate(-6deg); left: -8px; right: auto; }
+@media (prefers-reduced-motion: reduce) { .pack-img[src$="/pack_of_packs.png"], .pack-got::before, .pack-got .pack-img { animation: none; } }
 /* the things to use, in the chest's Items */
 .usables { margin: 10px 0; }
 .usable { display: grid; justify-items: center; gap: 6px; }
