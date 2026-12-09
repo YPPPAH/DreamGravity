@@ -30,26 +30,27 @@ EDGE = '#1d202b'                       # the rock at the picture's edge: what is
 
 # The arena: the middle of its ring, and how far the ring reaches each way (an oval, as the floor is
 # seen a little from the front). While a fight is on the player keeps inside it (js/ui/world.js fence).
-ARENA = (162, 140)                     # (the oval drawn in the picture: 116..207 x 106..174)
-RING = (62, 50)
+ARENA = (162, 146)                     # (the oval drawn in the picture: 116..207 x 106..174; the ring reaches back to the player)
+RING = (64, 60)
 FOES = ((130, 124), (162, 120), (194, 124))     # where the three monsters stand (their feet), left to right
 MINE = ((130, 166), (162, 170), (194, 166))     # where the player's three creatures stand in a fight
-HERO = (162, 186)                      # where the player stands to fight, behind the squad
+HERO = (162, 203)                      # where the player stands to fight, behind the squad (clear of its plates)
 HUNT_AT = (248, 154)                   # the middle of the Daily Hunt's rune circle
 HUNTERS = ((228, 160), (248, 153), (268, 160))  # where today's hunt waits
 
 #          id          name           sprite     canvas at    stands at   faces
 PLACES = (
-    ('cave', 'Stages', 'tablet', (62, 138), (70, 166), 'up'),        # (the Cave's menu: its id is the Outpost cave's, js/ui/places.js)
-    ('hunt', 'Daily Hunt', 'runes', (232, 146), (248, 176), 'up'),
-    ('door', 'Way out', 'door', (149, 226), (161, 230), 'down'),
+    ('cave', 'Stages', 'stone', (60, 140), (70, 168), 'up'),         # (the Cave's menu: its id is the Outpost cave's, js/ui/places.js)
+    ('hunt', 'Daily Hunt', 'sign', (214, 166), (222, 194), 'up'),     # (a sign in front of the circle the hunt's monsters wait in)
+    ('door', 'Way out', 'door', (145, 222), (161, 230), 'down'),
 )
 TO = {'door': 'outpost'}               # a place that leads to another place to walk around in
-UNDER = {'door', 'hunt'}               # places that lie on the floor: walkers are drawn over them
+UNDER = {'door'}                       # places that lie on the floor: walkers are drawn over them
 STRIPS = {'runes': (3, 380)}
+RUNES_AT = (232, 146)                  # the Daily Hunt's circle on the floor, round HUNT_AT
 
 # What may not be stepped on, as boxes on the floor: the foot of each place.
-FEET = {'tablet': (63, 154, 77, 159)}
+FEET = {'stone': (61, 153, 79, 157), 'sign': (219, 182, 226, 185)}
 
 RUNE, RUNE_L = '#7a5cff', '#c8b6ff'
 
@@ -70,16 +71,34 @@ def land():
 
 
 # ------------------------------------------------------------- what stands in it
-def tablet():
-    """A slab of stone standing up, with the stages carved on it in rows."""
-    im = Img(16, 22)
-    body = poly([(1.5, 21), (1.5, 4), (4, 1), (12, 1), (14.5, 4), (14.5, 21)])
-    shade(im, body, STONE, STONE_L, STONE_D, hd=2)
-    for y in range(6, 17, 3):                                                # rows of carving
-        paint(im, rect(4, y, 4 + (5 + (y * 3) % 5), y), STONE_D)
-    paint(im, {(11, 6), (12, 6), (11, 7), (12, 7)}, GOLD_L)                  # the stage you are on, marked
-    paint(im, rect(0, 20, 15, 21), ROCK_D)
-    return outline(im)
+# the room's own colours (cave-room.png): its rock, its earth, and the daylight at the way out
+ROCK_C, ROCK_CL, ROCK_CD, ROCK_CO = '#3a3e52', '#565b74', '#262a38', '#12131c'
+EARTH_C, EARTH_CL = '#6b4029', '#8c5a38'
+DAY, DAY_L = '#d8b47a', '#f2dcaa'
+
+
+def stone():
+    """A rough standing rock, like the ones in the walls (its label says the stage the player is on)."""
+    im = Img(20, 18)
+    body = poly([(1, 17), (1.5, 9), (4, 3.5), (9, 1), (14, 2), (18, 7), (19, 17)])
+    shade(im, body, ROCK_C, ROCK_CL, ROCK_CD, hd=2)
+    paint(im, {(5, 13), (14, 12), (15, 12)}, ROCK_CD)
+    return outline(im, ROCK_CO)
+
+
+def sign():
+    """A small wooden sign on a post: what waits in the circle beside it."""
+    im = Img(16, 20)
+    wood, wood_l, wood_d = '#8a5a34', '#b07a48', '#56351f'
+    paint(im, rect(7, 8, 8, 19), wood_d)
+    paint(im, rect(7, 8, 7, 18), wood)
+    paint(im, rect(1, 2, 14, 9), wood)
+    paint(im, rect(1, 2, 14, 2), wood_l)
+    paint(im, rect(1, 9, 14, 9), wood_d)
+    for x0, x1, y in ((3, 7, 4), (9, 12, 4), (3, 11, 6)):                     # scratched letters
+        paint(im, rect(x0, y, x1, y), wood_d)
+    paint(im, {(12, 6), (12, 7), (11, 7), (13, 7)}, '#c8b6ff')                  # a rune, as on the circle
+    return outline(im, ROCK_CO)
 
 
 def runes_frame(i):
@@ -104,19 +123,22 @@ def runes():
 
 
 def door():
-    """The way out: a stone step in front of the opening, with an arrow pointing out."""
-    im = Img(24, 12)
-    step = rect(1, 1, 22, 10)
-    shade(im, step, STONE_D, STONE, ROCK_DD)
-    paint(im, rect(11, 2, 12, 5), GOLD_L)
-    for y, (a, b) in enumerate(((8, 15), (9, 14), (10, 13), (11, 12)), 6):
-        paint(im, rect(a, y, b, y), GOLD_L)
-    return outline(im, '#1a1626')
+    """The way out: daylight lying on the earth in the gap, and worn steps showing the way."""
+    im = Img(32, 16)
+    for y in range(16):
+        for x in range(32):
+            d = abs(x - 15.5) / 16 + (15 - y) / 22
+            if d < .55:
+                im.put(x, y, blend(DAY, EARTH_C, d / .55) if (x + y) % 2 or d < .4 else EARTH_CL)
+    for y, (a, b) in enumerate(((14, 17), (13, 18), (12, 19)), 5):                # a soft arrow, pointing out
+        paint(im, rect(a, y, b, y), DAY_L)
+    paint(im, rect(15, 8, 16, 12), DAY_L)
+    return im
 
 
 def scene():
     """Everything that stands in the room. Returns (places, props): each entry has its trimmed picture."""
-    draw = {'tablet': tablet, 'runes': runes, 'door': door}
+    draw = {'stone': stone, 'sign': sign, 'door': door}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
         img = draw[sprite]()
@@ -134,14 +156,15 @@ def scene():
         places[pid] = p
     props = []
 
-    def prop(sprite, img, at, frames=1, ms=0, foot=True):
+    def prop(sprite, img, at, frames=1, ms=0, foot=True, flat=False):
         if frames == 1:
             img, at = fit(img, at)
-        entry = {'sprite': sprite, 'img': img, 'at': at, 'size': (img.w // frames, img.h), 'base': at[1] + img.h - 1, 'foot': foot}
+        entry = {'sprite': sprite, 'img': img, 'at': at, 'size': (img.w // frames, img.h), 'base': at[1] if flat else at[1] + img.h - 1, 'foot': foot}
         if frames > 1:
             entry.update(frames=frames, ms=ms)
         props.append(entry)
 
+    prop('runes', runes(), RUNES_AT, *STRIPS['runes'], foot=False, flat=True)     # (on the floor: everybody stands over it)
     return places, props
 
 

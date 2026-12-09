@@ -1,8 +1,9 @@
 // The Cave on screen: a room the player walks into (js/data/cave.js). The monsters of the player's next
-// Trail stage wait at the back of the arena, and today's Daily Hunt in its rune circle; a tap on them
-// shows who they are and what a win gives, and Fight plays the battle on the map (js/ui/screens/battle.js):
-// the player's three creatures step out in front of them, and a ring is drawn round the arena that the
-// player keeps inside until the battle is over. The tablet opens the Cave's menu (practice, teams).
+// Trail stage wait at the back of the arena, and today's Daily Hunt in its rune circle by the sign. A tap
+// on them starts the fight; a right click (or a finger held on them) shows who they are and what a win
+// gives first, and so does the sign. The battle is played on the map (js/ui/screens/battle.js): the
+// player's three creatures step out in front of them, a ring is drawn round the arena, and the player
+// stands still behind them until it is over. The stone opens the Cave's menu (practice, teams).
 //
 // Every battle of the Cave is played here: one started from the menu, or one still going when the page
 // was loaded, brings the player into the Cave first.
@@ -44,7 +45,16 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
                 });
             }
         }
-        world().setCreatures(list, (key) => card(key.startsWith('hunt') ? 'daily' : 'trail'));
+        const mode = (key) => (key.startsWith('hunt') ? 'daily' : 'trail');
+        world().setCreatures(list, (key) => fight(mode(key)), (key) => card(mode(key)));
+    }
+
+    /** A tap on the monsters: the fight starts. */
+    function fight(mode) {
+        if (fighting) return;
+        if (!hasSquad()) { ui.toast('Your squad is empty: build one at the chest.'); return; }
+        if (mode === 'daily' && !huntOpen()) { ui.toast('You won today\'s hunt. A new one starts at midnight.'); return; }
+        start({ type: 'startBattle', mode });
     }
 
     /** One enemy's row on the card: its picture, name, numbers and ability in one line. */
@@ -103,11 +113,13 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
                 setTimeout(arrived, 4000);          // (in case the walk is cut short)
             });
             w.fence({ at: A.at, r: A.r });
+            w.root(true);                           // (the player stands and watches: nothing to walk to until it is over)
             w.frame(FOCUS);
             lobby.say?.('fight');
             await runBattle(ui, { world: w, foes: A.foes, mine: A.mine });
         } finally {
             w.fence(null);
+            w.root(false);
             w.frame(null);
             w.holdBuddy(false);
             fighting = false;
@@ -123,7 +135,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         },
         /** The save changed: the next stage, or the hunt won. */
         refresh() { if (here && !fighting) draw(); },
-        /** The Daily Hunt's circle was walked to. */
+        /** The Daily Hunt's sign was walked to: who waits in the circle, and what a win gives. */
         hunt() { card('daily'); },
         /** Starts a battle from a menu (the Trail, practice, the hunt): it is played in the Cave. */
         start,

@@ -63,3 +63,26 @@ export function fill(el, ...kids) {
 }
 
 export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Calls `fn` on a right click, or on a finger held still on `el` (a phone has no right click). The tap
+ * that ends a held finger does nothing else.
+ */
+export function onHold(el, fn, ms = 450) {
+    let timer = 0;
+    let from = null;
+    let fired = -1e9;
+    let swallow = -1e9;                  // (the lifted finger's tap, after a long press)
+    const cancel = () => { clearTimeout(timer); timer = 0; };
+    const fire = (e) => { if (performance.now() - fired > 800) { fired = performance.now(); fn(e); } };
+    el.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' || e.button !== 0) return;
+        from = [e.clientX, e.clientY];
+        cancel();
+        timer = setTimeout(() => { timer = 0; swallow = performance.now(); fire(e); }, ms);
+    });
+    el.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) cancel(); });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, cancel);
+    el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); fire(e); });
+    el.addEventListener('click', (e) => { if (performance.now() - swallow < 800) { swallow = -1e9; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}

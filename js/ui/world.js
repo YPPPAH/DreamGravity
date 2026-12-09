@@ -8,7 +8,7 @@
 // moved by taps and keys; the others by what js/ui/lobby.js hears, each finding its own way here.
 import { OUTPOST as O } from '../data/outpost.js';
 import { hashSeed } from '../game/rng.js';
-import { h, pix, icon, num } from './dom.js';
+import { h, pix, icon, num, onHold } from './dom.js';
 import { CARDS } from '../data/cards.js';
 import { makeGrid, findPath, nearestOpen } from './path.js';
 import { TEST } from './platform.js';
@@ -791,8 +791,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
      * The creatures standing about: [{ key, cardId, x, y, level, big, plate }] (x, y: where the feet are).
      * A tap on one calls the handler with its key. `big` draws it twice as large (the boss).
      */
-    function setCreatures(list, onTap) {
+    let onWildHold = null;
+    /** `onHold(key)`, if given: a right click or a held finger on one (its numbers, before a fight). */
+    function setCreatures(list, onTap, onHold_ = null) {
         onWild = onTap || onWild;
+        onWildHold = onHold_;
         const keep = new Set();
         for (const c of list) {
             keep.add(c.key);
@@ -814,6 +817,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             el.append(pix(`assets/mini/${c.cardId}.png`, ''), plate);
             if (hashSeed('face', c.key) % 2) el.classList.add('is-turned');
             el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onWild(c.key); });
+            onHold(el, () => { if (active && onWildHold) onWildHold(c.key); });
             things.append(el);
             wilds.set(c.key, { el, sig, plate, words, id: c.cardId, x: c.x, y: c.y });
         }

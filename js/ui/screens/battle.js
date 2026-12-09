@@ -1,8 +1,10 @@
 // A Cave battle, played on the map: the fighters stand in the arena (js/ui/arena.js) and a panel under
-// the world holds the moves. The player picks Attack or the ability and a target; before a move is made,
-// every creature it would touch shows what it would do (js/game/preview.js), and each button says the move
-// in one line. A strip shows who acts now and next. Every choice is recorded through the store, so closing
-// the page in the middle loses nothing (the Cave plays it on from where it was: js/ui/cave.js).
+// the world holds the moves. The player picks Attack or the ability and a target; the targets the move is
+// strong or weak against are marked (js/game/preview.js; never how much it would take off), and each
+// button says the move in one line. A strip shows who acts now and next. A right click (or a finger held)
+// on any creature tells all about it. The battle's speed is chosen in the settings. Every choice is
+// recorded through the store, so closing the page in the middle loses nothing (the Cave plays it on
+// from where it was: js/ui/cave.js).
 import { CARDS } from '../../data/cards.js';
 import { STATUSES } from '../../data/statuses.js';
 import { applyAction, legalActions, replay } from '../../game/battle.js';
@@ -26,11 +28,11 @@ export function runBattle(ui, { world, foes, mine }) {
     // Auto is only for stages already beaten: new stages, bosses and the Daily Hunt are played by hand
     const autoAllowed = b.mode === 'trail' && b.stage <= ui.store.save.progress.cleared;
     let state = replay({ ...b, enemy: autoAction }).state;
-    let mode = 'attack';                 // what a tap on an enemy does: 'attack', 'ability' or 'info'
+    let mode = 'attack';                 // what a tap on an enemy does: 'attack' or 'ability'
     let locked = true;
     let auto = false;
     let open = true;
-    let speed = ui.store.save.settings.speed === 2 ? 2 : 1;
+    const speed = ui.store.save.settings.speed === 2 ? 2 : 1;
     let done;
     const closed = new Promise((r) => { done = r; });
 
@@ -41,12 +43,11 @@ export function runBattle(ui, { world, foes, mine }) {
     const info = h('div', { class: 'battle-info' });
     const strip = h('div', { class: 'turn-strip', 'aria-label': 'Who acts next' });
     const roundEl = h('span', { class: 'battle-round' });
-    const speedBtn = button('', () => { speed = speed === 1 ? 2 : 1; ui.store.dispatch({ type: 'setting', key: 'speed', value: speed }); head(); }, { cls: 'btn--quiet btn--tiny' });
     const panel = h('div', { class: 'battle battle-panel' },
-        h('div', { class: 'battle-head' }, h('h2', { class: 'head' }, title), roundEl, speedBtn,
+        h('div', { class: 'battle-head' }, h('h2', { class: 'head' }, title), roundEl,
             button('Give up', () => giveUp(), { cls: 'btn--quiet btn--tiny' })),
         strip, logLine, bar, info);
-    const arena = createArena(world.layer(), state, { foes, mine, onPick: (id) => pick(id), onLog: (text) => { logLine.textContent = text; } });
+    const arena = createArena(world.layer(), state, { foes, mine, onPick: (id) => pick(id), onInfo: (id) => about(id), onLog: (text) => { logLine.textContent = text; } });
     world.setPanel(panel);
 
     function close() {
@@ -59,7 +60,6 @@ export function runBattle(ui, { world, foes, mine }) {
 
     function head() {
         roundEl.textContent = `Round ${state.round}`;
-        speedBtn.textContent = speed === 1 ? 'Speed x1' : 'Speed x2';
         drawStrip();
     }
 
@@ -95,14 +95,19 @@ export function runBattle(ui, { world, foes, mine }) {
         [h('span', { class: 'mv-name' }, ...label), h('span', { class: 'mv-line' }, line)], onClick,
         { cls: `btn--move ${on ? 'btn--go is-on' : ''}`.trim(), disabled });
 
-    /** What the chosen move would do: on each target, what hitting that one would do; a move with no target, everything. */
+    /** Which targets the chosen move is strong or weak against (a move with no target: all it hits). */
     function showPreview(legal) {
-        if (mode === 'info') { arena.preview(null); return; }
         const moves = legal.filter((a) => a.type === mode);
         const map = {};
         if (moves.length === 1 && moves[0].target == null) Object.assign(map, previewAction(state, moves[0]));
         else for (const a of moves) { const p = previewAction(state, a)[a.target]; if (p) map[a.target] = p; }
         arena.preview(map);
+    }
+
+    /** All about one creature, in the panel, until the next move or Close. */
+    function about(id) {
+        if (locked || state.winner != null || !state.units[id]) return;
+        fill(info, ...describe(state.units[id]), h('div', { class: 'row' }, button('Close', () => prompt(), { cls: 'btn--quiet' })));
     }
 
     function prompt() {
@@ -113,7 +118,7 @@ export function runBattle(ui, { world, foes, mine }) {
         const legal = legalActions(state);
         const canAbility = legal.some((a) => a.type === 'ability');
         if (mode === 'ability' && !canAbility) mode = 'attack';
-        const targets = mode === 'info' ? state.units.filter(Boolean).map((x) => x.id) : legal.filter((a) => a.type === mode && a.target != null).map((a) => a.target);
+        const targets = legal.filter((a) => a.type === mode && a.target != null).map((a) => a.target);
         arena.setTargets(targets);
         showPreview(legal);
         const left = u.cost - u.charge;
@@ -125,10 +130,8 @@ export function runBattle(ui, { world, foes, mine }) {
             moveBtn([u.ability.name, ' ', pips], canAbility ? moveLine(u.ability) : `Ready in ${left} ${left === 1 ? 'turn' : 'turns'}`,
                 () => { if (mode === 'ability' && none) act({ type: 'ability', target: null }); else set('ability')(); },
                 { on: mode === 'ability', disabled: !canAbility }),
-            button('Info', set('info'), { cls: mode === 'info' ? 'is-on' : 'btn--quiet' }),
             autoAllowed ? button('Auto', () => { auto = true; arena.preview(null); step(); }, { cls: 'btn--quiet' }) : null);
-        const hint = mode === 'info' ? 'Tap any creature to read about it.'
-            : mode === 'ability' && none ? `${u.ability.name} needs no target. The numbers show what it would do.`
+        const hint = mode === 'ability' && none ? `${u.ability.name} needs no target: use it, or choose Attack.`
                 : mode === 'ability' ? `Tap an enemy to use ${u.ability.name} on it.`
                     : `${u.name}'s turn: tap an enemy to attack it${canAbility ? `, or choose ${u.ability.name}` : ''}.`;
         fill(info, h('p', { class: 'battle-hint' }, hint),
@@ -137,7 +140,6 @@ export function runBattle(ui, { world, foes, mine }) {
 
     function pick(id) {
         if (locked || state.winner != null) return;
-        if (mode === 'info') { fill(info, ...describe(state.units[id])); return; }
         const action = { type: mode, target: id };
         if (!legalActions(state).some((a) => a.type === action.type && a.target === id)) {
             const u = state.units[id];
@@ -216,11 +218,14 @@ export function runBattle(ui, { world, foes, mine }) {
             return;
         }
         if (r.won) {
+            // the rewards, one line each: the pack (small, with what it is for), then the player's XP
+            const why = r.firstClear ? 'First time reward' : r.mode === 'daily' ? 'Daily Hunt reward' : 'Reward';
             fill(info,
                 h('h2', { class: 'head head--win' }, 'Victory'),
-                r.pack ? h('div', { class: 'win-pack' }, packImg(r.pack), h('p', { class: 'plain' }, r.firstClear ? `Stage ${r.stage} beaten for the first time. You won ${packsText(r.pack, r.count)}.` : `You won ${packsText(r.pack, r.count)}.`))
-                    : h('p', { class: 'plain' }, r.mode === 'trail' ? 'You had already beaten this stage, so there is no new pack. The Farm can replay it for XP.' : 'Well fought.'),
-                r.player?.xp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(r.player.xp)} XP`) : null,
+                h('div', { class: 'win-rewards' },
+                    r.pack ? h('p', { class: 'win-line', title: packsText(r.pack, r.count) }, packImg(r.pack, 'pack-img--line'), h('span', null, why, r.count > 1 ? ` ×${num(r.count)}` : '')) : null,
+                    r.player?.xp ? h('p', { class: 'win-line reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(r.player.xp)} XP`) : null,
+                    r.pack || r.mode !== 'trail' ? null : h('p', { class: 'plain soft' }, 'Already beaten: no pack. The Farm replays it for XP.')),
                 h('div', { class: 'row row--wrap' },
                     r.pack ? button(r.count > 1 ? 'Open them' : 'Open it', () => { close(); openPacks(ui, r.pack); }, { cls: 'btn--go' }) : null,
                     button('Continue', () => close(), { cls: r.pack ? '' : 'btn--go' })));

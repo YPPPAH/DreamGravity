@@ -1,12 +1,12 @@
 // A battle played on the map (the Cave's arena): the fighters stand where the scene says, each with a
 // plate of its numbers under its feet (health, damage, element, the ability's charge, what it suffers
 // and for how many turns), and the battle's events are played on them. It is driven like the board
-// (js/ui/board.js: sync, play, setTargets), and can show what a move would do (preview). It decides
-// nothing: js/game/battle.js does.
+// (js/ui/board.js: sync, play, setTargets), and can mark which targets a move is strong or weak against
+// (preview: no numbers, the player finds those out by hitting). It decides nothing: js/game/battle.js does.
 import { T } from '../data/tuning.js';
 import { STATUSES } from '../data/statuses.js';
 import { OUTPOST } from '../data/outpost.js';
-import { h, pix, icon, num, wait } from './dom.js';
+import { h, pix, icon, num, wait, onHold } from './dom.js';
 import { unitLabel } from './board.js';
 
 const STEP = { action: 460, damage: 340, heal: 260, shield: 220, status: 240, death: 400, skip: 460, trigger: 180, evade: 140, round: 260 };
@@ -14,10 +14,10 @@ const mini = (id) => OUTPOST.minis[id] || [20, 16];
 
 /**
  * `layer`: an element laid over the world in art pixels (world.layer()). `foes` and `mine`: where each
- * side's three stand ([x, y], their feet), left to right. `onPick(id)`: a fighter was tapped. `onLog(text)`:
- * a line of what is happening.
+ * side's three stand ([x, y], their feet), left to right. `onPick(id)`: a fighter was tapped; `onInfo(id)`:
+ * right-clicked, or a finger held on it. `onLog(text)`: a line of what is happening.
  */
-export function createArena(layer, initial, { foes, mine, onPick = () => {}, onLog = () => {} }) {
+export function createArena(layer, initial, { foes, mine, onPick = () => {}, onInfo = () => {}, onLog = () => {} }) {
     let state = initial;
     const fighters = {};
 
@@ -31,6 +31,7 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, onL
             style: { '--x': x - w / 2, '--y': y - ht, '--w': w, '--h': ht, 'z-index': y + 1 },
         }, pix(`assets/mini/${u.cardId}.png`, ''));
         el.addEventListener('click', (e) => { e.stopPropagation(); onPick(u.id); });
+        onHold(el, () => onInfo(u.id));
         const hpFill = h('i');
         const hpNum = h('b');
         const shield = h('span', { class: 'ap-shield' });
@@ -77,8 +78,9 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, onL
         f.el.classList.add(cls);
         setTimeout(() => f.el.classList.remove(cls), ms);
     }
+    /** A number or a word rising over a fighter; one that comes while another still rises goes above it. */
     function float(f, text, cls) {
-        const n = h('span', { class: `fight-num arena-num ${cls}` }, text);
+        const n = h('span', { class: `fight-num arena-num ${cls}`, style: { '--i': f.floats.childElementCount } }, text);
         f.floats.append(n);
         setTimeout(() => n.remove(), 900);
     }
@@ -120,9 +122,7 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, onL
                 case 'damage':
                     setHp(f, e.hp);
                     setShield(f, e.shield);
-                    float(f, `-${num(e.amount)}`, e.kind === 'burn' ? 'is-burn' : e.strong ? 'is-strong' : e.weak ? 'is-weak' : '');
-                    if (e.strong) float(f, 'Strong', 'is-word');
-                    if (e.weak) float(f, 'Weak', 'is-word');
+                    float(f, `-${num(e.amount)}${e.strong ? ' Strong' : e.weak ? ' Weak' : ''}`, e.kind === 'burn' ? 'is-burn' : e.strong ? 'is-strong' : e.weak ? 'is-weak' : '');
                     flash(f, 'is-hit', 300);
                     await pause('damage');
                     break;
@@ -154,24 +154,16 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, onL
     }
 
     /**
-     * What a move would do, over the creatures it touches: { [id]: { lost, healed, shield, statuses, ko,
-     * strong, weak } } (js/game/preview.js), or null to show nothing.
+     * Which targets the chosen move is strong or weak against: { [id]: { strong, weak } }, or null to show
+     * nothing. (Only that: how much it would take off is not told before the hit.)
      */
     function preview(map) {
         for (const [id, f] of Object.entries(fighters)) {
             const p = map?.[id];
-            const parts = [];
-            if (p) {
-                if (p.lost) parts.push(h('b', { class: p.ko ? 'is-ko' : p.strong ? 'is-strong' : p.weak ? 'is-weak' : '' }, `-${num(p.lost)}`));
-                if (p.ko) parts.push(h('b', { class: 'is-ko' }, 'KO'));
-                else if (p.strong) parts.push(h('i', null, 'Strong'));
-                else if (p.weak) parts.push(h('i', null, 'Weak'));
-                if (p.healed) parts.push(h('b', { class: 'is-heal' }, `+${num(p.healed)}`));
-                if (p.shield) parts.push(icon('st-shield', 'Shield'));
-                for (const s of p.statuses) parts.push(icon(STATUSES[s].icon, STATUSES[s].name));
-            }
-            f.badge.replaceChildren(...parts);
-            f.badge.hidden = !parts.length;
+            const word = p?.strong ? 'Strong' : p?.weak ? 'Weak' : null;
+            f.badge.className = `arena-badge ${p?.strong ? 'is-strong' : 'is-weak'}`;
+            f.badge.replaceChildren(...(word ? [word] : []));
+            f.badge.hidden = !word;
         }
     }
 

@@ -409,25 +409,28 @@ async function walk(name) {
     const den = await page.evaluate(() => ({ places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join(), waiting: document.querySelectorAll('.wild[data-wild^="trail."]').length, hunt: document.querySelectorAll('.wild[data-wild^="hunt."]').length, icons: document.querySelectorAll('.wild[data-wild^="trail."] .wild-plate .ico').length / document.querySelectorAll('.wild[data-wild^="trail."]').length, hint: document.querySelector('.world-hint')?.textContent }));
     check(den.places === 'cave,door,hunt' && den.waiting >= 1 && den.hunt === 3 && den.icons === 2 && /stage 1/.test(den.hint), `the Cave should be a room with the tablet, the hunt's circle and the door, stage 1's monsters with their numbers, and today's hunt (${JSON.stringify(den)})`);
     let won = false;
+    await dg('__dg.ui.act({ type: "setting", key: "speed", value: 2 })');     // (the battle's speed is in the settings only)
     for (let attempt = 1; attempt <= 4 && !won; attempt++) {
-        await page.locator('.wild[data-wild^="trail."]').first().click();
-        await page.waitForSelector('.foe-card');
         if (attempt === 1) {
-            check(await page.locator('.foe-card .foe-row').count() >= 1 && /First win/.test(await page.locator('.foe-card').innerText()), 'a tap on the monsters should show who they are and what a win gives');
+            // a right click on the monsters says who they are and what a win gives; a plain click fights
+            await page.locator('.wild[data-wild^="trail."]').first().click({ button: 'right' });
+            await page.waitForSelector('.foe-card');
+            check(await page.locator('.foe-card .foe-row').count() >= 1 && /First win/.test(await page.locator('.foe-card').innerText()), 'a right click on the monsters should show who they are and what a win gives');
             await shot('cave-card');
+            await page.keyboard.press('Escape');
+            await page.waitForSelector('.foe-card', { state: 'detached' });
         }
-        await page.locator('.foe-card').getByRole('button', { name: 'Fight', exact: true }).click();
+        await page.locator('.wild[data-wild^="trail."]').first().click();
         await page.waitForSelector('.battle-panel .battle-bar .btn');
         if (attempt === 1) {
             await shot('battle-start');
-            const on = await page.evaluate(() => ({ fighters: document.querySelectorAll('.arena-fighter').length, plates: document.querySelectorAll('.arena-plate').length, strip: document.querySelectorAll('.turn-strip .ts-face').length, lines: [...document.querySelectorAll('.battle-bar .mv-line')].map((el) => el.textContent), badges: document.querySelectorAll('.arena-badge:not([hidden])').length, ring: !!window.__dg.world.inRing && !window.__dg.world.inRing(0, 0) }));
-            check(on.fighters >= 4 && on.plates === on.fighters && on.strip >= 4 && on.lines.length === 2 && on.lines[0] === '100% to one' && on.badges >= 1 && on.ring, `the battle should be on the map: fighters with plates, the strip, a line under each move, the preview on the targets, and the ring (${JSON.stringify(on)})`);
+            const on = await page.evaluate(() => ({ fighters: document.querySelectorAll('.arena-fighter').length, plates: document.querySelectorAll('.arena-plate').length, strip: document.querySelectorAll('.turn-strip .ts-face').length, lines: [...document.querySelectorAll('.battle-bar .mv-line')].map((el) => el.textContent), badges: [...document.querySelectorAll('.arena-badge:not([hidden])')].map((el) => el.textContent), buttons: [...document.querySelectorAll('.battle-panel .btn')].map((el) => el.textContent.trim()), ring: !!window.__dg.world.inRing && !window.__dg.world.inRing(0, 0) }));
+            check(on.fighters >= 4 && on.plates === on.fighters && on.strip >= 4 && on.lines.length === 2 && on.lines[0] === '100% to one' && on.badges.every((t) => t === 'Strong' || t === 'Weak') && !on.buttons.some((t) => /^(Speed|Info)/.test(t)) && on.ring, `the battle should be on the map: fighters with plates, the strip, a line under each move, the preview on the targets, and the ring (${JSON.stringify(on)})`);
             // the ring holds the player in: the door is refused, and a tap far away stops at its edge
             await page.locator('.place[data-place="door"]').click({ force: true });
             await page.waitForSelector('.toast', { timeout: 3000 });
             check(/Finish the fight/.test(await page.locator('.toast').last().innerText()) && await scene() === 'cave', 'the door should be refused while the battle is on');
         }
-        await page.getByRole('button', { name: /^Speed/ }).click();
         let shotMid = attempt > 1;
         for (let i = 0; i < 900; i++) {
             if (await page.locator('.head--win, .head--loss').count()) break;
@@ -442,6 +445,7 @@ async function walk(name) {
             await page.waitForTimeout(120);
         }
         won = await page.locator('.head--win').count() > 0;
+        check(!(await page.getByRole('button', { name: 'Give up', exact: true }).isVisible()), 'a battle that is over cannot be given up');
         note(`battle attempt ${attempt}: ${won ? 'won' : 'lost'}`);
         await shot(won ? 'battle-won' : 'battle-lost');
         if (!won) await click('Back');
@@ -576,8 +580,8 @@ async function walk(name) {
         await visit('cave');
         await click('Practise');
         await page.waitForSelector('.battle');
-        await click('Info');
-        await page.locator('.fighter--foe').first().click();
+        await page.locator('.fighter--foe').first().click({ button: 'right' });       // (all about a creature: a right click on it)
+        check(/ready/i.test(await page.locator('.battle-info').innerText()), 'a right click on a creature in a battle should tell all about it');
         await shot('battle-info');
         await click('Auto');
         await page.waitForSelector('.head--win, .head--loss', { timeout: 120000 });
