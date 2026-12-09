@@ -18,12 +18,13 @@ from giftspots import load, reachable
 SCENES = {
     'forest': ('forest-scene.js', 'FOREST', 12),
     'lake': ('lake.js', 'LAKE', 14),
+    'river': ('river.js', 'RIVER', 14),
     'outpost': ('outpost.js', 'OUTPOST', 34),
     'plaza': ('plaza.js', 'PLAZA', 28),           # (the corner clump's back firs stand behind the paving's edge)
 }
 KINDS = ('tree', 'bush', 'rock')
 # how many of each kind there must be at least: the slots of T.forage (js/data/tuning.js) need that many
-LEAST = {'forest': {'tree': 60, 'bush': 60, 'rock': 51}, 'lake': {'tree': 8, 'bush': 5, 'rock': 4},
+LEAST = {'forest': {'tree': 60, 'bush': 60, 'rock': 51}, 'lake': {'tree': 8, 'bush': 5, 'rock': 4}, 'river': {'tree': 20, 'bush': 8, 'rock': 4},
          'outpost': {'tree': 6, 'bush': 4}, 'plaza': {'tree': 6}}
 
 

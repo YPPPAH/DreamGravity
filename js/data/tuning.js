@@ -119,7 +119,7 @@ export const T = {
         winter: {
             name: 'Winter',
             currency: 'Snowflakes',
-            gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4 }, respawnMs: 10 * 60 * 1000, flakes: [3, 7] },
+            gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4, river: 4 }, respawnMs: 10 * 60 * 1000, flakes: [3, 7] },
             boss: 60,
             coinsPer: 3,
             dealPct: 50,
@@ -245,6 +245,8 @@ export const T = {
         },
         xpOther: 10,
         xpBase: 50, xpStep: 25, maxLevel: 50,
+        // The River (its own place on the world map): opens at this fishing mastery level (the Lake's level first).
+        river: { mastery: 30 },
         rarePerLevel: 1, zonePerLevel: 0.3,
         track: {
             5: { packs: { starter: 1 } }, 10: { cards: { forge_charm: 2 } }, 15: { packs: { beginner: 1 } }, 20: { packs: { materials: 2 } },
@@ -290,6 +292,7 @@ export const T = {
         slots: {
             forest: { tree: 30, bush: 30, rock: 30 },
             lake: { tree: 3, bush: 2, rock: 2 },
+            river: { tree: 4, bush: 2, rock: 1 },
             outpost: { tree: 2, bush: 2 },
             plaza: { tree: 3 },
         },

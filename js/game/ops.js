@@ -21,7 +21,7 @@ import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFi
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
-import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
+import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -254,6 +254,11 @@ function shakeRoll(save, op) {
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
 const SCENE_LOCK = { forest: 'forest', lake: 'lake' };
+/** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing mastery. */
+function sceneCheck(s, scene) {
+    if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
+    if (scene === 'river' && !riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+}
 
 /** What the rod fishing by itself lands next. */
 const pearl = (save) => 1 + treasurePct(save, 'rarePct') / 100;      // (the Tide Pearl: rarer fish, not more treasures)
@@ -840,7 +845,7 @@ function run(s, op, ctx) {
         // was first (`taken`); what falls out comes of their own luck, numbered like any card.
         case 'shake': {
             if (!SHAKE_SCENES.includes(op.scene)) throw new Error('There is nothing to shake there.');
-            if (SCENE_LOCK[op.scene] && !isOpen(s, SCENE_LOCK[op.scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[op.scene])}.`);
+            sceneCheck(s, op.scene);
             const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
             if (!spot) throw new Error('There is nothing to shake there.');
             if (!op.taken) throw new Error('Someone got to it first.');
@@ -915,7 +920,7 @@ function run(s, op, ctx) {
         case 'merchantTrade': {
             const v = merchantAt(ctx.now, T.merchants.graceMs);
             if (!v || v.id !== op.visit) throw new Error('The merchant has moved on.');
-            if (SCENE_LOCK[v.scene] && !isOpen(s, SCENE_LOCK[v.scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[v.scene])}.`);
+            sceneCheck(s, v.scene);
             const offer = offersOf(v, s.seed).find((o) => o.id === op.offer);
             if (!offer) throw new Error('The merchant has no such thing for you.');
             if (tradesLeft(s, v, offer) <= 0) throw new Error('You have taken all you may of that.');

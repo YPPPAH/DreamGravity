@@ -11,6 +11,7 @@
 //   http://localhost:8124/?merchant      a travelling merchant is always about (a new one every 20 minutes);
 //                                        ?merchant=curio: always that one; &where=forest: always there;
 //                                        &rare: its rare trades (the Pack of Packs) always among its offers
+//   http://localhost:8124/?mastery=30    also sets the fishing mastery (the River opens at 30)
 //   http://localhost:8124/?goods         some of everything: every material, fish, treasure, pack, thing to use
 //                                        and bait, and 20,000 coins
 //   (together: /?level=15&treasure&regrow=20)
@@ -43,13 +44,21 @@ const LEVEL = `
         if (ask.has('regrow')) T.forage.respawnMs = T.forage.respawnMinMs = Math.max(1, Number(ask.get('regrow')) || 20) * 1000;
     }
     const want = Number(ask.get('level'));
-    if (want > 0 || ask.has('mail') || ask.has('goods')) {
+    const mastery = Number(ask.get('mastery'));
+    if (want > 0 || mastery > 0 || ask.has('mail') || ask.has('goods')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         const save = cloud.db.saves[cloud.user.id].data;
         if (want > 0 && (save.player?.xp || 0) < playerXpFor(want)) save.player = { ...save.player, xp: playerXpFor(want) };
+        if (mastery > 0) {
+            const { masteryXpFor, masteryLevel } = await import('./js/game/fishing.js');
+            let xp = 0;
+            for (let l = 1; l < mastery; l++) xp += masteryXpFor(l);
+            save.fishing = save.fishing || {};
+            if (masteryLevel(save.fishing.xp || 0) < mastery) save.fishing.xp = xp;
+        }
         if (ask.has('mail')) {
             // as the server writes them: a leaderboard prize (two tabs won) and the end of an event, held till claimed
             const at = Date.now(), day = new Date(at).toISOString().slice(0, 10);
@@ -79,7 +88,7 @@ const LEVEL = `
         }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
-        ask.delete('level'); ask.delete('mail'); ask.delete('goods');          // (?treasure, ?regrow and ?merchant stay: they hold while the address has them)
+        ask.delete('level'); ask.delete('mastery'); ask.delete('mail'); ask.delete('goods');          // (?treasure, ?regrow and ?merchant stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
     }
     </script>`;

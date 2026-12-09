@@ -50,6 +50,7 @@ export const PLACES = {
     camp: { title: 'Camp', screen: campScreen },
     event: { title: 'Event Shop', screen: eventScreen },
     fishshop: { title: 'Fishing shop', screen: fishShopScreen },
+    mill: { title: 'Mill', screen: fishShopScreen },          // (the River's fishing shop)
     tackle: { title: 'Fishing mastery', screen: fishMasteryScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },

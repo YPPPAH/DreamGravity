@@ -228,7 +228,8 @@ test('every tree, bush and stone that sparkles is a prop of its map, shaken from
     const { LAKE } = await import('../js/data/lake.js');
     const { OUTPOST } = await import('../js/data/outpost.js');
     const { PLAZA } = await import('../js/data/plaza.js');
-    const maps = { forest: FOREST, lake: LAKE, outpost: OUTPOST, plaza: PLAZA };
+    const { RIVER } = await import('../js/data/river.js');
+    const maps = { forest: FOREST, lake: LAKE, outpost: OUTPOST, plaza: PLAZA, river: RIVER };
     assert.deepEqual(Object.keys(SHAKE_SPOTS).sort(), Object.keys(T.forage.slots).sort());
     for (const [scene, d] of Object.entries(maps)) {
         const c = d.cell;

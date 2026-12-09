@@ -21,6 +21,7 @@ SCENES = {
     'plaza': ('plaza.js', 'PLAZA', 40, 26, 24, 6),
     'forest': ('forest-scene.js', 'FOREST', 150, 44, 30, 6),
     'lake': ('lake.js', 'LAKE', 30, 26, 24, 6),
+    'river': ('river.js', 'RIVER', 36, 26, 24, 6),
 }
 
 

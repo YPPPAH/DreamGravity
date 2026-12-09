@@ -392,6 +392,8 @@ def main():
     wood = forest.build(ROOT, SHEETS)                  # the Forest: its pictures and js/data/forest-scene.js
     import lake
     pier = lake.build(ROOT, SHEETS)                    # the Lake: its pictures and js/data/lake.js
+    import river
+    stream = river.build(ROOT, SHEETS)                 # the River: its pictures and js/data/river.js
     import gear
     gear.main()                                        # the fishing shop's bait and rods, drawn as cards: assets/art/gear-*.png
     import merchants
@@ -408,6 +410,7 @@ def main():
     print(den)
     print(wood)
     print(pier)
+    print(stream)
     print(gifts)
     print(shakes)
     print('sheets in', SHEETS)

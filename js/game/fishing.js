@@ -5,6 +5,7 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { rollWater } from './forage.js';
+import { isOpen } from './player.js';
 
 const F = () => T.fishing;
 const byRarity = (kind, element = null) => {
@@ -37,6 +38,9 @@ export const masteryLevel = (xp) => masteryInfo(xp).level;
 
 /** What reaching levels above `from` up to `to` gives (T.fishing.track): [{ level, packs?, items?, coins? }]. */
 export const trackBetween = (from, to) => Object.entries(F().track).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to);
+
+/** Whether a save may go to the River: the Lake open (the player's level) and fishing mastery T.fishing.river.mastery. */
+export const riverOpen = (save) => isOpen(save, 'lake') && masteryLevel(save?.fishing?.xp || 0) >= F().river.mastery;
 
 /** The rod a save fishes with: { id, name, mastery, price, zone, rare, autoMs } (the best bought; the wooden one at first). */
 export const rodOf = (save) => { const id = T.fishing.rods[save?.fishing?.rod] ? save.fishing.rod : 'wooden'; return { id, ...T.fishing.rods[id] }; };

@@ -55,8 +55,8 @@ test('the season comes from the date: winter from 23 November to 18 January, eve
 
 test('gifts: each slot\'s gift lies on a spot of its own share, the same for everybody, never twice in a row on one spot', () => {
     const ev = eventAt(WINTER);
-    assert.deepEqual(Object.keys(GIFT_SPOTS), ['outpost', 'plaza', 'forest', 'lake']);
-    assert.deepEqual(Object.keys(GIFT_SPOTS).map((scene) => slotsOf(ev, scene)), [3, 4, 8, 4]);
+    assert.deepEqual(Object.keys(GIFT_SPOTS), ['outpost', 'plaza', 'forest', 'lake', 'river']);
+    assert.deepEqual(Object.keys(GIFT_SPOTS).map((scene) => slotsOf(ev, scene)), [3, 4, 8, 4, 4]);
     for (const [scene, spots] of Object.entries(GIFT_SPOTS)) {
         const n = slotsOf(ev, scene);
         assert.ok(spots.length >= n * 4, `${scene}: room for every slot to move about (${spots.length} spots)`);

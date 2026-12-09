@@ -198,7 +198,7 @@ function fishingTab() {
 }
 
 // ------------------------------------------------------------------ foraging
-const MAP_NAMES = { forest: 'Forest', lake: 'Lake', outpost: 'Outpost', plaza: 'Plaza' };
+const MAP_NAMES = { forest: 'Forest', lake: 'Lake', outpost: 'Outpost', plaza: 'Plaza', river: 'River' };
 const KIND_NAMES = { tree: 'trees', bush: 'bushes', rock: 'stones' };
 
 function foragingTab() {
