@@ -44,7 +44,7 @@ PLACES = (
     # the way out: in the gap of the south wall, set in the paving like the Library's door mat; it opens the world map
     ('map', 'Way out', 'exitmat', MAT_AT, (OX + 160, 314), 'down', False),
 )
-TO = {'library': 'library'}            # a place that leads to another place to walk around in (js/data/library.js)
+TO = {'library': 'library', 'casino': 'casino'}   # a place that leads to another place to walk around in (js/data/library.js)
 UNDER = {'map'}                        # a place that lies on the ground: walkers are drawn over it
 ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], 228), 'up', False)
 # In winter the top row's right house is the event's shop (HOUSES[1]): the same house, a sign and lights on it.
@@ -62,7 +62,7 @@ HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
 SITES = {0: 'museum', 2: 'casino', 3: 'petshop', 4: 'smithy', 5: 'jeweler', 6: 'clothes', 7: 'nightshop'}
 SHOP_NAMES = {'museum': 'Museum', 'casino': 'Casino', 'petshop': 'Pet shop', 'smithy': 'Blacksmith', 'jeweler': 'Jeweler',
               'clothes': 'Clothes shop', 'nightshop': 'Night market'}
-OPENED = set()
+OPENED = {'casino'}
 SITE_NAME = 'Building site'
 SHOPS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shops')
 

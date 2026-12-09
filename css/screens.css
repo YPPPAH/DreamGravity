@@ -846,3 +846,81 @@ button.unit { cursor: default; }
     .prof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .prof-outfit .heropic { --s: 3; }
 }
+
+/* ---------------------------------------------------------------- the casino (js/ui/screens/casino.js) */
+.casino { --felt: #2f7a4a; --felt-d: #1f5534; --plum: #2f1b36; }
+.casino-purse { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; padding: 8px 12px; background: var(--plum); border: 2px solid var(--line); font-family: var(--read); font-size: 15px; }
+.casino-purse b { font-family: var(--pixel); font-size: 17px; color: var(--gold); }
+.casino-purse .ico, .casino-bet .ico, .casino-rate .ico { height: 14px; }
+.casino-said { margin: 0; min-height: 26px; text-align: center; font-family: var(--pixel); font-size: 18px; text-transform: uppercase; color: var(--plain); }
+.casino-said.is-win { color: var(--gold); text-shadow: 0 0 10px rgba(255, 210, 74, .6); }
+.casino-play { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.casino-bets { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.casino-bet { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 64px; padding: 4px 10px; border: 0; border-radius: 22px; cursor: pointer;
+    background: #4a2450; color: var(--text); font-family: var(--pixel); font-size: 16px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .5), 0 0 0 2px var(--line); }
+.casino-bet.is-on { background: #c8323e; box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--line), 0 0 0 5px var(--gold); }
+.casino .pay-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; }
+.pay-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; background: rgba(0, 0, 0, .2); }
+.pay-line b { font-family: var(--pixel); color: var(--gold); font-size: 16px; }
+.pay-syms { display: inline-flex; align-items: center; gap: 3px; }
+.pay-syms .reel-sym { height: 20px; }
+.pay-any { display: inline-grid; place-items: center; width: 20px; height: 20px; font-style: normal; color: var(--soft); background: rgba(255, 255, 255, .08); }
+.pay-gem { height: 22px; }
+.pay-note { grid-column: 1 / -1; margin: 2px 0 0; font-family: var(--read); font-size: 13px; color: var(--soft); text-align: center; }
+/* the cashier */
+.casino-rate { display: flex; justify-content: center; align-items: baseline; gap: 10px; font-family: var(--pixel); font-size: 22px; color: var(--gold); }
+.casino-rate .ico { height: 20px; }
+.casino-rate small { font-family: var(--read); font-size: 13px; color: var(--soft); }
+.casino-meter { position: relative; height: 22px; background: var(--line); margin-top: 6px; }
+.casino-meter::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--f); background: #c8323e; }
+.casino-meter span { position: relative; display: block; text-align: center; font-family: var(--read); font-size: 13px; line-height: 22px; }
+/* the slot machine */
+.slot-machine { align-self: center; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; background: linear-gradient(#c8323e, #8a1f2e); border: 3px solid var(--line); box-shadow: inset 0 0 0 3px var(--gold); width: min(100%, 340px); }
+.slot-lights { height: 8px; background: radial-gradient(circle, #fff3b0 2px, #b0884a 3px, transparent 4px) 0 0 / 16px 8px repeat-x; animation: casino-bulbs .6s steps(2) infinite; }
+@keyframes casino-bulbs { to { background-position: 16px 0; } }
+.slot-window { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px; background: var(--line); }
+.reel { display: grid; place-items: center; height: 86px; background: linear-gradient(#d9cfb8, #fff8e8 30%, #fff8e8 70%, #d9cfb8); }
+.reel .reel-sym { height: 44px; }
+.reel.is-spin .reel-sym { filter: blur(1px); transform: translateY(6px); }
+/* the Wheel of Fortune */
+.wheel { position: relative; align-self: center; width: min(86vw, 320px); aspect-ratio: 1; padding: 10px; border-radius: 50%; background: radial-gradient(circle, transparent 62%, #b0884a 63%, var(--gold) 66%, #8a5f12 70%); }
+.wheel-face { position: relative; width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--line); transition: transform 3.6s cubic-bezier(.12, .7, .14, 1); }
+.wheel-face::after { content: ''; position: absolute; inset: 42%; border-radius: 50%; background: radial-gradient(circle, #fff6c8, var(--gold) 50%, #8a5f12); border: 2px solid var(--line); }
+.wheel-label { position: absolute; left: 50%; bottom: 50%; width: 30px; height: 50%; margin-left: -15px; display: flex; justify-content: center; align-items: flex-start; padding-top: 6px; transform-origin: 50% 100%; transform: rotate(var(--a)); }
+.wheel-label b { font-family: var(--pixel); font-size: 12px; color: #fff; text-shadow: 0 1px 0 #000; }
+.pack-img.wheel-pack { width: 18px; height: 23px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .5)); }
+.wheel-odd .pack-img.wheel-pack { width: 16px; height: 21px; }
+.wheel-pin { position: absolute; z-index: 1; left: 50%; top: -4px; width: 0; height: 0; margin-left: -11px; border: 11px solid transparent; border-top: 22px solid #fff; border-bottom: 0; filter: drop-shadow(0 2px 0 var(--line)); }
+.wheel-odds { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
+.wheel-odd { display: flex; align-items: center; gap: 8px; font-family: var(--read); font-size: 14px; }
+.wheel-odd span { flex: 1; }
+.wheel-odd b { color: var(--gold); font-family: var(--pixel); }
+.wheel-dot { width: 16px; height: 16px; border: 2px solid var(--line); }
+/* the shell game and the coin flip: a table of green felt */
+.shell-table, .flip-table { display: grid; place-items: center; padding: 26px 10px 18px; background: radial-gradient(ellipse at 50% 40%, #4aa066, var(--felt) 55%, var(--felt-d)); border: 3px solid var(--line); box-shadow: inset 0 0 0 4px #c8901a; }
+.shell-cups { display: flex; gap: clamp(14px, 6vw, 40px); }
+.shell-cup { position: relative; display: grid; place-items: end center; width: 76px; height: 92px; padding: 0; border: 0; background: none; cursor: pointer; }
+.shell-cup:disabled { cursor: default; }
+.shell-cup-img { position: relative; z-index: 1; width: 64px; transition: transform .35s ease-out; }
+.shell-gem { position: absolute; bottom: 4px; left: 50%; width: 33px; margin-left: -16px; visibility: hidden; }
+.shell-cup.has-gem .shell-gem { visibility: visible; }
+.shell-cup.is-up .shell-cup-img { transform: translateY(-40px); }
+.shell-cup.is-mine::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: -8px; height: 5px; background: var(--gold); }
+.shell-cup:not(:disabled):hover .shell-cup-img { transform: translateY(-4px); }
+.shell-cups.is-shuffling .shell-cup:nth-child(1) .shell-cup-img { animation: shell-a .5s ease-in-out 3; }
+.shell-cups.is-shuffling .shell-cup:nth-child(2) .shell-cup-img { animation: shell-b .5s ease-in-out 3; }
+.shell-cups.is-shuffling .shell-cup:nth-child(3) .shell-cup-img { animation: shell-c .5s ease-in-out 3; }
+@keyframes shell-a { 50% { transform: translate(clamp(90px, 30vw, 116px), 6px); } }
+@keyframes shell-b { 50% { transform: translate(clamp(-90px, -30vw, -116px), -6px); } }
+@keyframes shell-c { 25% { transform: translateX(-30px); } 75% { transform: translateX(10px); } }
+.flip-coin { width: 108px; height: 108px; display: grid; place-items: center; }
+.flip-face { width: 108px; }
+.flip-coin.is-flip { animation: flip-spin .9s ease-in-out; }
+@keyframes flip-spin { 0% { transform: translateY(0) scaleY(1); } 25% { transform: translateY(-50px) scaleY(.1); } 50% { transform: translateY(-70px) scaleY(1); } 75% { transform: translateY(-40px) scaleY(.1); } 100% { transform: translateY(0) scaleY(1); } }
+.flip-pot { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--plum); border: 2px solid var(--gold); font-family: var(--pixel); }
+.flip-pot b { font-size: 22px; color: var(--gold); }
+.flip-pot b .ico { height: 18px; }
+.flip-steps { display: inline-flex; gap: 4px; }
+.flip-steps i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); border: 2px solid #8a5f12; }
+.flip-steps i.is-on { background: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .slot-lights, .flip-coin.is-flip, .shell-cups.is-shuffling .shell-cup-img { animation: none; } .wheel-face { transition: none; } }

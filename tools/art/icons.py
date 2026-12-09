@@ -90,6 +90,8 @@ SEVEN = {
     'hp': ([".oo.oo.", "orrorro", "orWrrdo", "orrrrdo", ".orrdo.", "..odo..", "...o..."], P_HEART),
     'coin': (["..ooo..", ".oyyyo.", "oyWyyno", "oyyynno", "oyynnno", ".onnno.", "..ooo.."], P_COIN),
     'xp': (["...o...", "..oyo..", "ooyyyoo", "oyWyyno", ".oyyno.", "oyyonno", "ooo.ooo"], P_COIN),
+    # a casino chip: red, notched white round its rim
+    'chip': (["..ooo..", ".oWrWo.", "orrrrdo", "oWrWrWo", "orrrrdo", ".oWdWo.", "..ooo.."], pal(o=O, r='#d8262e', d='#a01820', W='#ffffff')),
     # a catch at the Lake, over the head of who caught it: a fish, and a treasure's crown
     'fish': ([".......", ".oooo.o", "okbbbot", "obWbbbo", "obddbot", ".oooo.o", "......."],
              pal(o=O, b='#6fc3ff', W='#ffffff', d='#2f7fd0', k='#1a1020', t='#2f7fd0')),

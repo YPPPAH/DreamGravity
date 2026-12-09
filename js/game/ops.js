@@ -21,6 +21,7 @@ import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFi
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
+import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canBuy, freeSpin } from './casino.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -373,6 +374,11 @@ function addFlakes(s, ev, n, now) {
 // (a boost while it runs, and the treasures held, for good)
 const luck = (s, n, now) => boosted(n, 'luck', boostOn(s, 'luck', now) ? 1 : 0, treasurePct(s, 'coinPct'));
 const study = (s, n, now) => boosted(n, 'study', boostOn(s, 'study', now) ? 1 : 0, treasurePct(s, 'xpPct'));
+
+/** Refuses a casino move before the player's level opens the casino. */
+function casinoOpen(s) {
+    if (!isOpen(s, 'casino')) throw new Error(`The casino opens at level ${unlockLevel('casino')}.`);
+}
 
 export function applyOp(save, op, ctx = {}) {
     const s = structuredClone(save);
@@ -950,6 +956,115 @@ function run(s, op, ctx) {
             if (s.merchant?.visit !== v.id) s.merchant = { visit: v.id, bought: {} };
             s.merchant.bought[offer.id] = (s.merchant.bought[offer.id] || 0) + 1;
             return out;
+        }
+        // ---- the casino (js/game/casino.js): chips for coins and back, and the games, played with chips.
+        // A game's luck is the server's (op.luck): without it the move is refused.
+        case 'casinoBuy': {
+            casinoOpen(s);
+            const n = op.n;
+            if (!Number.isInteger(n) || n < 1) throw new Error('That is not a number of chips.');
+            const left = canBuy(s, ctx.dateKey);
+            if (n > left) throw new Error(left ? `You can buy ${left} more chips today.` : 'You have bought all the chips you can today.');
+            const coins = n * T.casino.chipCoins;
+            if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
+            const today = casinoToday(s, ctx.dateKey);
+            s.coins -= coins;
+            today.chips += n;
+            today.bought += n;
+            return { chips: n, coins };
+        }
+        case 'casinoCash': {
+            casinoOpen(s);
+            const n = op.n ?? s.casino.chips;
+            if (!Number.isInteger(n) || n < 1) throw new Error('That is not a number of chips.');
+            if (n > s.casino.chips) throw new Error('You do not have that many chips.');
+            const coins = n * T.casino.chipCoins;
+            s.casino.chips -= n;
+            s.coins += coins;
+            return { chips: n, coins };
+        }
+        // A coin flip: `call` heads or tails with a `bet`; then, with a pot on the table, `again` (flip it
+        // all once more) or `take` (it goes to the chips). The last flip a pot may have takes it by itself.
+        case 'casinoFlip': {
+            casinoOpen(s);
+            const F = T.casino.flip;
+            const c = s.casino;
+            if (op.take) {
+                if (!c.flip) throw new Error('There is nothing on the table.');
+                const pot = c.flip.pot;
+                c.chips += pot;
+                c.flip = null;
+                return { took: pot };
+            }
+            if (op.call !== 'heads' && op.call !== 'tails') throw new Error('Call heads or tails.');
+            let stake;
+            if (op.again) {
+                if (!c.flip) throw new Error('There is nothing on the table to flip again.');
+                stake = c.flip.pot;
+            } else {
+                if (c.flip) throw new Error('Take the pot on the table, or flip it again.');
+                if (!betOk(op.bet, F.bet)) throw new Error(`A bet is ${F.bet[0]} to ${F.bet[1]} chips.`);
+                if (c.chips < op.bet) throw new Error('You do not have that many chips.');
+                stake = op.bet;
+            }
+            const [x] = luckFor(op, 1);
+            const side = x < 0.5 ? 'heads' : 'tails';
+            const n = op.again ? c.flip.n + 1 : 1;
+            if (!op.again) c.chips -= stake;
+            if (side !== op.call) {
+                c.flip = null;
+                return { side, won: false, lost: stake };
+            }
+            const pot = payOf(stake, F.pays);
+            if (n >= F.most) {
+                c.chips += pot;
+                c.flip = null;
+                return { side, won: true, pot, n, took: pot };
+            }
+            c.flip = { pot, n };
+            return { side, won: true, pot, n };
+        }
+        case 'casinoSlots': {
+            casinoOpen(s);
+            const S = T.casino.slots;
+            if (!betOk(op.bet, S.bet)) throw new Error(`A bet is ${S.bet[0]} to ${S.bet[1]} chips.`);
+            if (s.casino.chips < op.bet) throw new Error('You do not have that many chips.');
+            const reels = luckFor(op, 3).map(reelOf);
+            const { times, line } = slotsPay(reels);
+            const win = payOf(op.bet, times);
+            s.casino.chips += win - op.bet;
+            return { reels, line, times, win, bet: op.bet };
+        }
+        // The shell game: the gem was hidden before the cups were moved, so there is nothing to follow.
+        case 'casinoShell': {
+            casinoOpen(s);
+            const S = T.casino.shell;
+            if (!betOk(op.bet, S.bet)) throw new Error(`A bet is ${S.bet[0]} to ${S.bet[1]} chips.`);
+            if (![0, 1, 2].includes(op.cup)) throw new Error('Pick one of the three cups.');
+            if (s.casino.chips < op.bet) throw new Error('You do not have that many chips.');
+            const [x] = luckFor(op, 1);
+            const gem = Math.min(2, Math.floor(x * 3));
+            const win = gem === op.cup ? payOf(op.bet, S.pays) : 0;
+            s.casino.chips += win - op.bet;
+            return { gem, cup: op.cup, win, bet: op.bet };
+        }
+        // The Wheel of Fortune: paid with chips, or `free` once a day (the server says whether the
+        // account has a confirmed email: op.verified).
+        case 'casinoWheel': {
+            casinoOpen(s);
+            const W = T.casino.wheel;
+            if (op.free) {
+                if (op.verified !== true) throw new Error('The free spin is for players who have confirmed their email.');
+                if (!freeSpin(s, ctx.dateKey)) throw new Error('Your free spin is used today. Come back tomorrow.');
+            } else if (s.casino.chips < W.cost) throw new Error(`A spin costs ${W.cost} chips.`);
+            const [x] = luckFor(op, 1);
+            const slice = sliceOf(x);
+            const prize = W.slices[slice];
+            if (op.free) s.casino.spun = ctx.dateKey;
+            else s.casino.chips -= W.cost;
+            if (prize.chips) s.casino.chips += prize.chips;
+            if (prize.pack) s.packs[prize.pack] = (s.packs[prize.pack] || 0) + 1;
+            return { slice, prize, free: !!op.free };
         }
         // One of the things that are used up (T.items): a boost starts (or runs on longer), Hot Cocoa
         // gives a creature (`uid`) XP.

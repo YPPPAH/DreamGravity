@@ -10,7 +10,7 @@ import { FISH_IDS } from './fishing.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -32,6 +32,9 @@ export function keepLetters(list) {
     let drop = Math.max(0, list.length - T.letters.keep);
     return list.filter((l) => (drop > 0 && !l.held ? (drop--, false) : true));
 }
+
+/** A casino part of a save with nothing in it. */
+export const newCasino = () => ({ chips: 0, day: '', bought: 0, spun: '', flip: null });
 
 export function newSave(seed, now) {
     return {
@@ -55,6 +58,7 @@ export function newSave(seed, now) {
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
         forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
+        casino: newCasino(),             // the casino's chips, the chips bought on `day`, the day of the last free spin, a coin flip's pot still on the table
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
@@ -160,6 +164,8 @@ const MIGRATIONS = {
     },
     // 19 -> 20: travelling merchants. A save from before traded with none.
     19: (s) => ({ ...s, v: 20, merchant: null, counters: { ...s.counters, merchant: 0 } }),
+    // 20 -> 21: the casino. A save from before has no chips.
+    20: (s) => ({ ...s, v: 21, casino: newCasino() }),
     // 16 -> 17: fishing at the Lake
     16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
     // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
@@ -302,6 +308,17 @@ export function validate(save) {
     save.merchant = mer && Number.isInteger(mer.visit) && mer.visit >= 0 ? {
         visit: mer.visit, bought: Object.fromEntries(Object.entries(isObj(mer.bought) ? mer.bought : {}).filter(([id, n]) => /^[a-z_]{1,12}(:[a-z_]{1,24})?$/.test(id) && count(n)).slice(0, 20)),
     } : null;
+    // the casino: whole numbers of chips; a coin flip's pot is whole, and flipped at most the most times
+    {
+        const c = isObj(save.casino) ? save.casino : {};
+        const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
+        const f = c.flip;
+        save.casino = {
+            chips: whole(c.chips), day: typeof c.day === 'string' ? c.day.slice(0, 10) : '', bought: whole(c.bought),
+            spun: typeof c.spun === 'string' ? c.spun.slice(0, 10) : '',
+            flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n } : null,
+        };
+    }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // fishing: whole numbers from 0; a cast waiting to be reeled is dropped unless it is whole
     {

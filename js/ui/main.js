@@ -286,7 +286,7 @@ function start(save, backend) {
                 else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false });
             } }], name);
         },
-        snow: SEASON === 'winter' && sceneId !== 'library' && sceneId !== 'cave',          // (no snow falls indoors)
+        snow: SEASON === 'winter' && !['library', 'casino', 'cave'].includes(sceneId),          // (no snow falls indoors)
         me: profileOf(store.save),
     });
     let world = makeWorld(null, goOn?.xy);

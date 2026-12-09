@@ -60,7 +60,7 @@ const LEVEL = `
         }
         if (ask.has('goods')) {
             // some of everything: 3 of every material (found and crafted), 2 of every fish, every treasure,
-            // 3 of every pack, 3 of every thing to use (a relic: 1), 20 of every bait, 20,000 coins
+            // 3 of every pack, 3 of every thing to use (a relic: 1), 20 of every bait, 20,000 coins, 1,000 chips
             const { CARDS } = await import('./js/data/cards.js');
             const { T } = await import('./js/data/tuning.js');
             let n = 90000;
@@ -76,6 +76,7 @@ const LEVEL = `
             save.fishing.bait = save.fishing.bait || {};
             for (const id of Object.keys(T.fishing.bait)) save.fishing.bait[id] = (save.fishing.bait[id] || 0) + 20;
             save.coins = Math.max(save.coins, 20000);
+            if (save.casino) save.casino.chips = Math.max(save.casino.chips, 1000);        // (the casino's chips)
         }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();

@@ -19,6 +19,7 @@ import { squadScreen } from './screens/squad.js';
 import { tripsScreen, timeLeft } from './screens/expeditions.js';
 import { settingsScreen } from './screens/settings.js';
 import { merchantScreen } from './screens/merchant.js';
+import { cashierScreen, slotsScreen, wheelScreen, shellScreen, flipScreen, casinoInfo } from './screens/casino.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
@@ -56,6 +57,11 @@ export const PLACES = {
     mail: { title: 'Mailbox', screen: mailScreen },
     settings: { title: 'Settings', screen: settingsScreen },
     merchant: { title: 'Merchant', screen: merchantScreen },
+    cashier: { title: 'Cashier', screen: cashierScreen },      // (the casino's ground floor)
+    slots: { title: 'Slot machines', screen: slotsScreen },
+    wheel: { title: 'Wheel of Fortune', screen: wheelScreen },
+    shell: { title: 'Shell game', screen: shellScreen },
+    coinflip: { title: 'Coin flip', screen: flipScreen },
 };
 
 const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };
@@ -103,7 +109,7 @@ export function worldInfo(save) {
         // the Plaza
         library: { status: 'Go in' }, sell: SOON, market: SOON, ranks: SOON,
         // the shops to come, behind their building sites (their signs say "soon": no plate)
-        museum: BUILDING, casino: BUILDING, petshop: BUILDING, smithy: BUILDING, jeweler: BUILDING, clothes: BUILDING, nightshop: BUILDING,
+        museum: BUILDING, petshop: BUILDING, smithy: BUILDING, jeweler: BUILDING, clothes: BUILDING, nightshop: BUILDING,
         // the Library's inside
         book: { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },
@@ -123,6 +129,7 @@ export function worldInfo(save) {
         // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
     };
+    Object.assign(info, casinoInfo(save));               // (the casino, and what stands inside it)
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
     return info;
 }
@@ -136,6 +143,7 @@ const unreadMail = (save) => (save.letters || []).filter((l) => !l.read || l.hel
 
 export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
     if (scene === 'library') return null;
+    if (scene === 'casino') return save.casino.chips || save.casino.flip ? null : 'Chips are sold at the cashier, on the right.';
     if (scene === 'cave') {
         if (!hasSquad(save)) return 'Your squad is empty. Choose one at the camp.';
         const next = stageInfo(save.progress.cleared + 1);

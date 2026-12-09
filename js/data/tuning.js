@@ -358,6 +358,41 @@ export const T = {
             rare: { pack_of_packs: { give: { coins: 3000, mat: ['epic', 2] }, weight: 0.12, limit: 1 } },
         },
     },
+    // The casino (js/game/casino.js), in the Plaza. Its games are played with chips: the cashier sells
+    // them at `chipCoins` coins each, at most `buyCap` a day (UTC), and buys them back at the same price
+    // whenever the player likes. Every game gives back a little less than is bet, over many rounds (the
+    // tests work out how much): the casino takes coins out of the game, it never makes them. The server
+    // decides every result with luck of its own, which the page cannot know beforehand.
+    //   flip     coin flip: `bet` [least, most]; a win pays `pays` times the bet (rounded down); after a
+    //            win the pot can be flipped again, `most` flips in all
+    //   slots    three reels alike: each symbol's `weight`; `three` pays when all three show it (an
+    //            element: `element`), `stars` by how many stars show, `pair` when the first two reels show
+    //            the same element. A pull pays its best line, times the bet.
+    //   shell    the gem is under one of three cups: the right one pays `pays` times the bet (rounded down)
+    //   wheel    a spin costs `cost` chips, and one a day is free for a player with a confirmed email.
+    //            `slices`: the wheel, in order round it, each as likely: chips, or a pack.
+    casino: {
+        chipCoins: 10,
+        buyCap: 500,
+        flip: { bet: [2, 25], pays: 1.95, most: 5 },
+        slots: {
+            bet: [1, 10],
+            weight: { star: 1, pack: 3, fish: 4, fire: 6, water: 6, earth: 6, air: 6 },
+            three: { star: 250, pack: 50, fish: 25 }, element: 10,
+            stars: [0, 2, 15, 250],
+            pair: 3,
+        },
+        shell: { bet: [1, 25], pays: 2.85 },
+        wheel: {
+            cost: 50,
+            slices: [
+                { chips: 10 }, { pack: 'materials' }, { chips: 25 }, { chips: 10 }, { pack: 'materials_advanced' }, { chips: 10 },
+                { chips: 250 }, { chips: 10 }, { pack: 'materials' }, { chips: 25 }, { chips: 10 }, { chips: 100 },
+                { chips: 10 }, { pack: 'materials' }, { chips: 25 }, { pack: 'mutated_advanced' }, { chips: 10 }, { pack: 'materials' },
+                { chips: 25 }, { chips: 50 }, { chips: 10 }, { pack: 'materials_advanced' }, { chips: 25 }, { pack: 'materials' },
+            ],
+        },
+    },
     // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
     // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
     // in how many doors of a hundred each pack is. The calendar shows these chances.
@@ -487,7 +522,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15 },
+        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, casino: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

@@ -32,6 +32,7 @@ import { countOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
 import { ALL_SLOTS, shakeKey, respawnFor } from '../js/game/forage.js';
+import { LUCK, luckOf } from '../js/game/casino.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -75,6 +76,12 @@ const MOVES = {
     shake: ['scene', 'kind', 'slot', 'gen'],
     openGeode: ['uid'],
     merchantTrade: ['visit', 'offer', 'cards'],
+    casinoBuy: ['n'],
+    casinoCash: ['n'],
+    casinoFlip: ['bet', 'call', 'again', 'take'],
+    casinoSlots: ['bet'],
+    casinoShell: ['bet', 'cup'],
+    casinoWheel: ['free'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade'];
 const MAX_MOVES = 400;
@@ -175,6 +182,9 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
             }
             const op = clean(raw);
             if (!op) { results.push({ error: 'That move is not allowed.' }); break; }
+            // the casino's luck is this server's own, never the save's (whose seed the page knows)
+            if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf(seed()));
+            if (op.type === 'casinoWheel') op.verified = verified;
             try {
                 // a wild creature is shared: the player takes it first (after the move is known to be
                 // allowed), and plays the fight only when nobody else got it

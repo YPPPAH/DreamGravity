@@ -368,7 +368,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
@@ -1099,7 +1099,7 @@ async function walk(name) {
     check(await page.locator('.world-ground').getAttribute('src') === `assets/plaza/${season === 'winter' ? 'ground-winter' : 'ground'}.png`, 'the ground should be the season\'s');
     check((await page.locator('.worldview').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(`assets/plaza/tile${season === 'winter' ? '-winter' : ''}.png`), 'and so should the forest round the Plaza');
     const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare):not(.place-label--mark)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'market coming soon', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate with words (${plates.map((p) => p.text).join(' | ')})`);
+    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'level 20', 'market coming soon', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate with words (the casino: the level it opens at) (${plates.map((p) => p.text).join(' | ')})`);
     const plateClash = plates.flatMap((a, i) => plates.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
     // the Plaza is larger than a phone's screen: the view goes with the character
@@ -1115,8 +1115,11 @@ async function walk(name) {
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
     check(await seen(), 'the view should have gone with the character to the Market');
     await toastGone().catch(() => {});
-    await dg('__dg.world.visit("casino")');
+    await dg('__dg.world.visit("museum")');
     await page.getByText('Building site: coming soon.').waitFor({ timeout: 8000 }).catch(() => check(false, 'a shop behind its building site should say it is coming soon when walked to'));
+    await toastGone().catch(() => {});
+    await dg('__dg.world.visit("casino")');
+    await page.getByText('Casino: opens at level 20.').waitFor({ timeout: 8000 }).catch(() => check(false, 'the casino should say the level it opens at when walked to before it'));
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
     await toastGone().catch(() => {});
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
