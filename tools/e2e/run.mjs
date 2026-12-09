@@ -2126,10 +2126,6 @@ async function lobbyWalk() {
     await ana.page.waitForTimeout(400);
     await ana.page.evaluate(() => window.__dg.lobby.refresh());
     check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 35000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
-    // Try it (in the settings): the fire on this player's own screen for a while, nobody else's
-    await ana.page.evaluate(() => window.__dg.ui.tryAura());
-    await ben.page.waitForTimeout(1500);
-    check(await ana.page.locator('.actor--me .actor-aura').count() === 1 && await ben.page.locator('.actor--other .actor-aura').count() === 0, 'Try it should show the fire to the player alone');
     // ---- a right click on another player: a menu, and their profile, asked of their game
     {
         if (await ana.page.locator('.placewrap').isVisible()) { await ana.page.locator('.place-close').click(); await ana.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }); }

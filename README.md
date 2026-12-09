@@ -218,7 +218,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   who, which, its number, and a gold line in the chat): the server keeps it in `treasure_finds` for a day and the page asks
   (`findLook`) with its once-a-minute look for the Forest's boss (`js/ui/bossnote.js`).
   Whoever finds a treasure (fished or shaken) burns in a gold fire for an hour (`aura` in the save, sent with
-  the cloak to the others; off in the settings: Treasure fire, where Try it shows it on you alone for 15 s).
+  the cloak to the others; off in the settings: Treasure fire).
 - **Mastery** (1 to 50): every catch gives XP; each level makes rarer fish likelier and the green
   wider. Rewards on a timeline: every fifth level, and every level from 25.
 - **The shop** sells bait and rods and buys fish. **The Fish log** shows the fish found, with a prize

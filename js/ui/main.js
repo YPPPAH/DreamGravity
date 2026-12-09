@@ -388,11 +388,6 @@ function start(save, backend) {
     const inbox = createInbox({ go: (id) => travel(id) });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
-    /** The treasure fire on this player for 15 seconds, to see it (Settings): on this screen only, nobody else's. */
-    ui.tryAura = () => {
-        world.setMe({ ...profileOf(store.save), aura: now() + 15000 });
-        setTimeout(() => world.setMe(profileOf(store.save)), 15100);
-    };
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
