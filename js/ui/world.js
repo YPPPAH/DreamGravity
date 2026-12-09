@@ -295,8 +295,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     /** Moves an actor for `dt` seconds. @returns whether it is still on its way */
     function step(a, dt, t) {
         let moved = false;
-        const pull = a === hero && active && !held.size ? steer() : null;
-        if (a === hero && (held.size || pull) && active) {
+        const pull = a === hero && active && !rooted && !held.size ? steer() : null;
+        if (a === hero && (held.size || pull) && active && !rooted) {
             // walking with the keys, or toward a held press: slide along whatever is in the way
             let dx = 0;
             let dy = 0;
@@ -568,6 +568,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function walkTo(point, then = null, run = false) {
+        if (rooted) return;                  // (the rod in hand, a fight watched: no walking off, by any way)
         setGoal(null);
         const way = findPath(walk, [hero.x, hero.y], point);
         if (way === null || calm) {

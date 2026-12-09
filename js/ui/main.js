@@ -121,8 +121,8 @@ function start(save, backend) {
     // the event's currency, while one is on (only shown: like the coins and the packs, it opens nothing)
     const flakes = h('span', { class: 'wallet-n' });
     const flakeBtn = h('span', { class: 'wallet wallet--event', hidden: true }, icon('flake', ''), flakes);
-    // the boosts running, each with the time it has left
-    const boostBox = h('span', { class: 'boosts', hidden: true });
+    // the boosts running, each with the time it has left (bottom right, over the world)
+    const boostBox = h('div', { class: 'boosts', hidden: true, role: 'status', 'aria-label': 'Boosts running' });
     const packs = h('span', { class: 'wallet-n' });
     const net = h('span', { class: 'net', hidden: true }, 'offline');
     // the player's own level: "LV 12" over a thin bar that fills towards the next one; a press shows what gives XP and what opens
@@ -376,6 +376,11 @@ function start(save, backend) {
     lakeLife.setHere(sceneId === 'lake');
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
+    /** The treasure fire on this player for 15 seconds, to see it (Settings): on this screen only, nobody else's. */
+    ui.tryAura = () => {
+        world.setMe({ ...profileOf(store.save), aura: now() + 15000 });
+        setTimeout(() => world.setMe(profileOf(store.save)), 15100);
+    };
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
@@ -449,7 +454,7 @@ function start(save, backend) {
         net.title = store.updating || 'The server cannot be reached. Your moves are kept and sent when it can.';
     }
 
-    /** The boosts running, in the top bar: each one's icon and the minutes it has left. */
+    /** The boosts running, at the bottom right of the world: each one's icon and the minutes it has left. */
     function boosts() {
         const t = now();
         const on = BOOSTS.filter((id) => boostOn(store.save, id, t));
@@ -664,12 +669,11 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
-            boostBox,
             h('span', { class: 'wallet', title: 'Coins' }, icon('coin', 'Coins'), coins),
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, guide.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, boostBox, guide.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn

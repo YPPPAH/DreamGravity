@@ -206,7 +206,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   Beginner from 10, Advanced from 25). Bait and better rods make rarer things bite; both open by mastery.
 - **Weight**: every fish is weighed (`fishGrams` in `js/game/fishing.js`, its own draw of the cast), in
   its rarity's range (`kg` in `js/data/tuning.js`; they overlap), the heavy end rarer. The Silver Minnow
-  (Superior bait, mastery 30) weighs it three times and keeps the heaviest. The fish card keeps its weight (`g`, grams).
+  (Superior bait, mastery 30) makes no fish rarer: it weighs each three times and keeps the heaviest. The fish card keeps its weight (`g`, grams).
 
   | Common | Basic | Uncommon | Rare | Superior | Epic |
   |---|---|---|---|---|---|
@@ -218,7 +218,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   who, which, its number, and a gold line in the chat): the server keeps it in `treasure_finds` for a day and the page asks
   (`findLook`) with its once-a-minute look for the Forest's boss (`js/ui/bossnote.js`).
   Whoever finds a treasure (fished or shaken) burns in a gold fire for an hour (`aura` in the save, sent with
-  the cloak to the others; off in the settings: Treasure fire).
+  the cloak to the others; off in the settings: Treasure fire, where Try it shows it on you alone for 15 s).
 - **Mastery** (1 to 50): every catch gives XP; each level makes rarer fish likelier and the green
   wider. Rewards on a timeline: every fifth level, and every level from 25.
 - **The shop** sells bait and rods and buys fish. **The Fish log** shows the fish found, with a prize

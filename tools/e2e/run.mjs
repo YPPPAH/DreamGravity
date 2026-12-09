@@ -1176,8 +1176,11 @@ async function walk(name) {
         await page.locator('.detail .item-use').click();
         await page.waitForTimeout(400);
         if (await page.locator('.detail .item-use').count()) await page.locator('.sheet button', { hasText: /^Close$/i }).click();
-        await page.waitForSelector('.boost', { timeout: 4000 }).catch(() => check(false, 'a boost in use should show in the top bar'));
+        await page.waitForSelector('.boost', { timeout: 4000 }).catch(() => check(false, 'a boost in use should show'));
         await shot('items');
+        // it shows at the bottom right of the world, in a frame, not in the top bar
+        const bx = await page.evaluate(() => { const b = document.querySelector('.boost').getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); const cs = getComputedStyle(document.querySelector('.boost')); return { inTop: !!document.querySelector('.top .boost'), right: Math.round(v.right - b.right), low: b.top > v.top + v.height / 2, framed: cs.borderTopWidth !== '0px' }; });
+        check(!bx.inTop && bx.right >= 0 && bx.right < 30 && bx.low && bx.framed, `a boost should show framed at the bottom right of the world (${JSON.stringify(bx)})`);
         check(await page.locator('.usable[data-item="cocoa"]').count() === 1, 'Hot Cocoa should be in the Items');
         const sw = page.locator('.usable[data-item="compass"] .relic-switch');
         check(/^on$/i.test((await sw.innerText()).trim()), 'the Gift Compass should be in the Items, its arrow on');
@@ -1545,6 +1548,25 @@ async function walk(name) {
         await page.waitForTimeout(700);
         const still = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y]);
         check(still[0] === at[0] && still[1] === at[1] && await page.locator('.lf-hud').count() === 1, `fishing, the hero should stay at the rod (${at} -> ${still})`);
+        // nor does a drag: not on the ground, not starting on the rod's picture or the catch over the water
+        const camAt = () => page.evaluate(() => { const v = document.querySelector('.worldview'); const w = document.querySelector('.world'); const r = w.getBoundingClientRect(); return [v.scrollLeft, v.scrollTop, Math.round(r.left), Math.round(r.top), document.scrollingElement.scrollTop]; });
+        const cam0 = await camAt();
+        for (const [fx, fy] of [[0.5, 0.85], [0.5, 0.45], [0.3, 0.6]]) {
+            await page.mouse.move(vb.x + vb.width * fx, vb.y + vb.height * fy);
+            await page.mouse.down();
+            for (let i = 1; i <= 8; i++) { await page.mouse.move(vb.x + vb.width * fx + i * 12, vb.y + vb.height * fy + i * 9); await page.waitForTimeout(40); }
+            await page.waitForTimeout(300);
+            await page.mouse.up();
+        }
+        await page.waitForTimeout(500);
+        const dragged = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y]);
+        check(dragged[0] === at[0] && dragged[1] === at[1], `fishing, a drag should not move the hero (${at} -> ${dragged})`);
+        // nor a tap on another place's name: the hero does not walk off with the rod
+        if (await page.evaluate(() => { const l = document.querySelector('.place-label:not([data-place="rod"])'); l?.click(); return !!l; })) await page.waitForTimeout(800);
+        const labelled = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y, document.querySelectorAll('.lf-hud').length]);
+        check(labelled[0] === at[0] && labelled[1] === at[1] && labelled[2] === 1, `fishing, a tap on a place's name should not walk the hero off (${at} -> ${labelled})`);
+        const cam1 = await camAt();
+        check(cam0.join() === cam1.join(), `fishing, a drag should not move the view either (${cam0} -> ${cam1})`);
         // Stop puts the buttons and the rod back, stops the rod fishing by itself, and the hero may go
         await page.locator('.lf-stop').click();
         await go('fishshop');
@@ -2053,7 +2075,8 @@ async function lobbyWalk() {
         window.__dg.ui.foundTreasure({ id: TREASURE_IDS[0], n: 1 });
     });
     const fire = await ben.page.waitForSelector('.actor--other .actor-aura', { timeout: 8000 }).then(() => true, () => false);
-    check(fire && await ana.page.locator('.actor--me .actor-aura').count() === 1, 'a treasure found should put a gold fire round the finder, for them and the others');
+    const mine = await ana.page.waitForSelector('.actor--me .actor-aura', { timeout: 8000 }).then(() => true, () => false);
+    check(fire && mine, `a treasure found should put a gold fire round the finder, for them and the others (others: ${fire}, own: ${mine})`);
     check(await ana.page.locator('.chat-line.is-news').count() === 1, 'a treasure found should be told in the chat');
     await shoot(ben.page, 'lobby-04d-treasure-fire');
     // turned off in the settings: gone for everybody
@@ -2061,6 +2084,10 @@ async function lobbyWalk() {
     await ana.page.waitForTimeout(400);
     await ana.page.evaluate(() => window.__dg.lobby.refresh());
     check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 8000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
+    // Try it (in the settings): the fire on this player's own screen for a while, nobody else's
+    await ana.page.evaluate(() => window.__dg.ui.tryAura());
+    await ben.page.waitForTimeout(1500);
+    check(await ana.page.locator('.actor--me .actor-aura').count() === 1 && await ben.page.locator('.actor--other .actor-aura').count() === 0, 'Try it should show the fire to the player alone');
     // ---- a right click on another player: a menu, and their profile, asked of their game
     {
         if (await ana.page.locator('.placewrap').isVisible()) { await ana.page.locator('.place-close').click(); await ana.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }); }

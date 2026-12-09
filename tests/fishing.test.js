@@ -408,7 +408,7 @@ test('a fish is weighed: within its rarity\'s range, the same for the same cast,
         assert.ok(dayStats(t, '2026-12-08').best >= card.g);
     }
     // the Silver Minnow: superior, from mastery 30
-    assert.deepEqual([T.fishing.bait.minnow.rarity, T.fishing.bait.minnow.mastery], ['superior', 30]);
+    assert.deepEqual([T.fishing.bait.minnow.rarity, T.fishing.bait.minnow.mastery, T.fishing.bait.minnow.rare], ['superior', 30, 1], 'bigger fish, not rarer');
 });
 
 test('the leaderboard: players even at the top share the day\'s prize', async () => {

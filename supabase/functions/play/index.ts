@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"9a825c5d4c156929d1ec629f661dc06ced039fd7338bea23ff72189f6bf7c69a","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"94b997f9c5e3fba234643d06c2f31abfd55b9a8e7d0348a83a81e75e8a67a00f","files":["js/data/cards.js","js/data/gift-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -216,7 +216,8 @@ var T = {
       corn: { name: "Sweetcorn", rarity: "basic", mastery: 5, price: 10, rare: 1.4 },
       shrimp: { name: "Shrimp", rarity: "uncommon", mastery: 10, price: 20, rare: 1.6 },
       lure: { name: "Golden Lure", rarity: "rare", mastery: 25, price: 80, rare: 2.5 },
-      minnow: { name: "Silver Minnow", rarity: "superior", mastery: 30, price: 200, rare: 2.5, big: 3 }
+      minnow: { name: "Silver Minnow", rarity: "superior", mastery: 30, price: 200, rare: 1, big: 3 }
+      // (bigger fish, not rarer ones)
     },
     // A fish's weight, in kg: each fish caught weighs between its rarity's lightest and heaviest (the
     // rarities overlap: a big one of a rarity outweighs a small one of the next). Heavy ones are rarer:

@@ -207,7 +207,7 @@ export const T = {
             corn: { name: 'Sweetcorn', rarity: 'basic', mastery: 5, price: 10, rare: 1.4 },
             shrimp: { name: 'Shrimp', rarity: 'uncommon', mastery: 10, price: 20, rare: 1.6 },
             lure: { name: 'Golden Lure', rarity: 'rare', mastery: 25, price: 80, rare: 2.5 },
-            minnow: { name: 'Silver Minnow', rarity: 'superior', mastery: 30, price: 200, rare: 2.5, big: 3 },
+            minnow: { name: 'Silver Minnow', rarity: 'superior', mastery: 30, price: 200, rare: 1, big: 3 },       // (bigger fish, not rarer ones)
         },
         // A fish's weight, in kg: each fish caught weighs between its rarity's lightest and heaviest (the
         // rarities overlap: a big one of a rarity outweighs a small one of the next). Heavy ones are rarer:

@@ -210,7 +210,7 @@ async function askBoard(ui) {
 }
 
 /** What a bait's card says: what it is, its rarer fish, and bigger fish when it weighs more. */
-const baitLines = (b) => ['Bait', `Rare fish x${b.rare}`, b.big ? 'Bigger fish' : null].filter(Boolean);
+const baitLines = (b) => ['Bait', b.rare > 1 ? `Rare fish x${b.rare}` : null, b.big ? 'Bigger fish' : null].filter(Boolean);
 
 /**
  * What a row of a tab shows on its right: the heaviest fish (its picture, its rarity, what it weighed),
