@@ -8,7 +8,7 @@ export const CHANGELOG = [
         v: '0.34.0', date: '2026-12-09', title: 'Notices',
         notes: [
             'The bell at the top right keeps each notice while it lasts.',
-            'A boss until it leaves, a merchant until it moves on, a treasure for 10 min.',
+            'A boss until it leaves, a merchant until it moves on, a treasure for 24 h.',
             'Each shows its time left, and Go takes you there.',
             'Writing in the chat while fishing keeps your line: a bite no longer takes the focus away.',
         ],

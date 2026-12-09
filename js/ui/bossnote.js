@@ -14,6 +14,7 @@ import { SEASON } from './scenes.js';
 const LOOK_MS = 60 * 1000;
 const SHOW_MS = 12 * 1000;
 const FIND_NEW_MS = 10 * 60 * 1000;          // a find older than this when first seen is not told
+const FIND_KEEP_MS = 24 * 3600 * 1000;       // a find is kept with the notices (js/ui/inbox.js) this long, or until put away
 const TOLD_KEY = 'dreamgravity.finds';       // the finds told on this device (their ids)
 
 const toldFinds = () => { try { return new Set(JSON.parse(localStorage.getItem(TOLD_KEY) || '[]')); } catch { return new Set(); } };
@@ -59,7 +60,6 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
     function tellFind(f) {
         const card = CARDS[f.card];
         if (!card) return;
-        onNote({ key: `find:${f.id}`, pic: `assets/art/${f.card}.png`, title: 'Treasure!', text: `${f.name} ${card.source === 'water' ? 'fished up' : 'found'} ${card.name} #${f.n}`, until: f.at + FIND_NEW_MS });
         const gone = () => { note.classList.add('is-going'); setTimeout(() => note.remove(), 400); };
         const note = h('div', { class: 'notice notice--treasure', role: 'status', data: { find: f.id } },
             h('span', { class: 'notice-pic' }, pix(`assets/art/${f.card}.png`, '')),
@@ -75,6 +75,11 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
     function finds(res) {
         const told = toldFinds();
         const fresh = (res?.finds || []).filter((f) => !told.has(f.id) && res.now - f.at < FIND_NEW_MS && !f.me);
+        // every find not yet seen goes with the notices, for a day: also one made while this player was away (no banner then)
+        for (const f of (res?.finds || []).slice().reverse()) {
+            const card = CARDS[f.card];
+            if (card && !told.has(f.id) && !f.me) onNote({ key: `find:${f.id}`, pic: `assets/art/${f.card}.png`, title: 'Treasure!', text: `${f.name} ${card.source === 'water' ? 'fished up' : 'found'} ${card.name} #${f.n}`, until: f.at + FIND_KEEP_MS });
+        }
         for (const f of res?.finds || []) told.add(f.id);          // (old ones too: never told later)
         keepTold(told);
         fresh.slice(0, 2).reverse().forEach((f, i) => setTimeout(() => tellFind(f), i * 1500));
@@ -110,5 +115,5 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
 
     document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
     look();
-    return { look, stop() { stopped = true; clearTimeout(timer); }, told };
+    return { look, finds, stop() { stopped = true; clearTimeout(timer); }, told };
 }

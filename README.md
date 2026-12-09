@@ -298,7 +298,7 @@ each is also kept under the bell at the top right of the world for as long as wh
 | Notice | Kept until | Go |
 |---|---|---|
 | Forest boss | it leaves (30 min) | the Forest |
-| Treasure found | 10 min after | - |
+| Treasure found | 24 h after (also one found while away) | - |
 | Merchant | it moves on (20 min) | its map |
 
 ### Travelling merchants

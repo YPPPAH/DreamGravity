@@ -1263,7 +1263,7 @@ async function walk(name) {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
     check(tabs.join() === 'Packs,Elements,Cards,Farm and trips,Level,Fishing,Foraging,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
-    check(await page.locator('.wiki-pack').count() === 9 && /Holds\s*1\s*pack: any pack there is, or ever will be \(8 now, each as likely\)/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
+    check(await page.locator('.wiki-pack').count() === 9 && /Holds\s*1\s*pack: any pack there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
     for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%[\s\S]*\bkg\b[\s\S]*12-60[\s\S]*best of 3/, 'the treasure among the odds of a cast, the fish\'s weights and the bait that weighs bigger'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
@@ -1376,6 +1376,20 @@ async function walk(name) {
         const kept = await page.evaluate(() => { const n = document.querySelector('.inbox-note[data-note^="boss:"]'); return n && { text: n.innerText.replace(/\s+/g, ' '), go: !!n.querySelector('.inbox-go'), pic: !!n.querySelector('.inbox-pic img') }; });
         check(kept && /Forest boss!/.test(kept.text) && /\d+ min left/.test(kept.text) && kept.go && kept.pic, `a boss out should be kept with the notices, its time left and a Go (${JSON.stringify(kept)})`);
         await shot('inbox');
+        // a treasure another player found three hours ago, while this one was away: no banner, but kept a day
+        const away = await page.evaluate(async () => {
+            const { TREASURE_IDS } = await import('./js/game/fishing.js');
+            const t = window.__dg.now();
+            window.__dg.bossNote.finds({ now: t, finds: [{ id: 990001, name: 'Away Test', card: TREASURE_IDS[0], n: 1, at: t - 3 * 3600000 }] });
+            await new Promise((r) => setTimeout(r, 300));
+            const n = window.__dg.inbox.notes.find((x) => x.key === 'find:990001');
+            return { kept: !!n, hours: n && Math.round((n.until - t) / 3600000), banner: document.querySelectorAll('.notice--treasure').length };
+        });
+        check(away.kept && away.hours === 21 && away.banner === 0, `a treasure found while away should be kept with the notices for the rest of its day, with no banner (${JSON.stringify(away)})`);
+        await page.locator('.inbox-btn').click();
+        await page.locator('.inbox-btn').click();
+        await page.locator('.inbox-note[data-note="find:990001"] .inbox-drop').click();
+        check(await page.evaluate(() => !window.__dg.inbox.notes.some((x) => x.key === 'find:990001')), 'its × should put it away');
         await page.locator('.inbox-go').first().click();
         await page.waitForSelector('.world-ground[src^="assets/forest/ground"]', { timeout: 4000 }).catch(() => check(false, 'Go in the notices should take the player to the Forest'));
         await dg('__dg.ui.travel("outpost")');
