@@ -29,7 +29,7 @@ export function createChat({ lobby, world, me }) {
             h('button', { type: 'button', class: 'chat-x', 'aria-label': 'Close the chat', onClick: () => show(false) }, '×')),
         list, note, form);
     const badge = h('span', { class: 'chat-n', hidden: true });
-    const toggle = h('button', { type: 'button', class: 'chat-btn', 'aria-label': 'Chat', 'aria-expanded': 'false', title: 'Chat', onClick: () => show(!open) },
+    const toggle = h('button', { type: 'button', class: 'chat-btn', 'aria-label': 'Chat', 'aria-expanded': 'false', title: 'Chat (T)', onClick: () => show(!open) },
         h('span', { class: 'chat-ico', 'aria-hidden': 'true' }), badge);
     const el = h('div', { class: 'chat' }, panel, toggle);
 
@@ -70,6 +70,17 @@ export function createChat({ lobby, world, me }) {
         world().say('me', line);
         input.value = '';
     }
+
+    // T opens the chat (or goes back to its line), from the world: not while typing elsewhere, nor over a menu,
+    // a window or a battle. Fishing goes on meanwhile: a bite takes the Space (js/ui/lakefish.js).
+    document.addEventListener('keydown', (e) => {
+        if ((e.key !== 't' && e.key !== 'T') || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+        if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+        if (document.querySelector('.overlay, .battle-panel') || [...document.querySelectorAll('.placewrap')].some((w) => w.getClientRects().length)) return;      // (a menu open: its own)
+        e.preventDefault();
+        if (!open) show(true);
+        else input.focus();
+    });
 
     refresh();
     return {
