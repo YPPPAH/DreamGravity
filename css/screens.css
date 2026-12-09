@@ -846,3 +846,25 @@ button.unit { cursor: default; }
     .prof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .prof-outfit .heropic { --s: 3; }
 }
+
+/* ---- the River's menus (js/ui/screens/river.js) */
+.river-workshop, .river-otters { display: grid; gap: 12px; }
+.river-build { display: flex; justify-content: center; }
+.otter-basket { display: flex; gap: 12px; align-items: center; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
+.otter-basket-img { width: 64px; height: auto; image-rendering: pixelated; }
+.otter-basket .btn { margin: 4px 6px 0 0; }
+.otter-rod { display: grid; gap: 6px; }
+.otter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.otter-card { display: grid; justify-items: center; gap: 4px; padding: 10px 8px; box-shadow: inset 0 0 0 2px var(--line); text-align: center; }
+.otter-card.is-on { box-shadow: inset 0 0 0 2px var(--c, var(--gold)); }
+.otter-face { width: 60px; height: 60px; image-rendering: pixelated; }
+.otter-line { font-size: 12px; color: var(--soft); }
+.river-say { font-style: italic; }
+.river-reward { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 0; }
+.cook-needs { margin: 4px 0; padding-left: 16px; font-size: 12px; color: var(--soft); text-align: left; }
+.river-dam-img { width: 56px; height: auto; image-rendering: pixelated; }
+.rv-letter { display: grid; gap: 10px; max-width: 340px; justify-items: center; text-align: center; }
+.rv-letter-text { font-style: italic; background: #f1e3c0; color: #3a2a1e; padding: 12px 14px; box-shadow: inset 0 0 0 2px #c7a66a; }
+.rv-letter-got { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.rv-got { display: grid; justify-items: center; gap: 4px; font-weight: 700; }
+.rv-got-img { width: 72px; height: auto; image-rendering: pixelated; }

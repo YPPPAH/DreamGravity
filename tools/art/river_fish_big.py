@@ -2,17 +2,25 @@
     rare      Steelhead, Huchen, Nile Perch, Peacock Bass, Golden Dorado
     superior  Wels Catfish, Giant Snakehead, Mekong Catfish, Piraiba, River Stingray
     epic      (fish of fantasy) Rapids Serpent, Moonlit Salmon, Ember Trout, Mossback Pike, Crystal Gar
-Drawn like fish.py and fish_epic.py. PLACEHOLDERS until drawn.
+
+The real ones are drawn like the Lake's fish (fish.py, whose helpers they use), each in water of its own:
+a fast coastal river, a cold green Danube stream in winter, the Nile among papyrus, the Amazon's blackwater,
+rapids under the jungle for the dorado's leap; for the giants a river bed at night, a flooded jungle, the
+murky Mekong under a long-tailed boat, the Amazon's milky-coffee water, a sunlit sandy bed seen from above
+for the stingray. The rarer, the bigger the fish and the grander its water.
+The Epic ones are drawn like the Lake's Epic fish (fish_epic.py): glowing, in painted settings: a serpent
+riding the white water of a gorge, a salmon leaping across the full moon, a trout of embers steaming where
+it meets the water, an old pike grown over with moss under the roots of a pool, a gar of crystal facets in a
+cave river. Fish that leap are drawn level and laid along a bent line (Pose). What is painted straight onto
+the backdrop (stones, roots, foam, whiskers) stays out of the card's silhouette.
 """
 import math
 
-import fish
-import fish_epic
 import scenes
 from creatures_water import _creases, _tube
 from fish import OUT, bars, body, bubbles, cols, eye, gill, ground, layer, scales, shafts, speckle, stone, tint, weed
 from px import blend, col, hx, lcg, sparkle
-from sprite import E, Sprite
+from sprite import E
 
 
 class Pose:
@@ -278,8 +286,8 @@ def golden_dorado():
     for u in range(37, 46):                                                                     # the great jaw
         sp.img.put(*P.px(u + .5, 19.5), hx('#4a2a0c'))
     sp.onto(s)
-    scenes.ell(s, 8, 33, 9, 2.2, '#c8eef0')                                                     # where it broke the water
-    scenes.ell(s, 8, 32.6, 6, 1.1, '#ffffff')
+    paint(s, [E(8, 33, 9, 2.2)], '#c8eef0')                                                     # where it broke the water
+    paint(s, [E(8, 32.6, 6, 1.1)], '#ffffff')
     for x, y in ((2, 24), (6, 21), (15, 28), (18, 31), (1, 29), (11, 25), (21, 33), (13, 22), (17, 25), (3, 19)):
         s.put(x, y, '#ffffff')                                                                  # spray
     for x, y in ((4, 23), (16, 29), (9, 22), (19, 27)):
@@ -399,29 +407,29 @@ def mekong_catfish():
     rnd = lcg(43)
     for _ in range(46):                                                                         # silt hanging in the water
         s.put(int(next(rnd) * 48), int(next(rnd) * 31), '#a89a6a' if next(rnd) < .7 else '#8a7a52')
-    scenes.poly(s, [(22, 0), (47, 0), (45, 1.6), (40, 2.6), (27, 2.6)], '#2a2218')              # a long boat passing overhead
+    paint(s, [[(22, 0), (47, 0), (45, 1.6), (40, 2.6), (27, 2.6)]], '#2a2218')              # a long boat passing overhead
     for x in range(24, 46, 4):
         s.put(x, 0, '#4a3a26')
     lines(s, ((24, 2), (21, 5), (19, 6)), '#3a3022')                                            # its long-tailed propeller
     s.dots(((18, 6), (18, 7), (19, 7)), '#d8d0a8')
-    G, GL, GD = '#6a7078', '#8e949c', '#40464e'
+    G, GL, GD = '#76726c', '#9a968e', '#4a4642'
     sp = layer()
     sp.blob(["8.6,19.4 1,9.6 4,19.6 0.6,29.6 8.6,21.4"], G, GL, GD)                                  # the deep forked tail
-    sp.blob(["24,13.4 27.6,5 29.6,5.4 31,13"], G, GL, GD)                                            # a tall dorsal fin, like a shark's
+    sp.blob(["24,13.4 27.6,6 29.6,6.4 31,13"], G, GL, GD)                                            # a tall dorsal fin, like a shark's
     sp.blob(["13,15.8 14.4,13.6 16.4,15.2"], G, GL, GD)                                              # the little fin behind it
     sp.blob(["11,22.8 12,27 17.6,25"], G, GL, GD)                                                    # anal fin
     sp.blob(["24,26 25,29.4 28.6,26.4"], G, GL, GD)                                                  # pelvic fin
-    shape = ["47.8,21.4 47.4,18.4 45.6,16.2 41,14.6 34,13.2 26,13 18,13.8 12,15.6 7.6,17.8 7,20 8,21.8 12,23.4 19,25.4 28,26.8 37,26.8 43.6,25.6 47.4,23.8"]
-    m = body(sp, shape, [(.36, '#565c66'), (.58, '#8a9098'), (.76, '#c8c8c0'), (1, '#ecebe2')], rim=.24)
+    shape = ["47.8,21.6 47.6,18 46,15.2 41,13.4 34,12.4 26,12.4 18,13.4 12,15.4 7.6,17.8 7,20 8,21.8 12,23.6 19,26 28,27.8 37,28 43.6,26.8 47.4,24.4"]
+    m = body(sp, shape, [(.34, '#5e5c58'), (.56, '#8e8c86'), (.74, '#c8c6bc'), (1, '#eceae0')], rim=.24)
     for x, y in m:                                                                              # its broad, flat head, a little paler
         if x > 40 and (x + y) % 2 and sp.img.p[y][x][0] < 150:
-            sp.img.p[y][x] = blend(sp.img.p[y][x], '#a8aeb4', .25)
-    sp.blob(["40,23 33,28 34.6,28.8 41,25.2"], G, GL, GD)                                            # pectoral fin, its spine stiff
+            sp.img.p[y][x] = blend(sp.img.p[y][x], '#aaa8a0', .25)
+    sp.blob(["40,23.4 33,28.6 34.6,29.4 41,25.6"], G, GL, GD)                                        # pectoral fin, its spine stiff
     sp.outline(OUT)
-    gill(sp, 38, 15, 25, '#565c66')
+    gill(sp, 38, 14, 26, '#5e5c58')
     for x in range(40, 48):                                                                     # the wide mouth, plain, no whiskers
-        sp.img.put(x, 21 + (1 if x < 42 else 0), hx('#2a2e34'))
-    sp.img.rect(42, 23, 43, 24, hx('#d8dcd0'))                                                  # the eye, set low, under its mouth
+        sp.img.put(x, 21 + (1 if x < 42 else 0), hx('#2e2c2a'))
+    sp.img.rect(42, 23, 43, 24, hx('#e8e4d0'))                                                  # the eye, set low, under its mouth
     sp.img.put(43, 24, hx('#12090c'))
     sp.onto(s, 0, -1)
     bubbles(s, ((46, 11), (44, 7)))
@@ -439,7 +447,7 @@ def piraiba():
             s.put(x, y, '#4a3420' if y > 28 else '#6a4a2c')
     G, GL, GD = '#4e5e74', '#7484a0', '#2e3a4a'
     sp = layer()
-    sp.blob(["8.6,19.4 1.4,9.6 0,4 3,8.6 4.8,19.4 2.4,26.6 0.6,28.4 8.6,21.2"], G, GL, GD)             # the forked tail, its top lobe running out long
+    sp.blob(["8.6,19.4 4.6,13 1.4,5.4 0.2,5 1.8,11 4.6,19.4 2.2,26.6 0.6,28.6 8.6,21.2"], G, GL, GD)             # the forked tail, its top lobe running out long
     sp.blob(["25,14.8 26.4,10 28.4,10.4 29.6,14.6"], G, GL, GD)                                      # a small dorsal fin
     sp.blob(["10.4,16.4 11.6,13.8 19.6,14.2 19.6,15.6"], G, GL, GD)                                   # its long fatty fin
     sp.blob(["10.4,22.6 11.6,26.4 17.6,24.4"], G, GL, GD)
@@ -512,10 +520,409 @@ def river_stingray():
     return s
 
 
+# ================================================================ Epic fish
+def paint(s, shapes, base, hi=None, lo=None, hd=1, ld=1):
+    """Shapes painted straight onto the backdrop (shaded like a sprite), so they stay out of the silhouette."""
+    sp = layer()
+    m = sp.blob(shapes, base, hi, lo, hd, ld)
+    s.paste(sp.img)
+    return m
+
+
+def streaks(s, cx, y0, y1, w0, grow, near, far, seed):
+    """Light reflected on water: short dashes, in a path that widens toward the viewer."""
+    rnd = lcg(seed)
+    for y in range(y0, y1 + 1):
+        w = w0 + grow * (y - y0)
+        for x in range(round(cx - w) + (y * 3) % 4, round(cx + w), 4):
+            if next(rnd) < .75:
+                for xx in range(x, x + (2 if next(rnd) < .6 else 1)):
+                    s.put(xx, y, near if y < (y0 + y1) / 2 else far)
+
+
+def voronoi(seed, n, box):
+    rnd = lcg(seed)
+    return [(box[0] + next(rnd) * (box[2] - box[0]), box[1] + next(rnd) * (box[3] - box[1])) for _ in range(n)]
+
+
+def cell(pts, u, v):
+    """The nearest point's index, and how far the second nearest lies beyond it (small on the cracks between)."""
+    d = sorted((math.hypot(u - x, (v - y) * 1.3), i) for i, (x, y) in enumerate(pts))
+    return d[0][1], d[1][0] - d[0][0]
+
+
+# ------------------------------------------------------------- Rapids Serpent
+def rapids_serpent():
+    s = scenes.water(51, 'under')
+    s.bands([(0, '#d8eef2'), (3, '#c4e4ec'), (7, '#aed8e4')])                                     # mist over the gorge
+    for x in range(14, 34):                                                                     # a waterfall at its head, far off
+        for y in range(5, 21):
+            if (x * 7 + y) % 5 < 3:
+                s.put(x, y, '#e8f8fa' if (x + y) % 3 else '#c0e4ec')
+    for side in (-1, 1):                                                                        # the gorge's walls
+        for x in range(48):
+            d = (13 - x) if side < 0 else (x - 34)
+            if d < -2:
+                continue
+            top = max(0, 1 + round(math.sin(x * 1.1) * 1.4) - min(d, 3))
+            for y in range(top + (0 if d > 0 else 3 - d * 3), 21):
+                c = '#3a5660' if (x * 3 + y * 2) % 9 else '#4a6872'
+                if d <= 0 or (side < 0 and x == 13) or (side > 0 and x == 34):
+                    c = '#6a8a94'                                                               # the edges, lit by the spray
+                s.put(x, y, c)
+    s.rect(0, 20, 47, 35, '#166a7e')                                                            # the river, fast and deep
+    for y0, c in ((25, '#125c72'), (30, '#0e4e64')):
+        for y in range(y0, 36):
+            for x in range(48):
+                if y > y0 or (x + y) % 2 == 0:
+                    s.put(x, y, c)
+    for y in range(20, 36):                                                                     # white water, churning in bands
+        for x in range(48):
+            w = math.sin(x * .45 + y * 1.3) + math.sin(x * .17 - y * .6)
+            if w > 1.2:
+                s.put(x, y, '#ffffff' if w > 1.6 else '#b8e8ee')
+    for x in range(48):
+        s.put(x, 20, '#ffffff' if (x * 3) % 4 else '#c8f0f4')
+    sp = layer()
+    T, TH, TL = '#1aa49c', '#7ae8d8', '#0c5a64'
+    W, WH, WL = '#e0faff', '#ffffff', '#7ac8d8'
+    path = "1,32,1.2 4.6,25,2 9,18.4,2.8 14,15.4,3.2 19,18,3.4 23,24,3.6 28,27,3.6 33,24,3.6 36.4,18,3.5 38.4,12.6,3.4"
+    tube = _tube(path)
+    top = []
+    for i in range(4, len(tube) - 1):                                                           # a frill of fin all down its back, spiky like spray
+        _, cx, cy, r, _ = tube[i]
+        dx, dy = tube[i + 1][1] - tube[i - 1][1], tube[i + 1][2] - tube[i - 1][2]
+        L = math.hypot(dx, dy) or 1
+        nx, ny = dy / L, -dx / L
+        if ny > 0:
+            nx, ny = -nx, -ny
+        h = r + (3.4 if i % 4 == 0 else 1.2)
+        top.append((cx + nx * h, cy + ny * h))
+    spine = [(e[1], e[2]) for e in tube[4:len(tube) - 1]]
+    fin = sp.blob([top + spine[::-1]], W, WH, WL)
+    m = sp.blob(tube, T, TH, TL, hd=2)
+    for x, y in m:                                                                              # a white belly, scales of teal
+        if (x, y + 1) not in m or (x, y + 2) not in m:
+            sp.img.p[y][x] = hx('#e0fcf6')
+        elif (x + y * 2) % 4 == 0 and y % 2 == 0 and sp.img.p[y][x] == hx(T):
+            sp.img.p[y][x] = hx('#36c4b8')
+    sp.blob(["37,8.6 33.6,2.4 36.6,4 37.4,0.4 39.6,4.4 40.6,1.6 41.6,7.6"], W, WH, WL)                 # a crest like a breaking wave
+    sp.blob([E(41, 10.4, 5.2, 3.8), "41,7.6 46.4,9.2 47.8,11 46.6,12.4 41,13.4"], T, TH, TL, hd=2)    # the head, a dragon-fish's
+    sp.blob(["42,12.8 44.6,13.4 47.6,15.8 43,15.2"], '#0a4a54')                                   # the jaw, open
+    sp.blob(["36,12.4 33,15.6 37,14.4"], W, WH, WL)                                              # a fin at its cheek
+    sp.outline(OUT)
+    _creases(sp, '#0c4a56')
+    sp.img.rect(42, 9, 43, 10, hx('#ffffff'))                                                   # the eye, glowing
+    sp.img.put(43, 10, hx('#0a3a44'))
+    for x, y in ((41, 9), (44, 9), (42, 8), (43, 8), (41, 10), (44, 10)):
+        if sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#8af8f0'))
+    for x in (44, 46):                                                                          # fangs
+        sp.img.put(x, 13, hx('#ffffff'))
+    for pts in (((46, 12), (47, 15), (46, 18)), ((44, 15), (43, 18), (41, 20))):                # whiskers
+        lines(sp.img, pts, '#c8f8f8')
+    sp.onto(s)
+    for x0, y0, w in ((0, 31, 6), (16, 24, 13), (30, 28, 8)):                                   # foam where its coils break the water
+        for x in range(x0, x0 + w):
+            s.put(x, y0, '#ffffff')
+            if (x + y0) % 2:
+                s.put(x, y0 - 1, '#e8fcff')
+            if 0 < x - x0 < w - 1:
+                s.put(x, y0 + 1, '#c8f0f2')
+    rnd = lcg(51)
+    for _ in range(26):                                                                         # spray thrown up
+        x, y = int(next(rnd) * 48), 6 + int(next(rnd) * 22)
+        if s.p[y][x] != hx(OUT) and not (35 < x and y < 18):
+            s.put(x, y, '#ffffff' if next(rnd) < .6 else '#c8f4f8')
+    for x, y in ((8, 11), (29, 13), (23, 8)):
+        sparkle(s, x, y, hx('#ffffff'), hx('#a8f0f0'))
+    return s
+
+
+# ------------------------------------------------------------- Moonlit Salmon
+def moonlit_salmon():
+    s = scenes.water(52, 'under')
+    s.bands([(0, '#0a1230'), (6, '#0e1a40'), (12, '#13224e'), (18, '#182a5a')])                    # the night sky
+    MX, MY = 27, 12
+    for r, c in ((19, '#1c2e62'), (15.5, '#243a72'), (12.6, '#34508a')):
+        scenes.halo(s, MX, MY, r, c)                                                            # the moon's halo
+    rnd = lcg(52)
+    for _ in range(30):                                                                         # stars
+        x, y = int(next(rnd) * 48), int(next(rnd) * 21)
+        if math.hypot(x - MX, y - MY) > 13:
+            s.put(x, y, '#ffffff' if next(rnd) < .4 else '#a8b8e8')
+    for y in range(36):                                                                         # the full moon
+        for x in range(48):
+            d = math.hypot(x + .5 - MX, y + .5 - MY)
+            if d <= 10.4:
+                c = '#fff8dc' if d < 9.4 else '#ece6c4'
+                if ((x - 23) ** 2 + (y - 8) ** 2) < 6 or ((x - 31) ** 2 + (y - 15) ** 2) < 4 or ((x - 30) ** 2 + (y - 6) ** 2) < 2:
+                    c = '#ebe3c2'                                                               # its seas
+                s.put(x, y, c)
+    for x in range(48):                                                                         # firs on the far bank
+        h = 2 + int(2.2 * abs(math.sin(x * .6))) + (2 if x % 7 == 2 else 0)
+        s.rect(x, 23 - h, x, 24, '#0a1424' if h < 5 else '#08101e')
+    s.rect(0, 25, 47, 35, '#142a52')                                                            # the river
+    for y0, c in ((29, '#10224a'), (33, '#0c1a3c')):
+        for y in range(y0, 36):
+            for x in range(48):
+                if y > y0 or (x + y) % 2 == 0:
+                    s.put(x, y, c)
+    streaks(s, MX, 26, 35, 3, .9, '#e8e0b8', '#8a96b8', 52)                                     # the moon's path on the water
+    P = Pose(26, 13.6, -14, .014)
+    sp = layer()
+    F, FH, FL = '#7090c8', '#b0c8f0', '#34487a'
+    sp.blob([P.shape("15,18 8.4,12.4 10.6,18.4 8.4,24 15,19.4")], F, FH, FL)                             # the tail
+    sp.blob([P.shape("24.6,14.2 26,10 28.6,10.4 29.6,14")], F, FH, FL)                                  # dorsal fin
+    sp.blob([P.shape("18.4,21 19,23.4 21.6,21.8")], F, FH, FL)
+    sp.blob([P.shape("28,22.2 28.6,24.4 30.8,22.6")], F, FH, FL)
+    shape = "43,18 40.6,15.6 35,13.8 27,13.4 20,14.2 16,16 14.6,18 16,20 20,21.6 27,22.8 35,22.6 40.6,20.8 43,19.4"
+    m = body(sp, [P.shape(shape)], [(.3, '#2a4682'), (.5, '#7a9ad0'), (.75, '#c8d8f2'), (1, '#f4f8ff')], rim=.3)
+    for x, y in m:                                                                              # its scales, catching the light
+        u, v = P.local(x, y)
+        if (round(u) + 2 * (round(v) // 2)) % 4 == 0 and round(v) % 2 == 0 and 17 < u < 37:
+            sp.img.p[y][x] = blend(sp.img.p[y][x], '#ffffff', .35)
+    sp.blob([P.shape("35,19 32,21.6 36,21")], F, FH, FL)                                                # pectoral fin
+    sp.outline(OUT)
+    for k in range(6):                                                                          # gill cover
+        sp.img.put(*P.px(36.6 + (1 if 1 <= k <= 4 else 0), 15.2 + k), hx('#4a6aa0'))
+    eye(sp, *P.px(39, 16.2), '#e8f0ff')
+    sp.img.put(*P.px(42.6, 19), hx(OUT))                                                        # the hooked jaw
+    for u, v in ((19, 16.4), (22, 19), (25, 15.4), (29, 19.6), (32, 16), (21, 21), (27, 17.6), (34, 19.4), (30, 14.6)):
+        x, y = P.px(u, v)                                                                       # starlight glittering in its scales
+        if (x, y) in m:
+            sp.img.put(x, y, hx('#ffffff' if (u + v) % 2 else '#fff2b0'))
+    sp.onto(s)
+    for u, v in ((24, 16.6), (31, 18.4)):                                                       # two brighter stars on it
+        sparkle(s, *P.px(u, v), hx('#ffffff'), hx('#c8d8ff'))
+    for x, y in ((9, 27), (11, 25), (8, 23), (12, 22), (13, 28), (10, 20)):                     # drops falling off its tail, lit by the moon
+        s.put(x, y, '#e8f0ff')
+    for x in range(5, 17):                                                                      # rings where it left the water
+        s.put(x, 30 + (1 if x in (5, 16) else 0), '#c8d4f0' if x % 2 else '#8aa0d0')
+    for x, y in ((42, 3), (6, 5), (45, 18), (3, 14)):
+        sparkle(s, x, y, hx('#ffffff'), hx('#6a80c0'))
+    return s
+
+
+# ---------------------------------------------------------------- Ember Trout
+def ember_trout():
+    s = scenes.water(53, 'under')
+    s.bands([(0, '#0c0e22'), (6, '#10122a'), (12, '#161630'), (18, '#1e1a36'), (23, '#2a1e38')])  # a still night
+    for x in range(48):                                                                         # hills on the far bank
+        h = 3 + round(1.6 * math.sin(x * .19 + 1) + math.sin(x * .5))
+        s.rect(x, 25 - h, x, 25, '#141024')
+    scenes.halo(s, 26, 15, 17, '#2a1a30', ry=.75)                                               # the warm air round it
+    scenes.halo(s, 26, 15, 12, '#3a1e2c', ry=.75)
+    s.rect(0, 26, 47, 35, '#0e1228')                                                            # dark water under it
+    streaks(s, 26, 27, 35, 8, 1.2, '#e8682a', '#7a3018', 53)                                    # its fire reflected
+    for x in range(48):
+        s.put(x, 26, '#2a2a48' if (x * 3) % 5 else '#8a4a2a')
+    P = Pose(27, 15, -12, .01)
+    sp = layer()
+    FR, FY, FD = '#e8501e', '#ffc040', '#8a1e12'
+
+    def flame(pts):
+        fm = sp.blob([P.shape(pts)], FR, FY, FD)
+        for x, y in fm:                                                                         # yellow at the tips, red at the root
+            u, v = P.local(x, y)
+            if (x, y - 2) not in fm and (x - 1, y - 1) not in fm or (u < 6 and (x - 2, y) not in fm):
+                sp.img.p[y][x] = hx('#ffe07a')
+        return fm
+    flame("11,18.2 6,13.4 3.2,10 6.6,12 5.4,8 9,13.4 7.6,18.6 9,23.6 5.4,28.6 6.6,25 3.2,27 6,23.6 11,19.6")   # a tail of flame
+    flame("21.6,12.4 20.6,7 23,8.6 23.6,4 26,7.6 27.6,5.4 29.4,11.8")                                      # dorsal fin, flickering back
+    flame("14.6,22.4 13.6,26.6 16,25.4 17,27.6 19.6,23.4")
+    flame("26.6,24 26.6,28 28.6,26.4 30,28.4 31.4,24.2")
+    shape = "45,18 42,14.4 35,12 26,11.6 17,12.8 11.4,15.2 9.4,18 11.4,20.8 17,22.8 26,24.4 35,24 42,21.8 45,19.6"
+    m = body(sp, [P.shape(shape)], [(.35, '#4e1c16'), (.75, '#5e2218'), (1, '#6e2a1a')], rim=0, dith=False)
+    seeds = voronoi(53, 10, (10, 11, 44, 25))
+    for x, y in m:                                                                              # cracks of fire all over its dark crust
+        u, v = P.local(x, y)
+        i, gap = cell(seeds, u, v)
+        if gap < .45:
+            sp.img.p[y][x] = hx('#ffd24a' if gap < .2 else '#ff8a2a')
+        elif gap < 1.1:
+            sp.img.p[y][x] = hx('#c03e18' if gap < .75 else '#8a2a16')
+        elif (x, y - 1) not in m or (x - 1, y) not in m:
+            sp.img.p[y][x] = hx('#a84a28')                                                      # its rim, a little lit
+        elif (i * 3 + x + y) % 7 == 0:
+            sp.img.p[y][x] = hx('#2a100e')                                                      # ash on the cooler plates
+    flame("35,19.6 31,23.6 33,22.4 32.6,25 36,22.2")                                                       # pectoral fin
+    sp.outline(OUT)
+    for k in range(9):                                                                          # gill cover, a glowing seam
+        sp.img.put(*P.px(36.6 + (1 if 2 <= k <= 6 else 0), 13.6 + k), hx('#ff8a2a' if k % 3 else '#ffd24a'))
+    ex, ey = P.px(39.6, 15.4)
+    sp.img.rect(ex - 1, ey - 1, ex + 2, ey + 2, hx('#ff8a2a'))                                  # a white-hot eye
+    sp.img.rect(ex, ey, ex + 1, ey + 1, hx('#fff6c8'))
+    sp.img.put(ex + 1, ey + 1, hx('#ffb020'))
+    for k in range(6):
+        sp.img.put(*P.px(40 + k, 19.4), hx('#ff8a2a' if k % 2 else '#ffd24a'))                  # the mouth
+    for y in range(27, 36):                                                                     # what is under the water, dimmed
+        for x in range(48):
+            if sp.img.p[y][x][3]:
+                sp.img.p[y][x] = blend(sp.img.p[y][x], '#0e1228', .5)
+    sp.onto(s)
+    for cx, cy, r in ((2, 24.6, 3), (14, 25, 2.6), (0, 20, 2), (16, 21.4, 1.8), (1, 16, 1.4)):
+        for y in range(36):                                                                     # steam rising where it meets the water
+            for x in range(48):
+                d = math.hypot(x + .5 - cx, (y + .5 - cy) * 1.2)
+                if d < r - .8 or (d < r and (x + y) % 2):
+                    s.put(x, y, blend(s.p[y][x], '#d8d8e8', .5 if d < r - 1.5 else .3))
+    for x in range(0, 16):                                                                      # the water boiling round its tail
+        if (x * 3) % 4:
+            s.put(x, 26, '#ffffff' if x % 3 else '#d8c8c8')
+    for x, y in ((38, 5), (42, 9), (33, 3), (45, 4), (19, 4), (14, 8), (28, 2), (46, 13), (23, 1)):     # embers flying off
+        s.put(x, y, '#ffb040' if (x + y) % 2 else '#ff6a20')
+    for x, y in ((40, 2), (17, 2)):
+        sparkle(s, x, y, hx('#fff6c8'), hx('#ff8a2a'))
+    return s
+
+
+# ------------------------------------------------------------- Mossback Pike
+def mossback_pike():
+    s = scenes.water(54, 'under')
+    s.bands([(0, '#2a5a3a'), (7, '#22503a'), (14, '#1c4432'), (21, '#16382a'), (28, '#102c22')])  # a deep green pool in the woods
+    for y in range(31):                                                                         # light coming down between the roots
+        for x in range(48):
+            t = x - 20 - y * .4
+            if (0 < t < 3 or 9 < t < 11) and (x + y) % 2 == 0:
+                s.put(x, y, blend(s.p[y][x], '#d8f0a0', .2 * (1 - y / 34)))
+    for x in range(48):                                                                         # the muddy bottom
+        for y in range(33 - int(1 + 1.4 * abs(math.sin(x * .37))), 36):
+            s.put(x, y, '#1e2a16' if (x + y) % 4 else '#2a3a1e')
+    R, RH, RL = '#4a3624', '#6a5034', '#2a1e14'
+    for path in ("0,2,3 6,4,2.4 9,7,1.8 10,11,1.2 10.4,14,.8", "6,0,2.4 9,2,1.8 15,3,1.4 18,6,1 19,9,.7",       # roots of the tree above, reaching down
+                 "48,1,3.4 44,3,2.6 41,6,2 40,10,1.4 41,13,.9", "36,0,2 34,2,1.4 32,4,1 31,7,.7", "48,8,2 46,11,1.4 47,15,.9"):
+        paint(s, _tube(path), R, RH, RL)
+    rnd = lcg(54)
+    for _ in range(14):                                                                         # spores glowing in the water
+        x, y = int(next(rnd) * 48), int(next(rnd) * 31)
+        s.put(x, y, '#c8f080' if next(rnd) < .5 else '#e8ffb0')
+    FN, FH, FL = '#8a5a2a', '#b07a40', '#523418'
+    M, MH, ML = '#5aa02e', '#9ad450', '#2e6a1e'
+    sp = layer()
+    sp.blob(["6.4,20.6 0.6,13.4 2.6,20.8 0.6,28.2 6.4,22"], FN, FH, FL)                              # tail
+    sp.blob(["15.6,17 12.6,11.6 8.6,12 7.4,18"], FN, FH, FL)                                        # dorsal and anal fins, far back
+    sp.blob(["15.6,25 12.6,29.6 8.6,29 7.4,23.4"], FN, FH, FL)
+    sp.blob(["28,25.8 28.6,29.6 32,26.2"], FN, FH, FL)
+    for x, y, d in ((25, 15.6, 0), (30.6, 15.8, 1)):                                            # ferns sprouting from its back
+        stem = _tube("%s,%s,.6 %s,%s,.55 %s,%s,.5" % (x, y, x - 1 + d * 2, y - 4.6, x - 2.6 + d * 4, y - 8.4))
+        sp.blob(stem, '#3a8a2a')
+        for k in range(1, 4):
+            ly = y - k * 2.4
+            lx = x - (k * .7 if not d else -k * .9)
+            sp.blob([E(lx - 1.6, ly, 1.5, .8), E(lx + 1.6, ly - .6, 1.5, .8)], M, MH, ML)
+    sp.blob([E(35.6, 13.6, 2.2, 1.4)], '#e0402a', '#ff7a5a', '#8a1e14')                         # a tiny mushroom, red, spotted white
+    sp.blob(["35,14.6 36.4,14.6 36.4,16 35,16"], '#f0e8d0')
+    shape = "47.8,21.4 44,18.8 38,16.8 28,15.8 17,16.2 9.4,17.8 5,19.8 5,22.4 9.4,24.2 17,26 28,26.8 38,26.2 44,24.2 47.8,22.6"
+    m = body(sp, [shape], [(.3, '#34502a'), (.6, '#6a8040'), (1, '#dcd8a4')], rim=.22)
+    for x, y in m:                                                                              # the pale bean-shaped spots of a pike
+        if (x + (y // 2) * 2) % 5 == 0 and y % 2 == 0 and 19 <= y <= 23 and 9 < x < 38 and (x, y + 1) in m:
+            sp.img.p[y][x] = hx('#c8d090')
+            if (x + 1, y) in m:
+                sp.img.p[y][x + 1] = hx('#b0bc7a')
+    top, _ = cols(m)
+    for x in range(11, 41):                                                                     # moss grown over its back, in patches
+        h = 2 if math.sin(x * 1.1) + math.sin(x * .37) > .2 else 1 if math.sin(x * .9 + 2) > -.6 else 0
+        for y in range(top[x] - h, top[x] + 2):
+            c = (M, MH, ML, '#7ac03a')[(x * 3 + y * 5) % 4] if y < top[x] or (x + y) % 2 else '#4a8a2a'
+            sp.img.p[y][x] = hx(c)
+    for x, y in ((40, 18), (42, 19), (44, 19), (12, 19)):                                       # lichen on its old head
+        if (x, y) in m:
+            sp.img.p[y][x] = hx('#a8b890')
+    sp.blob(["38,22.6 33.6,26.2 39,24.8"], FN, FH, FL)                                              # pectoral fin
+    sp.outline(OUT)
+    _creases(sp, '#2a4a1a')
+    for x, y in ((35, 12), (37, 13), (34, 13)):
+        sp.img.put(x, y, hx('#fff4e0'))
+    gill(sp, 39, 18, 25, '#2a3e1a')
+    eye(sp, 42, 19, '#f0c040', big=True)                                                       # an old, gold eye
+    for x in range(38, 48):                                                                     # the long mouth, the duck's bill
+        sp.img.put(x, 22, hx('#1e2a12'))
+    for x in (40, 42, 44, 46):
+        sp.img.put(x, 21, hx('#f0ecd0'))
+    sp.onto(s)
+    for x, y in ((45, 27), (44, 30), (46, 32)):                                                 # moss trailing from its chin
+        s.put(x, y - 3, '#5aa02e')
+    for x, y in ((21, 4), (38, 6), (14, 9)):
+        sparkle(s, x, y, hx('#f0ffc0'), hx('#8ac84a'))
+    bubbles(s, ((47, 15),))
+    return s
+
+
+# ---------------------------------------------------------------- Crystal Gar
+def crystal_gar():
+    s = scenes.water(55, 'under')
+    s.bands([(0, '#140c2a'), (6, '#180f34'), (13, '#1a1440'), (20, '#16173e'), (27, '#101432')])  # a river in a cave
+    for cx, cy, c, r in ((5, 32, '#2e2460', 11), (42, 31, '#1e3266', 12), (24, 36, '#24245a', 8)):
+        scenes.halo(s, cx, cy, r, c)                                                            # the glow of the crystals
+    for x0, h in ((3, 6), (9, 3), (16, 8), (24, 4), (31, 7), (38, 3), (44, 6)):                 # stalactites
+        for y in range(h):
+            w = max(0, (h - y) // 2)
+            for x in range(x0 - w, x0 + w + 1):
+                s.put(x, y, '#2e2648' if x <= x0 else '#201a34')
+        s.put(x0, h, '#8ae8ff')                                                                 # light dripping off them
+    for x in range(48):
+        s.put(x, 0, '#2e2648')
+    for x in range(48):                                                                         # the cave floor
+        for y in range(34 - int(1 + 1.2 * abs(math.sin(x * .41))), 36):
+            s.put(x, y, '#120e22')
+    for x0, y0, hgt, c, ch in ((2, 34, 6, '#c070f0', '#f0c8ff'), (5, 34, 9, '#a050e0', '#e0b0ff'), (8, 34, 4, '#c070f0', '#f0c8ff'),
+                               (39, 34, 7, '#40c8f0', '#c8f8ff'), (42, 34, 11, '#30a8e8', '#b8f0ff'), (45, 34, 6, '#40c8f0', '#c8f8ff'),
+                               (23, 35, 4, '#8a7af0', '#d8d0ff'), (26, 35, 3, '#8a7af0', '#d8d0ff')):
+        for i in range(hgt):                                                                    # crystals growing up from it
+            w = 1 if i < hgt - 1 else 0
+            for x in range(x0 - w, x0 + w + 1):
+                s.put(x, y0 - i, ch if x < x0 else c if x == x0 else blend(c, '#1a1040', .4))
+        s.put(x0, y0 - hgt, '#ffffff')
+    sp = layer()
+    C, CH, CL = '#5ab8f0', '#d0f6ff', '#2a68b8'
+    sp.blob(["7,19 2.4,13.6 3,16.4 0.4,15 1.4,19.4 0.4,24 3,22.6 2.4,25.4 7,20.4"], C, CH, CL)          # a tail of shards
+    sp.blob(["15,16 13.6,9.6 12,12.4 10,9 9.4,12.6 7.6,16.6"], C, CH, CL)                            # dorsal and anal fins, far back, in shards
+    sp.blob(["15,22.4 13.6,28.6 12,26 10,29.4 9.4,26 7.6,21.4"], C, CH, CL)
+    sp.blob(["24,23.2 23.6,27.6 27.6,23.4"], C, CH, CL)
+    shape = "35,16.4 30,15 22,14.4 14,15 9,16.2 6,17.8 6,20.2 9,21.8 14,23 22,23.6 30,23 35,21.6 39,20.6 47.8,19.8 47.8,18.6 43,18 39,17.2"
+    m = sp.mask([shape])
+    top, bot = cols(m)
+    seeds = voronoi(55, 14, (5, 13, 48, 25))
+    ramp_ = ('#24509e', '#3474c8', '#4c96e2', '#78bcf2', '#b4e4fc')
+    owner = {}
+    for x, y in m:                                                                              # facets of clear blue crystal, lit from above
+        i, gap = cell(seeds, x + .5, y + .5)
+        owner[(x, y)] = i
+        h = (y - top[x]) / max(1, bot[x] - top[x])
+        k = max(0, min(4, round((i * 37 % 11) / 11 * 3 + (1 - h) * 2 - .6)))
+        sp.img.p[y][x] = hx(ramp_[k])
+    for (x, y), i in owner.items():                                                             # each facet's edges: lit at the top left, dark at the bottom right
+        if owner.get((x - 1, y), i) != i or owner.get((x, y - 1), i) != i:
+            sp.img.p[y][x] = hx('#e8fcff')
+        elif owner.get((x + 1, y), i) != i or owner.get((x, y + 1), i) != i:
+            sp.img.p[y][x] = hx('#1e3c88')
+    sp.blob(["31,21 27,25 32,22.8"], C, CH, CL)                                                      # pectoral fin
+    sp.outline('#0e1a4a')
+    sp.img.rect(35, 17, 36, 18, hx('#ffffff'))                                                  # a bright eye
+    sp.img.put(36, 18, hx('#3a2a9a'))
+    for x in range(37, 48):                                                                     # the long jaws
+        sp.img.put(x, 19, hx('#1a3a8a'))
+    for x in range(38, 48, 2):
+        sp.img.put(x, 18, hx('#ffffff'))
+    for x, y, c in ((19, 16, '#ff8aa0'), (20, 16, '#ffe07a'), (21, 16, '#9af08a'), (22, 16, '#8ae8ff'), (23, 16, '#b08aff')):
+        sp.img.put(x, y, hx(c))                                                                 # light split into colours inside it
+    sp.onto(s)
+    for (x1, y1), c in (((14, 2), '#ff7a9a'), ((17, 1), '#ffe07a'), ((20, 1), '#8af08a'), ((23, 2), '#7ae0ff'), ((26, 3), '#b08aff')):
+        x0, y0 = 21, 15                                                                         # a fan of coloured light thrown off it
+        for i in range(2, 13):
+            x, y = round(x0 + (x1 - x0) * i / 12), round(y0 + (y1 - y0) * i / 12)
+            s.put(x, y, blend(s.p[y][x], c, .6 - i * .03))
+    for x, y in ((21, 15), (33, 21), (10, 18)):
+        sparkle(s, x, y, hx('#ffffff'), hx('#8ae8ff'))
+    return s
+
+
 IDS = ['steelhead', 'huchen', 'nile_perch', 'peacock_bass', 'golden_dorado',
        'wels_catfish', 'giant_snakehead', 'mekong_catfish', 'piraiba', 'river_stingray']
 EPIC = ['rapids_serpent', 'moonlit_salmon', 'ember_trout', 'mossback_pike', 'crystal_gar']
-CARDS = {**{i: fish.sturgeon for i in IDS}, **{i: fish_epic.CARDS['starlight_koi'] for i in EPIC},
-         'steelhead': steelhead, 'huchen': huchen, 'nile_perch': nile_perch, 'peacock_bass': peacock_bass,
+CARDS = {'steelhead': steelhead, 'huchen': huchen, 'nile_perch': nile_perch, 'peacock_bass': peacock_bass,
          'golden_dorado': golden_dorado, 'wels_catfish': wels_catfish, 'giant_snakehead': giant_snakehead,
-         'mekong_catfish': mekong_catfish, 'piraiba': piraiba, 'river_stingray': river_stingray}
+         'mekong_catfish': mekong_catfish, 'piraiba': piraiba, 'river_stingray': river_stingray,
+         'rapids_serpent': rapids_serpent, 'moonlit_salmon': moonlit_salmon, 'ember_trout': ember_trout,
+         'mossback_pike': mossback_pike, 'crystal_gar': crystal_gar}

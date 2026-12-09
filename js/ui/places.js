@@ -25,7 +25,9 @@ import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
-import { masteryLevel, FISH_IDS } from '../game/fishing.js';
+import { hutScreen, campfireScreen, damScreen, basketScreen } from './screens/river.js';
+import { basketOf, damNext } from '../game/river.js';
+import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
 import { awayUids } from '../game/expeditions.js';
@@ -50,7 +52,12 @@ export const PLACES = {
     camp: { title: 'Camp', screen: campScreen },
     event: { title: 'Event Shop', screen: eventScreen },
     fishshop: { title: 'Fishing shop', screen: fishShopScreen },
-    mill: { title: 'Mill', screen: fishShopScreen },          // (the River's fishing shop)
+    mill: { title: 'Mill', screen: fishShopScreen },          // (the River's fishing shop, with its workshop and otters)
+    riverlog: { title: 'River fish log', screen: fishLogScreen },
+    basket: { title: 'Otter basket', screen: basketScreen },
+    hut: { title: "Old fisher's hut", screen: hutScreen },
+    campfire: { title: 'Campfire', screen: campfireScreen },
+    dam: { title: 'Beaver dam', screen: damScreen },
     tackle: { title: 'Fishing mastery', screen: fishMasteryScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
@@ -119,8 +126,15 @@ export function worldInfo(save) {
         rod: { status: `Fishing mastery ${masteryLevel(save.fishing.xp)}` },
         fishshop: { status: 'Bait, rods, fish sold' },
         tackle: { status: `Mastery ${masteryLevel(save.fishing.xp)}` },
-        fishlog: { status: found(save, FISH_IDS) },
+        fishlog: { status: found(save, fishOf('lake')) },
         fishboard: { status: 'Top fishers' },
+        // the River
+        mill: { status: 'Bait, rods, fish sold, the workshop, otters' },
+        riverlog: { status: found(save, fishOf('river')) },
+        basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),
+        hut: save.river?.hut === dateKey() ? { status: 'Helped today' } : { status: 'Wants three fish', plate: { mark: 'alert' } },
+        campfire: { status: 'Cook River fish' },
+        dam: save.river && damNext(save) <= now() ? { status: 'The beavers have something', plate: { mark: 'alert' } } : { status: 'The beavers are busy' },
         // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
     };

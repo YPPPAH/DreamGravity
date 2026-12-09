@@ -37,6 +37,13 @@ function pickCreature(ui, item) {
 export function itemText(def) {
     const time = def.ms ? duration(def.ms) : '';
     const again = def.ms ? ` Using another while it runs adds ${time}.` : '';
+    // the River's dishes (cooked at its campfire)
+    if (def.fishXpPct) return `+${def.fishXpPct}% fishing mastery XP from every catch, for ${time}.${again}`;
+    if (def.zone) return `The fishing needle's green zone is ${def.zone} points wider, for ${time}.${again}`;
+    if (def.hpPct) return `Your creatures have ${def.hpPct}% more health in every fight, for ${time}.${again}`;
+    if (def.autoPct) return `The rod fishing by itself catches ${def.autoPct}% sooner, for ${time}.${again}`;
+    if (def.kgTimes) return `Every fish you catch weighs ${def.kgTimes} times as much, and casts into the fish run give ${def.runTimes} times its XP, for ${time}.${again}`;
+    if (def.healPct) return `Your creatures hit ${def.dmgPct}% harder and heal ${def.healPct}% of their health each turn in every fight, for ${time}.${again}`;
     if (def.dmgPct) return `Your creatures hit ${def.dmgPct}% harder in every fight you start, for ${time}.${again}`;
     if (def.coinPct) return `x${1 + def.coinPct / 100} coins from fights and the Farm, for ${time}.${again}`;
     if (def.xpPct) return `x${1 + def.xpPct / 100} XP from fights and the Farm, for ${time}.${again}`;

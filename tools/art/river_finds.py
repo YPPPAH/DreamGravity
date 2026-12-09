@@ -7,18 +7,36 @@ and the three Superior water creatures only the fish run gives: Giant Otter, Pin
 Drawn like materials.py (the object centred, lit from the upper left, outlined, on a backdrop; rarer = more
 sparkle and a grander backdrop) and creatures_water.py (the animal as Sprites, so it gives the silhouette).
 The finds lie on a gravel bar by the running river (bank()); its light turns golden for the rare ones and to
-moonlight for the epic one.
+moonlight for the epic one. The creatures each have their own place: the giant otter roars on a log in a jungle
+river, the pink river dolphin leaps through a ring of water in a flooded forest, the giant salamander lunges
+along the bed of a fast mountain stream. Backdrop shapes are painted straight onto the picture (_fill), so
+only the find or the animal makes the card's silhouette.
 """
 import math
 
 import scenes
 from creatures_water import _creases, _tube
-from items import _lines, _oval, _pts
-from px import Img, blend, col, hx, lcg, sparkle
+from items import _oval
+from px import Img, blend, hx, lcg, sparkle
 from sprite import E, Sprite
 
 OUT = '#1a1020'
 W, H = 48, 36
+
+
+def _fill(img, shapes, c):
+    """Paint shapes (as Sprite.mask takes them) straight onto the backdrop: unlike scenes.ell and scenes.poly,
+    nothing is pasted, so the build does not count them in the card's silhouette."""
+    for x, y in Sprite(W, H, 0, 0, 1).mask(shapes):
+        img.put(x, y, c)
+
+
+def _ell(img, cx, cy, rx, ry, c):
+    _fill(img, [E(cx, cy, rx, ry)], c)
+
+
+def _poly(img, pts, c):
+    _fill(img, [pts], c)
 
 
 # ------------------------------------------------------------------ the backdrop
@@ -41,11 +59,11 @@ def bank(v=0, mood='day'):
     if mood == 'moon':
         for _ in range(10):
             s.put(int(next(r) * W), int(next(r) * 9), '#e8f0ff')
-        scenes.ell(s, 39, 4, 2.6, 2.6, '#f4f2dc')                          # the moon
-        scenes.ell(s, 38.4, 3.4, 1.4, 1.4, '#ffffff')
+        _ell(s, 39, 4, 2.6, 2.6, '#f4f2dc')                          # the moon
+        _ell(s, 38.4, 3.4, 1.4, 1.4, '#ffffff')
     elif mood == 'gold':
-        scenes.ell(s, 36, 10, 4, 4, '#ffeec0')                             # the low sun over the far bank
-        scenes.ell(s, 36, 10, 2.6, 2.6, '#fffbe8')
+        _ell(s, 36, 10, 4, 4, '#ffeec0')                             # the low sun over the far bank
+        _ell(s, 36, 10, 2.6, 2.6, '#fffbe8')
     for x in range(W):                                                     # the far bank's trees
         hgt = int(3.4 + 1.8 * math.sin(x * .55 + v) + 1.2 * math.sin(x * .21 + 2 * v))
         s.rect(x, 12 - max(0, hgt), x, 13, TREE[0])
@@ -71,8 +89,8 @@ def bank(v=0, mood='day'):
         s.rect(x, y, x + n, y, WATER[3] if next(r) < .6 else WATER[4])
     ROCK = {'day': ('#6e7480', '#9aa0aa'), 'gold': ('#7a6a62', '#a8968a'), 'moon': ('#22243a', '#34385a')}[mood]
     for rx, ry in ((3, 22), (45, 18)):                                     # a stone breaking the water, white water round it
-        scenes.ell(s, rx, ry, 3, 1.8, ROCK[0])
-        scenes.ell(s, rx - .6, ry - .7, 1.8, .9, ROCK[1])
+        _ell(s, rx, ry, 3, 1.8, ROCK[0])
+        _ell(s, rx - .6, ry - .7, 1.8, .9, ROCK[1])
         s.dots(((rx - 3, ry), (rx - 4, ry + 1), (rx + 3, ry + 2), (rx + 4, ry + 2), (rx + 6, ry + 2), (rx - 2, ry + 2)), WATER[5])
     s.rect(0, 28, W - 1, H - 1, GRAVEL[0])
     for x in range(W):                                                     # the wet edge, then the gravel
@@ -105,8 +123,8 @@ def _wet(sp, pts, c='#ffffff'):
 # ---------------------------------------------------------------------- common
 def smooth_pebble():
     s = bank(0)
-    scenes.ell(s, 24, 31.4, 18, 2.6, '#7d8a84')                           # the damp patch they were tipped out on
-    scenes.ell(s, 24, 31.8, 15, 1.6, '#6f7c76')
+    _ell(s, 24, 31.4, 18, 2.6, '#7d8a84')                           # the damp patch they were tipped out on
+    _ell(s, 24, 31.8, 15, 1.6, '#6f7c76')
     STONES = (                                                             # centre, radii, tilt, (base, light, shade), speckle
         ((22.6, 21.6), 10.4, 7.0, -8, ('#9ea2ac', '#c8ccd4', '#6c707c'), '#7e828e'),      # the big grey one at the back
         ((34.4, 26.4), 7.0, 4.6, 12, ('#c4a884', '#e4ceac', '#8e7456'), '#a88c6a'),      # tan, front right
@@ -180,7 +198,7 @@ def willow_twig():
         lm = sp.blob([sh], *LEAF)
         return lm, (bx, by, ca, sa, ln)
 
-    leaves = [leaf(37, 9.4, -60, 9, 1.7), leaf(41.6, 12.4, -8, 6.5, 1.4), leaf(30, 18, 200, 8, 1.6)]
+    leaves = [leaf(37, 9.4, -62, 10, 2.0), leaf(41.6, 12.4, -10, 6.4, 1.7), leaf(30, 18, 205, 9, 1.9), leaf(24, 21, 120, 7, 1.7)]
     sp.outline(OUT)
     for lm, (bx, by, ca, sa, ln) in leaves:                                # midribs
         for k in range(2, int(ln) - 1):
@@ -514,14 +532,14 @@ def beaver_tooth():
     s = bank(8, 'gold')
     scenes.shadow(s, 26, 32, 16, '#7a5e48')
     sp = Sprite(48, 36, 0, 0, 1)
-    CX, CY, R, A0, A1 = 37.0, 37.0, 23.0, 200, 266                         # lying on its side, curved like a claw
+    CX, CY, R, A0, A1 = 35.0, 38.0, 20.0, 194, 282                         # lying on its side, curved like a claw
 
     def arc(t, rr):
         a = math.radians(A0 + (A1 - A0) * t)
         return CX + rr * math.cos(a), CY + rr * math.sin(a)
 
     def wid(t):
-        return 6.4 + 1.4 * math.sin(math.pi * t * .8)
+        return 6.8 + 1.6 * math.sin(math.pi * t * .8)
 
     outer, inner = [], []
     for i in range(25):
@@ -538,22 +556,16 @@ def beaver_tooth():
         t = (math.degrees(math.atan2(dy, dx)) % 360 - A0) / (A1 - A0)
         k = (rr - R) / wid(max(0, min(1, t)))
         if t > .1 and k > .08:
-            c = '#e8822a'
+            c = '#e0661a'
             if (x - 1, y - 1) not in m or (x - 1, y) not in m:
                 c = '#ffc06a'                                              # its lit edge
-            elif k > .4:
-                c = '#c86418'
-            elif k < .18:
-                c = '#f4a040'
+            elif k > .36:
+                c = '#ff9238'
+            elif k < .17:
+                c = '#9a3c12'                                              # where the enamel meets the ivory
             sp.img.p[y][x] = hx(c)
         elif t <= .1 and sp.img.p[y][x] == hx('#f2e6c8'):
             sp.img.p[y][x] = hx('#e0cc9c')                                 # the root, duller
-    for i in (5, 9, 13, 17):                                              # growth lines across the ivory
-        for q in range(4):
-            x, y = arc(i / 24, R - wid(i / 24) / 2 + .6 + q * .9)
-            x, y = int(x), int(y)
-            if (x, y) in m and sp.img.p[y][x] in (hx('#f2e6c8'), hx('#fffaee')):
-                sp.img.p[y][x] = hx('#dccaa4')
     sp.outline(OUT)
     bevel = sp.mask([[tip, arc(19 / 24, R - wid(19 / 24) / 2), arc(.98, R - .4)]])
     for x, y in bevel:                                                    # the worn flat face of the chisel, pale and shining
@@ -561,7 +573,7 @@ def beaver_tooth():
             sp.img.p[y][x] = hx('#fff8e8' if (x - 1, y - 1) in bevel else '#ffffff')
     root = arc(0, R)
     sp.img.rect(int(root[0]) - 1, int(root[1]) - 1, int(root[0]) + 1, int(root[1]), hx('#8a6a48'))   # the hollow root, end on
-    for x, y in ((14, 22), (15, 20), (17, 18), (19, 16), (21, 14)):       # the enamel's shine
+    for x, y in ((16, 25), (17, 23), (18, 21), (20, 19), (22, 17)):       # the enamel's shine
         if (x, y) in m:
             sp.img.put(x, y, hx('#fff0c0'))
     _rim(s, sp, '#ffe0a0')
@@ -622,9 +634,243 @@ def naiad_tear():
     return s
 
 
+# ------------------------------------------------------------------- creatures
+def giant_otter():
+    s = Img(W, H)
+    s.bands([(0, '#6a9a64'), (5, '#5f8e5a'), (11, '#52804e')])            # the jungle wall across the river, hazy in the heat
+    r = lcg(1201)
+    for _ in range(34):                                                   # big leaves
+        x, y = next(r) * W, next(r) * 15
+        _ell(s, x, y, 1.6 + next(r) * 2.2, .9 + next(r) * 1.2, ('#3f6a3c', '#4a7a44', '#7aaa68', '#5a8a50')[int(next(r) * 4)])
+    scenes.halo(s, 15, 10, 9, '#8cba7a')                                  # a gap of light behind the roar
+    for x0 in (3, 33, 44):                                                # hanging lianas
+        for y in range(0, 15):
+            s.put(x0 + round(math.sin(y * .5 + x0) * .8), y, '#2f4a2a')
+    for x in range(W):                                                    # the far bank's edge
+        s.put(x, 15, '#3a5a34')
+        if x % 3:
+            s.put(x, 16, '#4a6a3e')
+    s.rect(0, 17, W - 1, H - 1, '#94a070')                               # the tea-brown jungle river
+    for y0, c in ((21, '#889464'), (26, '#7c8858'), (31, '#707c4e')):
+        for y in range(y0, H):
+            for x in range(W):
+                if y > y0 or (x + y) % 2 == 0:
+                    s.put(x, y, c)
+    for _ in range(12):
+        x, y = int(next(r) * 44), 18 + int(next(r) * 17)
+        s.rect(x, y, x + 2 + int(next(r) * 4), y, '#b8c492' if next(r) < .6 else '#646e44')
+    _poly(s, [(0, 30), (14, 28.2), (30, 27.2), (48, 26.2), (48, 31.4), (30, 32.6), (14, 33.6), (0, 35.6)], '#6a4428')   # the log
+    _poly(s, [(0, 30), (14, 28.2), (30, 27.2), (48, 26.2), (48, 27.6), (30, 28.6), (14, 29.6), (0, 31.4)], '#9a6c42')
+    for x0 in (3, 12, 22, 36, 44):                                        # bark grooves and moss
+        y = 31.6 - x0 * .08
+        s.line(x0, round(y + .8), x0 + 3, round(y + .6), '#4a2c18')
+    for x in range(0, 48, 2):
+        y = round(29.8 - x * .078)
+        if (x * 7) % 5 < 3:
+            s.put(x, y, '#6a9a3a')
+    for x in range(W):
+        if (x + 1) % 2 == 0:
+            s.put(x, 35, '#5a5a38')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    F, FH, FL = '#5a3826', '#84583c', '#36201a'                            # dark chocolate fur
+    C, CH, CL = '#ecdab4', '#fff4d8', '#bca47e'
+    sp.blob(_tube("30,27.4,3 36,27,2.6 41,26,2 45,24.4,1.3 47.6,23.2,.7"), F, FH, FL)           # the long flat tail along the log
+    sp.blob(["28.6,27 33,27.4 34,30 29.4,30.4"], F, FH, FL)                                      # hind foot
+    sp.blob(_tube("31,24.4,4.2 26,21.4,5.2 21,17.6,5.2 17.4,12.8,4.8"), F, FH, FL, hd=2, ld=2)     # thick body, rearing up
+    sp.blob([E(16, 8.6, 5.2, 4.6)], F, FH, FL, hd=2)                                             # head thrown back
+    sp.blob([E(19.4, 5.2, 1.3, 1.3)], F, FH, FL)                                                 # small ear
+    sp.blob(["13.6,6.4 8.8,3.6 7.8,5.6 12,9.4"], F, FH, FL)                                          # upper jaw
+    sp.blob(["13,10.8 9,10.2 8.6,12 12.6,13.2"], F, FH, FL)                                    # lower jaw, dropped open
+    sp.blob(["12.8,8.2 8.8,5.2 8.8,10.2 12.8,10.8"], '#9a2a38', None, '#5a1420')                     # the roaring mouth
+    sp.blob(["12.8,12.2 18.8,12.6 20,16.6 17.4,19 15,17.8 13,15.4"], C, CH, CL)                              # the cream throat blotch
+    sp.blob(_tube("20,19,1.8 19.4,23.4,1.6 19,27,1.5"), F, FH, FL)                                # front leg, on the log
+    sp.blob([E(19.4, 28.2, 2.4, 1.2)], FL)                                                       # webbed paw
+    sp.blob(_tube("17.4,19.4,1.6 13.4,20.4,1.4 10.6,19.2,1.2"), F, FH, FL)                           # the other arm raised, claws out
+    sp.blob([E(9.8, 18.8, 1.8, 1.4)], FL, F)
+    sp.outline(OUT)
+    _creases(sp, '#2a160e')
+    for x, y in ((9, 5), (11, 7), (9, 10), (11, 10)):                                            # fangs
+        sp.img.put(x, y, hx('#ffffff'))
+    sp.img.rect(8, 3, 9, 3, hx('#12090c'))                                                       # nose
+    sp.img.rect(14, 6, 15, 6, hx('#12090c'))                                                     # eye, screwed shut in the roar
+    sp.img.put(14, 5, hx(FH))
+    for x, y in ((14, 13), (16, 17), (13, 15), (19, 15)):                                        # the blotch's ragged edge
+        sp.img.put(x, y, hx(F))
+    for x, y in ((7, 18), (8, 20), (7, 20)):                                                     # claws
+        sp.img.put(x, y, hx('#e8e0d0'))
+    for x, y in ((19, 12), (23, 15), (27, 18), (31, 21), (13, 5)):                               # wet gleam on the fur
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#b08a64'))
+    sp.onto(s)
+    for i in range(11):                                                   # water drops swirling up round its roar
+        t = math.radians(150 + i * 34)
+        rr = 9 + i * .9
+        x, y = round(16 + rr * math.cos(t)), round(11 + rr * .7 * math.sin(t))
+        if not (0 <= x < W - 1 and 1 <= y < 26) or any(s.get(x + dx, y + dy) == hx(OUT) for dx in (0, 1) for dy in (0, 1)):
+            continue
+        s.put(x, y, '#ffffff')
+        s.put(x + 1, y, '#bfeefc')
+        s.put(x, y + 1, '#8fd3ea')
+        s.put(x + 1, y + 1, '#5fb4d8')
+    return s
+
+
+def pink_river_dolphin():
+    s = Img(W, H)
+    s.bands([(0, '#c8e0a0'), (5, '#a8cc88'), (10, '#88b070'), (16, '#6a9458')])   # light through the flooded forest
+    r = lcg(1301)
+    for _ in range(26):                                                   # the canopy overhead
+        x, y = next(r) * W, next(r) * 7 - 1
+        _ell(s, x, y, 2.4 + next(r) * 3, 1.4 + next(r) * 1.6, ('#2f5a2e', '#3f6e36', '#56874a')[int(next(r) * 3)])
+    for x0, w_, c, c2 in ((2, 3, '#4a3a2c', '#5e4a38'), (13, 2, '#6a5a44', '#7e6c52'), (38, 4, '#4a3a2c', '#5e4a38'),
+                          (31, 2, '#7a6a52', '#8e7c62'), (46, 2, '#5a4a38', '#6e5c46')):   # trunks standing in the water
+        s.rect(x0, 3, x0 + w_ - 1, 23, c)
+        s.rect(x0, 3, x0, 23, c2)
+        for y in range(18, 24):                                           # the high-water mark
+            if y % 2:
+                s.put(x0 + (y % w_), y, '#8a8064')
+    for x, y in ((8, 2), (24, 4), (43, 1), (19, 9)):                       # hanging moss
+        s.rect(x, y, x, y + 3, '#5a7a3a')
+    s.rect(0, 24, W - 1, H - 1, '#2e3a2c')                               # dark tea-coloured flood water
+    for y0, c in ((28, '#26322a'), (32, '#1e2a24')):
+        for y in range(y0, H):
+            for x in range(W):
+                if y > y0 or (x + y) % 2 == 0:
+                    s.put(x, y, c)
+    for x0, w_ in ((2, 3), (13, 2), (38, 4), (31, 2), (46, 2)):           # the trunks' broken reflections
+        for y in range(25, 33, 2):
+            s.rect(x0 + (y % 3 == 0), y, x0 + w_ - 1, y, '#4a4a38')
+    for _ in range(10):
+        x, y = int(next(r) * 44), 25 + int(next(r) * 10)
+        s.rect(x, y, x + 2 + int(next(r) * 3), y, '#5a6a50')
+    for x in range(W):
+        s.put(x, 24, '#7a8a6a' if (x * 3) % 7 < 4 else '#5a6a4a')
+    for rx, ry, c in ((14.5, 11.2, '#7ad0e8'), (13.5, 10.2, '#d8f6ff')):  # the ring of water it leaps through: the back half
+        for a in range(0, 360, 2):
+            if 150 < a < 250:
+                continue
+            x, y = round(24 + rx * math.cos(math.radians(a))), round(15 + ry * math.sin(math.radians(a)))
+            s.put(x, y, c)
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    P, PH, PL = '#e894ae', '#ffd0dc', '#a85a78'
+    sp.blob(["7.4,26.4 3,23 1.2,24.4 3.8,27.6 1,30.6 2.6,31.8 6.6,29.6"], P, PH, PL)              # tail flukes
+    body = _tube("6.6,28,1.2 10,24,2.6 14.6,18,3.8 20,13.6,4.6 26,11.4,4.8 31.4,11.8,4.2")
+    m = sp.blob(body + [E(35.2, 11.4, 4.2, 4.0)], P, PH, PL, hd=2, ld=2)                         # body and the bulging melon
+    for x, y in m:                                                        # greyer pink along the back, palest on the belly
+        bx = x + .5
+        top = min(yy for xx, yy in m if xx == x)
+        if y - top < 2 and sp.img.p[y][x] == hx(P):
+            sp.img.p[y][x] = hx('#c88aa4')
+        elif (x + 1, y + 2) not in m and sp.img.p[y][x] == hx(P) and bx > 12:
+            sp.img.p[y][x] = hx('#f8bcd0')
+    sp.blob(["20.6,9.4 24,7.6 27.6,8.4"], '#c88aa4', PH, PL)                                      # a low ridge, no tall fin
+    sp.blob(_tube("38.2,14.6,1.2 41.2,16.6,.9 44.4,18.8,.75 46.4,19.8,.55"), P, PH, PL)            # the long slender beak
+    sp.blob(["27.4,15 25.4,21.6 28.8,21 30.6,16"], P, PH, PL)                                    # broad paddle flipper
+    sp.outline(OUT)
+    sp.img.put(35, 13, hx('#12090c'))                                                            # a small eye
+    sp.img.put(34, 12, hx(PL))
+    for x, y in ((37, 15), (38, 16), (39, 16), (41, 17), (42, 18)):                              # the line of the mouth
+        sp.img.put(x, y, hx(PL))
+    for x, y in ((18, 13), (21, 11), (24, 10), (33, 8), (34, 8)):                                 # wet shine
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#ffffff'))
+    sp.onto(s)
+    for rx, ry, c in ((14.5, 11.2, '#7ad0e8'), (13.5, 10.2, '#d8f6ff')):  # ... and the front half, over it
+        for a in range(152, 249, 2):
+            x, y = round(24 + rx * math.cos(math.radians(a))), round(15 + ry * math.sin(math.radians(a)))
+            s.put(x, y, c)
+    _ell(s, 6, 30.6, 5.4, 1.6, '#b8e6f2')                           # the splash where it left the water
+    _ell(s, 6, 30, 3.6, .9, '#ffffff')
+    for x, y in ((2, 27), (10, 26), (12, 29), (1, 29), (9, 23), (4, 21)):
+        s.put(x, y, '#e8fbff')
+    for x, y in ((40, 23), (43, 26), (36, 4), (12, 5)):                    # drops shed from the ring
+        s.put(x, y, '#d8f6ff')
+    return s
+
+
+def giant_salamander():
+    s = Img(W, H)
+    s.bands([(0, '#9adcd0'), (3, '#6cbcb4'), (8, '#57a6a2'), (15, '#4a9494'), (22, '#3e8286'), (28, '#357276')])   # a cold clear mountain stream, from under the water
+    for x in range(W):                                                    # the rushing surface overhead
+        s.put(x, 0, '#e8fbff' if (x * 5) % 7 < 3 else '#b8ece8')
+        if (x * 3) % 5 < 2:
+            s.put(x, 1, '#c8f2ec')
+    for y in range(2, 26):                                                # light rippling down through it
+        for x in range(W):
+            if (x + y * .5) % 11 < 2 and (x + y) % 2 == 0:
+                s.put(x, y, blend(s.p[y][x], '#d8fff4', .22 * (1 - y / 30)))
+    for cx, cy, rx, ry in ((3, 14, 8, 9), (45, 12, 7, 10), (40, 30, 9, 5)):   # mossy boulders
+        _ell(s, cx, cy, rx, ry, '#4a5a5e')
+        _ell(s, cx - rx * .2, cy - ry * .25, rx * .7, ry * .6, '#5e6e70')
+        _ell(s, cx - rx * .15, cy - ry * .62, rx * .75, ry * .35, '#4f8a4a')   # moss on its crown
+        _ell(s, cx - rx * .3, cy - ry * .7, rx * .4, ry * .18, '#6aa85a')
+    s.rect(0, 31, W - 1, H - 1, '#6a6a5a')                               # the stony bed
+    r = lcg(1401)
+    for _ in range(30):
+        x, y = int(next(r) * W), 31 + int(next(r) * 5)
+        _ell(s, x, y, 1 + next(r) * 1.4, .8, ('#8a8a78', '#54544a', '#9a9480', '#76705e')[int(next(r) * 4)])
+    for x in range(W):
+        if (x * 7) % 9 < 5:
+            s.put(x, 31, '#8a8a76')
+    for _ in range(16):                                                   # the current racing past
+        x, y = int(next(r) * 44), 3 + int(next(r) * 26)
+        s.rect(x, y, x + 3 + int(next(r) * 5), y, '#bff0ea' if next(r) < .6 else '#2f6a6e')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    B, BH, BL = '#6e604a', '#9a8a68', '#42362a'                            # wrinkled brown-grey hide
+    sp.blob(["9.4,21 5.4,17.6 1.6,15.2 0.4,16.8 2.4,21 5.6,25 9.6,27"], B, BH, BL)                # the tall flat tail, swept up
+    sp.blob(_tube("14,27,1.8 11,29.4,1.4 8.4,30.4,1.1"), B, BH, BL)                               # hind leg, pushing off
+    sp.blob(_tube("30.4,24.6,1.8 34,27.4,1.4 37.6,28.8,1.1"), B, BH, BL)                          # front leg, reaching forward
+    body = _tube("7.6,22.6,2.6 12,24.6,3.6 18,25.6,4.2 24,24.6,4.6 29.6,22.4,4.4 33.4,20.4,4")
+    m = sp.blob(body, B, BH, BL, hd=2, ld=2)
+    sp.blob(["34,21 44.4,18.6 44.4,21.2 35,22.8"], '#6a3434', None, '#3a1616')                     # the gaping mouth
+    sp.blob([_oval(39.6, 22.4, 5.8, 1.8, -6)], '#7a6c54', '#9a8a68', BL)                          # the lower jaw, dropped open
+    sp.blob([_oval(38.6, 18.2, 6.6, 3.6, -12), E(44, 18.6, 1.6, 1.8)], B, BH, BL, hd=2)          # the broad, round, flat head, raised
+    sp.blob(["5.6,30 10.4,29.6 10.6,31.4 5.4,31.6", "36,28.4 41,28.6 41,30.4 36,30.4"], BL, B)       # splayed toes
+    sp.outline(OUT)
+    for x, y in m:                                                        # dark blotches and pale mottles all over
+        h = (x * 37 + y * 61 + (x // 3) * 11) % 19
+        if sp.img.p[y][x] == hx(B):
+            if h < 3:
+                sp.img.p[y][x] = hx('#4e4234')
+            elif h == 7:
+                sp.img.p[y][x] = hx('#8a7a5c')
+    for i in range(6, 33, 2):                                             # the wrinkled skin fold down its flank
+        x = i
+        y = int(26.6 + .6 * math.sin(i * .35)) + (1 if i < 12 else 0) - (1 if i > 28 else 0)
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#9a8a68'))
+            if sp.img.get(x + 1, y + 1)[3] and sp.img.get(x + 1, y + 1) != hx(OUT):
+                sp.img.put(x + 1, y + 1, hx(BL))
+    for x0, y0 in ((16, 22), (21, 21), (26, 20), (12, 23)):               # creases across the back
+        sp.img.put(x0, y0, hx(BL))
+        sp.img.put(x0 + 1, y0 + 1, hx(BL))
+    for x in range(34, 46):                                               # the wide mouth line, a little open
+        y = round(21.2 - (x - 34) * .14)
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#3a1616'))
+            if x > 39:
+                sp.img.put(x, y + 1, hx('#6a3434'))
+    sp.img.put(37, 16, hx('#12090c'))                                     # tiny beady eyes, high on the head
+    sp.img.put(41, 15, hx('#12090c'))
+    sp.img.put(36, 16, hx('#c8b88a'))
+    sp.img.put(45, 17, hx(BL))                                            # nostril
+    for x, y in ((35, 15), (19, 21), (25, 20), (30, 18)):                 # wet gleam
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#b8a882'))
+    sp.onto(s)
+    for x, y, big in ((45, 12, 1), (46, 8, 0), (44, 5, 1), (46, 2, 0), (12, 16, 0), (20, 14, 1), (9, 9, 0), (39, 9, 0)):   # bubbles
+        s.put(x, y, '#ffffff')
+        if big:
+            s.put(x + 1, y, '#bff0ea')
+            s.put(x, y + 1, '#bff0ea')
+            s.put(x + 1, y + 1, '#7ac8c4')
+    return s
+
+
 IDS = ['smooth_pebble', 'willow_twig', 'caddis_case', 'watercress', 'gold_flake', 'kingfisher_feather', 'river_agate',
        'bog_oak', 'beaver_tooth', 'naiad_tear']
 CREATURES = ['giant_otter', 'pink_river_dolphin', 'giant_salamander']
-import materials  # noqa: E402  (placeholders until drawn)
-CARDS = {i: materials.CARDS['reed'] for i in IDS + CREATURES}
-CARDS.update({'bog_oak': bog_oak, 'beaver_tooth': beaver_tooth, 'naiad_tear': naiad_tear, 'gold_flake': gold_flake, 'kingfisher_feather': kingfisher_feather, 'river_agate': river_agate, 'smooth_pebble': smooth_pebble, 'willow_twig': willow_twig, 'caddis_case': caddis_case, 'watercress': watercress})
+CARDS = {i: globals()[i] for i in IDS + CREATURES}

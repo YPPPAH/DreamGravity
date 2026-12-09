@@ -760,3 +760,31 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 @keyframes ts-step { from { transform: translateX(48px); } }
 @keyframes ts-now { from { transform: translateX(48px) scale(.8); } 70% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .turn-strip.is-moving .ts-face { animation: none; } }
+
+/* ---- the River (js/ui/riverfish.js, js/ui/riverthings.js) */
+/* the Fish button by the hero at the water's edge; the rod and the line drawn as thin lines from a point */
+.rf-start { pointer-events: auto; transform: translate(-50%, -100%); padding: 6px 8px; min-height: 30px; }
+.rf-line { display: block; width: calc(var(--d) * var(--px)); height: calc(1 * var(--px)); transform-origin: 0 50%; transform: rotate(var(--a)); pointer-events: none; }
+.rf-line.world-pin { transform: rotate(var(--a)); }
+.rf-rod { height: calc(1 * var(--px)); background: linear-gradient(90deg, var(--c, #8a5a30) 88%, var(--t, #e0483a) 88%); box-shadow: 0 calc(1 * var(--px)) 0 rgba(13, 15, 31, .45); }
+.rf-fline { height: 1px; background: rgba(255, 255, 255, .75); }
+.rf-runtag { justify-self: center; font: 700 12px/1 var(--pixel); color: #ffd84a; padding: 4px 6px; background: rgba(255, 150, 60, .18); box-shadow: inset 0 0 0 2px #e08a3a; }
+.lf-pop.is-run { box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #e08a3a, 0 6px 0 rgba(0, 0, 0, .35); }
+.rf-pop-gear { width: calc(48 * var(--px) * .75); height: auto; image-rendering: pixelated; }
+.rf-pop-otter { width: calc(20 * var(--px) * 1.5); height: auto; image-rendering: pixelated; }
+/* strips of frames pinned in the world: each frame --w x --h art pixels */
+.rv-strip { display: block; overflow: hidden; width: calc(var(--w) * var(--px)); height: calc(var(--h) * var(--px)); }
+.rv-strip > img { display: block; height: 100%; max-width: none; image-rendering: pixelated; }
+.rv-run { display: block; pointer-events: none; width: calc(30 * var(--px)); height: calc(20 * var(--px)); }
+.rv-run .rv-leap { position: absolute; left: 0; top: 0; }
+.rv-run .rv-leap--2 { left: auto; right: 0; top: calc(4 * var(--px)); animation-delay: -.4s; }
+.rv-bottle, .rv-dig { pointer-events: auto; background: none; border: 0; padding: calc(3 * var(--px)); cursor: pointer; }
+.rv-bottle { filter: drop-shadow(0 0 2px #fff6c0); }
+.rv-dig-img, .rv-dug { display: block; width: calc(16 * var(--px)); height: calc(12 * var(--px)); image-rendering: pixelated; }
+.rv-dig { animation: rv-dig 1.2s ease-in-out infinite; }
+@keyframes rv-dig { 50% { filter: drop-shadow(0 0 3px #ffd84a); } }
+.rv-otter { display: grid; justify-items: center; pointer-events: none; }
+.rv-otter > .rv-strip { grid-row: 2; }
+.rv-otter.is-flip > .rv-strip { transform: scaleX(-1); }
+.rv-otter-name { grid-row: 1; font: 700 10px/1.2 var(--read); color: #fff; padding: 0 3px; background: rgba(13, 15, 31, .7); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .rv-strip > img, .rv-dig { animation: none !important; } }

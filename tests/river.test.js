@@ -1,0 +1,223 @@
+// The River: opened at fishing mastery 30; the fish run, its rod parts and the rod built of them; the fisher
+// otters and their basket; the bottle, the map and the dig; the old fisher's hut, the beaver dam, the campfire.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { T } from '../js/data/tuning.js';
+import { CARDS } from '../js/data/cards.js';
+import { evenQuality } from '../js/game/cards.js';
+import { newSave, validate } from '../js/game/save.js';
+import { applyOp } from '../js/game/ops.js';
+import { playerXpFor, unlockLevel } from '../js/game/player.js';
+import { masteryXpFor, masteryLevel, runAt, inRun, rollCatch, fishOf, autoMsOf } from '../js/game/fishing.js';
+import { basketOf, bottleNext, digSpotOf, hutWant, damNext, cookState } from '../js/game/river.js';
+import { RIVER_SPOTS } from '../js/data/river-spots.js';
+
+const NOW = 1_800_000_000_000;
+const DAY = '2027-01-15';
+const R = T.fishing.river;
+/** Plays an op on the save itself (applyOp gives a new one). */
+function at(s, o, now = NOW) {
+    const r = applyOp(s, o, { now, dateKey: DAY });
+    for (const k of Object.keys(s)) delete s[k];
+    Object.assign(s, r.save);
+    return r.result;
+}
+const xpTo = (L) => { let x = 0; for (let l = 1; l < L; l++) x += masteryXpFor(l); return x; };
+function fisher(level = R.mastery) {
+    const s = newSave(77, NOW);
+    s.player.xp = playerXpFor(Math.max(unlockLevel('lake'), 15));
+    s.fishing.xp = xpTo(level);
+    s.coins = 1_000_000;
+    return s;
+}
+let serial = 1000;
+function give(s, id, n = 1) {
+    for (let i = 0; i < n; i++) { const k = ++serial; s.cards[`${id}#${k}`] = { id, n: k, q: evenQuality(id, 50), xp: 0, at: NOW }; }
+    return s;
+}
+const count = (s, id) => Object.values(s.cards).filter((c) => c.id === id).length;
+
+test('the River opens at fishing mastery 30: before that nothing of it can be done', () => {
+    const s = fisher(R.mastery - 1);
+    assert.equal(masteryLevel(s.fishing.xp), R.mastery - 1);
+    assert.throws(() => at(s, { type: 'fishCast', water: 'river', at: [300, 300] }), /mastery 30/);
+    assert.throws(() => at(s, { type: 'riverBottle' }, NOW + R.bottle.everyMs), /mastery 30/);
+    assert.throws(() => at(s, { type: 'hutGive' }), /mastery 30/);
+    const ok = fisher();
+    assert.equal(masteryLevel(ok.fishing.xp), R.mastery);
+    const r = at(ok, { type: 'fishCast', water: 'river', at: [300, 300] });
+    assert.ok(r.rarity);
+});
+
+test('a River cast hooks River fish and River finds, never the Lake\'s', () => {
+    const lake = new Set(fishOf('lake'));
+    const river = new Set(fishOf('river'));
+    let fish = 0;
+    for (let no = 0; no < 3000; no++) {
+        const c = rollCatch(5, no, 40, false, 1, 1, { water: 'river' });
+        if (c.kind !== 'card') continue;
+        assert.ok(!lake.has(c.id), c.id);
+        if (river.has(c.id)) fish++;
+        else if (CARDS[c.id].source === 'water') assert.fail(`a Lake find at the River: ${c.id}`);
+    }
+    assert.ok(fish > 1000);
+});
+
+test('the fish run: moves every ten minutes, never to the same spot twice running; a cast in it is the run\'s', () => {
+    for (let k = 0; k < 200; k++) {
+        const a = runAt(NOW + k * R.run.moveMs), b = runAt(NOW + (k + 1) * R.run.moveMs);
+        assert.notEqual(a.i, b.i);
+        assert.ok(RIVER_SPOTS.runs.some((p) => p[0] === a.at[0] && p[1] === a.at[1]));
+    }
+    const s = fisher();
+    const run = runAt(NOW);
+    assert.ok(inRun(s, run.at, NOW));
+    assert.ok(!inRun(s, [run.at[0] + R.run.r + 5, run.at[1]], NOW));
+    s.fishing.rod = 'leaping';                                   // (twice as wide with the rod built of the run's parts)
+    assert.ok(inRun(s, [run.at[0] + R.run.r + 5, run.at[1]], NOW));
+    const r = at(fisher(), { type: 'fishCast', water: 'river', at: run.at });
+    assert.equal(r.run, true);
+    const r2 = at(fisher(), { type: 'fishCast', water: 'lake' });
+    assert.ok(!r2.run, 'no run at the Lake');
+});
+
+test('the run\'s own draws: creatures, otters, rod parts, Golden Roe, about as often as tuned', () => {
+    const got = { creature: 0, otter: 0, part: 0, roe: 0 };
+    const N = 60000;
+    for (let no = 0; no < N; no++) {
+        const c = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true });
+        if (c.kind === 'part') got.part++;
+        else if (c.kind === 'roe') got.roe++;
+        else if (c.kind === 'otter') got.otter++;
+        else if (c.kind === 'card' && CARDS[c.id].run) got.creature++;
+    }
+    const near = (n, every) => n > N / every * .6 && n < N / every * 1.5;
+    assert.ok(near(got.part, R.run.partIn), `parts ${got.part}`);
+    assert.ok(near(got.roe, R.run.roeIn), `roe ${got.roe}`);
+    assert.ok(near(got.otter, R.run.otterIn), `otters ${got.otter}`);
+    assert.ok(got.creature > 0 && got.creature < N / R.run.creatureIn * 2, `creatures ${got.creature}`);
+    // and nothing of the run off it, nor for an otter
+    for (let no = 0; no < 20000; no++) {
+        const c = rollCatch(9, no, 40, false, 1, 1, { water: 'river' });
+        assert.ok(!['part', 'roe', 'otter'].includes(c.kind) && !(c.kind === 'card' && CARDS[c.id].run));
+        const o = rollCatch(9, no, 40, true, 1, 1, { water: 'river', otter: true });
+        assert.ok(!['part', 'roe', 'otter', 'treasure'].includes(o.kind) && !(o.kind === 'card' && CARDS[o.id]?.kind === 'treasure'));
+    }
+});
+
+test('the Leaping Salmon Rod: not sold, built of the four parts at the mill', () => {
+    const s = fisher();
+    assert.throws(() => at(s, { type: 'buyRod', rod: 'leaping' }));
+    assert.throws(() => at(s, { type: 'buildRod' }), /Still missing/);
+    for (const k of Object.keys(R.parts)) s.river.parts[k] = 1;
+    const coins = s.coins;
+    at(s, { type: 'buildRod' });
+    assert.equal(s.fishing.rod, 'leaping');
+    assert.equal(s.coins, coins - T.fishing.rods.leaping.price);
+    assert.deepEqual(s.river.parts, {});
+    assert.throws(() => at(s, { type: 'buildRod' }), /You have/);
+    assert.throws(() => at(s, { type: 'buyBait', bait: 'roe', n: 1 }), 'Golden Roe is not sold');
+});
+
+test('a fisher otter: given a rod, it fills its basket while the player is away, and stops when it is full', () => {
+    const s = fisher();
+    s.river.otters.push({ no: 1, rarity: 'common', skin: 'brown' });
+    assert.throws(() => at(s, { type: 'otterWork', no: 1 }), /rod/);
+    at(s, { type: 'buyOtterRod', rod: 'wooden' });
+    at(s, { type: 'otterWork', no: 1 });
+    const every = T.fishing.rods.wooden.autoMs * R.otters.common.slow;
+    assert.equal(basketOf(s, NOW + every * 3 + 5).n, 3);
+    assert.throws(() => at(s, { type: 'otterStop' }, NOW + every * 3 + 5), /Empty the basket/);
+    const later = NOW + every * 1000;                            // long away: only a basketful
+    const b = basketOf(s, later);
+    assert.equal(b.n, R.otters.common.basket);
+    assert.ok(b.full);
+    const xp = s.fishing.xp;
+    const r = at(s, { type: 'otterBasket' }, later);
+    assert.equal(r.n, R.otters.common.basket);
+    assert.equal(s.fishing.xp, xp, 'no mastery XP from an otter');
+    assert.ok(r.cards.length > 0 && r.cards.length <= r.n, 'its fish (and a pack now and then)');
+    assert.equal(basketOf(s, later).n, 0, 'emptied, it starts again');
+    assert.equal(basketOf(s, later + every).n, 1);
+    // a rarer otter is quicker and carries more
+    assert.ok(R.otters.superior.slow < R.otters.common.slow && R.otters.superior.basket > R.otters.common.basket);
+});
+
+test('a bottle every little while: a note and a find; four map pieces make a map, and the map\'s X is dug for a chest', () => {
+    const s = fisher();
+    let t = NOW;
+    assert.throws(() => at(s, { type: 'riverBottle' }, bottleNext(s) - 1), /No bottle/);
+    let maps = 0;
+    for (let i = 0; i < 400 && !maps; i++) {
+        t = Math.max(t, bottleNext(s));
+        const r = at(s, { type: 'riverBottle' }, t);
+        assert.ok(typeof r.note === 'string' && r.note.length > 10);
+        assert.ok(r.piece || r.pack || r.bait || r.coins);
+        if (r.map) maps++;
+    }
+    assert.equal(s.river.maps, 1, 'a map within 400 bottles');
+    const spot = digSpotOf(s);
+    assert.ok(spot >= 0 && spot < RIVER_SPOTS.digs.length);
+    assert.throws(() => at(s, { type: 'riverDig', spot: (spot + 1) % RIVER_SPOTS.digs.length }, t), /another place/);
+    const coins = s.coins;
+    const r = at(s, { type: 'riverDig', spot }, t);
+    assert.ok(r.coins >= R.map.chest.coins[0] && r.coins <= R.map.chest.coins[1]);
+    assert.equal(s.coins, coins + r.coins);
+    assert.equal(s.river.maps, 0);
+    assert.equal(digSpotOf(s), -1);
+    assert.throws(() => at(s, { type: 'riverDig', spot }, t), /no Treasure Map/);
+});
+
+test('the old fisher wants three fish a day, and pays for them once', () => {
+    const s = fisher();
+    const want = hutWant(s.seed, DAY);
+    assert.equal(want.reduce((a, w) => a + w.n, 0), 3);
+    assert.ok(want.every((w) => CARDS[w.id].kind === 'fish' && CARDS[w.id].water === 'river'));
+    assert.throws(() => at(s, { type: 'hutGive' }), /wants/);
+    for (const w of want) give(s, w.id, w.n);
+    const coins = s.coins, xp = s.fishing.xp;
+    const r = at(s, { type: 'hutGive' });
+    for (const w of want) assert.equal(count(s, w.id), 0);
+    assert.equal(s.coins, coins + r.coins);
+    assert.equal(s.fishing.xp, xp + R.hut.xp);
+    for (const w of want) give(s, w.id, w.n);
+    assert.throws(() => at(s, { type: 'hutGive' }), /tomorrow/);
+});
+
+test('the beaver dam: a Willow Twig (now and then a Beaver Tooth) every half hour', () => {
+    const s = fisher();
+    at(s, { type: 'damTap' }, NOW);
+    assert.equal(count(s, 'willow_twig') + count(s, 'beaver_tooth'), 1);
+    assert.throws(() => at(s, { type: 'damTap' }, NOW + 1000), /busy|wait|later/i);
+    at(s, { type: 'damTap' }, damNext(s));
+    assert.equal(count(s, 'willow_twig') + count(s, 'beaver_tooth'), 2);
+});
+
+test('the campfire: River fish and finds cooked into a dish, used like a boost', () => {
+    const s = fisher();
+    assert.equal(cookState(s, 'smoked_fish').ok, false);
+    assert.throws(() => at(s, { type: 'cook', dish: 'smoked_fish' }));
+    const rare = fishOf('river').find((id) => CARDS[id].rarity === 'rare');
+    give(s, rare, 1);
+    give(s, 'hardwood', 1);
+    give(s, fishOf('lake').find((id) => CARDS[id].rarity === 'rare'), 1);          // (a Lake fish does not count)
+    assert.equal(cookState(s, 'smoked_fish').ok, true);
+    at(s, { type: 'cook', dish: 'smoked_fish' });
+    assert.equal(s.items.smoked_fish, 1);
+    assert.equal(count(s, rare), 0);
+    assert.equal(count(s, 'hardwood'), 0);
+    const before = autoMsOf(s, NOW);
+    at(s, { type: 'useItem', item: 'smoked_fish' });
+    assert.ok(autoMsOf(s, NOW + 1000) < before, 'the auto rod is quicker while it lasts');
+    assert.equal(autoMsOf(s, NOW + T.items.smoked_fish.ms + 1000), before);
+});
+
+test('a save from before the River gets its River on load', () => {
+    const s = fisher();
+    delete s.river;
+    delete s.fishing.autoWater;
+    validate(s);
+    assert.deepEqual(s.river.otters, []);
+    assert.equal(s.river.maps, 0);
+    assert.equal(s.fishing.autoWater, 'lake');
+});

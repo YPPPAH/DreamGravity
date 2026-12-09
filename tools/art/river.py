@@ -27,7 +27,8 @@ from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEA
                    crop, darken, dither, edge, ell, fit, hero_sheet, lawn, outline, over, paint, path, poly, rect, rock,
                    shade, shadow, strip, stroke)
 from plaza import SNOW_D, SNOW_L, fir, forest_tile, snowfield
-from lake import depth, reeds, round_tree, spread
+from lake import depth, fishlog, reeds, round_tree, spread
+import river_props as rp
 
 W, H = 640, 800
 VIEW = (124, 200)                       # what a screen shows of it at least: the Plaza's scale
@@ -57,12 +58,17 @@ TO_FORD = ((176, 436), (220, 432), (264, 430))
 WOOD_PATH = ((340, 430), (380, 420), (430, 400), (480, 380), (530, 360), (580, 372))
 WOOD_PATH2 = ((380, 420), (400, 480), (420, 560), (460, 620), (520, 660), (570, 700))
 WOOD_PATH3 = ((430, 400), (440, 330), (452, 250), (472, 170), (500, 110))
-CLEARINGS = ((530, 352, 34, 22), (568, 690, 38, 26), (500, 104, 30, 20), (424, 562, 26, 18))   # open ground in the woods (for what comes later)
+CLEARINGS = ((530, 352, 34, 22), (568, 690, 38, 26), (500, 104, 30, 20), (424, 562, 26, 18))   # open ground in the woods
+CAMPFIRE_AT = (518, 334)                # (the first clearing)
+HUT_AT = (542, 660)                     # (the second)
+DAM_AT = (380, 590)                     # on the bank by the calm pool (the fourth clearing and the third are still free)
+RIVERLOG_AT = (40, 228)                 # by the chest
+BASKET_AT = (142, 266)                  # by the mill, where the otters leave their catches
 RUN_YS = (92, 318, 506, 612, 700, 772)  # where the fish run may be, down the river's middle (js/data/river-spots.js)
 DIGS = 8                                # how many places in the woods a Treasure Map may mark
 FLOW_STEP = 8                           # the current's lanes: a point every this many pixels down
 UNDER = {'map'}                         # a place that lies on the ground: walkers are drawn over it
-FRAMES = {'wheel': (4, 180), 'smoke': (6, 220)}            # the waterwheel turns
+FRAMES = {'wheel': (4, 180), 'smoke': (6, 220), 'campfire': (4, 160), 'fisher': (2, 700), 'beaver': (4, 200)}            # the waterwheel turns
 REED_BEDS = ((262, 560, (9, 12, 8, 11)), (268, 640, (8, 10, 12)), (250, 330, (10, 8, 11)), (344, 260, (9, 11, 8)), (372, 640, (8, 12, 9, 10)),
              (270, 120, (9, 12, 10)), (332, 520, (10, 8, 12)), (346, 740, (8, 11, 9)))
 BANK_ROCKS = ((262, 470, 1), (342, 360, 2), (342, 470, 3), (258, 600, 4))
@@ -121,6 +127,13 @@ PLACES = (
     ('mill', 'Mill', 'mill', MILL_AT, (MILL_DOOR, MILL_BASE + 7), 'up'),
     ('chest', 'Chest', 'chest', CHEST_AT, (CHEST_AT[0] + 14, CHEST_AT[1] + 32), 'up'),
     ('map', 'Way out', 'exitmat', MAT_AT, (MAT_AT[0] + 12, MAT_AT[1] + 8), 'down'),
+    # the River's own (js/ui/screens/river.js): its fish log, the otters' basket, and in the woods' clearings the
+    # old fisher's hut, the campfire and the beaver dam
+    ('riverlog', 'River fish log', 'riverlog', RIVERLOG_AT, (RIVERLOG_AT[0] + 16, RIVERLOG_AT[1] + 42), 'up'),
+    ('basket', 'Otter basket', 'basket', BASKET_AT, (BASKET_AT[0] + 8, BASKET_AT[1] + 22), 'up'),
+    ('hut', "Old fisher's hut", 'hut', HUT_AT, (HUT_AT[0] + 22, HUT_AT[1] + 54), 'up'),
+    ('campfire', 'Campfire', 'campfire', CAMPFIRE_AT, (CAMPFIRE_AT[0] + 12, CAMPFIRE_AT[1] + 32), 'up'),
+    ('dam', 'Beaver dam', 'dam', DAM_AT, (DAM_AT[0] + 32, DAM_AT[1] + 38), 'up'),
 )
 
 
@@ -137,10 +150,16 @@ def stone_spots():
     return [(int(FORD[0] + 10 + i * (FORD[1] - FORD[0] - 20) / (STONES - 1)), FORD_Y + (1 if i % 2 else -1)) for i in range(STONES)]
 
 
+# what stands in the woods, room kept round it (top left, size): no tree's foot below it hides it, none behind it
+WOODS_THINGS = ((CAMPFIRE_AT, (24, 24)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
+
+
 def clearings():
     out = set()
     for cx, cy, rx, ry in CLEARINGS:
         out |= ell(cx, cy, rx, ry)
+    for (x, y), (w, h) in WOODS_THINGS:
+        out |= rect(x - 14, y - 4, x + w + 14, y + h + 34)
     return out
 
 
@@ -708,7 +727,9 @@ def scene(snow, ground, way=frozenset()):
     """One season's places and props. In winter every picture has a name of its own ('<name>-winter')."""
     tag = '-winter' if snow else ''
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
-    draw = {'mill': lambda: mill(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
+    draw = {'mill': lambda: mill(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow),
+            'riverlog': lambda: fishlog(snow), 'basket': lambda: cold(rp.basket(0)), 'hut': lambda: rp.hut(snow),
+            'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row
@@ -743,6 +764,10 @@ def scene(snow, ground, way=frozenset()):
         im = cold(bush(seed))
         prop(f'bush-{seed}', im, (x - im.w // 2, y - im.h + 1), 'bush')
     prop('smoke', smoke(), (MILL_AT[0] + 10 + 39, MILL_Y - 19), frames=FRAMES['smoke'])
+    fi = rp.fisher(snow)
+    prop('fisher', fi, (HUT_AT[0] + 52, HUT_AT[1] + 46 - fi.h), frames=FRAMES['fisher'])
+    bv = rp.beaver()
+    prop('beaver', bv, (DAM_AT[0] + 64, DAM_AT[1] + 30 - bv.h), frames=FRAMES['beaver'])
     for name, im, fx, fy in mill_props(snow):
         prop(name, im, (fx - im.w // 2, fy - im.h + 1))
     sc = scarecrow(snow)
@@ -909,6 +934,30 @@ def compose(ground, front, places, props, hero, shade_):
     return out
 
 
+def extras():
+    """The River's pictures that are not places or props (js/ui/riverlife.js, js/ui/screens/river.js pin or show them):
+    the fisher otters of every skin (walking, swimming, fishing; a face for menus), the basket filling up, the
+    message in a bottle, a fish leaping in the run, the dig spot, a beaver's face."""
+    out = {}
+    for skin in rp.SKINS:
+        out[f'otter-walk-{skin}.png'] = rp.otter_walk(skin)
+        out[f'otter-swim-{skin}.png'] = rp.otter_swim(skin)
+        out[f'otter-fish-{skin}.png'] = rp.otter_fish(skin)
+        out[f'otter-face-{skin}.png'] = rp.otter_face(skin)
+    for n in range(3):
+        out[f'basket-{n}.png'] = rp.basket(n)
+        out[f'basket-{n}-winter.png'] = winter.snowy(rp.basket(n), 2)
+    out['bottle.png'] = rp.bottle()
+    out['leap.png'] = rp.leap()
+    out['dig-x.png'] = rp.dig('x')
+    out['dig-dug.png'] = rp.dig('dug')
+    b = rp.beaver()
+    face = Img(14, 10)
+    face.paste(b, 0, 0)
+    out['beaver-face.png'] = face
+    return out
+
+
 def dig_spots(rows, seen):
     """Where a Treasure Map may mark the woods: DIGS open squares east of the river, spread far apart (the
     first the farthest from the stepping stones, then each the farthest from those chosen), clear of the clearings."""
@@ -962,6 +1011,7 @@ def build(root, sheets):
                 wanted[f'{p["open"]}.png'] = p['open_img']
         seasons[sid] = {'ground': f'ground{tag}', 'front': f'front{tag}', 'tile': f'tile{tag}', 'places': places, 'props': props}
         compose(ground, front, places, props, hero, shade_).save(os.path.join(sheets, f'river-{sid}.png'), 2)
+    wanted.update(extras())
     for name, img in wanted.items():
         img.save(os.path.join(out_dir, name))
     for name in os.listdir(out_dir):                        # a picture nothing uses any more

@@ -76,10 +76,17 @@ export function runAt(now) {
     const R = F().river.run;
     const turn = Math.floor(now / R.moveMs);
     const n = RIVER_SPOTS.runs.length;
-    // never twice in a row at the same spot
-    const pick = (k) => hashSeed('fish-run', k) % n;
-    let i = pick(turn);
-    if (n > 1 && i === pick(turn - 1)) i = (i + 1) % n;
+    // every n turns visit each spot once, in a shuffled order; never twice in a row at the same spot (a new
+    // round that would start where the last ended starts with its second instead)
+    const round = (b) => {
+        const order = [...Array(n).keys()];
+        for (let k = n - 1; k > 0; k--) { const j = hashSeed('fish-run', b, k) % (k + 1); [order[k], order[j]] = [order[j], order[k]]; }
+        return order;
+    };
+    const b = Math.floor(turn / n);
+    const order = round(b);
+    if (n > 2 && order[0] === round(b - 1)[n - 1]) [order[0], order[1]] = [order[1], order[0]];
+    const i = order[turn - b * n];
     return { at: RIVER_SPOTS.runs[i], r: R.r, i, until: (turn + 1) * R.moveMs };
 }
 /** Whether a float at [x, y] lies in the fish run at `now`, for a save (the Leaping Salmon Rod's owner: `runWide` times as wide). */

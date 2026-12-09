@@ -21,6 +21,8 @@ import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
 import { autoFishing } from './autofish.js';
 import { createLakeFishing } from './lakefish.js';
+import { createRiverFishing } from './riverfish.js';
+import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
@@ -309,6 +311,8 @@ function start(save, backend) {
             lakeFish.setHere(id === 'lake');
             lakeLife.setHere(id === 'lake');
             riverLife.setHere(id === 'river');
+            riverFish.setHere(id === 'river');
+            riverThings.setHere(id === 'river');
             gifts.setScene(id);
             forage.setScene(id);
             merchants.setScene(id);
@@ -329,12 +333,13 @@ function start(save, backend) {
     let build = null;
     // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/lakefish.js);
     // the others see the rod in their hands while they fish (`rod` in what the lobby says of the player)
-    ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) });
+    ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) || riverFish.tell(r) });
     const lakeFish = createLakeFishing({ ui, store, world: () => world, onFish: () => lobby.refresh() });
+    const riverFish = createRiverFishing({ ui, store, world: () => world, onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
-        me: () => ({ ...profileOf(store.save), pet: forest?.pet || null, rod: lakeFish.on ? rodOf(store.save).id : null }),
+        me: () => ({ ...profileOf(store.save), pet: forest?.pet || null, rod: lakeFish.on || riverFish.on ? rodOf(store.save).id : null }),
         sheet: () => sheetOf(store.save),          // (what this player's profile shows another who asks)
         at: [world.hero.x, world.hero.y],
         size: WORLD_SIZE,
@@ -381,6 +386,8 @@ function start(save, backend) {
     // the River's water running by, for the eye only
     const riverLife = createRiverLife({ world: () => world });
     riverLife.setHere(sceneId === 'river');
+    // the River's own: the fish run leaping, a bottle drifting by, the otters, the dig spot
+    const riverThings = createRiverThings({ ui, store, world: () => world, lobby });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     /** The treasure fire on this player for 15 seconds, to see it (Settings): on this screen only, nobody else's. */
@@ -506,6 +513,8 @@ function start(save, backend) {
         world.update(placesNow());
         cave.refresh();
         lakeFish.refresh();
+        riverFish.refresh();
+        riverThings.refresh();
         world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
         world.setRing(ringOf(store.save));
         forestNow();
@@ -650,7 +659,7 @@ function start(save, backend) {
     // where the player stands, which way they look, and whether they fish (by hand or by itself): kept for
     // the page loaded again, for an update or by the player's own reload, to go on there
     const keepNow = () => keepForReload({ scene: sceneId, xy: [Math.round(world.hero.x), Math.round(world.hero.y)], dir: world.hero.dir,
-        fishing: lakeFish.on ? { auto: ui.autoFish.on } : null });
+        fishing: lakeFish.on || riverFish.on ? { auto: ui.autoFish.on } : null });
     window.addEventListener('pagehide', () => { if (!stopped) keepNow(); });
     // a newer build on the host: the game loads it by itself, once nothing is open that a reload would break into
     build = watchBuild({
@@ -793,6 +802,7 @@ function start(save, backend) {
             bossNote.stop();
             merchants.stop();
             ui.autoFish.stop();
+            riverThings.stop();
             clearTimeout(lobbyRetry);
             lobby.leave();
             world.stop();
@@ -815,10 +825,16 @@ function start(save, backend) {
         lakeFish.setHere(sceneId === 'lake');
         lakeLife.setHere(sceneId === 'lake');
         riverLife.setHere(sceneId === 'river');
+        riverFish.setHere(sceneId === 'river');
+        riverThings.setHere(sceneId === 'river');
         if (goOn.dir) world.face(goOn.dir);
         if (goOn.fishing && sceneId === 'lake') {
             lakeFish.start(goOn.xy);
             if (goOn.fishing.auto) { ui.autoFish.resume(); lakeFish.refresh(); }
+        }
+        if (goOn.fishing && sceneId === 'river') {
+            riverFish.start();
+            if (goOn.fishing.auto && riverFish.on) { ui.autoFish.resume(); riverFish.refresh(); }
         }
     }
     checkAway();                              // (a game opened out of sight arrives with the mark)

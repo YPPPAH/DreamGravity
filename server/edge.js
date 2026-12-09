@@ -87,6 +87,14 @@ function database(admin) {
         async boardTop(user, n, day) {
             return must(await admin.rpc('fish_board_top', { p_user: user, p_n: n, p_day: day }));
         },
+        async otterSet(user, row) {
+            if (!row) { must(await admin.from('river_otters').delete().eq('user_id', user)); return; }
+            must(await admin.from('river_otters').upsert({ user_id: user, name: row.name, rarity: row.rarity, skin: row.skin, since: new Date(row.since).toISOString(), full_at: new Date(row.fullAt).toISOString() }));
+        },
+        async ottersAt(since) {
+            const rows = must(await admin.from('river_otters').select('user_id, name, rarity, skin, since, full_at').gte('full_at', new Date(since).toISOString()).limit(50));
+            return (rows || []).map((r) => ({ user: r.user_id, name: r.name, rarity: r.rarity, skin: r.skin, since: Date.parse(r.since), fullAt: Date.parse(r.full_at) }));
+        },
         async findAdd(e) {
             must(await admin.from('treasure_finds').insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
         },

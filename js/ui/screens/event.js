@@ -32,6 +32,18 @@ function itemPic(item, save) {
 
 /** What a thing to use does, on its card: its kind, and its effect. */
 export function itemLines(def) {
+    // the River's dishes (T.items, `dish`)
+    if (def.dish) {
+        const t = def.ms ? `, ${duration(def.ms)}` : '';
+        if (def.fishXpPct) return ['Dish', `+${def.fishXpPct}% fishing XP${t}`];
+        if (def.zone) return ['Dish', `Needle green +${def.zone}${t}`];
+        if (def.hpPct) return ['Dish', `+${def.hpPct}% health${t}`];
+        if (def.autoPct) return ['Dish', `Auto rod ${def.autoPct}% faster${t}`];
+        if (def.dmgPct) return ['Dish', `+${def.dmgPct}% damage, heal${t}`];
+        if (def.kgTimes) return ['Dish', `Fish x${def.kgTimes} weight${t}`];
+        if (def.coinPct) return ['Dish', `x${1 + def.coinPct / 100} coins${t}`];
+        if (def.farmWins) return ['Dish', `XP of ${def.farmWins} Farm wins`];
+    }
     if (def.dmgPct) return ['Boost', `+${def.dmgPct}% damage, ${duration(def.ms)}`];
     if (def.coinPct) return ['Boost', `x${1 + def.coinPct / 100} coins, ${duration(def.ms)}`];
     if (def.xpPct) return ['Boost', `x${1 + def.xpPct / 100} XP, ${duration(def.ms)}`];
