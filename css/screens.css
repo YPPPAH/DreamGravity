@@ -527,28 +527,52 @@ button.unit { cursor: default; }
 .event-els { flex-wrap: wrap; justify-content: center; }
 .event-els .ico { height: 20px; vertical-align: -4px; }
 /* ---------------------------------------------------------------- the travelling merchant (js/ui/screens/merchant.js) */
-.placepanel[data-place="merchant"] { border-image: repeating-linear-gradient(90deg, #8f5d36 0 10px, #ffd24a 10px 12px) 6; border-width: 6px; border-style: solid; }
-.merchant-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-.merchant-face { flex: none; width: 117px; height: 78px; display: flex; align-items: end; justify-content: center; }
-.merchant-face .pix { width: 117px; height: 78px; image-rendering: pixelated; }
-.merchant-says { display: grid; gap: 4px; }
-.merchant-says b { font: 20px/1 var(--pixel); color: var(--gold); text-transform: uppercase; }
-.merchant-says span { font: 700 15px/1.3 var(--read); }
-.merchant-big { display: flex; align-items: center; justify-content: center; width: 96px; height: 120px; background: #1c1f36; box-shadow: 0 0 0 3px #0d0f1f inset; }
+/* the window is the merchant's stall: the cart's awning (--awn, --stripe: set by the screen for each
+   merchant) along the top, the merchant talking over a wooden counter, and its trades as paper price
+   tags on a dark shelf */
+.placepanel[data-place="merchant"] { background: #3a2412; }
+.placepanel[data-place="merchant"] .placebody { padding-top: 0; }
+.merchant { --paper: #f3e2c8; --ink2: #3a2412; --pad: 12px; }   /* --pad: the window's padding (css/world.css .placebody), which the awning and counter reach across */
+.merchant-awning { position: relative; height: 30px; margin: 0 calc(-1 * var(--pad)) 14px; background: repeating-linear-gradient(90deg, var(--awn) 0 36px, var(--stripe) 36px 72px); }
+.merchant-awning::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px;
+    background: radial-gradient(circle at 18px 0, var(--awn) 15px, transparent 16px) 0 0 / 72px 12px, radial-gradient(circle at 54px 0, var(--stripe) 15px, transparent 16px) 0 0 / 72px 12px;
+}
+.merchant-top { display: flex; align-items: flex-end; gap: 14px; padding: 10px 6px 0; }
+.merchant-face { flex: none; width: 156px; height: 104px; margin-bottom: -4px; }
+.merchant-face .pix { width: 156px; height: 104px; image-rendering: pixelated; }
+.merchant-says { position: relative; align-self: center; display: grid; gap: 4px; max-width: 36ch; padding: 9px 13px; background: var(--paper); color: var(--ink2); box-shadow: 0 0 0 3px #0d0f1f; }
+.merchant-says::before { content: ''; position: absolute; left: -12px; bottom: 14px; border: 9px solid transparent; border-right-color: #0d0f1f; border-left: 0; }
+.merchant-says b { font: 700 18px/1 var(--pixel); color: var(--awn); text-transform: uppercase; filter: brightness(.85); }
+.merchant--peddler .merchant-says b { color: #a8281e; }
+.merchant-says span { font: 500 15px/1.3 var(--read); }
+.merchant-sign { margin-left: auto; align-self: flex-start; padding: 6px 10px; background: #8a5a2e; color: var(--gold); font: 700 13px/1 var(--pixel); text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 3px #0d0f1f; }
+.merchant-counter { height: 14px; margin: 0 calc(-1 * var(--pad)); background: repeating-linear-gradient(90deg, #a8703e 0 60px, #8a5a2e 60px 62px); box-shadow: 0 -3px 0 #0d0f1f, 0 3px 0 #0d0f1f; }
+.merchant .offers.merchant-shelf { padding-top: 22px; gap: 18px 14px; }
+.merchant-tag { position: relative; padding-top: 22px; background: var(--paper); color: var(--ink2); border: 3px solid #0d0f1f; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); }
+.merchant-tag::before { content: ''; position: absolute; top: 7px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #3a2412; box-shadow: 0 0 0 2px #0d0f1f; }
+.merchant-tag .offer-name { color: var(--ink2); text-shadow: none; }
+.merchant-big { display: flex; align-items: center; justify-content: center; width: 96px; height: 120px; background: #e0cba6; box-shadow: 0 0 0 3px #b89c70 inset; }
 .merchant-big .ico { height: 56px; width: auto; }
-.merchant-mystery { font: 64px/1 var(--pixel); color: #e6e8f2; text-shadow: 0 4px 0 #000; }
+.merchant-mystery { font: 64px/1 var(--pixel); color: #e6e8f2; text-shadow: 0 4px 0 #000; background: #2a1a10; box-shadow: 0 0 0 3px #0d0f1f inset; }
 .merchant-mystery--uncommon { color: #7dd06a; }
 .merchant-mystery--rare { color: #6fb0ff; }
 .merchant-mystery--epic { color: #e0a8ff; }
 .merchant-mystery--pack { position: relative; color: #ffd24a; }
 .merchant-mystery--pack .ico { height: 72px; opacity: .55; }
 .merchant-mystery--pack b { position: absolute; font: inherit; }
-.merchant-gives { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; }
+.merchant-gives { list-style: none; margin: 0; padding: 6px 0 0; display: grid; gap: 4px; width: 100%; border-top: 2px dashed #b89c70; }
 .merchant-gives li { display: flex; align-items: center; gap: 6px; font: 700 13px/1.2 var(--read); }
 .merchant-gives li .ico { height: 18px; width: auto; flex: none; }
 .merchant-gives li small { margin-left: auto; font-weight: 400; opacity: .7; }
-.merchant-gives li.is-short { color: #ff9a8a; }
-@media (max-width: 520px) { .merchant-face, .merchant-face .pix { width: 78px; height: 52px; } }
+.merchant-gives li.is-short { color: #c0392b; }
+@media (max-width: 520px) {
+    .merchant { --pad: 8px; }
+    .merchant-top { flex-wrap: wrap; align-items: center; }
+    .merchant-face, .merchant-face .pix { width: 117px; height: 78px; }
+    .merchant-says { flex: 1 1 160px; }
+    .merchant-sign { margin: 0 0 8px; }
+}
 /* the things to use, in the chest's Items */
 .usables { margin: 10px 0; }
 .usable { display: grid; justify-items: center; gap: 6px; }

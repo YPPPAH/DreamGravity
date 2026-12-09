@@ -18,6 +18,15 @@ const ABOUT = {
     curio: 'Rare things, for coins and rare things.',
 };
 
+// The window is the merchant's stall: its cart's awning across the top (the colours of tools/art/merchants.py
+// KINDS: awning, stripe), the merchant talking, and the trades as price tags on a shelf.
+const AWNING = {
+    peddler: ['#c8382a', '#f6ecd8'],
+    fishmonger: ['#2f6fc8', '#e6ecf8'],
+    collector: ['#4a7a3a', '#e8d4b0'],
+    curio: ['#3d2a6b', '#b08ae0'],
+};
+
 const fishTier = (t) => RARITY[t]?.name || t;
 
 /** What an offer gives, by name. */
@@ -92,7 +101,7 @@ export function merchantScreen(ui) {
         const btn = left <= 0 ? button('Sold out', () => {}, { cls: 'offer-buy', disabled: true })
             : button([h('span', null, swap ? 'Trade' : 'Buy'), h('small', { class: 'event-left' }, `${left} left`)], () => trade(offer),
                 { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? 'You do not have enough' : `${swap ? 'Trade for' : 'Buy'}: ${gotName(offer.get)}` });
-        return h('div', { class: `offer event-offer merchant-offer ${left <= 0 ? 'is-gone' : ''}`.trim(), data: { offer: offer.id } },
+        return h('div', { class: `offer event-offer merchant-offer merchant-tag ${left <= 0 ? 'is-gone' : ''}`.trim(), data: { offer: offer.id } },
             left <= 0 ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : null,
             h('div', { class: 'event-pic' }, gotPic(offer.get)),
             h('h3', { class: 'head head--small offer-name' }, gotName(offer.get)),
@@ -100,12 +109,15 @@ export function merchantScreen(ui) {
             btn);
     };
 
+    const [awn, stripe] = AWNING[v.kind] || AWNING.peddler;
     return {
-        el: h('section', { class: 'screen event merchant' },
+        el: h('section', { class: `screen event merchant merchant--${v.kind}`, style: { '--awn': awn, '--stripe': stripe } },
+            h('div', { class: 'merchant-awning', 'aria-hidden': 'true' }),
             h('div', { class: 'merchant-top' },
                 h('span', { class: 'merchant-face' }, h('img', { class: 'pix', src: `assets/merchant/${v.kind}.png`, alt: '' })),
-                h('span', { class: 'merchant-says' }, h('b', null, v.name), h('span', null, ABOUT[v.kind] || ''),
-                    h('small', { class: 'event-ends' }, `Leaves in ${duration(Math.max(60000, v.end - now()))}`))),
-            h('div', { class: 'offers' }, offersOf(v, s.seed).map(tile))),
+                h('span', { class: 'merchant-says' }, h('b', null, v.name), h('span', null, ABOUT[v.kind] || '')),
+                h('span', { class: 'merchant-sign event-ends' }, `Leaves in ${duration(Math.max(60000, v.end - now()))}`)),
+            h('div', { class: 'merchant-counter', 'aria-hidden': 'true' }),
+            h('div', { class: 'offers merchant-shelf' }, offersOf(v, s.seed).map(tile))),
     };
 }
