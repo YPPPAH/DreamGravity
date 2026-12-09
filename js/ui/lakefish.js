@@ -63,7 +63,8 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
     } });
     const baitBtn = h('button', { type: 'button', class: 'lf-btn lf-bait', onClick: () => nextBait() });
     const stopBtn = h('button', { type: 'button', class: 'lf-btn lf-stop', title: 'Put the rod back', onClick: () => stop() }, 'Stop');
-    const level = h('b', { class: 'lf-lv' });
+    const levelN = h('span', { class: 'wallet-n' });
+    const level = h('b', { class: 'lf-lv', title: 'Fishing mastery' }, icon('fxp', 'Mastery'), levelN);       // (written like the money)
     const fillEl = h('i');
     const hud = h('div', { class: 'lf-hud', role: 'group', 'aria-label': 'Fishing' },
         h('div', { class: 'lf-row' }, castBtn, autoBtn, baitBtn, stopBtn),
@@ -76,7 +77,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         if (!on) return;
         const s = store.save;
         const m = masteryInfo(s.fishing.xp);
-        level.textContent = `Mastery ${m.level}`;
+        levelN.textContent = String(m.level);
         fillEl.style.width = `${m.max ? 100 : Math.round(m.into * 100 / m.need)}%`;
         const a = ui.autoFish;
         autoBtn.classList.toggle('is-on', a.on);

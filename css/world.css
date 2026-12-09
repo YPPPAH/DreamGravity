@@ -416,10 +416,12 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .lf-cast.is-tap { background: #e0a020; color: #1d1a2a; animation: lf-pulse .5s ease-in-out infinite; }
 .lf-auto.is-on { background: #6a4a10; color: #ffd24a; box-shadow: inset 0 0 0 2px #ffd24a, 0 0 0 2px #0d0f1f; }
 .lf-bait { font: 700 13px/1 var(--read); }
+.boss-away { pointer-events: auto; transform: translate(-50%, 0); }
 .lf-stop { background: #8a2f2a; }
 @keyframes lf-pulse { 50% { transform: scale(1.07); } }
-.lf-mastery { display: flex; align-items: center; gap: 6px; font: 700 11px/1 var(--pixel); color: #ffd24a; }
-.lf-lv { white-space: nowrap; }
+.lf-mastery { display: flex; align-items: center; gap: 8px; }
+.lf-lv { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font: 400 16px/1 var(--pixel); color: var(--text); }
+.lf-lv .ico { height: 21px; }
 .lf-bar { flex: 1; height: 7px; background: #0d0f1f; box-shadow: 0 0 0 1px #2d3560; }
 .lf-bar i { display: block; height: 100%; background: #ffd24a; transition: width .4s; }
 /* the float on the water */
@@ -605,7 +607,13 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 /* the order, and on its right what has happened (under it when there is no room) */
 .battle-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .battle-now > .turn-strip { flex: none; }
-.battle-feed { flex: 1 1 280px; min-width: 0; display: grid; gap: 4px; min-height: 72px; align-content: end; }
+.battle-feed {
+    /* one height, whatever happens: the newest turn at the bottom, the oldest fading out at the top when there are more */
+    flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
+    height: 112px; overflow: hidden;
+}
+.battle-feed > .feed-row { flex: none; min-width: 0; }
+.battle-feed.is-full { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px); mask-image: linear-gradient(to bottom, transparent, #000 28px); }
 .feed-tag { padding: 0 4px; background: #c9b8ff; color: #1d1a2a; font: 700 10px/1.4 var(--read); text-transform: uppercase; letter-spacing: .5px; }
 .feed-hit > b + b { margin-left: 4px; }
 /* a turn: one band, its side's colour on the left; a turn too long for one line goes on under its first, inside the same band */
@@ -617,7 +625,8 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .feed-row:has(> .feed-face.is-foe:first-child) { border-left-color: #c0503c; }
 .feed-row.is-new { background: rgba(255, 255, 255, .09); }
 .feed-faces { display: inline-flex; gap: 3px; }
-.feed-part { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.feed-part { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; max-width: 100%; }
+.feed-part > * { white-space: nowrap; }
 .feed-part:empty { display: none; }
 .feed-faces:empty { display: none; }
 .feed-row.is-new { color: #fff; opacity: 1; }

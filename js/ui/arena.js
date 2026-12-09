@@ -124,7 +124,11 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
     const say = (...parts) => {
         ensureRow();
         part.el?.append(...parts.filter(Boolean));
+        fits();
     };
+    /** The feed keeps one height: when the turns in it are more than it holds, the oldest fade out at its top. */
+    // (rows sit at its bottom, so what does not fit is over its top edge: not counted in its scrollHeight)
+    const fits = () => feed.classList.toggle('is-full', !!feed.firstElementChild && feed.firstElementChild.getBoundingClientRect().top < feed.getBoundingClientRect().top - 1);
     /**
      * A result on `u`: its face and the number. To keep a turn short: more results on the same one join
      * behind its face; the same result on several (a hit on all for -16 each) shows their faces once with
@@ -142,6 +146,7 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
         const faces = h('span', { class: 'feed-faces' }, u.id === part.subject ? null : face(u));
         const el = h('span', { class: 'feed-hit' }, faces, h('b', { class: cls }, text));
         part.last = { ids: [u.id], el, faces, texts: [text] };
+        queueMicrotask(fits);            // (once the caller has put it in)
         return el;
     }
     /** A new part of the row: a move (or a passive) of `id`. */

@@ -465,6 +465,27 @@ async function walk(name) {
                     check(row[0] === 'feed-face' && row[1] === 'feed-move' && row.includes('feed-hit'), `a turn in the feed should read: who, the move, then its results (${row})`);
                     // the move's name leaves the head once the move has played
                     await page.waitForSelector('.arena-call:not([hidden])', { state: 'detached', timeout: 8000 }).then(() => {}, () => page.waitForFunction(() => !document.querySelector('.arena-call:not([hidden])'), null, { timeout: 8000 })).catch(() => check(false, 'the bubble over a creature should go after its move'));
+                    // a long log keeps the feed one size: a copy of a row, many times longer, in a test feed beside it
+                    const fit = await page.evaluate(() => {
+                        const feed = document.querySelector('.battle-feed');
+                        const h0 = feed.getBoundingClientRect().height;
+                        const test = feed.cloneNode(true);
+                        test.classList.add('is-test');
+                        const r = test.querySelector('.feed-row:has(.feed-hit)');
+                        const hit = r.querySelector('.feed-hit');
+                        for (let i = 0; i < 14; i++) r.lastElementChild.append(hit.cloneNode(true));
+                        for (let i = 0; i < 3; i++) test.append(r.cloneNode(true));
+                        feed.after(test);
+                        feed.hidden = true;
+                        const b = test.getBoundingClientRect();
+                        const rows = [...test.querySelectorAll('.feed-row')].map((x) => x.getBoundingClientRect());
+                        const panel = document.querySelector('.battle-panel');
+                        const out = { h: Math.round(b.height), h0: Math.round(h0), wide: rows.some((x) => x.right > b.right + 1), scrolls: panel.scrollWidth > panel.clientWidth + 1 };
+                        test.remove();
+                        feed.hidden = false;
+                        return out;
+                    });
+                    check(fit.h === fit.h0 && !fit.wide && !fit.scrolls, `a long log should keep the feed its size and inside the panel (${JSON.stringify(fit)})`);
                     shotMid = true;
                 }
             }
@@ -2149,6 +2170,8 @@ async function lobbyWalk() {
         await ana.page.locator(`.wild[data-wild="${bossKey}"]`).click();
         check(await ana.page.waitForFunction((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent?.startsWith('1/3'), bossKey, { timeout: 15000 }).then(() => true, () => false), `a tap should join the fight against it (${await plate()})`);
         await shoot(ana.page, 'lobby-08-boss-joined');
+        // joined, alone, the player is held at the stones already, with a way out under the ring
+        check(await ana.page.evaluate(() => !window.__dg.world.inRing(0, 0) && !document.querySelector('.fight-ring').hidden && !!document.querySelector('.boss-away')), 'a player who joined the boss fight should be kept in its ring, with Walk away under it');
         // a friend joins too (put in the stand-in server's book of who joined, strong enough to win)
         const joined = await ana.page.evaluate(async () => {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
@@ -2165,6 +2188,11 @@ async function lobbyWalk() {
         await shoot(ana.page, 'lobby-09-boss-party');
         // counting down, the player who joined is held at the stones by the fight's ring (drawn) until it starts
         check(await ana.page.evaluate(() => !window.__dg.world.inRing(0, 0) && !document.querySelector('.fight-ring').hidden), 'a joined player should be kept in the ring while the boss fight counts down');
+        // Walk away lets them go, and they are not held again for this fight
+        await ana.page.locator('.boss-away').click();
+        await ana.page.evaluate(() => window.__dg.forest.onBoss());
+        await ana.page.waitForTimeout(800);
+        check(await ana.page.evaluate(() => window.__dg.world.inRing(0, 0) && document.querySelector('.fight-ring').hidden && !document.querySelector('.boss-away')), 'Walk away should take the ring away, and it should not come back before the fight');
         // a minute later it starts: played on the stones, without a menu, and what it gave floats up
         const packs0 = await ana.page.evaluate(() => Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0));
         await ana.page.evaluate(() => { window.__dg.shiftClock(61000); window.__dg.forest.onBoss(); });

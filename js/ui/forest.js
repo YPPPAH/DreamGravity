@@ -147,20 +147,28 @@ export function createForest({ ui, world, lobby }) {
         if (a?.members.some((m) => m.me) && !a.startsAt) startTimer = setTimeout(look, PARTY_MS);
     }
 
-    // A member near the stones whose fight is counting down to its start keeps inside its ring until then (and
-    // through the fight, which puts up its own). Not one alone without a start time: they could wait long.
-    let waiting = false;
+    // A member near the stones whose fight has not started keeps inside its ring until it does (alone too: the
+    // fight's own ring takes over when it starts). Walk away, under the ring, lets them go: their creature
+    // is still in the fight, and they are not held again for it.
+    let waiting = null;                  // the attempt held for ('<boss>.<attempt>'), its ring's Walk away button
+    const walked = new Set();
     function holdForStart(a) {
         const w = world();
         const [x, y] = FOREST.den;
-        const due = here && !bossBusy && a && !a.started && a.startsAt && a.startsAt - now() <= 3 * 60 * 1000 && a.members.some((m) => m.me);
+        const key = a && boss ? `${boss.id}.${a.attempt}` : null;
+        const due = here && !bossBusy && a && !a.started && a.members.some((m) => m.me) && !walked.has(key);
         if (due && !waiting && Math.hypot(w.hero.x - x, w.hero.y - y) < 120) {
-            waiting = true;
-            w.fence(ringRound([x, y], [w.hero.x, w.hero.y], [x + PARTY_AT[1][0], y + PARTY_AT[1][1]]));
-        } else if (!due && waiting) {
-            waiting = false;
-            if (!bossBusy) w.fence(null);
-        }
+            const ring = ringRound([x, y], [w.hero.x, w.hero.y], [x + PARTY_AT[1][0], y + PARTY_AT[1][1]]);
+            w.fence(ring);
+            const btn = h('button', { type: 'button', class: 'lf-btn boss-away', onClick: () => { walked.add(key); unhold(); } }, 'Walk away');
+            waiting = { key, off: w.pin([ring.at[0], ring.at[1] + ring.r[1] + 9], btn) };
+        } else if (!due && waiting) unhold();
+    }
+    function unhold() {
+        if (!waiting) return;
+        waiting.off();
+        waiting = null;
+        if (!bossBusy) world().fence(null);
     }
 
     /** Plays a fight against the boss on the old stones, for everybody here. */
@@ -174,8 +182,8 @@ export function createForest({ ui, world, lobby }) {
             { id: 3, side: 1, cardId: boss.cardId, maxHp: fight.sides[1][0].maxHp, x: x + 6, y, turned: true, big: true, frozen: FROZEN },
         ];
         bossBusy = true;
-        const held = waiting;                    // (the fight's own ring takes over from the one of the wait)
-        waiting = false;
+        const held = !!waiting;                  // (the fight's own ring takes over from the one of the wait)
+        if (waiting) { waiting.off(); waiting = null; }
         draw();
         const w = world();                       // (the world this fight is played in, even if the player leaves it)
         if (mine) w.holdBuddy(true);
@@ -346,7 +354,7 @@ export function createForest({ ui, world, lobby }) {
         /** The player came into the Forest (or left it, with false). */
         setHere(on) {
             here = !!on;
-            if (!here) waiting = false;          // (the ring went with the world left)
+            if (!here && waiting) { waiting.off(); waiting = null; }        // (the ring went with the world left)
             clearTimeout(lookTimer);
             clearTimeout(dueTimer);
             clearTimeout(startTimer);
