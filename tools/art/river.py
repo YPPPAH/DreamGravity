@@ -62,11 +62,12 @@ CLEARINGS = ((530, 352, 34, 22), (568, 690, 38, 26), (500, 104, 30, 20), (424, 5
 CAMPFIRE_AT = (518, 334)                # (the first clearing)
 HUT_AT = (542, 660)                     # (the second)
 DAM_AT = (380, 590)                     # on the bank by the calm pool (the fourth clearing and the third are still free)
-RIVERLOG_AT = (212, 304)                # south of the mill, by the path down from its door
+RIVERLOG_AT = (204, 386)                # by the road to the stepping stones, on its north side
+WORKSHOP_AT = (144, 216)                # the rod workshop, right of the chest
 OTTERS_AT = (90, 288)                   # the otters' house, south-west of the mill
 BASKET_AT = (136, 312)                  # by the otters' house, where they leave their catches
 # room kept clear of the shore's trees and bushes round what stands by the mill
-SHORE_THINGS = ((RIVERLOG_AT, (32, 36)), (OTTERS_AT, (44, 38)), (BASKET_AT, (16, 14)))
+SHORE_THINGS = ((RIVERLOG_AT, (32, 36)), (WORKSHOP_AT, (40, 34)), (OTTERS_AT, (44, 38)), (BASKET_AT, (16, 14)))
 RUN_YS = (92, 318, 506, 612, 700, 772)  # where the fish run may be, down the river's middle (js/data/river-spots.js)
 DIGS = 8                                # how many places in the woods a Treasure Map may mark
 FLOW_STEP = 8                           # the current's lanes: a point every this many pixels down
@@ -133,6 +134,7 @@ PLACES = (
     # the River's own (js/ui/screens/river.js): its fish log, the otters' basket, and in the woods' clearings the
     # old fisher's hut, the campfire and the beaver dam
     ('riverlog', 'River fish log', 'riverlog', RIVERLOG_AT, (RIVERLOG_AT[0] + 16, RIVERLOG_AT[1] + 42), 'up'),
+    ('workshop', 'Rod workshop', 'workshop', WORKSHOP_AT, (WORKSHOP_AT[0] + 20, WORKSHOP_AT[1] + 40), 'up'),
     ('otters', 'Otter house', 'otterhouse', OTTERS_AT, (OTTERS_AT[0] + 15, OTTERS_AT[1] + 44), 'up'),
     ('basket', 'Otter basket', 'basket', BASKET_AT, (BASKET_AT[0] + 8, BASKET_AT[1] + 20), 'up'),
     ('hut', "Old fisher's hut", 'hut', HUT_AT, (HUT_AT[0] + 22, HUT_AT[1] + 54), 'up'),
@@ -649,8 +651,8 @@ def mill_props(snow):
     """What stands round the mill: (name, picture, foot middle x, foot y)."""
     mx, base = MILL_AT[0], MILL_BASE
     return [('fishcrate', fish_crate(snow), mx + 20, base + 9), ('fishcrate', fish_crate(snow), mx + 33, base + 7),
-            ('sacks', sacks(snow), mx + 4, base + 2), ('rodrack', rod_rack(snow), mx - 4, base - 12),
-            ('netrack', net_rack(snow), mx - 20, base - 28), ('pot-0', flower_pot(0, snow), mx + 43, base + 4),
+            ('sacks', sacks(snow), mx + 4, base + 2),
+            ('pot-0', flower_pot(0, snow), mx + 43, base + 4),
             ('pot-1', flower_pot(1, snow), mx + 61, base + 4), ('bench', bench(snow), mx - 12, base + 14)]
 
 
@@ -734,7 +736,7 @@ def scene(snow, ground, way=frozenset()):
     tag = '-winter' if snow else ''
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
     draw = {'mill': lambda: mill(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow),
-            'riverlog': lambda: fishlog(snow), 'basket': lambda: cold(rp.basket(0)), 'otterhouse': lambda: rp.otter_house(snow), 'hut': lambda: rp.hut(snow),
+            'riverlog': lambda: fishlog(snow), 'basket': lambda: cold(rp.basket(0)), 'otterhouse': lambda: rp.otter_house(snow), 'workshop': lambda: rp.workshop(snow), 'hut': lambda: rp.hut(snow),
             'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow)}
     places = {}
     for row in PLACES:

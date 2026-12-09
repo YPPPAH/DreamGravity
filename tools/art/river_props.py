@@ -893,6 +893,83 @@ def otter_house(snow=False):
     return winter.snowy(out, 2) if snow else out
 
 
+def workshop(snow=False):
+    """40 x 34: the rod workshop by the mill's yard: an open shed on two posts under a plank roof, a workbench
+    with a vise holding a rod blank being made, a silver reel and a coil of line on it, tools hung on the back
+    wall, a lantern, and a finished rod leaning by the post."""
+    W_, H_ = 40, 34
+    im = Img(W_, H_)
+    top, bench, base = 9, 22, 31
+    # the back wall: planks
+    back = rect(4, top, 35, base - 1)
+    for x, y in back:
+        c = '#5a3a20' if (x - 4) % 5 else '#40281a'                       # (in the shed's shade)
+        if (x - 4) % 5 == 1:
+            c = '#6e4a2a'
+        im.put(x, y, c)
+    # tools hung on it: a saw, a hammer, a coil of line
+    paint(im, rect(8, top + 3, 15, top + 5), STEEL)
+    paint(im, rect(8, top + 5, 15, top + 5), STEEL_D)
+    paint(im, rect(16, top + 3, 17, top + 5), WOOD_D)
+    paint(im, rect(21, top + 2, 21, top + 8), WOOD_L)
+    paint(im, rect(19, top + 2, 23, top + 3), STEEL_D)
+    paint(im, ell(29, top + 5, 2.6) - ell(29, top + 5, 1.2), '#e8f0f4')
+    # the roof: planks sloping down to the front, on two posts
+    roof = poly([(1, top + 1), (38, top + 1), (36, 3), (3, 3)])
+    shade(im, roof, '#8a6a44', '#a8845a', '#5e4428')
+    for x in range(4, 37, 4):
+        paint(im, rect(x, 4, x, top), '#5e4428')
+    paint(im, rect(1, top + 1, 38, top + 1), '#4a3420')
+    # a sign hung from the roof's edge: a reel on a board
+    paint(im, rect(14, top + 2, 14, top + 3) | rect(25, top + 2, 25, top + 3), STEEL_D)
+    paint(im, rect(12, top + 4, 27, top + 9), '#e8d2a0')
+    paint(im, rect(12, top + 4, 27, top + 4), '#fff0c8')
+    paint(im, rect(12, top + 9, 27, top + 9), '#b89a68')
+    for x in range(14, 26):
+        im.put(x, top + 7 - (x > 21), '#3a2a1e')
+    paint(im, ell(21, top + 6.5, 1.6), STEEL)
+    im.put(21, top + 6, STEEL_L)
+    if snow:
+        paint(im, {(x, y) for x, y in roof if y <= 5 + (x * 3 % 4 == 0)}, winter.SNOW_L)
+        paint(im, {(x, 3) for x in range(3, 37)}, winter.SNOW)
+    for x in (3, 35):
+        paint(im, rect(x, top + 2, x + 1, base), WOOD)
+        paint(im, rect(x, top + 2, x, base), WOOD_L)
+    # the lantern hanging under the roof
+    paint(im, rect(31, top + 2, 31, top + 3), STEEL_D)
+    paint(im, rect(30, top + 4, 32, top + 6), '#ffd84a')
+    im.put(30, top + 4, '#fff6c8')
+    # the workbench: a thick top on legs
+    paint(im, rect(6, bench, 33, bench + 1), '#a87a4a')
+    paint(im, rect(6, bench, 33, bench), '#c8986a')
+    paint(im, rect(6, bench + 2, 33, bench + 2), WOOD_D)
+    for x in (8, 30):
+        paint(im, rect(x, bench + 3, x + 1, base), WOOD_D)
+    paint(im, rect(10, bench + 3, 29, base - 1), '#2e1e12')            # dark under the bench
+    paint(im, rect(9, base - 3, 30, base - 3), WOOD_D)
+    paint(im, rect(13, base - 6, 18, base - 4), '#8a6a44')                 # a crate of blanks under it
+    paint(im, rect(13, base - 6, 18, base - 6), '#a8845a')
+    # the vise and the rod blank in it, running along the bench
+    paint(im, rect(10, bench - 4, 13, bench - 1), STEEL)
+    paint(im, rect(10, bench - 4, 13, bench - 4), STEEL_L)
+    paint(im, rect(14, bench - 3, 15, bench - 2), STEEL_D)
+    for x in range(8, 30):
+        im.put(x, bench - 3 - (x > 22), '#3a2a1e' if x % 6 else '#c8a040')
+    # the silver reel and a spool on the bench
+    paint(im, ell(25, bench - 2, 2.2), STEEL_L)
+    im.put(25, bench - 2, STEEL_D)
+    paint(im, rect(19, bench - 2, 21, bench - 1), '#f0f0f0')
+    paint(im, rect(19, bench - 2, 19, bench - 1), WOOD_D)
+    # a finished rod leaning on the post, its float hanging
+    for k in range(20):
+        im.put(37 + k // 10, base - k, '#3a2a1e' if k % 5 else '#c8a040')
+    im.put(39, base - 19, '#ff9ab0')
+    paint(im, rect(1, base, 38, base + 1), STONE)                         # a flagstone floor's front edge
+    paint(im, rect(1, base, 38, base), STONE_L)
+    out = outline(im)
+    return winter.snowy(out, 2) if snow else out
+
+
 def preview():
     hero = crop(hero_sheet('teal'), 0, 44, 15, 65)                       # facing the side, standing
     rows = []

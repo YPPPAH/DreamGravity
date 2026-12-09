@@ -269,6 +269,7 @@ function start(save, backend) {
             else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
             else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
+            else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
             else ui.go(id);
             guide?.visited(id);
         },

@@ -1,5 +1,5 @@
 // The River's menus (fishing itself is on the bank: js/ui/riverfish.js). The mill is the River's fishing
-// shop (js/ui/screens/fishing.js) with a tab of its own: the workshop, where the fish run's four rod parts
+// shop (js/ui/screens/fishing.js); the rod workshop beside the chest, where the fish run's four rod parts
 // become the Leaping Salmon Rod. The otters' house (and its basket beside it): the fisher otters held, the one
 // at work, its rod and its basket. Then the old fisher's hut (the day's three fish) and the campfire (dishes).
 // (The beaver dam has no menu: a tap there helps the beavers: js/ui/riverthings.js.)
@@ -61,7 +61,8 @@ function otters(ui) {
     const nextRods = ROD_IDS.filter((id) => !T.fishing.rods[id].built && (!r.otterRod || ROD_IDS.indexOf(id) > ROD_IDS.indexOf(r.otterRod)));
     const work = (no) => { const x = ui.act({ type: 'otterWork', no }); if (x) ui.toast('Off it goes, fishing up and down the river.'); };
     return h('div', { class: 'river-otters' },
-        !r.otters.length ? h('p', { class: 'plain' }, 'No otters yet: 1 cast in 500 into the fish run hooks one. Give it a rod and it fishes for you, even while you are away.') : null,
+        !r.otters.length ? h('div', { class: 'otter-none' }, pix('assets/river/otter-face-brown.png', '', 'otter-face otter-face--none'),
+            h('b', null, 'You have no otters yet.'), h('p', { class: 'plain' }, 'Try fishing on a fishing spot.')) : null,
         // the one at work: its basket
         o ? h('div', { class: 'otter-basket' },
             pix(`assets/river/basket-${b.full ? 2 : b.n ? 1 : 0}.png`, 'The basket', 'otter-basket-img'),
@@ -82,11 +83,13 @@ function otters(ui) {
                     { cls: 'btn--go', disabled: level < rod.mastery || s.coins < rod.price || b.n > 0, title: level < rod.mastery ? `Fishing mastery ${rod.mastery}` : '' });
             }))) : null,
         r.otters.length ? h('div', { class: 'otter-grid' }, r.otters.map((x) => otterCard(x, { rod: r.otterRod, working: o?.no === x.no, onWork: () => work(x.no) }))) : null,
-        h('p', { class: 'plain small' }, `${R().otters.slots} otter at work at a time. It fishes until its basket is full: no treasures, no mastery XP.`));
+        r.otters.length ? h('p', { class: 'plain small' }, `${R().otters.slots} otter at work at a time. It fishes until its basket is full: no treasures, no mastery XP.`) : null);
 }
 
-/** The mill's own tab (js/ui/screens/fishing.js puts it by the shop's). */
-export const MILL_TABS = { workshop };
+/** The rod workshop, right of the chest. */
+export function workshopScreen(ui) {
+    return { el: h('section', { class: 'screen fishshop' }, workshop(ui)) };
+}
 
 /** The otters' house, and the basket by it: the otters, their rod, the basket. */
 export function otterHouseScreen(ui) {
@@ -111,12 +114,14 @@ export function hutScreen(ui) {
             h('div', { class: 'grid shop-grid' }, want.map((w) => h('div', { class: `shop-cell ${have(w.id) >= w.n || done ? '' : 'is-shut'}`.trim() },
                 thing(w.id, `${num(Math.min(have(w.id), w.n))}/${w.n}`, !!s.index[w.id])))),
             h('h3', { class: 'head river-for' }, 'For them'),
+            // what it gives: the finds as cards, the pack, then coins, mastery and player XP as big icons
             h('div', { class: 'river-reward' },
-                h('span', { class: 'river-gift' }, icon('coin', 'Coins'), h('b', null, num(reward.coins))),
-                ...Object.entries(reward.packs).map(([p, n]) => h('span', { class: 'river-gift', title: packName(p) }, packImg(p, 'river-gift-pack'), h('b', null, n > 1 ? `x${n}` : packName(p)))),
-                ...reward.finds.map((id) => h('span', { class: 'river-gift', title: CARDS[id].name }, pix(`assets/art/${id}.png`, CARDS[id].name, 'river-gift-art'), h('b', null, CARDS[id].name))),
-                h('span', { class: 'river-gift', title: 'Fishing mastery XP' }, icon('fxp', 'Mastery'), h('b', null, `+${num(reward.xp)}`)),
-                h('span', { class: 'river-gift', title: 'Player XP' }, h('b', { class: 'river-xp' }, 'XP'), h('b', null, `+${num(reward.player)}`))),
+                ...reward.finds.map((id) => h('div', { class: 'river-gift river-gift--card' }, thing(id, '', true))),
+                ...Object.entries(reward.packs).map(([p, n]) => h('div', { class: 'river-gift', title: packName(p) }, packImg(p, 'river-gift-pack'), h('b', null, n > 1 ? `${packName(p)} x${n}` : packName(p)))),
+                h('div', { class: 'river-gift-icons' },
+                    h('span', { class: 'river-gift', title: 'Coins' }, icon('coin', 'Coins'), h('b', null, num(reward.coins))),
+                    h('span', { class: 'river-gift', title: 'Fishing mastery XP' }, icon('fxp', 'Mastery XP'), h('b', null, `+${num(reward.xp)}`)),
+                    h('span', { class: 'river-gift', title: 'Player XP' }, icon('pxp', 'Player XP'), h('b', null, `+${num(reward.player)}`)))),
             done ? h('p', { class: 'plain' }, 'New fish tomorrow (midnight UTC).')
                 : button('Give them', async () => { const r = await ui.ask({ type: 'hutGive' }); if (r) ui.toast(`+${num(r.coins)} coins, +${num(r.player?.xp || 0)} XP${r.player?.level > r.player?.before ? `: level ${r.player.level}!` : ''}`); }, { cls: 'btn--go btn--big', disabled: !ok })),
     };

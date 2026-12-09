@@ -199,6 +199,30 @@ export function createRiverThings({ ui, store, world }) {
         } finally { damBusy = false; }
     }
 
+    // ---- the otters' basket: a tap takes what is in it (no menu), or says there is nothing yet
+    let basketBusy = false;
+    async function basket() {
+        const p = SCENES.river.places.basket;
+        const over = [p.label[0], p.label[1] - 6];
+        const s = store.save;
+        if (!basketOf(s, now()).n) { world().bubble(over, [h('span', null, 'Nothing yet')], { ms: 3000 }); return; }
+        if (basketBusy) return;
+        basketBusy = true;
+        try {
+            const r = await ui.ask({ type: 'otterBasket' });
+            if (!r) return;
+            const got = (r.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean);
+            const byId = {};
+            for (const c of got) byId[c.id] = (byId[c.id] || 0) + 1;
+            world().bubble(over, [
+                h('span', null, `The basket: ${num(r.n)}`),
+                ...Object.entries(byId).map(([id, n]) => h('span', { title: CARDS[id].name }, pix(`assets/art/${id}.png`, CARDS[id].name, 'loot-art'), n > 1 ? `x${n}` : '')),
+                ...Object.entries(r.packs || {}).map(([pk, n]) => h('span', { title: packName(pk) }, packImg(pk, 'loot-pack'), n > 1 ? `x${n}` : '')),
+            ], { ms: 6000 });
+            drawBasket();
+        } finally { basketBusy = false; }
+    }
+
     // the basket by the otters' house: empty, some in it, full
     function drawBasket() {
         const b = basketOf(store.save, now());
@@ -225,6 +249,7 @@ export function createRiverThings({ ui, store, world }) {
         },
         refresh,
         dam,
+        basket,
         stop() { here = false; clear(); clearTimeout(lookTimer); },
     };
 }

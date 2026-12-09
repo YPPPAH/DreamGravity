@@ -860,13 +860,15 @@ button.unit { cursor: default; }
 .otter-face { width: 60px; height: 60px; image-rendering: pixelated; }
 .otter-line { font-size: 12px; color: var(--soft); }
 .river-say { font-style: italic; }
-.river-reward { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin: 6px 0 14px; }
+.river-reward { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 6px 0 14px; }
 .river-for { margin-top: 14px; }
-.river-gift { display: grid; justify-items: center; gap: 4px; font-size: 13px; }
-.river-gift .icon { width: 28px; height: 28px; }
-.river-gift-art { width: 72px; height: 54px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
-.river-gift-pack { height: 64px; width: auto; }
-.river-xp { font: 700 14px/28px var(--pixel); color: var(--gold); }
+.river-gift { display: grid; justify-items: center; gap: 6px; font-size: 15px; }
+.river-gift > .ico { width: 44px; height: 44px; image-rendering: pixelated; }
+.river-gift-icons { display: flex; gap: 22px; align-items: flex-end; }
+.river-gift--card .card.card--tile { --u: 2px; --f-big: 14px; --f-name: 11px; --f-bar: 11px; --f-small: 10px; --f-meta: 10px; --f-tag: 9px; }
+.river-gift-pack { height: 96px; width: auto; }
+.otter-none { display: grid; justify-items: center; gap: 6px; padding: 24px 0; text-align: center; }
+.otter-face--none { width: 80px; height: 80px; opacity: .55; filter: grayscale(.6); }
 /* the campfire: a row a dish: what it takes (cards), an arrow, the dish and Cook */
 .cook-list { display: grid; gap: 12px; }
 .cook-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }

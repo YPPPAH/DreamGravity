@@ -5,7 +5,6 @@
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, kgText, fishOf, setKey } from '../../game/fishing.js';
-import { MILL_TABS } from './river.js';
 import { dateKey } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
@@ -15,8 +14,8 @@ const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t 
 const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'treasure'];      // (the last row: the treasures)
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 
-/** The shop's tabs and their addresses: at the Lake's shop (`fishshop`) or the River's mill (`mill`, with its workshop). */
-const tabsOf = (base) => ({ bait: base, rods: `${base}/rods`, sell: `${base}/sell`, ...(base === 'mill' ? { workshop: 'mill/workshop' } : {}) });
+/** The shop's tabs and their addresses: at the Lake's shop (`fishshop`) or the River's mill (`mill`). */
+const tabsOf = (base) => ({ bait: base, rods: `${base}/rods`, sell: `${base}/sell` });
 
 /** A card with what can be done with it under it. */
 const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div', { class: 'shop-under' }, ...under));
@@ -61,7 +60,7 @@ export function fishShopScreen(ui) {
         if (r.built && !using) {
             return h('div', { data: { rod: id }, class: 'shop-cell is-shut' }, item(
                 gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Run x${r.runWide} wide`] }),
-                base === 'mill' ? button('Workshop', () => ui.go('mill/workshop'), { cls: 'btn--go' }) : h('span', { class: 'shop-tag shop-tag--shut' }, 'Built at the mill')));
+                base === 'mill' ? button('Workshop', () => ui.go('workshop'), { cls: 'btn--go' }) : h('span', { class: 'shop-tag shop-tag--shut' }, 'Built at the mill')));
         }
         return h('div', { data: { rod: id }, class: `shop-cell ${using ? 'is-on' : ''} ${shut && !owned ? 'is-shut' : ''}`.trim() }, item(
             gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Auto ${clock(r.autoMs)}`] }),
@@ -85,9 +84,8 @@ export function fishShopScreen(ui) {
     return {
         el: h('section', { class: 'screen fishshop' },
             h('div', { class: 'seg' }, seg('bait', 'Bait'), seg('rods', 'Rods'), seg('sell', 'Sell fish', fish.length ? num(fish.length) : null),
-                base === 'mill' ? seg('workshop', 'Workshop') : null),
-            MILL_TABS[tab] ? MILL_TABS[tab](ui)
-            : tab === 'bait' ? h('div', { class: 'grid shop-grid' }, Object.keys(T.fishing.bait).filter((id) => T.fishing.bait[id].sold !== false || s.fishing.bait[id] > 0).map(baitCard))
+            ),
+            tab === 'bait' ? h('div', { class: 'grid shop-grid' }, Object.keys(T.fishing.bait).filter((id) => T.fishing.bait[id].sold !== false || s.fishing.bait[id] > 0).map(baitCard))
                 : tab === 'rods' ? h('div', { class: 'grid shop-grid' }, ROD_IDS.map(rodCard))
                     : stacks.size ? [
                         stacks.size > 1 ? h('div', { class: 'row row--center' }, button(['Sell all', ...coins(worth)], () => sell(), { cls: 'btn--go btn--big shop-sellall' })) : null,

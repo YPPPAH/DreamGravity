@@ -25,7 +25,7 @@ import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
-import { hutScreen, campfireScreen, otterHouseScreen } from './screens/river.js';
+import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen } from './screens/river.js';
 import { basketOf, damNext } from '../game/river.js';
 import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
@@ -52,13 +52,13 @@ export const PLACES = {
     camp: { title: 'Camp', screen: campScreen },
     event: { title: 'Event Shop', screen: eventScreen },
     fishshop: { title: 'Fishing shop', screen: fishShopScreen },
-    mill: { title: 'Mill', screen: fishShopScreen },          // (the River's fishing shop, with its workshop)
+    mill: { title: 'Mill', screen: fishShopScreen },          // (the River's fishing shop)
+    workshop: { title: 'Rod workshop', screen: workshopScreen },
     riverlog: { title: 'River fish log', screen: fishLogScreen },
     otters: { title: 'Otter house', screen: otterHouseScreen },
-    basket: { title: 'Otter house', screen: otterHouseScreen },   // (the basket by it opens the same)
     hut: { title: "Old fisher's hut", screen: hutScreen },
     campfire: { title: 'Campfire', screen: campfireScreen },
-    // (the beaver dam opens no menu: a tap there helps the beavers, js/ui/riverthings.js)
+    // (the beaver dam and the otters' basket open no menu: a tap there helps the beavers, or empties the basket: js/ui/riverthings.js)
     tackle: { title: 'Fishing mastery', screen: fishMasteryScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
@@ -130,7 +130,8 @@ export function worldInfo(save) {
         fishlog: { status: found(save, fishOf('lake')) },
         fishboard: { status: 'Top fishers' },
         // the River
-        mill: { status: 'Bait, rods, fish sold, the workshop' },
+        mill: { status: 'Bait, rods, fish sold' },
+        workshop: { status: Object.keys(T.fishing.river.parts).filter((k) => save.river?.parts?.[k] > 0).length + '/4 rod parts' },
         otters: save.river?.otters?.length ? { status: `${num(save.river.otters.length)} otter${save.river.otters.length === 1 ? '' : 's'}` } : { status: 'No otters yet' },
         riverlog: { status: found(save, fishOf('river')) },
         basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),
