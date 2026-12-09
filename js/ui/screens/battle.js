@@ -46,7 +46,7 @@ export function runBattle(ui, { world, foes, mine }) {
     const panel = h('div', { class: 'battle battle-panel' },
         h('div', { class: 'battle-head' }, h('h2', { class: 'head' }, title), roundEl,
             button('Give up', () => giveUp(), { cls: 'btn--quiet btn--tiny' })),
-        strip, feed, bar, info);
+        h('div', { class: 'battle-now' }, strip, feed), bar, info);
     const arena = createArena(world.layer(), state, { foes, mine, onPick: (id) => pick(id), feed });
     world.setPanel(panel);
 

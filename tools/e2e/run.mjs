@@ -452,6 +452,8 @@ async function walk(name) {
                 else if (move.type === 'ability') await page.locator('.battle-info').getByRole('button', { name: /^Use / }).click();
                 if (!shotMid) {
                     // the move is said over the one making it, and in the feed: who, the move, then each result
+                    // (the battle's very first move is in the feed too)
+                    if (!(await page.locator('.battle-feed .feed-row').count())) await page.waitForSelector('.battle-feed .feed-row', { timeout: 5000 }).catch(() => check(false, 'the first move of a battle should be in the feed'));
                     await page.waitForSelector('.arena-call:not([hidden])', { timeout: 5000 });
                     await page.waitForSelector('.battle-feed .feed-row .feed-hit', { timeout: 5000 });
                     await shot('battle-mid');

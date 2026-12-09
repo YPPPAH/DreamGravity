@@ -92,9 +92,9 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
         f.floats.append(n);
         setTimeout(() => n.remove(), life);
     }
-    /** The bubble over a fighter saying the move (or the passive) it is making; `ms`: it goes by itself. */
-    function shout(f, text, cls = '', ms = 0) {
-        f.call.textContent = text;
+    /** The bubble over a fighter saying the move (or the passive) it is making; `ms`: it goes by itself; `tag`: a small word over it. */
+    function shout(f, text, cls = '', ms = 0, tag = '') {
+        f.call.replaceChildren(...(tag ? [h('small', null, tag)] : []), text);
         f.call.className = `arena-call ${cls}`.trim();
         f.call.hidden = false;
         clearTimeout(f.callTimer);
@@ -105,19 +105,36 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
     // ---- the feed: a row a turn, its results added as they land
     const face = (u) => h('span', { class: `feed-face ${u.side === 0 ? 'is-mine' : 'is-foe'}` }, pix(`assets/mini/${u.cardId}.png`, unitLabel(u)));
     let row = null;
+    let owner = null;                    // whose turn the last row is
     let up = null;                       // whose turn began, its row not written yet (it is, with the first thing it does)
+    // the part of the row being written: whose move or passive it is (`subject`: its own results need no face again),
+    // and the last result in it (more results on the same one join it, behind the same face)
+    let part = { subject: null, last: null };
     function newRow(u) {
         row = h('div', { class: 'feed-row is-new' }, face(u));
+        owner = u.id;
+        part = { subject: u.id, last: null };
         feed.append(row);
         while (feed.childElementCount > FEED_ROWS) feed.firstChild.remove();
         for (const r of feed.children) if (r !== row) r.classList.remove('is-new');
     }
-    /** Adds to the row of this turn: a part (a move's name) or a result (a face and a number). */
+    const ensureRow = () => { if (up) { newRow(up); up = null; } };
+    /** Adds to the row of this turn: a part (a move's name) or a result (made by `result`). */
     const say = (...parts) => {
-        if (up) { newRow(up); up = null; }
-        if (row) row.append(...parts);
+        ensureRow();
+        if (row) row.append(...parts.filter(Boolean));
     };
-    const result = (u, text, cls = '') => h('span', { class: 'feed-hit' }, face(u), h('b', { class: cls }, text));
+    /** A result on `u`: its face and the number, or only the number when it joins the last one or is the subject's own. */
+    function result(u, text, cls = '') {
+        ensureRow();
+        const n = h('b', { class: cls }, text);
+        if (part.last?.id === u.id) { part.last.el.append(n); return null; }
+        const el = h('span', { class: 'feed-hit' }, u.id === part.subject ? null : face(u), n);
+        part.last = { id: u.id, el };
+        return el;
+    }
+    /** A new part of the row: a move (or a passive) of `id`. */
+    const begin = (id) => { part = { subject: id, last: null }; };
 
     for (const u of initial.units) if (u) fighters[u.id] = make(u);
     feed.setAttribute('aria-live', 'polite');
@@ -153,6 +170,10 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
                     break;
                 case 'charge': setCharge(f, e.charge); break;
                 case 'action': {
+                    // (the first turn of a battle began before the arena was there: its row starts here)
+                    if (!up && owner !== e.unit) up = unit(e.unit);
+                    ensureRow();
+                    begin(e.unit);
                     const ability = e.type === 'ability';
                     shout(f, e.name, ability ? 'is-ability' : '');
                     say(h('b', { class: `feed-move ${ability ? 'is-ability' : ''}`.trim() }, e.name), h('span', { class: 'feed-arrow', 'aria-hidden': 'true' }, '›'));
@@ -167,7 +188,7 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
                     const cls = e.kind === 'burn' ? 'is-burn' : e.strong ? 'is-strong' : e.weak ? 'is-weak' : '';      // (strong: gold and larger, weak: grey)
                     float(f, `-${num(e.amount)}`, cls);
                     // (a status hurting at the start of a turn says which, before its number)
-                    if (STATUSES[e.kind]) say(h('i', { class: 'feed-why' }, STATUSES[e.kind].name));
+                    if (STATUSES[e.kind]) { ensureRow(); begin(e.unit); say(h('i', { class: 'feed-why' }, STATUSES[e.kind].name)); }
                     say(result(f.u, `-${num(e.amount)}`, cls));
                     flash(f, 'is-hit', 300);
                     await pause('damage');
@@ -189,11 +210,13 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
                 case 'evade': float(f, 'Half', 'is-word'); say(result(f.u, 'Half', 'is-word')); await pause('evade'); break;
                 case 'trigger':
                     // a passive answering: its own bubble, and its name in the row before what it does
-                    shout(f, e.name, 'is-passive', (STEP.trigger + STEP.damage) / speed);
-                    say(h('span', { class: 'feed-trig' }, face(f.u), h('i', null, e.name)), h('span', { class: 'feed-arrow', 'aria-hidden': 'true' }, '›'));
+                    shout(f, e.name, 'is-passive', (STEP.trigger + STEP.damage) / speed, 'Passive');
+                    ensureRow();
+                    say(h('span', { class: 'feed-trig' }, e.unit === owner ? null : face(f.u), h('small', { class: 'feed-tag' }, 'Passive'), h('i', null, e.name)), h('span', { class: 'feed-arrow', 'aria-hidden': 'true' }, '›'));
+                    begin(e.unit);
                     await pause('trigger');
                     break;
-                case 'skip': shout(f, 'Stunned', 'is-bad'); say(h('b', { class: 'feed-move is-bad' }, 'Stunned: loses the turn')); await pause('skip'); break;
+                case 'skip': if (!up && owner !== e.unit) up = unit(e.unit); shout(f, 'Stunned', 'is-bad'); say(h('b', { class: 'feed-move is-bad' }, 'Stunned: loses the turn')); await pause('skip'); break;
                 case 'death':
                     setHp(f, 0);
                     setStatuses(f, []);

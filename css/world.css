@@ -599,8 +599,13 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .ts-face.is-now { width: 56px; height: 48px; box-shadow: 0 0 0 2px #3f9a4c, 0 0 0 4px var(--gold); }
 .ts-face.is-foe.is-now { box-shadow: 0 0 0 2px #c0503c, 0 0 0 4px var(--gold); }
 .ts-face > img { width: 100%; height: 100%; object-fit: contain; }
-.battle-feed { display: grid; gap: 3px; min-height: 72px; align-content: end; }
-.feed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font: 700 14px/1.2 var(--read); color: var(--soft); opacity: .55; }
+/* the order, and on its right what has happened (under it when there is no room) */
+.battle-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.battle-now > .turn-strip { flex: none; }
+.battle-feed { flex: 1 1 280px; min-width: 0; display: grid; gap: 6px; min-height: 72px; align-content: end; }
+.feed-tag { padding: 0 4px; background: #c9b8ff; color: #1d1a2a; font: 700 10px/1.4 var(--read); text-transform: uppercase; letter-spacing: .5px; }
+.feed-hit > b + b { margin-left: 4px; }
+.feed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 6px; font: 700 14px/1.2 var(--read); color: var(--soft); opacity: .55; }
 .feed-row.is-new { color: #fff; opacity: 1; }
 .feed-face { display: inline-grid; place-items: center; width: 26px; height: 22px; background: var(--bg2); box-shadow: 0 0 0 2px #3f9a4c; }
 .feed-face.is-foe { box-shadow: 0 0 0 2px #c0503c; }
@@ -626,6 +631,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .arena-call[hidden] { display: none; }
 .arena-call.is-ability { background: var(--gold); }
 .arena-call.is-passive { background: #c9b8ff; }
+.arena-call > small { display: block; font-size: 10px; line-height: 1.1; text-transform: uppercase; letter-spacing: .5px; opacity: .75; }
 .arena-call.is-bad { background: #ff8a8a; }
 @keyframes call-in { from { transform: translate(-50%, -60%) scale(.6); } }
 /* the one a move is aimed at */
