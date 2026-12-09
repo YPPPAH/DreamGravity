@@ -196,3 +196,11 @@ test('a save from before the casino has no chips, and a bad casino part is mende
     validate(bad);
     assert.deepEqual(bad.casino, { chips: 0, day: '', bought: 0, spun: '', flip: null });
 });
+
+test("the casino's twin tables lose their sparkle when opened (their ids have a _ in them)", () => {
+    let s = newSave(1, NOW);
+    for (const place of ['shell_blue', 'coinflip_teal', 'slots_gold']) s = applyOp(s, { type: 'seePlace', place }, ctx).save;
+    assert.deepEqual(s.seen.slice(-3), ['shell_blue', 'coinflip_teal', 'slots_gold']);
+    assert.deepEqual(validate(structuredClone(s)).seen.slice(-3), ['shell_blue', 'coinflip_teal', 'slots_gold']);
+    assert.throws(() => applyOp(s, { type: 'seePlace', place: 'Shell-Blue' }, ctx));
+});

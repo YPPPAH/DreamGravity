@@ -10,8 +10,12 @@ Also: the chips (seen a little from above, to stack), the coin turning in the ai
 """
 import math
 
-from px import Img, blend
-from world import GOLD, GOLD_D, GOLD_L, crop, ell, hero_sheet, outline, paint, rect, shade, strip
+import os
+
+from px import Img, blend, load_png
+from world import GOLD, GOLD_D, GOLD_L, WOOD_D, WOOD_DD, WOOD_L, crop, ell, hero_sheet, outline, paint, rect, shade, strip
+
+PAPER, PAPER_D = '#4a2450', '#341838'
 
 TW, TH = 160, 200
 FELT, FELT_L, FELT_D, FELT_DD = '#2c7a48', '#36905a', '#22603a', '#184a2c'
@@ -234,6 +238,190 @@ def gem():
     return outline(im)
 
 
+# ------------------------------------------------------------------ a slot machine, its front filling the menu
+ICONS = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'icon')
+CABINET = {'purple': ('#7a4fb0', '#a87ad8', '#4a2c70'), 'red': ('#c8323e', '#e8606a', '#7a1626'),
+           'blue': ('#2f5fa8', '#5a8ad8', '#1b3a70'), 'gold': ('#d8a02a', '#f8d060', '#8a6014')}
+# where its parts are (js/ui/screens/casino.js lays the reels, numbers and chips over them at the same pixels)
+REELS_X = (44, 80, 116)                   # each reel's middle; the reels run from y 44 to 80
+BET_X = (32, 50, 68, 86)                  # the bet buttons, at y 166
+PAY_ROWS = (109, 119, 129, 139)           # the paytable's rows (their tops), two columns at x 26 and 84
+BULBS = [(x, 6) for x in range(30, 131, 10)] + [(24, y) for y in (14, 24)] + [(136, y) for y in (14, 24)]
+
+
+def rounded(a, b, c, d, r):
+    pts = set()
+    for y in range(b, d + 1):
+        for x in range(a, c + 1):
+            cx = a + r if x < a + r else c - r if x > c - r else x
+            cy = b + r if y < b + r else d - r if y > d - r else y
+            if (x - cx) ** 2 + (y - cy) ** 2 <= r * r + r * .6:
+                pts.add((x, y))
+    return pts
+
+
+def icon(name):
+    return load_png(os.path.join(ICONS, f'{name}.png'))
+
+
+def slot_machine(look):
+    body, hi, lo = CABINET[look]
+    im = Img(TW, TH)
+    cab = rounded(14, 30, 145, 197, 6)
+    paint(im, cab, body)
+    paint(im, {(x, y) for x, y in cab if x < 19}, hi)
+    paint(im, {(x, y) for x, y in cab if x > 140}, lo)
+    paint(im, {(x, y) for x, y in cab if y > 193}, lo)
+    # the marquee on top: dark glass, the name in gold, bulbs round it (lit by slot-lights)
+    top = rounded(20, 0, 139, 34, 10)
+    paint(im, top, GOLD_D)
+    paint(im, rounded(22, 2, 137, 32, 9), '#2a1830')
+    paint(im, rounded(26, 10, 133, 30, 6), '#1a1020')
+    text(im, 80, 13, 'SLOTS', GOLD, 3)
+    for x, y in BULBS:
+        paint(im, {(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)}, '#7a5a20')
+    # the reels behind a chrome frame, a red line across their middle
+    paint(im, rounded(24, 38, 136, 86, 4), '#c8ccd8')
+    paint(im, rect(24, 38, 136, 39) & rounded(24, 38, 136, 86, 4), '#eef0f8')
+    paint(im, rounded(27, 41, 133, 83, 3), '#1a1020')
+    for cx in REELS_X:
+        x0 = cx - 15
+        paint(im, rect(x0, 44, x0 + 30, 80), '#f4f0e6')
+        for k, c in enumerate(('#8a8478', '#a8a090', '#c8c0b0', '#e0d8c8')):
+            paint(im, rect(x0, 44 + k, x0 + 30, 44 + k) | rect(x0, 80 - k, x0 + 30, 80 - k), c)
+    for x in (28, 29, 30):
+        im.put(x, 62, '#e0283a')
+        im.put(160 - x, 62, '#e0283a')
+    paint(im, {(28, 61), (28, 63), (132, 61), (132, 63)}, '#e0283a')
+    # where the lever stands, on its right side
+    paint(im, rect(145, 58, 150, 70), '#8a8c98')
+    paint(im, rect(146, 59, 150, 60), '#eef0f8')
+    paint(im, rect(145, 69, 150, 70), '#5a5c68')
+    # the window that says what happened
+    paint(im, rect(28, 89, 132, 101), GOLD_D)
+    paint(im, rect(30, 91, 130, 99), '#200a10')
+    # the glass with what pays: symbols printed, the numbers lit over them
+    paint(im, rect(20, 104, 140, 151), GOLD_D)
+    paint(im, rect(22, 106, 138, 149), '#142040')
+    paint(im, rect(22, 106, 138, 106), '#2a3a70')
+    paint(im, rect(80, 108, 80, 147), '#24305a')
+    star, pack, fish = icon('star'), icon('pack'), icon('fish')
+    fire, water = icon('el-fire'), icon('el-water')
+    any_ = Img(7, 7)
+    paint(any_, {(2, 3), (3, 3), (4, 3)}, '#5a6aa0')
+    for col, lines in ((26, ((star, star, star), (pack, pack, pack), (fish, fish, fish), (fire, fire, fire))),
+                       (84, ((star, star, any_), (water, water, any_), (star, any_, any_)))):
+        for row, syms in zip(PAY_ROWS, lines):
+            for i, sym in enumerate(syms):
+                im.paste(sym, col + i * 8 + (7 - sym.w) // 2, row + (7 - sym.h) // 2)
+    text(im, 110, 140, 'X BET', '#7a8ac0')
+    # the deck: the bet buttons, SPIN, and the tray the chips go in and come out of
+    paint(im, rect(16, 154, 143, 178), lo)
+    paint(im, rect(16, 154, 143, 155), hi)
+    for x in BET_X:
+        paint(im, ell(x, 166.5, 7, 7), '#1a1020')
+        paint(im, ell(x, 166, 6, 6), '#e8e0d0')
+        paint(im, ell(x, 167.5, 5.2, 4.2) - ell(x, 165.5, 5.2, 4.2), '#a8a090')
+    paint(im, rounded(98, 158, 136, 175, 4), '#1a1020')
+    paint(im, rounded(99, 158, 135, 173, 4), '#e0283a')
+    paint(im, rect(101, 159, 133, 159), '#ff7080')
+    text(im, 117, 163, 'SPIN', '#fff6d0')
+    paint(im, rect(24, 181, 136, 195), '#8a8c98')
+    paint(im, rect(26, 183, 134, 194), '#2a2a34')
+    paint(im, rect(26, 183, 134, 184), '#14141c')
+    paint(im, rect(24, 181, 136, 181), '#eef0f8')
+    return outline(im)
+
+
+def slot_lights():
+    """The marquee's bulbs, lit: two pictures, every other bulb in each, shown one after the other."""
+    frames = []
+    for k in (0, 1):
+        f = Img(TW, 36)
+        for n, (x, y) in enumerate(BULBS):
+            if n % 2 == k:
+                paint(f, {(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)}, '#fff6d0')
+                paint(f, {(x - 1, y), (x + 2, y + 1), (x, y - 1), (x + 1, y + 2)}, '#ffd24a')
+        frames.append(f)
+    return strip(frames)
+
+
+def slot_lever():
+    """The lever: a chrome rod with a red ball, 10 x 40, its foot at the bottom."""
+    im = Img(10, 40)
+    paint(im, rect(4, 8, 5, 39), '#c8ccd8')
+    paint(im, rect(4, 8, 4, 39), '#eef0f8')
+    shade(im, ell(5, 4.5, 4.4, 4.4), '#e0283a', '#ff7080', '#8a1626')
+    return outline(im)
+
+
+# ------------------------------------------------------------------ the cashier, across the counter
+def cashier_desk():
+    """The cashier behind a gilded grille, the chips stacked on shelves behind them, and a counter of dark wood
+    with brass plates: what is held, buying, cashing in. The numbers are laid over it (js/ui/screens/casino.js)."""
+    im = Img(TW, TH)
+    # the wall and the sign
+    paint(im, rect(4, 0, 155, 92), PAPER)
+    for x in range(4, 156, 6):
+        paint(im, rect(x, 0, x, 92), PAPER_D)
+    paint(im, rounded(34, 2, 125, 18, 3), GOLD_D)
+    paint(im, rounded(36, 4, 123, 16, 2), '#1a1020')
+    text(im, 80, 6, 'CASHIER', GOLD, 2)
+    # the booth: shelves of chips behind the cashier
+    paint(im, rect(16, 22, 143, 90), '#3a1e12')
+    for y in (40, 62):
+        paint(im, rect(16, y, 143, y + 1), WOOD_L)
+        for i, x in enumerate(range(20, 140, 9)):
+            face, side, dark = CHIPS[(1, 5, 10, 25, 50)[i % 5]]
+            hgt = 4 + (i * 7) % 9
+            paint(im, rect(x, y - hgt, x + 6, y - 1), side)
+            for k in range(y - hgt, y, 2):
+                paint(im, rect(x, k, x + 6, k), face)
+    paste_at = (72, 50)
+    im.paste(dealer('gold'), *paste_at)
+    # the grille: gilded bars, an arch on top, a gap to pass things under
+    for x in range(18, 143, 8):
+        paint(im, rect(x, 24, x + 1, 84), GOLD_D)
+        paint(im, rect(x, 24, x, 84), GOLD)
+    paint(im, rect(14, 20, 145, 23), GOLD)
+    paint(im, rect(14, 23, 145, 23), GOLD_D)
+    paint(im, rect(60, 80, 99, 90), '#2a140c')                               # the gap under the grille
+    paint(im, rect(60, 80, 99, 80), GOLD)
+    # the counter
+    paint(im, rect(2, 88, 157, 199), WOOD_D)
+    paint(im, rect(2, 88, 157, 93), WOOD_L)
+    paint(im, rect(2, 94, 157, 95), WOOD_DD)
+    paint(im, rect(2, 88, 157, 88), GOLD)
+    for y in range(110, 199, 14):
+        paint(im, rect(2, y, 157, y), WOOD_DD)
+
+    def plate(x0, y0, x1, y1):
+        paint(im, rounded(x0, y0, x1, y1, 2), GOLD_D)
+        paint(im, rounded(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 2), '#2a1830')
+        paint(im, rect(x0 + 2, y0 + 1, x1 - 2, y0 + 1), GOLD)
+
+    # what is held
+    plate(10, 98, 150, 112)
+    im.paste(icon('chip'), 18, 102)
+    im.paste(icon('coin'), 86, 102)
+    # buying: the meter of today, four buttons
+    plate(10, 116, 150, 154)
+    text(im, 80, 119, 'BUY CHIPS', GOLD)
+    paint(im, rect(16, 127, 144, 131), '#140a10')
+    for i, x in enumerate((14, 49, 84, 119)):
+        paint(im, rounded(x + 2, 134, x + 29, 151, 2), '#5a3a14')
+        paint(im, rounded(x + 2, 134, x + 29, 150, 2), '#8a6020')
+        paint(im, rect(x + 4, 134, x + 27, 134), GOLD)
+    # cashing in: three buttons
+    plate(10, 158, 150, 194)
+    text(im, 80, 161, 'CASH IN', GOLD)
+    for x in (14, 61, 108):
+        paint(im, rounded(x + 2, 170, x + 39, 190, 2), '#5a3a14')
+        paint(im, rounded(x + 2, 170, x + 39, 189, 2), '#8a6020')
+        paint(im, rect(x + 4, 170, x + 37, 170), GOLD)
+    return im
+
+
 # ------------------------------------------------------------------ the dealers
 def dealer(look):
     """A dealer, from the waist up, behind the far rail: the player's figure, a bow tie at the neck."""
@@ -248,7 +436,10 @@ DEALERS = ('red', 'blue', 'gold', 'purple', 'green', 'teal')
 
 def pictures():
     """{file name without .png: Img} for assets/casino/."""
-    out = {'table-shell': shell_table(), 'table-coin': coin_table(), 'coin-spin': coin_spin(), 'table-cup': cup(), 'table-gem': gem()}
+    out = {'table-shell': shell_table(), 'table-coin': coin_table(), 'coin-spin': coin_spin(), 'table-cup': cup(), 'table-gem': gem(),
+           'slot-lights': slot_lights(), 'slot-lever': slot_lever(), 'cashier-desk': cashier_desk()}
+    for look in CABINET:
+        out[f'slot-{look}-front'] = slot_machine(look)
     for v in CHIPS:
         out[f'chip-{v}'] = chip(v)
     for look in DEALERS:

@@ -848,11 +848,12 @@ button.unit { cursor: default; }
 }
 
 /* ---------------------------------------------------------------- the casino (js/ui/screens/casino.js) */
-/* Each game is a table filling the menu: felt with its lines and words printed on it, a padded rail
-   round it, a rack of chips on its edge. Over it only the chips held. */
-.placepanel:has(> .placebody > .casino) { height: 100%; }
-@media (min-width: 900px) and (min-height: 700px) { .placepanel:has(> .placebody > .casino) { height: 94%; } }
-.placebody:has(> .casino) { display: flex; padding: 8px; }
+/* Each game fills the menu: a pixel picture of its table, machine or counter (tools/art/casinotables.py),
+   or the wheel on its felt. The chips held show in the top bar. */
+/* no window round them: the game stands over the dimmed room, under the menu's title bar, and never scrolls */
+.placepanel:has(> .placebody > .casino) { height: 100%; max-height: 100%; background: none; border-color: transparent; box-shadow: none; }
+.placepanel:has(> .placebody > .casino) > .placehead { border: 4px solid var(--wood); box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 var(--wood-hi), inset 0 -4px 0 var(--wood-lo); }
+.placebody:has(> .casino) { display: flex; padding: 8px 0 0; overflow: hidden; }
 .casino { --felt: #2c7a48; --felt-l: #3f9a5e; --felt-d: #1c5232; --ink: rgba(255, 238, 190, .82); --ink-soft: rgba(255, 238, 190, .45);
     flex: 1; gap: 8px; min-height: 100%; }
 /* the felt */
@@ -903,61 +904,34 @@ button.unit { cursor: default; }
 .stack { pointer-events: none; }
 .stack-chip { position: absolute; left: 0; width: 100%; bottom: calc(var(--i) * 2 * var(--p)); }
 .ptable-dealer { pointer-events: none; }
-/* the cashier: a counter of wood */
-.cash-counter { flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: center; padding: 18px;
-    background: #6b4424 repeating-linear-gradient(0deg, transparent 0 14px, rgba(0, 0, 0, .12) 14px 16px); border: 3px solid var(--line); box-shadow: inset 0 3px 0 #9a6a3a, inset 0 -6px 0 #4a2c14; }
-.cash-part { padding: 12px 14px; background: rgba(26, 16, 32, .55); border: 2px solid #c8901a; }
-.cash-part .head { margin: 0 0 6px; }
-.casino-rate { display: flex; justify-content: center; align-items: baseline; gap: 10px; font-family: var(--pixel); font-size: 26px; color: var(--gold); text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
-.casino-rate .ico { height: 22px; }
-.casino-rate small { font-family: var(--read); font-size: 13px; color: #f3e3bf; }
-.casino-meter { position: relative; height: 22px; background: var(--line); }
-.casino-meter::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--f); background: #c8323e; }
-.casino-meter span { position: relative; display: block; text-align: center; font-family: var(--read); font-size: 13px; line-height: 22px; }
-/* the slot machine: its cabinet fills the menu */
-.slot--red { --cab: #b8283a; --cab-l: #e0505a; --cab-d: #7a1626; }
-.slot--purple { --cab: #6a3a9a; --cab-l: #9a6ad0; --cab-d: #3d2468; }
-.slot--blue { --cab: #2f5fa8; --cab-l: #5f8fd8; --cab-d: #1b3a70; }
-.slot--gold { --cab: #c8901a; --cab-l: #ecc04a; --cab-d: #7a5410; }
-.slot-cabinet { flex: 1; align-self: center; width: min(100%, 520px); display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 10px;
-    padding: 0 16px 16px; background: linear-gradient(90deg, var(--cab-d), var(--cab) 12%, var(--cab-l) 50%, var(--cab) 88%, var(--cab-d));
-    border: 3px solid var(--line); border-radius: 26px 26px 6px 6px; box-shadow: inset 0 0 0 4px var(--gold), inset 0 0 0 6px var(--line), 0 8px 0 rgba(0, 0, 0, .35); }
-.slot-marquee { display: flex; align-items: center; gap: 10px; margin: 10px -4px 0; padding: 8px 10px; background: var(--line); border-radius: 20px 20px 4px 4px; }
-.slot-marquee span { font-family: var(--pixel); font-weight: 700; font-size: clamp(26px, 7vw, 40px); letter-spacing: 6px; color: var(--gold); text-shadow: 0 0 10px rgba(255, 210, 74, .7); }
-.slot-bulbs { flex: 1; height: 10px; background: radial-gradient(circle, #fff3b0 2px, #b0884a 3px, transparent 4px) 0 0 / 14px 10px repeat-x; animation: casino-bulbs .6s steps(2) infinite; }
-@keyframes casino-bulbs { to { background-position: 14px 0; } }
-.slot-front { position: relative; display: flex; align-items: center; gap: 0; }
-.slot-window { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; background: var(--line); border: 4px solid var(--gold); border-radius: 6px; }
-.reel { display: grid; place-items: center; height: clamp(90px, 20vh, 150px); background: linear-gradient(#bfb39a, #fff8e8 28%, #fff8e8 72%, #bfb39a); }
-.reel .reel-sym { height: clamp(44px, 10vh, 72px); }
-.reel.is-spin .reel-sym { filter: blur(1px); transform: translateY(8px); }
-.slot-lever { position: absolute; right: -40px; top: -10px; width: 30px; height: 120px; padding: 0; border: 0; background: none; cursor: pointer; }
-.slot-lever::before { content: ''; position: absolute; left: 12px; top: 22px; width: 6px; height: 90px; background: linear-gradient(90deg, #6a7080, #e4e8f2, #6a7080); border: 2px solid var(--line); transform-origin: 50% 100%; transition: transform .2s; }
-.slot-lever i { position: absolute; left: 3px; top: 0; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a8a, #e0283a 55%, #8a1020); border: 2px solid var(--line); transition: transform .2s; }
-.slot-lever.is-down::before { transform: scaleY(-.6); }
-.slot-lever.is-down i { transform: translateY(150px); }
-.casino--slots .slot-front { margin-right: 36px; }
-.slot-led { margin: 0; padding: 6px; text-align: center; background: #1a0a0a; border: 3px solid var(--line); font-family: var(--pixel); font-size: 22px; letter-spacing: 3px; color: #ff6a3a; text-shadow: 0 0 8px rgba(255, 106, 58, .8); min-height: 46px; }
-.slot-led.is-win { color: var(--gold); text-shadow: 0 0 10px rgba(255, 210, 74, .9); }
-.slot-glass { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 10px 12px; background: linear-gradient(160deg, rgba(255, 255, 255, .14), rgba(0, 0, 0, .35)); border: 3px solid var(--gold); border-radius: 6px; }
-.pay-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.pay-line b { font-family: var(--pixel); color: var(--gold); font-size: 17px; text-shadow: 0 2px 0 var(--line); }
-.pay-line b::before { content: '×'; font-size: 13px; }
-.pay-syms { display: inline-flex; align-items: center; gap: 3px; }
-.pay-syms .reel-sym { height: 22px; }
-.pay-any { width: 22px; height: 22px; background: rgba(0, 0, 0, .3); border: 2px dashed rgba(255, 255, 255, .35); }
-.slot-deck { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; background: var(--line); border-radius: 6px; }
-.slot-bet { width: 52px; height: 52px; border: 0; border-radius: 50%; cursor: pointer; font-family: var(--pixel); font-size: 18px; color: #fff;
-    background: radial-gradient(circle at 40% 35%, #8a94b0, #4a5068 70%); box-shadow: 0 4px 0 #22263a, 0 0 0 2px #000; }
-.slot-bet.is-on { background: radial-gradient(circle at 40% 35%, #fff6c8, var(--gold) 50%, #8a5f12); color: var(--line); box-shadow: 0 2px 0 #5a3c0a, 0 0 0 2px #000, 0 0 14px rgba(255, 210, 74, .8); transform: translateY(2px); }
-.slot-spin { min-width: 110px; height: 60px; margin-left: 8px; border: 0; border-radius: 30px; cursor: pointer; font-family: var(--pixel); font-weight: 700; font-size: 24px; color: #fff;
-    background: radial-gradient(circle at 40% 30%, #ff8a6a, #e0283a 55%, #8a1020); box-shadow: 0 5px 0 #4a0810, 0 0 0 2px #000; }
-.slot-spin:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4a0810, 0 0 0 2px #000; }
-.slot-spin:disabled { filter: brightness(.6); cursor: default; }
+/* the cashier and the slot machines: pixel pictures too, their buttons printed on them */
+.phit--plate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1 * var(--p)); font-family: var(--pixel); line-height: 1; color: #fff6d0; }
+.phit--plate b { font-size: calc(6.5 * var(--p)); font-weight: 400; color: #fff6d0; text-shadow: 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .5); }
+.phit--plate small { font-size: calc(3.8 * var(--p)); color: #f0d890; }
+.phit--plate:disabled { opacity: .45; background: rgba(0, 0, 0, .3); }
+.ptext--held { justify-content: flex-start; font-size: calc(6.5 * var(--p)); }
+.ptext--tiny { font-size: calc(3.8 * var(--p)); color: #fff6d0; }
+.pmeter { pointer-events: none; }
+.pmeter i { display: block; height: 100%; background: #c8323e; box-shadow: inset 0 calc(.8 * var(--p)) 0 #e8606a; }
+.plights { pointer-events: none; background: url('../assets/casino/slot-lights.png') 0 0 / 200% 100% no-repeat; image-rendering: pixelated; animation: plights .9s steps(1) infinite; }
+@keyframes plights { 50% { background-position-x: 100%; } }
+.plever { z-index: 2; border: 0; padding: 0; background: none; cursor: pointer; transform-origin: 50% 100%; transition: transform .18s ease-in; }
+.plever img { display: block; width: 100%; height: 100%; }
+.plever.is-down { transform: scaleY(-.9); }
+.preel { display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.preel-sym { width: 66%; height: auto; image-rendering: pixelated; }
+.preel.is-spin .preel-sym { animation: preel .14s linear infinite; filter: blur(calc(.4 * var(--p))); }
+@keyframes preel { from { transform: translateY(-60%); } to { transform: translateY(60%); } }
+.ptext--led { font-size: calc(6.5 * var(--p)); color: #ff6a3a; text-shadow: 0 0 calc(3 * var(--p)) rgba(255, 90, 40, .8); }
+.ptext--led.is-win { color: var(--gold); text-shadow: 0 0 calc(3 * var(--p)) rgba(255, 210, 74, .9); }
+.ptext--pay { font-size: calc(5.5 * var(--p)); color: var(--gold); }
+.pbet { display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; font-family: var(--pixel); font-size: calc(5.5 * var(--p)); color: #1a1020; }
+.pbet.is-on { background: radial-gradient(circle, #fff6c8, var(--gold) 70%); box-shadow: 0 0 0 calc(.8 * var(--p)) #1a1020, 0 0 calc(5 * var(--p)) rgba(255, 210, 74, .8); }
+.pbet:hover:not(.is-on) { background: rgba(255, 255, 255, .35); }
 /* the Wheel of Fortune: big, pixel by pixel */
 .felt--wheel { background: radial-gradient(ellipse at 50% 40%, #5e3066, #3a1c40 60%, #22102a); box-shadow: inset 0 0 0 2px #2a140a, inset 0 0 0 7px #22102a, inset 0 0 0 9px rgba(255, 210, 74, .45), 0 0 0 2px var(--line), 0 0 0 4px #8a4a2a, 0 0 0 6px var(--line), 0 8px 0 6px rgba(0, 0, 0, .35); }
-.wheel-stand { display: grid; place-items: center; width: 100%; }
-.wheel-px { width: min(100%, calc(100dvh - 380px), 600px); height: auto; aspect-ratio: 1; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .4)); }
+.wheel-stand { flex: 1; min-height: 0; align-self: stretch; display: grid; place-items: center; container-type: size; }
+.wheel-px { width: min(100cqw, 100cqh, 600px); height: auto; aspect-ratio: 1; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .4)); }
 .wheel-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-family: var(--read); font-size: 13px; color: #f3e3bf; }
 .wheel-key span { display: inline-flex; align-items: center; gap: 6px; }
 .wheel-swatch { width: 14px; height: 18px; border: 2px solid; box-shadow: 0 0 0 2px var(--line); }
@@ -976,24 +950,9 @@ button.unit { cursor: default; }
 .psteps { display: flex; justify-content: center; gap: calc(2 * var(--p)); pointer-events: none; }
 .psteps i { width: calc(4 * var(--p)); height: calc(4 * var(--p)); border-radius: 50%; box-shadow: inset 0 0 0 calc(.8 * var(--p)) rgba(255, 238, 190, .5); }
 .psteps i.is-on { background: var(--gold); box-shadow: none; }
-@media (max-width: 520px) {
-    .felt { border-width: 10px; padding: 16px 8px 12px; }
-    .slot-glass { gap: 3px 8px; padding: 8px; }
-    .slot-bet { width: 44px; height: 44px; }
-    .slot-spin { min-width: 84px; }
-}
-/* a short screen (a laptop): everything a little smaller, so a whole table shows without scrolling */
 @media (max-height: 860px) {
     .felt { gap: 6px; padding: 12px 10px 10px; }
-    .felt-title { font-size: 26px; }
     .felt-said { font-size: 17px; min-height: 22px; }
     .felt-btn { min-height: 44px; font-size: 17px; }
-    .slot-cabinet { gap: 6px; padding-bottom: 10px; }
-    .slot-marquee { padding: 4px 10px; } .slot-marquee span { font-size: 26px; }
-    .reel { height: clamp(64px, 13vh, 120px); } .reel .reel-sym { height: clamp(36px, 7vh, 60px); }
-    .slot-lever { height: 90px; } .slot-lever::before { height: 64px; }
-    .slot-led { min-height: 36px; font-size: 18px; padding: 3px; }
-    .slot-glass { padding: 6px 10px; gap: 2px 10px; } .pay-syms .reel-sym, .pay-any { height: 18px; width: auto; } .pay-any { width: 18px; }
-    .slot-deck { padding: 8px; } .slot-bet { width: 42px; height: 42px; } .slot-spin { height: 48px; }
 }
-@media (prefers-reduced-motion: reduce) { .slot-bulbs, .phit--box { animation: none; } .pcup { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .plights, .phit--box, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever { transition: none; } }

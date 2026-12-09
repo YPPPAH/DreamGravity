@@ -184,7 +184,7 @@ const MIGRATIONS = {
 };
 
 /** What a place's id looks like (the places themselves are the page's: js/ui/scenes.js). */
-export const PLACE_ID = /^[a-z][a-z0-9]{0,19}$/;
+export const PLACE_ID = /^[a-z][a-z0-9_]{0,19}$/;          // (the casino's twin tables: shell_blue, slots_gold, …)
 
 /** The places a save shows were used, for one from before the save kept them. */
 function usedPlaces(s) {

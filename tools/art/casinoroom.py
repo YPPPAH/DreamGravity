@@ -20,14 +20,14 @@ from world import (CELL, GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, ca
 from library import door, plant
 import casinotables
 
-W, H = 304, 280
-ROOM = (32, 28, 271, 251)              # the walls' outer edge: x0, y0, x1, y1
+W, H = 352, 280
+ROOM = (32, 28, 319, 251)              # the walls' outer edge: x0, y0, x1, y1
 WALL = 6                               # how thick a wall's top is
 BACK_TOP, BACK_FOOT = 32, 75           # the back wall, seen from the front
 CORE = (ROOM[0], ROOM[1], ROOM[2] + 1, ROOM[3] + 1)
-FLOOR = (44, 80, 260, 243)             # the character's feet stay inside this box
-DOOR = (142, 161)                      # the gap in the wall nearest to us
-SPAWN = (152, 228)                     # just inside the door
+FLOOR = (44, 80, 308, 243)             # the character's feet stay inside this box
+DOOR = (166, 185)                      # the gap in the wall nearest to us
+SPAWN = (176, 228)                     # just inside the door
 DARK = '#140c18'                       # what is outside the room
 
 #          id          name               sprite        canvas at    stands at   faces
@@ -36,29 +36,29 @@ PLACES = (
     ('slots', 'Slot machine', 'slot-red', (61, 50), (69, 100), 'up'),
     ('slots_blue', 'Slot machine', 'slot-blue', (80, 50), (88, 100), 'up'),
     ('slots_gold', 'Slot machine', 'slot-gold', (99, 50), (107, 100), 'up'),
-    ('wheel', 'Wheel of Fortune', 'wheel', (132, 34), (152, 100), 'up'),
-    ('cashier', 'Cashier', 'cashier', (208, 42), (230, 100), 'up'),
-    ('shell', 'Shell game', 'shelltable', (48, 114), (70, 164), 'up'),          # (every table can be played: one game, its own dealer)
-    ('shell_blue', 'Shell game', 'shelltable-blue', (98, 114), (120, 164), 'up'),
-    ('coinflip_green', 'Coin flip', 'cointable-green', (162, 114), (184, 164), 'up'),
-    ('coinflip', 'Coin flip', 'cointable', (212, 114), (234, 164), 'up'),
-    ('coinflip_teal', 'Coin flip', 'cointable-teal', (84, 172), (106, 222), 'up'),
-    ('shell_gold', 'Shell game', 'shelltable-gold', (176, 172), (198, 222), 'up'),
-    ('stairs', 'Upper floor', 'stairs', (40, 190), (60, 241), 'up'),
-    ('door', 'Door', 'door', (140, 233), (152, 240), 'down'),
+    ('stairs', 'Upper floor', 'stairs', (156, 36), (176, 100), 'up'),             # (in the middle of the back wall, at the top of the runner)
+    ('wheel', 'Wheel of Fortune', 'wheel', (212, 34), (232, 100), 'up'),
+    ('cashier', 'Cashier', 'cashier', (262, 42), (284, 100), 'up'),
+    ('shell', 'Shell game', 'shelltable', (72, 114), (94, 164), 'up'),          # (every table can be played: one game, its own dealer)
+    ('shell_blue', 'Shell game', 'shelltable-blue', (122, 114), (144, 164), 'up'),
+    ('coinflip_green', 'Coin flip', 'cointable-green', (186, 114), (208, 164), 'up'),
+    ('coinflip', 'Coin flip', 'cointable', (236, 114), (258, 164), 'up'),
+    ('coinflip_teal', 'Coin flip', 'cointable-teal', (108, 172), (130, 222), 'up'),
+    ('shell_gold', 'Shell game', 'shelltable-gold', (200, 172), (222, 222), 'up'),
+    ('door', 'Door', 'door', (164, 233), (176, 240), 'down'),
 )
 TO = {'door': 'plaza'}                 # a place that leads to another place to walk around in
 SOON = {'stairs'}                      # a place that opens nothing yet
 UNDER = {'door'}                       # a place that lies on the floor: walkers are drawn over it
 STRIPS = {'slot-red': (2, 420), 'slot-purple': (2, 460), 'slot-blue': (2, 400), 'slot-gold': (2, 440), 'wheel': (2, 500)}
-PLANTS = ((248, 214), (250, 176))
-POSTS = ((132, 224), (166, 224))       # the brass posts of the velvet rope either side of the way in
+PLANTS = ((46, 214), (48, 176), (296, 214), (298, 176))
+POSTS = ((156, 224), (190, 224))       # the brass posts of the velvet rope either side of the way in
 
 # What may not be stepped on, as boxes on the floor: the foot of each place (the lowest rows of its picture
 # for a prop: walk_rows works it out; a table's is deeper).
-FEET = {'slot-purple': (43, 80, 57, 87), 'slot-red': (62, 80, 76, 87), 'slot-blue': (81, 80, 95, 87), 'slot-gold': (100, 80, 114, 87), 'wheel': (142, 80, 161, 87), 'cashier': (209, 78, 253, 87),
-        'shelltable': (50, 138, 90, 151), 'cointable': (214, 138, 254, 151), 'shelltable-blue': (100, 138, 140, 151), 'cointable-green': (164, 138, 204, 151),
-        'cointable-teal': (86, 196, 126, 209), 'shelltable-gold': (178, 196, 218, 209), 'stairs': (40, 202, 80, 235)}
+FEET = {'slot-purple': (43, 80, 57, 87), 'slot-red': (62, 80, 76, 87), 'slot-blue': (81, 80, 95, 87), 'slot-gold': (100, 80, 114, 87), 'wheel': (222, 80, 241, 87), 'cashier': (263, 78, 307, 87),
+        'stairs': (156, 76, 195, 82), 'shelltable': (74, 138, 114, 151), 'cointable': (238, 138, 278, 151), 'shelltable-blue': (124, 138, 164, 151), 'cointable-green': (188, 138, 228, 151),
+        'cointable-teal': (110, 196, 150, 209), 'shelltable-gold': (202, 196, 242, 209)}
 TABLE_FOOT = 14
 PROP_FOOT = 5
 
@@ -77,20 +77,19 @@ def land():
     # the carpet: crimson with a lattice of gold diamonds
     for y in range(BACK_FOOT + 1, y1 + 1):
         for x in range(x0, x1 + 1):
-            u, v = (x - 152) % 16, (y - 80) % 16
+            u, v = (x - 176) % 16, (y - 80) % 16
             d = abs(u - 8) + abs(v - 8)
             c = CARPET_D if d == 8 else CARPET_L if d == 0 or (d == 4 and (u + v) % 4 == 0) else CARPET
             g.put(x, y, c)
             if d == 0:
                 g.put(x, y, GOLD_D)
-    # a runner from the door to the wheel: darker, with gold edges
-    rx0, rx1 = 144, 159
-    paint(g, rect(rx0, 92, rx1, y1 - WALL), '#5a1220')
-    paint(g, rect(rx0, 92, rx0, y1 - WALL), GOLD)
-    paint(g, rect(rx1, 92, rx1, y1 - WALL), GOLD)
-    paint(g, rect(rx0, 92, rx1, 92), GOLD)
-    for y in range(98, y1 - WALL - 3, 10):
-        paint(g, {(151, y), (152, y), (150, y + 1), (153, y + 1), (151, y + 2), (152, y + 2)}, GOLD_D)
+    # a runner from the door to the stairs: darker, with gold edges
+    rx0, rx1 = 168, 183
+    paint(g, rect(rx0, 80, rx1, y1 - WALL), '#5a1220')
+    paint(g, rect(rx0, 80, rx0, y1 - WALL), GOLD)
+    paint(g, rect(rx1, 80, rx1, y1 - WALL), GOLD)
+    for y in range(88, y1 - WALL - 3, 10):
+        paint(g, {(175, y), (176, y), (174, y + 1), (177, y + 1), (175, y + 2), (176, y + 2)}, GOLD_D)
     # a soft shadow under the back wall
     for y in range(BACK_FOOT + 1, BACK_FOOT + 5):
         for x in range(x0 + WALL, x1 - WALL + 1):
@@ -109,7 +108,7 @@ def land():
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 2), WOOD_D)
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 8), WOOD)
     # lamps on the wall, between the things that stand against it
-    for lx in (118, 184):
+    for lx in (126, 201, 254):
         paint(g, rect(lx, 44, lx + 2, 47), GOLD_D)
         paint(g, rect(lx - 1, 40, lx + 3, 43), '#ffe7a0')
         paint(g, rect(lx, 39, lx + 2, 39), '#fff6d0')

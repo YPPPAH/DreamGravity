@@ -137,7 +137,7 @@ function start(save, backend) {
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     const banners = h('div', { class: 'banners' });           // big news at the top of the screen (a boss out)
     const layers = [];                        // the sheets lying over everything, the top one last: { close, dismissable }
-    let current = null;                       // the screen in the open menu: { el, onTick?, onSync?, unmount? }
+    let current = null;                       // the screen in the open menu: { el, onTick?, onSync?, inPlace?, unmount? } (inPlace: its own moves update it too)
     let shown = null;                         // the place whose menu is open
     let awayOpen = false;
 
@@ -488,8 +488,13 @@ function start(save, backend) {
     /** Brings the world in step with the game: name plates, the hint, the training ring, and whether it listens. */
     /** A place opened for the first time: its sparkle goes (only places that stand somewhere have one). */
     function firstVisit(id) {
-        if (store.save.seen.includes(id) || !Object.values(SCENES).some((sc) => sc.places[id])) return;
-        queueMicrotask(() => { if (!store.save.seen.includes(id)) store.dispatch({ type: 'seePlace', place: id }); });
+        // (one table of a game seen is all of them seen: the casino's twin tables share one screen)
+        const screen = PLACES[id]?.screen;
+        const ids = screen ? Object.keys(PLACES).filter((k) => PLACES[k].screen === screen) : [id];
+        for (const k of ids) {
+            if (store.save.seen.includes(k) || !Object.values(SCENES).some((sc) => sc.places[k])) continue;
+            queueMicrotask(() => { if (!store.save.seen.includes(k)) store.dispatch({ type: 'seePlace', place: k }); });
+        }
     }
 
     /** How each place stands (js/ui/places.js), and a place that is open but never opened yet sparkles over whatever it would show. */
@@ -567,6 +572,8 @@ function start(save, backend) {
         if (PLACES[ui.route[0]] && !isOpen(store.save, ui.route[0])) history.replaceState(null, '', '#/');
         const same = drawn === location.hash;
         drawn = location.hash;
+        // (a screen that keeps itself up to date, still the one open, updates where it is: what moves on it goes on moving)
+        if (!fresh && same && current?.inPlace && shown === ui.route[0] && PLACES[shown]) { current.onSync(); outpost(); return; }
         const scroll = placeBody.scrollTop;
         if (current?.unmount) current.unmount();
         current = null;
