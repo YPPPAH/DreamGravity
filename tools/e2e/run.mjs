@@ -23,13 +23,25 @@ function outpost(page) {
         await page.waitForSelector('.placewrap', { state: 'hidden' });
     };
     /** Walks to a place (from the world, or straight from another place's menu) and waits for its menu. */
+    const scene = () => page.evaluate(() => window.__dg.ui.scene);
+    /** Walks through a door (a place that leads to another scene) and waits to be there. */
+    const through = async (door, to) => {
+        await page.locator(`.place[data-place="${door}"]`).click();
+        await page.waitForFunction((id) => window.__dg.ui.scene === id, to);
+        await page.waitForTimeout(300);
+    };
+    /** Goes into the Cave from the Outpost, through its mouth. */
+    const enterCave = async () => { await leave(); if (await scene() !== 'cave') await through('cave', 'cave'); };
     const visit = async (place) => {
         await leave();
+        // the Cave's menu is its tablet, inside; every other place is in the Outpost
+        if (place === 'cave') await enterCave();
+        else if (await scene() === 'cave') await through('door', 'outpost');
         await page.locator(`.place[data-place="${place}"]`).click();
         await page.waitForSelector(`.placepanel[data-place="${place}"]`);
     };
     const tab = (text) => page.locator('.placebody .seg-b', { hasText: text }).click();
-    return { click, leave, visit, tab };
+    return { click, leave, visit, tab, enterCave, through, scene };
 }
 
 /** Nothing in the open menu or sheet is wider than it: no sideways scrolling. @returns what is, as text */
@@ -48,7 +60,7 @@ async function walk(name) {
         const junk = await page.evaluate(() => document.body.innerText.match(/\b(null|undefined|NaN)\b/g) || []);
         if (junk.length) { failed = true; console.log(`  [${name}] FAILED: "${junk[0]}" is written on the screen at ${label}`); }
     };
-    const { click, leave, visit, tab } = outpost(page);
+    const { click, leave, visit, tab, enterCave, through, scene } = outpost(page);
     const dg = (code) => page.evaluate(code);
     /** Opens a menu by its address, for one whose place is somewhere else than where the player stands. */
     const menu = async (place) => { await leave(); await page.evaluate((id) => window.__dg.ui.go(id), place); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
@@ -391,29 +403,40 @@ async function walk(name) {
     await shot('forge');
     await leave();
 
-    // ---- the cave: a hand-played battle on the Trail
-    await visit('cave');
-    await shot('cave-trail');
+    // ---- the cave: a room walked into; the Trail's monsters wait in its arena, and the battle is played there
+    await enterCave();
+    await shot('cave-room');
+    const den = await page.evaluate(() => ({ places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join(), waiting: document.querySelectorAll('.wild[data-wild^="trail."]').length, hunt: document.querySelectorAll('.wild[data-wild^="hunt."]').length, icons: document.querySelectorAll('.wild[data-wild^="trail."] .wild-plate .ico').length / document.querySelectorAll('.wild[data-wild^="trail."]').length, hint: document.querySelector('.world-hint')?.textContent }));
+    check(den.places === 'cave,door,hunt' && den.waiting >= 1 && den.hunt === 3 && den.icons === 2 && /stage 1/.test(den.hint), `the Cave should be a room with the tablet, the hunt's circle and the door, stage 1's monsters with their numbers, and today's hunt (${JSON.stringify(den)})`);
     let won = false;
     for (let attempt = 1; attempt <= 4 && !won; attempt++) {
-        await click('Fight');
-        await page.waitForSelector('.battle');
+        await page.locator('.wild[data-wild^="trail."]').first().click();
+        await page.waitForSelector('.foe-card');
+        if (attempt === 1) {
+            check(await page.locator('.foe-card .foe-row').count() >= 1 && /First win/.test(await page.locator('.foe-card').innerText()), 'a tap on the monsters should show who they are and what a win gives');
+            await shot('cave-card');
+        }
+        await page.locator('.foe-card').getByRole('button', { name: 'Fight', exact: true }).click();
+        await page.waitForSelector('.battle-panel .battle-bar .btn');
         if (attempt === 1) {
             await shot('battle-start');
-            // a battle cannot be left with the browser's Back: it stays, and so does the cave under it
-            await page.goBack();
-            await page.waitForTimeout(300);
-            check(await page.locator('.battle').count() === 1 && await page.evaluate(() => location.hash) === '#/cave', 'the browser\'s Back should not leave a battle');
+            const on = await page.evaluate(() => ({ fighters: document.querySelectorAll('.arena-fighter').length, plates: document.querySelectorAll('.arena-plate').length, strip: document.querySelectorAll('.turn-strip .ts-face').length, lines: [...document.querySelectorAll('.battle-bar .mv-line')].map((el) => el.textContent), badges: document.querySelectorAll('.arena-badge:not([hidden])').length, ring: !!window.__dg.world.inRing && !window.__dg.world.inRing(0, 0) }));
+            check(on.fighters >= 4 && on.plates === on.fighters && on.strip >= 4 && on.lines.length === 2 && on.lines[0] === '100% to one' && on.badges >= 1 && on.ring, `the battle should be on the map: fighters with plates, the strip, a line under each move, the preview on the targets, and the ring (${JSON.stringify(on)})`);
+            // the ring holds the player in: the door is refused, and a tap far away stops at its edge
+            await page.locator('.place[data-place="door"]').click({ force: true });
+            await page.waitForSelector('.toast', { timeout: 3000 });
+            check(/Finish the fight/.test(await page.locator('.toast').last().innerText()) && await scene() === 'cave', 'the door should be refused while the battle is on');
         }
         await page.getByRole('button', { name: /^Speed/ }).click();
         let shotMid = attempt > 1;
         for (let i = 0; i < 900; i++) {
             if (await page.locator('.head--win, .head--loss').count()) break;
-            // targets are only marked while the board waits for the player
-            const move = await page.locator('.unit--foe.is-target').count() ? await bestMove() : null;
+            // targets are only marked while the arena waits for the player
+            const move = await page.locator('.fighter--foe.is-target').count() ? await bestMove() : null;
             if (move) {
                 if (move.type === 'ability') await page.locator('.battle-bar .btn').nth(1).click();
-                if (move.target != null) await page.locator(`.unit[data-id="${move.target}"]`).click();
+                if (move.target != null) await page.locator(`.arena-fighter[data-id="${move.target}"]`).click();
+                else if (move.type === 'ability') await page.locator('.battle-info').getByRole('button', { name: /^Use / }).click();
                 if (!shotMid) { await page.waitForTimeout(500); await shot('battle-mid'); shotMid = true; }
             }
             await page.waitForTimeout(120);
@@ -554,7 +577,7 @@ async function walk(name) {
         await click('Practise');
         await page.waitForSelector('.battle');
         await click('Info');
-        await page.locator('.unit--foe').first().click();
+        await page.locator('.fighter--foe').first().click();
         await shot('battle-info');
         await click('Auto');
         await page.waitForSelector('.head--win, .head--loss', { timeout: 120000 });
@@ -562,12 +585,14 @@ async function walk(name) {
         await page.locator('.battle-info .btn').last().click();
     }
 
-    // ---- the Daily Hunt, and giving up a battle
-    await visit('cave');
-    await tab('Daily Hunt');
+    // ---- the Daily Hunt (its circle in the Cave), and giving up a battle
+    await enterCave();
+    // (a direct tap: Playwright hangs scrolling the animated circle into view)
+    await page.locator('.place[data-place="hunt"]').dispatchEvent('click');
+    await page.waitForSelector('.foe-card');
     await shot('cave-hunt');
-    await click('Fight');
-    await page.waitForSelector('.battle');
+    await page.locator('.foe-card').getByRole('button', { name: 'Fight', exact: true }).click();
+    await page.waitForSelector('.battle-panel .battle-bar .btn');
     await click('Give up');
     await page.locator('.confirm').getByRole('button', { name: 'Give up', exact: true }).click();
     await page.waitForTimeout(200);
@@ -1515,6 +1540,23 @@ async function walk(name) {
     check(await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])') === snapshot, 'the game should survive a reload');
     check(await page.locator('.placepanel[data-place="settings"]').count() === 1, 'a reload should come back to the menu that was open');
     await shot('after-reload');
+
+    // a battle still on when the page is loaded again is played on, in the Cave
+    await leave();
+    await enterCave();
+    await page.locator('.place[data-place="hunt"]').dispatchEvent('click');
+    await page.locator('.foe-card').getByRole('button', { name: 'Fight', exact: true }).click();
+    await page.waitForSelector('.battle-panel .battle-bar .btn');
+    await page.evaluate(() => window.__dg.ui.travel('outpost'));        // (as if the page were left from elsewhere)
+    await dg('__dg.store.sync()');
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('.battle-panel .battle-bar .btn', { timeout: 15000 });
+    check(await scene() === 'cave' && await page.locator('.arena-fighter').count() === 6 && await page.locator('.fight-ring:not([hidden])').count() === 1, 'a reload in the middle of a battle should bring the player back to it, in the Cave');
+    await shot('battle-reloaded');
+    await click('Give up');
+    await page.locator('.confirm').getByRole('button', { name: 'Give up', exact: true }).click();
+    await page.waitForSelector('.battle-panel', { state: 'detached' });
+    await through('door', 'outpost');
 
     // ---- a perfect card (made by hand) gets its mark
     await page.evaluate(async () => {

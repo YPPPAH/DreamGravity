@@ -1020,6 +1020,7 @@ LABEL_X = {'shop': 147}    # a name plate sits over the middle of its picture un
 # A place with a dark opening that words can be written in: the middle of that opening, counted from
 # the picture's top left corner. The cave's next stage stands there, in the black of its mouth.
 INSIDE = {'cave': (19.5, 18.5)}
+TO = {'cave': 'cave'}         # a place that leads to another place to walk around in (the Cave is a room: tools/art/cave.py)
 STRIPS = {'campfire': (4, 140), 'mailbox': (MAIL_FRAMES, 240)}        # a place whose picture moves: its frames side by side, each shown this long (ms)
 # a strip place's other pictures, of the same frames: shown while its menu is open ('open'), and others the page swaps in ('alt')
 STRIP_MORE = {'mailbox': {'open': 'mailbox-open', 'alt': {'mailbox-full': lambda: mailbox('full')}, 'open_img': lambda: mailbox('open')}}
@@ -1772,6 +1773,8 @@ def build(root, sheets, arts, subjects):
                  'spot': list(p['spot']), 'face': p['face'], 'label': list(p['label'])}
         if pid in SOON:
             entry['soon'] = True
+        if pid in TO:
+            entry['to'] = TO[pid]
         if pid in INSIDE:
             entry['inside'] = [p['at'][0] + INSIDE[pid][0], p['at'][1] + INSIDE[pid][1]]
         if 'open' in p:

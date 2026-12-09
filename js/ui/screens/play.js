@@ -13,7 +13,6 @@ import { hashSeed } from '../../game/rng.js';
 import { h, button, fill, icon, num } from '../dom.js';
 import { dateKey } from '../platform.js';
 import { createBoard, unitChip, replayMs } from '../board.js';
-import { openBattle } from './battle.js';
 import { packsText } from './packs.js';
 import { coinsPerHour } from '../../game/idle.js';
 
@@ -33,15 +32,9 @@ export function farmScreen(ui) {
     return { el: h('section', { class: 'screen play' }, part.el), onTick: part.onTick, onSync: part.onSync, unmount: part.unmount };
 }
 
-// a battle starts on the server, so both sides are exactly what the server will check against
-let starting = false;
-async function fight(ui, op) {
-    if (starting) return;
-    starting = true;
-    const r = await ui.ask(op);
-    starting = false;
-    if (r) openBattle(ui);
-}
+// a battle starts on the server, so both sides are exactly what the server will check against; it is
+// played in the Cave's arena (js/ui/cave.js), which this menu closes for
+const fight = (ui, op) => ui.fight(op);
 
 const noSquad = (ui) => h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, 'Your squad is empty'), button('Build a squad', () => ui.go('chest/squad'), { cls: 'btn--go' }));
 

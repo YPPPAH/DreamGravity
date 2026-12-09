@@ -6,6 +6,7 @@ import { OUTPOST as O } from '../js/data/outpost.js';
 import { WORLDMAP as M } from '../js/data/worldmap.js';
 import { LIBRARY as L } from '../js/data/library.js';
 import { PLAZA } from '../js/data/plaza.js';
+import { CAVE as C } from '../js/data/cave.js';
 import { FOREST as F } from '../js/data/forest-scene.js';
 import { SPOTS } from '../js/game/forest.js';
 import { T } from '../js/data/tuning.js';
@@ -109,7 +110,30 @@ test('the Library: a room with the two indexes, the wiki and the crystal ball, a
         assert.equal(season.places.library.to, 'library');
         assert.ok(!season.places.library.soon, 'the Library is open');
     }
-    assert.ok(Object.values(L.places).filter((p) => p.to).length === 1 && !Object.values(O.places).some((p) => p.to));
+    assert.ok(Object.values(L.places).filter((p) => p.to).length === 1);
+    assert.deepEqual(Object.entries(O.places).filter(([, p]) => p.to).map(([id, p]) => [id, p.to]), [['cave', 'cave']], 'the Outpost\'s one door in: the Cave');
+});
+
+test('the Cave: a room with the arena, the Daily Hunt\'s circle, the tablet and a door back to the Outpost', () => {
+    const grid = makeGrid(C);
+    assert.deepEqual([grid.cols * C.cell, grid.rows * C.cell], C.size);
+    assert.equal(grid.openAt(...C.spawn), true, 'the character starts on open floor');
+    assert.deepEqual(Object.keys(C.places).sort(), ['cave', 'door', 'hunt']);
+    assert.equal(C.places.door.to, 'outpost');
+    assert.ok(!C.places.cave.to && !C.places.hunt.to, 'the tablet and the circle open no other scene');
+    const inRing = ([x, y]) => ((x - C.arena.at[0]) / C.arena.r[0]) ** 2 + ((y - C.arena.at[1]) / C.arena.r[1]) ** 2 <= 1;
+    for (const [id, p] of Object.entries(C.places)) {
+        assert.equal(grid.openAt(...p.spot), true, `${id}: the standing spot is open floor`);
+        const way = findPath(grid, C.spawn, p.spot);
+        assert.ok(way && way.length, `${id}: there is a way from the start`);
+        assert.ok(!inRing(p.spot), `${id}: its spot is outside the fight's ring`);
+        assert.ok(existsSync(asset(`cave/${p.sprite}.png`)), `assets/cave/${p.sprite}.png`);
+    }
+    assert.ok(findPath(grid, C.spawn, C.arena.hero), 'the hero can walk to the arena');
+    assert.ok(inRing(C.arena.hero), 'and stands inside the ring there');
+    for (const at of [...C.arena.foes, ...C.arena.mine]) assert.ok(inRing(at), `a fighter at (${at}) is inside the ring`);
+    assert.equal(C.hunt.stand.length, 3);
+    for (const name of [C.ground, C.front, C.tile, ...C.props.map((p) => p.sprite)].filter(Boolean)) assert.ok(existsSync(asset(`cave/${name}.png`)), `assets/cave/${name}.png`);
 });
 
 test('the outpost: every picture the data names is there', { skip: !existsSync(asset('world/ground.png')) && 'the world pictures have not been drawn yet' }, () => {

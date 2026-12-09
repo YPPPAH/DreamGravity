@@ -34,6 +34,17 @@ const LATE_MS = 90 * 1000;              // a boss fight that started longer ago 
 const PARTY_AT = [[-42, -10], [-48, 7], [-38, 24]];
 const ROOM = 3;                         // art pixels between a fighter and the creature it fights
 
+/**
+ * The ring round a fight on the map: an oval holding the creature fought, where the player stands and any
+ * other point given, with room to step about. @returns { at, r } for world.fence
+ */
+export function ringRound(...points) {
+    const xs = points.map((p) => p[0]);
+    const ys = points.map((p) => p[1]);
+    const at = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    return { at, r: [Math.max(30, (Math.max(...xs) - Math.min(...xs)) / 2 + 18), Math.max(20, (Math.max(...ys) - Math.min(...ys)) / 2 + 14)] };
+}
+
 /** How far apart the middles of two fighters stand: side by side, a little room between. */
 const apart = (a, b) => Math.round(((OUTPOST.minis[a]?.[0] || 20) + (OUTPOST.minis[b]?.[0] || 20)) / 2) + ROOM;
 
@@ -147,18 +158,23 @@ export function createForest({ ui, world, lobby }) {
         ];
         bossBusy = true;
         draw();
-        if (mine) world().holdBuddy(true);
+        const w = world();                       // (the world this fight is played in, even if the player leaves it)
+        if (mine) w.holdBuddy(true);
+        // a member standing near keeps inside the fight's ring until it is over (one far off only watches)
+        const near = mine && Math.hypot(w.hero.x - x, w.hero.y - y) < 120;
+        if (near) w.fence(ringRound([x, y], [w.hero.x, w.hero.y], [x + PARTY_AT[1][0], y + PARTY_AT[1][1]]));
         try {
-            await world().playFight({ units: fighters, events: fight.events });
+            await w.playFight({ units: fighters, events: fight.events });
         } finally {
-            if (mine) world().holdBuddy(false);
+            if (near) w.fence(null);
+            if (mine) w.holdBuddy(false);
             bossBusy = false;
             if (a.won && boss) boss.beaten = true;
             draw();
         }
-        if (!mine) return;
+        if (!mine || w !== world()) return;
         if (a.won) claim(a);
-        else world().bubble([x, y - 40], [h('span', null, 'The boss is still standing.')], { lost: true });
+        else w.bubble([x, y - 40], [h('span', null, 'The boss is still standing.')], { lost: true });
     }
 
     /** Takes what a won boss fight gave this player, once. */
@@ -291,14 +307,17 @@ export function createForest({ ui, world, lobby }) {
             if (out.won && coming) coming = { start: coming.start - T.forest.boss.cutMs };
             lobby.fight({ s: spot, g: gen, d: out.seed, u: out.sides[0][0] });
             const [x, y] = FOREST.spots[spot];
-            const side = world().hero.x <= x ? -1 : 1;
-            world().holdBuddy(true);
+            const w = world();                   // (the world this fight is played in)
+            const side = w.hero.x <= x ? -1 : 1;
+            w.holdBuddy(true);
+            w.fence(ringRound([x, y], [w.hero.x, w.hero.y]));        // the player keeps near their creature until it is over
             try {
                 await play(spot, out.seed, out.sides, side);
             } finally {
-                world().holdBuddy(false);
+                w.fence(null);
+                w.holdBuddy(false);
             }
-            world().bubble([x, y - 22], loot(out, wild), { lost: !out.won });
+            if (w === world()) w.bubble([x, y - 22], loot(out, wild), { lost: !out.won });
         } finally {
             fighting = false;
         }

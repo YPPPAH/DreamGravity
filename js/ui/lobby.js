@@ -39,7 +39,7 @@ import { cleanName, isLook } from '../game/profile.js';
 import { BUILD } from '../data/build.js';
 import { cleanSheet } from '../game/sheet.js';
 
-export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake'];      // what can be shown over a head
+export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight'];      // what can be shown over a head
 export const MAX_PLAYERS = 40;          // more than this are not drawn
 const MAX_N = 1e9;
 const TRACKS = 4;                       // presence records written per TRACK_WINDOW at most (the server closes the channel at more than 5)

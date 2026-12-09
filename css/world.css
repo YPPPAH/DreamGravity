@@ -116,6 +116,17 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
     margin: calc(-2 * var(--px)) 0 0 calc(-4 * var(--px)); border: var(--px) solid #fff; border-radius: 50%; opacity: 0; pointer-events: none;
 }
 .tapmark.is-on { animation: tapmark .5s steps(5) forwards; }
+.world-layer { position: absolute; inset: 0; pointer-events: none; }
+.world-layer > button { pointer-events: auto; }
+.worldbox.has-panel .world-hint { display: none; }
+/* a fight's ring: the hero keeps inside it while the fight is on (js/ui/world.js fence) */
+.fight-ring {
+    position: absolute; left: calc((var(--x) - var(--rx)) * var(--px)); top: calc((var(--y) - var(--ry)) * var(--px));
+    width: calc(var(--rx) * 2 * var(--px)); height: calc(var(--ry) * 2 * var(--px)); border-radius: 50%;
+    border: calc(var(--px) * 1) dashed rgba(255, 214, 107, .85); box-shadow: 0 0 0 var(--px) rgba(13, 15, 31, .45), inset 0 0 0 var(--px) rgba(13, 15, 31, .45);
+    pointer-events: none; animation: fight-ring 1.6s steps(8) infinite;
+}
+@keyframes fight-ring { 50% { border-color: rgba(255, 214, 107, .45); } }
 @keyframes tapmark { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(1.3); } }
 
 /* ---------------------------------------------------------------- the training ring */
@@ -383,7 +394,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .sheet { border: 4px solid var(--wood); box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--wood-lo), inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45); }
 
 @media (prefers-reduced-motion: reduce) {
-    .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on, .nametag-said.is-on, .zzz > i, .fighter, .fighter > img, .fight-num, .loot-bubble { animation: none !important; }
+    .fight-ring, .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on, .nametag-said.is-on, .zzz > i, .fighter, .fighter > img, .fight-num, .loot-bubble { animation: none !important; }
     .strip > img { animation: none !important; }
 }
 
@@ -518,3 +529,103 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .stage:has(.world-hint:not([hidden])) .chat { bottom: 64px; }
 .stage:has(.world-hint:not([hidden])) .guide { bottom: 64px; }
 .stage:has(.guide:not([hidden])) .guide { bottom: 8px; }
+
+/* ---------------------------------------------------------------- a Cave battle on the map (js/ui/arena.js, js/ui/screens/battle.js) */
+.arena-fighter { padding: 0; border: 0; background: none; cursor: default; }
+.arena-fighter::before { content: ''; position: absolute; left: 15%; right: 15%; bottom: calc(-1 * var(--px)); height: calc(3 * var(--px)); border-radius: 50%; background: rgba(13, 15, 31, .35); z-index: -1; }
+.arena-fighter.is-target { cursor: pointer; }
+.arena-fighter.is-target > img { filter: drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff); animation: target-blink 1s steps(2) infinite; }
+.arena-fighter.is-turn > img { filter: drop-shadow(var(--px) 0 0 var(--gold)) drop-shadow(calc(-1 * var(--px)) 0 0 var(--gold)) drop-shadow(0 var(--px) 0 var(--gold)) drop-shadow(0 calc(-1 * var(--px)) 0 var(--gold)); }
+.arena-fighter.is-down { opacity: .25; filter: grayscale(1); transition: opacity .4s steps(4); }
+.arena-fighter.is-acting-up { animation: lunge-up .4s steps(4); }
+.arena-fighter.is-acting-down { animation: lunge-down .4s steps(4); }
+.arena-fighter.is-hit > img { animation: fighter-hit .3s steps(3); }
+@keyframes lunge-up { 50% { translate: 0 calc(-5 * var(--px)); } }
+@keyframes lunge-down { 50% { translate: 0 calc(5 * var(--px)); } }
+@keyframes target-blink { 50% { opacity: .82; } }
+/* the plate under each fighter's feet: health, element, damage, the ability's charge, what it suffers */
+.arena-plate {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translateX(-50%);
+    display: grid; gap: 1px; width: 58px; padding: 2px; background: rgba(13, 15, 31, .82); color: #fff;
+    font: 700 10px/1.1 var(--read); pointer-events: none;
+}
+.arena-plate.is-down { opacity: .45; }
+.ap-hp { position: relative; height: 11px; background: #2a1a24; }
+.ap-hp > i { position: absolute; inset: 0 auto 0 0; width: 100%; background: #4fbf5f; transition: width .25s steps(4); }
+.arena-plate--foe .ap-hp > i { background: #e0603c; }
+.ap-hp > i.is-low { background: #e0483c; }
+.ap-hp > b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; text-shadow: 1px 1px 0 #000; }
+.ap-row { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.ap-row .ico, .ap-st .ico { height: 10px; vertical-align: 0; }
+.ap-dmg { display: inline-flex; align-items: center; gap: 1px; }
+.ap-shield { display: inline-flex; align-items: center; color: #9fd8ff; }
+.ap-pips { margin-left: auto; display: inline-flex; gap: 1px; }
+.ap-pips > i { width: 4px; height: 4px; background: #3a3f63; }
+.ap-pips > i.is-full { background: #8b92c6; }
+.ap-pips.is-ready > i { background: var(--gold); }
+.ap-st { display: flex; flex-wrap: wrap; gap: 2px; }
+.ap-st:empty { display: none; }
+.ap-status { display: inline-flex; align-items: center; gap: 1px; padding: 0 1px; }
+.ap-status.is-bad { background: #5a1f2a; }
+.ap-status.is-good { background: #1f4a3a; }
+/* what the chosen move would do to this one, over its head */
+.arena-badge {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -100%);
+    display: flex; align-items: center; gap: 3px; padding: 1px 4px; background: #fff1c8; color: #1d1a2a; box-shadow: 0 0 0 2px #0d0f1f;
+    font: 700 11px/1.2 var(--read); white-space: nowrap; pointer-events: none;
+}
+.arena-badge[hidden] { display: none; }
+.arena-badge .ico { height: 11px; vertical-align: 0; }
+.arena-badge .is-ko { color: #c0201c; }
+.arena-badge .is-strong { color: #b06a00; }
+.arena-badge .is-weak { color: #6b7099; }
+.arena-badge .is-heal { color: #1f8a3a; }
+.arena-badge > i { font-style: normal; font-size: 10px; }
+.arena-floats { position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); z-index: 3200; pointer-events: none; }
+.arena-num { left: 0; top: 0; }
+.fight-num.is-burn { color: #ff9a4a; }
+.fight-num.is-bad { color: #ff8a8a; font-size: 12px; }
+/* the panel under the world while a battle is on */
+.battle-panel {
+    display: grid; grid-template-columns: minmax(0, 720px); justify-content: center; gap: 6px; padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); max-height: 46vh; overflow: auto;
+    background: var(--bg); border-top: 2px solid var(--gold); color: var(--plain);
+}
+.battle-head { display: flex; align-items: center; gap: 8px; }
+.battle-head .head { margin: 0; font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.battle-round { font-size: 12px; color: var(--soft); white-space: nowrap; }
+.btn--tiny { padding: 2px 8px; min-height: 0; font-size: 12px; }
+.turn-strip { display: flex; align-items: flex-end; gap: 4px; min-height: 30px; }
+.turn-strip::before { content: 'Next'; align-self: center; margin-right: 2px; font-size: 11px; color: var(--soft); }
+.ts-face { display: grid; place-items: center; width: 26px; height: 22px; padding: 1px; box-shadow: 0 0 0 2px #3f9a4c; background: var(--bg2); }
+.ts-face.is-foe { box-shadow: 0 0 0 2px #c0503c; }
+.ts-face.is-now { width: 34px; height: 28px; box-shadow: 0 0 0 2px #3f9a4c, 0 0 0 4px var(--gold); }
+.ts-face.is-foe.is-now { box-shadow: 0 0 0 2px #c0503c, 0 0 0 4px var(--gold); }
+.ts-face > img { max-width: 100%; max-height: 100%; }
+.battle-log { margin: 0; min-height: 1.3em; font-size: 13px; color: var(--soft); }
+.battle-panel .battle-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn--move { display: grid; justify-items: start; gap: 1px; flex: 1 1 140px; text-align: left; }
+.btn--move.is-on { box-shadow: 0 0 0 2px #fff; }
+.mv-name { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+.mv-line { font-size: 11px; font-weight: 500; opacity: .9; }
+.mv-pips { display: inline-flex; gap: 2px; margin-left: 2px; }
+.mv-pips > i { width: 6px; height: 6px; background: #3a3f63; }
+.mv-pips > i.is-full { background: var(--gold); }
+.battle-panel .battle-info { display: grid; gap: 4px; }
+.battle-panel .battle-info:empty { display: none; }
+.battle-hint { margin: 0; font-size: 13px; }
+/* a stage's card: who waits there, with their numbers and moves */
+.foe-card { display: grid; gap: 8px; }
+.foe-row { display: flex; gap: 8px; align-items: center; }
+.foe-pic { flex: none; display: grid; place-items: center; width: 44px; height: 36px; background: var(--bg2); }
+.foe-pic > img { width: auto; height: 32px; }
+.foe-text { display: grid; gap: 1px; min-width: 0; font-size: 13px; }
+.foe-stats { display: flex; align-items: center; gap: 3px; font-weight: 700; }
+.foe-move { font-size: 12px; color: var(--soft); }
+.boss-tag { margin-left: 8px; font-size: 13px; color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .arena-fighter.is-target > img { animation: none; } }
+/* (the plates of the monsters waiting in the Cave carry icons) */
+.wild-plate .ico { height: 9px; vertical-align: -1px; margin-right: 1px; }
+/* while a battle's panel is under the world, the chat and the tutorial keep out of its way */
+.stage:has(.battle-panel) .chat, .stage:has(.battle-panel) .guide { display: none; }
+.battle-panel .battle-bar { min-height: 48px; }
+.battle-panel.is-over .turn-strip, .battle-panel.is-over .battle-bar, .battle-panel.is-over .battle-log { display: none; }

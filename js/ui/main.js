@@ -28,7 +28,7 @@ import { createForage } from './forage.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
-import { openBattle } from './screens/battle.js';
+import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
 import { connectCloud, SIGNED_OUT_KEY } from './cloud.js';
@@ -255,9 +255,11 @@ function start(save, backend) {
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
+            else if (id === 'hunt' && sceneId === 'cave') { firstVisit(id); cave.hunt(); }            // (the Daily Hunt's monsters wait in their circle: a card, not a menu)
             else ui.go(id);
             guide?.visited(id);
         },
+        onFenced: () => ui.toast('Finish the fight first.'),
         onGo: (x, y, run) => lobby.go(x, y, run),
         // in an event, a tap on another player throws a snowball at them (once a second at most)
         onPlayer: (key) => {
@@ -275,7 +277,7 @@ function start(save, backend) {
                 else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false });
             } }], name);
         },
-        snow: SEASON === 'winter' && sceneId !== 'library',
+        snow: SEASON === 'winter' && sceneId !== 'library' && sceneId !== 'cave',          // (no snow falls indoors)
         me: profileOf(store.save),
     });
     let world = makeWorld(null, goOn?.xy);
@@ -293,6 +295,7 @@ function start(save, backend) {
             world.setAway(lobby.away);
             lobby.setRoom(id, world.hero.x, world.hero.y);
             forest.setHere(id === 'forest');
+            cave.setHere(id === 'cave');
             lakeFish.setHere(id === 'lake');
             lakeLife.setHere(id === 'lake');
             gifts.setScene(id);
@@ -356,6 +359,9 @@ function start(save, backend) {
 
     // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
     const forest = createForest({ ui, world: () => world, lobby });
+    // ---- the Cave's inside: the monsters waiting, and every battle of the Cave played on its arena (js/ui/cave.js)
+    const cave = createCave({ store, ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), lobby });
+    ui.fight = (op) => cave.start(op);
     // a boss out in the Forest: told to the player wherever they are
     // the fish and the frog at the Lake, for the eye only
     const lakeLife = createLakeLife({ world: () => world });
@@ -466,6 +472,7 @@ function start(save, backend) {
         const mail = SCENES[sceneId].places.mail;
         if (mail) world.setSprite('mail', (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.update(placesNow());
+        cave.refresh();
         lakeFish.refresh();
         world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
         world.setRing(ringOf(store.save));
@@ -771,6 +778,7 @@ function start(save, backend) {
         // (as travel() does for a place, but the world is already the one they were in)
         lobby.setRoom(sceneId, world.hero.x, world.hero.y);
         forest.setHere(sceneId === 'forest');
+        cave.setHere(sceneId === 'cave');
         lakeFish.setHere(sceneId === 'lake');
         lakeLife.setHere(sceneId === 'lake');
         if (goOn.dir) world.face(goOn.dir);
@@ -782,8 +790,9 @@ function start(save, backend) {
     checkAway();                              // (a game opened out of sight arrives with the mark)
     enter();
     preloadImages();
-    store.sync().then(() => { if (store.save.battle && !ui.busy) openBattle(ui); });
-    if (store.save.battle) openBattle(ui);
+    // a battle still going when the page was loaded: it is played on in the Cave
+    store.sync().then(() => { if (store.save.battle && !ui.busy) cave.resume(); });
+    if (store.save.battle) cave.resume();
 }
 
 boot();

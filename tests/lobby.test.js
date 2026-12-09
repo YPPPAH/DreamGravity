@@ -257,7 +257,7 @@ test('a moment shows over a head for the others, and only what is on the list', 
     const ben = player(clock, net, 'Ben');
     ana.lobby.join(); ben.lobby.join();
     clock.pass(4000);
-    assert.deepEqual(MOMENTS, ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake']);
+    assert.deepEqual(MOMENTS, ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight']);
     ben.lobby.say('pack');
     ben.lobby.say('boss');                  // too soon after the first: dropped
     ben.lobby.say('<script>');

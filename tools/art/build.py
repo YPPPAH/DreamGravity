@@ -386,6 +386,8 @@ def main():
     square = plaza.build(ROOT, SHEETS)                 # the Plaza: its pictures and js/data/plaza.js
     import library
     room = library.build(ROOT, SHEETS)                 # the Library's inside: its pictures and js/data/library.js
+    import cave
+    den = cave.build(ROOT, SHEETS)                     # the Cave's inside: its pictures and js/data/cave.js
     import forest
     wood = forest.build(ROOT, SHEETS)                  # the Forest: its pictures and js/data/forest-scene.js
     import lake
@@ -401,6 +403,7 @@ def main():
     print(land)
     print(square)
     print(room)
+    print(den)
     print(wood)
     print(pier)
     print(gifts)

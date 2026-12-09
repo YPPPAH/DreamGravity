@@ -1,9 +1,10 @@
-// The places the player can walk around in: the outpost, the Plaza, the Library's inside, the Forest and the Lake. Each is shown by js/ui/world.js.
+// The places the player can walk around in: the outpost, the Cave's inside, the Plaza, the Library's inside, the Forest and the Lake. Each is shown by js/ui/world.js.
 import { seasonAt } from '../game/season.js';
 import { now } from './platform.js';
 import { OUTPOST } from '../data/outpost.js';
 import { PLAZA } from '../data/plaza.js';
 import { LIBRARY } from '../data/library.js';
+import { CAVE } from '../data/cave.js';
 import { FOREST } from '../data/forest-scene.js';
 import { LAKE } from '../data/lake.js';
 
@@ -19,7 +20,7 @@ function dressed(scene) {
 }
 
 // (the Forest is seen wider on a narrow, upright screen (a phone): more of it round the character, smaller)
-export const SCENES = { outpost: dressed(OUTPOST), plaza: dressed(PLAZA), library: LIBRARY, forest: { ...dressed(FOREST), narrowView: [180, 290] }, lake: dressed(LAKE) };
+export const SCENES = { outpost: dressed(OUTPOST), cave: CAVE, plaza: dressed(PLAZA), library: LIBRARY, forest: { ...dressed(FOREST), narrowView: [180, 290] }, lake: dressed(LAKE) };
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 export const arrival = (scene, from) => Object.values(scene.places).find((p) => p.to === from)?.spot || scene.spawn;
 export const HOME = 'outpost';

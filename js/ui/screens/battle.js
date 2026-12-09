@@ -1,19 +1,28 @@
-// The battle screen: the player picks Attack or the ability and a target; the board plays it back.
-// Every choice is recorded through the store, so closing the page in the middle loses nothing.
+// A Cave battle, played on the map: the fighters stand in the arena (js/ui/arena.js) and a panel under
+// the world holds the moves. The player picks Attack or the ability and a target; before a move is made,
+// every creature it would touch shows what it would do (js/game/preview.js), and each button says the move
+// in one line. A strip shows who acts now and next. Every choice is recorded through the store, so closing
+// the page in the middle loses nothing (the Cave plays it on from where it was: js/ui/cave.js).
 import { CARDS } from '../../data/cards.js';
 import { STATUSES } from '../../data/statuses.js';
 import { applyAction, legalActions, replay } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
-import { creatureText, beatenBy } from '../../game/describe.js';
+import { creatureText, beatenBy, moveLine } from '../../game/describe.js';
+import { previewAction, upcoming } from '../../game/preview.js';
 import { stageInfo } from '../../game/stages.js';
-import { h, button, fill, icon, num, wait } from '../dom.js';
-import { createBoard, unitLabel } from '../board.js';
+import { h, button, fill, icon, num, pix, wait } from '../dom.js';
+import { unitLabel } from '../board.js';
+import { createArena } from '../arena.js';
 import { elementWheel, elementIcons } from '../elements.js';
 import { openPacks, packImg, packsText } from './packs.js';
 
-export function openBattle(ui) {
+/**
+ * Plays the battle in the save on the map. `world`: the world it stands in; `foes`, `mine`: where each
+ * side stands. @returns a promise kept when the player has closed it (won, lost or given up)
+ */
+export function runBattle(ui, { world, foes, mine }) {
     const b = ui.store.save.battle;
-    if (!b) return;
+    if (!b) return Promise.resolve();
     // Auto is only for stages already beaten: new stages, bosses and the Daily Hunt are played by hand
     const autoAllowed = b.mode === 'trail' && b.stage <= ui.store.save.progress.cleared;
     let state = replay({ ...b, enemy: autoAction }).state;
@@ -22,23 +31,46 @@ export function openBattle(ui) {
     let auto = false;
     let open = true;
     let speed = ui.store.save.settings.speed === 2 ? 2 : 1;
+    let done;
+    const closed = new Promise((r) => { done = r; });
 
     const title = b.mode === 'daily' ? 'Daily Hunt'
         : `Stage ${b.stage}${stageInfo(b.stage).boss ? ' (boss)' : ''}${autoAllowed ? ', practice' : ''}`;
+    const logLine = h('p', { class: 'battle-log', 'aria-live': 'polite' });
     const bar = h('div', { class: 'battle-bar' });
     const info = h('div', { class: 'battle-info' });
-    const board = createBoard(state, { onPick: (id) => pick(id) });
+    const strip = h('div', { class: 'turn-strip', 'aria-label': 'Who acts next' });
     const roundEl = h('span', { class: 'battle-round' });
     const speedBtn = button('', () => { speed = speed === 1 ? 2 : 1; ui.store.dispatch({ type: 'setting', key: 'speed', value: speed }); head(); }, { cls: 'btn--quiet btn--tiny' });
-    const body = h('div', { class: 'battle' },
+    const panel = h('div', { class: 'battle battle-panel' },
         h('div', { class: 'battle-head' }, h('h2', { class: 'head' }, title), roundEl, speedBtn,
             button('Give up', () => giveUp(), { cls: 'btn--quiet btn--tiny' })),
-        board.el, info, bar);
-    const close = ui.modal(body, { cls: 'sheet--battle', dismissable: false, onClose: () => { open = false; } });
+        strip, logLine, bar, info);
+    const arena = createArena(world.layer(), state, { foes, mine, onPick: (id) => pick(id), onLog: (text) => { logLine.textContent = text; } });
+    world.setPanel(panel);
+
+    function close() {
+        if (!open) return;
+        open = false;
+        arena.close();
+        world.setPanel(null);
+        done();
+    }
 
     function head() {
         roundEl.textContent = `Round ${state.round}`;
         speedBtn.textContent = speed === 1 ? 'Speed x1' : 'Speed x2';
+        drawStrip();
+    }
+
+    /** Who acts now and next: small faces, the one acting now first and larger. */
+    function drawStrip() {
+        const ids = state.winner == null ? upcoming(state, 6) : [];
+        fill(strip, ...ids.map((id, i) => {
+            const u = state.units[id];
+            return h('span', { class: `ts-face ${u.side === 0 ? 'is-mine' : 'is-foe'} ${i === 0 ? 'is-now' : ''}`.trim(), title: unitLabel(u) },
+                pix(`assets/mini/${u.cardId}.png`, unitLabel(u)));
+        }));
     }
 
     function describe(u) {
@@ -58,31 +90,49 @@ export function openBattle(ui) {
         return lines;
     }
 
+    /** A move's button: its name (and charge), and under it what it does in one line. */
+    const moveBtn = (label, line, onClick, { on = false, disabled = false } = {}) => button(
+        [h('span', { class: 'mv-name' }, ...label), h('span', { class: 'mv-line' }, line)], onClick,
+        { cls: `btn--move ${on ? 'btn--go is-on' : ''}`.trim(), disabled });
+
+    /** What the chosen move would do: on each target, what hitting that one would do; a move with no target, everything. */
+    function showPreview(legal) {
+        if (mode === 'info') { arena.preview(null); return; }
+        const moves = legal.filter((a) => a.type === mode);
+        const map = {};
+        if (moves.length === 1 && moves[0].target == null) Object.assign(map, previewAction(state, moves[0]));
+        else for (const a of moves) { const p = previewAction(state, a)[a.target]; if (p) map[a.target] = p; }
+        arena.preview(map);
+    }
+
     function prompt() {
         head();
-        board.sync(state);
+        arena.sync(state);
         if (state.winner != null) return;
         const u = state.units[state.active];
         const legal = legalActions(state);
         const canAbility = legal.some((a) => a.type === 'ability');
         if (mode === 'ability' && !canAbility) mode = 'attack';
         const targets = mode === 'info' ? state.units.filter(Boolean).map((x) => x.id) : legal.filter((a) => a.type === mode && a.target != null).map((a) => a.target);
-        board.setTargets(targets);
+        arena.setTargets(targets);
+        showPreview(legal);
         const left = u.cost - u.charge;
-        const abilityLabel = canAbility ? u.ability.name : `${u.ability.name} (${left} ${left === 1 ? 'turn' : 'turns'})`;
+        const pips = h('span', { class: 'mv-pips' }, ...Array.from({ length: u.cost }, (_, i) => h('i', { class: i < u.charge ? 'is-full' : '' })));
         const set = (next) => () => { mode = next; prompt(); };
+        const none = u.ability.target === 'none';
         fill(bar,
-            button('Attack', set('attack'), { cls: mode === 'attack' ? 'btn--go is-on' : '' }),
-            button(abilityLabel, () => {
-                if (u.ability.target === 'none') act({ type: 'ability', target: null });
-                else set('ability')();
-            }, { cls: mode === 'ability' ? 'btn--go is-on' : '', disabled: !canAbility }),
+            moveBtn([icon('dmg', ''), ' Attack'], moveLine(null), set('attack'), { on: mode === 'attack' }),
+            moveBtn([u.ability.name, ' ', pips], canAbility ? moveLine(u.ability) : `Ready in ${left} ${left === 1 ? 'turn' : 'turns'}`,
+                () => { if (mode === 'ability' && none) act({ type: 'ability', target: null }); else set('ability')(); },
+                { on: mode === 'ability', disabled: !canAbility }),
             button('Info', set('info'), { cls: mode === 'info' ? 'is-on' : 'btn--quiet' }),
-            autoAllowed ? button('Auto', () => { auto = true; step(); }, { cls: 'btn--quiet' }) : null);
+            autoAllowed ? button('Auto', () => { auto = true; arena.preview(null); step(); }, { cls: 'btn--quiet' }) : null);
         const hint = mode === 'info' ? 'Tap any creature to read about it.'
-            : mode === 'ability' ? `Choose a target for ${u.ability.name}.`
-                : `${u.name}'s turn. Tap an enemy to attack${canAbility ? `, or use ${u.ability.name}` : ''}.`;
-        fill(info, h('p', { class: 'battle-hint' }, hint), ...(mode === 'info' ? [] : describe(u).slice(1, 2)));
+            : mode === 'ability' && none ? `${u.ability.name} needs no target. The numbers show what it would do.`
+                : mode === 'ability' ? `Tap an enemy to use ${u.ability.name} on it.`
+                    : `${u.name}'s turn: tap an enemy to attack it${canAbility ? `, or choose ${u.ability.name}` : ''}.`;
+        fill(info, h('p', { class: 'battle-hint' }, hint),
+            mode === 'ability' && none ? button(`Use ${u.ability.name}`, () => act({ type: 'ability', target: null }), { cls: 'btn--go' }) : null);
     }
 
     function pick(id) {
@@ -91,6 +141,7 @@ export function openBattle(ui) {
         const action = { type: mode, target: id };
         if (!legalActions(state).some((a) => a.type === action.type && a.target === id)) {
             const u = state.units[id];
+            if (mode === 'ability' && state.units[state.active].ability.target === 'none') return;
             ui.toast(u.side === 0 ? 'That is one of yours. Choose an enemy.' : u.hp <= 0 ? 'That one is already down.' : 'An enemy is guarding. It has to be targeted first.');
             return;
         }
@@ -101,16 +152,18 @@ export function openBattle(ui) {
         const r = applyAction(state, action);
         const before = state;
         state = r.state;
-        board.setTargets([]);
-        board.sync({ ...before, active: null });       // keep the picture as it was while the events play
+        arena.setTargets([]);
+        arena.preview(null);
+        arena.sync({ ...before, active: null });      // keep the picture as it was while the events play
         head();
-        await board.play(r.events, { speed, alive: () => open });
+        await arena.play(r.events, { speed, alive: () => open });
     }
 
     async function act(action) {
         if (locked) return;
         locked = true;
         fill(bar);
+        fill(info);
         const res = ui.store.dispatch({ type: 'battleAction', action });
         if (res.error) { ui.toast(res.error); locked = false; prompt(); return; }
         mode = 'attack';
@@ -133,7 +186,7 @@ export function openBattle(ui) {
             await run(action);
         }
         if (!open) return;
-        board.sync(state);
+        arena.sync(state);
         head();
         if (state.winner != null) { finish(); return; }
         locked = false;
@@ -149,8 +202,10 @@ export function openBattle(ui) {
     async function finish() {
         await wait(500 / speed);
         if (!open) return;
-        board.setTargets([]);
+        arena.setTargets([]);
+        arena.preview(null);
         fill(bar);
+        panel.classList.add('is-over');            // (the strip and the moves give way to the result)
         // the server replays the moves and says how it ended
         fill(info, h('p', { class: 'plain' }, 'Checking the result...'));
         const r = await ui.ask({ type: 'finishBattle' });
@@ -170,8 +225,8 @@ export function openBattle(ui) {
                     r.pack ? button(r.count > 1 ? 'Open them' : 'Open it', () => { close(); openPacks(ui, r.pack); }, { cls: 'btn--go' }) : null,
                     button('Continue', () => close(), { cls: r.pack ? '' : 'btn--go' })));
         } else {
-            const foes = [...new Set(state.units.filter((u) => u && u.side === 1).map((u) => u.element))];
-            const counters = [...new Set(foes.map(beatenBy))];
+            const foesEls = [...new Set(state.units.filter((u) => u && u.side === 1).map((u) => u.element))];
+            const counters = [...new Set(foesEls.map(beatenBy))];
             fill(info,
                 h('h2', { class: 'head head--loss' }, 'Defeat'),
                 h('p', { class: 'plain' }, 'Your squad fell. Nothing is lost, and you can try again as often as you like.'),
@@ -182,5 +237,7 @@ export function openBattle(ui) {
     }
 
     head();
+    arena.sync(state);
     step();
+    return closed;
 }

@@ -49,7 +49,7 @@ export function openMenu(x, y, items, label = 'Player') {
     addEventListener('blur', closeMenu, { signal: off.signal });
 }
 
-const placeName = (id) => (id === 'library' ? 'the Library' : `the ${WORLDMAP.places[id]?.name || id}`);
+const placeName = (id) => (id === 'library' ? 'the Library' : id === 'cave' ? 'the Cave' : `the ${WORLDMAP.places[id]?.name || id}`);
 const since = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const section = (title, ...kids) => h('section', { class: 'prof-part' }, h('h3', { class: 'prof-title' }, title), ...kids);
 

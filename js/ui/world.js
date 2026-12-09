@@ -8,7 +8,7 @@
 // moved by taps and keys; the others by what js/ui/lobby.js hears, each finding its own way here.
 import { OUTPOST as O } from '../data/outpost.js';
 import { hashSeed } from '../game/rng.js';
-import { h, pix, icon } from './dom.js';
+import { h, pix, icon, num } from './dom.js';
 import { CARDS } from '../data/cards.js';
 import { makeGrid, findPath, nearestOpen } from './path.js';
 import { TEST } from './platform.js';
@@ -28,7 +28,7 @@ const SAY_MS = 6000;                    // and a chat line
 const ACT_MS = TEST ? 60 : 520;         // a fight on the map: how long each move shows
 const END_MS = TEST ? 200 : 1300;       // ... and how long its end stays before it clears
 const BUBBLE_MS = TEST ? 5000 : 3600;   // how long a loot bubble stays (the walk-through looks at it)
-const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown', shake: 'type-plant' };       // what happened -> the icon shown for it
+const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown', shake: 'type-plant', fight: 'dmg' };       // what happened -> the icon shown for it
 // Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
 // down so the names do not cover each other. A crowd at the cave is a group, not a pile, and nobody
 // stands inside the hero, who is always exactly on the spot.
@@ -83,10 +83,15 @@ export function heroPicture(look) {
  * @param {(key: string) => boolean} [o.onPlayer]   another player was tapped: true when that was used (a snowball thrown)
  * @param {(key: string, x: number, y: number) => void} [o.onMenu]   a player was right-clicked (or pressed long): their key ('me': the hero), where on the screen
  */
-export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, me = { name: '', look: O.hero.looks[0] } }) {
+export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, me = { name: '', look: O.hero.looks[0] } }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
+    // A fight's ring (fence): while one is on, the hero keeps inside it, { at, r: [rx, ry] } (an oval), or
+    // null. The hero walks on `walk`, the grid with the ring's outside closed; the others walk on `grid`.
+    let fenced = null;
+    const inRing = (x, y) => !fenced || ((x - fenced.at[0]) / fenced.r[0]) ** 2 + ((y - fenced.at[1]) / fenced.r[1]) ** 2 <= 1;
+    const walk = { ...grid, open: (cx, cy) => grid.open(cx, cy) && inRing(...grid.centre(cx, cy)), openAt: (x, y) => grid.openAt(x, y) && inRing(x, y) };
     const [W, H] = S.size;
     const [fw, fh] = O.hero.frame;
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,8 +100,9 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     const labels = h('div', { class: 'world-labels' });
     const tags = h('div', { class: 'world-tags', 'aria-hidden': 'true' });        // the players' names, over everything else in the world
     const tapMark = h('span', { class: 'tapmark', hidden: true, 'aria-hidden': 'true' });
+    const ringEl = h('span', { class: 'fight-ring', hidden: true, 'aria-hidden': 'true' });
     const world = h('div', { class: 'world', style: { '--W': W, '--H': H, '--fw': fw, '--fh': fh, '--cols': O.hero.idle.length + O.hero.walk.length, '--rows': O.hero.rows.length } },
-        pix(art(S.ground || 'ground'), '', 'world-ground'), things, tapMark, pix(art(S.front || 'front'), '', 'world-front'), labels, tags);
+        pix(art(S.ground || 'ground'), '', 'world-ground'), ringEl, things, tapMark, pix(art(S.front || 'front'), '', 'world-front'), labels, tags);
     // how many players are in the outpost; it shows only when somebody else is
     const crowd = h('p', { class: 'world-crowd', hidden: true });
     const view = h('div', { class: 'worldview' }, world, crowd, snow ? h('div', { class: 'snowfall', 'aria-hidden': 'true' }) : null);
@@ -290,9 +296,9 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
                 a.run = false;
                 setGoal(null);
                 face(a, dx, dy);
-                if (grid.openAt(nx, ny)) { a.x = nx; a.y = ny; moved = true; }
-                else if (grid.openAt(nx, a.y)) { a.x = nx; moved = true; }
-                else if (grid.openAt(a.x, ny)) { a.y = ny; moved = true; }
+                if (walk.openAt(nx, ny)) { a.x = nx; a.y = ny; moved = true; }
+                else if (walk.openAt(nx, a.y)) { a.x = nx; moved = true; }
+                else if (walk.openAt(a.x, ny)) { a.y = ny; moved = true; }
                 keysMoved = keysMoved || moved;
             }
         } else if (a.path.length) {
@@ -486,24 +492,29 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         if (viewSize >= c1 - c0) return clamp((c0 + c1 - viewSize) / 2, 0, worldSize - viewSize);
         return clamp(pos - viewSize / 2, 0, worldSize - viewSize);          // too small for that: follow the hero
     }
+    let focusBox = null;                 // a part of the world to show whole and hold still on (the Cave's arena in a fight), or null
+    let panelEl = null;                  // what stands under the world in place of the hint (the fight's panel), or null
     function camera() {
         const vw = view.clientWidth / k;
         const vh = view.clientHeight / k;
-        const cx = Math.round(axis(hero.x, vw, W, S.core[0], S.core[2]));
-        const cy = Math.round(axis(hero.y - fh / 2, vh, H, S.core[1] - PLATE_PX / k, S.core[3]));     // with room for the name plates above the top places
+        const c = focusBox || S.core;
+        const cx = Math.round(axis(hero.x, vw, W, c[0], c[2]));
+        const cy = Math.round(axis(hero.y - fh / 2, vh, H, c[1] - (focusBox ? 0 : PLATE_PX / k), c[3]));     // with room for the name plates above the top places
         world.style.transform = `translate3d(${-cx * k}px, ${-cy * k}px, 0)`;
         view.style.backgroundPosition = `${-cx * k}px ${-cy * k}px`;
     }
     function resize() {
         const vw = box.clientWidth;
-        const vh = box.clientHeight - HINT_PX;          // as if the hint were always there, so the scale does not jump when it comes and goes
+        // as if the hint were always there, so the scale does not jump when it comes and goes; a panel in its place takes what it takes
+        const vh = panelEl ? view.clientHeight : box.clientHeight - HINT_PX;
         if (!vw || vh <= 0) return;
         // as large as shows every place, in steps the screen can draw as whole pixels
         const dpr = Math.round(window.devicePixelRatio || 1);
         const unit = dpr > 1 && Math.abs((window.devicePixelRatio || 1) - dpr) < 0.01 ? 1 / dpr : 1;
         const narrow = S.narrowView && vw < 600 && vh > vw;
-        const [seeW, seeH] = (narrow && S.narrowView) || S.view || [S.core[2] - S.core[0], S.core[3] - S.core[1]];
-        const fit = Math.min(vw / seeW, (vh - PLATE_PX) / seeH);
+        const [seeW, seeH] = focusBox ? [focusBox[2] - focusBox[0], focusBox[3] - focusBox[1]]
+            : (narrow && S.narrowView) || S.view || [S.core[2] - S.core[0], S.core[3] - S.core[1]];
+        const fit = Math.min(vw / seeW, (vh - (focusBox ? 0 : PLATE_PX)) / seeH);
         k = clamp(Math.floor(fit / unit) * unit, narrow ? 1.5 : 2, 6);
         world.style.setProperty('--k', String(k));
         for (const a of actors) draw(a);
@@ -535,10 +546,10 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
 
     function walkTo(point, then = null, run = false) {
         setGoal(null);
-        const way = findPath(grid, [hero.x, hero.y], point);
+        const way = findPath(walk, [hero.x, hero.y], point);
         if (way === null || calm) {
             // no way (should not happen) or the player asked for no motion: just be there
-            const [x, y] = nearestOpen(grid, point[0], point[1]) || S.spawn;
+            const [x, y] = nearestOpen(walk, point[0], point[1]) || S.spawn;
             hero.x = x;
             hero.y = y;
             hero.path = [];
@@ -568,6 +579,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     function visit(id) {
         const p = places[id];
         if (!p || !active) return;
+        if (!inRing(...p.spot)) { onFenced(id); return; }            // (a fight is on, and the place is outside its ring)
         const hurry = goal === id && hero.moving;          // tapped again on the way there: run
         const spot = spotFor(p);
         walkTo(spot, () => {
@@ -582,7 +594,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
 
     let rooted = false;                  // the hero stays where they are (fishing on the pier, the rod in hand)
     function tapGround(x, y) {
-        const target = nearestOpen(grid, x, y);
+        const target = nearestOpen(walk, x, y);
         if (!target || !active) return;
         tapMark.style.setProperty('--x', Math.round(target[0]));
         tapMark.style.setProperty('--y', Math.round(target[1]));
@@ -707,7 +719,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     }
     /** Walks the hero to a point (a gift), and calls `then` there; `look`: a point to face once there. */
     function goTo([x, y], then, look = null) {
-        const spot = nearestOpen(grid, x, y + 1);
+        const spot = nearestOpen(walk, x, y + 1);
         if (spot) walkTo(spot, () => { hero.run = false; if (look) face(hero, look[0] - hero.x, look[1] - hero.y); draw(hero); then?.(); });
     }
 
@@ -787,20 +799,23 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
             const sig = `${c.cardId}|${c.x}|${c.y}|${c.level}|${c.big ? 1 : 0}|${c.frozen ? 1 : 0}`;
             const old = wilds.get(c.key);
             const words = c.plate || `Lv ${c.level}`;
+            // (with `stats`, [health, damage], the plate shows them too, each after its icon)
+            const fillPlate = (el) => el.replaceChildren(words, ...(c.stats ? [' ', icon('hp', 'Health'), num(c.stats[0]), ' ', icon('dmg', 'Damage'), num(c.stats[1])] : []));
             if (old && old.sig === sig) {
-                if (old.plate.textContent !== words) old.plate.textContent = words;         // (the boss's counts down)
+                if (old.words !== words) { fillPlate(old.plate); old.words = words; }         // (the boss's counts down)
                 continue;
             }
             old?.el.remove();
             const [w, ht] = mini(c.cardId).map((v) => v * (c.big ? 2 : 1));
             const el = thing('button', `wild ${c.big ? 'wild--big' : ''} ${c.frozen ? 'wild--frozen' : ''}`.replace(/\s+/g, ' ').trim(), [c.x - w / 2, c.y - ht], [w, ht], c.y,
                 { type: 'button', data: { wild: c.key, card: c.cardId }, 'aria-label': `${CARDS[c.cardId]?.name || 'A creature'}, level ${c.level}`, tabindex: '-1' });
-            const plate = h('span', { class: 'wild-plate' }, words);
+            const plate = h('span', { class: 'wild-plate' });
+            fillPlate(plate);
             el.append(pix(`assets/mini/${c.cardId}.png`, ''), plate);
             if (hashSeed('face', c.key) % 2) el.classList.add('is-turned');
             el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onWild(c.key); });
             things.append(el);
-            wilds.set(c.key, { el, sig, plate, id: c.cardId, x: c.x, y: c.y });
+            wilds.set(c.key, { el, sig, plate, words, id: c.cardId, x: c.x, y: c.y });
         }
         for (const [key, w] of wilds) if (!keep.has(key)) { w.el.remove(); wilds.delete(key); }
     }
@@ -849,7 +864,7 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
     /** Walks the hero up to `away` art pixels beside a point (a creature), then calls `then`, facing it. */
     function approach([x, y], then, away = 40) {
         const side = hero.x <= x ? -1 : 1;
-        const spot = nearestOpen(grid, x + side * away, y + 1) || nearestOpen(grid, x - side * away, y + 1) || nearestOpen(grid, x, y + 14);
+        const spot = nearestOpen(walk, x + side * away, y + 1) || nearestOpen(walk, x - side * away, y + 1) || nearestOpen(walk, x, y + 14);
         if (!spot) return;
         walkTo(spot, () => { hero.run = false; turn(hero, side < 0 ? 'right' : 'left'); draw(hero); then?.(); });
     }
@@ -1120,6 +1135,44 @@ export function createWorld({ scene: S = O, onVisit, onGo = () => {}, onPlayer =
         },
         visit,
         pin,
+        /**
+         * Draws a fight's ring and keeps the hero inside it ({ at: [x, y], r: [rx, ry] }, an oval), or takes it
+         * away (null). Places outside it cannot be walked to meanwhile (onFenced is told instead).
+         */
+        fence(f) {
+            fenced = f ? { at: [...f.at], r: [...f.r] } : null;
+            ringEl.hidden = !fenced;
+            if (fenced) {
+                ringEl.style.setProperty('--x', fenced.at[0]);
+                ringEl.style.setProperty('--y', fenced.at[1]);
+                ringEl.style.setProperty('--rx', fenced.r[0]);
+                ringEl.style.setProperty('--ry', fenced.r[1]);
+                // somebody standing outside (should not happen: fights start inside) is brought in
+                if (!inRing(hero.x, hero.y)) { const p = nearestOpen(walk, fenced.at[0], fenced.at[1]); if (p) { hero.x = p[0]; hero.y = p[1]; hero.path = []; draw(hero); } }
+                else if (hero.path.length && !hero.path.every(([x, y]) => inRing(x, y))) { hero.path = []; hero.onArrive = null; setGoal(null); }
+            }
+        },
+        /** Whether a point is inside the ring of the fight on now (always, with none). */
+        inRing,
+        /** A new layer over the world, placed in art pixels like everything in it (a fight's fighters). Remove it when done. */
+        layer() {
+            const el = h('div', { class: 'world-layer' });
+            things.append(el);
+            return el;
+        },
+        /** Shows a part of the world [x0, y0, x1, y1] whole and holds still on it, or (null) as before. */
+        frame(b) {
+            focusBox = b ? [...b] : null;
+            resize();
+        },
+        /** Puts an element under the world in place of the hint (the fight's panel), or (null) takes it away. */
+        setPanel(el) {
+            panelEl?.remove();
+            panelEl = el || null;
+            if (panelEl) box.append(panelEl);
+            box.classList.toggle('has-panel', !!panelEl);
+            resize();
+        },
         /** Keeps the hero where they are (taps on the world and the walking keys do nothing), or lets them go. */
         root(on) {
             rooted = !!on;
