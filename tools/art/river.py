@@ -490,22 +490,25 @@ def mill(snow=False):
         im.put(x, top + 5, '#d9c9a0')
         paint(im, ell(x, top + 8, 1.6, 2.4), col_)
         paint(im, {(x - 1, top + 11), (x + 1, top + 11)}, col_)
-    paint(im, rect(33, top + 3, 35, top + 6), '#ffd76b')                 # a lantern between them
-    im.put(34, top + 2, '#3a2416')
-    # the door: a beam frame, planks, a small window, the handle, a stone step
-    paint(im, rect(36, h - 24, 49, h - 9), '#4a2e1a')
-    paint(im, rect(38, h - 22, 47, h - 9), '#7a4a28')
-    for x in (40, 43, 46):
-        paint(im, rect(x, h - 22, x, h - 9), '#6a3c20')
-    paint(im, rect(41, h - 20, 44, h - 17), '#3a2416')
-    paint(im, rect(42, h - 19, 43, h - 18), '#ffe9a0')
-    im.put(46, h - 14, '#ffd76b')
+    paint(im, rect(32, top + 4, 34, top + 7), '#ffd76b')                 # a lantern between them
+    im.put(33, top + 3, '#3a2416')
     paint(im, rect(2, h - 9, w - 3, h - 1), STONE)
     for x0 in range(2, w - 3, 7):
         paint(im, rect(x0, h - 9, x0, h - 1), STONE_D)
     paint(im, rect(2, h - 9, w - 3, h - 9), STONE_L)
-    paint(im, rect(37, h - 9, 48, h - 8), STONE_L)                       # the step
-    paint(im, rect(37, h - 7, 48, h - 7), STONE_D)
+    # the door: as tall as a person and down to the ground through the stone foot; a beam lintel and posts,
+    # planks, a little window, the handle, and a stone step before it
+    paint(im, rect(36, top + 2, 49, h - 3), '#4a2e1a')                   # the frame
+    paint(im, rect(35, top + 2, 50, top + 3), '#3a2416')                 # the lintel
+    paint(im, rect(38, top + 4, 47, h - 3), '#7a4a28')
+    for x in (40, 43, 46):
+        paint(im, rect(x, top + 4, x, h - 3), '#6a3c20')
+    paint(im, rect(38, top + 15, 47, top + 15), '#5a3418')               # a ledger board across
+    paint(im, rect(41, top + 6, 44, top + 10), '#3a2416')
+    paint(im, rect(42, top + 7, 43, top + 9), '#ffe9a0')
+    paint(im, rect(46, top + 17, 46, top + 18), '#ffd76b')
+    paint(im, rect(34, h - 2, 51, h - 1), STONE_L)                      # the step
+    paint(im, rect(34, h - 1, 51, h - 1), STONE_D)
     out = outline(im)
     # the sign, hanging off an iron bracket on the west wall
     sign = Img(14, 11)
