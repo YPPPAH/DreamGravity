@@ -1567,10 +1567,18 @@ async function walk(name) {
         await page.locator('.chat-input').focus();                  // (back to writing while the float waits)
         await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite'));
         check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'a bite should leave the chat its focus (the line being written)');
+        const tookNow = () => page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !!document.querySelector('.lf-needle.is-hit, .lf-needle.is-miss, .loot-bubble.is-lost, .lf-pip.is-on, .lf-pips .is-on') || !document.querySelector('.lf-needle') }));
+        // a message begun: its spaces stay spaces at a bite too (a stray tap would lose the fish)
         await page.keyboard.press('Space');
         await page.waitForTimeout(150);
-        const took = await page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !!document.querySelector('.lf-needle.is-hit, .lf-needle.is-miss, .loot-bubble.is-lost, .lf-pip.is-on, .lf-pips .is-on') || !document.querySelector('.lf-needle') }));
-        check(took.typed === 'hi there' && took.tapped, `at a bite, Space in the chat should go to the needle (${JSON.stringify(took)})`);
+        const kept = await tookNow();
+        check(kept.typed === 'hi there ' && !kept.tapped, `at a bite, Space in a message being written should stay a space (${JSON.stringify(kept)})`);
+        // the line sent (or emptied): Space is the needle's again
+        await page.locator('.chat-input').fill('');
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(150);
+        const took = await tookNow();
+        check(took.typed === '' && took.tapped, `at a bite, Space in an empty chat should go to the needle (${JSON.stringify(took)})`);
         if (await page.locator('.lf-needle').count()) await tapNeedle(true);       // (let that fish go)
         await page.waitForSelector('.lf-needle', { state: 'detached', timeout: 6000 }).catch(() => {});
         check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'and after the fish, the chat should still have it');
