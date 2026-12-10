@@ -1,0 +1,181 @@
+/* ---------------------------------------------------------------- the casino (js/ui/screens/casino.js) */
+/* Each game fills the menu: a pixel picture of its table, machine or counter (tools/art/casinotables.py),
+   the wheel on its stand. The chips held show in the top bar. */
+/* no window round them: the game stands over the dimmed room, under the menu's title bar, and never scrolls */
+.placepanel:has(> .placebody > .casino) { height: 100%; max-height: 100%; background: none; border-color: transparent; box-shadow: none; }
+.placepanel:has(> .placebody > .casino) > .placehead { min-height: 0; padding: 0; background: none; box-shadow: none; justify-content: flex-end; }
+.placepanel:has(> .placebody > .casino) .placehead-icon { display: none; }
+.placepanel:has(> .placebody > .casino) .placehead-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.place-close.is-exit { min-height: 0; padding: 0; background: none; box-shadow: none; border: 0; }
+.place-close.is-exit img { display: block; width: 100px; height: 32px; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
+.place-close.is-exit:hover img { filter: brightness(1.15) drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
+.place-close.is-exit:active img { transform: translateY(2px); }
+.placebody:has(> .casino) { display: flex; padding: 8px 0 0; overflow: hidden; }
+.casino { flex: 1; gap: 8px; min-height: 100%; }
+/* a table drawn in pixels (tools/art/casinotables.py), as big as the menu lets it be; what moves on it is
+   laid over it at its picture's pixels: --x, --y its middle, --w x --h its size, all in those pixels (--p) */
+.ptable-wrap { flex: 1; display: grid; place-items: center; min-height: 0; container-type: size; }
+.ptable { position: relative; width: min(100cqw, 80cqh); aspect-ratio: 160 / 200; flex: none; container-type: inline-size; --p: calc(100cqw / 160); }
+.ptable .pix { image-rendering: pixelated; image-rendering: crisp-edges; }
+.ptable-felt { position: absolute; left: 0; top: 0; width: 100%; height: auto; filter: drop-shadow(0 calc(3 * var(--p)) 0 rgba(0, 0, 0, .4)); }
+.at { position: absolute; box-sizing: border-box; margin: 0; padding: 0;
+    left: calc((var(--x) - var(--w) / 2) * var(--p)); top: calc((var(--y) - var(--h) / 2) * var(--p));
+    width: calc(var(--w) * var(--p)); height: calc(var(--h) * var(--p)); }
+.ptext { display: flex; align-items: center; justify-content: center; white-space: nowrap; font-family: var(--pixel); font-size: calc(7 * var(--p)); line-height: 1;
+    text-transform: uppercase; color: #fff6d0; text-shadow: 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .45); pointer-events: none; }
+.ptext.is-win { color: var(--gold); text-shadow: 0 0 calc(4 * var(--p)) rgba(255, 210, 74, .7), 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .45); }
+.ptext--small { font-size: calc(5.5 * var(--p)); }
+.ptext--gold { color: var(--gold); }
+.ptext--pot { font-size: calc(6.5 * var(--p)); color: var(--gold); }
+.ptext--bet { font-size: calc(10 * var(--p)); color: var(--gold); }
+/* the printed places that can be pressed: they light up under a finger, the pot when it can be taken */
+.phit { border: 0; background: none; cursor: pointer; border-radius: calc(2 * var(--p)); transition: background .15s, box-shadow .15s; }
+.phit--ring, .phit--oval { border-radius: 50%; }
+.phit:hover:not(:disabled), .phit:focus-visible { background: rgba(255, 238, 190, .16); }
+.phit:active:not(:disabled) { background: rgba(255, 238, 190, .28); }
+.phit:disabled { cursor: default; background: rgba(0, 0, 0, .12); }
+.phit--box:not([hidden]) { box-shadow: 0 0 0 calc(.8 * var(--p)) var(--gold), 0 0 calc(5 * var(--p)) rgba(255, 210, 74, .55); animation: phit-glow 1.2s ease-in-out infinite alternate; }
+@keyframes phit-glow { to { box-shadow: 0 0 0 calc(.8 * var(--p)) var(--gold), 0 0 calc(9 * var(--p)) rgba(255, 210, 74, .85); } }
+/* chips stacked: each two pixels over the one below */
+.stack { pointer-events: none; }
+.stack-chip { position: absolute; left: 0; width: 100%; bottom: calc(var(--i) * 2 * var(--p)); }
+.ptable-dealer { pointer-events: none; }
+/* a table with the player's rack of chips in front of it: 26 of its pixels more */
+.ptable--rack { width: min(100cqw, 100cqh * 160 / 226); aspect-ratio: 160 / 226; }
+.prack { border: 0; padding: 0; background: none; cursor: pointer; border-radius: calc(3 * var(--p)); transition: background .12s, translate .12s; }
+.prack:hover:not(:disabled), .prack:focus-visible { background: rgba(255, 238, 190, .18); translate: 0 calc(-1 * var(--p)); }
+.prack:active:not(:disabled) { translate: 0 0; }
+.prack:disabled { cursor: default; background: rgba(10, 6, 16, .45); }
+.prack-img { pointer-events: none; }
+/* the cashier and the slot machines: pixel pictures too, their buttons printed on them */
+.phit--plate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1 * var(--p)); font-family: var(--pixel); line-height: 1; color: #fff6d0; }
+.phit--plate b { font-size: calc(6.5 * var(--p)); font-weight: 400; color: #fff6d0; text-shadow: 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .5); }
+.phit--plate small { font-size: calc(3.8 * var(--p)); color: #f0d890; }
+.phit--plate:disabled { opacity: .45; background: rgba(0, 0, 0, .3); }
+.ptext--held { justify-content: flex-start; font-size: calc(6.5 * var(--p)); }
+.ptext--tiny { font-size: calc(3.8 * var(--p)); color: #fff6d0; }
+.pmeter { pointer-events: none; }
+.pmeter i { display: block; height: 100%; background: #c8323e; box-shadow: inset 0 calc(.8 * var(--p)) 0 #e8606a; }
+.plights { pointer-events: none; background: url('../assets/casino/slot-lights.png') 0 0 / 200% 100% no-repeat; image-rendering: pixelated; animation: plights .9s steps(1) infinite; }
+@keyframes plights { 50% { background-position-x: 100%; } }
+.plever { z-index: 2; border: 0; padding: 0; background: none; cursor: pointer; transform-origin: 50% 100%; transition: transform .18s ease-in; }
+.plever img { display: block; width: 100%; height: 100%; }
+.plever.is-down { transform: scaleY(-.9); }
+.preel { display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.preel-sym { width: 70%; aspect-ratio: 1; height: auto; object-fit: contain; image-rendering: pixelated; }
+.preel.is-spin .preel-sym { animation: preel .14s linear infinite; filter: blur(calc(.4 * var(--p))); }
+@keyframes preel { from { transform: translateY(-60%); } to { transform: translateY(60%); } }
+.ptext--led { font-size: calc(6.5 * var(--p)); color: #ff6a3a; text-shadow: 0 0 calc(3 * var(--p)) rgba(255, 90, 40, .8); }
+.ptext--led.is-win { color: var(--gold); text-shadow: 0 0 calc(3 * var(--p)) rgba(255, 210, 74, .9); }
+.ptext--pay { font-size: calc(5.5 * var(--p)); color: var(--gold); }
+.pbet { display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; font-family: var(--pixel); font-size: calc(4 * var(--p)); letter-spacing: calc(-.3 * var(--p)); color: #1a1020; }
+.pbet.is-on { background: url('../assets/casino/slot-bet-lit.png') 0 0 / 100% 100%; image-rendering: pixelated; }
+.pbet:hover:not(.is-on) { background: rgba(255, 255, 255, .35); }
+/* the Wheel of Fortune: big, pixel by pixel */
+.wheel-px { image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 calc(2 * var(--p)) 0 rgba(0, 0, 0, .4)); }
+.pbet--wheel { font-size: calc(5 * var(--p)); }
+.pbet--wheel.is-on { background-image: url('../assets/casino/wheel-bet-lit.png'); }
+.phit--dim.is-off { background: rgba(10, 6, 16, .55); }
+/* the shell game: cups slide from one printed ring to another */
+.pcup { border: 0; background: none; cursor: pointer; z-index: 2; transition: left .25s ease-in-out; }
+.pcup:disabled { cursor: default; }
+.pcup-img { width: 100%; height: 100%; display: block; transition: translate .3s ease-out; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pcup:not(:disabled):hover .pcup-img { translate: 0 -12%; }
+.pcup.is-up .pcup-img { translate: 0 -75%; }
+.pcup.is-mine::after { content: ''; position: absolute; z-index: -1; left: -25%; width: 150%; top: 54.5%; height: 63.6%; background: url('../assets/casino/ring-lit.png') 0 0 / 100% 100%; image-rendering: pixelated; }
+.pgem { z-index: 1; }
+/* the coin flip: the coin turns through its twelve pictures (--f), its shadow on the felt */
+.pcoin { z-index: 2; background: url('../assets/casino/coin-spin.png') 0 0 / 1200% 100% no-repeat; background-position-x: calc(var(--f, 0) * 100% / 11);
+    image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .3)); }
+.pcoin-shadow { z-index: 1; border-radius: 50%; background: rgba(0, 0, 0, .3); }
+.psteps { display: flex; justify-content: center; gap: calc(1 * var(--p)); pointer-events: none; }
+.psteps i { width: calc(5 * var(--p)); height: calc(5 * var(--p)); background: url('../assets/casino/step-off.png') 0 0 / 100% 100%; image-rendering: pixelated; }
+.psteps i.is-on { background-image: url('../assets/casino/step-on.png'); }
+/* ---- the upper floor (js/ui/screens/casinoup.js): buttons on the felt, cards, dice, the creatures */
+.ptable [hidden] { display: none !important; }
+.pcards { display: contents; }
+.pbtn { z-index: 3; border: 0; padding: 0; background: none; cursor: pointer; }
+.pbtn img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pbtn:hover:not(:disabled) img, .pbtn:focus-visible img { filter: brightness(1.15) drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pbtn:active:not(:disabled) img { translate: 0 calc(1 * var(--p)); filter: none; }
+.pbtn:disabled { cursor: default; }
+.pbtn:disabled img { filter: grayscale(.7) brightness(.65); }
+.pcard { z-index: 2; transition: left .2s ease-out; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pdie { z-index: 2; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pspot.is-on { background: rgba(255, 238, 190, .14); box-shadow: 0 0 0 calc(.8 * var(--p)) var(--gold), 0 0 calc(5 * var(--p)) rgba(255, 210, 74, .55); }
+.proll-el { z-index: 2; }
+.pduel-back { background: repeating-linear-gradient(45deg, #5a2a70 0 calc(2 * var(--p)), #6e3a8a calc(2 * var(--p)) calc(4 * var(--p)));
+    box-shadow: inset 0 0 0 calc(1 * var(--p)) #b07a1a; border-radius: calc(1 * var(--p)); }
+.pduel-art { display: block; image-rendering: pixelated; }
+.pduel-mine { display: grid; place-items: center; padding: 0; }
+.pduel-mine .pduel-art { width: calc(48 * var(--p)); height: calc(36 * var(--p)); }
+.pduel-el { z-index: 3; pointer-events: none; }
+.is-won { box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold), 0 0 calc(8 * var(--p)) rgba(255, 210, 74, .8); }
+.is-lost { filter: grayscale(.85) brightness(.6); }
+.pduel-pick { z-index: 6; display: flex; flex-direction: column; gap: calc(3 * var(--p)); padding: calc(3 * var(--p)); overflow: hidden;
+    background: rgba(20, 12, 28, .95); border: calc(1 * var(--p)) solid var(--gold); border-radius: calc(3 * var(--p)); }
+.pduel-pick-title { margin: 0; text-align: center; font-family: var(--pixel); font-size: calc(6 * var(--p)); color: var(--gold); }
+.pduel-pick-grid { display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: calc(2 * var(--p)); flex: 1; min-height: 0; }
+.pduel-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(2 * var(--p)); }
+.pduel-tab { display: flex; align-items: center; justify-content: center; gap: calc(2 * var(--p)); height: calc(16 * var(--p)); border: 0; padding: 0; cursor: pointer;
+    background: rgba(255, 255, 255, .06); border-radius: calc(2 * var(--p)); font-family: var(--pixel); color: #d8ccb0; }
+.pduel-tab img { width: calc(12 * var(--p)); height: calc(12 * var(--p)); image-rendering: pixelated; }
+.pduel-tab small { font-size: calc(5 * var(--p)); }
+.pduel-tab.is-on { background: rgba(255, 210, 74, .22); box-shadow: inset 0 0 0 calc(1 * var(--p)) var(--gold); color: var(--gold); }
+.pduel-pages { display: flex; align-items: center; justify-content: center; gap: calc(6 * var(--p)); font-family: var(--pixel); font-size: calc(5 * var(--p)); color: #d8ccb0; }
+.pduel-page { border: 0; padding: calc(1 * var(--p)) calc(4 * var(--p)); cursor: pointer; background: rgba(255, 210, 74, .2); color: var(--gold); border-radius: calc(2 * var(--p)); font-size: calc(6 * var(--p)); }
+.pduel-page:disabled { opacity: .3; cursor: default; }
+.pduel-pick-one { position: relative; aspect-ratio: 48 / 36; border: 0; padding: 0; cursor: pointer; background: rgba(255, 255, 255, .06); border-radius: calc(2 * var(--p)); }
+.pduel-pick-one > img:first-child { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.pduel-pick-one:hover, .pduel-pick-one:focus-visible { background: rgba(255, 238, 190, .18); }
+.pduel-pick-one.is-on { box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold); }
+.pduel-pick-el { position: absolute; right: calc(1 * var(--p)); top: calc(1 * var(--p)); width: calc(8 * var(--p)); height: calc(8 * var(--p)); image-rendering: pixelated; }
+.pduel-pick-lent, .pduel-lent { padding: 0 calc(1 * var(--p)); font-family: var(--pixel); font-size: calc(3.8 * var(--p)); line-height: 1.3;
+    text-transform: uppercase; color: #5a3410; background: var(--gold); border-radius: calc(1 * var(--p)); pointer-events: none; }
+.pduel-pick-lent { position: absolute; left: calc(1 * var(--p)); bottom: calc(1 * var(--p)); }
+.pduel-lent { z-index: 3; display: grid; place-items: center; padding: 0; }
+.pduel-pick-note { margin: 0; text-align: center; font-family: var(--pixel); font-size: calc(4 * var(--p)); color: #d8ccb0; }
+.pboard { z-index: 1; border: 0; padding: 0; background: none; cursor: pointer; }
+.casino--roulette .stack { z-index: 2; scale: .8; }
+.prack.is-on, .prack.is-on:hover { background: url('../assets/casino/rack-lit.png') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; translate: 0 calc(-1 * var(--p)); }
+.pdrink { pointer-events: none; }
+.pdrink-plate { border-radius: calc(2 * var(--p)); }
+.pdrink-plate b { font-size: calc(5.5 * var(--p)); }
+.pdrink-plate.is-on { box-shadow: inset 0 0 0 calc(1 * var(--p)) var(--gold); }
+.prack-total { color: var(--gold); }
+.prack-pile { pointer-events: none; transition: left .25s ease-out; }
+.prack-chip { pointer-events: none; }
+.proul-n { z-index: 2; display: grid; place-items: center; font-family: var(--pixel); font-size: calc(10 * var(--p)); line-height: 1; color: #fff6d0;
+    border-radius: calc(1 * var(--p)); box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold); text-shadow: 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .5); }
+.proul-n[data-colour='red'] { background: #c8283a; }
+.proul-n[data-colour='black'] { background: #221c28; }
+.proul-n[data-colour='green'] { background: #2a9a50; }
+@media (prefers-reduced-motion: reduce) { .plights, .phit--box, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever, .pcard { transition: none; } }
+/* the casino's leaderboard (js/ui/screens/casinoboard.js): a casino window, the board as it hangs on the
+   wall upstairs (tools/art/casinoup.py leaders): dark, in a gold frame, pixel letters, medals for the first three */
+.casinoboard { align-items: center; padding: 6px 10px 12px; }
+.cb-board { flex: 1; min-height: 0; width: min(100%, 520px); display: flex; flex-direction: column; gap: 8px; padding: 12px;
+    background: #1a1430; box-shadow: 0 0 0 2px #8a6014, 0 0 0 5px #e0a82a, 0 0 0 7px #8a6014, 0 7px 0 7px rgba(0, 0, 0, .45); font-family: var(--pixel); }
+.cb-title { margin: 0; padding-bottom: 6px; border-bottom: 2px solid #8a6014; font: 400 24px/1 var(--pixel); letter-spacing: 3px; text-align: center; text-transform: uppercase; color: #f8d060; text-shadow: 0 2px 0 #8a6014; }
+.cb-board .seg { flex: none; background: #8a6014; }
+.cb-board .seg-b { min-height: 36px; background: #241c3c; color: #a898c8; font-size: 13px; }
+.cb-board .seg-b.is-on { background: #3a2c5c; color: var(--gold); }
+.cb-board .cb-when .seg-b { min-height: 28px; font-size: 12px; }
+.cb-board .fb-prize { flex: none; flex-wrap: wrap; gap: 6px 14px; background: #2a1830; box-shadow: 0 0 0 2px #8a6014; font: 400 13px/1 var(--pixel); color: var(--text); }
+.cb-board .fb-cup { font: 400 14px/1 var(--pixel); margin-right: 2px; }
+.cb-prize .cb-2 { color: #d8e0ec; } .cb-prize .cb-3 { color: #e0965a; }
+.cb-board .fb-daily { color: #a898c8; opacity: 1; font-size: 11px; }
+.cb-board .fb-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding: 2px; }
+.cb-board .fb-row { background: #241c3c; box-shadow: 0 0 0 2px #3a2c5c; }
+.cb-board .fb-1 { background: linear-gradient(90deg, rgba(255, 210, 74, .2), transparent 70%), #241c3c; box-shadow: 0 0 0 2px #8a6014; }
+.cb-board .fb-row.is-me { box-shadow: 0 0 0 2px #6ad85a; }
+.cb-board .fb-k { font: 400 15px/1 var(--pixel); color: #a898c8; }
+.cb-board :is(.fb-1, .fb-2, .fb-3) .fb-k { justify-self: center; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #1a1430;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .28), 0 0 0 2px #1a1430; }
+.cb-board .fb-1 .fb-k { background: #ffd24a; } .cb-board .fb-2 .fb-k { background: #d8e0ec; } .cb-board .fb-3 .fb-k { background: #e0965a; }
+.cb-board .fb-name { font: 400 14px/1.2 var(--pixel); color: var(--plain); }
+.cb-board .fb-val { font: 400 14px/1 var(--pixel); color: var(--gold); gap: 6px; }
+.cb-game { font: 400 10px/1 var(--pixel); color: #9a8ac0; margin-right: 4px; text-transform: uppercase; }
+.cb-board .cb-down { color: #e8606a; }
+.cb-board .fb-wait { color: #a898c8; font-size: 13px; }
+.cb-board .fb-you { border-top: 2px dashed #3a2c5c; font: 400 12px/1.2 var(--pixel); color: #a898c8; }

@@ -1,0 +1,32 @@
+/* ---------------------------------------------------------------- the Event Shop (js/ui/screens/event.js) */
+.placepanel[data-place="event"] { border-image: repeating-linear-gradient(45deg, #d8262e 0 8px, #fff 8px 16px) 6; border-width: 6px; border-style: solid; }
+.event-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.event-have { display: inline-flex; align-items: center; gap: 6px; font: 700 20px/1 var(--read); }
+.event-have .ico { height: 24px; }
+.event-ends { color: var(--soft, #b9bdd6); font: 14px/1.2 var(--read); }
+.event .offers { grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); grid-auto-rows: 1fr; gap: 10px 8px; padding-top: 6px; }
+.event-offer { padding: 10px 6px; }
+.event-offer .offer-name { font-size: 12px; }
+.event-offer .pack-img { width: 92px; height: 120px; }
+.event-offer { position: relative; gap: 6px; }
+.event-offer--deal { border-color: var(--gold); box-shadow: 0 0 0 2px #d8262e inset; }
+.event-pic { position: relative; height: 164px; display: flex; align-items: center; justify-content: center; }
+.event-pic .card--tile { --u: 2px; --f-big: 13px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+.event-offer .offer-name { min-height: 2.4em; display: flex; align-items: center; }
+.event-offer .offer-buy { margin-top: auto; }
+.event-ico { height: 42px; width: auto; }
+.event-mats { display: grid; grid-template-columns: repeat(2, 28px); gap: 4px; }
+.event-mats .ico { height: 28px; }
+.event-hat .heropic { --s: 5; }
+.event-was { font: 700 13px/1 var(--read); opacity: .65; margin-right: 2px; }
+.event-was .ico { height: 12px; vertical-align: -1px; }
+.event-offer .offer-buy { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.event-price { display: inline-flex; align-items: center; gap: 4px; }
+.event-left { font: 700 12px/1 var(--read); letter-spacing: 0; text-transform: none; opacity: .85; padding-left: 8px; border-left: 2px solid rgba(255, 255, 255, .35); }
+.event-tag { position: absolute; z-index: 1; top: -8px; right: -8px; color: #fff; font: 700 14px/1 var(--read); padding: 5px 6px; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
+.event-sale { background: #d8262e; display: grid; justify-items: center; gap: 2px; padding: 4px 7px 5px; font-size: 16px; }
+.event-sale small { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }      /* "DAILY DEAL" over the discount */
+.event-tag--gone { background: #4a4f66; color: #e6e8f2; text-transform: uppercase; font-size: 12px; letter-spacing: .04em; }
+.event-offer.is-gone .event-pic { filter: grayscale(1) brightness(.6); }
+.event-els { flex-wrap: wrap; justify-content: center; }
+.event-els .ico { height: 20px; vertical-align: -4px; }

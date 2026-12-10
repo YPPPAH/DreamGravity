@@ -37,6 +37,7 @@ import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
 import { awayUids } from '../game/expeditions.js';
+import { featureOn } from '../data/features.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
 // js/data/outpost.js, js/data/plaza.js, js/data/library.js or js/data/forest-scene.js; settings is the gear in the top bar. (A place
@@ -188,6 +189,8 @@ export function worldInfo(save) {
     };
     Object.assign(info, casinoInfo(save), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = id === 'nightshop' ? BUILDING : shut(id);       // (the night market: its building site till then, no level on it)
+    // a feature switched off while it is built (js/data/features.js): its place says so, and nothing more
+    for (const id of Object.keys(info)) if (!featureOn(id)) info[id] = SOON;
     return info;
 }
 

@@ -27,6 +27,7 @@ import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.j
 import { nightKey, marketOffer, marketLeft } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
+import { featureOn } from '../data/features.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -268,6 +269,7 @@ function shakeRoll(save, op) {
 const SCENE_LOCK = { forest: 'forest', lake: 'lake' };
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing mastery. */
 function sceneCheck(s, scene) {
+    if (!featureOn(scene)) throw new Error('That is not open yet.');            // (switched off while it is built: js/data/features.js)
     if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
     if (scene === 'river' && !riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
 }

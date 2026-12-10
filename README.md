@@ -726,7 +726,8 @@ rules would not.
 
 ## Changing the numbers
 
-Every economy and balance number is in [`js/data/tuning.js`](js/data/tuning.js): pack prices and
+Every economy and balance number is in [`js/data/tuning.js`](js/data/tuning.js), and each feature's own in
+[`js/data/tuning/`](js/data/tuning/) (fishing, river, merchants, casino, market, night, event, forage, forest): pack prices and
 odds, coin rates, XP curves and level limits, how fast stages get harder, the rarity table. The cards themselves are in
 [`js/data/cards.js`](js/data/cards.js). Saves never store levels, stats or values, only XP and the
 quality each stat rolled, so changing a number takes effect on reload without breaking anyone's save.
@@ -786,8 +787,10 @@ tier a highest level there too (`level.max`); a tier without one has no limit.
 
 ```
 index.html        the one page
-css/              base.css, card.css, screens.css, world.css
-js/data/          tuning.js, cards.js, statuses.js       numbers and card definitions
+css/              base.css, card.css, screens.css, world.css (shared); forest, lake, library, event, merchant,
+                  casino, market, river .css (each feature's own)
+js/data/          tuning.js (+ tuning/ a file a feature), cards.js, statuses.js   numbers and card definitions
+                  features.js                            features switched off while they are built
                   outpost.js, plaza.js, library.js, worldmap.js   the places' and the map's layout (written by the art build)
                   version.js, changelog.js               the version, and what changed in the last ones
 js/game/          the rules: pure functions, no page, clock, storage or Math.random
@@ -805,6 +808,35 @@ tests/            automated tests for the rules
 The rules in `js/game/` get the time, the random seed and the save handed to them, and
 `js/game/ops.js` is the only place a save changes. That keeps them testable, and means the same code
 can run on a server later, which is what shared serial numbers, trading and friend duels will need.
+
+## Several features at once
+
+Features are built side by side (often by different agents, each in a git worktree of its own), and
+merged into `main` small and often, not once at the end:
+
+1. **A branch, a worktree.** `git worktree add ../dream-<feature> -b <feature>`; local play on a port of
+   its own (`node tools/play-local.mjs 8126`).
+2. **Switched off till it is ready.** Its place or scene id goes in [`js/data/features.js`](js/data/features.js)
+   as `<id>: false`: merged into `main`, players see it as coming soon and the server takes nobody there.
+   Local play shows it with `?features=on`. Switching it on (removing the line) is its release.
+3. **Merge both ways, often.** `git merge main` into the branch at the start of each batch, and the
+   branch into `main` (`git merge --ff-only <feature>` after that) once a batch is done and its tests pass.
+   A branch a few commits from `main` merges without trouble; one 60 commits behind does not.
+4. **Its own files.** A feature keeps to files of its own, so two features rarely change the same lines:
+   - styles in `css/<feature>.css` (one `<link>` line in `index.html`), not at the end of `screens.css`
+     or `world.css`;
+   - numbers in `js/data/tuning/<feature>.js` (one `import` line and its key in `js/data/tuning.js`);
+   - rules in `js/game/<feature>.js`, the page in `js/ui/<feature>.js` and `js/ui/screens/<feature>.js`,
+     tests in `tests/<feature>.test.js`, art in `tools/art/<feature>.py`.
+   What is shared by nature (`js/ui/main.js`, `js/game/ops.js`, `js/data/cards.js`) gets a few lines, and
+   the feature's code goes in its own file.
+5. **Release steps only on `main`.** The version (`js/data/version.js`), the changelog entry, the page's
+   build number (`node tools/stamp-page.mjs`) and the server bundle (`tools/build-server.mjs`) are done on
+   `main` when something goes out, never on a branch: on a branch the tests of the build number and the
+   bundle fail, and that is expected. The two made files merge without stopping (`.gitattributes`, once
+   `git config merge.ours.driver true` in a clone): build them again after a merge.
+6. **Never stamp while the walk-through runs.** Open games load a new build by themselves, the test
+   pages too: `tools/e2e/run.mjs` then fails for nothing.
 
 ## Browser walk-through
 

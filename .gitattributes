@@ -1,0 +1,5 @@
+# Made again at every release on main (node tools/stamp-page.mjs, tools/build-server.mjs): when two branches
+# both changed one, a merge keeps this side's and does not stop; build them again after it. (Needs, once in
+# a clone: git config merge.ours.driver true. Without it git merges them as text, as before.)
+js/data/build.js merge=ours
+supabase/functions/play/index.ts merge=ours

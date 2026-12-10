@@ -288,7 +288,7 @@ test('the built server file is the current code', async () => {
     const stamp = stampIn(built);
     assert.ok(stamp && Array.isArray(stamp.files) && stamp.files.length > 5, stale);
     for (const file of ['server/edge.js', 'server/play.js', 'js/game/ops.js', 'js/game/cards.js', 'js/game/save.js', 'js/data/cards.js', 'js/data/tuning.js']) assert.ok(stamp.files.includes(file), `${file} is not in the built server file`);
-    assert.ok(stamp.files.every((file) => /^(server|js\/game|js\/data)\/[a-z-]+\.js$/.test(file)), 'the server is built from server/, js/game and js/data only');
+    assert.ok(stamp.files.every((file) => /^(server|js\/game|js\/data)\/([a-z-]+\/)?[a-z-]+\.js$/.test(file)), 'the server is built from server/, js/game and js/data only (js/data/tuning/ too)');
     let now;
     try { now = stampOf(fileURLToPath(new URL('..', import.meta.url)), stamp.files); } catch { now = 'a file it was built from is gone'; }
     assert.equal(now, stamp.sha256, stale);

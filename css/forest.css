@@ -1,0 +1,136 @@
+/* ---------------------------------------------------------------- the Forest
+   wild creatures standing about (each a button), the creature the player brought, fights played where they
+   happen, and what a won fight gave floating up */
+.wild { padding: 0; border: 0; background: none; cursor: pointer; }
+.wild > img, .buddy > img, .fighter > img { display: block; width: 100%; height: 100%; }
+.wild.is-turned > img, .fighter.is-turned > img, .buddy.is-turned > img { transform: scaleX(-1); }
+.wild::before {                                  /* its shadow */
+    content: ''; position: absolute; left: 15%; right: 15%; bottom: calc(-1 * var(--px)); height: calc(3 * var(--px));
+    border-radius: 50%; background: rgba(13, 15, 31, .3); z-index: -1;
+}
+.wild:hover > img, .wild:focus-visible > img { filter: drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff); }
+.wild-plate {
+    position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -2px); padding: 0 3px;
+    background: rgba(13, 15, 31, .78); color: #fff; font: 700 10px/1.25 var(--read); white-space: nowrap; pointer-events: none;
+}
+.wild--big .wild-plate { color: var(--gold); font-size: 11px; }
+.wild-plate:has(.wild-stats) { font-size: 9px; padding: 0 2px; text-align: center; }
+.wild-stats { display: block; }
+.buddy { pointer-events: none; }
+/* the Frost Elder: the winter's boss, icy blue, a cold glow round it */
+.wild--frozen > img { filter: hue-rotate(185deg) saturate(.55) brightness(1.3) drop-shadow(0 0 calc(2 * var(--px)) #bfe8ff); }
+.wild--frozen .wild-plate { color: #bfe8ff; }
+/* the winter event: gifts lying about, snowballs, and the snow falling over the world */
+.gift { padding: 0; border: 0; background: none; cursor: pointer; animation: gift-bob 1.6s steps(2) infinite; }
+/* foraging (js/ui/forage.js): a sparkle on a tree, bush or stone that can be shaken; the thing shakes when it is */
+.shake-spot { padding: 0; border: 0; background: none; cursor: pointer; }
+.prop.is-sparkling { animation: shake-glow 1.4s steps(1) infinite; }
+@keyframes shake-glow {
+    0% { filter: drop-shadow(var(--px) 0 0 #ffd24a) drop-shadow(calc(-1 * var(--px)) 0 0 #ffd24a) drop-shadow(0 calc(-1 * var(--px)) 0 #ffd24a); }
+    50% { filter: drop-shadow(var(--px) 0 0 #fff4b0) drop-shadow(calc(-1 * var(--px)) 0 0 #fff4b0) drop-shadow(0 calc(-1 * var(--px)) 0 #fff4b0); }
+}
+.prop.is-shaking { animation: shake-it .12s steps(1) 5, shake-glow 1.4s steps(1) infinite; }
+@keyframes shake-it { 0% { translate: var(--px) 0; } 50% { translate: calc(-1 * var(--px)) 0; } }
+.gift > img { display: block; width: 100%; height: 100%; }
+/* a travelling merchant (js/ui/merchants.js): a tap opens what they sell */
+.merchant { padding: 0; border: 0; background: none; cursor: pointer; }
+.merchant > img { display: block; width: 100%; height: 100%; }
+.merchant:hover > img, .merchant:focus-visible > img { filter: drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff); }
+.gift:hover > img, .gift:focus-visible > img { filter: drop-shadow(var(--px) 0 0 #fff) drop-shadow(calc(-1 * var(--px)) 0 0 #fff) drop-shadow(0 var(--px) 0 #fff) drop-shadow(0 calc(-1 * var(--px)) 0 #fff); }
+@keyframes gift-bob { 50% { transform: translateY(calc(-1 * var(--px))); } }
+.snowball, .splat { pointer-events: none; }
+.splat { animation: splat .7s steps(4) forwards; }
+@keyframes splat { 70% { opacity: 1; } 100% { opacity: 0; } }
+.snowfall { position: absolute; inset: 0; z-index: 3100; pointer-events: none; overflow: hidden;
+    background-image: radial-gradient(circle, #fff 0 1.2px, transparent 1.6px), radial-gradient(circle, #fff 0 1px, transparent 1.4px), radial-gradient(circle, #e8f2ff 0 1.6px, transparent 2px);
+    background-size: 97px 113px, 61px 79px, 151px 173px; background-position: 0 0, 30px 20px, 70px 50px;
+    opacity: .75; animation: snowfall 14s linear infinite; }
+@keyframes snowfall { to { background-position: 40px 565px, 50px 395px, 30px 865px; } }
+@media (prefers-reduced-motion: reduce) { .snowfall { animation: none; opacity: .45; } .gift { animation: none; } .prop.is-sparkling { animation: none; filter: drop-shadow(var(--px) 0 0 #ffd24a) drop-shadow(calc(-1 * var(--px)) 0 0 #ffd24a); } }
+.is-quiet .snowfall { display: none; }                  /* (a menu is open over the world) */
+.fight-life { position: absolute; inset: 0; pointer-events: none; }
+.fighter-hp {
+    position: absolute; left: 50%; bottom: calc(100% + 2px); width: max(28px, 100%); height: 5px; transform: translateX(-50%);
+    background: #2a1a24; box-shadow: 0 0 0 1px #0d0f1f;
+}
+.fighter-hp > i { display: block; width: 100%; height: 100%; background: #5fd36a; transition: width .25s steps(4); }
+.fighter--foe .fighter-hp > i { background: #ff6b5e; }
+.fighter.is-acting { animation: fighter-lunge .32s steps(4); }
+.fighter.is-turned.is-acting { animation-name: fighter-lunge-left; }
+.fighter.is-hit > img { animation: fighter-hit .3s steps(3); }
+.fighter.is-down { opacity: 0; transition: opacity .5s steps(4) .2s; }
+.fighter.is-fleeing { transform: translateX(calc(40 * var(--px))); opacity: 0; transition: transform .9s steps(9), opacity .9s steps(4) .3s; }
+@keyframes fighter-lunge { 50% { transform: translateX(calc(4 * var(--px))); } }
+@keyframes fighter-lunge-left { 50% { transform: translateX(calc(-4 * var(--px))); } }
+@keyframes fighter-hit { 0%, 66% { filter: brightness(2.2); } }
+.fight-num {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -100%);
+    font: 700 13px/1 var(--read); color: #fff; text-shadow: 1px 1px 0 #0d0f1f, -1px 1px 0 #0d0f1f, 1px -1px 0 #0d0f1f, -1px -1px 0 #0d0f1f;
+    animation: fight-num .9s steps(9) forwards; z-index: 3200;
+}
+.fight-num.is-strong { color: #ffd24a; font-size: 15px; }
+.fight-num.is-weak { color: #b9bdd6; }
+.fight-num.is-heal { color: #7cf08a; }
+.fight-num.is-word { color: #fff1c8; font-size: 12px; }
+@keyframes fight-num { to { transform: translate(-50%, calc(-100% - 18px)); opacity: 0; } }
+.loot-bubble {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, calc(-100% - 6px));
+    display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+    background: #fff1c8; color: #1d1a2a; box-shadow: 0 0 0 2px #0d0f1f; font: 700 12px/1.2 var(--read); white-space: nowrap;
+    animation: loot-in .32s steps(4);
+}
+@keyframes loot-in { from { transform: translate(-50%, -100%) scale(.5); opacity: 0; } }
+.loot-bubble .ico { height: 18px; }
+.loot-bubble .loot-art { height: 20px; width: auto; box-shadow: 0 0 0 1px #0d0f1f; }
+.loot-bubble .loot-pack { height: 26px; width: auto; margin: -4px 0; }
+.loot-bubble > span { display: inline-flex; align-items: center; gap: 2px; }
+.loot-bubble.is-going { opacity: 0; transition: opacity .5s steps(4); }
+.loot-bubble.is-tappable { pointer-events: auto; cursor: pointer; }
+.loot-bubble.is-tappable.is-going { pointer-events: none; transition-duration: .25s; }
+.loot-bubble.is-lost { background: #d8dcef; }
+/* a shake's find: the card itself, small, popping up out of the tree, bush or stone (js/ui/forage.js) */
+.loot-bubble--cards { padding: 0; background: none; box-shadow: none; animation: loot-card-in .4s steps(5); }
+@keyframes loot-card-in { from { transform: translate(-50%, -40%) scale(.3) rotate(-12deg); opacity: 0; } 60% { transform: translate(-50%, calc(-100% - 14px)) scale(1.06); } }
+.loot-bubble--cards .card { --u: 2px; --uu: 2px; --f-big: 13px; --f-name: 9px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; margin: 0; }
+
+/* a beaten boss's chest: falls, bounces, glows; opened, a burst of light (js/ui/world.js, dropChest) */
+.boss-chest {
+    position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); width: calc(42 * var(--px)); height: calc(39 * var(--px));
+    transform: translate(-50%, -100%); padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
+    animation: chest-fall .9s cubic-bezier(.3, 0, .6, 1) both;
+}
+.boss-chest > .pix { position: relative; z-index: 2; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 calc(2 * var(--px)) 0 rgba(0, 0, 0, .45)); }
+.boss-chest:not(.is-open) > .pix { animation: chest-wobble 1.2s .9s ease-in-out infinite; }
+.boss-chest-glow { position: absolute; z-index: 1; left: 50%; top: 55%; width: 180%; height: 180%; transform: translate(-50%, -50%); border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 220, 110, .75), rgba(255, 200, 80, .25) 60%, transparent); animation: chest-glow 1.2s .9s ease-in-out infinite both; }
+.boss-chest-rays { position: absolute; z-index: 1; left: 50%; top: 40%; opacity: 0; }
+.boss-chest-rays i { position: absolute; left: -3px; top: calc(-60 * var(--px)); width: 6px; height: calc(60 * var(--px)); transform-origin: 50% 100%;
+    background: linear-gradient(to top, rgba(255, 240, 180, .95), transparent); }
+.boss-chest-rays i:nth-child(1) { transform: rotate(0deg); } .boss-chest-rays i:nth-child(2) { transform: rotate(45deg); }
+.boss-chest-rays i:nth-child(3) { transform: rotate(90deg); } .boss-chest-rays i:nth-child(4) { transform: rotate(135deg); }
+.boss-chest-rays i:nth-child(5) { transform: rotate(180deg); } .boss-chest-rays i:nth-child(6) { transform: rotate(225deg); }
+.boss-chest-rays i:nth-child(7) { transform: rotate(270deg); } .boss-chest-rays i:nth-child(8) { transform: rotate(315deg); }
+.boss-chest.is-open { cursor: default; }
+.boss-chest.is-open .boss-chest-rays { animation: chest-rays 1.4s ease-out both; }
+.boss-chest.is-open .boss-chest-glow { animation: chest-flash .9s ease-out both; }
+.boss-chest.is-going { opacity: 0; transition: opacity .5s; }
+@keyframes chest-fall {
+    0% { transform: translate(-50%, -100%) translateY(calc(-140 * var(--px))); opacity: 0; }
+    15% { opacity: 1; }
+    60% { transform: translate(-50%, -100%); }
+    75% { transform: translate(-50%, -100%) translateY(calc(-14 * var(--px))); }
+    90%, 100% { transform: translate(-50%, -100%); }
+}
+@keyframes chest-wobble { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-4deg); } 86% { transform: rotate(4deg); } 94% { transform: rotate(-2deg); } }
+@keyframes chest-glow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes chest-flash { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.6); } 40% { opacity: 1; transform: translate(-50%, -50%) scale(1.6); } 100% { opacity: .4; transform: translate(-50%, -50%) scale(1.2); } }
+@keyframes chest-rays { 0% { opacity: 0; transform: scale(.3) rotate(0deg); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3) rotate(30deg); } }
+@media (prefers-reduced-motion: reduce) { .boss-chest, .boss-chest > .pix, .boss-chest-glow, .boss-chest-rays { animation: none !important; } }
+
+/* every sheet that pops up over the game gets the same wooden frame */
+.sheet { border: 4px solid var(--wood); box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--wood-lo), inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45); }
+
+@media (prefers-reduced-motion: reduce) {
+    .fight-ring, .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on, .nametag-said.is-on, .zzz > i, .fighter, .fighter > img, .fight-num, .loot-bubble { animation: none !important; }
+    .strip > img { animation: none !important; }
+}

@@ -10,6 +10,7 @@ import { isOpen, unlockLevel } from '../../game/player.js';
 import { riverOpen } from '../../game/fishing.js';
 import { T } from '../../data/tuning.js';
 import { SEASON } from '../scenes.js';
+import { featureOn } from '../../data/features.js';
 
 const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: the sea goes on under the land)
 const DRAG = 5;                         // how far the mouse moves, in screen pixels, before a press is a drag
@@ -21,7 +22,7 @@ export function mapScreen(ui) {
     const land = h('div', { class: 'map-land' }, pix(`assets/map/ground${TAG}.png`, '', 'map-ground'));
     for (const [id, p] of Object.entries(M.places)) {
         const here = id === HERE;
-        const soon = !p.open;
+        const soon = !p.open || !featureOn(id);          // (not drawn as open yet, or switched off while it is built: js/data/features.js)
         // the player's level has not opened it yet (the River: their fishing mastery)
         const shut = !soon && (id === 'river' ? !riverOpen(ui.store.save) : !isOpen(ui.store.save, id));
         const lock = id === 'river' ? `Fishing mastery ${T.fishing.river.mastery}` : `Level ${unlockLevel(id)}`;

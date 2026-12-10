@@ -46,6 +46,7 @@ import { openMenu, openProfile, closeMenu } from './profile.js';
 import { sheetOf, cleanSheet } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
+import { featureOn } from '../data/features.js';
 
 /**
  * Calls `close` on a tap on the backdrop `wrap` itself (outside what it holds). A press that began
@@ -279,7 +280,7 @@ function start(save, backend) {
         // a place that is not built yet can be walked to, and says so; a door leads to another place to walk around in
         onVisit: (id, at) => {
             const p = SCENES[sceneId].places[id];
-            if (p?.soon) ui.toast(`${p.name}: coming soon.`);
+            if (p?.soon || !featureOn(id)) ui.toast(`${p.name}: coming soon.`);       // (or switched off while it is built: js/data/features.js)
             else if (id === 'nightshop' && !isOpen(store.save, id)) ui.toast('Building site: coming soon.');       // (the night market: its building site still, no level on it)
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (id === 'nightshop' && !isNight(now())) ui.toast(`Night market: opens at night, at ${clockAt(nightTurn(now()))} (in ${duration(nightTurn(now()) - now())}).`);

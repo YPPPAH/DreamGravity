@@ -1,0 +1,96 @@
+/* ---------------------------------------------------------------- the travelling merchant (js/ui/screens/merchant.js) */
+/* the window is the merchant's stall: the cart's awning (--awn, --stripe: set by the screen for each
+   merchant) along the top, the merchant talking over a wooden counter, and its trades as paper price
+   tags on a dark shelf */
+.placepanel[data-place="merchant"] { background: #3a2412; }
+.placepanel[data-place="merchant"] .placebody { padding-top: 0; }
+.merchant { --paper: #f3e2c8; --ink2: #3a2412; --pad: 12px; }   /* --pad: the window's padding (css/world.css .placebody), which the awning and counter reach across */
+.merchant-awning { position: relative; height: 30px; margin: 0 calc(-1 * var(--pad)) 14px; background: repeating-linear-gradient(90deg, var(--awn) 0 36px, var(--stripe) 36px 72px); }
+.merchant-awning::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px;
+    background: radial-gradient(circle at 18px 0, var(--awn) 15px, transparent 16px) 0 0 / 72px 12px, radial-gradient(circle at 54px 0, var(--stripe) 15px, transparent 16px) 0 0 / 72px 12px;
+}
+.merchant-top { display: flex; align-items: flex-end; gap: 14px; padding: 10px 6px 0; }
+.merchant-face { flex: none; width: 156px; height: 104px; margin-bottom: -4px; }
+.merchant-face .pix { width: 156px; height: 104px; image-rendering: pixelated; }
+.merchant-says { position: relative; align-self: center; display: grid; gap: 4px; max-width: 36ch; padding: 9px 13px; background: var(--paper); color: var(--ink2); box-shadow: 0 0 0 3px #0d0f1f; }
+.merchant-says::before { content: ''; position: absolute; left: -12px; bottom: 14px; border: 9px solid transparent; border-right-color: #0d0f1f; border-left: 0; }
+.merchant-says b { font: 700 18px/1 var(--pixel); color: var(--awn); text-transform: uppercase; filter: brightness(.85); }
+.merchant--peddler .merchant-says b { color: #a8281e; }
+.merchant-says span { font: 500 15px/1.3 var(--read); }
+.merchant-sign { margin-left: auto; align-self: flex-start; padding: 6px 10px; background: #8a5a2e; color: var(--gold); font: 700 13px/1 var(--pixel); text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 3px #0d0f1f; }
+.merchant-counter { height: 14px; margin: 0 calc(-1 * var(--pad)); background: repeating-linear-gradient(90deg, #a8703e 0 60px, #8a5a2e 60px 62px); box-shadow: 0 -3px 0 #0d0f1f, 0 3px 0 #0d0f1f; }
+.merchant .offers.merchant-shelf { padding-top: 22px; gap: 18px 14px; }
+.merchant-tag { position: relative; padding-top: 22px; background: var(--paper); color: var(--ink2); border: 3px solid #0d0f1f; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); }
+.merchant-tag::before { content: ''; position: absolute; top: 7px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #3a2412; box-shadow: 0 0 0 2px #0d0f1f; }
+.merchant-tag .offer-name { color: var(--ink2); text-shadow: none; }
+.merchant-big { display: flex; align-items: center; justify-content: center; width: 96px; height: 120px; background: #e0cba6; box-shadow: 0 0 0 3px #b89c70 inset; }
+.merchant-big .ico { height: 56px; width: auto; }
+.merchant-mystery { font: 64px/1 var(--pixel); color: #e6e8f2; text-shadow: 0 4px 0 #000; background: #2a1a10; box-shadow: 0 0 0 3px #0d0f1f inset; }
+.merchant-mystery--uncommon { color: #7dd06a; }
+.merchant-mystery--rare { color: #6fb0ff; }
+.merchant-mystery--epic { color: #e0a8ff; }
+.merchant-mystery--pack { position: relative; color: #ffd24a; }
+.merchant-mystery--pack .ico { height: 72px; opacity: .55; }
+.merchant-mystery--pack b { position: absolute; font: inherit; }
+.merchant-gives { list-style: none; margin: 0; padding: 6px 0 0; display: grid; gap: 4px; width: 100%; border-top: 2px dashed #b89c70; }
+.merchant-gives li { display: flex; align-items: center; gap: 6px; font: 700 13px/1.2 var(--read); }
+.merchant-gives li .ico { height: 18px; width: auto; flex: none; }
+.merchant-gives li small { margin-left: auto; font-weight: 400; opacity: .7; }
+.merchant-gives li.is-short { color: #c0392b; }
+@media (max-width: 520px) {
+    .merchant { --pad: 8px; }
+    .merchant-top { flex-wrap: wrap; align-items: center; }
+    .merchant-face, .merchant-face .pix { width: 117px; height: 78px; }
+    .merchant-says { flex: 1 1 160px; }
+    .merchant-sign { margin: 0 0 8px; }
+}
+/* picking the found materials a trade takes: each design held, how many of it go */
+.matpick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 45%), 1fr)); gap: 12px; margin: 12px 0 16px; max-height: 60vh; overflow: hidden auto; padding: 4px; }
+.matpick-one { display: grid; justify-items: center; gap: 6px; padding: 6px 4px; min-width: 0; border: 2px solid transparent; }
+.matpick-one .card--tile { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; }
+.matpick-one.is-on { border-color: var(--gold); background: rgba(255, 210, 74, .08); }
+.matpick-n { display: flex; align-items: center; gap: 8px; font: 700 14px/1 var(--read); flex-wrap: wrap; justify-content: center; }
+.matpick-n small { flex-basis: 100%; text-align: center; color: #ff9a8a; font-weight: 500; }
+.matpick-less { min-width: 40px; min-height: 36px; padding: 0 10px; }
+/* the Pack of Packs: it glows wherever it is shown; when it is opened, the pack it held comes out of a burst of light */
+.pack-img[src$="/pack_of_packs.png"] { filter: drop-shadow(0 0 3px #e0a8ff) drop-shadow(0 0 8px rgba(176, 138, 224, .8)); animation: pop-glow 1.6s steps(4) infinite alternate; }
+@keyframes pop-glow { to { filter: drop-shadow(0 0 4px #ffe07a) drop-shadow(0 0 14px rgba(224, 168, 255, .95)); } }
+/* (the light is clipped to its own box, and lets taps through: the buttons under it stay free) */
+.pack-got { position: relative; display: flex; justify-content: center; margin: 4px auto; padding: 28px 0; overflow: hidden; isolation: isolate; }
+.pack-got::before {
+    content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 340px; height: 340px; margin: -170px 0 0 -170px; border-radius: 50%; pointer-events: none;
+    background: repeating-conic-gradient(rgba(255, 224, 122, .45) 0 9deg, rgba(224, 168, 255, .25) 9deg 18deg, transparent 18deg 30deg);
+    -webkit-mask: radial-gradient(circle, #000 25%, transparent 70%); mask: radial-gradient(circle, #000 25%, transparent 70%);
+    animation: pop-rays 9s linear infinite;
+}
+@keyframes pop-rays { to { transform: rotate(1turn); } }
+.pack-got .pack-img { animation: pop-out .5s steps(5) both; }
+@keyframes pop-out { from { transform: scale(.2) rotate(-20deg); opacity: 0; } 70% { transform: scale(1.15) rotate(4deg); opacity: 1; } to { transform: none; } }
+/* a rare trade (the Pack of Packs) on the merchant's shelf */
+.merchant-tag.is-rare { border-color: #7a4ac0; box-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 0 0 3px #e0a8ff, 0 0 18px rgba(224, 168, 255, .7); }
+.merchant-rare { background: #7a4ac0; transform: rotate(-6deg); left: -8px; right: auto; }
+@media (prefers-reduced-motion: reduce) { .pack-img[src$="/pack_of_packs.png"], .pack-got::before, .pack-got .pack-img { animation: none; } }
+/* the things to use, in the chest's Items */
+.usables { margin: 10px 0; }
+.usable { display: grid; justify-items: center; gap: 6px; }
+.usable-under { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; min-height: 40px; }
+.usable-left { font: 700 13px/1 var(--read); color: var(--gold); }
+/* a relic's switch or a bait's choice: a tag stuck on the card's corner, like the Event Shop's */
+.usable--tagged { position: relative; align-content: start; justify-self: center; width: fit-content; }
+.usable-tag { position: absolute; z-index: 1; top: -8px; right: -8px; min-width: 40px; min-height: 26px; padding: 4px 7px; border: 0; cursor: pointer;
+    background: #4a4f66; color: #e6e8f2; font: 700 12px/1 var(--read); text-transform: uppercase; letter-spacing: .04em; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
+.usable-tag.is-on { background: #3f9a4a; color: #fff; }
+.usable-tag--time { cursor: default; pointer-events: none; }
+.usable-tag:hover, .usable-tag:focus-visible { filter: brightness(1.15); outline: 2px solid #ffd24a; outline-offset: 1px; }
+.pick .grid { max-height: 60vh; overflow: auto; }
+/* a letter */
+.letter-line { margin: 8px 0; }
+.letter-line .reward .ico { height: 20px; vertical-align: -4px; }
+.wiki-rosette { height: 24px; width: auto; vertical-align: -6px; }
+.wiki-edition .grid { margin-top: 8px; }
+.letter-to { margin: 0 8px; font: 700 16px/1 var(--read); color: var(--soft); }
+
+/* the expeditions' Send: held at the bottom of the menu while the creatures scroll past above it (below the
+   menu's own bottom padding, so no card shows under it) */
+.send-bar { position: sticky; bottom: -25px; z-index: 2; margin: 8px -14px -14px; padding: 10px 14px; background: var(--panel); box-shadow: 0 -2px 0 var(--line), 0 -10px 14px rgba(0, 0, 0, .35); }

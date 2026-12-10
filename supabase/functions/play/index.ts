@@ -1,8 +1,500 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d1e308c64d8a28eb12269feb6d88528dc1a0880116343c05befc7ba07f0841d9","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"9af1291a88e32c4d563add2e15109ebe54332a5e75ee5b624226b410d0565189","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
+
+// js/data/tuning/river.js
+var river = {
+  mastery: 30,
+  // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
+  // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: mastery XP x`xpPct`%,
+  // and its own finds, each one cast in so many, looked at in this order before the cast's own catch:
+  // a run creature, an otter (a worker: `otters`), a rod part (one of `parts`, any), Golden Roe (`roeN` of it).
+  run: { moveMs: 10 * 60 * 1e3, r: 30, xpPct: 150, creatureIn: 1500, otterIn: 500, partIn: 300, roeIn: 100, roeN: 3 },
+  parts: { blank: "Ironwood Blank", reel: "Silver Reel", line: "Silk Line", leapure: "Leaping Lure" },
+  // Fisher otters: one works at a time (`slots`), fishing the River with a rod bought for it at the mill (a rod's
+  // price), offline too: a catch every `slow` times its rod's autoMs, as the rod by itself catches (no treasure,
+  // nothing of the run, no mastery XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.
+  // `weight`: how often a hooked otter is of that rarity; `skins`: the looks of the rarity. `keep`: otters held at most.
+  otters: {
+    slots: 1,
+    keep: 20,
+    moveMs: [45e3, 9e4],
+    // (only the look) how long an otter fishes at a spot before walking to another
+    common: { weight: 50, slow: 4, basket: 20, skins: ["brown", "sandy"] },
+    basic: { weight: 28, slow: 3.6, basket: 30, skins: ["grey", "dark"] },
+    uncommon: { weight: 14, slow: 3.2, basket: 40, skins: ["spotted", "straw_hat"] },
+    rare: { weight: 6, slow: 2.8, basket: 50, skins: ["albino", "fisher_cap"] },
+    superior: { weight: 2, slow: 2.5, basket: 60, skins: ["golden", "river_spirit"] }
+  },
+  skins: { brown: "Brown", sandy: "Sandy", grey: "Grey", dark: "Dark", spotted: "Spotted", straw_hat: "Straw Hat", albino: "Albino", fisher_cap: "Fisher Cap", golden: "Golden", river_spirit: "River Spirit" },
+  // A message in a bottle drifts by at most every `everyMs` (each player their own): a note with `bait` of one of
+  // `baitOf`, or `coins`; one in `pieceIn` a map piece, one in `packIn` the `pack`. `pieces` pieces make a Treasure
+  // Map: it marks one of the dig spots in the woods (js/data/river.js `digs`), and digging there gives the `chest`.
+  bottle: { everyMs: 15 * 60 * 1e3, coins: [20, 80], bait: [2, 5], baitOf: ["worms", "corn", "shrimp"], pieceIn: 20, packIn: 100, pack: "mutated_advanced" },
+  map: { pieces: 4, chest: { packs: { advanced: 1 }, coins: [2e3, 5e3], findIn: 4 } },
+  // The old fisher's hut: each day (UTC) three River fish wanted (`want`: two of one kind of the first rarities,
+  // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` mastery XP
+  // and player XP: `playerPct` % of what the player's level takes.
+  hut: { want: [["common", "basic"], ["basic", "uncommon"]], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
+  // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
+  dam: { everyMs: 30 * 60 * 1e3, toothIn: 20 },
+  // The drying shed (the woodcutter's corner in the woods): on a rack, `n` of a wood dries in `ms` into one
+  // of the next wood up (`to`). One rack to start; each of `more` adds one, for its cards.
+  shed: {
+    racks: { start: 1, more: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }] },
+    dry: {
+      driftwood: { n: 2, to: "wood_log", ms: 1 * 60 * 60 * 1e3 },
+      willow_twig: { n: 3, to: "wood_log", ms: 1 * 60 * 60 * 1e3 },
+      wood_log: { n: 3, to: "hardwood", ms: 3 * 60 * 60 * 1e3 },
+      hardwood: { n: 3, to: "bog_oak", ms: 6 * 60 * 60 * 1e3 }
+    }
+  },
+  // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards,
+  // on a free pan; the dish is ready `ms` later. One pan to start; each of `more` adds one, for its cards.
+  // (every dish takes wood for the fire: the wood rarer as the dish is)
+  pans: { start: 1, more: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }] },
+  cook: {
+    grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, ms: 5 * 60 * 1e3 },
+    fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, ms: 10 * 60 * 1e3 },
+    herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, driftwood: 1 }, ms: 15 * 60 * 1e3 },
+    river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, ms: 15 * 60 * 1e3 },
+    smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, ms: 30 * 60 * 1e3 },
+    golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, ms: 30 * 60 * 1e3 },
+    hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, ms: 60 * 60 * 1e3 },
+    feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, ms: 120 * 60 * 1e3 }
+  }
+};
+var dishes = {
+  grilled_dace: { name: "Grilled Dace", rarity: "common", dish: true, ms: 30 * 60 * 1e3, fishXpPct: 10 },
+  // more fishing mastery XP
+  fish_skewer: { name: "Fish Skewer", rarity: "basic", dish: true, levels: 1 },
+  // a creature's XP, at once
+  herb_trout: { name: "Herb Trout", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, zone: 5 },
+  // the needle's green wider (points of %)
+  river_chowder: { name: "River Chowder", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, hpPct: 15 },
+  // more health for every creature
+  smoked_fish: { name: "Smoked Fish", rarity: "rare", dish: true, ms: 30 * 60 * 1e3, autoPct: 25 },
+  // the rod fishing by itself quicker
+  golden_pie: { name: "Golden Pie", rarity: "rare", dish: true, ms: 30 * 60 * 1e3, coinPct: 50 },
+  // more coins from fights and the Farm
+  hunters_stew: { name: "Hunter's Stew", rarity: "superior", dish: true, ms: 60 * 60 * 1e3, dmgPct: 20, healPct: 2 },
+  feast: { name: "Riverside Feast", rarity: "epic", dish: true, ms: 60 * 60 * 1e3, kgTimes: 2, runTimes: 2 }
+  // fish weigh twice as much; the run's XP doubled
+};
+
+// js/data/tuning/fishing.js
+var fishing = {
+  // (`pack` in the pool: the weights of the packs open at the player's mastery, added up)
+  pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
+  fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4 },
+  creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
+  // Packs a cast can hook: each from a fishing mastery level on, with its weight in the pool.
+  packs: {
+    starter: { mastery: 1, weight: 0.5 },
+    materials: { mastery: 5, weight: 0.4 },
+    beginner: { mastery: 10, weight: 0.3 },
+    advanced: { mastery: 25, weight: 0.2 }
+  },
+  // A treasure: one cast in `treasureIn`, before anything else is rolled, whatever the rod, the bait,
+  // the mastery or fishing by itself. Its needle is the easiest (zonePct.treasure).
+  treasureIn: 1e6,
+  // What holding a treasure gives, for good (one of a kind is enough: more of it add nothing): more coins
+  // (`coinPct`) and more XP (`xpPct`) wherever the Lucky Charm and the Study Lamp count, rarer fish (`rarePct`).
+  treasureBonus: {
+    sunken_crown: { coinPct: 10 },
+    tide_pearl: { rarePct: 10 },
+    drowned_idol: { xpPct: 10 },
+    // (the treasures shaken out of the world: js/game/forage.js)
+    meteorite_fragment: { dmgPct: 10 },
+    // more damage in every fight
+    ancient_coin: { sellPct: 10 },
+    // more coins for fish sold
+    golden_acorn: { foragePct: 10 },
+    // rarer things shaken out (x1.1 the chance of all but the commonest)
+    golden_apple: { hpPct: 10 },
+    // more health for every creature
+    moonbloom: { healPct: 2 },
+    // every creature heals this % of its health each turn
+    sunpetal: { coinPct: 10 },
+    // more coins from fights and the Farm (as the Sunken Crown's: both add)
+    golden_reel: { autoPct: 10 }
+    // (the River's) the rod fishing by itself waits 10% less for a catch
+  },
+  hits: 3,
+  zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
+  sweepMs: { common: 1300, basic: 1150, uncommon: 1e3, rare: 850, superior: 700, epic: 600, treasure: 1400, junk: 1300 },
+  castMs: 4e3,
+  minReelMs: 1500,
+  maxReelMs: 12e4,
+  auto: { rarePct: 50, xpPct: 50 },
+  // the rod fishing by itself (every rods[...].autoMs): rarer catches and XP cut so
+  // (`rarity`: only the border of its card in the shop)
+  // Rods, the best one owned is used: bought at the fishing shop once mastery reaches `mastery`. Each widens the
+  // green zone (`zone` points of %), makes rarer fish likelier (x`rare`) and the rod by itself quicker.
+  rods: {
+    wooden: { name: "Wooden Rod", rarity: "common", mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1e3 },
+    bamboo: { name: "Bamboo Rod", rarity: "uncommon", mastery: 10, price: 2e3, zone: 4, rare: 1.2, autoMs: 105 * 1e3 },
+    carbon: { name: "Carbon Rod", rarity: "rare", mastery: 25, price: 1e4, zone: 8, rare: 1.5, autoMs: 90 * 1e3 },
+    golden: { name: "Golden Rod", rarity: "superior", mastery: 40, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3 },
+    // (never sold: built at the River's mill from the four parts the fish run gives, T.fishing.river.parts, and `price`
+    // coins. As good as the Golden Rod, and for its owner the fish run counts `runWide` times as wide.)
+    leaping: { name: "Leaping Salmon Rod", rarity: "epic", mastery: 30, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3, built: true, runWide: 2 }
+  },
+  // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
+  // `mastery`: sold only from that fishing mastery level on. `big`: the fish's weight is weighed that many
+  // times and the heaviest kept (bigger catches).
+  bait: {
+    worms: { name: "Worms", rarity: "common", price: 5, rare: 1.25 },
+    corn: { name: "Sweetcorn", rarity: "basic", mastery: 5, price: 10, rare: 1.4 },
+    shrimp: { name: "Shrimp", rarity: "uncommon", mastery: 10, price: 20, rare: 1.6 },
+    lure: { name: "Golden Lure", rarity: "rare", mastery: 25, price: 80, rare: 2.5 },
+    minnow: { name: "Silver Minnow", rarity: "superior", mastery: 30, price: 200, rare: 2, big: 3 },
+    // (bigger fish, and rarer)
+    roe: { name: "Golden Roe", rarity: "epic", price: 0, rare: 3, big: 3, sold: false }
+    // (never sold: the fish run's)
+  },
+  // A fish's weight, in kg: each fish caught weighs between its rarity's lightest and heaviest (the
+  // rarities overlap: a big one of a rarity outweighs a small one of the next). Heavy ones are rarer:
+  // the place in the range is a draw to the power `kgSkew`. The Best catch board: the day's heaviest.
+  kg: { common: [0.1, 1.5], basic: [0.3, 3], uncommon: [0.8, 6], rare: [2, 12], superior: [5, 25], epic: [12, 60] },
+  kgSkew: 2.2,
+  xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250 },
+  xpTreasure: 1e3,
+  // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
+  sets: {
+    common: { coins: 500, packs: { beginner: 1 } },
+    basic: { coins: 1e3, packs: { advanced: 1 } },
+    uncommon: { coins: 2500, packs: { advanced: 1, materials_advanced: 1 } },
+    rare: { coins: 5e3, packs: { epic: 1, mutated_advanced: 1 } },
+    superior: { coins: 15e3, packs: { epic: 2, mutated_epic: 1 } },
+    epic: { coins: 5e4, packs: { mutated_epic: 2, pack_of_packs: 1 } }
+  },
+  // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
+  // three tabs, the `top` first of each shown. At each day's change (midnight UTC) whoever is first
+  // on a tab gets its prize, by letter.
+  board: {
+    top: 20,
+    prizes: {
+      best: { coins: 1e3, packs: { mutated_advanced: 1 } },
+      most: { coins: 1e3, packs: { mutated_advanced: 1 } },
+      mastery: { coins: 1e3, packs: { mutated_advanced: 1 } }
+    }
+  },
+  xpOther: 10,
+  xpBase: 50,
+  xpStep: 25,
+  maxLevel: 50,
+  river,
+  rarePerLevel: 1,
+  zonePerLevel: 0.3,
+  track: {
+    5: { packs: { starter: 1 } },
+    10: { cards: { forge_charm: 2 } },
+    15: { packs: { beginner: 1 } },
+    20: { packs: { materials: 2 } },
+    25: { cards: { forge_charm: 3 } },
+    30: { packs: { advanced: 1, mutated: 1 } },
+    35: { packs: { mutated_beginner: 1, advanced: 1 } },
+    40: { packs: { advanced: 2, mutated_beginner: 1 } },
+    45: { cards: { forge_charm: 5 }, packs: { mutated_advanced: 1 } },
+    50: { packs: { mutated_advanced: 3 } },
+    // from 25 on, every level gives something: coins, a Materials Pack, coins, a Forge Charm, then the big one at each fifth;
+    // from 30 on the coins come with a pack, better the higher it is
+    26: { coins: 1100 },
+    27: { packs: { materials: 1 } },
+    28: { coins: 1300 },
+    29: { cards: { forge_charm: 1 } },
+    31: { coins: 1600, packs: { beginner: 1 } },
+    32: { packs: { materials: 1 } },
+    33: { coins: 1800, packs: { beginner: 1 } },
+    34: { cards: { forge_charm: 1 } },
+    36: { coins: 2100, packs: { advanced: 1 } },
+    37: { packs: { materials: 1 } },
+    38: { coins: 2300, packs: { advanced: 1 } },
+    39: { cards: { forge_charm: 1 } },
+    41: { coins: 2600, packs: { advanced: 1 } },
+    42: { packs: { materials: 2 } },
+    43: { coins: 2800, packs: { mutated: 1 } },
+    44: { cards: { forge_charm: 2 } },
+    46: { coins: 3100, packs: { mutated_beginner: 1 } },
+    47: { packs: { materials: 2 } },
+    48: { coins: 3300, packs: { mutated_advanced: 1 } },
+    49: { cards: { forge_charm: 2 } }
+  }
+};
+
+// js/data/tuning/market.js
+var trade = {
+  top: 99999999,
+  fee: 0,
+  most: 0,
+  days: 3,
+  browse: 300,
+  keepGot: 300,
+  auction: { hours: [1, 6, 12, 24, 48], stepPct: 10, late: 6e4 },
+  bazaar: { most: 500, depth: 8 }
+};
+var market = { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1e3 } };
+
+// js/data/tuning/night.js
+var night = {
+  zone: "Europe/Paris",
+  from: 20,
+  to: 6,
+  // the night market: 1 to 5 things a night (`count`, by `countWeights`), each one of a kind and dear,
+  // one of each per player a night. A thing with `pick` is tonight's card of that kind and rarity, the same
+  // for everybody (and `m`: golden or rainbow). (No treasure: one sells for a million coins.) The Epic things
+  // cost several days of a player's coins (about 5,000 a day by level 20), never more than a week.
+  market: {
+    count: [1, 2, 3, 4, 5],
+    countWeights: [1, 2, 3, 2, 1],
+    pool: [
+      { id: "mutated_epic", kind: "pack", pack: "mutated_epic", coins: 15e3, limit: 1, weight: 3 },
+      { id: "pack_of_packs", kind: "pack", pack: "pack_of_packs", coins: 9e3, limit: 1, weight: 2 },
+      { id: "golden_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "gold", coins: 2e4, limit: 1, weight: 2 },
+      { id: "rainbow_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "rainbow", coins: 35e3, limit: 1, weight: 1 },
+      { id: "epic_material", kind: "card", pick: { kind: "material", rarity: "epic" }, coins: 5e3, limit: 1, weight: 2 },
+      { id: "feast", kind: "item", item: "feast", coins: 4e3, limit: 1, weight: 2 },
+      { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", coins: 6e3, limit: 1, weight: 2 },
+      // (a Superior sells for more than an Epic: a rainbow one up to 21,185 coins at its top level)
+      { id: "golden_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "gold", coins: 1e4, limit: 1, weight: 2 },
+      { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 24e3, limit: 1, weight: 1 },
+      { id: "hunters_stew", kind: "item", item: "hunters_stew", coins: 2500, limit: 1, weight: 2 }
+    ]
+  }
+};
+
+// js/data/tuning/event.js
+var event = {
+  winter: {
+    name: "Winter",
+    currency: "Snowflakes",
+    gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4, river: 4 }, respawnMs: 10 * 60 * 1e3, flakes: [3, 7] },
+    boss: 60,
+    coinsPer: 3,
+    dealPct: 50,
+    shop: [
+      { id: "mutated", kind: "pack", pack: "mutated", price: 60, limit: 5 },
+      { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", price: 100, limit: 3 },
+      { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", price: 200, limit: 2 },
+      { id: "starter", kind: "pack", pack: "starter", price: 20 },
+      { id: "beginner", kind: "pack", pack: "beginner", price: 30 },
+      { id: "advanced", kind: "pack", pack: "advanced", price: 60 },
+      { id: "materials", kind: "pack", pack: "materials", price: 40 },
+      { id: "candy_cane", kind: "card", card: "candy_cane", price: 25 },
+      { id: "hat", kind: "hat", hat: "santa", price: 150, limit: 1 },
+      { id: "compass", kind: "item", item: "compass", price: 250, limit: 1 },
+      { id: "cocoa", kind: "item", item: "cocoa", price: 30 },
+      { id: "fury", kind: "item", item: "fury", price: 40 },
+      { id: "luck", kind: "item", item: "luck", price: 40 },
+      { id: "study", kind: "item", item: "study", price: 40 }
+    ]
+  }
+};
+var advent = {
+  month: 12,
+  days: 24,
+  packs: { starter: 12.5, beginner: 12.5, advanced: 12.5, epic: 12.5, mutated: 12.5, mutated_beginner: 12.5, mutated_advanced: 12.5, mutated_epic: 12.5 }
+};
+
+// js/data/tuning/forage.js
+var forage = {
+  respawnMs: 30 * 60 * 1e3,
+  respawnMinMs: 10 * 60 * 1e3,
+  onlineMs: 150 * 1e3,
+  slots: {
+    forest: { tree: 30, bush: 30, rock: 30 },
+    lake: { tree: 3, bush: 2, rock: 2 },
+    river: { tree: 10, bush: 5, rock: 2 },
+    outpost: { tree: 2, bush: 2 },
+    plaza: { tree: 3 }
+  },
+  odds: { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 },
+  treasureIn: 1e6,
+  water: { junk: 90, uncommon: 9, rare: 0.8, epic: 0.2 },
+  geode: { gem: 35, uncommon: 35, junk: 30 },
+  gems: ["ruby", "sapphire", "emerald", "amethyst"]
+};
+
+// js/data/tuning/merchants.js
+var merchants = {
+  everyMs: 60 * 60 * 1e3,
+  chance: 0.6,
+  arriveMs: 40 * 60 * 1e3,
+  stayMs: 20 * 60 * 1e3,
+  graceMs: 60 * 1e3,
+  // a trade asked for just after it left still goes through
+  scenes: { plaza: 3, forest: 4, lake: 3 },
+  // (not the Outpost: no room there for a cart)
+  kinds: {
+    peddler: { name: "Pack Peddler", weight: 35, offers: 4 },
+    fishmonger: { name: "Fishmonger", weight: 25, offers: 4 },
+    collector: { name: "Collector", weight: 28, offers: 4 },
+    curio: { name: "Curio Dealer", weight: 12, offers: 3 }
+    // the rarest
+  },
+  peddler: {
+    pct: 80,
+    limit: 3,
+    mutatedTimes: 6,
+    mutatedLimit: 1,
+    coins: { materials: 150, materials_advanced: 600 },
+    swap: 3,
+    swapLimit: 2,
+    mystery: { coins: 300, limit: 1 }
+    // each pack as likely as 10,000 ÷ its coins here
+  },
+  fishmonger: {
+    packs: { common: [5, "beginner"], uncommon: [3, "advanced"], rare: [2, "mutated"], superior: [1, "mutated_beginner"], epic: [1, "mutated_advanced"] },
+    items: { basic: [5, "luck"] },
+    coins: { common: 10, basic: 10 },
+    coinTimes: 3,
+    // (10 Common fish: 3x what the fishing shop pays)
+    bait: { fish: ["rare", 1], n: 10 },
+    // every bait that mastery opens
+    treat: { fish: ["uncommon", 3] },
+    limit: 2
+  },
+  collector: {
+    up: { junk: 5, uncommon: 4, rare: 3 },
+    upLimit: 3,
+    packs: { materials: ["junk", 6], materials_advanced: ["uncommon", 3], advanced: ["uncommon", 3] },
+    packLimit: 2,
+    coins: { rare: [2, 1e3], epic: [1, 2500] },
+    rare: { pack_of_packs: { give: { mat: ["epic", 3] }, weight: 0.12, limit: 1 } }
+  },
+  curio: {
+    boost: { coins: 400, mat: ["uncommon", 2] },
+    charm: { coins: 800, mat: ["rare", 1] },
+    packs: { mutated_advanced: { coins: 2e3, mat: ["epic", 1] }, materials_advanced: { coins: 300, mat: ["rare", 1] } },
+    rare: { pack_of_packs: { give: { coins: 3e3, mat: ["epic", 2] }, weight: 0.12, limit: 1 } }
+  }
+};
+
+// js/data/tuning/casino.js
+var casino = {
+  chipCoins: 10,
+  cashCap: 1e3,
+  // the leaderboard upstairs (only players signed in with a confirmed email are on it): each day's
+  // first three on each tab when the day changes (midnight UTC) get chips, the first the best pack too
+  board: {
+    top: 20,
+    prizes: [{ chips: 500, packs: { mutated_advanced: 1 } }, { chips: 250 }, { chips: 100 }]
+  },
+  // the bar upstairs: a drink for chips, just for fun: the player holds it (all see it) for `ms`,
+  // bubbles rising from it and a hiccup now and then
+  bar: {
+    ms: 10 * 60 * 1e3,
+    drinks: {
+      punch: { name: "Ember Punch", chips: 5 },
+      fizz: { name: "Tide Fizz", chips: 10 },
+      mojito: { name: "Moss Mojito", chips: 15 },
+      cream: { name: "Cloud Cream", chips: 25 }
+    }
+  },
+  flip: { bet: [2, 200], pays: 1.95, most: 5 },
+  slots: {
+    bet: [1, 100],
+    weight: { star: 1, pack: 3, fish: 4, fire: 6, water: 6, earth: 6, air: 6 },
+    three: { star: 250, pack: 50, fish: 25 },
+    element: 10,
+    stars: [0, 2, 15, 250],
+    pair: 3
+  },
+  shell: { bet: [1, 200], pays: 2.85 },
+  // upstairs: bigger bets, games that take a choice
+  roulette: { bet: [5, 200], spots: 20 },
+  // one zero, as for real: every bet 97.3%; a spin's chips on at most 20 places
+  twentyOne: { bet: [5, 200], win: 2, natural: 2.2, stands: 17 },
+  // the best play gets back 96.6%
+  hilo: { bet: [5, 200], keep: 0.95, most: 5, cap: 20 },
+  // each right guess pays its chance less 5%
+  dice: { bet: [5, 200], beat: 2.15, doubles: 5.5 },
+  // 95.4% and 91.7%
+  duel: { bet: [5, 200], pays: 1.9 },
+  // an even chance: 95%
+  wheel: {
+    times: [1, 2, 5],
+    // a spin bet once, twice or five times over: its cost and its prize alike
+    cost: 50,
+    slices: [
+      { chips: 10 },
+      { pack: "materials" },
+      { chips: 25 },
+      { chips: 10 },
+      { pack: "materials_advanced" },
+      { chips: 10 },
+      { chips: 250 },
+      { chips: 10 },
+      { pack: "materials" },
+      { chips: 25 },
+      { chips: 10 },
+      { chips: 100 },
+      { chips: 10 },
+      { pack: "materials" },
+      { chips: 25 },
+      { pack: "mutated_advanced" },
+      { chips: 10 },
+      { pack: "materials" },
+      { chips: 25 },
+      { chips: 50 },
+      { chips: 10 },
+      { pack: "materials_advanced" },
+      { chips: 25 },
+      { pack: "materials" }
+    ]
+  }
+};
+
+// js/data/tuning/forest.js
+var forest = {
+  respawnMs: 5 * 60 * 1e3,
+  rings: [
+    { spots: 14, levels: [1, 12], tiers: { common: 60, basic: 40 } },
+    { spots: 10, levels: [12, 25], tiers: { uncommon: 60, rare: 40 } },
+    { spots: 6, levels: [25, 40], tiers: { rare: 55, superior: 45 } }
+  ],
+  coinBase: 3,
+  coinPerLevel: 0.5,
+  junk: { pct: 40, perLevel: 2, min: 4 },
+  pack: { pct: 6, perLevel: 0.3, min: 0.5 },
+  charm: { pct: 8, perLevel: 0.4, min: 1 },
+  // a Forge Charm card (T.upgrade.charm), by the same level gap
+  packs: [{ below: 12, pack: "starter" }, { below: 25, pack: "beginner" }, { below: Infinity, pack: "advanced" }],
+  xpWins: 3,
+  // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
+  // Forest win of anybody takes `cutMs` off that wait, down to `minGapMs`. The server keeps the last
+  // boss and the time cut since (js/game/forest.js, bossTurn). It is an Elder of a tier from `tiers`, of level `level`, with its health
+  // and damage times healthPct / damagePct on top of an Elder's. Players join it, `party` at most;
+  // the fight starts when the party is full, or `waitMs` after the second joined. One alone cannot
+  // start it. A win gives every one of them `pack` (`rarerPct` in a hundred: `rarer` instead),
+  // `coins`, `junk` materials of any element and the XP of a Daily Hunt of `level`'s stage.
+  boss: {
+    ms: 30 * 60 * 1e3,
+    gapMs: 40 * 60 * 1e3,
+    minGapMs: 10 * 60 * 1e3,
+    cutMs: 15 * 1e3,
+    level: 40,
+    tiers: { rare: 40, superior: 60 },
+    healthPct: 100,
+    // with 80: one grown Rare or Superior alone wins about 1 in 100, two 1 in 4, three 3 in 4
+    damagePct: 80,
+    party: 3,
+    waitMs: 60 * 1e3,
+    // A party still gathering when the boss's time is up fights it then (the boss does not leave anyone
+    // waiting). After its end the boss is still told about for `lingerMs`, so that last fight is played;
+    // a won fight whose loot nobody took `payMs` after it started is paid by the server, with a letter.
+    lingerMs: 2 * 60 * 1e3,
+    payMs: 3 * 60 * 1e3,
+    pack: "advanced",
+    rarer: "mutated_advanced",
+    rarerPct: 25,
+    coins: 150,
+    junk: 2
+  }
+};
 
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
@@ -40,31 +532,10 @@ var T = {
   roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
   value: { damage: 2, health: 0.5 },
   // card value = (damage * 2 + health / 2) * rarity %, of its rolled stats (no level)
-  // What a card is worth in coins, for the market (js/game/cards.js coinsOf): the same, of its stats AT ITS LEVEL, times
-  // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
-  // golden or rainbow card, times `rarityTimes` for its rarity (so a card is worth about half of what
-  // getting one from a pack costs: a Superior is ten times as hard to get as an Uncommon), in steps of
-  // `step`. A material is worth `material` of its tier (20 for any other).
   seenMax: 64,
   // how many opened places a save keeps (there are fewer than that)
-  // The Market in the Plaza (js/game/trade.js): a card is put up for any whole price from 1 to `top` coins
-  // (its value is only shown as a guide), the Market keeps `fee` of a sale (none for now), a player has at
-  // most `most` cards up (0: no limit, for now), each for `days` days. Only players signed in with a confirmed email can sell or
-  // buy; `browse` listings are shown at most.
-  // An auction is up for one of `auction.hours`; a bid is at least `auction.stepPct` % more than the last; one in its
-  // last `auction.late` gives everyone that long again. At the Bazaar at most `bazaar.most` in one go, and the
-  // book shows `bazaar.depth` prices each side.
-  trade: {
-    top: 99999999,
-    fee: 0,
-    most: 0,
-    days: 3,
-    browse: 300,
-    keepGot: 300,
-    auction: { hours: [1, 6, 12, 24, 48], stepPct: 10, late: 6e4 },
-    bazaar: { most: 500, depth: 8 }
-  },
-  market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1e3 } },
+  trade,
+  market,
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
   // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
@@ -127,72 +598,8 @@ var T = {
   // Outpost, the Plaza, the Forest and the world map are under snow, the Plaza's fountain is a
   // Christmas tree (the advent calendar), and the winter event is on.
   seasons: { winter: { from: [11, 23], to: [1, 18] } },
-  // Night (js/game/night.js): from `from` o'clock to `to` o'clock in `zone` (Paris), the same for every player. The
-  // outdoor maps go dark and their lamps and fires glow. The Plaza's night market opens then, with
-  // `offers` things of `pool` for coins, new every night (picked by `weight`), `limit` of each a night.
-  // kind: pack (the pack `pack`), item (one of T.items), card (one `card`).
-  night: {
-    zone: "Europe/Paris",
-    from: 20,
-    to: 6,
-    // the night market: 1 to 5 things a night (`count`, by `countWeights`), each one of a kind and dear,
-    // one of each per player a night. A thing with `pick` is tonight's card of that kind and rarity, the same
-    // for everybody (and `m`: golden or rainbow). (No treasure: one sells for a million coins.) The Epic things
-    // cost several days of a player's coins (about 5,000 a day by level 20), never more than a week.
-    market: {
-      count: [1, 2, 3, 4, 5],
-      countWeights: [1, 2, 3, 2, 1],
-      pool: [
-        { id: "mutated_epic", kind: "pack", pack: "mutated_epic", coins: 15e3, limit: 1, weight: 3 },
-        { id: "pack_of_packs", kind: "pack", pack: "pack_of_packs", coins: 9e3, limit: 1, weight: 2 },
-        { id: "golden_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "gold", coins: 2e4, limit: 1, weight: 2 },
-        { id: "rainbow_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "rainbow", coins: 35e3, limit: 1, weight: 1 },
-        { id: "epic_material", kind: "card", pick: { kind: "material", rarity: "epic" }, coins: 5e3, limit: 1, weight: 2 },
-        { id: "feast", kind: "item", item: "feast", coins: 4e3, limit: 1, weight: 2 },
-        { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", coins: 6e3, limit: 1, weight: 2 },
-        // (a Superior sells for more than an Epic: a rainbow one up to 21,185 coins at its top level)
-        { id: "golden_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "gold", coins: 1e4, limit: 1, weight: 2 },
-        { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 24e3, limit: 1, weight: 1 },
-        { id: "hunters_stew", kind: "item", item: "hunters_stew", coins: 2500, limit: 1, weight: 2 }
-      ]
-    }
-  },
-  // The event of a season (js/game/event.js): its currency, gifts, shop and what is left at its end.
-  //   gifts     lie about in `slots` places of each scene at once, shared by every player: the first to
-  //             reach one takes it, and `respawnMs` later another lies in that slot, somewhere else.
-  //             Each holds `flakes` (from, to) of the currency.
-  //   boss      the currency each winner of the Forest boss gets on top of its loot, in the event
-  //   coinsPer  what each one left at the event's end becomes, in coins
-  //   dealPct   the day's deal: one thing of the shop at this % of its price, the same for everyone
-  //   shop      in order: `price` in the currency, `limit` how many one player may buy in one event
-  //             (none: any number); no level is asked for, not even for packs. kind: pack (the pack `pack`), card (one `card`), material (one of
-  //             an element the player picks), item (one of T.items), hat (the Santa hat, worn at once)
-  event: {
-    winter: {
-      name: "Winter",
-      currency: "Snowflakes",
-      gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4, river: 4 }, respawnMs: 10 * 60 * 1e3, flakes: [3, 7] },
-      boss: 60,
-      coinsPer: 3,
-      dealPct: 50,
-      shop: [
-        { id: "mutated", kind: "pack", pack: "mutated", price: 60, limit: 5 },
-        { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", price: 100, limit: 3 },
-        { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", price: 200, limit: 2 },
-        { id: "starter", kind: "pack", pack: "starter", price: 20 },
-        { id: "beginner", kind: "pack", pack: "beginner", price: 30 },
-        { id: "advanced", kind: "pack", pack: "advanced", price: 60 },
-        { id: "materials", kind: "pack", pack: "materials", price: 40 },
-        { id: "candy_cane", kind: "card", card: "candy_cane", price: 25 },
-        { id: "hat", kind: "hat", hat: "santa", price: 150, limit: 1 },
-        { id: "compass", kind: "item", item: "compass", price: 250, limit: 1 },
-        { id: "cocoa", kind: "item", item: "cocoa", price: 30 },
-        { id: "fury", kind: "item", item: "fury", price: 40 },
-        { id: "luck", kind: "item", item: "luck", price: 40 },
-        { id: "study", kind: "item", item: "study", price: 40 }
-      ]
-    }
-  },
+  night,
+  event,
   // Things that are used up (js/game/event.js). `cocoa` gives a creature `levels` whole levels at once (`farmWins`: the XP of that many Farm wins)
   // on the player's highest stage. A boost lasts `ms` from when it is used (used again: `ms` more), and
   // counts in every fight the player's cards have meanwhile, the Farm included: `dmgPct` more damage,
@@ -205,233 +612,9 @@ var T = {
     luck: { name: "Lucky Charm", rarity: "uncommon", ms: 30 * 60 * 1e3, coinPct: 100 },
     study: { name: "Study Lamp", rarity: "uncommon", ms: 30 * 60 * 1e3, xpPct: 100 },
     compass: { name: "Gift Compass", rarity: "event", relic: true },
-    // dishes cooked at the River's campfire (T.fishing.river.cook): each gives what no other boost does
-    grilled_dace: { name: "Grilled Dace", rarity: "common", dish: true, ms: 30 * 60 * 1e3, fishXpPct: 10 },
-    // more fishing mastery XP
-    fish_skewer: { name: "Fish Skewer", rarity: "basic", dish: true, levels: 1 },
-    // a creature's XP, at once
-    herb_trout: { name: "Herb Trout", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, zone: 5 },
-    // the needle's green wider (points of %)
-    river_chowder: { name: "River Chowder", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, hpPct: 15 },
-    // more health for every creature
-    smoked_fish: { name: "Smoked Fish", rarity: "rare", dish: true, ms: 30 * 60 * 1e3, autoPct: 25 },
-    // the rod fishing by itself quicker
-    golden_pie: { name: "Golden Pie", rarity: "rare", dish: true, ms: 30 * 60 * 1e3, coinPct: 50 },
-    // more coins from fights and the Farm
-    hunters_stew: { name: "Hunter's Stew", rarity: "superior", dish: true, ms: 60 * 60 * 1e3, dmgPct: 20, healPct: 2 },
-    feast: { name: "Riverside Feast", rarity: "epic", dish: true, ms: 60 * 60 * 1e3, kgTimes: 2, runTimes: 2 }
-    // fish weigh twice as much; the run's XP doubled
+    ...dishes
   },
-  // Fishing at the Lake (js/game/fishing.js). A cast hooks something from `pool` (in how many casts of a
-  // hundred): a fish (its rarity by `fish`, then any fish of it), the water's material, a Forge Charm, a
-  // water creature (its rarity by `creature`) or a `pack`. The needle game then needs `hits` taps in the
-  // zone: `zonePct` of the bar wide and the needle crossing in `sweepMs`, by the rarity hooked. Casts are
-  // `castMs` apart at least; the reel must come `minReelMs` to `maxReelMs` after its cast.
-  // Fishing by itself (`auto`, only while the game is open): a catch every `ms`, rarer things x`rarePct`%,
-  // mastery x`xpPct`%. Every catch gives mastery XP (`xp` by rarity; `xpOther` for what is not a fish);
-  // level L to L+1 takes xpBase + xpStep x (L - 1), up to `maxLevel`. Each level: rarer fish x(1 + rarePerLevel%),
-  // the zone + zonePerLevel (points of %). `track`: what reaching a level gives (packs, items, coins).
-  fishing: {
-    // (`pack` in the pool: the weights of the packs open at the player's mastery, added up)
-    pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
-    fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4 },
-    creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
-    // Packs a cast can hook: each from a fishing mastery level on, with its weight in the pool.
-    packs: {
-      starter: { mastery: 1, weight: 0.5 },
-      materials: { mastery: 5, weight: 0.4 },
-      beginner: { mastery: 10, weight: 0.3 },
-      advanced: { mastery: 25, weight: 0.2 }
-    },
-    // A treasure: one cast in `treasureIn`, before anything else is rolled, whatever the rod, the bait,
-    // the mastery or fishing by itself. Its needle is the easiest (zonePct.treasure).
-    treasureIn: 1e6,
-    // What holding a treasure gives, for good (one of a kind is enough: more of it add nothing): more coins
-    // (`coinPct`) and more XP (`xpPct`) wherever the Lucky Charm and the Study Lamp count, rarer fish (`rarePct`).
-    treasureBonus: {
-      sunken_crown: { coinPct: 10 },
-      tide_pearl: { rarePct: 10 },
-      drowned_idol: { xpPct: 10 },
-      // (the treasures shaken out of the world: js/game/forage.js)
-      meteorite_fragment: { dmgPct: 10 },
-      // more damage in every fight
-      ancient_coin: { sellPct: 10 },
-      // more coins for fish sold
-      golden_acorn: { foragePct: 10 },
-      // rarer things shaken out (x1.1 the chance of all but the commonest)
-      golden_apple: { hpPct: 10 },
-      // more health for every creature
-      moonbloom: { healPct: 2 },
-      // every creature heals this % of its health each turn
-      sunpetal: { coinPct: 10 },
-      // more coins from fights and the Farm (as the Sunken Crown's: both add)
-      golden_reel: { autoPct: 10 }
-      // (the River's) the rod fishing by itself waits 10% less for a catch
-    },
-    hits: 3,
-    zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
-    sweepMs: { common: 1300, basic: 1150, uncommon: 1e3, rare: 850, superior: 700, epic: 600, treasure: 1400, junk: 1300 },
-    castMs: 4e3,
-    minReelMs: 1500,
-    maxReelMs: 12e4,
-    auto: { rarePct: 50, xpPct: 50 },
-    // the rod fishing by itself (every rods[...].autoMs): rarer catches and XP cut so
-    // (`rarity`: only the border of its card in the shop)
-    // Rods, the best one owned is used: bought at the fishing shop once mastery reaches `mastery`. Each widens the
-    // green zone (`zone` points of %), makes rarer fish likelier (x`rare`) and the rod by itself quicker.
-    rods: {
-      wooden: { name: "Wooden Rod", rarity: "common", mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1e3 },
-      bamboo: { name: "Bamboo Rod", rarity: "uncommon", mastery: 10, price: 2e3, zone: 4, rare: 1.2, autoMs: 105 * 1e3 },
-      carbon: { name: "Carbon Rod", rarity: "rare", mastery: 25, price: 1e4, zone: 8, rare: 1.5, autoMs: 90 * 1e3 },
-      golden: { name: "Golden Rod", rarity: "superior", mastery: 40, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3 },
-      // (never sold: built at the River's mill from the four parts the fish run gives, T.fishing.river.parts, and `price`
-      // coins. As good as the Golden Rod, and for its owner the fish run counts `runWide` times as wide.)
-      leaping: { name: "Leaping Salmon Rod", rarity: "epic", mastery: 30, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3, built: true, runWide: 2 }
-    },
-    // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
-    // `mastery`: sold only from that fishing mastery level on. `big`: the fish's weight is weighed that many
-    // times and the heaviest kept (bigger catches).
-    bait: {
-      worms: { name: "Worms", rarity: "common", price: 5, rare: 1.25 },
-      corn: { name: "Sweetcorn", rarity: "basic", mastery: 5, price: 10, rare: 1.4 },
-      shrimp: { name: "Shrimp", rarity: "uncommon", mastery: 10, price: 20, rare: 1.6 },
-      lure: { name: "Golden Lure", rarity: "rare", mastery: 25, price: 80, rare: 2.5 },
-      minnow: { name: "Silver Minnow", rarity: "superior", mastery: 30, price: 200, rare: 2, big: 3 },
-      // (bigger fish, and rarer)
-      roe: { name: "Golden Roe", rarity: "epic", price: 0, rare: 3, big: 3, sold: false }
-      // (never sold: the fish run's)
-    },
-    // A fish's weight, in kg: each fish caught weighs between its rarity's lightest and heaviest (the
-    // rarities overlap: a big one of a rarity outweighs a small one of the next). Heavy ones are rarer:
-    // the place in the range is a draw to the power `kgSkew`. The Best catch board: the day's heaviest.
-    kg: { common: [0.1, 1.5], basic: [0.3, 3], uncommon: [0.8, 6], rare: [2, 12], superior: [5, 25], epic: [12, 60] },
-    kgSkew: 2.2,
-    xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250 },
-    xpTreasure: 1e3,
-    // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
-    sets: {
-      common: { coins: 500, packs: { beginner: 1 } },
-      basic: { coins: 1e3, packs: { advanced: 1 } },
-      uncommon: { coins: 2500, packs: { advanced: 1, materials_advanced: 1 } },
-      rare: { coins: 5e3, packs: { epic: 1, mutated_advanced: 1 } },
-      superior: { coins: 15e3, packs: { epic: 2, mutated_epic: 1 } },
-      epic: { coins: 5e4, packs: { mutated_epic: 2, pack_of_packs: 1 } }
-    },
-    // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
-    // three tabs, the `top` first of each shown. At each day's change (midnight UTC) whoever is first
-    // on a tab gets its prize, by letter.
-    board: {
-      top: 20,
-      prizes: {
-        best: { coins: 1e3, packs: { mutated_advanced: 1 } },
-        most: { coins: 1e3, packs: { mutated_advanced: 1 } },
-        mastery: { coins: 1e3, packs: { mutated_advanced: 1 } }
-      }
-    },
-    xpOther: 10,
-    xpBase: 50,
-    xpStep: 25,
-    maxLevel: 50,
-    // The River (its own place on the world map): opens at this fishing mastery level (the Lake's level first).
-    // Fishing there is the Lake's, with the River's own fish and finds (worth the same); what is its own:
-    river: {
-      mastery: 30,
-      // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
-      // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: mastery XP x`xpPct`%,
-      // and its own finds, each one cast in so many, looked at in this order before the cast's own catch:
-      // a run creature, an otter (a worker: `otters`), a rod part (one of `parts`, any), Golden Roe (`roeN` of it).
-      run: { moveMs: 10 * 60 * 1e3, r: 30, xpPct: 150, creatureIn: 1500, otterIn: 500, partIn: 300, roeIn: 100, roeN: 3 },
-      parts: { blank: "Ironwood Blank", reel: "Silver Reel", line: "Silk Line", leapure: "Leaping Lure" },
-      // Fisher otters: one works at a time (`slots`), fishing the River with a rod bought for it at the mill (a rod's
-      // price), offline too: a catch every `slow` times its rod's autoMs, as the rod by itself catches (no treasure,
-      // nothing of the run, no mastery XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.
-      // `weight`: how often a hooked otter is of that rarity; `skins`: the looks of the rarity. `keep`: otters held at most.
-      otters: {
-        slots: 1,
-        keep: 20,
-        moveMs: [45e3, 9e4],
-        // (only the look) how long an otter fishes at a spot before walking to another
-        common: { weight: 50, slow: 4, basket: 20, skins: ["brown", "sandy"] },
-        basic: { weight: 28, slow: 3.6, basket: 30, skins: ["grey", "dark"] },
-        uncommon: { weight: 14, slow: 3.2, basket: 40, skins: ["spotted", "straw_hat"] },
-        rare: { weight: 6, slow: 2.8, basket: 50, skins: ["albino", "fisher_cap"] },
-        superior: { weight: 2, slow: 2.5, basket: 60, skins: ["golden", "river_spirit"] }
-      },
-      skins: { brown: "Brown", sandy: "Sandy", grey: "Grey", dark: "Dark", spotted: "Spotted", straw_hat: "Straw Hat", albino: "Albino", fisher_cap: "Fisher Cap", golden: "Golden", river_spirit: "River Spirit" },
-      // A message in a bottle drifts by at most every `everyMs` (each player their own): a note with `bait` of one of
-      // `baitOf`, or `coins`; one in `pieceIn` a map piece, one in `packIn` the `pack`. `pieces` pieces make a Treasure
-      // Map: it marks one of the dig spots in the woods (js/data/river.js `digs`), and digging there gives the `chest`.
-      bottle: { everyMs: 15 * 60 * 1e3, coins: [20, 80], bait: [2, 5], baitOf: ["worms", "corn", "shrimp"], pieceIn: 20, packIn: 100, pack: "mutated_advanced" },
-      map: { pieces: 4, chest: { packs: { advanced: 1 }, coins: [2e3, 5e3], findIn: 4 } },
-      // The old fisher's hut: each day (UTC) three River fish wanted (`want`: two of one kind of the first rarities,
-      // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` mastery XP
-      // and player XP: `playerPct` % of what the player's level takes.
-      hut: { want: [["common", "basic"], ["basic", "uncommon"]], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
-      // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
-      dam: { everyMs: 30 * 60 * 1e3, toothIn: 20 },
-      // The drying shed (the woodcutter's corner in the woods): on a rack, `n` of a wood dries in `ms` into one
-      // of the next wood up (`to`). One rack to start; each of `more` adds one, for its cards.
-      shed: {
-        racks: { start: 1, more: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }] },
-        dry: {
-          driftwood: { n: 2, to: "wood_log", ms: 1 * 60 * 60 * 1e3 },
-          willow_twig: { n: 3, to: "wood_log", ms: 1 * 60 * 60 * 1e3 },
-          wood_log: { n: 3, to: "hardwood", ms: 3 * 60 * 60 * 1e3 },
-          hardwood: { n: 3, to: "bog_oak", ms: 6 * 60 * 60 * 1e3 }
-        }
-      },
-      // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards,
-      // on a free pan; the dish is ready `ms` later. One pan to start; each of `more` adds one, for its cards.
-      // (every dish takes wood for the fire: the wood rarer as the dish is)
-      pans: { start: 1, more: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }] },
-      cook: {
-        grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, ms: 5 * 60 * 1e3 },
-        fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, ms: 10 * 60 * 1e3 },
-        herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, driftwood: 1 }, ms: 15 * 60 * 1e3 },
-        river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, ms: 15 * 60 * 1e3 },
-        smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, ms: 30 * 60 * 1e3 },
-        golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, ms: 30 * 60 * 1e3 },
-        hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, ms: 60 * 60 * 1e3 },
-        feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, ms: 120 * 60 * 1e3 }
-      }
-    },
-    rarePerLevel: 1,
-    zonePerLevel: 0.3,
-    track: {
-      5: { packs: { starter: 1 } },
-      10: { cards: { forge_charm: 2 } },
-      15: { packs: { beginner: 1 } },
-      20: { packs: { materials: 2 } },
-      25: { cards: { forge_charm: 3 } },
-      30: { packs: { advanced: 1, mutated: 1 } },
-      35: { packs: { mutated_beginner: 1, advanced: 1 } },
-      40: { packs: { advanced: 2, mutated_beginner: 1 } },
-      45: { cards: { forge_charm: 5 }, packs: { mutated_advanced: 1 } },
-      50: { packs: { mutated_advanced: 3 } },
-      // from 25 on, every level gives something: coins, a Materials Pack, coins, a Forge Charm, then the big one at each fifth;
-      // from 30 on the coins come with a pack, better the higher it is
-      26: { coins: 1100 },
-      27: { packs: { materials: 1 } },
-      28: { coins: 1300 },
-      29: { cards: { forge_charm: 1 } },
-      31: { coins: 1600, packs: { beginner: 1 } },
-      32: { packs: { materials: 1 } },
-      33: { coins: 1800, packs: { beginner: 1 } },
-      34: { cards: { forge_charm: 1 } },
-      36: { coins: 2100, packs: { advanced: 1 } },
-      37: { packs: { materials: 1 } },
-      38: { coins: 2300, packs: { advanced: 1 } },
-      39: { cards: { forge_charm: 1 } },
-      41: { coins: 2600, packs: { advanced: 1 } },
-      42: { packs: { materials: 2 } },
-      43: { coins: 2800, packs: { mutated: 1 } },
-      44: { cards: { forge_charm: 2 } },
-      46: { coins: 3100, packs: { mutated_beginner: 1 } },
-      47: { packs: { materials: 2 } },
-      48: { coins: 3300, packs: { mutated_advanced: 1 } },
-      49: { cards: { forge_charm: 2 } }
-    }
-  },
+  fishing,
   // Upgrading an equipment or blessing at the Forge (they gain no XP): +1 up to +`max`. Each + adds
   // `pct` of the rolled stat. A try costs coins (`coins` x the + it goes for x its rarity's `rarityTimes`,
   // in steps of five) and one material of the item's element (any material for one that fits every
@@ -450,201 +633,10 @@ var T = {
   },
   // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
   letters: { keep: 30 },
-  // Foraging (js/game/forage.js): trees, bushes and stones in the world sparkle, and whoever shakes one
-  // first gets what falls out; `respawnMs` later the sparkle is back on another of that map's kind (shared
-  // by every player, like the winter gifts). `slots`: how many of each kind sparkle on a map at once.
-  // `odds`: in how many shakes of a hundred each tier falls out (junk: the commonest, the Material tier);
-  // the rest give nothing. A treasure is one shake in `treasureIn`, before anything else, as at the Lake.
-  // `water`: the tiers of the material fished up at the Lake (its pool's `junk` catch).
-  // `geode`: what opening a Geode gives, in how many of a hundred: a gem, or it breaks into a rock material.
-  // `respawnMs`: how long a shaken thing takes to sparkle again with one player online; with n online it
-  // is that ÷ √n (two: 21 min, four: 15), never under `respawnMinMs` (js/game/forage.js respawnFor).
-  // Online: seen by the server in the last `onlineMs` (every open page asks it about once a minute).
-  forage: {
-    respawnMs: 30 * 60 * 1e3,
-    respawnMinMs: 10 * 60 * 1e3,
-    onlineMs: 150 * 1e3,
-    slots: {
-      forest: { tree: 30, bush: 30, rock: 30 },
-      lake: { tree: 3, bush: 2, rock: 2 },
-      river: { tree: 10, bush: 5, rock: 2 },
-      outpost: { tree: 2, bush: 2 },
-      plaza: { tree: 3 }
-    },
-    odds: { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 },
-    treasureIn: 1e6,
-    water: { junk: 90, uncommon: 9, rare: 0.8, epic: 0.2 },
-    geode: { gem: 35, uncommon: 35, junk: 30 },
-    gems: ["ruby", "sapphire", "emerald", "amethyst"]
-  },
-  // Travelling merchants (js/game/merchant.js): time is cut into windows of `everyMs`; in `chance` of
-  // them (decided by the window's number, the same for everybody: no database) a merchant comes, at a
-  // random moment of its first `arriveMs`, to the merchant spot (js/data/merchant-spots.js) of one of
-  // `scenes` (by weight), and stays `stayMs`. Which merchant: by `weight`. It brings each player `offers`
-  // of its trades, picked for that player.
-  // Its trades are not a list: they are made from what the game has (merchant.js poolOf), so a new pack,
-  // fish, bait, boost or tier of materials brings its own trades. The rules, by merchant:
-  //   peddler     every pack for coins: one sold in the shop at `pct`% of its price, a mutated one at
-  //               `mutatedTimes` its plain pack's price, the others at `coins`; `swap` of a pack for one
-  //               of its next tier (T.packs `up`); a mystery pack (any pack, the cheaper ones likelier)
-  //   fishmonger  fish of a rarity for a pack (`packs`) or a thing to use (`items`); small fish for
-  //               `coinTimes` their price; a rare fish for some of a bait; fish for each treat (Hot Cocoa)
-  //   collector   found materials traded up a tier (`up`: how many of each), for packs, for coins
-  //   curio       each boost, the Forge Charm and some packs for coins and a found material
-  // `rare`: trades a merchant only seldom brings (`weight` against 1 for every other trade; the offers
-  // are picked by weight).
-  // Gives: `coins`, `fish`/`mat` ([tier, n]: fish or found materials of that tier), `packs` ([pack, n]).
-  // A player picks which found materials go (the move's `cards`); fish are picked for them.
-  // Gets: `pack`, `item`, `card`, `coins`, `mat` (a found material of that tier at random), `bait`
-  // ([bait, n]), `mystery` (a pack at random). Each trade at most `limit` times a visit for each player.
-  merchants: {
-    everyMs: 60 * 60 * 1e3,
-    chance: 0.6,
-    arriveMs: 40 * 60 * 1e3,
-    stayMs: 20 * 60 * 1e3,
-    graceMs: 60 * 1e3,
-    // a trade asked for just after it left still goes through
-    scenes: { plaza: 3, forest: 4, lake: 3 },
-    // (not the Outpost: no room there for a cart)
-    kinds: {
-      peddler: { name: "Pack Peddler", weight: 35, offers: 4 },
-      fishmonger: { name: "Fishmonger", weight: 25, offers: 4 },
-      collector: { name: "Collector", weight: 28, offers: 4 },
-      curio: { name: "Curio Dealer", weight: 12, offers: 3 }
-      // the rarest
-    },
-    peddler: {
-      pct: 80,
-      limit: 3,
-      mutatedTimes: 6,
-      mutatedLimit: 1,
-      coins: { materials: 150, materials_advanced: 600 },
-      swap: 3,
-      swapLimit: 2,
-      mystery: { coins: 300, limit: 1 }
-      // each pack as likely as 10,000 ÷ its coins here
-    },
-    fishmonger: {
-      packs: { common: [5, "beginner"], uncommon: [3, "advanced"], rare: [2, "mutated"], superior: [1, "mutated_beginner"], epic: [1, "mutated_advanced"] },
-      items: { basic: [5, "luck"] },
-      coins: { common: 10, basic: 10 },
-      coinTimes: 3,
-      // (10 Common fish: 3x what the fishing shop pays)
-      bait: { fish: ["rare", 1], n: 10 },
-      // every bait that mastery opens
-      treat: { fish: ["uncommon", 3] },
-      limit: 2
-    },
-    collector: {
-      up: { junk: 5, uncommon: 4, rare: 3 },
-      upLimit: 3,
-      packs: { materials: ["junk", 6], materials_advanced: ["uncommon", 3], advanced: ["uncommon", 3] },
-      packLimit: 2,
-      coins: { rare: [2, 1e3], epic: [1, 2500] },
-      rare: { pack_of_packs: { give: { mat: ["epic", 3] }, weight: 0.12, limit: 1 } }
-    },
-    curio: {
-      boost: { coins: 400, mat: ["uncommon", 2] },
-      charm: { coins: 800, mat: ["rare", 1] },
-      packs: { mutated_advanced: { coins: 2e3, mat: ["epic", 1] }, materials_advanced: { coins: 300, mat: ["rare", 1] } },
-      rare: { pack_of_packs: { give: { coins: 3e3, mat: ["epic", 2] }, weight: 0.12, limit: 1 } }
-    }
-  },
-  // The casino (js/game/casino.js), in the Plaza. Its games are played with chips: the cashier sells
-  // them at `chipCoins` coins each, as many as the player likes ("buy in"), and buys them back at the
-  // same price, at most `cashCap` chips a day (UTC) ("cash out"). Every game gives back a little less than is bet, over many rounds (the
-  // tests work out how much): the casino takes coins out of the game, it never makes them. The server
-  // decides every result with luck of its own, which the page cannot know beforehand.
-  //   flip     coin flip: `bet` [least, most]; a win pays `pays` times the bet (rounded down); after a
-  //            win the pot can be flipped again, `most` flips in all
-  //   slots    three reels alike: each symbol's `weight`; `three` pays when all three show it (an
-  //            element: `element`), `stars` by how many stars show, `pair` when the first two reels show
-  //            the same element. A pull pays its best line, times the bet.
-  //   shell    the gem is under one of three cups: the right one pays `pays` times the bet (rounded down)
-  //   wheel    a spin costs `cost` chips, and one a day is free for a player with a confirmed email.
-  //            `slices`: the wheel, in order round it, each as likely: chips, or a pack.
-  casino: {
-    chipCoins: 10,
-    cashCap: 1e3,
-    // the leaderboard upstairs (only players signed in with a confirmed email are on it): each day's
-    // first three on each tab when the day changes (midnight UTC) get chips, the first the best pack too
-    board: {
-      top: 20,
-      prizes: [{ chips: 500, packs: { mutated_advanced: 1 } }, { chips: 250 }, { chips: 100 }]
-    },
-    // the bar upstairs: a drink for chips, just for fun: the player holds it (all see it) for `ms`,
-    // bubbles rising from it and a hiccup now and then
-    bar: {
-      ms: 10 * 60 * 1e3,
-      drinks: {
-        punch: { name: "Ember Punch", chips: 5 },
-        fizz: { name: "Tide Fizz", chips: 10 },
-        mojito: { name: "Moss Mojito", chips: 15 },
-        cream: { name: "Cloud Cream", chips: 25 }
-      }
-    },
-    flip: { bet: [2, 200], pays: 1.95, most: 5 },
-    slots: {
-      bet: [1, 100],
-      weight: { star: 1, pack: 3, fish: 4, fire: 6, water: 6, earth: 6, air: 6 },
-      three: { star: 250, pack: 50, fish: 25 },
-      element: 10,
-      stars: [0, 2, 15, 250],
-      pair: 3
-    },
-    shell: { bet: [1, 200], pays: 2.85 },
-    // upstairs: bigger bets, games that take a choice
-    roulette: { bet: [5, 200], spots: 20 },
-    // one zero, as for real: every bet 97.3%; a spin's chips on at most 20 places
-    twentyOne: { bet: [5, 200], win: 2, natural: 2.2, stands: 17 },
-    // the best play gets back 96.6%
-    hilo: { bet: [5, 200], keep: 0.95, most: 5, cap: 20 },
-    // each right guess pays its chance less 5%
-    dice: { bet: [5, 200], beat: 2.15, doubles: 5.5 },
-    // 95.4% and 91.7%
-    duel: { bet: [5, 200], pays: 1.9 },
-    // an even chance: 95%
-    wheel: {
-      times: [1, 2, 5],
-      // a spin bet once, twice or five times over: its cost and its prize alike
-      cost: 50,
-      slices: [
-        { chips: 10 },
-        { pack: "materials" },
-        { chips: 25 },
-        { chips: 10 },
-        { pack: "materials_advanced" },
-        { chips: 10 },
-        { chips: 250 },
-        { chips: 10 },
-        { pack: "materials" },
-        { chips: 25 },
-        { chips: 10 },
-        { chips: 100 },
-        { chips: 10 },
-        { pack: "materials" },
-        { chips: 25 },
-        { pack: "mutated_advanced" },
-        { chips: 10 },
-        { pack: "materials" },
-        { chips: 25 },
-        { chips: 50 },
-        { chips: 10 },
-        { pack: "materials_advanced" },
-        { chips: 25 },
-        { pack: "materials" }
-      ]
-    }
-  },
-  // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
-  // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
-  // in how many doors of a hundred each pack is: every pack of creatures as likely (the user's wish,
-  // 2026-12-10). The calendar does not show them.
-  advent: {
-    month: 12,
-    days: 24,
-    packs: { starter: 12.5, beginner: 12.5, advanced: 12.5, epic: 12.5, mutated: 12.5, mutated_beginner: 12.5, mutated_advanced: 12.5, mutated_epic: 12.5 }
-  },
+  forage,
+  merchants,
+  casino,
+  advent,
   stage: {
     start: 0.88,
     // stage 1 is a little weaker than fresh cards: a new squad has no equipment yet
@@ -702,63 +694,7 @@ var T = {
       { id: "far", name: "Far Journey", ms: 8 * 3600 * 1e3, rarePct: 250 }
     ]
   },
-  // The Forest (js/game/forest.js): a place of the world where wild creatures stand, one in each of its
-  // spots, shared by every player. The player brings one creature and fights a wild one 1 against 1, on
-  // Auto, where it stands. Whoever fights a creature takes it, won or lost: it is gone for everybody, and
-  // `respawnMs` later a new one stands in its spot. Rings, from the edge in: `spots` spots each, wild
-  // creatures of a level from `levels` and a tier by `tiers` (weights).
-  // Loot for a win: coins = coinBase + coinPerLevel * level; the material of the creature's element at
-  // a chance in %, and a pack at a chance in %, both by how the two creatures' levels stand: `pct` when
-  // the player's creature is no higher than the wild one, `perLevel` less for each level it is above
-  // it, never below `min`. An even fight pays best; picking on smaller ones pays little. Which pack: the first of
-  // `packs` whose `below` the creature's level is under.
-  // Card XP for the creature brought: `xpWins` Farm wins of the stage as strong as the wild creature.
-  forest: {
-    respawnMs: 5 * 60 * 1e3,
-    rings: [
-      { spots: 14, levels: [1, 12], tiers: { common: 60, basic: 40 } },
-      { spots: 10, levels: [12, 25], tiers: { uncommon: 60, rare: 40 } },
-      { spots: 6, levels: [25, 40], tiers: { rare: 55, superior: 45 } }
-    ],
-    coinBase: 3,
-    coinPerLevel: 0.5,
-    junk: { pct: 40, perLevel: 2, min: 4 },
-    pack: { pct: 6, perLevel: 0.3, min: 0.5 },
-    charm: { pct: 8, perLevel: 0.4, min: 1 },
-    // a Forge Charm card (T.upgrade.charm), by the same level gap
-    packs: [{ below: 12, pack: "starter" }, { below: 25, pack: "beginner" }, { below: Infinity, pack: "advanced" }],
-    xpWins: 3,
-    // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
-    // Forest win of anybody takes `cutMs` off that wait, down to `minGapMs`. The server keeps the last
-    // boss and the time cut since (js/game/forest.js, bossTurn). It is an Elder of a tier from `tiers`, of level `level`, with its health
-    // and damage times healthPct / damagePct on top of an Elder's. Players join it, `party` at most;
-    // the fight starts when the party is full, or `waitMs` after the second joined. One alone cannot
-    // start it. A win gives every one of them `pack` (`rarerPct` in a hundred: `rarer` instead),
-    // `coins`, `junk` materials of any element and the XP of a Daily Hunt of `level`'s stage.
-    boss: {
-      ms: 30 * 60 * 1e3,
-      gapMs: 40 * 60 * 1e3,
-      minGapMs: 10 * 60 * 1e3,
-      cutMs: 15 * 1e3,
-      level: 40,
-      tiers: { rare: 40, superior: 60 },
-      healthPct: 100,
-      // with 80: one grown Rare or Superior alone wins about 1 in 100, two 1 in 4, three 3 in 4
-      damagePct: 80,
-      party: 3,
-      waitMs: 60 * 1e3,
-      // A party still gathering when the boss's time is up fights it then (the boss does not leave anyone
-      // waiting). After its end the boss is still told about for `lingerMs`, so that last fight is played;
-      // a won fight whose loot nobody took `payMs` after it started is paid by the server, with a letter.
-      lingerMs: 2 * 60 * 1e3,
-      payMs: 3 * 60 * 1e3,
-      pack: "advanced",
-      rarer: "mutated_advanced",
-      rarerPct: 25,
-      coins: 150,
-      junk: 2
-    }
-  },
+  forest,
   // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
   // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
   // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
@@ -2955,30 +2891,30 @@ function eventAt(now) {
   return span && T.event[span.season] ? { ...T.event[span.season], ...span } : null;
 }
 var GIFT_SCENES = Object.keys(GIFT_SPOTS);
-var slotsOf = (event, scene) => event && GIFT_SPOTS[scene] ? event.gifts.slots[scene] || 0 : 0;
+var slotsOf = (event2, scene) => event2 && GIFT_SPOTS[scene] ? event2.gifts.slots[scene] || 0 : 0;
 var giftKey = (scene, slot) => `${scene}.${slot}`;
-function giftAt(event, scene, slot, gen) {
-  const n = slotsOf(event, scene);
+function giftAt(event2, scene, slot, gen) {
+  const n = slotsOf(event2, scene);
   if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
   const mine = GIFT_SPOTS[scene].filter((_, i) => i % n === slot);
   const half = mine.filter((_, i) => i % 2 === gen % 2);
   const from = half.length ? half : mine;
-  const rng = makeRng(hashSeed("gift", event.id, scene, slot, gen));
+  const rng = makeRng(hashSeed("gift", event2.id, scene, slot, gen));
   const at = from[rng.int(from.length)];
-  const [lo, hi] = event.gifts.flakes;
+  const [lo, hi] = event2.gifts.flakes;
   return { scene, slot, gen, at: [...at], flakes: lo + rng.int(hi - lo + 1), look: rng.int(4) };
 }
-var shopItem = (event, id) => event && event.shop.find((x) => x.id === id) || null;
-function dealOf(event, dateKey) {
-  if (!event) return null;
-  return event.shop[makeRng(hashSeed("deal", event.id, dateKey)).int(event.shop.length)].id;
+var shopItem = (event2, id) => event2 && event2.shop.find((x) => x.id === id) || null;
+function dealOf(event2, dateKey) {
+  if (!event2) return null;
+  return event2.shop[makeRng(hashSeed("deal", event2.id, dateKey)).int(event2.shop.length)].id;
 }
-function priceOf(event, item, dateKey) {
-  return dealOf(event, dateKey) === item.id ? Math.ceil(item.price * event.dealPct / 100) : item.price;
+function priceOf(event2, item, dateKey) {
+  return dealOf(event2, dateKey) === item.id ? Math.ceil(item.price * event2.dealPct / 100) : item.price;
 }
-function stockLeft(save, event, item) {
+function stockLeft(save, event2, item) {
   if (item.limit == null) return Infinity;
-  const bought = save.event?.id === event.id ? save.event.bought[item.id] || 0 : 0;
+  const bought = save.event?.id === event2.id ? save.event.bought[item.id] || 0 : 0;
   return Math.max(0, item.limit - bought);
 }
 var BOOSTS = Object.keys(T.items).filter((id) => T.items[id].ms);
@@ -4873,6 +4809,10 @@ function marketLeft(save, now, offer) {
   return Math.max(0, offer.limit - bought);
 }
 
+// js/data/features.js
+var FEATURES = {};
+var featureOn = (id) => FEATURES[id] !== false;
+
 // js/game/ops.js
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
 function squadUnits(save) {
@@ -4923,8 +4863,8 @@ function bestSquad(s) {
   return squad;
 }
 var fightMs = (events) => T.farm.pauseMs + T.farm.actionMs * events.filter((e) => e.t === "action").length;
-function farmSides(s, fury = false, dishes = []) {
-  const squad = squadUnits(s).map((unit) => withDishes(fury ? withFury(unit) : unit, dishes));
+function farmSides(s, fury = false, dishes2 = []) {
+  const squad = squadUnits(s).map((unit) => withDishes(fury ? withFury(unit) : unit, dishes2));
   return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
 }
 function farmRun(s, span = [0, 0]) {
@@ -5055,6 +4995,7 @@ function shakeRoll(save, op) {
 }
 var SCENE_LOCK = { forest: "forest", lake: "lake" };
 function sceneCheck(s, scene) {
+  if (!featureOn(scene)) throw new Error("That is not open yet.");
   if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
   if (scene === "river" && !riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
 }
@@ -6845,48 +6786,48 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         if (op.type === "tradeList") {
           const { result } = applyOp(save, op, ctx);
           const ends = now + upFor(!!op.auction, op.hours);
-          const id = await market(() => db.tradeAdd({ seller: user, name: profileOf(save).name, count: countOf(result.card.id, result.card.m), ...listingOf(result.card, op.price), auction: !!op.auction, listed: now, ends }));
+          const id = await market2(() => db.tradeAdd({ seller: user, name: profileOf(save).name, count: countOf(result.card.id, result.card.m), ...listingOf(result.card, op.price), auction: !!op.auction, listed: now, ends }));
           listedNow.push(id);
           op.listing = { id, ends };
         }
         if (op.type === "tradeCancel") {
           applyOp(save, op, ctx);
-          if (!await market(() => db.tradeCancel(op.id, user))) throw new Error("That card was just bought, or its time is up: it comes back by itself.");
+          if (!await market2(() => db.tradeCancel(op.id, user))) throw new Error("That card was just bought, or its time is up: it comes back by itself.");
           op.back = true;
         }
         if (op.type === "tradeBuy") {
-          const l = await market(() => db.tradeGet(op.id, now));
+          const l = await market2(() => db.tradeGet(op.id, now));
           if (!l) throw new Error("That card is gone from the Market.");
           if (l.seller === user) throw new Error("That card is yours.");
           if (l.auction) throw new Error("That card is up for auction: bid on it.");
           applyOp(save, { ...op, price: l.price }, ctx);
-          const got = await market(() => db.tradeBuy(op.id, user, now, profileOf(save).name));
+          const got = await market2(() => db.tradeBuy(op.id, user, now, profileOf(save).name));
           if (!got) throw new Error("Somebody bought it first.");
           boughtNow.push(op.id);
           op.listing = got;
         }
         if (op.type === "tradeBid") {
           applyOp(save, op, ctx);
-          const r = await market(() => db.tradeBid(op.id, user, profileOf(save).name, op.amount, now));
+          const r = await market2(() => db.tradeBid(op.id, user, profileOf(save).name, op.amount, now));
           if (r.why) throw new Error(r.why);
           bidNow.push({ id: op.id, amount: op.amount });
           op.bid = { ends: r.ends };
         }
         if (op.type === "bazaarSell") {
           applyOp(save, op, ctx);
-          const r = await market(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: "sell", price: op.least, cards: op.uids.map((u) => save.cards[u]), rest: false, now }));
+          const r = await market2(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: "sell", price: op.least, cards: op.uids.map((u) => save.cards[u]), rest: false, now }));
           if (!r.fills.length) throw new Error("Nobody is buying that at your price now. Put up a sell offer instead.");
           op.fills = r.fills.map((f) => f.price);
         }
         if (op.type === "bazaarBuy") {
           applyOp(save, op, ctx);
-          const r = await market(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: "buy", price: op.most, qty: op.qty, budget: save.coins, rest: false, now }));
+          const r = await market2(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: "buy", price: op.most, qty: op.qty, budget: save.coins, rest: false, now }));
           if (!r.fills.length) throw new Error("Nothing is up for sale at your price now. Place a buy order instead.");
           op.got = { cards: r.fills.map((f) => f.card), spent: r.fills.reduce((a, f) => a + f.price, 0) };
         }
         if (op.type === "bazaarOrder") {
           applyOp(save, op, ctx);
-          const r = await market(() => db.bazaarTrade({
+          const r = await market2(() => db.bazaarTrade({
             user,
             name: profileOf(save).name,
             item: op.item,
@@ -6901,7 +6842,7 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         }
         if (op.type === "bazaarCancel") {
           applyOp(save, op, ctx);
-          const back = await market(() => db.bazaarCancel(op.id, user));
+          const back = await market2(() => db.bazaarCancel(op.id, user));
           if (!back) throw new Error("That order was filled, or is gone.");
           op.back = back;
         }
@@ -6935,9 +6876,9 @@ async function play({ user, verified = false, ops, db, now, seed }) {
     if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
       await quiet(() => db.boardSet(user, { name: profileOf(save).name, day: ctx.dateKey, ...stats }));
     }
-    const casino = casinoStats(save, ctx.dateKey);
-    if (verified && casino.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino) !== casinoBefore)) {
-      await quiet(() => db.casinoSet(user, { name: profileOf(save).name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));
+    const casino2 = casinoStats(save, ctx.dateKey);
+    if (verified && casino2.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino2) !== casinoBefore)) {
+      await quiet(() => db.casinoSet(user, { name: profileOf(save).name, date: ctx.dateKey, day: casino2.day, ever: casino2.ever }));
     }
     const otter = otterRow(save, now);
     if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
@@ -7077,7 +7018,7 @@ async function shakeLook(user, db, now) {
   return { now, online, respawnMs, shakes };
 }
 var TRADES = ["tradeList", "tradeBuy", "tradeBid", "bazaarSell", "bazaarBuy", "bazaarOrder", "bazaarCancel"];
-async function market(call) {
+async function market2(call) {
   try {
     return await call();
   } catch (e) {
@@ -7134,9 +7075,9 @@ function database(admin) {
     async forestTake(spot, gen, now, respawnMs) {
       return must(await admin.rpc("forest_take", { p_spot: spot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
     },
-    async giftSpots(event) {
-      const rows = must(await admin.from("gift_spots").select("slot, gen, gone_at").like("slot", `${event}/%`));
-      return Object.fromEntries(rows.map((r) => [r.slot.slice(event.length + 1), { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
+    async giftSpots(event2) {
+      const rows = must(await admin.from("gift_spots").select("slot, gen, gone_at").like("slot", `${event2}/%`));
+      return Object.fromEntries(rows.map((r) => [r.slot.slice(event2.length + 1), { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
     },
     async giftTake(slot, gen, now, respawnMs) {
       return must(await admin.rpc("gift_take", { p_slot: slot, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;

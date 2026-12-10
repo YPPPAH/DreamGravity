@@ -1,0 +1,58 @@
+// Written out of js/data/tuning.js (it puts it back together as T): change the numbers here.
+// One file a feature, so that features built side by side do not change the same lines.
+
+// The Forest (js/game/forest.js): a place of the world where wild creatures stand, one in each of its
+// spots, shared by every player. The player brings one creature and fights a wild one 1 against 1, on
+// Auto, where it stands. Whoever fights a creature takes it, won or lost: it is gone for everybody, and
+// `respawnMs` later a new one stands in its spot. Rings, from the edge in: `spots` spots each, wild
+// creatures of a level from `levels` and a tier by `tiers` (weights).
+// Loot for a win: coins = coinBase + coinPerLevel * level; the material of the creature's element at
+// a chance in %, and a pack at a chance in %, both by how the two creatures' levels stand: `pct` when
+// the player's creature is no higher than the wild one, `perLevel` less for each level it is above
+// it, never below `min`. An even fight pays best; picking on smaller ones pays little. Which pack: the first of
+// `packs` whose `below` the creature's level is under.
+// Card XP for the creature brought: `xpWins` Farm wins of the stage as strong as the wild creature.
+export const forest = {
+    respawnMs: 5 * 60 * 1000,
+    rings: [
+        { spots: 14, levels: [1, 12], tiers: { common: 60, basic: 40 } },
+        { spots: 10, levels: [12, 25], tiers: { uncommon: 60, rare: 40 } },
+        { spots: 6, levels: [25, 40], tiers: { rare: 55, superior: 45 } },
+    ],
+    coinBase: 3,
+    coinPerLevel: 0.5,
+    junk: { pct: 40, perLevel: 2, min: 4 },
+    pack: { pct: 6, perLevel: 0.3, min: 0.5 },
+    charm: { pct: 8, perLevel: 0.4, min: 1 },          // a Forge Charm card (T.upgrade.charm), by the same level gap
+    packs: [{ below: 12, pack: 'starter' }, { below: 25, pack: 'beginner' }, { below: Infinity, pack: 'advanced' }],
+    xpWins: 3,
+    // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
+    // Forest win of anybody takes `cutMs` off that wait, down to `minGapMs`. The server keeps the last
+    // boss and the time cut since (js/game/forest.js, bossTurn). It is an Elder of a tier from `tiers`, of level `level`, with its health
+    // and damage times healthPct / damagePct on top of an Elder's. Players join it, `party` at most;
+    // the fight starts when the party is full, or `waitMs` after the second joined. One alone cannot
+    // start it. A win gives every one of them `pack` (`rarerPct` in a hundred: `rarer` instead),
+    // `coins`, `junk` materials of any element and the XP of a Daily Hunt of `level`'s stage.
+    boss: {
+        ms: 30 * 60 * 1000,
+        gapMs: 40 * 60 * 1000,
+        minGapMs: 10 * 60 * 1000,
+        cutMs: 15 * 1000,
+        level: 40,
+        tiers: { rare: 40, superior: 60 },
+        healthPct: 100,      // with 80: one grown Rare or Superior alone wins about 1 in 100, two 1 in 4, three 3 in 4
+        damagePct: 80,
+        party: 3,
+        waitMs: 60 * 1000,
+        // A party still gathering when the boss's time is up fights it then (the boss does not leave anyone
+        // waiting). After its end the boss is still told about for `lingerMs`, so that last fight is played;
+        // a won fight whose loot nobody took `payMs` after it started is paid by the server, with a letter.
+        lingerMs: 2 * 60 * 1000,
+        payMs: 3 * 60 * 1000,
+        pack: 'advanced',
+        rarer: 'mutated_advanced',
+        rarerPct: 25,
+        coins: 150,
+        junk: 2,
+    },
+};

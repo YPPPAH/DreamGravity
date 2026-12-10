@@ -24,6 +24,7 @@
 //                                        minute or so) and walks to another spot every 8-12 s; while the address has it
 //   http://localhost:8124/?spots       a cast on a River fishing spot often hooks its own things: an otter,
 //                                        a rod part or Golden Roe 1 in 4 each, a creature 1 in 10; while the address has it
+//   http://localhost:8124/?features=on  every feature switched off while it is built (js/data/features.js) on; or ?features=river,casino
 //   http://localhost:8124/?maps        the treasure map: one piece short of a map, a bottle every 15 seconds, each with a piece
 //   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20);
 //                                        ?day: never night. Without either, night is 20:00 to 06:00 in Paris
@@ -63,6 +64,12 @@ const LEVEL = `
         const { T } = await import('./js/data/tuning.js');
         if (ask.has('treasure')) T.forage.treasureIn = T.fishing.treasureIn = Math.max(1, Number(ask.get('treasure')) || 1);
         if (ask.has('regrow')) T.forage.respawnMs = T.forage.respawnMinMs = Math.max(1, Number(ask.get('regrow')) || 20) * 1000;
+    }
+    if (ask.has('features')) {
+        // features switched off while they are built (js/data/features.js): on, all of them or those named
+        const { FEATURES, setFeature } = await import('./js/data/features.js');
+        const named = ask.get('features').split(',').filter(Boolean);
+        for (const id of named.includes('on') || !named.length ? Object.keys(FEATURES) : named) setFeature(id, true);
     }
     if (ask.has('maps')) {
         // the treasure map: a bottle every 15 seconds, each with a map piece (and the save starts one piece short of a map)

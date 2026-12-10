@@ -7,6 +7,13 @@ import { join } from 'node:path';
 import { launchBrowser, openPage, shoot, ROOT, SHOTS } from './browser.mjs';
 import { startServer } from './serve.mjs';
 import { startRealtime } from './realtime-fake.mjs';
+import { CARDS } from '../../js/data/cards.js';
+import { BADGES } from '../../js/game/sheet.js';
+
+// how many creatures the index holds, worked out from the cards (not written in: a new feature's creatures
+// would make the walk-through fail): every creature, and those that come golden or rainbow (all but the event's)
+const ALL = Object.values(CARDS).filter((c) => c.kind === 'creature').length;
+const VARY = Object.values(CARDS).filter((c) => c.kind === 'creature' && c.rarity !== 'event').length;
 
 const SIZES = { phone: { width: 390, height: 844, scale: 2 }, desktop: { width: 1280, height: 800, scale: 1 } };
 const which = ['server', 'lobby', 'link'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
@@ -313,12 +320,12 @@ async function walk(name) {
     // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
     await menu('book');
     await shot('book');
-    check(await page.locator('.grid .card').count() === 123, `the book should hold the 123 creatures, the winter's two and the fishing spots' three among them (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === ALL, `the book should hold the ${ALL} creatures (it holds ${await page.locator('.grid .card').count()})`);
     // its tabs: the same creatures as golden and as rainbow cards, none of them found yet
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
     // (creatures known: a material shaken out is in the index too)
     const known = await page.evaluate(async () => { const { CARDS } = await import('./js/data/cards.js'); return Object.keys(window.__dg.store.save.index).filter((id) => CARDS[id].kind === 'creature').length; });
-    check(kinds.length === 3 && kinds[0] === `Normal ${known}/123` && kinds[1] === 'Golden 0/119' && kinds[2] === 'Rainbow 0/119',
+    check(kinds.length === 3 && kinds[0] === `Normal ${known}/${ALL}` && kinds[1] === `Golden 0/${VARY}` && kinds[2] === `Rainbow 0/${VARY}`,
         `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
     // the Materials book, a place of its own: by where they are found, a row for each tier and the treasures
     await menu('matbook');
@@ -330,7 +337,7 @@ async function walk(name) {
     await menu('book');
     await page.locator('.index-kinds .chip[data-mutation="gold"]').click();
     const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.grid .card').length, hidden: document.querySelectorAll('.grid .card--hidden').length, named: [...document.querySelectorAll('.grid .card-name-text')].filter((el) => el.textContent !== '???').length }));
-    check(golden.all === 119 && golden.hidden === 119 && golden.named === known, `with no golden card found, the Golden tab should show 119 outlines, named where the creature is known (${JSON.stringify(golden)})`);
+    check(golden.all === VARY && golden.hidden === VARY && golden.named === known, `with no golden card found, the Golden tab should show ${VARY} outlines, named where the creature is known (${JSON.stringify(golden)})`);
     await shot('book-golden');
     await page.locator('.index-kinds .chip[data-mutation="none"]').click();
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(42, 63, 120)', 'the index should have a frame of its own, not the wooden one');
@@ -934,7 +941,7 @@ async function walk(name) {
             await page.locator(`.index-kinds .chip[data-mutation="${m}"]`).click();
             const shown = await page.evaluate((cls) => ({ found: [...document.querySelectorAll(`.grid .card.card--${cls}`)].map((el) => `${el.querySelector('.card-name-text').textContent}:${el.querySelector('.card-value--note').textContent}`), hidden: document.querySelectorAll('.grid .card--hidden').length, tab: document.querySelector('.index-kinds .chip.is-on .chip-n').textContent }), m);
             const ids = new Set(mine.map((c) => c.id));
-            check(shown.found.length === ids.size && shown.hidden === 119 - ids.size && shown.tab === `${ids.size}/119` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
+            check(shown.found.length === ids.size && shown.hidden === VARY - ids.size && shown.tab === `${ids.size}/${VARY}` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
             if (mine.length) {
                 await shot(`book-${m}-found`);
                 await page.locator(`.grid button.card--${m}`).first().click();
@@ -1288,7 +1295,7 @@ async function walk(name) {
     await shot('library');
     // the index
     await go('book');
-    check(await page.locator('.grid .card').count() === 123 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
+    check(await page.locator('.grid .card').count() === ALL && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('matbook');
     check(await page.locator('.matindex .fish-row').count() >= 4, 'the reading table should open the Materials book');
     await go('forgebook');
@@ -1325,7 +1332,7 @@ async function walk(name) {
             secret: tiles.every((t) => t.hidden === !known[t.id]), dim: tiles.every((t) => t.none === (t.pips.reduce((a, b) => a + b, 0) === 0)),
             seen: tiles.filter((t) => !t.none).length, names: document.querySelector('.orb').innerText.includes('guest') };
     });
-    check(ball.n === 123 && ball.right && ball.dim && ball.total === `${ball.seen}/123` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
+    check(ball.n === ALL && ball.right && ball.dim && ball.total === `${ball.seen}/${ALL}` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
     check(ball.secret && !ball.names, 'it should show a creature the player has not found as an outline, and name nobody');
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(74, 47, 138)', 'the ball should have a frame of its own');
     await shot('orb');
@@ -2318,7 +2325,7 @@ async function lobbyWalk() {
             menu: !!document.querySelector('.pmenu'),
         }));
         check(prof.name === other.name && /^LV \d+ Stage \d+$/.test(prof.line) && prof.outfit && !prof.menu, `the profile should have their outfit, name, level and stage (${JSON.stringify(prof)})`);
-        check(prof.parts.length === 5 && /^Badges \d+\/15$/.test(prof.parts[0]) && /^Collection \d+\/\d+$/.test(prof.parts[1]) && prof.badges === 15 && prof.rows === 4 && prof.stats === 6,
+        check(prof.parts.length === 5 && new RegExp(`^Badges \\d+/${BADGES.length}$`).test(prof.parts[0]) && /^Collection \d+\/\d+$/.test(prof.parts[1]) && prof.badges === BADGES.length && prof.rows === 4 && prof.stats === 6,
             `and their badges, collection, numbers, squad and treasures (${JSON.stringify(prof)})`);
         await ana.page.waitForTimeout(300);
         await shoot(ana.page, 'lobby-04c-profile');

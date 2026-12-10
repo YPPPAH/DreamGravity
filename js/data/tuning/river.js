@@ -1,0 +1,77 @@
+// Written out of js/data/tuning.js (it puts it back together as T): change the numbers here.
+// One file a feature, so that features built side by side do not change the same lines.
+
+// The River (its own place on the world map): opens at this fishing mastery level (the Lake's level first).
+// Fishing there is the Lake's, with the River's own fish and finds (worth the same); what is its own:
+export const river = {
+    mastery: 30,
+    // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
+    // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: mastery XP x`xpPct`%,
+    // and its own finds, each one cast in so many, looked at in this order before the cast's own catch:
+    // a run creature, an otter (a worker: `otters`), a rod part (one of `parts`, any), Golden Roe (`roeN` of it).
+    run: { moveMs: 10 * 60 * 1000, r: 30, xpPct: 150, creatureIn: 1500, otterIn: 500, partIn: 300, roeIn: 100, roeN: 3 },
+    parts: { blank: 'Ironwood Blank', reel: 'Silver Reel', line: 'Silk Line', leapure: 'Leaping Lure' },
+    // Fisher otters: one works at a time (`slots`), fishing the River with a rod bought for it at the mill (a rod's
+    // price), offline too: a catch every `slow` times its rod's autoMs, as the rod by itself catches (no treasure,
+    // nothing of the run, no mastery XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.
+    // `weight`: how often a hooked otter is of that rarity; `skins`: the looks of the rarity. `keep`: otters held at most.
+    otters: {
+        slots: 1, keep: 20,
+        moveMs: [45000, 90000],             // (only the look) how long an otter fishes at a spot before walking to another
+        common: { weight: 50, slow: 4, basket: 20, skins: ['brown', 'sandy'] },
+        basic: { weight: 28, slow: 3.6, basket: 30, skins: ['grey', 'dark'] },
+        uncommon: { weight: 14, slow: 3.2, basket: 40, skins: ['spotted', 'straw_hat'] },
+        rare: { weight: 6, slow: 2.8, basket: 50, skins: ['albino', 'fisher_cap'] },
+        superior: { weight: 2, slow: 2.5, basket: 60, skins: ['golden', 'river_spirit'] },
+    },
+    skins: { brown: 'Brown', sandy: 'Sandy', grey: 'Grey', dark: 'Dark', spotted: 'Spotted', straw_hat: 'Straw Hat', albino: 'Albino', fisher_cap: 'Fisher Cap', golden: 'Golden', river_spirit: 'River Spirit' },
+    // A message in a bottle drifts by at most every `everyMs` (each player their own): a note with `bait` of one of
+    // `baitOf`, or `coins`; one in `pieceIn` a map piece, one in `packIn` the `pack`. `pieces` pieces make a Treasure
+    // Map: it marks one of the dig spots in the woods (js/data/river.js `digs`), and digging there gives the `chest`.
+    bottle: { everyMs: 15 * 60 * 1000, coins: [20, 80], bait: [2, 5], baitOf: ['worms', 'corn', 'shrimp'], pieceIn: 20, packIn: 100, pack: 'mutated_advanced' },
+    map: { pieces: 4, chest: { packs: { advanced: 1 }, coins: [2000, 5000], findIn: 4 } },
+    // The old fisher's hut: each day (UTC) three River fish wanted (`want`: two of one kind of the first rarities,
+    // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` mastery XP
+    // and player XP: `playerPct` % of what the player's level takes.
+    hut: { want: [['common', 'basic'], ['basic', 'uncommon']], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
+    // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
+    dam: { everyMs: 30 * 60 * 1000, toothIn: 20 },
+    // The drying shed (the woodcutter's corner in the woods): on a rack, `n` of a wood dries in `ms` into one
+    // of the next wood up (`to`). One rack to start; each of `more` adds one, for its cards.
+    shed: {
+        racks: { start: 1, more: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }] },
+        dry: {
+            driftwood: { n: 2, to: 'wood_log', ms: 1 * 60 * 60 * 1000 },
+            willow_twig: { n: 3, to: 'wood_log', ms: 1 * 60 * 60 * 1000 },
+            wood_log: { n: 3, to: 'hardwood', ms: 3 * 60 * 60 * 1000 },
+            hardwood: { n: 3, to: 'bog_oak', ms: 6 * 60 * 60 * 1000 },
+        },
+    },
+    // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards,
+    // on a free pan; the dish is ready `ms` later. One pan to start; each of `more` adds one, for its cards.
+    // (every dish takes wood for the fire: the wood rarer as the dish is)
+    pans: { start: 1, more: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }] },
+    cook: {
+        grilled_dace: { fish: ['common', 3], needs: { sticks: 1 }, ms: 5 * 60 * 1000 },
+        fish_skewer: { fish: ['basic', 2], needs: { willow_twig: 1 }, ms: 10 * 60 * 1000 },
+        herb_trout: { fish: ['uncommon', 1], needs: { watercress: 1, driftwood: 1 }, ms: 15 * 60 * 1000 },
+        river_chowder: { fish: ['uncommon', 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, ms: 15 * 60 * 1000 },
+        smoked_fish: { fish: ['rare', 1], needs: { hardwood: 1 }, ms: 30 * 60 * 1000 },
+        golden_pie: { fish: ['rare', 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, ms: 30 * 60 * 1000 },
+        hunters_stew: { fish: ['superior', 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, ms: 60 * 60 * 1000 },
+        feast: { fish: ['epic', 1], needs: { naiad_tear: 1, bog_oak: 2 }, ms: 120 * 60 * 1000 },
+    },
+};
+
+// Dishes cooked at the River's campfire (T.fishing.river.cook), put in T.items with the other things to use:
+// each gives what no other boost does.
+export const dishes = {
+    grilled_dace: { name: 'Grilled Dace', rarity: 'common', dish: true, ms: 30 * 60 * 1000, fishXpPct: 10 },       // more fishing mastery XP
+    fish_skewer: { name: 'Fish Skewer', rarity: 'basic', dish: true, levels: 1 },                                    // a creature's XP, at once
+    herb_trout: { name: 'Herb Trout', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, zone: 5 },                // the needle's green wider (points of %)
+    river_chowder: { name: 'River Chowder', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, hpPct: 15 },        // more health for every creature
+    smoked_fish: { name: 'Smoked Fish', rarity: 'rare', dish: true, ms: 30 * 60 * 1000, autoPct: 25 },              // the rod fishing by itself quicker
+    golden_pie: { name: 'Golden Pie', rarity: 'rare', dish: true, ms: 30 * 60 * 1000, coinPct: 50 },                // more coins from fights and the Farm
+    hunters_stew: { name: "Hunter's Stew", rarity: 'superior', dish: true, ms: 60 * 60 * 1000, dmgPct: 20, healPct: 2 },
+    feast: { name: 'Riverside Feast', rarity: 'epic', dish: true, ms: 60 * 60 * 1000, kgTimes: 2, runTimes: 2 },  // fish weigh twice as much; the run's XP doubled
+};
