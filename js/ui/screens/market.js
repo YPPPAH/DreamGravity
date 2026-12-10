@@ -1,7 +1,8 @@
 // The Market in the Plaza (js/game/trade.js): the stall's window. One grid of everything, the sheet a card
 // opens by its kind:
 //   numbered cards (creatures, gear, treasures): the Auction House. Each up on its own, for a price to buy it
-//     now, or in an auction (bids; the highest when its time is up wins). Alike ones are stacked.
+//     now, or in an auction (bids; the highest when its time is up wins). Each on its own: the quality of
+//     each of its stats (0 to 100) sets it apart, shown on its tile, sorted and filtered by.
 //   materials and fish: the Bazaar. One tile per card, its order book in the sheet: buy now from the cheapest
 //     sell offers, sell now to the best buy orders, or place an order that waits.
 // Buy: what is up (and every Bazaar card with orders); Sell: the player's cards that can go; Yours: their cards
@@ -13,14 +14,14 @@
 // its focus. A Bazaar card with no orders yet is found by its name.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { uidOf, levelOf } from '../../game/cards.js';
+import { uidOf } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
 import { feeOf, valueOf, isBazaar, nextBid } from '../../game/trade.js';
-import { readSearch, marketMatch, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, stackKey } from '../../game/marketsearch.js';
+import { readSearch, marketMatch, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, QUALITY_NAMES, qualityOn } from '../../game/marketsearch.js';
 import { teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { cardEl } from '../card.js';
-import { rulesText } from './cards.js';
+import { rulesText, statChips, qualityBars } from './cards.js';
 import { h, button, icon, num, duration } from '../dom.js';
 
 const TABS = { buy: 'Buy', sell: 'Sell', mine: 'Yours' };
@@ -29,7 +30,7 @@ const ASK_MS = 20000;
 let look = { at: 0, data: null, asking: false, failed: false };
 let redraw = null;                     // (the open window's: draws its cards again, keeping the search box as it is)
 let sheetRedraw = null;                // (and the open sheet, with what is up now)
-const blank = () => ({ q: '', sort: 'type', open: false, kinds: new Set(), rarities: new Set(), elements: new Set(), muts: new Set(), lo: null, hi: null, afford: false, shown: PAGE });
+const blank = () => ({ q: '', sort: 'type', open: false, kinds: new Set(), rarities: new Set(), elements: new Set(), muts: new Set(), lo: null, hi: null, qmin: {}, afford: false, shown: PAGE });
 const views = { buy: blank(), sell: blank() };
 
 async function ask(ui) {
@@ -100,19 +101,9 @@ function entriesOf(ui, tab, f) {
         }
         return out;
     }
-    const out = [];
-    const stack = new Map();
-    for (const l of (look.data?.list || []).filter((x) => CARDS[x.card.id]).sort((a, b) => standsAt(a) - standsAt(b))) {
-        const key = `ah:${stackKey(l.card)}`;
-        const e = { card: l.card, amount: standsAt(l), value: valueOf(l.card), at: l.id, ends: l.ends, mine: l.mine, item: l, key, all: [l], raw: [l] };
-        if (stack.has(key)) { stack.get(key).raw.push(l); stack.get(key).all.push(l); continue; }
-        stack.set(key, e);
-        out.push(e);
-    }
-    for (const e of out) {
-        const show = e.raw.find((x) => !x.mine) || e.raw[0];
-        Object.assign(e, { card: show.card, amount: standsAt(show), ends: show.ends, item: show, mine: e.raw.every((x) => x.mine), count: e.raw.length });
-    }
+    // (numbered cards are each their own: their stats set them apart)
+    const out = (look.data?.list || []).filter((x) => CARDS[x.card.id])
+        .map((l) => ({ card: l.card, amount: standsAt(l), value: valueOf(l.card), at: l.id, ends: l.ends, mine: l.mine, item: l, key: `ah:${l.id}`, all: [l], count: 1 }));
     const book = look.data?.book || {};
     const named = f.words.length ? Object.values(CARDS).filter((d) => isBazaar(d.id) && f.words.every((w) => d.name.toLowerCase().includes(w))).map((d) => d.id) : [];
     for (const item of new Set([...Object.keys(book), ...named])) {
@@ -137,7 +128,7 @@ function searchBar(ui, tab, v, apply) {
     const sorts = Object.entries(MARKET_SORTS).filter(([, o]) => tab === 'buy' || !o.buy);
     const order = h('select', { class: 'mk-sort', 'aria-label': 'Order' }, sorts.map(([id, o]) => h('option', { value: id, selected: v.sort === id }, o.name)));
     order.addEventListener('change', () => { v.sort = order.value; apply(); });
-    const count = () => v.kinds.size + v.rarities.size + v.elements.size + v.muts.size + (v.lo !== null) + (v.hi !== null) + (v.afford ? 1 : 0);
+    const count = () => v.kinds.size + v.rarities.size + v.elements.size + v.muts.size + (v.lo !== null) + (v.hi !== null) + (v.afford ? 1 : 0) + Object.keys(v.qmin).length;
     const toggle = h('button', { type: 'button', class: `mk-filters-b ${v.open ? 'is-on' : ''}` });
     const panel = h('div', { class: 'mk-panel' });
     const drawToggle = () => { put(toggle, 'Filters', count() ? h('span', { class: 'mk-filters-n' }, String(count())) : null); toggle.classList.toggle('is-on', v.open); panel.hidden = !v.open; };
@@ -160,6 +151,12 @@ function searchBar(ui, tab, v, apply) {
         chips('Variation', v.muts, [['plain', 'Plain'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name])]),
         h('div', { class: 'mk-row' }, h('span', { class: 'mk-row-k' }, tab === 'buy' ? 'Price' : 'Value'),
             h('div', { class: 'mk-chips' }, amountBox('lo', 'from'), h('span', { class: 'mk-dash' }, '-'), amountBox('hi', 'to'), tab === 'buy' ? afford : null)),
+        h('div', { class: 'mk-row' }, h('span', { class: 'mk-row-k' }, 'Quality'),
+            h('div', { class: 'mk-chips' }, ...Object.entries(QUALITY_NAMES).map(([k, name]) => {
+                const el = h('input', { type: 'number', min: 0, max: 100, step: 1, inputmode: 'numeric', class: 'mk-num mk-num--q', placeholder: `${name} ≥`, value: v.qmin[k] ?? '', 'aria-label': `${name} at least` });
+                el.addEventListener('input', () => { if (el.value === '') delete v.qmin[k]; else v.qmin[k] = Math.max(0, Math.min(100, Math.floor(Number(el.value) || 0))); v.shown = PAGE; drawToggle(); apply(); });
+                return el;
+            }))),
         h('div', { class: 'mk-row mk-row--end' }, button('Clear all', () => { Object.assign(v, blank(), { open: true }); ui.refresh(); }, { cls: 'mk-clear' })));
     drawPills();
     drawToggle();
@@ -187,7 +184,7 @@ export function marketScreen(ui) {
         const v = views[tab];
         if (tab === 'buy' && !look.data) { put(results, h('p', { class: 'plain mk-wait' }, look.failed ? 'The Market cannot be reached now.' : 'Loading...')); return; }
         const f = readSearch(v.q);
-        const panel = { kinds: v.kinds, rarities: v.rarities, elements: v.elements, muts: v.muts, lo: v.lo, hi: v.afford ? Math.min(v.hi ?? Infinity, s.coins) : v.hi };
+        const panel = { kinds: v.kinds, rarities: v.rarities, elements: v.elements, muts: v.muts, lo: v.lo, hi: v.afford ? Math.min(v.hi ?? Infinity, s.coins) : v.hi, q: v.qmin };
         const all = entriesOf(ui, tab, f);
         const list = all.filter((e) => marketMatch(e, f, panel)).sort(MARKET_SORTS[v.sort]?.cmp || MARKET_SORTS.type.cmp);
         const full = !!T.trade.most && s.trade.open.length >= T.trade.most;
@@ -204,17 +201,16 @@ export function marketScreen(ui) {
             }
             if (tab === 'buy') {
                 const l = e.item;
-                const many = e.count > 1;
-                return h('div', { class: 'mk-item' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: () => openListing(ui, l) }), pile(e.count, `${e.count} up`)),
+                return h('div', { class: 'mk-item' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: () => openListing(ui, l) })),
                     tag(e.mine, l.auction ? h('span', { class: 'mk-bz-k' }, l.bid ? `Auction · ${num(l.bids)} bid${l.bids > 1 ? 's' : ''}` : 'Auction · starts at') : null,
-                        coins(e.amount), h('span', { class: 'mk-by' }, e.mine ? (many ? `all ${e.count} yours` : 'yours') : many ? `the cheapest of ${e.count}` : l.lead ? 'your bid' : ''), value(e.value),
+                        coins(e.amount), e.mine || l.lead ? h('span', { class: 'mk-by' }, e.mine ? 'yours' : 'your bid') : null, qualityBars(e.card), value(e.value),
                         h('span', { class: 'mk-left' }, left(e.ends)),
                         e.mine ? null : l.auction ? button(l.lead ? 'Your bid' : 'Bid', () => bidSheet(ui, l), { cls: 'btn--go mk-btn', disabled: !ok || l.lead })
                             : button('Buy', () => buy(ui, l), { cls: 'btn--go mk-btn', disabled: !ok || s.coins < l.price })));
             }
             const open = () => (e.bazaar ? openBazaar(ui, e.card.id, 'sell') : sell(ui, e.all));
             return h('div', { class: 'mk-item' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: full || !ok ? null : open }), pile(e.count, `${e.count} of them`)),
-                tag(false, e.bazaar ? h('span', { class: 'mk-bz-k' }, 'Bazaar') : null, coins(e.value), button('Sell', open, { cls: 'mk-btn', disabled: (full && !e.bazaar) || !ok })));
+                tag(false, e.bazaar ? h('span', { class: 'mk-bz-k' }, 'Bazaar') : null, coins(e.value), e.bazaar ? null : qualityBars(e.card), button('Sell', open, { cls: 'mk-btn', disabled: (full && !e.bazaar) || !ok })));
         };
         put(results, head,
             !list.length ? h('p', { class: 'plain mk-wait' }, all.length ? 'Nothing matches. Try fewer words or filters.' : tab === 'buy' ? 'Nothing up for sale here yet.' : 'No cards to sell.')
@@ -238,24 +234,15 @@ export function marketScreen(ui) {
 function yours(ui) {
     const s = ui.store.save;
     const live = new Map((look.data?.list || []).filter((l) => l.mine).map((l) => [l.id, l]));
-    const groups = new Map();
-    for (const l of [...s.trade.open].sort((a, b) => a.price - b.price || a.id - b.id)) {
-        const k = stackKey(l.card);
-        if (!groups.has(k)) groups.set(k, []);
-        groups.get(k).push(l);
-    }
-    const up = [...groups.entries()].map(([k, ls]) => {
-        const l = ls[0];
-        const many = ls.length > 1;
+    const up = [...s.trade.open].sort((a, b) => a.ends - b.ends || a.id - b.id).map((l) => {
         const now = live.get(l.id);
         return h('div', { class: 'mk-item' },
-            h('div', { class: 'mk-cardwrap' }, cardEl(l.card, { size: 'tile', onClick: many ? () => openMine(ui, k) : null }),
-                many ? h('span', { class: 'mk-stack', title: `${ls.length} of yours up` }, `x${ls.length}`) : null),
+            h('div', { class: 'mk-cardwrap' }, cardEl(l.card, { size: 'tile', onClick: now ? () => openListing(ui, now) : null })),
             tag(true, l.auction ? h('span', { class: 'mk-bz-k' }, now?.bid ? `Auction · ${num(now.bids)} bid${now.bids > 1 ? 's' : ''}` : 'Auction · no bid yet') : null,
-                coins(now?.bid || l.price), !many && feeOf(l.price) ? h('span', { class: 'mk-by' }, `you get ${num(l.price - feeOf(l.price))}`) : null,
-                h('span', { class: 'mk-left' }, left(Math.min(...ls.map((x) => now?.ends || x.ends)))),
-                many ? button(`See all ${ls.length}`, () => openMine(ui, k), { cls: 'mk-btn' })
-                    : now?.bid ? h('span', { class: 'mk-by' }, 'bid on: it stays up') : button('Take back', () => takeBack(ui, l), { cls: 'mk-btn' })));
+                coins(now?.bid || l.price), feeOf(l.price) ? h('span', { class: 'mk-by' }, `you get ${num(l.price - feeOf(l.price))}`) : null,
+                qualityBars(l.card),
+                h('span', { class: 'mk-left' }, left(now?.ends || l.ends)),
+                now?.bid ? h('span', { class: 'mk-by' }, 'bid on: it stays up') : button('Take back', () => takeBack(ui, l), { cls: 'mk-btn' })));
     });
     const bids = (look.data?.list || []).filter((l) => l.lead);
     const orders = look.data?.orders || [];
@@ -319,80 +306,55 @@ function bidSheet(ui, l) {
     { cls: 'sheet--small' });
 }
 
-/** A card (or a stack of alike ones) at the Auction House, pressed: the card large on the left; on the right
- *  what it is, its value, what alike ones sold for lately, and each one up, cheapest first (price or bid, what
- *  sets it apart, time left), to buy or bid on; who sells it is not shown. */
+/** A card at the Auction House, pressed: the card large on the left; on the right its stats (each with its
+ *  quality, 0 to 100), its value, what its design sold for lately, and every other one of its design up now to
+ *  compare (price or bid, quality of each stat, time left; a press shows that one). Who sells is not shown. */
 function openListing(ui, first) {
     const body = h('div', { class: 'detail mk-detail' });
-    const key = stackKey(first.card);
     let shown = first;
     const close = ui.modal(body, { cls: 'sheet--wide', onClose: () => { sheetRedraw = null; } });
     const draw = () => {
         const s = ui.store.save;
         const ok = canTrade(ui);
-        const same = (look.data?.list || []).filter((l) => stackKey(l.card) === key).sort((a, b) => standsAt(a) - standsAt(b) || a.id - b.id);
-        if (!same.length) { close(); return; }
-        shown = same.find((l) => l.id === shown.id) || same[0];
-        const def = CARDS[shown.card.id];
-        const what = (l) => [`#${l.card.n}`, ['creature', 'equipment', 'blessing'].includes(def.kind) ? `Lv ${levelOf(l.card.xp)}` : null,
-            l.auction ? (l.bid ? `auction · ${num(l.bids)} bid${l.bids > 1 ? 's' : ''}` : 'auction · no bid') : null].filter(Boolean).join(' · ');
-        const row = (l) => h('tr', { class: `mk-tr ${l.id === shown.id ? 'is-on' : ''} ${l.mine || l.lead ? 'is-mine' : ''}`.trim(), onClick: () => { shown = l; draw(); } },
-            h('td', { class: 'mk-td-price' }, coins(standsAt(l))),
-            h('td', { class: 'mk-td-what' }, l.mine ? h('strong', null, 'yours ') : l.lead ? h('strong', null, 'your bid ') : null, what(l)),
-            h('td', { class: 'mk-td-left' }, left(l.ends)),
-            h('td', { class: 'mk-td-buy' }, l.mine || l.lead ? null : l.auction ? button('Bid', (ev) => { ev.stopPropagation(); bidSheet(ui, l); }, { cls: 'btn--go mk-btn', disabled: !ok })
-                : button('Buy', (ev) => { ev.stopPropagation(); buy(ui, l); }, { cls: 'btn--go mk-btn', disabled: !ok || s.coins < l.price })));
+        const list = look.data?.list || [];
+        shown = list.find((l) => l.id === shown.id) || null;
+        if (!shown) { close(); return; }
+        const l = shown;
+        const def = CARDS[l.card.id];
+        const keys = def.base ? Object.keys(def.base) : [];
+        const same = list.filter((x) => x.card.id === def.id).sort((a, b) => standsAt(a) - standsAt(b) || a.id - b.id);
+        const qcell = (card, key) => {
+            const q = qualityOn(card, key) ?? 0;
+            return h('td', { class: `mk-td-q quality--${q >= 100 ? 'max' : q >= 75 ? 'high' : q >= 40 ? 'mid' : 'low'}` }, h('strong', { class: 'quality-n' }, String(Math.round(q))));
+        };
+        const row = (x) => h('tr', { class: `mk-tr ${x.id === l.id ? 'is-on' : ''} ${x.mine || x.lead ? 'is-mine' : ''}`.trim(), onClick: () => { shown = x; draw(); } },
+            h('td', { class: 'mk-td-price' }, coins(standsAt(x))),
+            ...keys.map((k) => qcell(x.card, k)),
+            h('td', { class: 'mk-td-what' }, x.mine ? h('strong', null, 'yours ') : x.lead ? h('strong', null, 'your bid ') : null,
+                [`#${x.card.n}`, x.card.m ? T.mutations[x.card.m]?.name : null, x.auction ? 'auction' : null].filter(Boolean).join(' · ')),
+            h('td', { class: 'mk-td-left' }, left(x.ends)));
+        const act = l.mine ? h('p', { class: 'mk-by' }, 'Yours.')
+            : l.lead ? h('p', { class: 'mk-by' }, 'Your bid leads.')
+                : l.auction ? button(l.bid ? `Bid (top: ${num(l.bid)})` : `Bid (from ${num(l.price)})`, () => bidSheet(ui, l), { cls: 'btn--go', disabled: !ok })
+                    : button(`Buy for ${num(l.price)}`, () => buy(ui, l), { cls: 'btn--go', disabled: !ok || s.coins < l.price });
         put(body,
-            h('div', { class: 'detail-card' }, cardEl(shown.card, { size: 'full' })),
+            h('div', { class: 'detail-card' }, cardEl(l.card, { size: 'full' })),
             h('div', { class: 'detail-text' },
-                h('h2', { class: 'head' }, `${shown.card.m ? `${T.mutations[shown.card.m]?.name} ` : ''}${def.name}`),
+                h('h2', { class: 'head' }, `${l.card.m ? `${T.mutations[l.card.m]?.name} ` : ''}${def.name} #${l.card.n}`),
                 kindLine(def),
-                ...rulesText(def, shown.card),
+                keys.length ? statChips(l.card) : null,
                 h('div', { class: 'mk-stats' },
-                    stat('On sale', h('span', { class: 'mk-coins' }, num(same.length))),
-                    stat('Value', coins(valueOf(shown.card))),
+                    stat(l.auction ? (l.bid ? 'Top bid' : 'Starts at') : 'Price', coins(standsAt(l)), l.auction ? h('span', { class: 'mk-stat-sub' }, `${num(l.bids)} bid${l.bids === 1 ? '' : 's'}`) : null),
+                    stat('Ends in', h('span', { class: 'mk-coins' }, left(l.ends))),
+                    stat('Value', coins(valueOf(l.card))),
                     ...avgStats(look.data?.prices?.[def.id])),
-                h('div', { class: 'mk-list' }, h('table', { class: 'mk-table' }, h('tbody', null, same.map(row)))),
+                h('div', { class: 'row' }, act),
+                ...rulesText(def, l.card),
+                same.length > 1 ? h('h3', { class: 'mk-h' }, `${def.name} up now · ${num(same.length)}`) : null,
+                same.length > 1 ? h('div', { class: 'mk-list' }, h('table', { class: 'mk-table' },
+                    h('thead', null, h('tr', null, h('th', null, 'Price'), ...keys.map((k) => h('th', null, QUALITY_NAMES[k] || k)), h('th', null, ''), h('th', null, 'Left'))),
+                    h('tbody', null, same.map(row)))) : null,
                 h('div', { class: 'row' }, button('Close', () => close()))));
-    };
-    sheetRedraw = draw;
-    draw();
-}
-
-/** A stack of the player's own cards up, pressed: each one, cheapest first, with its price and time left, to
- *  take back one by one or all at once. */
-function openMine(ui, key) {
-    const body = h('div', { class: 'detail mk-detail' });
-    const close = ui.modal(body, { cls: 'sheet--wide', onClose: () => { sheetRedraw = null; } });
-    const draw = () => {
-        const ls = ui.store.save.trade.open.filter((l) => stackKey(l.card) === key).sort((a, b) => a.price - b.price || a.id - b.id);
-        if (!ls.length) { close(); return; }
-        const def = CARDS[ls[0].card.id];
-        const live = new Map((look.data?.list || []).filter((l) => l.mine).map((l) => [l.id, l]));
-        const free = ls.filter((l) => !live.get(l.id)?.bid);
-        put(body,
-            h('div', { class: 'detail-card' }, cardEl(ls[0].card, { size: 'full' })),
-            h('div', { class: 'detail-text' },
-                h('h2', { class: 'head' }, `Your ${def.name}`),
-                h('div', { class: 'mk-stats' },
-                    stat('Yours up', h('span', { class: 'mk-coins' }, num(ls.length))),
-                    stat('Value', coins(valueOf(ls[0].card))),
-                    ...avgStats(look.data?.prices?.[def.id])),
-                h('div', { class: 'mk-list' }, h('table', { class: 'mk-table' }, h('tbody', null, ls.map((l) => {
-                    const now = live.get(l.id);
-                    return h('tr', { class: 'mk-tr is-mine' },
-                        h('td', { class: 'mk-td-price' }, coins(now?.bid || l.price)),
-                        h('td', { class: 'mk-td-what' }, `#${l.card.n}`, l.auction ? (now?.bid ? ` · auction · ${num(now.bids)} bids` : ' · auction') : ''),
-                        h('td', { class: 'mk-td-left' }, left(now?.ends || l.ends)),
-                        h('td', { class: 'mk-td-buy' }, now?.bid ? null : button('Take back', async () => { await takeBack(ui, l); draw(); }, { cls: 'mk-btn' })));
-                })))),
-                h('div', { class: 'row' }, button('Close', () => close()),
-                    free.length ? button(`Take ${free.length} back`, async () => {
-                        const { done } = await askAll(ui, free.map((l) => ({ type: 'tradeCancel', id: l.id })));
-                        if (done) ui.toast(`${done} ${def.name} back with your cards.`);
-                        fresh(ui);
-                        draw();
-                    }) : null)));
     };
     sheetRedraw = draw;
     draw();
@@ -447,15 +409,15 @@ function sell(ui, uids) {
     const offers = h('div', { class: 'mk-offers' });
     const drawOffers = () => {
         if (!look.data) { put(offers, h('p', { class: 'mk-found' }, look.failed ? 'The Market cannot be reached now.' : 'Looking at the Market...')); return; }
-        const key = stackKey(card);
-        const same = look.data.list.filter((l) => stackKey(l.card) === key).sort((a, b) => standsAt(a) - standsAt(b) || a.id - b.id);
+        const same = look.data.list.filter((l) => l.card.id === card.id).sort((a, b) => standsAt(a) - standsAt(b) || a.id - b.id);
         const sold = look.data.prices?.[card.id];
         put(offers,
             h('p', { class: 'mk-found' }, same.length ? `Similar offers: ${num(same.length)}` : 'Similar offers: none up now',
                 sold?.n7 ? h('span', { class: 'mk-avg' }, ' · 24h avg ', sold.n1 ? num(sold.d1) : '-', ' · 7d avg ', num(sold.d7)) : null),
             same.length ? h('div', { class: 'mk-list mk-list--short' }, h('table', { class: 'mk-table' }, h('tbody', null, same.map((l) => h('tr', { class: `mk-tr ${l.mine ? 'is-mine' : ''}`.trim(), title: 'Use this price', onClick: () => set(standsAt(l)) },
                 h('td', { class: 'mk-td-price' }, coins(standsAt(l))),
-                h('td', { class: 'mk-td-what' }, l.mine ? h('strong', null, 'yours ') : null, `#${l.card.n}${['creature', 'equipment', 'blessing'].includes(def.kind) ? ` · Lv ${levelOf(l.card.xp)}` : ''}${l.auction ? ' · auction' : ''}`),
+                h('td', { class: 'mk-td-what' }, l.mine ? h('strong', null, 'yours ') : null, `#${l.card.n}${l.card.m ? ` · ${T.mutations[l.card.m]?.name}` : ''}${l.auction ? ' · auction' : ''}`),
+                h('td', { class: 'mk-td-qs' }, qualityBars(l.card)),
                 h('td', { class: 'mk-td-left' }, left(l.ends))))))) : null);
     };
     if (!look.data || Date.now() - look.at > ASK_MS) ask(ui);
@@ -477,6 +439,7 @@ function sell(ui, uids) {
         h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
         h('div', { class: 'detail-text' },
             h('h2', { class: 'head' }, `Sell ${def.name}`),
+            def.base ? statChips(card) : null,
             value(worth),
             offers,
             modes,

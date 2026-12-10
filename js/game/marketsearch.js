@@ -28,11 +28,20 @@ function amount(t) {
     return m ? Math.round(Number(m[1]) * ({ k: 1e3, m: 1e6 }[m[2]] || 1)) : null;
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const QUALITY_WORDS = { q: 'avg', dmg: 'damage', damage: 'damage', hp: 'health', health: 'health', power: 'power' };
+/** The qualities a search or the panel can ask a least of: every stat on average, or one stat. */
+export const QUALITY_NAMES = { avg: 'Quality', damage: 'Damage', health: 'Health', power: 'Power' };
+/** A card's quality on `key` (0 to 100; 'avg': its stats on average), or null when it has no such stat. */
+export function qualityOn(card, key) {
+    const keys = CARDS[card.id]?.base ? Object.keys(CARDS[card.id].base) : [];
+    if (key === 'avg') return keys.length ? keys.reduce((a, k) => a + (card.q?.[k] ?? 0), 0) / keys.length : null;
+    return keys.includes(key) ? card.q?.[key] ?? 0 : null;
+}
 const fmt = (n) => n.toLocaleString('en');
 
 /** What a player typed, read: the filters, and each word it understood with a label (to show as a pill). */
 export function readSearch(q) {
-    const f = { words: [], kinds: new Set(), rarities: new Set(), elements: new Set(), muts: new Set(), lo: null, hi: null, n: null, pills: [] };
+    const f = { words: [], kinds: new Set(), rarities: new Set(), elements: new Set(), muts: new Set(), lo: null, hi: null, n: null, q: {}, pills: [] };
     for (const raw of String(q || '').toLowerCase().split(/\s+/).filter(Boolean)) {
         const pill = (label) => f.pills.push({ raw, label });
         const single = raw.endsWith('s') ? raw.slice(0, -1) : raw;
@@ -48,6 +57,11 @@ export function readSearch(q) {
         } else if ((m = /^(.+)\+$/.exec(raw)) && amount(m[1]) !== null) {
             f.lo = amount(m[1]);
             pill(`from ${fmt(f.lo)}`);
+        } else if ((m = /^(q|dmg|damage|hp|health|power)>?=?(\d{1,3})\+?$/.exec(raw)) && Number(m[2]) <= 100) {
+            // a least quality, 0 to 100: q80 (every stat, on average), dmg90, hp70, power60
+            const key = QUALITY_WORDS[m[1]];
+            f.q[key] = Number(m[2]);
+            pill(`${QUALITY_NAMES[key]} ${m[2]}+`);
         } else if ((m = /^#(\d+)$/.exec(raw))) {
             f.n = Number(m[1]);
             pill(`#${m[1]}`);
@@ -84,6 +98,11 @@ export function marketMatch(e, f, panel = {}) {
         if (hi !== null && hi !== undefined && e.amount > hi) return false;
     }
     if (f.n !== null && e.card.n !== f.n) return false;
+    for (const [key, least] of [...Object.entries(f.q), ...Object.entries(panel.q || {})]) {
+        if (least === null || least === undefined) continue;
+        const q = qualityOn(e.card, key);
+        if (q === null || q < least) return false;
+    }
     const text = def.name.toLowerCase();
     return f.words.every((w) => text.includes(w));
 }
@@ -100,6 +119,9 @@ export const MARKET_SORTS = {
     deal: { name: 'Best deal', buy: true, cmp: (a, b) => a.amount / Math.max(1, a.value) - b.amount / Math.max(1, b.value) },
     rare: { name: 'Rarest', cmp: (a, b) => RARITY[CARDS[b.card.id].rarity].order - RARITY[CARDS[a.card.id].rarity].order || b.value - a.value },
     value: { name: 'Most value', cmp: (a, b) => b.value - a.value },
+    quality: { name: 'Best quality', cmp: (a, b) => (qualityOn(b.card, 'avg') ?? -1) - (qualityOn(a.card, 'avg') ?? -1) || a.amount - b.amount },
+    damage: { name: 'Best damage', cmp: (a, b) => (qualityOn(b.card, 'damage') ?? -1) - (qualityOn(a.card, 'damage') ?? -1) || a.amount - b.amount },
+    health: { name: 'Best health', cmp: (a, b) => (qualityOn(b.card, 'health') ?? -1) - (qualityOn(a.card, 'health') ?? -1) || a.amount - b.amount },
     name: { name: 'A to Z', cmp: (a, b) => CARDS[a.card.id].name.localeCompare(CARDS[b.card.id].name) || (a.card.n || 0) - (b.card.n || 0) },
     ending: { name: 'Ending soon', buy: true, cmp: (a, b) => a.ends - b.ends },
     many: { name: 'Most quantity', cmp: (a, b) => (b.count ?? b.all?.length ?? 1) - (a.count ?? a.all?.length ?? 1) || MARKET_SORTS.type.cmp(a, b) },

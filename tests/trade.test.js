@@ -204,4 +204,14 @@ test('the Market\'s search: words it understands, and the first order puts treas
     const list = [e('sunken_crown', 1e6), e('ember_fox', 10), e('cinder_moth', 5)].sort(MARKET_SORTS.type.cmp);
     assert.equal(list.at(-1).card.id, 'sunken_crown', 'treasures come last');
     assert.ok(stacks('sapphire') && stacks('minnow') && !stacks('ember_fox') && !stacks('sunken_crown'));
+    // the stat qualities (0 to 100): a least per stat or on average, typed or from the panel, and the orders by them
+    const fox = (damage, health) => e('ember_fox', 100, { q: { damage, health } });
+    assert.deepEqual(readSearch('dmg90 hp70+ q80').q, { damage: 90, health: 70, avg: 80 });
+    assert.ok(marketMatch(fox(95, 80), readSearch('dmg90 hp70')));
+    assert.ok(!marketMatch(fox(85, 80), readSearch('dmg90')));
+    assert.ok(!marketMatch(fox(90, 60), readSearch('q80')) && marketMatch(fox(90, 70), readSearch('q80')));
+    assert.ok(!marketMatch(e('sapphire', 10), readSearch('q1')), 'a card without stats has no quality');
+    assert.ok(!marketMatch(fox(50, 99), readSearch(''), { q: { damage: 60 } }));
+    assert.deepEqual([fox(10, 99), fox(90, 20), fox(60, 60)].sort(MARKET_SORTS.damage.cmp).map((x) => x.card.q.damage), [90, 60, 10]);
+    assert.deepEqual([fox(10, 99), fox(90, 20), fox(60, 70)].sort(MARKET_SORTS.quality.cmp).map((x) => x.card.q.damage), [60, 90, 10]);
 });

@@ -1175,3 +1175,23 @@ button.unit { cursor: default; }
 .mk-detail input[type=number], .mk-bid input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .mk-detail input[type=number]::-webkit-inner-spin-button, .mk-detail input[type=number]::-webkit-outer-spin-button,
 .mk-bid input[type=number]::-webkit-inner-spin-button, .mk-bid input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* a card's stat qualities, small (the Market's tiles and tables: js/ui/screens/cards.js qualityBars) */
+.qbars { display: grid; gap: 3px; width: 100%; padding: 0 6px; }
+.qbar { --q: #8a8f9a; display: grid; grid-template-columns: 16px minmax(0, 1fr) 3ch; align-items: center; gap: 5px; }
+.qbar.quality--mid { --q: #3aa04a; }
+.qbar.quality--high { --q: #2a78d8; }
+.qbar.quality--max { --q: #d89a00; }
+.qbar .ico { height: 14px; }
+.qbar .statchip-word { font-size: 10px; color: #8a5a32; }
+.qbar .quality-bar { height: 7px; min-width: 0; background: #e2d2b0; box-shadow: 0 0 0 1px #b89a70; }
+.qbar .quality-fill { background: var(--q); }
+.qbar .quality-n { font: 400 12px/1 var(--pixel); color: var(--q); text-align: right; }
+.mk-td-qs { width: 110px; }
+.mk-td-qs .qbars { padding: 0; }
+.mk-td-q { text-align: center; }
+.mk-td-q .quality-n { font: 400 14px/1 var(--pixel); }
+.mk-td-q.quality--low .quality-n { color: #8a8f9a; } .mk-td-q.quality--mid .quality-n { color: #3aa04a; }
+.mk-td-q.quality--high .quality-n { color: #2a78d8; } .mk-td-q.quality--max .quality-n { color: #d89a00; }
+.mk-table thead th { position: sticky; top: 0; padding: 5px 8px; background: #e8d8b4; font: 400 9px/1 var(--pixel); text-transform: uppercase; color: #8a5a32; text-align: left; }
+.mk-num--q { width: 92px; }
+.mk-detail .statchips { margin: 4px 0 6px; }

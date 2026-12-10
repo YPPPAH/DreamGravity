@@ -184,6 +184,15 @@ function statChip(def, key, value, best, quality, plus = 0) {
             h('strong', { class: 'quality-n' }, quality)));
 }
 
+/** A card's stat chips, as its sheet shows them (each stat to a tenth, of its best, with its quality bar). */
+export const statChips = (card) => h('div', { class: 'statchips' }, statKeys(card.id).map((key) => statChip(CARDS[card.id], key, exactStatsOf(card)[key], bestExactOf(card)[key], card.q[key])));
+
+/** A card's qualities, small: for each stat its icon, a bar and the quality, 0 to 100 (the Market's tiles). */
+export const qualityBars = (card) => (statKeys(card.id).length
+    ? h('div', { class: 'qbars' }, statKeys(card.id).map((key) => h('span', { class: `qbar quality--${qualityTier(card.q[key] ?? 0)}`, title: `${key[0].toUpperCase() + key.slice(1)} quality ${card.q[key] ?? 0} of 100` },
+        statLabel(CARDS[card.id], key), h('span', { class: 'quality-bar' }, h('span', { class: 'quality-fill', style: { width: `${card.q[key] ?? 0}%` } })), h('strong', { class: 'quality-n' }, String(card.q[key] ?? 0)))))
+    : null);
+
 /** The same for a design in the index, which has a range and no roll. */
 function rangeChip(def, key) {
     const [lo, hi] = def.stats[key];
