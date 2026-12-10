@@ -785,6 +785,17 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 .rv-dig { animation: rv-dig 1.2s ease-in-out infinite; }
 @keyframes rv-dig { 50% { filter: drop-shadow(0 0 3px #ffd84a); } }
 .rv-otter { display: grid; justify-items: center; pointer-events: none; }
+/* an otter stands on its spot as a player does: its feet on it (not its middle, its name and all), and fishing,
+   its body on it with the rod out over the water (the body is the left 30% of the picture, or the right if it faces left) */
+.rv-otter.world-pin { transform: translate(-50%, -100%); }
+.rv-otter[data-look=fish].world-pin { transform: translate(-29%, -100%); }
+.rv-otter[data-look=fish].is-flip.world-pin { transform: translate(-71%, -100%); }
+/* the beavers by the dam (js/ui/riverthings.js): their feet (or, swimming, the waterline) on their spot */
+.rv-beaver { display: block; pointer-events: none; }
+.rv-beaver.world-pin { transform: translate(-50%, -90%); }
+.rv-beaver.is-swim.world-pin { transform: translate(-50%, -70%); }
+.rv-beaver.is-flip .rv-strip { transform: scaleX(-1); }
+.rv-beaver-pic { display: block; }
 .rv-otter > .rv-strip { grid-row: 2; }
 .rv-otter > .rv-otter-pic { grid-row: 2; position: relative; display: block; }
 .rv-otter.is-flip .rv-strip { transform: scaleX(-1); }

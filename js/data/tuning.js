@@ -365,7 +365,7 @@ export const T = {
         slots: {
             forest: { tree: 30, bush: 30, rock: 30 },
             lake: { tree: 3, bush: 2, rock: 2 },
-            river: { tree: 4, bush: 2, rock: 1 },
+            river: { tree: 10, bush: 5, rock: 2 },
             outpost: { tree: 2, bush: 2 },
             plaza: { tree: 3 },
         },

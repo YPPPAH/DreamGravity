@@ -997,6 +997,8 @@ def extras():
     for kind in RODS:
         out[f'rodside-{kind}.png'] = rod_side(kind)
     out['bottle.png'] = rp.bottle()
+    out['beaver-walk.png'] = rp.beaver_walk()
+    out['beaver-swim.png'] = rp.beaver_swim()
     out['bottle-open.png'] = rp.bottle_open()
     out['letter-paper.png'] = rp.letter_paper()
     out['zee.png'] = rp.zee()

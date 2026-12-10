@@ -778,6 +778,82 @@ def beaver():
     return strip(frames)
 
 
+_BEAVER_P = {'B': '#7a4a28', 'L': '#9a6438', 'D': '#4e2e18', 'T': '#3a2e2a', 't': '#5a4a40', 'E': '#1a1020', 'N': '#1a1020',
+             'O': '#f0a040', 'P': '#5a3418'}
+# walking, facing right, 16 x 10: a round brown body low to the ground, the small head with an ear, the eye and an
+# orange tooth, the flat scaly tail trailing on the ground behind; short legs under it
+_BEAVER_WALK = (
+    "...........DL...",
+    "....LLLLL.LBBL..",
+    "...LBBBBBBLBBBEB",
+    "..LBBBBBBBBBBBBN",
+    "TTBBBBBBBBBBBBO.",
+    "TtDBBBBBBBBBBD..",
+    "TT..DDBBBBBDD...",
+)
+_BEAVER_LEGS = (
+    (0, ("....PP....PP....", "...PP....PP.....")),
+    (-1, ("...PP......PP...", "..PP........PP..")),
+    (0, (".....PP..PP.....", ".....PP..PP.....")),
+    (0, ("....PP...PP.....", "....PP...PP.....")),
+)
+
+
+def beaver_walk():
+    """4 frames, 16 x 10: a beaver waddling along on land, facing right (its feet on y 9)."""
+    frames = []
+    for f in range(4):
+        im = Img(16, 10)
+        lift, legs = _BEAVER_LEGS[f]
+        top = 1 + lift
+        for rows, oy in ((legs, top + 7), (_BEAVER_WALK, top)):
+            for y, row in enumerate(rows):
+                for x, ch in enumerate(row):
+                    if ch != '.' and 0 <= oy + y < 10:
+                        im.put(x, oy + y, _BEAVER_P[ch])
+        frames.append(outline(im))
+    return strip(frames)
+
+
+_BEAVER_SWIM = (
+    "...........DL...",
+    "....LLL...LBBBEB",
+    "...LBBBBBBBBBBBN",
+    "TT.BBBBBBBBBBBO.",
+)
+
+
+def beaver_swim():
+    """4 frames, 16 x 10: a beaver swimming at the surface (on y 7), facing right: its head and the hump of its
+    back out of the water, the flat tail lying on it behind, a wake round it."""
+    frames = []
+    sea = 7
+    for f in range(4):
+        im = Img(16, 10)
+        bob = (0, 0, 1, 1)[f]
+        for y, row in enumerate(_BEAVER_SWIM):
+            for x, ch in enumerate(row):
+                if ch != '.':
+                    im.put(x, 3 + bob + y, _BEAVER_P[ch])  # (rows from y 3: the last one just over the water)
+        for x in range(16):
+            for y in range(sea, 10):
+                im.clear(x, y)
+        out = outline(im)
+        for x in range(16):
+            for y in range(sea, 10):
+                out.clear(x, y)
+        for x in range(0, 3):                                            # the tail, flat on the water
+            out.put(x, sea, '#3a2e2a' if (x + f) % 3 else '#5a4a40')
+        for x in range(3, 15):
+            if (x + f) % 4:
+                out.put(x, sea, WAKE)
+        out.put(15, sea - (1 if f % 2 else 0), WAKE_D)
+        for k in range(4):
+            out.put(12 - k * 3 - (f % 2), sea + 1, WAKE_D)
+        frames.append(out)
+    return strip(frames)
+
+
 # ------------------------------------------------------------- the dig spot
 def dig(state='x'):
     """16 x 12. 'x': a patch of turned earth with a red X painted on it, a little marker stick beside it.

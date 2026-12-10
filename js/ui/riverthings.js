@@ -30,6 +30,10 @@ const covered = (x, y) => (RIVER?.props || []).some((p) => p.base > y && x + 9 >
 const STEP_MS = 50;
 const SPEED = 14;                                   // an otter's walk, art pixels a second
 const rand = ([lo, hi]) => lo + Math.random() * (hi - lo);
+// the beavers' calm pool by their dam (middle, radii) and where on the bank they go in and come out
+const POOL = RIVER?.flow?.pool;
+const DAM_SPOT = RIVER?.places?.dam?.spot;
+const BEAVER_SWIM = 9, BEAVER_WALK = 8;            // art pixels a second
 const RANK = Object.keys(RARITY);
 const art = (name) => `assets/river/${name}.png`;
 
@@ -69,6 +73,9 @@ export function createRiverThings({ ui, store, world }) {
         for (const o of otters.values()) o.off();
         otters.clear();
         clearInterval(otterTick); otterTick = 0;
+        for (const b of beavers) b.off();
+        beavers = [];
+        clearInterval(beaverTick); beaverTick = 0;
     };
 
     // ---- the fish run
@@ -216,6 +223,7 @@ export function createRiverThings({ ui, store, world }) {
         const flip = look === 'fish' ? midX(a.at[1]) < a.at[0] : look === 'sleep' ? (a.tree ? a.tree[0] > a.at[0] : false) : face < 0;   // (asleep: its back to the trunk)
         a.el.classList.toggle('is-flip', !!flip);
         a.el.classList.toggle('is-asleep', look === 'sleep');
+        a.el.dataset.look = look;                                         // (where its feet are: css/world.css)
         if (look === a.look) return;
         a.look = look;
         a.pic.replaceChildren(
@@ -373,6 +381,83 @@ export function createRiverThings({ ui, store, world }) {
         drawBottle();
         drawDig();
         drawOtters();
+        drawBeavers();
+    }
+
+    // ---- the beavers (only for the eye): one swimming round the calm pool; one pottering about on the bank by
+    // the dam, now and then slipping into the pool for a swim and climbing out again
+    let beavers = [], beaverTick = 0;
+    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const onPool = (t, k = 1) => [POOL[0] + POOL[2] * .62 * k * Math.cos(t), POOL[1] + POOL[3] * .5 * k * Math.sin(t)];
+    function beaverEl(b, look, face) {
+        if (b.look !== look) {
+            b.look = look;
+            b.pic.replaceChildren(look === 'swim' ? strip('beaver-swim', 4, [16, 10], 220) : strip('beaver-walk', 4, [16, 10], 160));
+            b.el.classList.toggle('is-swim', look === 'swim');
+        }
+        if (face) b.el.classList.toggle('is-flip', face < 0);
+    }
+    function moveBeaver(b, [x, y]) {
+        b.at = [x, y];
+        b.el.style.setProperty('--x', Math.round(x));
+        b.el.style.setProperty('--y', Math.round(y));
+        b.el.style.zIndex = String(Math.round(y) - 1);
+    }
+    function drawBeavers() {
+        if (beavers.length || calm || !POOL || !DAM_SPOT || !GRID) return;
+        // the bank where they go in: open ground nearest the pool's east end, by the dam
+        const shore = nearestOpen(GRID, POOL[0] + POOL[2] + 6, POOL[1] + POOL[3] * .5) || DAM_SPOT;
+        const mk = (mode) => {
+            const b = { mode, t: Math.random() * 6.28, way: [], until: 0, look: '', shore };
+            b.pic = h('span', { class: 'rv-beaver-pic' });
+            b.el = h('span', { class: 'rv-beaver', 'aria-hidden': 'true' }, b.pic);
+            b.at = mode === 'swim' ? onPool(b.t) : [...DAM_SPOT];
+            b.off = world().pin(b.at, b.el, { under: b.at[1] });
+            beaverEl(b, mode === 'swim' ? 'swim' : 'walk', 1);
+            return b;
+        };
+        beavers = [mk('swim'), mk('land')];
+        beaverTick = setInterval(beaverStep, STEP_MS);
+    }
+    function beaverStep() {
+        if (!here) return;
+        const dt = STEP_MS / 1000, t = now();
+        for (const b of beavers) {
+            if (b.mode === 'swim' || b.mode === 'loop') {
+                // round the pool (the land one only for a while, then back to its shore)
+                const before = b.at;
+                b.t += BEAVER_SWIM * dt / (POOL[2] * .5);
+                const at = onPool(b.t, b.mode === 'loop' ? .8 : 1);
+                moveBeaver(b, at);
+                beaverEl(b, 'swim', Math.sign(at[0] - before[0]) || 1);
+                if (b.mode === 'loop' && t >= b.until) { b.mode = 'out'; b.way = [b.shore]; }
+                continue;
+            }
+            if (b.way.length) {                                          // walking (or swimming in to / out from the bank)
+                const [tx, ty] = b.way[0];
+                const d = Math.hypot(tx - b.at[0], ty - b.at[1]);
+                const step = (b.mode === 'in' || b.mode === 'out' ? BEAVER_SWIM : BEAVER_WALK) * dt;
+                const face = Math.sign(tx - b.at[0]);
+                if (d <= step) { moveBeaver(b, [tx, ty]); b.way.shift(); } else moveBeaver(b, [b.at[0] + (tx - b.at[0]) * step / d, b.at[1] + (ty - b.at[1]) * step / d]);
+                beaverEl(b, b.mode === 'in' || (b.mode === 'out' && b.way.length) ? 'swim' : 'walk', face);
+                if (!b.way.length) {
+                    if (b.mode === 'in') { b.mode = 'loop'; b.t = Math.atan2((b.at[1] - POOL[1]) / (POOL[3] * .4), (b.at[0] - POOL[0]) / (POOL[2] * .5)); b.until = t + rand([12000, 25000]); }
+                    else if (b.mode === 'out') { b.mode = 'land'; b.until = t + rand([2000, 5000]); }
+                    else b.until = t + rand([1500, 4000]);               // (a rest where it got to)
+                }
+                continue;
+            }
+            if (t < b.until) continue;
+            // on land and rested: a little way about the dam, or (one time in three) into the pool
+            if (Math.random() < .33) {
+                b.way = [...(findPath(GRID, b.at, b.shore) || [b.shore]), onPool(.5, .8)];
+                b.mode = 'in';
+            } else {
+                const to = nearestOpen(GRID, DAM_SPOT[0] + (Math.random() - .3) * 50, DAM_SPOT[1] + (Math.random() - .3) * 16) || DAM_SPOT;
+                const way = findPath(GRID, b.at, to);
+                b.way = way && way.length < 60 ? way : [to];
+            }
+        }
     }
 
     return {
