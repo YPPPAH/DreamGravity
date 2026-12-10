@@ -2109,6 +2109,36 @@ async function lobbyWalk() {
     check(await ben.page.getByLabel('Your name').inputValue() === 'Zoë B' && first !== 'Zoë B', 'the name field should show the new name, tidied');
     check(await ana.page.waitForFunction(() => { const p = window.__dg.world.players[0]; return p && p.name === 'Zoë B' && p.look === 'gold'; }, null, { timeout: 8000 }).then(() => true, () => false),
         `the others should see the new name and cloak (${JSON.stringify((await ana.others())[0])})`);
+    // ---- Controls (in Settings): each action's keys, changed by a tap and the new key, kept on the device
+    {
+        const keyText = (action, slot = 0) => ben.page.locator(`.keys-row[data-action="${action}"] .keys-key[data-slot="${slot}"]`).innerText();
+        check(await ben.page.locator('.keys-row[data-action]').count() === 7 && await keyText('up') === 'W' && await keyText('up', 1) === 'Up' && await keyText('chat') === 'T' && await keyText('fish') === 'Space',
+            'Settings should list the controls with their keys');
+        await ben.page.locator('.keys-row[data-action="chat"] .keys-key[data-slot="0"]').click();
+        check(/Press a key/.test(await keyText('chat')), 'a tap on a key should wait for the new one');
+        await ben.page.keyboard.press('y');
+        check(await keyText('chat') === 'Y', 'the key pressed should become the action\'s');
+        // a key another action has moves over: W from Walk up to the chat's second key
+        await ben.page.locator('.keys-row[data-action="chat"] .keys-key[data-slot="1"]').click();
+        await ben.page.keyboard.press('w');
+        check(await keyText('chat', 1) === 'W' && await keyText('up') === '-', 'a key taken from another action should leave it there');
+        await shoot(ben.page, 'lobby-03b-controls');
+        await ben.page.keyboard.press('Escape');
+        await ben.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        await ben.page.keyboard.press('t');
+        await ben.page.waitForTimeout(300);
+        const tOpens = await ben.page.locator('.chat-panel:not([hidden])').count();
+        await ben.page.keyboard.press('y');
+        const yOpens = await ben.page.waitForSelector('.chat-panel:not([hidden])', { timeout: 3000 }).then(() => true, () => false);
+        check(tOpens === 0 && yOpens, `the new key should open the chat, and the old one no more (T: ${tOpens}, Y: ${yOpens})`);
+        await ben.page.locator('.chat-input').press('Escape');
+        await ben.page.waitForSelector('.chat-panel', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        check(await ben.page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.keys')).chat[0]) === 'y', 'the controls should be kept on the device');
+        await ben.click('Settings');
+        await ben.page.waitForSelector('.placepanel[data-place="settings"]');
+        await ben.page.locator('.keys-reset').click();
+        check(await keyText('chat') === 'T' && await keyText('up') === 'W' && await ben.page.evaluate(() => localStorage.getItem('dreamgravity.keys')) === null, 'Reset should bring every key back');
+    }
     check(await ana.page.locator('.nametag--other .nametag-name').innerText() === 'Zoë B' && /hero-gold\.png$/.test(await ana.page.locator('.actor--other .actor-sheet').getAttribute('src')), 'on screen too: the name over the head, and the gold cloak');
     check(/hero-gold\.png$/.test(await ben.page.locator('.actor--me .actor-sheet').getAttribute('src')), 'the player\'s own character should wear the new cloak');
     await ben.page.waitForFunction(() => window.__dg.store.online && JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.saves['guest-1'].data.profile?.name === 'Zoë B', null, { timeout: 5000 })

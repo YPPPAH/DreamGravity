@@ -11,6 +11,7 @@ import { CARDS } from '../data/cards.js';
 import { masteryInfo, needleOf, rodOf, baitOf, kgText } from '../game/fishing.js';
 import { h, icon, pix, num } from './dom.js';
 import { cardEl } from './card.js';
+import { is as keyIs, keyLabel } from './keys.js';
 import { SCENES } from './scenes.js';
 import { packImg, packName } from './screens/packs.js';
 
@@ -89,7 +90,8 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         castBtn.textContent = state === 'bite' ? 'Tap!' : 'Cast';
         castBtn.classList.toggle('is-tap', state === 'bite');
         castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling';
-        castBtn.title = state === 'bite' ? 'Tap (or Space) with the needle in the green' : state === 'idle' && a.on ? 'Cast by hand, or Space (the rod stops fishing by itself)' : 'Cast, or Space';
+        const k = keyLabel('fish');
+        castBtn.title = state === 'bite' ? `Tap (or ${k}) with the needle in the green` : state === 'idle' && a.on ? `Cast by hand, or ${k} (the rod stops fishing by itself)` : `Cast, or ${k}`;
         world().setSprite('rod', STAND);
         if (held.getAttribute('src') !== heldArt(s)) held.src = heldArt(s);
     }
@@ -241,12 +243,15 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const unheld = world().pin(by(HELD), held, { under: at[1] });        // (held out in front: the hero's body hides its handle)
         // Space: the needle's tap at a bite, and a cast when the rod is idle (not a button's own press: the
         // key is the game's here; held down, it casts once)
-        const space = (e) => e.code === 'Space' || e.key === ' ';
+        // (the key is the player's: Space unless changed in the settings, js/ui/keys.js)
+        const space = (e) => keyIs(e, 'fish');
         keys = (e) => {
             if (!on || !space(e)) return;
             // in the chat: while its line is empty Space is the rod's (a cast, the needle at a bite); once a
             // message is begun a space is a space, at a bite too (a stray tap would lose the fish)
-            const chatLine = e.target.closest?.('.chat') && e.target.matches?.('input') ? e.target : null;
+            // (a letter as the key is always the line's there: it would be the message's first letter)
+            const letter = e.key.length === 1 && e.key !== ' ';
+            const chatLine = e.target.closest?.('.chat') && e.target.matches?.('input') && !letter ? e.target : null;
             if (e.target.closest?.('input, textarea, select') && !(chatLine && !chatLine.value.trim())) return;
             if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); return; }
             e.preventDefault();

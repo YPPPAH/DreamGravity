@@ -12,6 +12,7 @@ import { h, pix, icon, num, onHold } from './dom.js';
 import { CARDS } from '../data/cards.js';
 import { makeGrid, findPath, nearestOpen } from './path.js';
 import { TEST, now } from './platform.js';
+import { actionOf, is as keyIs } from './keys.js';
 
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
@@ -34,10 +35,8 @@ const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', tr
 // stands inside the hero, who is always exactly on the spot.
 const OVERLAP = 8;                      // closer than this to someone else, another player is drawn a step aside
 const ASIDE = [[16, 7], [-16, 7], [15, -7], [-15, -7], [29, 1], [-29, 1], [3, 14], [-3, 14]];
-const KEYS = {
-    ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0],
-    ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
-};
+// the walking actions (their keys are the player's: js/ui/keys.js)
+const MOVES = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 const sprite = (name) => `assets/world/${name}.png`;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -115,7 +114,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let active = true;                   // taps and keys move the hero (off while a menu is open)
     let near = null;                     // the place the hero is standing at
     let openPlace = null;
-    const held = new Set();              // movement keys held down
+    const held = new Set();              // walking actions held down (up, down, left, right)
     let drag = null;                     // a press held and dragged on the ground: the hero walks toward it ({ id, x0, y0, cx, cy, on })
     let draggedAt = -1e9;                // when a drag ended (the click that ends it is not a tap)
     const actors = [];
@@ -300,7 +299,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             // walking with the keys, or toward a held press: slide along whatever is in the way
             let dx = 0;
             let dy = 0;
-            for (const key of held) { dx += KEYS[key][0]; dy += KEYS[key][1]; }
+            for (const move of held) { dx += MOVES[move][0]; dy += MOVES[move][1]; }
             if (pull) [dx, dy] = pull;
             if (dx || dy) {
                 const len = Math.hypot(dx, dy);
@@ -701,17 +700,18 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
     document.addEventListener('keydown', (e) => {
         if (!active || rooted || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
-        if (KEYS[e.key]) {
+        const move = actionOf(e);
+        if (MOVES[move]) {
             e.preventDefault();
-            held.add(e.key);
+            held.add(move);
             view.classList.add('uses-keys');
             wake();
-        } else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') && near && !e.target?.closest?.('button')) {
+        } else if (keyIs(e, 'use') && near && !e.target?.closest?.('button')) {
             e.preventDefault();
             visit(near);
         }
     }, { signal: off.signal });
-    document.addEventListener('keyup', (e) => { held.delete(e.key); }, { signal: off.signal });
+    document.addEventListener('keyup', (e) => { const move = actionOf({ key: e.key }); if (MOVES[move]) held.delete(move); }, { signal: off.signal });
     window.addEventListener('blur', () => { held.clear(); drag = null; view.classList.remove('is-steering'); }, { signal: off.signal });
 
     /** The other player drawn under a point of the world (their body, not their name), or null. */

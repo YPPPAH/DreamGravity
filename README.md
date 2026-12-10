@@ -289,6 +289,21 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 - **The maps** mark what can be shaken (`shake` on a prop); `tools/art/shakespots.py` writes where each
   stands and where it is shaken from, and stops the build if there are too few to reach.
 
+### Controls
+
+The keys are the player's to change (Settings, Controls; `js/ui/keys.js`, kept on the device):
+
+| Action | Keys at first |
+|---|---|
+| Walk | W A S D, the arrow keys |
+| Go in / use | E, Enter |
+| Open the chat | T |
+| Cast and reel | Space |
+| Close a window | Esc (fixed) |
+
+A key given to an action leaves the one that had it. In the chat, a letter is always typed (a fishing key
+that is a letter does not cast from there).
+
 ### Who is online
 
 For a signed-in player (one with an email; a guest has none), the button at the bottom right of the world

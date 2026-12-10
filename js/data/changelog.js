@@ -5,6 +5,14 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.36.0', date: '2026-12-10', title: 'Controls',
+        notes: [
+            'Settings has a Controls panel: every key the game uses, in one place.',
+            'Tap a key and press another to change it; two keys for each action.',
+            'Kept on this device; Reset brings them all back.',
+        ],
+    },
+    {
         v: '0.35.0', date: '2026-12-09', title: 'Who is online',
         notes: [
             'Signed in, the button at the bottom right lists everybody online and where they are.',
@@ -47,17 +55,6 @@ export const CHANGELOG = [
             'Seven building sites have gone up round the Plaza. What they will be is a surprise.',
             'The Plaza\'s paving now reaches every house, and the houses down the sides stand further out.',
             'New firs to shake: a clump in the top right corner, and four in stone planters on the square.',
-        ],
-    },
-    {
-        v: '0.30.0', date: '2026-12-09', title: 'The Cave',
-        notes: [
-            'Walk into the Cave: your next stage\'s monsters wait in the arena, the Daily Hunt\'s in its circle. Tap them to fight.',
-            'Right-click a monster (press and hold on a phone) to see its numbers, ability and passive.',
-            'Fights are played right there, on the map: every creature with its health, damage, charge and statuses.',
-            'Each move is named over the one making it, and the history beside the turn order shows what hit whom, for how much.',
-            'After a win: Next stage. After a loss: Retry. The camp in the Cave picks your team.',
-            'The same message twice now counts up (x2) instead of piling up.',
         ],
     },
 ];

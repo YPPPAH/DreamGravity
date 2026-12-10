@@ -1,10 +1,56 @@
-// Settings: the player's name and cloak, battle speed, the account, starting over, and credits.
+// Settings: the player's name and cloak, battle speed, the keyboard's controls, the account, starting over, and credits.
 import { T } from '../../data/tuning.js';
 import { VERSION } from '../../data/version.js';
 import { profileOf } from '../../game/profile.js';
 import { h, button } from '../dom.js';
 import { heroPicture } from '../world.js';
 import { openChangelog } from './changelog.js';
+import { ACTIONS, SLOTS, bindings, bind, bindable, keyOf, keyName, resetKeys } from '../keys.js';
+
+/**
+ * The keyboard's controls: each action with its two keys. A tap on a key waits for the next key pressed,
+ * which becomes that one (Escape: left as it was; Backspace or Delete: none). A key another action had
+ * goes from there. Kept on this device (js/ui/keys.js).
+ */
+function controlsPanel(ui) {
+    const rows = h('div', { class: 'keys-list' });
+    let stopListening = null;
+    const draw = () => {
+        const b = bindings();
+        rows.replaceChildren(...ACTIONS.map((a) => h('div', { class: 'keys-row', data: { action: a.id } },
+            h('span', { class: 'keys-name' }, a.name),
+            ...Array.from({ length: SLOTS }, (_, i) => h('button', {
+                type: 'button', class: `keys-key${b[a.id][i] ? '' : ' is-empty'}`, data: { slot: String(i) },
+                'aria-label': `${a.name}, key ${i + 1}: ${keyName(b[a.id][i]) || 'none'}. Change it`,
+                onClick: (e) => listen(a, i, e.currentTarget),
+            }, keyName(b[a.id][i]) || '-')))),
+        h('div', { class: 'keys-row is-fixed' }, h('span', { class: 'keys-name' }, 'Close a window'), h('span', { class: 'keys-key is-fixed' }, 'Esc')));
+    };
+    function listen(action, slot, btn) {
+        stopListening?.();
+        btn.classList.add('is-listening');
+        btn.textContent = 'Press a key';
+        const onKey = (e) => {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (e.key === 'Escape') { done(); return; }
+            const k = e.key === 'Backspace' || e.key === 'Delete' ? null : keyOf(e);
+            if (k != null && !bindable(k)) { ui.toast(`${keyName(k)} cannot be used.`); return; }
+            const from = bind(action.id, slot, k);
+            if (from) ui.toast(`${keyName(k)} was ${ACTIONS.find((a) => a.id === from).name}: now ${action.name}.`);
+            done();
+        };
+        const done = () => { window.removeEventListener('keydown', onKey, true); stopListening = null; draw(); };
+        stopListening = done;
+        window.addEventListener('keydown', onKey, true);
+    }
+    draw();
+    return h('div', { class: 'panel keys' },
+        h('h2', { class: 'head' }, 'Controls'),
+        h('p', { class: 'plain' }, 'Tap a key to change it, then press the new one. Backspace leaves it empty.'),
+        rows,
+        button('Reset', () => { stopListening?.(); resetKeys(); draw(); ui.toast('The controls are back as they were.'); }, { cls: 'keys-reset' }));
+}
 
 export function settingsScreen(ui) {
     const s = ui.store.save;
@@ -93,6 +139,7 @@ export function settingsScreen(ui) {
                 h('h2', { class: 'head' }, 'Treasure fire'),
                 h('p', { class: 'plain' }, 'A gold fire round you for an hour after you find a treasure.'),
                 h('div', { class: 'row' }, aura('on', 'On'), aura('off', 'Off'))),
+            controlsPanel(ui),
             account,
             ui.guide ? h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Tutorial'),
