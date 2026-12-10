@@ -4,9 +4,10 @@
 import { LOCK_MS } from './play.js';
 import { bossTurn } from '../js/game/forest.js';
 import { BOARDS, boardRanks } from '../js/game/fishing.js';
+import { CASINO_BOARDS, casinoRanks } from '../js/game/casino.js';
 
 export function memoryDb(store) {
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, finds: [], shakes: {}, seen: {}, ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, finds: [], shakes: {}, seen: {}, ...(store.get() || {}) });
     return {
         async lock(user, now, fresh) {
             const db = read();
@@ -147,6 +148,44 @@ export function memoryDb(store) {
             const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
             return Object.entries(db.prizes).filter(([d]) => d >= from && d <= day)
                 .flatMap(([d, tabs]) => Object.entries(tabs).filter(([, u]) => [].concat(u).includes(user)).map(([board]) => ({ day: d, board })));
+        },
+        // the casino's leaderboard: one row a player ({ date, name, day: that date's { bet, net, win, game } or
+        // null, ever: all time's })
+        async casinoSet(user, e) {
+            const db = read();
+            db.casino[user] = { date: e.date, name: e.name, day: e.day || null, ever: e.ever || null };
+            store.set(db);
+        },
+        // the first n rows of each tab, of the day `date` (`day`) and of all time (`ever`), and where `user` stands on each
+        async casinoTop(user, n, date) {
+            const all = Object.entries(read().casino);
+            const out = {};
+            for (const when of ['day', 'ever']) {
+                const rows = all.filter(([, r]) => r[when] && (when === 'ever' || r.date === date)).map(([u, r]) => ({ user: u, name: r.name, ...r[when] }));
+                out[when] = { mine: {} };
+                for (const tab of Object.keys(CASINO_BOARDS)) {
+                    const ranked = casinoRanks(rows, tab);
+                    out[when][tab] = ranked.slice(0, n).map(({ user: u, ...r }) => ({ ...r, me: u === user }));
+                    out[when].mine[tab] = ranked.find((r) => r.user === user)?.k ?? null;
+                }
+            }
+            return out;
+        },
+        // a day's first look decides the first three on each tab of the day before; a player is told theirs
+        // of the last 30 days ([{ day, board, place }]; the save keeps which it was paid)
+        async casinoPrizes(user, day) {
+            const db = read();
+            if (!db.casinoPrizes[day]) {
+                const before = new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
+                const rows = Object.entries(db.casino).filter(([, r]) => r.date === before && r.day).map(([u, r]) => ({ user: u, ...r.day }));
+                // (a prize for a win, or chips won, only above nothing)
+                const counts = { win: (r) => r.win > 0, net: (r) => r.net > 0, bet: (r) => r.bet > 0 };
+                db.casinoPrizes[day] = Object.fromEntries(Object.keys(CASINO_BOARDS).map((tab) => [tab, casinoRanks(rows.filter(counts[tab]), tab).filter((r) => r.k <= 3).map((r) => [r.user, r.k])]));
+                store.set(db);
+            }
+            const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
+            return Object.entries(db.casinoPrizes).filter(([d]) => d >= from && d <= day)
+                .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place]) => ({ day: d, board, place }))));
         },
         async unlock(user) {
             const db = read();

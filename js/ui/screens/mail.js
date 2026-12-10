@@ -24,7 +24,12 @@ export function letterBody(l) {
             ? h('div', { class: 'letter-line' },
                 h('p', { class: 'plain' }, `#1 on the fishing leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
                 h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('coin', 'Coins'), ` +${num(l.coins)}`))
-            : null);
+            : l.kind === 'casinoWon'
+                // on the casino's leaderboard when the day changed (server/play.js): its prize
+                ? h('div', { class: 'letter-line' },
+                    h('p', { class: 'plain' }, `#${l.place || 1} on the casino leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ win: 'Biggest win', net: 'Net won', bet: 'Most bet' }[l.board] || l.board}). Your prize:`),
+                    h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('chip', 'Chips'), ` +${num(l.chips || 0)}`))
+                : null);
 }
 
 // the letters this box marked read in the last little while: still shown as new while it stays open
@@ -47,7 +52,7 @@ export function mailScreen(ui) {
         if (!r) return;
         const got = r;
         const packs = Object.values(got.packs).reduce((a, n) => a + n, 0);
-        ui.toast([got.coins ? `+${num(got.coins)} coins` : null, packs ? `+${packs} pack${packs > 1 ? 's' : ''} (in the chest)` : null].filter(Boolean).join(' · ') || 'Claimed.');
+        ui.toast([got.coins ? `+${num(got.coins)} coins` : null, got.chips ? `+${num(got.chips)} chips` : null, packs ? `+${packs} pack${packs > 1 ? 's' : ''} (in the chest)` : null].filter(Boolean).join(' · ') || 'Claimed.');
         ui.refresh();
     };
     const held = letters.filter((l) => l.held);

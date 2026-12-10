@@ -36,6 +36,7 @@ export const BADGES = [
     { id: 'rainbow', name: 'Found a rainbow card', icon: 'star', plate: 'rainbow', has: (s) => ever(s, 'rainbow') },
     { id: 'advent', name: 'Every advent door', icon: 'gift-0', plate: '#c8382a', has: (s) => (s.advent?.days || []).length >= 24 },
     { id: 'champion', name: 'First on the fishing leaderboard', icon: 'cup', plate: '#ffd24a', has: (s) => (s.fishing?.won || []).length > 0 },
+    { id: 'high-roller', name: 'On the casino leaderboard\'s podium', icon: 'chip', plate: '#8a4fc8', has: (s) => (s.casino?.won || []).length > 0 },
     { id: 'first-winter', name: 'First Winter', icon: 'edition-first-winter', plate: '#6fc3ff', has: (s) => s.event?.id === 'winter-2026' },
 ];
 const BADGE_IDS = BADGES.map((b) => b.id);

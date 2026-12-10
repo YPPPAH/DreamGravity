@@ -37,6 +37,7 @@ PLACES = (
     ('duel', 'Creature duel', 'dueltable', (212, 156), (234, 206), 'up'),
     ('downstairs', 'Ground floor', 'stairsdown', (156, 222), (176, 214), 'down'),
     ('bar', 'Bar', 'bar', (44, 42), (86, 98), 'up'),
+    ('casinoboard', 'Leaderboard', 'leaders', (154, 34), (176, 92), 'up'),     # (on the back wall, over the middle)
 )
 TO = {'downstairs': 'casino'}
 UNDER = {'downstairs'}
@@ -83,7 +84,6 @@ def land():
     for x in range(x0 + WALL + 2, x1 - WALL - 8, 12):
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 2), WOOD_D)
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 8), WOOD)
-    painting(g, 154, 36)
     for lx in (128, 222):                                                          # lamps either side of it
         paint(g, rect(lx, 44, lx + 2, 47), GOLD_D)
         paint(g, rect(lx - 1, 40, lx + 3, 43), '#ffe7a0')
@@ -254,6 +254,25 @@ def duel_room():
     return outline(im)
 
 
+def leaders():
+    """On the back wall: the leaderboard, a dark board in a gold frame (44 x 32): LEADERS over three rows,
+    a gold, a silver and a bronze medal each, a name's line and a pile of chips."""
+    from casinotables import text, chip
+    im = Img(44, 32)
+    paint(im, rect(0, 0, 43, 31), GOLD_D)
+    paint(im, rect(1, 1, 42, 30), GOLD)
+    paint(im, rect(1, 1, 42, 1) | rect(1, 1, 1, 30), GOLD_L)
+    paint(im, rect(3, 3, 40, 28), '#1a1430')
+    text(im, 22, 4, 'LEADERS', GOLD_L)
+    paint(im, rect(5, 10, 38, 10), GOLD_D)
+    for i, (c, w) in enumerate((('#ffd24a', 22), ('#d8e0ec', 18), ('#e0965a', 15))):
+        y = 13 + i * 5
+        paint(im, ell(7, y + 1.5, 1.6, 1.6), c)                                   # a medal
+        paint(im, rect(11, y + 1, 11 + w - 1, y + 2), '#8a7aa8')                  # a name's line
+        im.put(35, y + 2 - i, '#e0a82a'); paint(im, rect(34, y + 3 - i, 37, y + 3), '#c8323e')   # chips, fewer down the rows
+    return im
+
+
 def stairs_down():
     """The way down, opening in the floor at the front: steps going down and away, darker the lower they are,
     a red runner down their middle, brass rails either side. 40 x 30; it covers the front wall where it goes through."""
@@ -324,7 +343,7 @@ def sofa():
 
 
 def scene():
-    draw = {'bar': bar, 'roulettetable': roulette_room, 'cardtable': card_room, 'hilotable': hilo_room, 'dicetable': dice_room, 'dueltable': duel_room, 'stairsdown': stairs_down}
+    draw = {'bar': bar, 'leaders': leaders, 'roulettetable': roulette_room, 'cardtable': card_room, 'hilotable': hilo_room, 'dicetable': dice_room, 'dueltable': duel_room, 'stairsdown': stairs_down}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
         img = draw[sprite]()

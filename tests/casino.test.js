@@ -203,11 +203,11 @@ test('a save from before the casino has no chips, and a bad casino part is mende
     delete old.casino;
     const s = migrate(old);
     assert.equal(s.v, SAVE_VERSION);
-    assert.deepEqual(s.casino, { chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null });
+    assert.deepEqual(s.casino, newCasino());
     const bad = newSave(1, NOW);
     bad.casino = { chips: -4, cashed: 2.5, day: 7, flip: { pot: 9, n: 99 }, bj: { bet: 5, me: [3, 99], up: 4 }, hl: { bet: 5, card: 3, pot: 9, n: 7 } };
     validate(bad);
-    assert.deepEqual(bad.casino, { chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null });
+    assert.deepEqual(bad.casino, newCasino());
     const good = newSave(1, NOW);
     good.casino = { ...newCasino(), bj: { bet: 5, me: [3, 40], up: 51 }, hl: { bet: 5, card: 0, pot: 9, n: 2 } };
     validate(good);
@@ -347,4 +347,76 @@ test('the bar: a drink for chips, in hand for ten minutes, seen by others', () =
     const bad = structuredClone(r.save);
     bad.casino.drink = { id: 'beer', until: 5 };
     assert.equal(validate(bad).casino.drink, null);
+});
+
+test('the leaderboard\'s numbers: chips bet, won less bet, the biggest win of a round, of the day and of all time', () => {
+    let s = player({ chips: 1000 });
+    s = run(s, { type: 'casinoDice', bet: 100, on: 'beat' }, [0.99, 0.99, 0, 0]).save;          // (6 + 6 against 1 + 1: won)
+    const dice = Math.floor(100 * C.dice.beat);
+    assert.deepEqual(s.casino.today, { d: DAY, bet: 100, net: dice - 100, win: dice - 100, game: 'dice' });
+    s = run(s, { type: 'casinoRoulette', bets: { 17: 10 } }, [0]).save;                          // (0: lost)
+    assert.deepEqual(s.casino.today, { d: DAY, bet: 110, net: dice - 110, win: dice - 100, game: 'dice' });
+    // a coin flip's round counts its first bet once, and what it paid when taken
+    s = run(s, { type: 'casinoFlip', bet: 20, call: 'heads' }, [0.1]).save;
+    s = run(s, { type: 'casinoFlip', again: true, call: 'heads' }, [0.1]).save;
+    const pot = s.casino.flip.pot;
+    s = applyOp(s, { type: 'casinoFlip', take: true }, ctx).save;
+    assert.equal(s.casino.today.bet, 130);
+    assert.equal(s.casino.today.net, dice - 130 + pot);
+    assert.deepEqual(s.casino.ever, { bet: 130, net: dice - 130 + pot, win: Math.max(dice - 100, pot - 20), game: pot - 20 > dice - 100 ? 'flip' : 'dice' });
+    // the next day starts from 0; all time goes on
+    const next = new Date(NOW + 86400000).toISOString().slice(0, 10);
+    s = applyOp(s, { type: 'casinoDice', bet: 5, on: 'doubles', luck: [0, 0.5, 0, 0] }, { now: NOW + 86400000, dateKey: next }).save;
+    assert.deepEqual(s.casino.today, { d: next, bet: 5, net: -5, win: 0, game: null });
+    assert.equal(s.casino.ever.bet, 135);
+    assert.deepEqual(validate(structuredClone(s)).casino.today, s.casino.today, 'kept by the save');
+});
+
+test('the casino leaderboard: confirmed players only; the first three of each tab get chips (the first the pack too) at the day\'s change, once', async () => {
+    let value = null;
+    const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
+    const D = 86400000;
+    const send = (user, ops, now, verified = user !== 'guest') => play({ user, verified, ops, db, now, seed: () => 7 });
+    for (const u of ['ana', 'ben', 'cat', 'dan', 'guest']) await send(u, [], NOW);
+    assert.deepEqual(value.casino, {}, 'nothing bet: nobody on it');
+    const day1 = new Date(NOW + D).toISOString().slice(0, 10);
+    const did = { ana: [500, 900, 700, 'roulette'], ben: [2000, -300, 100, 'dice'], cat: [50, 10, 40, 'slots'], dan: [80, -80, 0, null], guest: [9999, 9999, 9999, 'dice'] };
+    const v = structuredClone(value);
+    for (const [u, [bet, net, win, game]] of Object.entries(did)) {
+        v.saves[u].data.casino.today = { d: day1, bet, net, win, game };
+        v.saves[u].data.casino.ever = { bet: bet * 2, net, win, game };
+    }
+    value = v;
+    for (const u of Object.keys(did)) await send(u, [], NOW + D);
+    assert.deepEqual(Object.keys(value.casino).sort(), ['ana', 'ben', 'cat', 'dan'], 'a guest is never on it');
+    const look = (await send('ben', [{ type: 'casinoBoardLook' }], NOW + D + 1000)).body.results[0].result;
+    assert.deepEqual(look.day.win.map((r) => r.win), [700, 100, 40, 0]);
+    assert.deepEqual(look.day.net.map((r) => r.net), [900, 10, -80, -300]);
+    assert.deepEqual(look.day.bet.map((r) => r.bet), [2000, 500, 80, 50]);
+    assert.deepEqual(look.ever.bet.map((r) => r.bet), [4000, 1000, 160, 100]);
+    assert.deepEqual(look.day.mine, { win: 2, net: 4, bet: 1 });
+    assert.equal(look.day.win[0].game, 'roulette');
+    // the next day: the first three of each tab (a win, or chips won, only above nothing) get their prizes, by letter
+    await send('guest', [], NOW + 2 * D);
+    const P = C.board.prizes;
+    const letters = async (u) => (await send(u, [], NOW + 2 * D + 1000)).body.save.letters.filter((l) => l.kind === 'casinoWon').map((l) => `${l.board}${l.place}`).sort();
+    assert.deepEqual(await letters('ana'), ['bet2', 'net1', 'win1']);
+    assert.deepEqual(await letters('ben'), ['bet1', 'win2']);
+    assert.deepEqual(await letters('cat'), ['net2', 'win3']);
+    assert.deepEqual(await letters('dan'), ['bet3'], 'nothing won: no prize for a win, nor for chips won');
+    // claimed in the mailbox: chips, and the best pack for a first place
+    const before = value.saves.ana.data;
+    const r = await send('ana', [{ type: 'claimLetter' }], NOW + 2 * D + 2000);
+    assert.equal(r.body.save.casino.chips - before.casino.chips, P[0].chips * 2 + P[1].chips);
+    assert.equal(r.body.save.packs.mutated_advanced - (before.packs.mutated_advanced || 0), 2);
+    // not paid twice, even asked again that day
+    const again = structuredClone(value);
+    again.saves.ana.data.casino.boardDay = '';
+    value = again;
+    assert.equal((await send('ana', [], NOW + 2 * D + 3000)).body.save.letters.filter((l) => l.kind === 'casinoWon').length, 3);
+    // a board that cannot be read (no tables yet) does not stop the game
+    const broken = { ...db, casinoPrizes: async () => { throw new Error('no table'); }, casinoTop: async () => { throw new Error('no table'); }, casinoSet: async () => { throw new Error('no table'); } };
+    const b = await play({ user: 'ben', verified: true, ops: [{ type: 'casinoBoardLook' }], db: broken, now: NOW + 3 * D, seed: () => 7 });
+    assert.equal(b.status, 200);
+    assert.match(b.body.results[0].error, /cannot be read/);
 });

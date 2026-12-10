@@ -860,6 +860,7 @@ export function casinoUpInfo(save) {
         hilo: c.hl ? { status: `Pot ${num(c.hl.pot)} on the table` } : bet('hilo'),
         dice: bet('dice'),
         duel: bet('duel'),
+        casinoboard: { status: 'Top players' },
         bar: c.drink && c.drink.until > Date.now() ? { status: `${C().bar.drinks[c.drink.id].name} in hand` } : { status: 'Drinks for chips' },
     };
 }

@@ -404,3 +404,106 @@ alter table public.treasure_finds enable row level security;
 revoke all on public.treasure_finds from anon, authenticated;
 grant select, insert, update, delete on public.treasure_finds to service_role;
 grant usage, select on sequence public.treasure_finds_id_seq to service_role;
+
+
+-- The casino's leaderboard (upstairs). Written and read only by the "play" function.
+-- One row a player: `day` (UTC) and that day's numbers (d_*: null when nothing was bet that day), and the
+-- numbers of all time (e_*): chips bet, chips won less bet (net), the most one round won over its bet, at which game.
+create table if not exists public.casino_board (
+    user_id    uuid primary key references auth.users (id) on delete cascade,
+    name       text not null check (char_length(name) <= 40),
+    day        text not null default '',
+    d_bet      bigint,
+    d_net      bigint,
+    d_win      bigint,
+    d_game     text,
+    e_bet      bigint not null default 0,
+    e_net      bigint not null default 0,
+    e_win      bigint not null default 0,
+    e_game     text,
+    updated_at timestamptz not null default now()
+);
+alter table public.casino_board enable row level security;
+revoke all on public.casino_board from anon, authenticated;
+grant select, insert, update, delete on public.casino_board to service_role;
+
+-- The first three on each tab when a day began (decided by that day's first look), for their prizes.
+create table if not exists public.casino_prize_days (day text primary key check (day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+create table if not exists public.casino_prizes (
+    day     text not null references public.casino_prize_days (day) on delete cascade,
+    board   text not null check (board in ('win', 'net', 'bet')),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    place   int not null check (place between 1 and 3),
+    primary key (day, board, user_id)
+);
+alter table public.casino_prize_days enable row level security;
+alter table public.casino_prizes enable row level security;
+revoke all on public.casino_prize_days, public.casino_prizes from anon, authenticated;
+grant select, insert, update, delete on public.casino_prize_days, public.casino_prizes to service_role;
+
+-- One set of tabs: of the day p_day, or of all time (p_ever). The first p_n rows of each tab ({ name, bet,
+-- net, win, game, me, k }: k its place, rows even sharing one), and where p_user stands on each.
+-- (The orders are js/game/casino.js CASINO_BOARDS.)
+create or replace function public.casino_tabs(p_user uuid, p_n int, p_day text, p_ever boolean) returns jsonb
+language sql stable security definer set search_path = public as $$
+    with b as (
+        select user_id, name,
+               case when p_ever then e_bet else d_bet end as bet,
+               case when p_ever then e_net else d_net end as net,
+               case when p_ever then e_win else d_win end as win,
+               case when p_ever then e_game else d_game end as game
+        from public.casino_board
+        where case when p_ever then e_bet > 0 else day = p_day and coalesce(d_bet, 0) > 0 end
+    ), r as (
+        select *,
+               row_number() over (order by win desc, user_id) as n_win,
+               row_number() over (order by net desc, bet desc, user_id) as n_net,
+               row_number() over (order by bet desc, user_id) as n_bet,
+               rank() over (order by win desc) as k_win,
+               rank() over (order by net desc, bet desc) as k_net,
+               rank() over (order by bet desc) as k_bet
+        from b
+    ), j as (
+        select *, jsonb_build_object('name', name, 'bet', bet, 'net', net, 'win', win, 'game', game, 'me', user_id = p_user) as o from r
+    )
+    select jsonb_build_object(
+        'win', coalesce((select jsonb_agg(o || jsonb_build_object('k', k_win) order by n_win) from j where n_win <= p_n), '[]'::jsonb),
+        'net', coalesce((select jsonb_agg(o || jsonb_build_object('k', k_net) order by n_net) from j where n_net <= p_n), '[]'::jsonb),
+        'bet', coalesce((select jsonb_agg(o || jsonb_build_object('k', k_bet) order by n_bet) from j where n_bet <= p_n), '[]'::jsonb),
+        'mine', coalesce((select jsonb_build_object('win', k_win, 'net', k_net, 'bet', k_bet) from r where user_id = p_user),
+                         '{"win": null, "net": null, "bet": null}'::jsonb));
+$$;
+revoke all on function public.casino_tabs(uuid, int, text, boolean) from public, anon, authenticated;
+grant execute on function public.casino_tabs(uuid, int, text, boolean) to service_role;
+
+create or replace function public.casino_board_top(p_user uuid, p_n int, p_day text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object('day', public.casino_tabs(p_user, p_n, p_day, false), 'ever', public.casino_tabs(p_user, p_n, p_day, true));
+$$;
+revoke all on function public.casino_board_top(uuid, int, text) from public, anon, authenticated;
+grant execute on function public.casino_board_top(uuid, int, text) to service_role;
+
+-- A day's first call decides the first three on each tab of the day before (a win, or chips won, only above
+-- nothing; rows even share a place); every call gives p_user's prizes of the last 30 days ([{ day, board, place }]).
+create or replace function public.casino_prizes_due(p_user uuid, p_day text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v_before text := to_char(p_day::date - 1, 'YYYY-MM-DD');
+begin
+    insert into public.casino_prize_days (day) values (p_day) on conflict (day) do nothing;
+    if found then
+        insert into public.casino_prizes (day, board, user_id, place)
+            select p_day, 'win', user_id, k from (select user_id, rank() over (order by d_win desc) as k
+                from public.casino_board where day = v_before and d_win > 0) x where k <= 3
+            union all
+            select p_day, 'net', user_id, k from (select user_id, rank() over (order by d_net desc, d_bet desc) as k
+                from public.casino_board where day = v_before and d_net > 0) x where k <= 3
+            union all
+            select p_day, 'bet', user_id, k from (select user_id, rank() over (order by d_bet desc) as k
+                from public.casino_board where day = v_before and d_bet > 0) x where k <= 3;
+    end if;
+    return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board, 'place', place)) from public.casino_prizes
+        where user_id = p_user and day <= p_day and day >= to_char(p_day::date - 30, 'YYYY-MM-DD')), '[]'::jsonb);
+end $$;
+revoke all on function public.casino_prizes_due(uuid, text) from public, anon, authenticated;
+grant execute on function public.casino_prizes_due(uuid, text) to service_role;

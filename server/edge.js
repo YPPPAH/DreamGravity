@@ -97,6 +97,18 @@ function database(admin) {
         async boardPrizes(user, day) {
             return must(await admin.rpc('fish_prizes_due', { p_user: user, p_day: day }));
         },
+        // the casino's leaderboard (tools/supabase/schema.sql casino_board)
+        async casinoSet(user, e) {
+            must(await admin.from('casino_board').upsert({ user_id: user, name: e.name, day: e.date,
+                d_bet: e.day?.bet ?? null, d_net: e.day?.net ?? null, d_win: e.day?.win ?? null, d_game: e.day?.game ?? null,
+                e_bet: e.ever?.bet || 0, e_net: e.ever?.net || 0, e_win: e.ever?.win || 0, e_game: e.ever?.game ?? null, updated_at: new Date().toISOString() }));
+        },
+        async casinoTop(user, n, day) {
+            return must(await admin.rpc('casino_board_top', { p_user: user, p_n: n, p_day: day }));
+        },
+        async casinoPrizes(user, day) {
+            return must(await admin.rpc('casino_prizes_due', { p_user: user, p_day: day }));
+        },
         async unlock(user) {
             await admin.from('saves').update({ lock_until: null }).eq('user_id', user);
         },

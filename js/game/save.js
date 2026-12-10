@@ -25,7 +25,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
 const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
-export const HOLDING = ['boardWon', 'eventEnd'];
+export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd'];
 
 /** The letters kept: the newest T.letters.keep, and every one whose prize is not claimed yet however old. */
 export function keepLetters(list) {
@@ -34,7 +34,7 @@ export function keepLetters(list) {
 }
 
 /** A casino part of a save with nothing in it. */
-export const newCasino = () => ({ chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null });
+export const newCasino = () => ({ chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null, today: null, ever: null, boardDay: '', won: [] });
 
 export function newSave(seed, now) {
     return {
@@ -312,14 +312,20 @@ export function validate(save) {
     {
         const c = isObj(save.casino) ? save.casino : {};
         const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
+        const stats = (t) => ({ bet: whole(t.bet), net: Number.isSafeInteger(t.net) ? t.net : 0, win: whole(t.win), game: typeof t.game === 'string' && /^[a-z]{1,12}$/.test(t.game) ? t.game : null });
         const f = c.flip;
         save.casino = {
             chips: whole(c.chips), day: typeof c.day === 'string' ? c.day.slice(0, 10) : '', cashed: whole(c.cashed),
             spun: typeof c.spun === 'string' ? c.spun.slice(0, 10) : '',
-            flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n } : null,
+            flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n, bet: whole(f.bet) } : null,
             bj: null, hl: null,
             // a drink from the bar in hand: which, and until when
             drink: isObj(c.drink) && Object.hasOwn(T.casino.bar.drinks, c.drink.id) && Number.isFinite(c.drink.until) && c.drink.until > 0 ? { id: c.drink.id, until: c.drink.until } : null,
+            // the leaderboard's numbers: of a day, and of all time (js/game/casino.js casinoStaked)
+            today: isObj(c.today) && typeof c.today.d === 'string' ? { d: c.today.d.slice(0, 10), ...stats(c.today) } : null,
+            ever: isObj(c.ever) ? stats(c.ever) : null,
+            boardDay: typeof c.boardDay === 'string' ? c.boardDay.slice(0, 10) : '',            // (the day the leaderboard's prizes were last looked for)
+            won: (Array.isArray(c.won) ? c.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-60),     // (the prizes paid: 'day/tab')
         };
         // a hand of Twenty-One on the table: its bet, the player's cards (0..51), the dealer's card up
         const card = (n) => Number.isInteger(n) && n >= 0 && n <= 51;

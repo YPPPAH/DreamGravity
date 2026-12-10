@@ -1002,3 +1002,10 @@ button.unit { cursor: default; }
 .proul-n[data-colour='black'] { background: #221c28; }
 .proul-n[data-colour='green'] { background: #2a9a50; }
 @media (prefers-reduced-motion: reduce) { .plights, .phit--box, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever, .pcard { transition: none; } }
+/* the casino's leaderboard (js/ui/screens/casinoboard.js): the fishing board's rows, a Today / All time switch */
+.cb-when .seg-b { min-height: 34px; font-size: 13px; }
+.cb-prize { flex-wrap: wrap; gap: 6px 14px; }
+.cb-prize .fb-cup { font-size: 15px; margin-right: 2px; }
+.cb-prize .cb-2 { color: #d8e0ec; } .cb-prize .cb-3 { color: #e0965a; }
+.cb-game { font: 600 12px/1 var(--read); color: var(--soft); margin-right: 4px; }
+.cb-down { color: #e8606a; }

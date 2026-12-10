@@ -22,7 +22,7 @@ import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boo
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
-    cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot } from './casino.js';
+    cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -385,7 +385,8 @@ function stake(s, bet, range) {
 }
 
 /** The end of a hand of Twenty-One: the dealer plays it out with `luck`, and the player is paid. */
-function twentyOneEnd(c, luck) {
+function twentyOneEnd(s, ctx, luck) {
+    const c = s.casino;
     const { bet, me, up } = c.bj;
     const dealer = dealerHand(up, luck);
     const mine = handTotal(me);
@@ -393,6 +394,7 @@ function twentyOneEnd(c, luck) {
     const win = theirs > 21 || mine > theirs ? payOf(bet, T.casino.twentyOne.win) : mine === theirs ? bet : 0;
     c.chips += win;
     c.bj = null;
+    casinoPaid(s, ctx.dateKey, 'twentyone', bet, win);
     return { me, dealer, win, done: true };
 }
 
@@ -589,6 +591,16 @@ function run(s, op, ctx) {
             // (the prize waits in the letter until it is claimed in the mailbox)
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'boardWon', board: op.board, day: String(op.day || ''), packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
             return { board: op.board, ...prize };
+        }
+        // A place on a tab of the casino's leaderboard when the day changed (`place` 1..3): its prize, by letter.
+        case 'casinoPrize': {
+            const prize = T.casino.board.prizes[op.place - 1];
+            const key = `${op.day}/${op.board}`;
+            if (!prize || !['win', 'net', 'bet'].includes(op.board)) throw new Error('There is no such leaderboard.');
+            if (s.casino.won.includes(key)) return { board: op.board, again: true };     // (paid already)
+            s.casino.won = [...s.casino.won, key].slice(-60);
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'casinoWon', board: op.board, day: String(op.day || ''), place: op.place, packs: prize.packs || {}, chips: prize.chips || 0, coins: 0, read: false, held: true }]);
+            return { board: op.board, place: op.place, ...prize };
         }
         case 'setBait': {
             if (op.bait != null && !(s.fishing.bait[op.bait] > 0)) throw new Error('You have none of that bait.');
@@ -1026,6 +1038,7 @@ function run(s, op, ctx) {
                 if (!c.flip) throw new Error('There is nothing on the table.');
                 const pot = c.flip.pot;
                 c.chips += pot;
+                casinoPaid(s, ctx.dateKey, 'flip', c.flip.bet ?? 0, pot);
                 c.flip = null;
                 return { took: pot };
             }
@@ -1043,18 +1056,21 @@ function run(s, op, ctx) {
             const [x] = luckFor(op, 1);
             const side = x < 0.5 ? 'heads' : 'tails';
             const n = op.again ? c.flip.n + 1 : 1;
-            if (!op.again) c.chips -= stake;
+            const bet = op.again ? c.flip.bet ?? 0 : stake;          // (the round's stake: what the leaderboard counts)
+            if (!op.again) { c.chips -= stake; casinoStaked(s, ctx.dateKey, stake); }
             if (side !== op.call) {
                 c.flip = null;
+                casinoPaid(s, ctx.dateKey, 'flip', bet, 0);
                 return { side, won: false, lost: stake };
             }
             const pot = payOf(stake, F.pays);
             if (n >= F.most) {
                 c.chips += pot;
                 c.flip = null;
+                casinoPaid(s, ctx.dateKey, 'flip', bet, pot);
                 return { side, won: true, pot, n, took: pot };
             }
-            c.flip = { pot, n };
+            c.flip = { pot, n, bet };
             return { side, won: true, pot, n };
         }
         case 'casinoSlots': {
@@ -1066,6 +1082,8 @@ function run(s, op, ctx) {
             const { times, line } = slotsPay(reels);
             const win = payOf(op.bet, times);
             s.casino.chips += win - op.bet;
+            casinoStaked(s, ctx.dateKey, op.bet);
+            casinoPaid(s, ctx.dateKey, 'slots', op.bet, win);
             return { reels, line, times, win, bet: op.bet };
         }
         // The shell game: the gem was hidden before the cups were moved, so there is nothing to follow.
@@ -1079,6 +1097,8 @@ function run(s, op, ctx) {
             const gem = Math.min(2, Math.floor(x * 3));
             const win = gem === op.cup ? payOf(op.bet, S.pays) : 0;
             s.casino.chips += win - op.bet;
+            casinoStaked(s, ctx.dateKey, op.bet);
+            casinoPaid(s, ctx.dateKey, 'shell', op.bet, win);
             return { gem, cup: op.cup, win, bet: op.bet };
         }
         // The Wheel of Fortune: paid with chips, or `free` once a day (the server says whether the
@@ -1100,6 +1120,8 @@ function run(s, op, ctx) {
             else s.casino.chips -= W.cost * times;
             if (prize.chips) s.casino.chips += prize.chips * times;
             if (prize.pack) s.packs[prize.pack] = (s.packs[prize.pack] || 0) + times;
+            if (!op.free) casinoStaked(s, ctx.dateKey, W.cost * times);
+            casinoPaid(s, ctx.dateKey, 'wheel', op.free ? 0 : W.cost * times, (prize.chips || 0) * times);
             return { slice, prize, times, free: !!op.free };
         }
         // ---- upstairs. Roulette: `bets` { spot: chips } (js/game/casino.js SPOTS), on as many spots as the
@@ -1120,6 +1142,8 @@ function run(s, op, ctx) {
             const wins = Object.fromEntries(bets.map(([spot, n]) => [spot, payOf(n, roulettePays(spot, number))]).filter(([, w]) => w));
             const win = Object.values(wins).reduce((t, w) => t + w, 0);
             s.casino.chips += win;
+            casinoStaked(s, ctx.dateKey, total);
+            casinoPaid(s, ctx.dateKey, 'roulette', total, win);
             return { number, wins, win };
         }
         // Twenty-One: `bet` deals two cards to the player and one up to the dealer. Then `casinoHit` (one more
@@ -1131,12 +1155,14 @@ function run(s, op, ctx) {
             const c = s.casino;
             if (c.bj) throw new Error('Finish the hand on the table first.');
             stake(s, op.bet, T.casino.twentyOne.bet);
+            casinoStaked(s, ctx.dateKey, op.bet);
             const [a, b, u, hole] = luckFor(op, 4).map(cardOf);
             const me = [a, b];
             if (isNatural(me)) {
                 const dealer = [u, hole];
                 const win = isNatural(dealer) ? op.bet : payOf(op.bet, T.casino.twentyOne.natural);
                 c.chips += win;
+                casinoPaid(s, ctx.dateKey, 'twentyone', op.bet, win);
                 return { me, dealer, win, natural: true, done: true };
             }
             c.bj = { bet: op.bet, me, up: u };
@@ -1151,16 +1177,17 @@ function run(s, op, ctx) {
             const total = handTotal(c.bj.me);
             if (total > 21) {
                 const out = { me: c.bj.me, bust: true, win: 0, done: true };
+                casinoPaid(s, ctx.dateKey, 'twentyone', c.bj.bet, 0);
                 c.bj = null;
                 return out;
             }
-            if (total === 21) return { ...twentyOneEnd(c, l.slice(1)), hit: true };
+            if (total === 21) return { ...twentyOneEnd(s, ctx, l.slice(1)), hit: true };
             return { me: c.bj.me, done: false };
         }
         case 'casinoStand': {
             casinoOpen(s);
             if (!s.casino.bj) throw new Error('There is no hand on the table.');
-            return twentyOneEnd(s.casino, luckFor(op, 12));
+            return twentyOneEnd(s, ctx, luckFor(op, 12));
         }
         // High or low: `bet` turns a card up; then `guess` 'hi' or 'lo' for the next (the same rank loses):
         // right, the pot grows by what the guess's chance pays, less the house's share; `take` it after a
@@ -1173,12 +1200,14 @@ function run(s, op, ctx) {
                 if (!c.hl || c.hl.n < 1) throw new Error('There is nothing to take yet.');
                 const pot = c.hl.pot;
                 c.chips += pot;
+                casinoPaid(s, ctx.dateKey, 'hilo', c.hl.bet, pot);
                 c.hl = null;
                 return { took: pot };
             }
             if (op.guess === undefined) {
                 if (c.hl) throw new Error('Guess the next card, or take the pot.');
                 stake(s, op.bet, H.bet);
+                casinoStaked(s, ctx.dateKey, op.bet);
                 const [x] = luckFor(op, 1);
                 c.hl = { bet: op.bet, card: cardOf(x), pot: op.bet, n: 0 };
                 return { card: c.hl.card };
@@ -1192,6 +1221,7 @@ function run(s, op, ctx) {
             const right = op.guess === 'hi' ? rankOf(next) > rank : rankOf(next) < rank;
             if (!right) {
                 const lost = c.hl.pot;
+                casinoPaid(s, ctx.dateKey, 'hilo', c.hl.bet, 0);
                 c.hl = null;
                 return { card: next, right: false, lost };
             }
@@ -1199,6 +1229,7 @@ function run(s, op, ctx) {
             const n = c.hl.n + 1;
             if (n >= H.most) {
                 c.chips += pot;
+                casinoPaid(s, ctx.dateKey, 'hilo', c.hl.bet, pot);
                 c.hl = null;
                 return { card: next, right: true, pot, took: pot };
             }
@@ -1217,6 +1248,8 @@ function run(s, op, ctx) {
             const won = op.on === 'beat' ? a + b > c + d : a === b;
             const win = won ? payOf(op.bet, op.on === 'beat' ? D.beat : D.doubles) : 0;
             s.casino.chips += win;
+            casinoStaked(s, ctx.dateKey, op.bet);
+            casinoPaid(s, ctx.dateKey, 'dice', op.bet, win);
             return { me: [a, b], dealer: [c, d], win };
         }
         // The creature duel: the player puts down one of their creatures (`uid`; its stats do not count and it
@@ -1250,6 +1283,8 @@ function run(s, op, ctx) {
             }
             const win = won ? payOf(op.bet, T.casino.duel.pays) : 0;
             s.casino.chips += win;
+            casinoStaked(s, ctx.dateKey, op.bet);
+            casinoPaid(s, ctx.dateKey, 'duel', op.bet, win);
             return { mine: card.id, theirs, element, by, dice, win };
         }
         // One of the things that are used up (T.items): a boost starts (or runs on longer), Hot Cocoa
@@ -1292,13 +1327,16 @@ function run(s, op, ctx) {
         // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
         case 'claimLetter': {
             const all = op.at == null;
-            const out = { n: 0, coins: 0, packs: {} };
+            const out = { n: 0, coins: 0, chips: 0, packs: {} };
             s.letters = s.letters.map((l) => {
                 if (!l.held || (!all && (l.at !== op.at || l.kind !== op.kind))) return l;
                 out.n += 1;
                 const coins = Number.isInteger(l.coins) && l.coins > 0 ? Math.min(l.coins, 1e9) : 0;
                 s.coins += coins;
                 out.coins += coins;
+                const chips = Number.isInteger(l.chips) && l.chips > 0 ? Math.min(l.chips, 1e9) : 0;      // (a casino prize: chips)
+                s.casino.chips += chips;
+                out.chips += chips;
                 for (const [id, n] of Object.entries(l.packs && typeof l.packs === 'object' ? l.packs : {})) {
                     if (!T.packs[id] || !Number.isInteger(n) || n < 1 || n > 100) continue;
                     s.packs[id] = (s.packs[id] || 0) + n;

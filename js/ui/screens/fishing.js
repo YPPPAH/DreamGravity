@@ -228,7 +228,7 @@ function boardValue(tab, r) {
 }
 
 /** "new in 5 h 12 min": the time to the next prize and a new board (midnight UTC), kept up to date while it is on screen. */
-function prizeClock() {
+export function prizeClock() {
     const el = h('span', { class: 'fb-daily', title: 'At midnight UTC the first of the day get the prize, and everyone starts again from 0' });
     const show = () => {
         const now = Date.now();

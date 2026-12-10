@@ -249,3 +249,51 @@ export const canCash = (s, dateKey) => Math.max(0, C().cashCap - (s.casino.day =
 
 /** Whether today's free spin of the wheel is still to be had (for a player with a confirmed email). */
 export const freeSpin = (s, dateKey) => s.casino.spun !== dateKey;
+
+// ------------------------------------------------------------------ the leaderboard's numbers
+// What a player did at the tables, of the day (`today`, its day `d`) and of all time (`ever`): the chips
+// bet (`bet`), won less bet (`net`), and the most a single round won over its bet (`win`, at `game`).
+const blank = () => ({ bet: 0, net: 0, win: 0, game: null });
+const todayOf = (s, dateKey) => {
+    if (s.casino.today?.d !== dateKey) s.casino.today = { d: dateKey, ...blank() };
+    if (!s.casino.ever) s.casino.ever = blank();
+    return [s.casino.today, s.casino.ever];
+};
+/** Counts chips put on a game (their bet: the round's stake, once). */
+export function casinoStaked(s, dateKey, n) {
+    for (const t of todayOf(s, dateKey)) { t.bet += n; t.net -= n; }
+}
+/** Counts what a round paid (`paid` chips, its stake `bet`, at `game`), at its end. */
+export function casinoPaid(s, dateKey, game, bet, paid) {
+    for (const t of todayOf(s, dateKey)) {
+        t.net += paid;
+        if (paid - bet > t.win) { t.win = paid - bet; t.game = game; }
+    }
+}
+/** A save's numbers on the casino's leaderboard: of `dateKey` (null: nothing bet that day) and of all time. */
+export function casinoStats(save, dateKey) {
+    const t = save.casino?.today;
+    const e = save.casino?.ever;
+    return {
+        day: t && t.d === dateKey && t.bet > 0 ? { bet: t.bet, net: t.net, win: t.win, game: t.game } : null,
+        ever: e && e.bet > 0 ? { bet: e.bet, net: e.net, win: e.win, game: e.game } : null,
+    };
+}
+/**
+ * The leaderboard's tabs, each comparing two rows ({ bet, net, win }), the first first: Biggest win; Net
+ * won (then the most bet); Most bet. Rows even on it share a place. (tools/supabase/schema.sql orders them the same.)
+ */
+export const CASINO_BOARDS = {
+    win: (a, b) => b.win - a.win,
+    net: (a, b) => b.net - a.net || b.bet - a.bet,
+    bet: (a, b) => b.bet - a.bet,
+};
+/** A tab's rows in order, each with its place `k` (1, 1, 3: rows even share one; in the list by account). */
+export function casinoRanks(rows, tab) {
+    const order = CASINO_BOARDS[tab];
+    const sorted = rows.slice().sort((a, b) => order(a, b) || (a.user < b.user ? -1 : a.user > b.user ? 1 : 0));
+    let k = 0;
+    return sorted.map((r, i) => { if (!i || order(sorted[i - 1], r)) k = i + 1; return { ...r, k }; });
+}
+/** The games, as the leaderboard names them. */
+export const GAME_NAMES = { slots: 'Slots', shell: 'Shell game', flip: 'Coin flip', wheel: 'Wheel', roulette: 'Roulette', twentyone: 'Twenty-One', hilo: 'High or low', dice: 'Dice', duel: 'Creature duel' };

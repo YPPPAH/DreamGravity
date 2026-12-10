@@ -32,7 +32,7 @@ import { countOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
 import { ALL_SLOTS, shakeKey, respawnFor } from '../js/game/forage.js';
-import { LUCK, luckOf } from '../js/game/casino.js';
+import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -142,7 +142,18 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 boardNew = true;
             }
         }
+        // the casino's leaderboard's prizes: the same, once a day (the first three of each tab of the day before)
+        let casinoNew = false;
+        if (save.casino.boardDay !== ctx.dateKey) {
+            const due = await quiet(() => db.casinoPrizes(user, ctx.dateKey));
+            if (due) {
+                for (const p of due) save = applyOp(save, { type: 'casinoPrize', board: p.board, day: p.day, place: p.place }, ctx).save;
+                save.casino.boardDay = ctx.dateKey;
+                casinoNew = true;
+            }
+        }
         const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
+        const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
         const results = [];
         for (const raw of ops) {
             // starting over is the one move that is not in the rules: the save is simply made anew.
@@ -158,6 +169,11 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
             // the shared things: what stands where in the Forest and the boss, and the event's gifts (they change no save)
             if (raw?.type === 'boardLook') {           // (the fishing leaderboard)
                 const top = await quiet(() => db.boardTop(user, T.fishing.board.top, ctx.dateKey));
+                results.push(top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' });
+                continue;
+            }
+            if (raw?.type === 'casinoBoardLook') {     // (the casino's leaderboard: the day's and of all time)
+                const top = await quiet(() => db.casinoTop(user, T.casino.board.top, ctx.dateKey));
                 results.push(top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' });
                 continue;
             }
@@ -248,6 +264,10 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
         const stats = dayStats(save, ctx.dateKey);
         if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
             await quiet(() => db.boardSet(user, { name: profileOf(save).name, day: ctx.dateKey, ...stats }));
+        }
+        const casino = casinoStats(save, ctx.dateKey);
+        if (verified && casino.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino) !== casinoBefore)) {
+            await quiet(() => db.casinoSet(user, { name: profileOf(save).name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));
         }
         return { status: 200, body: { save, results, now } };
     } catch (e) {
