@@ -384,6 +384,7 @@ export const T = {
         },
         shell: { bet: [1, 200], pays: 2.85 },
         wheel: {
+            times: [1, 2, 5],              // a spin bet once, twice or five times over: its cost and its prize alike
             cost: 50,
             slices: [
                 { chips: 10 }, { pack: 'materials' }, { chips: 25 }, { chips: 10 }, { pack: 'materials_advanced' }, { chips: 10 },

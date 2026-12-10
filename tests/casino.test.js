@@ -145,6 +145,13 @@ test('the slot machine, the shell game and the wheel pay what their tables say',
     r = run(player({ chips: 50 }), { type: 'casinoWheel' }, [15.5 / 24]);
     assert.deepEqual([r.result.prize, r.save.casino.chips, r.save.packs.mutated_advanced], [{ pack: 'mutated_advanced' }, 0, 1]);
     assert.throws(() => run(player({ chips: 49 }), { type: 'casinoWheel' }, [0.5]), /costs 50 chips/);
+    // bet several times over: it costs and pays that many times more, packs too
+    r = run(player({ chips: 250 }), { type: 'casinoWheel', times: 5 }, [6.5 / 24]);
+    assert.equal(r.save.casino.chips, 250 - 250 + C.wheel.slices[6].chips * 5);
+    r = run(player({ chips: 100 }), { type: 'casinoWheel', times: 2 }, [15.5 / 24]);
+    assert.equal(r.save.packs[C.wheel.slices[15].pack], 2);
+    assert.throws(() => run(player({ chips: 240 }), { type: 'casinoWheel', times: 5 }, [0.5]), /costs 250 chips/);
+    assert.throws(() => run(player({ chips: 900 }), { type: 'casinoWheel', times: 3 }, [0.5]), /times over/);
 });
 
 test('the free spin is once a day, and only for a confirmed email', () => {

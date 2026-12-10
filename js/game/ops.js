@@ -1053,18 +1053,21 @@ function run(s, op, ctx) {
         case 'casinoWheel': {
             casinoOpen(s);
             const W = T.casino.wheel;
+            // a spin can be bet several times over (W.times): it costs that many times more, and pays that many times more
+            const times = op.free || op.times === undefined ? 1 : op.times;
+            if (!W.times.includes(times)) throw new Error(`A spin is bet ${W.times.join(', ')} times over.`);
             if (op.free) {
                 if (op.verified !== true) throw new Error('The free spin is for players who have confirmed their email.');
                 if (!freeSpin(s, ctx.dateKey)) throw new Error('Your free spin is used today. Come back tomorrow.');
-            } else if (s.casino.chips < W.cost) throw new Error(`A spin costs ${W.cost} chips.`);
+            } else if (s.casino.chips < W.cost * times) throw new Error(`A spin costs ${W.cost * times} chips.`);
             const [x] = luckFor(op, 1);
             const slice = sliceOf(x);
             const prize = W.slices[slice];
             if (op.free) s.casino.spun = ctx.dateKey;
-            else s.casino.chips -= W.cost;
-            if (prize.chips) s.casino.chips += prize.chips;
-            if (prize.pack) s.packs[prize.pack] = (s.packs[prize.pack] || 0) + 1;
-            return { slice, prize, free: !!op.free };
+            else s.casino.chips -= W.cost * times;
+            if (prize.chips) s.casino.chips += prize.chips * times;
+            if (prize.pack) s.packs[prize.pack] = (s.packs[prize.pack] || 0) + times;
+            return { slice, prize, times, free: !!op.free };
         }
         // One of the things that are used up (T.items): a boost starts (or runs on longer), Hot Cocoa
         // gives a creature (`uid`) XP.

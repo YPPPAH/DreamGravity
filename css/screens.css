@@ -849,7 +849,7 @@ button.unit { cursor: default; }
 
 /* ---------------------------------------------------------------- the casino (js/ui/screens/casino.js) */
 /* Each game fills the menu: a pixel picture of its table, machine or counter (tools/art/casinotables.py),
-   or the wheel on its felt. The chips held show in the top bar. */
+   the wheel on its stand. The chips held show in the top bar. */
 /* no window round them: the game stands over the dimmed room, under the menu's title bar, and never scrolls */
 .placepanel:has(> .placebody > .casino) { height: 100%; max-height: 100%; background: none; border-color: transparent; box-shadow: none; }
 .placepanel:has(> .placebody > .casino) > .placehead { min-height: 0; padding: 0; background: none; box-shadow: none; justify-content: flex-end; }
@@ -860,28 +860,7 @@ button.unit { cursor: default; }
 .place-close.is-exit:hover img { filter: brightness(1.15) drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
 .place-close.is-exit:active img { transform: translateY(2px); }
 .placebody:has(> .casino) { display: flex; padding: 8px 0 0; overflow: hidden; }
-.casino { --felt: #2c7a48; --felt-l: #3f9a5e; --felt-d: #1c5232; --ink: rgba(255, 238, 190, .82); --ink-soft: rgba(255, 238, 190, .45);
-    flex: 1; gap: 8px; min-height: 100%; }
-/* the felt */
-.felt { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 10px; padding: 22px 14px 18px;
-    background: radial-gradient(ellipse at 50% 35%, var(--felt-l), var(--felt) 55%, var(--felt-d)),
-        repeating-linear-gradient(45deg, rgba(0, 0, 0, .04) 0 2px, transparent 2px 4px);
-    background-blend-mode: multiply;
-    border: 14px solid #5a2e1a; border-radius: 28px;
-    box-shadow: inset 0 0 0 2px #2a140a, inset 0 0 0 7px var(--felt-d), inset 0 0 0 9px var(--ink-soft), inset 0 0 40px rgba(0, 0, 0, .35),
-        0 0 0 2px var(--line), 0 0 0 4px #8a4a2a, 0 0 0 6px var(--line), 0 8px 0 6px rgba(0, 0, 0, .35); }
-.felt-title { margin: 0; font-family: var(--pixel); font-weight: 700; font-size: clamp(24px, 6vw, 38px); letter-spacing: 4px; text-transform: uppercase; color: var(--ink); text-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
-.felt-sub { margin: -8px 0 0; padding: 2px 14px; font-family: var(--pixel); font-size: 13px; text-transform: uppercase; color: var(--ink); border-top: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft); }
-.felt-said { margin: 0; min-height: 28px; text-align: center; font-family: var(--pixel); font-size: 20px; text-transform: uppercase; color: var(--ink); }
-.felt-said.is-win { color: var(--gold); text-shadow: 0 0 12px rgba(255, 210, 74, .7); }
-.felt-row { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
-/* a button printed on the felt: an oval in its lines */
-.felt-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 26px; border: 3px solid var(--ink); border-radius: 30px; cursor: pointer;
-    background: rgba(0, 0, 0, .16); color: var(--ink); font-family: var(--pixel); font-size: 20px; font-weight: 700; }
-.felt-btn:hover:not(:disabled) { background: rgba(255, 238, 190, .14); }
-.felt-btn:active:not(:disabled) { transform: translateY(2px); }
-.felt-btn:disabled { opacity: .45; cursor: default; }
-.felt-btn--gold { border-color: var(--gold); color: var(--gold); }
+.casino { flex: 1; gap: 8px; min-height: 100%; }
 /* a table drawn in pixels (tools/art/casinotables.py), as big as the menu lets it be; what moves on it is
    laid over it at its picture's pixels: --x, --y its middle, --w x --h its size, all in those pixels (--p) */
 .ptable-wrap { flex: 1; display: grid; place-items: center; min-height: 0; container-type: size; }
@@ -942,12 +921,10 @@ button.unit { cursor: default; }
 .pbet.is-on { background: url('../assets/casino/slot-bet-lit.png') 0 0 / 100% 100%; image-rendering: pixelated; }
 .pbet:hover:not(.is-on) { background: rgba(255, 255, 255, .35); }
 /* the Wheel of Fortune: big, pixel by pixel */
-.felt--wheel { background: radial-gradient(ellipse at 50% 40%, #5e3066, #3a1c40 60%, #22102a); box-shadow: inset 0 0 0 2px #2a140a, inset 0 0 0 7px #22102a, inset 0 0 0 9px rgba(255, 210, 74, .45), 0 0 0 2px var(--line), 0 0 0 4px #8a4a2a, 0 0 0 6px var(--line), 0 8px 0 6px rgba(0, 0, 0, .35); }
-.wheel-stand { flex: 1; min-height: 0; align-self: stretch; display: grid; place-items: center; container-type: size; }
-.wheel-px { width: min(100cqw, 100cqh, 600px); height: auto; aspect-ratio: 1; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .4)); }
-.wheel-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-family: var(--read); font-size: 13px; color: #f3e3bf; }
-.wheel-key span { display: inline-flex; align-items: center; gap: 6px; }
-.wheel-swatch { width: 14px; height: 18px; border: 2px solid; box-shadow: 0 0 0 2px var(--line); }
+.wheel-px { image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 calc(2 * var(--p)) 0 rgba(0, 0, 0, .4)); }
+.pbet--wheel { font-size: calc(5 * var(--p)); }
+.pbet--wheel.is-on { background-image: url('../assets/casino/wheel-bet-lit.png'); }
+.phit--dim.is-off { background: rgba(10, 6, 16, .55); }
 /* the shell game: cups slide from one printed ring to another */
 .pcup { border: 0; background: none; cursor: pointer; z-index: 2; transition: left .25s ease-in-out; }
 .pcup:disabled { cursor: default; }
@@ -963,9 +940,5 @@ button.unit { cursor: default; }
 .psteps { display: flex; justify-content: center; gap: calc(1 * var(--p)); pointer-events: none; }
 .psteps i { width: calc(5 * var(--p)); height: calc(5 * var(--p)); background: url('../assets/casino/step-off.png') 0 0 / 100% 100%; image-rendering: pixelated; }
 .psteps i.is-on { background-image: url('../assets/casino/step-on.png'); }
-@media (max-height: 860px) {
-    .felt { gap: 6px; padding: 12px 10px 10px; }
-    .felt-said { font-size: 17px; min-height: 22px; }
-    .felt-btn { min-height: 44px; font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .plights, .phit--box, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever { transition: none; } }

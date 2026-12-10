@@ -194,7 +194,7 @@ def wheel_frame(i):
     """The Wheel of Fortune: a great wheel of coloured slices on a gold stand, bulbs round its rim, a pointer on top."""
     im = Img(40, 47)
     cx, cy, r = 19.5, 20.5, 17.5
-    cols = ('#c8323e', GOLD, '#4a2450', '#2f7a4a', '#c8323e', '#3e6fc8', '#4a2450', GOLD, '#c8323e', '#2f7a4a', '#4a2450', '#e6ecf8')
+    cols = ('#c8323e', GOLD, '#2a2438', '#2f7a4a', '#c8323e', '#3e6fc8', '#2a2438', GOLD, '#c8323e', '#2f7a4a', '#2a2438', '#e6ecf8')
     for y in range(40):
         for x in range(40):
             dx, dy = x + .5 - cx, y + .5 - cy

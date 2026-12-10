@@ -13,7 +13,7 @@ import math
 import os
 
 from px import Img, blend, load_png
-from world import GOLD, GOLD_D, GOLD_L, WOOD_D, WOOD_DD, WOOD_L, crop, ell, hero_sheet, outline, paint, rect, shade, strip
+from world import GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, crop, ell, hero_sheet, outline, paint, rect, shade, strip
 
 PAPER, PAPER_D = '#4a2450', '#341838'
 
@@ -535,11 +535,51 @@ def step(lit):
     return im
 
 
+# ------------------------------------------------------------------ the Wheel of Fortune's stand and console
+WHEEL_BET_X = (24, 46, 68)                 # its bet buttons (a spin bet 1, 2, 5 times over), at y 212
+
+
+def wheel_console():
+    """Under the wheel (a canvas laid over this, its middle at (80, 80), 156 across): its gold stand on a plinth,
+    and a console of dark wood with a strip that says what was won, three bet buttons, SPIN and FREE."""
+    im = Img(TW, 226)
+    paint(im, rect(74, 140, 85, 176), GOLD)                                        # the stand
+    paint(im, rect(74, 140, 75, 176), GOLD_L)
+    paint(im, rect(84, 140, 85, 176), GOLD_D)
+    shade(im, rounded(40, 168, 119, 181, 3), WOOD, WOOD_L, WOOD_DD)
+    paint(im, rect(43, 168, 116, 168), GOLD)
+    paint(im, rounded(4, 182, 155, 225, 4), GOLD_D)                                # the console
+    paint(im, rounded(5, 183, 154, 224, 4), WOOD_D)
+    paint(im, rect(8, 183, 151, 184), WOOD_L)
+    paint(im, rect(12, 186, 147, 198), GOLD_D)
+    paint(im, rect(14, 188, 145, 196), '#200a10')
+    for x in WHEEL_BET_X:
+        paint(im, ell(x, 212.5, 9.5, 9.5), '#1a1020')
+        paint(im, ell(x, 212, 8.5, 8.5), '#e8e0d0')
+        paint(im, ell(x, 214, 7, 5.6) - ell(x, 211, 7, 5.6), '#a8a090')
+    for (x0, x1), (face, lit, word, ink) in zip(((84, 117), (121, 151)), (('#e0283a', '#ff7080', 'SPIN', '#fff6d0'), (GOLD, GOLD_L, 'FREE', '#5a3410'))):
+        paint(im, rounded(x0, 203, x1, 223, 4), '#1a1020')
+        paint(im, rounded(x0 + 1, 203, x1 - 1, 221, 4), face)
+        paint(im, rect(x0 + 3, 204, x1 - 3, 204), lit)
+        text(im, (x0 + x1 + 1) // 2, 209, word, ink)
+    return outline(im)
+
+
+def wheel_bet_lit():
+    """A wheel bet button, pressed and lit: 20 x 20, standing at (x - 10, 202) over the printed one."""
+    im = Img(20, 20)
+    paint(im, ell(10, 10.5, 9.5, 9.5), '#1a1020')
+    shade(im, ell(10, 10, 8.5, 8.5), GOLD, '#fff6c8', GOLD_D, hd=1, ld=1)
+    paint(im, ell(10, 12, 7, 5.6) - ell(10, 9, 7, 5.6), GOLD_D)
+    paint(im, {(5, 5), (6, 5), (5, 6), (6, 4)}, '#ffffff')
+    return im
+
+
 def pictures():
     """{file name without .png: Img} for assets/casino/."""
     out = {'table-shell': shell_table(), 'table-coin': coin_table(), 'coin-spin': coin_spin(), 'table-cup': cup(), 'table-gem': gem(),
            'slot-lights': slot_lights(), 'slot-lever': slot_lever(), 'cashier-desk': cashier_desk(),
-           'exit': exit_sign(), 'rack': rack(), 'slot-bet-lit': bet_lit(), 'ring-lit': ring_lit(), 'step-on': step(True), 'step-off': step(False)}
+           'exit': exit_sign(), 'rack': rack(), 'wheel-console': wheel_console(), 'wheel-bet-lit': wheel_bet_lit(), 'slot-bet-lit': bet_lit(), 'ring-lit': ring_lit(), 'step-on': step(True), 'step-off': step(False)}
     for look in CABINET:
         out[f'slot-{look}-front'] = slot_machine(look)
     for v in CHIPS:

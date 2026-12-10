@@ -81,7 +81,7 @@ const MOVES = {
     casinoFlip: ['bet', 'call', 'again', 'take'],
     casinoSlots: ['bet'],
     casinoShell: ['bet', 'cup'],
-    casinoWheel: ['free'],
+    casinoWheel: ['free', 'times'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade'];
 const MAX_MOVES = 400;

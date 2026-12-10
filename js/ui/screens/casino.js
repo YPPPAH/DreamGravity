@@ -15,7 +15,7 @@ import { packName } from './packs.js';
 
 const C = () => T.casino;
 const RACK = [1, 5, 10, 25, 50, 100];                     // the chips there are (tools/art/casinotables.py RACK)
-const bets = { flip: 5, slots: 1, shell: 5 };              // the bet last made at each game, while the page is open
+const bets = { flip: 5, slots: 1, shell: 5, wheel: 1 };              // the bet last made at each game, while the page is open
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SYMBOL_ICON = { star: 'star', pack: 'pack', fish: 'fish', fire: 'el-fire-lg', water: 'el-water-lg', earth: 'el-earth-lg', air: 'el-air-lg' };
 const ART = 'assets/casino';
@@ -266,7 +266,7 @@ export function slotsScreen(ui) {
 // ------------------------------------------------------------------ the Wheel of Fortune
 // Drawn as pixel art on a canvas, anew at each angle (it is turned pixel by pixel, never smoothed).
 const WHEEL = 256;                                         // the canvas, in pixels
-const SLICE = { 10: [0x5a, 0x2c, 0x62], 25: [0x2f, 0x5f, 0xb8], 50: [0x2f, 0x8a, 0x4a], 100: [0xd8, 0x98, 0x1a], 250: [0xd0, 0x32, 0x3e] };
+const SLICE = { 10: [0x2a, 0x24, 0x38], 25: [0x2f, 0x5f, 0xb8], 50: [0x2f, 0x8a, 0x4a], 100: [0xd8, 0x98, 0x1a], 250: [0xd0, 0x32, 0x3e] };
 const PACK_LOOK = { materials: ['#8a6a44', '#e6ecf8'], materials_advanced: ['#a8323e', '#e6ecf8'], mutated_advanced: ['#a8323e', '#ffd24a'] };
 // digits 5 x 7, read from the rim inwards
 const DIGITS = {
@@ -368,10 +368,13 @@ function wheelPainter(canvas) {
     };
 }
 
+// Pixels of its console (tools/art/casinotables.py wheel_console): the wheel's middle at (80, 80), 156 across.
+const WHEEL_BET_X = [24, 46, 68];
+
 export function wheelScreen(ui) {
     const W = C().wheel;
     const step = 360 / W.slices.length;
-    const canvas = h('canvas', { class: 'wheel-px', width: WHEEL, height: WHEEL, role: 'img', 'aria-label': 'The Wheel of Fortune' });
+    const canvas = at(h('canvas', { class: 'wheel-px', width: WHEEL, height: WHEEL, role: 'img', 'aria-label': 'The Wheel of Fortune' }), 80, 80, 156, 156);
     const paint = wheelPainter(canvas);
     let angle = 0;
     let lit = 0;
@@ -384,8 +387,16 @@ export function wheelScreen(ui) {
         shown = true;
         if (!spinning) { lit ^= 1; paint(angle, lit, won); }
     }, 450);
-    const said = h('p', { class: 'felt-said', role: 'status' }, 'Spin the wheel!');
+    const said = says(80, 192, 'ptext--led', 128);
+    said.textContent = 'SPIN THE WHEEL';
     const guest = !ui.cloud.user()?.email;
+    if (!W.times.includes(bets.wheel)) bets.wheel = 1;
+    // bet once, twice or five times over: the button says what the spin costs
+    const betBtns = W.times.map((k, i) => at(h('button', { type: 'button', class: 'pbet pbet--wheel', 'aria-label': `Spin for ${W.cost * k} chips: prizes times ${k}`,
+        onClick: () => { if (!spinning) { bets.wheel = k; draw(); } } }, `${W.cost * k}`), WHEEL_BET_X[i], 212, 20, 20));
+    const spinBtn = at(h('button', { type: 'button', class: 'phit', 'aria-label': 'Spin', onClick: () => spin(false) }), 100.5, 212.5, 34, 21);
+    const freeBtn = at(h('button', { type: 'button', class: 'phit phit--dim', 'aria-label': 'Free spin', onClick: () => spin(true) }), 136, 212.5, 31, 21);
+    const payout = chipStack(80, 176);
 
     /** Turns the wheel, five whole turns and more, to stop with slice `k` under the pointer. */
     const turnTo = (k) => new Promise((done) => {
@@ -404,38 +415,45 @@ export function wheelScreen(ui) {
     });
 
     async function spin(free) {
-        if (spinning || (!free && noChips(ui, W.cost))) return;
+        if (spinning) return;
+        if (free && (guest || !freeSpin(ui.store.save, dateKey()))) {
+            ui.toast(guest ? 'The free spin is for players with a confirmed email.' : 'Your free spin is used today. Come back tomorrow.');
+            return;
+        }
+        if (!free && noChips(ui, W.cost * bets.wheel)) return;
         spinning = true;
         won = -1;
         draw();
         said.textContent = '…';
         said.classList.remove('is-win');
-        const out = await ui.ask({ type: 'casinoWheel', ...(free ? { free: true } : {}) });
+        const out = await ui.ask({ type: 'casinoWheel', ...(free ? { free: true } : { times: bets.wheel }) });
         if (out) {
             said.textContent = '';
             await turnTo(out.slice);
             won = out.slice;
             paint(angle, lit, won);
-            said.textContent = out.prize.chips ? `+${num(out.prize.chips)} chips!` : `${packName(out.prize.pack)}!`;
+            const n = out.times || 1;
+            said.textContent = out.prize.chips ? `+${num(out.prize.chips * n)} CHIPS!` : `${n > 1 ? `${n} x ` : ''}${packName(out.prize.pack)}!`;
             said.classList.add('is-win');
-        } else said.textContent = 'Spin the wheel!';
+            if (out.prize.chips) await payout.win(out.prize.chips * n);
+        } else said.textContent = 'SPIN THE WHEEL';
         spinning = false;
         draw();
     }
 
-    const buttons = h('div', { class: 'felt-row' });
-    const draw = () => {
-        const hasFree = freeSpin(ui.store.save, dateKey());
-        buttons.replaceChildren(
-            h('button', { type: 'button', class: 'felt-btn', disabled: spinning, onClick: () => spin(false) }, 'SPIN ', pix(`${ART}/chip-50.png`, '', 'felt-btn-chip'), ` ${W.cost}`),
-            hasFree ? h('button', { type: 'button', class: 'felt-btn felt-btn--gold', disabled: spinning || guest, title: guest ? 'For players with a confirmed email' : null, onClick: () => spin(true) }, 'FREE SPIN') : null,
-        );
-    };
+    function draw() {
+        betBtns.forEach((b, i) => { b.classList.toggle('is-on', W.times[i] === bets.wheel); b.setAttribute('aria-pressed', String(W.times[i] === bets.wheel)); b.disabled = spinning; });
+        spinBtn.disabled = spinning;
+        const hasFree = !guest && freeSpin(ui.store.save, dateKey());
+        freeBtn.classList.toggle('is-off', !hasFree);
+        freeBtn.disabled = spinning;
+        freeBtn.title = guest ? 'For players with a confirmed email' : hasFree ? 'One free spin a day' : 'Used today';
+    }
     draw();
-    const packs = [...new Set(W.slices.filter((p) => p.pack).map((p) => p.pack))];
-    const key = h('div', { class: 'wheel-key' }, packs.map((id) => h('span', null, h('i', { class: 'wheel-swatch', style: { background: PACK_LOOK[id]?.[0], borderColor: PACK_LOOK[id]?.[1] } }), packName(id))));
+    const wrap = pxPicture(`${ART}/wheel-console.png`, [], payout.el, canvas, said, ...betBtns, spinBtn, freeBtn);
+    wrap.firstChild.classList.add('ptable--rack');
     return {
-        el: h('section', { class: 'screen casino casino--wheel' }, h('div', { class: 'felt felt--wheel' }, h('div', { class: 'wheel-stand' }, canvas), said, buttons, key)),
+        el: h('section', { class: 'screen casino casino--wheel' }, wrap),
         onSync: () => { if (!spinning) draw(); },
         unmount: () => clearInterval(blink),
     };
