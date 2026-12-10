@@ -239,3 +239,22 @@ test('the player picks the found materials a trade takes; the wrong ones are ref
     no(['m0', 'm1', 'm2', 'm3', 'nope'], /not what the merchant asks/);      // none such
     no('m0', /not cards to trade/);
 });
+
+test('the player picks the fish a fishmonger\'s trade takes too; the wrong ones are refused', () => {
+    const fm = findVisit('fishmonger');
+    const ctx = ctxAt(fm.start + 1000);
+    const offer = poolOf('fishmonger').find((o) => o.give.fish?.[0] === 'common' && o.give.fish[1] >= 2);
+    const [, n] = offer.give.fish;
+    let s = newSave(8, BASE);
+    const commons = Object.keys(CARDS).filter((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === 'common');
+    for (let k = 0; k < n + 2; k++) s.cards[`f${k}`] = { id: commons[k % commons.length], n: k + 1, at: BASE };
+    s.cards.b1 = { id: Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === 'basic'), n: 1, at: BASE };
+    s.seed = [...Array(400).keys()].find((x) => offersOf(fm, x).some((o) => o.id === offer.id));
+    const chosen = Array.from({ length: n }, (_, k) => `f${k + 2}`);   // the player's pick: the last ones, not the first
+    const r = applyOp(s, { type: 'merchantTrade', visit: fm.id, offer: offer.id, cards: chosen }, ctx);
+    for (const uid of chosen) assert.equal(r.save.cards[uid], undefined, uid);
+    assert.ok(r.save.cards.f0 && r.save.cards.f1, 'the others stay');
+    const no = (cards) => assert.throws(() => applyOp(s, { type: 'merchantTrade', visit: fm.id, offer: offer.id, cards }, ctx), /not what the merchant asks/);
+    no(chosen.slice(1));                                                // too few
+    no([...chosen.slice(1), 'b1']);                                     // a fish of another rarity
+});

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6960983de88e9507a645646272790b209b8e8441c27de69d7062de28969b8944","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"3e3b7a3aa00dbe086ae5e5ba22eaa8c1a52f0b34e1b72f1b47bdd2459e31aed0","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -4438,7 +4438,7 @@ function cardsToGive(save, offer, chosen = null) {
     const [tier, n] = want;
     const list = payable(save, kind, tier);
     if (list.length < n) return null;
-    if (kind === "mat" && chosen) {
+    if (chosen) {
       const ok = new Set(list.map(([uid]) => uid));
       if (chosen.length !== n || new Set(chosen).size !== n || !chosen.every((uid) => ok.has(uid))) return false;
       out.push(...chosen);

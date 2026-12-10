@@ -177,7 +177,7 @@ export const heldOf = (save, kind, tier) => payable(save, kind, tier).length;
 /**
  * The cards an offer would take (their uids), or null when the save has not enough. Plain ones before
  * golden or rainbow ones; of fish the cheapest first, of materials the designs held most first; and the
- * last one of a design only once there is nothing else. `chosen`: the found materials the player picked
+ * last one of a design only once there is nothing else. `chosen`: the fish or found materials the player picked
  * (uids); false when they are not just as many as asked, each one of the tier asked.
  */
 export function cardsToGive(save, offer, chosen = null) {
@@ -188,7 +188,7 @@ export function cardsToGive(save, offer, chosen = null) {
         const [tier, n] = want;
         const list = payable(save, kind, tier);
         if (list.length < n) return null;
-        if (kind === 'mat' && chosen) {                             // the player's own pick: just as many, each one of them
+        if (chosen) {                                               // the player's own pick (fish or found materials): just as many, each one of them
             const ok = new Set(list.map(([uid]) => uid));
             if (chosen.length !== n || new Set(chosen).size !== n || !chosen.every((uid) => ok.has(uid))) return false;
             out.push(...chosen);
