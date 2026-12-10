@@ -7,6 +7,7 @@
 // every night: which ones comes of the night's name alone, so every player and the server see the same.
 // A save keeps what it bought in the night it is in (save.night: { key, bought: { offer id: n } }).
 import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -52,11 +53,18 @@ export function nightTurn(now) {
 /** The market's things on a night, in the order shown: `offers` of the pool, no two alike, by weight. */
 export function marketOffers(key) {
     if (!key) return [];
+    const { count, countWeights, pool } = T.night.market;
     const rng = makeRng(hashSeed('night-market', key));
-    const left = T.night.market.pool.slice();
+    const n = count[rng.weighted(countWeights)];
+    const left = pool.slice();
     const out = [];
-    while (out.length < T.night.market.offers && left.length) out.push(left.splice(rng.weighted(left.map((o) => o.weight)), 1)[0]);
-    return out;
+    while (out.length < n && left.length) out.push(left.splice(rng.weighted(left.map((o) => o.weight)), 1)[0]);
+    // a card of a kind: tonight's, the same for everybody (its own draw, so that the rest stays as it is)
+    return out.map((o) => {
+        if (!o.pick) return o;
+        const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity)).sort();
+        return { ...o, card: ids[makeRng(hashSeed('night-market', key, o.id)).int(ids.length)] };
+    });
 }
 
 /** One of tonight's things by its id, or null (by day, or not tonight). */

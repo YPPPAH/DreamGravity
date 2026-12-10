@@ -14,7 +14,7 @@ import { heroPicture } from '../world.js';
 /** What a thing of the shop is called. */
 export function itemName(item, ev) {
     if (item.kind === 'pack') return T.packs[item.pack].name;
-    if (item.kind === 'card') return CARDS[item.card].name;
+    if (item.kind === 'card') return `${item.m === 'gold' ? 'Golden ' : item.m === 'rainbow' ? 'Rainbow ' : ''}${CARDS[item.card].name}`;
     if (item.kind === 'hat') return 'Santa Hat';
     if (item.kind === 'item') return T.items[item.item].name;
     return item.id;
@@ -23,7 +23,7 @@ export function itemName(item, ev) {
 /** Its picture (the night market's things too). */
 export function itemPic(item, save) {
     if (item.kind === 'pack') return packImg(item.pack);
-    if (item.kind === 'card') return designEl(CARDS[item.card], { size: 'tile' });
+    if (item.kind === 'card') return designEl(CARDS[item.card], { size: 'tile', mutation: item.m || null });
     if (item.kind === 'hat') return h('span', { class: 'event-hat' }, heroPicture(`${profileOf(save).look}-${item.hat}`));
     // a thing to use: drawn as a card (assets/art/gear-<id>.png), what it does on it
     const def = T.items[item.item];

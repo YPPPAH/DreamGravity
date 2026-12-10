@@ -239,7 +239,7 @@ export function mintPlan(save, op, now = 0) {
     if (op.type === 'shedTake') { const r = save.river?.shed?.[op.rack]; return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : []; }
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
-    if (op.type === 'nightBuy') { const o = marketOffer(now, op.item); return o?.kind === 'card' ? [countOf(o.card)] : []; }
+    if (op.type === 'nightBuy') { const o = marketOffer(now, op.item); return o?.kind === 'card' ? [countOf(o.card, o.m)] : []; }
     if (op.type === 'merchantTrade') {
         const offer = merchantOffer(save, op, now);
         const id = offer && cardGot(save, offer);
@@ -1196,7 +1196,8 @@ function run(s, op, ctx) {
                 const rng = makeRng(hashSeed(s.seed, 'night-buy', s.counters.buy || 0));
                 s.counters.buy = (s.counters.buy || 0) + 1;
                 const giver = serialGiver(s.serials, op.serials || null);
-                const made = mint(offer.card, rng, giver.next(countOf(offer.card)), ctx.now);
+                const made = mint(offer.card, rng, giver.next(countOf(offer.card, offer.m)), ctx.now);
+                if (offer.m) made.m = offer.m;                                    // (tonight's golden or rainbow one)
                 s.serials = giver.counters;
                 out.cards = addCards(s, [made], ctx.now);
             }

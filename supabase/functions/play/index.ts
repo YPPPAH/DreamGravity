@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2357c9254a4c3030c08ccc4388f021aefbf86b9927a461df9faa9c058f5be81a","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"e5e8e59984038894d17ee81a1223d6022db8470c98093fde617acdd5cae2f13f","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -118,23 +118,19 @@ var T = {
     zone: "Europe/Paris",
     from: 20,
     to: 6,
+    // the night market: 1 to 3 things a night (`count`, by `countWeights`), each one of a kind and dear,
+    // one of each per player a night. A thing with `pick` is tonight's card of that kind and rarity, the same
+    // for everybody (and `m`: golden or rainbow). (No treasure: one sells for a million coins.)
     market: {
-      offers: 5,
+      count: [1, 2, 3],
+      countWeights: [2, 3, 1],
       pool: [
-        { id: "beginner", kind: "pack", pack: "beginner", coins: 160, limit: 3, weight: 3 },
-        { id: "advanced", kind: "pack", pack: "advanced", coins: 320, limit: 2, weight: 3 },
-        { id: "epic", kind: "pack", pack: "epic", coins: 640, limit: 1, weight: 2 },
-        { id: "mutated", kind: "pack", pack: "mutated", coins: 900, limit: 1, weight: 2 },
-        { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", coins: 1200, limit: 1, weight: 2 },
-        { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", coins: 2400, limit: 1, weight: 1 },
-        { id: "mutated_epic", kind: "pack", pack: "mutated_epic", coins: 4800, limit: 1, weight: 0.5 },
-        { id: "materials", kind: "pack", pack: "materials", coins: 120, limit: 3, weight: 2 },
-        { id: "materials_advanced", kind: "pack", pack: "materials_advanced", coins: 500, limit: 1, weight: 1 },
-        { id: "fury", kind: "item", item: "fury", coins: 300, limit: 2, weight: 2 },
-        { id: "luck", kind: "item", item: "luck", coins: 300, limit: 2, weight: 2 },
-        { id: "study", kind: "item", item: "study", coins: 300, limit: 2, weight: 2 },
-        { id: "cocoa", kind: "item", item: "cocoa", coins: 150, limit: 3, weight: 2 },
-        { id: "forge_charm", kind: "card", card: "forge_charm", coins: 700, limit: 1, weight: 1 }
+        { id: "mutated_epic", kind: "pack", pack: "mutated_epic", coins: 12e3, limit: 1, weight: 3 },
+        { id: "pack_of_packs", kind: "pack", pack: "pack_of_packs", coins: 9e3, limit: 1, weight: 2 },
+        { id: "golden_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "gold", coins: 16e3, limit: 1, weight: 2 },
+        { id: "rainbow_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "rainbow", coins: 32e3, limit: 1, weight: 1 },
+        { id: "epic_material", kind: "card", pick: { kind: "material", rarity: "epic" }, coins: 5e3, limit: 1, weight: 2 },
+        { id: "feast", kind: "item", item: "feast", coins: 4e3, limit: 1, weight: 2 }
       ]
     }
   },
@@ -4532,11 +4528,17 @@ function nightKey(now) {
 }
 function marketOffers(key) {
   if (!key) return [];
+  const { count, countWeights, pool } = T.night.market;
   const rng = makeRng(hashSeed("night-market", key));
-  const left = T.night.market.pool.slice();
+  const n = count[rng.weighted(countWeights)];
+  const left = pool.slice();
   const out = [];
-  while (out.length < T.night.market.offers && left.length) out.push(left.splice(rng.weighted(left.map((o) => o.weight)), 1)[0]);
-  return out;
+  while (out.length < n && left.length) out.push(left.splice(rng.weighted(left.map((o) => o.weight)), 1)[0]);
+  return out.map((o) => {
+    if (!o.pick) return o;
+    const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity)).sort();
+    return { ...o, card: ids[makeRng(hashSeed("night-market", key, o.id)).int(ids.length)] };
+  });
 }
 var marketOffer = (now, id) => marketOffers(nightKey(now)).find((o) => o.id === id) || null;
 function marketLeft(save, now, offer) {
@@ -4707,7 +4709,7 @@ function mintPlan(save, op, now = 0) {
   }
   if (op.type === "nightBuy") {
     const o = marketOffer(now, op.item);
-    return o?.kind === "card" ? [countOf(o.card)] : [];
+    return o?.kind === "card" ? [countOf(o.card, o.m)] : [];
   }
   if (op.type === "merchantTrade") {
     const offer = merchantOffer(save, op, now);
@@ -5645,7 +5647,8 @@ function run2(s, op, ctx) {
         const rng = makeRng(hashSeed(s.seed, "night-buy", s.counters.buy || 0));
         s.counters.buy = (s.counters.buy || 0) + 1;
         const giver = serialGiver(s.serials, op.serials || null);
-        const made = mint(offer.card, rng, giver.next(countOf(offer.card)), ctx.now);
+        const made = mint(offer.card, rng, giver.next(countOf(offer.card, offer.m)), ctx.now);
+        if (offer.m) made.m = offer.m;
         s.serials = giver.counters;
         out.cards = addCards(s, [made], ctx.now);
       }

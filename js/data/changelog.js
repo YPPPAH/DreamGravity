@@ -9,7 +9,7 @@ export const CHANGELOG = [
         notes: [
             'Night falls from 20:00 to 06:00 Paris time, for everybody at once.',
             'The maps outdoors go dark, and lamps and fires glow.',
-            'From level 20 the night market opens in the Plaza at night: five things, new every night.',
+            'From level 20 the night market opens in the Plaza at night: 1 to 3 rare, dear things.',
         ],
     },
     {
