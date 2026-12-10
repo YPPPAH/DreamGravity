@@ -144,7 +144,8 @@ def coin_table():
 
 # ------------------------------------------------------------------ chips, seen a little from above
 CHIPS = {1: ('#e6ecf8', '#b8c0d0', '#8a94a8'), 5: ('#c8323e', '#8a1f2e', '#5a1020'), 10: ('#2f5fa8', '#1b3a70', '#10244a'),
-         25: ('#2f8a4a', '#1f5c32', '#123a20'), 50: ('#e0a82a', '#a8741a', '#6a4810'), 100: ('#3a3448', '#201c2a', '#0c0a12')}
+         25: ('#2f8a4a', '#1f5c32', '#123a20'), 50: ('#e0a82a', '#a8741a', '#6a4810'), 100: ('#3a3448', '#201c2a', '#0c0a12'),
+         500: ('#8a4fc8', '#5a2c8a', '#2e1648')}   # (500: never bet at once, it only piles: js/ui/screens/casino.js)
 
 
 def chip(value):
@@ -489,8 +490,8 @@ def bet_lit():
 
 
 RACK = (1, 5, 10, 25, 50, 100)
-RACK_X = (11, 28, 45, 62, 79, 96)         # each chip's groove on the rack (js/ui/screens/casino.js), the rack 160 x 26
-TRAY = (106, 3, 156, 22)                   # the tray on its right, where the chips held lie in piles
+RACK_X = (10, 26, 42, 58, 74, 90)         # each chip's groove on the rack (js/ui/screens/casino.js), the rack 160 x 26
+TRAY = (100, 3, 156, 18)                   # the tray on its right, where the chips held lie in piles (how many: under it)
 
 
 def rack():

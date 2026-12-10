@@ -45,8 +45,10 @@ export const tooSmall = (ui, game) => {
 };
 
 // Pixels of the rack under a table (tools/art/casinotables.py rack): its grooves at y 211, its tray.
-const RACK_X = [11, 28, 45, 62, 79, 96];
-const TRAY = [106, 156];
+const RACK_X = [10, 26, 42, 58, 74, 90];
+const TRAY = [100, 156];
+const PILE = 8;                                 // the most chips in a pile (a pile more stands beside it)
+const PILED = [500, ...[...RACK].reverse()];     // the chips in the tray, the biggest first (500s too: never bet at once)
 /**
  * The chips held, laid out: one in each groove while there are enough for it (from the smallest), and the
  * rest in the tray, as the biggest chips it comes to. @returns {{ grooves: number[], tray: { [value]: how many } }}
@@ -54,8 +56,8 @@ const TRAY = [106, 156];
 export function chipsLaid(n) {
     const grooves = [];
     for (const v of RACK) if (n >= v) { grooves.push(v); n -= v; }
-    const tray = Object.fromEntries(RACK.map((v) => [v, 0]));
-    for (const v of [...RACK].reverse()) { const k = Math.floor(n / v); tray[v] = k; n -= k * v; }
+    const tray = {};
+    for (const v of PILED) { const k = Math.floor(n / v); tray[v] = k; n -= k * v; }
     return { grooves, tray };
 }
 /**
@@ -68,7 +70,9 @@ export function chipRack(onPick, held = () => 0) {
     const chips = RACK.map((v, i) => at(pix(`${ART}/chip-${v}.png`, '', 'prack-chip'), RACK_X[i], 213, 13, 8));
     const btns = RACK.map((v, i) => at(h('button', { type: 'button', class: 'prack', 'aria-label': `Put a ${v} chip on the bet`, onClick: () => { onPick(v); refresh(); } }), RACK_X[i], 211, 16, 20));
     const tray = h('div', { class: 'pcards' });
-    const piles = new Map();                        // value -> its pile in the tray
+    const total = says((TRAY[0] + TRAY[1]) / 2, 222.5, 'ptext--tiny prack-total', TRAY[1] - TRAY[0]);
+    total.removeAttribute('role');
+    const piles = new Map();                        // 'value:k' -> a pile in the tray (k: the first, the one beside it...)
     let on = true;
     let first = true;
     function refresh() {
@@ -77,16 +81,26 @@ export function chipRack(onPick, held = () => 0) {
         const n = Math.max(0, held());
         const { grooves, tray: want } = chipsLaid(n);
         RACK.forEach((v, i) => { chips[i].hidden = !grooves.includes(v); btns[i].disabled = !on || n < v; });
-        const kinds = RACK.filter((v) => want[v]).reverse();          // (the biggest on the left)
-        const step = kinds.length > 1 ? Math.min(13, (TRAY[1] - TRAY[0] - 17) / (kinds.length - 1)) : 0;
-        const x0 = kinds.length > 1 ? TRAY[0] + 8.5 : (TRAY[0] + TRAY[1]) / 2;
-        for (const v of RACK) {
-            let pile = piles.get(v);
-            if (!pile && want[v]) { pile = at(h('div', { class: 'stack prack-pile', 'aria-hidden': 'true' }), x0, 216.5, 13, 8); piles.set(v, pile); tray.append(pile); }
-            if (!pile) continue;
-            if (want[v]) { pile.style.setProperty('--x', x0 + kinds.indexOf(v) * step); pile.style.zIndex = String(kinds.length - kinds.indexOf(v)); }
+        total.textContent = num(n);
+        // the piles, the biggest chips on the left: PILE chips at most each, more of a value in piles beside it
+        const cols = PILED.flatMap((v) => Array.from({ length: Math.ceil(want[v] / PILE) }, (_, k) => ({ key: `${v}:${k}`, v, n: Math.min(PILE, want[v] - k * PILE) })));
+        const room = TRAY[1] - TRAY[0] - 17;
+        const step = cols.length > 1 ? Math.min(14, room / (cols.length - 1)) : 0;
+        const x0 = TRAY[0] + 8.5 + (cols.length > 1 ? Math.max(0, (room - step * (cols.length - 1)) / 2) : room / 2);
+        const wanted = new Map(cols.map((c, i) => [c.key, { ...c, i }]));
+        for (const c of cols) {
+            if (piles.has(c.key)) continue;
+            const pile = at(h('div', { class: 'stack prack-pile', 'aria-hidden': 'true' }), x0 + wanted.get(c.key).i * step, 213, 13, 8);
+            pile.dataset.v = c.v;
+            piles.set(c.key, pile);
+            tray.append(pile);
+        }
+        for (const [key, pile] of piles) {
+            const w = wanted.get(key);
+            const v = +pile.dataset.v;
+            if (w) { pile.style.setProperty('--x', x0 + w.i * step); pile.style.zIndex = String(cols.length - w.i); }
             const shown = [...pile.children].filter((c) => !c.dataset.going);
-            const k = Math.min(want[v], 6);
+            const k = w ? w.n : 0;
             for (let j = shown.length; j < k; j++) {                    // chips come: they drop onto the pile
                 const c = pix(`${ART}/chip-${v}.png`, '', 'stack-chip');
                 c.style.setProperty('--i', j);
@@ -104,7 +118,7 @@ export function chipRack(onPick, held = () => 0) {
     }
     refresh();
     return {
-        els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...chips, tray, ...btns], btns,
+        els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...chips, tray, total, ...btns], btns,
         enable: (yes) => { on = yes; refresh(); },
         refresh,
     };
@@ -133,7 +147,7 @@ export const pxTable = (kind, look, ...kids) => {
 /** Chips for `n`: the biggest there are first, so a stack is easy to count; at most 10 of them (a stack shows how much, not every chip). */
 export function chipsFor(n, most = 10) {
     const out = [];
-    for (const v of [100, 50, 25, 10, 5, 1]) while (n >= v && out.length < most) { out.push(v); n -= v; }
+    for (const v of PILED) while (n >= v && out.length < most) { out.push(v); n -= v; }
     return out;
 }
 
