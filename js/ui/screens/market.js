@@ -559,8 +559,6 @@ function openBazaar(ui, item, start = 'buy') {
                 part('card', kindLine(def), ...rulesText(def, sample(item))),
                 part('market',
                 h('div', { class: 'mk-stats' },
-                    stat('Buy price', ask0 != null ? coins(ask0) : none('none up')),
-                    stat('Sell price', bid0 != null ? coins(bid0) : none('none')),
                     ...avgStats(look.data?.prices?.[item]),
                     stat('Value', coins(worth))),
                 !look.data ? h('p', { class: 'mk-found' }, look.failed ? 'The Market cannot be reached now.' : 'Looking at the Market...')
