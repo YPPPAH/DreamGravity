@@ -1,5 +1,5 @@
-// The set, per element: creatures (five Common, four Basic, four Uncommon, four or five Rare and three or four
-// Superior; the later ones were drafted with tools/art/draft.mjs), seven equipment (three Common, two Basic, one
+// The set, per element: creatures (five Common, four Basic, five Uncommon, five Rare, five Superior and five
+// Epic; the later ones were drafted with tools/art/draft.mjs), seven equipment (three Common, two Basic, one
 // Uncommon, one Rare), six blessings (three Common, one Basic, two Uncommon) and one crafting material. Creatures come from packs; equipment and blessings come back
 // from expeditions; a material is a rare extra in some packs, and the Forge makes one piece of equipment
 // from the four of them.
@@ -7,8 +7,8 @@
 // as strong as its event makes it, not by a rule of the tier. They come from the event's shop and the Forge.
 // The theme, up to Superior, is fantasy very close to real things: every creature is a real animal with a touch
 // of its element (a lion with a mane like the sun, a falcon with fire on its wings), not a beast out of a myth.
-// The tiers after Superior (Exotic and up, none has a card yet) are to be the other way round: far more fantasy
-// and far less reality.
+// The tiers after Superior are the other way round: far more fantasy and far less reality. Epic has five
+// creatures an element (the Epic Pack's: dragons, a phoenix, a kraken, a griffin...); Exotic has none yet.
 //
 // A creature has base stats (each copy adds 0% to 30% to each of them, by that stat's quality), one ability (ready every `cost` turns) and maybe a passive.
 // Abilities and passives are plain data built from a few blocks (see js/game/effects.js):
@@ -583,12 +583,107 @@ const LIST = [
     treasure('moonbloom', 'Moonbloom', 1000000, 'bush', 'flower'),
     treasure('sunpetal', 'Sunpetal', 1000000, 'bush', 'flower'),
 
+    // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
+    // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
+    // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.
+    creature('ember_drake', 'Ember Drake', 'fire', 34, 136,
+        { name: 'Dragon Breath', cost: 4, target: 'none', ai: 'twoEnemies', effects: [{ op: 'damage', to: 'allEnemies', pct: 110 }, { op: 'status', to: 'allEnemies', id: 'burn', turns: 2, power: 50 }] },
+        { name: 'Dragon Scales', mods: [{ mod: 'takePct', pct: -15 }] }, 'epic'),
+    creature('sunfire_phoenix', 'Sunfire Phoenix', 'fire', 31, 128,
+        { name: 'Rebirth Flame', cost: 4, target: 'none', ai: 'allyHurt', effects: [{ op: 'heal', to: 'allAllies', pctMax: 20 }, { op: 'status', to: 'allAllies', id: 'boost', turns: 2, power: 30 }] },
+        { name: 'From the Ashes', triggers: [{ on: 'death', effects: [{ op: 'heal', to: 'allAllies', pctMax: 25 }] }] }, 'epic'),
+    creature('cinder_kirin', 'Cinder Kirin', 'fire', 32, 140,
+        { name: 'Blazing Hooves', cost: 3, target: 'enemy', ai: 'always', effects: [hit(170), { op: 'status', to: 'target', id: 'stun', turns: 1 }] },
+        { name: 'Holy Ember', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 4 }] }] }, 'epic'),
+    creature('flame_chimera', 'Flame Chimera', 'fire', 35, 130,
+        { name: 'Three Heads', cost: 3, target: 'enemy', ai: 'always', effects: [hit(90, { hits: 3 })] },
+        { name: 'Wild Hunger', mods: [{ mod: 'dealPct', pct: 30, when: 'targetBelowHalf' }] }, 'epic'),
+    creature('lava_wyrm', 'Lava Wyrm', 'fire', 36, 124,
+        { name: 'Magma Coil', cost: 4, target: 'enemy', ai: 'always', effects: [hit(260), { op: 'status', to: 'target', id: 'burn', turns: 3, power: 60 }] },
+        { name: 'Molten Blood', triggers: [{ on: 'damaged', effects: [{ op: 'status', to: 'attacker', id: 'burn', turns: 2, power: 40 }] }] }, 'epic'),
+    creature('tide_leviathan', 'Tide Leviathan', 'water', 33, 150,
+        { name: 'Tidal Crush', cost: 4, target: 'none', ai: 'twoEnemies', effects: [{ op: 'damage', to: 'allEnemies', pct: 120 }, { op: 'status', to: 'allEnemies', id: 'weaken', turns: 2, power: 30 }] },
+        { name: 'Deep Hide', mods: [{ mod: 'takePct', pct: -20 }] }, 'epic'),
+    creature('abyss_kraken', 'Abyss Kraken', 'water', 32, 140,
+        { name: 'Crushing Grip', cost: 3, target: 'none', ai: 'always', effects: [{ op: 'damage', to: 'randomEnemy', pct: 70, hits: 4 }] },
+        { name: 'Ink Cloud', mods: [{ mod: 'evadeFirstHit', pct: 50 }] }, 'epic'),
+    creature('coral_hippocamp', 'Coral Hippocamp', 'water', 30, 134,
+        { name: 'Healing Current', cost: 3, target: 'none', ai: 'allyHurt', effects: [{ op: 'heal', to: 'allAllies', pctMax: 18 }, { op: 'shield', to: 'allAllies', pctMax: 10 }] },
+        { name: 'Reef Guard', triggers: [{ on: 'battleStart', effects: [{ op: 'shield', to: 'allAllies', pctMax: 10 }] }] }, 'epic'),
+    creature('frost_wyvern', 'Frost Wyvern', 'water', 34, 128,
+        { name: 'Frost Breath', cost: 4, target: 'enemy', ai: 'always', effects: [hit(200), { op: 'status', to: 'target', id: 'stun', turns: 1 }] },
+        { name: 'Cold Blood', mods: [{ mod: 'dealPct', pct: 40, when: 'firstAttack' }] }, 'epic'),
+    creature('koi_dragon', 'Koi Dragon', 'water', 31, 138,
+        { name: 'Waterfall Leap', cost: 3, target: 'enemy', ai: 'always', effects: [hit(160, { leech: 50 })] },
+        { name: 'Good Fortune', triggers: [{ on: 'kill', effects: [{ op: 'heal', to: 'self', pctMax: 15 }] }] }, 'epic'),
+    creature('geode_golem', 'Geode Golem', 'earth', 30, 170,
+        { name: 'Crystal Slam', cost: 4, target: 'enemy', ai: 'always', effects: [hit(210), { op: 'shield', to: 'self', pctMax: 25 }] },
+        { name: 'Stone Body', mods: [{ mod: 'takePct', pct: -20 }], triggers: [{ on: 'battleStart', effects: [{ op: 'status', to: 'self', id: 'taunt', turns: 2 }] }] }, 'epic'),
+    creature('grove_treant', 'Grove Treant', 'earth', 28, 160,
+        { name: 'Deep Roots', cost: 4, target: 'none', ai: 'allyHurt', effects: [{ op: 'heal', to: 'allAllies', pctMax: 22 }, { op: 'status', to: 'self', id: 'taunt', turns: 2 }] },
+        { name: 'Living Bark', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 5 }] }] }, 'epic'),
+    creature('jade_qilin', 'Jade Qilin', 'earth', 32, 140,
+        { name: 'Jade Blessing', cost: 4, target: 'none', ai: 'twoAllies', effects: [{ op: 'status', to: 'allAllies', id: 'boost', turns: 2, power: 40 }, { op: 'shield', to: 'allAllies', pctMax: 12 }] },
+        { name: 'Lucky Step', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'epic'),
+    creature('sand_basilisk', 'Sand Basilisk', 'earth', 35, 132,
+        { name: 'Stone Gaze', cost: 4, target: 'enemy', ai: 'always', effects: [hit(190), { op: 'status', to: 'target', id: 'stun', turns: 1 }] },
+        { name: 'King of Sands', mods: [{ mod: 'dealPct', pct: 30, when: 'targetMoreHealth' }] }, 'epic'),
+    creature('spore_behemoth', 'Spore Behemoth', 'earth', 29, 165,
+        { name: 'Spore Cloud', cost: 4, target: 'none', ai: 'twoEnemies', effects: [{ op: 'damage', to: 'allEnemies', pct: 70 }, { op: 'status', to: 'allEnemies', id: 'weaken', turns: 2, power: 40 }] },
+        { name: 'Regrowth', triggers: [{ on: 'damaged', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'epic'),
+    creature('storm_griffin', 'Storm Griffin', 'air', 34, 132,
+        { name: 'Sky Dive', cost: 3, target: 'none', ai: 'always', effects: [{ op: 'damage', to: 'weakestEnemy', pct: 220 }] },
+        { name: 'Sharp Talons', mods: [{ mod: 'dealPct', pct: 30, when: 'targetBelowHalf' }] }, 'epic'),
+    creature('thunderbird', 'Thunderbird', 'air', 35, 124,
+        { name: 'Thunderclap', cost: 4, target: 'none', ai: 'twoEnemies', effects: [{ op: 'damage', to: 'allEnemies', pct: 110 }, { op: 'status', to: 'allEnemies', id: 'weaken', turns: 1, power: 30 }] },
+        { name: 'Storm Wings', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'epic'),
+    creature('cloud_pegasus', 'Cloud Pegasus', 'air', 31, 136,
+        { name: 'Gale Gallop', cost: 3, target: 'enemy', ai: 'always', effects: [hit(150), { op: 'status', to: 'allAllies', id: 'boost', turns: 2, power: 25 }] },
+        { name: 'Cloud Step', mods: [{ mod: 'evadeFirstHit', pct: 50 }] }, 'epic'),
+    creature('sky_serpent', 'Sky Serpent', 'air', 32, 142,
+        { name: 'Pearl of Storms', cost: 4, target: 'none', ai: 'allyHurt', effects: [{ op: 'heal', to: 'allAllies', pctMax: 18 }, { op: 'status', to: 'allAllies', id: 'boost', turns: 2, power: 30 }] },
+        { name: 'Wind Scales', mods: [{ mod: 'takePct', pct: -15 }] }, 'epic'),
+    creature('gale_kitsune', 'Gale Kitsune', 'air', 33, 128,
+        { name: 'Fox Fire', cost: 3, target: 'none', ai: 'always', effects: [{ op: 'damage', to: 'randomEnemy', pct: 80, hits: 3 }] },
+        { name: 'Trickster', mods: [{ mod: 'evadeFirstHit', pct: 60 }] }, 'epic'),
+    // (the tiers the Epic Pack holds, filled up to five creatures an element)
+    creature('ember_lynx', 'Ember Lynx', 'fire', 28, 86,
+        { name: 'Ember Pounce', cost: 3, target: 'enemy', ai: 'always', effects: [hit(160), { op: 'status', to: 'target', id: 'burn', turns: 2, power: 40 }] },
+        { name: 'Stalker', mods: [{ mod: 'dealPct', pct: 40, when: 'firstAttack' }] }, 'uncommon'),
+    creature('surf_dolphin', 'Surf Dolphin', 'water', 25, 96,
+        { name: 'Splash', cost: 3, target: 'none', ai: 'allyHurt', effects: [{ op: 'heal', to: 'weakestAlly', pctMax: 25 }] },
+        { name: 'Playful', mods: [{ mod: 'evadeFirstHit', pct: 30 }] }, 'uncommon'),
+    creature('clay_beaver', 'Clay Beaver', 'earth', 24, 104,
+        { name: 'Dam Up', cost: 3, target: 'none', ai: 'twoAllies', effects: [{ op: 'shield', to: 'allAllies', pctMax: 14 }] },
+        { name: 'Builder', triggers: [{ on: 'battleStart', effects: [{ op: 'shield', to: 'self', pctMax: 10 }] }] }, 'uncommon'),
+    creature('hover_kestrel', 'Hover Kestrel', 'air', 27, 84,
+        { name: 'Hover Strike', cost: 3, target: 'none', ai: 'always', effects: [{ op: 'damage', to: 'weakestEnemy', pct: 170 }] },
+        { name: 'Keen Eye', mods: [{ mod: 'dealPct', pct: 30, when: 'targetBelowHalf' }] }, 'uncommon'),
+    creature('cyclone_harrier', 'Cyclone Harrier', 'air', 28, 92,
+        { name: 'Cyclone', cost: 4, target: 'none', ai: 'twoEnemies', effects: [{ op: 'damage', to: 'allEnemies', pct: 85 }, { op: 'status', to: 'allEnemies', id: 'weaken', turns: 2, power: 25 }] },
+        { name: 'Glide', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'rare'),
+    creature('flare_cassowary', 'Flare Cassowary', 'fire', 30, 110,
+        { name: 'Fire Kick', cost: 3, target: 'enemy', ai: 'always', effects: [hit(200), { op: 'status', to: 'target', id: 'burn', turns: 2, power: 50 }] },
+        { name: 'Hot Head', triggers: [{ on: 'damaged', effects: [{ op: 'status', to: 'attacker', id: 'burn', turns: 2, power: 30 }] }] }, 'superior'),
+    creature('coral_sea_turtle', 'Coral Sea Turtle', 'water', 23, 130,
+        { name: 'Coral Shell', cost: 4, target: 'none', ai: 'twoAllies', effects: [{ op: 'shield', to: 'allAllies', pctMax: 18 }, { op: 'heal', to: 'allAllies', pctMax: 8 }] },
+        { name: 'Old Shell', mods: [{ mod: 'takePct', pct: -15 }] }, 'superior'),
+    creature('sequoia_moose', 'Sequoia Moose', 'earth', 28, 124,
+        { name: 'Antler Charge', cost: 4, target: 'enemy', ai: 'always', effects: [hit(230), { op: 'status', to: 'target', id: 'stun', turns: 1 }] },
+        { name: 'Mossy Coat', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 4 }] }] }, 'superior'),
+    creature('opal_anteater', 'Opal Anteater', 'earth', 26, 114,
+        { name: 'Opal Tongue', cost: 3, target: 'enemy', ai: 'always', effects: [hit(150, { leech: 50 })] },
+        { name: 'Shimmer', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'superior'),
+    creature('harpy_eagle', 'Harpy Eagle', 'air', 30, 104,
+        { name: 'Crushing Talons', cost: 3, target: 'enemy', ai: 'always', effects: [hit(200), { op: 'status', to: 'target', id: 'weaken', turns: 2, power: 30 }] },
+        { name: 'Apex Hunter', mods: [{ mod: 'dealPct', pct: 40, when: 'targetBelowHalf' }] }, 'superior'),
+
     // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
     // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
     material('forge_charm', 'Forge Charm', 'any', 'uncommon'),
 
     // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
-    // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.
+    // Candy Canes are sold in the event's shop; the Forge makes the rest of them, a creature of each element among them.
     edition(material('candy_cane', 'Candy Cane', 'any', 'event'), 'First Winter'),
     edition(creature('frost_stag', 'Frost Stag', 'water', 31, 124,
         { name: 'Frost Charge', cost: 3, target: 'enemy', ai: 'always', effects: [hit(190), { op: 'status', to: 'target', id: 'weaken', turns: 2, power: 30 }] },
@@ -596,6 +691,12 @@ const LIST = [
     edition(creature('ginger_golem', 'Ginger Golem', 'earth', 26, 142,
         { name: 'Crumble Slam', cost: 4, target: 'enemy', ai: 'always', effects: [hit(200), { op: 'shield', to: 'self', pctMax: 20 }] },
         { name: 'Sweet Crust', triggers: [{ on: 'damaged', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'First Winter'),
+    edition(creature('yule_boar', 'Yule Boar', 'fire', 33, 130,
+        { name: 'Ember Tusks', cost: 3, target: 'enemy', ai: 'always', effects: [hit(180), { op: 'status', to: 'target', id: 'burn', turns: 2, power: 40 }] },
+        { name: 'Yule Fire', mods: [{ mod: 'dealPct', pct: 25, when: 'targetBurning' }] }, 'event'), 'First Winter'),
+    edition(creature('holly_robin', 'Holly Robin', 'air', 30, 118,
+        { name: 'Berry Peck', cost: 3, target: 'enemy', ai: 'always', effects: [hit(80, { hits: 3 })] },
+        { name: 'Quick Wings', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'event'), 'First Winter'),
     edition(equipment('peppermint_blade', 'Peppermint Blade', 'any', { damage: 8, health: 10 }, 'event'), 'First Winter'),
     edition(blessing('yule_blessing', 'Yule Blessing', 'any', 8, 3.5, 'Yule',
         { name: 'Yule', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }, 'event'), 'First Winter'),

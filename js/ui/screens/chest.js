@@ -145,7 +145,7 @@ const ITEM_KINDS = [['pack', 'Packs'], ['treasure', 'Treasures'], ['relic', 'Rel
 const ITEM_SORTS = [['rarity', 'Rarity'], ['most', 'Most'], ['name', 'Name']];
 const PACK_ORDER = Object.keys(T.packs);
 // packs, plainest to rarest (for the Rarity order: the rarest first)
-const PACK_RANK = ['materials', 'starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced'];
+const PACK_RANK = ['materials', 'starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic'];
 
 /**
  * Items: every pack the player holds (press one to open it), the materials and the fish, one stack for

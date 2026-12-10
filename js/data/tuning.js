@@ -30,7 +30,7 @@ export const T = {
         xpPow: 1.5,
         // the highest level a card of that rarity reaches; a rarity not listed has none. (The `junk` rarity
         // is the crafting materials, shown as "Material", which have no levels at all.)
-        max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, event: 40 },
+        max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, epic: 45, event: 40 },
     },
 
 
@@ -55,6 +55,8 @@ export const T = {
         // the winter event's: Candy Canes come from its shop
         stag: { makes: 'frost_stag', needs: { candy_cane: 16 } },
         golem: { makes: 'ginger_golem', needs: { candy_cane: 8 } },
+        boar: { makes: 'yule_boar', needs: { candy_cane: 12 } },
+        robin: { makes: 'holly_robin', needs: { candy_cane: 10 } },
         peppermint: { makes: 'peppermint_blade', needs: { candy_cane: 6 } },
         yule: { makes: 'yule_blessing', needs: { candy_cane: 6 } },
     },
@@ -77,11 +79,14 @@ export const T = {
         // the world (the materials shaken out or fished up)
         starter: { name: 'Starter Pack', up: 'beginner', price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 } },
         beginner: { name: 'Beginner Pack', up: 'advanced', price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, extra: { rarity: 'junk', pct: 4 } },
-        // (the only pack that holds Superior creatures)
-        advanced: { name: 'Advanced Pack', price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: 'junk', pct: 4 } },
+        advanced: { name: 'Advanced Pack', up: 'epic', price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: 'junk', pct: 4 } },
+        // the tier above: the only pack that holds Epic creatures (fantasy beasts). `bonus`: a pack that may
+        // come with it on top, in so many packs of a hundred (js/game/packs.js)
+        epic: { name: 'Epic Pack', price: 800, holds: { creature: 3 }, odds: { uncommon: 30, rare: 45, superior: 22, epic: 3 }, bonus: { materials: 8, materials_advanced: 2 } },
         mutated: { name: 'Mutated Starter Pack', of: 'starter', up: 'mutated_beginner', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
         mutated_beginner: { name: 'Mutated Beginner Pack', of: 'beginner', up: 'mutated_advanced', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
-        mutated_advanced: { name: 'Mutated Advanced Pack', of: 'advanced', price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated_advanced: { name: 'Mutated Advanced Pack', of: 'advanced', up: 'mutated_epic', price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated_epic: { name: 'Mutated Epic Pack', of: 'epic', price: null, holds: { creature: 3 }, odds: { uncommon: 30, rare: 45, superior: 22, epic: 3 }, mutation: { gold: 85, rainbow: 15 } },
         // crafting materials: each one of the elements' materials, all as likely (the Event Shop sells it)
         materials: { name: 'Materials Pack', up: 'materials_advanced', price: null, holds: { material: 3 }, odds: { junk: 100 } },
         // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
@@ -227,7 +232,7 @@ export const T = {
             corn: { name: 'Sweetcorn', rarity: 'basic', mastery: 5, price: 10, rare: 1.4 },
             shrimp: { name: 'Shrimp', rarity: 'uncommon', mastery: 10, price: 20, rare: 1.6 },
             lure: { name: 'Golden Lure', rarity: 'rare', mastery: 25, price: 80, rare: 2.5 },
-            minnow: { name: 'Silver Minnow', rarity: 'superior', mastery: 30, price: 200, rare: 1, big: 3 },       // (bigger fish, not rarer ones)
+            minnow: { name: 'Silver Minnow', rarity: 'superior', mastery: 30, price: 200, rare: 2, big: 3 },       // (bigger fish, and rarer)
             roe: { name: 'Golden Roe', rarity: 'epic', price: 0, rare: 3, big: 3, sold: false },                     // (never sold: the fish run's)
         },
         // A fish's weight, in kg: each fish caught weighs between its rarity's lightest and heaviest (the
@@ -436,11 +441,12 @@ export const T = {
     },
     // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
     // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
-    // in how many doors of a hundred each pack is. The calendar shows these chances.
+    // in how many doors of a hundred each pack is: every pack of creatures as likely (the user's wish,
+    // 2026-12-10). The calendar does not show them.
     advent: {
         month: 12,
         days: 24,
-        packs: { starter: 30, beginner: 25, advanced: 10, mutated: 15, mutated_beginner: 12, mutated_advanced: 8 },
+        packs: { starter: 12.5, beginner: 12.5, advanced: 12.5, epic: 12.5, mutated: 12.5, mutated_beginner: 12.5, mutated_advanced: 12.5, mutated_epic: 12.5 },
     },
 
     stage: {
@@ -563,7 +569,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15 },
+        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, epic: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

@@ -450,7 +450,8 @@ function run(s, op, ctx) {
             const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = opened.serials;
             if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;     // (a Pack of Packs)
-            return { cards: addCards(s, opened.cards, ctx.now), ...(opened.pack ? { pack: opened.pack } : {}) };
+            if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;   // (a pack on top: the Epic Pack's)
+            return { cards: addCards(s, opened.cards, ctx.now), ...(opened.pack ? { pack: opened.pack } : {}), ...(opened.bonus ? { bonus: opened.bonus } : {}) };
         }
         case 'openAdvent': {
             const today = adventDay(ctx.dateKey);

@@ -462,6 +462,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         },
         /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura }] */
         get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
+        /** Everybody else online, wherever they are: [{ key, name, look, hat, room, afk }] */
+        get everyone() { return [...players.values()].map((p) => ({ key: p.key, name: p.name, look: p.look, hat: p.hat, room: p.room ?? HOME, afk: p.awayAt > 0 && p.awayAt >= p.n })); },
         /** state: 'on' | 'joining' | 'off'; why: what the link said when it went off; others: how many else are here */
         get status() { return { state, why, others: [...players.values()].filter((p) => p.room === room).length }; },
     };

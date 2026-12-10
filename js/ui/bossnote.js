@@ -14,6 +14,7 @@ import { SEASON } from './scenes.js';
 const LOOK_MS = 60 * 1000;
 const SHOW_MS = 12 * 1000;
 const FIND_NEW_MS = 10 * 60 * 1000;          // a find older than this when first seen is not told
+const FIND_KEEP_MS = 24 * 3600 * 1000;       // a find is kept with the notices (js/ui/inbox.js) this long, or until put away
 const TOLD_KEY = 'dreamgravity.finds';       // the finds told on this device (their ids)
 
 const toldFinds = () => { try { return new Set(JSON.parse(localStorage.getItem(TOLD_KEY) || '[]')); } catch { return new Set(); } };
@@ -22,12 +23,19 @@ const keepTold = (set) => { try { localStorage.setItem(TOLD_KEY, JSON.stringify(
 /**
  * @param {{ store, ui, open: () => boolean, here: () => boolean, go: () => void, el: HTMLElement, onFind?: (f) => void }} o
  *   open: the Forest is open to the player; here: the player is in it; go: travel there; el: where notices go;
- *   onFind: told every treasure another player found ({ name, card, n }), for the chat
+ *   onFind: told every treasure another player found ({ name, card, n }), for the chat; onNote: every notice, to keep (js/ui/inbox.js); onGone: a notice's key, when what it told of is over early (a boss beaten)
  */
-export function bossNotice({ store, open, here, go, el, onFind = () => {} }) {
+export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNote = () => {}, onGone = () => {} }) {
     const told = new Set();
     let timer = 0;
     let stopped = false;
+
+    /** The boss, kept with the other notices until it leaves (js/ui/inbox.js): in the Forest too, where no banner comes. */
+    function note(boss) {
+        const cardId = bossById(boss.id)?.cardId;
+        const name = SEASON === 'winter' ? 'Frost Elder' : `Elder ${CARDS[cardId]?.name || ''}`.trim();
+        onNote({ key: `boss:${boss.id}`, pic: cardId ? `assets/art/${cardId}.png` : null, icon: 'elder', title: 'Forest boss!', text: `${name} · Lv ${T.forest.boss.level}`, until: boss.end, go: 'forest' });
+    }
 
     function tell(boss, serverNow) {
         const mins = Math.max(1, Math.round((boss.end - serverNow) / 60000));
@@ -67,6 +75,11 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {} }) {
     function finds(res) {
         const told = toldFinds();
         const fresh = (res?.finds || []).filter((f) => !told.has(f.id) && res.now - f.at < FIND_NEW_MS && !f.me);
+        // every find not yet seen goes with the notices, for a day: also one made while this player was away (no banner then)
+        for (const f of (res?.finds || []).slice().reverse()) {
+            const card = CARDS[f.card];
+            if (card && !told.has(f.id) && !f.me) onNote({ key: `find:${f.id}`, pic: `assets/art/${f.card}.png`, title: 'Treasure!', text: `${f.name} ${card.source === 'water' ? 'fished up' : 'found'} ${card.name} #${f.n}`, until: f.at + FIND_KEEP_MS });
+        }
         for (const f of res?.finds || []) told.add(f.id);          // (old ones too: never told later)
         keepTold(told);
         fresh.slice(0, 2).reverse().forEach((f, i) => setTimeout(() => tellFind(f), i * 1500));
@@ -87,8 +100,14 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {} }) {
                 const [r, f] = await store.request([{ type: 'bossLook' }, { type: 'findLook' }]);
                 finds(f?.result);
                 const res = r?.result;
-                if (res?.boss && !told.has(res.boss.id)) {
+                if (res?.boss?.beaten) {
+                    // beaten: nothing more to join. Its notice goes (the bell's and the banner), and none comes
                     told.add(res.boss.id);
+                    onGone(`boss:${res.boss.id}`);
+                    el.querySelector('.notice--boss')?.remove();
+                } else if (res?.boss && !told.has(res.boss.id)) {
+                    told.add(res.boss.id);
+                    note(res.boss);
                     if (!here()) tell(res.boss, res.now);
                 }
                 // the next one due soon: ask just after it comes
@@ -101,5 +120,5 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {} }) {
 
     document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
     look();
-    return { look, stop() { stopped = true; clearTimeout(timer); }, told };
+    return { look, finds, stop() { stopped = true; clearTimeout(timer); }, told };
 }

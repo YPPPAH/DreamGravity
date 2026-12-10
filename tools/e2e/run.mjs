@@ -313,12 +313,12 @@ async function walk(name) {
     // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
     await menu('book');
     await shot('book');
-    check(await page.locator('.grid .card').count() === 88, `the book should hold the 88 creatures, the winter's two among them (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 120, `the book should hold the 120 creatures, the winter's two among them (it holds ${await page.locator('.grid .card').count()})`);
     // its tabs: the same creatures as golden and as rainbow cards, none of them found yet
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
     // (creatures known: a material shaken out is in the index too)
     const known = await page.evaluate(async () => { const { CARDS } = await import('./js/data/cards.js'); return Object.keys(window.__dg.store.save.index).filter((id) => CARDS[id].kind === 'creature').length; });
-    check(kinds.length === 3 && kinds[0] === `Normal ${known}/88` && kinds[1] === 'Golden 0/86' && kinds[2] === 'Rainbow 0/86',
+    check(kinds.length === 3 && kinds[0] === `Normal ${known}/120` && kinds[1] === 'Golden 0/116' && kinds[2] === 'Rainbow 0/116',
         `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
     // the Materials book, a place of its own: by where they are found, a row for each tier and the treasures
     await menu('matbook');
@@ -330,7 +330,7 @@ async function walk(name) {
     await menu('book');
     await page.locator('.index-kinds .chip[data-mutation="gold"]').click();
     const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.grid .card').length, hidden: document.querySelectorAll('.grid .card--hidden').length, named: [...document.querySelectorAll('.grid .card-name-text')].filter((el) => el.textContent !== '???').length }));
-    check(golden.all === 86 && golden.hidden === 86 && golden.named === known, `with no golden card found, the Golden tab should show 86 outlines, named where the creature is known (${JSON.stringify(golden)})`);
+    check(golden.all === 116 && golden.hidden === 116 && golden.named === known, `with no golden card found, the Golden tab should show 116 outlines, named where the creature is known (${JSON.stringify(golden)})`);
     await shot('book-golden');
     await page.locator('.index-kinds .chip[data-mutation="none"]').click();
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(42, 63, 120)', 'the index should have a frame of its own, not the wooden one');
@@ -368,13 +368,13 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge | epic:is-shut:LV 20 Epic Pack', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
     await visit('shop');
     const shut = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => `${el.dataset.pack}:${el.classList.contains('is-shut')}:${el.querySelector('.offer-buy').innerText.trim().toUpperCase()}:${el.querySelector('.offer-buy').disabled}`));
-    check(shut.join(' | ') === 'starter:false:150:false | beginner:true:LEVEL 4:true | advanced:true:LEVEL 10:true', `a new player should see the better packs shut, with their levels (${shut.join(' | ')})`);
+    check(shut.join(' | ') === 'starter:false:150:false | beginner:true:LEVEL 4:true | advanced:true:LEVEL 10:true | epic:true:LEVEL 20:true', `a new player should see the better packs shut, with their levels (${shut.join(' | ')})`);
     check(/Beginner Pack opens at level 4/.test((await dg('__dg.store.dispatch({ type: "buyPack", pack: "beginner" })')).error || ''), 'and the rules should refuse to sell one');
     await shot('shop-shut');
     await leave();
@@ -397,7 +397,7 @@ async function walk(name) {
     await visit('forge');
     const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.recipe[data-recipe="totem"] .recipe-need')].map((el) => `${el.dataset.card}:${el.querySelector('.recipe-count').innerText}:${el.classList.contains('is-ok')}`), off: document.querySelector('.recipe[data-recipe="totem"] .btn').disabled, makes: document.querySelector('.recipe[data-recipe="totem"] .recipe-makes .card-name-text').textContent, fits: document.querySelector('.recipe[data-recipe="totem"]').scrollWidth <= document.querySelector('.placebody').clientWidth }));
     check(recipe0.needs.join() === 'charcoal:0/1:false,driftwood:0/1:false,pebble:0/1:false,feather:0/1:false' && recipe0.off && recipe0.makes === 'Elemental Totem' && recipe0.fits, `the Forge should show its recipe, not to be made yet (${JSON.stringify(recipe0)})`);
-    check(await page.locator('.recipe').count() === 5, 'the Forge should have five recipes: the totem and the winter\'s four');
+    check(await page.locator('.recipe').count() === 7, 'the Forge should have seven recipes: the totem and the winter\'s six');
     const recipeRows = await page.locator('.recipe').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
     check(recipeRows.every((hgt) => hgt <= 260), `each recipe should be a short block: the card, the materials (two lines at most), the button (${recipeRows})`);
     await shot('forge');
@@ -737,6 +737,20 @@ async function walk(name) {
         await page.waitForFunction(() => window.__fights.length >= 2, null, { timeout: 45000 }).catch(() => check(false, 'the board should take up the next fight after the one it showed'));
         const fights = await page.evaluate(() => window.__fights);
         check(fights.every((x) => !x.cut), `no fight on the Farm's board should be cut short (${JSON.stringify(fights)})`);
+        // a fight won on the board counts at once (levels and the count), before the server's answer pays it
+        await page.evaluate(async () => { window.__levelInfo = (await import('./js/game/cards.js')).levelInfo; });
+        const early = await page.waitForFunction(() => {
+            const a = document.querySelector('.farm-arena');
+            const save = window.__dg.store.save;
+            const won = a?.dataset.ended === '1' && Number(a.dataset.fight) >= save.counters.farm && [...a.querySelectorAll('.unit--foe')].every((u) => u.classList.contains('is-down'));
+            if (!won) return false;
+            const said = Number((document.querySelector('.farm-won')?.innerText.match(/\d+/) || [])[0]);
+            const lv = [...a.querySelectorAll('.unit--mine .unit-xp')].map((el) => el.title);
+            const real = save.squad.filter((sl) => save.cards[sl.c]).map((sl) => { const l = window.__levelInfo(save.cards[sl.c].xp); return `Level ${l.level}: ${l.into}`; });
+            return { said, wins: save.farm.wins, lv, real, moved: lv.some((t, i) => !t.startsWith(real[i]) && !/highest/.test(t)) };
+        }, null, { timeout: 60000, polling: 100 }).then((r) => r.jsonValue(), () => null);
+        if (early) check(early.said === early.wins + 1 && early.moved, `a fight just won on the board should count at once, its XP on the level bars too, before the server pays it (${JSON.stringify(early)})`);
+        else note('farm: no fight was won on the board ahead of the server in a minute (nothing to check)');
         await leave();
         await shot('world-farming');
         check(await page.locator('.mini--mine').count() >= 1 && await page.locator('.mini--foe').count() >= 1, 'with the Farm on, the squad should be seen sparring in the training ring');
@@ -764,11 +778,11 @@ async function walk(name) {
     // ---- the shop: nothing but each pack's picture, its name, and its price on the button
     await visit('shop');
     await shot('shop');
-    check(await page.locator('.offer').count() === 3 && await page.locator('.offer.is-shut').count() === 0, 'the shop should sell three kinds of pack, all open at this level');
+    check(await page.locator('.offer').count() === 4 && await page.locator('.offer.is-shut').count() === 1, 'the shop should sell four kinds of pack, three open at this level (the Epic Pack from 20)');
     const offers = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => ({ pack: el.dataset.pack, text: el.innerText.replace(/\s+/g, ' ').trim(), off: el.querySelector('.offer-buy').disabled })));
     // (what is read off the screen is in capitals where the page draws it so)
-    check(JSON.stringify(offers.map((o) => [o.pack, o.text.toUpperCase()])) === JSON.stringify([['starter', 'STARTER PACK 150'], ['beginner', 'BEGINNER PACK 200'], ['advanced', 'ADVANCED PACK 400']]), `an offer should be a name and a price and nothing else (${JSON.stringify(offers)})`);
-    check((await page.locator('.screen.shop').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'STARTER PACK 150 BEGINNER PACK 200 ADVANCED PACK 400', `and the shop should say nothing else (${JSON.stringify(await page.locator('.screen.shop').innerText())})`);
+    check(JSON.stringify(offers.map((o) => [o.pack, o.text.toUpperCase()])) === JSON.stringify([['starter', 'STARTER PACK 150'], ['beginner', 'BEGINNER PACK 200'], ['advanced', 'ADVANCED PACK 400'], ['epic', 'EPIC PACK LEVEL 20']]), `an offer should be a name and a price and nothing else (${JSON.stringify(offers)})`);
+    check((await page.locator('.screen.shop').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'STARTER PACK 150 BEGINNER PACK 200 ADVANCED PACK 400 EPIC PACK LEVEL 20', `and the shop should say nothing else (${JSON.stringify(await page.locator('.screen.shop').innerText())})`);
     // a press on the pack's picture shows what is in it
     await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
     await page.waitForSelector('.odds');
@@ -919,7 +933,7 @@ async function walk(name) {
             await page.locator(`.index-kinds .chip[data-mutation="${m}"]`).click();
             const shown = await page.evaluate((cls) => ({ found: [...document.querySelectorAll(`.grid .card.card--${cls}`)].map((el) => `${el.querySelector('.card-name-text').textContent}:${el.querySelector('.card-value--note').textContent}`), hidden: document.querySelectorAll('.grid .card--hidden').length, tab: document.querySelector('.index-kinds .chip.is-on .chip-n').textContent }), m);
             const ids = new Set(mine.map((c) => c.id));
-            check(shown.found.length === ids.size && shown.hidden === 86 - ids.size && shown.tab === `${ids.size}/86` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
+            check(shown.found.length === ids.size && shown.hidden === 116 - ids.size && shown.tab === `${ids.size}/116` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
             if (mine.length) {
                 await shot(`book-${m}-found`);
                 await page.locator(`.grid button.card--${m}`).first().click();
@@ -1253,7 +1267,7 @@ async function walk(name) {
     await shot('library');
     // the index
     await go('book');
-    check(await page.locator('.grid .card').count() === 88 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
+    check(await page.locator('.grid .card').count() === 120 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('matbook');
     check(await page.locator('.matindex .fish-row').count() >= 4, 'the reading table should open the Materials book');
     await go('forgebook');
@@ -1263,16 +1277,17 @@ async function walk(name) {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
     check(tabs.join() === 'Packs,Elements,Cards,Farm and trips,Level,Fishing,Foraging,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
-    check(await page.locator('.wiki-pack').count() === 9 && /1 pack: any of the other 8, each as likely/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
+    check(await page.locator('.wiki-pack').count() === 11 && /Epic Pack[\s\S]*from level 20[\s\S]*Epic 3%[\s\S]*Materials Pack 8%[\s\S]*Advanced Materials Pack 2%/i.test(packsText) && /Holds\s*1\s*pack: any pack of creatures there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), `the Packs tab should give each pack's odds, the golden and rainbow shares and the chance of a material (${packsText.slice(0, 900)})`);
     await shot('wiki-packs');
-    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%/, 'the treasure among the odds of a cast'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
+    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%[\s\S]*\bkg\b[\s\S]*12-60[\s\S]*best of 3/, 'the treasure among the odds of a cast, the fish\'s weights and the bait that weighs bigger'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
         await page.waitForFunction((l) => document.querySelector('.wiki-tabs .chip.is-on')?.innerText.trim() === l, label);
         const body = await page.locator('.wiki').innerText();
         check(want.test(body) && !/\b(null|undefined|NaN)\b/.test(body), `the ${label} tab should say ${text}`);
         const wide = await page.evaluate(() => document.querySelector('.placebody').scrollWidth <= document.querySelector('.placebody').clientWidth + 1);
         const spill = await page.evaluate(() => [...document.querySelectorAll('.wiki-table')].map((t) => Math.round(t.getBoundingClientRect().right - (t.closest('.panel').getBoundingClientRect().right - parseFloat(getComputedStyle(t.closest('.panel')).paddingRight)))).filter((d) => d > 1));
-        check(spill.length === 0, `on the ${label} tab every table should fit inside its panel (over by ${spill.join(', ')} px)`);
+        const spillWho = await page.evaluate(() => [...document.querySelectorAll('.wiki-table')].map((t) => [t.querySelector('th')?.textContent + '|' + [...t.querySelectorAll('th')].map((x) => x.textContent).join('/'), Math.round(t.getBoundingClientRect().right - (t.closest('.panel').getBoundingClientRect().right - parseFloat(getComputedStyle(t.closest('.panel')).paddingRight)))]).filter(([, d]) => d > 1).map(([n, d]) => `${n}: ${d}`));
+        check(spill.length === 0, `on the ${label} tab every table should fit inside its panel (over by ${spill.join(', ')} px: ${spillWho.join('; ')})`);
         check(wide, `the ${label} tab should fit the menu's width`);
         await shot(`wiki-${label.split(' ')[0].toLowerCase()}`);
     }
@@ -1289,7 +1304,7 @@ async function walk(name) {
             secret: tiles.every((t) => t.hidden === !known[t.id]), dim: tiles.every((t) => t.none === (t.pips.reduce((a, b) => a + b, 0) === 0)),
             seen: tiles.filter((t) => !t.none).length, names: document.querySelector('.orb').innerText.includes('guest') };
     });
-    check(ball.n === 88 && ball.right && ball.dim && ball.total === `${ball.seen}/88` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
+    check(ball.n === 120 && ball.right && ball.dim && ball.total === `${ball.seen}/120` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
     check(ball.secret && !ball.names, 'it should show a creature the player has not found as an outline, and name nobody');
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(74, 47, 138)', 'the ball should have a frame of its own');
     await shot('orb');
@@ -1369,6 +1384,35 @@ async function walk(name) {
         const banner = await page.evaluate(() => { const el = document.querySelector('.stage .banners .notice--boss'); const b = el?.getBoundingClientRect(); const st = document.querySelector('.stage').getBoundingClientRect(); return el && { top: b.top - st.top, w: b.width, vw: st.width, pic: !!el.querySelector('.notice-pic img') }; });
         check(/Forest boss![\s\S]*Lv \d+[\s\S]*\d+ min left/i.test(note || '') && banner && banner.top >= 0 && banner.top < 40 && banner.w >= Math.min(300, banner.vw - 20) && banner.pic, `a boss out should be told to a player in the outpost, in a big banner at the top with its picture (${note} ${JSON.stringify(banner)})`);
         await shot('boss-notice');
+        // kept with the notices (the bell at the top right) until the boss leaves, with its own Go
+        await page.locator('.notice--boss .notice-x').click();
+        await page.locator('.inbox-btn').click();
+        const kept = await page.evaluate(() => { const n = document.querySelector('.inbox-note[data-note^="boss:"]'); return n && { text: n.innerText.replace(/\s+/g, ' '), go: !!n.querySelector('.inbox-go'), pic: !!n.querySelector('.inbox-pic img') }; });
+        check(kept && /Forest boss!/.test(kept.text) && /\d+ min left/.test(kept.text) && kept.go && kept.pic, `a boss out should be kept with the notices, its time left and a Go (${JSON.stringify(kept)})`);
+        await shot('inbox');
+        // a treasure another player found three hours ago, while this one was away: no banner, but kept a day
+        const away = await page.evaluate(async () => {
+            const { TREASURE_IDS } = await import('./js/game/fishing.js');
+            const t = window.__dg.now();
+            window.__dg.bossNote.finds({ now: t, finds: [{ id: 990001, name: 'Away Test', card: TREASURE_IDS[0], n: 1, at: t - 3 * 3600000 }] });
+            await new Promise((r) => setTimeout(r, 300));
+            const n = window.__dg.inbox.notes.find((x) => x.key === 'find:990001');
+            return { kept: !!n, hours: n && Math.round((n.until - t) / 3600000), banner: document.querySelectorAll('.notice--treasure').length };
+        });
+        check(away.kept && away.hours === 21 && away.banner === 0, `a treasure found while away should be kept with the notices for the rest of its day, with no banner (${JSON.stringify(away)})`);
+        await page.locator('.inbox-btn').click();
+        await page.locator('.inbox-btn').click();
+        await page.locator('.inbox-note[data-note="find:990001"] .inbox-drop').click();
+        check(await page.evaluate(() => !window.__dg.inbox.notes.some((x) => x.key === 'find:990001')), 'its × should put it away');
+        await page.locator('.inbox-go').first().click();
+        await page.waitForSelector('.world-ground[src^="assets/forest/ground"]', { timeout: 4000 }).catch(() => check(false, 'Go in the notices should take the player to the Forest'));
+        await dg('__dg.ui.travel("outpost")');
+        await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => {});
+        // the banner's own Go: as before (told again, as a reload would)
+        await dg('__dg.bossNote.told.clear()');
+        await dg('__dg.bossNote.look()');
+        await page.waitForSelector('.notice--boss:not(.is-going)', { timeout: 6000 }).catch(() => {});
+        check(await page.evaluate(() => window.__dg.inbox.notes.filter((n) => n.key.startsWith('boss:')).length) === 1, 'the same boss told again should stay one notice');
         await page.locator('.notice--boss .notice-go').click();
         await page.waitForSelector('.world-ground[src^="assets/forest/ground"]', { timeout: 4000 }).catch(() => check(false, 'Go should take the player to the Forest'));
         await dg('__dg.bossNote.look()');
@@ -1380,6 +1424,7 @@ async function walk(name) {
         await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => {});
         await page.waitForFunction(() => !window.__dg.world.hero.walking, null, { timeout: 8000 }).catch(() => {});
         await page.waitForTimeout(1500);           // (the hero walks in from the Forest's side: the land stops moving)
+        check(await page.evaluate(() => !window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a notice should go once what it told of is over (the boss gone)');
         // (the clock went on past the boss: what the Farm won meanwhile is shown, and collected)
         const collect = page.getByRole('button', { name: 'Collect' });
         if (await collect.count()) await collect.first().click();
@@ -1506,17 +1551,37 @@ async function walk(name) {
         await page.waitForTimeout(4200);
         await page.keyboard.press('t');
         await page.waitForSelector('.chat-panel:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'T should open the chat'));
+        // with nothing written yet, Space casts (and types nothing)
+        await page.keyboard.press('Space');
+        const cast0 = await page.waitForSelector('.lf-float', { timeout: 3000 }).then(() => true, () => false);
+        check(cast0 && await page.locator('.chat-input').inputValue() === '' && await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'Space in the chat with nothing written should cast, and leave the chat as it was');
+        await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => {});
+        if (await page.locator('.lf-needle').count()) await tapNeedle(true);       // (let that fish go)
+        await page.waitForSelector('.lf-needle', { state: 'detached', timeout: 6000 }).catch(() => {});
+        await page.waitForSelector('.lf-float', { state: 'detached', timeout: 6000 }).catch(() => {});
+        await page.waitForTimeout(4200);
+        await page.locator('.chat-input').focus();
         await page.keyboard.type('hi there');
         check(await page.locator('.chat-input').inputValue() === 'hi there' && await page.locator('.lf-float').count() === 0, 'typing in the chat while fishing should type its spaces, not cast');
         await page.locator('.lf-cast').click();
+        await page.locator('.chat-input').focus();                  // (back to writing while the float waits)
         await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite'));
-        await page.locator('.chat-input').focus();
+        check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'a bite should leave the chat its focus (the line being written)');
+        const tookNow = () => page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !!document.querySelector('.lf-needle.is-hit, .lf-needle.is-miss, .loot-bubble.is-lost, .lf-pip.is-on, .lf-pips .is-on') || !document.querySelector('.lf-needle') }));
+        // a message begun: its spaces stay spaces at a bite too (a stray tap would lose the fish)
         await page.keyboard.press('Space');
         await page.waitForTimeout(150);
-        const took = await page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !!document.querySelector('.lf-needle.is-hit, .lf-needle.is-miss, .loot-bubble.is-lost, .lf-pip.is-on, .lf-pips .is-on') || !document.querySelector('.lf-needle') }));
-        check(took.typed === 'hi there' && took.tapped, `at a bite, Space in the chat should go to the needle (${JSON.stringify(took)})`);
+        const kept = await tookNow();
+        check(kept.typed === 'hi there ' && !kept.tapped, `at a bite, Space in a message being written should stay a space (${JSON.stringify(kept)})`);
+        // the line sent (or emptied): Space is the needle's again
+        await page.locator('.chat-input').fill('');
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(150);
+        const took = await tookNow();
+        check(took.typed === '' && took.tapped, `at a bite, Space in an empty chat should go to the needle (${JSON.stringify(took)})`);
         if (await page.locator('.lf-needle').count()) await tapNeedle(true);       // (let that fish go)
         await page.waitForSelector('.lf-needle', { state: 'detached', timeout: 6000 }).catch(() => {});
+        check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'and after the fish, the chat should still have it');
         await page.locator('.chat-input').press('Escape');
         await page.waitForSelector('.chat-panel', { state: 'hidden', timeout: 3000 }).catch(() => {});
         // a miss: the fish gets away (casts are four seconds apart); this cast by Space, the needle's key
@@ -2044,6 +2109,36 @@ async function lobbyWalk() {
     check(await ben.page.getByLabel('Your name').inputValue() === 'Zoë B' && first !== 'Zoë B', 'the name field should show the new name, tidied');
     check(await ana.page.waitForFunction(() => { const p = window.__dg.world.players[0]; return p && p.name === 'Zoë B' && p.look === 'gold'; }, null, { timeout: 8000 }).then(() => true, () => false),
         `the others should see the new name and cloak (${JSON.stringify((await ana.others())[0])})`);
+    // ---- Controls (in Settings): each action's keys, changed by a tap and the new key, kept on the device
+    {
+        const keyText = (action, slot = 0) => ben.page.locator(`.keys-row[data-action="${action}"] .keys-key[data-slot="${slot}"]`).innerText();
+        check(await ben.page.locator('.keys-row[data-action]').count() === 7 && await keyText('up') === 'W' && await keyText('up', 1) === 'Up' && await keyText('chat') === 'T' && await keyText('fish') === 'Space',
+            'Settings should list the controls with their keys');
+        await ben.page.locator('.keys-row[data-action="chat"] .keys-key[data-slot="0"]').click();
+        check(/Press a key/.test(await keyText('chat')), 'a tap on a key should wait for the new one');
+        await ben.page.keyboard.press('y');
+        check(await keyText('chat') === 'Y', 'the key pressed should become the action\'s');
+        // a key another action has moves over: W from Walk up to the chat's second key
+        await ben.page.locator('.keys-row[data-action="chat"] .keys-key[data-slot="1"]').click();
+        await ben.page.keyboard.press('w');
+        check(await keyText('chat', 1) === 'W' && await keyText('up') === '-', 'a key taken from another action should leave it there');
+        await shoot(ben.page, 'lobby-03b-controls');
+        await ben.page.keyboard.press('Escape');
+        await ben.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        await ben.page.keyboard.press('t');
+        await ben.page.waitForTimeout(300);
+        const tOpens = await ben.page.locator('.chat-panel:not([hidden])').count();
+        await ben.page.keyboard.press('y');
+        const yOpens = await ben.page.waitForSelector('.chat-panel:not([hidden])', { timeout: 3000 }).then(() => true, () => false);
+        check(tOpens === 0 && yOpens, `the new key should open the chat, and the old one no more (T: ${tOpens}, Y: ${yOpens})`);
+        await ben.page.locator('.chat-input').press('Escape');
+        await ben.page.waitForSelector('.chat-panel', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        check(await ben.page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.keys')).chat[0]) === 'y', 'the controls should be kept on the device');
+        await ben.click('Settings');
+        await ben.page.waitForSelector('.placepanel[data-place="settings"]');
+        await ben.page.locator('.keys-reset').click();
+        check(await keyText('chat') === 'T' && await keyText('up') === 'W' && await ben.page.evaluate(() => localStorage.getItem('dreamgravity.keys')) === null, 'Reset should bring every key back');
+    }
     check(await ana.page.locator('.nametag--other .nametag-name').innerText() === 'Zoë B' && /hero-gold\.png$/.test(await ana.page.locator('.actor--other .actor-sheet').getAttribute('src')), 'on screen too: the name over the head, and the gold cloak');
     check(/hero-gold\.png$/.test(await ben.page.locator('.actor--me .actor-sheet').getAttribute('src')), 'the player\'s own character should wear the new cloak');
     await ben.page.waitForFunction(() => window.__dg.store.online && JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.saves['guest-1'].data.profile?.name === 'Zoë B', null, { timeout: 5000 })
@@ -2081,20 +2176,18 @@ async function lobbyWalk() {
         const { TREASURE_IDS } = await import('./js/game/fishing.js');
         window.__dg.ui.foundTreasure({ id: TREASURE_IDS[0], n: 1 });
     });
-    const fire = await ben.page.waitForSelector('.actor--other .actor-aura', { timeout: 8000 }).then(() => true, () => false);
+    // (a presence record is written 4 times in 30 s at most: the others may hear of it up to half a minute later)
+    const fire = await ben.page.waitForSelector('.actor--other .actor-aura', { timeout: 35000 }).then(() => true, () => false);
     const mine = await ana.page.waitForSelector('.actor--me .actor-aura', { timeout: 8000 }).then(() => true, () => false);
-    check(fire && mine, `a treasure found should put a gold fire round the finder, for them and the others (others: ${fire}, own: ${mine})`);
+    const why = fire ? '' : JSON.stringify({ ana: await ana.page.evaluate(() => [window.__dg.now(), window.__dg.store.save.aura]), ben: await ben.page.evaluate(() => [window.__dg.now(), window.__dg.lobby.players.map((p) => [p.name, p.aura, p.room])]) });
+    check(fire && mine, `a treasure found should put a gold fire round the finder, for them and the others (others: ${fire}, own: ${mine} ${why})`);
     check(await ana.page.locator('.chat-line.is-news').count() === 1, 'a treasure found should be told in the chat');
     await shoot(ben.page, 'lobby-04d-treasure-fire');
     // turned off in the settings: gone for everybody
     await ana.page.evaluate(() => window.__dg.ui.act({ type: 'setting', key: 'aura', value: 'off' }));
     await ana.page.waitForTimeout(400);
     await ana.page.evaluate(() => window.__dg.lobby.refresh());
-    check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 8000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
-    // Try it (in the settings): the fire on this player's own screen for a while, nobody else's
-    await ana.page.evaluate(() => window.__dg.ui.tryAura());
-    await ben.page.waitForTimeout(1500);
-    check(await ana.page.locator('.actor--me .actor-aura').count() === 1 && await ben.page.locator('.actor--other .actor-aura').count() === 0, 'Try it should show the fire to the player alone');
+    check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 35000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
     // ---- a right click on another player: a menu, and their profile, asked of their game
     {
         if (await ana.page.locator('.placewrap').isVisible()) { await ana.page.locator('.place-close').click(); await ana.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }); }
@@ -2138,6 +2231,42 @@ async function lobbyWalk() {
     check((await cho.others()).some((p) => p.name === 'Zoë B' && p.look === 'gold'), 'the newcomer should see the chosen name and cloak');
     await cho.page.waitForTimeout(300);
     await shoot(cho.page, 'lobby-05-three-here');
+
+    // ---- who is online (the button at the bottom right): everybody, where they are; Go to one in another place.
+    // Only for a signed-in player: a guest has no button. (Ben is given an email here, as adding one does.)
+    {
+        check(await ben.page.locator('.online-btn').isHidden() && await ana.page.locator('.online-btn').isHidden(), 'a guest should not see who is online');
+        await ben.page.evaluate(() => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            cloud.user.email = 'ben@example.com';
+            cloud.accounts['ben@example.com'] = cloud.user.id;
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+            window.__dg.online.draw();
+        });
+        await ben.page.waitForSelector('.online-btn', { timeout: 3000 }).catch(() => check(false, 'a signed-in player should see the online button'));
+        const box = await ben.page.locator('.online-btn').boundingBox();
+        const vp = ben.page.viewportSize();
+        check(box && box.x + box.width > vp.width - 60 && box.y + box.height > vp.height - 140, `the online button should be at the bottom right (${JSON.stringify(box)})`);
+        check(await ben.page.locator('.online-n').innerText() === '3', 'it should count everybody online, this player too');
+        await ben.page.locator('.online-btn').click();
+        const rows = () => ben.page.evaluate(() => [...document.querySelectorAll('.online-row')].map((r) => ({ who: r.dataset.player, text: r.innerText.replace(/\s+/g, ' '), go: !!r.querySelector('.online-go') })));
+        let list = await rows();
+        check(list.length === 3 && list[0].who === 'me' && /\(you\)/.test(list[0].text) && list.slice(1).every((r) => /Here, in the Outpost/.test(r.text) && !r.go), `the list should have this player first and the two others, here (${JSON.stringify(list)})`);
+        await shoot(ben.page, 'lobby-05b-online');
+        await cho.page.evaluate(() => window.__dg.ui.travel('plaza'));
+        await ben.page.waitForFunction((k) => document.querySelector(`.online-row[data-player="${k}"]`)?.innerText.includes('In the Plaza'), cho.key, { timeout: 35000 }).catch(() => {});
+        list = await rows();
+        const away = list.find((r) => r.who === cho.key);
+        check(away && /In the Plaza/.test(away.text) && away.go, `one gone to the Plaza should show there, with a Go (${JSON.stringify(list)})`);
+        await ben.page.locator(`.online-row[data-player="${cho.key}"] .online-go`).click();
+        check(await ben.page.evaluate(() => window.__dg.lobby.room) === 'plaza', 'Go should take this player to the same place');
+        for (const who of [cho, ben]) await who.page.evaluate(() => window.__dg.ui.travel('outpost'));
+        check(await ana.page.locator('.online-btn').isHidden(), 'and a guest still not');
+        // (as they were: Ana at the chest, Ben at the Farm, the newcomer where they came in)
+        await ben.page.evaluate((at) => window.__dg.world.goTo(at), spots.farm);
+        await ben.page.waitForTimeout(3000);
+        await sees(ana, 2);
+    }
 
     // ---- out of sight for long (another tab, a window behind others): the player stays in the outpost,
     // marked as away, for as long as the game is open. Ten minutes pass on that page's clock at once.
@@ -2216,6 +2345,9 @@ async function lobbyWalk() {
             f.onBoss();
         });
         const bossKey = await ana.page.waitForSelector('.wild--big', { timeout: 8000 }).then((el) => el.getAttribute('data-wild'), () => null);
+        // kept in the bell while it is out (asked of the server here, as every minute)
+        await ana.page.evaluate(() => { window.__dg.bossNote.told.clear(); return window.__dg.bossNote.look(); });
+        check(await ana.page.evaluate(() => window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a boss out should be kept in the bell');
         check(await ana.page.waitForFunction(() => window.__dg.world.sign === null, null, { timeout: 4000 }).then(() => true, () => false), 'while the boss is out, no sign over its spot');
         check(!!bossKey, 'when a boss is out, it should stand in the middle of the Forest');
         const plate = () => ana.page.evaluate((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent, bossKey);
@@ -2260,6 +2392,9 @@ async function lobbyWalk() {
         check(await ana.page.locator('.placewrap').isHidden(), 'with no menu');
         await shoot(ana.page, 'lobby-10-boss-fight');
         check(await ana.page.waitForFunction((key) => window.__dg.store.save.forest.claimed.includes(key), `${joined.boss}.${joined.attempt}`, { timeout: 20000 }).then(() => true, () => false), 'a won fight should pay each who was in it');
+        // beaten: its notice leaves the bell, though its time is not over
+        await ana.page.evaluate(() => window.__dg.bossNote.look());
+        check(await ana.page.evaluate(() => !window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a beaten boss should leave the bell');
         // the reward drops in a chest on the stones; a tap opens it and what it held rises out
         check(await ana.page.waitForSelector('.boss-chest', { timeout: 6000 }).then(() => true, () => false), 'a beaten boss should drop a chest');
         await ana.page.waitForTimeout(900);

@@ -71,7 +71,9 @@ export function openPacks(ui, first = null) {
         fill(footer, button('Turn all over', () => {
             [...row.querySelectorAll('.card--back')].forEach((back, i) => setTimeout(() => back.click(), i * 120));
         }));
-        fill(body, h('h2', { class: 'head' }, packName(id)), row, footer);
+        // a pack that came on top (the Epic Pack's chance of a Materials Pack): told under the cards
+        const bonus = r.bonus ? h('p', { class: 'pack-bonus' }, packImg(r.bonus, 'pack-img--small'), ` + ${packName(r.bonus)}! It is in the chest.`) : null;
+        fill(body, h('h2', { class: 'head' }, packName(id)), row, bonus, footer);
         row.querySelector('button').focus();
     }
 

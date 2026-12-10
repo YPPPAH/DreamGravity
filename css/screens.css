@@ -396,12 +396,14 @@ button.unit { cursor: default; }
 .wiki-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .wiki-table th { padding: 4px 6px; text-align: left; font-weight: 600; font-size: 13px; color: var(--soft); border-bottom: 2px solid var(--line); }
 .wiki-table th .ico { height: 14px; vertical-align: -2px; }
+.wiki-table .wiki-nowrap { white-space: nowrap; }
 .wiki-table th .odds-tag { display: inline-block; min-width: 0; padding: 1px 5px 2px; font-size: 12px; }
 /* the trips table has a column a tier, the fish and rod tables many: they must fit a phone */
 .wiki-table--trips th, .wiki-table--trips td, .wiki-table--tight th, .wiki-table--tight td { padding-left: 3px; padding-right: 3px; }
 .wiki-table td { padding: 6px; color: var(--plain); font-weight: 600; border-bottom: 2px solid rgba(13, 15, 31, .45); }
 .wiki-table td .odds-tag { display: inline-block; min-width: 0; padding: 1px 5px 2px; font-size: 12px; }
 .wiki-table--tight td { font-size: 14px; }
+@media (max-width: 440px) { .wiki-table--tight td { font-size: 13px; } .wiki-table--tight th, .wiki-table--tight td { padding-left: 2px; padding-right: 2px; } }
 .wiki-table tr.is-mine td { color: var(--gold); }
 .wiki-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .wiki-face { display: grid; justify-items: center; gap: 2px; width: 100px; padding: 2px 2px 3px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
@@ -928,3 +930,20 @@ button.unit { cursor: default; }
 .pan-need-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pan-need-n { font-family: var(--pixel); color: var(--soft); }
 .pan-need.is-ok .pan-need-n { color: #5fd85a; }
+/* Settings, Controls (js/ui/screens/settings.js): each action and its two keys */
+.keys-list { display: grid; gap: 4px; margin: 8px 0; }
+.keys-row { display: grid; grid-template-columns: 1fr 92px 92px; align-items: center; gap: 6px; }
+.keys-row.is-fixed { grid-template-columns: 1fr 92px 92px; }
+.keys-name { font: 600 15px/1.3 var(--read); color: var(--plain); }
+.keys-key { min-height: 36px; padding: 4px 6px; border: 0; background: #2a2f48; color: var(--text); font: 700 15px/1 var(--read); cursor: pointer; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 rgba(0, 0, 0, .35); text-align: center; }
+.keys-key:hover, .keys-key:focus-visible { background: #3a4060; outline: 2px solid var(--gold); outline-offset: 1px; }
+.keys-key.is-empty { color: var(--soft); }
+.keys-key.is-listening { background: #5a4a20; color: #ffd24a; font-size: 13px; }
+.keys-key.is-fixed { display: grid; place-items: center; cursor: default; opacity: .7; }
+@media (max-width: 440px) { .keys-row, .keys-row.is-fixed { grid-template-columns: 1fr 76px 76px; } .keys-key { font-size: 14px; } }
+
+/* a pack that came on top of a pack's cards (the Epic Pack's chance of a Materials Pack: js/ui/screens/packs.js) */
+.pack-bonus { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 0; font: 700 16px/1.3 var(--read); color: var(--gold); }
+.pack-bonus .pack-img--small { width: 30px; height: 39px; image-rendering: pixelated; }
+.wiki-bonus { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font: 700 14px/1.2 var(--read); }
+.wiki-bonus .pack-img--small { width: 20px; height: 26px; image-rendering: pixelated; }

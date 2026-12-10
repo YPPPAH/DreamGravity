@@ -111,9 +111,9 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .world:not(.has-others) .nametag--me:has(.nametag-afk:not([hidden])) { display: flex; }
 .world:not(.has-others) .nametag--me:has(.nametag-afk:not([hidden])) .nametag-name { display: none; }
 
-/* how many players are in the outpost: in a corner of the view, never over a place */
+/* how many players are in the outpost: in a corner of the view (left of the online button), never over a place */
 .world-crowd {
-    position: absolute; right: 6px; bottom: 6px; z-index: 4; margin: 0; padding: 1px 6px 2px; pointer-events: none;
+    position: absolute; right: 62px; bottom: 6px; z-index: 4; margin: 0; padding: 1px 6px 2px; pointer-events: none;
     background: rgba(13, 15, 31, .86); color: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f;
     font-family: var(--read); font-weight: 700; font-size: 12px; line-height: 1.3;
 }
@@ -568,7 +568,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 /* the hint strip under the world: hidden while the tutorial says it better; the chat button sits above it */
 .stage:has(.guide:not([hidden])) .world-hint { visibility: hidden; }
 .stage:has(.world-hint:not([hidden])) .chat { bottom: 64px; }
-.stage:has(.world-hint:not([hidden])) .boosts { bottom: 96px; }
+.stage:has(.world-hint:not([hidden])) .boosts { bottom: 120px; }
 .stage:has(.battle-panel) .boosts { display: none; }
 .stage:has(.world-hint:not([hidden])) .guide { bottom: 64px; }
 .stage:has(.guide:not([hidden])) .guide { bottom: 8px; }
@@ -837,3 +837,56 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 .quest-foot { font-size: 12px; color: var(--soft); }
 .quest.is-ready .quest-foot { color: var(--gold); }
 @media (max-width: 520px) { .quest { min-width: 0; max-width: 180px; padding: 6px 8px; } .quest-line { grid-template-columns: 24px minmax(0, 1fr) auto; } .quest-pic { width: 24px; height: 18px; } }
+/* the notices still running (js/ui/inbox.js): a bell at the top right of the world, their list under it */
+.inbox { position: absolute; right: 14px; top: 12px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.inbox-btn { pointer-events: auto; position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer; background: #2a2f48; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 rgba(0, 0, 0, .35); }
+.inbox-btn .ico { height: 24px; image-rendering: pixelated; }
+.inbox.is-empty .inbox-btn { opacity: .55; }
+.inbox-btn[aria-expanded="true"] { background: #3a4060; }
+.inbox-n { position: absolute; right: -7px; top: -7px; min-width: 20px; padding: 2px 4px; background: #3a4060; color: #fff; font: 700 12px/16px var(--read); text-align: center; box-shadow: 0 0 0 2px #0d0f1f; }
+.inbox-n.is-new { background: #d8402a; }
+.inbox-n[hidden] { display: none; }
+.inbox-panel { pointer-events: auto; width: min(320px, calc(100vw - 32px)); max-height: min(60vh, 420px); display: flex; flex-direction: column; background: var(--bg); border: 2px solid var(--gold); box-shadow: 0 0 0 2px #0d0f1f, 0 8px 24px rgba(0, 0, 0, .5); }
+.inbox-panel[hidden] { display: none; }
+.inbox-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; border-bottom: 2px solid var(--line); font: 700 16px/1 var(--read); color: var(--text); }
+.inbox-x, .inbox-drop { border: 0; background: none; color: var(--soft); font: 700 20px/1 var(--read); cursor: pointer; padding: 2px 6px; }
+.inbox-list { overflow-y: auto; overscroll-behavior: contain; padding: 6px; display: grid; gap: 6px; }
+.inbox-note { display: flex; align-items: center; gap: 8px; padding: 6px; background: rgba(255, 255, 255, .05); box-shadow: inset 3px 0 0 var(--gold); }
+.inbox-pic { flex: none; display: grid; place-items: center; width: 48px; height: 36px; background: var(--bg2); }
+.inbox-pic img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.inbox-text { flex: 1; min-width: 0; display: grid; gap: 1px; font: 600 13px/1.25 var(--read); color: var(--plain); }
+.inbox-text b { color: var(--gold); font-size: 14px; }
+.inbox-time { color: var(--soft); font-size: 12px; }
+.inbox-go { flex: none; min-height: 34px; padding: 4px 12px; }
+.inbox-empty { margin: 8px; font: 600 14px/1.3 var(--read); color: var(--soft); }
+.stage:has(.battle-panel) .inbox { display: none; }
+
+/* who is online (js/ui/online.js): a button at the bottom right of the world, the list above it */
+.online { position: absolute; right: 8px; bottom: 8px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.online[hidden] { display: none; }
+.stage:has(.world-hint:not([hidden])) .online { bottom: 64px; }
+.stage:has(.online[hidden]) .world-crowd { right: 6px; }
+.stage:has(.battle-panel) .online { display: none; }
+.online-btn { pointer-events: auto; position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; cursor: pointer; background: #2a2f48; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 rgba(0, 0, 0, .35); }
+.online-btn:hover, .online-btn:focus-visible { background: #3a4060; outline: 2px solid var(--gold); outline-offset: 1px; }
+.online-btn[aria-expanded="true"] { background: #3a4060; }
+.online-btn .ico { height: 22px; image-rendering: pixelated; }
+.online-n { position: absolute; right: -6px; top: -6px; min-width: 18px; padding: 2px 4px; background: #2f9a4a; color: #fff; font: 700 11px/14px var(--read); text-align: center; box-shadow: 0 0 0 2px #0d0f1f; }
+.online-panel { pointer-events: auto; width: min(320px, calc(100vw - 32px)); max-height: min(60vh, 440px); display: flex; flex-direction: column; background: var(--bg); border: 2px solid var(--gold); box-shadow: 0 0 0 2px #0d0f1f, 0 8px 24px rgba(0, 0, 0, .5); }
+.online-panel[hidden] { display: none; }
+.online-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; border-bottom: 2px solid var(--line); font: 700 16px/1 var(--read); color: var(--text); }
+.online-x { border: 0; background: none; color: var(--soft); font: 700 20px/1 var(--read); cursor: pointer; padding: 2px 6px; }
+.online-list { overflow-y: auto; overscroll-behavior: contain; padding: 6px; display: grid; gap: 4px; }
+.online-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: rgba(255, 255, 255, .05); }
+.online-row.is-me { box-shadow: inset 3px 0 0 var(--gold); }
+.online-face { flex: none; width: 32px; height: 36px; overflow: hidden; display: grid; place-items: start center; }
+.online-face .heropic { --s: 1.5; }
+.online-who { flex: 1; min-width: 0; display: grid; gap: 1px; font: 600 13px/1.25 var(--read); color: var(--plain); }
+.online-who b, .online-name { font: 700 14px/1.25 var(--read); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.online-name { border: 0; background: none; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.online-name:hover, .online-name:focus-visible { color: var(--gold); }
+.online-you { color: var(--soft); font-weight: 600; }
+.online-where { color: var(--soft); font-size: 12px; }
+.online-afk { margin-left: 6px; padding: 0 4px; background: #5a4a20; color: #ffd24a; font-size: 11px; }
+.online-go { flex: none; min-height: 32px; padding: 4px 12px; }
+.online-empty { margin: 4px 6px; font: 600 13px/1.3 var(--read); color: var(--soft); }
