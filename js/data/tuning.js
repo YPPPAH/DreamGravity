@@ -293,15 +293,16 @@ export const T = {
             // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
             dam: { everyMs: 30 * 60 * 1000, toothIn: 20 },
             // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards.
+            // (every dish takes wood for the fire: the wood rarer as the dish is)
             cook: {
                 grilled_dace: { fish: ['common', 3], needs: { sticks: 1 } },
                 fish_skewer: { fish: ['basic', 2], needs: { willow_twig: 1 } },
-                herb_trout: { fish: ['uncommon', 1], needs: { watercress: 1 } },
-                river_chowder: { fish: ['uncommon', 2], needs: { river_clam: 1, wild_onion: 1 } },
+                herb_trout: { fish: ['uncommon', 1], needs: { watercress: 1, driftwood: 1 } },
+                river_chowder: { fish: ['uncommon', 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 } },
                 smoked_fish: { fish: ['rare', 1], needs: { hardwood: 1 } },
-                golden_pie: { fish: ['rare', 1], needs: { gold_flake: 1, wild_berries: 1 } },
-                hunters_stew: { fish: ['superior', 1], needs: { mushroom: 1, herbs: 1 } },
-                feast: { fish: ['epic', 1], needs: { naiad_tear: 1 } },
+                golden_pie: { fish: ['rare', 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 } },
+                hunters_stew: { fish: ['superior', 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 } },
+                feast: { fish: ['epic', 1], needs: { naiad_tear: 1, bog_oak: 2 } },
             },
         },
         rarePerLevel: 1, zonePerLevel: 0.3,

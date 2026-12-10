@@ -196,6 +196,10 @@ test('the beaver dam: a Willow Twig (now and then a Beaver Tooth) every half hou
     assert.equal(count(s, 'willow_twig') + count(s, 'beaver_tooth'), 2);
 });
 
+test('every dish at the campfire takes wood for the fire', () => {
+    for (const [id, c] of Object.entries(R.cook)) assert.ok(Object.keys(c.needs).some((n) => CARDS[n].type === 'wood'), id);
+});
+
 test('the campfire: River fish and finds cooked into a dish, used like a boost', () => {
     const s = fisher();
     assert.equal(cookState(s, 'smoked_fish').ok, false);
