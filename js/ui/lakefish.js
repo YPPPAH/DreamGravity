@@ -107,12 +107,16 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         refresh();
     }
 
+    // the card shown for the last catch: taken away at once when the next cast goes out (it would cover the float)
+    let popOff = null;
+    const unpop = () => { popOff?.(); popOff = null; };
     // ---- a cast
     async function cast() {
         if (state !== 'idle') return;
         if (ui.autoFish.on) ui.autoFish.stop();    // (by hand now: the rod stops fishing by itself)
         const mine = ++run;
         state = 'casting';
+        unpop();
         floatIs('is-cast');
         off.push(world().pin(by(FLOAT), float, { under: 1 }));          // (on the water, under the buttons and the needle)
         refresh();
@@ -196,9 +200,11 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
                 r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null,
                 h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`)),
                 r.g ? h('span', { class: 'lf-kg', title: 'What it weighed' }, kgText(r.g)) : null));
+        unpop();
         const unpin = w.pin(by(CATCH), pop);
-        setTimeout(() => pop.classList.add('is-going'), 3000);
-        setTimeout(unpin, 3600);
+        const fade = setTimeout(() => pop.classList.add('is-going'), 3000);
+        const gone = setTimeout(unpop, 3600);
+        popOff = () => { clearTimeout(fade); clearTimeout(gone); unpin(); };
         if (r.levelUp) {
             const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => s.cards[c.uid]).filter(Boolean);
             setTimeout(() => w.bubble(by([SPOT[0], SPOT[1] - 30]), [
