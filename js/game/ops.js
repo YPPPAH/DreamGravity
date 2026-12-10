@@ -21,7 +21,8 @@ import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFi
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
-import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canBuy, freeSpin } from './casino.js';
+import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canBuy, freeSpin, ELEMENTS, ROULETTE_BETS, pocketOf, pocketElement, roulettePays,
+    cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot } from './casino.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -376,6 +377,25 @@ const luck = (s, n, now) => boosted(n, 'luck', boostOn(s, 'luck', now) ? 1 : 0, 
 const study = (s, n, now) => boosted(n, 'study', boostOn(s, 'study', now) ? 1 : 0, treasurePct(s, 'xpPct'));
 
 /** Refuses a casino move before the player's level opens the casino. */
+/** Takes a bet's chips off the player, once it is whole, within the game's [least, most] and held. */
+function stake(s, bet, range) {
+    if (!betOk(bet, range)) throw new Error(`A bet is ${range[0]} to ${range[1]} chips.`);
+    if (s.casino.chips < bet) throw new Error('You do not have that many chips.');
+    s.casino.chips -= bet;
+}
+
+/** The end of a hand of Twenty-One: the dealer plays it out with `luck`, and the player is paid. */
+function twentyOneEnd(c, luck) {
+    const { bet, me, up } = c.bj;
+    const dealer = dealerHand(up, luck);
+    const mine = handTotal(me);
+    const theirs = handTotal(dealer);
+    const win = theirs > 21 || mine > theirs ? payOf(bet, T.casino.twentyOne.win) : mine === theirs ? bet : 0;
+    c.chips += win;
+    c.bj = null;
+    return { me, dealer, win, done: true };
+}
+
 function casinoOpen(s) {
     if (!isOpen(s, 'casino')) throw new Error(`The casino opens at level ${unlockLevel('casino')}.`);
 }
@@ -1068,6 +1088,146 @@ function run(s, op, ctx) {
             if (prize.chips) s.casino.chips += prize.chips * times;
             if (prize.pack) s.packs[prize.pack] = (s.packs[prize.pack] || 0) + times;
             return { slice, prize, times, free: !!op.free };
+        }
+        // ---- upstairs. The element wheel: a `bet` `on` an element, a pair of them ('fire+water') or gold.
+        case 'casinoRoulette': {
+            casinoOpen(s);
+            const R = T.casino.roulette;
+            if (!ROULETTE_BETS.includes(op.on)) throw new Error('Bet on an element, two of them, or gold.');
+            stake(s, op.bet, R.bet);
+            const [x] = luckFor(op, 1);
+            const pocket = pocketOf(x);
+            const got = pocketElement(pocket);
+            const win = payOf(op.bet, roulettePays(op.on, got));
+            s.casino.chips += win;
+            return { pocket, got, win };
+        }
+        // Twenty-One: `bet` deals two cards to the player and one up to the dealer. Then `casinoHit` (one more
+        // card: over 21 loses, 21 stands by itself) or `casinoStand` (the dealer draws to 17 or more). Nearer 21
+        // wins twice the bet; 21 in the first two cards 2.2 times; the same total gives the bet back. The
+        // dealer's second card is drawn when they play: nothing on the page shows it before.
+        case 'casinoDeal': {
+            casinoOpen(s);
+            const c = s.casino;
+            if (c.bj) throw new Error('Finish the hand on the table first.');
+            stake(s, op.bet, T.casino.twentyOne.bet);
+            const [a, b, u, hole] = luckFor(op, 4).map(cardOf);
+            const me = [a, b];
+            if (isNatural(me)) {
+                const dealer = [u, hole];
+                const win = isNatural(dealer) ? op.bet : payOf(op.bet, T.casino.twentyOne.natural);
+                c.chips += win;
+                return { me, dealer, win, natural: true, done: true };
+            }
+            c.bj = { bet: op.bet, me, up: u };
+            return { me, up: u, done: false };
+        }
+        case 'casinoHit': {
+            casinoOpen(s);
+            const c = s.casino;
+            if (!c.bj) throw new Error('There is no hand on the table.');
+            const l = luckFor(op, 13);
+            c.bj.me = [...c.bj.me, cardOf(l[0])];
+            const total = handTotal(c.bj.me);
+            if (total > 21) {
+                const out = { me: c.bj.me, bust: true, win: 0, done: true };
+                c.bj = null;
+                return out;
+            }
+            if (total === 21) return { ...twentyOneEnd(c, l.slice(1)), hit: true };
+            return { me: c.bj.me, done: false };
+        }
+        case 'casinoStand': {
+            casinoOpen(s);
+            if (!s.casino.bj) throw new Error('There is no hand on the table.');
+            return twentyOneEnd(s.casino, luckFor(op, 12));
+        }
+        // High or low: `bet` turns a card up; then `guess` 'hi' or 'lo' for the next (the same rank loses):
+        // right, the pot grows by what the guess's chance pays, less the house's share; `take` it after a
+        // right guess. The last guess a round may have takes it by itself.
+        case 'casinoHiLo': {
+            casinoOpen(s);
+            const H = T.casino.hilo;
+            const c = s.casino;
+            if (op.take) {
+                if (!c.hl || c.hl.n < 1) throw new Error('There is nothing to take yet.');
+                const pot = c.hl.pot;
+                c.chips += pot;
+                c.hl = null;
+                return { took: pot };
+            }
+            if (op.guess === undefined) {
+                if (c.hl) throw new Error('Guess the next card, or take the pot.');
+                stake(s, op.bet, H.bet);
+                const [x] = luckFor(op, 1);
+                c.hl = { bet: op.bet, card: cardOf(x), pot: op.bet, n: 0 };
+                return { card: c.hl.card };
+            }
+            if (!c.hl) throw new Error('Turn a card up first.');
+            if (op.guess !== 'hi' && op.guess !== 'lo') throw new Error('Guess higher or lower.');
+            const rank = rankOf(c.hl.card);
+            if (!hiloWins(rank, op.guess)) throw new Error(op.guess === 'hi' ? 'Nothing is higher.' : 'Nothing is lower.');
+            const [x] = luckFor(op, 1);
+            const next = cardOf(x);
+            const right = op.guess === 'hi' ? rankOf(next) > rank : rankOf(next) < rank;
+            if (!right) {
+                const lost = c.hl.pot;
+                c.hl = null;
+                return { card: next, right: false, lost };
+            }
+            const pot = hiloPot(c.hl.pot, rank, op.guess, c.hl.bet);
+            const n = c.hl.n + 1;
+            if (n >= H.most) {
+                c.chips += pot;
+                c.hl = null;
+                return { card: next, right: true, pot, took: pot };
+            }
+            c.hl = { ...c.hl, card: next, pot, n };
+            return { card: next, right: true, pot };
+        }
+        // The dice: the player's two dice and the dealer's. A `bet` `on` 'beat' wins when the player's are
+        // higher (the same is the house's); `on` 'doubles' when the player's two dice are the same.
+        case 'casinoDice': {
+            casinoOpen(s);
+            const D = T.casino.dice;
+            if (op.on !== 'beat' && op.on !== 'doubles') throw new Error('Bet on beating the dealer, or on doubles.');
+            stake(s, op.bet, D.bet);
+            const dice = luckFor(op, 4).map((x) => Math.min(6, Math.floor(x * 6) + 1));
+            const [a, b, c, d] = dice;
+            const won = op.on === 'beat' ? a + b > c + d : a === b;
+            const win = won ? payOf(op.bet, op.on === 'beat' ? D.beat : D.doubles) : 0;
+            s.casino.chips += win;
+            return { me: [a, b], dealer: [c, d], win };
+        }
+        // The creature duel: the player puts down one of their creatures (`uid`; its stats do not count and it
+        // is never lost). The dealer draws an element, all four alike, and one of their creatures of the same
+        // tier: the element that beats the other wins, otherwise a die each (an even chance).
+        case 'casinoDuel': {
+            casinoOpen(s);
+            const card = s.cards[op.uid];
+            const def = card && CARDS[card.id];
+            if (!def || def.kind !== 'creature') throw new Error('Put down one of your creatures.');
+            stake(s, op.bet, T.casino.duel.bet);
+            const [e, p, coin, face] = luckFor(op, 4);
+            const element = ELEMENTS[Math.min(3, Math.floor(e * 4))];
+            const creatures = Object.values(CARDS).filter((c) => c.kind === 'creature' && c.element === element);
+            const same = creatures.filter((c) => c.rarity === def.rarity);
+            const pool = same.length ? same : creatures;
+            const theirs = pool[Math.min(pool.length - 1, Math.floor(p * pool.length))].id;
+            const by = T.beats[def.element] === element ? 'element' : T.beats[element] === def.element ? 'element' : 'dice';
+            const won = by === 'element' ? T.beats[def.element] === element : coin < 0.5;
+            // the dice shown: two different faces, the winner's higher (one of the 15 ways, from `face`)
+            let dice = null;
+            if (by === 'dice') {
+                const k = Math.min(14, Math.floor(face * 15));
+                let hi = 2;
+                let left = k;
+                while (left >= hi - 1) { left -= hi - 1; hi++; }
+                dice = won ? [hi, left + 1] : [left + 1, hi];
+            }
+            const win = won ? payOf(op.bet, T.casino.duel.pays) : 0;
+            s.casino.chips += win;
+            return { mine: card.id, theirs, element, by, dice, win };
         }
         // One of the things that are used up (T.items): a boost starts (or runs on longer), Hot Cocoa
         // gives a creature (`uid`) XP.

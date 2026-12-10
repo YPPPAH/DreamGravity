@@ -34,7 +34,7 @@ export function keepLetters(list) {
 }
 
 /** A casino part of a save with nothing in it. */
-export const newCasino = () => ({ chips: 0, day: '', bought: 0, spun: '', flip: null });
+export const newCasino = () => ({ chips: 0, day: '', bought: 0, spun: '', flip: null, bj: null, hl: null });
 
 export function newSave(seed, now) {
     return {
@@ -317,7 +317,17 @@ export function validate(save) {
             chips: whole(c.chips), day: typeof c.day === 'string' ? c.day.slice(0, 10) : '', bought: whole(c.bought),
             spun: typeof c.spun === 'string' ? c.spun.slice(0, 10) : '',
             flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n } : null,
+            bj: null, hl: null,
         };
+        // a hand of Twenty-One on the table: its bet, the player's cards (0..51), the dealer's card up
+        const card = (n) => Number.isInteger(n) && n >= 0 && n <= 51;
+        const bj = c.bj;
+        if (isObj(bj) && Number.isInteger(bj.bet) && bj.bet > 0 && Array.isArray(bj.me) && bj.me.length >= 2 && bj.me.length <= 11 && bj.me.every(card) && card(bj.up)) save.casino.bj = { bet: bj.bet, me: [...bj.me], up: bj.up };
+        // a round of high or low: its bet, the card showing, the pot, how many guesses were right
+        const hl = c.hl;
+        if (isObj(hl) && Number.isInteger(hl.bet) && hl.bet > 0 && card(hl.card) && Number.isInteger(hl.pot) && hl.pot > 0 && Number.isInteger(hl.n) && hl.n >= 0 && hl.n < T.casino.hilo.most) {
+            save.casino.hl = { bet: hl.bet, card: hl.card, pot: hl.pot, n: hl.n };
+        }
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // fishing: whole numbers from 0; a cast waiting to be reeled is dropped unless it is whole
