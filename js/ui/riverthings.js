@@ -60,6 +60,7 @@ export function createRiverThings({ ui, store, world }) {
     let leap = null, leapAt = null;
     let bottle = null, bottleRaf = 0;
     let dig = null, digAt = -1;
+    let digRaf = 0, digNeedle = null;      // the arrow by the hero's feet pointing to the X
     let otters = new Map();         // owner|skin -> the otter as it moves about (see otterActor)
     let otterTick = 0;
     let others = [];                // the server's list: [{ name, rarity, skin, since, fullAt, me }]
@@ -74,6 +75,7 @@ export function createRiverThings({ ui, store, world }) {
         if (bottle) { bottle.off(); bottle = null; }
         cancelAnimationFrame(bottleRaf);
         if (dig) { dig(); dig = null; digAt = -1; }
+        cancelAnimationFrame(digRaf); digRaf = 0; digNeedle = null;
         for (const o of otters.values()) o.off();
         otters.clear();
         settled = false;
@@ -133,7 +135,7 @@ export function createRiverThings({ ui, store, world }) {
         const P = T.fishing.river.map.pieces;
         const got = [
             r.piece ? h('div', { class: 'river-gift river-gift--card' }, gearEl({ id: r.map ? 'treasure_map' : 'map_piece', name: r.map ? 'Treasure Map' : 'Map piece', rarity: r.map ? 'rare' : 'uncommon',
-                lines: r.map ? ['Four pieces: a map!', 'Dig at the X'] : ['From River bottles', `${r.pieces}/${P} for a map`] })) : null,
+                lines: r.map ? ['Four pieces: a map!', 'Follow the red arrow'] : ['From River bottles', `${r.pieces}/${P} for a map`] })) : null,
             r.pack ? h('div', { class: 'river-gift', title: packName(r.pack) }, packImg(r.pack, 'river-gift-pack'), h('b', { class: 'river-gift-name' }, packName(r.pack))) : null,
             r.bait ? h('div', { class: 'river-gift river-gift--card' }, gearEl({ id: r.bait[0], name: T.fishing.bait[r.bait[0]].name, rarity: T.fishing.bait[r.bait[0]].rarity,
                 lines: ['Bait', `Rare fish x${T.fishing.bait[r.bait[0]].rare}`], count: `x${r.bait[1]}` })) : null,
@@ -174,7 +176,32 @@ export function createRiverThings({ ui, store, world }) {
                 drawDig();
             }, at);
         } }, pix(art('dig-x'), '', 'rv-dig-img'));
-        dig = world().pin(at, el, { under: at[1] });
+        // the tutorial's red arrow bobbing over the X, and the compass's arrow (red) by the hero's feet pointing to it
+        const offX = world().pin(at, el, { under: at[1] });
+        const offArrow = world().pin([at[0], at[1] - 22], h('span', { class: 'guide-arrow', 'aria-hidden': 'true' }, h('i')));
+        dig = () => { offX(); offArrow(); cancelAnimationFrame(digRaf); digRaf = 0; if (digNeedle) digNeedle.remove(); digNeedle = null; };
+        const steer = () => {
+            digRaf = requestAnimationFrame(steer);
+            const w = world();
+            const me = w.hero;
+            const far = Math.hypot(at[0] - me.x, at[1] - me.y);
+            if (!digNeedle?.isConnected) {
+                digNeedle = h('span', { class: 'gift-needle dig-needle', 'aria-hidden': 'true' }, h('img', { class: 'gift-needle-arrow', alt: '', draggable: 'false' }));
+                w.pin([me.x, me.y], digNeedle);
+            }
+            digNeedle.style.display = far < 40 ? 'none' : '';
+            if (far < 40) return;
+            // (as the Gift Compass draws it: js/ui/gifts.js) one of eight ways, round the hero's feet
+            const k = ((Math.round(Math.atan2(at[1] - me.y, at[0] - me.x) / (Math.PI / 4)) % 8) + 8) % 8;
+            const a = k * Math.PI / 4;
+            digNeedle.style.setProperty('--x', Math.round(me.x + Math.cos(a) * 20));
+            digNeedle.style.setProperty('--y', Math.round(me.y + 1 + Math.sin(a) * 10));
+            const img = digNeedle.firstChild;
+            const src = `assets/icon/compass-arrow${k % 2 ? '-d' : ''}.png`;
+            if (img.getAttribute('src') !== src) img.src = src;
+            img.style.transform = `rotate(${k % 2 ? ((k + 1) % 8) * 45 : k * 45}deg)`;
+        };
+        digRaf = requestAnimationFrame(steer);
     }
 
     // ---- the otters

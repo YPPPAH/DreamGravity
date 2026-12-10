@@ -509,6 +509,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .gift-needle { width: calc(9 * var(--px)); height: calc(9 * var(--px)); pointer-events: none; animation: gift-needle 1.1s steps(2, jump-none) infinite; }
 .gift-needle-arrow { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 @keyframes gift-needle { 50% { opacity: .55; } }
+.dig-needle .gift-needle-arrow { filter: hue-rotate(-45deg) saturate(2.2) brightness(.95); }   /* the treasure map's: red, not gold */
 @media (prefers-reduced-motion: reduce) { .gift-needle { animation: none; } }
 
 /* the chat (js/ui/chat.js): a button at the bottom left of the world, the panel over it */
@@ -823,7 +824,7 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 @keyframes rv-ring { to { transform: translate(-50%, -50%) scale(1.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rv-run::before, .rv-run::after { animation: none; } }
 /* the quest on the screen (js/ui/quest.js): the old fisher's request, a small board at the top left of the world */
-.quest { position: absolute; left: 8px; top: 8px; z-index: 30; display: grid; gap: 4px; min-width: 170px; max-width: 240px; padding: 8px 10px; text-align: left; cursor: pointer;
+.quest { position: absolute; left: 8px; top: 8px; z-index: 4; display: grid; gap: 4px; min-width: 170px; max-width: 240px; padding: 8px 10px; text-align: left; cursor: pointer;
     background: var(--panel); color: var(--text); border: 2px solid var(--panel-hi); box-shadow: 0 0 0 2px var(--line), 0 4px 0 rgba(0, 0, 0, .35); font: 700 13px/1.25 var(--read); }
 .quest[hidden] { display: none; }
 .quest:hover, .quest:focus-visible { border-color: var(--gold); outline: none; }

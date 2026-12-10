@@ -1022,23 +1022,25 @@ def extras():
     return out
 
 
-def dig_spots(rows, seen):
+def dig_spots(rows, seen, things=()):
     """Where a Treasure Map may mark the woods: DIGS open squares east of the river, spread far apart (the
     first the farthest from the stepping stones, then each the farthest from those chosen), clear of the clearings."""
     free = sorted((cx * CELL + CELL // 2, cy * CELL + CELL // 2) for cx, cy in seen if is_east(cx * CELL, cy * CELL))
     free = [p for p in free if p[0] > FORD[1] + 30 and 60 < p[1] < H - 60
-            and all(((p[0] - x) / (w + 14)) ** 2 + ((p[1] - y) / (h + 14)) ** 2 > 1 for x, y, w, h in CLEARINGS)]
+            and all(((p[0] - x) / (w + 14)) ** 2 + ((p[1] - y) / (h + 14)) ** 2 > 1 for x, y, w, h in CLEARINGS)
+            # in the open: no tree, bush or thing drawn over the X or close round it (its canopy would hide it)
+            and not any(t['at'][0] - 14 < p[0] < t['at'][0] + t['size'][0] + 14 and t['at'][1] - 10 < p[1] < t['at'][1] + t['size'][1] + 16 for t in things)]
     out = [max(free, key=lambda p: math.hypot(p[0] - FORD[1], p[1] - FORD_Y))]
     while len(out) < DIGS:
         out.append(max(free, key=lambda p: min(math.hypot(p[0] - q[0], p[1] - q[1]) for q in out)))
     return out
 
 
-def write_spots(root, rows, seen):
+def write_spots(root, rows, seen, things=()):
     """js/data/river-spots.js: the few spots the rules need (js/game/fishing.js, js/game/river.js), apart from the
     big scene file: where the fish run may be, and the places a Treasure Map may mark."""
     runs = [[round(mid_x(y)), y] for y in RUN_YS]
-    digs = [list(p) for p in dig_spots(rows, seen)]
+    digs = [list(p) for p in dig_spots(rows, seen, things)]
     with open(os.path.join(root, 'js', 'data', 'river-spots.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('// Written by tools/art/river.py: do not edit. The River\'s spots the rules use (art pixels): where the fish run\n'
                 '// may be (T.fishing.river.run), and where a Treasure Map may mark the woods for digging.\n'
@@ -1100,7 +1102,7 @@ def build(root, sheets):
     lines.append('    "seasons": {\n' + ',\n'.join(parts) + '\n    }')
     with open(os.path.join(root, 'js', 'data', 'river.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const RIVER = {\n' + ',\n'.join(lines) + '\n};\n')
-    write_spots(root, rows, seen)
+    write_spots(root, rows, seen, list(seasons['normal']['places'].values()) + seasons['normal']['props'])
     return f'river {W}x{H}: {len(seasons["normal"]["places"])} places, {len(seasons["normal"]["props"])} props, {len(seen)} open squares, {len(bank)} bank squares'
 
 
