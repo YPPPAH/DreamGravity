@@ -14,6 +14,8 @@
 //   http://localhost:8124/?goods         some of everything: every material, fish, treasure, pack, thing to use
 //                                        and bait, and 20,000 coins
 //   (together: /?level=15&treasure&regrow=20)
+//   Here a guest counts as having a confirmed email: the Market, the casino's free spin and the leaderboards
+//   work without adding one. (?guest: as a real guest, without)
 //
 // The game kept is this browser's own: clear the site's data to start again.
 import { startServer } from './e2e/serve.mjs';
@@ -23,6 +25,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const port = Number(process.argv[2]) || 8124;
 // ?level=N: once the game is up, the stand-in server's save gets that level's XP and the page asks again
 const LEVEL = `
+    <script>if (!new URLSearchParams(location.search).has('guest')) window.DG_LOCAL_VERIFIED = true;</script>
     <script type="module">
     const ask = new URLSearchParams(location.search);
     // ?treasure, ?regrow: the stand-in server runs in this page with the page's own numbers, so changing them

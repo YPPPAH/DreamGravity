@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { uidOf, coinsOf } from '../js/game/cards.js';
-import { priceBand, feeOf } from '../js/game/trade.js';
+import { feeOf } from '../js/game/trade.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 
@@ -38,11 +38,14 @@ test('the Market: a card put up, bought by another, the seller paid less the fee
     w.give('ben', [], 100000);
     w.give('guest', [['fire_salamander', 9003]]);
     const fox = w.get().saves.ana.data.cards['ember_fox#9001'];
-    const [least, most] = priceBand(fox);
-    assert.equal(least, Math.ceil(coinsOf(fox) * T.trade.band[0]));
-    // out of the band, a guest: refused
-    let r = await w.send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price: most + 1 }]);
-    assert.match(r.body.results[0].error, /can be put up for/);
+    const most = coinsOf(fox) * 40;             // (its value is only a guide: any price goes)
+    assert.equal(feeOf(most), 0, 'no fee for now');
+    // not a price, a guest: refused
+    for (const bad of [0, 1.5, T.trade.top + 1]) {
+        const r = await w.send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price: bad }]);
+        assert.match(r.body.results[0].error, /whole number of coins/);
+    }
+    let r;
     r = await w.send('guest', [{ type: 'tradeList', uid: 'fire_salamander#9003', price: 100 }]);
     assert.match(r.body.results[0].error, /confirmed their email/);
     // put up: gone from the save, kept on the Market
@@ -77,7 +80,7 @@ test('the Market: taken back, or back by itself when its time is up; no more tha
     w.give('ana', Array.from({ length: 12 }, (_, i) => ['cinder_moth', 9100 + i]), 0);
     w.give('ben', [], 100000);
     const moth = (n) => `cinder_moth#${n}`;
-    const p = priceBand(w.get().saves.ana.data.cards[moth(9100)])[0];
+    const p = 1;
     let r = await w.send('ana', [{ type: 'tradeList', uid: moth(9100), price: p }]);
     const id = r.body.results[0].result.id;
     r = await w.send('ana', [{ type: 'tradeCancel', id }]);
@@ -103,4 +106,24 @@ test('the Market: taken back, or back by itself when its time is up; no more tha
     // a Market that cannot be reached does not stop the game
     const broken = await play({ user: 'ben', verified: true, ops: [{ type: 'tradeLook' }], db: { ...memoryDb({ get: () => w.get(), set: () => {} }), tradeBrowse: async () => { throw new Error('no table'); } }, now: NOW, seed: () => 7 });
     assert.match(broken.body.results[0].error, /cannot be reached/);
+});
+
+test('the Market\'s search: words it understands, and the first order puts treasures last', async () => {
+    const { readSearch, marketMatch, MARKET_SORTS, stacks } = await import('../js/game/marketsearch.js');
+    const f = readSearch('Fox rare FIRE <500 @ana gold');
+    assert.deepEqual(f.words, ['fox']);
+    assert.deepEqual([...f.rarities, ...f.elements, ...f.muts, f.hi, f.by], ['rare', 'fire', 'gold', 500, 'ana']);
+    assert.deepEqual(f.pills.map((p) => p.label), ['Rare', 'Fire', 'up to 500', 'by ana', 'Gold']);
+    assert.deepEqual([readSearch('2k-1k').lo, readSearch('2k-1k').hi, readSearch('1.5m+').lo, readSearch('#42').n], [1000, 2000, 1500000, 42]);
+    assert.deepEqual([...readSearch('materials treasures items').kinds], ['material', 'treasure', 'gear']);
+    const e = (id, amount, extra = {}) => ({ card: { id, n: 1, ...extra }, amount, value: amount, at: 0, ends: 0, seller: 'Ana 1' });
+    assert.ok(marketMatch(e('ember_fox', 300), readSearch('fox fire <500 @ana')));
+    assert.ok(!marketMatch(e('ember_fox', 600), readSearch('fox <500')));
+    assert.ok(!marketMatch(e('ember_fox', 300), readSearch('water')));
+    assert.ok(!marketMatch(e('ember_fox', 300), readSearch(''), { kinds: new Set(['treasure']) }));
+    assert.ok(marketMatch(e('ember_fox', 300, { m: 'gold' }), readSearch('golden')));
+    assert.ok(marketMatch(e('ember_fox', 300), readSearch(''), { muts: new Set(['plain']) }));
+    const list = [e('sunken_crown', 1e6), e('ember_fox', 10), e('cinder_moth', 5)].sort(MARKET_SORTS.type.cmp);
+    assert.equal(list.at(-1).card.id, 'sunken_crown', 'treasures come last');
+    assert.ok(stacks('sapphire') !== stacks('ember_fox'));
 });

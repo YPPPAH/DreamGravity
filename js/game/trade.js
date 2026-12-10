@@ -11,13 +11,13 @@ import { awayUids } from './expeditions.js';
 
 const M = () => T.trade;
 
-/** The prices a card may be put up for: [least, most], whole coins, from its worth (js/game/cards.js coinsOf). */
-export function priceBand(card) {
-    const worth = coinsOf(card);
-    return [Math.max(1, Math.ceil(worth * M().band[0])), Math.max(1, Math.floor(worth * M().band[1]))];
-}
-/** What the Market keeps of a sale (rounded up: at least 1 coin). */
-export const feeOf = (price) => Math.max(1, Math.ceil(price * M().fee));
+/** A price a card may be put up for: any whole number of coins from 1 to T.trade.top. (Its value,
+ *  js/game/cards.js coinsOf, is only a guide: the seller decides.) */
+export const priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M().top;
+/** What the Market keeps of a sale (rounded up when there is a fee; none for now). */
+export const feeOf = (price) => (M().fee > 0 ? Math.max(1, Math.ceil(price * M().fee)) : 0);
+/** The value a card is shown with on the Market: what the game reckons it worth, as a guide to its price. */
+export const valueOf = (card) => coinsOf(card);
 
 /** Why a player's card cannot be put up (null: it can). `teams`: uids in a team; `away`: on an expedition. */
 export function cantList(save, uid, teams) {

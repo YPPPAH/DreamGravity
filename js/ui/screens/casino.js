@@ -483,7 +483,7 @@ export function wheelScreen(ui) {
     }, 450);
     const said = says(80, 192, 'ptext--led', 128);
     said.textContent = 'SPIN THE WHEEL';
-    const guest = !ui.cloud.user()?.email;
+    const guest = !ui.cloud.user()?.verified;
     if (!W.times.includes(bets.wheel)) bets.wheel = 1;
     // bet once, twice or five times over: the button says what the spin costs
     const betBtns = W.times.map((k, i) => at(h('button', { type: 'button', class: 'pbet pbet--wheel', 'aria-label': `Spin for ${W.cost * k} chips: prizes times ${k}`,

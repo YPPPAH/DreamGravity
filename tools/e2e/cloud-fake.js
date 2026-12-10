@@ -18,7 +18,9 @@ export function fakeBackend() {
     const write = (state) => localStorage.setItem(KEY, JSON.stringify(state));
     const db = memoryDb({ get: () => read().db, set: (value) => write({ ...read(), db: value }) });
     const listeners = new Set();
-    const user = () => { const u = read().user; return u ? { id: u.id, email: u.email, guest: !u.email } : null; };
+    // (tools/play-local.mjs sets DG_LOCAL_VERIFIED: there a guest counts as having a confirmed email, to try what needs one)
+    const verifiedNow = (u) => !!u.email || !!globalThis.DG_LOCAL_VERIFIED;
+    const user = () => { const u = read().user; return u ? { id: u.id, email: u.email, guest: !u.email, verified: verifiedNow(u) } : null; };
     const tell = () => { for (const f of listeners) f(user()); };
     const guest = (state) => ({ ...state, guests: state.guests + 1, user: { id: `guest-${state.guests + 1}`, email: null } });
     let seeds = 7000;
@@ -28,7 +30,7 @@ export function fakeBackend() {
         onChange(f) { listeners.add(f); },
         async play(ops) {
             if (window.__dgOffline) throw new Error('The server could not be reached.');
-            const out = await play({ user: user().id, verified: !!user().email, ops: JSON.parse(JSON.stringify(ops)), db, now: now(), seed: () => seeds++ });
+            const out = await play({ user: user().id, verified: user().verified, ops: JSON.parse(JSON.stringify(ops)), db, now: now(), seed: () => seeds++ });
             if (out.status !== 200) throw new Error(out.body.error);
             const body = JSON.parse(JSON.stringify(out.body));
             // the page and the server on different versions of the save: a server that was not deployed

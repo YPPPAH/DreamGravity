@@ -5,7 +5,7 @@
 //
 // A backend is:
 //   start()            makes sure there is a player (a guest if nobody is signed in)
-//   user()             { id, email, guest }
+//   user()             { id, email, guest, verified }   (verified: has an email, so may buy, sell and be on leaderboards)
 //   onChange(f)        f(user) when the player changes (signed in from an email link, signed out)
 //   play(ops)          sends moves to server/play.js -> { save, results, now }; throws when it cannot be reached
 //   addEmail(email)    a guest claims an email: a link is sent, the game stays. -> { taken: true } if the
@@ -176,7 +176,7 @@ async function supabaseBackend({ url, anonKey }) {
     const listeners = new Set();
     const set = (session) => {
         const u = session?.user;
-        const next = u ? { id: u.id, email: u.email || null, guest: !!u.is_anonymous } : null;
+        const next = u ? { id: u.id, email: u.email || null, guest: !!u.is_anonymous, verified: !!u.email } : null;
         const changed = (next?.id || null) !== (user?.id || null) || (next?.email || null) !== (user?.email || null);
         user = next;
         if (changed) for (const f of listeners) f(user);

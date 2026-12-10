@@ -23,7 +23,7 @@ import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
-import { priceBand, feeOf, cantList } from './trade.js';
+import { priceOk, feeOf, cantList } from './trade.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -615,8 +615,7 @@ function run(s, op, ctx) {
             const why = cantList(s, op.uid, new Set(teamUids(s)));
             if (why) throw new Error(why);
             const card = s.cards[op.uid];
-            const [least, most] = priceBand(card);
-            if (!Number.isSafeInteger(op.price) || op.price < least || op.price > most) throw new Error(`${CARDS[card.id].name} can be put up for ${least} to ${most} coins.`);
+            if (!priceOk(op.price)) throw new Error(`A price is a whole number of coins, from 1 to ${T.trade.top.toLocaleString('en')}.`);
             if (!op.listing) return { card, price: op.price, check: true };
             delete s.cards[op.uid];
             s.trade.open = [...s.trade.open, { id: op.listing.id, card, price: op.price, ends: op.listing.ends }];

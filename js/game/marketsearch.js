@@ -1,0 +1,114 @@
+// The Market's search (js/ui/screens/market.js): what a player types, read into filters, and the orders the
+// cards can be shown in. Plain words are looked for in a card's name (and on Buy, its seller's); some words
+// mean more:
+//   a kind       creature(s), gear / item(s) / equipment / blessing(s), material(s) / mat(s), fish, treasure(s)
+//   a rarity     common, basic, uncommon, rare, superior, epic, event (also "rares" and so on)
+//   an element   fire, water, earth, air
+//   a variation  gold / golden, rainbow
+//   coins        <500  >100  100-500  2k+  (the price on Buy, the value on Sell; k: thousand, m: million)
+//   a number     #123
+//   a seller     @name  or  by:name
+// Everything typed must hold; within the panel's chips (js/ui/screens/market.js), any one chip of a row does.
+import { RARITY } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+
+/** The kinds the Market sorts cards into (gear: equipment and blessings), in the order shown. */
+export const MARKET_KINDS = { creature: 'Creatures', gear: 'Gear', material: 'Materials', fish: 'Fish', treasure: 'Treasures' };
+export const marketKind = (id) => { const k = CARDS[id]?.kind; return k === 'equipment' || k === 'blessing' ? 'gear' : k; };
+/** The rarities of cards there are (lowest first), and the elements. */
+export const MARKET_RARITIES = [...new Set(Object.values(CARDS).map((c) => c.rarity))].filter((r) => RARITY[r]).sort((a, b) => RARITY[a].order - RARITY[b].order);
+export const MARKET_ELEMENTS = ['fire', 'water', 'earth', 'air'];
+
+const KIND_WORDS = { creature: 'creature', creatures: 'creature', gear: 'gear', item: 'gear', items: 'gear', equipment: 'gear', blessing: 'gear', blessings: 'gear',
+    material: 'material', materials: 'material', mat: 'material', mats: 'material', fish: 'fish', fishes: 'fish', treasure: 'treasure', treasures: 'treasure' };
+const MUT_WORDS = { gold: 'gold', golden: 'gold', rainbow: 'rainbow' };
+
+/** "2k" -> 2000, "1.5m" -> 1500000, "300" -> 300; null when it is not an amount. */
+function amount(t) {
+    const m = /^(\d+(?:\.\d+)?)([km])?$/.exec(t);
+    return m ? Math.round(Number(m[1]) * ({ k: 1e3, m: 1e6 }[m[2]] || 1)) : null;
+}
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const fmt = (n) => n.toLocaleString('en');
+
+/** What a player typed, read: the filters, and each word it understood with a label (to show as a pill). */
+export function readSearch(q) {
+    const f = { words: [], kinds: new Set(), rarities: new Set(), elements: new Set(), muts: new Set(), lo: null, hi: null, n: null, by: null, pills: [] };
+    for (const raw of String(q || '').toLowerCase().split(/\s+/).filter(Boolean)) {
+        const pill = (label) => f.pills.push({ raw, label });
+        const single = raw.endsWith('s') ? raw.slice(0, -1) : raw;
+        let m;
+        if ((m = /^([<>])=?(.+)$/.exec(raw)) && amount(m[2]) !== null) {
+            const v = amount(m[2]);
+            if (m[1] === '<') f.hi = v; else f.lo = v;
+            pill(`${m[1] === '<' ? 'up to' : 'from'} ${fmt(v)}`);
+        } else if ((m = /^(.+)-(.+)$/.exec(raw)) && amount(m[1]) !== null && amount(m[2]) !== null) {
+            f.lo = Math.min(amount(m[1]), amount(m[2]));
+            f.hi = Math.max(amount(m[1]), amount(m[2]));
+            pill(`${fmt(f.lo)} to ${fmt(f.hi)}`);
+        } else if ((m = /^(.+)\+$/.exec(raw)) && amount(m[1]) !== null) {
+            f.lo = amount(m[1]);
+            pill(`from ${fmt(f.lo)}`);
+        } else if ((m = /^#(\d+)$/.exec(raw))) {
+            f.n = Number(m[1]);
+            pill(`#${m[1]}`);
+        } else if ((m = /^(?:@|by:)(.+)$/.exec(raw))) {
+            f.by = m[1];
+            pill(`by ${m[1]}`);
+        } else if (KIND_WORDS[raw]) {
+            f.kinds.add(KIND_WORDS[raw]);
+            pill(MARKET_KINDS[KIND_WORDS[raw]]);
+        } else if (MARKET_RARITIES.includes(raw) || MARKET_RARITIES.includes(single)) {
+            const r = MARKET_RARITIES.includes(raw) ? raw : single;
+            f.rarities.add(r);
+            pill(RARITY[r].name);
+        } else if (MARKET_ELEMENTS.includes(raw)) {
+            f.elements.add(raw);
+            pill(cap(raw));
+        } else if (MUT_WORDS[raw]) {
+            f.muts.add(MUT_WORDS[raw]);
+            pill(cap(MUT_WORDS[raw]));
+        } else f.words.push(raw);
+    }
+    return f;
+}
+
+/** Whether an entry (one card, or a stack: { card, amount, name, seller? }) is one the search and the panel
+ *  (`panel`: { kinds, rarities, elements, muts: Sets, lo, hi }) let through. */
+export function marketMatch(e, f, panel = {}) {
+    const def = CARDS[e.card.id];
+    if (!def) return false;
+    const any = (a, b, v) => (!a.size && !(b?.size)) || a.has(v) || !!b?.has(v);
+    if (!any(f.kinds, panel.kinds, marketKind(def.id))) return false;
+    if (!any(f.rarities, panel.rarities, def.rarity)) return false;
+    if (!any(f.elements, panel.elements, def.element)) return false;
+    if (!any(f.muts, panel.muts, e.card.m || 'plain')) return false;
+    for (const [lo, hi] of [[f.lo, f.hi], [panel.lo, panel.hi]]) {
+        if (lo !== null && lo !== undefined && e.amount < lo) return false;
+        if (hi !== null && hi !== undefined && e.amount > hi) return false;
+    }
+    if (f.n !== null && e.card.n !== f.n) return false;
+    if (f.by && !(e.seller || '').toLowerCase().includes(f.by)) return false;
+    const text = `${def.name} ${e.seller || ''}`.toLowerCase();
+    return f.words.every((w) => text.includes(w));
+}
+
+const KIND_ORDER = Object.keys(MARKET_KINDS);
+/** The orders: each a compare of two entries ({ card, amount, value, at }). The first is the one shown at first:
+ *  creatures first, then gear, materials, fish, and treasures last; the rarest of each first. */
+export const MARKET_SORTS = {
+    type: { name: 'By type', cmp: (a, b) => KIND_ORDER.indexOf(marketKind(a.card.id)) - KIND_ORDER.indexOf(marketKind(b.card.id))
+        || RARITY[CARDS[b.card.id].rarity].order - RARITY[CARDS[a.card.id].rarity].order || b.value - a.value || CARDS[a.card.id].name.localeCompare(CARDS[b.card.id].name) },
+    new: { name: 'Newest', cmp: (a, b) => b.at - a.at },
+    low: { name: 'Cheapest', cmp: (a, b) => a.amount - b.amount },
+    high: { name: 'Priciest', cmp: (a, b) => b.amount - a.amount },
+    deal: { name: 'Best deal', buy: true, cmp: (a, b) => a.amount / Math.max(1, a.value) - b.amount / Math.max(1, b.value) },
+    rare: { name: 'Rarest', cmp: (a, b) => RARITY[CARDS[b.card.id].rarity].order - RARITY[CARDS[a.card.id].rarity].order || b.value - a.value },
+    value: { name: 'Most value', cmp: (a, b) => b.value - a.value },
+    name: { name: 'A to Z', cmp: (a, b) => CARDS[a.card.id].name.localeCompare(CARDS[b.card.id].name) || (a.card.n || 0) - (b.card.n || 0) },
+    ending: { name: 'Ending soon', buy: true, cmp: (a, b) => a.ends - b.ends },
+};
+
+/** Whether cards of this kind are alike, one as good as another (no number shown, nothing rolled, no weight):
+ *  on the Market they are stacked, and only the cheapest of a stack can be bought. */
+export const stacks = (id) => CARDS[id]?.kind === 'material';
