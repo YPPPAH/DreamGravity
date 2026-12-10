@@ -415,10 +415,10 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
 
   | Thing | Coins |
   |---|---|
-  | Mutated Epic Pack | 20,000 |
+  | Mutated Epic Pack | 15,000 |
   | Pack of Packs | 9,000 |
-  | Golden Epic creature (tonight's, `pick`) | 30,000 |
-  | Rainbow Epic creature (tonight's) | 60,000 |
+  | Golden Epic creature (tonight's, `pick`) | 20,000 |
+  | Rainbow Epic creature (tonight's) | 35,000 |
   | Epic material (tonight's) | 5,000 |
   | Riverside Feast | 4,000 |
   | Mutated Advanced Pack | 6,000 |
