@@ -22,7 +22,7 @@ import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boo
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext } from './river.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -794,6 +794,17 @@ function run(s, op, ctx) {
             takeCards(s, st.use);
             s.river.pans[pan] = { dish: op.dish, at: ctx.now };
             return { dish: op.dish, pan, used: st.use.length };
+        }
+        // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
+        case 'panAdd': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const nx = panNext(s);
+            if (!nx) throw new Error('The campfire has every pan it can hold.');
+            if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
+            takeCards(s, nx.use);
+            s.river.panUp += 1;
+            s.river.pans.push(null);
+            return { pans: s.river.pans.length };
         }
         // A dish taken off its pan once it is ready: one more of it among the things to use.
         case 'cookTake': {

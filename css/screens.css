@@ -916,4 +916,16 @@ button.unit { cursor: default; }
 .shed-rack.is-empty { min-height: 240px; place-content: center; border: 2px dashed var(--line); color: var(--soft); font: 700 13px/1 var(--pixel); text-transform: uppercase; }
 .shed-left { font: 700 18px/1 var(--pixel); color: var(--gold); }
 .shed-rack .card.card--tile { --u: 3px; --f-big: 18px; --f-name: 13px; --f-bar: 13px; --f-small: 12px; --f-meta: 11px; --f-tag: 10px; }
-.cook-time { font: 700 12px/1 var(--read); color: var(--soft); }   /* (how long a dish cooks, under it) */
+.cook-go-box { display: grid; justify-items: center; align-self: center; gap: 6px; }
+.cook-go-box > .cook-go { align-self: auto; }
+.cook-time { display: inline-flex; align-items: center; gap: 4px; font: 700 13px/1 var(--pixel); color: var(--gold); }   /* (how long a dish cooks, under Cook) */
+.cook-time::before { content: ''; width: 9px; height: 9px; border: 2px solid currentColor; border-radius: 50%; box-sizing: border-box; background: linear-gradient(currentColor, currentColor) 50% 1px / 1.5px 3px no-repeat; }
+/* the campfire's next pan: what it takes, Add pan */
+.pan-add { min-height: 240px; align-content: center; padding: 10px; border: 2px dashed var(--gold); }
+.pan-add-title { font: 700 13px/1 var(--pixel); text-transform: uppercase; color: var(--gold); }
+.pan-add-needs { display: grid; gap: 6px; width: 100%; }
+.pan-need { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 6px; font: 700 12px/1.2 var(--read); color: var(--text); }
+.pan-need-pic { width: 32px; height: 24px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--line); }
+.pan-need-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pan-need-n { font-family: var(--pixel); color: var(--soft); }
+.pan-need.is-ok .pan-need-n { color: #5fd85a; }

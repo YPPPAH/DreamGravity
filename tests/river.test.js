@@ -253,7 +253,7 @@ test('the campfire: River fish and finds cooked into a dish, used like a boost',
     const ready = cookedAt(s.river.pans[0]);
     assert.equal(ready, NOW + R.cook.smoked_fish.ms);
     assert.throws(() => at(s, { type: 'cookTake', pan: 0 }, ready - 1), /not ready/);
-    assert.deepEqual(validate(JSON.parse(JSON.stringify(s))).river.pans, [{ dish: 'smoked_fish', at: NOW }, null]);
+    assert.deepEqual(validate(JSON.parse(JSON.stringify(s))).river.pans, [{ dish: 'smoked_fish', at: NOW }]);
     at(s, { type: 'cookTake', pan: 0 }, ready);
     assert.equal(s.items.smoked_fish, 1);
     assert.equal(s.river.pans[0], null);
@@ -262,6 +262,27 @@ test('the campfire: River fish and finds cooked into a dish, used like a boost',
     at(s, { type: 'useItem', item: 'smoked_fish' });
     assert.ok(autoMsOf(s, NOW + 1000) < before, 'the auto rod is quicker while it lasts');
     assert.equal(autoMsOf(s, NOW + T.items.smoked_fish.ms + 1000), before);
+});
+
+test('the campfire: one pan to start, more for their cards', () => {
+    const s = fisher();
+    assert.equal(s.river.pans.length, R.pans.start);
+    give(s, fishOf('river').find((id) => CARDS[id].rarity === 'common'), 6);
+    give(s, 'sticks', 2);
+    at(s, { type: 'cook', dish: 'grilled_dace' });
+    assert.throws(() => at(s, { type: 'cook', dish: 'grilled_dace' }), /Every pan/);
+    assert.throws(() => at(s, { type: 'panAdd' }), /Another pan takes/);
+    for (const [id, n] of Object.entries(R.pans.more[0])) give(s, id, n);
+    at(s, { type: 'panAdd' });
+    assert.equal(s.river.pans.length, 2);
+    assert.equal(count(s, 'iron_ore'), 0);
+    at(s, { type: 'cook', dish: 'grilled_dace' });
+    assert.equal(s.river.pans.filter(Boolean).length, 2);
+    assert.equal(validate(JSON.parse(JSON.stringify(s))).river.pans.length, 2, 'kept on load');
+    for (const [id, n] of Object.entries(R.pans.more[1])) give(s, id, n);
+    at(s, { type: 'panAdd' });
+    assert.throws(() => at(s, { type: 'panAdd' }), /every pan/);
+    assert.equal(s.river.pans.length, R.pans.start + R.pans.more.length);
 });
 
 test('a save from before the River gets its River on load', () => {

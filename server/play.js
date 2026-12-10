@@ -93,6 +93,7 @@ const MOVES = {
     damTap: [],
     cook: ['dish'],
     cookTake: ['pan'],
+    panAdd: [],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake'];

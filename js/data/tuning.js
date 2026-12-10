@@ -306,9 +306,9 @@ export const T = {
                 },
             },
             // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards,
-            // on one of `pans` pans; the dish is ready `ms` later. (every dish takes wood for the fire: the wood
-            // rarer as the dish is)
-            pans: 2,
+            // on a free pan; the dish is ready `ms` later. One pan to start; each of `more` adds one, for its cards.
+            // (every dish takes wood for the fire: the wood rarer as the dish is)
+            pans: { start: 1, more: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }] },
             cook: {
                 grilled_dace: { fish: ['common', 3], needs: { sticks: 1 }, ms: 5 * 60 * 1000 },
                 fish_skewer: { fish: ['basic', 2], needs: { willow_twig: 1 }, ms: 10 * 60 * 1000 },
