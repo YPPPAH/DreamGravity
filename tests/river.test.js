@@ -187,6 +187,16 @@ test('the old fisher wants three fish a day, and pays for them once', () => {
     assert.throws(() => at(s, { type: 'hutGive' }), /tomorrow/);
 });
 
+test('the old fisher\'s request taken on as a quest for the day (kept in the save), not once it is brought', () => {
+    const s = fisher();
+    at(s, { type: 'hutTake' });
+    assert.equal(s.river.hutTaken, DAY);
+    assert.equal(validate(JSON.parse(JSON.stringify(s))).river.hutTaken, DAY);
+    for (const w of hutWant(s.seed, DAY)) give(s, w.id, w.n);
+    at(s, { type: 'hutGive' });
+    assert.throws(() => at(s, { type: 'hutTake' }), /tomorrow/);
+});
+
 test('the beaver dam: a Willow Twig (now and then a Beaver Tooth) every half hour', () => {
     const s = fisher();
     at(s, { type: 'damTap' }, NOW);

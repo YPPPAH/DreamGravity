@@ -122,7 +122,7 @@ export function createRiverThings({ ui, store, world }) {
         const got = [
             r.piece ? h('div', { class: 'river-gift river-gift--card' }, gearEl({ id: r.map ? 'treasure_map' : 'map_piece', name: r.map ? 'Treasure Map' : 'Map piece', rarity: r.map ? 'rare' : 'uncommon',
                 lines: r.map ? ['Four pieces: a map!', 'Dig at the X'] : ['From River bottles', `${r.pieces}/${P} for a map`] })) : null,
-            r.pack ? h('div', { class: 'river-gift', title: packName(r.pack) }, packImg(r.pack, 'river-gift-pack'), h('b', null, packName(r.pack))) : null,
+            r.pack ? h('div', { class: 'river-gift', title: packName(r.pack) }, packImg(r.pack, 'river-gift-pack'), h('b', { class: 'river-gift-name' }, packName(r.pack))) : null,
             r.bait ? h('div', { class: 'river-gift river-gift--card' }, gearEl({ id: r.bait[0], name: T.fishing.bait[r.bait[0]].name, rarity: T.fishing.bait[r.bait[0]].rarity,
                 lines: ['Bait', `Rare fish x${T.fishing.bait[r.bait[0]].rare}`], count: `x${r.bait[1]}` })) : null,
             r.coins ? h('div', { class: 'river-gift', title: 'Coins' }, icon('coin', 'Coins'), h('b', null, num(r.coins))) : null,
@@ -352,7 +352,7 @@ export function createRiverThings({ ui, store, world }) {
                 h('h2', { class: 'head head--win' }, `The otters' basket: ${num(r.n)}`),
                 h('div', { class: 'grid rv-basket-grid' },
                     got.map((c) => cardEl(c)),
-                    packs.map(([pk, n]) => h('div', { class: 'river-gift', title: packName(pk) }, packImg(pk, 'river-gift-pack'), h('b', null, n > 1 ? `${packName(pk)} x${n}` : packName(pk))))),
+                    packs.map(([pk, n]) => h('div', { class: 'river-gift', title: packName(pk) }, packImg(pk, 'river-gift-pack'), h('b', { class: 'river-gift-name' }, n > 1 ? `${packName(pk)} x${n}` : packName(pk))))),
                 button('OK', () => close(), { cls: 'btn--go' })),
             { cls: 'sheet--wide' });
             drawBasket();

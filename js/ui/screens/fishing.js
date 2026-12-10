@@ -60,7 +60,7 @@ export function fishShopScreen(ui) {
         if (r.built && !using) {
             return h('div', { data: { rod: id }, class: 'shop-cell is-shut' }, item(
                 gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Fishing spot x${r.runWide}`] }),
-                base === 'mill' ? button('Workshop', () => ui.go('workshop'), { cls: 'btn--go' }) : h('span', { class: 'shop-tag shop-tag--shut' }, 'Built at the mill')));
+                base === 'mill' ? button('Workshop', () => ui.pointAt('workshop'), { cls: 'btn--go' }) : h('span', { class: 'shop-tag shop-tag--shut' }, 'Built at the mill')));
         }
         return h('div', { data: { rod: id }, class: `shop-cell ${using ? 'is-on' : ''} ${shut && !owned ? 'is-shut' : ''}`.trim() }, item(
             gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Auto ${clock(r.autoMs)}`] }),

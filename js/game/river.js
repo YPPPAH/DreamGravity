@@ -18,7 +18,7 @@ const R = () => T.fishing.river;
  * map pieces and Treasure Maps held, digs made, bottles opened and when the last one was, the day the fisher's
  * hut was last helped, when the dam was last tapped and how often.
  */
-export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: '', damAt: 0, dams: 0 });
+export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: '', hutTaken: '', damAt: 0, dams: 0 });
 
 /** A River part of a save made whole (unknown or broken bits dropped). */
 export function cleanRiver(r) {
@@ -35,7 +35,8 @@ export function cleanRiver(r) {
         otters, otterNo: Math.max(whole(o.otterNo), ...otters.map((x) => x.no + 1)), work, made: whole(o.made),
         otterRod: T.fishing.rods[o.otterRod] && !T.fishing.rods[o.otterRod].built ? o.otterRod : null,
         pieces: whole(o.pieces), maps: whole(o.maps), dug: whole(o.dug), bottles: whole(o.bottles), bottleAt: whole(o.bottleAt),
-        hut: typeof o.hut === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hut) ? o.hut : '', damAt: whole(o.damAt), dams: whole(o.dams),
+        hut: typeof o.hut === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hut) ? o.hut : '',
+        hutTaken: typeof o.hutTaken === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : '', damAt: whole(o.damAt), dams: whole(o.dams),
     };
 }
 

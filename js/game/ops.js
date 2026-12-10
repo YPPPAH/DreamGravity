@@ -719,6 +719,13 @@ function run(s, op, ctx) {
             return { coins: c.coins, packs: c.packs, cards };
         }
         // The old fisher's hut: the day's three fish brought, for coins, a River find and mastery XP (once a day).
+        // The old fisher's request taken on for the day (a quest: shown on the screen till it is brought, then when to come back).
+        case 'hutTake': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
+            s.river.hutTaken = ctx.dateKey;
+            return { day: ctx.dateKey };
+        }
         case 'hutGive': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
             if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');

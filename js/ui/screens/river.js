@@ -120,12 +120,14 @@ export function hutScreen(ui) {
             // what it gives: the finds as cards, the pack, then coins, mastery and player XP as big icons
             h('div', { class: 'river-reward' },
                 ...reward.finds.map((id) => h('div', { class: 'river-gift river-gift--card' }, thing(id, '', true))),
-                ...Object.entries(reward.packs).map(([p, n]) => h('div', { class: 'river-gift', title: packName(p) }, packImg(p, 'river-gift-pack'), h('b', null, n > 1 ? `${packName(p)} x${n}` : packName(p)))),
+                ...Object.entries(reward.packs).map(([p, n]) => h('div', { class: 'river-gift', title: packName(p) }, packImg(p, 'river-gift-pack'), h('b', { class: 'river-gift-name' }, n > 1 ? `${packName(p)} x${n}` : packName(p)))),
                 h('div', { class: 'river-gift-icons' },
                     h('span', { class: 'river-gift', title: 'Coins' }, icon('coin', 'Coins'), h('b', null, num(reward.coins))),
                     h('span', { class: 'river-gift', title: 'Fishing mastery XP' }, icon('fxp', 'Mastery XP'), h('b', null, `+${num(reward.xp)}`)),
                     h('span', { class: 'river-gift', title: 'Player XP' }, icon('pxp', 'Player XP'), h('b', null, `+${num(reward.player)}`)))),
             done ? h('p', { class: 'plain' }, 'New fish tomorrow (midnight UTC).')
+                // (first taken on, as a quest: then it shows at the top left till it is brought)
+                : s.river.hutTaken !== day ? button('Accept', () => { if (ui.act({ type: 'hutTake' })) ui.toast('Taken on: it shows at the top left.'); }, { cls: 'btn--go btn--big' })
                 : button('Give them', async () => { const r = await ui.ask({ type: 'hutGive' }); if (r) ui.toast(`+${num(r.coins)} coins, +${num(r.player?.xp || 0)} XP${r.player?.level > r.player?.before ? `: level ${r.player.level}!` : ''}`); }, { cls: 'btn--go btn--big', disabled: !ok })),
     };
 }

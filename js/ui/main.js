@@ -2,6 +2,7 @@
 // opens, overlays, and the once-a-second tick.
 import { createChat } from './chat.js';
 import { createGuide } from './guide.js';
+import { createQuest } from './quest.js';
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
 import { migrate, SAVE_VERSION } from '../game/save.js';
@@ -273,6 +274,7 @@ function start(save, backend) {
             else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
             else ui.go(id);
             guide?.visited(id);
+            if (pointed?.id === id) unpoint();
         },
         onFenced: () => ui.toast('Finish the fight first.'),
         onGo: (x, y, run) => lobby.go(x, y, run),
@@ -323,6 +325,7 @@ function start(save, backend) {
             lakeFish.setOthers(lobby.players);
             outpost();
             guide.place();
+            unpoint();
         }
         closePlace();
         if (!shown) render();
@@ -373,6 +376,19 @@ function start(save, backend) {
     // a first look round for a new player (js/ui/guide.js), skippable
     const guide = createGuide({ world: () => world, scene: () => sceneId, places: () => SCENES[sceneId].places, save: () => store.save });
     ui.guide = guide;
+    const quest = createQuest({ ui, store, scene: () => sceneId });
+    // A place shown to walk to (the mill's Workshop button): the window shut, the tutorial's red arrow over the place
+    // in this scene, till the player goes in (or a minute passes, or they leave the scene)
+    let pointed = null;
+    const unpoint = () => { if (pointed) { pointed.off(); clearTimeout(pointed.timer); pointed = null; } };
+    ui.pointAt = (id) => {
+        const p = SCENES[sceneId].places[id];
+        if (!p?.label || !world) { ui.go(id); return; }
+        ui.go('');
+        unpoint();
+        const off = world.pin([p.label[0], p.label[1] - 26], h('span', { class: 'guide-arrow', 'aria-hidden': 'true' }, h('i')));
+        pointed = { id, off, scene: sceneId, timer: setTimeout(unpoint, 60000) };
+    };
     function enter() {
         if (!stopped) lobby.join();
     }
@@ -467,6 +483,7 @@ function start(save, backend) {
             flakeBtn.setAttribute('aria-label', `${num(fl)} ${ev.currency}. The Event Shop`);
         }
         boosts();
+        quest.refresh();
         packs.textContent = num(Object.values(store.save.packs).reduce((a, b) => a + b, 0));
         net.hidden = store.online;
         // (the page and the server are brought up to date one after the other: in between, that is not "offline")
@@ -655,6 +672,7 @@ function start(save, backend) {
             forest.tick();
         }
         showAway();
+        quest.refresh();                              // (the time to come back)
         if (seconds % 15 === 0) header();             // (the boosts' minutes)
         checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
@@ -702,7 +720,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, boostBox, guide.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, boostBox, quest.el, guide.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn

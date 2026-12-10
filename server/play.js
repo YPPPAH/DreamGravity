@@ -87,6 +87,7 @@ const MOVES = {
     riverBottle: [],
     riverDig: ['spot'],
     hutGive: [],
+    hutTake: [],
     damTap: [],
     cook: ['dish'],
 };
