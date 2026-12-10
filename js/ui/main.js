@@ -30,6 +30,7 @@ import { createGifts } from './gifts.js';
 import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
+import { itemLines } from './screens/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { createCave } from './cave.js';
@@ -485,9 +486,11 @@ function start(save, backend) {
             const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
             const def = T.items[id];
             // on hover (a tap on a phone): its name, what it gives, the time left
-            const gives = def.dmgPct ? `Your creatures hit ${def.dmgPct}% harder` : def.coinPct ? `x${1 + def.coinPct / 100} coins from fights and the Farm`
+            const gives = def.dish ? itemLines(def)[0] : def.dmgPct ? `Your creatures hit ${def.dmgPct}% harder` : def.coinPct ? `x${1 + def.coinPct / 100} coins from fights and the Farm`
                 : def.xpPct ? `x${1 + def.xpPct / 100} XP from fights and the Farm` : '';
-            return h('span', { class: 'boost', tabindex: '0', 'aria-label': `${def.name}: ${gives}, ${left} min left` }, icon(id, def.name), `${left}m`,
+            // a dish (the campfire's) wears a small drumstick on its corner
+            return h('span', { class: `boost ${def.dish ? 'boost--dish' : ''}`.trim(), tabindex: '0', 'aria-label': `${def.name}${def.dish ? ' (food)' : ''}: ${gives}, ${left} min left` },
+                h('span', { class: 'boost-pic' }, def.dish ? pix(`assets/art/gear-${id}.png`, def.name, 'ico boost-dish') : icon(id, def.name), def.dish ? icon('food', '', 'boost-food') : null), `${left}m`,
                 h('span', { class: 'boost-tip', 'aria-hidden': 'true' }, h('b', null, def.name), h('span', null, gives), h('span', { class: 'boost-left' }, `${left} min left`)));
         }));
     }

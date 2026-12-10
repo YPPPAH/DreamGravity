@@ -96,6 +96,9 @@ SEVEN = {
     # a badge of the player's profile: first on the fishing leaderboard
     'cup': (["ooooooo", "oyWyyno", "ooyyyoo", ".oyyno.", "..ono..", ".onnno.", ".ooooo."],
             pal(o=O, y='#ffd24a', n='#e89a2c', W='#fff6c8')),
+    # a boost that is a dish (the River's campfire), on its corner at the bottom right of the world: a drumstick
+    'food': (["...ooo.", "..ommmo", ".ommWmo", ".ommmmo", "obommo.", "obbo...", ".oo...."],
+             pal(o=O, m='#c8743a', W='#f0b070', b='#f4ecd8')),
     'crown': ([".o.o.o.", "oyoyoyo", "oyyyyyo", "oyWryno", "oyyyyno", "ooooooo", "......."],
               pal(o=O, y='#ffd24a', n='#e89a2c', W='#fff6c8', r='#e0402a')),
     'pack': ([".ooooo.", "opppqqo", "oyyyyyo", "opWpqqo", "opppqqo", "opqqqqo", ".ooooo."],

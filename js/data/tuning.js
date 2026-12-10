@@ -274,6 +274,7 @@ export const T = {
             // `weight`: how often a hooked otter is of that rarity; `skins`: the looks of the rarity. `keep`: otters held at most.
             otters: {
                 slots: 1, keep: 20,
+                moveMs: [45000, 90000],             // (only the look) how long an otter fishes at a spot before walking to another
                 common: { weight: 50, slow: 4, basket: 20, skins: ['brown', 'sandy'] },
                 basic: { weight: 28, slow: 3.6, basket: 30, skins: ['grey', 'dark'] },
                 uncommon: { weight: 14, slow: 3.2, basket: 40, skins: ['spotted', 'straw_hat'] },

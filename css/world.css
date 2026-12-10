@@ -786,9 +786,18 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 @keyframes rv-dig { 50% { filter: drop-shadow(0 0 3px #ffd84a); } }
 .rv-otter { display: grid; justify-items: center; pointer-events: none; }
 .rv-otter > .rv-strip { grid-row: 2; }
-.rv-otter.is-flip > .rv-strip { transform: scaleX(-1); }
+.rv-otter > .rv-otter-pic { grid-row: 2; position: relative; display: block; }
+.rv-otter.is-flip .rv-strip { transform: scaleX(-1); }
+/* asleep: three z's rising off it and fading, one after another */
+.rv-zzz { position: absolute; left: 60%; bottom: 70%; width: 0; height: 0; }
+.rv-z { position: absolute; left: 0; bottom: 0; width: calc(7 * var(--px)); height: calc(7 * var(--px)); image-rendering: pixelated; opacity: 0; animation: rv-z 3s linear infinite; }
+.rv-z1 { animation-delay: 1s; }
+.rv-z2 { animation-delay: 2s; }
+.rv-otter.is-flip .rv-zzz { left: 20%; }
+.rv-otter.is-asleep > .rv-otter-name { visibility: hidden; }          /* (asleep: no name over it, the z's rising free) */
+@keyframes rv-z { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(6 * var(--px)), calc(-14 * var(--px))) scale(1); } }
 .rv-otter-name { grid-row: 1; font: 700 10px/1.2 var(--read); color: #fff; padding: 0 3px; background: rgba(13, 15, 31, .7); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .rv-strip > img, .rv-dig { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .rv-strip > img, .rv-dig { animation: none !important; } .rv-z0 { animation: none; opacity: 1; } }
 /* (the run's water rippling, so the spot shows from afar) */
 .rv-run::before, .rv-run::after { content: ''; position: absolute; left: 50%; top: 60%; width: calc(26 * var(--px)); height: calc(9 * var(--px)); border-radius: 50%; transform: translate(-50%, -50%) scale(.4); box-shadow: 0 0 0 calc(1 * var(--px)) rgba(220, 245, 255, .8); animation: rv-ring 2.4s ease-out infinite; }
 .rv-run::after { animation-delay: -1.2s; }

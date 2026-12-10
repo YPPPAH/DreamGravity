@@ -897,7 +897,10 @@ button.unit { cursor: default; }
 .cook-dish { display: grid; justify-items: center; gap: 6px; margin-left: auto; }
 .river-dam-img { width: 56px; height: auto; image-rendering: pixelated; }
 .rv-letter { display: grid; gap: 10px; max-width: 340px; justify-items: center; text-align: center; }
-.rv-letter-text { font-style: italic; background: #f1e3c0; color: #3a2a1e; padding: 12px 14px; box-shadow: inset 0 0 0 2px #c7a66a; }
+/* the note on the bottle's old paper (pixel art cut in nine and stretched round it), the bottle over it */
+.rv-letter-bottle { width: calc(26px * 4); height: calc(14px * 4); image-rendering: pixelated; }
+.rv-letter-text { margin: 0; color: #3a2a1e; font: 700 14px/1.5 var(--read); padding: 0 4px; border: 24px solid transparent;
+    border-image: url('../assets/river/letter-paper.png') 8 fill / 24px; image-rendering: pixelated; }
 .rv-letter-got { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .rv-got { display: grid; justify-items: center; gap: 4px; font-weight: 700; }
 .rv-got-img { width: 72px; height: auto; image-rendering: pixelated; }

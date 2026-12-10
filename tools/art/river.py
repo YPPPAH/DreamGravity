@@ -987,6 +987,7 @@ def extras():
     out = {}
     for skin in rp.SKINS:
         out[f'otter-walk-{skin}.png'] = rp.otter_walk(skin)
+        out[f'otter-sleep-{skin}.png'] = rp.otter_sleep(skin)
         out[f'otter-swim-{skin}.png'] = rp.otter_swim(skin)
         out[f'otter-fish-{skin}.png'] = rp.otter_fish(skin)
         out[f'otter-face-{skin}.png'] = rp.otter_face(skin)
@@ -996,6 +997,9 @@ def extras():
     for kind in RODS:
         out[f'rodside-{kind}.png'] = rod_side(kind)
     out['bottle.png'] = rp.bottle()
+    out['bottle-open.png'] = rp.bottle_open()
+    out['letter-paper.png'] = rp.letter_paper()
+    out['zee.png'] = rp.zee()
     out['leap.png'] = rp.leap()
     out['dig-x.png'] = rp.dig('x')
     out['dig-dug.png'] = rp.dig('dug')

@@ -9,7 +9,8 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { RIVER_SPOTS } from '../data/river-spots.js';
 import { runAt } from '../game/fishing.js';
-import { bottleNext, digSpotOf, workingOtter, basketOf, damNext } from '../game/river.js';
+import { bottleNext, digSpotOf, workingOtter, basketOf, basketCatches, damNext } from '../game/river.js';
+import { makeGrid, findPath, nearestOpen } from './path.js';
 import { timeLeft } from './screens/expeditions.js';
 import { SCENES } from './scenes.js';
 import { h, pix, icon, num, button } from './dom.js';
@@ -21,6 +22,14 @@ const RIVER = SCENES.river;
 const BANK = RIVER?.bank || [];
 const MID = RIVER?.flow?.lanes?.[2] || [];
 const LOOK_MS = 60000;
+const GRID = RIVER ? makeGrid(RIVER) : null;
+// the trees otters sleep under: the foot of each trunk
+const TREES = (RIVER?.props || []).filter((p) => /^(tree|fir)/.test(p.sprite)).map((p) => [p.at[0] + p.size[0] / 2, p.base]);
+// whether something standing in front of (x, y) would hide an otter lying there (its picture over the spot)
+const covered = (x, y) => (RIVER?.props || []).some((p) => p.base > y && x + 9 > p.at[0] && x - 9 < p.at[0] + p.size[0] && y - 10 < p.base && y > p.at[1]);
+const STEP_MS = 50;
+const SPEED = 14;                                   // an otter's walk, art pixels a second
+const rand = ([lo, hi]) => lo + Math.random() * (hi - lo);
 const RANK = Object.keys(RARITY);
 const art = (name) => `assets/river/${name}.png`;
 
@@ -45,7 +54,8 @@ export function createRiverThings({ ui, store, world }) {
     let leap = null, leapAt = null;
     let bottle = null, bottleRaf = 0;
     let dig = null, digAt = -1;
-    let otters = new Map();         // key -> { el, off }
+    let otters = new Map();         // owner|skin -> the otter as it moves about (see otterActor)
+    let otterTick = 0;
     let others = [];                // the server's list: [{ name, rarity, skin, since, fullAt, me }]
     let lookTimer = 0;
 
@@ -58,6 +68,7 @@ export function createRiverThings({ ui, store, world }) {
         if (dig) { dig(); dig = null; digAt = -1; }
         for (const o of otters.values()) o.off();
         otters.clear();
+        clearInterval(otterTick); otterTick = 0;
     };
 
     // ---- the fish run
@@ -113,6 +124,7 @@ export function createRiverThings({ ui, store, world }) {
             r.coins ? h('span', { class: 'rv-got' }, icon('coin', 'Coins'), ` ${num(r.coins)}`) : null,
         ].filter(Boolean);
         const close = ui.modal(h('div', { class: 'rv-letter' },
+            pix(art('bottle-open'), 'A bottle with a letter', 'rv-letter-bottle'),
             h('p', { class: 'rv-letter-text' }, r.note),
             h('div', { class: 'rv-letter-got' }, got),
             r.map ? h('p', { class: 'plain' }, 'An X now shows on the River: dig there.') : null,
@@ -151,29 +163,142 @@ export function createRiverThings({ ui, store, world }) {
     }
 
     // ---- the otters
-    function drawOtters() {
+    // ---- the fisher otters: each fishes on the bank, now and then walks off to another spot along it; a catch
+    // of your own otter shows over its head; its basket full, it potters about a little, then goes to sleep
+    // at the foot of the nearest tree (zzz) till the basket is emptied. (Only the look: where an otter
+    // stands is each player's own.)
+    function wantedOtters() {
         const s = store.save;
         const list = [];
         const mine = workingOtter(s);
         if (mine) {
             const b = basketOf(s, now());
-            list.push({ key: 'me', name: 'Your', skin: mine.skin, full: b.full });
+            list.push({ key: 'me', name: 'Your', skin: mine.skin, full: b.full, fullAt: b.fullAt });
         }
-        for (const o of others) if (!o.me && !(o.fullAt && o.fullAt <= now())) list.push({ key: `o:${o.name}`, name: `${o.name}'s`, skin: o.skin, full: false });
-        else if (!o.me) list.push({ key: `o:${o.name}`, name: `${o.name}'s`, skin: o.skin, full: true });
+        for (const o of others) if (!o.me) list.push({ key: `o:${o.name}`, name: `${o.name}'s`, skin: o.skin, full: !!(o.fullAt && o.fullAt <= now()), fullAt: o.fullAt });
+        return list;
+    }
+    function drawOtters() {
         const keep = new Set();
-        for (const o of list) {
-            const id = `${o.key}|${o.skin}|${o.full}`;
+        for (const o of wantedOtters()) {
+            const id = `${o.key}|${o.skin}`;
             keep.add(id);
-            if (otters.has(id)) continue;
-            const at = otterSpot(o.key);
-            const flip = midX(at[1]) < at[0];               // (the pictures face right: on the east bank they turn round)
-            const el = h('span', { class: `rv-otter ${flip ? 'is-flip' : ''} ${o.full ? 'is-full' : ''}`.trim(), title: o.full ? `${o.name} otter: its basket is full` : `${o.name} otter, fishing` },
-                o.full ? strip(`otter-walk-${o.skin}`, 4, [16, 14], 99999) : strip(`otter-fish-${o.skin}`, 4, [24, 16], 380),
-                h('span', { class: 'rv-otter-name' }, o.key === 'me' ? 'Your otter' : `${o.name} otter`));
-            otters.set(id, { off: world().pin([at[0] + (flip ? -4 : 4), at[1] - 4], el, { under: at[1] }) });
+            const a = otters.get(id);
+            if (a) { a.full = o.full; continue; }
+            otters.set(id, otterActor(o));
         }
-        for (const [id, o] of otters) if (!keep.has(id)) { o.off(); otters.delete(id); }
+        for (const [id, a] of otters) if (!keep.has(id)) { a.off(); otters.delete(id); }
+        if (otters.size && !otterTick) otterTick = setInterval(otterStep, STEP_MS);
+        if (!otters.size && otterTick) { clearInterval(otterTick); otterTick = 0; }
+    }
+    function otterActor(o) {
+        const home = otterSpot(o.key);
+        const longFull = o.full && o.fullAt && now() - o.fullAt > 30000;      // (asleep already when you come by)
+        const bed = longFull ? bedOf(home) : null;
+        const a = {
+            key: o.key, skin: o.skin, full: o.full, at: bed ? [...bed.at] : [...home], way: [], then: 'fish', look: '',
+            tree: bed?.tree ?? null, moveAt: now() + rand(T.fishing.river.otters.moveMs), made: o.key === 'me' ? basketOf(store.save, now()).n : 0,
+        };
+        a.pic = h('span', { class: 'rv-otter-pic' });
+        a.el = h('span', { class: 'rv-otter' }, a.pic, h('span', { class: 'rv-otter-name' }, o.key === 'me' ? 'Your otter' : `${o.name} otter`));
+        a.off = world().pin(a.at, a.el, { under: a.at[1] });
+        a.el.title = `${o.name} otter`;
+        setLook(a, bed ? 'sleep' : 'fish');
+        if (o.full && !bed) goWander(a);
+        return a;
+    }
+    /** The otter shown fishing, walking or asleep; `face`: 1 right, -1 left. */
+    function setLook(a, look, face = null) {
+        const flip = look === 'fish' ? midX(a.at[1]) < a.at[0] : look === 'sleep' ? (a.tree ? a.tree[0] > a.at[0] : false) : face < 0;   // (asleep: its back to the trunk)
+        a.el.classList.toggle('is-flip', !!flip);
+        a.el.classList.toggle('is-asleep', look === 'sleep');
+        if (look === a.look) return;
+        a.look = look;
+        a.pic.replaceChildren(
+            look === 'fish' ? strip(`otter-fish-${a.skin}`, 4, [24, 16], 380)
+                : look === 'walk' ? strip(`otter-walk-${a.skin}`, 4, [16, 14], 120)
+                    : strip(`otter-sleep-${a.skin}`, 2, [18, 12], 1100),
+            look === 'sleep' ? h('span', { class: 'rv-zzz', 'aria-hidden': 'true' }, [0, 1, 2].map((i) => pix(art('zee'), '', `rv-z rv-z${i}`))) : null);
+    }
+    /** Where to sleep: at the foot of the tree nearest `from` on its own side of the water (or where it is). */
+    function bedOf(from) {
+        const side = Math.sign(from[0] - midX(from[1]));
+        let best = null;
+        for (const t of TREES) {
+            if (Math.sign(t[0] - midX(t[1])) !== side) continue;
+            // its back against the trunk, beside it (right of it if there is room, else left), not hidden behind it
+            const spot = [[t[0] + 11, t[1] + 1], [t[0] - 11, t[1] + 1]].find(([x, y]) => GRID.openAt(x, y) && GRID.openAt(x + 8, y) && GRID.openAt(x - 8, y) && !covered(x, y));
+            if (!spot) continue;
+            const d = Math.hypot(t[0] - from[0], t[1] - from[1]);
+            if (d < 160 && (!best || d < best.d)) best = { d, at: [...spot], tree: t };
+        }
+        return best || { at: [...from], tree: null };
+    }
+    function walkTo(a, to, then) {
+        const way = findPath(GRID, a.at, to);
+        a.way = way && way.length < 120 ? way : [to];
+        a.then = then;
+        setLook(a, 'walk', Math.sign(a.way[0][0] - a.at[0]) || 1);
+    }
+    function goWander(a) {
+        // two little turns near where it is, then off to its tree
+        const near = () => nearestOpen(GRID, a.at[0] + (Math.random() - .5) * 36, a.at[1] + (Math.random() - .5) * 24) || a.at;
+        const bed = bedOf(a.at);
+        const p1 = near(), p2 = near();
+        a.tree = bed.tree;
+        a.way = [...(findPath(GRID, a.at, p1) || [p1]), ...(findPath(GRID, p1, p2) || [p2]), ...(findPath(GRID, p2, bed.at) || [bed.at])];
+        a.then = 'sleep';
+        setLook(a, 'walk', Math.sign(a.way[0][0] - a.at[0]) || 1);
+    }
+    /** Another bank spot along its own side, a little way off. */
+    function nextSpot(a) {
+        const side = Math.sign(a.at[0] - midX(a.at[1]));
+        const near = BANK.filter((b) => Math.sign(b[0] - midX(b[1])) === side && Math.hypot(b[0] - a.at[0], b[1] - a.at[1]) > 30
+            && Math.hypot(b[0] - a.at[0], b[1] - a.at[1]) < 130);
+        return near.length ? near[Math.floor(Math.random() * near.length)] : null;
+    }
+    function otterStep() {
+        if (!here) return;
+        const t = now();
+        for (const a of otters.values()) {
+            if (a.key === 'me') {
+                const b = basketOf(store.save, t);
+                if (b.n > a.made) caught(a, b.n);
+                a.made = b.n;
+                a.full = b.full;
+            }
+            if (a.way.length) {
+                const [tx, ty] = a.way[0];
+                const d = Math.hypot(tx - a.at[0], ty - a.at[1]);
+                const step = SPEED * STEP_MS / 1000;
+                if (d <= step) { a.at = [tx, ty]; a.way.shift(); }
+                else a.at = [a.at[0] + (tx - a.at[0]) * step / d, a.at[1] + (ty - a.at[1]) * step / d];
+                a.el.style.setProperty('--x', Math.round(a.at[0]));
+                a.el.style.setProperty('--y', Math.round(a.at[1]));
+                a.el.style.zIndex = String(Math.round(a.at[1]) - 1);
+                if (a.way.length) setLook(a, 'walk', Math.sign(a.way[0][0] - a.at[0]) || 1);
+                else setLook(a, a.then);
+                continue;
+            }
+            if (a.look === 'sleep' && !a.full) {                         // the basket emptied: back to the water
+                const spot = BANK.length ? BANK.reduce((p, q) => (Math.hypot(q[0] - a.at[0], q[1] - a.at[1]) < Math.hypot(p[0] - a.at[0], p[1] - a.at[1]) ? q : p)) : a.at;
+                a.moveAt = t + rand(T.fishing.river.otters.moveMs);
+                walkTo(a, spot, 'fish');
+            } else if (a.look === 'fish' && a.full) goWander(a);
+            else if (a.look === 'fish' && t >= a.moveAt) {
+                a.moveAt = t + rand(T.fishing.river.otters.moveMs);
+                const spot = nextSpot(a);
+                if (spot) walkTo(a, spot, 'fish');
+            }
+        }
+    }
+    /** Your otter caught something: what, in a bubble over it. */
+    function caught(a, n) {
+        const c = basketCatches(store.save, now())[n - 1];
+        if (!c || a.look !== 'fish') return;
+        const what = c.kind === 'card' && CARDS[c.id] ? pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art')
+            : c.kind === 'pack' ? packImg(c.pack, 'loot-pack') : null;
+        if (what) world().bubble([a.at[0], a.at[1] - 22], [what], { ms: 2200 });
     }
     async function look() {
         clearTimeout(lookTimer);

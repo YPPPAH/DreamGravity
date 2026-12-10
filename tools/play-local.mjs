@@ -17,7 +17,7 @@
 //   http://localhost:8124/?otters      the River's fisher otters: one of every skin (two of each rarity), the
 //                                        Wooden Rod for them and 60,000 coins (for their rods, the workshop)
 //   http://localhost:8124/?otterfast   an otter at work makes a catch every 3 seconds (its basket full in a
-//                                        minute or so); for as long as the address has it
+//                                        minute or so) and walks to another spot every 8-12 s; while the address has it
 //   http://localhost:8124/?spots       a cast on a River fishing spot often hooks its own things: an otter,
 //                                        a rod part or Golden Roe 1 in 4 each, a creature 1 in 10; while the address has it
 //   (together: /?level=15&treasure&regrow=20; the otters: /?level=15&mastery=30&otters&otterfast)
@@ -54,6 +54,7 @@ const LEVEL = `
         const R = T.fishing.river;
         // (an otter's catch comes every 'slow' times its rod's autoMs: made 3 seconds whatever the rod)
         if (ask.has('otterfast')) for (const o of Object.values(R.otters)) if (o?.skins) o.slow = 3000 / T.fishing.rods.wooden.autoMs;
+        if (ask.has('otterfast')) R.otters.moveMs = [8000, 12000];                 // (and it changes spot often)
         if (ask.has('spots')) Object.assign(R.run, { otterIn: 4, partIn: 4, roeIn: 4, creatureIn: 10 });
     }
     const want = Number(ask.get('level'));

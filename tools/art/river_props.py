@@ -1044,3 +1044,92 @@ if __name__ == '__main__':
     path = os.path.join(root, 'build', 'preview', 'river-props.png')
     preview().save(path, 4)
     print(path)
+
+
+# The otter asleep, its basket full: lying curled, facing right, its head down on its paws, eyes shut, its tail
+# round its side. Two breaths: the back a pixel higher on the second.
+_SLEEP = (
+    "..............DD..",
+    ".......LLLL..LBBL.",
+    ".....LLBBBBLLBBBBL",
+    "...LLBBBBBBBBBEEBc",
+    "..LBBBBBBBBBBBBCCN",
+    ".LBBBBBBBBBBBCCCc.",
+    ".BBBBBBBBBBCCcc...",
+    "DBBDBBBBBBBBBB....",
+    "DDDDDDPP.PPP......",
+)
+_SLEEP_SPOTS = ((6, 3), (7, 3), (9, 5), (5, 5), (10, 4))
+
+
+def otter_sleep(skin):
+    """2 frames, 18 x 12: asleep on the ground, facing right, its eyes shut (its feet on y 11)."""
+    p = _pal(skin)
+    frames = []
+    for f in range(2):
+        im = Img(18, 12)
+        top = 3 - f                                                       # (a breath: the body a pixel up on the second)
+        _draw(im, _SLEEP[:-1], p, 0, top)
+        _draw(im, _SLEEP[-1:], p, 0, 11)                                 # the paws and tail stay on the ground
+        if skin == 'spotted':
+            for x, y in _SLEEP_SPOTS:
+                im.put(x, top + y, SPOT)
+        _hat_side(im, skin, 15, top + 1)
+        frames.append(_finish(im, skin, f))
+    return strip(frames)
+
+
+def zee():
+    """A sleeper's z, 7 x 7: white, a dark shadow down and right of it."""
+    im = Img(7, 7)
+    z = {(0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (3, 1), (2, 2), (1, 3), (0, 4), (1, 4), (2, 4), (3, 4), (4, 4)}
+    paint(im, {(x + 1, y + 1) for x, y in z}, '#2a2440')
+    paint(im, {(x + 1, y + 1) for x, y in z} & {(x, y) for x, y in z}, '#2a2440')
+    paint(im, z, '#f4f8ff')
+    return im
+
+
+def letter_paper():
+    """The letter from the bottle, 24 x 24, to be stretched round the note (the page cuts it in nine at 8 pixels):
+    old paper, its edge darker and nibbled, a stain or two, a pixel or two of light."""
+    im = Img(24, 24)
+    paper, paper_l, paper_d, edge = '#f1e3c0', '#fbf1d8', '#d8c094', '#b8945a'
+    paint(im, rect(1, 1, 22, 22), paper)
+    for (x, y) in ((0, 3), (0, 4), (0, 12), (0, 13), (0, 19), (23, 6), (23, 7), (23, 15), (23, 16), (5, 0), (6, 0), (14, 0), (15, 0),
+                   (9, 23), (10, 23), (18, 23)):
+        im.put(x, y, paper)                                               # (its edge not quite straight)
+    for (x, y) in ((1, 1), (22, 1), (1, 22), (22, 22), (11, 1), (1, 8), (22, 19), (16, 22)):
+        im.clear(x, y)                                                    # (nibbled)
+    out = outline(im, '#7a5a32')
+    for y in range(24):
+        for x in range(24):
+            if out.p[y][x][3] and out.p[y][x][:3] == col(paper)[:3]:
+                near = any(not out.p[y + dy][x + dx][3] or out.p[y + dy][x + dx][:3] == col('#7a5a32')[:3]
+                           for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < 24 and 0 <= y + dy < 24)
+                if near:
+                    out.put(x, y, edge)
+                elif x in (2, 3) or y in (2, 3) or x in (20, 21) or y in (20, 21):
+                    out.put(x, y, paper_d)
+    for (x, y) in ((4, 4), (5, 4), (19, 4)):
+        out.put(x, y, paper_l)
+    return out
+
+
+def bottle_open():
+    """The bottle out of the water, 26 x 14: lying on its side, its cork out beside it, the letter half out of its neck,
+    tied with red."""
+    im = Img(26, 14)
+    glass, glass_l, glass_d = '#8ed0b8', '#d4f4e8', '#4e9a86'
+    body = rect(1, 3, 13, 11) - {(1, 3), (1, 11), (13, 3), (13, 11)}
+    neck = rect(14, 5, 17, 9)
+    shade(im, body | neck, glass, glass_l, glass_d)
+    paint(im, {(18, 5), (18, 9)}, glass_d)
+    paint(im, rect(3, 4, 11, 4), glass_l)                                # the light along its top
+    paint(im, rect(6, 6, 16, 8), '#e6d6ae')                              # the letter inside, rolled, seen through the glass
+    paint(im, rect(16, 5, 22, 9), '#f4e8c8')                             # ... and half out of the neck
+    paint(im, {(22, 5), (22, 9)}, '#d8c8a0')
+    paint(im, rect(18, 5, 18, 9), '#c8382a')                             # tied with red
+    paint(im, {(19, 10), (20, 11)}, '#c8382a')
+    paint(im, rect(22, 11, 24, 12), '#c88a4a')                           # the cork, beside it
+    im.put(22, 11, '#e0aa6a')
+    return outline(im)
