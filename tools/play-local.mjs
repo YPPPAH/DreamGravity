@@ -20,6 +20,7 @@
 //                                        minute or so) and walks to another spot every 8-12 s; while the address has it
 //   http://localhost:8124/?spots       a cast on a River fishing spot often hooks its own things: an otter,
 //                                        a rod part or Golden Roe 1 in 4 each, a creature 1 in 10; while the address has it
+//   http://localhost:8124/?maps        the treasure map: one piece short of a map, a bottle every 15 seconds, each with a piece
 //   (together: /?level=15&treasure&regrow=20; the otters: /?level=15&mastery=30&otters&otterfast)
 //
 // The game kept is this browser's own: clear the site's data to start again.
@@ -49,6 +50,11 @@ const LEVEL = `
         if (ask.has('treasure')) T.forage.treasureIn = T.fishing.treasureIn = Math.max(1, Number(ask.get('treasure')) || 1);
         if (ask.has('regrow')) T.forage.respawnMs = T.forage.respawnMinMs = Math.max(1, Number(ask.get('regrow')) || 20) * 1000;
     }
+    if (ask.has('maps')) {
+        // the treasure map: a bottle every 15 seconds, each with a map piece (and the save starts one piece short of a map)
+        const { T } = await import('./js/data/tuning.js');
+        Object.assign(T.fishing.river.bottle, { everyMs: 15000, pieceIn: 1 });
+    }
     if (ask.has('otterfast') || ask.has('spots')) {
         const { T } = await import('./js/data/tuning.js');
         const R = T.fishing.river;
@@ -59,7 +65,7 @@ const LEVEL = `
     }
     const want = Number(ask.get('level'));
     const mastery = Number(ask.get('mastery'));
-    if (want > 0 || mastery > 0 || ask.has('mail') || ask.has('goods') || ask.has('otters')) {
+    if (want > 0 || mastery > 0 || ask.has('mail') || ask.has('goods') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -114,6 +120,14 @@ const LEVEL = `
             }
             r.otterRod = r.otterRod || 'wooden';
             save.coins = Math.max(save.coins, 60000);
+        }
+        if (ask.has('maps') && ask.get('maps') !== 'on') {
+            const { T } = await import('./js/data/tuning.js');
+            const { newRiver } = await import('./js/game/river.js');
+            const r = save.river = { ...newRiver(), ...(save.river || {}) };
+            r.pieces = Math.max(r.pieces || 0, T.fishing.river.map.pieces - 1);
+            r.bottleAt = 0;
+            ask.set('maps', 'on');                      // (done once; the fast bottles stay while the address has it)
         }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
