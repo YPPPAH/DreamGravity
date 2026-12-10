@@ -1,4 +1,4 @@
-// The casino's upper floor (js/game/casino.js): the element wheel, Twenty-One, high or low, the dice and
+// The casino's upper floor (js/game/casino.js): roulette, Twenty-One, high or low, the dice and
 // the creature duel. Each is a pixel picture of its table (tools/art/casinogames.py) with what moves laid
 // over it at the same pixels, like the ground floor's tables (js/ui/screens/casino.js, whose pieces these use):
 // the cards come out of the shoe or the deck and turn over, the dice tumble, the dealer's creature turns up.
@@ -7,14 +7,14 @@
 // table is in the save, and is laid out again when the table is opened.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { POCKETS, pocketElement, rankOf, handTotal, hiloWins, hiloPot, ELEMENTS } from '../../game/casino.js';
+import { POCKETS, WHEEL_ORDER, colourOf, rankOf, handTotal, hiloWins, hiloPot, ELEMENTS, houseCreature } from '../../game/casino.js';
 import { h, pix, num, wait } from '../dom.js';
 import { bets, still, ART, noChips, addChip, keptBet, tooSmall, chipRack, at, pxTable, chipStack, says } from './casino.js';
 
 const C = () => T.casino;
 /** Each table's dealer (tools/art/casinotables.py DEALERS), as in the room (tools/art/casinoup.py). */
 const LOOK = { roulette: 'gold', twentyone: 'blue', hilo: 'green', dice: 'red', duel: 'purple' };
-const NAME = { fire: 'Fire', water: 'Water', earth: 'Earth', air: 'Air', gold: 'Gold' };
+const NAME = { fire: 'Fire', water: 'Water', earth: 'Earth', air: 'Air' };
 const BTN_W = { higher: 33 };                       // (tools/art/casinogames.py button: the others are 30 across)
 
 /** Loads pictures before they are needed, so a card or a die never shows blank while it turns. */
@@ -81,12 +81,12 @@ async function settle(stack, bet, win) {
     else await stack.lose();
 }
 
-/** The bet's ring: the chips on it, a press takes them all back, and its number under it. */
+/** The bet's ring: the chips on it, a press takes them all back, and what it comes to over it ("BET 15"). */
 function betSpot(ui, game, x, y, betting) {
     const stack = chipStack(x, y + 2);
     const btn = at(h('button', { type: 'button', class: 'phit phit--ring', 'aria-label': 'Change the bet' }), x, y, 30, 20);
-    const n = says(x, y + 13, 'ptext--small', 30);
-    const shown = () => { n.textContent = `${bets[game]}`; };
+    const n = says(x, y - 14, 'ptext--small', 40);
+    const shown = () => { n.textContent = `Bet ${bets[game]}`; };
     const rack = chipRack((v) => { if (betting() && addChip(ui, game, v)) { shown(); stack.add(v); } });
     btn.addEventListener('click', () => { if (betting() && bets[game]) { bets[game] = 0; shown(); stack.back(); } });
     return {
@@ -99,17 +99,62 @@ function betSpot(ui, game, x, y, betting) {
     };
 }
 
-// ------------------------------------------------------------------ the element wheel
-// Pixels of its picture (tools/art/casinogames.py ROULETTE_*).
-const WHEEL_AT = [48, 78, 64];
-const ONE = [0, 1, 2, 3].map((i) => [14 + i * 33, 114, 31, 21]);
-const TWO = [0, 1, 2, 3, 4, 5].map((i) => [14 + i * 22, 138, 20, 19]);
-const GOLD_BOX = [14, 161, 45, 27];
-const PAIRS = ELEMENTS.flatMap((a, i) => ELEMENTS.slice(i + 1).map((b) => `${a}+${b}`));
-const POCKET_RGB = { fire: [0xe0, 0x40, 0x2a], water: [0x2f, 0x7f, 0xd0], earth: [0x8a, 0x5a, 0x30], air: [0xd8, 0xec, 0xff], gold: [0xf8, 0xc8, 0x38] };
-const PX = 128;                                   // (the wheel is drawn two pixels to each of the table's)
+// ------------------------------------------------------------------ roulette
+// Pixels of its picture (tools/art/casinogames.py roulette_table): the wheel, and the layout of numbers.
+const WHEEL_AT = [118, 58, 54];
+const GX = 43;                 // the numbers' left edge
+const CW = 14;                 // a column's width
+const ZY = 30;                 // the 0's top
+const RY = 41;                 // the first row's top
+const RH = 11;                 // a row's height
+const COLS_Y = RY + 12 * RH;   // the columns' bets (10 high)
+const DOZ_X = 29;
+const OUT_X = 15;
+const X1 = GX + 3 * CW;
+const OUTSIDE = ['low', 'even', 'red', 'black', 'odd', 'high'];
+const BOARD = [OUT_X - 1, ZY - 1, X1 + 1, COLS_Y + 11];          // the part of the felt a tap puts a chip on
+const COLOUR = { red: [0xc8, 0x28, 0x3a], black: [0x22, 0x1c, 0x28], green: [0x2a, 0x9a, 0x50] };
+const PX = 108;                                                   // (the wheel is drawn two pixels to each of the table's)
+let layout = {};               // the chips on the table: { spot: { n, x, y } }; a spin's bets stay for the next
+let chipV = 5;                 // the chip a tap puts down
 
-/** Draws the wheel turned `turn` degrees, the ball at `ball` degrees, `r` from the middle (its own pixels), the pocket `lit` lit. */
+const nums = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i).join('-');
+/** Which bet a tap at pixel (x, y) of the table is, and where its chips stand: { spot, x, y }, or null (off the layout). */
+function spotAt(x, y) {
+    const near = (v, line) => Math.abs(v - line) <= 2;
+    if (x >= GX && x <= X1 && y >= COLS_Y && y <= COLS_Y + 10) {
+        const c = Math.min(2, Math.floor((x - GX) / CW));
+        return { spot: `col${c + 1}`, x: GX + c * CW + CW / 2, y: COLS_Y + 6 };
+    }
+    if (y >= RY && y < COLS_Y && x >= OUT_X && x < DOZ_X) {
+        const k = Math.min(5, Math.floor((y - RY) / 22));
+        return { spot: OUTSIDE[k], x: OUT_X + 7, y: RY + k * 22 + 12 };
+    }
+    if (y >= RY && y < COLS_Y && x >= DOZ_X && x < GX - 2) {
+        const k = Math.min(2, Math.floor((y - RY) / 44));
+        return { spot: `dozen${k + 1}`, x: DOZ_X + 7, y: RY + k * 44 + 23 };
+    }
+    if (x < GX - 2 || x > X1 || y < ZY || y >= COLS_Y) return null;
+    const c = Math.max(0, Math.min(2, Math.floor((x - GX) / CW)));
+    const cx = GX + c * CW + CW / 2;
+    const vline = [GX + CW, GX + 2 * CW].find((l) => near(x, l));
+    const first = vline === GX + CW ? 1 : 2;                       // (the left number of the two a line between columns splits)
+    if (y < RY - 2) return { spot: '0', x: GX + 1.5 * CW, y: ZY + 6 };
+    if (y <= RY + 2) return vline ? { spot: `0-${first}-${first + 1}`, x: vline, y: RY + 1 } : { spot: `0-${c + 1}`, x: cx, y: RY + 1 };
+    const k = Math.min(11, Math.floor((y - RY) / RH));
+    let hb = null;                                                 // the row over a line between two rows, when the tap is on it
+    if (k > 0 && near(y, RY + k * RH)) hb = k - 1;
+    else if (k < 11 && near(y, RY + (k + 1) * RH)) hb = k;
+    const cy = RY + k * RH + RH / 2 + 1;
+    const ly = hb === null ? 0 : RY + (hb + 1) * RH + 1;
+    if (x <= GX + 2) return hb === null ? { spot: nums(3 * k + 1, 3 * k + 3), x: GX, y: cy } : { spot: nums(3 * hb + 1, 3 * hb + 6), x: GX, y: ly };
+    if (vline && hb !== null) { const a = 3 * hb + first; return { spot: [a, a + 1, a + 3, a + 4].join('-'), x: vline, y: ly }; }
+    if (vline) { const a = 3 * k + first; return { spot: `${a}-${a + 1}`, x: vline, y: cy }; }
+    if (hb !== null) { const a = 3 * hb + c + 1; return { spot: `${a}-${a + 3}`, x: cx, y: ly }; }
+    return { spot: `${3 * k + c + 1}`, x: cx, y: cy };
+}
+
+/** Draws the wheel turned `turn` degrees, the ball at `ball` degrees and `r` from the middle (its own pixels), the pocket `lit` lit. */
 function roulettePainter(canvas) {
     const ctx = canvas.getContext('2d');
     const img = ctx.createImageData(PX, PX);
@@ -121,6 +166,7 @@ function roulettePainter(canvas) {
     const GOLD = [0xff, 0xd2, 0x4a];
     const GOLD_D = [0xb0, 0x7a, 0x1a];
     const INK = [0x1a, 0x10, 0x20];
+    const colours = WHEEL_ORDER.map((n) => COLOUR[colourOf(n)]);
     return (turn, ball, r, lit = -1) => {
         const px = img.data;
         for (let y = 0; y < PX; y++) {
@@ -130,34 +176,33 @@ function roulettePainter(canvas) {
                 const d = Math.hypot(dx, dy);
                 const i = (y * PX + x) * 4;
                 let col = null;
-                if (d <= 63) {
-                    if (d > 61) col = INK;
-                    else if (d > 56) col = dx + dy < -40 ? WOOD_L : dx + dy > 40 ? WOOD_D : WOOD;                   // the rim
-                    else if (d > 46) col = d > 55 ? INK : [0x3a, 0x22, 0x12];                                        // the ball's track
-                    else if (d > 30) {                                                                                // the pockets
+                if (d <= 53) {
+                    if (d > 51.5) col = INK;
+                    else if (d > 47) col = dx + dy < -34 ? WOOD_L : dx + dy > 34 ? WOOD_D : WOOD;                  // the rim
+                    else if (d > 38.5) col = d > 46 ? INK : [0x3a, 0x22, 0x12];                                    // the ball's track
+                    else if (d > 24) {                                                                              // the pockets
                         const deg = ((((Math.atan2(dx, -dy) * 180) / Math.PI - turn) % 360) + 720) % 360;
                         const k = Math.floor(deg / step) % POCKETS;
                         const off = Math.abs(deg - (k + 0.5) * step);
-                        col = POCKET_RGB[pocketElement(k)];
-                        if (k === lit) col = col.map((v) => Math.min(255, v + 60));
-                        if (((step / 2 - off) * d * Math.PI) / 180 < 1 || d > 45 || d < 31.5) col = d > 45 || d < 31.5 ? GOLD_D : GOLD;
-                        else if (d > 42) col = col.map((v) => v * 0.75);
-                    } else if (d > 10) {                                                                              // the cone, its spokes
+                        col = colours[k];
+                        if (k === lit) col = col.map((v) => Math.min(255, v + 90));
+                        if (d > 37.5 || d < 25.5) col = GOLD_D;
+                        else if (((step / 2 - off) * d * Math.PI) / 180 < 0.9) col = GOLD;
+                    } else if (d > 8) {                                                                             // the cone, its spokes
                         const deg = ((((Math.atan2(dx, -dy) * 180) / Math.PI - turn) % 90) + 90) % 90;
-                        col = deg < 6 ? GOLD : dx + dy < 0 ? WOOD_L : WOOD;
-                    } else col = d > 8.5 ? INK : dx + dy < -4 ? [0xff, 0xf0, 0xa0] : GOLD;                            // the hub
+                        col = deg < 7 ? GOLD : dx + dy < 0 ? WOOD_L : WOOD;
+                    } else col = d > 6.5 ? INK : dx + dy < -3 ? [0xff, 0xf0, 0xa0] : GOLD;                         // the hub
                 }
                 if (col) { px[i] = col[0]; px[i + 1] = col[1]; px[i + 2] = col[2]; px[i + 3] = 255; } else px[i + 3] = 0;
             }
         }
-        // the ball: white, a shade at its foot
         const bx = c0 + Math.sin((ball * Math.PI) / 180) * r;
         const by = c0 - Math.cos((ball * Math.PI) / 180) * r;
         for (let oy = -3; oy <= 3; oy++) for (let ox = -3; ox <= 3; ox++) {
             const dd = Math.hypot(ox, oy);
-            if (dd > 3.2) continue;
+            if (dd > 2.9) continue;
             const i = ((Math.round(by) + oy) * PX + Math.round(bx) + ox) * 4;
-            const c = dd > 2.3 ? INK : ox + oy < -1 ? [0xff, 0xff, 0xff] : ox + oy > 1 ? [0xc0, 0xc0, 0xd0] : [0xf0, 0xf0, 0xf8];
+            const c = dd > 2.1 ? INK : ox + oy < -1 ? [0xff, 0xff, 0xff] : ox + oy > 1 ? [0xc0, 0xc0, 0xd0] : [0xf0, 0xf0, 0xf8];
             px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255;
         }
         ctx.putImageData(img, 0, 0);
@@ -165,45 +210,84 @@ function roulettePainter(canvas) {
 }
 
 export function rouletteScreen(ui) {
-    const canvas = at(h('canvas', { class: 'wheel-px', width: PX, height: PX, role: 'img', 'aria-label': 'The element wheel' }), ...WHEEL_AT, WHEEL_AT[2]);
+    const R = C().roulette;
+    const canvas = at(h('canvas', { class: 'wheel-px', width: PX, height: PX, role: 'img', 'aria-label': 'The roulette wheel' }), ...WHEEL_AT, WHEEL_AT[2]);
     const paint = roulettePainter(canvas);
     let turn = 0;
     let ball = 0;
-    paint(turn, ball, 50);
-    let on = 'fire';
+    paint(turn, ball, 42.5);
     let spinning = false;
-    const spots = {};
-    const spot = (id, [x, y, w, hh], label) => {
-        spots[id] = at(h('button', { type: 'button', class: 'phit pspot', 'aria-label': label, 'aria-pressed': 'false', onClick: () => choose(id) }), x + w / 2, y + hh / 2, w, hh);
-        return spots[id];
+    const layer = h('div', { class: 'pcards' });
+    const stacks = new Map();                                       // spot -> its chips on the felt
+    const board = at(h('button', { type: 'button', class: 'pboard', 'aria-label': 'The table: tap where to put a chip' }),
+        (BOARD[0] + BOARD[2]) / 2, (BOARD[1] + BOARD[3]) / 2, BOARD[2] - BOARD[0], BOARD[3] - BOARD[1]);
+    const result = at(h('div', { class: 'proul-n', hidden: true }), 118, 101, 30, 18);
+    const said = says(118, 101, 'ptext--small', 50);
+    const betN = says(118, 121, 'ptext--pot', 56);
+    const clearBtn = pbtn('clear', 118, 139, 'Take the chips back', () => clear());
+    const spinBtn = pbtn('spin', 118, 159, 'Spin', () => spin());
+    const won = says(118, 176, 'ptext--small', 56);
+    const total = () => Object.values(layout).reduce((t, b) => t + b.n, 0);
+    const shown = () => {
+        betN.textContent = `Bet ${num(total())}`;
+        clearBtn.disabled = spinning || !total();
+        spinBtn.disabled = spinning;
     };
-    ELEMENTS.forEach((e, i) => spot(e, ONE[i], `Bet on ${NAME[e]}: pays 4 times`));
-    PAIRS.forEach((p, i) => spot(p, TWO[i], `Bet on ${p.split('+').map((e) => NAME[e]).join(' or ')}: pays 2 times`));
-    spot('gold', GOLD_BOX, 'Bet on gold: pays 20 times');
-    const choose = (id) => {
+    const stackFor = (spot, x, y) => {
+        if (!stacks.has(spot)) { const st = chipStack(x, y); stacks.set(spot, st); layer.append(st.el); }
+        return stacks.get(spot);
+    };
+    // the rack: a press picks the chip a tap puts down
+    const rack = chipRack((v) => pickChip(v));
+    const rackBtns = rack.els.slice(1);
+    const pickChip = (v) => {
+        chipV = v;
+        rackBtns.forEach((b, i) => { b.classList.toggle('is-on', [1, 5, 10, 25, 50, 100][i] === v); b.setAttribute('aria-pressed', `${[1, 5, 10, 25, 50, 100][i] === v}`); });
+    };
+    pickChip(chipV);
+
+    board.addEventListener('click', (e) => {
         if (spinning) return;
-        on = id;
-        for (const [k, el] of Object.entries(spots)) { el.classList.toggle('is-on', k === id); el.setAttribute('aria-pressed', `${k === id}`); }
-    };
-    choose(on);
-    const result = at(pix(`assets/icon/el-fire-lg.png`, '', 'proll-el'), 117, 84, 18, 18);
-    result.hidden = true;
-    const said = says(117, 99, 'ptext--small', 48);
-    said.textContent = 'Pick, bet, spin';
-    const bet = betSpot(ui, 'roulette', 80, 173, () => !spinning);
-    const spinBtn = pbtn('spin', 126, 173, 'Spin', () => spin());
-    bet.ready();
+        const r = board.getBoundingClientRect();
+        const hit = spotAt(BOARD[0] + ((e.clientX - r.left) / r.width) * (BOARD[2] - BOARD[0]), BOARD[1] + ((e.clientY - r.top) / r.height) * (BOARD[3] - BOARD[1]));
+        if (!hit) return;
+        if (total() + chipV > R.bet[1]) { ui.toast(`The most on one spin is ${num(R.bet[1])} chips.`); return; }
+        if (!layout[hit.spot] && Object.keys(layout).length >= R.spots) { ui.toast(`Chips can go on ${R.spots} places at most.`); return; }
+        if (noChips(ui, total() + chipV)) return;
+        layout[hit.spot] = { n: (layout[hit.spot]?.n || 0) + chipV, x: hit.x, y: hit.y };
+        stackFor(hit.spot, hit.x, hit.y).add(chipV);
+        said.textContent = '';
+        shown();
+    });
+
+    /** The chips of the last spin on the table again, if the chips held cover them. */
+    function lay() {
+        if (total() > ui.store.save.casino.chips) layout = {};
+        for (const [spot, b] of Object.entries(layout)) stackFor(spot, b.x, b.y).set(b.n);
+        shown();
+    }
+    function clear() {
+        if (spinning) return;
+        layout = {};
+        for (const st of stacks.values()) st.back().then(() => st.el.remove());
+        stacks.clear();
+        shown();
+    }
+    said.textContent = 'Place your chips';
+    lay();
 
     async function spin() {
-        if (spinning || !bet.ok()) return;
+        if (spinning) return;
+        if (total() < R.bet[0]) { ui.toast(total() ? `The least on a spin is ${R.bet[0]} chips.` : 'Pick a chip on your rack, then tap the table to put it down.'); return; }
+        if (noChips(ui, total())) return;
         spinning = true;
-        spinBtn.disabled = true;
-        bet.rack.enable(false);
-        said.textContent = 'No more bets…';
-        said.classList.remove('is-win');
+        shown();
+        rack.enable(false);
+        said.textContent = 'No more bets';
         result.hidden = true;
-        const ask = ui.ask({ type: 'casinoRoulette', bet: bets.roulette, on });
-        // the wheel turns one way, the ball runs round the other, until the answer: then both slow, the ball drops in its pocket
+        won.textContent = '';
+        won.classList.remove('is-win');
+        const ask = ui.ask({ type: 'casinoRoulette', bets: Object.fromEntries(Object.entries(layout).map(([spot, b]) => [spot, b.n])) });
         let out;
         let done = false;
         ask.then((r) => { out = r; done = true; });
@@ -216,15 +300,16 @@ export function rouletteScreen(ui) {
                 last = now;
                 turn = (turn + dt * 0.12) % 360;
                 ball = (ball - dt * 0.42 + 360) % 360;
-                paint(turn, ball, 50.5);
+                paint(turn, ball, 42.5);
             }
         } else await ask;
-        if (!out) { said.textContent = 'Pick, bet, spin'; spinning = false; spinBtn.disabled = false; bet.rack.enable(true); return; }
+        if (!out) { said.textContent = 'Place your chips'; spinning = false; shown(); rack.enable(true); return; }
+        // the wheel slows, the ball runs the other way round to the pocket, drops, rattles and settles
+        const pocket = WHEEL_ORDER.indexOf(out.number);
         const step = 360 / POCKETS;
         const ms = still() ? 0 : 2600;
         const turnTo = turn + 160;
-        // where the pocket will be when the wheel stops, and the ball a turn and more round to it (going the other way)
-        const stopAt = (turnTo + (out.pocket + 0.5) * step) % 360;
+        const stopAt = (turnTo + (pocket + 0.5) * step) % 360;
         let ballTo = stopAt;
         while (ballTo > ball - 400) ballTo -= 360;
         const [t, b] = [turn, ball];
@@ -234,23 +319,25 @@ export function rouletteScreen(ui) {
             const e = 1 - (1 - k) ** 3;
             turn = t + (turnTo - t) * e;
             ball = b + (ballTo - b) * e;
-            const r = k < 0.55 ? 50.5 : 50.5 - (k - 0.55) / 0.45 * 12.5 + (k > 0.7 && k < 0.85 ? Math.sin((k - 0.7) * 40) * 1.6 : 0);   // (it drops, rattles, settles)
-            paint(turn, ball, Math.max(38, r), k === 1 ? out.pocket : -1);
+            const r = k < 0.55 ? 42.5 : 42.5 - ((k - 0.55) / 0.45) * 11.5 + (k > 0.7 && k < 0.85 ? Math.sin((k - 0.7) * 40) * 1.4 : 0);
+            paint(turn, ball, Math.max(31, r), k === 1 ? pocket : -1);
             if (k === 1) break;
             await new Promise(requestAnimationFrame);
         }
-        result.src = out.got === 'gold' ? 'assets/icon/coin.png' : `assets/icon/el-${out.got}-lg.png`;
+        said.textContent = '';
+        result.textContent = `${out.number}`;
+        result.dataset.colour = colourOf(out.number);
         result.hidden = false;
-        said.textContent = out.win ? `+${num(out.win)} chips!` : NAME[out.got];
-        said.classList.toggle('is-win', !!out.win);
-        await settle(bet.stack, bets.roulette, out.win);
-        await bet.ready();
+        won.textContent = out.win ? `+${num(out.win)} chips!` : 'Not this time';
+        won.classList.toggle('is-win', !!out.win);
+        await Promise.all([...stacks].map(([spot, st]) => settle(st, layout[spot]?.n || 0, out.wins[spot] || 0)));
+        lay();
         spinning = false;
-        spinBtn.disabled = false;
-        bet.rack.enable(true);
+        shown();
+        rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--roulette' }, pxTable('roulette', LOOK.roulette, canvas, result, said, ...Object.values(spots), ...bet.els, spinBtn)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--roulette' }, pxTable('roulette', LOOK.roulette, canvas, board, layer, result, said, betN, clearBtn, spinBtn, won, ...rack.els)), onSync: () => {} };
 }
 
 // ------------------------------------------------------------------ Twenty-One
@@ -263,7 +350,7 @@ export function twentyOneScreen(ui) {
     const mine = hand(layer, 80, 136, ...SHOE);
     const theirN = says(24, 78, 'ptext--pot', 24);
     const myN = says(24, 136, 'ptext--pot', 24);
-    const said = says(98, 156, 'ptext--small', 100);
+    const said = says(104, 156, 'ptext--small', 88);
     let stage = 'bet';                           // bet -> dealing -> play -> asking -> done
     const betting = () => stage === 'bet' || stage === 'done';
     const bet = betSpot(ui, 'twentyOne', 34, 170, betting);
@@ -356,8 +443,8 @@ export function twentyOneScreen(ui) {
             const me = handTotal(out.me);
             const them = handTotal(out.dealer);
             said.textContent = out.natural && out.win > bets.twentyOne ? `21 in two! +${num(out.win)}`
-                : out.win > bets.twentyOne ? (them > 21 ? `Dealer over 21! +${num(out.win)}` : `You win! +${num(out.win)}`)
-                    : out.win ? 'A tie: your bet back' : `Dealer wins, ${them} to ${me}`;
+                : out.win > bets.twentyOne ? (them > 21 ? `Dealer bust! +${num(out.win)}` : `You win! +${num(out.win)}`)
+                    : out.win ? 'A tie: bet back' : `Dealer: ${them} to ${me}`;
         }
         said.classList.toggle('is-win', out.win > bets.twentyOne);
         await settle(bet.stack, bets.twentyOne, out.win);
@@ -387,8 +474,9 @@ export function hiloScreen(ui) {
     const loBtn = pbtn('lower', 124, 98, 'Lower', () => guess('lo'));
     const hiN = says(124, 82, 'ptext--tiny', 34);
     const loN = says(124, 108, 'ptext--tiny', 34);
-    const potN = says(100, 168, 'ptext--pot', 76);
-    const steps = at(h('span', { class: 'psteps', 'aria-hidden': 'true' }, Array.from({ length: H.most }, () => h('i'))), 100, 177, 40, 5);
+    const potStack = chipStack(76, 179);                // (the pot's chips, in its box, as at the coin flip)
+    const potN = says(112, 167, 'ptext--pot', 52);
+    const steps = at(h('span', { class: 'psteps', 'aria-hidden': 'true' }, Array.from({ length: H.most }, () => h('i'))), 112, 177, 40, 5);
     const takeBtn = at(h('button', { type: 'button', class: 'phit phit--box', 'aria-label': 'Take the pot', onClick: () => take() }), 100, 172, 80, 24);
 
     /** The table as the round stands: its card, the pot, what each guess would make it, the buttons. */
@@ -427,7 +515,7 @@ export function hiloScreen(ui) {
         stage = 'guess';
         bets.hilo = left.bet;
         bet.shown();
-        bet.stack.set(left.bet);
+        potStack.set(left.pot);
         top = cardAt(left.card, ...SHOWN);
         layer.append(top);
         said.textContent = left.n ? 'Guess again, or take the pot' : 'Higher or lower?';
@@ -445,6 +533,8 @@ export function hiloScreen(ui) {
         said.textContent = '';
         const out = await ui.ask({ type: 'casinoHiLo', bet: bets.hilo });
         if (!out) { stage = 'bet'; draw(); said.textContent = 'Bet, then turn a card up'; return; }
+        bet.stack.clear();                              // (the bet goes into the pot)
+        potStack.set(bets.hilo);
         await turnUp(out.card);
         stage = 'guess';
         said.textContent = 'Higher or lower?';
@@ -462,18 +552,19 @@ export function hiloScreen(ui) {
             said.textContent = rankOf(out.card) === rankOf(ui.store.save.casino.hl?.card ?? -1) ? 'The same: the pot is lost' : `${RANK_NAME(out.card)}: the pot is lost`;
             said.classList.remove('is-win');
             potN.textContent = '';
-            await bet.stack.lose();
+            await potStack.lose();
             return finish();
         }
         if (out.took) {
             said.textContent = `Five right! +${num(out.took)}`;
             said.classList.add('is-win');
-            await paid(out.took);
+            await paid();
             return finish();
         }
         said.textContent = 'Right! Again, or take it';
         stage = 'guess';
         draw();
+        await potStack.set(out.pot);
     }
 
     async function take() {
@@ -484,12 +575,12 @@ export function hiloScreen(ui) {
         if (!out) { stage = 'guess'; draw(); return; }
         said.textContent = `+${num(out.took)} chips!`;
         said.classList.add('is-win');
-        await paid(out.took);
+        await paid();
         finish();
     }
-    async function paid(n) {
+    async function paid() {
         potN.textContent = '';
-        await settle(bet.stack, bets.hilo, n);
+        await potStack.back();                          // (the pot slides over to the player)
     }
     async function finish() {
         stage = 'done';
@@ -497,11 +588,11 @@ export function hiloScreen(ui) {
         await bet.ready();
     }
 
-    return { el: h('section', { class: 'screen casino casino--hilo' }, pxTable('hilo', LOOK.hilo, layer, said, hiBtn, loBtn, hiN, loN, dealBtn, potN, steps, takeBtn, ...bet.els)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--hilo' }, pxTable('hilo', LOOK.hilo, layer, said, hiBtn, loBtn, hiN, loN, dealBtn, potStack.el, potN, steps, takeBtn, ...bet.els)), onSync: () => {} };
 }
 
 // ------------------------------------------------------------------ the dice
-const DICE_AT = { dealer: [[68, 72], [92, 72]], me: [[68, 104], [92, 104]] };
+const DICE_AT = { dealer: [[68, 68], [92, 68]], me: [[68, 100], [92, 100]] };
 
 export function diceScreen(ui) {
     preload(DIE_PICS());
@@ -511,7 +602,7 @@ export function diceScreen(ui) {
     said.textContent = 'Bet, then pick one';
     let rolling = false;
     const bet = betSpot(ui, 'dice', 34, 172, () => !rolling);
-    const calls = [['beat', 44, 'Bet on beating the dealer: pays 2.15 times'], ['doubles', 116, 'Bet on doubles: pays 5.5 times']].map(([on, x, label]) => at(h('button', { type: 'button', class: 'phit phit--oval', 'aria-label': label, onClick: () => roll(on) }), x, 140, 54, 26));
+    const calls = [['beat', 44, 'Bet on beating the dealer: pays 2.15 times'], ['doubles', 116, 'Bet on doubles: pays 5.5 times']].map(([on, x, label]) => at(h('button', { type: 'button', class: 'phit phit--oval', 'aria-label': label, onClick: () => roll(on) }), x, 133, 54, 24));
     bet.ready();
     const face = (el, who, n) => { el.src = `${ART}/die-${who === 'dealer' ? 'red-' : ''}${n}.png`; };
 
@@ -557,23 +648,32 @@ export function diceScreen(ui) {
 }
 
 // ------------------------------------------------------------------ the creature duel
-let duelUid = null;                              // the creature put down last, while the page is open
+let duelPick = null;                             // what was put down last, while the page is open: { uid } or { lend: element }
 
-/** The player's creatures, one of each kind, the rarest first. */
-function myCreatures(save) {
+/**
+ * What can be put down: the player's creatures, one of each kind, by element and the rarest first; for an
+ * element they have none of, the house's creature (lent: { lend }). Each { key, id, def, uid?, lend? }.
+ */
+function duelChoices(save) {
     const seen = new Map();
     for (const [uid, card] of Object.entries(save.cards)) {
         const def = CARDS[card.id];
         if (def?.kind === 'creature' && !seen.has(card.id)) seen.set(card.id, uid);
     }
-    return [...seen].map(([id, uid]) => ({ id, uid, def: CARDS[id] }))
-        .sort((a, b) => (RARITY[b.def.rarity]?.order ?? 0) - (RARITY[a.def.rarity]?.order ?? 0) || a.def.name.localeCompare(b.def.name));
+    const mine = [...seen].map(([id, uid]) => ({ key: uid, id, uid, def: CARDS[id] }));
+    return ELEMENTS.flatMap((el) => {
+        const of = mine.filter((c) => c.def.element === el)
+            .sort((a, b) => (RARITY[b.def.rarity]?.order ?? 0) - (RARITY[a.def.rarity]?.order ?? 0) || a.def.name.localeCompare(b.def.name));
+        const id = houseCreature(el);
+        return of.length || !id ? of : [{ key: `lend:${el}`, id, lend: el, def: CARDS[id] }];
+    });
 }
 
 export function duelScreen(ui) {
     preload(DIE_PICS());
-    const creatures = () => myCreatures(ui.store.save);
-    if (!duelUid || !ui.store.save.cards[duelUid]) duelUid = creatures()[0]?.uid || null;
+    const choices = () => duelChoices(ui.store.save);
+    const chosen = () => choices().find((c) => (duelPick?.uid ? c.uid === duelPick.uid : c.lend && c.lend === duelPick?.lend)) || null;
+    if (!chosen()) { const first = choices()[0]; duelPick = first ? (first.uid ? { uid: first.uid } : { lend: first.lend }) : null; }
     const theirs = at(h('div', { class: 'pduel-back' }), 80, 79.5, 50, 36);
     const theirArt = at(pix(`${ART}/card-back.png`, '', 'pduel-art'), 80, 79.5, 48, 36);
     theirArt.hidden = true;
@@ -582,7 +682,7 @@ export function duelScreen(ui) {
     mineBtn.append(mineArt);
     const els = { theirs: at(pix('', '', 'pduel-el'), 100, 68, 12, 12), mine: at(pix('', '', 'pduel-el'), 100, 120, 12, 12) };
     const dice = [at(pix(`${ART}/die-1.png`, '', 'pdie'), 122, 126, 14, 14), at(pix(`${ART}/die-red-1.png`, '', 'pdie'), 140, 126, 14, 14)];
-    const said = says(80, 158, 'ptext--small', 130);
+    const said = says(102, 158, 'ptext--small', 84);
     const nameN = says(131, 86, 'ptext--tiny', 40);
     let busy = false;
     const bet = betSpot(ui, 'duel', 34, 172, () => !busy);
@@ -590,17 +690,19 @@ export function duelScreen(ui) {
     const picker = h('div', { class: 'pduel-pick', hidden: true });
     const pickerAt = at(picker, 80, 112, 148, 176);
 
+    const lentTag = at(h('span', { class: 'pduel-lent', hidden: true }, 'House'), 64, 145, 28, 7);
     function drawMine() {
-        const card = ui.store.save.cards[duelUid];
-        const def = card && CARDS[card.id];
+        const c = chosen();
+        const def = c?.def;
         mineArt.hidden = !def;
         els.mine.hidden = !def;
+        lentTag.hidden = !c?.lend;
         if (def) {
             mineArt.src = `assets/art/${def.id}.png`;
             els.mine.src = `assets/icon/el-${def.element}-lg.png`;
-            mineBtn.setAttribute('aria-label', `${def.name}: choose another creature`);
+            mineBtn.setAttribute('aria-label', `${def.name}${c.lend ? ', lent by the house' : ''}: choose another creature`);
         }
-        said.textContent = def ? 'Tap your creature to change it' : 'You have no creature to put down';
+        said.textContent = 'Tap yours to change';
         said.classList.remove('is-win');
     }
     const reset = () => {
@@ -617,15 +719,18 @@ export function duelScreen(ui) {
     function pick() {
         if (busy) return;
         if (!picker.hidden) { picker.hidden = true; return; }
+        const on = chosen()?.key;
         picker.replaceChildren(h('p', { class: 'pduel-pick-title' }, 'Put down a creature'), h('div', { class: 'pduel-pick-grid' },
-            creatures().map(({ uid, def }) => h('button', { type: 'button', class: `pduel-pick-one${uid === duelUid ? ' is-on' : ''}`, title: def.name, 'aria-label': def.name,
-                onClick: () => { duelUid = uid; picker.hidden = true; reset(); drawMine(); } },
-            pix(`assets/art/${def.id}.png`, ''), pix(`assets/icon/el-${def.element}-lg.png`, '', 'pduel-pick-el')))));
+            choices().map((c) => h('button', { type: 'button', class: `pduel-pick-one${c.key === on ? ' is-on' : ''}`, title: c.lend ? `${c.def.name} (the house's)` : c.def.name,
+                'aria-label': c.lend ? `${c.def.name}, lent by the house` : c.def.name,
+                onClick: () => { duelPick = c.uid ? { uid: c.uid } : { lend: c.lend }; picker.hidden = true; reset(); drawMine(); } },
+            pix(`assets/art/${c.def.id}.png`, ''), pix(`assets/icon/el-${c.def.element}-lg.png`, '', 'pduel-pick-el'), c.lend ? h('span', { class: 'pduel-pick-lent' }, 'House') : null))),
+        h('p', { class: 'pduel-pick-note' }, 'No creature of an element? The house lends you one.'));
         picker.hidden = false;
     }
 
     async function duel() {
-        if (busy || !duelUid || !bet.ok()) return;
+        if (busy || !duelPick || !bet.ok()) return;
         busy = true;
         duelBtn.disabled = true;
         bet.rack.enable(false);
@@ -633,7 +738,7 @@ export function duelScreen(ui) {
         reset();
         said.classList.remove('is-win');
         said.textContent = 'The dealer draws…';
-        const out = await ui.ask({ type: 'casinoDuel', bet: bets.duel, uid: duelUid });
+        const out = await ui.ask({ type: 'casinoDuel', bet: bets.duel, ...duelPick });
         if (out) {
             const def = CARDS[out.theirs];
             theirArt.src = `assets/art/${out.theirs}.png`;
@@ -648,7 +753,7 @@ export function duelScreen(ui) {
             if (out.by === 'element') {
                 said.textContent = out.win ? `${NAME[mine.element]} beats ${NAME[out.element]}!` : `${NAME[out.element]} beats ${NAME[mine.element]}`;
             } else {
-                said.textContent = mine.element === out.element ? 'The same element: dice!' : 'Neither is stronger: dice!';
+                said.textContent = mine.element === out.element ? 'Same element: dice!' : 'Even: dice!';
                 if (!still()) await wait(500);
                 dice.forEach((d) => { d.hidden = false; });
                 if (!still()) {
@@ -674,7 +779,7 @@ export function duelScreen(ui) {
         bet.rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--duel' }, pxTable('duel', LOOK.duel, theirs, theirArt, mineBtn, els.theirs, els.mine, ...dice, nameN, said, ...bet.els, duelBtn, pickerAt)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--duel' }, pxTable('duel', LOOK.duel, theirs, theirArt, mineBtn, els.theirs, els.mine, ...dice, nameN, lentTag, said, ...bet.els, duelBtn, pickerAt)), onSync: () => {} };
 }
 
 // ------------------------------------------------------------------ what the places say in the room

@@ -30,7 +30,7 @@ FELT, FELT_L, FELT_D = R.FELT, R.FELT_L, R.FELT_D
 
 #          id          name              sprite            canvas at   stands at   faces
 PLACES = (
-    ('roulette', 'Element wheel', 'roulettetable', (62, 100), (94, 150), 'up'),
+    ('roulette', 'Roulette', 'roulettetable', (62, 100), (94, 150), 'up'),
     ('twentyone', 'Twenty-One', 'cardtable', (154, 100), (176, 150), 'up'),
     ('hilo', 'High or low', 'hilotable', (236, 100), (258, 150), 'up'),
     ('dice', 'Dice', 'dicetable', (94, 156), (118, 206), 'up'),
@@ -41,7 +41,7 @@ TO = {'downstairs': 'casino'}
 UNDER = {'downstairs'}
 FEET = {'roulettetable': (64, 124, 124, 137), 'cardtable': (156, 124, 196, 137), 'hilotable': (238, 124, 278, 137),
         'dicetable': (96, 180, 140, 193), 'dueltable': (214, 180, 254, 193), 'bar': (44, 70, 128, 85), 'sofa': (236, 70, 298, 85)}
-PLANTS = ((46, 196), (296, 196), (138, 50), (206, 50))
+PLANTS = ((46, 196), (296, 196), (138, 62), (206, 62))     # (the two by the painting stand on the floor at the foot of the wall)
 POSTS = ((152, 210), (196, 210))
 
 
@@ -155,7 +155,7 @@ def mini_card(im, x, y, face=True, red=True):
 
 
 def roulette_room():
-    """The element wheel's table, long: the wheel in its wooden bowl at one end, the four elements' boxes at the other."""
+    """Roulette's table, long: the wheel in its wooden bowl at one end, the numbers in red and black at the other."""
     im = Img(64, 40)
     im.paste(R.figure('gold'), 33, 0)
     inner = table_top(im, 31.5, 22, 31, 9)
@@ -163,19 +163,20 @@ def roulette_room():
     foot(im, 49, 30)
     # the wheel: a bowl of dark wood, its pockets in the elements' colours, gold in the middle
     paint(im, ell(14, 20, 9, 5.6), WOOD_DD)
-    cols = ['#f0c040', '#e0402a', '#2f7fd0', '#8a5a30', '#d8ecff']
     for x, y in ell(14, 20, 7.5, 4.6):
         a = math.atan2((y - 20) * 1.6, x - 14)
-        k = int(((a + math.pi) / (2 * math.pi)) * 21) % 21
-        im.put(x, y, cols[0] if k == 0 else cols[1 + (k - 1) % 4])
+        k = int(((a + math.pi) / (2 * math.pi)) * 37) % 37
+        im.put(x, y, '#2a9a50' if k == 0 else '#c8283a' if k % 2 else '#221c28')
     paint(im, ell(14, 20, 3, 2), WOOD)
     paint(im, ell(14, 19.6, 1.6, 1.1), GOLD_L)
     im.put(18, 17, '#ffffff')                                                     # the ball
-    # the boxes to bet on, and a few chips on them
-    for i, c in enumerate(cols[1:]):
-        paint(im, rect(28 + i * 7, 18, 33 + i * 7, 22), c)
-        paint(im, rect(28 + i * 7, 22, 33 + i * 7, 22), '#1a1020')
-    paint(im, rect(28, 24, 54, 26), '#f0c040')
+    # the numbers to bet on, red and black, the 0 at their end, and a few chips on them
+    paint(im, rect(26, 18, 27, 24), '#2a9a50')
+    for i in range(12):
+        for j in range(3):
+            im.put(28 + i * 2, 18 + j * 2, '#c8283a' if (i + j) % 2 else '#221c28')
+            im.put(29 + i * 2, 18 + j * 2, '#e9dca0')
+    paint(im, rect(28, 24, 52, 25), '#e9dca0')
     for x0, c in ((36, '#c8323e'), (50, '#2f5fa8')):
         paint(im, rect(x0, 19, x0 + 2, 20), c)
         im.put(x0, 19, '#ffffff')

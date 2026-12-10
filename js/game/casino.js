@@ -5,6 +5,7 @@
 // result out before betting. The server hands each casino move numbers of its own (`op.luck`, each in
 // [0, 1)), and a move without them is refused, so the page cannot play one ahead of the server.
 import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
 
 const C = () => T.casino;
 export const SYMBOLS = () => Object.keys(C().slots.weight);
@@ -64,21 +65,49 @@ export function slotsPay([a, b, c]) {
 /** The slice a spin stops on, for a number of luck. */
 export const sliceOf = (x) => Math.min(C().wheel.slices.length - 1, Math.floor(x * C().wheel.slices.length));
 
-// ------------------------------------------------------------------ the element wheel (upstairs)
-// 21 pockets: gold, then fire, water, earth, air five times round. A bet is on an element, a pair of
-// elements ('fire+water', in ELEMENTS' order) or on gold.
-export const POCKETS = 21;
-export const pocketOf = (x) => Math.min(POCKETS - 1, Math.floor(x * POCKETS));
-export const pocketElement = (i) => (i === 0 ? 'gold' : ELEMENTS[(i - 1) % 4]);
-export const PAIRS = ELEMENTS.flatMap((a, i) => ELEMENTS.slice(i + 1).map((b) => `${a}+${b}`));
-export const ROULETTE_BETS = [...ELEMENTS, 'gold', ...PAIRS];
-/** What a bet `on` pays, times the bet, when the ball stops in a pocket of `got` (0: it loses). */
-export function roulettePays(on, got) {
-    const R = C().roulette.pays;
-    if (on === got) return got === 'gold' ? R.gold : R.element;
-    if (on.includes('+') && on.split('+').includes(got)) return R.pair;
-    return 0;
-}
+// ------------------------------------------------------------------ roulette (upstairs)
+// As it is played for real, with one zero: 37 pockets, 0 to 36, red and black. The table's numbers run in
+// three columns, 1-2-3 in the first row, 34-35-36 in the last, the 0 over them. A bet covers some numbers
+// and pays 36 times the bet over how many it covers (so every bet gives back 36 of each 37 chips).
+export const POCKETS = 37;
+/** The numbers round the wheel, from the 0, clockwise. */
+export const WHEEL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+export const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+export const numberOf = (x) => Math.min(POCKETS - 1, Math.floor(x * POCKETS));
+export const colourOf = (n) => (n === 0 ? 'green' : RED.has(n) ? 'red' : 'black');
+/**
+ * Every bet there is, by its name: the numbers it covers. Inside, named by their numbers ('17', '17-20' a
+ * split, '13-14-15' a street, '13-14-16-17' a corner, '13-…-18' a line of six, '0-1-2' with the 0);
+ * outside: red, black, odd, even, low (1-18), high (19-36), the dozens and the columns.
+ */
+export const SPOTS = (() => {
+    const out = {};
+    const add = (nums) => { out[nums.join('-')] = nums; };
+    const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    for (let n = 0; n <= 36; n++) add([n]);
+    for (let n = 1; n <= 36; n++) {
+        if (n % 3) add([n, n + 1]);                                 // side by side
+        if (n <= 33) add([n, n + 3]);                               // one over the other
+        if (n % 3 === 1) add([n, n + 1, n + 2]);                    // a street: a row
+        if (n % 3 && n <= 32) add([n, n + 1, n + 3, n + 4]);        // a corner
+        if (n % 3 === 1 && n <= 31) add(range(n, n + 5));           // a line: two rows
+    }
+    for (const nums of [[0, 1], [0, 2], [0, 3], [0, 1, 2], [0, 2, 3]]) add(nums);
+    const all = range(1, 36);
+    Object.assign(out, {
+        red: all.filter((n) => RED.has(n)), black: all.filter((n) => !RED.has(n)), odd: all.filter((n) => n % 2), even: all.filter((n) => n % 2 === 0),
+        low: range(1, 18), high: range(19, 36), dozen1: range(1, 12), dozen2: range(13, 24), dozen3: range(25, 36),
+        col1: all.filter((n) => n % 3 === 1), col2: all.filter((n) => n % 3 === 2), col3: all.filter((n) => n % 3 === 0),
+    });
+    return out;
+})();
+/** What a bet on `spot` gives back, times the bet, when the ball stops on `n` (0: it loses). */
+export const roulettePays = (spot, n) => (SPOTS[spot]?.includes(n) ? 36 / SPOTS[spot].length : 0);
+
+// ------------------------------------------------------------------ the creature duel
+/** The creature the house lends for an element, to a player who has none of it: the first common one. */
+export const houseCreature = (element) => Object.values(CARDS).find((c) => c.kind === 'creature' && c.element === element && c.rarity === 'common')?.id
+    || Object.values(CARDS).find((c) => c.kind === 'creature' && c.element === element)?.id;
 
 // ------------------------------------------------------------------ cards (Twenty-One, high or low)
 // A card is a number 0..51: its rank 1..13 (1 is the Elder), its suit an element.
@@ -130,10 +159,10 @@ export function returnOf(game, bet, packChips = {}) {
         return back / bet;
     }
     if (game === 'roulette') {
-        // the same for every bet: an element, a pair or gold
-        return Math.max(...ROULETTE_BETS.map((on) => {
+        // the best of every bet there is (they are all the same: 36 of each 37)
+        return Math.max(...Object.keys(SPOTS).map((spot) => {
             let back = 0;
-            for (let i = 0; i < POCKETS; i++) back += payOf(bet, roulettePays(on, pocketElement(i)));
+            for (let n = 0; n < POCKETS; n++) back += payOf(bet, roulettePays(spot, n));
             return back / POCKETS / bet;
         }));
     }

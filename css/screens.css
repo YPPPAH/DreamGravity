@@ -972,4 +972,17 @@ button.unit { cursor: default; }
 .pduel-pick-one:hover, .pduel-pick-one:focus-visible { background: rgba(255, 238, 190, .18); }
 .pduel-pick-one.is-on { box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold); }
 .pduel-pick-el { position: absolute; right: calc(1 * var(--p)); top: calc(1 * var(--p)); width: calc(8 * var(--p)); height: calc(8 * var(--p)); image-rendering: pixelated; }
+.pduel-pick-lent, .pduel-lent { padding: 0 calc(1 * var(--p)); font-family: var(--pixel); font-size: calc(3.8 * var(--p)); line-height: 1.3;
+    text-transform: uppercase; color: #5a3410; background: var(--gold); border-radius: calc(1 * var(--p)); pointer-events: none; }
+.pduel-pick-lent { position: absolute; left: calc(1 * var(--p)); bottom: calc(1 * var(--p)); }
+.pduel-lent { z-index: 3; display: grid; place-items: center; padding: 0; }
+.pduel-pick-note { margin: 0; text-align: center; font-family: var(--pixel); font-size: calc(4 * var(--p)); color: #d8ccb0; }
+.pboard { z-index: 1; border: 0; padding: 0; background: none; cursor: pointer; }
+.casino--roulette .stack { z-index: 2; scale: .8; }
+.prack.is-on { background: rgba(255, 210, 74, .28); box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold), 0 0 calc(5 * var(--p)) rgba(255, 210, 74, .6); translate: 0 calc(-2 * var(--p)); }
+.proul-n { z-index: 2; display: grid; place-items: center; font-family: var(--pixel); font-size: calc(10 * var(--p)); line-height: 1; color: #fff6d0;
+    border-radius: calc(1 * var(--p)); box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold); text-shadow: 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .5); }
+.proul-n[data-colour='red'] { background: #c8283a; }
+.proul-n[data-colour='black'] { background: #221c28; }
+.proul-n[data-colour='green'] { background: #2a9a50; }
 @media (prefers-reduced-motion: reduce) { .plights, .phit--box, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever, .pcard { transition: none; } }

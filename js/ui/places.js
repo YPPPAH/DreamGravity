@@ -70,7 +70,7 @@ export const PLACES = {
     coinflip: { title: 'Coin flip', screen: flipScreen },
     coinflip_green: { title: 'Coin flip', screen: flipScreen },
     coinflip_teal: { title: 'Coin flip', screen: flipScreen },
-    roulette: { title: 'Element wheel', screen: rouletteScreen },   // (the casino's upper floor)
+    roulette: { title: 'Roulette', screen: rouletteScreen },   // (the casino's upper floor)
     twentyone: { title: 'Twenty-One', screen: twentyOneScreen },
     hilo: { title: 'High or low', screen: hiloScreen },
     dice: { title: 'Dice', screen: diceScreen },

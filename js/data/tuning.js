@@ -384,7 +384,7 @@ export const T = {
         },
         shell: { bet: [1, 200], pays: 2.85 },
         // upstairs: bigger bets, games that take a choice
-        roulette: { bet: [5, 200], pays: { element: 4, pair: 2, gold: 20 } },     // 21 pockets: 5 of each element, 1 gold (all 95.2%)
+        roulette: { bet: [5, 200], spots: 20 },                                 // one zero, as for real: every bet 97.3%; a spin's chips on at most 20 places
         twentyOne: { bet: [5, 200], win: 2, natural: 2.2, stands: 17 },          // the best play gets back 96.6%
         hilo: { bet: [5, 200], keep: 0.95, most: 5, cap: 20 },                   // each right guess pays its chance less 5%
         dice: { bet: [5, 200], beat: 2.15, doubles: 5.5 },                       // 95.4% and 91.7%

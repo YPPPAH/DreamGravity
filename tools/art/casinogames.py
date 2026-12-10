@@ -10,7 +10,7 @@ import math
 
 from px import Img
 from world import GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, ell, outline, paint, rect, shade
-from casinotables import D, INK, INK_D, box, icon, ring, rounded, table_base, text
+from casinotables import D, INK, INK_D, box, icon, ring, rounded, table_base, text, text_w
 
 ELEMENTS = ('fire', 'water', 'earth', 'air')               # (js/game/casino.js: a card's suit is ELEMENTS[n / 13])
 SUIT_INK = {'fire': '#c0341e', 'water': '#2a5ab0', 'earth': '#7a4e22', 'air': '#4a7aa8'}
@@ -19,11 +19,16 @@ PAPER, PAPER_L, PAPER_D = '#f4ecd8', '#fffaf0', '#d8ccb0'
 
 # ------------------------------------------------------------------ where things lie on each table
 # (js/ui/screens/casinoup.js keeps the same numbers)
-ROULETTE_WHEEL = (48, 78, 64)              # the wheel's middle and how far across (a canvas over the felt)
-ROULETTE_ONE = [(14 + i * 33, 114, 31, 21) for i in range(4)]                  # the elements' boxes: x, y, w, h
-ROULETTE_TWO = [(14 + i * 22, 138, 20, 19) for i in range(6)]                  # the pairs' boxes
-ROULETTE_GOLD = (14, 161, 45, 27)
-PAIRS = [(a, b) for i, a in enumerate(ELEMENTS) for b in ELEMENTS[i + 1:]]
+ROULETTE_WHEEL = (118, 58, 54)             # the wheel's middle and how far across (a canvas over the felt)
+# the layout, as on a real table seen from the end: the 0, then the numbers in three columns, twelve rows
+# (1-2-3 nearest the 0), the columns' bets under them; down the left the dozens, and outside them the even
+# chances (1-18, even, red, black, odd, 19-36)
+GX, CW = 43, 14                            # the numbers' left edge, a column's width
+ZY, RY, RH = 30, 41, 11                    # the 0's top, the first row's top, a row's height
+COLS_Y = RY + 12 * RH                      # the columns' bets: y 173..183
+DOZ_X, OUT_X = 29, 15                      # the dozens' column (14 across), the even chances' (14 across)
+REDS = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36}
+RED, BLACK, ZERO = '#c8283a', '#221c28', '#2a9a50'
 
 
 # ------------------------------------------------------------------ cards, dice, buttons
@@ -80,7 +85,7 @@ def die(n, red=False):
     return im
 
 
-BUTTONS = {'deal': ('DEAL', 'gold'), 'hit': ('HIT', 'red'), 'stand': ('STAND', 'blue'), 'higher': ('HIGHER', 'red'), 'lower': ('LOWER', 'blue'),
+BUTTONS = {'clear': ('CLEAR', 'blue'), 'deal': ('DEAL', 'gold'), 'hit': ('HIT', 'red'), 'stand': ('STAND', 'blue'), 'higher': ('HIGHER', 'red'), 'lower': ('LOWER', 'blue'),
            'take': ('TAKE', 'gold'), 'spin': ('SPIN', 'red'), 'duel': ('DUEL', 'red'), 'again': ('AGAIN', 'gold')}
 FACES = {'red': ('#e0283a', '#ff7080', '#fff6d0'), 'blue': ('#2f5fa8', '#6a9ae0', '#fff6d0'), 'gold': (GOLD, GOLD_L, '#5a3410')}
 
@@ -118,7 +123,6 @@ def twentyone_table():
     text(im, 80, 101, 'WIN PAYS 2X', INK_D)
     text(im, 80, 108, '21 IN TWO PAYS 2.2X', INK_D)
     ring(im, 34, 170, 14, 9)
-    text(im, 34, 154, 'BET', INK)
     return im
 
 
@@ -133,7 +137,6 @@ def hilo_table():
     frame(im, 69, 71, 91, 101)                                       # where the card turned up lies
     text(im, 36, 104, 'DECK', INK_D)
     ring(im, 34, 168, 14, 9)
-    text(im, 34, 152, 'BET', INK)
     box(im, 60, 160, 140, 184)                                       # the pot
     return im
 
@@ -143,17 +146,16 @@ def dice_table():
     text(im, 80, 38, 'DICE', INK, 2)
     paint(im, rect(34, 50, 126, 50), INK_D)
     text(im, 80, 53, 'TIES GO TO THE HOUSE', INK_D)
-    ring(im, 80, 72, 28, 11)                                         # the dealer's dice land here
-    text(im, 80, 86, 'DEALER', INK_D)
-    ring(im, 80, 104, 28, 11)                                        # the player's
-    text(im, 80, 118, 'YOU', INK_D)
+    ring(im, 80, 68, 28, 11)                                         # the dealer's dice land here
+    text(im, 80, 82, 'DEALER', INK_D)
+    ring(im, 80, 100, 28, 11)                                         # the player's
+    text(im, 80, 114, 'YOU', INK_D)
     for cx, word, pays in ((44, 'BEAT', '2.15X'), (116, 'DOUBLES', '5.5X')):   # the two bets: a press on one rolls
-        paint(im, ell(cx, 140, 27, 13), '#2a8a50')
-        ring(im, cx, 140, 27, 13)
-        text(im, cx, 134, word, INK)
-        text(im, cx, 142, pays, INK_D)
+        paint(im, ell(cx, 133, 27, 12), '#2a8a50')
+        ring(im, cx, 133, 27, 12)
+        text(im, cx, 127, word, INK)
+        text(im, cx, 135, pays, INK_D)
     ring(im, 34, 172, 14, 9)
-    text(im, 34, 158, 'BET', INK)
     return im
 
 
@@ -185,36 +187,66 @@ def duel_table():
     text(im, 130, 98, 'PAYS', INK_D)
     text(im, 130, 106, '1.9X', INK)
     ring(im, 34, 172, 14, 9)
-    text(im, 34, 158, 'BET', INK)
     return im
+
+
+def text_up(img, cx, cy, s, c=INK):
+    """Writes `s` turned to run up the felt (read with the head tilted left), centred on (cx, cy)."""
+    tmp = Img(text_w(s) + 2, 7)
+    text(tmp, tmp.w // 2, 1, s, c)
+    x0, y0 = cx - 2, cy + text_w(s) // 2
+    for y, row in enumerate(tmp.p):
+        for x, px in enumerate(row):
+            if px[3]:
+                img.put(x0 + y - 1, y0 - x + 1, px)
+
+
+def diamond(img, cx, cy, c):
+    pts = {(x, y) for y in range(cy - 5, cy + 6) for x in range(cx - 3, cx + 4) if abs(x - cx) / 3.5 + abs(y - cy) / 5.5 <= 1}
+    paint(img, pts, c)
+    paint(img, {(x, y) for x, y in pts if abs(x - cx) / 3.5 + abs(y - cy) / 5.5 > .72}, '#e9dca0')
 
 
 def roulette_table():
     im = table_base()
     cx, cy, d = ROULETTE_WHEEL
     paint(im, ell(cx, cy + 2, d / 2 + 2, d / 2 + 2), '#184a2c')      # the wheel's shadow on the felt
-    text(im, 117, 44, 'ELEMENT', INK, 2)
-    text(im, 117, 56, 'WHEEL', INK, 2)
-    box(im, 92, 72, 142, 106)                                        # where it says what came up
-    for (x, y, w, h), name in zip(ROULETTE_ONE, ELEMENTS):
-        paint(im, rect(x + 1, y + 1, x + w - 2, y + h - 2), '#2a8a50')
-        box(im, x, y, x + w - 1, y + h - 1)
-        im.paste(icon(f'el-{name}-lg'), x + w // 2 - 6, y + 2)
-        text(im, x + w // 2, y + 15, '4X', INK)
-    for (x, y, w, h), (a, b) in zip(ROULETTE_TWO, PAIRS):
-        box(im, x, y, x + w - 1, y + h - 1)
-        im.paste(icon(f'el-{a}'), x + w // 2 - 7, y + 3)
-        im.paste(icon(f'el-{b}'), x + w // 2 + 1, y + 3)
-        text(im, x + w // 2, y + 11, '2X', INK_D)
-    x, y, w, h = ROULETTE_GOLD
-    paint(im, rect(x + 1, y + 1, x + w - 2, y + h - 2), '#2a8a50')
-    box(im, x, y, x + w - 1, y + h - 1, GOLD)
-    paint(im, ell(x + 11, y + 13.5, 6, 6), GOLD_D)                   # a gold coin
-    shade(im, ell(x + 11, y + 13, 5, 5), GOLD, GOLD_L, GOLD_D, hd=1, ld=1)
-    text(im, x + 30, y + 6, 'GOLD', GOLD_L)
-    text(im, x + 30, y + 15, '20X', INK)
-    ring(im, 80, 173, 14, 8)
-    text(im, 80, 159, 'BET', INK)
+    x1 = GX + 3 * CW
+    # the 0: green, over the three columns
+    paint(im, rect(GX, ZY, x1, RY), ZERO)
+    text(im, (GX + x1) // 2 + 1, ZY + 3, '0', '#fff6d0')
+    # the numbers: each on its colour
+    for n in range(1, 37):
+        c, k = (n - 1) % 3, (n - 1) // 3
+        x, y = GX + c * CW, RY + k * RH
+        paint(im, rect(x + 1, y + 1, x + CW - 1, y + RH - 1), RED if n in REDS else BLACK)
+        text(im, x + CW // 2 + 1, y + 3, str(n), '#fff6d0')
+    # the columns' bets, the dozens, the even chances
+    for c in range(3):
+        x = GX + c * CW
+        text(im, x + CW // 2 + 1, COLS_Y + 3, '2:1', INK)
+    for k, word in enumerate(('1ST 12', '2ND 12', '3RD 12')):
+        text_up(im, DOZ_X + 7, RY + k * 44 + 22, word)
+    for k, word in enumerate(('1-18', 'EVEN', None, None, 'ODD', '19-36')):
+        mid = RY + k * 22 + 11
+        if word:
+            text_up(im, OUT_X + 7, mid, word)
+        else:
+            diamond(im, OUT_X + 7, mid, RED if k == 2 else BLACK)
+    # the lines between them all, printed in ink
+    lines = set()
+    for x in range(GX, x1 + 1, CW):
+        lines |= rect(x, RY, x, COLS_Y + 10)
+    lines |= rect(GX, ZY, GX, RY) | rect(x1, ZY, x1, RY) | rect(GX, ZY, x1, ZY)
+    for k in range(13):
+        lines |= rect(GX, RY + k * RH, x1, RY + k * RH)
+    lines |= rect(GX, COLS_Y + 10, x1, COLS_Y + 10)
+    for x0 in (OUT_X, DOZ_X):
+        lines |= rect(x0, RY, x0, COLS_Y)
+        for k in range(0, 13, 2 if x0 == OUT_X else 4):
+            lines |= rect(x0, RY + k * RH, GX, RY + k * RH)
+    paint(im, lines, INK)
+    box(im, 92, 90, 144, 112)                                        # where the number that came up is shown
     return im
 
 

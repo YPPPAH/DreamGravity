@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
-import { returnOf, slotsPay, reelOf, sliceOf, luckOf, SYMBOLS, LUCK } from '../js/game/casino.js';
+import { SPOTS, returnOf, slotsPay, reelOf, sliceOf, luckOf, SYMBOLS, LUCK } from '../js/game/casino.js';
 import { packCoins } from '../js/game/merchant.js';
 import { newSave, newCasino, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
@@ -74,7 +74,7 @@ test('the reels, the wheel and the cups follow their numbers of luck evenly', ()
 test('a game played without the server\'s luck is refused, so the page cannot know a result first', () => {
     const s = player({ chips: 100 });
     for (const op of [{ type: 'casinoSlots', bet: 1 }, { type: 'casinoShell', bet: 1, cup: 0 }, { type: 'casinoFlip', bet: 2, call: 'heads' }, { type: 'casinoWheel' },
-        { type: 'casinoRoulette', bet: 5, on: 'fire' }, { type: 'casinoDeal', bet: 5 }, { type: 'casinoHiLo', bet: 5 }, { type: 'casinoDice', bet: 5, on: 'beat' }]) {
+        { type: 'casinoRoulette', bets: { red: 5 } }, { type: 'casinoDeal', bet: 5 }, { type: 'casinoHiLo', bet: 5 }, { type: 'casinoDice', bet: 5, on: 'beat' }]) {
         assert.throws(() => applyOp(s, op, ctx), /only plays with the server/, op.type);
         assert.throws(() => run(s, op, [2, 2, 2]), /only plays with the server/, `${op.type}: numbers out of [0, 1)`);
         assert.throws(() => run(s, op, []), /only plays with the server/, `${op.type}: too few numbers`);
@@ -224,18 +224,21 @@ test("the casino's twin tables lose their sparkle when opened (their ids have a 
 const card = (n) => (n + 0.5) / 52;
 const R = (rank, suit = 0) => suit * 13 + rank - 1;          // a card by its rank (1..13) and suit (0..3)
 
-test('the element wheel: an element pays 4 times, a pair 2, gold 20, and a bet is checked', () => {
-    const at = (i) => (i + 0.5) / 21;                        // the luck that stops the ball in pocket i
-    let r = run(player({ chips: 100 }), { type: 'casinoRoulette', bet: 10, on: 'fire' }, [at(1)]);
-    assert.deepEqual([r.result.got, r.result.win, r.save.casino.chips], ['fire', 40, 130]);
-    r = run(player({ chips: 100 }), { type: 'casinoRoulette', bet: 10, on: 'fire+earth' }, [at(3)]);
-    assert.deepEqual([r.result.got, r.result.win], ['earth', 20]);
-    r = run(player({ chips: 100 }), { type: 'casinoRoulette', bet: 10, on: 'gold' }, [at(0)]);
-    assert.deepEqual([r.result.got, r.result.win], ['gold', 200]);
-    r = run(player({ chips: 100 }), { type: 'casinoRoulette', bet: 10, on: 'water' }, [at(0)]);
-    assert.deepEqual([r.result.win, r.save.casino.chips], [0, 90]);
-    assert.throws(() => run(player({ chips: 100 }), { type: 'casinoRoulette', bet: 10, on: 'water+fire' }, [0.5]), /an element/);
-    assert.throws(() => run(player({ chips: 100 }), { type: 'casinoRoulette', bet: 4, on: 'fire' }, [0.5]), /5 to 200/);
+test('roulette as it is played: 37 pockets, every bet pays 36 over how many numbers it covers, several bets a spin', () => {
+    const on = (n) => (n + 0.5) / 37;                         // the luck that stops the ball on n
+    assert.equal(Object.keys(SPOTS).length, 37 + 57 + 12 + 22 + 11 + 5 + 12);
+    let r = run(player({ chips: 100 }), { type: 'casinoRoulette', bets: { 17: 2, '17-20': 2, '16-17-19-20': 1, red: 5, odd: 5, dozen2: 5 } }, [on(17)]);
+    // 17 is black and odd: the straight 36, the split 18, the corner 9, odd 2, the second dozen 3; red loses
+    assert.deepEqual(r.result.wins, { 17: 72, '17-20': 36, '16-17-19-20': 9, odd: 10, dozen2: 15 });
+    assert.deepEqual([r.result.number, r.result.win, r.save.casino.chips], [17, 142, 100 - 20 + 142]);
+    r = run(player({ chips: 100 }), { type: 'casinoRoulette', bets: { red: 10, black: 10, '0-1-2': 3 } }, [on(0)]);
+    assert.deepEqual([r.result.win, r.save.casino.chips], [36, 113], 'the 0: only what covers it wins');
+    for (const bad of [{}, { 37: 5 }, { 'red': 2.5, black: 5 }, { '1-5': 5 }, Object.fromEntries(Array.from({ length: 21 }, (_, n) => [n, 1]))]) {
+        assert.throws(() => run(player({ chips: 100 }), { type: 'casinoRoulette', bets: bad }, [0.5]), Object.keys(bad).length ? /no such bet|whole number|1 to 20 places/ : /1 to 20 places/, JSON.stringify(bad));
+    }
+    assert.throws(() => run(player({ chips: 100 }), { type: 'casinoRoulette', bets: { red: 4 } }, [0.5]), /5 to 200/);
+    assert.throws(() => run(player({ chips: 100 }), { type: 'casinoRoulette', bets: { red: 150, black: 51 } }, [0.5]), /5 to 200/);
+    for (const [spot, nums] of Object.entries(SPOTS)) assert.equal(Number.isInteger(36 / nums.length), true, spot);
 });
 
 test('Twenty-One: the dealer\'s second card is drawn when they play, never kept where the page sees it', () => {
@@ -324,4 +327,8 @@ test('the creature duel is an even chance whatever creature is put down, and the
         assert.equal(won * 2, rounds, `${el}: wins half the time`);
     }
     assert.throws(() => run(s, { type: 'casinoDuel', bet: 10, uid: 'nobody' }, [0.1, 0.1, 0.1, 0.1]), /one of your creatures/);
+    // a player with no creature of an element: the house lends one
+    const lent = run(player({ chips: 100 }), { type: 'casinoDuel', bet: 10, lend: 'air' }, [0.1, 0.5, 0.2, 0.5]);
+    assert.equal(CARDS[lent.result.mine].element, 'air');
+    assert.throws(() => run(player({ chips: 100 }), { type: 'casinoDuel', bet: 10, lend: 'wind' }, [0.1, 0.1, 0.1, 0.1]), /lends/);
 });

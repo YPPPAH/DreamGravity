@@ -21,7 +21,7 @@ import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFi
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
-import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canBuy, freeSpin, ELEMENTS, ROULETTE_BETS, pocketOf, pocketElement, roulettePays,
+import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canBuy, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot } from './casino.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
@@ -1089,18 +1089,25 @@ function run(s, op, ctx) {
             if (prize.pack) s.packs[prize.pack] = (s.packs[prize.pack] || 0) + times;
             return { slice, prize, times, free: !!op.free };
         }
-        // ---- upstairs. The element wheel: a `bet` `on` an element, a pair of them ('fire+water') or gold.
+        // ---- upstairs. Roulette: `bets` { spot: chips } (js/game/casino.js SPOTS), on as many spots as the
+        // table has room for; all of them together are the spin's bet.
         case 'casinoRoulette': {
             casinoOpen(s);
             const R = T.casino.roulette;
-            if (!ROULETTE_BETS.includes(op.on)) throw new Error('Bet on an element, two of them, or gold.');
-            stake(s, op.bet, R.bet);
+            const bets = op.bets && typeof op.bets === 'object' && !Array.isArray(op.bets) ? Object.entries(op.bets) : [];
+            if (!bets.length || bets.length > R.spots) throw new Error(`Put chips on 1 to ${R.spots} places on the table.`);
+            for (const [spot, n] of bets) {
+                if (!Object.hasOwn(SPOTS, spot)) throw new Error('There is no such bet on the table.');
+                if (!Number.isInteger(n) || n < 1) throw new Error('A bet is a whole number of chips.');
+            }
+            const total = bets.reduce((t, [, n]) => t + n, 0);
+            stake(s, total, R.bet);
             const [x] = luckFor(op, 1);
-            const pocket = pocketOf(x);
-            const got = pocketElement(pocket);
-            const win = payOf(op.bet, roulettePays(op.on, got));
+            const number = numberOf(x);
+            const wins = Object.fromEntries(bets.map(([spot, n]) => [spot, payOf(n, roulettePays(spot, number))]).filter(([, w]) => w));
+            const win = Object.values(wins).reduce((t, w) => t + w, 0);
             s.casino.chips += win;
-            return { pocket, got, win };
+            return { number, wins, win };
         }
         // Twenty-One: `bet` deals two cards to the player and one up to the dealer. Then `casinoHit` (one more
         // card: over 21 loses, 21 stands by itself) or `casinoStand` (the dealer draws to 17 or more). Nearer 21
@@ -1204,7 +1211,10 @@ function run(s, op, ctx) {
         // tier: the element that beats the other wins, otherwise a die each (an even chance).
         case 'casinoDuel': {
             casinoOpen(s);
-            const card = s.cards[op.uid];
+            // (or, with `lend` an element, the house lends its creature of that element)
+            const lent = op.lend !== undefined;
+            if (lent && !ELEMENTS.includes(op.lend)) throw new Error('The house lends a creature of fire, water, earth or air.');
+            const card = lent ? { id: houseCreature(op.lend) } : s.cards[op.uid];
             const def = card && CARDS[card.id];
             if (!def || def.kind !== 'creature') throw new Error('Put down one of your creatures.');
             stake(s, op.bet, T.casino.duel.bet);
