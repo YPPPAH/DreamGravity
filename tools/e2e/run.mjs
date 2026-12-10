@@ -737,6 +737,20 @@ async function walk(name) {
         await page.waitForFunction(() => window.__fights.length >= 2, null, { timeout: 45000 }).catch(() => check(false, 'the board should take up the next fight after the one it showed'));
         const fights = await page.evaluate(() => window.__fights);
         check(fights.every((x) => !x.cut), `no fight on the Farm's board should be cut short (${JSON.stringify(fights)})`);
+        // a fight won on the board counts at once (levels and the count), before the server's answer pays it
+        await page.evaluate(async () => { window.__levelInfo = (await import('./js/game/cards.js')).levelInfo; });
+        const early = await page.waitForFunction(() => {
+            const a = document.querySelector('.farm-arena');
+            const save = window.__dg.store.save;
+            const won = a?.dataset.ended === '1' && Number(a.dataset.fight) >= save.counters.farm && [...a.querySelectorAll('.unit--foe')].every((u) => u.classList.contains('is-down'));
+            if (!won) return false;
+            const said = Number((document.querySelector('.farm-won')?.innerText.match(/\d+/) || [])[0]);
+            const lv = [...a.querySelectorAll('.unit--mine .unit-xp')].map((el) => el.title);
+            const real = save.squad.filter((sl) => save.cards[sl.c]).map((sl) => { const l = window.__levelInfo(save.cards[sl.c].xp); return `Level ${l.level}: ${l.into}`; });
+            return { said, wins: save.farm.wins, lv, real, moved: lv.some((t, i) => !t.startsWith(real[i]) && !/highest/.test(t)) };
+        }, null, { timeout: 60000, polling: 100 }).then((r) => r.jsonValue(), () => null);
+        if (early) check(early.said === early.wins + 1 && early.moved, `a fight just won on the board should count at once, its XP on the level bars too, before the server pays it (${JSON.stringify(early)})`);
+        else note('farm: no fight was won on the board ahead of the server in a minute (nothing to check)');
         await leave();
         await shot('world-farming');
         check(await page.locator('.mini--mine').count() >= 1 && await page.locator('.mini--foe').count() >= 1, 'with the Farm on, the squad should be seen sparring in the training ring');
