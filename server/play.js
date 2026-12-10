@@ -82,7 +82,7 @@ const MOVES = {
     casinoSlots: ['bet'],
     casinoShell: ['bet', 'cup'],
     casinoWheel: ['free', 'times'],
-    casinoRoulette: ['bets'], casinoDeal: ['bet'], casinoHit: [], casinoStand: [], casinoHiLo: ['bet', 'guess', 'take'],
+    casinoRoulette: ['bets'], casinoDrink: ['drink'], casinoDeal: ['bet'], casinoHit: [], casinoStand: [], casinoHiLo: ['bet', 'guess', 'take'],
     casinoDice: ['bet', 'on'], casinoDuel: ['bet', 'uid', 'lend'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade'];

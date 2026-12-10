@@ -233,7 +233,8 @@ test('the casino: two floors, the stairs between them, every place can be walked
     }
     assert.equal(CASINO.places.stairs.to, 'casinoup');
     assert.equal(CASINOUP.places.downstairs.to, 'casino');
-    assert.deepEqual(Object.keys(CASINOUP.places).sort(), ['dice', 'downstairs', 'duel', 'hilo', 'roulette', 'twentyone']);
+    assert.deepEqual(Object.keys(CASINOUP.places).sort(), ['bar', 'dice', 'downstairs', 'duel', 'hilo', 'roulette', 'twentyone']);
     for (const kind of ['roulette', 'twentyone', 'hilo', 'dice', 'duel']) assert.ok(existsSync(asset(`casino/table-${kind}.png`)), `the ${kind} table up close`);
+    for (const pic of ['bar-back', 'bar-front', ...Object.keys(T.casino.bar.drinks).flatMap((d) => [`drink-${d}`, `drink-${d}-held`])]) assert.ok(existsSync(asset(`casino/${pic}.png`)), pic);
     for (let n = 0; n < 52; n++) assert.ok(existsSync(asset(`casino/card-${n}.png`)), `card ${n}`);
 });

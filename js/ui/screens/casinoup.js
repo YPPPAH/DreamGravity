@@ -802,6 +802,54 @@ export function duelScreen(ui) {
     return { el: h('section', { class: 'screen casino casino--duel' }, pxTable('duel', LOOK.duel, theirs, theirArt, mineBtn, els.theirs, els.mine, ...dice, nameN, lentTag, said, ...bet.els, duelBtn, pickerAt)), onSync: () => bet.rack.refresh() };
 }
 
+// ------------------------------------------------------------------ the bar
+// A drink for chips, just for fun: the player holds it in the world (all see it) for a while, bubbles rising
+// from it and a hiccup now and then (js/ui/world.js setDrink). Pixels of tools/art/casinogames.py bar_front.
+const DRINK_X = [26, 62, 98, 134];
+const minsLeft = (d) => Math.max(1, Math.ceil((d.until - Date.now()) / 60000));
+
+export function barScreen(ui) {
+    const B = C().bar;
+    const ids = Object.keys(B.drinks);
+    const glasses = ids.map((id, i) => at(pix(`${ART}/drink-${id}.png`, '', 'pdrink'), DRINK_X[i], 93, 16, 22));
+    const plates = ids.map((id, i) => at(h('button', { type: 'button', class: 'phit phit--plate pdrink-plate', onClick: () => order(id, i) },
+        h('b', null, B.drinks[id].name.split(' ')[1]), h('small', null, `${B.drinks[id].chips} chips`)), DRINK_X[i], 127, 32, 22));
+    const held = says(80, 160, 'ptext--gold', 120);
+    const inHand = says(80, 173, 'ptext--small', 124);
+    let pouring = false;
+
+    async function order(id, i) {
+        if (pouring) return;
+        const r = ui.act({ type: 'casinoDrink', drink: id });
+        if (!r) return;
+        pouring = true;
+        draw();
+        const g = glasses[i];
+        if (!still()) {                                              // (it slides across the counter to the player, and a new one is poured)
+            await g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(60%) scale(1.6)', opacity: 0 }], { duration: 380, easing: 'ease-in' }).finished;
+            await g.animate([{ transform: 'translateY(-40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }).finished;
+        }
+        ui.toast(`${B.drinks[id].name} in hand`);
+        pouring = false;
+    }
+    function draw() {
+        const s = ui.store.save;
+        held.textContent = `${num(s.casino.chips)} chips`;
+        const d = s.casino.drink && s.casino.drink.until > Date.now() ? s.casino.drink : null;
+        inHand.textContent = d ? `${B.drinks[d.id].name} in hand: ${minsLeft(d)} min` : 'In hand for 10 minutes';
+        ids.forEach((id, i) => {
+            plates[i].disabled = s.casino.chips < B.drinks[id].chips;
+            plates[i].classList.toggle('is-on', d?.id === id);
+            plates[i].setAttribute('aria-label', `${B.drinks[id].name}, ${B.drinks[id].chips} chips`);
+        });
+    }
+    draw();
+    const back = pix(`${ART}/bar-back.png`, '', 'ptable-felt');
+    const keeper = at(pix(`${ART}/dealer-teal.png`, '', 'ptable-dealer'), 80, 84, 32, 36);
+    const wrap = h('div', { class: 'ptable-wrap' }, h('div', { class: 'ptable' }, back, keeper, pix(`${ART}/bar-front.png`, '', 'ptable-felt pbar-front'), ...glasses, ...plates, held, inHand));
+    return { el: h('section', { class: 'screen casino casino--bar' }, wrap), onSync: draw, inPlace: true };
+}
+
 // ------------------------------------------------------------------ what the places say in the room
 export function casinoUpInfo(save) {
     const c = save.casino;
@@ -812,5 +860,6 @@ export function casinoUpInfo(save) {
         hilo: c.hl ? { status: `Pot ${num(c.hl.pot)} on the table` } : bet('hilo'),
         dice: bet('dice'),
         duel: bet('duel'),
+        bar: c.drink && c.drink.until > Date.now() ? { status: `${C().bar.drinks[c.drink.id].name} in hand` } : { status: 'Drinks for chips' },
     };
 }

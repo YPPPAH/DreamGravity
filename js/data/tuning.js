@@ -374,6 +374,17 @@ export const T = {
     casino: {
         chipCoins: 10,
         cashCap: 1000,
+        // the bar upstairs: a drink for chips, just for fun: the player holds it (all see it) for `ms`,
+        // bubbles rising from it and a hiccup now and then
+        bar: {
+            ms: 10 * 60 * 1000,
+            drinks: {
+                punch: { name: 'Ember Punch', chips: 5 },
+                fizz: { name: 'Tide Fizz', chips: 10 },
+                mojito: { name: 'Moss Mojito', chips: 15 },
+                cream: { name: 'Cloud Cream', chips: 25 },
+            },
+        },
         flip: { bet: [2, 200], pays: 1.95, most: 5 },
         slots: {
             bet: [1, 100],

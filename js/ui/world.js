@@ -235,6 +235,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     function dropActor(a) {
         clearTimeout(a.saidTimer);
         clearTimeout(a.auraTimer);
+        clearTimeout(a.drinkTimer);
+        clearTimeout(a.hicTimer);
         a.pet?.el.remove();
         a.el.remove();
         a.tag.remove();
@@ -260,6 +262,41 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         a.auraTimer = setTimeout(() => setAura(a, 0), Math.min(until - now(), 2 ** 31 - 1));
     }
 
+    /**
+     * A drink from the casino's bar in an actor's hand until `drink.until` (null: none): bubbles rise from it,
+     * and now and then a hiccup ("hic!" over the head, a little hop). Just for fun: every game draws its
+     * own hiccups (assets/casino/drink-<id>-held.png, tools/art/casinogames.py glass_held).
+     */
+    function setDrink(a, drink) {
+        const on = !!drink && /^[a-z]{1,16}$/.test(drink.id) && Number.isFinite(drink.until) && drink.until > now();
+        const key = on ? `${drink.id}:${drink.until}` : '';
+        if (a.drinkKey === key) return;
+        a.drinkKey = key;
+        clearTimeout(a.drinkTimer);
+        clearTimeout(a.hicTimer);
+        if (!on) { a.drink?.remove(); a.drink = null; return; }
+        if (!a.drink) {
+            a.drink = h('span', { class: 'actor-drink' }, pix('', '', 'actor-drink-glass'), h('i'), h('i'), h('i'));
+            a.el.append(a.drink);
+            a.drinkDir = '';
+        }
+        a.drink.firstChild.src = `assets/casino/drink-${drink.id}-held.png`;
+        a.drinkTimer = setTimeout(() => setDrink(a, null), Math.min(drink.until - now(), 2 ** 31 - 1));
+        const hic = () => {
+            a.hicTimer = setTimeout(() => {
+                if (!a.drink) return;
+                if (!a.hic) { a.hic = h('span', { class: 'nametag-hic' }, 'hic!'); a.tag.append(a.hic); }
+                a.el.classList.remove('is-hic');
+                a.hic.classList.remove('is-on');
+                void a.el.offsetWidth;                               // (the hop and the word, from the start again)
+                a.el.classList.add('is-hic');
+                a.hic.classList.add('is-on');
+                hic();
+            }, TEST ? 2 ** 31 - 1 : 12000 + Math.random() * 26000);
+        };
+        hic();
+    }
+
     /** Marks an actor as away from the game (or back): "AFK zzz" over the head, the z's moving, and it stands still and a little faded. */
     function rest(a, away) {
         away = !!away;
@@ -282,6 +319,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         a.sheet.style.left = `${-col * 100}%`;
         a.sheet.style.top = `${-row * 100}%`;
         a.clip.classList.toggle('is-flipped', a.flip);
+        if (a.drink && a.drinkDir !== `${a.dir}${a.flip}`) { a.drinkDir = `${a.dir}${a.flip}`; a.drink.dataset.dir = a.dir; a.drink.classList.toggle('is-flipped', a.flip); }
         a.el.style.transform = `translate3d(${(Math.round(a.x) - O.hero.feet[0]) * k}px, ${(Math.round(a.y) - O.hero.feet[1]) * k}px, 0)`;
         a.el.style.zIndex = String(Math.round(a.y));
         a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - O.hero.feet[1] - 1) * k}px, 0) translate(-50%, -100%)`;
@@ -340,6 +378,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     const hero = makeActor(wearing(me.look, me.hat), S.spawn, me.name, 'me');
     setAura(hero, me.aura);
+    setDrink(hero, me.drink);
 
     // ------------------------------------------------------------ other players
     const others = new Map();            // key -> { actor, n }: n counts the player's moves (see js/ui/lobby.js)
@@ -395,12 +434,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 rest(o.actor, p.afk);
                 setPet(o.actor, p.pet);
                 setAura(o.actor, p.aura);
+                setDrink(o.actor, p.drink);
                 continue;
             }
             dress(o.actor, p.name, wearing(p.look, p.hat));
             rest(o.actor, p.afk);
             setPet(o.actor, p.pet);
             setAura(o.actor, p.aura);
+            setDrink(o.actor, p.drink);
             if (o.n === p.n) continue;
             o.n = p.n;
             o.at = [p.x, p.y];
@@ -1325,7 +1366,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
         /** The player's own name, cloak or hat changed. */
-        setMe({ name, look, hat, aura }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); },
+        setMe({ name, look, hat, aura, drink }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); },
         /** The player went away from the game, or came back: the hero shows it as everybody else's does. */
         setAway(away) { rest(hero, away); },
         setPlayers,

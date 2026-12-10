@@ -7,6 +7,7 @@ import { SPOTS, returnOf, slotsPay, reelOf, sliceOf, luckOf, SYMBOLS, LUCK } fro
 import { packCoins } from '../js/game/merchant.js';
 import { newSave, newCasino, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
+import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { play } from '../server/play.js';
@@ -202,11 +203,11 @@ test('a save from before the casino has no chips, and a bad casino part is mende
     delete old.casino;
     const s = migrate(old);
     assert.equal(s.v, SAVE_VERSION);
-    assert.deepEqual(s.casino, { chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null });
+    assert.deepEqual(s.casino, { chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null });
     const bad = newSave(1, NOW);
     bad.casino = { chips: -4, cashed: 2.5, day: 7, flip: { pot: 9, n: 99 }, bj: { bet: 5, me: [3, 99], up: 4 }, hl: { bet: 5, card: 3, pot: 9, n: 7 } };
     validate(bad);
-    assert.deepEqual(bad.casino, { chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null });
+    assert.deepEqual(bad.casino, { chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null });
     const good = newSave(1, NOW);
     good.casino = { ...newCasino(), bj: { bet: 5, me: [3, 40], up: 51 }, hl: { bet: 5, card: 0, pot: 9, n: 2 } };
     validate(good);
@@ -333,4 +334,17 @@ test('the creature duel is an even chance whatever creature is put down, and the
     const lent = run(player({ chips: 100 }), { type: 'casinoDuel', bet: 10, lend: 'air' }, [0.1, 0.5, 0.2, 0.5]);
     assert.equal(CARDS[lent.result.mine].element, 'air');
     assert.throws(() => run(player({ chips: 100 }), { type: 'casinoDuel', bet: 10, lend: 'wind' }, [0.1, 0.1, 0.1, 0.1]), /lends/);
+});
+
+test('the bar: a drink for chips, in hand for ten minutes, seen by others', () => {
+    let r = applyOp(player({ chips: 30 }), { type: 'casinoDrink', drink: 'mojito' }, ctx);
+    assert.deepEqual([r.save.casino.chips, r.save.casino.drink], [15, { id: 'mojito', until: NOW + C.bar.ms }]);
+    assert.deepEqual(profileOf(r.save).drink, { id: 'mojito', until: NOW + C.bar.ms });
+    r = applyOp(r.save, { type: 'casinoDrink', drink: 'punch' }, ctx);
+    assert.equal(r.save.casino.drink.id, 'punch', 'a new drink takes the old one\'s place');
+    assert.throws(() => applyOp(r.save, { type: 'casinoDrink', drink: 'cream' }, ctx), /costs 25 chips/);
+    assert.throws(() => applyOp(r.save, { type: 'casinoDrink', drink: 'beer' }, ctx), /does not serve/);
+    const bad = structuredClone(r.save);
+    bad.casino.drink = { id: 'beer', until: 5 };
+    assert.equal(validate(bad).casino.drink, null);
 });

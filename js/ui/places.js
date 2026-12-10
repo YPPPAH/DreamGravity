@@ -20,7 +20,7 @@ import { tripsScreen, timeLeft } from './screens/expeditions.js';
 import { settingsScreen } from './screens/settings.js';
 import { merchantScreen } from './screens/merchant.js';
 import { cashierScreen, slotsScreen, wheelScreen, shellScreen, flipScreen, casinoInfo } from './screens/casino.js';
-import { rouletteScreen, twentyOneScreen, hiloScreen, diceScreen, duelScreen, casinoUpInfo } from './screens/casinoup.js';
+import { rouletteScreen, twentyOneScreen, hiloScreen, diceScreen, duelScreen, barScreen, casinoUpInfo } from './screens/casinoup.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
@@ -75,6 +75,7 @@ export const PLACES = {
     hilo: { title: 'High or low', screen: hiloScreen },
     dice: { title: 'Dice', screen: diceScreen },
     duel: { title: 'Creature duel', screen: duelScreen },
+    bar: { title: 'Bar', screen: barScreen },
 };
 
 const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };

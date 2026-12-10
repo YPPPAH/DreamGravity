@@ -89,10 +89,10 @@ export const CASINOUP = {
         "hilo": {"name": "High or low", "sprite": "hilotable", "at": [236, 100], "size": [43, 38], "base": 137, "spot": [258, 150], "face": "up", "label": [257, 99]},
         "dice": {"name": "Dice", "sprite": "dicetable", "at": [94, 156], "size": [48, 38], "base": 193, "spot": [118, 206], "face": "up", "label": [118, 155]},
         "duel": {"name": "Creature duel", "sprite": "dueltable", "at": [212, 156], "size": [43, 38], "base": 193, "spot": [234, 206], "face": "up", "label": [233, 155]},
-        "downstairs": {"name": "Ground floor", "sprite": "stairsdown", "at": [156, 222], "size": [40, 30], "base": 222, "spot": [176, 214], "face": "down", "label": [176, 221], "to": "casino"}
+        "downstairs": {"name": "Ground floor", "sprite": "stairsdown", "at": [156, 222], "size": [40, 30], "base": 222, "spot": [176, 214], "face": "down", "label": [176, 221], "to": "casino"},
+        "bar": {"name": "Bar", "sprite": "bar", "at": [44, 42], "size": [86, 44], "base": 85, "spot": [86, 98], "face": "up", "label": [87, 41]}
     },
     "props": [
-        {"sprite": "bar", "at": [44, 42], "size": [86, 44], "base": 85},
         {"sprite": "sofa", "at": [236, 61], "size": [64, 25], "base": 85},
         {"sprite": "plant", "at": [46, 196], "size": [14, 22], "base": 217},
         {"sprite": "plant", "at": [296, 196], "size": [14, 22], "base": 217},

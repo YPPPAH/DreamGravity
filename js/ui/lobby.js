@@ -168,8 +168,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             return;
         }
         tracks.push(t);
-        const { name, look, pet, hat, rod, aura } = me();
-        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), v: BUILD });
+        const { name, look, pet, hat, rod, aura, drink } = me();
+        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), ...(drink?.until > now() ? { d: drink.id, du: drink.until } : {}), v: BUILD });
     }
 
     function sendGo() {
@@ -252,9 +252,12 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             const rod = typeof best.meta.r === 'string' && /^[a-z]{1,16}$/.test(best.meta.r) ? best.meta.r : null;
             // until when a fire of gold burns round them (a treasure found: a time, no more than an hour and a bit off)
             const aura = Number.isFinite(best.meta.a) && best.meta.a > 0 && best.meta.a < now() + T.profile.auraMs + 600000 ? best.meta.a : 0;
+            // a drink from the casino's bar in hand, and until when (one the bar serves; no more than its time off)
+            const drink = typeof best.meta.d === 'string' && Object.hasOwn(T.casino.bar.drinks, best.meta.d) && Number.isFinite(best.meta.du)
+                && best.meta.du < now() + T.casino.bar.ms + 600000 ? { id: best.meta.d, until: best.meta.du } : null;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet, hat, rod, aura });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet, hat, rod, aura, drink });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run);
@@ -267,6 +270,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
                 p.hat = hat;
                 p.rod = rod;
                 p.aura = aura;
+                p.drink = drink;
                 place(k, best.pos, false);
             }
         }
@@ -460,7 +464,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             bossAt = now();
             link.send('boss', { k: key });
         },
-        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura }] */
+        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura, drink }] */
         get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
         /** Everybody else online, wherever they are: [{ key, name, look, hat, room, afk }] */
         get everyone() { return [...players.values()].map((p) => ({ key: p.key, name: p.name, look: p.look, hat: p.hat, room: p.room ?? HOME, afk: p.awayAt > 0 && p.awayAt >= p.n })); },

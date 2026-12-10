@@ -9,6 +9,7 @@ player's white, the dealer's red), and the buttons (a word on a pixel button).
 import math
 
 from px import Img
+from casinotables import TW, TH
 from world import GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, ell, outline, paint, rect, shade
 from casinotables import D, INK, INK_D, box, icon, ring, rounded, table_base, text, text_w
 
@@ -252,10 +253,129 @@ def roulette_table():
     return im
 
 
+# ------------------------------------------------------------------ the bar
+DRINKS = {                                 # (js/data/tuning.js T.casino.bar.drinks): its colour, lit and dark
+    'punch': ('#e8502a', '#ff9a4a', '#a8281a'),
+    'fizz': ('#3a8ae0', '#9ad8ff', '#1f4f96'),
+    'mojito': ('#5ab040', '#b0e870', '#2f7028'),
+    'cream': ('#f0d8e8', '#ffffff', '#c8a0b8'),
+}
+GLASS, GLASS_L = '#cfe6f0', '#ffffff'
+DRINK_X = (26, 62, 98, 134)                # where each drink stands on the counter (js/ui/screens/casinoup.js)
+
+
+def glass(kind):
+    """A drink on the counter, 16 x 22: punch in a tumbler with an orange slice, fizz in a tall flute with
+    bubbles, a mojito in a highball with a leaf and a straw, cream in a round goblet with a cherry."""
+    c, l, d = DRINKS[kind]
+    im = Img(16, 22)
+    if kind == 'punch':
+        body = rect(3, 9, 12, 20)
+        paint(im, body, GLASS)
+        paint(im, rect(4, 11, 11, 19), c)
+        paint(im, rect(4, 11, 11, 12), l)
+        paint(im, ell(12, 9, 3, 3) - ell(12, 9, 1.6, 1.6), '#ffb040')            # an orange slice on the rim
+        paint(im, rect(3, 20, 12, 21), GLASS_L)
+    elif kind == 'fizz':
+        paint(im, rect(5, 2, 10, 14), GLASS)
+        paint(im, rect(6, 4, 9, 14), c)
+        paint(im, rect(6, 4, 9, 4), l)
+        for x, y in ((7, 7), (8, 10), (7, 12), (8, 5)):
+            im.put(x, y, GLASS_L)
+        paint(im, rect(7, 15, 8, 19), GLASS)                                      # its stem and foot
+        paint(im, rect(4, 20, 11, 21), GLASS)
+    elif kind == 'mojito':
+        paint(im, rect(4, 5, 11, 21), GLASS)
+        paint(im, rect(5, 8, 10, 20), c)
+        paint(im, rect(5, 8, 10, 8), l)
+        paint(im, {(6, 11), (7, 12), (9, 15), (6, 17), (8, 18)}, '#e8ffd0')        # ice and mint
+        paint(im, rect(10, 0, 10, 9), '#e0283a')                                  # the straw
+        paint(im, {(3, 6), (2, 5), (3, 5), (2, 4)}, '#2f7028')                   # a leaf on the rim
+    else:
+        paint(im, ell(8, 9, 6.5, 6), GLASS)
+        paint(im, ell(8, 10, 5.4, 4.6) - rect(0, 0, 15, 6), c)
+        paint(im, rect(3, 7, 13, 7) & ell(8, 10, 5.4, 4.6), l)
+        paint(im, rect(7, 15, 8, 19), GLASS)
+        paint(im, rect(4, 20, 11, 21), GLASS)
+        paint(im, ell(10, 4, 1.6, 1.6), '#d8283a')                                # a cherry
+        im.put(10, 2, '#2f7028')
+    return outline(im)
+
+
+def glass_held(kind):
+    """The same drink in a hand, in the world: 5 x 7."""
+    c, l, d = DRINKS[kind]
+    im = Img(5, 7)
+    paint(im, rect(0, 0, 4, 6), D)
+    paint(im, rect(1, 1, 3, 5), GLASS)
+    paint(im, rect(1, 2, 3, 5), c)
+    im.put(1, 2, l)
+    return im
+
+
+def bar_back():
+    """Behind the barkeeper: green silk, two shelves of bottles, a mirror between them."""
+    im = Img(TW, TH)
+    paint(im, rect(0, 0, TW - 1, 110), '#1e4a3c')
+    for x in range(0, TW):
+        for y in range(0, 110):
+            if (x + 2 * y) % 9 == 0:
+                im.put(x, y, '#143428')
+    paint(im, rect(10, 8, 149, 70), WOOD_DD)                                      # the shelves' frame
+    paint(im, rect(14, 26, 145, 50), '#5a7a8a')                                   # a mirror
+    paint(im, rect(14, 26, 145, 27), '#9ab8c8')
+    text(im, 80, 36, 'DRINKS FOR CHIPS', GOLD_L)
+    for y in (24, 68):
+        paint(im, rect(10, y, 149, y + 2), WOOD)
+        paint(im, rect(10, y, 149, y), WOOD_L)
+    cols = ('#5ab070', '#c8323e', '#e0a82a', '#5a8ad8', '#a87ad8', '#e9dca0', '#8a4a2a')
+    for i, x in enumerate(range(14, 144, 7)):
+        for y0, row in ((10, 0), (54, 1)):
+            if (i + row) % 6 == 5:
+                continue
+            c = cols[(i + row * 3) % len(cols)]
+            tall = 13 if (i + row) % 3 else 10
+            top = y0 + 14 - tall
+            paint(im, rect(x, top + 4, x + 4, y0 + 13), c)                        # a bottle: its body, its neck
+            paint(im, rect(x + 1, top, x + 3, top + 3), c)
+            paint(im, rect(x + 1, top, x + 3, top), D)
+            im.put(x + 1, top + 6, '#ffffff')
+            paint(im, rect(x, top + 8, x + 4, top + 9), '#f4ecd8')                # its label
+    return im
+
+
+def bar_front():
+    """The bar's counter, seen close: its top where the drinks stand, its panelled front with a brass plate
+    for each drink (its name and price are written over it), a brass foot rail."""
+    im = Img(TW, TH)
+    shade(im, rect(0, 100, TW - 1, 109), WOOD_L, '#d9a66c', WOOD)                 # the counter top
+    paint(im, rect(0, 100, TW - 1, 100), GOLD)
+    paint(im, rect(0, 110, TW - 1, TH - 1), WOOD_D)
+    paint(im, rect(0, 110, TW - 1, 111), WOOD_DD)
+    for x in DRINK_X:                                                             # a plate for each drink
+        paint(im, rounded(x - 16, 116, x + 16, 138, 2), GOLD_D)
+        paint(im, rounded(x - 15, 117, x + 15, 137, 2), '#2a1830')
+        paint(im, rect(x - 14, 117, x + 14, 117), GOLD)
+        paint(im, ell(x, 105.5, 9, 2.2), '#8a5a30')                               # its coaster on the counter
+    for x in range(4, TW - 10, 26):                                               # the panels below
+        paint(im, rect(x, 144, x + 22, 186), WOOD)
+        paint(im, rect(x, 144, x + 22, 144), WOOD_L)
+        paint(im, rect(x + 22, 145, x + 22, 186), WOOD_DD)
+    paint(im, rounded(14, 151, 145, 182, 2), GOLD_D)                              # a plate: the chips held, the drink in hand
+    paint(im, rounded(15, 152, 144, 181, 2), '#2a1830')
+    paint(im, rect(16, 152, 143, 152), GOLD)
+    paint(im, rect(0, 190, TW - 1, 192), GOLD_D)                                  # the foot rail
+    paint(im, rect(0, 190, TW - 1, 190), GOLD_L)
+    return im
+
+
 def pictures():
     """{file name without .png: Img} for assets/casino/."""
     out = {'table-twentyone': twentyone_table(), 'table-hilo': hilo_table(), 'table-dice': dice_table(), 'table-duel': duel_table(),
-           'table-roulette': roulette_table(), 'card-back': card_back()}
+           'table-roulette': roulette_table(), 'card-back': card_back(), 'bar-back': bar_back(), 'bar-front': bar_front()}
+    for kind in DRINKS:
+        out[f'drink-{kind}'] = glass(kind)
+        out[f'drink-{kind}-held'] = glass_held(kind)
     for n in range(52):
         out[f'card-{n}'] = card(n)
     for n in range(1, 7):

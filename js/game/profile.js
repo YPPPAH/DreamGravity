@@ -35,5 +35,6 @@ export function profileOf(save) {
     const out = { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
     if (save.hat) out.hat = save.hat;
     if (save.aura && save.settings?.aura !== 'off') out.aura = save.aura;          // (until when: a treasure's fire of gold)
+    if (save.casino?.drink) out.drink = { ...save.casino.drink };                  // (a drink from the casino's bar in hand, until when)
     return out;
 }

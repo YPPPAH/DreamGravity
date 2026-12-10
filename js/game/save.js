@@ -34,7 +34,7 @@ export function keepLetters(list) {
 }
 
 /** A casino part of a save with nothing in it. */
-export const newCasino = () => ({ chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null });
+export const newCasino = () => ({ chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null });
 
 export function newSave(seed, now) {
     return {
@@ -318,6 +318,8 @@ export function validate(save) {
             spun: typeof c.spun === 'string' ? c.spun.slice(0, 10) : '',
             flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n } : null,
             bj: null, hl: null,
+            // a drink from the bar in hand: which, and until when
+            drink: isObj(c.drink) && Object.hasOwn(T.casino.bar.drinks, c.drink.id) && Number.isFinite(c.drink.until) && c.drink.until > 0 ? { id: c.drink.id, until: c.drink.until } : null,
         };
         // a hand of Twenty-One on the table: its bet, the player's cards (0..51), the dealer's card up
         const card = (n) => Number.isInteger(n) && n >= 0 && n <= 51;

@@ -989,6 +989,17 @@ function run(s, op, ctx) {
             s.casino.chips += n;
             return { chips: n, coins };
         }
+        // A drink at the bar upstairs, for chips: in hand for a while (one at a time: a new one takes its place).
+        case 'casinoDrink': {
+            casinoOpen(s);
+            const B = T.casino.bar;
+            const d = Object.hasOwn(B.drinks, op.drink) ? B.drinks[op.drink] : null;
+            if (!d) throw new Error('The bar does not serve that.');
+            if (s.casino.chips < d.chips) throw new Error(`${d.name} costs ${d.chips} chips.`);
+            s.casino.chips -= d.chips;
+            s.casino.drink = { id: op.drink, until: (ctx.now ?? Date.now()) + B.ms };
+            return { drink: op.drink, chips: d.chips };
+        }
         case 'casinoCash': {
             casinoOpen(s);
             // (as many as there may be today, with no `n`; a day's chips cashed out are at most the cap)

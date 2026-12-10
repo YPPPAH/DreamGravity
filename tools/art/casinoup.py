@@ -36,6 +36,7 @@ PLACES = (
     ('dice', 'Dice', 'dicetable', (94, 156), (118, 206), 'up'),
     ('duel', 'Creature duel', 'dueltable', (212, 156), (234, 206), 'up'),
     ('downstairs', 'Ground floor', 'stairsdown', (156, 222), (176, 214), 'down'),
+    ('bar', 'Bar', 'bar', (44, 42), (86, 98), 'up'),
 )
 TO = {'downstairs': 'casino'}
 UNDER = {'downstairs'}
@@ -323,7 +324,7 @@ def sofa():
 
 
 def scene():
-    draw = {'roulettetable': roulette_room, 'cardtable': card_room, 'hilotable': hilo_room, 'dicetable': dice_room, 'dueltable': duel_room, 'stairsdown': stairs_down}
+    draw = {'bar': bar, 'roulettetable': roulette_room, 'cardtable': card_room, 'hilotable': hilo_room, 'dicetable': dice_room, 'dueltable': duel_room, 'stairsdown': stairs_down}
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
         img = draw[sprite]()
@@ -341,7 +342,6 @@ def scene():
         img, at = fit(img, at)
         props.append({'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, 'foot': foot_})
 
-    prop('bar', bar(), (44, 42))
     prop('sofa', sofa(), (236, 60))
     for at in PLANTS:
         prop('plant', plant(), at)

@@ -44,29 +44,70 @@ export const tooSmall = (ui, game) => {
     return true;
 };
 
-// Pixels of the rack under a table (tools/art/casinotables.py rack): its chips, at y 211.
-const RACK_X = [18, 43, 68, 93, 118, 143];
+// Pixels of the rack under a table (tools/art/casinotables.py rack): its grooves at y 211, its tray.
+const RACK_X = [11, 28, 45, 62, 79, 96];
+const TRAY = [106, 156];
 /**
- * The player's rack of chips in front of a table: in each groove, the chips of that value the player holds
- * (`held()` of them in all, the biggest chips first); a press on a chip puts one like it on the bet.
- * refresh() piles them again (after a bet is made or paid).
+ * The chips held, laid out: one in each groove while there are enough for it (from the smallest), and the
+ * rest in the tray, as the biggest chips it comes to. @returns {{ grooves: number[], tray: { [value]: how many } }}
+ */
+export function chipsLaid(n) {
+    const grooves = [];
+    for (const v of RACK) if (n >= v) { grooves.push(v); n -= v; }
+    const tray = Object.fromEntries(RACK.map((v) => [v, 0]));
+    for (const v of [...RACK].reverse()) { const k = Math.floor(n / v); tray[v] = k; n -= k * v; }
+    return { grooves, tray };
+}
+/**
+ * The player's rack of chips in front of a table: in each groove a chip of its value, there while the chips
+ * held (`held()`, less what is bet) come to it; a press on one puts one like it on the bet. In the tray on
+ * the right, the chips held lie in piles: chips won drop onto them, chips bet go from them. refresh() lays
+ * it out again (after a bet is made or paid, and when the server answers).
  */
 export function chipRack(onPick, held = () => 0) {
-    const btns = RACK.map((v, i) => at(h('button', { type: 'button', class: 'prack', 'aria-label': `Put a ${v} chip on the bet`, onClick: () => { onPick(v); refresh(); } }), RACK_X[i], 211, 22, 20));
-    const piles = RACK.map((v, i) => at(h('div', { class: 'stack prack-pile', 'aria-hidden': 'true' }), RACK_X[i], 213, 13, 8));
+    const chips = RACK.map((v, i) => at(pix(`${ART}/chip-${v}.png`, '', 'prack-chip'), RACK_X[i], 213, 13, 8));
+    const btns = RACK.map((v, i) => at(h('button', { type: 'button', class: 'prack', 'aria-label': `Put a ${v} chip on the bet`, onClick: () => { onPick(v); refresh(); } }), RACK_X[i], 211, 16, 20));
+    const tray = h('div', { class: 'pcards' });
+    const piles = new Map();                        // value -> its pile in the tray
+    let on = true;
+    let first = true;
     function refresh() {
-        let n = Math.max(0, held());
-        for (let i = RACK.length - 1; i >= 0; i--) {
-            const v = RACK[i];
-            const k = Math.floor(n / v);
-            n -= k * v;
-            const want = Math.min(k, 6);
-            if (piles[i].children.length === want) continue;
-            piles[i].replaceChildren(...Array.from({ length: want }, (_, j) => { const c = pix(`${ART}/chip-${v}.png`, '', 'stack-chip'); c.style.setProperty('--i', j); return c; }));
+        // (while a game is played the rack stays as it was: the server's answer, come before the cups are lifted, shows nothing)
+        if (!on && !first) { btns.forEach((b) => { b.disabled = true; }); return; }
+        const n = Math.max(0, held());
+        const { grooves, tray: want } = chipsLaid(n);
+        RACK.forEach((v, i) => { chips[i].hidden = !grooves.includes(v); btns[i].disabled = !on || n < v; });
+        const kinds = RACK.filter((v) => want[v]).reverse();          // (the biggest on the left)
+        const step = kinds.length > 1 ? Math.min(13, (TRAY[1] - TRAY[0] - 17) / (kinds.length - 1)) : 0;
+        const x0 = kinds.length > 1 ? TRAY[0] + 8.5 : (TRAY[0] + TRAY[1]) / 2;
+        for (const v of RACK) {
+            let pile = piles.get(v);
+            if (!pile && want[v]) { pile = at(h('div', { class: 'stack prack-pile', 'aria-hidden': 'true' }), x0, 216.5, 13, 8); piles.set(v, pile); tray.append(pile); }
+            if (!pile) continue;
+            if (want[v]) { pile.style.setProperty('--x', x0 + kinds.indexOf(v) * step); pile.style.zIndex = String(kinds.length - kinds.indexOf(v)); }
+            const shown = [...pile.children].filter((c) => !c.dataset.going);
+            const k = Math.min(want[v], 6);
+            for (let j = shown.length; j < k; j++) {                    // chips come: they drop onto the pile
+                const c = pix(`${ART}/chip-${v}.png`, '', 'stack-chip');
+                c.style.setProperty('--i', j);
+                pile.append(c);
+                if (!first && !still()) c.animate([{ transform: 'translateY(-500%)', opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none', opacity: 1 }],
+                    { duration: 340, delay: (j - shown.length) * 50, easing: 'cubic-bezier(.25, 1.3, .6, 1)', fill: 'backwards' });
+            }
+            for (const c of shown.slice(k).reverse()) {                // chips go: off the top of the pile
+                c.dataset.going = '1';
+                if (first || still()) c.remove();
+                else c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-300%)', opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove());
+            }
         }
+        first = false;
     }
     refresh();
-    return { els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...piles, ...btns], btns, enable: (on) => btns.forEach((b) => { b.disabled = !on; }), refresh };
+    return {
+        els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...chips, tray, ...btns], btns,
+        enable: (yes) => { on = yes; refresh(); },
+        refresh,
+    };
 }
 
 // ------------------------------------------------------------------ a table, in its pixels

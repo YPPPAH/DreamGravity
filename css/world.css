@@ -60,6 +60,25 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
     animation: actor-aura .5s steps(4) infinite;
 }
 @keyframes actor-aura { to { background-position-x: calc(-112 * var(--px)); } }
+/* a drink from the casino's bar in hand (js/ui/world.js setDrink; 5x7): in front facing down or sideways,
+   hidden behind the body facing away; three bubbles rise from it, one after another */
+.actor-drink { position: absolute; left: calc(11 * var(--px)); top: calc(12 * var(--px)); width: calc(5 * var(--px)); height: calc(7 * var(--px)); }
+.actor-drink[data-dir="side"] { left: calc(12 * var(--px)); top: calc(13 * var(--px)); }
+.actor-drink[data-dir="side"].is-flipped { left: calc(-1 * var(--px)); }
+.actor-drink[data-dir="up"] { display: none; }
+.actor-drink-glass { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.actor-drink i { position: absolute; left: calc(2 * var(--px)); top: 0; width: var(--px); height: var(--px); background: #fff; opacity: 0;
+    animation: actor-bubble 1.8s steps(6) infinite; }
+.actor-drink i:nth-of-type(2) { left: calc(1 * var(--px)); animation-delay: .6s; }
+.actor-drink i:nth-of-type(3) { left: calc(3 * var(--px)); animation-delay: 1.2s; }
+@keyframes actor-bubble { 0% { opacity: .9; transform: none; } 100% { opacity: 0; transform: translate(calc(1 * var(--px)), calc(-7 * var(--px))); } }
+.actor.is-hic .actor-clip { animation: actor-hic .3s steps(2); }
+@keyframes actor-hic { 50% { translate: 0 calc(-2 * var(--px)); } }
+.nametag-hic { position: absolute; bottom: 100%; left: 60%; margin-bottom: 2px; font-family: var(--pixel); font-size: 9px; color: #fff6d0;
+    text-shadow: 1px 1px 0 #0d0f1f, -1px 1px 0 #0d0f1f, 1px -1px 0 #0d0f1f, -1px -1px 0 #0d0f1f; opacity: 0; pointer-events: none; }
+.nametag-hic.is-on { animation: nametag-hic 1.1s ease-out; }
+@keyframes nametag-hic { 0% { opacity: 0; transform: translateY(4px); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .actor-drink i, .actor.is-hic .actor-clip { animation: none; } }
 .actor-clip.is-flipped { transform: scaleX(-1); }
 .actor-sheet { position: absolute; width: calc(var(--cols) * 100%); height: calc(var(--rows) * 100%); max-width: none; }
 
@@ -802,3 +821,6 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 .online-afk { margin-left: 6px; padding: 0 4px; background: #5a4a20; color: #ffd24a; font-size: 11px; }
 .online-go { flex: none; min-height: 32px; padding: 4px 12px; }
 .online-empty { margin: 4px 6px; font: 600 13px/1.3 var(--read); color: var(--soft); }
+/* a hiccup over the player's own head shows even when nobody else is here (the name stays hidden) */
+.world:not(.has-others) .nametag--me:has(.nametag-hic.is-on) { display: flex; }
+.world:not(.has-others) .nametag--me:has(.nametag-hic.is-on) .nametag-name { visibility: hidden; }

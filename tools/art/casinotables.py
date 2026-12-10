@@ -489,31 +489,37 @@ def bet_lit():
 
 
 RACK = (1, 5, 10, 25, 50, 100)
-RACK_X = (18, 43, 68, 93, 118, 143)        # each chip's place on the rack (js/ui/screens/casino.js), the rack 160 x 26
+RACK_X = (11, 28, 45, 62, 79, 96)         # each chip's groove on the rack (js/ui/screens/casino.js), the rack 160 x 26
+TRAY = (106, 3, 156, 22)                   # the tray on its right, where the chips held lie in piles
 
 
 def rack():
-    """The player's rack in front of the table: a groove for each value of chip, its value printed under it
-    (the page stacks in each groove the chips of that value the player holds)."""
+    """The player's rack in front of the table: a groove for each value of chip, its value printed under it,
+    and a tray on the right (the page puts a chip in each groove the player can bet, and piles the chips
+    held in the tray)."""
     im = Img(TW, 26)
     paint(im, rounded(2, 0, 157, 25, 4), WOOD_D)
     paint(im, rect(6, 0, 153, 1), WOOD_L)
     paint(im, rect(4, 23, 155, 25) & rounded(2, 0, 157, 25, 4), WOOD_DD)
     for v, cx in zip(RACK, RACK_X):
-        paint(im, rounded(cx - 10, 3, cx + 10, 19, 3), '#2a1608')                       # its groove
-        paint(im, rect(cx - 9, 3, cx + 9, 3), '#1a0c04')
+        paint(im, rounded(cx - 7, 3, cx + 7, 18, 3), '#2a1608')                        # its groove
+        paint(im, rect(cx - 6, 3, cx + 6, 3), '#1a0c04')
         text(im, cx, 20, str(v), GOLD)
+    x0, y0, x1, y1 = TRAY                                                              # the tray, lined in green felt
+    paint(im, rounded(x0, y0, x1, y1, 3), '#1a0c04')
+    shade(im, rounded(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 2), '#22603a', '#2c7a48', '#184a2c')
+    paint(im, rect(x0 + 2, y0 + 1, x1 - 2, y0 + 2), '#143a22')
     return outline(im)
 
 
 def rack_lit():
-    """The chip picked on the rack, framed in gold: 22 x 20, over its groove."""
-    im = Img(22, 20)
-    frame = rounded(0, 0, 21, 19, 3) - rounded(2, 2, 19, 17, 2)
+    """The chip picked on the rack, framed in gold: 16 x 20, over its groove."""
+    im = Img(16, 20)
+    frame = rounded(0, 0, 15, 19, 3) - rounded(2, 2, 13, 17, 2)
     paint(im, frame, GOLD)
     paint(im, {(x, y) for x, y in frame if y <= 1 or x <= 1}, GOLD_L)
-    paint(im, {(x, y) for x, y in frame if y >= 18 or x >= 20}, GOLD_D)
-    for x, y in ((1, 1), (20, 1), (1, 18), (20, 18)):
+    paint(im, {(x, y) for x, y in frame if y >= 18 or x >= 14}, GOLD_D)
+    for x, y in ((1, 1), (14, 1), (1, 18), (14, 18)):
         im.put(x, y, '#fff6c8')
     return im
 

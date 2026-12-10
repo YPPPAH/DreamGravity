@@ -989,7 +989,12 @@ button.unit { cursor: default; }
 .pboard { z-index: 1; border: 0; padding: 0; background: none; cursor: pointer; }
 .casino--roulette .stack { z-index: 2; scale: .8; }
 .prack.is-on, .prack.is-on:hover { background: url('../assets/casino/rack-lit.png') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; translate: 0 calc(-1 * var(--p)); }
-.prack-pile { pointer-events: none; }
+.pdrink { pointer-events: none; }
+.pdrink-plate { border-radius: calc(2 * var(--p)); }
+.pdrink-plate b { font-size: calc(5.5 * var(--p)); }
+.pdrink-plate.is-on { box-shadow: inset 0 0 0 calc(1 * var(--p)) var(--gold); }
+.prack-pile { pointer-events: none; transition: left .25s ease-out; }
+.prack-chip { pointer-events: none; }
 .proul-n { z-index: 2; display: grid; place-items: center; font-family: var(--pixel); font-size: calc(10 * var(--p)); line-height: 1; color: #fff6d0;
     border-radius: calc(1 * var(--p)); box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold); text-shadow: 0 calc(.6 * var(--p)) 0 rgba(0, 0, 0, .5); }
 .proul-n[data-colour='red'] { background: #c8283a; }
