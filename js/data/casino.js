@@ -1,7 +1,7 @@
 // The inside of the casino, its ground floor: a room of the Plaza the player walks around in. It is read
 // like the Library (js/data/library.js), with this more:
 //
-//   soon      on a place: it opens nothing yet (the stairs, while the upper floor is shut)
+//   soon      on a place: it opens nothing yet
 //
 // Written by tools/art/build.py (tools/art/casinoroom.py), which also draws the pictures: change it there.
 export const CASINO = {
@@ -90,7 +90,7 @@ export const CASINO = {
         "slots": {"name": "Slot machine", "sprite": "slot-red", "at": [61, 50], "size": [17, 38], "base": 87, "spot": [69, 100], "face": "up", "label": [69, 50], "frames": 2, "ms": 420},
         "slots_blue": {"name": "Slot machine", "sprite": "slot-blue", "at": [80, 50], "size": [17, 38], "base": 87, "spot": [88, 100], "face": "up", "label": [88, 50], "frames": 2, "ms": 400},
         "slots_gold": {"name": "Slot machine", "sprite": "slot-gold", "at": [99, 50], "size": [17, 38], "base": 87, "spot": [107, 100], "face": "up", "label": [107, 50], "frames": 2, "ms": 440},
-        "stairs": {"name": "Upper floor", "sprite": "stairs", "at": [148, 34], "size": [56, 60], "base": 93, "spot": [176, 104], "face": "up", "label": [176, 33], "soon": true},
+        "stairs": {"name": "Upper floor", "sprite": "stairs", "at": [148, 34], "size": [56, 60], "base": 93, "spot": [176, 104], "face": "up", "label": [176, 33], "to": "casinoup"},
         "wheel": {"name": "Wheel of Fortune", "sprite": "wheel", "at": [212, 41], "size": [40, 47], "base": 87, "spot": [232, 100], "face": "up", "label": [232, 40], "frames": 2, "ms": 500},
         "cashier": {"name": "Cashier", "sprite": "cashier", "at": [262, 42], "size": [46, 46], "base": 87, "spot": [284, 100], "face": "up", "label": [285, 41]},
         "shell": {"name": "Shell game", "sprite": "shelltable", "at": [72, 114], "size": [43, 38], "base": 151, "spot": [94, 164], "face": "up", "label": [93, 113]},

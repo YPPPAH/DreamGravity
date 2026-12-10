@@ -20,6 +20,7 @@ import { tripsScreen, timeLeft } from './screens/expeditions.js';
 import { settingsScreen } from './screens/settings.js';
 import { merchantScreen } from './screens/merchant.js';
 import { cashierScreen, slotsScreen, wheelScreen, shellScreen, flipScreen, casinoInfo } from './screens/casino.js';
+import { rouletteScreen, twentyOneScreen, hiloScreen, diceScreen, duelScreen, casinoUpInfo } from './screens/casinoup.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
@@ -69,6 +70,11 @@ export const PLACES = {
     coinflip: { title: 'Coin flip', screen: flipScreen },
     coinflip_green: { title: 'Coin flip', screen: flipScreen },
     coinflip_teal: { title: 'Coin flip', screen: flipScreen },
+    roulette: { title: 'Element wheel', screen: rouletteScreen },   // (the casino's upper floor)
+    twentyone: { title: 'Twenty-One', screen: twentyOneScreen },
+    hilo: { title: 'High or low', screen: hiloScreen },
+    dice: { title: 'Dice', screen: diceScreen },
+    duel: { title: 'Creature duel', screen: duelScreen },
 };
 
 const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };
@@ -136,7 +142,7 @@ export function worldInfo(save) {
         // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
     };
-    Object.assign(info, casinoInfo(save));               // (the casino, and what stands inside it)
+    Object.assign(info, casinoInfo(save), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
     return info;
 }
@@ -151,6 +157,7 @@ const unreadMail = (save) => (save.letters || []).filter((l) => !l.read || l.hel
 export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
     if (scene === 'library') return null;
     if (scene === 'casino') return save.casino.chips || save.casino.flip ? null : 'Chips are sold at the cashier, on the right.';
+    if (scene === 'casinoup') return save.casino.chips || save.casino.bj || save.casino.hl ? null : 'Chips are sold at the cashier, downstairs.';
     if (scene === 'cave') {
         if (!hasSquad(save)) return 'Your squad is empty. Choose one at the camp.';
         const next = stageInfo(save.progress.cleared + 1);

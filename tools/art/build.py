@@ -388,6 +388,8 @@ def main():
     room = library.build(ROOT, SHEETS)                 # the Library's inside: its pictures and js/data/library.js
     import casinoroom
     hall = casinoroom.build(ROOT, SHEETS)              # the casino's inside: its pictures and js/data/casino.js
+    import casinoup
+    hall += '; ' + casinoup.build(ROOT, SHEETS)        # its upper floor: js/data/casinoup.js
     import cave
     den = cave.build(ROOT, SHEETS)                     # the Cave's inside: its pictures and js/data/cave.js
     import forest

@@ -268,7 +268,13 @@ function start(save, backend) {
             const p = SCENES[sceneId].places[id];
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
-            else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
+            else if (p?.to) {                                     // (a menu's sparkle goes when it opens: render)
+                firstVisit(id);
+                // (and the way back, come in by: no sparkle on the stairs one has just come up)
+                const back = Object.entries(SCENES[p.to]?.places || {}).find(([, q]) => q.to === sceneId)?.[0];
+                if (back) firstVisit(back);
+                travel(p.to);
+            }
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
             else ui.go(id);
             guide?.visited(id);
@@ -291,7 +297,7 @@ function start(save, backend) {
                 else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false });
             } }], name);
         },
-        snow: SEASON === 'winter' && !['library', 'casino', 'cave'].includes(sceneId),          // (no snow falls indoors)
+        snow: SEASON === 'winter' && !['library', 'casino', 'casinoup', 'cave'].includes(sceneId),          // (no snow falls indoors)
         me: profileOf(store.save),
     });
     let world = makeWorld(null, goOn?.xy);
@@ -449,7 +455,7 @@ function start(save, backend) {
         levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
-        const chipsShown = sceneId === 'casino' && ui.route[0] !== 'cashier';
+        const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
         const money = chipsShown ? store.save.casino.chips : store.save.coins;
         coins.textContent = narrow ? short(money) : num(money);
         wallet.title = `${chipsShown ? 'Chips' : 'Coins'}: ${num(money)}`;

@@ -3,8 +3,8 @@
 One room seen from above and a little from the front: a back wall papered in plum and gold, a crimson
 carpet, and the door in the wall nearest to us. Along the back wall: the slot machines, the Wheel of
 Fortune and the cashier's booth (chips for coins and back). On the floor: the shell game's table and the
-coin flip's table, each with its dealer. In the front corner, the stairs to the upper floor (roped off
-until it opens).
+coin flip's table, each with its dealer. In the middle of the back wall, the stairs to the upper floor
+(tools/art/casinoup.py).
 
 build() draws the pictures into assets/casino/, writes js/data/casino.js and a picture of the whole room
 into build/sheets/.
@@ -19,6 +19,7 @@ from world import (CELL, GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, ca
                    outline, over, paint, rect, shade, shadow, strip)
 from library import door, plant
 import casinotables
+import casinogames
 
 W, H = 352, 280
 ROOM = (32, 28, 319, 251)              # the walls' outer edge: x0, y0, x1, y1
@@ -47,8 +48,8 @@ PLACES = (
     ('shell_gold', 'Shell game', 'shelltable-gold', (200, 172), (222, 222), 'up'),
     ('door', 'Door', 'door', (164, 233), (176, 240), 'down'),
 )
-TO = {'door': 'plaza'}                 # a place that leads to another place to walk around in
-SOON = {'stairs'}                      # a place that opens nothing yet
+TO = {'door': 'plaza', 'stairs': 'casinoup'}     # a place that leads to another place to walk around in (the upper floor: tools/art/casinoup.py)
+SOON = set()                           # a place that opens nothing yet
 UNDER = {'door'}                       # a place that lies on the floor: walkers are drawn over it
 STRIPS = {'slot-red': (2, 420), 'slot-purple': (2, 460), 'slot-blue': (2, 400), 'slot-gold': (2, 440), 'wheel': (2, 500)}
 PLANTS = ((46, 214), (48, 176), (296, 214), (298, 176))
@@ -304,8 +305,7 @@ def game_table(kind, look=None):
 
 def stairs():
     """The way up, seen from the front: a grand staircase of red-carpeted steps narrowing to a gilded arch in the
-    back wall, gold banisters either side, a lamp on each newel post, and a velvet rope across its foot while the
-    upper floor is shut. 56 x 60: its lower steps come out onto the floor."""
+    back wall, gold banisters either side, a lamp on each newel post. 56 x 60: its lower steps come out onto the floor."""
     im = Img(56, 60)
     c = 27.5
     # the arch at the top, dark beyond
@@ -342,14 +342,6 @@ def stairs():
         paint(im, rect(x - 1, 57, x + 4, 59) & rect(0, 0, 55, 59), GOLD_D)
         paint(im, ell(x + 2, 42.5, 3, 3), '#ffe7a0')                              # its lamp
         paint(im, {(x + 1, 41), (x + 2, 41)}, '#ffffff')
-    # the velvet rope across the foot, and its plate
-    for x in range(4, 52):
-        sag = round(4 * math.sin(math.pi * (x - 4) / 47))
-        im.put(x, 49 + sag, '#c8323e')
-        im.put(x, 50 + sag, '#7a1626')
-    paint(im, rect(19, 54, 36, 59), '#2a1830')
-    paint(im, rect(19, 54, 36, 54), GOLD)
-    paint(im, rect(22, 56, 33, 57), GOLD_L)
     return outline(im)
 
 
@@ -446,17 +438,19 @@ def scene():
 
 
 # ------------------------------------------------------------ where to walk
-def walk_rows(props):
+def walk_rows(props, feet=None, floor=FLOOR, size=(None, None)):
+    """Which squares can be walked on (the upper floor, tools/art/casinoup.py, passes its own room)."""
+    w, h = size[0] or W, size[1] or H
     solid = set()
-    for x0, y0, x1, y1 in FEET.values():
+    for x0, y0, x1, y1 in (FEET if feet is None else feet).values():
         solid |= rect(x0, y0, x1, y1)
     for p in props:
         solid |= rect(p['at'][0] + 1, p['base'] - p['foot'] + 1, p['at'][0] + p['size'][0] - 2, p['base'])
-    fx0, fy0, fx1, fy1 = FLOOR
+    fx0, fy0, fx1, fy1 = floor
     rows = []
-    for cy in range(H // CELL):
+    for cy in range(h // CELL):
         row = ''
-        for cx in range(W // CELL):
+        for cx in range(w // CELL):
             x0, y0 = cx * CELL, cy * CELL
             box = rect(x0 - 2, y0, x0 + CELL + 1, y0 + CELL - 1)
             ok = x0 - 2 >= fx0 and x0 + CELL + 1 <= fx1 and y0 >= fy0 and y0 + CELL - 1 <= fy1 and not (box & solid)
@@ -465,13 +459,13 @@ def walk_rows(props):
     return rows
 
 
-def check_layout(rows, places):
+def check_layout(rows, places, spawn=SPAWN, core=CORE, under=UNDER, name='casino'):
     def is_open(x, y):
         return 0 <= y // CELL < len(rows) and 0 <= x // CELL < len(rows[0]) and rows[y // CELL][x // CELL] == '1'
 
-    if not is_open(*SPAWN):
-        sys.exit(f'casino: the start {SPAWN} is not on open floor')
-    seen = {(SPAWN[0] // CELL, SPAWN[1] // CELL)}
+    if not is_open(*spawn):
+        sys.exit(f'{name}: the start {spawn} is not on open floor')
+    seen = {(spawn[0] // CELL, spawn[1] // CELL)}
     todo = list(seen)
     while todo:
         cx, cy = todo.pop()
@@ -480,26 +474,26 @@ def check_layout(rows, places):
             if q not in seen and is_open(q[0] * CELL, q[1] * CELL):
                 seen.add(q)
                 todo.append(q)
-    x0, y0, x1, y1 = CORE
+    x0, y0, x1, y1 = core
     ids = list(places)
     for pid in ids:
         p = places[pid]
         sx, sy = p['spot']
         if not is_open(sx, sy) or (sx // CELL, sy // CELL) not in seen:
-            sys.exit(f'casino: {pid} is used from {p["spot"]}, which cannot be walked to')
-        if pid not in UNDER and p['face'] == 'up' and sy < p['base'] - 2:
-            sys.exit(f'casino: {pid} would be used from behind')
+            sys.exit(f'{name}: {pid} is used from {p["spot"]}, which cannot be walked to')
+        if pid not in under and p['face'] == 'up' and sy < p['base'] - 2:
+            sys.exit(f'{name}: {pid} would be used from behind')
         corners = (p['spot'], p['at'], (p['at'][0] + p['size'][0], p['at'][1] + p['size'][1]))
         if not all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in corners):
-            sys.exit(f'casino: {pid} does not fit inside the room {CORE}: {corners}')
+            sys.exit(f'{name}: {pid} does not fit inside the room {core}: {corners}')
         for other in ids:
             q = places[other]
-            if other == pid or other in UNDER:
+            if other == pid or other in under:
                 continue
             if q['at'][0] <= sx < q['at'][0] + q['size'][0] and q['at'][1] <= sy < q['at'][1] + q['size'][1]:
-                sys.exit(f'casino: the spot of {pid} is inside the picture of {other}')
+                sys.exit(f'{name}: the spot of {pid} is inside the picture of {other}')
             if other > pid and math.hypot(sx - q['spot'][0], sy - q['spot'][1]) < 16:
-                sys.exit(f'casino: {pid} and {other} are used from the same spot')
+                sys.exit(f'{name}: {pid} and {other} are used from the same spot')
     return len(seen)
 
 
@@ -507,7 +501,7 @@ HEADER = """\
 // The inside of the casino, its ground floor: a room of the Plaza the player walks around in. It is read
 // like the Library (js/data/library.js), with this more:
 //
-//   soon      on a place: it opens nothing yet (the stairs, while the upper floor is shut)
+//   soon      on a place: it opens nothing yet
 //
 // Written by tools/art/build.py (tools/art/casinoroom.py), which also draws the pictures: change it there.
 """
@@ -536,10 +530,10 @@ def _prop(p):
     return entry
 
 
-def compose(ground, places, props, hero, shade_):
+def compose(ground, places, props, hero, shade_, spawn=SPAWN):
     out = ground.copy()
     todo = [(p['base'], i, p['img'], p['at'], p.get('frames', 1)) for i, p in enumerate(list(places.values()) + list(props))]
-    todo.append((SPAWN[1], len(todo), crop(hero, 0, 0, 15, 21), (SPAWN[0] - 8, SPAWN[1] - 21), 'hero'))
+    todo.append((spawn[1], len(todo), crop(hero, 0, 0, 15, 21), (spawn[0] - 8, spawn[1] - 21), 'hero'))
     for _, _, img, at, frames in sorted(todo, key=lambda t: t[:2]):
         if frames == 'hero':
             over(out, shade_, at[0] + 2, at[1] + 22 + 2 - shade_.h, .45)
@@ -572,7 +566,7 @@ def build(root, sheets):
         wanted[f'{p["sprite"]}.png'] = p['img']
     for name, draw in GAME_PICTURES.items():               # (the games' menus show these, big)
         wanted[f'{name}.png'] = draw()
-    for name, img in casinotables.pictures().items():       # (the tables up close, their chips, coin and dealers)
+    for name, img in {**casinotables.pictures(), **casinogames.pictures()}.items():     # (the tables up close, downstairs and up, their chips, cards, dice and dealers)
         wanted[f'{name}.png'] = img
     for name, img in wanted.items():
         img.save(os.path.join(out_dir, name))

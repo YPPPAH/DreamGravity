@@ -942,5 +942,34 @@ button.unit { cursor: default; }
 .psteps { display: flex; justify-content: center; gap: calc(1 * var(--p)); pointer-events: none; }
 .psteps i { width: calc(5 * var(--p)); height: calc(5 * var(--p)); background: url('../assets/casino/step-off.png') 0 0 / 100% 100%; image-rendering: pixelated; }
 .psteps i.is-on { background-image: url('../assets/casino/step-on.png'); }
-}
-@media (prefers-reduced-motion: reduce) { .plights, .phit--box, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever { transition: none; } }
+/* ---- the upper floor (js/ui/screens/casinoup.js): buttons on the felt, cards, dice, the creatures */
+.ptable [hidden] { display: none !important; }
+.pcards { display: contents; }
+.pbtn { z-index: 3; border: 0; padding: 0; background: none; cursor: pointer; }
+.pbtn img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pbtn:hover:not(:disabled) img, .pbtn:focus-visible img { filter: brightness(1.15) drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pbtn:active:not(:disabled) img { translate: 0 calc(1 * var(--p)); filter: none; }
+.pbtn:disabled { cursor: default; }
+.pbtn:disabled img { filter: grayscale(.7) brightness(.65); }
+.pcard { z-index: 2; transition: left .2s ease-out; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pdie { z-index: 2; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
+.pspot.is-on { background: rgba(255, 238, 190, .14); box-shadow: 0 0 0 calc(.8 * var(--p)) var(--gold), 0 0 calc(5 * var(--p)) rgba(255, 210, 74, .55); }
+.proll-el { z-index: 2; }
+.pduel-back { background: repeating-linear-gradient(45deg, #5a2a70 0 calc(2 * var(--p)), #6e3a8a calc(2 * var(--p)) calc(4 * var(--p)));
+    box-shadow: inset 0 0 0 calc(1 * var(--p)) #b07a1a; border-radius: calc(1 * var(--p)); }
+.pduel-art { display: block; image-rendering: pixelated; }
+.pduel-mine { display: grid; place-items: center; padding: 0; }
+.pduel-mine .pduel-art { width: calc(48 * var(--p)); height: calc(36 * var(--p)); }
+.pduel-el { z-index: 3; pointer-events: none; }
+.is-won { box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold), 0 0 calc(8 * var(--p)) rgba(255, 210, 74, .8); }
+.is-lost { filter: grayscale(.85) brightness(.6); }
+.pduel-pick { z-index: 6; display: flex; flex-direction: column; gap: calc(2 * var(--p)); padding: calc(3 * var(--p)); overflow-y: auto; overscroll-behavior: contain;
+    background: rgba(20, 12, 28, .95); border: calc(1 * var(--p)) solid var(--gold); border-radius: calc(3 * var(--p)); }
+.pduel-pick-title { margin: 0; text-align: center; font-family: var(--pixel); font-size: calc(6 * var(--p)); color: var(--gold); }
+.pduel-pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(2 * var(--p)); }
+.pduel-pick-one { position: relative; aspect-ratio: 48 / 36; border: 0; padding: 0; cursor: pointer; background: rgba(255, 255, 255, .06); border-radius: calc(2 * var(--p)); }
+.pduel-pick-one > img:first-child { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.pduel-pick-one:hover, .pduel-pick-one:focus-visible { background: rgba(255, 238, 190, .18); }
+.pduel-pick-one.is-on { box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold); }
+.pduel-pick-el { position: absolute; right: calc(1 * var(--p)); top: calc(1 * var(--p)); width: calc(8 * var(--p)); height: calc(8 * var(--p)); image-rendering: pixelated; }
+@media (prefers-reduced-motion: reduce) { .plights, .phit--box, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever, .pcard { transition: none; } }

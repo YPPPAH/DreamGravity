@@ -1,4 +1,4 @@
-// The casino's ground floor (js/game/casino.js): the cashier, the slot machines, the Wheel of Fortune,
+// The casino's ground floor (js/game/casino.js; its upper floor: js/ui/screens/casinoup.js, which uses the pieces exported here): the cashier, the slot machines, the Wheel of Fortune,
 // the shell game and the coin flip. Each game fills its menu. The shell game and the coin flip are
 // pixel pictures of their tables (tools/art/casinotables.py: the felt with its lines and words printed
 // on it, the dealer behind), with what moves laid over them at the same pixels: cups, the coin, chips
@@ -15,21 +15,21 @@ import { packName } from './packs.js';
 
 const C = () => T.casino;
 const RACK = [1, 5, 10, 25, 50, 100];                     // the chips there are (tools/art/casinotables.py RACK)
-const bets = { flip: 5, slots: 1, shell: 5, wheel: 1 };              // the bet last made at each game, while the page is open
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const bets = { flip: 5, slots: 1, shell: 5, wheel: 1, roulette: 5, twentyOne: 5, hilo: 5, dice: 5, duel: 5 };     // the bet last made at each game, while the page is open (upstairs too)
+export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SYMBOL_ICON = { star: 'star', pack: 'pack', fish: 'fish', fire: 'el-fire-lg', water: 'el-water-lg', earth: 'el-earth-lg', air: 'el-air-lg' };
-const ART = 'assets/casino';
+export const ART = 'assets/casino';
 /** The room's tables and machines (place ids): one game each, only their looks differ. */
 export const MACHINES = { slots_purple: 'purple', slots: 'red', slots_blue: 'blue', slots_gold: 'gold' };
 const DEALERS = { shell: 'red', shell_blue: 'blue', shell_gold: 'gold', coinflip: 'purple', coinflip_green: 'green', coinflip_teal: 'teal' };
 
-const noChips = (ui, n) => {
+export const noChips = (ui, n) => {
     if (ui.store.save.casino.chips >= n) return false;
     ui.toast('Not enough chips: the cashier sells them.');
     return true;
 };
 /** Puts a chip of `v` on a game's bet, as long as the bet stays within the game's most and the chips held. */
-function addChip(ui, game, v) {
+export function addChip(ui, game, v) {
     const most = C()[game].bet[1];
     if (bets[game] + v > most) { ui.toast(`The most on one bet is ${num(most)} chips.`); return false; }
     if (noChips(ui, bets[game] + v)) return false;
@@ -37,8 +37,8 @@ function addChip(ui, game, v) {
     return true;
 }
 /** The bet made last, if the chips held still cover it (or nothing). */
-const keptBet = (ui, game) => { if (bets[game] > ui.store.save.casino.chips) bets[game] = 0; return bets[game]; };
-const tooSmall = (ui, game) => {
+export const keptBet = (ui, game) => { if (bets[game] > ui.store.save.casino.chips) bets[game] = 0; return bets[game]; };
+export const tooSmall = (ui, game) => {
     if (bets[game] >= C()[game].bet[0]) return false;
     ui.toast(bets[game] ? `The least on a bet is ${C()[game].bet[0]} chips.` : 'Put chips on the bet: tap them on your rack.');
     return true;
@@ -47,14 +47,14 @@ const tooSmall = (ui, game) => {
 // Pixels of the rack under a table (tools/art/casinotables.py rack): its chips, at y 211.
 const RACK_X = [18, 43, 68, 93, 118, 143];
 /** The player's rack of chips in front of a table: a press on a chip puts one like it on the bet. */
-function chipRack(onPick) {
+export function chipRack(onPick) {
     const btns = RACK.map((v, i) => at(h('button', { type: 'button', class: 'prack', 'aria-label': `Put a ${v} chip on the bet`, onClick: () => onPick(v) }), RACK_X[i], 211, 22, 20));
     return { els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...btns], enable: (on) => btns.forEach((b) => { b.disabled = !on; }) };
 }
 
 // ------------------------------------------------------------------ a table, in its pixels
 /** Something laid over a table, its middle at pixel (x, y) of the table's picture, `w` x `h` of its pixels big. */
-const at = (el, x, y, w, h) => {
+export const at = (el, x, y, w, h) => {
     for (const [k, v] of Object.entries({ x, y, w, h })) el.style.setProperty(`--${k}`, v);
     el.classList.add('at');
     return el;
@@ -66,7 +66,7 @@ function pxPicture(src, behind, ...kids) {
     return h('div', { class: 'ptable-wrap' }, top);
 }
 /** A table: its picture, its dealer standing behind it (the rail hides them from the chest down). */
-const pxTable = (kind, look, ...kids) => {
+export const pxTable = (kind, look, ...kids) => {
     const wrap = pxPicture(`${ART}/table-${kind}.png`, [at(pix(`${ART}/dealer-${look}.png`, '', 'ptable-dealer'), 80, 18, 32, 36)], ...kids);
     wrap.firstChild.classList.add('ptable--rack');         // (the player's rack of chips in front of it)
     return wrap;
@@ -84,7 +84,7 @@ function chipsFor(n) {
  * by one; win(n) drops the winnings on it from the far side and slides it all to the player; lose() slides
  * it away from the player (to the dealer, into the machine). Each returns when its chips have come to rest.
  */
-function chipStack(x, y) {
+export function chipStack(x, y) {
     const el = at(h('div', { class: 'stack' }), x, y, 13, 8);
     const clear = () => { el.getAnimations().forEach((a) => a.cancel()); el.replaceChildren(); };
     const add = (values) => {
@@ -135,7 +135,7 @@ function chipStack(x, y) {
 }
 
 /** Words laid over the felt (what the dealer says, a number), centred at pixel (x, y). */
-const says = (x, y, cls = '', w = 140) => at(h('p', { class: `ptext ${cls}`.trim(), role: 'status' }), x, y, w, 8);
+export const says = (x, y, cls = '', w = 140) => at(h('p', { class: `ptext ${cls}`.trim(), role: 'status' }), x, y, w, 8);
 
 // ------------------------------------------------------------------ the cashier
 // Pixels of its picture (tools/art/casinotables.py cashier_desk).
@@ -683,6 +683,7 @@ export function casinoInfo(save) {
         wheel: { status: freeSpin(save, dateKey()) ? 'A free spin today' : `A spin: ${C().wheel.cost} chips` },
         ...Object.fromEntries(Object.keys(DEALERS).map((id) => [id, id.startsWith('shell') ? bet('shell')
             : c.flip ? { status: `Pot ${num(c.flip.pot)} on the table` } : bet('flip')])),
-        stairs: { status: 'Upper floor: coming soon' },
+        stairs: { status: 'Up to the tables' },
+        downstairs: { status: 'Down to the cashier' },
     };
 }

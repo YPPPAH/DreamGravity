@@ -5,6 +5,9 @@ import { existsSync } from 'node:fs';
 import { OUTPOST as O } from '../js/data/outpost.js';
 import { WORLDMAP as M } from '../js/data/worldmap.js';
 import { LIBRARY as L } from '../js/data/library.js';
+import { CASINO } from '../js/data/casino.js';
+import { CASINOUP } from '../js/data/casinoup.js';
+import { PLACES } from '../js/ui/places.js';
 import { PLAZA } from '../js/data/plaza.js';
 import { CAVE as C } from '../js/data/cave.js';
 import { FOREST as F } from '../js/data/forest-scene.js';
@@ -213,4 +216,24 @@ test('finding a way across the whole Forest is quick', () => {
     for (const [x, y] of F.spots) assert.ok(findPath(grid, F.spawn, [x, y + 2]));
     const ms = (performance.now() - t) / F.spots.length;
     assert.ok(ms < 40, `one way takes ${ms.toFixed(1)} ms`);
+});
+
+test('the casino: two floors, the stairs between them, every place can be walked to and opens something', () => {
+    for (const [scene, dir] of [[CASINO, 'casino'], [CASINOUP, 'casinoup']]) {
+        const grid = makeGrid(scene);
+        assert.equal(grid.openAt(...scene.spawn), true, `${dir}: the character starts on open floor`);
+        for (const [id, p] of Object.entries(scene.places)) {
+            assert.equal(grid.openAt(...p.spot), true, `${dir} ${id}: the standing spot is open floor`);
+            assert.ok(findPath(grid, scene.spawn, p.spot), `${dir} ${id}: there is a way from the start`);
+            assert.ok(existsSync(asset(`${dir}/${p.sprite}.png`)), `assets/${dir}/${p.sprite}.png`);
+            assert.ok(p.to || PLACES[id]?.screen, `${dir} ${id}: leads somewhere or opens a menu`);
+            assert.ok(!p.soon, `${dir} ${id}: open`);
+        }
+        for (const name of [scene.ground, scene.front, scene.tile, ...scene.props.map((p) => p.sprite)]) assert.ok(existsSync(asset(`${dir}/${name}.png`)), `assets/${dir}/${name}.png`);
+    }
+    assert.equal(CASINO.places.stairs.to, 'casinoup');
+    assert.equal(CASINOUP.places.downstairs.to, 'casino');
+    assert.deepEqual(Object.keys(CASINOUP.places).sort(), ['dice', 'downstairs', 'duel', 'hilo', 'roulette', 'twentyone']);
+    for (const kind of ['roulette', 'twentyone', 'hilo', 'dice', 'duel']) assert.ok(existsSync(asset(`casino/table-${kind}.png`)), `the ${kind} table up close`);
+    for (let n = 0; n < 52; n++) assert.ok(existsSync(asset(`casino/card-${n}.png`)), `card ${n}`);
 });
