@@ -66,7 +66,7 @@ export function chipsLaid(n) {
  * the right, the chips held lie in piles: chips won drop onto them, chips bet go from them. refresh() lays
  * it out again (after a bet is made or paid, and when the server answers).
  */
-export function chipRack(onPick, held = () => 0) {
+export function chipRack(ui, onPick, held = () => 0) {
     const chips = RACK.map((v, i) => at(pix(`${ART}/chip-${v}.png`, '', 'prack-chip'), RACK_X[i], 213, 13, 8));
     const btns = RACK.map((v, i) => at(h('button', { type: 'button', class: 'prack', 'aria-label': `Put a ${v} chip on the bet`, onClick: () => { onPick(v); refresh(); } }), RACK_X[i], 211, 16, 20));
     const tray = h('div', { class: 'pcards' });
@@ -75,10 +75,12 @@ export function chipRack(onPick, held = () => 0) {
     const piles = new Map();                        // 'value:k' -> a pile in the tray (k: the first, the one beside it...)
     let on = true;
     let first = true;
+    let shownN = 0;
     function refresh() {
         // (while a game is played the rack stays as it was: the server's answer, come before the cups are lifted, shows nothing)
         if (!on && !first) { btns.forEach((b) => { b.disabled = true; }); return; }
         const n = Math.max(0, held());
+        shownN = n;
         const { grooves, tray: want } = chipsLaid(n);
         RACK.forEach((v, i) => { chips[i].hidden = !grooves.includes(v); btns[i].disabled = !on || n < v; });
         total.textContent = num(n);
@@ -119,7 +121,13 @@ export function chipRack(onPick, held = () => 0) {
     refresh();
     return {
         els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...chips, tray, total, ...btns], btns,
-        enable: (yes) => { on = yes; refresh(); },
+        // (a game is played: the rack, and the top bar's chips, stay as they were until it is over)
+        enable: (yes) => {
+            if (!yes && on) ui.holdWallet(shownN);
+            if (yes && !on) ui.releaseWallet();
+            on = yes;
+            refresh();
+        },
         refresh,
     };
 }
@@ -315,6 +323,7 @@ export function slotsScreen(ui) {
     async function go() {
         if (spinning || noChips(ui, bets.slots)) return;
         spinning = true;
+        ui.holdWallet(ui.store.save.casino.chips - bets.slots);
         lever.classList.add('is-down');
         said.textContent = '';
         said.classList.remove('is-win');
@@ -339,6 +348,7 @@ export function slotsScreen(ui) {
         }
         await stack.set(bets.slots);
         spinning = false;
+        ui.releaseWallet();
     }
 
     return {
@@ -507,6 +517,7 @@ export function wheelScreen(ui) {
         }
         if (!free && noChips(ui, W.cost * bets.wheel)) return;
         spinning = true;
+        ui.holdWallet(ui.store.save.casino.chips - (free ? 0 : W.cost * bets.wheel));
         won = -1;
         draw();
         said.textContent = '…';
@@ -523,6 +534,7 @@ export function wheelScreen(ui) {
             if (out.prize.chips) await payout.win(out.prize.chips * n);
         } else said.textContent = 'SPIN THE WHEEL';
         spinning = false;
+        ui.releaseWallet();
         draw();
     }
 
@@ -567,7 +579,7 @@ export function shellScreen(ui) {
     showBet();
     const betting = () => stage === 'bet' || stage === 'shown';
     // a chip from the rack onto the bet; a press on the bet takes it all back
-    const rack = chipRack((v) => { if (betting() && addChip(ui, 'shell', v)) { betN.textContent = `${bets.shell}`; stack.add(v); } },
+    const rack = chipRack(ui, (v) => { if (betting() && addChip(ui, 'shell', v)) { betN.textContent = `${bets.shell}`; stack.add(v); } },
         () => ui.store.save.casino.chips - (betting() ? bets.shell : 0));
     betBtn.addEventListener('click', () => { if (betting() && bets.shell) { bets.shell = 0; betN.textContent = '0'; stack.back(); rack.refresh(); } });
     shuffleBtn.addEventListener('click', () => shuffle());
@@ -740,7 +752,7 @@ export function flipScreen(ui) {
         if (!said.textContent) said.textContent = p ? 'Take the pot, or call again' : 'Bet, then call a side';
     }
     // a chip from the rack onto the bet; a press on the bet takes it all back
-    const rack = chipRack((v) => {
+    const rack = chipRack(ui, (v) => {
         if (flipping || ui.store.save.casino.flip || !addChip(ui, 'flip', v)) return;
         drawn = `|${bets.flip}`;                            // (this chip is put on by hand: the stack is not stacked anew)
         stack.add(v);

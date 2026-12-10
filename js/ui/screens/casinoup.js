@@ -87,7 +87,7 @@ function betSpot(ui, game, x, y, betting) {
     const btn = at(h('button', { type: 'button', class: 'phit phit--ring', 'aria-label': 'Change the bet' }), x, y, 30, 20);
     const n = says(x, y - 14, 'ptext--small', 40);
     const shown = () => { n.textContent = `Bet ${bets[game]}`; };
-    const rack = chipRack((v) => { if (betting() && addChip(ui, game, v)) { shown(); stack.add(v); } }, () => ui.store.save.casino.chips - (betting() ? bets[game] : 0));
+    const rack = chipRack(ui, (v) => { if (betting() && addChip(ui, game, v)) { shown(); stack.add(v); } }, () => ui.store.save.casino.chips - (betting() ? bets[game] : 0));
     btn.addEventListener('click', () => { if (betting() && bets[game]) { bets[game] = 0; shown(); stack.back(); rack.refresh(); } });
     return {
         stack, rack, els: [stack.el, btn, n, ...rack.els],
@@ -239,7 +239,7 @@ export function rouletteScreen(ui) {
         return stacks.get(spot);
     };
     // the rack: a press picks the chip a tap puts down
-    const rack = chipRack((v) => pickChip(v), () => ui.store.save.casino.chips - (spinning ? 0 : total()));
+    const rack = chipRack(ui, (v) => pickChip(v), () => ui.store.save.casino.chips - (spinning ? 0 : total()));
     const rackBtns = rack.btns;
     const pickChip = (v) => {
         chipV = v;
@@ -281,9 +281,9 @@ export function rouletteScreen(ui) {
         if (spinning) return;
         if (total() < R.bet[0]) { ui.toast(total() ? `The least on a spin is ${R.bet[0]} chips.` : 'Pick a chip on your rack, then tap the table to put it down.'); return; }
         if (noChips(ui, total())) return;
+        rack.enable(false);                 // (first: the rack and the top bar stay as they are, the bet off them)
         spinning = true;
         shown();
-        rack.enable(false);
         said.textContent = 'Spinning…';
         result.hidden = true;
         won.textContent = '';

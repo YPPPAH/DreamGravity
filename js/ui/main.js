@@ -153,9 +153,15 @@ function start(save, backend) {
     const placeWrap = h('div', { class: 'placewrap', hidden: true }, placePanel);
     outsideTap(placeWrap, () => closePlace());
 
+    // the chips the top bar shows while a casino game is played: what they were (the server's answer, come
+    // before the ball lands, must not give the result away); null: the chips held now
+    let walletHeld = null;
     const ui = {
         store,
         cloud: backend,
+        /** Keeps the top bar's chips at `n` while a game is played, until releaseWallet(). */
+        holdWallet(n) { walletHeld = n; header(); },
+        releaseWallet() { if (walletHeld === null) return; walletHeld = null; header(); },
         /** The address, in parts: [''] is the world, ['chest', 'squad'] a place's menu and what it shows. */
         get route() { return location.hash.replace(/^#\/?/, '').split('/'); },
         /**
@@ -456,7 +462,7 @@ function start(save, backend) {
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
-        const money = chipsShown ? store.save.casino.chips : store.save.coins;
+        const money = chipsShown ? (walletHeld ?? store.save.casino.chips) : store.save.coins;
         coins.textContent = narrow ? short(money) : num(money);
         wallet.title = `${chipsShown ? 'Chips' : 'Coins'}: ${num(money)}`;
         walletIcon.src = `assets/icon/${chipsShown ? 'chip' : 'coin'}.png`;
@@ -587,6 +593,7 @@ function start(save, backend) {
         if (!fresh && same && current?.inPlace && shown === ui.route[0] && PLACES[shown]) { current.onSync(); outpost(); return; }
         const scroll = placeBody.scrollTop;
         if (current?.unmount) current.unmount();
+        if (walletHeld !== null) { walletHeld = null; header(); }      // (a game left before its end: the chips as they are)
         current = null;
         const name = ui.route[0];
         const place = PLACES[name];
