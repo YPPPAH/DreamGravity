@@ -73,7 +73,7 @@ RUN_YS = (92, 318, 506, 612, 700, 772)  # where the fish run may be, down the ri
 DIGS = 8                                # how many places in the woods a Treasure Map may mark
 FLOW_STEP = 8                           # the current's lanes: a point every this many pixels down
 UNDER = {'map'}                         # a place that lies on the ground: walkers are drawn over it
-FRAMES = {'wheel': (4, 180), 'smoke': (6, 220), 'campfire': (4, 160), 'fisher': (2, 700), 'beaver': (4, 200)}            # the waterwheel turns
+FRAMES = {'wheel': (4, 180), 'smoke': (6, 220), 'campfire': (4, 160), 'fisher': (2, 700), 'beaver': (4, 200), 'lumberjack': (6, 200)}            # the waterwheel turns
 REED_BEDS = ((262, 560, (9, 12, 8, 11)), (268, 640, (8, 10, 12)), (250, 330, (10, 8, 11)), (344, 260, (9, 11, 8)), (372, 640, (8, 12, 9, 10)),
              (270, 120, (9, 12, 10)), (332, 520, (10, 8, 12)), (346, 740, (8, 11, 9)))
 BANK_ROCKS = ((262, 470, 1), (342, 360, 2), (342, 470, 3), (258, 600, 4))
@@ -159,7 +159,7 @@ def stone_spots():
 
 
 # what stands in the woods, room kept round it (top left, size): no tree's foot below it hides it, none behind it
-WOODS_THINGS = ((SHED_AT, (58, 44)), (CAMPFIRE_AT, (24, 24)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
+WOODS_THINGS = ((SHED_AT, (58 + 26, 44)), (CAMPFIRE_AT, (24, 24)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
 
 
 def clearings():
@@ -776,6 +776,8 @@ def scene(snow, ground, way=frozenset()):
     prop('smoke', smoke(), (MILL_AT[0] + 10 + 39, MILL_Y - 19), frames=FRAMES['smoke'])
     fi = rp.fisher(snow)
     prop('fisher', fi, (HUT_AT[0] + 52, HUT_AT[1] + 46 - fi.h), frames=FRAMES['fisher'])
+    lj = rp.lumberjack(snow)
+    prop('lumberjack', lj, (SHED_AT[0] + 50, SHED_AT[1] + 44 - lj.h), frames=FRAMES['lumberjack'])
     bv = rp.beaver()
     prop('beaver', bv, (DAM_AT[0] + 64, DAM_AT[1] + 30 - bv.h), frames=FRAMES['beaver'])
     for name, im, fx, fy in mill_props(snow):

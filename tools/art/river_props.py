@@ -778,6 +778,72 @@ def beaver():
     return strip(frames)
 
 
+_LUMBERJACK = [
+    "................",
+    "......cccc......",
+    ".....cCCCCc.....",
+    ".....KKKKKK.....",
+    "....ssssssss....",
+    "....sesssses....",
+    "....bbsSSsbb....",
+    "....bbbbbbbb....",
+    "...rRbbbbbbRr...",
+    "..rRrRbbbbRrRr..",
+    "..RrRrRrRrRrRR..",
+    "..rRrRrRrRrRrr..",
+    "..RRrRrRrRrRRR..",
+    "...RrRrLLrRrR...",
+    "...jjjjjjjjjj...",
+]
+_LUMBERJACK_LEGS = [
+    "...jjjj..jjjj...",
+    "...jjJj..jJjj...",
+    "...ffff..ffff...",
+]
+
+
+def lumberjack(snow=False):
+    """6 frames, 26 x 24: the woodcutter by the drying shed's stump (to his left), chopping: a red knit cap, a
+    bushy brown beard, a red and black check shirt, jeans and boots; the axe on his shoulder, up over his head,
+    swung down and bitten into the wood on the stump (chips flying), and held there a moment."""
+    P = {'c': '#d03a34', 'C': '#a82a28', 'K': '#f0e8d8', 's': '#f0c8a0', 'S': '#d0a07a', 'e': '#1a1020',
+         'b': '#7a4a28', 'r': '#c8343a', 'R': '#3a1a24', 'L': '#4a2f18', 'j': '#3a5a8a', 'J': '#2a4068', 'f': '#3a2418'}
+    top, legs = grid(_LUMBERJACK, P, 16), grid(_LUMBERJACK_LEGS, P, 16)
+    ox, oy = 9, 6
+    WOODH, HEAD, HEAD_L = '#a87a4a', STEEL, STEEL_L
+    # each pose: the hands (where the handle is held), the handle's far end, the axe head's box (its edge's side)
+    poses = {
+        'rest': ((22, 18), (20, 9), (18, 6, 21, 9)),
+        'up': ((23, 7), (16, 1), (13, 0, 16, 3)),
+        'mid': ((13, 14), (8, 7), (5, 4, 8, 7)),
+        'down': ((12, 18), (6, 12), (2, 9, 5, 12)),
+    }
+    order = ['rest', 'rest', 'up', 'mid', 'down', 'down']
+    frames = []
+    for f, pose in enumerate(order):
+        im = Img(26, 24)
+        im.paste(legs, ox, oy + 15)
+        im.paste(top, ox, oy)
+        hand, end, (hx0, hy0, hx1, hy1) = poses[pose]
+        for x, y in _line(hand, end):
+            im.put(x, y, WOODH)
+        paint(im, rect(hx0, hy0, hx1, hy1), HEAD)
+        paint(im, rect(hx0, hy0, hx1, hy0), HEAD_L)
+        # the arms: from each shoulder to the hands, in the shirt's check
+        for sh in ((ox + 12, oy + 9),) if pose == 'up' else ((ox + 3, oy + 9), (ox + 12, oy + 9)):   # (raised: the near arm only, by his side)
+            for k, (x, y) in enumerate(_line(sh, hand)[:-1]):
+                im.put(x, y, P['r'] if k % 2 else P['R'])
+        paint(im, rect(hand[0] - 1, hand[1] - 1, hand[0], hand[1]), P['s'])
+        out = outline(im)
+        if f == 4:                                                       # the bite: chips flying off the stump
+            for x, y in ((0, 7), (3, 5), (7, 8), (1, 4)):
+                out.put(x, y, '#e0c090')
+        if snow:
+            out = winter.snowy(out, 1, where=lambda x, y: y <= oy + 2)
+        frames.append(out)
+    return strip(frames)
+
+
 _BEAVER_P = {'B': '#7a4a28', 'L': '#9a6438', 'D': '#4e2e18', 'T': '#3a2e2a', 't': '#5a4a40', 'E': '#1a1020', 'N': '#1a1020',
              'O': '#f0a040', 'P': '#5a3418'}
 # walking, facing right, 16 x 10: a round brown body low to the ground, the small head with an ear, the eye and an
@@ -1128,11 +1194,9 @@ def shed(snow=False):
     top = ell(51, 33, 4.6, 1.7)
     paint(im, top, '#d8b080')
     paint(im, ell(51, 33, 2.4, .8) - ell(51, 33, 1.1, .4), '#b08a58')
-    for k in range(9):
-        im.put(51 + k // 2 + (k > 6), 32 - k, '#a87a4a' if k % 3 else '#8a5a30')
-    paint(im, rect(48, 29, 52, 32), STEEL)
-    paint(im, rect(48, 29, 52, 29), STEEL_L)
-    paint(im, rect(48, 32, 50, 32), STEEL_D)
+    paint(im, rect(49, 29, 53, 32), '#c8a070')                            # a chunk on it, waiting to be split
+    paint(im, rect(49, 29, 53, 29), '#e0c090')
+    paint(im, rect(53, 30, 53, 32), WOOD_D)
     if snow:
         paint(im, {(x, y) for x, y in top if y <= 33}, winter.SNOW_L)
     log = rect(46, 40, 56, 42)

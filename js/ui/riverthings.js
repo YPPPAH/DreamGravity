@@ -439,7 +439,8 @@ export function createRiverThings({ ui, store, world }) {
                 const step = (b.mode === 'in' || b.mode === 'out' ? BEAVER_SWIM : BEAVER_WALK) * dt;
                 const face = Math.sign(tx - b.at[0]);
                 if (d <= step) { moveBeaver(b, [tx, ty]); b.way.shift(); } else moveBeaver(b, [b.at[0] + (tx - b.at[0]) * step / d, b.at[1] + (ty - b.at[1]) * step / d]);
-                beaverEl(b, b.mode === 'in' || (b.mode === 'out' && b.way.length) ? 'swim' : 'walk', face);
+                // (going in: walking to the bank, swimming only from there, on its last leg; coming out: swimming till it is on the bank)
+                beaverEl(b, (b.mode === 'in' && b.way.length <= 1) || b.mode === 'out' ? 'swim' : 'walk', face);
                 if (!b.way.length) {
                     if (b.mode === 'in') { b.mode = 'loop'; b.t = Math.atan2((b.at[1] - POOL[1]) / (POOL[3] * .4), (b.at[0] - POOL[0]) / (POOL[2] * .5)); b.until = t + rand([12000, 25000]); }
                     else if (b.mode === 'out') { b.mode = 'land'; b.until = t + rand([2000, 5000]); }
