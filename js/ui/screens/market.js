@@ -11,7 +11,7 @@ import { CARDS } from '../../data/cards.js';
 import { uidOf, levelOf } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
 import { feeOf, valueOf } from '../../game/trade.js';
-import { readSearch, marketMatch, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, stacks } from '../../game/marketsearch.js';
+import { readSearch, marketMatch, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, stacks, stackKey } from '../../game/marketsearch.js';
 import { teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { cardEl } from '../card.js';
@@ -50,22 +50,23 @@ const left = (ends) => (ends > Date.now() ? duration(ends - Date.now()) : 'its t
 /** A paper price tag under a card. */
 const tag = (mine, ...kids) => h('div', { class: `mk-tag ${mine ? 'mk-tag--mine' : ''}`.trim() }, ...kids);
 
-/** The entries a tab shows, each { key, card, amount (price on Buy, value on Sell), value, at, ends, name, seller,
- *  mine, all: [listings or uids, cheapest first] }: alike materials in one stack. */
+/** The entries a tab shows, each { key, card, amount (price on Buy, value on Sell), value, at, ends, mine,
+ *  all: [listings or uids, cheapest first] }. On Buy every card alike (the same card, the same variation) is in
+ *  one stack, the player's own apart; on Sell, materials and fish (one as good as another). */
 function entriesOf(ui, tab) {
     const s = ui.store.save;
     const raw = tab === 'buy'
-        ? (look.data?.list || []).filter((l) => CARDS[l.card.id]).map((l) => ({ card: l.card, amount: l.price, value: valueOf(l.card), at: l.id, ends: l.ends, seller: l.name, mine: l.mine, item: l }))
+        ? (look.data?.list || []).filter((l) => CARDS[l.card.id]).map((l) => ({ card: l.card, amount: l.price, value: valueOf(l.card), at: l.id, ends: l.ends, mine: l.mine, item: l }))
         : (() => {
             const teams = new Set(teamUids(s));
             const away = new Set(awayUids(s));
             return Object.values(s.cards).filter((c) => CARDS[c.id] && !teams.has(uidOf(c)) && !away.has(uidOf(c)))
-                .map((c) => ({ card: c, amount: valueOf(c), value: valueOf(c), at: c.at || 0, ends: 0, seller: '', mine: false, item: uidOf(c) }));
+                .map((c) => ({ card: c, amount: valueOf(c), value: valueOf(c), at: c.at || 0, ends: 0, mine: false, item: uidOf(c) }));
         })();
     const out = [];
     const stack = new Map();
     for (const e of raw.sort((a, b) => a.amount - b.amount)) {
-        const key = !e.mine && stacks(e.card.id) ? `stack:${e.card.id}` : null;
+        const key = e.mine ? null : tab === 'buy' ? `stack:${stackKey(e.card)}` : stacks(e.card.id) ? `stack:${e.card.id}` : null;
         if (key && stack.has(key)) { stack.get(key).all.push(e.item); continue; }
         const entry = { ...e, key: key || String(e.item?.id ?? e.item), all: [e.item] };
         if (key) stack.set(key, entry);
@@ -152,8 +153,8 @@ export function marketScreen(ui) {
             if (tab === 'buy') {
                 const l = e.item;
                 return h('div', { class: 'mk-item' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: () => openListing(ui, l) }), pile),
-                    tag(e.mine, coins(e.amount), many ? h('span', { class: 'mk-by' }, 'the cheapest') : null, value(e.value),
-                        h('span', { class: 'mk-by' }, e.mine ? 'yours' : `by ${e.seller}`), h('span', { class: 'mk-left' }, left(e.ends)),
+                    tag(e.mine, coins(e.amount), many ? h('span', { class: 'mk-by' }, `the cheapest of ${e.all.length}`) : e.mine ? h('span', { class: 'mk-by' }, 'yours') : null, value(e.value),
+                        h('span', { class: 'mk-left' }, left(e.ends)),
                         e.mine ? null : button('Buy', () => buy(ui, l), { cls: 'btn--go mk-btn', disabled: !ok || s.coins < l.price })));
             }
             return h('div', { class: 'mk-item' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: full || !ok ? null : () => sell(ui, e.all) }), pile),
@@ -190,49 +191,50 @@ async function takeBack(ui, l) {
     fresh(ui);
 }
 
-/** A card on Buy, pressed: the card large on the left; on the right what it is, and every one alike that is up
- *  (the same card), cheapest first, with what they cost. A press on a row shows that one; materials and fish,
- *  one as good as another, are sold cheapest first. Drawn again when the Market is asked again. */
+/** A card (or a stack) on Buy, pressed: the card large on the left; on the right what it is, its value, what
+ *  it sold for on average in the last day and week, and every one alike that is up, cheapest first: its price,
+ *  what sets it apart (number, level, weight) and its time left; who sells it is not shown. A press on a row
+ *  shows that one; materials and fish, one as good as another, are sold cheapest first. Drawn again when the
+ *  Market is asked again. */
 function openListing(ui, first) {
     const body = h('div', { class: 'detail mk-detail' });
+    const key = stackKey(first.card);
     let shown = first;
     const close = ui.modal(body, { cls: 'sheet--wide', onClose: () => { sheetRedraw = null; } });
     const draw = () => {
         const s = ui.store.save;
         const ok = canTrade(ui);
-        const same = (look.data?.list || []).filter((l) => l.card.id === first.card.id).sort((a, b) => a.price - b.price || a.id - b.id);
+        const same = (look.data?.list || []).filter((l) => stackKey(l.card) === key).sort((a, b) => a.price - b.price || a.id - b.id);
         if (!same.length) { close(); return; }
         shown = same.find((l) => l.id === shown.id) || same[0];
         const def = CARDS[shown.card.id];
         const alike = stacks(def.id);
         const cheapest = same.find((l) => !l.mine);
-        const prices = same.map((l) => l.price);
-        const stat = (k, v) => h('div', { class: 'mk-stat' }, h('span', { class: 'mk-stat-k' }, k), v);
+        const sold = look.data?.prices?.[def.id];
+        const stat = (k, v, sub = null) => h('div', { class: 'mk-stat' }, h('span', { class: 'mk-stat-k' }, k), v, sub ? h('span', { class: 'mk-stat-sub' }, sub) : null);
+        const avg = (d, n) => (n ? [coins(d), `${num(n)} sold`] : [h('span', { class: 'mk-stat-none' }, 'no sales'), null]);
         const what = (l) => [
             alike ? (def.kind === 'fish' && l.card.g ? kgText(l.card.g) : null) : `#${l.card.n}`,
-            ['creature', 'equipment', 'blessing'].includes(def.kind) ? `Lv ${levelOf(l.card.xp)}` : null,
-            l.card.m ? T.mutations[l.card.m]?.name : null].filter(Boolean).join(' · ');
+            ['creature', 'equipment', 'blessing'].includes(def.kind) ? `Lv ${levelOf(l.card.xp)}` : null].filter(Boolean).join(' · ');
         const row = (l) => {
             const can = !l.mine && (!alike || l === cheapest);
             return h('tr', { class: `mk-tr ${l.id === shown.id ? 'is-on' : ''} ${l.mine ? 'is-mine' : ''}`.trim(), onClick: () => { shown = l; draw(); } },
                 h('td', { class: 'mk-td-price' }, coins(l.price)),
-                h('td', { class: 'mk-td-what' }, what(l)),
-                h('td', { class: 'mk-td-by' }, h('span', { class: 'mk-td-name' }, l.mine ? 'yours' : l.name), h('span', { class: 'mk-left' }, left(l.ends))),
+                h('td', { class: 'mk-td-what' }, l.mine ? h('strong', null, 'yours ') : null, what(l)),
+                h('td', { class: 'mk-td-left' }, left(l.ends)),
                 h('td', { class: 'mk-td-buy' }, can ? button('Buy', (ev) => { ev.stopPropagation(); buy(ui, l); }, { cls: 'btn--go mk-btn', disabled: !ok || s.coins < l.price }) : null));
         };
         put(body,
             h('div', { class: 'detail-card' }, cardEl(shown.card, { size: 'full' })),
             h('div', { class: 'detail-text' },
-                h('h2', { class: 'head' }, def.name),
+                h('h2', { class: 'head' }, `${shown.card.m ? `${T.mutations[shown.card.m]?.name} ` : ''}${def.name}`),
                 h('p', { class: 'mk-kind' }, [RARITY[def.rarity]?.name, MARKET_KINDS[marketKind(def.id)], def.element && def.element !== 'any' ? def.element[0].toUpperCase() + def.element.slice(1) : null].filter(Boolean).join(' · ')),
                 ...rulesText(def, shown.card),
                 h('div', { class: 'mk-stats' },
-                    stat('Up', h('span', { class: 'mk-coins' }, num(same.length))),
-                    stat('Cheapest', coins(Math.min(...prices))),
-                    stat('Average', coins(Math.round(prices.reduce((x, y) => x + y, 0) / prices.length))),
-                    stat('Priciest', coins(Math.max(...prices))),
-                    stat('Value', coins(valueOf(shown.card)))),
-                alike ? h('p', { class: 'mk-note' }, 'One is as good as another: the cheapest is sold first.') : null,
+                    stat('Value', coins(valueOf(shown.card))),
+                    stat('24h average', ...avg(sold?.d1, sold?.n1)),
+                    stat('7d average', ...avg(sold?.d7, sold?.n7))),
+                h('p', { class: 'mk-found' }, `${num(same.length)} up for sale`, alike ? ' · the cheapest is sold first' : ''),
                 h('div', { class: 'mk-list' }, h('table', { class: 'mk-table' }, h('tbody', null, same.map(row)))),
                 h('div', { class: 'row' }, button('Close', () => close()))));
     };
@@ -304,7 +306,7 @@ function sell(ui, uids) {
         h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
         h('div', { class: 'detail-text' },
             h('h2', { class: 'head' }, `Sell ${def.name}`),
-            h('div', { class: 'mk-tag mk-tag--wide' }, value(worth), h('span', { class: 'mk-by' }, 'only a guide: pick any price')),
+            value(worth),
             going,
             uids.length > 1 ? h('div', { class: 'row mk-quicks mk-howmany' }, h('span', { class: 'mk-row-k' }, 'How many'),
                 button('-', () => setCount(count - 1), { cls: 'mk-quick' }), countN, button('+', () => setCount(count + 1), { cls: 'mk-quick' }),

@@ -1095,8 +1095,13 @@ button.unit { cursor: default; }
 .mk-coins .ico { height: 18px; }
 .mk-coins--small { font-size: 13px; }
 .mk-coins--small .ico { height: 13px; }
-.mk-value { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px; background: rgba(74, 44, 24, .1); box-shadow: 0 0 0 2px rgba(74, 44, 24, .25); }
-.mk-value-k { font: 400 11px/1 var(--pixel); text-transform: uppercase; color: #8a5a32; }
+.mk-value { display: inline-flex; align-items: center; gap: 5px; padding: 0 0 0 4px; background: rgba(74, 44, 24, .1); box-shadow: 0 0 0 1px rgba(74, 44, 24, .25); }
+.mk-value-k { font: 400 8px/1 var(--pixel); text-transform: uppercase; color: #8a5a32; }
+.mk-value .mk-coins { padding: 2px 4px 2px 0; font-size: 16px; color: var(--ink); }
+.mk-value .mk-coins .ico { height: 16px; }
+.mk-sheet .mk-value { justify-self: start; background: var(--awn-w); box-shadow: 0 0 0 2px var(--ink); }
+.mk-sheet .mk-value .mk-coins { font-size: 20px; }
+.mk-sheet .mk-value .mk-coins .ico { height: 20px; }
 .mk-by { font: 700 12px/1.1 var(--read); color: #7a5a3a; max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-left { font: 600 11px/1 var(--read); color: #9a7a5a; }
 .mk-btn { min-height: 32px; padding: 4px 14px; font-size: 14px; }
@@ -1124,8 +1129,13 @@ button.unit { cursor: default; }
 .mk-td-price .mk-coins { font-size: 15px; color: #4a2c18; }
 .mk-td-price .mk-coins .ico { height: 15px; }
 .mk-td-what { font: 700 12px/1.2 var(--read); color: #7a5a3a; }
-.mk-td-by { display: grid; gap: 2px; }
-.mk-td-name { font: 700 12px/1.1 var(--read); max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-td-left { font: 600 12px/1.1 var(--read); color: #9a7a5a; white-space: nowrap; }
+.mk-stat-sub { font: 600 11px/1 var(--read); color: #9a7a5a; }
+.mk-stat-none { font: 700 13px/1.2 var(--read); color: #9a7a5a; }
 .mk-td-buy { text-align: right; width: 1%; }
 .mk-howmany { align-items: center; }
 .mk-count { min-width: 2ch; text-align: center; font: 400 20px/1 var(--pixel); color: var(--gold); }
+/* the Market's number boxes: no up and down arrows of the browser's */
+.market input[type=number], .mk-sheet input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.market input[type=number]::-webkit-inner-spin-button, .market input[type=number]::-webkit-outer-spin-button,
+.mk-sheet input[type=number]::-webkit-inner-spin-button, .mk-sheet input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

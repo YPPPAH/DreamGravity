@@ -201,12 +201,14 @@ export function memoryDb(store) {
             const l = read().trade.find((x) => x.id === id && x.state === 'open' && x.ends > now);
             return l ? { id: l.id, seller: l.seller, price: l.price } : null;
         },
-        async tradeBuy(id, buyer, now) {
+        async tradeBuy(id, buyer, now, buyerName = '') {
             const db = read();
             const l = db.trade.find((x) => x.id === id && x.state === 'open' && x.ends > now && x.seller !== buyer);
             if (!l) return null;
             l.state = 'sold';
             l.buyer = buyer;
+            l.buyerName = buyerName;
+            l.soldAt = now;
             const c = db.cards.find((x) => x.card === l.count && x.n === l.card.n);
             if (c) c.owner = buyer;                       // (the ledger: the card is the buyer's now)
             store.set(db);
@@ -218,6 +220,8 @@ export function memoryDb(store) {
             if (!l) return;
             l.state = 'open';
             l.buyer = null;
+            l.buyerName = '';
+            l.soldAt = null;
             const c = db.cards.find((x) => x.card === l.count && x.n === l.card.n);
             if (c) c.owner = l.seller;
             store.set(db);
@@ -236,12 +240,24 @@ export function memoryDb(store) {
             for (const l of db.trade) if (l.seller === seller && l.state === 'open' && l.ends <= now) l.state = 'back';
             store.set(db);
             const mine = db.trade.filter((l) => l.seller === seller);
-            return { sold: mine.filter((l) => l.state === 'sold').map((l) => l.id), back: mine.filter((l) => l.state === 'back').map((l) => l.id) };
+            const sold = mine.filter((l) => l.state === 'sold');
+            return { sold: sold.map((l) => l.id), back: mine.filter((l) => l.state === 'back').map((l) => l.id), names: Object.fromEntries(sold.map((l) => [l.id, l.buyerName || ''])) };
         },
         async tradeDone(seller, ids) {
             const db = read();
             for (const l of db.trade) if (l.seller === seller && ids.includes(l.id)) l.state = { sold: 'paid', back: 'returned' }[l.state] || l.state;
             store.set(db);
+        },
+        // what each card sold for in the last day and the last week: { id: { d1, n1, d7, n7 } } (d: the average price)
+        async tradePrices(now) {
+            const out = {};
+            for (const l of read().trade) {
+                if (!['sold', 'paid'].includes(l.state) || !(l.soldAt > now - 7 * 86400000)) continue;
+                const p = (out[l.card.id] ||= { s1: 0, n1: 0, s7: 0, n7: 0 });
+                p.s7 += l.price; p.n7++;
+                if (l.soldAt > now - 86400000) { p.s1 += l.price; p.n1++; }
+            }
+            return Object.fromEntries(Object.entries(out).map(([id, p]) => [id, { d1: p.n1 ? Math.round(p.s1 / p.n1) : 0, n1: p.n1, d7: Math.round(p.s7 / p.n7), n7: p.n7 }]));
         },
         // every card up (its time not up), newest first: { id, seller, name, card, price, ends }
         async tradeBrowse(now, n) {

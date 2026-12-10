@@ -528,10 +528,12 @@ create table if not exists public.market_listings (
     ends_at   timestamptz not null,
     state     text not null default 'open' check (state in ('open', 'sold', 'paid', 'back', 'returned', 'cancelled')),
     buyer     uuid references auth.users (id) on delete set null,
+    buyer_name text,
     sold_at   timestamptz
 );
 create index if not exists market_open on public.market_listings (state, ends_at);
 create index if not exists market_seller on public.market_listings (seller, state);
+create index if not exists market_sold on public.market_listings (sold_at) where sold_at is not null;
 alter table public.market_listings enable row level security;
 revoke all on public.market_listings from anon, authenticated;
 grant select, insert, update, delete on public.market_listings to service_role;
@@ -539,20 +541,20 @@ grant usage, select on sequence public.market_listings_id_seq to service_role;
 
 -- Buys a card still up (not the seller's own), at once: the listing is sold and the card is the buyer's in
 -- the ledger. Returns { id, card, price, seller }, or null when somebody got there first or its time is up.
-create or replace function public.market_buy(p_id bigint, p_buyer uuid, p_now timestamptz) returns jsonb
+create or replace function public.market_buy(p_id bigint, p_buyer uuid, p_name text, p_now timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
     v public.market_listings%rowtype;
 begin
-    update public.market_listings set state = 'sold', buyer = p_buyer, sold_at = p_now
+    update public.market_listings set state = 'sold', buyer = p_buyer, buyer_name = left(p_name, 40), sold_at = p_now
         where id = p_id and state = 'open' and ends_at > p_now and seller <> p_buyer
         returning * into v;
     if not found then return null; end if;
     update public.cards set owner = p_buyer where card_id = v.count and n = v.n;
     return jsonb_build_object('id', v.id, 'card', v.card, 'price', v.price, 'seller', v.seller);
 end $$;
-revoke all on function public.market_buy(bigint, uuid, timestamptz) from public, anon, authenticated;
-grant execute on function public.market_buy(bigint, uuid, timestamptz) to service_role;
+revoke all on function public.market_buy(bigint, uuid, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.market_buy(bigint, uuid, text, timestamptz) to service_role;
 
 -- A buy whose buyer's save could not be written: the card is up again, and the seller's in the ledger.
 create or replace function public.market_unbuy(p_id bigint, p_buyer uuid) returns void
@@ -560,21 +562,23 @@ language plpgsql security definer set search_path = public as $$
 declare
     v public.market_listings%rowtype;
 begin
-    update public.market_listings set state = 'open', buyer = null, sold_at = null
+    update public.market_listings set state = 'open', buyer = null, buyer_name = null, sold_at = null
         where id = p_id and state = 'sold' and buyer = p_buyer returning * into v;
     if found then update public.cards set owner = v.seller where card_id = v.count and n = v.n; end if;
 end $$;
 revoke all on function public.market_unbuy(bigint, uuid) from public, anon, authenticated;
 grant execute on function public.market_unbuy(bigint, uuid) to service_role;
 
--- A seller's listings bought and whose time is up (marked back here), not yet settled: { sold: [id], back: [id] }.
+-- A seller's listings bought and whose time is up (marked back here), not yet settled:
+-- { sold: [id], back: [id], names: { id: who bought it } } (the seller alone is told who bought theirs).
 create or replace function public.market_settle(p_seller uuid, p_now timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
     update public.market_listings set state = 'back' where seller = p_seller and state = 'open' and ends_at <= p_now;
     return jsonb_build_object(
         'sold', coalesce((select jsonb_agg(id) from public.market_listings where seller = p_seller and state = 'sold'), '[]'::jsonb),
-        'back', coalesce((select jsonb_agg(id) from public.market_listings where seller = p_seller and state = 'back'), '[]'::jsonb));
+        'back', coalesce((select jsonb_agg(id) from public.market_listings where seller = p_seller and state = 'back'), '[]'::jsonb),
+        'names', coalesce((select jsonb_object_agg(id::text, coalesce(buyer_name, '')) from public.market_listings where seller = p_seller and state = 'sold'), '{}'::jsonb));
 end $$;
 revoke all on function public.market_settle(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.market_settle(uuid, timestamptz) to service_role;
@@ -587,3 +591,19 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.market_done(uuid, bigint[]) from public, anon, authenticated;
 grant execute on function public.market_done(uuid, bigint[]) to service_role;
+
+-- What each card sold for in the last day and the last week: { card_id: { d1, n1, d7, n7 } } (d: the average
+-- price, n: how many sold). Shown with a card on the Market.
+create or replace function public.market_prices(p_now timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_object_agg(card_id, p), '{}'::jsonb) from (
+        select card_id, jsonb_build_object(
+            'd1', coalesce(round(avg(price) filter (where sold_at > p_now - interval '1 day')), 0),
+            'n1', count(*) filter (where sold_at > p_now - interval '1 day'),
+            'd7', round(avg(price)), 'n7', count(*)) as p
+        from public.market_listings
+        where state in ('sold', 'paid') and sold_at > p_now - interval '7 days'
+        group by card_id) t;
+$$;
+revoke all on function public.market_prices(timestamptz) from public, anon, authenticated;
+grant execute on function public.market_prices(timestamptz) to service_role;

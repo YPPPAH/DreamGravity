@@ -119,8 +119,8 @@ function database(admin) {
             const rows = must(await admin.from('market_listings').select('id, seller, price').eq('id', id).eq('state', 'open').gt('ends_at', new Date(now).toISOString()));
             return rows[0] ? { id: Number(rows[0].id), seller: rows[0].seller, price: Number(rows[0].price) } : null;
         },
-        async tradeBuy(id, buyer, now) {
-            const r = must(await admin.rpc('market_buy', { p_id: id, p_buyer: buyer, p_now: new Date(now).toISOString() }));
+        async tradeBuy(id, buyer, now, buyerName = '') {
+            const r = must(await admin.rpc('market_buy', { p_id: id, p_buyer: buyer, p_name: buyerName, p_now: new Date(now).toISOString() }));
             return r ? { id: Number(r.id), card: r.card, price: Number(r.price), seller: r.seller } : null;
         },
         async tradeUnbuy(id, buyer) {
@@ -132,10 +132,13 @@ function database(admin) {
         },
         async tradeSettle(seller, now) {
             const r = must(await admin.rpc('market_settle', { p_seller: seller, p_now: new Date(now).toISOString() }));
-            return { sold: (r.sold || []).map(Number), back: (r.back || []).map(Number) };
+            return { sold: (r.sold || []).map(Number), back: (r.back || []).map(Number), names: r.names || {} };
         },
         async tradeDone(seller, ids) {
             must(await admin.rpc('market_done', { p_seller: seller, p_ids: ids }));
+        },
+        async tradePrices(now) {
+            return must(await admin.rpc('market_prices', { p_now: new Date(now).toISOString() })) || {};
         },
         async tradeBrowse(now, n) {
             const rows = must(await admin.from('market_listings').select('id, seller, name, card, price, ends_at').eq('state', 'open').gt('ends_at', new Date(now).toISOString())

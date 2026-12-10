@@ -1,5 +1,5 @@
 // The Market's search (js/ui/screens/market.js): what a player types, read into filters, and the orders the
-// cards can be shown in. Plain words are looked for in a card's name (and on Buy, its seller's); some words
+// cards can be shown in. Plain words are looked for in a card's name (who sells it is not shown); some words
 // mean more:
 //   a kind       creature(s), gear / item(s) / equipment / blessing(s), material(s) / mat(s), fish, treasure(s)
 //   a rarity     common, basic, uncommon, rare, superior, epic, event (also "rares" and so on)
@@ -7,7 +7,6 @@
 //   a variation  gold / golden, rainbow
 //   coins        <500  >100  100-500  2k+  (the price on Buy, the value on Sell; k: thousand, m: million)
 //   a number     #123
-//   a seller     @name  or  by:name
 // Everything typed must hold; within the panel's chips (js/ui/screens/market.js), any one chip of a row does.
 import { RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
@@ -33,7 +32,7 @@ const fmt = (n) => n.toLocaleString('en');
 
 /** What a player typed, read: the filters, and each word it understood with a label (to show as a pill). */
 export function readSearch(q) {
-    const f = { words: [], kinds: new Set(), rarities: new Set(), elements: new Set(), muts: new Set(), lo: null, hi: null, n: null, by: null, pills: [] };
+    const f = { words: [], kinds: new Set(), rarities: new Set(), elements: new Set(), muts: new Set(), lo: null, hi: null, n: null, pills: [] };
     for (const raw of String(q || '').toLowerCase().split(/\s+/).filter(Boolean)) {
         const pill = (label) => f.pills.push({ raw, label });
         const single = raw.endsWith('s') ? raw.slice(0, -1) : raw;
@@ -52,9 +51,6 @@ export function readSearch(q) {
         } else if ((m = /^#(\d+)$/.exec(raw))) {
             f.n = Number(m[1]);
             pill(`#${m[1]}`);
-        } else if ((m = /^(?:@|by:)(.+)$/.exec(raw))) {
-            f.by = m[1];
-            pill(`by ${m[1]}`);
         } else if (KIND_WORDS[raw]) {
             f.kinds.add(KIND_WORDS[raw]);
             pill(MARKET_KINDS[KIND_WORDS[raw]]);
@@ -73,7 +69,7 @@ export function readSearch(q) {
     return f;
 }
 
-/** Whether an entry (one card, or a stack: { card, amount, name, seller? }) is one the search and the panel
+/** Whether an entry (one card, or a stack: { card, amount }) is one the search and the panel
  *  (`panel`: { kinds, rarities, elements, muts: Sets, lo, hi }) let through. */
 export function marketMatch(e, f, panel = {}) {
     const def = CARDS[e.card.id];
@@ -88,8 +84,7 @@ export function marketMatch(e, f, panel = {}) {
         if (hi !== null && hi !== undefined && e.amount > hi) return false;
     }
     if (f.n !== null && e.card.n !== f.n) return false;
-    if (f.by && !(e.seller || '').toLowerCase().includes(f.by)) return false;
-    const text = `${def.name} ${e.seller || ''}`.toLowerCase();
+    const text = def.name.toLowerCase();
     return f.words.every((w) => text.includes(w));
 }
 
@@ -107,7 +102,11 @@ export const MARKET_SORTS = {
     value: { name: 'Most value', cmp: (a, b) => b.value - a.value },
     name: { name: 'A to Z', cmp: (a, b) => CARDS[a.card.id].name.localeCompare(CARDS[b.card.id].name) || (a.card.n || 0) - (b.card.n || 0) },
     ending: { name: 'Ending soon', buy: true, cmp: (a, b) => a.ends - b.ends },
+    many: { name: 'Most quantity', cmp: (a, b) => (b.all?.length || 1) - (a.all?.length || 1) || MARKET_SORTS.type.cmp(a, b) },
 };
+
+/** The key cards are stacked by on Buy: the same card, plain or of one variation (golden, rainbow). */
+export const stackKey = (card) => `${card.id}${card.m ? `:${card.m}` : ''}`;
 
 /** Whether cards of this kind are alike, one as good as another (no number shown, nothing rolled): materials
  *  and fish (a fish's weight only counted the day it was caught). On the Market they are stacked, and only the

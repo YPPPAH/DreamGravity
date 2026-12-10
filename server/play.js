@@ -161,7 +161,7 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
         let tradeSettled = [];
         if (save.trade.open.length) {
             const due = await quiet(() => db.tradeSettle(user, now));
-            for (const id of due?.sold || []) save = applyOp(save, { type: 'tradeSold', id }, ctx).save;
+            for (const id of due?.sold || []) save = applyOp(save, { type: 'tradeSold', id, buyer: due.names?.[id] || '' }, ctx).save;
             for (const id of due?.back || []) save = applyOp(save, { type: 'tradeBack', id }, ctx).save;
             tradeSettled = [...(due?.sold || []), ...(due?.back || [])];
         }
@@ -186,8 +186,11 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 continue;
             }
             if (raw?.type === 'tradeLook') {           // (the Market: every card up, newest first; which are the player's)
+                // who put a card up is not told (only "yours"): a seller alone learns, by letter, who bought theirs.
+                // prices: what each card sold for, on average, in the last day and week ({ id: { d1, n1, d7, n7 } })
                 const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
-                results.push(list ? { result: { now, verified, list: list.map(({ seller, ...l }) => ({ ...l, mine: seller === user })) } } : { error: 'The Market cannot be reached now. Try again later.' });
+                const prices = list ? await quiet(() => db.tradePrices(now)) : null;
+                results.push(list ? { result: { now, verified, prices: prices || {}, list: list.map(({ seller, name, ...l }) => ({ ...l, mine: seller === user })) } } : { error: 'The Market cannot be reached now. Try again later.' });
                 continue;
             }
             if (raw?.type === 'casinoBoardLook') {     // (the casino's leaderboard: the day's and of all time)
@@ -271,7 +274,7 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                     if (!l) throw new Error('That card is gone from the Market.');
                     if (l.seller === user) throw new Error('That card is yours.');
                     applyOp(save, { ...op, price: l.price }, ctx);
-                    const got = await market(() => db.tradeBuy(op.id, user, now));
+                    const got = await market(() => db.tradeBuy(op.id, user, now, profileOf(save).name));
                     if (!got) throw new Error('Somebody bought it first.');
                     boughtNow.push(op.id);
                     op.listing = got;

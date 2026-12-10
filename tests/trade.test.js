@@ -55,8 +55,8 @@ test('the Market: a card put up, bought by another, the seller paid less the fee
     assert.equal(r.body.save.trade.open.length, 1);
     const id = r.body.results[0].result.id;
     const look = (await w.send('ben', [{ type: 'tradeLook' }])).body.results[0].result;
-    assert.deepEqual(look.list.map((l) => [l.id, l.name.length > 0, l.price, l.mine, l.card.id]), [[id, true, price, false, 'ember_fox']]);
-    assert.ok(!('seller' in look.list[0]), 'who sold it stays on the server');
+    assert.deepEqual(look.list.map((l) => [l.id, l.price, l.mine, l.card.id]), [[id, price, false, 'ember_fox']]);
+    assert.ok(!('seller' in look.list[0]) && !('name' in look.list[0]), 'who sold it stays on the server');
     // her own card she cannot buy
     assert.match((await w.send('ana', [{ type: 'tradeBuy', id }])).body.results[0].error, /yours/);
     // bought: the card is ben's, in his save and in the ledger
@@ -69,7 +69,14 @@ test('the Market: a card put up, bought by another, the seller paid less the fee
     r = await w.send('ana', [], NOW + 1000);
     assert.equal(r.body.save.coins, price - feeOf(price));
     assert.deepEqual(r.body.save.trade.open, []);
-    assert.equal(r.body.save.letters.filter((l) => l.kind === 'tradeSold').length, 1);
+    const sold = r.body.save.letters.filter((l) => l.kind === 'tradeSold');
+    assert.equal(sold.length, 1);
+    assert.equal(sold[0].by, w.get().saves.ben.data.player?.name || sold[0].by, 'the seller is told who bought it');
+    assert.ok(sold[0].by.length > 0);
+    // what it sold for counts in the day's and the week's average
+    const prices = (await w.send('ben', [{ type: 'tradeLook' }], NOW + 3000)).body.results[0].result.prices;
+    assert.deepEqual(prices.ember_fox, { d1: price, n1: 1, d7: price, n7: 1 });
+    assert.deepEqual((await w.send('ben', [{ type: 'tradeLook' }], NOW + 2 * D)).body.results[0].result.prices.ember_fox, { d1: 0, n1: 0, d7: price, n7: 1 });
     r = await w.send('ana', [], NOW + 2000);
     assert.equal(r.body.save.coins, price - feeOf(price));
 });
@@ -116,14 +123,14 @@ test('the Market: taken back, or back by itself when its time is up; no more tha
 
 test('the Market\'s search: words it understands, and the first order puts treasures last', async () => {
     const { readSearch, marketMatch, MARKET_SORTS, stacks } = await import('../js/game/marketsearch.js');
-    const f = readSearch('Fox rare FIRE <500 @ana gold');
+    const f = readSearch('Fox rare FIRE <500 gold');
     assert.deepEqual(f.words, ['fox']);
-    assert.deepEqual([...f.rarities, ...f.elements, ...f.muts, f.hi, f.by], ['rare', 'fire', 'gold', 500, 'ana']);
-    assert.deepEqual(f.pills.map((p) => p.label), ['Rare', 'Fire', 'up to 500', 'by ana', 'Gold']);
+    assert.deepEqual([...f.rarities, ...f.elements, ...f.muts, f.hi], ['rare', 'fire', 'gold', 500]);
+    assert.deepEqual(f.pills.map((p) => p.label), ['Rare', 'Fire', 'up to 500', 'Gold']);
     assert.deepEqual([readSearch('2k-1k').lo, readSearch('2k-1k').hi, readSearch('1.5m+').lo, readSearch('#42').n], [1000, 2000, 1500000, 42]);
     assert.deepEqual([...readSearch('materials treasures items').kinds], ['material', 'treasure', 'gear']);
     const e = (id, amount, extra = {}) => ({ card: { id, n: 1, ...extra }, amount, value: amount, at: 0, ends: 0, seller: 'Ana 1' });
-    assert.ok(marketMatch(e('ember_fox', 300), readSearch('fox fire <500 @ana')));
+    assert.ok(marketMatch(e('ember_fox', 300), readSearch('fox fire <500')));
     assert.ok(!marketMatch(e('ember_fox', 600), readSearch('fox <500')));
     assert.ok(!marketMatch(e('ember_fox', 300), readSearch('water')));
     assert.ok(!marketMatch(e('ember_fox', 300), readSearch(''), { kinds: new Set(['treasure']) }));

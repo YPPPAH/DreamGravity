@@ -652,7 +652,7 @@ function run(s, op, ctx) {
             s.trade.open = s.trade.open.filter((x) => x !== l);
             const coins = l.price - feeOf(l.price);
             s.coins += coins;
-            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'tradeSold', card: l.card.id, n: l.card.n, price: l.price, coins, read: false }]);
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'tradeSold', card: l.card.id, n: l.card.n, price: l.price, coins, by: String(op.buyer || '').slice(0, 40), read: false }]);
             return { id: l.id, coins };
         }
         case 'tradeBack': {
