@@ -1590,6 +1590,176 @@ def thunderbird():
     return s
 
 
+def holly_robin():
+    s = scenes.air(14, clouds=False)
+    s.bands([(0, '#0b1030'), (5, '#121a42'), (10, '#1a2654'), (15, '#26386a'), (20, '#34497e')])   # winter evening
+    for x in range(48):                                                                                # faint aurora
+        yg = 4.2 + 1.4 * math.sin(x * .22 + 2) + .5 * math.sin(x * .1)
+        for y in range(0, 11):
+            d = y - yg
+            if abs(d) < .7:
+                s.put(x, y, '#2f9a80' if (x + y) % 2 == 0 else '#22606a')
+            elif 0 < d < 3 and x % 3 != 1 and (x + y) % 2 == 0:
+                s.put(x, y, '#1a3a5c')
+    scenes.halo(s, 12, 11, 8.4, '#2c3e70')                                                            # moon glow
+    scenes.ell(s, 12, 11, 5.4, 5.4, '#e8eef8')                                                         # full moon
+    for x, y in ((10, 9), (13, 12), (14, 8)):
+        s.put(x, y, '#c8d2e6')
+    for x, y in ((3, 2), (23, 1), (40, 1), (45, 12), (34, 5), (2, 17), (21, 7)):                       # stars
+        s.put(x, y, '#c8d8ff')
+    for px_, top in ((3, 15), (8, 18), (38, 17), (44, 14)):                                            # far firs, snow on their boughs
+        scenes.poly(s, [(px_ + .5, top), (px_ - 3.5, 26), (px_ + 4.5, 26)], '#18275a')
+        for dy, dx in ((3, 0), (6, -1), (6, 2), (9, -2), (9, 1)):
+            s.put(px_ + dx, top + dy, '#6a82b8')
+    for x in range(48):                                                                                # snowy hills, pale so the holly stands out
+        h = int(25 - 1.6 * math.sin(x * .19 + .6) - .8 * math.sin(x * .41))
+        s.rect(x, h, x, 35, '#9cb2da')
+        s.put(x, h, '#d8e4f6')
+        if (x * 5) % 7 < 3:
+            s.put(x, h + 1, '#c0d0ec')
+        if (x * 7) % 11 < 2:
+            s.put(x, h + 4 + x % 3, '#86a0cc')
+
+    def stamp(sp):
+        for y in range(36):
+            for x in range(48):
+                if sp.img.p[y][x][3]:
+                    s.put(x, y, sp.img.p[y][x])
+
+    L, LD, LL, LS = '#1f6e3e', '#2e8a4c', '#0f3c22', '#a8eab4'
+
+    def leaf(sp, x0, y0, x1, y1, w=1.0):
+        """A spiky holly leaf from its stalk (x0, y0) to its tip (x1, y1): three points a side."""
+        dx, dy = x1 - x0, y1 - y0
+        n = math.hypot(dx, dy)
+        nx, ny = -dy / n, dx / n
+        prof = ((.12, 1.0), (.26, 2.5), (.40, 1.3), (.56, 2.7), (.70, 1.3), (.84, 2.1), (.93, .8))
+        pts = [(x0, y0)] + [(x0 + dx * t + nx * v * w, y0 + dy * t + ny * v * w) for t, v in prof] + [(x1, y1)]
+        pts += [(x0 + dx * t - nx * v * w, y0 + dy * t - ny * v * w) for t, v in reversed(prof)]
+        m = sp.blob([pts], L, None, LL)
+        up = 1 if ny < 0 else -1                                                                       # the half facing the sky is lit
+        for x, y in m:
+            if ((x + .5 - x0) * nx + (y + .5 - y0) * ny) * up > .4 and sp.img.p[y][x] == hx(L):
+                sp.img.p[y][x] = hx(LD)
+        sp.line(x0 + dx * .1, y0 + dy * .1, x0 + dx * .85, y0 + dy * .85, LL)
+        sx, sy = x0 + dx * .42 + nx * up * 1.3, y0 + dy * .42 + ny * up * 1.3                          # glossy shine
+        sp.img.put(int(sx), int(sy), hx(LS))
+        sp.img.put(int(sx + dx / n), int(sy + dy / n), hx(LS))
+
+    def berries(sp, pts):
+        for x, y in pts:
+            sp.disc(x, y, 1.5, '#c81826')
+        for x, y in pts:
+            sp.img.put(int(x) + 1, int(y) + 1, hx('#8a0c1c'))
+            sp.img.put(int(x) - 1, int(y) - 1, hx('#ffb0b0'))
+            sp.img.put(int(x), int(y) - 1, hx('#f04048'))
+
+    def snow(y0, x0, x1, lumps):
+        """Snow lying on the branch: a white cap with a bluish underside."""
+        for x in range(x0, x1):
+            y = round(y0(x))
+            k = 1 if x % 7 in lumps else 0
+            s.rect(x, y - 1 - k, x, y, '#ffffff')
+            s.put(x, y + 1, '#c4d4ee')
+            s.put(x, y - 2 - k, '#0a0c1c')
+
+    def top(x):
+        return 32.4 - x * (3 / 48)
+
+    back = Sprite(48, 36, 0, 0, 1)                                                                     # holly behind the bird
+    back.poly(_pts("0,32.6 48,29.6 48,32.6 0,35.8"), '#5a3a24')                                        # the branch
+    back.poly(_pts("0,34.6 48,31.6 48,32.6 0,35.8"), '#3a2416')
+    back.poly(_pts("37,30 42,25 44,25.4 39.4,30.2"), '#5a3a24')                                        # a twig rising at the right
+    leaf(back, 42, 26, 46.6, 17.4)
+    leaf(back, 40.4, 27.4, 34.6, 21.6, .9)
+    leaf(back, 44, 29.4, 50, 26)
+    leaf(back, 6, 32.4, 0, 27.4, .9)
+    leaf(back, 9, 33, 4, 37, .85)
+    berries(back, ((40, 26.6), (42.6, 27.6), (39.4, 29.4), (45.4, 24.6)))
+    back.outline('#0a0c1c')
+    stamp(back)
+    snow(top, 0, 48, (1, 2, 3))
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    O, OH, OL = '#7c6a42', '#a48e5e', '#4e4228'                                                       # olive-brown back
+    R, RH, RL = '#ee5c24', '#ff9452', '#b43816'                                                       # orange-red breast
+    W_, WL = '#f2eadc', '#c8bca6'                                                                     # pale belly
+    G = '#8e9ab4'                                                                                     # the grey-blue band round the red
+    sp.blob(["11.6,18.4 4.6,12.8 2.4,14.6 2.8,17 10.6,23.6"], '#6a5a38', '#8e7a50', '#40361f')           # tail, cocked up
+    body = sp.blob([E(21.4, 19, 12.4, 9), E(30.4, 10.6, 7, 6.4), E(30, 17.6, 7, 7.8)], O, OH, OL, hd=1, ld=2)   # plump body, big head
+
+    def edge(v):                                                                                       # where the red ends towards the back
+        pts = ((3, 40), (5, 36.4), (6.6, 32.6), (8, 29.4), (10, 26.6), (13, 24.8), (16, 24.2), (19, 24.4), (22, 25.4), (25, 27.6), (28, 31))
+        for (v0, u0), (v1, u1) in zip(pts, pts[1:]):
+            if v0 <= v <= v1:
+                return u0 + (u1 - u0) * (v - v0) / (v1 - v0)
+        return 99
+    for x, y in body:
+        u, v = x + .5, y + .5
+        if u > edge(v):
+            sp.img.p[y][x] = hx(R)                                                                     # orange face and breast
+        elif v > 22.4 - (u - 16) * .1 and u > 14.6:
+            sp.img.p[y][x] = hx(W_ if v < 26.6 else WL)                                                # pale belly
+    for x, y in body:                                                                                  # light and shade on the red
+        if sp.img.p[y][x] == hx(R):
+            if (x - 1, y - 1) not in body or (x, y - 1) not in body or (x - 1, y - 2) not in body:
+                sp.img.p[y][x] = hx(RH)
+            elif (x + 1, y + 1) not in body or (x + 1, y) not in body or (y >= 21 and (x + y) % 2 == 0):
+                sp.img.p[y][x] = hx(RL)
+    for x, y in body:                                                                                  # grey-blue edge where red meets brown
+        if sp.img.p[y][x] in (hx(O), hx(OH), hx(OL)) and sp.img.get(x + 1, y) in (hx(R), hx(RH), hx(RL)) and y < 16:
+            sp.img.p[y][x] = hx(G)
+            if y < 13 and sp.img.get(x - 1, y) in (hx(O), hx(OH)) and y % 2:
+                sp.img.p[y][x - 1] = hx(G)
+    sp.blob(["10.6,15.4 16,12.4 21.6,13 24.4,15.4 25,19 22.6,23 14,24.4 10,21.6"], O, OH, OL)         # folded wing, its shoulder on the breast
+    sp.blob(["36.6,10 40.6,11.4 36.6,12.4"], '#2a2024')                                                   # thin beak
+    sp.outline(OUT)
+    sp.img.rect(32, 8, 33, 9, hx('#120a10'))                                                         # eye
+    sp.img.put(32, 8, hx('#ffffff'))
+    sp.img.put(31, 10, hx(RH))
+    for x, y in ((15, 15), (17, 14), (19, 14), (21, 15), (14, 17), (23, 17)):                        # scalloped coverts
+        sp.img.put(x, y, hx(OL))
+    for x in range(14, 23):                                                                            # the edge of the coverts, buff-tipped
+        y = 18 + (1 if x in (14, 22) else 0)
+        sp.img.put(x, y, hx(OL))
+        if x % 2 == 0:
+            sp.img.put(x, y - 1, hx('#b8a272'))
+    for x0, y0, x1, y1 in ((12, 20, 20, 21), (12, 22, 19, 23)):                                        # long flight feathers
+        sp.img.line(x0, y0, x1, y1, hx(OL))
+        sp.img.line(x0 + 1, y0 - 1, x1 - 1, y1 - 1, hx(OH))
+    for x, y in ((20, 28), (20, 29), (26, 28), (26, 29)):                                              # thin dark legs
+        sp.img.put(x, y, hx('#2a2024'))
+    for x, y in ((27, 23), (29, 24), (24, 24), (31, 22)):                                             # soft shade where the breast turns under
+        if sp.img.get(x, y) == hx(R):
+            sp.img.put(x, y, hx(RL))
+    for x, y in ((18, 25), (22, 25), (20, 26), (24, 26), (27, 25)):
+        if sp.img.get(x, y) == hx(W_):
+            sp.img.put(x, y, hx(WL))
+    for x, y in ((27, 5), (28, 4), (17, 12)):                                      # snowflakes settled on its head and back
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#ffffff'))
+    sp.onto(s)
+    snow(top, 17, 30, ())                                                                              # the feet sink into the snow
+    for x in (20, 26):                                                                                 # legs down into the snow
+        s.put(x, round(top(x)) - 2, '#2a2024')
+    for x in (19, 21, 25, 27):                                                                         # toes gripping under the snow
+        s.put(x, round(top(x)) - 1, '#c4d4ee')
+
+    front = Sprite(48, 36, 0, 0, 1)                                                                    # holly in front
+    leaf(front, 17, 33, 9.6, 37, .85)
+    leaf(front, 30, 32, 37, 36.6, .85)
+    berries(front, ((22.4, 33.6), (25, 34.2)))
+    front.outline('#0a0c1c')
+    stamp(front)
+    for x, y in ((42, 4), (44, 9), (5, 20), (39, 17), (20, 2), (30, 1), (2, 9), (16, 4), (46, 15), (35, 25),
+                 (8, 26), (44, 2), (1, 23), (25, 3)):                                                  # falling snow on a light breeze
+        s.put(x, y, '#ffffff')
+    for x, y in ((44, 9), (5, 20), (16, 4)):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            s.put(x + dx, y + dy, '#a8c0e8')
+    return s
+
+
 CARDS = {'thunder_eagle': thunder_eagle, 'gale_hawk': gale_hawk, 'storm_owl': storm_owl, 'dragonfly': dragonfly,
          'dusk_bat': dusk_bat, 'cloud_swift': cloud_swift, 'sky_squirrel': sky_squirrel, 'swallowtail': swallowtail,
          'mist_crane': mist_crane, 'storm_raven': storm_raven, 'tempest_condor': tempest_condor,
@@ -1610,4 +1780,5 @@ CARDS = {'thunder_eagle': thunder_eagle, 'gale_hawk': gale_hawk, 'storm_owl': st
          'hover_kestrel': hover_kestrel,
          'cyclone_harrier': cyclone_harrier,
          'harpy_eagle': harpy_eagle,
-         'thunderbird': thunderbird}
+         'thunderbird': thunderbird,
+         'holly_robin': holly_robin}

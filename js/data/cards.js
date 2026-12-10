@@ -623,7 +623,7 @@ const LIST = [
     material('forge_charm', 'Forge Charm', 'any', 'uncommon'),
 
     // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
-    // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.
+    // Candy Canes are sold in the event's shop; the Forge makes the rest of them, a creature of each element among them.
     edition(material('candy_cane', 'Candy Cane', 'any', 'event'), 'First Winter'),
     edition(creature('frost_stag', 'Frost Stag', 'water', 31, 124,
         { name: 'Frost Charge', cost: 3, target: 'enemy', ai: 'always', effects: [hit(190), { op: 'status', to: 'target', id: 'weaken', turns: 2, power: 30 }] },
@@ -631,6 +631,12 @@ const LIST = [
     edition(creature('ginger_golem', 'Ginger Golem', 'earth', 26, 142,
         { name: 'Crumble Slam', cost: 4, target: 'enemy', ai: 'always', effects: [hit(200), { op: 'shield', to: 'self', pctMax: 20 }] },
         { name: 'Sweet Crust', triggers: [{ on: 'damaged', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'First Winter'),
+    edition(creature('yule_boar', 'Yule Boar', 'fire', 33, 130,
+        { name: 'Ember Tusks', cost: 3, target: 'enemy', ai: 'always', effects: [hit(180), { op: 'status', to: 'target', id: 'burn', turns: 2, power: 40 }] },
+        { name: 'Yule Fire', mods: [{ mod: 'dealPct', pct: 25, when: 'targetBurning' }] }, 'event'), 'First Winter'),
+    edition(creature('holly_robin', 'Holly Robin', 'air', 30, 118,
+        { name: 'Berry Peck', cost: 3, target: 'enemy', ai: 'always', effects: [hit(80, { hits: 3 })] },
+        { name: 'Quick Wings', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'event'), 'First Winter'),
     edition(equipment('peppermint_blade', 'Peppermint Blade', 'any', { damage: 8, health: 10 }, 'event'), 'First Winter'),
     edition(blessing('yule_blessing', 'Yule Blessing', 'any', 8, 3.5, 'Yule',
         { name: 'Yule', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }, 'event'), 'First Winter'),

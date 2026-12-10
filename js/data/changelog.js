@@ -5,6 +5,14 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.38.0', date: '2026-12-10', title: 'Winter creatures',
+        notes: [
+            'Two more winter creatures at the Forge: the Yule Boar (fire) and the Holly Robin (air).',
+            'Now every element has a winter creature, made of Candy Canes.',
+            'The advent calendar: every pack of creatures is as likely behind a door.',
+        ],
+    },
+    {
         v: '0.37.0', date: '2026-12-10', title: 'The Epic Pack',
         notes: [
             'The Epic Pack, from level 20: Uncommon, Rare, Superior and now and then Epic.',
@@ -46,16 +54,6 @@ export const CHANGELOG = [
             'Trade coins, fish, materials and spare packs for packs, boosts, bait and more. Everyone gets their own offers.',
             'You pick which materials to hand over, and turn over the card you get back.',
             'New packs: the Advanced Materials Pack, and the very rare Pack of Packs, with another pack inside.',
-        ],
-    },
-    {
-        v: '0.32.0', date: '2026-12-09', title: 'Heavy fish',
-        notes: [
-            'Every fish is weighed. Each rarity has its range, and they overlap: a big one can outweigh a rarer one.',
-            'Best catch on the leaderboard is now the day\'s heaviest fish.',
-            'New bait at mastery 30: the Silver Minnow, for bigger fish.',
-            'A treasure found is told in the chat too.',
-            'Find a treasure and a gold fire burns round you for an hour. Turn it off in the settings.',
         ],
     },
 ];

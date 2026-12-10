@@ -139,9 +139,9 @@ rebuild the server file (the advent calendar's rule reads it too) and put both l
 
 **The advent calendar** (`advent` in the tuning file, `js/game/advent.js`): in winter, each of the
 first 24 days of December has a present. It can be opened on its day or on any later day of the
-calendar, so a missed day is not lost. Inside is one of the game's six packs, by the chances in
-`advent.packs` (in how many presents of a hundred: Starter 30, Beginner 25, Advanced 10, Mutated
-Starter 15, Mutated Beginner 12, Mutated Advanced 8); the calendar does not show them. Which pack
+calendar, so a missed day is not lost. Inside is one of the game's eight packs of creatures, each as
+likely (`advent.packs`, in how many presents of a hundred: 12.5 each, for the Starter, Beginner,
+Advanced and Epic Packs and their four mutated ones); the calendar does not show them. Which pack
 a day holds is fixed by the save's seed and that day's date, and the save keeps the pack each
 opened door gave (`advent.got`), so changing the chances never changes a door already opened.
 Its menu has a frame of its own (not the wooden one of the other places) and the whole sheet is
@@ -374,7 +374,8 @@ every year (`seasons` in `js/data/tuning.js`, `js/game/season.js`). In winter:
  Event Shop (the Plaza's top right house)   ❄ → packs of any level, Mutated packs (limited), Material,
             Candy Cane, Santa Hat (1, worn at once), Gift Compass (1, a relic: kept, points to the nearest gift), Hot Cocoa, Fury, Lucky Charm, Study Lamp
             one thing a day at half price, the same for everyone
- Forge      Candy Canes → Frost Stag (16), Ginger Golem (8), Peppermint Blade (6), Yule Blessing (6)
+ Forge      Candy Canes → Frost Stag (16), Ginger Golem (8), Yule Boar (12), Holly Robin (10),
+            Peppermint Blade (6), Yule Blessing (6): a creature of each element
  Frost Elder  the Forest boss, icy: +60 ❄ to each winner
  18 Jan     each ❄ left becomes 3 coins; a letter says so
 ```
@@ -521,7 +522,7 @@ There are three ways to play, and each gives something different:
   mutated (the Mutated Starter, Beginner, Advanced and Epic Pack): three creatures by the same tiers,
   each golden 85 times in 100 and rainbow 15, and no material or pack on top. They are not sold. The
   Mutated Advanced Pack is in no shop: the advent calendar, prizes and the travelling merchants give it.
-  The Mutated Epic Pack comes from the advent calendar (1%), the Pack of Packs and the merchants
+  The Mutated Epic Pack comes from the advent calendar, the Pack of Packs and the merchants
   (the peddler swaps three Mutated Advanced Packs for one). Every pack's ends and ring are white,
   a mutated pack's yellow (`PLAIN` and `MUTATED` in `tools/art/packs.py`). The day's first Daily Hunt
   win gives a Mutated Starter Pack in place of its Starter Pack, 50 times in 100

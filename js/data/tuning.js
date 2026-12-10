@@ -55,6 +55,8 @@ export const T = {
         // the winter event's: Candy Canes come from its shop
         stag: { makes: 'frost_stag', needs: { candy_cane: 16 } },
         golem: { makes: 'ginger_golem', needs: { candy_cane: 8 } },
+        boar: { makes: 'yule_boar', needs: { candy_cane: 12 } },
+        robin: { makes: 'holly_robin', needs: { candy_cane: 10 } },
         peppermint: { makes: 'peppermint_blade', needs: { candy_cane: 6 } },
         yule: { makes: 'yule_blessing', needs: { candy_cane: 6 } },
     },
@@ -363,11 +365,12 @@ export const T = {
     },
     // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
     // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
-    // in how many doors of a hundred each pack is. The calendar shows these chances.
+    // in how many doors of a hundred each pack is: every pack of creatures as likely (the user's wish,
+    // 2026-12-10). The calendar does not show them.
     advent: {
         month: 12,
         days: 24,
-        packs: { starter: 28, beginner: 25, advanced: 10, epic: 2, mutated: 14, mutated_beginner: 12, mutated_advanced: 8, mutated_epic: 1 },
+        packs: { starter: 12.5, beginner: 12.5, advanced: 12.5, epic: 12.5, mutated: 12.5, mutated_beginner: 12.5, mutated_advanced: 12.5, mutated_epic: 12.5 },
     },
 
     stage: {

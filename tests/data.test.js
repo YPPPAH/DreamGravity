@@ -41,10 +41,10 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
-    assert.equal(CARD_IDS.length, 212 + 67 + 6, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js)');
+    assert.equal(CARD_IDS.length, 214 + 67 + 6, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js)');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish').length, 30, 'and the Lake\'s fish, five of each rarity');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water').length, 3, 'and its treasures');
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 118);
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 120);
     // a few cards are of every element: what the Forge makes of the four materials, and of the event's Candy Canes
     assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element) && !CARDS[id].wild).map((id) => [id, CARDS[id].element, CARDS[id].kind]),
         [['elemental_totem', 'any', 'equipment'], ['forge_charm', 'any', 'material'], ['candy_cane', 'any', 'material'], ['peppermint_blade', 'any', 'equipment'], ['yule_blessing', 'any', 'blessing']]);

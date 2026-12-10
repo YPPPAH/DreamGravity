@@ -160,29 +160,30 @@ test('the shop: prices in snowflakes, the day\'s deal at half, limits for one wi
 
 test('the event\'s cards: rarity Event, an edition, a level limit of 40, from the shop and the Forge only', async () => {
     const ids = CARD_IDS.filter((id) => CARDS[id].rarity === 'event');
-    assert.deepEqual(ids, ['candy_cane', 'frost_stag', 'ginger_golem', 'peppermint_blade', 'yule_blessing']);
+    assert.deepEqual(ids, ['candy_cane', 'frost_stag', 'ginger_golem', 'yule_boar', 'holly_robin', 'peppermint_blade', 'yule_blessing']);
     for (const id of ids) assert.equal(CARDS[id].edition, 'First Winter', id);
     const { existsSync } = await import('node:fs');
     const { editionIcon } = await import('../js/ui/card.js');
     for (const ed of new Set(CARD_IDS.map((id) => CARDS[id].edition).filter(Boolean))) {
         assert.ok(existsSync(new URL(`../assets/icon/${editionIcon(ed)}.png`, import.meta.url)), `${ed} has its rosette`);
     }
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].edition).length, 5, 'only the event\'s cards carry an edition');
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].edition).length, 7, 'only the event\'s cards carry an edition');
     assert.equal(maxLevelOf({ id: 'frost_stag' }), 40);
     assert.equal(maxLevelOf({ id: 'candy_cane' }), 1, 'a material has no levels, of whatever rarity');
     assert.equal(RARITY.event.weight, 0, 'no pack and no expedition gives one');
-    // the Forge: four recipes of Candy Canes
-    assert.deepEqual(['stag', 'golem', 'peppermint', 'yule'].map((r) => [T.recipes[r].makes, T.recipes[r].needs]),
-        [['frost_stag', { candy_cane: 16 }], ['ginger_golem', { candy_cane: 8 }], ['peppermint_blade', { candy_cane: 6 }], ['yule_blessing', { candy_cane: 6 }]]);
-    let s = player(unlockLevel('forge'), 25 * 36);
-    for (let i = 0; i < 36; i++) s = applyOp(s, { type: 'eventBuy', item: 'candy_cane' }, ctxAt(at(2026, 12, 1))).save;
+    // the Forge: six recipes of Candy Canes, a creature of each element among them
+    assert.deepEqual(['stag', 'golem', 'boar', 'robin', 'peppermint', 'yule'].map((r) => [T.recipes[r].makes, T.recipes[r].needs]),
+        [['frost_stag', { candy_cane: 16 }], ['ginger_golem', { candy_cane: 8 }], ['yule_boar', { candy_cane: 12 }], ['holly_robin', { candy_cane: 10 }], ['peppermint_blade', { candy_cane: 6 }], ['yule_blessing', { candy_cane: 6 }]]);
+    assert.deepEqual(['stag', 'golem', 'boar', 'robin'].map((r) => CARDS[T.recipes[r].makes].element).sort(), [...T.elements].sort());
+    let s = player(unlockLevel('forge'), 25 * 58);
+    for (let i = 0; i < 58; i++) s = applyOp(s, { type: 'eventBuy', item: 'candy_cane' }, ctxAt(at(2026, 12, 1))).save;
     assert.equal(recipeState(s, 'stag').ok, true);
-    for (const [recipe, id] of [['stag', 'frost_stag'], ['golem', 'ginger_golem'], ['peppermint', 'peppermint_blade'], ['yule', 'yule_blessing']]) {
+    for (const [recipe, id] of [['stag', 'frost_stag'], ['golem', 'ginger_golem'], ['boar', 'yule_boar'], ['robin', 'holly_robin'], ['peppermint', 'peppermint_blade'], ['yule', 'yule_blessing']]) {
         const r = op(s, { type: 'craft', recipe });
         s = r.save;
         assert.equal(s.cards[r.result.cards[0].uid].id, id);
     }
-    assert.equal(Object.values(s.cards).filter((c) => c.id === 'candy_cane').length, 0, '16 + 8 + 6 + 6 canes used up');
+    assert.equal(Object.values(s.cards).filter((c) => c.id === 'candy_cane').length, 0, '16 + 8 + 12 + 10 + 6 + 6 canes used up');
     // what the Peppermint Blade and the Yule Blessing give fits every creature
     const stag = Object.values(s.cards).find((c) => CARDS[c.id].kind === 'creature');
     const blade = Object.values(s.cards).find((c) => c.id === 'peppermint_blade');

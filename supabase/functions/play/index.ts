@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"76b95a1b7b785abe67379b61b0d76e6fa0f07b417b06ec15c75ff2fbacb73249","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"107866df97a8881a53676dbc31ac165f1c5275ea3bc33556d87c1c69806edeb2","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -57,6 +57,8 @@ var T = {
     // the winter event's: Candy Canes come from its shop
     stag: { makes: "frost_stag", needs: { candy_cane: 16 } },
     golem: { makes: "ginger_golem", needs: { candy_cane: 8 } },
+    boar: { makes: "yule_boar", needs: { candy_cane: 12 } },
+    robin: { makes: "holly_robin", needs: { candy_cane: 10 } },
     peppermint: { makes: "peppermint_blade", needs: { candy_cane: 6 } },
     yule: { makes: "yule_blessing", needs: { candy_cane: 6 } }
   },
@@ -416,11 +418,12 @@ var T = {
   },
   // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
   // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
-  // in how many doors of a hundred each pack is. The calendar shows these chances.
+  // in how many doors of a hundred each pack is: every pack of creatures as likely (the user's wish,
+  // 2026-12-10). The calendar does not show them.
   advent: {
     month: 12,
     days: 24,
-    packs: { starter: 28, beginner: 25, advanced: 10, epic: 2, mutated: 14, mutated_beginner: 12, mutated_advanced: 8, mutated_epic: 1 }
+    packs: { starter: 12.5, beginner: 12.5, advanced: 12.5, epic: 12.5, mutated: 12.5, mutated_beginner: 12.5, mutated_advanced: 12.5, mutated_epic: 12.5 }
   },
   stage: {
     start: 0.88,
@@ -2165,7 +2168,7 @@ var LIST = [
   // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
   material("forge_charm", "Forge Charm", "any", "uncommon"),
   // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
-  // The Frost Stag is sold in the event's shop; Candy Canes are too, and the Forge makes the other three of them.
+  // Candy Canes are sold in the event's shop; the Forge makes the rest of them, a creature of each element among them.
   edition(material("candy_cane", "Candy Cane", "any", "event"), "First Winter"),
   edition(creature(
     "frost_stag",
@@ -2185,6 +2188,26 @@ var LIST = [
     142,
     { name: "Crumble Slam", cost: 4, target: "enemy", ai: "always", effects: [hit(200), { op: "shield", to: "self", pctMax: 20 }] },
     { name: "Sweet Crust", triggers: [{ on: "damaged", effects: [{ op: "heal", to: "self", pctMax: 3 }] }] },
+    "event"
+  ), "First Winter"),
+  edition(creature(
+    "yule_boar",
+    "Yule Boar",
+    "fire",
+    33,
+    130,
+    { name: "Ember Tusks", cost: 3, target: "enemy", ai: "always", effects: [hit(180), { op: "status", to: "target", id: "burn", turns: 2, power: 40 }] },
+    { name: "Yule Fire", mods: [{ mod: "dealPct", pct: 25, when: "targetBurning" }] },
+    "event"
+  ), "First Winter"),
+  edition(creature(
+    "holly_robin",
+    "Holly Robin",
+    "air",
+    30,
+    118,
+    { name: "Berry Peck", cost: 3, target: "enemy", ai: "always", effects: [hit(80, { hits: 3 })] },
+    { name: "Quick Wings", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
     "event"
   ), "First Winter"),
   edition(equipment("peppermint_blade", "Peppermint Blade", "any", { damage: 8, health: 10 }, "event"), "First Winter"),
