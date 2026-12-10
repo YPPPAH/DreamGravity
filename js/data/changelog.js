@@ -5,6 +5,18 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.39.0', date: '2026-12-10', title: 'The River',
+        notes: [
+            'The River on the world map, from fishing mastery 30: fish from anywhere on its bank.',
+            '30 fish of its own, its own Fish log, materials and a treasure, the Golden Reel.',
+            'Fishing spots move about: cast on one for more XP, rod parts, Golden Roe and fisher otters.',
+            'Otters fish for you, even while you are away. Everyone sees them at work.',
+            'Cook dishes at the campfire, dry wood at the shed, help the old fisher each day.',
+            'Bottles drift by with notes and map pieces: four make a Treasure Map.',
+            'Every tier of the Fish log now gives the new packs: Epic, Mutated Epic, Pack of Packs.',
+        ],
+    },
+    {
         v: '0.38.0', date: '2026-12-10', title: 'Winter creatures',
         notes: [
             'Two more winter creatures at the Forge: the Yule Boar (fire) and the Holly Robin (air).',
@@ -44,16 +56,6 @@ export const CHANGELOG = [
             'A boss until it leaves, a merchant until it moves on, a treasure for 24 h.',
             'Each shows its time left, and Go takes you there.',
             'Writing in the chat while fishing keeps your line: a bite no longer takes the focus away.',
-        ],
-    },
-    {
-        v: '0.33.0', date: '2026-12-09', title: 'Travelling merchants',
-        notes: [
-            'Now and then a travelling merchant sets up in the Plaza, the Forest or the Lake for 20 minutes. A banner says where.',
-            'Four of them: the Pack Peddler, the Fishmonger, the Collector and, rarely, the Curio Dealer.',
-            'Trade coins, fish, materials and spare packs for packs, boosts, bait and more. Everyone gets their own offers.',
-            'You pick which materials to hand over, and turn over the card you get back.',
-            'New packs: the Advanced Materials Pack, and the very rare Pack of Packs, with another pack inside.',
         ],
     },
 ];

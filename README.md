@@ -230,6 +230,33 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   `fish_prizes` on the server; the save counts the day's catches in `fishing.today`).
 - **Others**: everyone fishes in their own save; the others see you at your spot with the rod in hand.
 
+### The River
+
+Its own place on the world map, open from fishing mastery 30 (`tools/art/river.py` draws it and writes
+`js/data/river.js`; the rules are `js/game/river.js` and `js/game/fishing.js`, the numbers
+`fishing.river` in `js/data/tuning.js`, the page `js/ui/riverfish.js`, `js/ui/riverthings.js`,
+`js/ui/riverlife.js` and `js/ui/screens/river.js`). The Library's wiki has a River tab with every number.
+
+```
+   fields   mill + wheel        ~ river ~          woods: drying shed + woodcutter
+   Workshop  Otter house     ~ stepping stones ~   campfire       dig spot (a map's X)
+   Fish log  basket          ~ fishing spots ~     beaver dam     old fisher's hut
+```
+
+- **Fishing** from any square of the bank (a Fish button comes up there). 30 fish of its own (none of
+  the Lake's), its own Fish log and records, its own finds (10 materials) and treasure (the Golden Reel:
+  the rod by itself 10% faster). Same needle, odds, prices and XP as the Lake.
+- **Fishing spots** (`run`): one for everyone, moving every 10 min. A cast on it: mastery x1.5, and
+  sometimes a run creature (3, Superior), a fisher otter, a rod part (four make the Leaping Salmon Rod
+  at the Workshop, with 50,000 coins) or Golden Roe bait.
+- **Otters**: one works at a time with a rod bought for them, fishing while you are away into the
+  basket by the Otter house (no treasures, no mastery XP). Everyone sees everyone's otter: the server
+  keeps who works in `river_otters` (run the end of `tools/supabase/schema.sql`).
+- **Woods**: a campfire (dishes cooked from River fish, on pans), a drying shed (wood dried a tier up, on
+  racks; more pans and racks for materials), the old fisher's daily request, a beaver dam to tap every
+  30 min, bottles drifting by with notes and map pieces (four make a Treasure Map; dig at its X).
+- Only for the eye: the water running, otters fishing and sleeping, beavers, ducks, a heron, birds.
+
 ### Foraging
 
 Trees, bushes and stones that glow gold can be shaken, on every map (the rules are `js/game/forage.js`,

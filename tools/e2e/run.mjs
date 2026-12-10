@@ -313,12 +313,12 @@ async function walk(name) {
     // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
     await menu('book');
     await shot('book');
-    check(await page.locator('.grid .card').count() === 120, `the book should hold the 120 creatures, the winter's two among them (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 123, `the book should hold the 123 creatures, the winter's two and the fishing spots' three among them (it holds ${await page.locator('.grid .card').count()})`);
     // its tabs: the same creatures as golden and as rainbow cards, none of them found yet
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
     // (creatures known: a material shaken out is in the index too)
     const known = await page.evaluate(async () => { const { CARDS } = await import('./js/data/cards.js'); return Object.keys(window.__dg.store.save.index).filter((id) => CARDS[id].kind === 'creature').length; });
-    check(kinds.length === 3 && kinds[0] === `Normal ${known}/120` && kinds[1] === 'Golden 0/116' && kinds[2] === 'Rainbow 0/116',
+    check(kinds.length === 3 && kinds[0] === `Normal ${known}/123` && kinds[1] === 'Golden 0/119' && kinds[2] === 'Rainbow 0/119',
         `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
     // the Materials book, a place of its own: by where they are found, a row for each tier and the treasures
     await menu('matbook');
@@ -330,7 +330,7 @@ async function walk(name) {
     await menu('book');
     await page.locator('.index-kinds .chip[data-mutation="gold"]').click();
     const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.grid .card').length, hidden: document.querySelectorAll('.grid .card--hidden').length, named: [...document.querySelectorAll('.grid .card-name-text')].filter((el) => el.textContent !== '???').length }));
-    check(golden.all === 116 && golden.hidden === 116 && golden.named === known, `with no golden card found, the Golden tab should show 116 outlines, named where the creature is known (${JSON.stringify(golden)})`);
+    check(golden.all === 119 && golden.hidden === 119 && golden.named === known, `with no golden card found, the Golden tab should show 119 outlines, named where the creature is known (${JSON.stringify(golden)})`);
     await shot('book-golden');
     await page.locator('.index-kinds .chip[data-mutation="none"]').click();
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(42, 63, 120)', 'the index should have a frame of its own, not the wooden one');
@@ -933,7 +933,7 @@ async function walk(name) {
             await page.locator(`.index-kinds .chip[data-mutation="${m}"]`).click();
             const shown = await page.evaluate((cls) => ({ found: [...document.querySelectorAll(`.grid .card.card--${cls}`)].map((el) => `${el.querySelector('.card-name-text').textContent}:${el.querySelector('.card-value--note').textContent}`), hidden: document.querySelectorAll('.grid .card--hidden').length, tab: document.querySelector('.index-kinds .chip.is-on .chip-n').textContent }), m);
             const ids = new Set(mine.map((c) => c.id));
-            check(shown.found.length === ids.size && shown.hidden === 116 - ids.size && shown.tab === `${ids.size}/116` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
+            check(shown.found.length === ids.size && shown.hidden === 119 - ids.size && shown.tab === `${ids.size}/119` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
             if (mine.length) {
                 await shot(`book-${m}-found`);
                 await page.locator(`.grid button.card--${m}`).first().click();
@@ -1040,7 +1040,7 @@ async function walk(name) {
     const land = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(); const l = document.querySelector('.map-land').getBoundingClientRect(); const head = document.querySelector('.placepanel[data-place="map"] .placehead').getBoundingClientRect(); return { top: l.top - v.top, cut: l.bottom - v.bottom, under: head.bottom - v.top, h: l.height }; });
     check(land.top >= -1 && land.cut <= 1 && land.under <= 1, `the whole height of the land should be in sight (${JSON.stringify(land)})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
-    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'MOUNTAINS COMING SOON', 'RIVER COMING SOON', 'LUMBERYARD COMING SOON', 'NIGHT MARKET COMING SOON', 'BEACH COMING SOON']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
+    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'MOUNTAINS COMING SOON', 'RIVER FISHING MASTERY 30', 'LUMBERYARD COMING SOON', 'NIGHT MARKET COMING SOON', 'BEACH COMING SOON']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');
     // dragged with the mouse: the land moves under it (to the right if it can, so the west comes into sight),
     // and a drag that ends on a place goes nowhere
@@ -1267,7 +1267,7 @@ async function walk(name) {
     await shot('library');
     // the index
     await go('book');
-    check(await page.locator('.grid .card').count() === 120 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
+    check(await page.locator('.grid .card').count() === 123 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('matbook');
     check(await page.locator('.matindex .fish-row').count() >= 4, 'the reading table should open the Materials book');
     await go('forgebook');
@@ -1275,7 +1275,7 @@ async function walk(name) {
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
-    check(tabs.join() === 'Packs,Elements,Cards,Farm and trips,Level,Fishing,Foraging,Events', `the wiki should have its tabs (${tabs.join()})`);
+    check(tabs.join() === 'Packs,Elements,Cards,Farm and trips,Level,Fishing,River,Foraging,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
     check(await page.locator('.wiki-pack').count() === 11 && /Epic Pack[\s\S]*from level 20[\s\S]*Epic 3%[\s\S]*Materials Pack 8%[\s\S]*Advanced Materials Pack 2%/i.test(packsText) && /Holds\s*1\s*pack: any pack of creatures there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), `the Packs tab should give each pack's odds, the golden and rainbow shares and the chance of a material (${packsText.slice(0, 900)})`);
     await shot('wiki-packs');
@@ -1304,7 +1304,7 @@ async function walk(name) {
             secret: tiles.every((t) => t.hidden === !known[t.id]), dim: tiles.every((t) => t.none === (t.pips.reduce((a, b) => a + b, 0) === 0)),
             seen: tiles.filter((t) => !t.none).length, names: document.querySelector('.orb').innerText.includes('guest') };
     });
-    check(ball.n === 120 && ball.right && ball.dim && ball.total === `${ball.seen}/120` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
+    check(ball.n === 123 && ball.right && ball.dim && ball.total === `${ball.seen}/123` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
     check(ball.secret && !ball.names, 'it should show a creature the player has not found as an outline, and name nobody');
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(74, 47, 138)', 'the ball should have a frame of its own');
     await shot('orb');
@@ -1655,7 +1655,7 @@ async function walk(name) {
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
         await page.locator('.fishshop .seg-b', { hasText: 'Rods' }).click();
         const rods = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.rod}:${r.querySelector('.shop-tag')?.textContent || 'buy'}:${!!r.querySelector('.card .card-frame')}`));
-        check(rods.join() === 'wooden:In use:true,bamboo:Mastery 10:true,carbon:Mastery 25:true,golden:Mastery 40:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
+        check(rods.join() === 'wooden:In use:true,bamboo:Mastery 10:true,carbon:Mastery 25:true,golden:Mastery 40:true,leaping:Built at the mill:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
         check(await page.locator('.fishshop .xp-bar').count() === 0, 'the rods should not show the mastery bar');
         await shot('lake-rods');
         await page.locator('.fishshop .seg-b', { hasText: 'Sell fish' }).click();

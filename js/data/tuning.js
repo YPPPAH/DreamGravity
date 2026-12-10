@@ -246,10 +246,10 @@ export const T = {
         sets: {
             common: { coins: 500, packs: { beginner: 1 } },
             basic: { coins: 1000, packs: { advanced: 1 } },
-            uncommon: { coins: 2500, packs: { advanced: 2 } },
-            rare: { coins: 5000, packs: { mutated_advanced: 1 } },
-            superior: { coins: 15000, packs: { mutated_advanced: 2 } },
-            epic: { coins: 50000, packs: { mutated_advanced: 3 } },
+            uncommon: { coins: 2500, packs: { advanced: 1, materials_advanced: 1 } },
+            rare: { coins: 5000, packs: { epic: 1, mutated_advanced: 1 } },
+            superior: { coins: 15000, packs: { epic: 2, mutated_epic: 1 } },
+            epic: { coins: 50000, packs: { mutated_epic: 2, pack_of_packs: 1 } },
         },
         // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
         // three tabs, the `top` first of each shown. At each day's change (midnight UTC) whoever is first
