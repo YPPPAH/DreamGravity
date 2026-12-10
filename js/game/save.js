@@ -313,7 +313,7 @@ export function validate(save) {
     {
         const t = isObj(save.trade) ? save.trade : {};
         save.trade = { open: (Array.isArray(t.open) ? t.open : []).filter((l) => isObj(l) && Number.isSafeInteger(l.id) && l.id > 0 && isObj(l.card) && CARDS[l.card.id]
-            && Number.isInteger(l.card.n) && Number.isSafeInteger(l.price) && l.price > 0 && Number.isFinite(l.ends)).slice(0, T.trade.most)
+            && Number.isInteger(l.card.n) && Number.isSafeInteger(l.price) && l.price > 0 && Number.isFinite(l.ends)).slice(0, T.trade.most || Infinity)
             .map((l) => ({ id: l.id, card: l.card, price: l.price, ends: l.ends })) };
     }
     // the casino: whole numbers of chips; a coin flip's pot is whole, and flipped at most the most times

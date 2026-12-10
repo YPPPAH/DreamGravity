@@ -197,7 +197,7 @@ const rule = (name, tag, text) => h('div', { class: 'rule' },
 /** The event a card comes from (its edition), with its rosette: a line of the details, or null. */
 const editionLine = (def) => (def.edition ? h('p', { class: 'plain soft detail-edition' }, icon(editionIcon(def.edition), '', 'wiki-rosette'), ` ${def.edition} edition`) : null);
 
-function rulesText(def, card = null) {
+export function rulesText(def, card = null) {
     return [editionLine(def), ...rulesOf(def, card)];
 }
 

@@ -25,7 +25,7 @@ export function cantList(save, uid, teams) {
     if (!card || !CARDS[card.id]) return 'You do not have that card.';
     if (teams.has(uid)) return 'Cards in one of your teams cannot be sold. Take them out first.';
     if (awayUids(save).includes(uid)) return 'That card is out on an expedition.';
-    if ((save.trade?.open || []).length >= M().most) return `You can have ${M().most} cards up at once.`;
+    if (M().most && (save.trade?.open || []).length >= M().most) return `You can have ${M().most} cards up at once.`;
     return null;
 }
 

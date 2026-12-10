@@ -91,11 +91,17 @@ test('the Market: taken back, or back by itself when its time is up; no more tha
     r = await w.send('ana', [], NOW + T.trade.days * D + 1);
     assert.ok(r.body.save.cards[moth(9101)]);
     assert.equal(r.body.save.letters.filter((l) => l.kind === 'tradeBack').length, 1);
-    // at most T.trade.most up at once
-    const ops = Array.from({ length: T.trade.most + 1 }, (_, i) => ({ type: 'tradeList', uid: moth(9100 + i), price: p }));
-    r = await w.send('ana', ops, NOW + 4 * D);
-    assert.equal(r.body.save.trade.open.length, T.trade.most);
-    assert.match(r.body.results.at(-1).error, /at once/);
+    // no limit for now (T.trade.most 0): eleven at once go up; with a limit, no more than it
+    const ops = Array.from({ length: 11 }, (_, i) => ({ type: 'tradeList', uid: moth(9100 + i), price: p }));
+    assert.equal(T.trade.most, 0);
+    r = await w.send('ana', ops.slice(0, 2), NOW + 4 * D);
+    assert.equal(r.body.save.trade.open.length, 2);
+    T.trade.most = 5;
+    try {
+        r = await w.send('ana', ops.slice(2), NOW + 4 * D);
+        assert.equal(r.body.save.trade.open.length, 5);
+        assert.match(r.body.results.at(-1).error, /at once/);
+    } finally { T.trade.most = 0; }
     // a card in a team stays
     const v = w.get();
     const team = v.saves.ana.data.squad.flatMap((s) => [s.c]).find(Boolean);
@@ -125,5 +131,5 @@ test('the Market\'s search: words it understands, and the first order puts treas
     assert.ok(marketMatch(e('ember_fox', 300), readSearch(''), { muts: new Set(['plain']) }));
     const list = [e('sunken_crown', 1e6), e('ember_fox', 10), e('cinder_moth', 5)].sort(MARKET_SORTS.type.cmp);
     assert.equal(list.at(-1).card.id, 'sunken_crown', 'treasures come last');
-    assert.ok(stacks('sapphire') !== stacks('ember_fox'));
+    assert.ok(stacks('sapphire') && stacks('minnow') && !stacks('ember_fox') && !stacks('sunken_crown'));
 });

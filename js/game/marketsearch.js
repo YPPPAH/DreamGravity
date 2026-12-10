@@ -109,6 +109,7 @@ export const MARKET_SORTS = {
     ending: { name: 'Ending soon', buy: true, cmp: (a, b) => a.ends - b.ends },
 };
 
-/** Whether cards of this kind are alike, one as good as another (no number shown, nothing rolled, no weight):
- *  on the Market they are stacked, and only the cheapest of a stack can be bought. */
-export const stacks = (id) => CARDS[id]?.kind === 'material';
+/** Whether cards of this kind are alike, one as good as another (no number shown, nothing rolled): materials
+ *  and fish (a fish's weight only counted the day it was caught). On the Market they are stacked, and only the
+ *  cheapest of a stack can be bought. */
+export const stacks = (id) => CARDS[id]?.kind === 'material' || CARDS[id]?.kind === 'fish';
