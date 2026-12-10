@@ -64,6 +64,9 @@ const value = (n) => h('span', { class: 'mk-value' }, h('span', { class: 'mk-val
 const left = (ends) => (ends > Date.now() ? duration(ends - Date.now()) : 'its time is up');
 /** A paper price tag under a card. */
 const tag = (mine, ...kids) => h('div', { class: `mk-tag ${mine ? 'mk-tag--mine' : ''}`.trim() }, ...kids);
+/** A part of a card's sheet, marked: 'card' (what the card is) or 'market' (its prices and trading). */
+const part = (kind, ...kids) => h('div', { class: `mk-part mk-part--${kind}` },
+    h('div', { class: 'mk-part-h' }, kind === 'market' ? [icon('coin', ''), ' Market'] : 'Card'), ...kids);
 const stat = (k, ...v) => h('div', { class: 'mk-stat' }, h('span', { class: 'mk-stat-k' }, k), ...v);
 const none = (t = 'no sales') => h('span', { class: 'mk-stat-none' }, t);
 const avgStats = (sold) => [stat('24h average', sold?.n1 ? coins(sold.d1) : none(), sold?.n1 ? h('span', { class: 'mk-stat-sub' }, `${num(sold.n1)} sold`) : null),
@@ -193,7 +196,7 @@ export function marketScreen(ui) {
         const pile = (n, title) => (n > 1 ? h('span', { class: 'mk-stack', title }, `x${num(n)}`) : null);
         const card = (e) => {
             if (e.bazaar && tab === 'buy') {
-                return h('div', { class: 'mk-item mk-item--bz' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: () => openBazaar(ui, e.item) }), pile(e.sellN, `${e.sellN} up for sale`)),
+                return h('div', { class: 'mk-item mk-item--bz' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: () => openBazaar(ui, e.item) })),
                     tag(false, h('span', { class: 'mk-bz-k' }, 'Bazaar'),
                         h('span', { class: 'mk-bz' }, h('span', { class: 'mk-bz-l' }, 'Buy'), e.ask != null ? coins(e.ask) : none('none up')),
                         h('span', { class: 'mk-bz' }, h('span', { class: 'mk-bz-l' }, 'Sell'), e.bid != null ? coins(e.bid) : none('no orders')),
@@ -253,7 +256,6 @@ function yours(ui) {
             h('div', { class: 'mk-cardwrap' }, cardEl(l.card, { size: 'tile', onClick: () => openListing(ui, l) })),
             tag(true, h('span', { class: 'mk-bz-k' }, 'Your bid'), coins(l.bid), h('span', { class: 'mk-left' }, left(l.ends)))))) : h('p', { class: 'plain mk-wait' }, look.data ? 'No bids of yours lead now.' : 'Loading...')),
         section('Your Bazaar orders', orders.length ? orderTable(ui, orders) : h('p', { class: 'plain mk-wait' }, look.data ? 'No orders. Tap a material or fish on Buy to place one.' : 'Loading...')),
-        h('p', { class: 'mk-note' }, `What sells, comes back or is won while you are away reaches you the next time you play, with one letter. A card is up for ${T.trade.days} days; an auction for its hours.`),
     ];
 }
 
@@ -341,19 +343,18 @@ function openListing(ui, first) {
             h('div', { class: 'detail-card' }, cardEl(l.card, { size: 'full' })),
             h('div', { class: 'detail-text' },
                 h('h2', { class: 'head' }, `${l.card.m ? `${T.mutations[l.card.m]?.name} ` : ''}${def.name} #${l.card.n}`),
-                kindLine(def),
-                keys.length ? statChips(l.card) : null,
+                part('card', kindLine(def), keys.length ? statChips(l.card) : null, ...rulesText(def, l.card)),
+                part('market',
                 h('div', { class: 'mk-stats' },
                     stat(l.auction ? (l.bid ? 'Top bid' : 'Starts at') : 'Price', coins(standsAt(l)), l.auction ? h('span', { class: 'mk-stat-sub' }, `${num(l.bids)} bid${l.bids === 1 ? '' : 's'}`) : null),
                     stat('Ends in', h('span', { class: 'mk-coins' }, left(l.ends))),
                     stat('Value', coins(valueOf(l.card))),
                     ...avgStats(look.data?.prices?.[def.id])),
                 h('div', { class: 'row' }, act),
-                ...rulesText(def, l.card),
                 same.length > 1 ? h('h3', { class: 'mk-h' }, `${def.name} up now · ${num(same.length)}`) : null,
                 same.length > 1 ? h('div', { class: 'mk-list' }, h('table', { class: 'mk-table' },
                     h('thead', null, h('tr', null, h('th', null, 'Price'), ...keys.map((k) => h('th', null, QUALITY_NAMES[k] || k)), h('th', null, ''), h('th', null, 'Left'))),
-                    h('tbody', null, same.map(row)))) : null,
+                    h('tbody', null, same.map(row)))) : null),
                 h('div', { class: 'row' }, button('Close', () => close()))));
     };
     sheetRedraw = draw;
@@ -439,7 +440,8 @@ function sell(ui, uids) {
         h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
         h('div', { class: 'detail-text' },
             h('h2', { class: 'head' }, `Sell ${def.name}`),
-            def.base ? statChips(card) : null,
+            part('card', kindLine(def), def.base ? statChips(card) : null),
+            part('market',
             value(worth),
             offers,
             modes,
@@ -451,7 +453,7 @@ function sell(ui, uids) {
             h('div', { class: 'row mk-quicks' }, nudge(-1), ...quick, nudge(1)),
             hoursRow,
             h('p', { class: 'soft' }, getN),
-            h('div', { class: 'row' }, button('Cancel', () => close()), goB))),
+            h('div', { class: 'row' }, button('Cancel', () => close()), goB)))),
     { cls: 'sheet--wide', onClose: () => { if (sheetRedraw === drawOffers) sheetRedraw = null; } });
 }
 
@@ -556,7 +558,8 @@ function openBazaar(ui, item, start = 'buy') {
             h('div', { class: 'detail-card' }, cardEl(sample(item), { size: 'full' })),
             h('div', { class: 'detail-text' },
                 h('h2', { class: 'head' }, def.name),
-                h('p', { class: 'mk-kind' }, `Bazaar · ${RARITY[def.rarity]?.name || ''} · ${MARKET_KINDS[marketKind(item)]}`),
+                part('card', kindLine(def), ...rulesText(def, sample(item))),
+                part('market',
                 h('div', { class: 'mk-stats' },
                     stat('Buy price', ask0 != null ? coins(ask0) : none('none up')),
                     stat('Sell price', bid0 != null ? coins(bid0) : none('none')),
@@ -577,7 +580,7 @@ function openBazaar(ui, item, start = 'buy') {
                         button('Value', () => setPrice(worth), { cls: 'mk-quick' })) : null,
                     summary,
                     h('div', { class: 'row' }, goB)),
-                mine.length ? h('div', { class: 'mk-section' }, h('h3', { class: 'mk-h' }, 'Your orders on it'), orderTable(ui, mine)) : null,
+                mine.length ? h('div', { class: 'mk-section' }, h('h3', { class: 'mk-h' }, 'Your orders on it'), orderTable(ui, mine)) : null),
                 h('div', { class: 'row' }, button('Close', () => close()))));
         sum();
     };
