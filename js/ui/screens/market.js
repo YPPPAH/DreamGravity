@@ -294,7 +294,6 @@ function openListing(ui, first) {
                     stat('Value', coins(valueOf(shown.card))),
                     stat('24h average', ...avg(sold?.d1, sold?.n1)),
                     stat('7d average', ...avg(sold?.d7, sold?.n7))),
-                alike ? h('p', { class: 'mk-found' }, 'One is as good as another: the cheapest is sold first') : null,
                 h('div', { class: 'mk-list' }, h('table', { class: 'mk-table' }, h('tbody', null, same.map(row)))),
                 h('div', { class: 'row' }, button('Close', () => close()))));
     };
@@ -318,7 +317,8 @@ async function listAll(ui, uids, price) {
 }
 
 /** The price sheet for a card (or several alike: `uids`, how many to put up picked here): any price, the same
- *  for each; its value shown as a guide, with quick picks from it, and what alike cards are up for now. */
+ *  for each; its value shown as a guide, with quick picks from it, and the similar offers up now (a press on one
+ *  takes its price). */
 function sell(ui, uids) {
     const s = ui.store.save;
     uids = uids.filter((u) => s.cards[u]);
@@ -329,13 +329,11 @@ function sell(ui, uids) {
     let price = Math.max(1, worth);
     let count = 1;
     const priceBox = h('input', { type: 'number', min: 1, max: T.trade.top, step: 1, inputmode: 'numeric', class: 'mk-price-box', 'aria-label': 'Price in coins' });
-    const slider = h('input', { type: 'range', min: 1, max: Math.max(100, worth * 10), step: 1, class: 'mk-range', 'aria-label': 'Price' });
     const getN = h('span', { class: 'mk-get' });
     const countN = h('strong', { class: 'mk-count' });
     const goB = button('Put it up', () => go(), { cls: 'btn--go' });
     const show = (from) => {
         if (from !== priceBox) priceBox.value = price;
-        if (from !== slider) slider.value = Math.min(price, Number(slider.max));
         countN.textContent = `${count}`;
         const each = price - feeOf(price);
         getN.textContent = count > 1 ? `You get ${num(each * count)} coins for all ${count} (${num(each)} each).`
@@ -344,13 +342,29 @@ function sell(ui, uids) {
     };
     const set = (n, from) => { price = Math.min(T.trade.top, Math.max(1, Math.round(n) || 1)); show(from); };
     const setCount = (n) => { count = Math.min(uids.length, Math.max(1, n)); show(); };
-    slider.addEventListener('input', () => set(Number(slider.value), slider));
     priceBox.addEventListener('input', () => { if (priceBox.value !== '') set(Number(priceBox.value), priceBox); });
     priceBox.addEventListener('blur', () => show());
     const quick = [[0.5, 'Half'], [1, 'Value'], [2, 'x2'], [5, 'x5']].map(([k, label]) => button(label, () => set(worth * k), { cls: 'mk-quick' }));
     const nudge = (d) => button(d > 0 ? '+' : '-', () => set(price + d * Math.max(1, Math.round(worth / 20))), { cls: 'mk-quick' });
-    const up = (look.data?.list || []).filter((l) => l.card.id === card.id && !l.mine).map((l) => l.price);
-    const going = up.length ? h('p', { class: 'soft' }, `On the Market now: ${num(up.length)} up, the cheapest for `, coins(Math.min(...up), 'mk-coins--small'), '.') : null;
+    // what alike cards are up for now (the same card and variation), cheapest first: a press on one takes its price
+    const offers = h('div', { class: 'mk-offers' });
+    const drawOffers = () => {
+        if (!look.data) { put(offers, h('p', { class: 'mk-found' }, look.failed ? 'The Market cannot be reached now.' : 'Looking at the Market...')); return; }
+        const key = stackKey(card);
+        const same = look.data.list.filter((l) => stackKey(l.card) === key).sort((a, b) => a.price - b.price || a.id - b.id);
+        const sold = look.data.prices?.[card.id];
+        const alike = stacks(def.id);
+        put(offers,
+            h('p', { class: 'mk-found' }, same.length ? `Similar offers: ${num(same.length)}` : 'Similar offers: none up now',
+                sold?.n7 ? h('span', { class: 'mk-avg' }, ' · 24h avg ', sold.n1 ? num(sold.d1) : '-', ' · 7d avg ', num(sold.d7)) : null),
+            same.length ? h('div', { class: 'mk-list mk-list--short' }, h('table', { class: 'mk-table' }, h('tbody', null, same.map((l) => h('tr', { class: `mk-tr ${l.mine ? 'is-mine' : ''}`.trim(), title: 'Use this price', onClick: () => set(l.price) },
+                h('td', { class: 'mk-td-price' }, coins(l.price)),
+                h('td', { class: 'mk-td-what' }, l.mine ? h('strong', null, 'yours ') : null, alike ? (def.kind === 'fish' && l.card.g ? kgText(l.card.g) : '') : `#${l.card.n}${['creature', 'equipment', 'blessing'].includes(def.kind) ? ` · Lv ${levelOf(l.card.xp)}` : ''}`),
+                h('td', { class: 'mk-td-left' }, left(l.ends))))))) : null);
+    };
+    if (!look.data || Date.now() - look.at > ASK_MS) ask(ui);
+    drawOffers();
+    sheetRedraw = drawOffers;
     let close = null;
     const go = async () => {
         goB.disabled = true;
@@ -367,17 +381,16 @@ function sell(ui, uids) {
         h('div', { class: 'detail-text' },
             h('h2', { class: 'head' }, `Sell ${def.name}`),
             value(worth),
-            going,
+            offers,
             uids.length > 1 ? h('div', { class: 'row mk-quicks mk-howmany' }, h('span', { class: 'mk-row-k' }, 'How many'),
                 button('-', () => setCount(count - 1), { cls: 'mk-quick' }), countN, button('+', () => setCount(count + 1), { cls: 'mk-quick' }),
                 button(`All ${uids.length}`, () => setCount(uids.length), { cls: 'mk-quick' })) : null,
             h('label', { class: 'mk-price-line' }, icon('coin', 'Coins'), priceBox, uids.length > 1 ? h('span', { class: 'soft' }, 'each') : null),
-            slider,
             h('div', { class: 'row mk-quicks' }, nudge(-1), ...quick, nudge(1)),
             h('p', { class: 'soft' }, getN),
             h('p', { class: 'soft' }, `Up for ${T.trade.days} days. While it is up it is not in your cards.`),
             h('div', { class: 'row' }, button('Cancel', () => close()), goB))),
-    { cls: 'sheet--wide' });
+    { cls: 'sheet--wide', onClose: () => { if (sheetRedraw === drawOffers) sheetRedraw = null; } });
 }
 
 /** What the stall says in the Plaza. */

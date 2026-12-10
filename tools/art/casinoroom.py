@@ -241,7 +241,7 @@ def figure(look, cap=None):
 
 
 def cashier():
-    """The cashier's booth: a wooden counter, a brass grille over it, the cashier behind, stacks of chips, a CHIPS plate."""
+    """The cashier's booth: a wooden counter, a brass grille over it, the cashier behind, stacks of chips, a CASHIER plate."""
     im = Img(46, 46)
     paint(im, rect(1, 8, 44, 44), WOOD_DD)                                        # the booth's back
     im.paste(figure('gold', '#2f9a5a'), 15, 13)
@@ -260,14 +260,15 @@ def cashier():
         for k in range(3):
             paint(im, rect(x0, 26 - k * 2, x0 + 3, 27 - k * 2), c)
             paint(im, rect(x0, 26 - k * 2, x0 + 3, 26 - k * 2), l)
-    # the plate on top: CHIPS in gold on dark
+    # the plate on top: CASHIER in gold on dark
     plate = rect(9, 0, 36, 8)
     shade(im, plate, '#2a1830', '#46304e', '#170c1c')
     paint(im, rect(9, 0, 36, 0), GOLD)
     letters = {'C': ["111", "1..", "1..", "1..", "111"], 'H': ["1.1", "1.1", "111", "1.1", "1.1"], 'I': ["1", "1", "1", "1", "1"],
-               'P': ["111", "1.1", "111", "1..", "1.."], 'S': ["111", "1..", "111", "..1", "111"]}
-    x = 12
-    for ch in 'CHIPS':
+               'P': ["111", "1.1", "111", "1..", "1.."], 'S': ["111", "1..", "111", "..1", "111"],
+               'A': ["111", "1.1", "111", "1.1", "1.1"], 'E': ["111", "1..", "111", "1..", "111"], 'R': ["111", "1.1", "11.", "1.1", "1.1"]}
+    x = 10
+    for ch in 'CASHIER':
         for yy, row in enumerate(letters[ch]):
             for xx, v in enumerate(row):
                 if v == '1':

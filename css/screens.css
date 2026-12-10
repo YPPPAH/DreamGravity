@@ -1110,7 +1110,6 @@ button.unit { cursor: default; }
 .mk-price-line { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
 .mk-price-line .ico { height: 28px; }
 .mk-price-box { width: 100%; max-width: 240px; height: 44px; padding: 0 10px; border: 0; background: var(--awn-w); color: var(--ink); font: 400 26px/1 var(--pixel); box-shadow: inset 0 3px 0 #d8c4a0, 0 0 0 3px var(--ink); }
-.mk-range { width: 100%; accent-color: #c8382a; }
 .mk-quicks { flex-wrap: wrap; gap: 6px; }
 .mk-quick { min-height: 34px; padding: 4px 10px; font-size: 13px; }
 /* a card on Buy, pressed: what it is, the prices of all alike, and every one up in a table */
@@ -1141,3 +1140,8 @@ button.unit { cursor: default; }
 .market input[type=number], .mk-sheet input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .market input[type=number]::-webkit-inner-spin-button, .market input[type=number]::-webkit-outer-spin-button,
 .mk-sheet input[type=number]::-webkit-inner-spin-button, .mk-sheet input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* the similar offers in the price sheet: a short table, a press on a row takes its price */
+.mk-offers { display: grid; gap: 4px; margin: 6px 0 2px; }
+.mk-offers .mk-found { color: var(--gold); }
+.mk-avg { color: #d8b47a; }
+.mk-list--short { max-height: 150px; margin: 0; }
