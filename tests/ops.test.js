@@ -966,7 +966,7 @@ test('the player\'s level: every win gives XP, by hand far more than on the Farm
     assert.deepEqual([save.player, playerLevel(save), isOpen(save, 'forge'), isOpen(save, 'chest')], [{ xp: 0 }, 1, false, true]);
     // gaining: the levels crossed, and what they opened
     const up = gainPlayerXp(save, playerXpFor(unlockLevel('forge')));
-    assert.deepEqual(up, { xp: playerXpFor(unlockLevel('forge')), before: 1, level: unlockLevel('forge'), opened: ['beginner', 'forest', 'advanced', 'lake', 'market', 'forge'] });
+    assert.deepEqual(up, { xp: playerXpFor(unlockLevel('forge')), before: 1, level: unlockLevel('forge'), opened: ['beginner', 'forest', 'advanced', 'lake', 'forge'] });
     assert.deepEqual(gainPlayerXp(save, 1), { xp: 1, before: unlockLevel('forge'), level: unlockLevel('forge'), opened: [] });
     assert.equal(gainPlayerXp(save, -50).xp, 0, 'never less');
     // the day's hunt, won: the most a fight gives

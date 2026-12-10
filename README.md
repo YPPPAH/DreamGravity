@@ -78,8 +78,8 @@ The Plaza is a second place to walk around in, a town square reached by the worl
 south only: the meadow round it and its houses can be walked to (the houses stand solid in it). It is
 larger than a phone's screen, so the view follows the character there (`view` in its data). Its
 signpost opens the map again, which leads back. `tools/art/plaza.py` draws it and writes `js/data/plaza.js`;
-`js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Market stall opens at
-level 10 and the casino at level 20 (see below); the Leaderboards and the Sell shop stand there and can be
+`js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The casino opens at
+level 20 and the Market stall at level 25 (see below); the Leaderboards and the Sell shop stand there and can be
 walked to, but open nothing yet (`soon` in the data).
 The other houses are shops to come (`SITES` in `tools/art/plaza.py`; their hand-drawn pictures in
 `tools/art/shops/`, each with a building site, `-cover`, and a winter twin). Until a shop is in `OPENED` it
@@ -847,7 +847,7 @@ player level 20 (`site`, as the night market). Its door leads to two floors to w
 
 ### The Market
 
-The Plaza's stall, from player level 10 (`market` in `player.unlocks`); trading needs a confirmed email.
+The Plaza's stall, from player level 25 (`market` in `player.unlocks`); trading needs a confirmed email.
 One window: Buy, Sell and Yours. A card's sheet has two parts: the card (its stats and their quality,
 0 to 100), then the Market (`js/ui/screens/market.js`).
 
