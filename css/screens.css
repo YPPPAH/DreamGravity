@@ -1099,9 +1099,10 @@ button.unit { cursor: default; }
 .mk-value-k { font: 400 8px/1 var(--pixel); text-transform: uppercase; color: #8a5a32; }
 .mk-value .mk-coins { padding: 2px 4px 2px 0; font-size: 16px; color: var(--ink); }
 .mk-value .mk-coins .ico { height: 16px; }
-.mk-sheet .mk-value { justify-self: start; background: var(--awn-w); box-shadow: 0 0 0 2px var(--ink); }
-.mk-sheet .mk-value .mk-coins { font-size: 20px; }
-.mk-sheet .mk-value .mk-coins .ico { height: 20px; }
+.mk-sheet .mk-value { justify-self: start; gap: 10px; padding: 4px 0 4px 10px; background: var(--awn-w); box-shadow: 0 0 0 3px var(--ink), inset 0 -3px 0 #d8c4a0; }
+.mk-sheet .mk-value .mk-value-k { font-size: 11px; }
+.mk-sheet .mk-value .mk-coins { padding: 4px 12px 4px 0; font-size: 30px; }
+.mk-sheet .mk-value .mk-coins .ico { height: 30px; }
 .mk-by { font: 700 12px/1.1 var(--read); color: #7a5a3a; max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-left { font: 600 11px/1 var(--read); color: #9a7a5a; }
 .mk-btn { min-height: 32px; padding: 4px 14px; font-size: 14px; }
@@ -1114,7 +1115,8 @@ button.unit { cursor: default; }
 .mk-quick { min-height: 34px; padding: 4px 10px; font-size: 13px; }
 /* a card on Buy, pressed: what it is, the prices of all alike, and every one up in a table */
 .mk-kind { margin: 0; font: 400 12px/1.2 var(--pixel); text-transform: uppercase; color: var(--soft, #b8b0d0); }
-.mk-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 8px 0; }
+.mk-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+@media (max-width: 480px) { .mk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mk-stat { display: grid; gap: 4px; padding: 6px 8px; background: #f6ecd8; color: #4a2c18; box-shadow: 0 0 0 2px #4a2c18, inset 0 -3px 0 #d8c4a0; }
 .mk-stat .mk-coins { font-size: 15px; color: #4a2c18; }
 .mk-stat .mk-coins .ico { height: 15px; }
@@ -1132,7 +1134,7 @@ button.unit { cursor: default; }
 .mk-td-left { font: 600 12px/1.1 var(--read); color: #9a7a5a; white-space: nowrap; }
 .mk-stat-sub { font: 600 11px/1 var(--read); color: #9a7a5a; }
 .mk-stat-none { font: 700 13px/1.2 var(--read); color: #9a7a5a; }
-.mk-td-buy { text-align: right; width: 1%; }
+.mk-td-buy { text-align: right; width: 1%; white-space: nowrap; }
 .mk-howmany { align-items: center; }
 .mk-count { min-width: 2ch; text-align: center; font: 400 20px/1 var(--pixel); color: var(--gold); }
 /* the Market's number boxes: no up and down arrows of the browser's */
