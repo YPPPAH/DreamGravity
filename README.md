@@ -491,7 +491,7 @@ There are three ways to play, and each gives something different:
   | Uncommon | x1.2 | 30 |
   | Rare | x1.3 | 35 |
   | Superior | x1.4 | 40 |
-  | Epic | x1.75 | 50 |
+  | Epic | x1.75 | 45 |
 
   Below them is Material, the tier of the crafting materials. Exotic (between Superior and Epic) and the
   tiers above Epic have frames and no cards yet.
@@ -517,10 +517,12 @@ There are three ways to play, and each gives something different:
 - **Golden and rainbow cards.** A variation of a card is the same design with stronger stats and a
   look of its own: a golden card's stats count 1.25 times, a rainbow card's 1.5 times
   (`mutations` in the tuning file), and its value number rises with them. The card holds it as
-  `m` (`gold` or `rainbow`). Only the three mutated packs hold them. Each is a pack that is sold,
-  mutated (the Mutated Starter, Beginner and Advanced Pack): three creatures by the same tiers,
-  each golden 85 times in 100 and rainbow 15, and no material on top. They are not sold. The
-  Mutated Advanced Pack is in no shop: the advent calendar, prizes and the travelling merchants give it. Every pack's ends and ring are white,
+  `m` (`gold` or `rainbow`). Only the four mutated packs hold them. Each is a pack that is sold,
+  mutated (the Mutated Starter, Beginner, Advanced and Epic Pack): three creatures by the same tiers,
+  each golden 85 times in 100 and rainbow 15, and no material or pack on top. They are not sold. The
+  Mutated Advanced Pack is in no shop: the advent calendar, prizes and the travelling merchants give it.
+  The Mutated Epic Pack comes from the advent calendar (1%), the Pack of Packs and the merchants
+  (the peddler swaps three Mutated Advanced Packs for one). Every pack's ends and ring are white,
   a mutated pack's yellow (`PLAIN` and `MUTATED` in `tools/art/packs.py`). The day's first Daily Hunt
   win gives a Mutated Starter Pack in place of its Starter Pack, 50 times in 100
   (`rewards.dailyBonus`); which days

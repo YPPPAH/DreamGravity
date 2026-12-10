@@ -30,7 +30,7 @@ export const T = {
         xpPow: 1.5,
         // the highest level a card of that rarity reaches; a rarity not listed has none. (The `junk` rarity
         // is the crafting materials, shown as "Material", which have no levels at all.)
-        max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, epic: 50, event: 40 },
+        max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, epic: 45, event: 40 },
     },
 
 
@@ -83,7 +83,8 @@ export const T = {
         epic: { name: 'Epic Pack', price: 800, holds: { creature: 3 }, odds: { uncommon: 30, rare: 45, superior: 22, epic: 3 }, bonus: { materials: 8, materials_advanced: 2 } },
         mutated: { name: 'Mutated Starter Pack', of: 'starter', up: 'mutated_beginner', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
         mutated_beginner: { name: 'Mutated Beginner Pack', of: 'beginner', up: 'mutated_advanced', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
-        mutated_advanced: { name: 'Mutated Advanced Pack', of: 'advanced', price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated_advanced: { name: 'Mutated Advanced Pack', of: 'advanced', up: 'mutated_epic', price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
+        mutated_epic: { name: 'Mutated Epic Pack', of: 'epic', price: null, holds: { creature: 3 }, odds: { uncommon: 30, rare: 45, superior: 22, epic: 3 }, mutation: { gold: 85, rainbow: 15 } },
         // crafting materials: each one of the elements' materials, all as likely (the Event Shop sells it)
         materials: { name: 'Materials Pack', up: 'materials_advanced', price: null, holds: { material: 3 }, odds: { junk: 100 } },
         // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
@@ -366,7 +367,7 @@ export const T = {
     advent: {
         month: 12,
         days: 24,
-        packs: { starter: 28, beginner: 25, advanced: 10, epic: 2, mutated: 15, mutated_beginner: 12, mutated_advanced: 8 },
+        packs: { starter: 28, beginner: 25, advanced: 10, epic: 2, mutated: 14, mutated_beginner: 12, mutated_advanced: 8, mutated_epic: 1 },
     },
 
     stage: {

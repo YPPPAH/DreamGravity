@@ -176,7 +176,7 @@ MUTATED = '#ffd24a'
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials', 'materials_advanced', 'pack_of_packs']
+IN_GAME = ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs']
 
 
 def build():
@@ -190,6 +190,7 @@ def build():
         'mutated': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', MUTATED, _emblem_mutation),
         'mutated_beginner': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', MUTATED, _emblem_mutation),
         'mutated_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', MUTATED, _emblem_mutation),
+        'mutated_epic': lambda: pack('#7a2a9a', '#40104f', '#c070e0', MUTATED, _emblem_mutation),
         'materials': lambda: pack('#8a6a44', '#4f3a22', '#c49c68', PLAIN, _emblem_elements),
         # (the Advanced Pack's red: red is the advanced tier's colour)
         'materials_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', PLAIN, _emblem_elements),

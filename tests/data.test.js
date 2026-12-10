@@ -348,7 +348,7 @@ test('attachments add to their creature, half as much again when the element mat
 });
 
 test('packs: three for sale and three that are won, their size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials', 'materials_advanced', 'pack_of_packs']);
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs']);
     assert.deepEqual([T.packs.advanced.name, T.packs.advanced.price > T.packs.beginner.price], ['Advanced Pack', true]);
     // the better packs open with the player's level, the second one early; the first is open from the start
     assert.deepEqual([T.player.unlocks.starter, T.player.unlocks.beginner < T.player.unlocks.advanced, T.player.unlocks.beginner <= 5], [undefined, true, true]);
@@ -428,8 +428,8 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
     assert.deepEqual(T.packs.advanced.extra, T.packs.beginner.extra, 'a material comes as often from the Advanced Pack as from the Beginner Pack');
     assert.deepEqual(packOdds('advanced'), [['uncommon', 60], ['rare', 30], ['superior', 10]]);
     assert.deepEqual(Object.keys(T.packs.beginner.odds), ['basic', 'uncommon', 'rare']);
-    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.superior), ['advanced', 'epic', 'mutated_advanced'], 'Superior creatures come from the Advanced and Epic Packs, and the mutated Advanced');
-    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.epic && T.packs[id].holds.creature), ['epic'], 'Epic creatures from the Epic Pack only');
+    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.superior), ['advanced', 'epic', 'mutated_advanced', 'mutated_epic'], 'Superior creatures come from the Advanced and Epic Packs, and their mutated ones');
+    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.epic && T.packs[id].holds.creature), ['epic', 'mutated_epic'], 'Epic creatures from the Epic Pack only, and its mutated one');
     assert.deepEqual(packOdds('epic'), [['uncommon', 30], ['rare', 45], ['superior', 22], ['epic', 3]]);
     // and on top, now and then, a pack of materials: in about 8 and 2 of a hundred
     {
@@ -637,6 +637,8 @@ test('a Mutated Pack is a Starter Pack whose three creatures are golden or rainb
         const { cards } = openPack('mutated_advanced', { seed, packNo: 0, serials: {}, now: 0 });
         assert.ok(cards.length === 3 && cards.every((c) => c.m && ['uncommon', 'rare', 'superior'].includes(CARDS[c.id].rarity)), 'an Advanced Pack mutated: Uncommon and up, every card a variation');
     }
+    assert.deepEqual([T.packs.mutated_epic.holds, T.packs.mutated_epic.odds, T.packs.mutated_epic.mutation, T.packs.mutated_epic.bonus], [T.packs.epic.holds, T.packs.epic.odds, T.packs.mutated.mutation, undefined], 'the Epic Pack mutated, with no pack on top');
+    assert.equal(T.packs.mutated_advanced.up, 'mutated_epic', 'the peddler swaps three Mutated Advanced Packs for one');
     for (let seed = 0; seed < 100; seed++) {
         const { cards } = openPack('mutated_beginner', { seed, packNo: 0, serials: {}, now: 0 });
         assert.ok(cards.length === 3 && cards.every((c) => c.m && CARDS[c.id].rarity !== 'common'), 'a Beginner Pack mutated: no Common, every card a variation');

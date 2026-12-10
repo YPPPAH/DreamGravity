@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"79970f14ba510c3625133dc7a252d059f277f3b05d06b3843cfac6e73943e5e4","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"76b95a1b7b785abe67379b61b0d76e6fa0f07b417b06ec15c75ff2fbacb73249","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -32,7 +32,7 @@ var T = {
     xpPow: 1.5,
     // the highest level a card of that rarity reaches; a rarity not listed has none. (The `junk` rarity
     // is the crafting materials, shown as "Material", which have no levels at all.)
-    max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, epic: 50, event: 40 }
+    max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, epic: 45, event: 40 }
   },
   // Every stat of every copy of a card rolls a quality of its own, 0 to 100. The stat is the card's
   // base plus minPct (at 0) to maxPct (at 100). Middle qualities are the most common. One card in
@@ -84,7 +84,8 @@ var T = {
     epic: { name: "Epic Pack", price: 800, holds: { creature: 3 }, odds: { uncommon: 30, rare: 45, superior: 22, epic: 3 }, bonus: { materials: 8, materials_advanced: 2 } },
     mutated: { name: "Mutated Starter Pack", of: "starter", up: "mutated_beginner", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
     mutated_beginner: { name: "Mutated Beginner Pack", of: "beginner", up: "mutated_advanced", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
-    mutated_advanced: { name: "Mutated Advanced Pack", of: "advanced", price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
+    mutated_advanced: { name: "Mutated Advanced Pack", of: "advanced", up: "mutated_epic", price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
+    mutated_epic: { name: "Mutated Epic Pack", of: "epic", price: null, holds: { creature: 3 }, odds: { uncommon: 30, rare: 45, superior: 22, epic: 3 }, mutation: { gold: 85, rainbow: 15 } },
     // crafting materials: each one of the elements' materials, all as likely (the Event Shop sells it)
     materials: { name: "Materials Pack", up: "materials_advanced", price: null, holds: { material: 3 }, odds: { junk: 100 } },
     // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
@@ -419,7 +420,7 @@ var T = {
   advent: {
     month: 12,
     days: 24,
-    packs: { starter: 28, beginner: 25, advanced: 10, epic: 2, mutated: 15, mutated_beginner: 12, mutated_advanced: 8 }
+    packs: { starter: 28, beginner: 25, advanced: 10, epic: 2, mutated: 14, mutated_beginner: 12, mutated_advanced: 8, mutated_epic: 1 }
   },
   stage: {
     start: 0.88,
