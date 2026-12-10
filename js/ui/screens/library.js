@@ -12,7 +12,7 @@ import { designEl } from '../card.js';
 import { levelLine, levelFacts } from './level.js';
 import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
-import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor } from '../../game/fishing.js';
+import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor, fishOf, RUN_CREATURES } from '../../game/fishing.js';
 import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor, tierName } from '../../game/forage.js';
 import { now } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
@@ -172,7 +172,7 @@ function fishingTab() {
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Kinds'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),
                 h('tbody', null, Object.keys(F.xp).map((r) => {
-                    const prices = FISH_IDS.filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price);
+                    const prices = fishOf('lake').filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price);   // (the Lake's: the River has its own tab)
                     const set = F.sets[r] || {};
                     return h('tr', null, h('td', null, tag(r)), h('td', null, num(prices.length)), h('td', null, `${num(Math.min(...prices))}-${num(Math.max(...prices))}`), h('td', null, `+${F.xp[r]}`),
                         h('td', null, Object.entries(set.packs || {}).map(([p, n]) => `${n > 1 ? `${n} ` : ''}${packName(p)}`).join(', '), set.coins ? [', ', icon('coin', 'Coins'), ` ${num(set.coins)}`] : null));
@@ -194,6 +194,104 @@ function fishingTab() {
             h('ul', { class: 'facts' },
                 fact('Each level', big(`+${F.rarePerLevel}%`), 'rare fish,', big(`+${F.zonePerLevel}%`), 'zone'),
                 fact('Level 2 takes', big(`${masteryXpFor(1)} XP`), `· then +${F.xpStep} a level, up to ${F.maxLevel}`))),
+    ];
+}
+
+// ------------------------------------------------------------------ the River
+const mins = (ms) => duration(ms);
+const cardsText = (needs) => Object.entries(needs).map(([id, n]) => `${n > 1 ? `${n} ` : ''}${CARDS[id].name}`).join(', ');
+/** What a dish does, in a few words (its card says it shorter still). */
+function dishDoes(d) {
+    if (d.levels) return `+${d.levels} level${d.levels > 1 ? 's' : ''} to a creature`;
+    if (d.fishXpPct) return `+${d.fishXpPct}% fishing mastery XP`;
+    if (d.zone) return `Needle's green +${d.zone}%`;
+    if (d.hpPct) return `+${d.hpPct}% health, every creature`;
+    if (d.autoPct) return `Rod by itself ${d.autoPct}% faster`;
+    if (d.kgTimes) return `Fish x${d.kgTimes} heavier, run XP x${d.runTimes}`;
+    if (d.healPct) return `+${d.dmgPct}% damage, heal ${d.healPct}% a turn`;
+    if (d.coinPct) return `+${d.coinPct}% coins (fights, Farm)`;
+    return '';
+}
+
+function riverTab() {
+    const F = T.fishing;
+    const R = F.river;
+    const O = R.otters;
+    const ranks = Object.keys(RARITY).filter((r) => O[r]);
+    const weights = ranks.reduce((a, r) => a + O[r].weight, 0);
+    const roe = F.bait.roe;
+    const leap = Object.values(F.rods).find((r) => r.built);
+    return [
+        part('The River',
+            h('ul', { class: 'facts' },
+                fact('Opens at fishing mastery', big(num(R.mastery))),
+                fact('Its own fish:', big(num(fishOf('river').length)), '· its own log and records'),
+                fact('Fishing there finds River materials and the', CARDS.golden_reel.name, big(treasureBonusText('golden_reel'))))),
+        part('River fish',
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Fish'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'))),
+                h('tbody', null, Object.keys(F.xp).map((r) => {
+                    const ids = fishOf('river').filter((id) => CARDS[id].rarity === r);
+                    if (!ids.length) return null;
+                    const prices = ids.map((id) => CARDS[id].price);
+                    return h('tr', null, h('td', null, tag(r)), h('td', null, ids.map((id) => CARDS[id].name).join(', ')), h('td', null, `${num(Math.min(...prices))}-${num(Math.max(...prices))}`), h('td', null, `+${F.xp[r]}`));
+                })))),
+        part('The fish run',
+            h('ul', { class: 'facts' },
+                fact('A shoal everyone sees · moves every', big(mins(R.run.moveMs))),
+                fact('Cast into it by hand: mastery XP', big(`x${R.run.xpPct / 100}`))),
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, 'A cast in the run can bring'), h('th', null, 'Chance'))),
+                h('tbody', null,
+                    h('tr', null, h('td', null, 'A run creature (', RUN_CREATURES.map((id) => CARDS[id].name).join(', '), ')'), h('td', null, `1 in ${num(R.run.creatureIn)}`)),
+                    h('tr', null, h('td', null, 'An otter'), h('td', null, `1 in ${num(R.run.otterIn)}`)),
+                    h('tr', null, h('td', null, `A rod part (${Object.values(R.parts).join(', ')})`), h('td', null, `1 in ${num(R.run.partIn)}`)),
+                    h('tr', null, h('td', null, `${R.run.roeN} ${roe.name}`), h('td', null, `1 in ${num(R.run.roeIn)}`)))),
+            h('ul', { class: 'facts' },
+                fact(icon('bait-roe', ''), roe.name, ': bait, rare fish', big(`x${roe.rare}`), '· fish', big(`x${roe.big}`), 'heavier'),
+                leap ? fact(leap.name, ': the four parts and', icon('coin', 'Coins'), big(num(leap.price)), 'at the mill · as good as the Golden Rod, the run', big(`x${leap.runWide}`), 'as wide for you') : null)),
+        part('Otters',
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Found'), h('th', null, 'A catch'), h('th', null, 'Basket'))),
+                h('tbody', null, ranks.map((r) => h('tr', null, h('td', null, tag(r)), h('td', null, share(O[r].weight / weights * 100)),
+                    h('td', null, `x${O[r].slow} rod time`), h('td', null, num(O[r].basket)))))),
+            h('ul', { class: 'facts' },
+                fact('One at work at a time · up to', big(num(O.keep)), 'kept'),
+                fact('Needs a rod bought for the otters at the mill'),
+                fact('Fishes while you are away · stops when the basket is full'),
+                fact('No treasures, no mastery XP'))),
+        part('Campfire dishes',
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, 'Dish'), h('th', null, 'Cook with'), h('th', null, 'Pan'), h('th', null, 'Does'), h('th', null, 'Lasts'))),
+                h('tbody', null, Object.entries(R.cook).map(([id, c]) => {
+                    const d = T.items[id];
+                    return h('tr', null, h('td', null, tag(d.rarity, d.name)), h('td', null, `${c.fish[1]} ${RARITY[c.fish[0]].name} River fish, ${cardsText(c.needs)}`),
+                        h('td', null, mins(c.ms)), h('td', null, dishDoes(d)), h('td', null, d.ms ? mins(d.ms) : 'at once'));
+                }))),
+            h('ul', { class: 'facts' },
+                fact('Pans:', big(num(R.pans.start)), '· more for materials, up to', big(num(R.pans.start + R.pans.more.length))),
+                fact('Eaten again while it runs: it lasts longer'))),
+        part('Drying shed',
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, 'Wood'), h('th', null, 'Dries into'), h('th', null, 'Time'))),
+                h('tbody', null, Object.entries(R.shed.dry).map(([id, d]) => h('tr', null, h('td', null, `${d.n} ${CARDS[id].name}`), h('td', null, `1 ${CARDS[d.to].name}`), h('td', null, mins(d.ms)))))),
+            h('ul', { class: 'facts' }, fact('Racks:', big(num(R.shed.racks.start)), '· more for materials, up to', big(num(R.shed.racks.start + R.shed.racks.more.length))))),
+        part("Old fisher's hut",
+            h('ul', { class: 'facts' },
+                fact('Each day: 2 of one River fish and 1 of another'),
+                fact('Brought:', icon('coin', 'Coins'), big(`x${R.hut.times}`), 'their price ·', big(num(R.hut.finds)), 'River finds ·', ...Object.entries(R.hut.packs).map(([p, n]) => `${n} ${packName(p)}`)),
+                fact('Mastery', big(`+${num(R.hut.xp)}`), '· player XP', big(`${R.hut.playerPct}%`), 'of your level'))),
+        part('Bottles and maps',
+            h('ul', { class: 'facts' },
+                fact('A bottle drifts by at most every', big(mins(R.bottle.everyMs))),
+                fact('Its note:', big(`${R.bottle.bait[0]}-${R.bottle.bait[1]}`), 'bait or', icon('coin', 'Coins'), big(`${R.bottle.coins[0]}-${R.bottle.coins[1]}`)),
+                fact('A map piece', big(`1 in ${R.bottle.pieceIn}`), '·', packName(R.bottle.pack), big(`1 in ${R.bottle.packIn}`)),
+                fact(big(num(R.map.pieces)), 'pieces = a Treasure Map: dig at its spot in the woods'),
+                fact('The chest:', ...Object.entries(R.map.chest.packs).map(([p, n]) => `${n} ${packName(p)}`), '·', icon('coin', 'Coins'), big(`${num(R.map.chest.coins[0])}-${num(R.map.chest.coins[1])}`), '· a rare River find', big(`1 in ${R.map.chest.findIn}`)))),
+        part('Beaver dam',
+            h('ul', { class: 'facts' },
+                fact('Tap it every', big(mins(R.dam.everyMs))),
+                fact(CARDS.willow_twig.name, '· or a', CARDS.beaver_tooth.name, big(`1 in ${R.dam.toothIn}`)))),
     ];
 }
 
@@ -232,7 +330,7 @@ function foragingTab() {
     ];
 }
 
-const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];
 
 /** The wiki: its tab is the second part of the address (#/wiki/fishing). */
 export function wikiScreen(ui) {
