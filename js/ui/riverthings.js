@@ -5,7 +5,7 @@
 // - the fisher otters: the player's own otter at work and every other player's (`otterLook`, asked now and
 //   then), each fishing at a bank spot of its own, with its owner's name over it.
 // - the dig spot the Treasure Map marks, while the player holds a map: a tap walks there and digs.
-import { T } from '../data/tuning.js';
+import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { RIVER_SPOTS } from '../data/river-spots.js';
 import { runAt } from '../game/fishing.js';
@@ -14,12 +14,14 @@ import { timeLeft } from './screens/expeditions.js';
 import { SCENES } from './scenes.js';
 import { h, pix, icon, num, button } from './dom.js';
 import { packImg, packName } from './screens/packs.js';
+import { cardEl } from './card.js';
 import { now } from './platform.js';
 
 const RIVER = SCENES.river;
 const BANK = RIVER?.bank || [];
 const MID = RIVER?.flow?.lanes?.[2] || [];
 const LOOK_MS = 60000;
+const RANK = Object.keys(RARITY);
 const art = (name) => `assets/river/${name}.png`;
 
 /** A picture that is a strip of frames, each w x h, run at `ms` a frame. */
@@ -211,14 +213,17 @@ export function createRiverThings({ ui, store, world }) {
         try {
             const r = await ui.ask({ type: 'otterBasket' });
             if (!r) return;
-            const got = (r.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean);
-            const byId = {};
-            for (const c of got) byId[c.id] = (byId[c.id] || 0) + 1;
-            world().bubble(over, [
-                h('span', null, `The basket: ${num(r.n)}`),
-                ...Object.entries(byId).map(([id, n]) => h('span', { title: CARDS[id].name }, pix(`assets/art/${id}.png`, CARDS[id].name, 'loot-art'), n > 1 ? `x${n}` : '')),
-                ...Object.entries(r.packs || {}).map(([pk, n]) => h('span', { title: packName(pk) }, packImg(pk, 'loot-pack'), n > 1 ? `x${n}` : '')),
-            ], { ms: 6000 });
+            // every catch as its card (the rarest first), then the packs
+            const got = (r.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean)
+                .sort((a, b) => RANK.indexOf(CARDS[b.id].rarity) - RANK.indexOf(CARDS[a.id].rarity) || CARDS[a.id].name.localeCompare(CARDS[b.id].name));
+            const packs = Object.entries(r.packs || {});
+            const close = ui.modal(h('div', { class: 'rv-basket' },
+                h('h2', { class: 'head head--win' }, `The otters' basket: ${num(r.n)}`),
+                h('div', { class: 'grid rv-basket-grid' },
+                    got.map((c) => cardEl(c)),
+                    packs.map(([pk, n]) => h('div', { class: 'river-gift', title: packName(pk) }, packImg(pk, 'river-gift-pack'), h('b', null, n > 1 ? `${packName(pk)} x${n}` : packName(pk))))),
+                button('OK', () => close(), { cls: 'btn--go' })),
+            { cls: 'sheet--wide' });
             drawBasket();
         } finally { basketBusy = false; }
     }

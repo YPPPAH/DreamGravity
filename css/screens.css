@@ -315,6 +315,9 @@ button.unit { cursor: default; }
 .door--open .pack-img { position: absolute; left: 50%; top: -4px; width: calc(var(--g) * .44); height: auto; transform: translateX(-50%); image-rendering: pixelated; }
 .door--open > b { background: #2f8f4a; color: #fff; }
 .advent-got { display: grid; justify-items: center; gap: 8px; }
+/* the otters' basket emptied: every catch as its card */
+.rv-basket { display: grid; justify-items: center; gap: 10px; }
+.rv-basket-grid { justify-self: stretch; max-height: 62vh; overflow-y: auto; }
 @media (prefers-reduced-motion: reduce) { .placepanel[data-place="advent"] { animation: none; } .door--ready .door-gift { animation: none; } }
 
 /* ------------------------------------------------------------------ the Library
