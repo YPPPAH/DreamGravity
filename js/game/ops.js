@@ -22,7 +22,7 @@ import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boo
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt } from './river.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -782,15 +782,28 @@ function run(s, op, ctx) {
             s.river.dried += 1;
             return { cards };
         }
-        // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards, for one of the dish (T.items).
+        // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards put on a free pan; the
+        // dish (T.items) is taken off it when it is ready (cookTake).
         case 'cook': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
             if (!T.fishing.river.cook[op.dish]) throw new Error('There is no such dish.');
             const st = cookState(s, op.dish);
             if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join('')}.`);
+            const pan = s.river.pans.findIndex((x) => !x);
+            if (pan < 0) throw new Error('Every pan is in use.');
             takeCards(s, st.use);
-            s.items[op.dish] = (s.items[op.dish] || 0) + 1;
-            return { dish: op.dish, used: st.use.length };
+            s.river.pans[pan] = { dish: op.dish, at: ctx.now };
+            return { dish: op.dish, pan, used: st.use.length };
+        }
+        // A dish taken off its pan once it is ready: one more of it among the things to use.
+        case 'cookTake': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const p = Number.isInteger(op.pan) ? s.river.pans[op.pan] : null;
+            if (!p) throw new Error('Nothing is cooking there.');
+            if (ctx.now < cookedAt(p)) throw new Error('It is not ready yet.');
+            s.items[p.dish] = (s.items[p.dish] || 0) + 1;
+            s.river.pans[op.pan] = null;
+            return { dish: p.dish };
         }
         case 'setBait': {
             if (op.bait != null && !(s.fishing.bait[op.bait] > 0)) throw new Error('You have none of that bait.');

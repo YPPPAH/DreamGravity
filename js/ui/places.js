@@ -26,7 +26,7 @@ import { eventScreen } from './screens/event.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
-import { basketOf, damNext, dryAt } from '../game/river.js';
+import { basketOf, damNext, dryAt, cookedAt } from '../game/river.js';
 import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
@@ -137,7 +137,13 @@ export function worldInfo(save) {
         riverlog: { status: found(save, fishOf('river')) },
         basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),
         hut: save.river?.hut === dateKey() ? { status: 'Helped today' } : { status: 'Wants three fish', plate: { mark: 'alert' } },
-        campfire: { status: 'Cook River fish' },
+        campfire: (() => {
+            const pans = (save.river?.pans || []).filter(Boolean);
+            if (pans.some((p) => cookedAt(p) <= now())) return { status: 'A dish is ready', plate: { mark: 'alert' } };
+            if (!pans.length) return { status: 'Cook River fish' };
+            const soon = Math.min(...pans.map(cookedAt)) - now();
+            return { status: `Cooking: ${timeLeft(soon)}`, plate: { text: timeLeft(soon) } };
+        })(),
         // (wood dry on a rack: the alert mark; drying: the time to the first one dry)
         shed: (() => {
             const racks = (save.river?.shed || []).filter(Boolean);

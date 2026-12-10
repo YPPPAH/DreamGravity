@@ -916,3 +916,4 @@ button.unit { cursor: default; }
 .shed-rack.is-empty { min-height: 240px; place-content: center; border: 2px dashed var(--line); color: var(--soft); font: 700 13px/1 var(--pixel); text-transform: uppercase; }
 .shed-left { font: 700 18px/1 var(--pixel); color: var(--gold); }
 .shed-rack .card.card--tile { --u: 3px; --f-big: 18px; --f-name: 13px; --f-bar: 13px; --f-small: 12px; --f-meta: 11px; --f-tag: 10px; }
+.cook-time { font: 700 12px/1 var(--read); color: var(--soft); }   /* (how long a dish cooks, under it) */

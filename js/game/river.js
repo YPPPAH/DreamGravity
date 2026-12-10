@@ -18,7 +18,7 @@ const R = () => T.fishing.river;
  * map pieces and Treasure Maps held, digs made, bottles opened and when the last one was, the day the fisher's
  * hut was last helped, when the dam was last tapped and how often.
  */
-export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: '', hutTaken: '', damAt: 0, dams: 0, shed: Array(R().shed.racks).fill(null), dried: 0 });
+export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: '', hutTaken: '', damAt: 0, dams: 0, shed: Array(R().shed.racks).fill(null), dried: 0, pans: Array(R().pans).fill(null) });
 
 /** A River part of a save made whole (unknown or broken bits dropped). */
 export function cleanRiver(r) {
@@ -39,6 +39,7 @@ export function cleanRiver(r) {
         hutTaken: typeof o.hutTaken === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : '', damAt: whole(o.damAt), dams: whole(o.dams),
         shed: Array.from({ length: R().shed.racks }, (_, i) => { const x = Array.isArray(o.shed) ? o.shed[i] : null; return x && R().shed.dry[x.wood] && Number.isFinite(x.at) && x.at >= 0 ? { wood: x.wood, at: x.at } : null; }),
         dried: whole(o.dried),
+        pans: Array.from({ length: R().pans }, (_, i) => { const x = Array.isArray(o.pans) ? o.pans[i] : null; return x && R().cook[x.dish] && Number.isFinite(x.at) && x.at >= 0 ? { dish: x.dish, at: x.at } : null; }),
     };
 }
 
@@ -154,6 +155,8 @@ export function shedUse(save, wood) {
 }
 
 // ------------------------------------------------------------------ the campfire
+/** When a pan's dish is ready (a pan as saved: { dish, at }). */
+export const cookedAt = (pan) => pan.at + R().cook[pan.dish].ms;
 /**
  * How a dish stands for a save: what it takes (River fish of a rarity, other cards), how many of each are held,
  * and the cards cooking it would use (the fish held most of first, then the oldest of each other card).

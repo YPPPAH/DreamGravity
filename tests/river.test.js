@@ -9,7 +9,7 @@ import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { masteryXpFor, masteryLevel, runAt, inRun, rollCatch, fishOf, autoMsOf } from '../js/game/fishing.js';
-import { basketOf, bottleNext, digSpotOf, hutWant, damNext, cookState } from '../js/game/river.js';
+import { basketOf, bottleNext, digSpotOf, hutWant, damNext, cookState, cookedAt } from '../js/game/river.js';
 import { RIVER_SPOTS } from '../js/data/river-spots.js';
 
 const NOW = 1_800_000_000_000;
@@ -233,8 +233,8 @@ test('the beaver dam: a Willow Twig (now and then a Beaver Tooth) every half hou
     assert.equal(count(s, 'willow_twig') + count(s, 'beaver_tooth'), 2);
 });
 
-test('every dish at the campfire takes wood for the fire', () => {
-    for (const [id, c] of Object.entries(R.cook)) assert.ok(Object.keys(c.needs).some((n) => CARDS[n].type === 'wood'), id);
+test('every dish at the campfire takes wood for the fire, and a while to cook', () => {
+    for (const [id, c] of Object.entries(R.cook)) assert.ok(Object.keys(c.needs).some((n) => CARDS[n].type === 'wood') && c.ms > 0, id);
 });
 
 test('the campfire: River fish and finds cooked into a dish, used like a boost', () => {
@@ -246,10 +246,18 @@ test('the campfire: River fish and finds cooked into a dish, used like a boost',
     give(s, 'hardwood', 1);
     give(s, fishOf('lake').find((id) => CARDS[id].rarity === 'rare'), 1);          // (a Lake fish does not count)
     assert.equal(cookState(s, 'smoked_fish').ok, true);
-    at(s, { type: 'cook', dish: 'smoked_fish' });
-    assert.equal(s.items.smoked_fish, 1);
+    assert.equal(at(s, { type: 'cook', dish: 'smoked_fish' }).pan, 0);
+    assert.equal(s.items.smoked_fish || 0, 0, 'on the pan, not ready yet');
     assert.equal(count(s, rare), 0);
     assert.equal(count(s, 'hardwood'), 0);
+    const ready = cookedAt(s.river.pans[0]);
+    assert.equal(ready, NOW + R.cook.smoked_fish.ms);
+    assert.throws(() => at(s, { type: 'cookTake', pan: 0 }, ready - 1), /not ready/);
+    assert.deepEqual(validate(JSON.parse(JSON.stringify(s))).river.pans, [{ dish: 'smoked_fish', at: NOW }, null]);
+    at(s, { type: 'cookTake', pan: 0 }, ready);
+    assert.equal(s.items.smoked_fish, 1);
+    assert.equal(s.river.pans[0], null);
+    assert.throws(() => at(s, { type: 'cookTake', pan: 0 }, ready), /Nothing/);
     const before = autoMsOf(s, NOW);
     at(s, { type: 'useItem', item: 'smoked_fish' });
     assert.ok(autoMsOf(s, NOW + 1000) < before, 'the auto rod is quicker while it lasts');

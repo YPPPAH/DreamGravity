@@ -9,7 +9,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { masteryLevel, ROD_IDS } from '../../game/fishing.js';
 import { playerLevel } from '../../game/player.js';
-import { workingOtter, basketOf, hutWant, hutReward, cookState, dryAt, shedUse } from '../../game/river.js';
+import { workingOtter, basketOf, hutWant, hutReward, cookState, dryAt, shedUse, cookedAt } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num } from '../dom.js';
@@ -19,6 +19,7 @@ import { itemLines } from './event.js';
 const R = () => T.fishing.river;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div', { class: 'shop-under' }, ...under));
+const mins = (ms) => (ms >= 3600000 ? `${ms / 3600000}h` : `${ms / 60000} min`);
 const clock = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); const hh = Math.floor(t / 3600); const mm = Math.floor((t % 3600) / 60); return hh ? `${hh}h ${String(mm).padStart(2, '0')}m` : `${mm}:${String(t % 60).padStart(2, '0')}`; };
 
 /** The workshop, as a campfire row (and the Forge's recipes): the four rod parts, Build (with the coins it
@@ -172,11 +173,29 @@ export function shedScreen(ui) {
     };
 }
 
-/** The campfire: the dishes; for each, what it takes as cards (a count on each: held/needed), and Cook. */
+/** The campfire: its pans on top (as the shed's racks), then the dishes; for each, what it takes as cards (a count
+ *  on each: held/needed), Cook (onto a free pan), the dish and how long it cooks. */
 export function campfireScreen(ui) {
     const s = ui.store.save;
+    const free = s.river.pans.some((x) => !x);
+    const timers = [];
+    const dishEl = (id, note) => { const def = T.items[id]; return gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: note }); };
+    // the pans, as the shed's racks: empty, cooking (the time left), or ready (Take)
+    const pan = (p, i) => {
+        if (!p) return h('div', { class: 'shed-rack is-empty' }, h('span', null, 'Empty pan'));
+        const left = () => cookedAt(p) - now();
+        if (left() <= 0) {
+            return h('div', { class: 'shed-rack is-dry' }, dishEl(p.dish, 'Ready!'),
+                button('Take', () => { if (ui.act({ type: 'cookTake', pan: i })) ui.toast(`${T.items[p.dish].name}: in the chest's Items.`); }, { cls: 'btn--go' }));
+        }
+        const t = h('span', { class: 'shed-left' }, clock(left()));
+        timers.push(() => { if (left() <= 0) ui.refresh(); else t.textContent = clock(left()); });
+        return h('div', { class: 'shed-rack' }, dishEl(p.dish, 'Cooking'), t);
+    };
     return {
+        onTick() { for (const f of timers) f(); },
         el: h('section', { class: 'screen river-cook' },
+            h('div', { class: 'shed-racks' }, s.river.pans.map(pan)),
             h('div', { class: 'cook-list' }, Object.keys(R().cook).map((id) => {
                 const def = T.items[id];
                 const st = cookState(s, id);
@@ -192,9 +211,10 @@ export function campfireScreen(ui) {
                 return h('div', { class: `cook-row ${st.ok ? 'is-ok' : ''}`.trim(), data: { dish: id } },
                     h('div', { class: 'cook-main' },
                         h('div', { class: 'cook-needs', style: { '--n': needs.length } }, needs),
-                        button('Cook', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`${def.name}: in the chest's Items.`); }, { cls: 'btn--go cook-go', disabled: !st.ok })),
+                        button(free ? 'Cook' : 'Pans full', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`On the fire: ${def.name} in ${mins(R().cook[id].ms)}.`); }, { cls: 'btn--go cook-go', disabled: !st.ok || !free })),
                     h('div', { class: 'cook-dish' },
-                        gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: s.items[id] ? `x${num(s.items[id])}` : '' })));
+                        gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: s.items[id] ? `x${num(s.items[id])}` : '' }),
+                        h('span', { class: 'cook-time' }, `Cooks in ${mins(R().cook[id].ms)}`)));
             }))),
     };
 }
