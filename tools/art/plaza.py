@@ -807,6 +807,10 @@ def scene(snow):
             (ax, ay, w, h), base = slot_box(i)
             row = (sid, SHOP_NAMES[sid] if sid in OPENED else SITE_NAME, sid if sid in OPENED else f'{sid}-site', (ax, ay), (ax + w // 2, base + (9 if i < 2 else 6)), 'up', sid not in OPENED)     # (a side shop's is just under its foot: the next one's roof is close)
             places[sid] = placed(row, site_picture(sid, snow), row[2] + tag)
+            if sid in OPENED:           # (an opened shop shows its building site still, until the level it opens at: `shut`)
+                (x0, y0), (w, h) = fit(site_picture(sid, snow))[1], places[sid]['size']
+                places[sid]['shut'] = f'{sid}-site{tag}'
+                places[sid]['shut_img'] = crop(load_png(os.path.join(SHOPS_DIR, f'{sid}-cover{tag}.png')), x0, y0, x0 + w - 1, y0 + h - 1)
             continue
         prop(f'house-{i}{tag}', townhouse(*walls[(i * 3) % len(walls)], roofs[(i * 5) % len(roofs)], snow, mirrored), (x, y))
     for x, y in LAMPS:
@@ -952,6 +956,8 @@ def _place(p):
         entry['to'] = p['to']
     if p.get('open'):
         entry['open'] = p['open']
+    if p.get('shut'):
+        entry['shut'] = p['shut']
     return entry
 
 
@@ -1002,6 +1008,8 @@ def build(root, sheets):
             wanted[f'{p["sprite"]}.png'] = p['img']
             if p.get('open'):
                 wanted[f'{p["open"]}.png'] = p['open_img']
+            if p.get('shut'):
+                wanted[f'{p["shut"]}.png'] = p['shut_img']
         seasons[sid] = {'ground': f'ground{tag}', 'front': f'front{tag}', 'tile': f'tile{tag}', 'places': places, 'props': props}
         compose(ground, front, places, props, hero, shade_).save(os.path.join(sheets, f'plaza-{sid}.png'), 2)
     for i, (c, ribbon) in enumerate(GIFTS):                 # the advent calendar's doors

@@ -527,6 +527,8 @@ function start(save, backend) {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
         const mail = SCENES[sceneId].places.mail;
         if (mail) world.setSprite('mail', (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
+        // a shop that is built but opens at a level (the casino): its building site until then (tools/art/plaza.py `shut`)
+        for (const [id, p] of Object.entries(SCENES[sceneId].places)) if (p.shut) world.setSprite(id, isOpen(store.save, id) ? p.sprite : p.shut);
         world.update(placesNow());
         cave.refresh();
         lakeFish.refresh();
