@@ -15,7 +15,7 @@ import { timeLeft } from './screens/expeditions.js';
 import { SCENES } from './scenes.js';
 import { h, pix, icon, num, button } from './dom.js';
 import { packImg, packName } from './screens/packs.js';
-import { cardEl } from './card.js';
+import { cardEl, gearEl } from './card.js';
 import { now } from './platform.js';
 
 const RIVER = SCENES.river;
@@ -117,17 +117,20 @@ export function createRiverThings({ ui, store, world }) {
         }, at);
     }
     function letter(r) {
+        // what was in it, as the fisher's hut shows its rewards: things as cards, coins as a big coin
+        const P = T.fishing.river.map.pieces;
         const got = [
-            r.piece ? h('span', { class: 'rv-got' }, pix('assets/art/gear-map_piece.png', 'A map piece', 'rv-got-img'), r.map ? 'The fourth map piece: a Treasure Map!' : `A map piece (${r.pieces}/${T.fishing.river.map.pieces})`) : null,
-            r.pack ? h('span', { class: 'rv-got' }, packImg(r.pack, 'rv-got-img'), packName(r.pack)) : null,
-            r.bait ? h('span', { class: 'rv-got' }, icon(`bait-${r.bait[0]}`, ''), `${r.bait[1]} ${T.fishing.bait[r.bait[0]].name}`) : null,
-            r.coins ? h('span', { class: 'rv-got' }, icon('coin', 'Coins'), ` ${num(r.coins)}`) : null,
+            r.piece ? h('div', { class: 'river-gift river-gift--card' }, gearEl({ id: r.map ? 'treasure_map' : 'map_piece', name: r.map ? 'Treasure Map' : 'Map piece', rarity: r.map ? 'rare' : 'uncommon',
+                lines: r.map ? ['Four pieces: a map!', 'Dig at the X'] : ['From River bottles', `${r.pieces}/${P} for a map`] })) : null,
+            r.pack ? h('div', { class: 'river-gift', title: packName(r.pack) }, packImg(r.pack, 'river-gift-pack'), h('b', null, packName(r.pack))) : null,
+            r.bait ? h('div', { class: 'river-gift river-gift--card' }, gearEl({ id: r.bait[0], name: T.fishing.bait[r.bait[0]].name, rarity: T.fishing.bait[r.bait[0]].rarity,
+                lines: ['Bait', `Rare fish x${T.fishing.bait[r.bait[0]].rare}`], count: `x${r.bait[1]}` })) : null,
+            r.coins ? h('div', { class: 'river-gift', title: 'Coins' }, icon('coin', 'Coins'), h('b', null, num(r.coins))) : null,
         ].filter(Boolean);
         const close = ui.modal(h('div', { class: 'rv-letter' },
             pix(art('bottle-open'), 'A bottle with a letter', 'rv-letter-bottle'),
             h('p', { class: 'rv-letter-text' }, r.note),
-            h('div', { class: 'rv-letter-got' }, got),
-            r.map ? h('p', { class: 'plain' }, 'An X now shows on the River: dig there.') : null,
+            h('div', { class: 'river-reward rv-letter-got' }, got),
             button('OK', () => close(), { cls: 'btn--go' })));
         drawDig();
     }

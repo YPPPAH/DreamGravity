@@ -209,17 +209,17 @@ function rulesOf(def, card) {
             h('p', { class: 'plain' }, `${g.gem}% an Epic gem · ${g.uncommon}% it breaks into an Uncommon stone · ${g.junk}% a common one.`)];
     }
     if (def.kind === 'material' && def.wild) {
-        const where = { rock: 'Shaken out of stones', tree: 'Shaken out of trees', bush: 'Shaken out of bushes', water: 'Fished up at the Lake' }[def.source];
+        const where = { rock: 'Shaken out of stones', tree: 'Shaken out of trees', bush: 'Shaken out of bushes', water: 'Fished up at the Lake', river: 'Fished up at the River' }[def.source];
         return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${where}. Kept for recipes to come.`)];
     }
     if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. The Forge makes things of it.')];
-    if (def.kind === 'fish') return [h('p', { class: 'plain' }, `A fish from the Lake. It sells for ${def.price} coins.`)];
+    if (def.kind === 'fish') return [h('p', { class: 'plain' }, `A fish from the ${def.water === 'river' ? 'River' : 'Lake'}. It sells for ${def.price} coins.`)];
     if (def.kind === 'treasure') {
         const b = T.fishing.treasureBonus[def.id] || {};
         const gives = b.coinPct ? `${b.coinPct}% more coins from fights and the Farm` : b.xpPct ? `${b.xpPct}% more XP from fights and the Farm`
             : b.rarePct ? `${b.rarePct}% more chance of rarer fish at the Lake` : b.dmgPct ? `${b.dmgPct}% more damage in every fight`
                 : b.sellPct ? `${b.sellPct}% more coins for fish sold` : b.foragePct ? `${b.foragePct}% more chance of rarer things shaken out`
-                    : b.hpPct ? `${b.hpPct}% more health for your creatures` : `your creatures heal ${b.healPct}% of their health every turn`;
+                    : b.hpPct ? `${b.hpPct}% more health for your creatures` : b.autoPct ? `the rod fishing by itself catches ${b.autoPct}% faster` : `your creatures heal ${b.healPct}% of their health every turn`;
         const lake = def.source === 'water';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
         return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', null, card.by)) : null,

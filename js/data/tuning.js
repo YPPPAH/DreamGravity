@@ -200,6 +200,7 @@ export const T = {
             golden_apple: { hpPct: 10 },                 // more health for every creature
             moonbloom: { healPct: 2 },                   // every creature heals this % of its health each turn
             sunpetal: { coinPct: 10 },                   // more coins from fights and the Farm (as the Sunken Crown's: both add)
+            golden_reel: { autoPct: 10 },                // (the River's) the rod fishing by itself waits 10% less for a catch
         },
         hits: 3,
         zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },

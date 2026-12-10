@@ -41,7 +41,7 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
-    assert.equal(CARD_IDS.length, 182 + 67 + 6 + 30 + 10 + 3, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds and 3 run creatures');
+    assert.equal(CARD_IDS.length, 182 + 67 + 6 + 30 + 10 + 3 + 1, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && !CARDS[id].water).length, 30, 'and the Lake\'s fish, five of each rarity');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && CARDS[id].water === 'river').length, 30, 'and the River\'s, as many');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water').length, 3, 'and its treasures');

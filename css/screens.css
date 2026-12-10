@@ -866,6 +866,7 @@ button.unit { cursor: default; }
 .river-for { margin-top: 14px; }
 .river-gift { display: grid; justify-items: center; gap: 6px; font-size: 15px; }
 .river-gift > .ico { width: 44px; height: 44px; image-rendering: pixelated; }
+.river-gift > b { font-family: var(--pixel); font-size: 20px; font-weight: 700; text-transform: uppercase; color: var(--gold); }   /* (the amounts: the pixel letters of the coin counter) */
 .river-gift-icons { display: flex; gap: 22px; align-items: flex-end; }
 .river-gift--card .card.card--tile { --u: 2px; --f-big: 14px; --f-name: 11px; --f-bar: 11px; --f-small: 10px; --f-meta: 10px; --f-tag: 9px; }
 .river-gift-pack { height: 96px; width: auto; }

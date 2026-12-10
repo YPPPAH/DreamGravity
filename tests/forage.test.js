@@ -23,7 +23,7 @@ const give = (s, id, n = 1) => { s.cards[`${id}#${n}`] = { id, n, q: {}, xp: 0, 
 test('the pools: rock, tree, bush, water and river, each of four tiers, every card of one pool only and from there only', () => {
     const counts = Object.fromEntries(Object.entries(POOLS).map(([src, tiers]) => [src, Object.values(tiers).map((ids) => ids.length)]));
     assert.deepEqual(counts, { rock: [5, 7, 5, 5], tree: [6, 6, 5, 3], bush: [5, 6, 4, 2], water: [5, 3, 2, 1], river: [4, 3, 2, 1] });
-    assert.deepEqual(Object.fromEntries(Object.entries(TREASURES_OF).map(([k, v]) => [k, v.length])), { rock: 2, tree: 2, bush: 2, water: 3, river: 0 }, '(the River\'s treasure: its picture is still to come)');
+    assert.deepEqual(Object.fromEntries(Object.entries(TREASURES_OF).map(([k, v]) => [k, v.length])), { rock: 2, tree: 2, bush: 2, water: 3, river: 1 }, '(the River\'s treasure: the Golden Reel)');
     const pooled = Object.values(POOLS).flatMap((t) => Object.values(t).flat());
     assert.equal(new Set(pooled).size, pooled.length, 'no card is in two pools');
     // Pebble, Feather and Driftwood are of the pools and still come in packs; every other pooled card is found only
@@ -307,6 +307,6 @@ test('every treasure is of a type too (what it is), though its badge is a crown 
     const ids = CARD_IDS.filter((id) => CARDS[id].kind === 'treasure');
     assert.deepEqual(Object.fromEntries(ids.map((id) => [id, CARDS[id].type])), {
         sunken_crown: 'metal', tide_pearl: 'gem', drowned_idol: 'magic', meteorite_fragment: 'stone', ancient_coin: 'metal',
-        golden_acorn: 'fruit', golden_apple: 'fruit', moonbloom: 'flower', sunpetal: 'flower',
+        golden_acorn: 'fruit', golden_apple: 'fruit', moonbloom: 'flower', sunpetal: 'flower', golden_reel: 'metal',
     });
 });

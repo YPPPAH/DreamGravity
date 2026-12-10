@@ -564,6 +564,7 @@ const LIST = [
     wild('water', 'stone', 'rare')('ammonite', 'Ammonite'),
     wild('water', 'magic', 'epic')('mermaid_scale', 'Mermaid Scale'),
     // fished up at the River, in place of the Lake's water finds (source 'river')
+    treasure('golden_reel', 'Golden Reel', 1000000, 'river', 'metal'),         // (the River's treasure: fished up there only)
     wild('river', 'stone', 'junk')('smooth_pebble', 'Smooth Pebble'),
     wild('river', 'wood', 'junk')('willow_twig', 'Willow Twig'),
     wild('river', 'animal', 'junk')('caddis_case', 'Caddis Case'),

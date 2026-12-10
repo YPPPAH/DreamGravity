@@ -101,6 +101,7 @@ ORDER = [
     'moonleaf', 'rare_petals', 'nectar', 'nightshade', 'ancient_seed', 'fairy_dust',
     'seaweed', 'reed', 'snail_shell', 'river_mud', 'sea_glass', 'fish_bone', 'river_clam', 'coral', 'ammonite', 'mermaid_scale',
     'meteorite_fragment', 'ancient_coin', 'golden_acorn', 'golden_apple', 'moonbloom', 'sunpetal',
+    'golden_reel',
     # the River (river_fish.py, river_fish_big.py, river_finds.py): its fish by rarity, its finds, the fish run's creatures
     'dace', 'gudgeon', 'bleak', 'stone_loach', 'ruffe', 'chub', 'grayling', 'barbel', 'brook_trout', 'nase',
     'brown_trout', 'ide', 'burbot', 'asp', 'walleye', 'steelhead', 'huchen', 'nile_perch', 'peacock_bass', 'golden_dorado',

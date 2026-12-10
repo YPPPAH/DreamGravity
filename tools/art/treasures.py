@@ -3,7 +3,10 @@ tools/art/draft.mjs on 2026-12-07 as objects, so they are drawn with the names o
 """
 import math  # noqa: F401 (the drawings use it)
 
+import os
+
 import items as _items
+from px import Img, load_png
 
 globals().update({k: v for k, v in vars(_items).items() if not k.startswith('__') and k != 'CARDS'})
 
@@ -647,5 +650,25 @@ def sunpetal():
     return s
 
 
-CARDS = {'sunken_crown': sunken_crown, 'tide_pearl': tide_pearl, 'drowned_idol': drowned_idol,
+def golden_reel():
+    """The River's treasure: its picture is the bigger one (tools/art/hd/golden_reel.png, PixelLab, the user's pick);
+    this is that picture made small (each pixel the average of its 8/3 x 8/3 square), for its shape where the small
+    picture is used (its silhouette)."""
+    big = load_png(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hd', 'golden_reel.png'))
+    s = Img(48, 36)
+    k = big.w / 48
+    for y in range(36):
+        for x in range(48):
+            px_ = [big.p[int(y * k + j)][int(x * k + i)] for j in range(3) for i in range(3) if int(y * k + j) < big.h and int(x * k + i) < big.w]
+            s.p[y][x] = tuple(sum(p[c] for p in px_) // len(px_) for c in range(3)) + (255,)
+    reel = Sprite(48, 36, 0, 0, 1)                                              # the reel itself (its shape: the silhouette)
+    for y in range(36):
+        for x in range(48):
+            if ((x + .5 - 25.6) / 7.6) ** 2 + ((y + .5 - 18.4) / 5.6) ** 2 <= 1:
+                reel.img.p[y][x] = s.p[y][x]
+    reel.onto(s)
+    return s
+
+
+CARDS = {'golden_reel': golden_reel, 'sunken_crown': sunken_crown, 'tide_pearl': tide_pearl, 'drowned_idol': drowned_idol,
          'meteorite_fragment': meteorite_fragment, 'ancient_coin': ancient_coin, 'golden_acorn': golden_acorn, 'golden_apple': golden_apple, 'moonbloom': moonbloom, 'sunpetal': sunpetal}
