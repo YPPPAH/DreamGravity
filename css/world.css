@@ -891,3 +891,10 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 .online-afk { margin-left: 6px; padding: 0 4px; background: #5a4a20; color: #ffd24a; font-size: 11px; }
 .online-go { flex: none; min-height: 32px; padding: 4px 12px; }
 .online-empty { margin: 4px 6px; font: 600 13px/1.3 var(--read); color: var(--soft); }
+/* night (js/ui/night.js): the world multiplied by a deep blue, lights cut warm into it; under the names */
+.world-night { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2500; pointer-events: none; mix-blend-mode: multiply; }
+.world-night[hidden] { display: none; }
+.worldview.is-night { background-color: #4b58a3; background-blend-mode: multiply; }
+/* the world map at night: the land and its places dimmed to night blue, the labels over it as they are */
+.is-night .map-land::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #5563ad; mix-blend-mode: multiply; }
+.is-night .map-label { z-index: 3; }

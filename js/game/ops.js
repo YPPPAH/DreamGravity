@@ -21,6 +21,7 @@ import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFi
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
+import { nightKey, marketOffer, marketLeft } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
 
@@ -238,6 +239,7 @@ export function mintPlan(save, op, now = 0) {
     if (op.type === 'shedTake') { const r = save.river?.shed?.[op.rack]; return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : []; }
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
+    if (op.type === 'nightBuy') { const o = marketOffer(now, op.item); return o?.kind === 'card' ? [countOf(o.card)] : []; }
     if (op.type === 'merchantTrade') {
         const offer = merchantOffer(save, op, now);
         const id = offer && cardGot(save, offer);
@@ -1172,6 +1174,34 @@ function run(s, op, ctx) {
             }
             rec.flakes -= price;
             rec.bought[item.id] = (rec.bought[item.id] || 0) + 1;
+            return out;
+        }
+        // Something bought at the night market, for coins: one of tonight's things (js/game/night.js).
+        case 'nightBuy': {
+            if (!isOpen(s, 'nightshop')) throw new Error(`The night market opens at level ${unlockLevel('nightshop')}.`);
+            const key = nightKey(ctx.now);
+            if (!key) throw new Error('The night market opens at night.');
+            const offer = marketOffer(ctx.now, op.item);
+            if (!offer) throw new Error('The night market has no such thing tonight.');
+            if (marketLeft(s, ctx.now, offer) <= 0) throw new Error('You have bought all you may of that tonight.');
+            if (s.coins < offer.coins) throw new Error(`You need ${offer.coins - s.coins} more coins.`);
+            if (s.night?.key !== key) s.night = { key, bought: {} };
+            const out = { item: offer.id, price: offer.coins, cards: [] };
+            if (offer.kind === 'pack') {
+                s.packs[offer.pack] = (s.packs[offer.pack] || 0) + 1;
+                out.pack = offer.pack;
+            } else if (offer.kind === 'item') {
+                s.items[offer.item] = (s.items[offer.item] || 0) + 1;
+            } else {
+                const rng = makeRng(hashSeed(s.seed, 'night-buy', s.counters.buy || 0));
+                s.counters.buy = (s.counters.buy || 0) + 1;
+                const giver = serialGiver(s.serials, op.serials || null);
+                const made = mint(offer.card, rng, giver.next(countOf(offer.card)), ctx.now);
+                s.serials = giver.counters;
+                out.cards = addCards(s, [made], ctx.now);
+            }
+            s.coins -= offer.coins;
+            s.night.bought[offer.id] = (s.night.bought[offer.id] || 0) + 1;
             return out;
         }
         // A trade with the travelling merchant here now (js/game/merchant.js): what the offer asks is

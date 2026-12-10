@@ -23,6 +23,8 @@ import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
+import { nightMarketScreen } from './screens/nightmarket.js';
+import { isNight, nightTurn } from '../game/night.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
@@ -51,6 +53,7 @@ export const PLACES = {
     advent: { title: 'Advent', screen: adventScreen },
     camp: { title: 'Camp', screen: campScreen },
     event: { title: 'Event Shop', screen: eventScreen },
+    nightshop: { title: 'Night market', screen: nightMarketScreen },
     fishshop: { title: 'Fishing shop', screen: fishShopScreen },
     mill: { title: 'Mill', screen: fishShopScreen },          // (the River's fishing shop)
     workshop: { title: 'Rod workshop', screen: workshopScreen },
@@ -113,7 +116,8 @@ export function worldInfo(save) {
         // the Plaza
         library: { status: 'Go in' }, sell: SOON, market: SOON, ranks: SOON,
         // the shops to come, behind their building sites (their signs say "soon": no plate)
-        museum: BUILDING, casino: BUILDING, petshop: BUILDING, smithy: BUILDING, jeweler: BUILDING, clothes: BUILDING, nightshop: BUILDING,
+        museum: BUILDING, casino: BUILDING, petshop: BUILDING, smithy: BUILDING, jeweler: BUILDING, clothes: BUILDING,
+        nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: 'Opens at night' },
         // the Library's inside
         book: { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },
@@ -158,7 +162,7 @@ export function worldInfo(save) {
         // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
     };
-    for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
+    for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = id === 'nightshop' ? BUILDING : shut(id);       // (the night market: its building site till then, no level on it)
     return info;
 }
 

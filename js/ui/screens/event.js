@@ -20,8 +20,8 @@ export function itemName(item, ev) {
     return item.id;
 }
 
-/** Its picture. */
-function itemPic(item, save) {
+/** Its picture (the night market's things too). */
+export function itemPic(item, save) {
     if (item.kind === 'pack') return packImg(item.pack);
     if (item.kind === 'card') return designEl(CARDS[item.card], { size: 'tile' });
     if (item.kind === 'hat') return h('span', { class: 'event-hat' }, heroPicture(`${profileOf(save).look}-${item.hat}`));

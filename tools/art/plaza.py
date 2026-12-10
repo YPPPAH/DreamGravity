@@ -62,7 +62,9 @@ HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
 SITES = {0: 'museum', 2: 'casino', 3: 'petshop', 4: 'smithy', 5: 'jeweler', 6: 'clothes', 7: 'nightshop'}
 SHOP_NAMES = {'museum': 'Museum', 'casino': 'Casino', 'petshop': 'Pet shop', 'smithy': 'Blacksmith', 'jeweler': 'Jeweler',
               'clothes': 'Clothes shop', 'nightshop': 'Night market'}
-OPENED = set()
+OPENED = {'nightshop'}
+# a shop with another picture for the night (js/game/night.js): <id>-open[-snow].png in shops/, as `night` in its place
+AT_NIGHT = {'nightshop'}
 SITE_NAME = 'Building site'
 SHOPS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shops')
 
@@ -805,6 +807,16 @@ def scene(snow):
             (ax, ay, w, h), base = slot_box(i)
             row = (sid, SHOP_NAMES[sid] if sid in OPENED else SITE_NAME, sid if sid in OPENED else f'{sid}-site', (ax, ay), (ax + w // 2, base + (9 if i < 2 else 6)), 'up', sid not in OPENED)     # (a side shop's is just under its foot: the next one's roof is close)
             places[sid] = placed(row, site_picture(sid, snow), row[2] + tag)
+            if sid in OPENED and sid in AT_NIGHT:
+                night_pic = load_png(os.path.join(SHOPS_DIR, f'{sid}-open{"-snow" if snow else ""}.png'))
+                if (night_pic.w, night_pic.h) != tuple(places[sid]['size']):
+                    sys.exit(f'plaza: {sid}: its night picture must be the size of its day one')
+                places[sid].update(night=f'{sid}-open{tag}', night_img=night_pic)
+            if sid in OPENED:                       # until the player's level opens it, it stands behind its building site
+                cover = load_png(os.path.join(SHOPS_DIR, f'{sid}-cover{"-snow" if snow else ""}.png'))
+                if (cover.w, cover.h) != tuple(places[sid]['size']):
+                    sys.exit(f'plaza: {sid}: its building site must be the size of the shop')
+                places[sid].update(site=f'{sid}-site{tag}', site_img=cover)
             continue
         prop(f'house-{i}{tag}', townhouse(*walls[(i * 3) % len(walls)], roofs[(i * 5) % len(roofs)], snow, mirrored), (x, y))
     for x, y in LAMPS:
@@ -950,6 +962,10 @@ def _place(p):
         entry['to'] = p['to']
     if p.get('open'):
         entry['open'] = p['open']
+    if p.get('night'):
+        entry['night'] = p['night']
+    if p.get('site'):
+        entry['site'] = p['site']
     return entry
 
 
@@ -1000,6 +1016,10 @@ def build(root, sheets):
             wanted[f'{p["sprite"]}.png'] = p['img']
             if p.get('open'):
                 wanted[f'{p["open"]}.png'] = p['open_img']
+            if p.get('night'):
+                wanted[f'{p["night"]}.png'] = p['night_img']
+            if p.get('site'):
+                wanted[f'{p["site"]}.png'] = p['site_img']
         seasons[sid] = {'ground': f'ground{tag}', 'front': f'front{tag}', 'tile': f'tile{tag}', 'places': places, 'props': props}
         compose(ground, front, places, props, hero, shade_).save(os.path.join(sheets, f'plaza-{sid}.png'), 2)
     for i, (c, ribbon) in enumerate(GIFTS):                 # the advent calendar's doors

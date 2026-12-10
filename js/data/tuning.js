@@ -110,6 +110,35 @@ export const T = {
     // Outpost, the Plaza, the Forest and the world map are under snow, the Plaza's fountain is a
     // Christmas tree (the advent calendar), and the winter event is on.
     seasons: { winter: { from: [11, 23], to: [1, 18] } },
+
+    // Night (js/game/night.js): from `from` o'clock to `to` o'clock in `zone` (Paris), the same for every player. The
+    // outdoor maps go dark and their lamps and fires glow. The Plaza's night market opens then, with
+    // `offers` things of `pool` for coins, new every night (picked by `weight`), `limit` of each a night.
+    // kind: pack (the pack `pack`), item (one of T.items), card (one `card`).
+    night: {
+        zone: 'Europe/Paris',
+        from: 20,
+        to: 6,
+        market: {
+            offers: 5,
+            pool: [
+                { id: 'beginner', kind: 'pack', pack: 'beginner', coins: 160, limit: 3, weight: 3 },
+                { id: 'advanced', kind: 'pack', pack: 'advanced', coins: 320, limit: 2, weight: 3 },
+                { id: 'epic', kind: 'pack', pack: 'epic', coins: 640, limit: 1, weight: 2 },
+                { id: 'mutated', kind: 'pack', pack: 'mutated', coins: 900, limit: 1, weight: 2 },
+                { id: 'mutated_beginner', kind: 'pack', pack: 'mutated_beginner', coins: 1200, limit: 1, weight: 2 },
+                { id: 'mutated_advanced', kind: 'pack', pack: 'mutated_advanced', coins: 2400, limit: 1, weight: 1 },
+                { id: 'mutated_epic', kind: 'pack', pack: 'mutated_epic', coins: 4800, limit: 1, weight: 0.5 },
+                { id: 'materials', kind: 'pack', pack: 'materials', coins: 120, limit: 3, weight: 2 },
+                { id: 'materials_advanced', kind: 'pack', pack: 'materials_advanced', coins: 500, limit: 1, weight: 1 },
+                { id: 'fury', kind: 'item', item: 'fury', coins: 300, limit: 2, weight: 2 },
+                { id: 'luck', kind: 'item', item: 'luck', coins: 300, limit: 2, weight: 2 },
+                { id: 'study', kind: 'item', item: 'study', coins: 300, limit: 2, weight: 2 },
+                { id: 'cocoa', kind: 'item', item: 'cocoa', coins: 150, limit: 3, weight: 2 },
+                { id: 'forge_charm', kind: 'card', card: 'forge_charm', coins: 700, limit: 1, weight: 1 },
+            ],
+        },
+    },
     // The event of a season (js/game/event.js): its currency, gifts, shop and what is left at its end.
     //   gifts     lie about in `slots` places of each scene at once, shared by every player: the first to
     //             reach one takes it, and `respawnMs` later another lies in that slot, somewhere else.
@@ -569,7 +598,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, epic: 20 },
+        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, epic: 20, nightshop: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"3e3b7a3aa00dbe086ae5e5ba22eaa8c1a52f0b34e1b72f1b47bdd2459e31aed0","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"9a88af63bbe55c2edcac627aebf0373632a9ad5ade80b9017925970c292d0a19","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -110,6 +110,34 @@ var T = {
   // Outpost, the Plaza, the Forest and the world map are under snow, the Plaza's fountain is a
   // Christmas tree (the advent calendar), and the winter event is on.
   seasons: { winter: { from: [11, 23], to: [1, 18] } },
+  // Night (js/game/night.js): from `from` o'clock to `to` o'clock in `zone` (Paris), the same for every player. The
+  // outdoor maps go dark and their lamps and fires glow. The Plaza's night market opens then, with
+  // `offers` things of `pool` for coins, new every night (picked by `weight`), `limit` of each a night.
+  // kind: pack (the pack `pack`), item (one of T.items), card (one `card`).
+  night: {
+    zone: "Europe/Paris",
+    from: 20,
+    to: 6,
+    market: {
+      offers: 5,
+      pool: [
+        { id: "beginner", kind: "pack", pack: "beginner", coins: 160, limit: 3, weight: 3 },
+        { id: "advanced", kind: "pack", pack: "advanced", coins: 320, limit: 2, weight: 3 },
+        { id: "epic", kind: "pack", pack: "epic", coins: 640, limit: 1, weight: 2 },
+        { id: "mutated", kind: "pack", pack: "mutated", coins: 900, limit: 1, weight: 2 },
+        { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", coins: 1200, limit: 1, weight: 2 },
+        { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", coins: 2400, limit: 1, weight: 1 },
+        { id: "mutated_epic", kind: "pack", pack: "mutated_epic", coins: 4800, limit: 1, weight: 0.5 },
+        { id: "materials", kind: "pack", pack: "materials", coins: 120, limit: 3, weight: 2 },
+        { id: "materials_advanced", kind: "pack", pack: "materials_advanced", coins: 500, limit: 1, weight: 1 },
+        { id: "fury", kind: "item", item: "fury", coins: 300, limit: 2, weight: 2 },
+        { id: "luck", kind: "item", item: "luck", coins: 300, limit: 2, weight: 2 },
+        { id: "study", kind: "item", item: "study", coins: 300, limit: 2, weight: 2 },
+        { id: "cocoa", kind: "item", item: "cocoa", coins: 150, limit: 3, weight: 2 },
+        { id: "forge_charm", kind: "card", card: "forge_charm", coins: 700, limit: 1, weight: 1 }
+      ]
+    }
+  },
   // The event of a season (js/game/event.js): its currency, gifts, shop and what is left at its end.
   //   gifts     lie about in `slots` places of each scene at once, shared by every player: the first to
   //             reach one takes it, and `respawnMs` later another lies in that slot, somewhere else.
@@ -644,7 +672,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, epic: 20 }
+    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, epic: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
@@ -3209,7 +3237,7 @@ function cookState(save, dish) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 20;
+var SAVE_VERSION = 21;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], today: null, autoWater: "lake" });
@@ -3251,6 +3279,8 @@ function newSave(seed, now) {
     // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
     merchant: null,
     // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
+    night: null,
+    // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
     event: null,
     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
     items: {},
@@ -3366,6 +3396,8 @@ var MIGRATIONS = {
   },
   // 19 -> 20: travelling merchants. A save from before traded with none.
   19: (s) => ({ ...s, v: 20, merchant: null, counters: { ...s.counters, merchant: 0 } }),
+  // 20 -> 21: the night market. A save from before bought nothing at it.
+  20: (s) => ({ ...s, v: 21, night: null }),
   // 16 -> 17: fishing at the Lake
   16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
   // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
@@ -3486,6 +3518,11 @@ function validate(save) {
     id: ev.id,
     flakes: count(ev.flakes) ? ev.flakes : 0,
     bought: Object.fromEntries(Object.entries(isObj(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split("-")[0]].shop.some((x) => x.id === id) && count(n)))
+  } : null;
+  const nt = isObj(save.night) ? save.night : null;
+  save.night = nt && typeof nt.key === "string" && /^\d{4}-\d{2}-\d{2}$/.test(nt.key) ? {
+    key: nt.key,
+    bought: Object.fromEntries(Object.entries(isObj(nt.bought) ? nt.bought : {}).filter(([id, n]) => T.night.market.pool.some((o) => o.id === id) && count(n)))
   } : null;
   save.items = Object.fromEntries(Object.entries(isObj(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
   save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
@@ -4147,11 +4184,11 @@ function dailyEnemies(seed, dateKey, cleared) {
 
 // js/game/idle.js
 var coinsPerHour = (stage) => T.farm.coinBase + T.farm.coinMul * Math.pow(stage, T.farm.coinPow);
-function advanceClock(clock, wall, visible, exact = false) {
+function advanceClock(clock, wall2, visible, exact = false) {
   if (!visible) return { clock, openMs: 0, awayMs: 0 };
-  const gap = wall - clock.lastSeen;
+  const gap = wall2 - clock.lastSeen;
   if (!(gap > 0)) return { clock, openMs: 0, awayMs: 0 };
-  const next = { ...clock, lastSeen: wall };
+  const next = { ...clock, lastSeen: wall2 };
   if (exact) return { clock: next, openMs: 0, awayMs: gap };
   if (gap >= T.clock.minGapMs) return { clock: next, openMs: 0, awayMs: gap };
   return { clock: next, openMs: Math.min(gap, T.clock.maxTickMs), awayMs: 0 };
@@ -4471,6 +4508,43 @@ function cardGot(save, offer) {
   return null;
 }
 
+// js/game/night.js
+var HOUR = 60 * 60 * 1e3;
+var DAY2 = 24 * HOUR;
+var fmt = null;
+function wall(now) {
+  if (!fmt || fmt.resolvedOptions().timeZone !== T.night.zone) {
+    fmt = new Intl.DateTimeFormat("en-US", { timeZone: T.night.zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+  const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
+  return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second)) + (now % 1e3 + 1e3) % 1e3;
+}
+var hourOf = (now) => (wall(now) % DAY2 + DAY2) % DAY2 / HOUR;
+function isNight(now) {
+  const h = hourOf(now);
+  const { from, to } = T.night;
+  return from > to ? h >= from || h < to : h >= from && h < to;
+}
+function nightKey(now) {
+  if (!isNight(now)) return null;
+  const w = wall(now);
+  return new Date(hourOf(now) >= T.night.from ? w : w - DAY2).toISOString().slice(0, 10);
+}
+function marketOffers(key) {
+  if (!key) return [];
+  const rng = makeRng(hashSeed("night-market", key));
+  const left = T.night.market.pool.slice();
+  const out = [];
+  while (out.length < T.night.market.offers && left.length) out.push(left.splice(rng.weighted(left.map((o) => o.weight)), 1)[0]);
+  return out;
+}
+var marketOffer = (now, id) => marketOffers(nightKey(now)).find((o) => o.id === id) || null;
+function marketLeft(save, now, offer) {
+  const key = nightKey(now);
+  const bought = key && save.night?.key === key ? save.night.bought[offer.id] || 0 : 0;
+  return Math.max(0, offer.limit - bought);
+}
+
 // js/game/ops.js
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
 function squadUnits(save) {
@@ -4630,6 +4704,10 @@ function mintPlan(save, op, now = 0) {
   if (op.type === "shake") {
     const r = shakeRoll(save, op);
     return r ? [countOf(r.id)] : [];
+  }
+  if (op.type === "nightBuy") {
+    const o = marketOffer(now, op.item);
+    return o?.kind === "card" ? [countOf(o.card)] : [];
   }
   if (op.type === "merchantTrade") {
     const offer = merchantOffer(save, op, now);
@@ -5547,6 +5625,34 @@ function run2(s, op, ctx) {
       rec.bought[item.id] = (rec.bought[item.id] || 0) + 1;
       return out;
     }
+    // Something bought at the night market, for coins: one of tonight's things (js/game/night.js).
+    case "nightBuy": {
+      if (!isOpen(s, "nightshop")) throw new Error(`The night market opens at level ${unlockLevel("nightshop")}.`);
+      const key = nightKey(ctx.now);
+      if (!key) throw new Error("The night market opens at night.");
+      const offer = marketOffer(ctx.now, op.item);
+      if (!offer) throw new Error("The night market has no such thing tonight.");
+      if (marketLeft(s, ctx.now, offer) <= 0) throw new Error("You have bought all you may of that tonight.");
+      if (s.coins < offer.coins) throw new Error(`You need ${offer.coins - s.coins} more coins.`);
+      if (s.night?.key !== key) s.night = { key, bought: {} };
+      const out = { item: offer.id, price: offer.coins, cards: [] };
+      if (offer.kind === "pack") {
+        s.packs[offer.pack] = (s.packs[offer.pack] || 0) + 1;
+        out.pack = offer.pack;
+      } else if (offer.kind === "item") {
+        s.items[offer.item] = (s.items[offer.item] || 0) + 1;
+      } else {
+        const rng = makeRng(hashSeed(s.seed, "night-buy", s.counters.buy || 0));
+        s.counters.buy = (s.counters.buy || 0) + 1;
+        const giver = serialGiver(s.serials, op.serials || null);
+        const made = mint(offer.card, rng, giver.next(countOf(offer.card)), ctx.now);
+        s.serials = giver.counters;
+        out.cards = addCards(s, [made], ctx.now);
+      }
+      s.coins -= offer.coins;
+      s.night.bought[offer.id] = (s.night.bought[offer.id] || 0) + 1;
+      return out;
+    }
     // A trade with the travelling merchant here now (js/game/merchant.js): what the offer asks is
     // taken (coins, packs, and fish or found materials, picked by cardsToGive), and what it gives is added.
     case "merchantTrade": {
@@ -5687,6 +5793,7 @@ var MOVES = {
   forestClaim: ["boss", "attempt"],
   pickGift: ["scene", "slot", "gen"],
   eventBuy: ["item"],
+  nightBuy: ["item"],
   useItem: ["item", "uid"],
   readLetters: [],
   claimLetter: ["at", "kind"],
@@ -5728,6 +5835,7 @@ var MINTS = [
   "forestFight",
   "forestClaim",
   "eventBuy",
+  "nightBuy",
   "fishReel",
   "fishAuto",
   "payOwed",

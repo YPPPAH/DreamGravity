@@ -133,7 +133,7 @@ export const PLAZA = {
                 "smithy": {"name": "Building site", "sprite": "smithy-site", "at": [30, 249], "size": [53, 39], "base": 287, "spot": [56, 293], "face": "up", "label": [56, 248], "soon": true},
                 "jeweler": {"name": "Building site", "sprite": "jeweler-site", "at": [320, 105], "size": [48, 55], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 104], "soon": true},
                 "clothes": {"name": "Building site", "sprite": "clothes-site", "at": [326, 166], "size": [48, 58], "base": 223, "spot": [350, 229], "face": "up", "label": [350, 165], "soon": true},
-                "nightshop": {"name": "Building site", "sprite": "nightshop-site", "at": [320, 232], "size": [48, 56], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 231], "soon": true}
+                "nightshop": {"name": "Night market", "sprite": "nightshop", "at": [320, 230], "size": [48, 58], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 229], "night": "nightshop-open", "site": "nightshop-site"}
             },
             "props": [
                 {"sprite": "house-1", "at": [265, 42], "size": [44, 56], "base": 97},
@@ -182,7 +182,7 @@ export const PLAZA = {
                 "smithy": {"name": "Building site", "sprite": "smithy-site-snow", "at": [30, 248], "size": [53, 40], "base": 287, "spot": [56, 293], "face": "up", "label": [56, 247], "soon": true},
                 "jeweler": {"name": "Building site", "sprite": "jeweler-site-snow", "at": [320, 105], "size": [48, 55], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 104], "soon": true},
                 "clothes": {"name": "Building site", "sprite": "clothes-site-snow", "at": [326, 166], "size": [48, 58], "base": 223, "spot": [350, 229], "face": "up", "label": [350, 165], "soon": true},
-                "nightshop": {"name": "Building site", "sprite": "nightshop-site-snow", "at": [320, 232], "size": [48, 56], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 231], "soon": true},
+                "nightshop": {"name": "Night market", "sprite": "nightshop-snow", "at": [320, 230], "size": [48, 58], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 229], "night": "nightshop-open-snow", "site": "nightshop-site-snow"},
                 "advent": {"name": "Advent", "sprite": "tree", "at": [177, 144], "size": [46, 72], "base": 215, "spot": [200, 228], "face": "up", "label": [200, 143], "frames": 2, "ms": 520}
             },
             "props": [

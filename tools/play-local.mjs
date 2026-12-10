@@ -21,6 +21,8 @@
 //   http://localhost:8124/?spots       a cast on a River fishing spot often hooks its own things: an otter,
 //                                        a rod part or Golden Roe 1 in 4 each, a creature 1 in 10; while the address has it
 //   http://localhost:8124/?maps        the treasure map: one piece short of a map, a bottle every 15 seconds, each with a piece
+//   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20);
+//                                        ?day: never night. Without either, night is 20:00 to 06:00 in Paris
 //   (together: /?level=15&treasure&regrow=20; the otters: /?level=15&mastery=30&otters&otterfast)
 //
 // The game kept is this browser's own: clear the site's data to start again.
@@ -35,6 +37,11 @@ const LEVEL = `
     const ask = new URLSearchParams(location.search);
     // ?treasure, ?regrow: the stand-in server runs in this page with the page's own numbers, so changing them
     // here changes what it rolls
+    // ?night: it is night all the time (the night market open), ?day: never (to see either now)
+    if (ask.has('night') || ask.has('day')) {
+        const { T } = await import('./js/data/tuning.js');
+        Object.assign(T.night, ask.has('night') ? { from: 0, to: 24 } : { from: 0, to: 0 });
+    }
     if (ask.has('merchant')) {
         const { T } = await import('./js/data/tuning.js');
         const m = T.merchants;

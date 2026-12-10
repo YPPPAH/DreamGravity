@@ -389,6 +389,32 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
   `http://localhost:8124/?level=15&goods&merchant=curio&where=plaza&rare`: a merchant always about
   (`=kind`, `&where=map` to choose), its rare trades among its offers, and some of everything to trade.
 
+### Night and the night market
+
+```
+ Paris 06:00 ────────── day ────────── 20:00 ───── night ───── 06:00
+                                        │ maps outdoors go dark blue, lamps and fires glow
+                                        │ the night market (Plaza) opens: 5 things, new every night
+```
+
+- **When.** From 20:00 to 06:00 in Paris (`night.zone`, summer time and all), the same moment for every
+  player (`night` in the tuning file, `js/game/night.js`). A night is named by the day it began on there:
+  02:00 on the 11th is the night of the 10th. The page and the server read the hour with `Intl`.
+  Locally, `tools/play-local.mjs` takes `?night` (night all the time) and `?day` (never).
+- **The look** (`js/ui/night.js`). Every map outdoors (Outpost, Plaza, Forest, Lake, River) and the
+  world map are multiplied by a deep blue; campfires, lanterns, torches, the forge's glow, strings of
+  lights and the night market's stall cut warm pools into it (found by their pictures' names). The
+  Cave and the Library are indoors and stay as they are. The page checks every 15 seconds and says
+  when night falls or day breaks.
+- **The night market** (the Plaza's right-hand row). It opens at player level 20 (`player.unlocks`):
+  till then it stays a building site like the shops to come (`site` in its place), with no level
+  plate and no light at night, and the server refuses its moves. Then it is a plain house with its
+  shutters closed by day. At night the shutters open into a stall (`night` in its place: `nightshop-open[-snow]`). It sells 5
+  of the 14 things of `night.market.pool` for coins, picked by weight from the night's name alone, so
+  everybody sees the same: packs (Beginner to Mutated Epic), the Materials Packs, boosts, Hot Cocoa,
+  the Forge Charm. Each has a limit a night. By day a tap says when it opens (on the player's clock).
+  The move is `nightBuy` (`item`); the save keeps `night: { key, bought }` (save version 21).
+
 ### Winter: the first event
 
 The season goes by the date, the same for everybody (UTC): **winter is 23 November to 18 January**,

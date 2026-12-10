@@ -368,7 +368,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge | epic:is-shut:LV 20 Epic Pack', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge | epic:is-shut:LV 20 Epic Pack | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
@@ -863,7 +863,8 @@ async function walk(name) {
         check(gold.shine === 1 && gold.sparks === 4 && gold.moves === 'none', 'a golden card should have its band of light and sparkles, and colours that stay as they are');
         check(rainbow.moves === 'card-hue' && rainbow.shine === 0 && rainbow.sparks === 0, `a rainbow card's colours should turn in place, with nothing crossing it (${rainbow.moves})`);
         check(/^Golden Ember Fox/.test(gold.label) && /^Rainbow Ember Fox/.test(rainbow.label) && /^Ember Fox/.test(plain.label), 'a variation should say so in its label');
-        await page.evaluate(() => document.getElementById('variations').remove());
+        const redrawn = await page.evaluate(() => { const v = document.getElementById('variations'); if (v) { v.remove(); return null; } return { hash: location.hash, toasts: [...document.querySelectorAll('.toast')].map((t) => t.innerText), body: document.body.className, items: !!document.querySelector('.items') }; });
+        check(!redrawn, `nothing should draw the chest anew while it is looked at (${JSON.stringify(redrawn)})`);
         await page.locator('.held-pack[data-pack="beginner"]').click();
         await page.waitForSelector('.pack-open');
         const before = await dg('Object.keys(__dg.store.save.cards)');
@@ -1105,8 +1106,8 @@ async function walk(name) {
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the map should close'));
     const season = await page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON);
     const plazaPlaces = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort());
-    const SITES = ['museum', 'casino', 'petshop', 'smithy', 'jeweler', 'clothes', 'nightshop'];
-    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'sell', ...SITES, ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
+    const SITES = ['museum', 'casino', 'petshop', 'smithy', 'jeweler', 'clothes'];
+    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'sell', 'nightshop', ...SITES, ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
     check(await dg('__dg.ui.scene') === 'plaza' && await page.locator('.world').count() === 1, 'there should be one world on the page, the Plaza');
     const plazaBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
     check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
@@ -1133,7 +1134,15 @@ async function walk(name) {
     await page.getByText('Building site: coming soon.').waitFor({ timeout: 8000 }).catch(() => check(false, 'a shop behind its building site should say it is coming soon when walked to'));
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
     await toastGone().catch(() => {});
+    // the night market opens at level 20: until then it stands behind its building site like the shops to come
+    check(/nightshop-site(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')) && (await page.locator(".place[data-place=\"nightshop\"]").getAttribute("aria-label")).startsWith("Building site"),
+        `below level 20 the night market should be a building site (${await page.locator('.place[data-place="nightshop"] img').getAttribute('src')}, ${await page.locator('.place[data-place="nightshop"]').getAttribute('aria-label')})`);
+    await dg('__dg.world.visit("nightshop")');
+    await page.getByText('Building site: coming soon.').waitFor({ timeout: 8000 }).catch(() => check(false, 'and say it is coming soon when walked to'));
+    check(await page.locator('.placewrap').isHidden(), 'and open no menu');
+    await toastGone().catch(() => {});
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
+
 
     // ---- the winter event (its season is the date's: only in winter): gifts, the Event Shop, a boost, Hot Cocoa, the hat
     if (season === 'winter') {
@@ -1844,6 +1853,79 @@ async function walk(name) {
         const again = await page.evaluate(() => [Math.round(window.__dg.world.hero.x), Math.round(window.__dg.world.hero.y)]);
         check(again.join() === here.join(), `after a reload the player should stand where they stood (${here} -> ${again})`);
     }
+
+    // ---- night (20:00 to 06:00 UTC, the same for everybody): the world goes dark, its lamps glow warm, and the night market opens
+    const clockTo = async (night) => {
+        const ms = await page.evaluate(async (want) => { const n = await import('./js/game/night.js'); const t = window.__dg.now(); return n.isNight(t) === want ? 0 : n.nightTurn(t) - t + 3600 * 1000; }, night);
+        if (ms) await dg(`(async () => { await __dg.store.sync(); __dg.shiftClock(${ms}); await __dg.store.sync(); })()`);
+    };
+    await leave();
+    await dg('__dg.ui.travel("plaza")');
+    await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => check(false, 'the night: the walk should get to the Plaza'));
+    await clockTo(true);
+    const noBanners = async () => { for (const x of await page.locator('.notice .notice-x').all()) await x.click().catch(() => {}); };
+    // below level 20 it stays a building site at night too, with no light of its own
+    await page.waitForSelector('.worldview.is-night', { timeout: 5000 }).catch(() => {});
+    check(/nightshop-site(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')), 'at night below level 20 the night market should still be a building site');
+    // level 20, given by the server: it opens
+    await toastGone().catch(() => {});
+    await page.evaluate(async () => {
+        const { playerXpFor, unlockLevel } = await import('./js/game/player.js');
+        const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        cloud.db.saves[cloud.user.id].data.player = { xp: Math.max(cloud.db.saves[cloud.user.id].data.player.xp, playerXpFor(unlockLevel('nightshop'))) };
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+    });
+    await dg('__dg.store.sync()');
+    await page.getByText(/Now open: .*Night market/).waitFor({ timeout: 6000 }).catch(() => check(false, 'level 20 should say it opened the night market'));
+    await page.waitForFunction(() => /nightshop-open/.test(document.querySelector('.place[data-place="nightshop"] img').getAttribute('src')), null, { timeout: 4000 }).catch(() => {});
+    await page.waitForSelector('.worldview.is-night .world-night:not([hidden])', { timeout: 5000 }).catch(() => check(false, 'at night the Plaza should go dark'));
+    const dark = await page.evaluate(async () => {
+        const { PLAZA } = await import('./js/data/plaza.js');
+        const g = document.querySelector('.world-night').getContext('2d');
+        const lamp = PLAZA.seasons.normal.props.find((p) => p.sprite === 'lantern');
+        const px = (x, y) => [...g.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3).reduce((a, b) => a + b, 0);
+        const shop = document.querySelector('.place[data-place="nightshop"] img');
+        return { lamp: px(lamp.at[0] + lamp.size[0] / 2, lamp.at[1] + lamp.size[1] * 0.22), corner: px(3, 3), stall: shop.getAttribute('src'), toast: document.querySelector('.toast')?.innerText || '' };
+    });
+    check(dark.lamp > dark.corner + 300 && dark.corner < 400, `at night the Plaza should be dark blue with a warm light round each lamp (${JSON.stringify(dark)})`);
+    check(/nightshop-open/.test(dark.stall), `at night the night market's shutters should be open into a stall (${dark.stall})`);
+    await page.waitForTimeout(400);
+    await noBanners();
+    await shot('plaza-night');
+    // the other maps outdoors go dark too (and the Library, indoors, does not)
+    for (const sc of ['outpost', 'lake', 'forest', 'library']) {
+        await dg(`__dg.ui.travel("${sc}")`);
+        await page.waitForTimeout(700);
+        const nightNow = await page.evaluate(() => document.querySelector('.worldview').classList.contains('is-night'));
+        check(nightNow === (sc !== 'library'), `at night ${sc} should ${sc === 'library' ? 'stay as it is (indoors)' : 'go dark'}`);
+        await noBanners();
+        await shot(`${sc}-night`);
+    }
+    await dg('__dg.ui.travel("plaza")');
+    await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => {});
+    await toastGone().catch(() => {});
+    await go('nightshop');
+    const stall = await page.evaluate(() => ({ n: document.querySelectorAll('.nightmarket .offer').length, ids: [...document.querySelectorAll('.nightmarket .offer')].map((el) => el.dataset.item), top: document.querySelector('.nightmarket .event-ends')?.innerText || '' }));
+    const tonight = await page.evaluate(async () => { const n = await import('./js/game/night.js'); return n.marketOffers(n.nightKey(window.__dg.now())).map((o) => o.id); });
+    check(stall.n === 5 && [...stall.ids].sort().join() === [...tonight].sort().join() && /Closes at .* New things every night/.test(stall.top), `the night market should sell tonight's five things and say when it closes (${JSON.stringify(stall)})`);
+    await shot('nightmarket');
+    const buyable = page.locator('.nightmarket .offer .btn--go').first();
+    if (await buyable.count()) {
+        const coins0 = await dg('__dg.store.save.coins');
+        await noBanners();
+        await buyable.dispatchEvent('click');
+        await page.locator('.toast', { hasText: 'bought' }).waitFor({ timeout: 6000 }).catch(() => check(false, 'buying at the night market should say what was bought'));
+        check(await dg('__dg.store.save.coins') < coins0, 'and should take its coins');
+    }
+    await leave();
+    await clockTo(false);
+    await page.waitForSelector('.worldview:not(.is-night)', { timeout: 5000 }).catch(() => check(false, 'by day the Plaza should be light again'));
+    check(/nightshop(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')), 'and the night market\'s shutters shut');
+    await toastGone().catch(() => {});
+    await dg('__dg.world.visit("nightshop")');
+    await page.locator('.toast', { hasText: 'Night market: opens at night' }).waitFor({ timeout: 10000 }).catch(async () => check(false, `by day the night market should say when it opens (${JSON.stringify(await page.evaluate(() => ({ toasts: [...document.querySelectorAll('.toast')].map((t) => t.innerText), hero: window.__dg.world.hero, near: window.__dg.world.near, night: document.querySelector('.worldview').className })))})`));
+    check(await page.locator('.placewrap').isHidden(), 'and open no menu');
+    await toastGone().catch(() => {});
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
     note(`${n} screenshots, ${problems.length} page problems`);

@@ -5,6 +5,14 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.40.0', date: '2026-12-10', title: 'Night',
+        notes: [
+            'Night falls from 20:00 to 06:00 Paris time, for everybody at once.',
+            'The maps outdoors go dark, and lamps and fires glow.',
+            'From level 20 the night market opens in the Plaza at night: five things, new every night.',
+        ],
+    },
+    {
         v: '0.39.0', date: '2026-12-10', title: 'The River',
         notes: [
             'The River on the world map, from fishing mastery 30: fish from anywhere on its bank.',
@@ -47,15 +55,6 @@ export const CHANGELOG = [
             'Signed in, the button at the bottom right lists everybody online and where they are.',
             'Tap a name to see their profile.',
             'Go takes you to the place they are in.',
-        ],
-    },
-    {
-        v: '0.34.0', date: '2026-12-09', title: 'Notices',
-        notes: [
-            'The bell at the top right keeps each notice while it lasts.',
-            'A boss until it leaves, a merchant until it moves on, a treasure for 24 h.',
-            'Each shows its time left, and Go takes you there.',
-            'Writing in the chat while fishing keeps your line: a bite no longer takes the focus away.',
         ],
     },
 ];

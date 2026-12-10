@@ -62,6 +62,7 @@ const MOVES = {
     forestClaim: ['boss', 'attempt'],
     pickGift: ['scene', 'slot', 'gen'],
     eventBuy: ['item'],
+    nightBuy: ['item'],
     useItem: ['item', 'uid'],
     readLetters: [],
     claimLetter: ['at', 'kind'],
@@ -96,7 +97,7 @@ const MOVES = {
     cookTake: ['pan'],
     panAdd: [],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;

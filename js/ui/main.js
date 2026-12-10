@@ -33,6 +33,8 @@ import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
 import { createOnline } from './online.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
+import { isNight, nightTurn } from '../game/night.js';
+import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
@@ -269,7 +271,9 @@ function start(save, backend) {
         onVisit: (id, at) => {
             const p = SCENES[sceneId].places[id];
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
+            else if (p?.site && !isOpen(store.save, id)) ui.toast('Building site: coming soon.');       // (a shop the level has not opened: its building site still)
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
+            else if (id === 'nightshop' && !isNight(now())) ui.toast(`Night market: opens at night, at ${clockAt(nightTurn(now()))} (in ${duration(nightTurn(now()) - now())}).`);
             else if (p?.to) { firstVisit(id); travel(p.to); }       // (a menu's sparkle goes when it opens: render)
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
             else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
@@ -297,9 +301,27 @@ function start(save, backend) {
             } }], name);
         },
         snow: SEASON === 'winter' && sceneId !== 'library' && sceneId !== 'cave',          // (no snow falls indoors)
+        night: outdoors() && isNight(now()),
+        shut: shutPlaces(),
         me: profileOf(store.save),
     });
     let world = makeWorld(null, goOn?.xy);
+    // night falls and day comes on the maps outdoors (js/game/night.js: the same hours for everybody); the
+    // world map, the Plaza's night market and its place's words go with it
+    function outdoors() { return sceneId !== 'library' && sceneId !== 'cave'; }
+    /** The places of this map still behind their building site: the player's level has not opened them. */
+    function shutPlaces() { return Object.entries(SCENES[sceneId].places).filter(([id, p]) => p.site && !isOpen(store.save, id)).map(([id]) => id); }
+    let nightWas = isNight(now());
+    document.body.classList.toggle('is-night', nightWas);
+    setInterval(() => {
+        const on = isNight(now());
+        world.setNight(outdoors() && on);
+        if (on === nightWas) return;
+        nightWas = on;
+        document.body.classList.toggle('is-night', on);
+        ui.toast(on ? 'Night falls. The night market is open in the Plaza.' : 'Day breaks. The night market has closed.');
+        outpost();
+    }, TEST ? 1000 : 15 * 1000);
     /** Goes to another place: the world is drawn anew, and the others are told where this player now is. */
     function travel(id) {
         if (!SCENES[id]) return;
@@ -537,6 +559,7 @@ function start(save, backend) {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
         const mail = SCENES[sceneId].places.mail;
         if (mail) world.setSprite('mail', (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
+        world.setShut(shutPlaces());          // (a shop the new level opens comes out from behind its building site)
         world.update(placesNow());
         cave.refresh();
         lakeFish.refresh();

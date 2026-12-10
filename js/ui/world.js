@@ -13,6 +13,7 @@ import { CARDS } from '../data/cards.js';
 import { makeGrid, findPath, nearestOpen } from './path.js';
 import { TEST, now } from './platform.js';
 import { actionOf, is as keyIs } from './keys.js';
+import { nightLayer } from './night.js';
 
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
@@ -82,7 +83,7 @@ export function heroPicture(look) {
  * @param {(key: string) => boolean} [o.onPlayer]   another player was tapped: true when that was used (a snowball thrown)
  * @param {(key: string, x: number, y: number) => void} [o.onMenu]   a player was right-clicked (or pressed long): their key ('me': the hero), where on the screen
  */
-export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, me = { name: '', look: O.hero.looks[0] } }) {
+export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: O.hero.looks[0] } }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
@@ -118,6 +119,45 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let drag = null;                     // a press held and dragged on the ground: the hero walks toward it ({ id, x0, y0, cx, cy, on })
     let draggedAt = -1e9;                // when a drag ended (the click that ends it is not a tap)
     const actors = [];
+
+    // ------------------------------------------------------------ night (outdoors: js/ui/night.js)
+    let nightEl = null;
+    let nightOn = false;
+    let shut = new Set();               // places with a building site (`site`) that the player's level has not opened yet
+    /** The picture a place is drawn with now: its building site while shut, its night one at night, else its own. */
+    const lookOf = (id) => { const p = S.places[id]; return shut.has(id) && p.site ? p.site : nightOn && p.night ? p.night : p.sprite; };
+    function redraw() {
+        for (const id of Object.keys(S.places)) {
+            if (!places[id] || !(S.places[id].night || S.places[id].site)) continue;
+            const want = lookOf(id);
+            if (places[id].sprite !== want) { places[id].sprite = want; places[id].img.src = art(want); }
+            const name = shut.has(id) ? 'Building site' : S.places[id].name;
+            if (places[id].name !== name) {
+                places[id].name = name;
+                places[id].said = null;              // (update() says it again, with the name it has now)
+                places[id].btn.setAttribute('aria-label', name);
+                places[id].btn.dataset.name = name;
+            }
+        }
+    }
+    /** Night falls, or day comes: the dark layer with its lights, and the places that look other at night. */
+    function setNight(on) {
+        on = !!on;
+        if (on === nightOn) return;
+        nightOn = on;
+        if (on && !nightEl) { nightEl = nightLayer(S, shut); world.insertBefore(nightEl, labels); }
+        if (nightEl) nightEl.hidden = !on;
+        view.classList.toggle('is-night', on);
+        redraw();
+    }
+    /** The places that stand behind their building site (ids), until the player's level opens them. */
+    function setShut(ids) {
+        const next = new Set(ids.filter((id) => S.places[id]?.site));
+        if ([...next].join() === [...shut].join()) return;
+        shut = next;
+        if (nightEl) { const was = nightEl; nightEl = nightLayer(S, shut); nightEl.hidden = !nightOn; was.replaceWith(nightEl); }      // (a shut stall gives no light)
+        redraw();
+    }
 
     // ------------------------------------------------------------ places, scenery, labels
     const places = {};
@@ -1179,6 +1219,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     resize();
+    setShut(shutAt);
+    setNight(night);              // (as it is when the world is drawn: main.js keeps it up to date)
+
     return {
         el: box,
         /** Whether taps and keys move the hero. Off while a menu is open. */
@@ -1340,6 +1383,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         /** The player went away from the game, or came back: the hero shows it as everybody else's does. */
         setAway(away) { rest(hero, away); },
         setPlayers,
+        setNight,
+        setShut,
+        get night() { return nightOn; },
         showMoment,
         say,
         get near() { return near; },
