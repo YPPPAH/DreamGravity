@@ -146,7 +146,7 @@ export function campfireScreen(ui) {
                     ...st.needs.map((n) => h('div', { class: `cook-need ${n.have >= n.need ? 'is-ok' : ''}`.trim() },
                         thing(n.id, `${num(Math.min(n.have, n.need))}/${n.need}`, !!s.index[n.id]))),
                 ];
-                // what it takes, Cook (pointing on to it), the dish
+                // what it takes, Cook, the dish
                 return h('div', { class: `cook-row ${st.ok ? 'is-ok' : ''}`.trim(), data: { dish: id } },
                     h('div', { class: 'cook-needs', style: { '--n': needs.length } }, needs),
                     button('Cook', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`${def.name}: in the chest's Items.`); }, { cls: 'btn--go cook-go', disabled: !st.ok }),
