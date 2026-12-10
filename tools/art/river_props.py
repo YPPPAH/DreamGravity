@@ -920,6 +920,120 @@ def beaver_swim():
     return strip(frames)
 
 
+# ------------------------------------------------------------- the river's birds (only for the eye)
+_DUCK = (
+    "......gg..",
+    ".....gGEg.",
+    ".....gggYY",
+    "B....Wbb..",
+    "BBBBBBbbb.",
+    ".BBwwBBbb.",
+)
+_DUCKLING = (
+    "...yy.",
+    "..yyEo",
+    "yyyyy.",
+    ".yyyy.",
+)
+
+
+def _swimming(rows, P, w, h, sea, f):
+    im = Img(w, h)
+    bob = f % 2
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != '.':
+                im.put(x, y + bob, P[ch])
+    for x in range(w):
+        for y in range(sea, h):
+            im.clear(x, y)
+    out = outline(im)
+    for x in range(w):
+        for y in range(sea, h):
+            out.clear(x, y)
+    for x in range(0, w - 1):                                           # the little wake round it
+        if (x + f) % 3:
+            out.put(x, sea, WAKE)
+    out.put(0, sea + 1 - bob, WAKE_D)
+    return out
+
+
+def duck():
+    """2 frames, 10 x 8: a mallard drake swimming, facing right: a green head, a yellow bill, the white neck ring,
+    a brown breast and grey body, the blue wing patch, bobbing on the water (on y 6)."""
+    P = {'g': '#2a7a4a', 'G': '#4aa86a', 'E': '#1a1020', 'Y': '#f0c030', 'b': '#7a5a3a', 'B': '#a8a8a0',
+         'w': '#3a6ac8', 'W': '#f4f4f0'}
+    return strip([_swimming(_DUCK, P, 10, 8, 6, f) for f in range(2)])
+
+
+def duckling():
+    """2 frames, 6 x 6: a yellow duckling paddling behind, facing right (the water on y 4)."""
+    P = {'y': '#f4d040', 'E': '#1a1020', 'o': '#f08a30'}
+    return strip([_swimming(_DUCKLING, P, 6, 6, 4, f) for f in range(2)])
+
+
+_HERON = (
+    "..........",
+    ".....WWWW.",
+    "..kkkkEWYYY",
+    "......WG..",
+    "......GW..",
+    ".....GW...",
+    "....GW....",
+    "...GGGW...",
+    "..GGGGGW..",
+    ".GGDGGGGW.",
+    "GGDDGGGGW.",
+    ".DDGGGGG..",
+    "..DGGGG...",
+    "....LL....",
+    "....L.L...",
+    "....L.L...",
+)
+
+
+def heron():
+    """6 frames, 14 x 20: a grey heron standing in the shallows, facing right, a black plume back from its eye, a
+    long yellow bill, long legs in the water (it stands on y 19). Still a long while, then its neck thrown
+    forward and down at a fish."""
+    P = {'k': '#1a1a24', 'G': '#9aa4b4', 'D': '#5a6478', 'W': '#e8ecf0', 'E': '#1a1020', 'Y': '#e8b830', 'L': '#c8a050'}
+    frames = []
+    for f in range(6):
+        im = Img(14, 20)
+        strike = f == 4
+        for y, row in enumerate(_HERON):
+            for x, ch in enumerate(row):
+                if ch == '.':
+                    continue
+                if strike and y <= 6:                                    # the head and neck thrown forward and down
+                    im.put(x + 3, y + 7, P[ch])
+                else:
+                    im.put(x, y + 3, P[ch])
+        out = outline(im)
+        for x in range(2, 12):                                           # where its legs go in, a ripple
+            if x % 3:
+                out.put(x, 19, WAKE)
+        if strike:
+            for x, y in ((13, 16), (12, 14), (11, 17)):
+                out.put(x, y, WAKE)
+        frames.append(out)
+    return strip(frames)
+
+
+def bird():
+    """2 frames, 7 x 4: a small dark bird flying, seen from above: wings up, wings down."""
+    frames = []
+    for f in range(2):
+        im = Img(7, 4)
+        rows = ("D.....D", ".D.D.D.", "..DDD..", "...D...") if f == 0 else (".......", "DDDDDDD", "..DDD..", "...D...")
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch == 'D':
+                    im.put(x, y, '#2a2a36')
+        frames.append(im)
+    return strip(frames)
+
+
 # ------------------------------------------------------------- the dig spot
 def dig(state='x'):
     """16 x 12. 'x': a patch of turned earth with a red X painted on it, a little marker stick beside it.

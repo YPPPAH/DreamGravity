@@ -61,6 +61,7 @@ WOOD_PATH3 = ((430, 400), (440, 330), (452, 250), (472, 170), (500, 110))
 CLEARINGS = ((530, 352, 34, 22), (568, 690, 38, 26), (500, 104, 30, 20), (424, 562, 26, 18))   # open ground in the woods
 CAMPFIRE_AT = (518, 334)                # (the first clearing)
 HUT_AT = (542, 660)                     # (the second)
+HERON = (272, 380)                      # where the heron's feet are, in the shallows by the west bank
 SHED_AT = (474, 70)                     # the woodcutter's corner, where the north path ends (the third clearing): the drying shed
 DAM_AT = (380, 590)                     # on the bank by the calm pool (the fourth clearing and the third are still free)
 RIVERLOG_AT = (204, 386)                # by the road to the stepping stones, on its north side
@@ -73,7 +74,7 @@ RUN_YS = (92, 318, 506, 612, 700, 772)  # where the fish run may be, down the ri
 DIGS = 8                                # how many places in the woods a Treasure Map may mark
 FLOW_STEP = 8                           # the current's lanes: a point every this many pixels down
 UNDER = {'map'}                         # a place that lies on the ground: walkers are drawn over it
-FRAMES = {'wheel': (4, 180), 'smoke': (6, 220), 'campfire': (4, 160), 'fisher': (2, 700), 'beaver': (4, 200), 'lumberjack': (6, 200)}            # the waterwheel turns
+FRAMES = {'wheel': (4, 180), 'smoke': (6, 220), 'campfire': (4, 160), 'fisher': (2, 700), 'beaver': (4, 200), 'lumberjack': (6, 200), 'heron': (6, 700)}            # the waterwheel turns
 REED_BEDS = ((262, 560, (9, 12, 8, 11)), (268, 640, (8, 10, 12)), (250, 330, (10, 8, 11)), (344, 260, (9, 11, 8)), (372, 640, (8, 12, 9, 10)),
              (270, 120, (9, 12, 10)), (332, 520, (10, 8, 12)), (346, 740, (8, 11, 9)))
 BANK_ROCKS = ((262, 470, 1), (342, 360, 2), (342, 470, 3), (258, 600, 4))
@@ -776,6 +777,10 @@ def scene(snow, ground, way=frozenset()):
     prop('smoke', smoke(), (MILL_AT[0] + 10 + 39, MILL_Y - 19), frames=FRAMES['smoke'])
     fi = rp.fisher(snow)
     prop('fisher', fi, (HUT_AT[0] + 52, HUT_AT[1] + 46 - fi.h), frames=FRAMES['fisher'])
+    # a heron in the shallows by the west bank, below the fish log; smoke from the old fisher's chimney
+    hr = rp.heron()
+    prop('heron', hr, (HERON[0] - 7, HERON[1] - hr.h + 1), frames=FRAMES['heron'])
+    prop('smoke', smoke(), (HUT_AT[0] + 31 - 6, HUT_AT[1] - 18), frames=FRAMES['smoke'])
     lj = rp.lumberjack(snow)
     prop('lumberjack', lj, (SHED_AT[0] + 50, SHED_AT[1] + 44 - lj.h), frames=FRAMES['lumberjack'])
     bv = rp.beaver()
@@ -793,7 +798,7 @@ def scene(snow, ground, way=frozenset()):
 def shadows(g, places, props):
     """What stands on the ground throws a little shadow on it."""
     for p in list(places.values()) + props:
-        if p['sprite'].startswith(('exitmat', 'wheel', 'smoke', 'rock-')):
+        if p['sprite'].startswith(('exitmat', 'wheel', 'smoke', 'rock-', 'heron')):
             continue
         w = p['size'][0]
         if p['sprite'].startswith('tree-'):
@@ -808,7 +813,7 @@ def solid_feet(places, props):
             continue
         solid |= rect(p['at'][0] + 1, p['base'] - 6, p['at'][0] + p['size'][0] - 2, p['base'])
     for p in props:
-        if p['sprite'].startswith(('wheel', 'smoke')):
+        if p['sprite'].startswith(('wheel', 'smoke', 'heron')):
             continue
         if p['sprite'].startswith('tree-'):
             cx = p['at'][0] + p['size'][0] // 2
@@ -1000,6 +1005,9 @@ def extras():
         out[f'rodside-{kind}.png'] = rod_side(kind)
     out['bottle.png'] = rp.bottle()
     out['beaver-walk.png'] = rp.beaver_walk()
+    out['duck.png'] = rp.duck()
+    out['duckling.png'] = rp.duckling()
+    out['bird.png'] = rp.bird()
     out['beaver-swim.png'] = rp.beaver_swim()
     out['bottle-open.png'] = rp.bottle_open()
     out['letter-paper.png'] = rp.letter_paper()

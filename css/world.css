@@ -493,6 +493,11 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .rl-crest, .rl-drift, .rl-foam { pointer-events: none; display: block; }
 .rl-crest { width: calc(var(--w) * var(--px)); height: calc(1 * var(--px)); background: #d6f1fb; box-shadow: calc(1 * var(--px)) calc(1 * var(--px)) 0 rgba(31, 95, 149, .55); }
 .rl-drift { width: calc(3 * var(--px)); height: calc(2 * var(--px)); }
+/* the ducks on the river and the birds flying over (js/ui/riverlife.js), their pictures facing right */
+.rl-duck, .rl-bird { pointer-events: none; display: block; }
+.rl-duck.is-flip .rv-strip, .rl-bird.is-flip .rv-strip { transform: scaleX(-1); }
+.rl-bird.world-pin { z-index: 100000; }
+.rl-shadow { pointer-events: none; display: block; width: calc(5 * var(--px)); height: calc(2 * var(--px)); border-radius: 50%; background: rgba(13, 15, 31, .18); }
 .rl-drift.is-leaf { background: #c98a2a; box-shadow: calc(1 * var(--px)) 0 0 #8a5a2a; }
 .rl-drift.is-leaf2 { background: #6fb04e; box-shadow: calc(1 * var(--px)) 0 0 #3f8540; }
 .rl-drift.is-ice { background: #e4f6ff; box-shadow: 0 calc(1 * var(--px)) 0 #86bfdc; }
