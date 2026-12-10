@@ -220,7 +220,7 @@ export function createRiverThings({ ui, store, world }) {
         a.look = look;
         a.pic.replaceChildren(
             look === 'fish' ? strip(`otter-fish-${a.skin}`, 4, [24, 16], 380)
-                : look === 'walk' ? strip(`otter-walk-${a.skin}`, 4, [16, 14], 120)
+                : look === 'walk' ? strip(`otter-walk-${a.skin}`, 4, [22, 14], 120)
                     : strip(`otter-sleep-${a.skin}`, 2, [18, 12], 1100),
             ...(look === 'sleep' ? [h('span', { class: 'rv-zzz', 'aria-hidden': 'true' }, [0, 1, 2].map((i) => pix(art('zee'), '', `rv-z rv-z${i}`)))] : []));   // (replaceChildren writes a null out as the word)
     }

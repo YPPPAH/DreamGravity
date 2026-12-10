@@ -107,51 +107,53 @@ def _draw(im, rows, pal_, ox=0, oy=0):
                 im.put(ox + x, oy + y, pal_[ch])
 
 
-# The walking otter, facing right: its body (six rows, laid at y 5, a row higher in the air) and its legs
-# under it. A bound: pushing off (legs spread), flying (stretched out), landing on the front paws, gathered.
+# The walking otter, facing right, 22 x 14: long and low, its head up past a dip at the neck, a pale muzzle and
+# throat, the thick tail tapering back to the left (the body seven rows, laid at y 4, a row higher in the air),
+# and short legs under it: a lolloping walk.
 _WALK_BODY = (
-    "..........DLL...",
-    ".....LLLLLBBEB..",
-    "...LLBBBBBBBBCN.",
-    "..LBBBBBBBBBCc..",
-    ".LBBBBBBBBBBC...",
-    ".BD..DBBCCCBD...",
+    "................DLL...",
+    ".......LLLLLLLLLBBBBL.",
+    ".....LLBBBBBBBBBBBEBBN",
+    "...LLBBBBBBBBBBBBBCCCc",
+    "LLLBBBBBBBBBBBBBBCCc..",
+    ".DDDDDBBBBBBBBBBCCC...",
+    "......DDcccccccDDc....",
 )
 _WALK_LEGS = (
-    (0, ("...BB.D..D..BB..", "..PP..DD.DD..PP.")),
-    (-1, ("..BBD......DBB..", ".PP..........PP.")),
-    (0, (".....DB...DBB...", "..........DPP...")),
-    (0, (".....DBB.BBD....", ".....PPD.DPP....")),
+    (0, (".....BD.......DB......", "....PP.......PP.......")),
+    (-1, ("....DB.........BD.....", "...PP...........PP....")),
+    (0, ("......DB.....BD.......", "......PP.....PP.......")),
+    (0, (".....DBB....DBB.......", ".....PP.....PP........")),
 )
-_WALK_SPOTS = ((6, 2), (7, 2), (10, 3), (4, 4), (5, 4), (8, 4))
+_WALK_SPOTS = ((9, 2), (10, 2), (13, 3), (7, 4), (8, 4), (11, 5), (14, 4))
 
 
 def _otter_side(skin, f):
-    """One walking frame, 16 x 14: the otter facing right, its feet on y 12."""
+    """One walking frame, 22 x 14: the otter facing right, its feet on y 12."""
     p = _pal(skin)
-    im = Img(16, 14)
+    im = Img(22, 14)
     lift, legs = _WALK_LEGS[f]
-    top = 5 + lift
-    _draw(im, legs, p, 0, top + 6)
+    top = 4 + lift
+    _draw(im, legs, p, 0, top + 7)
     _draw(im, _WALK_BODY, p, 0, top)
     if skin == 'spotted':
         for x, y in _WALK_SPOTS:
             im.put(x, top + y, SPOT)
-    _hat_side(im, skin, 11, top)
+    _hat_side(im, skin, 17, top)
     return _finish(im, skin, f)
 
 
 def otter_walk(skin):
-    """4 frames, 16 x 14: bounding along on land, facing right."""
+    """4 frames, 22 x 14: walking along on land, facing right."""
     return strip([_otter_side(skin, f) for f in range(4)])
 
 
 _SWIM = (
-    "..........DLL...",
-    ".........LBBEB..",
-    ".........BBBBCN.",
-    "....LLLL.BBBBc..",
-    ".LL.BBBBBBBBBC..",
+    "...........DLL..",
+    "..........LBBBL.",
+    ".........LBBBEBN",
+    "....LLL..BBBBCCC",
+    ".LL.BBBBBBBBBCC.",
 )
 
 
@@ -168,7 +170,7 @@ def otter_swim(skin):
         if skin == 'spotted':
             for x, y in ((5, 9), (6, 9), (9, 9)):
                 im.put(x, y + bob, SPOT)
-        _hat_side(im, skin, 11, 5 + bob)
+        _hat_side(im, skin, 12, 5 + bob)
         for x in range(16):
             for y in range(sea, 14):
                 im.clear(x, y)
@@ -196,20 +198,21 @@ def otter_swim(skin):
 
 _SIT = (
     "................",
-    "................",
-    "................",
-    "......DLLL......",
-    ".....LBBBBEB....",
-    ".....BBBBBBCN...",
-    "......BBBBCCc...",
-    ".......BBCC.....",
+    "......DD........",
+    ".....LLLLD......",
+    "....LLBBBBB.....",
+    "....LBBBBEBB....",
+    "....BBBBBBBCN...",
+    ".....BBBBBCCC...",
+    "......BBBCCc....",
     ".....LBBBCCC....",
     "....LBBBBCCCC...",
     "....BBBBBBCCC...",
-    "....BBBBBBCCB...",
-    "..LLBBBBBBBBD...",
-    ".LBBDBBBBBDPPP..",
-    "..DD..DDDD......",
+    "....BBBBBBCCC...",
+    "...LBBBBBBBCB...",
+    ".LLBBBBBBBBBD...",
+    "LBDD.DBBBBBDPP..",
+    ".D....DDDD......",
 )
 
 
@@ -223,14 +226,14 @@ def otter_fish(skin):
         tug = f >= 2
         lean = -1 if tug else 0
         for y, row in enumerate(_SIT):                                   # leaning back: the top half a pixel left
-            dx = lean if y <= 9 else 0
+            dx = lean if y <= 8 else 0
             for x, ch in enumerate(row):
                 if ch != '.':
                     im.put(x + dx, y, p[ch])
         if skin == 'spotted':
-            for x, y in ((6, 10), (7, 10), (5, 12), (7, 8)):
+            for x, y in ((6, 9), (7, 9), (5, 11), (7, 11), (6, 4)):
                 im.put(x, y, SPOT)
-        _hat_side(im, skin, 8 + lean, 3)
+        _hat_side(im, skin, 9 + lean, 2)
         # the rod: its butt against the belly, through the paws, the tip out over the water (bent by a bite)
         paws = (12 + lean, 9)
         tip = (21, 9) if tug else (21, 3)
@@ -1097,32 +1100,35 @@ if __name__ == '__main__':
 # The otter asleep, its basket full: lying curled, facing right, its head down on its paws, eyes shut, its tail
 # round its side. Two breaths: the back a pixel higher on the second.
 _SLEEP = (
-    "..............DD..",
-    ".......LLLL..LBBL.",
-    ".....LLBBBBLLBBBBL",
-    "...LLBBBBBBBBBEEBc",
-    "..LBBBBBBBBBBBBCCN",
-    ".LBBBBBBBBBBBCCCc.",
-    ".BBBBBBBBBBCCcc...",
-    "DBBDBBBBBBBBBB....",
-    "DDDDDDPP.PPP......",
+    "....LLLLL.........",
+    "..LLBBBBBLL.......",
+    ".LBBBBBBBBBL..DL..",
+    "LBBBBBBBBBBBLLBBL.",
+    "BBBBBBBBBBBBBBBBBL",
+    "BBBBBBBBBBBBBPPBCN",
+    "BBBBBBBBBBBBBBCCc.",
+    "DBBBBBBBBBBBBCCcLL",
+    ".LLLLLLLLLLLLLLLLD",
+    "..DDDDDDDDDDDDDDD.",
 )
-_SLEEP_SPOTS = ((6, 3), (7, 3), (9, 5), (5, 5), (10, 4))
+_SLEEP_SPOTS = ((5, 1), (6, 1), (8, 3), (4, 4), (9, 5), (3, 6))
 
 
 def otter_sleep(skin):
-    """2 frames, 18 x 12: asleep on the ground, facing right, its eyes shut (its feet on y 11)."""
+    """2 frames, 18 x 12: asleep on the ground, curled, facing right: its head down past a dip at the neck, the eye
+    shut, its tail along its front (a breath: the back a pixel higher on the second)."""
     p = _pal(skin)
     frames = []
     for f in range(2):
         im = Img(18, 12)
-        top = 3 - f                                                       # (a breath: the body a pixel up on the second)
-        _draw(im, _SLEEP[:-1], p, 0, top)
-        _draw(im, _SLEEP[-1:], p, 0, 11)                                 # the paws and tail stay on the ground
+        top = 2
+        if f:
+            _draw(im, _SLEEP[:2], p, 0, top - 1)
+        _draw(im, _SLEEP, p, 0, top)
         if skin == 'spotted':
             for x, y in _SLEEP_SPOTS:
                 im.put(x, top + y, SPOT)
-        _hat_side(im, skin, 15, top + 1)
+        _hat_side(im, skin, 15, top + 3)
         frames.append(_finish(im, skin, f))
     return strip(frames)
 
