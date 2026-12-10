@@ -294,10 +294,10 @@ export const T = {
             hut: { want: [['common', 'basic'], ['basic', 'uncommon']], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
             // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
             dam: { everyMs: 30 * 60 * 1000, toothIn: 20 },
-            // The drying shed (the woodcutter's corner in the woods): `racks` racks; on one, `n` of a wood dries in
-            // `ms` into one of the next wood up (`to`).
+            // The drying shed (the woodcutter's corner in the woods): on a rack, `n` of a wood dries in `ms` into one
+            // of the next wood up (`to`). One rack to start; each of `more` adds one, for its cards.
             shed: {
-                racks: 2,
+                racks: { start: 1, more: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }] },
                 dry: {
                     driftwood: { n: 2, to: 'wood_log', ms: 1 * 60 * 60 * 1000 },
                     willow_twig: { n: 3, to: 'wood_log', ms: 1 * 60 * 60 * 1000 },

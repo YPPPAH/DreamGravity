@@ -9,7 +9,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { masteryLevel, ROD_IDS } from '../../game/fishing.js';
 import { playerLevel } from '../../game/player.js';
-import { workingOtter, basketOf, hutWant, hutReward, cookState, dryAt, shedUse, cookedAt, panNext } from '../../game/river.js';
+import { workingOtter, basketOf, hutWant, hutReward, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num } from '../dom.js';
@@ -19,7 +19,7 @@ import { itemLines } from './event.js';
 const R = () => T.fishing.river;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div', { class: 'shop-under' }, ...under));
-const mins = (ms) => (ms >= 3600000 ? `${ms / 3600000}h` : `${ms / 60000} min`);
+const mins = (ms) => (ms >= 3600000 ? `${ms / 3600000} h` : `${ms / 60000} min`);
 const clock = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); const hh = Math.floor(t / 3600); const mm = Math.floor((t % 3600) / 60); return hh ? `${hh}h ${String(mm).padStart(2, '0')}m` : `${mm}:${String(t % 60).padStart(2, '0')}`; };
 
 /** The workshop, as a campfire row (and the Forge's recipes): the four rod parts, Build (with the coins it
@@ -135,6 +135,20 @@ export function hutScreen(ui) {
     };
 }
 
+/** The tile beside a place's racks or pans that adds one more: each card it takes (its picture, held/needed),
+ *  and the button (`next`: river.js's rackNext / panNext; null at the most: no tile). */
+function addTile(ui, next, title, label, op, said) {
+    if (!next) return null;
+    const s = ui.store.save;
+    return h('div', { class: 'shed-rack pan-add' },
+        h('b', { class: 'pan-add-title' }, title),
+        h('div', { class: 'pan-add-needs' }, next.needs.map((n) => h('span', { class: `pan-need ${n.have >= n.need ? 'is-ok' : ''}`.trim(), title: CARDS[n.id].name },
+            pix(s.index[n.id] ? `assets/art/${n.id}.png` : `assets/sil/${n.id}.png`, CARDS[n.id].name, 'pan-need-pic'),
+            h('span', { class: 'pan-need-name' }, CARDS[n.id].name),
+            h('span', { class: 'pan-need-n' }, `${num(Math.min(n.have, n.need))}/${n.need}`)))),
+        button(label, () => { if (ui.act({ type: op })) ui.toast(said); }, { cls: 'btn--go', disabled: !next.ok }));
+}
+
 /** The drying shed: its racks (empty, drying with the time left, or dry with Take), then each wood as a campfire
  *  row: what goes on a rack (a count on it: held/needed), Dry, and the wood it comes off as (with how long). */
 export function shedScreen(ui) {
@@ -143,7 +157,6 @@ export function shedScreen(ui) {
     const racks = s.river.shed;
     const free = racks.some((x) => !x);
     const timers = [];
-    const hours = (ms) => (ms >= 3600000 ? `${ms / 3600000}h` : `${ms / 60000}m`);
     const rack = (r, i) => {
         if (!r) return h('div', { class: 'shed-rack is-empty' }, h('span', null, 'Empty rack'));
         const to = S.dry[r.wood].to;
@@ -158,16 +171,19 @@ export function shedScreen(ui) {
     };
     return {
         el: h('section', { class: 'screen river-shed' },
-            h('div', { class: 'shed-racks' }, racks.map(rack)),
+            h('div', { class: 'shed-racks' }, racks.map(rack), addTile(ui, rackNext(s), 'Another rack', 'Add rack', 'rackAdd', 'Another rack in the shed.')),
             h('div', { class: 'cook-list' }, Object.entries(S.dry).map(([wood, d]) => {
                 const u = shedUse(s, wood);
                 return h('div', { class: `cook-row ${u.ok && free ? 'is-ok' : ''}`.trim() },
                     h('div', { class: 'cook-main' },
                         h('div', { class: 'cook-needs', style: { '--n': 2 } },
                             h('div', { class: `cook-need ${u.ok ? 'is-ok' : ''}`.trim() }, thing(wood, `${num(Math.min(u.have, d.n))}/${d.n}`, !!s.index[wood]))),
-                        button(free ? 'Dry' : 'Racks full', () => { if (ui.act({ type: 'shedPut', wood })) ui.toast(`On the rack: ${CARDS[d.to].name} in ${hours(d.ms)}.`); },
-                            { cls: 'btn--go cook-go', disabled: !u.ok || !free })),
-                    h('div', { class: 'cook-dish' }, thing(d.to, hours(d.ms), !!s.index[d.to])));
+                        // Dry, and under it how long it takes (as Cook at the campfire)
+                        h('div', { class: 'cook-go-box' },
+                            button(free ? 'Dry' : racks.length > 1 ? 'Racks full' : 'Rack in use', () => { if (ui.act({ type: 'shedPut', wood })) ui.toast(`On the rack: ${CARDS[d.to].name} in ${mins(d.ms)}.`); },
+                                { cls: 'btn--go cook-go', disabled: !u.ok || !free }),
+                            h('span', { class: 'cook-time' }, mins(d.ms)))),
+                    h('div', { class: 'cook-dish' }, thing(d.to, '', !!s.index[d.to])));
             }))),
         onTick() { for (const f of timers) f(); },
     };
@@ -192,22 +208,10 @@ export function campfireScreen(ui) {
         timers.push(() => { if (left() <= 0) ui.refresh(); else t.textContent = clock(left()); });
         return h('div', { class: 'shed-rack' }, dishEl(p.dish, 'Cooking'), t);
     };
-    // one more pan, for its cards (each: its picture, held/needed)
-    const addPan = () => {
-        const nx = panNext(s);
-        if (!nx) return null;
-        return h('div', { class: 'shed-rack pan-add' },
-            h('b', { class: 'pan-add-title' }, 'Another pan'),
-            h('div', { class: 'pan-add-needs' }, nx.needs.map((n) => h('span', { class: `pan-need ${n.have >= n.need ? 'is-ok' : ''}`.trim(), title: CARDS[n.id].name },
-                pix(s.index[n.id] ? `assets/art/${n.id}.png` : `assets/sil/${n.id}.png`, CARDS[n.id].name, 'pan-need-pic'),
-                h('span', { class: 'pan-need-name' }, CARDS[n.id].name),
-                h('span', { class: 'pan-need-n' }, `${num(Math.min(n.have, n.need))}/${n.need}`)))),
-            button('Add pan', () => { if (ui.act({ type: 'panAdd' })) ui.toast('Another pan on the campfire.'); }, { cls: 'btn--go', disabled: !nx.ok }));
-    };
     return {
         onTick() { for (const f of timers) f(); },
         el: h('section', { class: 'screen river-cook' },
-            h('div', { class: 'shed-racks' }, s.river.pans.map(pan), addPan()),
+            h('div', { class: 'shed-racks' }, s.river.pans.map(pan), addTile(ui, panNext(s), 'Another pan', 'Add pan', 'panAdd', 'Another pan on the campfire.')),
             h('div', { class: 'cook-list' }, Object.keys(R().cook).map((id) => {
                 const def = T.items[id];
                 const st = cookState(s, id);

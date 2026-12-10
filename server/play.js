@@ -90,6 +90,7 @@ const MOVES = {
     hutTake: [],
     shedPut: ['wood'],
     shedTake: ['rack'],
+    rackAdd: [],
     damTap: [],
     cook: ['dish'],
     cookTake: ['pan'],

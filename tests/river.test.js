@@ -200,13 +200,19 @@ test('the old fisher\'s request taken on as a quest for the day (kept in the sav
 test('the drying shed: wood on a rack comes off as the next wood up, once dry', () => {
     const s = fisher();
     const S = T.fishing.river.shed;
-    assert.equal(s.river.shed.length, S.racks);
+    assert.equal(s.river.shed.length, S.racks.start);
     assert.throws(() => at(s, { type: 'shedPut', wood: 'wood_log' }), /takes 3 Log/);
     give(s, 'wood_log', 3);
     give(s, 'willow_twig', 3);
     give(s, 'hardwood', 3);
     assert.equal(at(s, { type: 'shedPut', wood: 'wood_log' }).rack, 0);
     assert.equal(count(s, 'wood_log'), 0);
+    assert.throws(() => at(s, { type: 'shedPut', wood: 'willow_twig' }), /full/, 'one rack to start');
+    assert.throws(() => at(s, { type: 'rackAdd' }), /Another rack takes/);
+    for (const [id, n] of Object.entries(S.racks.more[0])) give(s, id, n);
+    at(s, { type: 'rackAdd' });
+    assert.equal(s.river.shed.length, 2);
+    give(s, 'willow_twig', 3);
     at(s, { type: 'shedPut', wood: 'willow_twig' });
     assert.throws(() => at(s, { type: 'shedPut', wood: 'hardwood' }), /full/);
     assert.throws(() => at(s, { type: 'shedPut', wood: 'mushroom' }), /does not dry/);

@@ -22,7 +22,7 @@ import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boo
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -765,12 +765,23 @@ function run(s, op, ctx) {
             const d = T.fishing.river.shed.dry[op.wood];
             if (!d) throw new Error('That does not dry into anything.');
             const rack = s.river.shed.findIndex((x) => !x);
-            if (rack < 0) throw new Error('Every rack is full.');
+            if (rack < 0) throw new Error(s.river.shed.length > 1 ? 'Every rack is full.' : 'The rack is full.');
             const u = shedUse(s, op.wood);
             if (!u.ok) throw new Error(`It takes ${d.n} ${CARDS[op.wood].name}.`);
             takeCards(s, u.cards);
             s.river.shed[rack] = { wood: op.wood, at: ctx.now };
             return { rack };
+        }
+        // One more rack at the drying shed, for its cards (T.fishing.river.shed.racks.more).
+        case 'rackAdd': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const nx = rackNext(s);
+            if (!nx) throw new Error('The shed has every rack it can hold.');
+            if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
+            takeCards(s, nx.use);
+            s.river.rackUp += 1;
+            s.river.shed.push(null);
+            return { racks: s.river.shed.length };
         }
         case 'shedTake': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
