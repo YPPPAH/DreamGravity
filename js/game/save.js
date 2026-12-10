@@ -34,7 +34,7 @@ export function keepLetters(list) {
 }
 
 /** A casino part of a save with nothing in it. */
-export const newCasino = () => ({ chips: 0, day: '', bought: 0, spun: '', flip: null, bj: null, hl: null });
+export const newCasino = () => ({ chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null });
 
 export function newSave(seed, now) {
     return {
@@ -58,7 +58,7 @@ export function newSave(seed, now) {
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
         forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
-        casino: newCasino(),             // the casino's chips, the chips bought on `day`, the day of the last free spin, a coin flip's pot still on the table
+        casino: newCasino(),             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
@@ -314,7 +314,7 @@ export function validate(save) {
         const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
         const f = c.flip;
         save.casino = {
-            chips: whole(c.chips), day: typeof c.day === 'string' ? c.day.slice(0, 10) : '', bought: whole(c.bought),
+            chips: whole(c.chips), day: typeof c.day === 'string' ? c.day.slice(0, 10) : '', cashed: whole(c.cashed),
             spun: typeof c.spun === 'string' ? c.spun.slice(0, 10) : '',
             flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n } : null,
             bj: null, hl: null,

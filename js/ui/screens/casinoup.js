@@ -87,12 +87,12 @@ function betSpot(ui, game, x, y, betting) {
     const btn = at(h('button', { type: 'button', class: 'phit phit--ring', 'aria-label': 'Change the bet' }), x, y, 30, 20);
     const n = says(x, y - 14, 'ptext--small', 40);
     const shown = () => { n.textContent = `Bet ${bets[game]}`; };
-    const rack = chipRack((v) => { if (betting() && addChip(ui, game, v)) { shown(); stack.add(v); } });
-    btn.addEventListener('click', () => { if (betting() && bets[game]) { bets[game] = 0; shown(); stack.back(); } });
+    const rack = chipRack((v) => { if (betting() && addChip(ui, game, v)) { shown(); stack.add(v); } }, () => ui.store.save.casino.chips - (betting() ? bets[game] : 0));
+    btn.addEventListener('click', () => { if (betting() && bets[game]) { bets[game] = 0; shown(); stack.back(); rack.refresh(); } });
     return {
         stack, rack, els: [stack.el, btn, n, ...rack.els],
         /** The last bet again on the felt (as long as the chips held cover it). */
-        ready() { keptBet(ui, game); shown(); return stack.set(bets[game]); },
+        ready() { keptBet(ui, game); shown(); rack.refresh(); return stack.set(bets[game]); },
         /** Whether the bet can be made: big enough, and held. */
         ok: () => !tooSmall(ui, game) && !noChips(ui, bets[game]),
         shown,
@@ -230,6 +230,7 @@ export function rouletteScreen(ui) {
     const total = () => Object.values(layout).reduce((t, b) => t + b.n, 0);
     const shown = () => {
         betN.textContent = `Bet ${num(total())}`;
+        rack?.refresh();
         clearBtn.disabled = spinning || !total();
         spinBtn.disabled = spinning;
     };
@@ -238,8 +239,8 @@ export function rouletteScreen(ui) {
         return stacks.get(spot);
     };
     // the rack: a press picks the chip a tap puts down
-    const rack = chipRack((v) => pickChip(v));
-    const rackBtns = rack.els.slice(1);
+    const rack = chipRack((v) => pickChip(v), () => ui.store.save.casino.chips - (spinning ? 0 : total()));
+    const rackBtns = rack.btns;
     const pickChip = (v) => {
         chipV = v;
         rackBtns.forEach((b, i) => { b.classList.toggle('is-on', [1, 5, 10, 25, 50, 100][i] === v); b.setAttribute('aria-pressed', `${[1, 5, 10, 25, 50, 100][i] === v}`); });
@@ -273,7 +274,7 @@ export function rouletteScreen(ui) {
         stacks.clear();
         shown();
     }
-    said.textContent = 'Place your chips';
+    said.textContent = 'Place bets';
     lay();
 
     async function spin() {
@@ -283,7 +284,7 @@ export function rouletteScreen(ui) {
         spinning = true;
         shown();
         rack.enable(false);
-        said.textContent = 'No more bets';
+        said.textContent = 'Spinning…';
         result.hidden = true;
         won.textContent = '';
         won.classList.remove('is-win');
@@ -303,7 +304,7 @@ export function rouletteScreen(ui) {
                 paint(turn, ball, 42.5);
             }
         } else await ask;
-        if (!out) { said.textContent = 'Place your chips'; spinning = false; shown(); rack.enable(true); return; }
+        if (!out) { said.textContent = 'Place bets'; spinning = false; shown(); rack.enable(true); return; }
         // the wheel slows, the ball runs the other way round to the pocket, drops, rattles and settles
         const pocket = WHEEL_ORDER.indexOf(out.number);
         const step = 360 / POCKETS;
@@ -337,7 +338,7 @@ export function rouletteScreen(ui) {
         rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--roulette' }, pxTable('roulette', LOOK.roulette, canvas, board, layer, result, said, betN, clearBtn, spinBtn, won, ...rack.els)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--roulette' }, pxTable('roulette', LOOK.roulette, canvas, board, layer, result, said, betN, clearBtn, spinBtn, won, ...rack.els)), onSync: () => rack.refresh() };
 }
 
 // ------------------------------------------------------------------ Twenty-One
@@ -453,7 +454,7 @@ export function twentyOneScreen(ui) {
         buttons();
     }
 
-    return { el: h('section', { class: 'screen casino casino--twentyone' }, pxTable('twentyone', LOOK.twentyone, layer, theirN, myN, said, ...bet.els, dealBtn, hitBtn, standBtn)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--twentyone' }, pxTable('twentyone', LOOK.twentyone, layer, theirN, myN, said, ...bet.els, dealBtn, hitBtn, standBtn)), onSync: () => bet.rack.refresh() };
 }
 
 // ------------------------------------------------------------------ high or low
@@ -588,7 +589,7 @@ export function hiloScreen(ui) {
         await bet.ready();
     }
 
-    return { el: h('section', { class: 'screen casino casino--hilo' }, pxTable('hilo', LOOK.hilo, layer, said, hiBtn, loBtn, hiN, loN, dealBtn, potStack.el, potN, steps, takeBtn, ...bet.els)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--hilo' }, pxTable('hilo', LOOK.hilo, layer, said, hiBtn, loBtn, hiN, loN, dealBtn, potStack.el, potN, steps, takeBtn, ...bet.els)), onSync: () => bet.rack.refresh() };
 }
 
 // ------------------------------------------------------------------ the dice
@@ -644,7 +645,7 @@ export function diceScreen(ui) {
         bet.rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--dice' }, pxTable('dice', LOOK.dice, ...dice.dealer, ...dice.me, ...calls, said, ...bet.els)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--dice' }, pxTable('dice', LOOK.dice, ...dice.dealer, ...dice.me, ...calls, said, ...bet.els)), onSync: () => bet.rack.refresh() };
 }
 
 // ------------------------------------------------------------------ the creature duel
@@ -716,17 +717,36 @@ export function duelScreen(ui) {
     drawMine();
     bet.ready();
 
+    // the picker: one element at a time (its tab), sixteen creatures a page: it never needs scrolling
+    const PAGE = 16;
+    let tab = null;
+    let page = 0;
     function pick() {
         if (busy) return;
         if (!picker.hidden) { picker.hidden = true; return; }
+        tab = chosen()?.def.element || ELEMENTS[0];
+        page = Math.max(0, Math.floor(choices().filter((c) => c.def.element === tab).findIndex((c) => c.key === chosen()?.key) / PAGE));
+        drawPicker();
+        picker.hidden = false;
+    }
+    function drawPicker() {
+        const all = choices();
+        const of = all.filter((c) => c.def.element === tab);
+        const pages = Math.max(1, Math.ceil(of.length / PAGE));
+        page = Math.min(page, pages - 1);
         const on = chosen()?.key;
-        picker.replaceChildren(h('p', { class: 'pduel-pick-title' }, 'Put down a creature'), h('div', { class: 'pduel-pick-grid' },
-            choices().map((c) => h('button', { type: 'button', class: `pduel-pick-one${c.key === on ? ' is-on' : ''}`, title: c.lend ? `${c.def.name} (the house's)` : c.def.name,
+        const tabs = h('div', { class: 'pduel-tabs', role: 'tablist' }, ELEMENTS.map((el) => h('button', {
+            type: 'button', role: 'tab', class: `pduel-tab${el === tab ? ' is-on' : ''}`, 'aria-selected': `${el === tab}`, 'aria-label': `${NAME[el]}: ${all.filter((c) => c.def.element === el).length}`,
+            onClick: () => { tab = el; page = 0; drawPicker(); },
+        }, pix(`assets/icon/el-${el}-lg.png`, ''), h('small', null, `${all.filter((c) => c.def.element === el && !c.lend).length}`))));
+        const arrow = (d, label) => h('button', { type: 'button', class: 'pduel-page', 'aria-label': label, disabled: page + d < 0 || page + d >= pages, onClick: () => { page += d; drawPicker(); } }, d < 0 ? '◀' : '▶');
+        picker.replaceChildren(...[tabs, h('div', { class: 'pduel-pick-grid' },
+            of.slice(page * PAGE, (page + 1) * PAGE).map((c) => h('button', { type: 'button', class: `pduel-pick-one${c.key === on ? ' is-on' : ''}`, title: c.lend ? `${c.def.name} (the house's)` : c.def.name,
                 'aria-label': c.lend ? `${c.def.name}, lent by the house` : c.def.name,
                 onClick: () => { duelPick = c.uid ? { uid: c.uid } : { lend: c.lend }; picker.hidden = true; reset(); drawMine(); } },
-            pix(`assets/art/${c.def.id}.png`, ''), pix(`assets/icon/el-${c.def.element}-lg.png`, '', 'pduel-pick-el'), c.lend ? h('span', { class: 'pduel-pick-lent' }, 'House') : null))),
-        h('p', { class: 'pduel-pick-note' }, 'No creature of an element? The house lends you one.'));
-        picker.hidden = false;
+            pix(`assets/art/${c.def.id}.png`, ''), c.lend ? h('span', { class: 'pduel-pick-lent' }, 'House') : null))),
+        pages > 1 ? h('div', { class: 'pduel-pages' }, arrow(-1, 'The page before'), h('span', null, `${page + 1} / ${pages}`), arrow(1, 'The next page'))
+            : of.some((c) => c.lend) ? h('p', { class: 'pduel-pick-note' }, 'None of yours: the house lends one') : null].filter(Boolean));
     }
 
     async function duel() {
@@ -779,7 +799,7 @@ export function duelScreen(ui) {
         bet.rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--duel' }, pxTable('duel', LOOK.duel, theirs, theirArt, mineBtn, els.theirs, els.mine, ...dice, nameN, lentTag, said, ...bet.els, duelBtn, pickerAt)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--duel' }, pxTable('duel', LOOK.duel, theirs, theirArt, mineBtn, els.theirs, els.mine, ...dice, nameN, lentTag, said, ...bet.els, duelBtn, pickerAt)), onSync: () => bet.rack.refresh() };
 }
 
 // ------------------------------------------------------------------ what the places say in the room

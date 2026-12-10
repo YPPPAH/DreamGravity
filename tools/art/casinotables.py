@@ -358,7 +358,7 @@ def slot_lever():
 # ------------------------------------------------------------------ the cashier, across the counter
 def cashier_desk():
     """The cashier behind a gilded grille, the chips stacked on shelves behind them, and a counter of dark wood
-    with brass plates: what is held, buying, cashing in. The numbers are laid over it (js/ui/screens/casino.js)."""
+    with brass plates: what is held, buying in, cashing out. The numbers are laid over it (js/ui/screens/casino.js)."""
     im = Img(TW, TH)
     # the wall and the sign
     paint(im, rect(4, 0, 155, 92), PAPER)
@@ -403,17 +403,17 @@ def cashier_desk():
     plate(10, 98, 150, 112)
     im.paste(icon('chip'), 18, 102)
     im.paste(icon('coin'), 86, 102)
-    # buying: the meter of today, four buttons
-    plate(10, 116, 150, 154)
-    text(im, 80, 119, 'BUY CHIPS', GOLD)
-    paint(im, rect(16, 127, 144, 131), '#140a10')
+    # buying in: four buttons, as many as the coins pay for
+    plate(10, 116, 150, 150)
+    text(im, 80, 119, 'BUY IN', GOLD)
     for i, x in enumerate((14, 49, 84, 119)):
-        paint(im, rounded(x + 2, 134, x + 29, 151, 2), '#5a3a14')
-        paint(im, rounded(x + 2, 134, x + 29, 150, 2), '#8a6020')
-        paint(im, rect(x + 4, 134, x + 27, 134), GOLD)
-    # cashing in: three buttons
-    plate(10, 158, 150, 194)
-    text(im, 80, 161, 'CASH IN', GOLD)
+        paint(im, rounded(x + 2, 128, x + 29, 145, 2), '#5a3a14')
+        paint(im, rounded(x + 2, 128, x + 29, 144, 2), '#8a6020')
+        paint(im, rect(x + 4, 128, x + 27, 128), GOLD)
+    # cashing out: the meter of today (a day's cash-out has a cap), three buttons
+    plate(10, 154, 150, 194)
+    text(im, 80, 157, 'CASH OUT', GOLD)
+    paint(im, rect(16, 164, 144, 168), '#140a10')
     for x in (14, 61, 108):
         paint(im, rounded(x + 2, 170, x + 39, 190, 2), '#5a3a14')
         paint(im, rounded(x + 2, 170, x + 39, 189, 2), '#8a6020')
@@ -493,8 +493,8 @@ RACK_X = (18, 43, 68, 93, 118, 143)        # each chip's place on the rack (js/u
 
 
 def rack():
-    """The player's chips, on a wooden rack in front of the table: a short stack of each value, its value
-    printed under it."""
+    """The player's rack in front of the table: a groove for each value of chip, its value printed under it
+    (the page stacks in each groove the chips of that value the player holds)."""
     im = Img(TW, 26)
     paint(im, rounded(2, 0, 157, 25, 4), WOOD_D)
     paint(im, rect(6, 0, 153, 1), WOOD_L)
@@ -502,11 +502,20 @@ def rack():
     for v, cx in zip(RACK, RACK_X):
         paint(im, rounded(cx - 10, 3, cx + 10, 19, 3), '#2a1608')                       # its groove
         paint(im, rect(cx - 9, 3, cx + 9, 3), '#1a0c04')
-        c = chip(v)
-        for k in range(3):
-            im.paste(c, cx - c.w // 2, 10 - k * 2)
         text(im, cx, 20, str(v), GOLD)
     return outline(im)
+
+
+def rack_lit():
+    """The chip picked on the rack, framed in gold: 22 x 20, over its groove."""
+    im = Img(22, 20)
+    frame = rounded(0, 0, 21, 19, 3) - rounded(2, 2, 19, 17, 2)
+    paint(im, frame, GOLD)
+    paint(im, {(x, y) for x, y in frame if y <= 1 or x <= 1}, GOLD_L)
+    paint(im, {(x, y) for x, y in frame if y >= 18 or x >= 20}, GOLD_D)
+    for x, y in ((1, 1), (20, 1), (1, 18), (20, 18)):
+        im.put(x, y, '#fff6c8')
+    return im
 
 
 def ring_lit():
@@ -579,7 +588,7 @@ def pictures():
     """{file name without .png: Img} for assets/casino/."""
     out = {'table-shell': shell_table(), 'table-coin': coin_table(), 'coin-spin': coin_spin(), 'table-cup': cup(), 'table-gem': gem(),
            'slot-lights': slot_lights(), 'slot-lever': slot_lever(), 'cashier-desk': cashier_desk(),
-           'exit': exit_sign(), 'rack': rack(), 'wheel-console': wheel_console(), 'wheel-bet-lit': wheel_bet_lit(), 'slot-bet-lit': bet_lit(), 'ring-lit': ring_lit(), 'step-on': step(True), 'step-off': step(False)}
+           'exit': exit_sign(), 'rack': rack(), 'rack-lit': rack_lit(), 'wheel-console': wheel_console(), 'wheel-bet-lit': wheel_bet_lit(), 'slot-bet-lit': bet_lit(), 'ring-lit': ring_lit(), 'step-on': step(True), 'step-off': step(False)}
     for look in CABINET:
         out[f'slot-{look}-front'] = slot_machine(look)
     for v in CHIPS:

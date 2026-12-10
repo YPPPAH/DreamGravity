@@ -225,8 +225,10 @@ def roulette_table():
     for c in range(3):
         x = GX + c * CW
         text(im, x + CW // 2 + 1, COLS_Y + 3, '2:1', INK)
-    for k, word in enumerate(('1ST 12', '2ND 12', '3RD 12')):
-        text_up(im, DOZ_X + 7, RY + k * 44 + 22, word)
+    for k, word in enumerate(('1ST', '2ND', '3RD')):                  # (flat, in the middle of its box: 1ST over 12)
+        mid = RY + k * 44 + 22
+        text(im, DOZ_X + 7, mid - 6, word)
+        text(im, DOZ_X + 7, mid + 2, '12')
     for k, word in enumerate(('1-18', 'EVEN', None, None, 'ODD', '19-36')):
         mid = RY + k * 22 + 11
         if word:
@@ -243,8 +245,8 @@ def roulette_table():
     lines |= rect(GX, COLS_Y + 10, x1, COLS_Y + 10)
     for x0 in (OUT_X, DOZ_X):
         lines |= rect(x0, RY, x0, COLS_Y)
-        for k in range(0, 13, 2 if x0 == OUT_X else 4):
-            lines |= rect(x0, RY + k * RH, GX, RY + k * RH)
+        for k in range(0, 13, 2 if x0 == OUT_X else 4):               # (each column's lines end at the next: a dozen's box is whole)
+            lines |= rect(x0, RY + k * RH, DOZ_X if x0 == OUT_X else GX, RY + k * RH)
     paint(im, lines, INK)
     box(im, 92, 90, 144, 112)                                        # where the number that came up is shown
     return im

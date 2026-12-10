@@ -21,7 +21,7 @@ import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFi
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
-import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canBuy, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
+import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot } from './casino.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
@@ -983,23 +983,25 @@ function run(s, op, ctx) {
             casinoOpen(s);
             const n = op.n;
             if (!Number.isInteger(n) || n < 1) throw new Error('That is not a number of chips.');
-            const left = canBuy(s, ctx.dateKey);
-            if (n > left) throw new Error(left ? `You can buy ${left} more chips today.` : 'You have bought all the chips you can today.');
             const coins = n * T.casino.chipCoins;
             if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
-            const today = casinoToday(s, ctx.dateKey);
             s.coins -= coins;
-            today.chips += n;
-            today.bought += n;
+            s.casino.chips += n;
             return { chips: n, coins };
         }
         case 'casinoCash': {
             casinoOpen(s);
-            const n = op.n ?? s.casino.chips;
+            // (as many as there may be today, with no `n`; a day's chips cashed out are at most the cap)
+            const left = canCash(s, ctx.dateKey);
+            if (!left) throw new Error('You have cashed out all the chips you can today: more tomorrow.');
+            const n = op.n ?? Math.min(s.casino.chips, left);
             if (!Number.isInteger(n) || n < 1) throw new Error('That is not a number of chips.');
             if (n > s.casino.chips) throw new Error('You do not have that many chips.');
+            if (n > left) throw new Error(`You can cash out ${left} more chips today.`);
             const coins = n * T.casino.chipCoins;
-            s.casino.chips -= n;
+            const today = casinoToday(s, ctx.dateKey);
+            today.chips -= n;
+            today.cashed += n;
             s.coins += coins;
             return { chips: n, coins };
         }

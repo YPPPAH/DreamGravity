@@ -359,8 +359,8 @@ export const T = {
         },
     },
     // The casino (js/game/casino.js), in the Plaza. Its games are played with chips: the cashier sells
-    // them at `chipCoins` coins each, at most `buyCap` a day (UTC), and buys them back at the same price
-    // whenever the player likes. Every game gives back a little less than is bet, over many rounds (the
+    // them at `chipCoins` coins each, as many as the player likes ("buy in"), and buys them back at the
+    // same price, at most `cashCap` chips a day (UTC) ("cash out"). Every game gives back a little less than is bet, over many rounds (the
     // tests work out how much): the casino takes coins out of the game, it never makes them. The server
     // decides every result with luck of its own, which the page cannot know beforehand.
     //   flip     coin flip: `bet` [least, most]; a win pays `pays` times the bet (rounded down); after a
@@ -373,7 +373,7 @@ export const T = {
     //            `slices`: the wheel, in order round it, each as likely: chips, or a pack.
     casino: {
         chipCoins: 10,
-        buyCap: 500,
+        cashCap: 1000,
         flip: { bet: [2, 200], pays: 1.95, most: 5 },
         slots: {
             bet: [1, 100],

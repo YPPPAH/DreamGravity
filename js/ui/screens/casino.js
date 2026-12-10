@@ -8,7 +8,7 @@
 // answered, and keep themselves up to date in place (onSync) so that an answer from the server
 // meanwhile does not cut an animation short.
 import { T } from '../../data/tuning.js';
-import { canBuy, freeSpin } from '../../game/casino.js';
+import { canCash, freeSpin } from '../../game/casino.js';
 import { dateKey } from '../platform.js';
 import { h, pix, num, wait } from '../dom.js';
 import { packName } from './packs.js';
@@ -46,10 +46,27 @@ export const tooSmall = (ui, game) => {
 
 // Pixels of the rack under a table (tools/art/casinotables.py rack): its chips, at y 211.
 const RACK_X = [18, 43, 68, 93, 118, 143];
-/** The player's rack of chips in front of a table: a press on a chip puts one like it on the bet. */
-export function chipRack(onPick) {
-    const btns = RACK.map((v, i) => at(h('button', { type: 'button', class: 'prack', 'aria-label': `Put a ${v} chip on the bet`, onClick: () => onPick(v) }), RACK_X[i], 211, 22, 20));
-    return { els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...btns], enable: (on) => btns.forEach((b) => { b.disabled = !on; }) };
+/**
+ * The player's rack of chips in front of a table: in each groove, the chips of that value the player holds
+ * (`held()` of them in all, the biggest chips first); a press on a chip puts one like it on the bet.
+ * refresh() piles them again (after a bet is made or paid).
+ */
+export function chipRack(onPick, held = () => 0) {
+    const btns = RACK.map((v, i) => at(h('button', { type: 'button', class: 'prack', 'aria-label': `Put a ${v} chip on the bet`, onClick: () => { onPick(v); refresh(); } }), RACK_X[i], 211, 22, 20));
+    const piles = RACK.map((v, i) => at(h('div', { class: 'stack prack-pile', 'aria-hidden': 'true' }), RACK_X[i], 213, 13, 8));
+    function refresh() {
+        let n = Math.max(0, held());
+        for (let i = RACK.length - 1; i >= 0; i--) {
+            const v = RACK[i];
+            const k = Math.floor(n / v);
+            n -= k * v;
+            const want = Math.min(k, 6);
+            if (piles[i].children.length === want) continue;
+            piles[i].replaceChildren(...Array.from({ length: want }, (_, j) => { const c = pix(`${ART}/chip-${v}.png`, '', 'stack-chip'); c.style.setProperty('--i', j); return c; }));
+        }
+    }
+    refresh();
+    return { els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...piles, ...btns], btns, enable: (on) => btns.forEach((b) => { b.disabled = !on; }), refresh };
 }
 
 // ------------------------------------------------------------------ a table, in its pixels
@@ -72,10 +89,10 @@ export const pxTable = (kind, look, ...kids) => {
     return wrap;
 };
 
-/** Chips for `n`: the biggest first, at most 10 of them (a stack shows how much, not every chip). */
-function chipsFor(n) {
+/** Chips for `n`: the biggest there are first, so a stack is easy to count; at most 10 of them (a stack shows how much, not every chip). */
+export function chipsFor(n, most = 10) {
     const out = [];
-    for (const v of [50, 25, 10, 5, 1]) while (n >= v && out.length < 10) { out.push(v); n -= v; }
+    for (const v of [100, 50, 25, 10, 5, 1]) while (n >= v && out.length < most) { out.push(v); n -= v; }
     return out;
 }
 
@@ -86,11 +103,13 @@ function chipsFor(n) {
  */
 export function chipStack(x, y) {
     const el = at(h('div', { class: 'stack' }), x, y, 13, 8);
-    const clear = () => { el.getAnimations().forEach((a) => a.cancel()); el.replaceChildren(); };
+    let sum = 0;                                     // (what the stack comes to)
+    const clear = () => { el.getAnimations().forEach((a) => a.cancel()); el.replaceChildren(); sum = 0; };
     const add = (values) => {
         const from = el.children.length;
         return values.slice(0, Math.max(0, 14 - from)).map((v, i) => {
             const c = pix(`${ART}/chip-${v}.png`, '', 'stack-chip');
+            c.dataset.v = v;
             c.style.setProperty('--i', from + i);
             el.append(c);
             return c;
@@ -102,11 +121,17 @@ export function chipStack(x, y) {
     return {
         el,
         clear,
-        /** One more chip on top, come from the rack. */
+        /** One more chip on top, come from the rack; then the stack is the biggest chips it comes to (five 1s become a 5). */
         async add(v) {
             const [c] = add([v]);
+            sum += v;
+            const want = sum;
             if (c && !still()) await c.animate([{ transform: 'translateY(700%)', opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none', opacity: 1 }],
-                { duration: 300, easing: 'cubic-bezier(.25, 1.2, .6, 1)' }).finished;
+                { duration: 300, easing: 'cubic-bezier(.25, 1.2, .6, 1)' }).finished.catch(() => {});
+            if (sum !== want) return;                   // (more came, or it was taken, meanwhile)
+            const now = [...el.children].map((k) => +k.dataset.v);
+            const best = chipsFor(sum);
+            if (now.join() !== best.join()) { el.replaceChildren(); add(best); sum = want; }
         },
         /** Taken back by the player. */
         async back() {
@@ -115,13 +140,17 @@ export function chipStack(x, y) {
         },
         async set(n) {
             clear();
+            sum = n;
             const chips = add(chipsFor(n));
             if (!still()) await fall(chips, -260, 200, 60);
         },
         async win(n) {
             const paid = add(chipsFor(n));
+            sum += n;
             if (!still()) {
                 await fall(paid, -1400, 460, 60);
+                el.replaceChildren();                       // (bet and winnings: the biggest chips they come to, to count at a glance)
+                add(chipsFor(sum));
                 await wait(260);
                 await glide([{ transform: 'none', opacity: 1 }, { transform: 'translateY(500%)', opacity: 0 }]);
             }
@@ -144,12 +173,12 @@ export function cashierScreen(ui) {
     const chipsN = says(59, 105.5, 'ptext--held', 60);
     const coinsN = says(127, 105.5, 'ptext--held', 60);
     const fill = h('i');
-    const meter = at(h('div', { class: 'pmeter' }, fill), 80, 129, 128, 5);
-    const meterN = says(80, 129.5, 'ptext--tiny', 128);
+    const meter = at(h('div', { class: 'pmeter' }, fill), 80, 166, 128, 5);
+    const meterN = says(80, 166.5, 'ptext--tiny', 128);
     const stack = chipStack(80, 88);
     const plate = (x, y, w, hgt, onClick) => at(h('button', { type: 'button', class: 'phit phit--plate', onClick }), x, y, w, hgt);
     const buyAt = [29.5, 64.5, 99.5, 134.5];
-    const buys = [10, 50, 100, 500].map((n, i) => ({ n, el: plate(buyAt[i], 142.5, 28, 18, () => buy(n)) }));
+    const buys = [10, 50, 100, 500].map((n, i) => ({ n, el: plate(buyAt[i], 136.5, 28, 18, () => buy(n)) }));
     const cashAt = [34.5, 81.5, 128.5];
     const cashes = [10, 100, null].map((n, i) => ({ n, el: plate(cashAt[i], 180, 38, 21, () => cash(n)) }));
     let moving = false;
@@ -161,7 +190,7 @@ export function cashierScreen(ui) {
         moving = false;
     }
     async function cash(n) {
-        const held = ui.store.save.casino.chips;
+        const held = Math.min(ui.store.save.casino.chips, canCash(ui.store.save, dateKey()));
         if (moving || !held) return;
         const r = ui.act({ type: 'casinoCash', ...(n ? { n } : {}) });
         if (!r) return;
@@ -173,21 +202,22 @@ export function cashierScreen(ui) {
     }
     function draw() {
         const s = ui.store.save;
-        const left = canBuy(s, dateKey());
+        const left = canCash(s, dateKey());
+        const cap = C().cashCap;
         chipsN.textContent = num(s.casino.chips);
         coinsN.textContent = num(s.coins);
-        fill.style.width = `${((C().buyCap - left) / C().buyCap) * 100}%`;
-        meterN.textContent = `${num(C().buyCap - left)} / ${num(C().buyCap)} today`;
+        fill.style.width = `${((cap - left) / cap) * 100}%`;
+        meterN.textContent = `${num(cap - left)} / ${num(cap)} cashed out today`;
         for (const { n, el } of buys) {
-            el.disabled = n > left || s.coins < n * price;
+            el.disabled = s.coins < n * price;
             el.replaceChildren(h('b', null, num(n)), h('small', null, `${num(n * price)} coins`));
             el.setAttribute('aria-label', `Buy ${n} chips for ${n * price} coins`);
         }
         for (const { n, el } of cashes) {
-            const k = n ?? s.casino.chips;
-            el.disabled = !s.casino.chips || s.casino.chips < (n ?? 1);
+            const k = n ?? Math.min(s.casino.chips, left);
+            el.disabled = !s.casino.chips || s.casino.chips < (n ?? 1) || left < (n ?? 1);
             el.replaceChildren(h('b', null, n ? num(n) : 'ALL'), h('small', null, `= ${num(k * price)} coins`));
-            el.setAttribute('aria-label', `Cash in ${n ? n : 'all'} chips`);
+            el.setAttribute('aria-label', `Cash out ${n ? n : 'all'} chips`);
         }
     }
     draw();
@@ -195,7 +225,7 @@ export function cashierScreen(ui) {
         el: h('section', { class: 'screen casino casino--cashier' },
             pxPicture(`${ART}/cashier-desk.png`, [], stack.el, chipsN, coinsN, meter, meterN, ...buys.map((b) => b.el), ...cashes.map((b) => b.el))),
         onSync: draw,
-        inPlace: true,                            // (buying and cashing in are played on the page: the chips go on moving)
+        inPlace: true,                            // (buying in and cashing out are played on the page: the chips go on moving)
     };
 }
 
@@ -482,8 +512,9 @@ export function shellScreen(ui) {
     showBet();
     const betting = () => stage === 'bet' || stage === 'shown';
     // a chip from the rack onto the bet; a press on the bet takes it all back
-    const rack = chipRack((v) => { if (betting() && addChip(ui, 'shell', v)) { betN.textContent = `${bets.shell}`; stack.add(v); } });
-    betBtn.addEventListener('click', () => { if (betting() && bets.shell) { bets.shell = 0; betN.textContent = '0'; stack.back(); } });
+    const rack = chipRack((v) => { if (betting() && addChip(ui, 'shell', v)) { betN.textContent = `${bets.shell}`; stack.add(v); } },
+        () => ui.store.save.casino.chips - (betting() ? bets.shell : 0));
+    betBtn.addEventListener('click', () => { if (betting() && bets.shell) { bets.shell = 0; betN.textContent = '0'; stack.back(); rack.refresh(); } });
     shuffleBtn.addEventListener('click', () => shuffle());
 
     const place = (cup, slot) => { cups[cup].style.setProperty('--x', CUP_X[slot]); };
@@ -542,13 +573,14 @@ export function shellScreen(ui) {
             said.classList.toggle('is-win', !!out.win);
             await (out.win ? stack.win(out.win) : stack.lose());
             await showBet();                        // (the next bet, ready on the felt)
+            rack.refresh();
         } else said.textContent = 'Bet, then shuffle';
         stage = 'shown';
         shuffleBtn.disabled = false;
         rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--shell' }, pxTable('shell', look, gem, ...cups, stack.el, betN, said, betBtn, shuffleBtn, ...rack.els)), onSync: () => {} };
+    return { el: h('section', { class: 'screen casino casino--shell' }, pxTable('shell', look, gem, ...cups, stack.el, betN, said, betBtn, shuffleBtn, ...rack.els)), onSync: () => rack.refresh() };
 }
 
 // ------------------------------------------------------------------ the coin flip
@@ -643,6 +675,7 @@ export function flipScreen(ui) {
         betBtn.disabled = flipping || !!p;
         betN.textContent = p ? '' : `${bets.flip}`;
         rack.enable(!flipping && !p);
+        rack.refresh();
         // (the stacks are put back only when what they show changed: not while chips are moving)
         const want = `${p ? p.pot : ''}|${p ? '' : bets.flip}`;
         if (!flipping && want !== drawn) {
@@ -657,7 +690,7 @@ export function flipScreen(ui) {
         drawn = `|${bets.flip}`;                            // (this chip is put on by hand: the stack is not stacked anew)
         stack.add(v);
         draw();
-    });
+    }, () => ui.store.save.casino.chips - (ui.store.save.casino.flip || flipping ? 0 : bets.flip));
     betBtn.addEventListener('click', () => {
         if (flipping || ui.store.save.casino.flip || !bets.flip) return;
         bets.flip = 0;

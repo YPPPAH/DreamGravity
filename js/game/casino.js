@@ -238,14 +238,14 @@ function twentyOneReturn(bet) {
 }
 
 // ------------------------------------------------------------------ the player's chips
-/** The casino's part of a save as it is today: the day's count of chips bought starts again each day. */
+/** The casino's part of a save as it is today: the day's count of chips cashed out starts again each day. */
 export function casinoToday(s, dateKey) {
-    if (s.casino.day !== dateKey) s.casino = { ...s.casino, day: dateKey, bought: 0 };
+    if (s.casino.day !== dateKey) s.casino = { ...s.casino, day: dateKey, cashed: 0 };
     return s.casino;
 }
 
-/** How many more chips can be bought today. */
-export const canBuy = (s, dateKey) => Math.max(0, C().buyCap - (s.casino.day === dateKey ? s.casino.bought : 0));
+/** How many more chips can be cashed out today. */
+export const canCash = (s, dateKey) => Math.max(0, C().cashCap - (s.casino.day === dateKey ? s.casino.cashed : 0));
 
 /** Whether today's free spin of the wheel is still to be had (for a player with a confirmed email). */
 export const freeSpin = (s, dateKey) => s.casino.spun !== dateKey;

@@ -82,25 +82,27 @@ test('a game played without the server\'s luck is refused, so the page cannot kn
     for (const [type, n] of Object.entries(LUCK)) assert.ok(n >= 1, type);
 });
 
-test('chips: bought at their price up to the day\'s cap, cashed back at the same price', () => {
+test('chips: bought at their price, as many as one likes; cashed back at the same price, up to the day\'s cap', () => {
     const shut = newSave(1, NOW);
     shut.coins = 1000;
     assert.throws(() => applyOp(shut, { type: 'casinoBuy', n: 1 }, ctx), /casino opens at level 20/);
-    let s = player({ coins: 10_000 });
+    let s = player({ coins: 12_000 });
     s = applyOp(s, { type: 'casinoBuy', n: 300 }, ctx).save;
-    assert.equal(s.coins, 7000);
+    assert.equal(s.coins, 9000);
     assert.equal(s.casino.chips, 300);
-    assert.throws(() => applyOp(s, { type: 'casinoBuy', n: 201 }, ctx), /200 more chips today/);
+    s = applyOp(s, { type: 'casinoBuy', n: 700 }, ctx).save;
     s = applyOp(s, { type: 'casinoBuy', n: 200 }, ctx).save;
-    assert.throws(() => applyOp(s, { type: 'casinoBuy', n: 1 }, ctx), /all the chips you can today/);
-    s = applyOp(s, { type: 'casinoCash', n: 100 }, ctx).save;
-    assert.equal(s.coins, 6000);
-    assert.throws(() => applyOp(s, { type: 'casinoBuy', n: 1 }, ctx), /all the chips/, 'cashing chips in does not free the day\'s cap');
-    s = applyOp(s, { type: 'casinoBuy', n: 500 }, { now: NOW + 86_400_000, dateKey: '2027-01-16' }).save;
-    assert.equal(s.casino.chips, 900, 'the next day the cap starts again');
+    assert.equal(s.casino.chips, 1200, 'no cap on buying in');
+    assert.throws(() => applyOp(s, { type: 'casinoBuy', n: 1 }, ctx), /more coins/);
+    s = applyOp(s, { type: 'casinoCash', n: 900 }, ctx).save;
+    assert.equal(s.coins, 9000);
+    assert.throws(() => applyOp(s, { type: 'casinoCash', n: 101 }, ctx), /100 more chips today/);
     s = applyOp(s, { type: 'casinoCash' }, ctx).save;
-    assert.equal(s.casino.chips, 0);
-    assert.equal(s.coins, 10_000, 'bought and cashed in, nothing is lost or made');
+    assert.deepEqual([s.casino.chips, s.coins], [200, 10_000], 'cashing out all: as many as the day has left');
+    assert.throws(() => applyOp(s, { type: 'casinoCash', n: 1 }, ctx), /all the chips you can today/);
+    s = applyOp(s, { type: 'casinoCash' }, { now: NOW + 86_400_000, dateKey: '2027-01-16' }).save;
+    assert.equal(s.casino.chips, 0, 'the next day the cap starts again');
+    assert.equal(s.coins, 12_000, 'bought and cashed out, nothing is lost or made');
     for (const n of [0, -5, 1.5, '3', null]) assert.throws(() => applyOp(player({ coins: 100, chips: 5 }), { type: 'casinoBuy', n }, ctx), /not a number of chips/, String(n));
     assert.throws(() => applyOp(player({ chips: 5 }), { type: 'casinoCash', n: 6 }, ctx), /that many chips/);
     assert.throws(() => applyOp(player({ coins: 50 }), { type: 'casinoBuy', n: 6 }, ctx), /10 more coins/);
@@ -200,11 +202,11 @@ test('a save from before the casino has no chips, and a bad casino part is mende
     delete old.casino;
     const s = migrate(old);
     assert.equal(s.v, SAVE_VERSION);
-    assert.deepEqual(s.casino, { chips: 0, day: '', bought: 0, spun: '', flip: null, bj: null, hl: null });
+    assert.deepEqual(s.casino, { chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null });
     const bad = newSave(1, NOW);
-    bad.casino = { chips: -4, bought: 2.5, day: 7, flip: { pot: 9, n: 99 }, bj: { bet: 5, me: [3, 99], up: 4 }, hl: { bet: 5, card: 3, pot: 9, n: 7 } };
+    bad.casino = { chips: -4, cashed: 2.5, day: 7, flip: { pot: 9, n: 99 }, bj: { bet: 5, me: [3, 99], up: 4 }, hl: { bet: 5, card: 3, pot: 9, n: 7 } };
     validate(bad);
-    assert.deepEqual(bad.casino, { chips: 0, day: '', bought: 0, spun: '', flip: null, bj: null, hl: null });
+    assert.deepEqual(bad.casino, { chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null });
     const good = newSave(1, NOW);
     good.casino = { ...newCasino(), bj: { bet: 5, me: [3, 40], up: 51 }, hl: { bet: 5, card: 0, pot: 9, n: 2 } };
     validate(good);
