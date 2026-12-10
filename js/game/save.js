@@ -59,7 +59,7 @@ export function newSave(seed, now) {
         forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         casino: newCasino(),
-        trade: { open: [] },             // the cards put up at the Market: [{ id: the listing's, card, price, ends }]             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
+        trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
@@ -314,7 +314,8 @@ export function validate(save) {
         const t = isObj(save.trade) ? save.trade : {};
         save.trade = { open: (Array.isArray(t.open) ? t.open : []).filter((l) => isObj(l) && Number.isSafeInteger(l.id) && l.id > 0 && isObj(l.card) && CARDS[l.card.id]
             && Number.isInteger(l.card.n) && Number.isSafeInteger(l.price) && l.price > 0 && Number.isFinite(l.ends)).slice(0, T.trade.most || Infinity)
-            .map((l) => ({ id: l.id, card: l.card, price: l.price, ends: l.ends })) };
+            .map((l) => ({ id: l.id, card: l.card, price: l.price, ends: l.ends, ...(l.auction === true ? { auction: true } : {}) })),
+            got: (Array.isArray(t.got) ? t.got : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.trade.keepGot) };
     }
     // the casino: whole numbers of chips; a coin flip's pot is whole, and flipped at most the most times
     {

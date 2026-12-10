@@ -4,6 +4,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { play, LOCK_MS } from './play.js';
 import { T } from '../js/data/tuning.js';
 
+const iso = (ms) => new Date(ms).toISOString();
+
 const CORS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -109,41 +111,70 @@ function database(admin) {
         async casinoPrizes(user, day) {
             return must(await admin.rpc('casino_prizes_due', { p_user: user, p_day: day }));
         },
-        // the Market (tools/supabase/schema.sql market_listings)
+        // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
         async tradeAdd(l) {
             const rows = must(await admin.from('market_listings').insert({ seller: l.seller, name: l.name, count: l.count, n: l.card.n, card: l.card, card_id: l.id, kind: l.kind, rarity: l.rarity,
-                price: l.price, listed_at: new Date(l.listed).toISOString(), ends_at: new Date(l.ends).toISOString() }).select('id'));
+                price: l.price, auction: !!l.auction, listed_at: iso(l.listed), ends_at: iso(l.ends) }).select('id'));
             return Number(rows[0].id);
         },
         async tradeGet(id, now) {
-            const rows = must(await admin.from('market_listings').select('id, seller, price').eq('id', id).eq('state', 'open').gt('ends_at', new Date(now).toISOString()));
-            return rows[0] ? { id: Number(rows[0].id), seller: rows[0].seller, price: Number(rows[0].price) } : null;
+            const rows = must(await admin.from('market_listings').select('id, seller, price, auction, bid, bidder').eq('id', id).eq('state', 'open').gt('ends_at', iso(now)));
+            const r = rows[0];
+            return r ? { id: Number(r.id), seller: r.seller, price: Number(r.price), auction: r.auction, bid: Number(r.bid), bidder: r.bidder } : null;
         },
-        async tradeBuy(id, buyer, now, buyerName = '') {
-            const r = must(await admin.rpc('market_buy', { p_id: id, p_buyer: buyer, p_name: buyerName, p_now: new Date(now).toISOString() }));
+        async tradeBuy(id, buyer, now) {
+            const r = must(await admin.rpc('market_buy', { p_id: id, p_buyer: buyer, p_now: iso(now) }));
             return r ? { id: Number(r.id), card: r.card, price: Number(r.price), seller: r.seller } : null;
         },
         async tradeUnbuy(id, buyer) {
             must(await admin.rpc('market_unbuy', { p_id: id, p_buyer: buyer }));
         },
         async tradeCancel(id, seller) {
-            const rows = must(await admin.from('market_listings').update({ state: 'cancelled' }).eq('id', id).eq('seller', seller).eq('state', 'open').select('id'));
+            const rows = must(await admin.from('market_listings').update({ state: 'cancelled' }).eq('id', id).eq('seller', seller).eq('state', 'open').is('bidder', null).select('id'));
             return rows.length > 0;
         },
-        async tradeSettle(seller, now) {
-            const r = must(await admin.rpc('market_settle', { p_seller: seller, p_now: new Date(now).toISOString() }));
-            return { sold: (r.sold || []).map(Number), back: (r.back || []).map(Number), names: r.names || {} };
+        async tradeBid(id, user, name, amount, now) {
+            const r = must(await admin.rpc('market_bid', { p_id: id, p_user: user, p_name: name, p_amount: amount, p_now: iso(now), p_pct: T.trade.auction.stepPct, p_late_ms: T.trade.auction.late }));
+            return r.why ? { why: r.why, least: r.least } : { ends: Number(r.ends) };
         },
-        async tradeDone(seller, ids) {
-            must(await admin.rpc('market_done', { p_seller: seller, p_ids: ids }));
+        async tradeUnbid(id, user, amount) {
+            must(await admin.rpc('market_unbid', { p_id: id, p_user: user, p_amount: amount }));
+        },
+        async marketSweep(now) {
+            return must(await admin.rpc('market_sweep', { p_now: iso(now) }));
+        },
+        async marketOwed(user) {
+            const rows = must(await admin.from('market_owed').select('id, coins, cards, what, item, n, count, listing, back').eq('player', user).eq('state', 'open').order('id').limit(200));
+            return rows.map((r) => ({ id: Number(r.id), coins: Number(r.coins), cards: r.cards || [], what: r.what, item: r.item, n: r.n == null ? null : Number(r.n), count: r.count,
+                listing: r.listing == null ? null : Number(r.listing), back: r.back }));
+        },
+        async marketOwedDone(user, ids) {
+            must(await admin.from('market_owed').update({ state: 'given' }).eq('player', user).in('id', ids));
         },
         async tradePrices(now) {
-            return must(await admin.rpc('market_prices', { p_now: new Date(now).toISOString() })) || {};
+            return must(await admin.rpc('market_prices', { p_now: iso(now) })) || {};
         },
         async tradeBrowse(now, n) {
-            const rows = must(await admin.from('market_listings').select('id, seller, name, card, price, ends_at').eq('state', 'open').gt('ends_at', new Date(now).toISOString())
+            const rows = must(await admin.from('market_listings').select('id, seller, name, card, price, auction, bid, bidder, bids, ends_at').eq('state', 'open').gt('ends_at', iso(now))
                 .order('id', { ascending: false }).limit(n));
-            return rows.map((r) => ({ id: Number(r.id), seller: r.seller, name: r.name, card: r.card, price: Number(r.price), ends: Date.parse(r.ends_at) }));
+            return rows.map((r) => ({ id: Number(r.id), seller: r.seller, name: r.name, card: r.card, price: Number(r.price), auction: r.auction, bid: Number(r.bid), bidder: r.bidder,
+                bids: r.bids, ends: Date.parse(r.ends_at) }));
+        },
+        async bazaarTrade({ user, name, item, side, price, qty = 0, cards = [], budget = null, rest, now }) {
+            const r = must(await admin.rpc('bazaar_trade', { p_user: user, p_name: name, p_item: item, p_side: side, p_price: price, p_qty: qty, p_cards: cards,
+                p_budget: Number.isFinite(budget) ? budget : null, p_rest: !!rest, p_now: iso(now) }));
+            return { id: r.id == null ? null : Number(r.id), fills: (r.fills || []).map((f) => ({ price: Number(f.price), ...(f.card ? { card: f.card } : {}) })), left: r.left };
+        },
+        async bazaarCancel(id, user) {
+            const r = must(await admin.rpc('bazaar_cancel', { p_id: id, p_user: user }));
+            return r ? { item: r.item, side: r.side, coins: Number(r.coins), cards: r.cards || [] } : null;
+        },
+        async bazaarBook(depth) {
+            return must(await admin.rpc('bazaar_book', { p_depth: depth })) || {};
+        },
+        async bazaarMine(user) {
+            const rows = must(await admin.from('market_orders').select('id, side, item, price, qty, left_n, at').eq('player', user).eq('state', 'open').order('id'));
+            return rows.map((r) => ({ id: Number(r.id), side: r.side, item: r.item, price: Number(r.price), qty: r.qty, left: r.left_n, at: Date.parse(r.at) }));
         },
         async unlock(user) {
             await admin.from('saves').update({ lock_until: null }).eq('user_id', user);

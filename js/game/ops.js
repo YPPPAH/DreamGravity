@@ -23,7 +23,7 @@ import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
-import { priceOk, feeOf, cantList } from './trade.js';
+import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -399,6 +399,22 @@ function twentyOneEnd(s, ctx, luck) {
     return { me, dealer, win, done: true };
 }
 
+/** The cards (`uids`) a player sells at the Bazaar: theirs, all of the card `item`, none in a team or away. */
+function bazaarCards(s, item, uids) {
+    bazaarItem(item);
+    if (!Array.isArray(uids) || !uids.length || uids.length > T.trade.bazaar.most || new Set(uids).size !== uids.length) throw new Error(`From 1 to ${T.trade.bazaar.most} cards at once.`);
+    const teams = new Set(teamUids(s));
+    for (const uid of uids) {
+        const why = cantSell(s, uid, teams);
+        if (why) throw new Error(why);
+        if (s.cards[uid].id !== item) throw new Error('Those are not all the same card.');
+    }
+    return uids;
+}
+function bazaarItem(item) {
+    if (!isBazaar(item)) throw new Error('That is not traded at the Bazaar.');
+}
+
 function tradeOpen(s, op) {
     if (!isOpen(s, 'market')) throw new Error(`The Market opens at level ${unlockLevel('market')}.`);
     if (op.verified !== true) throw new Error('The Market is for players who have confirmed their email.');
@@ -608,20 +624,24 @@ function run(s, op, ctx) {
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'casinoWon', board: op.board, day: String(op.day || ''), place: op.place, packs: prize.packs || {}, chips: prize.chips || 0, coins: 0, read: false, held: true }]);
             return { board: op.board, place: op.place, ...prize };
         }
-        // ---- the Market (js/game/trade.js). Putting a card up (`uid` for `price` coins): the server gives the
-        // listing (`listing` { id, ends }) once it is kept; asked without one, the move is only checked.
+        // ---- the Market (js/game/trade.js). Each move is first only checked (asked without the server's part);
+        // the server then does what touches others, and the move is made with what it says.
+        //
+        // The Auction House. Putting a card up (`uid`): for `price` to buy it now, or (`auction`) with `price` the
+        // starting bid, for `hours`. The server gives the listing (`listing` { id, ends }) once it is kept.
         case 'tradeList': {
             tradeOpen(s, op);
             const why = cantList(s, op.uid, new Set(teamUids(s)));
             if (why) throw new Error(why);
             const card = s.cards[op.uid];
             if (!priceOk(op.price)) throw new Error(`A price is a whole number of coins, from 1 to ${T.trade.top.toLocaleString('en')}.`);
+            if (op.auction && !hoursOk(op.hours)) throw new Error(`An auction lasts ${T.trade.auction.hours.join(', ')} hours.`);
             if (!op.listing) return { card, price: op.price, check: true };
             delete s.cards[op.uid];
-            s.trade.open = [...s.trade.open, { id: op.listing.id, card, price: op.price, ends: op.listing.ends }];
+            s.trade.open = [...s.trade.open, { id: op.listing.id, card, price: op.price, ends: op.listing.ends, ...(op.auction ? { auction: true } : {}) }];
             return { id: op.listing.id, price: op.price, ends: op.listing.ends };
         }
-        // Taking a card back off the Market (`id`): the server says it was still up (`back`).
+        // Taking a card back (`id`): the server says it was still up, with no bid on it (`back`).
         case 'tradeCancel': {
             const l = s.trade.open.find((x) => x.id === op.id);
             if (!l) throw new Error('That card is not up at the Market.');
@@ -630,8 +650,8 @@ function run(s, op, ctx) {
             s.cards[uidOf(l.card)] = l.card;
             return { id: l.id, uid: uidOf(l.card) };
         }
-        // Buying a card (`id`): the server gives the listing it marked bought (`listing` { id, card, price,
-        // seller }); asked without one, the move is only checked against `price`.
+        // Buying a card now (`id`): the server gives the listing it marked bought (`listing` { id, card, price });
+        // asked without one, the move is only checked against `price`.
         case 'tradeBuy': {
             tradeOpen(s, op);
             const l = op.listing;
@@ -644,24 +664,100 @@ function run(s, op, ctx) {
             const [got] = addCards(s, [l.card], ctx.now);
             return { uid: got.uid, isNew: got.isNew, price };
         }
-        // What the server tells a seller when they come (never a move of the page's): a card of theirs was
-        // bought (paid, less the fee), or its time was up (back to them). Each once: by its listing still up.
-        case 'tradeSold': {
-            const l = s.trade.open.find((x) => x.id === op.id);
-            if (!l) return { again: true };
-            s.trade.open = s.trade.open.filter((x) => x !== l);
-            const coins = l.price - feeOf(l.price);
-            s.coins += coins;
-            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'tradeSold', card: l.card.id, n: l.card.n, price: l.price, coins, by: String(op.buyer || '').slice(0, 40), read: false }]);
-            return { id: l.id, coins };
+        // A bid of `amount` in an auction (`id`): the coins are held from now (`bid`: the server took it). An
+        // outbid player gets them back; the winner gets the card when the auction is over (marketGot).
+        case 'tradeBid': {
+            tradeOpen(s, op);
+            if (!priceOk(op.amount)) throw new Error('A bid is a whole number of coins.');
+            if (s.coins < op.amount) throw new Error(`You have ${s.coins} coins: not enough for a bid of ${op.amount}.`);
+            if (!op.bid) return { check: true };
+            s.coins -= op.amount;
+            return { id: op.id, amount: op.amount, ends: op.bid.ends };
         }
-        case 'tradeBack': {
-            const l = s.trade.open.find((x) => x.id === op.id);
-            if (!l) return { again: true };
-            s.trade.open = s.trade.open.filter((x) => x !== l);
-            s.cards[uidOf(l.card)] = l.card;
-            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'tradeBack', card: l.card.id, n: l.card.n, read: false }]);
-            return { id: l.id };
+        // The Bazaar. Selling now: `uids` (all of the card `item`) to the best buy orders, none for less than
+        // `least` each. The server gives what each went for (`fills`: [price], the first uids'); the rest stay.
+        case 'bazaarSell': {
+            tradeOpen(s, op);
+            const uids = bazaarCards(s, op.item, op.uids);
+            if (!priceOk(op.least)) throw new Error('A price is a whole number of coins.');
+            if (!op.fills) return { check: true, n: uids.length };
+            const sold = uids.slice(0, op.fills.length);
+            for (const uid of sold) delete s.cards[uid];
+            const coins = op.fills.reduce((a, b) => a + b, 0);
+            s.coins += coins;
+            return { sold: sold.length, coins };
+        }
+        // Buying now: up to `qty` of `item` from the cheapest sell offers, none for more than `most` each. The
+        // server gives the cards and what they cost (`got` { cards, spent }).
+        case 'bazaarBuy': {
+            tradeOpen(s, op);
+            bazaarItem(op.item);
+            if (!qtyOk(op.qty)) throw new Error(`From 1 to ${T.trade.bazaar.most} at once.`);
+            if (!priceOk(op.most)) throw new Error('A price is a whole number of coins.');
+            if (s.coins < 1) throw new Error('You have no coins.');
+            if (!op.got) return { check: true };
+            if (op.got.spent > s.coins) throw new Error('Not enough coins.');
+            s.coins -= op.got.spent;
+            const got = addCards(s, op.got.cards, ctx.now);
+            return { bought: got.length, spent: op.got.spent, uids: got.map((g) => g.uid) };
+        }
+        // An order that waits: `side` buy (`qty` of `item` at up to `price` each: the coins are held) or sell
+        // (`uids` at `price` each: the cards are held). It first meets the other side where prices cross; the
+        // server gives the order kept (`placed` { id, fills: [{ price, card? }], left }). A buy filled for less
+        // than its price gets the difference back at once.
+        case 'bazaarOrder': {
+            tradeOpen(s, op);
+            bazaarItem(op.item);
+            if (!priceOk(op.price)) throw new Error(`A price is a whole number of coins, from 1 to ${T.trade.top.toLocaleString('en')}.`);
+            if (op.side === 'buy') {
+                if (!qtyOk(op.qty)) throw new Error(`From 1 to ${T.trade.bazaar.most} at once.`);
+                if (s.coins < op.price * op.qty) throw new Error(`That needs ${op.price * op.qty} coins.`);
+                if (!op.placed) return { check: true };
+                const fills = op.placed.fills;
+                s.coins -= fills.reduce((a, f) => a + f.price, 0) + op.price * op.placed.left;
+                const got = addCards(s, fills.map((f) => f.card), ctx.now);
+                return { id: op.placed.id, filled: got.length, left: op.placed.left };
+            }
+            if (op.side !== 'sell') throw new Error('An order buys or sells.');
+            const uids = bazaarCards(s, op.item, op.uids);
+            if (!op.placed) return { check: true, n: uids.length };
+            for (const uid of uids) delete s.cards[uid];
+            const coins = op.placed.fills.reduce((a, f) => a + f.price, 0);
+            s.coins += coins;
+            return { id: op.placed.id, filled: op.placed.fills.length, left: op.placed.left, coins };
+        }
+        // Cancelling an order (`id`): what it still held comes back (`back` { coins, cards }).
+        case 'bazaarCancel': {
+            tradeOpen(s, op);
+            if (!op.back) return { check: true };
+            s.coins += op.back.coins || 0;
+            for (const card of op.back.cards || []) if (!s.cards[uidOf(card)]) s.cards[uidOf(card)] = card;
+            return { coins: op.back.coins || 0, cards: (op.back.cards || []).length };
+        }
+        // What the Market kept for this player while they were away (never a move of the page's): `rows`
+        // [{ id, coins, cards, what, item, n, count, listing, back }]: coins for what sold, cards bought or won or
+        // come back, coins of a bid outdone. All of it at once, each row once (its id kept), with one letter.
+        case 'marketGot': {
+            const seen = new Set(s.trade.got);
+            const rows = (op.rows || []).filter((r) => !seen.has(r.id));
+            if (!rows.length) return { again: true };
+            const lines = [];
+            let coins = 0;
+            for (const r of rows) {
+                if (r.listing) s.trade.open = s.trade.open.filter((x) => x.id !== r.listing);
+                coins += r.coins || 0;
+                const cards = (r.cards || []).filter((c) => CARDS[c.id] && !s.cards[uidOf(c)]);
+                if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
+                else addCards(s, cards, ctx.now);
+                // (alike lines together: pebbles sold in three trades are one line)
+                const line = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length || 1, coins: r.coins || 0 };
+                const same = line.n === null && lines.find((x) => x.n === null && x.what === line.what && x.item === line.item);
+                if (same) { same.count += line.count; same.coins += line.coins; } else lines.push(line);
+            }
+            s.coins += coins;
+            s.trade.got = [...s.trade.got, ...rows.map((r) => r.id)].slice(-T.trade.keepGot);
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'market', lines: lines.slice(0, 40), more: Math.max(0, lines.length - 40), coins, read: false }]);
+            return { rows: rows.length, coins };
         }
         case 'setBait': {
             if (op.bait != null && !(s.fishing.bait[op.bait] > 0)) throw new Error('You have none of that bait.');

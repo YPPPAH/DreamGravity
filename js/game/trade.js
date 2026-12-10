@@ -1,9 +1,16 @@
-// The Market in the Plaza: players put cards up for coins, and buy each other's.
+// The Market in the Plaza: one market of two kinds.
 //
-// A card put up leaves its player's save and waits on the server (a listing) until it is bought, taken
-// back or its time is up. The server does what touches two players: it marks a listing bought, gives the
-// card to the buyer (and the cards ledger's owner with it), and pays the seller when they next come (less
-// the Market's fee), or gives a card back whose time was up. The page asks; the server says.
+//   The Bazaar, for cards one as good as another (materials and fish: no number shown, nothing rolled): an order
+//   book per card. Sell offers (cards held, a price each) and buy orders (coins held, a price each); buying at
+//   once takes the cheapest offers, selling at once fills the best orders; an order meets the other side's
+//   at once where their prices cross, and the rest waits, filled bit by bit as others come.
+//   The Auction House, for numbered cards (creatures, gear, treasures): each card up on its own, for a price to
+//   buy it now (a few days), or in an auction (a few hours): bids are held, an outbid player gets theirs back,
+//   the highest bid when its time is up wins.
+//
+// What reaches a player who was not there (coins for what sold, cards for an order filled or an auction won,
+// coins of a bid outdone, a card whose time was up) waits on the server and is given the next time they come,
+// all at once, with one letter (the marketGot move). The page asks; the server says.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { coinsOf, uidOf } from './cards.js';
@@ -11,20 +18,38 @@ import { awayUids } from './expeditions.js';
 
 const M = () => T.trade;
 
-/** A price a card may be put up for: any whole number of coins from 1 to T.trade.top. (Its value,
- *  js/game/cards.js coinsOf, is only a guide: the seller decides.) */
+/** Whether a card (by its id) is traded at the Bazaar (one as good as another), not the Auction House. */
+export const isBazaar = (id) => CARDS[id]?.kind === 'material' || CARDS[id]?.kind === 'fish';
+
+/** A price a card may be put up for, or a bid, or a price each at the Bazaar: any whole number of coins from 1
+ *  to T.trade.top. (Its value, js/game/cards.js coinsOf, is only a guide: the player decides.) */
 export const priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M().top;
+/** How many may be bought or sold in one go at the Bazaar. */
+export const qtyOk = (n) => Number.isSafeInteger(n) && n >= 1 && n <= M().bazaar.most;
 /** What the Market keeps of a sale (rounded up when there is a fee; none for now). */
 export const feeOf = (price) => (M().fee > 0 ? Math.max(1, Math.ceil(price * M().fee)) : 0);
 /** The value a card is shown with on the Market: what the game reckons it worth, as a guide to its price. */
 export const valueOf = (card) => coinsOf(card);
+/** The least next bid in an auction: its starting bid, or the bid so far and a step more (whole numbers only,
+ *  as the database reckons it: tools/supabase/schema.sql market_bid). */
+export const nextBid = (start, bid) => (bid ? bid + Math.max(1, Math.ceil((bid * M().auction.stepPct) / 100)) : start);
+/** How long a card is up: an auction for one of T.trade.auction.hours, a price to buy it now T.trade.days. */
+export const hoursOk = (h) => M().auction.hours.includes(h);
+export const upFor = (auction, hours) => (auction ? hours * 3600000 : M().days * 86400000);
 
-/** Why a player's card cannot be put up (null: it can). `teams`: uids in a team; `away`: on an expedition. */
-export function cantList(save, uid, teams) {
+/** Why a player's card cannot leave for the Market (null: it can). `teams`: uids in a team. */
+export function cantSell(save, uid, teams) {
     const card = save.cards[uid];
     if (!card || !CARDS[card.id]) return 'You do not have that card.';
     if (teams.has(uid)) return 'Cards in one of your teams cannot be sold. Take them out first.';
     if (awayUids(save).includes(uid)) return 'That card is out on an expedition.';
+    return null;
+}
+/** Why a card cannot be put up at the Auction House (null: it can). */
+export function cantList(save, uid, teams) {
+    const why = cantSell(save, uid, teams);
+    if (why) return why;
+    if (isBazaar(save.cards[uid].id)) return `${CARDS[save.cards[uid].id].name} is traded at the Bazaar.`;
     if (M().most && (save.trade?.open || []).length >= M().most) return `You can have ${M().most} cards up at once.`;
     return null;
 }

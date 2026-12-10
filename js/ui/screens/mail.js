@@ -24,19 +24,30 @@ export function letterBody(l) {
             ? h('div', { class: 'letter-line' },
                 h('p', { class: 'plain' }, `#1 on the fishing leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
                 h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('coin', 'Coins'), ` +${num(l.coins)}`))
-            : l.kind === 'tradeSold'
-                // a card of the player's bought at the Market (server/play.js): what came, less the fee
+            : l.kind === 'market'
+                // what the Market kept for the player while they were away (server/play.js marketGot), one line each
                 ? h('div', { class: 'letter-line' },
-                    h('p', { class: 'plain' }, `Your ${CARDS[l.card]?.name || 'card'} #${l.n} was bought at the Market${l.by ? ` by ${l.by}` : ''} for ${num(l.price)} coins.${l.coins < l.price ? ' After the Market\'s share:' : ''}`),
-                    h('p', { class: 'reward' }, icon('coin', 'Coins'), ` +${num(l.coins)}`))
-            : l.kind === 'tradeBack'
-                ? h('div', { class: 'letter-line' }, h('p', { class: 'plain' }, `Nobody bought your ${CARDS[l.card]?.name || 'card'} #${l.n} at the Market in ${T.trade.days} days: it is back with your cards.`))
+                    h('p', { class: 'plain' }, 'While you were away, at the Market:'),
+                    h('ul', { class: 'letter-list' }, (l.lines || []).map((x) => h('li', null, marketLine(x), x.coins ? h('span', { class: 'letter-coins' }, ' ', icon('coin', 'Coins'), ` +${num(x.coins)}`) : null)),
+                        l.more ? h('li', { class: 'soft' }, `and ${num(l.more)} more`) : null),
+                    l.coins ? h('p', { class: 'reward' }, icon('coin', 'Coins'), ` +${num(l.coins)}`) : null)
             : l.kind === 'casinoWon'
                 // on the casino's leaderboard when the day changed (server/play.js): its prize
                 ? h('div', { class: 'letter-line' },
                     h('p', { class: 'plain' }, `#${l.place || 1} on the casino leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ win: 'Biggest win', net: 'Net won', bet: 'Most bet' }[l.board] || l.board}). Your prize:`),
                     h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('chip', 'Chips'), ` +${num(l.chips || 0)}`))
                 : null);
+}
+
+/** One line of a Market letter (js/game/ops.js marketGot). */
+function marketLine(x) {
+    const name = CARDS[x.item]?.name || 'a card';
+    const card = x.n != null ? `${name} #${x.n}` : name;
+    const many = x.count > 1 ? `${num(x.count)} ${name}` : name;
+    return {
+        sold: `${card} sold`, won: `You won the auction for ${card}: it is in your cards`, back: `${card} did not sell: it is back in your cards`,
+        outbid: `Outbid on ${card}: your bid came back`, bzSold: `${many} sold at the Bazaar`, bzBought: `${many} bought by your buy order: in your cards`,
+    }[x.what] || card;
 }
 
 // the letters this box marked read in the last little while: still shown as new while it stays open

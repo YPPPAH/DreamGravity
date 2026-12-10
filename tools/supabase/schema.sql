@@ -509,52 +509,114 @@ revoke all on function public.casino_prizes_due(uuid, text) from public, anon, a
 grant execute on function public.casino_prizes_due(uuid, text) to service_role;
 
 
--- The Market in the Plaza (js/game/trade.js). Written and read only by the "play" function.
--- A card put up leaves its player's save and is kept here whole (card) until it is bought, taken back or its
--- time is up. state: open; sold (until the seller is paid: paid); back (its time up, until it is given back:
--- returned); cancelled. A card bought is its buyer's in the ledger (public.cards) from then.
+-- The Market in the Plaza (js/game/trade.js): the Auction House (numbered cards, each on its own: bought now,
+-- or in an auction) and the Bazaar (materials and fish: an order book). Written and read only by the "play"
+-- function. What reaches a player who was not there waits in market_owed until they come.
+
+-- The key a card has in the ledger (public.cards card_id): its id, with its variation if it has one.
+create or replace function public.market_count(c jsonb) returns text language sql immutable as $$
+    select (c->>'id') || coalesce('__' || (c->>'m'), '');
+$$;
+
+-- A card up at the Auction House, kept whole (card) until it is bought, won, taken back or its time is up.
+-- state: open; sold (bought now); won (an auction's, by its top bidder); back (its time up); cancelled.
+-- An auction (auction) starts at price; bid and bidder are its top bid so far; prev the one before (to undo).
 create table if not exists public.market_listings (
-    id        bigserial primary key,
-    seller    uuid not null references auth.users (id) on delete cascade,
-    name      text not null check (char_length(name) <= 40),
-    count     text not null,
-    n         bigint not null,
-    card      jsonb not null,
-    card_id   text not null,
-    kind      text not null,
-    rarity    text not null,
-    price     bigint not null check (price > 0),
-    listed_at timestamptz not null default now(),
-    ends_at   timestamptz not null,
-    state     text not null default 'open' check (state in ('open', 'sold', 'paid', 'back', 'returned', 'cancelled')),
-    buyer     uuid references auth.users (id) on delete set null,
-    buyer_name text,
-    sold_at   timestamptz
+    id          bigserial primary key,
+    seller      uuid not null references auth.users (id) on delete cascade,
+    name        text not null check (char_length(name) <= 40),
+    count       text not null,
+    n           bigint not null,
+    card        jsonb not null,
+    card_id     text not null,
+    kind        text not null,
+    rarity      text not null,
+    price       bigint not null check (price > 0),
+    auction     boolean not null default false,
+    bid         bigint not null default 0,
+    bidder      uuid references auth.users (id) on delete set null,
+    bidder_name text,
+    bids        int not null default 0,
+    prev        jsonb,
+    listed_at   timestamptz not null default now(),
+    ends_at     timestamptz not null,
+    state       text not null default 'open' check (state in ('open', 'sold', 'won', 'back', 'cancelled')),
+    buyer       uuid references auth.users (id) on delete set null,
+    sold_at     timestamptz
 );
 create index if not exists market_open on public.market_listings (state, ends_at);
-create index if not exists market_seller on public.market_listings (seller, state);
-create index if not exists market_sold on public.market_listings (sold_at) where sold_at is not null;
-alter table public.market_listings enable row level security;
-revoke all on public.market_listings from anon, authenticated;
-grant select, insert, update, delete on public.market_listings to service_role;
-grant usage, select on sequence public.market_listings_id_seq to service_role;
 
--- Buys a card still up (not the seller's own), at once: the listing is sold and the card is the buyer's in
--- the ledger. Returns { id, card, price, seller }, or null when somebody got there first or its time is up.
-create or replace function public.market_buy(p_id bigint, p_buyer uuid, p_name text, p_now timestamptz) returns jsonb
+-- An order at the Bazaar: side buy (left_n more wanted at up to price each: its coins held) or sell (left_n
+-- held, in cards, at price each). state: open; done (filled); cancelled.
+create table if not exists public.market_orders (
+    id      bigserial primary key,
+    player  uuid not null references auth.users (id) on delete cascade,
+    name    text not null check (char_length(name) <= 40),
+    side    text not null check (side in ('buy', 'sell')),
+    item    text not null,
+    price   bigint not null check (price > 0),
+    qty     int not null check (qty > 0),
+    left_n  int not null check (left_n >= 0),
+    cards   jsonb not null default '[]'::jsonb,
+    state   text not null default 'open' check (state in ('open', 'done', 'cancelled')),
+    at      timestamptz not null default now()
+);
+create index if not exists market_orders_book on public.market_orders (item, side, state, price);
+create index if not exists market_orders_player on public.market_orders (player, state);
+
+-- What is kept for a player until they come: coins (for what sold, a bid outdone), cards (bought, won, back).
+-- what: sold, won, back, outbid, bzSold, bzBought. state: open; given (once their save holds it).
+create table if not exists public.market_owed (
+    id      bigserial primary key,
+    player  uuid not null references auth.users (id) on delete cascade,
+    coins   bigint not null default 0,
+    cards   jsonb not null default '[]'::jsonb,
+    what    text not null,
+    item    text not null,
+    n       bigint,
+    count   int not null default 1,
+    listing bigint,
+    back    boolean not null default false,
+    bid_of  bigint,
+    state   text not null default 'open' check (state in ('open', 'given')),
+    at      timestamptz not null default now()
+);
+create index if not exists market_owed_player on public.market_owed (player, state);
+
+-- Every card sold (one row each), for the averages shown on the Market.
+create table if not exists public.market_sales (
+    id      bigserial primary key,
+    item    text not null,
+    price   bigint not null,
+    at      timestamptz not null,
+    listing bigint
+);
+create index if not exists market_sales_at on public.market_sales (at);
+
+alter table public.market_listings enable row level security;
+alter table public.market_orders enable row level security;
+alter table public.market_owed enable row level security;
+alter table public.market_sales enable row level security;
+revoke all on public.market_listings, public.market_orders, public.market_owed, public.market_sales from anon, authenticated;
+grant select, insert, update, delete on public.market_listings, public.market_orders, public.market_owed, public.market_sales to service_role;
+grant usage, select on sequence public.market_listings_id_seq, public.market_orders_id_seq, public.market_owed_id_seq, public.market_sales_id_seq to service_role;
+
+-- Buys a card now (not in an auction, not the buyer's own): sold, the buyer's in the ledger, its price owed
+-- to its seller. Returns { id, card, price, seller }, or null when somebody got there first or its time is up.
+create or replace function public.market_buy(p_id bigint, p_buyer uuid, p_now timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
     v public.market_listings%rowtype;
 begin
-    update public.market_listings set state = 'sold', buyer = p_buyer, buyer_name = left(p_name, 40), sold_at = p_now
-        where id = p_id and state = 'open' and ends_at > p_now and seller <> p_buyer
+    update public.market_listings set state = 'sold', buyer = p_buyer, sold_at = p_now
+        where id = p_id and state = 'open' and not auction and ends_at > p_now and seller <> p_buyer
         returning * into v;
     if not found then return null; end if;
     update public.cards set owner = p_buyer where card_id = v.count and n = v.n;
+    insert into public.market_owed (player, coins, what, item, n, listing, at) values (v.seller, v.price, 'sold', v.card_id, v.n, v.id, p_now);
+    insert into public.market_sales (item, price, at, listing) values (v.card_id, v.price, p_now, v.id);
     return jsonb_build_object('id', v.id, 'card', v.card, 'price', v.price, 'seller', v.seller);
 end $$;
-revoke all on function public.market_buy(bigint, uuid, text, timestamptz) from public, anon, authenticated;
-grant execute on function public.market_buy(bigint, uuid, text, timestamptz) to service_role;
 
 -- A buy whose buyer's save could not be written: the card is up again, and the seller's in the ledger.
 create or replace function public.market_unbuy(p_id bigint, p_buyer uuid) returns void
@@ -562,48 +624,193 @@ language plpgsql security definer set search_path = public as $$
 declare
     v public.market_listings%rowtype;
 begin
-    update public.market_listings set state = 'open', buyer = null, buyer_name = null, sold_at = null
+    update public.market_listings set state = 'open', buyer = null, sold_at = null
         where id = p_id and state = 'sold' and buyer = p_buyer returning * into v;
-    if found then update public.cards set owner = v.seller where card_id = v.count and n = v.n; end if;
+    if not found then return; end if;
+    update public.cards set owner = v.seller where card_id = v.count and n = v.n;
+    delete from public.market_owed where listing = p_id and what = 'sold' and state = 'open';
+    delete from public.market_sales where listing = p_id;
 end $$;
-revoke all on function public.market_unbuy(bigint, uuid) from public, anon, authenticated;
-grant execute on function public.market_unbuy(bigint, uuid) to service_role;
 
--- A seller's listings bought and whose time is up (marked back here), not yet settled:
--- { sold: [id], back: [id], names: { id: who bought it } } (the seller alone is told who bought theirs).
-create or replace function public.market_settle(p_seller uuid, p_now timestamptz) returns jsonb
+-- A bid: the auction still on, not the seller's, not the top bidder's again, at least the least next bid (the
+-- starting price, or the bid so far and p_pct % more, rounded up, at least 1). The bid before is owed back to
+-- its bidder; one in the last p_late_ms gives everyone that long again. Returns { ends } or { why, least? }.
+create or replace function public.market_bid(p_id bigint, p_user uuid, p_name text, p_amount bigint, p_now timestamptz, p_pct int, p_late_ms bigint) returns jsonb
 language plpgsql security definer set search_path = public as $$
+declare
+    v public.market_listings%rowtype;
+    least_bid bigint;
+    ends timestamptz;
 begin
-    update public.market_listings set state = 'back' where seller = p_seller and state = 'open' and ends_at <= p_now;
-    return jsonb_build_object(
-        'sold', coalesce((select jsonb_agg(id) from public.market_listings where seller = p_seller and state = 'sold'), '[]'::jsonb),
-        'back', coalesce((select jsonb_agg(id) from public.market_listings where seller = p_seller and state = 'back'), '[]'::jsonb),
-        'names', coalesce((select jsonb_object_agg(id::text, coalesce(buyer_name, '')) from public.market_listings where seller = p_seller and state = 'sold'), '{}'::jsonb));
+    select * into v from public.market_listings where id = p_id and state = 'open' and ends_at > p_now for update;
+    if not found or not v.auction then return jsonb_build_object('why', 'That auction is over.'); end if;
+    if v.seller = p_user then return jsonb_build_object('why', 'That auction is yours.'); end if;
+    if v.bidder = p_user then return jsonb_build_object('why', 'You have the top bid already.'); end if;
+    least_bid := case when v.bid = 0 then v.price else v.bid + greatest(1, ceil(v.bid * p_pct / 100.0)::bigint) end;
+    if p_amount < least_bid then return jsonb_build_object('why', 'The least bid now is ' || least_bid || '.', 'least', least_bid); end if;
+    if v.bidder is not null then
+        insert into public.market_owed (player, coins, what, item, n, bid_of, at) values (v.bidder, v.bid, 'outbid', v.card_id, v.n, v.id, p_now);
+    end if;
+    ends := greatest(v.ends_at, p_now + p_late_ms * interval '1 millisecond');
+    update public.market_listings set prev = jsonb_build_object('bid', v.bid, 'bidder', v.bidder, 'bidder_name', v.bidder_name, 'ends', v.ends_at),
+        bid = p_amount, bidder = p_user, bidder_name = left(p_name, 40), bids = v.bids + 1, ends_at = ends where id = p_id;
+    return jsonb_build_object('ends', floor(extract(epoch from ends) * 1000)::bigint);
 end $$;
-revoke all on function public.market_settle(uuid, timestamptz) from public, anon, authenticated;
-grant execute on function public.market_settle(uuid, timestamptz) to service_role;
 
--- Settled, once the seller's save holds it: sold -> paid, back -> returned.
-create or replace function public.market_done(p_seller uuid, p_ids bigint[]) returns void
-language sql security definer set search_path = public as $$
-    update public.market_listings set state = case state when 'sold' then 'paid' when 'back' then 'returned' else state end
-        where seller = p_seller and id = any(p_ids);
-$$;
-revoke all on function public.market_done(uuid, bigint[]) from public, anon, authenticated;
-grant execute on function public.market_done(uuid, bigint[]) to service_role;
+-- A bid whose bidder's save could not be written: as if it was never made.
+create or replace function public.market_unbid(p_id bigint, p_user uuid, p_amount bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+    v public.market_listings%rowtype;
+begin
+    select * into v from public.market_listings where id = p_id and bidder = p_user and bid = p_amount and prev is not null for update;
+    if not found then return; end if;
+    if (v.prev->>'bidder') is not null then
+        delete from public.market_owed where id = (select id from public.market_owed where bid_of = p_id and player = (v.prev->>'bidder')::uuid
+            and coins = (v.prev->>'bid')::bigint and state = 'open' order by id desc limit 1);
+    end if;
+    update public.market_listings set bid = (v.prev->>'bid')::bigint, bidder = (v.prev->>'bidder')::uuid, bidder_name = v.prev->>'bidder_name',
+        ends_at = (v.prev->>'ends')::timestamptz, bids = v.bids - 1, prev = null where id = p_id;
+end $$;
 
--- What each card sold for in the last day and the last week: { card_id: { d1, n1, d7, n7 } } (d: the average
--- price, n: how many sold). Shown with a card on the Market.
+-- Every listing whose time is up (anybody's: whoever comes first settles them): an auction with a bid goes to
+-- its top bidder, the bid owed to its seller; any other comes back to its seller. Returns how many.
+create or replace function public.market_sweep(p_now timestamptz) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+    v public.market_listings%rowtype;
+    k int := 0;
+begin
+    for v in select * from public.market_listings where state = 'open' and ends_at <= p_now order by id limit 200 for update skip locked loop
+        k := k + 1;
+        if v.auction and v.bidder is not null then
+            update public.market_listings set state = 'won', buyer = v.bidder, sold_at = p_now where id = v.id;
+            update public.cards set owner = v.bidder where card_id = v.count and n = v.n;
+            insert into public.market_owed (player, cards, what, item, n, at) values (v.bidder, jsonb_build_array(v.card), 'won', v.card_id, v.n, p_now);
+            insert into public.market_owed (player, coins, what, item, n, listing, at) values (v.seller, v.bid, 'sold', v.card_id, v.n, v.id, p_now);
+            insert into public.market_sales (item, price, at, listing) values (v.card_id, v.bid, p_now, v.id);
+        else
+            update public.market_listings set state = 'back' where id = v.id;
+            insert into public.market_owed (player, cards, what, item, n, listing, back, at) values (v.seller, jsonb_build_array(v.card), 'back', v.card_id, v.n, v.id, true, p_now);
+        end if;
+    end loop;
+    return k;
+end $$;
+
+-- What each card sold for in the last day and the last week: { item: { d1, n1, d7, n7 } } (d: the average price,
+-- n: how many sold).
 create or replace function public.market_prices(p_now timestamptz) returns jsonb
 language sql stable security definer set search_path = public as $$
-    select coalesce(jsonb_object_agg(card_id, p), '{}'::jsonb) from (
-        select card_id, jsonb_build_object(
-            'd1', coalesce(round(avg(price) filter (where sold_at > p_now - interval '1 day')), 0),
-            'n1', count(*) filter (where sold_at > p_now - interval '1 day'),
+    select coalesce(jsonb_object_agg(item, p), '{}'::jsonb) from (
+        select item, jsonb_build_object(
+            'd1', coalesce(round(avg(price) filter (where at > p_now - interval '1 day')), 0),
+            'n1', count(*) filter (where at > p_now - interval '1 day'),
             'd7', round(avg(price)), 'n7', count(*)) as p
-        from public.market_listings
-        where state in ('sold', 'paid') and sold_at > p_now - interval '7 days'
-        group by card_id) t;
+        from public.market_sales
+        where at > p_now - interval '7 days'
+        group by item) t;
 $$;
-revoke all on function public.market_prices(timestamptz) from public, anon, authenticated;
-grant execute on function public.market_prices(timestamptz) to service_role;
+
+-- A trade at the Bazaar on the card p_item. Side buy: up to p_qty from the cheapest sell offers (not the
+-- player's own) at up to p_price each, while p_budget lasts; side sell: the cards p_cards to the best buy
+-- orders at p_price each at least. The other side of each fill is owed to its player (coins to a seller, cards
+-- to a buyer); the ledger moves with every card. What meets nothing waits as an order when p_rest. Returns
+-- { id: the order kept or null, fills: [{ price, card? }], left }.
+create or replace function public.bazaar_trade(p_user uuid, p_name text, p_item text, p_side text, p_price bigint, p_qty int, p_cards jsonb, p_budget bigint, p_rest boolean, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    o public.market_orders%rowtype;
+    sell jsonb := coalesce(p_cards, '[]'::jsonb);
+    want int := case when p_side = 'buy' then p_qty else jsonb_array_length(coalesce(p_cards, '[]'::jsonb)) end;
+    budget bigint := coalesce(p_budget, 9223372036854775807);
+    fills jsonb := '[]'::jsonb;
+    got int;
+    moved jsonb;
+    card jsonb;
+    new_id bigint := null;
+begin
+    if p_side not in ('buy', 'sell') then raise exception 'side'; end if;
+    for o in select * from public.market_orders
+        where state = 'open' and item = p_item and player <> p_user and side <> p_side
+          and (case when p_side = 'buy' then price <= p_price else price >= p_price end)
+        order by (case when p_side = 'buy' then price else -price end), id
+        for update
+    loop
+        exit when want <= 0 or (p_side = 'buy' and budget < o.price);
+        got := 0;
+        moved := '[]'::jsonb;
+        while want > 0 and o.left_n > 0 and (p_side = 'sell' or budget >= o.price) loop
+            if p_side = 'buy' then
+                card := o.cards -> 0;
+                o.cards := o.cards - 0;
+                fills := fills || jsonb_build_array(jsonb_build_object('price', o.price, 'card', card));
+                budget := budget - o.price;
+                update public.cards set owner = p_user where card_id = public.market_count(card) and n = (card->>'n')::bigint;
+            else
+                card := sell -> 0;
+                sell := sell - 0;
+                moved := moved || jsonb_build_array(card);
+                fills := fills || jsonb_build_array(jsonb_build_object('price', o.price));
+                update public.cards set owner = o.player where card_id = public.market_count(card) and n = (card->>'n')::bigint;
+            end if;
+            insert into public.market_sales (item, price, at) values (p_item, o.price, p_now);
+            o.left_n := o.left_n - 1;
+            want := want - 1;
+            got := got + 1;
+        end loop;
+        if got > 0 then
+            update public.market_orders set left_n = o.left_n, cards = o.cards, state = case when o.left_n = 0 then 'done' else 'open' end where id = o.id;
+            if p_side = 'buy' then
+                insert into public.market_owed (player, coins, what, item, count, at) values (o.player, got * o.price, 'bzSold', p_item, got, p_now);
+            else
+                insert into public.market_owed (player, cards, what, item, count, at) values (o.player, moved, 'bzBought', p_item, got, p_now);
+            end if;
+        end if;
+    end loop;
+    if p_rest and want > 0 then
+        insert into public.market_orders (player, name, side, item, price, qty, left_n, cards, at)
+            values (p_user, left(p_name, 40), p_side, p_item, p_price, want, want, case when p_side = 'sell' then sell else '[]'::jsonb end, p_now)
+            returning id into new_id;
+    end if;
+    return jsonb_build_object('id', new_id, 'fills', fills, 'left', case when p_rest then want else 0 end);
+end $$;
+
+-- An order taken back by its player: what it still held ({ item, side, coins, cards }), or null.
+create or replace function public.bazaar_cancel(p_id bigint, p_user uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    o public.market_orders%rowtype;
+begin
+    update public.market_orders set state = 'cancelled' where id = p_id and player = p_user and state = 'open' returning * into o;
+    if not found then return null; end if;
+    return jsonb_build_object('item', o.item, 'side', o.side, 'coins', case when o.side = 'buy' then o.price * o.left_n else 0 end,
+        'cards', case when o.side = 'sell' then o.cards else '[]'::jsonb end);
+end $$;
+
+-- The book: for each card with orders, its sell offers (cheapest first) and buy orders (dearest first) as
+-- [price, how many, how many orders], p_depth prices each side, and how many in all each side.
+create or replace function public.bazaar_book(p_depth int) returns jsonb
+language sql stable security definer set search_path = public as $$
+    with lv as (
+        select item, side, price, sum(left_n)::bigint as qty, count(*)::int as k
+        from public.market_orders where state = 'open' and left_n > 0 group by item, side, price),
+    ranked as (
+        select *, row_number() over (partition by item, side order by (case when side = 'sell' then price else -price end)) as r from lv)
+    select coalesce(jsonb_object_agg(i.item, jsonb_build_object(
+        'sell', coalesce((select jsonb_agg(jsonb_build_array(price, qty, k) order by price) from ranked where item = i.item and side = 'sell' and r <= p_depth), '[]'::jsonb),
+        'buy', coalesce((select jsonb_agg(jsonb_build_array(price, qty, k) order by price desc) from ranked where item = i.item and side = 'buy' and r <= p_depth), '[]'::jsonb),
+        'sellN', coalesce((select sum(qty) from lv where item = i.item and side = 'sell'), 0),
+        'buyN', coalesce((select sum(qty) from lv where item = i.item and side = 'buy'), 0))), '{}'::jsonb)
+    from (select distinct item from lv) i;
+$$;
+
+revoke all on function public.market_buy(bigint, uuid, timestamptz), public.market_unbuy(bigint, uuid),
+    public.market_bid(bigint, uuid, text, bigint, timestamptz, int, bigint), public.market_unbid(bigint, uuid, bigint),
+    public.market_sweep(timestamptz), public.market_prices(timestamptz),
+    public.bazaar_trade(uuid, text, text, text, bigint, int, jsonb, bigint, boolean, timestamptz), public.bazaar_cancel(bigint, uuid),
+    public.bazaar_book(int) from public, anon, authenticated;
+grant execute on function public.market_buy(bigint, uuid, timestamptz), public.market_unbuy(bigint, uuid),
+    public.market_bid(bigint, uuid, text, bigint, timestamptz, int, bigint), public.market_unbid(bigint, uuid, bigint),
+    public.market_sweep(timestamptz), public.market_prices(timestamptz),
+    public.bazaar_trade(uuid, text, text, text, bigint, int, jsonb, bigint, boolean, timestamptz), public.bazaar_cancel(bigint, uuid),
+    public.bazaar_book(int) to service_role;

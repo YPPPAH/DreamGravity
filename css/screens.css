@@ -1032,7 +1032,7 @@ button.unit { cursor: default; }
 .cb-board .fb-you { border-top: 2px dashed #3a2c5c; font: 400 12px/1.2 var(--pixel); color: #a898c8; }
 /* the Market (js/ui/screens/market.js): the Plaza's stall: its red and white awning over the window, a
    wooden counter, a pixel paper tag under each card (assets/market/tag.png, a nine-slice at 3 to one) */
-.market, .mk-sheet, .mk-detail { --awn-r: #c8382a; --awn-w: #f6ecd8; --ink: #4a2c18; }
+.market, .mk-sheet, .mk-detail, .mk-bid { --awn-r: #c8382a; --awn-w: #f6ecd8; --ink: #4a2c18; }
 .market { gap: 10px; }
 .mk-awning { height: 22px; margin: -8px -8px 0; flex: none;
     background: repeating-linear-gradient(90deg, var(--awn-r) 0 16px, var(--awn-w) 16px 32px);
@@ -1145,3 +1145,33 @@ button.unit { cursor: default; }
 .mk-offers .mk-found { color: var(--gold); }
 .mk-avg { color: #d8b47a; }
 .mk-list--short { max-height: 150px; margin: 0; }
+/* the Auction House and the Bazaar (js/ui/screens/market.js) */
+.mk-bz-k { font: 400 9px/1 var(--pixel); text-transform: uppercase; color: #8a5a32; }
+.mk-bz { display: inline-flex; align-items: center; gap: 6px; }
+.mk-bz-l { min-width: 3.2em; font: 400 9px/1 var(--pixel); text-transform: uppercase; color: #9a7a5a; text-align: right; }
+.mk-tag .mk-stat-none { font-size: 11px; }
+.mk-section { display: grid; gap: 8px; }
+.mk-h { margin: 4px 0 0; font: 400 13px/1.2 var(--pixel); text-transform: uppercase; color: var(--gold); }
+.mk-modes { margin: 6px 0 2px; }
+.mk-modes .seg-b { flex: 1; }
+.mk-form { display: grid; gap: 6px; padding: 8px 10px; background: rgba(0, 0, 0, .18); box-shadow: 0 0 0 2px #4a2c18; }
+.mk-sum { margin: 0; font: 600 13px/1.35 var(--read); color: var(--text, #e8e0f8); }
+.mk-qty { width: 84px; height: 34px; text-align: center; font: 400 18px/1 var(--pixel); }
+.mk-quick.is-on { filter: brightness(1.3); box-shadow: 0 0 0 2px var(--gold); }
+.mk-book-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 480px) { .mk-book-wrap { grid-template-columns: 1fr; } }
+.mk-book-side { display: grid; gap: 4px; align-content: start; }
+.mk-book-side .mk-table { background: #f6ecd8; box-shadow: 0 0 0 2px #4a2c18; }
+.mk-book-side.is-sell .mk-h { color: #f08a6a; }
+.mk-book-side.is-buy .mk-h { color: #8ad88a; }
+.mk-book td { padding: 4px 6px; }
+.mk-td-side { font: 400 10px/1 var(--pixel); text-transform: uppercase; white-space: nowrap; }
+.mk-tr.is-buy .mk-td-side { color: #3a7a2a; }
+.mk-tr.is-sell .mk-td-side { color: #a8402a; }
+.mk-bazaar .mk-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mk-bid { display: grid; gap: 8px; }
+.letter-list { margin: 4px 0; padding-left: 18px; display: grid; gap: 3px; font: 600 14px/1.3 var(--read); }
+.letter-coins { white-space: nowrap; }
+.mk-detail input[type=number], .mk-bid input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.mk-detail input[type=number]::-webkit-inner-spin-button, .mk-detail input[type=number]::-webkit-outer-spin-button,
+.mk-bid input[type=number]::-webkit-inner-spin-button, .mk-bid input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

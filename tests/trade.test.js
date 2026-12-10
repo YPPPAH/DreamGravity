@@ -1,15 +1,16 @@
-// The Market in the Plaza (js/game/trade.js, server/play.js): cards put up, bought, paid for, given back.
+// The Market in the Plaza (js/game/trade.js, server/play.js): the Auction House (numbered cards: bought now or
+// in auctions) and the Bazaar (materials and fish: an order book), and what reaches a player who was away.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { uidOf, coinsOf } from '../js/game/cards.js';
-import { feeOf } from '../js/game/trade.js';
+import { feeOf, nextBid } from '../js/game/trade.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 
 const NOW = 1_800_000_000_000;
-const D = 86400000;
+const D = 86400000, H = 3600000;
 
 function world() {
     let value = null;
@@ -22,105 +23,169 @@ function world() {
         sv.player.xp = playerXpFor(unlockLevel('market'));
         sv.coins = coins;
         for (const [id, n] of cards) {
-            const card = { id, n, q: { damage: 50, health: 50 }, xp: 0, at: NOW };
+            const card = { id, n, q: id === 'pebble' ? {} : { damage: 50, health: 50 }, xp: 0, at: NOW };
             sv.cards[uidOf(card)] = card;
             v.cards.push({ card: id, n, owner: user });
         }
         value = v;
     };
-    return { send, give, get: () => value };
+    const owner = (id, n) => value.cards.find((c) => c.card === id && c.n === n)?.owner;
+    const look = async (user, now = NOW) => (await send(user, [{ type: 'tradeLook' }], now)).body.results[0].result;
+    return { send, give, owner, look, get: () => value };
 }
+const pebbles = (from, k) => Array.from({ length: k }, (_, i) => ['pebble', from + i]);
+const uidsOf = (save, id) => Object.keys(save.cards).filter((u) => save.cards[u].id === id).sort();
+const letters = (save) => save.letters.filter((l) => l.kind === 'market');
 
-test('the Market: a card put up, bought by another, the seller paid less the fee when they come, once', async () => {
+test('the Auction House: a card bought now, its seller paid with one letter when they come, once; who sold it is not told', async () => {
     const w = world();
     for (const u of ['ana', 'ben', 'guest']) await w.send(u, []);
     w.give('ana', [['ember_fox', 9001], ['cinder_moth', 9002]]);
     w.give('ben', [], 100000);
     w.give('guest', [['fire_salamander', 9003]]);
     const fox = w.get().saves.ana.data.cards['ember_fox#9001'];
-    const most = coinsOf(fox) * 40;             // (its value is only a guide: any price goes)
-    assert.equal(feeOf(most), 0, 'no fee for now');
-    // not a price, a guest: refused
+    const price = coinsOf(fox) * 40;             // (its value is only a guide: any price goes)
+    assert.equal(feeOf(price), 0, 'no fee for now');
     for (const bad of [0, 1.5, T.trade.top + 1]) {
         const r = await w.send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price: bad }]);
         assert.match(r.body.results[0].error, /whole number of coins/);
     }
-    let r;
-    r = await w.send('guest', [{ type: 'tradeList', uid: 'fire_salamander#9003', price: 100 }]);
-    assert.match(r.body.results[0].error, /confirmed their email/);
-    // put up: gone from the save, kept on the Market
-    const price = most;
-    r = await w.send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price }]);
+    assert.match((await w.send('guest', [{ type: 'tradeList', uid: 'fire_salamander#9003', price: 100 }])).body.results[0].error, /confirmed their email/);
+    w.give('ana', [['pebble', 9500]]);
+    assert.match((await w.send('ana', [{ type: 'tradeList', uid: 'pebble#9500', price: 5 }])).body.results[0].error, /Bazaar/);
+    let r = await w.send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price }]);
     assert.ok(!r.body.save.cards['ember_fox#9001']);
-    assert.equal(r.body.save.trade.open.length, 1);
     const id = r.body.results[0].result.id;
-    const look = (await w.send('ben', [{ type: 'tradeLook' }])).body.results[0].result;
-    assert.deepEqual(look.list.map((l) => [l.id, l.price, l.mine, l.card.id]), [[id, price, false, 'ember_fox']]);
-    assert.ok(!('seller' in look.list[0]) && !('name' in look.list[0]), 'who sold it stays on the server');
-    // her own card she cannot buy
+    const seen = await w.look('ben');
+    assert.deepEqual(seen.list.map((l) => [l.id, l.price, l.mine, l.auction, l.card.id]), [[id, price, false, false, 'ember_fox']]);
+    assert.ok(!('seller' in seen.list[0]) && !('name' in seen.list[0]) && !('bidder' in seen.list[0]), 'who sold it stays on the server');
     assert.match((await w.send('ana', [{ type: 'tradeBuy', id }])).body.results[0].error, /yours/);
-    // bought: the card is ben's, in his save and in the ledger
     r = await w.send('ben', [{ type: 'tradeBuy', id }]);
     assert.equal(r.body.save.coins, 100000 - price);
     assert.ok(r.body.save.cards['ember_fox#9001']);
-    assert.equal(w.get().cards.find((c) => c.card === 'ember_fox' && c.n === 9001).owner, 'ben');
+    assert.equal(w.owner('ember_fox', 9001), 'ben');
     assert.match((await w.send('ben', [{ type: 'tradeBuy', id }])).body.results[0].error, /gone/);
-    // ana comes: paid, less the fee, with a letter; and only once
     r = await w.send('ana', [], NOW + 1000);
-    assert.equal(r.body.save.coins, price - feeOf(price));
+    assert.equal(r.body.save.coins, price);
     assert.deepEqual(r.body.save.trade.open, []);
-    const sold = r.body.save.letters.filter((l) => l.kind === 'tradeSold');
-    assert.equal(sold.length, 1);
-    assert.equal(sold[0].by, w.get().saves.ben.data.player?.name || sold[0].by, 'the seller is told who bought it');
-    assert.ok(sold[0].by.length > 0);
-    // what it sold for counts in the day's and the week's average
-    const prices = (await w.send('ben', [{ type: 'tradeLook' }], NOW + 3000)).body.results[0].result.prices;
-    assert.deepEqual(prices.ember_fox, { d1: price, n1: 1, d7: price, n7: 1 });
-    assert.deepEqual((await w.send('ben', [{ type: 'tradeLook' }], NOW + 2 * D)).body.results[0].result.prices.ember_fox, { d1: 0, n1: 0, d7: price, n7: 1 });
+    assert.deepEqual(letters(r.body.save).map((l) => [l.coins, l.lines.map((x) => x.what)]), [[price, ['sold']]]);
     r = await w.send('ana', [], NOW + 2000);
-    assert.equal(r.body.save.coins, price - feeOf(price));
+    assert.equal(r.body.save.coins, price, 'paid once');
+    assert.equal(letters(r.body.save).length, 1);
+    // its sale counts in the averages
+    assert.deepEqual((await w.look('ben', NOW + 3000)).prices.ember_fox, { d1: price, n1: 1, d7: price, n7: 1 });
 });
 
-test('the Market: taken back, or back by itself when its time is up; no more than the most at once; not a card in a team', async () => {
+test('an auction: bids held, the outbid paid back, a bid late gives more time, the winner gets the card when it is over', async () => {
+    const w = world();
+    for (const u of ['ana', 'ben', 'cat']) await w.send(u, []);
+    w.give('ana', [['ember_fox', 9001]]);
+    w.give('ben', [], 1000);
+    w.give('cat', [], 1000);
+    assert.match((await w.send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price: 100, auction: true, hours: 5 }])).body.results[0].error, /hours/);
+    let r = await w.send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price: 100, auction: true, hours: 1 }]);
+    const id = r.body.results[0].result.id;
+    assert.equal(r.body.save.trade.open[0].auction, true);
+    assert.match((await w.send('ben', [{ type: 'tradeBuy', id }])).body.results[0].error, /auction/);
+    assert.match((await w.send('ben', [{ type: 'tradeBid', id, amount: 99 }])).body.results[0].error, /least bid now is 100/);
+    r = await w.send('ben', [{ type: 'tradeBid', id, amount: 100 }]);
+    assert.equal(r.body.save.coins, 900, 'the bid is held');
+    assert.match((await w.send('ben', [{ type: 'tradeBid', id, amount: 200 }])).body.results[0].error, /top bid/);
+    assert.equal((await w.look('cat')).list[0].bid, 100);
+    assert.equal((await w.look('ben')).list[0].lead, true);
+    assert.match((await w.send('cat', [{ type: 'tradeBid', id, amount: 105 }])).body.results[0].error, new RegExp(`least bid now is ${nextBid(100, 100)}`));
+    assert.match((await w.send('ana', [{ type: 'tradeCancel', id }])).body.results[0].error, /just bought|time is up/, 'not taken back once bid on');
+    // cat outbids in the last moments: ben's 100 is his again, the auction goes on a little
+    r = await w.send('cat', [{ type: 'tradeBid', id, amount: 150 }], NOW + H - 1000);
+    assert.equal(r.body.save.coins, 850);
+    r = await w.send('ben', [], NOW + H - 500);
+    assert.equal(r.body.save.coins, 1000, 'the outbid get their coins back');
+    assert.equal(letters(r.body.save)[0].lines[0].what, 'outbid');
+    const ends = (await w.look('ben', NOW + H)).list[0].ends;
+    assert.ok(ends >= NOW + H - 1000 + T.trade.auction.late, 'a late bid gives more time');
+    // over: cat has the card, ana the 150
+    r = await w.send('cat', [], ends + 1);
+    assert.ok(r.body.save.cards['ember_fox#9001']);
+    assert.equal(letters(r.body.save)[0].lines[0].what, 'won');
+    assert.equal(w.owner('ember_fox', 9001), 'cat');
+    r = await w.send('ana', [], ends + 2);
+    assert.equal(r.body.save.coins, 150);
+    assert.deepEqual(r.body.save.trade.open, []);
+});
+
+test('back by itself when its time is up, or taken back; a card in a team stays; a Market that cannot be reached does not stop the game', async () => {
     const w = world();
     for (const u of ['ana', 'ben']) await w.send(u, []);
-    w.give('ana', Array.from({ length: 12 }, (_, i) => ['cinder_moth', 9100 + i]), 0);
-    w.give('ben', [], 100000);
-    const moth = (n) => `cinder_moth#${n}`;
-    const p = 1;
-    let r = await w.send('ana', [{ type: 'tradeList', uid: moth(9100), price: p }]);
+    w.give('ana', [['cinder_moth', 9100], ['cinder_moth', 9101]]);
+    let r = await w.send('ana', [{ type: 'tradeList', uid: 'cinder_moth#9100', price: 5 }]);
     const id = r.body.results[0].result.id;
     r = await w.send('ana', [{ type: 'tradeCancel', id }]);
-    assert.ok(r.body.save.cards[moth(9100)], 'taken back');
-    assert.match((await w.send('ben', [{ type: 'tradeBuy', id }])).body.results[0].error, /gone/);
-    // its time up: back by itself, with a letter
-    r = await w.send('ana', [{ type: 'tradeList', uid: moth(9101), price: p }]);
-    r = await w.send('ana', [], NOW + T.trade.days * D + 1);
-    assert.ok(r.body.save.cards[moth(9101)]);
-    assert.equal(r.body.save.letters.filter((l) => l.kind === 'tradeBack').length, 1);
-    // no limit for now (T.trade.most 0): eleven at once go up; with a limit, no more than it
-    const ops = Array.from({ length: 11 }, (_, i) => ({ type: 'tradeList', uid: moth(9100 + i), price: p }));
-    assert.equal(T.trade.most, 0);
-    r = await w.send('ana', ops.slice(0, 2), NOW + 4 * D);
-    assert.equal(r.body.save.trade.open.length, 2);
-    T.trade.most = 5;
-    try {
-        r = await w.send('ana', ops.slice(2), NOW + 4 * D);
-        assert.equal(r.body.save.trade.open.length, 5);
-        assert.match(r.body.results.at(-1).error, /at once/);
-    } finally { T.trade.most = 0; }
-    // a card in a team stays
-    const v = w.get();
-    const team = v.saves.ana.data.squad.flatMap((s) => [s.c]).find(Boolean);
-    if (team) {
-        const t = await w.send('ana', [{ type: 'tradeList', uid: team, price: 1 }], NOW + 4 * D);
-        assert.match(t.body.results[0].error, /team|at once/);
-    }
-    // a Market that cannot be reached does not stop the game
-    const broken = await play({ user: 'ben', verified: true, ops: [{ type: 'tradeLook' }], db: { ...memoryDb({ get: () => w.get(), set: () => {} }), tradeBrowse: async () => { throw new Error('no table'); } }, now: NOW, seed: () => 7 });
+    assert.ok(r.body.save.cards['cinder_moth#9100'], 'taken back');
+    r = await w.send('ana', [{ type: 'tradeList', uid: 'cinder_moth#9101', price: 5, auction: true, hours: 1 }]);
+    r = await w.send('ana', [], NOW + 2 * H);
+    assert.ok(r.body.save.cards['cinder_moth#9101'], 'an auction with no bid comes back');
+    assert.equal(letters(r.body.save)[0].lines[0].what, 'back');
+    const team = r.body.save.squad.map((x) => x.c).find(Boolean);
+    if (team) assert.match((await w.send('ana', [{ type: 'tradeList', uid: team, price: 1 }])).body.results[0].error, /team/);
+    const broken = await play({ user: 'ben', verified: true, ops: [{ type: 'tradeLook' }], db: { ...memoryDb({ get: () => w.get(), set: () => {} }), tradeBrowse: async () => { throw new Error('no table'); }, marketSweep: async () => { throw new Error('no table'); } }, now: NOW, seed: () => 7 });
     assert.match(broken.body.results[0].error, /cannot be reached/);
 });
 
+test('the Bazaar: sell offers and buy orders, bought and sold at once against the book, partly filled, cancelled', async () => {
+    const w = world();
+    for (const u of ['ana', 'ben', 'cat']) await w.send(u, []);
+    w.give('ana', pebbles(9000, 10));
+    w.give('ben', [], 10000);
+    w.give('cat', pebbles(9100, 4), 0);
+    let a = w.get().saves.ana.data;
+    // ana: 3 at 10 each, 2 at 12 each
+    let r = await w.send('ana', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 10, uids: uidsOf(a, 'pebble').slice(0, 3) },
+        { type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 12, uids: uidsOf(a, 'pebble').slice(3, 5) }]);
+    assert.equal(uidsOf(r.body.save, 'pebble').length, 5, 'the cards are held');
+    assert.deepEqual(r.body.results.map((x) => x.result.left), [3, 2]);
+    assert.match((await w.send('ana', [{ type: 'bazaarOrder', item: 'ember_fox', side: 'buy', price: 1, qty: 1 }])).body.results[0].error, /not traded at the Bazaar/);
+    let book = (await w.look('ben')).book.pebble;
+    assert.deepEqual(book.sell, [[10, 3, 1], [12, 2, 1]]);
+    // ben buys 4 at once, no more than 12 each: 3 at 10 and 1 at 12
+    r = await w.send('ben', [{ type: 'bazaarBuy', item: 'pebble', qty: 4, most: 12 }]);
+    assert.equal(r.body.save.coins, 10000 - 42);
+    assert.equal(uidsOf(r.body.save, 'pebble').length, 4);
+    assert.equal(w.owner('pebble', 9000), 'ben');
+    assert.match((await w.send('ben', [{ type: 'bazaarBuy', item: 'pebble', qty: 1, most: 11 }])).body.results[0].error, /Nothing is up for sale at your price/);
+    // ben: a buy order for 5 at up to 12: meets ana's last offer at 12 at once, 4 wait (48 coins held)
+    r = await w.send('ben', [{ type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 12, qty: 5 }]);
+    assert.equal(r.body.save.coins, 10000 - 42 - 12 - 48);
+    assert.equal(r.body.results[0].result.left, 4);
+    const order = r.body.results[0].result.id;
+    // a buy order at 11 for 2 more: ben has two orders; the book shows the best first
+    r = await w.send('ben', [{ type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 11, qty: 2 }]);
+    book = (await w.look('cat')).book.pebble;
+    assert.deepEqual([book.sell, book.buy], [[], [[12, 4, 1], [11, 2, 1]]]);
+    // cat sells 4 at once, no less than 11 each: 4 to ben's order at 12, none to the one at 11
+    const c = w.get().saves.cat.data;
+    r = await w.send('cat', [{ type: 'bazaarSell', item: 'pebble', uids: uidsOf(c, 'pebble'), least: 11 }]);
+    assert.equal(r.body.save.coins, 48);
+    assert.equal(uidsOf(r.body.save, 'pebble').length, 0);
+    // ana comes: paid for her 5 (3 x 10 + 2 x 12), one letter of two lines; ben comes: his 4 pebbles
+    r = await w.send('ana', [], NOW + 1000);
+    assert.equal(r.body.save.coins, 54);
+    assert.deepEqual(letters(r.body.save).map((l) => l.lines.map((x) => [x.what, x.count, x.coins])), [[['bzSold', 5, 54]]]);
+    r = await w.send('ben', [{ type: 'tradeLook' }], NOW + 1000);
+    assert.equal(uidsOf(r.body.save, 'pebble').length, 4 + 1 + 4);
+    assert.deepEqual(r.body.results[0].result.orders.map((o) => [o.price, o.left]), [[11, 2]]);
+    assert.equal(r.body.results[0].result.orders.find((o) => o.id === order), undefined, 'a filled order is done');
+    // ben cancels the order at 11: its 22 coins back
+    const coins = r.body.save.coins;
+    r = await w.send('ben', [{ type: 'bazaarCancel', id: r.body.results[0].result.orders[0].id }]);
+    assert.equal(r.body.save.coins, coins + 22);
+    // ana's own offer is never filled by her own order
+    a = r.body.save;
+    a = (await w.send('ana', [])).body.save;
+    r = await w.send('ana', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 5, uids: uidsOf(a, 'pebble').slice(0, 1) }, { type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 6, qty: 1 }]);
+    assert.deepEqual(r.body.results.map((x) => x.result.left), [1, 1]);
+    // averages count every unit sold
+    assert.equal((await w.look('ben', NOW + 2000)).prices.pebble.n7, 9);
+});
 test('the Market\'s search: words it understands, and the first order puts treasures last', async () => {
     const { readSearch, marketMatch, MARKET_SORTS, stacks } = await import('../js/game/marketsearch.js');
     const f = readSearch('Fox rare FIRE <500 gold');

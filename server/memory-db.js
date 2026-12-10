@@ -5,9 +5,21 @@ import { LOCK_MS } from './play.js';
 import { bossTurn } from '../js/game/forest.js';
 import { BOARDS, boardRanks } from '../js/game/fishing.js';
 import { CASINO_BOARDS, casinoRanks } from '../js/game/casino.js';
+import { countOf } from '../js/game/cards.js';
+import { T } from '../js/data/tuning.js';
+import { nextBid } from '../js/game/trade.js';
 
 export function memoryDb(store) {
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, trade: [], finds: [], shakes: {}, seen: {}, ...(store.get() || {}) });
+    /** The ledger: a card is `owner`'s now. */
+    const own = (db, card, owner) => {
+        const c = db.cards.find((x) => x.card === countOf(card.id, card.m) && x.n === card.n);
+        if (c) c.owner = owner;
+    };
+    /** Something kept for a player until they come (the Market's). */
+    const owe = (db, user, row) => {
+        db.owed.push({ id: (db.owed.at(-1)?.id || 0) + 1, user, coins: 0, cards: [], count: 1, listing: null, back: false, n: null, state: 'open', ...row });
+    };
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, ...(store.get() || {}) });
     return {
         async lock(user, now, fresh) {
             const db = read();
@@ -187,30 +199,33 @@ export function memoryDb(store) {
             return Object.entries(db.casinoPrizes).filter(([d]) => d >= from && d <= day)
                 .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place]) => ({ day: d, board, place }))));
         },
-        // ---- the Market (as the real one, tools/supabase/schema.sql market_listings): a listing is
-        // { id, seller, name, count, uid, id_, kind, rarity, price, card, listed, ends, state, buyer }; state open,
-        // sold (until the seller is paid: paid), back (its time up, until given back: returned), cancelled
+        // ---- the Market (as the real one: tools/supabase/schema.sql market_listings, market_orders, market_owed,
+        // market_sales). A listing (the Auction House): { id, seller, name, count, card, kind, rarity, price, auction,
+        // bid, bidder, bidderName, bids, listed, ends, state }; state open, sold (bought now), won (an auction's
+        // winner had it), back (its time up), cancelled. An order (the Bazaar): { id, user, name, side, item, price,
+        // qty, left, cards (a sell's, still held), state (open, done, cancelled), at }. What is owed to a player who
+        // was not there: { id, user, coins, cards, what, item, n, count, listing, back, state (open, given) }.
         async tradeAdd(l) {
             const db = read();
             const id = (db.trade.at(-1)?.id || 0) + 1;
-            db.trade.push({ id, seller: l.seller, name: l.name, count: l.count, card: l.card, kind: l.kind, rarity: l.rarity, price: l.price, listed: l.listed, ends: l.ends, state: 'open', buyer: null });
+            db.trade.push({ id, seller: l.seller, name: l.name, count: l.count, card: l.card, kind: l.kind, rarity: l.rarity, price: l.price, auction: !!l.auction,
+                bid: 0, bidder: null, bidderName: '', bids: 0, listed: l.listed, ends: l.ends, state: 'open' });
             store.set(db);
             return id;
         },
         async tradeGet(id, now) {
             const l = read().trade.find((x) => x.id === id && x.state === 'open' && x.ends > now);
-            return l ? { id: l.id, seller: l.seller, price: l.price } : null;
+            return l ? { id: l.id, seller: l.seller, price: l.price, auction: l.auction, bid: l.bid, bidder: l.bidder } : null;
         },
-        async tradeBuy(id, buyer, now, buyerName = '') {
+        // buying now: the listing is sold, the card the buyer's in the ledger, the seller owed its price
+        async tradeBuy(id, buyer, now) {
             const db = read();
-            const l = db.trade.find((x) => x.id === id && x.state === 'open' && x.ends > now && x.seller !== buyer);
+            const l = db.trade.find((x) => x.id === id && x.state === 'open' && !x.auction && x.ends > now && x.seller !== buyer);
             if (!l) return null;
-            l.state = 'sold';
-            l.buyer = buyer;
-            l.buyerName = buyerName;
-            l.soldAt = now;
-            const c = db.cards.find((x) => x.card === l.count && x.n === l.card.n);
-            if (c) c.owner = buyer;                       // (the ledger: the card is the buyer's now)
+            Object.assign(l, { state: 'sold', buyer, soldAt: now });
+            own(db, l.card, buyer);
+            owe(db, l.seller, { coins: l.price, what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });
+            db.sales.push({ item: l.card.id, price: l.price, at: now, listing: l.id });
             store.set(db);
             return { id: l.id, card: l.card, price: l.price, seller: l.seller };
         },
@@ -218,51 +233,165 @@ export function memoryDb(store) {
             const db = read();
             const l = db.trade.find((x) => x.id === id && x.state === 'sold' && x.buyer === buyer);
             if (!l) return;
-            l.state = 'open';
-            l.buyer = null;
-            l.buyerName = '';
-            l.soldAt = null;
-            const c = db.cards.find((x) => x.card === l.count && x.n === l.card.n);
-            if (c) c.owner = l.seller;
+            Object.assign(l, { state: 'open', buyer: null, soldAt: null });
+            own(db, l.card, l.seller);
+            db.owed = db.owed.filter((o) => !(o.listing === l.id && o.state === 'open'));
+            db.sales = db.sales.filter((x) => x.listing !== l.id);
             store.set(db);
         },
+        // taken back by its seller: while it is up, and (an auction) no one has bid
         async tradeCancel(id, seller) {
             const db = read();
-            const l = db.trade.find((x) => x.id === id && x.seller === seller && x.state === 'open');
+            const l = db.trade.find((x) => x.id === id && x.seller === seller && x.state === 'open' && !x.bidder);
             if (!l) return false;
             l.state = 'cancelled';
             store.set(db);
             return true;
         },
-        // a seller's listings bought, and whose time is up (marked: back), not yet settled: { sold: [id], back: [id] }
-        async tradeSettle(seller, now) {
+        // a bid: the auction still on, not the seller's, at least the least next bid, not the top bidder's own.
+        // The bid before it is owed back to its bidder. One in the last moments gives everyone that long again.
+        async tradeBid(id, user, name, amount, now) {
             const db = read();
-            for (const l of db.trade) if (l.seller === seller && l.state === 'open' && l.ends <= now) l.state = 'back';
+            const l = db.trade.find((x) => x.id === id && x.state === 'open' && x.ends > now);
+            if (!l || !l.auction) return { why: 'That auction is over.' };
+            if (l.seller === user) return { why: 'That auction is yours.' };
+            if (l.bidder === user) return { why: 'You have the top bid already.' };
+            const least = nextBid(l.price, l.bid);
+            if (amount < least) return { why: `The least bid now is ${least}.`, least };
+            const prev = { bid: l.bid, bidder: l.bidder, bidderName: l.bidderName, ends: l.ends };
+            if (l.bidder) owe(db, l.bidder, { coins: l.bid, what: 'outbid', item: l.card.id, n: l.card.n, bidOf: l.id });
+            Object.assign(l, { bid: amount, bidder: user, bidderName: name, bids: l.bids + 1, ends: Math.max(l.ends, now + T.trade.auction.late), prev });
             store.set(db);
-            const mine = db.trade.filter((l) => l.seller === seller);
-            const sold = mine.filter((l) => l.state === 'sold');
-            return { sold: sold.map((l) => l.id), back: mine.filter((l) => l.state === 'back').map((l) => l.id), names: Object.fromEntries(sold.map((l) => [l.id, l.buyerName || ''])) };
+            return { ends: l.ends };
         },
-        async tradeDone(seller, ids) {
+        // a bid whose bidder's save could not be written: as if it was never made
+        async tradeUnbid(id, user, amount) {
             const db = read();
-            for (const l of db.trade) if (l.seller === seller && ids.includes(l.id)) l.state = { sold: 'paid', back: 'returned' }[l.state] || l.state;
+            const l = db.trade.find((x) => x.id === id && x.bidder === user && x.bid === amount && x.prev);
+            if (!l) return;
+            if (l.prev.bidder) db.owed = db.owed.filter((o) => !(o.bidOf === l.id && o.user === l.prev.bidder && o.coins === l.prev.bid && o.state === 'open'));
+            Object.assign(l, { bid: l.prev.bid, bidder: l.prev.bidder, bidderName: l.prev.bidderName, ends: l.prev.ends, bids: l.bids - 1, prev: null });
+            store.set(db);
+        },
+        // every listing whose time is up: an auction with a bid goes to its winner (the seller owed the bid), any
+        // other back to its seller
+        async marketSweep(now) {
+            const db = read();
+            let n = 0;
+            for (const l of db.trade) {
+                if (l.state !== 'open' || l.ends > now) continue;
+                n++;
+                if (l.auction && l.bidder) {
+                    Object.assign(l, { state: 'won', buyer: l.bidder, soldAt: now });
+                    own(db, l.card, l.bidder);
+                    owe(db, l.bidder, { cards: [l.card], what: 'won', item: l.card.id, n: l.card.n, coins: 0, paid: l.bid });
+                    owe(db, l.seller, { coins: l.bid, what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });
+                    db.sales.push({ item: l.card.id, price: l.bid, at: now, listing: l.id });
+                } else {
+                    l.state = 'back';
+                    owe(db, l.seller, { cards: [l.card], back: true, what: 'back', item: l.card.id, n: l.card.n, listing: l.id });
+                }
+            }
+            if (n) store.set(db);
+            return n;
+        },
+        async marketOwed(user) {
+            return read().owed.filter((o) => o.user === user && o.state === 'open')
+                .map(({ id, coins, cards, what, item, n, count, listing, back }) => ({ id, coins, cards, what, item, n, count, listing, back }));
+        },
+        async marketOwedDone(user, ids) {
+            const db = read();
+            for (const o of db.owed) if (o.user === user && ids.includes(o.id)) o.state = 'given';
             store.set(db);
         },
         // what each card sold for in the last day and the last week: { id: { d1, n1, d7, n7 } } (d: the average price)
         async tradePrices(now) {
             const out = {};
-            for (const l of read().trade) {
-                if (!['sold', 'paid'].includes(l.state) || !(l.soldAt > now - 7 * 86400000)) continue;
-                const p = (out[l.card.id] ||= { s1: 0, n1: 0, s7: 0, n7: 0 });
-                p.s7 += l.price; p.n7++;
-                if (l.soldAt > now - 86400000) { p.s1 += l.price; p.n1++; }
+            for (const x of read().sales) {
+                if (!(x.at > now - 7 * 86400000)) continue;
+                const p = (out[x.item] ||= { s1: 0, n1: 0, s7: 0, n7: 0 });
+                p.s7 += x.price; p.n7++;
+                if (x.at > now - 86400000) { p.s1 += x.price; p.n1++; }
             }
             return Object.fromEntries(Object.entries(out).map(([id, p]) => [id, { d1: p.n1 ? Math.round(p.s1 / p.n1) : 0, n1: p.n1, d7: Math.round(p.s7 / p.n7), n7: p.n7 }]));
         },
-        // every card up (its time not up), newest first: { id, seller, name, card, price, ends }
+        // every card up at the Auction House (its time not up), newest first
         async tradeBrowse(now, n) {
             return read().trade.filter((l) => l.state === 'open' && l.ends > now).reverse().slice(0, n)
-                .map((l) => ({ id: l.id, seller: l.seller, name: l.name, card: l.card, price: l.price, ends: l.ends }));
+                .map((l) => ({ id: l.id, seller: l.seller, name: l.name, card: l.card, price: l.price, auction: l.auction, bid: l.bid, bidder: l.bidder, bids: l.bids, ends: l.ends }));
+        },
+        // ---- the Bazaar: a trade of `user` on the card `item`. side buy: up to `qty` from the cheapest sell
+        // offers (not their own) at up to `price` each, while `budget` lasts; side sell: `cards` to the best buy
+        // orders at `price` each at least. What meets nothing waits as an order (`rest`), else is left. The other
+        // side of each fill is owed to its player (coins to a seller, cards to a buyer). Returns { id: the order
+        // kept or null, fills: [{ price, card? }], left }.
+        async bazaarTrade({ user, name, item, side, price, qty = 0, cards = [], budget = Infinity, rest, now }) {
+            const db = read();
+            const fills = [];
+            const other = db.orders.filter((o) => o.state === 'open' && o.item === item && o.user !== user && o.side !== side
+                && (side === 'buy' ? o.price <= price : o.price >= price))
+                .sort((a, b) => (side === 'buy' ? a.price - b.price : b.price - a.price) || a.id - b.id);
+            let want = side === 'buy' ? qty : cards.length;
+            let left = budget;
+            const sell = [...cards];
+            for (const o of other) {
+                let got = 0;
+                const moved = [];
+                while (want > 0 && o.left > 0 && (side === 'sell' || left >= o.price)) {
+                    if (side === 'buy') {
+                        const card = o.cards.shift();
+                        own(db, card, user);
+                        fills.push({ price: o.price, card });
+                        left -= o.price;
+                    } else {
+                        const card = sell.shift();
+                        own(db, card, o.user);
+                        moved.push(card);
+                        fills.push({ price: o.price });
+                    }
+                    db.sales.push({ item, price: o.price, at: now });
+                    o.left--; want--; got++;
+                }
+                if (got) owe(db, o.user, side === 'buy' ? { coins: got * o.price, what: 'bzSold', item, count: got } : { cards: moved, what: 'bzBought', item, count: got, coins: 0 });
+                if (!o.left) o.state = 'done';
+                if (!want || (side === 'buy' && left < o.price)) break;
+            }
+            let id = null;
+            if (rest && want > 0) {
+                id = (db.orders.at(-1)?.id || 0) + 1;
+                db.orders.push({ id, user, name, side, item, price, qty: want, left: want, cards: side === 'sell' ? sell : [], state: 'open', at: now });
+            }
+            store.set(db);
+            return { id, fills, left: rest ? want : 0 };
+        },
+        // an order taken back: what it still held
+        async bazaarCancel(id, user) {
+            const db = read();
+            const o = db.orders.find((x) => x.id === id && x.user === user && x.state === 'open');
+            if (!o) return null;
+            o.state = 'cancelled';
+            store.set(db);
+            return { item: o.item, side: o.side, coins: o.side === 'buy' ? o.price * o.left : 0, cards: o.side === 'sell' ? o.cards.slice(0, o.left) : [] };
+        },
+        // the book: for each card with orders, its sell offers (cheapest first) and buy orders (dearest first),
+        // as [price, how many, how many orders], `depth` prices each side
+        async bazaarBook(depth) {
+            const book = {};
+            for (const o of read().orders) {
+                if (o.state !== 'open' || !o.left) continue;
+                const b = (book[o.item] ||= { sell: new Map(), buy: new Map() });
+                const at = b[o.side].get(o.price) || [o.price, 0, 0];
+                at[1] += o.left; at[2]++;
+                b[o.side].set(o.price, at);
+            }
+            return Object.fromEntries(Object.entries(book).map(([item, b]) => [item, {
+                sell: [...b.sell.values()].sort((x, y) => x[0] - y[0]).slice(0, depth),
+                buy: [...b.buy.values()].sort((x, y) => y[0] - x[0]).slice(0, depth),
+                sellN: [...b.sell.values()].reduce((a, x) => a + x[1], 0), buyN: [...b.buy.values()].reduce((a, x) => a + x[1], 0) }]));
+        },
+        async bazaarMine(user) {
+            return read().orders.filter((o) => o.user === user && o.state === 'open')
+                .map((o) => ({ id: o.id, side: o.side, item: o.item, price: o.price, qty: o.qty, left: o.left, at: o.at }));
         },
         async unlock(user) {
             const db = read();

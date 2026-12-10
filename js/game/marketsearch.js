@@ -102,7 +102,7 @@ export const MARKET_SORTS = {
     value: { name: 'Most value', cmp: (a, b) => b.value - a.value },
     name: { name: 'A to Z', cmp: (a, b) => CARDS[a.card.id].name.localeCompare(CARDS[b.card.id].name) || (a.card.n || 0) - (b.card.n || 0) },
     ending: { name: 'Ending soon', buy: true, cmp: (a, b) => a.ends - b.ends },
-    many: { name: 'Most quantity', cmp: (a, b) => (b.all?.length || 1) - (a.all?.length || 1) || MARKET_SORTS.type.cmp(a, b) },
+    many: { name: 'Most quantity', cmp: (a, b) => (b.count ?? b.all?.length ?? 1) - (a.count ?? a.all?.length ?? 1) || MARKET_SORTS.type.cmp(a, b) },
 };
 
 /** The key cards are stacked by on Buy: the same card, plain or of one variation (golden, rainbow). */
