@@ -20,7 +20,10 @@ const MID = RIVER?.flow?.lanes?.[2] || [];          // the river's middle, a poi
 const NEAR = 6;                                      // how near a bank square's middle the hero must stand
 const REACH = 30;                                    // how far out the float lands (at most: never past the middle)
 // the rods' colours (as tools/art/lake.py RODS: the rod, its tip)
-const ROD_LOOK = { wooden: ['#8a5a30', '#e0483a'], bamboo: ['#9a9a3a', '#e0483a'], carbon: ['#1c1f2c', '#7ff0e0'], golden: ['#e0a820', '#ffffff'], leaping: ['#3a2a1e', '#ff9ab0'] };
+// the rod in hand, the Lake's rods drawn small (tools/art/river.py rod_side): a picture of ROD_SIDE art
+// pixels, the hands at ROD_HANDS in it and the tip at ROD_TIP; drawn facing east, turned for the west
+const ROD_SIDE = [22, 20], ROD_HANDS = [2, 17], ROD_TIP = [17, 2];
+const rodArt = (id) => `assets/river/rodside-${id in T.fishing.rods ? id : 'wooden'}.png`;
 
 /** The river's middle at height y. */
 function midAt(y) {
@@ -93,11 +96,13 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         runTag);
     const floatEl = h('span', { class: 'lf-float', 'aria-hidden': 'true' }, h('i'));
     const floatIs = (cls) => { floatEl.classList.remove('is-cast', 'is-waiting', 'is-bite'); floatEl.classList.add(cls); };
-    const rodEl = lineEl('rf-rod');
+    const rodEl = pix(rodArt('wooden'), '', 'rf-rod');
     const lineToFloat = lineEl('rf-fline');
     const clock = (ms) => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
     const hands = () => [spot[0] + dir * 3, spot[1] - 9];
-    const tip = () => [spot[0] + dir * 17, spot[1] - 21];
+    const tip = () => [hands()[0] + dir * (ROD_TIP[0] - ROD_HANDS[0]), hands()[1] + ROD_TIP[1] - ROD_HANDS[1]];
+    /** Where the rod's picture is pinned (its middle), with the hands where the hero's are. */
+    const rodMid = () => [hands()[0] + dir * (ROD_SIDE[0] / 2 - ROD_HANDS[0]), hands()[1] + ROD_SIDE[1] / 2 - ROD_HANDS[1]];
 
     function refresh() {
         if (!on) return;
@@ -118,9 +123,8 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         const inside = float && inRun(s, float, now());
         runTag.hidden = !inside;
         runTag.textContent = dishOn(s, 'feast', now()) ? 'Fishing spot! XP x3' : 'Fishing spot! XP x1.5';
-        const [shaft, top] = ROD_LOOK[rodOf(s).id] || ROD_LOOK.wooden;
-        rodEl.style.setProperty('--c', shaft);
-        rodEl.style.setProperty('--t', top);
+        const src = rodArt(rodOf(s).id);
+        if (!rodEl.src.endsWith(src)) rodEl.src = src;
     }
 
     function nextBait() {
@@ -284,8 +288,8 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         world().root(true);
         off.length = 0;
         const unhud = world().pin([p.x, p.y + 6], hud);
-        const unrod = world().pin(hands(), rodEl, { under: p.y + 1 });
-        lay(rodEl, hands(), tip());
+        const unrod = world().pin(rodMid(), rodEl, { under: p.y + 1 });
+        rodEl.classList.toggle('is-west', dir < 0);
         const space = (e) => e.code === 'Space' || e.key === ' ';
         keys = (e) => {
             if (!on || !space(e)) return;

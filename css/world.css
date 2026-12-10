@@ -766,7 +766,8 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 .rf-start { pointer-events: auto; transform: translate(-50%, -100%); padding: 6px 8px; min-height: 30px; }
 .rf-line { display: block; width: calc(var(--d) * var(--px)); height: calc(1 * var(--px)); transform-origin: 0 50%; transform: rotate(var(--a)); pointer-events: none; }
 .rf-line.world-pin { transform: rotate(var(--a)); }
-.rf-rod { height: calc(1 * var(--px)); background: linear-gradient(90deg, var(--c, #8a5a30) 88%, var(--t, #e0483a) 88%); box-shadow: 0 calc(1 * var(--px)) 0 rgba(13, 15, 31, .45); }
+.rf-rod { display: block; width: calc(22 * var(--px)); height: calc(20 * var(--px)); image-rendering: pixelated; pointer-events: none; }
+.rf-rod.is-west { transform: translate(-50%, -50%) scaleX(-1); }
 .rf-fline { height: 1px; background: rgba(255, 255, 255, .75); }
 .rf-runtag { justify-self: center; font: 700 12px/1 var(--pixel); color: #ffd84a; padding: 4px 6px; background: rgba(255, 150, 60, .18); box-shadow: inset 0 0 0 2px #e08a3a; }
 .lf-pop.is-run { box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #e08a3a, 0 6px 0 rgba(0, 0, 0, .35); }

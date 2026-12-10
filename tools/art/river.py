@@ -23,11 +23,11 @@ import sys
 import winter
 from px import Img, blend, col, lcg, sheet
 from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEAF_DD, LEAF_L, SAND, SAND_D, SAND_L, STONE,
-                   STONE_D, STONE_DD, STONE_L, WATER, WATER_D, WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, bush, cast, chest,
+                   STEEL_D, STEEL_L, STONE_D, STONE_DD, STONE_L, WATER, WATER_D, WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, bush, cast, chest,
                    crop, darken, dither, edge, ell, fit, hero_sheet, lawn, outline, over, paint, path, poly, rect, rock,
                    shade, shadow, strip, stroke)
 from plaza import SNOW_D, SNOW_L, fir, forest_tile, snowfield
-from lake import depth, fishlog, reeds, round_tree, spread
+from lake import RODS, depth, fishlog, reeds, round_tree, spread
 import river_props as rp
 
 W, H = 640, 800
@@ -944,6 +944,42 @@ def compose(ground, front, places, props, hero, shade_):
     return out
 
 
+# the rod in the hero's hands on the River's bank, seen from the side (js/ui/riverfish.js pins it): on a
+# canvas of ROD_SIDE, the hands at ROD_HANDS and the tip at ROD_TIP; drawn facing right (east), turned
+# round in the page for the west. The line to the float is the page's, the float lands at varying reach.
+ROD_SIDE = (22, 20)
+ROD_HANDS = (2, 17)
+ROD_TIP = (17, 2)
+
+
+def rod_side(kind='wooden'):
+    """The rod held out over the water, the Lake's rods drawn small: from the hands up and out to its tip,
+    bowed a little by the line; the butt thicker, the reel just above the hands, the tip in its colour."""
+    im = Img(*ROD_SIDE)
+    shaft, grip, tip = RODS[kind]
+    (hx, hy), (tx, ty) = ROD_HANDS, ROD_TIP
+    pts = []
+    for k in range(121):
+        t = k / 120
+        x = hx + (tx - hx) * t
+        y = hy + (ty - hy) * t - 3 * t * (1 - t) + 2.5 * t ** 4            # (rising steeply, the tip bowed down)
+        p = (round(x), round(y))
+        if not pts or pts[-1] != p:
+            pts.append(p)
+    paint(im, set(pts), shaft)
+    paint(im, {(x - 1, y) for x, y in pts[:5]}, blend(shaft, '#000000', .3) if kind != 'golden' else '#b07a10')   # (thicker at the butt)
+    paint(im, {(hx - 1, hy + 1), (hx, hy + 1)}, grip)                    # the grip, below the hands
+    marks = {'bamboo': '#5a6a2a', 'golden': '#fff8c0', 'leaping': '#c8a040'}
+    if kind in marks:
+        for i in (len(pts) // 3, len(pts) * 2 // 3):
+            im.put(*pts[i], marks[kind])
+    rx, ry = pts[3]
+    paint(im, {(rx + 1, ry), (rx + 2, ry), (rx + 1, ry + 1), (rx + 2, ry + 1)}, STEEL_L)   # the reel
+    im.put(rx + 2, ry + 1, STEEL_D)
+    im.put(*pts[-1], tip)
+    return outline(im)                                                   # (no snow on a rod in the hand)
+
+
 def extras():
     """The River's pictures that are not places or props (js/ui/riverlife.js, js/ui/screens/river.js pin or show them):
     the fisher otters of every skin (walking, swimming, fishing; a face for menus), the basket filling up, the
@@ -957,6 +993,8 @@ def extras():
     for n in range(3):
         out[f'basket-{n}.png'] = rp.basket(n)
         out[f'basket-{n}-winter.png'] = winter.snowy(rp.basket(n), 2)
+    for kind in RODS:
+        out[f'rodside-{kind}.png'] = rod_side(kind)
     out['bottle.png'] = rp.bottle()
     out['leap.png'] = rp.leap()
     out['dig-x.png'] = rp.dig('x')
