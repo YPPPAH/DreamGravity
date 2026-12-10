@@ -801,6 +801,8 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 .rv-beaver.is-swim.world-pin { transform: translate(-50%, -70%); }
 .rv-beaver.is-flip .rv-strip { transform: scaleX(-1); }
 .rv-beaver-pic { display: block; }
+.rv-splash { display: block; pointer-events: none; width: calc(14 * var(--px)); height: calc(5 * var(--px)); border-radius: 50%; box-shadow: 0 0 0 2px rgba(240, 250, 255, .85); animation: rv-splash .8s ease-out forwards; }
+@keyframes rv-splash { from { transform: translate(-50%, -50%) scale(.3); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.3); opacity: 0; } }
 .rv-otter > .rv-strip { grid-row: 2; }
 .rv-otter > .rv-otter-pic { grid-row: 2; position: relative; display: block; }
 .rv-otter.is-flip .rv-strip { transform: scaleX(-1); }

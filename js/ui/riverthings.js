@@ -388,6 +388,8 @@ export function createRiverThings({ ui, store, world }) {
     // the dam, now and then slipping into the pool for a swim and climbing out again
     let beavers = [], beaverTick = 0;
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // in the water: inside the pool (a little in from its edge)
+    const inPool = ([x, y]) => ((x - POOL[0]) / POOL[2]) ** 2 + ((y - POOL[1]) / POOL[3]) ** 2 <= .9;
     const onPool = (t, k = 1) => [POOL[0] + POOL[2] * .62 * k * Math.cos(t), POOL[1] + POOL[3] * .5 * k * Math.sin(t)];
     function beaverEl(b, look, face) {
         if (b.look !== look) {
@@ -402,6 +404,12 @@ export function createRiverThings({ ui, store, world }) {
         b.el.style.setProperty('--x', Math.round(x));
         b.el.style.setProperty('--y', Math.round(y));
         b.el.style.zIndex = String(Math.round(y) - 1);
+    }
+    /** A ring spreading on the water where a beaver slips in or climbs out. */
+    function splash(at) {
+        const el = h('span', { class: 'rv-splash', 'aria-hidden': 'true' });
+        const off = world().pin(at, el, { under: at[1] });
+        setTimeout(off, 800);
     }
     function drawBeavers() {
         if (beavers.length || calm || !POOL || !DAM_SPOT || !GRID) return;
@@ -436,11 +444,14 @@ export function createRiverThings({ ui, store, world }) {
             if (b.way.length) {                                          // walking (or swimming in to / out from the bank)
                 const [tx, ty] = b.way[0];
                 const d = Math.hypot(tx - b.at[0], ty - b.at[1]);
-                const step = (b.mode === 'in' || b.mode === 'out' ? BEAVER_SWIM : BEAVER_WALK) * dt;
+                const wet = inPool(b.at);
+                const step = (wet ? BEAVER_SWIM : BEAVER_WALK) * dt;
                 const face = Math.sign(tx - b.at[0]);
                 if (d <= step) { moveBeaver(b, [tx, ty]); b.way.shift(); } else moveBeaver(b, [b.at[0] + (tx - b.at[0]) * step / d, b.at[1] + (ty - b.at[1]) * step / d]);
-                // (going in: walking to the bank, swimming only from there, on its last leg; coming out: swimming till it is on the bank)
-                beaverEl(b, (b.mode === 'in' && b.way.length <= 1) || b.mode === 'out' ? 'swim' : 'walk', face);
+                // (swimming where it is in the water, walking where it is not; a splash where it goes in or comes out)
+                const look = inPool(b.at) ? 'swim' : 'walk';
+                if (b.look && look !== b.look) splash(b.at);
+                beaverEl(b, look, face);
                 if (!b.way.length) {
                     if (b.mode === 'in') { b.mode = 'loop'; b.t = Math.atan2((b.at[1] - POOL[1]) / (POOL[3] * .4), (b.at[0] - POOL[0]) / (POOL[2] * .5)); b.until = t + rand([12000, 25000]); }
                     else if (b.mode === 'out') { b.mode = 'land'; b.until = t + rand([2000, 5000]); }
