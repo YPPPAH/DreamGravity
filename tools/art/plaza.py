@@ -83,7 +83,8 @@ def slot_box(i):
     pic = site_picture(SITES[i])
     return (cx - pic.w // 2, base - pic.h + 1, pic.w, pic.h), base
 BENCHES = tuple((OX + x, y) for x, y in ((98, 150), (204, 150), (98, 262), (204, 262)))
-LAMPS = tuple((OX + x, y) for x, y in ((66, 108), (244, 108), (66, 286), (244, 286), (157, 74)))
+LAMPS = tuple((OX + x, y) for x, y in ((66, 108), (244, 108), (66, 286), (244, 286), (157, 74),
+                                       (124, 282), (186, 282), (124, 232), (186, 232)))   # (and an avenue from the gate to the fountain)
 SNOWMAN = (OX + 228, 132)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {

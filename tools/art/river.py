@@ -28,6 +28,7 @@ from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEA
                    shade, shadow, strip, stroke)
 from plaza import SNOW_D, SNOW_L, fir, forest_tile, snowfield
 from lake import RODS, depth, fishlog, reeds, round_tree, spread
+import lamps
 import river_props as rp
 
 W, H = 640, 800
@@ -792,7 +793,22 @@ def scene(snow, ground, way=frozenset()):
     for x, y, seed in BANK_ROCKS:
         im = cold(rock(seed))
         prop(f'rock-{seed}', im, (x - im.w // 2, y - im.h + 1), 'rock')
+    # lamp posts along the paths, lit at night (tools/art/lamps.py)
+    feet = _feet_ground()
+    ok = lambda x, y: all((x + dx, y + dy) in feet and (x + dx, y + dy) not in way for dx in range(-4, 5) for dy in range(-3, 2))
+    spots = (lamps.along(PATH, 62, 12) + lamps.along(TO_FIELDS, 60, 10, start_side=-1) + lamps.along(TO_FORD, 50, 10)
+             + lamps.along(WOOD_PATH, 70, 11) + lamps.along(WOOD_PATH2, 70, 10, start_side=-1) + lamps.along(WOOD_PATH3, 70, 10))
+    lamps.add('river', props, places, spots, ok)
     return places, props
+
+
+_feet = []
+
+
+def _feet_ground():
+    if not _feet:
+        _feet.append(walkable())
+    return _feet[0]
 
 
 def shadows(g, places, props):

@@ -1150,7 +1150,10 @@ async function walk(name) {
         check(await page.locator('.gift').count() === 4, `the Plaza should have its 4 gifts lying about (${await page.locator('.gift').count()})`);
         check(await page.locator('.snowfall').count() === 1, 'snow should fall over the Plaza');
         const flakesBefore = await dg('__dg.store.save.event?.flakes ?? 0');
-        await page.locator('.gift').first().click();
+        // (a gift on the screen: which spots the day's gifts lie on, and so which are in view, changes)
+        const inView = await page.evaluate(() => [...document.querySelectorAll('.gift')].findIndex((g) => { const r = g.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+        if (inView >= 0) await page.locator('.gift').nth(inView).click();
+        else await page.locator('.gift').first().dispatchEvent('click');      // (none in view: the tap the screen would give)
         await page.waitForFunction((n) => (window.__dg.store.save.event?.flakes ?? 0) > n, flakesBefore, { timeout: 15000 }).catch(() => check(false, 'a tap on a gift should walk there and give snowflakes'));
         check(await page.locator('.gift').count() === 3, 'and the gift should be gone');
         await page.waitForSelector('.loot-bubble', { timeout: 3000 }).catch(() => check(false, 'what it gave should float up'));

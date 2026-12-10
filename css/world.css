@@ -900,3 +900,11 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 .is-night .map-label { z-index: 3; }
 .world-lit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2501; pointer-events: none; image-rendering: pixelated; }
 .world-lit[hidden] { display: none; }
+/* the strings of lights twinkle (two halves by turns); the flames flicker */
+.world-lit--a, .world-lit--b { animation: night-twinkle 1.8s steps(1, end) infinite; }
+.world-lit--b { animation-delay: -0.9s; }
+@keyframes night-twinkle { 0% { opacity: 1; } 50% { opacity: 0.35; } }
+.world-glow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2502; pointer-events: none; mix-blend-mode: screen; animation: night-flicker 2.3s ease-in-out infinite; }
+.world-glow[hidden] { display: none; }
+@keyframes night-flicker { 0% { opacity: 0.75; } 18% { opacity: 1; } 31% { opacity: 0.6; } 47% { opacity: 0.95; } 63% { opacity: 0.7; } 80% { opacity: 1; } 100% { opacity: 0.75; } }
+@media (prefers-reduced-motion: reduce) { .world-lit--a, .world-lit--b, .world-glow { animation: none; } }

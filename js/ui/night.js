@@ -2,7 +2,9 @@
 //   dark   multiplies the world by a deep blue, with pools of light cut into it: warm round what burns
 //          or shines (campfires, lanterns, torches, the forge's glow, lit windows), and of their own
 //          colour round each bulb of a string of Christmas lights
-//   lit    drawn as it is over that: the windows' panes lit warm, and every bulb at its full colour
+//   lit    drawn as it is over that: the windows' panes lit warm, and the bulbs at their full colour,
+//          in two layers that take turns (the strings twinkle)
+//   glow   over all, lightening: the flames' own light, flickering (campfires, torches, the forge)
 // The lights named below are placed by hand; the windows and the bulbs are found in the pictures by
 // their colours (tools/art/: the glass and lit panes of the buildings, BULBS and the advent tree's).
 
@@ -26,6 +28,7 @@ const LIGHTS = {
     workshop: { x: 0.5, y: 0.5, r: 18 },
     mill: { x: 0.45, y: 0.75, r: 22 },            // the counter under the awning
 };
+const FLAMES = new Set(['campfire', 'forgeglow', 'forge', 'torch']);       // what flickers
 const nameOf = (sprite) => sprite.replace(/-(winter|snow)$/, '').replace(/-r$/, '');
 
 // buildings whose windows light up at night: glass -> the colour of the pane lit (a pane drawn lit keeps its own)
@@ -117,12 +120,25 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
     };
     const dark = canvas('world-night');
     const lit = canvas('world-lit');
+    const bulbsA = canvas('world-lit world-lit--a');
+    const bulbsB = canvas('world-lit world-lit--b');
+    const flames = canvas('world-glow');
     const g = dark.getContext('2d');
     const gl = lit.getContext('2d');
-    if (!g || !gl) return [dark, lit];
+    const ga = bulbsA.getContext('2d');
+    const gb = bulbsB.getContext('2d');
+    const gf = flames.getContext('2d');
+    const layers = [dark, lit, bulbsA, bulbsB, flames];
+    if (!g || !gl || !ga || !gb || !gf) return layers;
     g.fillStyle = DARK;
     g.fillRect(0, 0, w, h);
     for (const [x, y, r] of lightsOf(scene, shut)) pool(g, x, y, r, [255, 226, 180]);
+    for (const t of thingsOf(scene, shut)) {
+        if (!FLAMES.has(nameOf(t.night || t.sprite))) continue;
+        for (const l of [].concat(LIGHTS[nameOf(t.night || t.sprite)])) {
+            pool(gf, t.at[0] + t.size[0] * l.x, t.at[1] + t.size[1] * l.y, l.r * 0.8, [255, 150, 60], 0.5);
+        }
+    }
     for (const t of thingsOf(scene, shut)) {
         const name = nameOf(t.night || t.sprite);
         const panes = BUILDING.test(name);
@@ -139,13 +155,15 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
                 near.add(cell);
                 pool(g, t.at[0] + x + 2, t.at[1] + y + 3, 13, [255, 214, 150], 0.45);
             }
-            // a bulb: at its full colour, and a small pool of that colour round it
+            // a bulb: at its full colour, and a small pool of that colour round it; every other one in the
+            // second layer, so that the two halves of a string light by turns
             for (const [x, y, colour] of f.bulbs) {
-                gl.fillStyle = `#${colour}`;
-                gl.fillRect(t.at[0] + x, t.at[1] + y, 1, 1);
+                const on = (Math.floor(x / 2) + Math.floor(y / 2)) % 2 ? gb : ga;
+                on.fillStyle = `#${colour}`;
+                on.fillRect(t.at[0] + x, t.at[1] + y, 1, 1);
                 pool(g, t.at[0] + x + 0.5, t.at[1] + y + 0.5, 7, rgb(colour), 0.85);
             }
         });
     }
-    return [dark, lit];
+    return layers;
 }
