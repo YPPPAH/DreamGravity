@@ -207,7 +207,7 @@ function dishDoes(d) {
     if (d.zone) return `Needle's green +${d.zone}%`;
     if (d.hpPct) return `+${d.hpPct}% health, every creature`;
     if (d.autoPct) return `Rod by itself ${d.autoPct}% faster`;
-    if (d.kgTimes) return `Fish x${d.kgTimes} heavier, run XP x${d.runTimes}`;
+    if (d.kgTimes) return `Fish x${d.kgTimes} heavier, fishing spot XP x${d.runTimes}`;
     if (d.healPct) return `+${d.dmgPct}% damage, heal ${d.healPct}% a turn`;
     if (d.coinPct) return `+${d.coinPct}% coins (fights, Farm)`;
     return '';
@@ -236,20 +236,20 @@ function riverTab() {
                     const prices = ids.map((id) => CARDS[id].price);
                     return h('tr', null, h('td', null, tag(r)), h('td', null, ids.map((id) => CARDS[id].name).join(', ')), h('td', null, `${num(Math.min(...prices))}-${num(Math.max(...prices))}`), h('td', null, `+${F.xp[r]}`));
                 })))),
-        part('The fish run',
+        part('Fishing spots',
             h('ul', { class: 'facts' },
-                fact('A shoal everyone sees · moves every', big(mins(R.run.moveMs))),
-                fact('Cast into it by hand: mastery XP', big(`x${R.run.xpPct / 100}`))),
+                fact('A spot everyone sees · moves every', big(mins(R.run.moveMs))),
+                fact('Cast on it by hand: mastery XP', big(`x${R.run.xpPct / 100}`))),
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, 'A cast in the run can bring'), h('th', null, 'Chance'))),
+                h('thead', null, h('tr', null, h('th', null, 'A cast on it can bring'), h('th', null, 'Chance'))),
                 h('tbody', null,
-                    h('tr', null, h('td', null, 'A run creature (', RUN_CREATURES.map((id) => CARDS[id].name).join(', '), ')'), h('td', null, `1 in ${num(R.run.creatureIn)}`)),
+                    h('tr', null, h('td', null, 'A fishing spot creature (', RUN_CREATURES.map((id) => CARDS[id].name).join(', '), ')'), h('td', null, `1 in ${num(R.run.creatureIn)}`)),
                     h('tr', null, h('td', null, 'An otter'), h('td', null, `1 in ${num(R.run.otterIn)}`)),
                     h('tr', null, h('td', null, `A rod part (${Object.values(R.parts).join(', ')})`), h('td', null, `1 in ${num(R.run.partIn)}`)),
                     h('tr', null, h('td', null, `${R.run.roeN} ${roe.name}`), h('td', null, `1 in ${num(R.run.roeIn)}`)))),
             h('ul', { class: 'facts' },
                 fact(icon('bait-roe', ''), roe.name, ': bait, rare fish', big(`x${roe.rare}`), '· fish', big(`x${roe.big}`), 'heavier'),
-                leap ? fact(leap.name, ': the four parts and', icon('coin', 'Coins'), big(num(leap.price)), 'at the mill · as good as the Golden Rod, the run', big(`x${leap.runWide}`), 'as wide for you') : null)),
+                leap ? fact(leap.name, ': the four parts and', icon('coin', 'Coins'), big(num(leap.price)), 'at the mill · as good as the Golden Rod, fishing spots', big(`x${leap.runWide}`), 'as wide for you') : null)),
         part('Otters',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Found'), h('th', null, 'A catch'), h('th', null, 'Basket'))),
