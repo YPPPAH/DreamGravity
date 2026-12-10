@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, upgradeOf, upgradeCost, upgradeChance } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -1232,7 +1232,8 @@ function run(s, op, ctx) {
                 if (!card || CARDS[card.id].kind !== 'creature') throw new Error('Pick one of your creatures.');
                 if (isMaxLevel(card)) throw new Error('That creature is at its highest level.');
                 const before = levelOf(card.xp);
-                const gain = gainXp(card, farmXp(Math.max(1, s.progress.cleared)) * def.farmWins);
+                // `levels`: the XP of that many whole levels from where it is now; `farmWins`: of that many Farm wins
+                const gain = gainXp(card, def.levels ? totalXpFor(before + def.levels) - totalXpFor(before) : farmXp(Math.max(1, s.progress.cleared)) * def.farmWins);
                 const ix = s.index[card.id];
                 if (ix) ix.best = Math.max(ix.best, valueOf(card));
                 out = { ...out, uid: op.uid, gain, before, level: levelOf(card.xp) };

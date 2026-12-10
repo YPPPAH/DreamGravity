@@ -9,7 +9,7 @@ import { seasonAt, seasonSpan } from '../js/game/season.js';
 import { eventAt, giftAt, giftStanding, dealOf, priceOf, shopItem, stockLeft, boostOn, boostShare, slotsOf } from '../js/game/event.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, recipeState } from '../js/game/ops.js';
-import { unitOf, maxLevelOf, levelOf, statKeys } from '../js/game/cards.js';
+import { unitOf, maxLevelOf, levelOf, statKeys, totalXpFor } from '../js/game/cards.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { farmXp } from '../js/game/stages.js';
 import { play } from '../server/play.js';
@@ -207,7 +207,8 @@ test('things used up: a boost runs 30 minutes (again: 30 more), Hot Cocoa gives 
     const uid = s.squad[0].c;
     assert.throws(() => op(s, { type: 'useItem', item: 'cocoa', uid: 'nobody#1' }), /Pick one of your creatures/);
     const r = op(s, { type: 'useItem', item: 'cocoa', uid });
-    assert.equal(r.result.gain, farmXp(Math.max(1, s.progress.cleared)) * T.items.cocoa.farmWins);
+    assert.equal(r.result.gain, totalXpFor(r.result.before + T.items.cocoa.levels) - totalXpFor(r.result.before));
+    assert.equal(r.result.level, r.result.before + 2, "two whole levels up");
     assert.equal(r.save.cards[uid].xp, s.cards[uid].xp + r.result.gain);
     const full = structuredClone(s);
     full.cards[uid].xp = 1e12;

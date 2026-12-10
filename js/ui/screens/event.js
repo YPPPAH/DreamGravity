@@ -42,11 +42,13 @@ export function itemLines(def) {
         if (def.healPct) return [`+${def.dmgPct}% dmg, heal ${def.healPct}%`, t];
         if (def.kgTimes) return [`Fish x${def.kgTimes} weight`, t];
         if (def.coinPct) return [`x${1 + def.coinPct / 100} coins`, t];
+        if (def.levels) return [`${def.levels === 1 ? '+1 level' : `+${def.levels} levels`} to a creature`, 'Dish'];
         if (def.farmWins) return [`XP of ${def.farmWins} Farm wins`, 'Dish'];
     }
     if (def.dmgPct) return ['Boost', `+${def.dmgPct}% damage, ${duration(def.ms)}`];
     if (def.coinPct) return ['Boost', `x${1 + def.coinPct / 100} coins, ${duration(def.ms)}`];
     if (def.xpPct) return ['Boost', `x${1 + def.xpPct / 100} XP, ${duration(def.ms)}`];
+    if (def.levels) return ['Treat', `${def.levels === 1 ? '+1 level' : `+${def.levels} levels`} to a creature`];
     if (def.farmWins) return ['Treat', `XP of ${def.farmWins} Farm wins`];
     if (def.relic) return ['Relic', 'Points to gifts'];
     return [''];

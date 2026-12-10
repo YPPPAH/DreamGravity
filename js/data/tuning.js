@@ -141,21 +141,21 @@ export const T = {
             ],
         },
     },
-    // Things that are used up (js/game/event.js). `cocoa` gives a creature the XP of `farmWins` Farm wins
+    // Things that are used up (js/game/event.js). `cocoa` gives a creature `levels` whole levels at once (`farmWins`: the XP of that many Farm wins)
     // on the player's highest stage. A boost lasts `ms` from when it is used (used again: `ms` more), and
     // counts in every fight the player's cards have meanwhile, the Farm included: `dmgPct` more damage,
     // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own). A `relic` is not used up:
     // it is kept for good, one at most, and does its work by itself (the Gift Compass points the way to
     // the nearest gift, js/ui/gifts.js).
     items: {
-        cocoa: { name: 'Hot Cocoa', rarity: 'basic', farmWins: 240 },
+        cocoa: { name: 'Hot Cocoa', rarity: 'basic', levels: 2 },
         fury: { name: 'Fury', rarity: 'uncommon', ms: 30 * 60 * 1000, dmgPct: 25 },
         luck: { name: 'Lucky Charm', rarity: 'uncommon', ms: 30 * 60 * 1000, coinPct: 100 },
         study: { name: 'Study Lamp', rarity: 'uncommon', ms: 30 * 60 * 1000, xpPct: 100 },
         compass: { name: 'Gift Compass', rarity: 'event', relic: true },
         // dishes cooked at the River's campfire (T.fishing.river.cook): each gives what no other boost does
         grilled_dace: { name: 'Grilled Dace', rarity: 'common', dish: true, ms: 30 * 60 * 1000, fishXpPct: 10 },       // more fishing mastery XP
-        fish_skewer: { name: 'Fish Skewer', rarity: 'basic', dish: true, farmWins: 120 },                                // a creature's XP, at once
+        fish_skewer: { name: 'Fish Skewer', rarity: 'basic', dish: true, levels: 1 },                                    // a creature's XP, at once
         herb_trout: { name: 'Herb Trout', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, zone: 5 },                // the needle's green wider (points of %)
         river_chowder: { name: 'River Chowder', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, hpPct: 15 },        // more health for every creature
         smoked_fish: { name: 'Smoked Fish', rarity: 'rare', dish: true, ms: 30 * 60 * 1000, autoPct: 25 },              // the rod fishing by itself quicker

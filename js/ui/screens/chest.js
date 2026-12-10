@@ -47,6 +47,7 @@ export function itemText(def) {
     if (def.dmgPct) return `Your creatures hit ${def.dmgPct}% harder in every fight you start, for ${time}.${again}`;
     if (def.coinPct) return `x${1 + def.coinPct / 100} coins from fights and the Farm, for ${time}.${again}`;
     if (def.xpPct) return `x${1 + def.xpPct / 100} XP from fights and the Farm, for ${time}.${again}`;
+    if (def.levels) return `A creature you pick goes up ${def.levels === 1 ? 'a whole level' : `${def.levels} whole levels`} at once.`;
     if (def.farmWins) return `A creature you pick gets the XP of ${def.farmWins} Farm wins at once.`;
     return '';
 }

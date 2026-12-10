@@ -70,7 +70,7 @@ export function poolOf(kind) {
             }
         }
         for (const [id, b] of Object.entries(T.fishing.bait)) if (b.mastery) add(`bait:${id}`, { fish: c.bait.fish }, { bait: [id, c.bait.n] }, c.limit);
-        for (const [id, def] of Object.entries(T.items)) if (def.farmWins) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
+        for (const [id, def] of Object.entries(T.items)) if (def.farmWins || def.levels) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
     } else if (kind === 'collector') {
         const c = m.collector;
         const tiers = Object.keys(MATS_OF).filter((t) => MATS_OF[t].length);
