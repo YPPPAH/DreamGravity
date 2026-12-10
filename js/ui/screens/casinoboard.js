@@ -57,14 +57,16 @@ export function casinoBoardScreen(ui) {
             prizeClock())
         : h('div', { class: 'fb-prize' }, h('span', { class: 'fb-daily' }, 'All time · no prizes'));
     return {
-        el: h('section', { class: 'screen fishboard casinoboard' },
+        // (a casino window: no frame of the menu's, the board as it hangs on the wall: dark, in gold)
+        el: h('section', { class: 'screen casino casinoboard' }, h('div', { class: 'fishboard cb-board' },
+            h('h2', { class: 'cb-title' }, 'Leaders'),
             h('div', { class: 'seg cb-when' }, whenB('day', 'Today'), whenB('ever', 'All time')),
             h('div', { class: 'seg' }, Object.keys(TABS).map(seg)),
             prizes,
             !board.data ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
                 : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, r.k ?? i + 1)))
                     : h('p', { class: 'plain fb-wait' }, when === 'day' ? 'Nobody yet today.' : 'Nobody yet.'),
-            me),
+            me)),
         onSync() {},                       // (what it shows comes from its own question, not the save)
     };
 }

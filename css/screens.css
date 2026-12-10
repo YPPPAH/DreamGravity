@@ -1002,10 +1002,31 @@ button.unit { cursor: default; }
 .proul-n[data-colour='black'] { background: #221c28; }
 .proul-n[data-colour='green'] { background: #2a9a50; }
 @media (prefers-reduced-motion: reduce) { .plights, .phit--box, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever, .pcard { transition: none; } }
-/* the casino's leaderboard (js/ui/screens/casinoboard.js): the fishing board's rows, a Today / All time switch */
-.cb-when .seg-b { min-height: 34px; font-size: 13px; }
-.cb-prize { flex-wrap: wrap; gap: 6px 14px; }
-.cb-prize .fb-cup { font-size: 15px; margin-right: 2px; }
+/* the casino's leaderboard (js/ui/screens/casinoboard.js): a casino window, the board as it hangs on the
+   wall upstairs (tools/art/casinoup.py leaders): dark, in a gold frame, pixel letters, medals for the first three */
+.casinoboard { align-items: center; padding: 6px 10px 12px; }
+.cb-board { flex: 1; min-height: 0; width: min(100%, 520px); display: flex; flex-direction: column; gap: 8px; padding: 12px;
+    background: #1a1430; box-shadow: 0 0 0 2px #8a6014, 0 0 0 5px #e0a82a, 0 0 0 7px #8a6014, 0 7px 0 7px rgba(0, 0, 0, .45); font-family: var(--pixel); }
+.cb-title { margin: 0; padding-bottom: 6px; border-bottom: 2px solid #8a6014; font: 400 24px/1 var(--pixel); letter-spacing: 3px; text-align: center; text-transform: uppercase; color: #f8d060; text-shadow: 0 2px 0 #8a6014; }
+.cb-board .seg { flex: none; background: #8a6014; }
+.cb-board .seg-b { min-height: 36px; background: #241c3c; color: #a898c8; font-size: 13px; }
+.cb-board .seg-b.is-on { background: #3a2c5c; color: var(--gold); }
+.cb-board .cb-when .seg-b { min-height: 28px; font-size: 12px; }
+.cb-board .fb-prize { flex: none; flex-wrap: wrap; gap: 6px 14px; background: #2a1830; box-shadow: 0 0 0 2px #8a6014; font: 400 13px/1 var(--pixel); color: var(--text); }
+.cb-board .fb-cup { font: 400 14px/1 var(--pixel); margin-right: 2px; }
 .cb-prize .cb-2 { color: #d8e0ec; } .cb-prize .cb-3 { color: #e0965a; }
-.cb-game { font: 600 12px/1 var(--read); color: var(--soft); margin-right: 4px; }
-.cb-down { color: #e8606a; }
+.cb-board .fb-daily { color: #a898c8; opacity: 1; font-size: 11px; }
+.cb-board .fb-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding: 2px; }
+.cb-board .fb-row { background: #241c3c; box-shadow: 0 0 0 2px #3a2c5c; }
+.cb-board .fb-1 { background: linear-gradient(90deg, rgba(255, 210, 74, .2), transparent 70%), #241c3c; box-shadow: 0 0 0 2px #8a6014; }
+.cb-board .fb-row.is-me { box-shadow: 0 0 0 2px #6ad85a; }
+.cb-board .fb-k { font: 400 15px/1 var(--pixel); color: #a898c8; }
+.cb-board :is(.fb-1, .fb-2, .fb-3) .fb-k { justify-self: center; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #1a1430;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .28), 0 0 0 2px #1a1430; }
+.cb-board .fb-1 .fb-k { background: #ffd24a; } .cb-board .fb-2 .fb-k { background: #d8e0ec; } .cb-board .fb-3 .fb-k { background: #e0965a; }
+.cb-board .fb-name { font: 400 14px/1.2 var(--pixel); color: var(--plain); }
+.cb-board .fb-val { font: 400 14px/1 var(--pixel); color: var(--gold); gap: 6px; }
+.cb-game { font: 400 10px/1 var(--pixel); color: #9a8ac0; margin-right: 4px; text-transform: uppercase; }
+.cb-board .cb-down { color: #e8606a; }
+.cb-board .fb-wait { color: #a898c8; font-size: 13px; }
+.cb-board .fb-you { border-top: 2px dashed #3a2c5c; font: 400 12px/1.2 var(--pixel); color: #a898c8; }
