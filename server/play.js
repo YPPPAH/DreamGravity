@@ -88,11 +88,13 @@ const MOVES = {
     riverDig: ['spot'],
     hutGive: [],
     hutTake: [],
+    shedPut: ['wood'],
+    shedTake: ['rack'],
     damTap: [],
     cook: ['dish'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
-    'otterBasket', 'riverDig', 'hutGive', 'damTap'];
+    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day

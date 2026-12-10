@@ -1,14 +1,15 @@
 // The River's menus (fishing itself is on the bank: js/ui/riverfish.js). The mill is the River's fishing
 // shop (js/ui/screens/fishing.js); the rod workshop beside the chest, where the fish run's four rod parts
 // become the Leaping Salmon Rod. The otters' house (and its basket beside it): the fisher otters held, the one
-// at work, its rod and its basket. Then the old fisher's hut (the day's three fish) and the campfire (dishes).
+// at work, its rod and its basket. Then the old fisher's hut (the day's three fish), the campfire (dishes) and
+// the drying shed (wood on racks, into better wood).
 // (The beaver dam has no menu: a tap there helps the beavers: js/ui/riverthings.js.)
 // The rules: js/game/river.js.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { masteryLevel, ROD_IDS } from '../../game/fishing.js';
 import { playerLevel } from '../../game/player.js';
-import { workingOtter, basketOf, hutWant, hutReward, cookState } from '../../game/river.js';
+import { workingOtter, basketOf, hutWant, hutReward, cookState, dryAt, shedUse } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num } from '../dom.js';
@@ -130,6 +131,44 @@ export function hutScreen(ui) {
                 // (first taken on, as a quest: then it shows at the top left till it is brought)
                 : s.river.hutTaken !== day ? button('Accept', () => { if (ui.act({ type: 'hutTake' })) ui.toast('Taken on: it shows at the top left.'); }, { cls: 'btn--go btn--big' })
                 : button('Give them', async () => { const r = await ui.ask({ type: 'hutGive' }); if (r) ui.toast(`+${num(r.coins)} coins, +${num(r.player?.xp || 0)} XP${r.player?.level > r.player?.before ? `: level ${r.player.level}!` : ''}`); }, { cls: 'btn--go btn--big', disabled: !ok })),
+    };
+}
+
+/** The drying shed: its racks (empty, drying with the time left, or dry with Take), then each wood as a campfire
+ *  row: what goes on a rack (a count on it: held/needed), Dry, and the wood it comes off as (with how long). */
+export function shedScreen(ui) {
+    const s = ui.store.save;
+    const S = R().shed;
+    const racks = s.river.shed;
+    const free = racks.some((x) => !x);
+    const timers = [];
+    const hours = (ms) => (ms >= 3600000 ? `${ms / 3600000}h` : `${ms / 60000}m`);
+    const rack = (r, i) => {
+        if (!r) return h('div', { class: 'shed-rack is-empty' }, h('span', null, 'Empty rack'));
+        const to = S.dry[r.wood].to;
+        const left = () => dryAt(r) - now();
+        if (left() <= 0) {
+            return h('div', { class: 'shed-rack is-dry' }, thing(to, 'Dry!', true),
+                button('Take', async () => { const x = await ui.ask({ type: 'shedTake', rack: i }); if (x) ui.toast(`${CARDS[to].name}: in the chest.`); }, { cls: 'btn--go' }));
+        }
+        const t = h('span', { class: 'shed-left' }, clock(left()));
+        timers.push(() => { if (left() <= 0) ui.refresh(); else t.textContent = clock(left()); });
+        return h('div', { class: 'shed-rack' }, thing(to, 'Drying', !!s.index[to]), t);
+    };
+    return {
+        el: h('section', { class: 'screen river-shed' },
+            h('div', { class: 'shed-racks' }, racks.map(rack)),
+            h('div', { class: 'cook-list' }, Object.entries(S.dry).map(([wood, d]) => {
+                const u = shedUse(s, wood);
+                return h('div', { class: `cook-row ${u.ok && free ? 'is-ok' : ''}`.trim() },
+                    h('div', { class: 'cook-main' },
+                        h('div', { class: 'cook-needs', style: { '--n': 2 } },
+                            h('div', { class: `cook-need ${u.ok ? 'is-ok' : ''}`.trim() }, thing(wood, `${num(Math.min(u.have, d.n))}/${d.n}`, !!s.index[wood]))),
+                        button(free ? 'Dry' : 'Racks full', () => { if (ui.act({ type: 'shedPut', wood })) ui.toast(`On the rack: ${CARDS[d.to].name} in ${hours(d.ms)}.`); },
+                            { cls: 'btn--go cook-go', disabled: !u.ok || !free })),
+                    h('div', { class: 'cook-dish' }, thing(d.to, hours(d.ms), !!s.index[d.to])));
+            }))),
+        onTick() { for (const f of timers) f(); },
     };
 }
 

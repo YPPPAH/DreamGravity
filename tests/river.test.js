@@ -197,6 +197,33 @@ test('the old fisher\'s request taken on as a quest for the day (kept in the sav
     assert.throws(() => at(s, { type: 'hutTake' }), /tomorrow/);
 });
 
+test('the drying shed: wood on a rack comes off as the next wood up, once dry', () => {
+    const s = fisher();
+    const S = T.fishing.river.shed;
+    assert.equal(s.river.shed.length, S.racks);
+    assert.throws(() => at(s, { type: 'shedPut', wood: 'wood_log' }), /takes 3 Log/);
+    give(s, 'wood_log', 3);
+    give(s, 'willow_twig', 3);
+    give(s, 'hardwood', 3);
+    assert.equal(at(s, { type: 'shedPut', wood: 'wood_log' }).rack, 0);
+    assert.equal(count(s, 'wood_log'), 0);
+    at(s, { type: 'shedPut', wood: 'willow_twig' });
+    assert.throws(() => at(s, { type: 'shedPut', wood: 'hardwood' }), /full/);
+    assert.throws(() => at(s, { type: 'shedPut', wood: 'mushroom' }), /does not dry/);
+    assert.throws(() => at(s, { type: 'shedTake', rack: 0 }, NOW + S.dry.wood_log.ms - 1), /not dry/);
+    at(s, { type: 'shedTake', rack: 0 }, NOW + S.dry.wood_log.ms);
+    assert.equal(count(s, 'hardwood'), 4);
+    assert.equal(s.river.shed[0], null);
+    assert.throws(() => at(s, { type: 'shedTake', rack: 0 }, NOW + S.dry.wood_log.ms), /Nothing/);
+    at(s, { type: 'shedTake', rack: 1 }, NOW + S.dry.willow_twig.ms);
+    assert.equal(count(s, 'wood_log'), 1);
+    // kept in the save as it is
+    at(s, { type: 'shedPut', wood: 'hardwood' }, NOW + 5);
+    assert.deepEqual(validate(JSON.parse(JSON.stringify(s))).river.shed, [{ wood: 'hardwood', at: NOW + 5 }, null]);
+    // every wood dries into a wood
+    for (const [id, d] of Object.entries(S.dry)) assert.ok(CARDS[id].type === 'wood' && CARDS[d.to].type === 'wood', id);
+});
+
 test('the beaver dam: a Willow Twig (now and then a Beaver Tooth) every half hour', () => {
     const s = fisher();
     at(s, { type: 'damTap' }, NOW);

@@ -970,48 +970,96 @@ def workshop(snow=False):
     return winter.snowy(out, 2) if snow else out
 
 
-def woodpile(snow=False):
-    """46 x 26: a woodcutter's corner in a clearing: a stack of split logs, their ends showing rings, a chopping
-    stump with an axe bitten into it, a log waiting to be split and chips about."""
-    W_, H_ = 46, 26
+def shed(snow=False):
+    """58 x 44: the drying shed in the woodcutter's corner: a board roof on four posts over an open front, a plank back
+    wall, two racks of split wood drying on it (log ends showing rings, a bundle of twigs), a lantern hung from
+    the beam, and by its side the chopping stump with the axe bitten in and a log waiting."""
+    W_, H_ = 58, 44
     im = Img(W_, H_)
-    # the stack: three rows of log ends, set back between two stakes
-    for x in (1, 25):
-        paint(im, rect(x, 3, x + 1, 22), WOOD_D)
-        paint(im, rect(x, 3, x, 22), WOOD)
-    for row, y in enumerate((18, 13, 8)):
-        for i in range(4 - (row == 2)):
-            cx = 5.5 + i * 5.5 + (row % 2) * 2.7
-            end = ell(cx, y, 2.6, 2.4)
-            paint(im, end, '#c8a070')
-            paint(im, {(a, b) for a, b in end if (a + 1, b + 1) not in end}, WOOD_D)
-            paint(im, ell(cx, y, 1.2, 1.1) - ell(cx, y, .5, .5), '#a87a4a')
-            im.put(int(cx), y, '#8a5a30')
+    x0, x1, eave, base = 3, 44, 15, 41                                    # the shed's width, its eave and its floor
+    # the back wall: upright planks in shadow, under the roof
+    wall = rect(x0 + 2, eave, x1 - 2, base - 1)
+    for x, y in wall:
+        im.put(x, y, WOOD_DD if (x - x0) % 5 == 0 else blend(WOOD_D, WOOD_DD, .45 if (x * 7 + y) % 11 else .7))
+    paint(im, rect(x0 + 2, eave + 1, x1 - 2, eave + 2), '#2a1a12')                # the roof's shadow on it
+    # the racks: two rails across, wood drying on each
+    END = (".bbb.", "bfffb", "bfrfb", "bfffd", ".bdd.")                 # a log's end: bark round, rings, the light from the top left
+    END_C = {'b': '#7a4a2a', 'd': '#4a2a16', 'f': '#d8b080', 'r': '#a87a4a'}
+
+    def logs(y, n, x_from):
+        for i in range(n):
+            lx = x_from + i * 5
+            for j, row in enumerate(END):
+                for k, ch in enumerate(row):
+                    if ch != '.':
+                        im.put(lx + k, y - 2 + j, END_C[ch])
+            im.put(lx + 1, y - 1, '#f0d0a0')
+    for ry, n, xf in ((26, 6, 7), (36, 4, 7)):
+        paint(im, rect(x0 + 2, ry + 3, x1 - 2, ry + 4), WOOD_L)
+        paint(im, rect(x0 + 2, ry + 4, x1 - 2, ry + 4), WOOD_D)
+        logs(ry, n, xf)
+    for k in range(9):                                                    # a bundle of twigs on the lower rack, tied
+        y = 36 + (k % 3) - 1
+        paint(im, rect(31, y, 41, y), '#9a6a3a' if k % 2 else '#7a5030')
+    paint(im, rect(31, 34, 41, 34), '#b07a44')
+    paint(im, rect(35, 34, 36, 38), '#d8c070')
+    # the posts: the two in front over the open side
+    for px_ in (x0, x1 - 1):
+        paint(im, rect(px_, eave, px_ + 1, base), WOOD)
+        paint(im, rect(px_, eave, px_, base), WOOD_L)
+    paint(im, rect(x0, base, x1, base + 1), WOOD_D)                       # the floor's front board
+    paint(im, rect(x0, base, x1, base), WOOD)
+    # the roof: boards in rows, an overhang, its front edge a beam
+    roof = poly([(0, eave), (x1 + 3, eave), (x1 - 1, 1), (4, 1)])
+    # (wooden shingles in overlapping rows: each row's lower edge dark, the shingles 4 wide and staggered, a little
+    # lighter to the left where the light comes from)
+    for x, y in roof:
+        row, k = (y - 1) // 3, (y - 1) % 3
+        sx = (x + row * 2) % 4
+        c = ('#9a6640', '#86563a', '#5e3a24')[k]
+        if sx == 0 and k < 2:
+            c = '#5e3a24'
+        elif sx == 1 and k == 0:
+            c = '#b07a4c'
+        if x > x1 - 8 and k < 2 and c != '#5e3a24':
+            c = blend(c, '#5e3a24', .3)
+        im.put(x, y, c)
+    paint(im, rect(4, 1, x1 - 1, 1), '#a87048')                           # the ridge
+    paint(im, rect(0, eave, x1 + 3, eave + 1), WOOD_D)                    # the beam
+    paint(im, rect(0, eave, x1 + 3, eave), WOOD)
     if snow:
-        paint(im, {(x, y) for x in range(2, 25) for y in (5, 6) if (x * 3) % 5}, winter.SNOW_L)
-    # the chopping stump, the axe in it
-    stump = rect(30, 15, 39, 23)
+        for x, y in roof:
+            if y <= eave - 3 + (x * 7 % 5 == 0) - (x * 3 % 7 == 0):
+                im.put(x, y, winter.SNOW_L if (x + y) % 6 else winter.SNOW)
+    # a bow saw hung on the back wall
+    paint(im, rect(8, eave + 4, 16, eave + 4), '#8a5a30')
+    for k in range(4):
+        im.put(8 + k, eave + 4 + k, '#8a5a30'); im.put(16 - k, eave + 4 + k, '#8a5a30')
+    paint(im, rect(10, eave + 7, 14, eave + 7), STEEL_L)
+    im.put(12, eave + 3, STEEL_D)
+    # a lantern hung from the beam
+    paint(im, rect(22, eave + 2, 22, eave + 3), STEEL_D)
+    paint(im, rect(21, eave + 4, 23, eave + 7), STEEL_D)
+    paint(im, rect(22, eave + 5, 22, eave + 6), GOLD_L)
+    # the chopping stump by its side, the axe in it; a log waiting in front
+    stump = rect(47, 33, 55, 40)
     shade(im, stump, WOOD, WOOD_L, WOOD_D)
-    for x in range(31, 39, 3):
-        paint(im, rect(x, 16, x, 22), WOOD_D)
-    top = ell(34.5, 15, 5, 1.8)
+    for x in range(48, 55, 3):
+        paint(im, rect(x, 34, x, 39), WOOD_D)
+    top = ell(51, 33, 4.6, 1.7)
     paint(im, top, '#d8b080')
-    paint(im, ell(34.5, 15, 2.6, .9) - ell(34.5, 15, 1.2, .4), '#b08a58')
-    for k in range(9):                                                    # the axe's handle, slanting up right
-        im.put(34 + k // 2 + (k > 6), 14 - k, '#a87a4a' if k % 3 else '#8a5a30')
-    paint(im, rect(31, 11, 35, 14), STEEL)                                # its head, bitten in
-    paint(im, rect(31, 11, 35, 11), STEEL_L)
-    paint(im, rect(31, 14, 33, 14), STEEL_D)
+    paint(im, ell(51, 33, 2.4, .8) - ell(51, 33, 1.1, .4), '#b08a58')
+    for k in range(9):
+        im.put(51 + k // 2 + (k > 6), 32 - k, '#a87a4a' if k % 3 else '#8a5a30')
+    paint(im, rect(48, 29, 52, 32), STEEL)
+    paint(im, rect(48, 29, 52, 29), STEEL_L)
+    paint(im, rect(48, 32, 50, 32), STEEL_D)
     if snow:
-        paint(im, {(x, y) for x, y in top if y <= 15}, winter.SNOW_L)
-    # a log waiting, lying in front; chips about
-    log = rect(36, 21, 45, 24)
+        paint(im, {(x, y) for x, y in top if y <= 33}, winter.SNOW_L)
+    log = rect(46, 40, 56, 42)
     shade(im, log, WOOD, WOOD_L, WOOD_D)
-    paint(im, ell(45, 22.5, 1.4, 1.8), '#c8a070')
-    for x, y in ((28, 24), (41, 18), (26, 21), (43, 20)):
-        paint(im, {(x, y), (x + 1, y)}, '#e0c090')
-    out = outline(im)
-    return winter.snowy(out, 2) if snow else out
+    paint(im, ell(56, 41, 1.2, 1.5), '#c8a070')
+    return outline(im)
 
 
 def preview():

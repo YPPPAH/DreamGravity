@@ -910,3 +910,9 @@ button.unit { cursor: default; }
 .rv-got-img { width: 72px; height: auto; image-rendering: pixelated; }
 .river-donehead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .river-done { font-size: 16px; color: #5fd85a; box-shadow: 0 0 0 2px #5fd85a; }   /* (the old fisher's request, brought) */
+/* the drying shed (js/ui/screens/river.js): its racks on top, each a card (drying: the time left; dry: Take) */
+.shed-racks { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; padding: 4px 0 18px; margin-bottom: 14px; border-bottom: 2px solid var(--line); }
+.shed-rack { display: grid; justify-items: center; align-content: start; gap: 8px; width: 168px; }
+.shed-rack.is-empty { min-height: 240px; place-content: center; border: 2px dashed var(--line); color: var(--soft); font: 700 13px/1 var(--pixel); text-transform: uppercase; }
+.shed-left { font: 700 18px/1 var(--pixel); color: var(--gold); }
+.shed-rack .card.card--tile { --u: 3px; --f-big: 18px; --f-name: 13px; --f-bar: 13px; --f-small: 12px; --f-meta: 11px; --f-tag: 10px; }

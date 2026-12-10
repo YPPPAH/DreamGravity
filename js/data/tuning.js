@@ -294,6 +294,17 @@ export const T = {
             hut: { want: [['common', 'basic'], ['basic', 'uncommon']], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
             // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
             dam: { everyMs: 30 * 60 * 1000, toothIn: 20 },
+            // The drying shed (the woodcutter's corner in the woods): `racks` racks; on one, `n` of a wood dries in
+            // `ms` into one of the next wood up (`to`).
+            shed: {
+                racks: 2,
+                dry: {
+                    driftwood: { n: 2, to: 'wood_log', ms: 1 * 60 * 60 * 1000 },
+                    willow_twig: { n: 3, to: 'wood_log', ms: 1 * 60 * 60 * 1000 },
+                    wood_log: { n: 3, to: 'hardwood', ms: 3 * 60 * 60 * 1000 },
+                    hardwood: { n: 3, to: 'bog_oak', ms: 6 * 60 * 60 * 1000 },
+                },
+            },
             // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards.
             // (every dish takes wood for the fire: the wood rarer as the dish is)
             cook: {

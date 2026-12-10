@@ -22,7 +22,7 @@ import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boo
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse } from './river.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -235,6 +235,7 @@ export function mintPlan(save, op, now = 0) {
     if (op.type === 'riverDig') { const f = save.river && chestOf(save.seed, save.river.dug).find; return f ? [countOf(f)] : []; }
     if (op.type === 'hutGive') { const r = hutReward(save.seed, now ? dateKeyAt(now) : ''); return [...r.finds, ...trackIds(save, r.xp)].map((id) => countOf(id)); }
     if (op.type === 'damTap') return save.river ? [countOf(damFind(save.seed, save.river.dams))] : [];
+    if (op.type === 'shedTake') { const r = save.river?.shed?.[op.rack]; return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : []; }
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
     if (op.type === 'merchantTrade') {
@@ -756,6 +757,29 @@ function run(s, op, ctx) {
             const cards = mintIds(s, [id], op.serials || null, ['dam-mint', s.river.dams], ctx.now);
             s.river.dams += 1;
             s.river.damAt = ctx.now;
+            return { cards };
+        }
+        // The drying shed (T.fishing.river.shed): a wood put on a free rack; taken off dry, one of the next wood up.
+        case 'shedPut': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const d = T.fishing.river.shed.dry[op.wood];
+            if (!d) throw new Error('That does not dry into anything.');
+            const rack = s.river.shed.findIndex((x) => !x);
+            if (rack < 0) throw new Error('Every rack is full.');
+            const u = shedUse(s, op.wood);
+            if (!u.ok) throw new Error(`It takes ${d.n} ${CARDS[op.wood].name}.`);
+            takeCards(s, u.cards);
+            s.river.shed[rack] = { wood: op.wood, at: ctx.now };
+            return { rack };
+        }
+        case 'shedTake': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const r = Number.isInteger(op.rack) ? s.river.shed[op.rack] : null;
+            if (!r) throw new Error('Nothing is drying there.');
+            if (ctx.now < dryAt(r)) throw new Error('It is not dry yet.');
+            const cards = mintIds(s, [T.fishing.river.shed.dry[r.wood].to], op.serials || null, ['shed-mint', s.river.dried], ctx.now);
+            s.river.shed[op.rack] = null;
+            s.river.dried += 1;
             return { cards };
         }
         // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards, for one of the dish (T.items).

@@ -18,7 +18,7 @@ const R = () => T.fishing.river;
  * map pieces and Treasure Maps held, digs made, bottles opened and when the last one was, the day the fisher's
  * hut was last helped, when the dam was last tapped and how often.
  */
-export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: '', hutTaken: '', damAt: 0, dams: 0 });
+export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: '', hutTaken: '', damAt: 0, dams: 0, shed: Array(R().shed.racks).fill(null), dried: 0 });
 
 /** A River part of a save made whole (unknown or broken bits dropped). */
 export function cleanRiver(r) {
@@ -37,6 +37,8 @@ export function cleanRiver(r) {
         pieces: whole(o.pieces), maps: whole(o.maps), dug: whole(o.dug), bottles: whole(o.bottles), bottleAt: whole(o.bottleAt),
         hut: typeof o.hut === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hut) ? o.hut : '',
         hutTaken: typeof o.hutTaken === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : '', damAt: whole(o.damAt), dams: whole(o.dams),
+        shed: Array.from({ length: R().shed.racks }, (_, i) => { const x = Array.isArray(o.shed) ? o.shed[i] : null; return x && R().shed.dry[x.wood] && Number.isFinite(x.at) && x.at >= 0 ? { wood: x.wood, at: x.at } : null; }),
+        dried: whole(o.dried),
     };
 }
 
@@ -140,6 +142,16 @@ export function hutReward(seed, dateKey, level = 1) {
 export const damNext = (save) => (save.river?.damAt || 0) + R().dam.everyMs;
 /** What tap number `no` of the dam gives: a Willow Twig, or a Beaver Tooth one time in `toothIn`. */
 export const damFind = (seed, no) => (makeRng(hashSeed(seed, 'dam', no)).next() * R().dam.toothIn < 1 ? 'beaver_tooth' : 'willow_twig');
+
+// ------------------------------------------------------------------ the drying shed
+/** When a rack's wood is dry (a rack as saved: { wood, at }). */
+export const dryAt = (rack) => rack.at + R().shed.dry[rack.wood].ms;
+/** The cards a wood put on a rack would take (the plain ones, the oldest first), and whether there are enough. */
+export function shedUse(save, wood) {
+    const d = R().shed.dry[wood];
+    const have = Object.values(save.cards).filter((c) => c.id === wood).sort((p, q) => (p.g || 0) - (q.g || 0) || (p.at || 0) - (q.at || 0) || p.n - q.n);
+    return { need: d.n, have: have.length, ok: have.length >= d.n, cards: have.slice(0, d.n) };
+}
 
 // ------------------------------------------------------------------ the campfire
 /**

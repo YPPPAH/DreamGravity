@@ -25,8 +25,8 @@ import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
-import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen } from './screens/river.js';
-import { basketOf, damNext } from '../game/river.js';
+import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
+import { basketOf, damNext, dryAt } from '../game/river.js';
 import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
@@ -58,6 +58,7 @@ export const PLACES = {
     otters: { title: 'Otter house', screen: otterHouseScreen },
     hut: { title: "Old fisher's hut", screen: hutScreen },
     campfire: { title: 'Campfire', screen: campfireScreen },
+    shed: { title: 'Drying shed', screen: shedScreen },
     // (the beaver dam and the otters' basket open no menu: a tap there helps the beavers, or empties the basket: js/ui/riverthings.js)
     tackle: { title: 'Fishing mastery', screen: fishMasteryScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
@@ -137,6 +138,14 @@ export function worldInfo(save) {
         basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),
         hut: save.river?.hut === dateKey() ? { status: 'Helped today' } : { status: 'Wants three fish', plate: { mark: 'alert' } },
         campfire: { status: 'Cook River fish' },
+        // (wood dry on a rack: the alert mark; drying: the time to the first one dry)
+        shed: (() => {
+            const racks = (save.river?.shed || []).filter(Boolean);
+            if (racks.some((r) => dryAt(r) <= now())) return { status: 'Wood is dry', plate: { mark: 'alert' } };
+            if (!racks.length) return { status: 'Dry wood into better wood' };
+            const soon = Math.min(...racks.map(dryAt)) - now();
+            return { status: `Drying: ${timeLeft(soon)}`, plate: { text: timeLeft(soon) } };
+        })(),
         // (a timer on it as on the Trips: when the beavers will have something again)
         dam: !save.river || damNext(save) <= now() ? { status: 'The beavers have something', plate: { mark: 'alert' } }
             : { status: `Busy: ${timeLeft(damNext(save) - now())}`, plate: { text: timeLeft(damNext(save) - now()) } },
