@@ -13,6 +13,9 @@
 //                                        &rare: its rare trades (the Pack of Packs) always among its offers
 //   http://localhost:8124/?goods         some of everything: every material, fish, treasure, pack, thing to use
 //                                        and bait, and 20,000 coins
+//   http://localhost:8124/?market        puts some 40 cards up at the Market by made-up players (creatures, gear,
+//                                        materials, fish, treasures; several alike, some golden), with sales of
+//                                        the last week for the averages. Each time it is used, more.
 //   (together: /?level=15&treasure&regrow=20)
 //   Here a guest counts as having a confirmed email: the Market, the casino's free spin and the leaderboards
 //   work without adding one. (?guest: as a real guest, without)
@@ -46,7 +49,7 @@ const LEVEL = `
         if (ask.has('regrow')) T.forage.respawnMs = T.forage.respawnMinMs = Math.max(1, Number(ask.get('regrow')) || 20) * 1000;
     }
     const want = Number(ask.get('level'));
-    if (want > 0 || ask.has('mail') || ask.has('goods')) {
+    if (want > 0 || ask.has('mail') || ask.has('goods') || ask.has('market')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -81,9 +84,41 @@ const LEVEL = `
             save.coins = Math.max(save.coins, 20000);
             if (save.casino) save.casino.chips = Math.max(save.casino.chips, 1000);        // (the casino's chips)
         }
+        if (ask.has('market')) {
+            // cards up by made-up players, and what alike ones sold for lately (the Market's averages)
+            const { CARDS } = await import('./js/data/cards.js');
+            const { statKeys, countOf } = await import('./js/game/cards.js');
+            const db = cloud.db;
+            db.trade = db.trade || [];
+            const sellers = ['Ember 12', 'Moss 87', 'Tide 40', 'Gale 5', 'Fern 230', 'Ash 61'];
+            const pick = (kind) => Object.values(CARDS).filter((c) => c.kind === kind);
+            const by = { creature: pick('creature'), equipment: pick('equipment'), material: pick('material'), fish: pick('fish'), treasure: pick('treasure') };
+            let id = Math.max(0, ...db.trade.map((l) => l.id)) + 1, n = 80000 + id * 10;
+            const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+            const any = (list) => list[r(0, list.length - 1)];
+            const now = Date.now();
+            const up = (def, price, extra = {}) => {
+                const card = { id: def.id, n: n++, q: Object.fromEntries((def.base ? statKeys(def.id) : []).map((k) => [k, r(10, 100)])), xp: 0, at: now, ...(def.kind === 'fish' ? { g: r(80, 4000) } : {}), ...extra.card };
+                db.trade.push({ id: id++, seller: 'made-up-' + r(1, 6), name: any(sellers), count: countOf(def.id, card.m), card, kind: def.kind, rarity: def.rarity, price,
+                    listed: now - r(0, 40) * 3600000, ends: now + r(1, 71) * 3600000, state: extra.state || 'open', buyer: null, ...(extra.soldAt ? { soldAt: extra.soldAt, buyerName: 'Someone' } : {}) });
+            };
+            const price = () => r(5, 400) * 10;
+            for (let i = 0; i < 12; i++) up(any(by.creature), price(), i % 5 === 0 ? { card: { m: 'gold' } } : {});
+            const fox = by.creature[0];
+            for (let i = 0; i < 4; i++) up(fox, r(30, 90) * 10);                         // several of one creature
+            for (let i = 0; i < 6; i++) up(any(by.equipment), price());
+            const mat = any(by.material.filter((d) => d.rarity === 'epic')) || by.material[0];
+            for (let i = 0; i < 5; i++) up(mat, r(60, 140) * 10);                        // a stack of one material
+            for (let i = 0; i < 5; i++) up(any(by.material), price());
+            const fish = by.fish[0];
+            for (let i = 0; i < 4; i++) up(fish, r(2, 30) * 10);                         // a stack of one fish
+            for (let i = 0; i < 2; i++) up(any(by.treasure), r(50, 300) * 10000);
+            // sold lately: a few of each stacked card, over the week
+            for (const def of [fox, mat, fish]) for (let i = 0; i < 4; i++) up(def, r(30, 120) * 10, { state: 'paid', soldAt: now - r(1, 160) * 3600000 });
+        }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
-        ask.delete('level'); ask.delete('mail'); ask.delete('goods');          // (?treasure, ?regrow and ?merchant stay: they hold while the address has them)
+        ask.delete('level'); ask.delete('mail'); ask.delete('goods'); ask.delete('market');          // (?treasure, ?regrow and ?merchant stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
     }
     </script>`;
