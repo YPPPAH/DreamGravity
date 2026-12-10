@@ -52,8 +52,8 @@ function otterCard(o, { rod, working, busy, onWork, onStop }) {
     return h('div', { class: `shop-cell otter-cell ${working ? 'is-on' : ''}`.trim(), data: { otter: o.no } },
         working ? h('span', { class: 'shop-tag otter-atwork' }, 'At work') : null, item(
         gearEl({ id: `otter-${o.skin}`, name, rarity: o.rarity, lines: [rod ? `A catch every ${clock(T.fishing.rods[rod].autoMs * O.slow)}` : 'Needs a rod', `Basket of ${O.basket}`] }),
-        working ? button('Stop work', onStop, { disabled: busy, title: busy ? 'Empty the basket first' : '' })
-            : button('Put to work', onWork, { cls: 'btn--go', disabled: !rod || busy, title: !rod ? 'Buy the otters a rod first' : busy ? 'Empty the basket first' : '' })));
+        working ? button('Stop work', onStop, { title: busy ? 'Its catches go to you first' : '' })
+            : button('Put to work', onWork, { cls: 'btn--go', disabled: !rod, title: !rod ? 'Buy the otters a rod first' : busy ? 'The basket\'s catches go to you first' : '' })));
 }
 
 /** The otters: the one at work and its basket, the rod bought for them, the others held. */
@@ -65,8 +65,23 @@ function otters(ui) {
     const level = masteryLevel(s.fishing.xp);
     const nextRods = ROD_IDS.filter((id) => !T.fishing.rods[id].built && (!r.otterRod || ROD_IDS.indexOf(id) > ROD_IDS.indexOf(r.otterRod)));
     // (the window shuts, so you see the otter walk out of its house to the water, or back in)
-    const work = (no) => { const x = ui.act({ type: 'otterWork', no }); if (x) { ui.go(''); ui.toast('Off it goes to the water.'); } };
-    const stop = () => { if (ui.act({ type: 'otterStop' })) { ui.go(''); ui.toast('The otter goes home to rest.'); } };
+    const told = (x) => `The basket held ${num(x.n)} catch${x.n === 1 ? '' : 'es'}${Object.keys(x.packs || {}).length ? ` and ${Object.entries(x.packs).map(([p, n]) => `${n} ${packName(p)}`).join(', ')}` : ''}`;
+    // (stopping, or another otter put to work, takes what is in the basket first: nothing is lost)
+    const emptied = async () => {
+        if (!basketOf(ui.store.save, now()).n) return '';
+        const x = await ui.ask({ type: 'otterBasket' });
+        return x ? `${told(x)}. ` : null;
+    };
+    const work = async (no) => {
+        const got = await emptied();
+        if (got == null) return;
+        if (ui.act({ type: 'otterWork', no })) { ui.go(''); ui.toast(`${got}Off it goes to the water.`); }
+    };
+    const stop = async () => {
+        const got = await emptied();
+        if (got == null) return;
+        if (ui.act({ type: 'otterStop' })) { ui.go(''); ui.toast(`${got}The otter goes home to rest.`); }
+    };
     return h('div', { class: 'river-otters' },
         !r.otters.length ? h('div', { class: 'otter-none' }, pix('assets/river/otter-face-brown.png', '', 'otter-face otter-face--none'),
             h('b', null, 'You have no otters yet.'), h('p', { class: 'plain' }, 'Try fishing on a fishing spot.')) : null,
@@ -78,7 +93,7 @@ function otters(ui) {
                 h('p', { class: 'plain' }, b.full ? 'Full: the otter waits until it is emptied.' : `Next catch in ${clock(b.next - now())}. Full in ${clock(b.fullAt - now())}.`),
                 button(`Empty the basket${b.n ? ` (${num(b.n)})` : ''}`, async () => {
                     const x = await ui.ask({ type: 'otterBasket' });
-                    if (x) ui.toast(`The basket held ${num(x.n)} catch${x.n === 1 ? '' : 'es'}${Object.keys(x.packs || {}).length ? ` and ${Object.entries(x.packs).map(([p, n]) => `${n} ${packName(p)}`).join(', ')}` : ''}.`);
+                    if (x) ui.toast(`${told(x)}.`);
                 }, { cls: 'btn--go', disabled: !b.n }))) : null,
         // the otters' rod
         r.otters.length ? h('div', { class: 'otter-rod' },
