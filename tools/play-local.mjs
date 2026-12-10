@@ -14,7 +14,13 @@
 //   http://localhost:8124/?mastery=30    also sets the fishing mastery (the River opens at 30)
 //   http://localhost:8124/?goods         some of everything: every material, fish, treasure, pack, thing to use
 //                                        and bait, and 20,000 coins
-//   (together: /?level=15&treasure&regrow=20)
+//   http://localhost:8124/?otters      the River's fisher otters: one of every skin (two of each rarity), the
+//                                        Wooden Rod for them and 60,000 coins (for their rods, the workshop)
+//   http://localhost:8124/?otterfast   an otter at work makes a catch every 3 seconds (its basket full in a
+//                                        minute or so); for as long as the address has it
+//   http://localhost:8124/?spots       a cast on a River fishing spot often hooks its own things: an otter,
+//                                        a rod part or Golden Roe 1 in 4 each, a creature 1 in 10; while the address has it
+//   (together: /?level=15&treasure&regrow=20; the otters: /?level=15&mastery=30&otters&otterfast)
 //
 // The game kept is this browser's own: clear the site's data to start again.
 import { startServer } from './e2e/serve.mjs';
@@ -43,9 +49,16 @@ const LEVEL = `
         if (ask.has('treasure')) T.forage.treasureIn = T.fishing.treasureIn = Math.max(1, Number(ask.get('treasure')) || 1);
         if (ask.has('regrow')) T.forage.respawnMs = T.forage.respawnMinMs = Math.max(1, Number(ask.get('regrow')) || 20) * 1000;
     }
+    if (ask.has('otterfast') || ask.has('spots')) {
+        const { T } = await import('./js/data/tuning.js');
+        const R = T.fishing.river;
+        // (an otter's catch comes every 'slow' times its rod's autoMs: made 3 seconds whatever the rod)
+        if (ask.has('otterfast')) for (const o of Object.values(R.otters)) if (o?.skins) o.slow = 3000 / T.fishing.rods.wooden.autoMs;
+        if (ask.has('spots')) Object.assign(R.run, { otterIn: 4, partIn: 4, roeIn: 4, creatureIn: 10 });
+    }
     const want = Number(ask.get('level'));
     const mastery = Number(ask.get('mastery'));
-    if (want > 0 || mastery > 0 || ask.has('mail') || ask.has('goods')) {
+    if (want > 0 || mastery > 0 || ask.has('mail') || ask.has('goods') || ask.has('otters')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -86,9 +99,24 @@ const LEVEL = `
             for (const id of Object.keys(T.fishing.bait)) save.fishing.bait[id] = (save.fishing.bait[id] || 0) + 20;
             save.coins = Math.max(save.coins, 20000);
         }
+        if (ask.has('otters')) {
+            const { T } = await import('./js/data/tuning.js');
+            const { newRiver } = await import('./js/game/river.js');
+            const r = save.river = { ...newRiver(), ...(save.river || {}) };
+            r.otters = [...(r.otters || [])];
+            for (const [rarity, o] of Object.entries(T.fishing.river.otters)) {
+                for (const skin of o?.skins || []) {
+                    if (r.otters.some((x) => x.skin === skin) || r.otters.length >= T.fishing.river.otters.keep) continue;
+                    r.otters.push({ no: r.otterNo, rarity, skin });
+                    r.otterNo += 1;
+                }
+            }
+            r.otterRod = r.otterRod || 'wooden';
+            save.coins = Math.max(save.coins, 60000);
+        }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
-        ask.delete('level'); ask.delete('mastery'); ask.delete('mail'); ask.delete('goods');          // (?treasure, ?regrow and ?merchant stay: they hold while the address has them)
+        ask.delete('level'); ask.delete('mastery'); ask.delete('mail'); ask.delete('goods'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
     }
     </script>`;
