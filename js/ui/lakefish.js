@@ -244,8 +244,10 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const space = (e) => e.code === 'Space' || e.key === ' ';
         keys = (e) => {
             if (!on || !space(e)) return;
-            // typing (in the chat): a space is a space, but a bite takes it, for the needle
-            if (e.target.closest?.('input, textarea, select') && !(state === 'bite' && e.target.closest('.chat'))) return;
+            // typing (in the chat): a space is a space, but a bite takes it, for the needle, and so does a cast
+            // while the chat's line is still empty (nothing being written yet)
+            const chatLine = e.target.closest?.('.chat') && e.target.matches?.('input') ? e.target : null;
+            if (e.target.closest?.('input, textarea, select') && !(chatLine && (state === 'bite' || !chatLine.value.trim()))) return;
             if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); return; }
             e.preventDefault();
             e.stopPropagation();

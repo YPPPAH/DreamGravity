@@ -73,7 +73,7 @@ export function createChat({ lobby, world, me }) {
     }
 
     // T opens the chat (or goes back to its line), from the world: not while typing elsewhere, nor over a menu,
-    // a window or a battle. Fishing goes on meanwhile: a bite takes the Space (js/ui/lakefish.js).
+    // a window or a battle. Fishing goes on meanwhile: a bite takes the Space, and so does a cast while the line is empty (js/ui/lakefish.js).
     document.addEventListener('keydown', (e) => {
         if ((e.key !== 't' && e.key !== 'T') || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
         if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;

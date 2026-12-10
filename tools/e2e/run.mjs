@@ -1551,6 +1551,16 @@ async function walk(name) {
         await page.waitForTimeout(4200);
         await page.keyboard.press('t');
         await page.waitForSelector('.chat-panel:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'T should open the chat'));
+        // with nothing written yet, Space casts (and types nothing)
+        await page.keyboard.press('Space');
+        const cast0 = await page.waitForSelector('.lf-float', { timeout: 3000 }).then(() => true, () => false);
+        check(cast0 && await page.locator('.chat-input').inputValue() === '' && await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'Space in the chat with nothing written should cast, and leave the chat as it was');
+        await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => {});
+        if (await page.locator('.lf-needle').count()) await tapNeedle(true);       // (let that fish go)
+        await page.waitForSelector('.lf-needle', { state: 'detached', timeout: 6000 }).catch(() => {});
+        await page.waitForSelector('.lf-float', { state: 'detached', timeout: 6000 }).catch(() => {});
+        await page.waitForTimeout(4200);
+        await page.locator('.chat-input').focus();
         await page.keyboard.type('hi there');
         check(await page.locator('.chat-input').inputValue() === 'hi there' && await page.locator('.lf-float').count() === 0, 'typing in the chat while fishing should type its spaces, not cast');
         await page.locator('.lf-cast').click();
