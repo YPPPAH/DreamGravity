@@ -33,6 +33,8 @@ const rand = ([lo, hi]) => lo + Math.random() * (hi - lo);
 // the beavers' calm pool by their dam (middle, radii) and where on the bank they go in and come out
 const POOL = RIVER?.flow?.pool;
 const DAM_SPOT = RIVER?.places?.dam?.spot;
+// the otters' house door: your otter walks out of it put to work, and back into it stopped
+const HOUSE = RIVER?.places?.otters?.spot;
 const BEAVER_SWIM = 9, BEAVER_WALK = 8;            // art pixels a second
 const RANK = Object.keys(RARITY);
 const art = (name) => `assets/river/${name}.png`;
@@ -62,6 +64,8 @@ export function createRiverThings({ ui, store, world }) {
     let otterTick = 0;
     let others = [];                // the server's list: [{ name, rarity, skin, since, fullAt, me }]
     let lookTimer = 0;
+    let settled = false;            // the otters drawn once since you came: one that turns up after is put to work now
+    let gone = 0;
 
     const clear = () => {
         for (const f of offs) f();
@@ -72,6 +76,7 @@ export function createRiverThings({ ui, store, world }) {
         if (dig) { dig(); dig = null; digAt = -1; }
         for (const o of otters.values()) o.off();
         otters.clear();
+        settled = false;
         clearInterval(otterTick); otterTick = 0;
         for (const b of beavers) b.off();
         beavers = [];
@@ -195,13 +200,29 @@ export function createRiverThings({ ui, store, world }) {
             keep.add(id);
             const a = otters.get(id);
             if (a) { a.full = o.full; continue; }
-            otters.set(id, otterActor(o));
+            otters.set(id, otterActor(o, o.key === 'me' && settled && here));
         }
-        for (const [id, a] of otters) if (!keep.has(id)) { a.off(); otters.delete(id); }
+        for (const [id, a] of [...otters]) {
+            if (keep.has(id) || a.leaving) continue;
+            otters.delete(id);
+            if (a.key === 'me' && settled && here && HOUSE) { goHome(a); otters.set(`${id}|gone${++gone}`, a); }   // (stopped: home it walks)
+            else a.off();
+        }
+        if (here) settled = true;
         if (otters.size && !otterTick) otterTick = setInterval(otterStep, STEP_MS);
         if (!otters.size && otterTick) { clearInterval(otterTick); otterTick = 0; }
     }
-    function otterActor(o) {
+    /** Stopped: it walks back to the otters' house and goes in. */
+    function goHome(a) {
+        a.leaving = true;
+        a.key = 'gone';
+        a.full = false;
+        a.said.hidden = true;
+        a.way = findPath(GRID, a.at, HOUSE) || [HOUSE];
+        a.then = 'gone';
+        setLook(a, 'walk', Math.sign(a.way[0][0] - a.at[0]) || 1);
+    }
+    function otterActor(o, out = false) {
         const home = otterSpot(o.key);
         const longFull = o.full && o.fullAt && now() - o.fullAt > 30000;      // (asleep already when you come by)
         const bed = longFull ? bedOf(home) : null;
@@ -215,7 +236,14 @@ export function createRiverThings({ ui, store, world }) {
         a.off = world().pin(a.at, a.el, { under: a.at[1] });
         a.el.title = `${o.name} otter`;
         setLook(a, bed ? 'sleep' : 'fish');
-        if (o.full && !bed) goWander(a);
+        if (out && HOUSE) {                                              // just put to work: out of its house, down to the water
+            const door = nearestOpen(GRID, HOUSE[0], HOUSE[1]) || HOUSE;
+            a.at = [...door];
+            place(a);
+            a.way = findPath(GRID, a.at, home) || [home];
+            a.then = 'fish';
+            setLook(a, 'walk', Math.sign(a.way[0][0] - a.at[0]) || 1);
+        } else if (o.full && !bed) goWander(a);
         return a;
     }
     /** The otter shown fishing, walking or asleep; `face`: 1 right, -1 left. */
@@ -269,8 +297,14 @@ export function createRiverThings({ ui, store, world }) {
             && Math.hypot(b[0] - a.at[0], b[1] - a.at[1]) < 130);
         return near.length ? near[Math.floor(Math.random() * near.length)] : null;
     }
+    function place(a) {
+        a.el.style.setProperty('--x', Math.round(a.at[0]));
+        a.el.style.setProperty('--y', Math.round(a.at[1]));
+        a.el.style.zIndex = String(Math.round(a.at[1]) - 1);
+    }
     function otterStep() {
         if (!here) return;
+        if (!otters.size) { clearInterval(otterTick); otterTick = 0; return; }
         const t = now();
         for (const a of otters.values()) {
             if (a.key === 'me') {
@@ -285,10 +319,9 @@ export function createRiverThings({ ui, store, world }) {
                 const step = SPEED * STEP_MS / 1000;
                 if (d <= step) { a.at = [tx, ty]; a.way.shift(); }
                 else a.at = [a.at[0] + (tx - a.at[0]) * step / d, a.at[1] + (ty - a.at[1]) * step / d];
-                a.el.style.setProperty('--x', Math.round(a.at[0]));
-                a.el.style.setProperty('--y', Math.round(a.at[1]));
-                a.el.style.zIndex = String(Math.round(a.at[1]) - 1);
+                place(a);
                 if (a.way.length) setLook(a, 'walk', Math.sign(a.way[0][0] - a.at[0]) || 1);
+                else if (a.then === 'gone') { a.off(); for (const [id, x] of otters) if (x === a) otters.delete(id); }   // (in at its door)
                 else setLook(a, a.then);
                 continue;
             }

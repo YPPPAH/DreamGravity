@@ -44,16 +44,16 @@ function workshop(ui) {
                 gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Fishing spot x${rod.runWide}`] }))));
 }
 
-/** An otter's card: its face, its rarity, its speed and basket. */
-function otterCard(o, { rod, working, onWork }) {
+/** An otter's card (as in the chest): its picture, rarity, how often it catches with the otters' rod, its basket;
+ * under it, the button to put it to work, or to stop it. */
+function otterCard(o, { rod, working, busy, onWork, onStop }) {
     const O = R().otters[o.rarity];
-    return h('div', { class: `otter-card ${working ? 'is-on' : ''}`.trim(), data: { otter: o.no }, style: { '--c': RARITY[o.rarity].colors.tag } },
-        pix(`assets/river/otter-face-${o.skin}.png`, `${R().skins[o.skin]} otter`, 'otter-face'),
-        h('b', null, `${R().skins[o.skin]} otter`),
-        h('span', { class: 'odds-tag', style: { '--c': RARITY[o.rarity].colors.tag } }, RARITY[o.rarity].name),
-        h('span', { class: 'otter-line' }, `A catch every ${rod ? clock(T.fishing.rods[rod].autoMs * O.slow) : `${O.slow}x its rod's time`}`),
-        h('span', { class: 'otter-line' }, `Basket of ${O.basket}`),
-        working ? h('span', { class: 'shop-tag' }, 'At work') : button('Put to work', onWork, { cls: 'btn--go' }));
+    const name = `${R().skins[o.skin]} otter`;
+    return h('div', { class: `shop-cell otter-cell ${working ? 'is-on' : ''}`.trim(), data: { otter: o.no } },
+        working ? h('span', { class: 'shop-tag otter-atwork' }, 'At work') : null, item(
+        gearEl({ id: `otter-${o.skin}`, name, rarity: o.rarity, lines: [rod ? `A catch every ${clock(T.fishing.rods[rod].autoMs * O.slow)}` : 'Needs a rod', `Basket of ${O.basket}`] }),
+        working ? button('Stop work', onStop, { disabled: busy, title: busy ? 'Empty the basket first' : '' })
+            : button('Put to work', onWork, { cls: 'btn--go', disabled: !rod || busy, title: !rod ? 'Buy the otters a rod first' : busy ? 'Empty the basket first' : '' })));
 }
 
 /** The otters: the one at work and its basket, the rod bought for them, the others held. */
@@ -64,7 +64,9 @@ function otters(ui) {
     const b = basketOf(s, now());
     const level = masteryLevel(s.fishing.xp);
     const nextRods = ROD_IDS.filter((id) => !T.fishing.rods[id].built && (!r.otterRod || ROD_IDS.indexOf(id) > ROD_IDS.indexOf(r.otterRod)));
-    const work = (no) => { const x = ui.act({ type: 'otterWork', no }); if (x) ui.toast('Off it goes, fishing up and down the river.'); };
+    // (the window shuts, so you see the otter walk out of its house to the water, or back in)
+    const work = (no) => { const x = ui.act({ type: 'otterWork', no }); if (x) { ui.go(''); ui.toast('Off it goes to the water.'); } };
+    const stop = () => { if (ui.act({ type: 'otterStop' })) { ui.go(''); ui.toast('The otter goes home to rest.'); } };
     return h('div', { class: 'river-otters' },
         !r.otters.length ? h('div', { class: 'otter-none' }, pix('assets/river/otter-face-brown.png', '', 'otter-face otter-face--none'),
             h('b', null, 'You have no otters yet.'), h('p', { class: 'plain' }, 'Try fishing on a fishing spot.')) : null,
@@ -77,8 +79,7 @@ function otters(ui) {
                 button(`Empty the basket${b.n ? ` (${num(b.n)})` : ''}`, async () => {
                     const x = await ui.ask({ type: 'otterBasket' });
                     if (x) ui.toast(`The basket held ${num(x.n)} catch${x.n === 1 ? '' : 'es'}${Object.keys(x.packs || {}).length ? ` and ${Object.entries(x.packs).map(([p, n]) => `${n} ${packName(p)}`).join(', ')}` : ''}.`);
-                }, { cls: 'btn--go', disabled: !b.n }),
-                button('Stop work', () => { if (ui.act({ type: 'otterStop' })) ui.toast('The otter rests.'); }, { disabled: !!b.n }))) : null,
+                }, { cls: 'btn--go', disabled: !b.n }))) : null,
         // the otters' rod
         r.otters.length ? h('div', { class: 'otter-rod' },
             h('b', null, r.otterRod ? `The otters fish with a ${T.fishing.rods[r.otterRod].name}.` : 'The otters need a rod first.'),
@@ -87,7 +88,7 @@ function otters(ui) {
                 return button([`${rod.name} `, ...coins(rod.price)], () => { if (ui.act({ type: 'buyOtterRod', rod: id })) ui.toast(`The otters got a ${rod.name}.`); },
                     { cls: 'btn--go', disabled: level < rod.mastery || s.coins < rod.price || b.n > 0, title: level < rod.mastery ? `Fishing mastery ${rod.mastery}` : '' });
             }))) : null,
-        r.otters.length ? h('div', { class: 'otter-grid' }, r.otters.map((x) => otterCard(x, { rod: r.otterRod, working: o?.no === x.no, onWork: () => work(x.no) }))) : null);
+        r.otters.length ? h('div', { class: 'grid shop-grid otter-grid' }, r.otters.map((x) => otterCard(x, { rod: r.otterRod, working: o?.no === x.no, busy: b.n > 0, onWork: () => work(x.no), onStop: stop }))) : null);
 }
 
 /** The rod workshop, right of the chest. */
