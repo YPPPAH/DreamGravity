@@ -394,7 +394,7 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
 ```
  Paris 06:00 ────────── day ────────── 20:00 ───── night ───── 06:00
                                         │ maps outdoors go dark blue, lamps and fires glow
-                                        │ the night market (Plaza) opens: 1 to 3 dear things, new every night
+                                        │ the night market (Plaza) opens: 1 to 5 dear things, new every night
 ```
 
 - **When.** From 20:00 to 06:00 in Paris (`night.zone`, summer time and all), the same moment for every
@@ -409,18 +409,22 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
 - **The night market** (the Plaza's right-hand row). It opens at player level 20 (`player.unlocks`):
   till then it stays a building site like the shops to come (`site` in its place), with no level
   plate and no light at night, and the server refuses its moves. Then it is a plain house with its
-  shutters closed by day. At night the shutters open into a stall (`night` in its place: `nightshop-open[-snow]`). It sells 1 to 3
+  shutters closed by day. At night the shutters open into a stall (`night` in its place: `nightshop-open[-snow]`). It sells 1 to 5
   (`count`, `countWeights`) of the things of `night.market.pool`, picked by weight from the night's name
   alone, so everybody sees the same. All are of the best and dear, one of each a player a night:
 
   | Thing | Coins |
   |---|---|
-  | Mutated Epic Pack | 12,000 |
+  | Mutated Epic Pack | 15,000 |
   | Pack of Packs | 9,000 |
-  | Golden Epic creature (tonight's, `pick`) | 16,000 |
-  | Rainbow Epic creature (tonight's) | 32,000 |
+  | Golden Epic creature (tonight's, `pick`) | 20,000 |
+  | Rainbow Epic creature (tonight's) | 35,000 |
   | Epic material (tonight's) | 5,000 |
   | Riverside Feast | 4,000 |
+  | Mutated Advanced Pack | 6,000 |
+  | Golden Superior creature (tonight's) | 10,000 |
+  | Rainbow Superior creature (tonight's) | 24,000 |
+  | Hunter's Stew | 2,500 |
 
   A thing with `pick` is a card of that kind and rarity, drawn from the night's name too (`m`: golden or
   rainbow, numbered among those). No treasure: one sells for a million coins. By day a tap says when it opens (on the player's clock).
