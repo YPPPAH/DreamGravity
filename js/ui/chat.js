@@ -5,6 +5,7 @@
 import { h, button, icon, pix } from './dom.js';
 import { CARDS } from '../data/cards.js';
 import { CHAT_MAX } from './lobby.js';
+import { is as keyIs } from './keys.js';
 
 const KEEP = 50;                 // lines kept in the panel
 
@@ -72,10 +73,10 @@ export function createChat({ lobby, world, me }) {
         input.value = '';
     }
 
-    // T opens the chat (or goes back to its line), from the world: not while typing elsewhere, nor over a menu,
-    // a window or a battle. Fishing goes on meanwhile: a bite takes the Space (js/ui/lakefish.js).
+    // T (or the player's key for it: js/ui/keys.js) opens the chat (or goes back to its line), from the world: not while typing elsewhere, nor over a menu,
+    // a window or a battle. Fishing goes on meanwhile: while the line is empty, Space casts and taps the needle (js/ui/lakefish.js).
     document.addEventListener('keydown', (e) => {
-        if ((e.key !== 't' && e.key !== 'T') || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+        if (!keyIs(e, 'chat') || e.repeat) return;
         if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
         if (document.querySelector('.overlay, .battle-panel') || [...document.querySelectorAll('.placewrap')].some((w) => w.getClientRects().length)) return;      // (a menu open: its own)
         e.preventDefault();

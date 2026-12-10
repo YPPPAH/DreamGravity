@@ -18,11 +18,11 @@ const F = () => T.forage;
 export const SHAKE_KINDS = ['tree', 'bush', 'rock'];
 /** The tiers of a pool, the commonest first ('junk' is the Material tier). */
 export const TIERS = ['junk', 'uncommon', 'rare', 'epic'];
-/** The pools: rock, tree, bush and water (the Lake's), each by tier: { rock: { junk: [ids], ... } }. */
-export const POOLS = Object.fromEntries(['rock', 'tree', 'bush', 'water'].map((source) => [source,
+/** The pools: rock, tree, bush, water (the Lake's) and river (the River's), each by tier: { rock: { junk: [ids], ... } }. */
+export const POOLS = Object.fromEntries(['rock', 'tree', 'bush', 'water', 'river'].map((source) => [source,
     Object.fromEntries(TIERS.map((tier) => [tier, CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].source === source && CARDS[id].rarity === tier)]))]));
 /** The treasures of a pool (one find in T.forage.treasureIn). */
-export const TREASURES_OF = Object.fromEntries(['rock', 'tree', 'bush', 'water'].map((source) => [source,
+export const TREASURES_OF = Object.fromEntries(['rock', 'tree', 'bush', 'water', 'river'].map((source) => [source,
     CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === source)]));
 
 /** The maps things are shaken on, in order. */
@@ -100,10 +100,13 @@ export function rollShake(seed, key, gen, kind, more = 1) {
     return { id: rng.pick(POOLS[source][tier]), tier };
 }
 
-/** A material fished up at the Lake (rng: the cast's own): one of the water pool, its tier by T.forage.water. */
-export function rollWater(rng) {
+/**
+ * A material fished up (rng: the cast's own): one of the Lake's water pool, or the River's (`pool` 'river'),
+ * its tier by T.forage.water (the same chances at both).
+ */
+export function rollWater(rng, pool = 'water') {
     const tier = rollTier(rng, F().water) || 'junk';
-    return rng.pick(POOLS.water[tier].length ? POOLS.water[tier] : POOLS.water.junk);
+    return rng.pick(POOLS[pool][tier].length ? POOLS[pool][tier] : POOLS[pool].junk);
 }
 
 /**

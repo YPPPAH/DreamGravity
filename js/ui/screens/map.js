@@ -7,6 +7,8 @@
 import { WORLDMAP as M } from '../../data/worldmap.js';
 import { h, pix } from '../dom.js';
 import { isOpen, unlockLevel } from '../../game/player.js';
+import { riverOpen } from '../../game/fishing.js';
+import { T } from '../../data/tuning.js';
 import { SEASON } from '../scenes.js';
 
 const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: the sea goes on under the land)
@@ -20,9 +22,11 @@ export function mapScreen(ui) {
     for (const [id, p] of Object.entries(M.places)) {
         const here = id === HERE;
         const soon = !p.open;
-        const shut = !soon && !isOpen(ui.store.save, id);       // the player's level has not opened it yet
-        const say = () => { if (here) ui.go(''); else if (soon) ui.toast(`${p.name}: coming soon.`); else if (shut) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`); else ui.travel(id); };
-        const state = here ? 'You are here' : soon ? 'Coming soon' : shut ? `Level ${unlockLevel(id)}` : 'Go there';
+        // the player's level has not opened it yet (the River: their fishing mastery)
+        const shut = !soon && (id === 'river' ? !riverOpen(ui.store.save) : !isOpen(ui.store.save, id));
+        const lock = id === 'river' ? `Fishing mastery ${T.fishing.river.mastery}` : `Level ${unlockLevel(id)}`;
+        const say = () => { if (here) ui.go(''); else if (soon) ui.toast(`${p.name}: coming soon.`); else if (shut) ui.toast(`${p.name}: opens at ${lock.toLowerCase()}.`); else ui.travel(id); };
+        const state = here ? 'You are here' : soon ? 'Coming soon' : shut ? lock : 'Go there';
         land.append(
             h('button', {
                 type: 'button', class: `map-place ${here ? 'is-here' : ''} ${soon || shut ? 'is-soon' : ''}`.trim(), data: { place: id }, 'aria-label': `${p.name}. ${state}`, onClick: say,

@@ -24,7 +24,8 @@ from px import Img, hx, sheet  # noqa: E402
 
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
-CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish', 'fish_epic', 'treasures', 'materials')
+CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish', 'fish_epic', 'treasures', 'materials',
+              'river_fish', 'river_fish_big', 'river_finds')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -69,6 +70,37 @@ ORDER = [
     'coral_axolotl', 'frost_penguin', 'storm_marlin', 'kelp_seadragon', 'pearl_walrus', 'lantern_angler', 'aurora_beluga', 'prism_shrimp', 'glacier_narwhal',
     'thorn_porcupine', 'mud_hippo', 'granite_rhino', 'jade_mantis', 'oak_gorilla', 'geode_tortoise', 'bloom_chameleon', 'crystal_pangolin',
     'zip_hummingbird', 'drift_pelican', 'zephyr_peacock', 'storm_petrel', 'gale_frigatebird', 'paradise_bird', 'gale_quetzal',
+    # the creatures of the Epic Pack (drafted with tools/art/draft.mjs, and by hand)
+    'ember_drake',
+    'sunfire_phoenix',
+    'lava_wyrm',
+    'tide_leviathan',
+    'abyss_kraken',
+    'coral_hippocamp',
+    'frost_wyvern',
+    'koi_dragon',
+    'grove_treant',
+    'jade_qilin',
+    'sand_basilisk',
+    'spore_behemoth',
+    'storm_griffin',
+    'cloud_pegasus',
+    'sky_serpent',
+    'gale_kitsune',
+    'surf_dolphin',
+    'coral_sea_turtle',
+    'hover_kestrel',
+    'cyclone_harrier',
+    'harpy_eagle',
+    'thunderbird',
+    'clay_beaver',
+    'opal_anteater',
+    'geode_golem',
+    'sequoia_moose',
+    'ember_lynx',
+    'flare_cassowary',
+    'cinder_kirin',
+    'flame_chimera',
     # the second Basic pair of every element, and the swan
     'aurora_swan', 'breeze_sparrow', 'squall_gull',
     'cinder_hare', 'ember_firefly',
@@ -80,7 +112,7 @@ ORDER = [
     'flint_axe', 'bark_vest', 'boulder_blessing', 'crystal_mace', 'quake_blessing', 'bastion_blessing',
     'sky_bow', 'cloud_cape', 'updraft_blessing', 'lightning_rod', 'storm_blessing', 'squall_blessing',
     'elemental_totem',
-    'candy_cane', 'forge_charm', 'frost_stag', 'ginger_golem', 'peppermint_blade', 'yule_blessing',
+    'candy_cane', 'forge_charm', 'frost_stag', 'ginger_golem', 'yule_boar', 'holly_robin', 'peppermint_blade', 'yule_blessing',
     # the fish caught at the Lake (fish.py), by rarity: common, basic, uncommon, rare, superior; then
     'minnow', 'perch', 'bluegill', 'roach', 'smelt',
     'trout', 'carp', 'bass', 'bream', 'tench',
@@ -100,6 +132,14 @@ ORDER = [
     'moonleaf', 'rare_petals', 'nectar', 'nightshade', 'ancient_seed', 'fairy_dust',
     'seaweed', 'reed', 'snail_shell', 'river_mud', 'sea_glass', 'fish_bone', 'river_clam', 'coral', 'ammonite', 'mermaid_scale',
     'meteorite_fragment', 'ancient_coin', 'golden_acorn', 'golden_apple', 'moonbloom', 'sunpetal',
+    'golden_reel',
+    # the River (river_fish.py, river_fish_big.py, river_finds.py): its fish by rarity, its finds, the fish run's creatures
+    'dace', 'gudgeon', 'bleak', 'stone_loach', 'ruffe', 'chub', 'grayling', 'barbel', 'brook_trout', 'nase',
+    'brown_trout', 'ide', 'burbot', 'asp', 'walleye', 'steelhead', 'huchen', 'nile_perch', 'peacock_bass', 'golden_dorado',
+    'wels_catfish', 'giant_snakehead', 'mekong_catfish', 'piraiba', 'river_stingray',
+    'rapids_serpent', 'moonlit_salmon', 'ember_trout', 'mossback_pike', 'crystal_gar',
+    'smooth_pebble', 'willow_twig', 'caddis_case', 'watercress', 'gold_flake', 'kingfisher_feather', 'river_agate',
+    'bog_oak', 'beaver_tooth', 'naiad_tear', 'giant_otter', 'pink_river_dolphin', 'giant_salamander',
 ]
 
 
@@ -371,8 +411,9 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish, fish_epic, treasures, materials
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials))]     # (fish do not spar in the ring)
+    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big))
+                 and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
 
     # ---- the world map the campfire opens
@@ -398,6 +439,8 @@ def main():
     wood = forest.build(ROOT, SHEETS)                  # the Forest: its pictures and js/data/forest-scene.js
     import lake
     pier = lake.build(ROOT, SHEETS)                    # the Lake: its pictures and js/data/lake.js
+    import river
+    stream = river.build(ROOT, SHEETS)                 # the River: its pictures and js/data/river.js
     import gear
     gear.main()                                        # the fishing shop's bait and rods, drawn as cards: assets/art/gear-*.png
     import merchants
@@ -415,6 +458,7 @@ def main():
     print(den)
     print(wood)
     print(pier)
+    print(stream)
     print(gifts)
     print(shakes)
     print('sheets in', SHEETS)

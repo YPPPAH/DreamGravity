@@ -128,5 +128,20 @@ export function withTreasures(unit, save) {
 /** A battle unit with Fury's extra damage (the unit itself is left as it is). */
 export const withFury = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + T.items.fury.dmgPct) / 100) };
 
-/** A battle unit as it fights at `now`: with Fury's extra damage while it runs. */
-export const furious = (unit, save, now) => (boostOn(save, 'fury', now) ? withFury(unit) : unit);
+/** The dishes of the River's campfire that change a fight (T.items: hpPct, dmgPct, healPct). */
+export const FIGHT_DISHES = ['river_chowder', 'hunters_stew'];
+/** A battle unit with what the dishes `ids` give it (River Chowder's health, Hunter's Stew's damage and healing each turn). */
+export function withDishes(unit, ids) {
+    if (!unit || !ids.length) return unit;
+    const sum = (key) => ids.reduce((a, id) => a + (T.items[id][key] || 0), 0);
+    const dmg = sum('dmgPct'), hp = sum('hpPct'), heal = sum('healPct');
+    return {
+        ...unit,
+        dmg: Math.round(unit.dmg * (100 + dmg) / 100),
+        maxHp: Math.round(unit.maxHp * (100 + hp) / 100),
+        passives: heal ? [...unit.passives, { name: T.items.hunters_stew.name, triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: heal }] }] }] : unit.passives,
+    };
+}
+
+/** A battle unit as it fights at `now`: with Fury's extra damage while it runs, and the fighting dishes running. */
+export const furious = (unit, save, now) => withDishes(boostOn(save, 'fury', now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now)));

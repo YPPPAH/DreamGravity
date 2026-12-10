@@ -2,6 +2,7 @@
 // opens, overlays, and the once-a-second tick.
 import { createChat } from './chat.js';
 import { createGuide } from './guide.js';
+import { createQuest } from './quest.js';
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
 import { migrate, SAVE_VERSION } from '../game/save.js';
@@ -21,14 +22,20 @@ import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
 import { autoFishing } from './autofish.js';
 import { createLakeFishing } from './lakefish.js';
+import { createRiverFishing } from './riverfish.js';
+import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
+import { createRiverLife } from './riverlife.js';
 import { createGifts } from './gifts.js';
 import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
 import { createOnline } from './online.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
+import { isNight, nightTurn } from '../game/night.js';
+import { clockAt } from './night.js';
+import { itemLines } from './screens/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
 import { createCave } from './cave.js';
@@ -273,7 +280,9 @@ function start(save, backend) {
         onVisit: (id, at) => {
             const p = SCENES[sceneId].places[id];
             if (p?.soon) ui.toast(`${p.name}: coming soon.`);
+            else if (id === 'nightshop' && !isOpen(store.save, id)) ui.toast('Building site: coming soon.');       // (the night market: its building site still, no level on it)
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
+            else if (id === 'nightshop' && !isNight(now())) ui.toast(`Night market: opens at night, at ${clockAt(nightTurn(now()))} (in ${duration(nightTurn(now()) - now())}).`);
             else if (p?.to) {                                     // (a menu's sparkle goes when it opens: render)
                 firstVisit(id);
                 // (and the way back, come in by: no sparkle on the stairs one has just come up)
@@ -282,8 +291,11 @@ function start(save, backend) {
                 travel(p.to);
             }
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
+            else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
+            else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
             else ui.go(id);
             guide?.visited(id);
+            if (pointed?.id === id) unpoint();
         },
         onFenced: () => ui.toast('Finish the fight first.'),
         onGo: (x, y, run) => lobby.go(x, y, run),
@@ -304,9 +316,27 @@ function start(save, backend) {
             } }], name);
         },
         snow: SEASON === 'winter' && !['library', 'casino', 'casinoup', 'cave'].includes(sceneId),          // (no snow falls indoors)
+        night: outdoors() && isNight(now()),
+        shut: shutPlaces(),
         me: profileOf(store.save),
     });
     let world = makeWorld(null, goOn?.xy);
+    // night falls and day comes on the maps outdoors (js/game/night.js: the same hours for everybody); the
+    // world map, the Plaza's night market and its place's words go with it
+    function outdoors() { return !['library', 'cave', 'casino', 'casinoup'].includes(sceneId); }
+    /** The places of this map still behind their building site: the player's level has not opened them. */
+    function shutPlaces() { return Object.entries(SCENES[sceneId].places).filter(([id, p]) => p.site && !isOpen(store.save, id)).map(([id]) => id); }
+    let nightWas = isNight(now());
+    document.body.classList.toggle('is-night', nightWas);
+    setInterval(() => {
+        const on = isNight(now());
+        world.setNight(outdoors() && on);
+        if (on === nightWas) return;
+        nightWas = on;
+        document.body.classList.toggle('is-night', on);
+        ui.toast(on ? 'Night falls. The night market is open in the Plaza.' : 'Day breaks. The night market has closed.');
+        outpost();
+    }, TEST ? 1000 : 15 * 1000);
     /** Goes to another place: the world is drawn anew, and the others are told where this player now is. */
     function travel(id) {
         if (!SCENES[id]) return;
@@ -325,6 +355,9 @@ function start(save, backend) {
             cave.setHere(id === 'cave');
             lakeFish.setHere(id === 'lake');
             lakeLife.setHere(id === 'lake');
+            riverLife.setHere(id === 'river');
+            riverFish.setHere(id === 'river');
+            riverThings.setHere(id === 'river');
             gifts.setScene(id);
             forage.setScene(id);
             merchants.setScene(id);
@@ -332,6 +365,7 @@ function start(save, backend) {
             lakeFish.setOthers(lobby.players);
             outpost();
             guide.place();
+            unpoint();
         }
         closePlace();
         if (!shown) render();
@@ -345,13 +379,14 @@ function start(save, backend) {
     let build = null;
     // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/lakefish.js);
     // the others see the rod in their hands while they fish (`rod` in what the lobby says of the player)
-    ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) });
+    ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) || riverFish.tell(r) });
     const lakeFish = createLakeFishing({ ui, store, world: () => world, onFish: () => lobby.refresh() });
+    const riverFish = createRiverFishing({ ui, store, world: () => world, onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
     let online = null;                        // (made with the chat, below)
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
-        me: () => ({ ...profileOf(store.save), pet: forest?.pet || null, rod: lakeFish.on ? rodOf(store.save).id : null }),
+        me: () => ({ ...profileOf(store.save), pet: forest?.pet || null, rod: lakeFish.on || riverFish.on ? rodOf(store.save).id : null }),
         sheet: () => sheetOf(store.save),          // (what this player's profile shows another who asks)
         at: [world.hero.x, world.hero.y],
         size: WORLD_SIZE,
@@ -386,6 +421,19 @@ function start(save, backend) {
     // a first look round for a new player (js/ui/guide.js), skippable
     const guide = createGuide({ world: () => world, scene: () => sceneId, places: () => SCENES[sceneId].places, save: () => store.save });
     ui.guide = guide;
+    const quest = createQuest({ ui, store, scene: () => sceneId });
+    // A place shown to walk to (the mill's Workshop button): the window shut, the tutorial's red arrow over the place
+    // in this scene, till the player goes in (or a minute passes, or they leave the scene)
+    let pointed = null;
+    const unpoint = () => { if (pointed) { pointed.off(); clearTimeout(pointed.timer); pointed = null; } };
+    ui.pointAt = (id) => {
+        const p = SCENES[sceneId].places[id];
+        if (!p?.label || !world) { ui.go(id); return; }
+        ui.go('');
+        unpoint();
+        const off = world.pin([p.label[0], p.label[1] - 26], h('span', { class: 'guide-arrow', 'aria-hidden': 'true' }, h('i')));
+        pointed = { id, off, scene: sceneId, timer: setTimeout(unpoint, 60000) };
+    };
     function enter() {
         if (!stopped) lobby.join();
     }
@@ -399,6 +447,11 @@ function start(save, backend) {
     // the fish and the frog at the Lake, for the eye only
     const lakeLife = createLakeLife({ world: () => world });
     lakeLife.setHere(sceneId === 'lake');
+    // the River's water running by, for the eye only
+    const riverLife = createRiverLife({ world: () => world });
+    riverLife.setHere(sceneId === 'river');
+    // the River's own: the fish run leaping, a bottle drifting by, the otters, the dig spot
+    const riverThings = createRiverThings({ ui, store, world: () => world, lobby });
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
     const inbox = createInbox({ go: (id) => travel(id) });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
@@ -476,6 +529,7 @@ function start(save, backend) {
             flakeBtn.setAttribute('aria-label', `${num(fl)} ${ev.currency}. The Event Shop`);
         }
         boosts();
+        quest.refresh();
         packs.textContent = num(Object.values(store.save.packs).reduce((a, b) => a + b, 0));
         net.hidden = store.online;
         // (the page and the server are brought up to date one after the other: in between, that is not "offline")
@@ -495,9 +549,11 @@ function start(save, backend) {
             const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
             const def = T.items[id];
             // on hover (a tap on a phone): its name, what it gives, the time left
-            const gives = def.dmgPct ? `Your creatures hit ${def.dmgPct}% harder` : def.coinPct ? `x${1 + def.coinPct / 100} coins from fights and the Farm`
+            const gives = def.dish ? itemLines(def)[0] : def.dmgPct ? `Your creatures hit ${def.dmgPct}% harder` : def.coinPct ? `x${1 + def.coinPct / 100} coins from fights and the Farm`
                 : def.xpPct ? `x${1 + def.xpPct / 100} XP from fights and the Farm` : '';
-            return h('span', { class: 'boost', tabindex: '0', 'aria-label': `${def.name}: ${gives}, ${left} min left` }, icon(id, def.name), `${left}m`,
+            // a dish (the campfire's) wears a small drumstick on its corner
+            return h('span', { class: `boost ${def.dish ? 'boost--dish' : ''}`.trim(), tabindex: '0', 'aria-label': `${def.name}${def.dish ? ' (food)' : ''}: ${gives}, ${left} min left` },
+                h('span', { class: 'boost-pic' }, def.dish ? pix(`assets/art/gear-${id}.png`, def.name, 'ico boost-dish') : icon(id, def.name), def.dish ? icon('food', '', 'boost-food') : null), `${left}m`,
                 h('span', { class: 'boost-tip', 'aria-hidden': 'true' }, h('b', null, def.name), h('span', null, gives), h('span', { class: 'boost-left' }, `${left} min left`)));
         }));
     }
@@ -527,11 +583,12 @@ function start(save, backend) {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
         const mail = SCENES[sceneId].places.mail;
         if (mail) world.setSprite('mail', (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
-        // a shop that is built but opens at a level (the casino): its building site until then (tools/art/plaza.py `shut`)
-        for (const [id, p] of Object.entries(SCENES[sceneId].places)) if (p.shut) world.setSprite(id, isOpen(store.save, id) ? p.sprite : p.shut);
+        world.setShut(shutPlaces());          // (a shop the new level opens comes out from behind its building site)
         world.update(placesNow());
         cave.refresh();
         lakeFish.refresh();
+        riverFish.refresh();
+        riverThings.refresh();
         world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
         world.setRing(ringOf(store.save));
         forestNow();
@@ -677,6 +734,7 @@ function start(save, backend) {
             forest.tick();
         }
         showAway();
+        quest.refresh();                              // (the time to come back)
         if (seconds % 15 === 0) header();             // (the boosts' minutes)
         checkAway();
         if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
@@ -686,7 +744,7 @@ function start(save, backend) {
     // where the player stands, which way they look, and whether they fish (by hand or by itself): kept for
     // the page loaded again, for an update or by the player's own reload, to go on there
     const keepNow = () => keepForReload({ scene: sceneId, xy: [Math.round(world.hero.x), Math.round(world.hero.y)], dir: world.hero.dir,
-        fishing: lakeFish.on ? { auto: ui.autoFish.on } : null });
+        fishing: lakeFish.on || riverFish.on ? { auto: ui.autoFish.on } : null });
     window.addEventListener('pagehide', () => { if (!stopped) keepNow(); });
     // a newer build on the host: the game loads it by itself, once nothing is open that a reload would break into
     build = watchBuild({
@@ -724,7 +782,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, inbox.el, guide.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, guide.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
@@ -829,6 +887,7 @@ function start(save, backend) {
             bossNote.stop();
             merchants.stop();
             ui.autoFish.stop();
+            riverThings.stop();
             clearTimeout(lobbyRetry);
             lobby.leave();
             world.stop();
@@ -850,10 +909,17 @@ function start(save, backend) {
         cave.setHere(sceneId === 'cave');
         lakeFish.setHere(sceneId === 'lake');
         lakeLife.setHere(sceneId === 'lake');
+        riverLife.setHere(sceneId === 'river');
+        riverFish.setHere(sceneId === 'river');
+        riverThings.setHere(sceneId === 'river');
         if (goOn.dir) world.face(goOn.dir);
         if (goOn.fishing && sceneId === 'lake') {
             lakeFish.start(goOn.xy);
             if (goOn.fishing.auto) { ui.autoFish.resume(); lakeFish.refresh(); }
+        }
+        if (goOn.fishing && sceneId === 'river') {
+            riverFish.start();
+            if (goOn.fishing.auto && riverFish.on) { ui.autoFish.resume(); riverFish.refresh(); }
         }
     }
     checkAway();                              // (a game opened out of sight arrives with the mark)

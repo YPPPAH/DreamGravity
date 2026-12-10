@@ -14,16 +14,16 @@ import { heroPicture } from '../world.js';
 /** What a thing of the shop is called. */
 export function itemName(item, ev) {
     if (item.kind === 'pack') return T.packs[item.pack].name;
-    if (item.kind === 'card') return CARDS[item.card].name;
+    if (item.kind === 'card') return `${item.m === 'gold' ? 'Golden ' : item.m === 'rainbow' ? 'Rainbow ' : ''}${CARDS[item.card].name}`;
     if (item.kind === 'hat') return 'Santa Hat';
     if (item.kind === 'item') return T.items[item.item].name;
     return item.id;
 }
 
-/** Its picture. */
-function itemPic(item, save) {
+/** Its picture (the night market's things too). */
+export function itemPic(item, save) {
     if (item.kind === 'pack') return packImg(item.pack);
-    if (item.kind === 'card') return designEl(CARDS[item.card], { size: 'tile' });
+    if (item.kind === 'card') return designEl(CARDS[item.card], { size: 'tile', mutation: item.m || null });
     if (item.kind === 'hat') return h('span', { class: 'event-hat' }, heroPicture(`${profileOf(save).look}-${item.hat}`));
     // a thing to use: drawn as a card (assets/art/gear-<id>.png), what it does on it
     const def = T.items[item.item];
@@ -32,9 +32,23 @@ function itemPic(item, save) {
 
 /** What a thing to use does, on its card: its kind, and its effect. */
 export function itemLines(def) {
+    // the River's dishes (T.items, `dish`): what it does on one line, how long on the next (a card's line is short)
+    if (def.dish) {
+        const t = def.ms ? duration(def.ms) : 'Dish';
+        if (def.fishXpPct) return [`+${def.fishXpPct}% fishing XP`, t];
+        if (def.zone) return [`Needle green +${def.zone}`, t];
+        if (def.hpPct) return [`+${def.hpPct}% health`, t];
+        if (def.autoPct) return [`Auto ${def.autoPct}% faster`, t];
+        if (def.healPct) return [`+${def.dmgPct}% dmg, heal ${def.healPct}%`, t];
+        if (def.kgTimes) return [`Fish x${def.kgTimes} weight`, t];
+        if (def.coinPct) return [`x${1 + def.coinPct / 100} coins`, t];
+        if (def.levels) return [`${def.levels === 1 ? '+1 level' : `+${def.levels} levels`} to a creature`, 'Dish'];
+        if (def.farmWins) return [`XP of ${def.farmWins} Farm wins`, 'Dish'];
+    }
     if (def.dmgPct) return ['Boost', `+${def.dmgPct}% damage, ${duration(def.ms)}`];
     if (def.coinPct) return ['Boost', `x${1 + def.coinPct / 100} coins, ${duration(def.ms)}`];
     if (def.xpPct) return ['Boost', `x${1 + def.xpPct / 100} XP, ${duration(def.ms)}`];
+    if (def.levels) return ['Treat', `${def.levels === 1 ? '+1 level' : `+${def.levels} levels`} to a creature`];
     if (def.farmWins) return ['Treat', `XP of ${def.farmWins} Farm wins`];
     if (def.relic) return ['Relic', 'Points to gifts'];
     return [''];

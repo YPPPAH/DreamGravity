@@ -545,7 +545,8 @@ TAG_PAL = pal(p='#ff5ab0', y='#ffd24a', W='#ffffff')
 
 
 def _event_base(c, panel='#2a1040'):
-    base(c, '#ffffff', '#ffffff', panel, text=('#fff6e8', '#e8cdb0'), plate=('#fff6c0', '#ffd24a', '#e0a020'),
+    # (no yellow plate under the name: the dark bar of every other frame, the user's wish of 2026-12-10)
+    base(c, '#ffffff', '#ffffff', panel, text=('#fff6e8', '#e8cdb0'),
          cost=('#ffb0dc', '#ff5ab0', '#b02a78'), artline='#ff5ab0')
 
 

@@ -11,13 +11,23 @@
 //   http://localhost:8124/?merchant      a travelling merchant is always about (a new one every 20 minutes);
 //                                        ?merchant=curio: always that one; &where=forest: always there;
 //                                        &rare: its rare trades (the Pack of Packs) always among its offers
+//   http://localhost:8124/?mastery=30    also sets the fishing mastery (the River opens at 30)
 //   http://localhost:8124/?goods         some of everything: every material, fish, treasure, pack, thing to use
 //                                        and bait, and 20,000 coins
 //   http://localhost:8124/?market        made-up players at the Market: some 40 cards at the Auction House (to buy
 //                                        now, and auctions, some bid on; several alike, some golden), sell offers
 //                                        and buy orders on a dozen materials and fish at the Bazaar, and sales of
 //                                        the last week for the averages. Each time it is used, more.
-//   (together: /?level=15&treasure&regrow=20)
+//   http://localhost:8124/?otters      the River's fisher otters: one of every skin (two of each rarity), the
+//                                        Wooden Rod for them and 60,000 coins (for their rods, the workshop)
+//   http://localhost:8124/?otterfast   an otter at work makes a catch every 3 seconds (its basket full in a
+//                                        minute or so) and walks to another spot every 8-12 s; while the address has it
+//   http://localhost:8124/?spots       a cast on a River fishing spot often hooks its own things: an otter,
+//                                        a rod part or Golden Roe 1 in 4 each, a creature 1 in 10; while the address has it
+//   http://localhost:8124/?maps        the treasure map: one piece short of a map, a bottle every 15 seconds, each with a piece
+//   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20);
+//                                        ?day: never night. Without either, night is 20:00 to 06:00 in Paris
+//   (together: /?level=15&treasure&regrow=20; the otters: /?level=15&mastery=30&otters&otterfast)
 //   Here a guest counts as having a confirmed email: the Market, the casino's free spin and the leaderboards
 //   work without adding one. (?guest: as a real guest, without)
 //
@@ -34,6 +44,11 @@ const LEVEL = `
     const ask = new URLSearchParams(location.search);
     // ?treasure, ?regrow: the stand-in server runs in this page with the page's own numbers, so changing them
     // here changes what it rolls
+    // ?night: it is night all the time (the night market open), ?day: never (to see either now)
+    if (ask.has('night') || ask.has('day')) {
+        const { T } = await import('./js/data/tuning.js');
+        Object.assign(T.night, ask.has('night') ? { from: 0, to: 24 } : { from: 0, to: 0 });
+    }
     if (ask.has('merchant')) {
         const { T } = await import('./js/data/tuning.js');
         const m = T.merchants;
@@ -49,14 +64,35 @@ const LEVEL = `
         if (ask.has('treasure')) T.forage.treasureIn = T.fishing.treasureIn = Math.max(1, Number(ask.get('treasure')) || 1);
         if (ask.has('regrow')) T.forage.respawnMs = T.forage.respawnMinMs = Math.max(1, Number(ask.get('regrow')) || 20) * 1000;
     }
+    if (ask.has('maps')) {
+        // the treasure map: a bottle every 15 seconds, each with a map piece (and the save starts one piece short of a map)
+        const { T } = await import('./js/data/tuning.js');
+        Object.assign(T.fishing.river.bottle, { everyMs: 15000, pieceIn: 1 });
+    }
+    if (ask.has('otterfast') || ask.has('spots')) {
+        const { T } = await import('./js/data/tuning.js');
+        const R = T.fishing.river;
+        // (an otter's catch comes every 'slow' times its rod's autoMs: made 3 seconds whatever the rod)
+        if (ask.has('otterfast')) for (const o of Object.values(R.otters)) if (o?.skins) o.slow = 3000 / T.fishing.rods.wooden.autoMs;
+        if (ask.has('otterfast')) R.otters.moveMs = [8000, 12000];                 // (and it changes spot often)
+        if (ask.has('spots')) Object.assign(R.run, { otterIn: 4, partIn: 4, roeIn: 4, creatureIn: 10 });
+    }
     const want = Number(ask.get('level'));
-    if (want > 0 || ask.has('mail') || ask.has('goods') || ask.has('market')) {
+    const mastery = Number(ask.get('mastery'));
+    if (want > 0 || mastery > 0 || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         const save = cloud.db.saves[cloud.user.id].data;
         if (want > 0 && (save.player?.xp || 0) < playerXpFor(want)) save.player = { ...save.player, xp: playerXpFor(want) };
+        if (mastery > 0) {
+            const { masteryXpFor, masteryLevel } = await import('./js/game/fishing.js');
+            let xp = 0;
+            for (let l = 1; l < mastery; l++) xp += masteryXpFor(l);
+            save.fishing = save.fishing || {};
+            if (masteryLevel(save.fishing.xp || 0) < mastery) save.fishing.xp = xp;
+        }
         if (ask.has('mail')) {
             // as the server writes them: a leaderboard prize (two tabs won) and the end of an event, held till claimed
             const at = Date.now(), day = new Date(at).toISOString().slice(0, 10);
@@ -134,9 +170,32 @@ const LEVEL = `
                 for (let i = 0; i < 6; i++) sold(def.id, Math.max(1, mid + r(-4, 4) * 5));
             }
         }
+        if (ask.has('otters')) {
+            const { T } = await import('./js/data/tuning.js');
+            const { newRiver } = await import('./js/game/river.js');
+            const r = save.river = { ...newRiver(), ...(save.river || {}) };
+            r.otters = [...(r.otters || [])];
+            for (const [rarity, o] of Object.entries(T.fishing.river.otters)) {
+                for (const skin of o?.skins || []) {
+                    if (r.otters.some((x) => x.skin === skin) || r.otters.length >= T.fishing.river.otters.keep) continue;
+                    r.otters.push({ no: r.otterNo, rarity, skin });
+                    r.otterNo += 1;
+                }
+            }
+            r.otterRod = r.otterRod || 'wooden';
+            save.coins = Math.max(save.coins, 60000);
+        }
+        if (ask.has('maps') && ask.get('maps') !== 'on') {
+            const { T } = await import('./js/data/tuning.js');
+            const { newRiver } = await import('./js/game/river.js');
+            const r = save.river = { ...newRiver(), ...(save.river || {}) };
+            r.pieces = Math.max(r.pieces || 0, T.fishing.river.map.pieces - 1);
+            r.bottleAt = 0;
+            ask.set('maps', 'on');                      // (done once; the fast bottles stay while the address has it)
+        }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
-        ask.delete('level'); ask.delete('mail'); ask.delete('goods'); ask.delete('market');          // (?treasure, ?regrow and ?merchant stay: they hold while the address has them)
+        ask.delete('level'); ask.delete('mastery'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
     }
     </script>`;

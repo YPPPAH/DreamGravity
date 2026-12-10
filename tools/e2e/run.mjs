@@ -313,12 +313,12 @@ async function walk(name) {
     // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
     await menu('book');
     await shot('book');
-    check(await page.locator('.grid .card').count() === 88, `the book should hold the 88 creatures, the winter's two among them (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 123, `the book should hold the 123 creatures, the winter's two and the fishing spots' three among them (it holds ${await page.locator('.grid .card').count()})`);
     // its tabs: the same creatures as golden and as rainbow cards, none of them found yet
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
     // (creatures known: a material shaken out is in the index too)
     const known = await page.evaluate(async () => { const { CARDS } = await import('./js/data/cards.js'); return Object.keys(window.__dg.store.save.index).filter((id) => CARDS[id].kind === 'creature').length; });
-    check(kinds.length === 3 && kinds[0] === `Normal ${known}/88` && kinds[1] === 'Golden 0/86' && kinds[2] === 'Rainbow 0/86',
+    check(kinds.length === 3 && kinds[0] === `Normal ${known}/123` && kinds[1] === 'Golden 0/119' && kinds[2] === 'Rainbow 0/119',
         `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
     // the Materials book, a place of its own: by where they are found, a row for each tier and the treasures
     await menu('matbook');
@@ -330,7 +330,7 @@ async function walk(name) {
     await menu('book');
     await page.locator('.index-kinds .chip[data-mutation="gold"]').click();
     const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.grid .card').length, hidden: document.querySelectorAll('.grid .card--hidden').length, named: [...document.querySelectorAll('.grid .card-name-text')].filter((el) => el.textContent !== '???').length }));
-    check(golden.all === 86 && golden.hidden === 86 && golden.named === known, `with no golden card found, the Golden tab should show 86 outlines, named where the creature is known (${JSON.stringify(golden)})`);
+    check(golden.all === 119 && golden.hidden === 119 && golden.named === known, `with no golden card found, the Golden tab should show 119 outlines, named where the creature is known (${JSON.stringify(golden)})`);
     await shot('book-golden');
     await page.locator('.index-kinds .chip[data-mutation="none"]').click();
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(42, 63, 120)', 'the index should have a frame of its own, not the wooden one');
@@ -368,13 +368,13 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino | epic:is-shut:LV 20 Epic Pack | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
     await visit('shop');
     const shut = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => `${el.dataset.pack}:${el.classList.contains('is-shut')}:${el.querySelector('.offer-buy').innerText.trim().toUpperCase()}:${el.querySelector('.offer-buy').disabled}`));
-    check(shut.join(' | ') === 'starter:false:150:false | beginner:true:LEVEL 4:true | advanced:true:LEVEL 10:true', `a new player should see the better packs shut, with their levels (${shut.join(' | ')})`);
+    check(shut.join(' | ') === 'starter:false:150:false | beginner:true:LEVEL 4:true | advanced:true:LEVEL 10:true | epic:true:LEVEL 20:true', `a new player should see the better packs shut, with their levels (${shut.join(' | ')})`);
     check(/Beginner Pack opens at level 4/.test((await dg('__dg.store.dispatch({ type: "buyPack", pack: "beginner" })')).error || ''), 'and the rules should refuse to sell one');
     await shot('shop-shut');
     await leave();
@@ -397,7 +397,7 @@ async function walk(name) {
     await visit('forge');
     const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.recipe[data-recipe="totem"] .recipe-need')].map((el) => `${el.dataset.card}:${el.querySelector('.recipe-count').innerText}:${el.classList.contains('is-ok')}`), off: document.querySelector('.recipe[data-recipe="totem"] .btn').disabled, makes: document.querySelector('.recipe[data-recipe="totem"] .recipe-makes .card-name-text').textContent, fits: document.querySelector('.recipe[data-recipe="totem"]').scrollWidth <= document.querySelector('.placebody').clientWidth }));
     check(recipe0.needs.join() === 'charcoal:0/1:false,driftwood:0/1:false,pebble:0/1:false,feather:0/1:false' && recipe0.off && recipe0.makes === 'Elemental Totem' && recipe0.fits, `the Forge should show its recipe, not to be made yet (${JSON.stringify(recipe0)})`);
-    check(await page.locator('.recipe').count() === 5, 'the Forge should have five recipes: the totem and the winter\'s four');
+    check(await page.locator('.recipe').count() === 7, 'the Forge should have seven recipes: the totem and the winter\'s six');
     const recipeRows = await page.locator('.recipe').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
     check(recipeRows.every((hgt) => hgt <= 260), `each recipe should be a short block: the card, the materials (two lines at most), the button (${recipeRows})`);
     await shot('forge');
@@ -737,6 +737,20 @@ async function walk(name) {
         await page.waitForFunction(() => window.__fights.length >= 2, null, { timeout: 45000 }).catch(() => check(false, 'the board should take up the next fight after the one it showed'));
         const fights = await page.evaluate(() => window.__fights);
         check(fights.every((x) => !x.cut), `no fight on the Farm's board should be cut short (${JSON.stringify(fights)})`);
+        // a fight won on the board counts at once (levels and the count), before the server's answer pays it
+        await page.evaluate(async () => { window.__levelInfo = (await import('./js/game/cards.js')).levelInfo; });
+        const early = await page.waitForFunction(() => {
+            const a = document.querySelector('.farm-arena');
+            const save = window.__dg.store.save;
+            const won = a?.dataset.ended === '1' && Number(a.dataset.fight) >= save.counters.farm && [...a.querySelectorAll('.unit--foe')].every((u) => u.classList.contains('is-down'));
+            if (!won) return false;
+            const said = Number((document.querySelector('.farm-won')?.innerText.match(/\d+/) || [])[0]);
+            const lv = [...a.querySelectorAll('.unit--mine .unit-xp')].map((el) => el.title);
+            const real = save.squad.filter((sl) => save.cards[sl.c]).map((sl) => { const l = window.__levelInfo(save.cards[sl.c].xp); return `Level ${l.level}: ${l.into}`; });
+            return { said, wins: save.farm.wins, lv, real, moved: lv.some((t, i) => !t.startsWith(real[i]) && !/highest/.test(t)) };
+        }, null, { timeout: 60000, polling: 100 }).then((r) => r.jsonValue(), () => null);
+        if (early) check(early.said === early.wins + 1 && early.moved, `a fight just won on the board should count at once, its XP on the level bars too, before the server pays it (${JSON.stringify(early)})`);
+        else note('farm: no fight was won on the board ahead of the server in a minute (nothing to check)');
         await leave();
         await shot('world-farming');
         check(await page.locator('.mini--mine').count() >= 1 && await page.locator('.mini--foe').count() >= 1, 'with the Farm on, the squad should be seen sparring in the training ring');
@@ -764,11 +778,11 @@ async function walk(name) {
     // ---- the shop: nothing but each pack's picture, its name, and its price on the button
     await visit('shop');
     await shot('shop');
-    check(await page.locator('.offer').count() === 3 && await page.locator('.offer.is-shut').count() === 0, 'the shop should sell three kinds of pack, all open at this level');
+    check(await page.locator('.offer').count() === 4 && await page.locator('.offer.is-shut').count() === 1, 'the shop should sell four kinds of pack, three open at this level (the Epic Pack from 20)');
     const offers = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => ({ pack: el.dataset.pack, text: el.innerText.replace(/\s+/g, ' ').trim(), off: el.querySelector('.offer-buy').disabled })));
     // (what is read off the screen is in capitals where the page draws it so)
-    check(JSON.stringify(offers.map((o) => [o.pack, o.text.toUpperCase()])) === JSON.stringify([['starter', 'STARTER PACK 150'], ['beginner', 'BEGINNER PACK 200'], ['advanced', 'ADVANCED PACK 400']]), `an offer should be a name and a price and nothing else (${JSON.stringify(offers)})`);
-    check((await page.locator('.screen.shop').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'STARTER PACK 150 BEGINNER PACK 200 ADVANCED PACK 400', `and the shop should say nothing else (${JSON.stringify(await page.locator('.screen.shop').innerText())})`);
+    check(JSON.stringify(offers.map((o) => [o.pack, o.text.toUpperCase()])) === JSON.stringify([['starter', 'STARTER PACK 150'], ['beginner', 'BEGINNER PACK 200'], ['advanced', 'ADVANCED PACK 400'], ['epic', 'EPIC PACK LEVEL 20']]), `an offer should be a name and a price and nothing else (${JSON.stringify(offers)})`);
+    check((await page.locator('.screen.shop').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'STARTER PACK 150 BEGINNER PACK 200 ADVANCED PACK 400 EPIC PACK LEVEL 20', `and the shop should say nothing else (${JSON.stringify(await page.locator('.screen.shop').innerText())})`);
     // a press on the pack's picture shows what is in it
     await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
     await page.waitForSelector('.odds');
@@ -849,7 +863,8 @@ async function walk(name) {
         check(gold.shine === 1 && gold.sparks === 4 && gold.moves === 'none', 'a golden card should have its band of light and sparkles, and colours that stay as they are');
         check(rainbow.moves === 'card-hue' && rainbow.shine === 0 && rainbow.sparks === 0, `a rainbow card's colours should turn in place, with nothing crossing it (${rainbow.moves})`);
         check(/^Golden Ember Fox/.test(gold.label) && /^Rainbow Ember Fox/.test(rainbow.label) && /^Ember Fox/.test(plain.label), 'a variation should say so in its label');
-        await page.evaluate(() => document.getElementById('variations').remove());
+        const redrawn = await page.evaluate(() => { const v = document.getElementById('variations'); if (v) { v.remove(); return null; } return { hash: location.hash, toasts: [...document.querySelectorAll('.toast')].map((t) => t.innerText), body: document.body.className, items: !!document.querySelector('.items') }; });
+        check(!redrawn, `nothing should draw the chest anew while it is looked at (${JSON.stringify(redrawn)})`);
         await page.locator('.held-pack[data-pack="beginner"]').click();
         await page.waitForSelector('.pack-open');
         const before = await dg('Object.keys(__dg.store.save.cards)');
@@ -919,7 +934,7 @@ async function walk(name) {
             await page.locator(`.index-kinds .chip[data-mutation="${m}"]`).click();
             const shown = await page.evaluate((cls) => ({ found: [...document.querySelectorAll(`.grid .card.card--${cls}`)].map((el) => `${el.querySelector('.card-name-text').textContent}:${el.querySelector('.card-value--note').textContent}`), hidden: document.querySelectorAll('.grid .card--hidden').length, tab: document.querySelector('.index-kinds .chip.is-on .chip-n').textContent }), m);
             const ids = new Set(mine.map((c) => c.id));
-            check(shown.found.length === ids.size && shown.hidden === 86 - ids.size && shown.tab === `${ids.size}/86` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
+            check(shown.found.length === ids.size && shown.hidden === 119 - ids.size && shown.tab === `${ids.size}/119` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
             if (mine.length) {
                 await shot(`book-${m}-found`);
                 await page.locator(`.grid button.card--${m}`).first().click();
@@ -1026,7 +1041,7 @@ async function walk(name) {
     const land = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(); const l = document.querySelector('.map-land').getBoundingClientRect(); const head = document.querySelector('.placepanel[data-place="map"] .placehead').getBoundingClientRect(); return { top: l.top - v.top, cut: l.bottom - v.bottom, under: head.bottom - v.top, h: l.height }; });
     check(land.top >= -1 && land.cut <= 1 && land.under <= 1, `the whole height of the land should be in sight (${JSON.stringify(land)})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
-    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'MOUNTAINS COMING SOON', 'RIVER COMING SOON', 'LUMBERYARD COMING SOON', 'NIGHT MARKET COMING SOON', 'BEACH COMING SOON']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
+    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'MOUNTAINS COMING SOON', 'RIVER FISHING MASTERY 30', 'LUMBERYARD COMING SOON', 'NIGHT MARKET COMING SOON', 'BEACH COMING SOON']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');
     // dragged with the mouse: the land moves under it (to the right if it can, so the west comes into sight),
     // and a drag that ends on a place goes nowhere
@@ -1091,8 +1106,8 @@ async function walk(name) {
     await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the map should close'));
     const season = await page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON);
     const plazaPlaces = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort());
-    const SITES = ['museum', 'casino', 'petshop', 'smithy', 'jeweler', 'clothes', 'nightshop'];
-    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'sell', ...SITES, ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
+    const SITES = ['museum', 'casino', 'petshop', 'smithy', 'jeweler', 'clothes'];
+    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'sell', 'nightshop', ...SITES, ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
     check(await dg('__dg.ui.scene') === 'plaza' && await page.locator('.world').count() === 1, 'there should be one world on the page, the Plaza');
     const plazaBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
     check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
@@ -1122,6 +1137,13 @@ async function walk(name) {
     await page.getByText('Casino: opens at level 20.').waitFor({ timeout: 8000 }).catch(() => check(false, 'the casino should say the level it opens at when walked to before it'));
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
     await toastGone().catch(() => {});
+    // the night market opens at level 20: until then it stands behind its building site like the shops to come
+    check(/nightshop-site(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')) && (await page.locator(".place[data-place=\"nightshop\"]").getAttribute("aria-label")).startsWith("Building site"),
+        `below level 20 the night market should be a building site (${await page.locator('.place[data-place="nightshop"] img').getAttribute('src')}, ${await page.locator('.place[data-place="nightshop"]').getAttribute('aria-label')})`);
+    await dg('__dg.world.visit("nightshop")');
+    await page.getByText('Building site: coming soon.').waitFor({ timeout: 8000 }).catch(() => check(false, 'and say it is coming soon when walked to'));
+    check(await page.locator('.placewrap').isHidden(), 'and open no menu');
+    await toastGone().catch(() => {});
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
     // the Market: its stall opens its window, with what is up for sale (nothing yet) and the player's cards to sell
     await go('market');
@@ -1131,13 +1153,17 @@ async function walk(name) {
     await shot('market');
     await leave();
 
+
     // ---- the winter event (its season is the date's: only in winter): gifts, the Event Shop, a boost, Hot Cocoa, the hat
     if (season === 'winter') {
         await page.waitForSelector('.gift', { timeout: 6000 }).catch(() => {});
         check(await page.locator('.gift').count() === 4, `the Plaza should have its 4 gifts lying about (${await page.locator('.gift').count()})`);
         check(await page.locator('.snowfall').count() === 1, 'snow should fall over the Plaza');
         const flakesBefore = await dg('__dg.store.save.event?.flakes ?? 0');
-        await page.locator('.gift').first().click();
+        // (a gift on the screen: which spots the day's gifts lie on, and so which are in view, changes)
+        const inView = await page.evaluate(() => [...document.querySelectorAll('.gift')].findIndex((g) => { const r = g.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+        if (inView >= 0) await page.locator('.gift').nth(inView).click();
+        else await page.locator('.gift').first().dispatchEvent('click');      // (none in view: the tap the screen would give)
         await page.waitForFunction((n) => (window.__dg.store.save.event?.flakes ?? 0) > n, flakesBefore, { timeout: 15000 }).catch(() => check(false, 'a tap on a gift should walk there and give snowflakes'));
         check(await page.locator('.gift').count() === 3, 'and the gift should be gone');
         await page.waitForSelector('.loot-bubble', { timeout: 3000 }).catch(() => check(false, 'what it gave should float up'));
@@ -1263,7 +1289,7 @@ async function walk(name) {
     await shot('library');
     // the index
     await go('book');
-    check(await page.locator('.grid .card').count() === 88 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
+    check(await page.locator('.grid .card').count() === 123 && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('matbook');
     check(await page.locator('.matindex .fish-row').count() >= 4, 'the reading table should open the Materials book');
     await go('forgebook');
@@ -1271,9 +1297,9 @@ async function walk(name) {
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
-    check(tabs.join() === 'Packs,Elements,Cards,Farm and trips,Level,Fishing,Foraging,Events', `the wiki should have its tabs (${tabs.join()})`);
+    check(tabs.join() === 'Packs,Elements,Cards,Farm and trips,Level,Fishing,River,Foraging,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
-    check(await page.locator('.wiki-pack').count() === 9 && /Holds\s*1\s*pack: any pack there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
+    check(await page.locator('.wiki-pack').count() === 11 && /Epic Pack[\s\S]*from level 20[\s\S]*Epic 3%[\s\S]*Materials Pack 8%[\s\S]*Advanced Materials Pack 2%/i.test(packsText) && /Holds\s*1\s*pack: any pack of creatures there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), `the Packs tab should give each pack's odds, the golden and rainbow shares and the chance of a material (${packsText.slice(0, 900)})`);
     await shot('wiki-packs');
     for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%[\s\S]*\bkg\b[\s\S]*12-60[\s\S]*best of 3/, 'the treasure among the odds of a cast, the fish\'s weights and the bait that weighs bigger'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
@@ -1300,7 +1326,7 @@ async function walk(name) {
             secret: tiles.every((t) => t.hidden === !known[t.id]), dim: tiles.every((t) => t.none === (t.pips.reduce((a, b) => a + b, 0) === 0)),
             seen: tiles.filter((t) => !t.none).length, names: document.querySelector('.orb').innerText.includes('guest') };
     });
-    check(ball.n === 88 && ball.right && ball.dim && ball.total === `${ball.seen}/88` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
+    check(ball.n === 123 && ball.right && ball.dim && ball.total === `${ball.seen}/123` && ball.seen >= 3, `the ball should count every creature in the world: plain, golden and rainbow (${JSON.stringify(ball)})`);
     check(ball.secret && !ball.names, 'it should show a creature the player has not found as an outline, and name nobody');
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(74, 47, 138)', 'the ball should have a frame of its own');
     await shot('orb');
@@ -1547,16 +1573,34 @@ async function walk(name) {
         await page.waitForTimeout(4200);
         await page.keyboard.press('t');
         await page.waitForSelector('.chat-panel:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'T should open the chat'));
+        // with nothing written yet, Space casts (and types nothing)
+        await page.keyboard.press('Space');
+        const cast0 = await page.waitForSelector('.lf-float', { timeout: 3000 }).then(() => true, () => false);
+        check(cast0 && await page.locator('.chat-input').inputValue() === '' && await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'Space in the chat with nothing written should cast, and leave the chat as it was');
+        await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => {});
+        if (await page.locator('.lf-needle').count()) await tapNeedle(true);       // (let that fish go)
+        await page.waitForSelector('.lf-needle', { state: 'detached', timeout: 6000 }).catch(() => {});
+        await page.waitForSelector('.lf-float', { state: 'detached', timeout: 6000 }).catch(() => {});
+        await page.waitForTimeout(4200);
+        await page.locator('.chat-input').focus();
         await page.keyboard.type('hi there');
         check(await page.locator('.chat-input').inputValue() === 'hi there' && await page.locator('.lf-float').count() === 0, 'typing in the chat while fishing should type its spaces, not cast');
         await page.locator('.lf-cast').click();
         await page.locator('.chat-input').focus();                  // (back to writing while the float waits)
         await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite'));
         check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'a bite should leave the chat its focus (the line being written)');
+        const tookNow = () => page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !!document.querySelector('.lf-needle.is-hit, .lf-needle.is-miss, .loot-bubble.is-lost, .lf-pip.is-on, .lf-pips .is-on') || !document.querySelector('.lf-needle') }));
+        // a message begun: its spaces stay spaces at a bite too (a stray tap would lose the fish)
         await page.keyboard.press('Space');
         await page.waitForTimeout(150);
-        const took = await page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !!document.querySelector('.lf-needle.is-hit, .lf-needle.is-miss, .loot-bubble.is-lost, .lf-pip.is-on, .lf-pips .is-on') || !document.querySelector('.lf-needle') }));
-        check(took.typed === 'hi there' && took.tapped, `at a bite, Space in the chat should go to the needle (${JSON.stringify(took)})`);
+        const kept = await tookNow();
+        check(kept.typed === 'hi there ' && !kept.tapped, `at a bite, Space in a message being written should stay a space (${JSON.stringify(kept)})`);
+        // the line sent (or emptied): Space is the needle's again
+        await page.locator('.chat-input').fill('');
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(150);
+        const took = await tookNow();
+        check(took.typed === '' && took.tapped, `at a bite, Space in an empty chat should go to the needle (${JSON.stringify(took)})`);
         if (await page.locator('.lf-needle').count()) await tapNeedle(true);       // (let that fish go)
         await page.waitForSelector('.lf-needle', { state: 'detached', timeout: 6000 }).catch(() => {});
         check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'and after the fish, the chat should still have it');
@@ -1633,7 +1677,7 @@ async function walk(name) {
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
         await page.locator('.fishshop .seg-b', { hasText: 'Rods' }).click();
         const rods = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.rod}:${r.querySelector('.shop-tag')?.textContent || 'buy'}:${!!r.querySelector('.card .card-frame')}`));
-        check(rods.join() === 'wooden:In use:true,bamboo:Mastery 10:true,carbon:Mastery 25:true,golden:Mastery 40:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
+        check(rods.join() === 'wooden:In use:true,bamboo:Mastery 10:true,carbon:Mastery 25:true,golden:Mastery 40:true,leaping:Built at the mill:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
         check(await page.locator('.fishshop .xp-bar').count() === 0, 'the rods should not show the mastery bar');
         await shot('lake-rods');
         await page.locator('.fishshop .seg-b', { hasText: 'Sell fish' }).click();
@@ -1822,6 +1866,81 @@ async function walk(name) {
         const again = await page.evaluate(() => [Math.round(window.__dg.world.hero.x), Math.round(window.__dg.world.hero.y)]);
         check(again.join() === here.join(), `after a reload the player should stand where they stood (${here} -> ${again})`);
     }
+
+    // ---- night (20:00 to 06:00 Paris time, the same for everybody): the world goes dark, its lamps glow warm, and the night market opens
+    const clockTo = async (night) => {
+        const ms = await page.evaluate(async (want) => { const n = await import('./js/game/night.js'); const t = window.__dg.now(); return n.isNight(t) === want ? 0 : n.nightTurn(t) - t + 3600 * 1000; }, night);
+        if (ms) await dg(`(async () => { await __dg.store.sync(); __dg.shiftClock(${ms}); await __dg.store.sync(); })()`);
+    };
+    await leave();
+    await dg('__dg.ui.travel("plaza")');
+    await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => check(false, 'the night: the walk should get to the Plaza'));
+    await clockTo(true);
+    const noBanners = async () => { for (const x of await page.locator('.notice .notice-x').all()) await x.click().catch(() => {}); };
+    // below level 20 it stays a building site at night too, with no light of its own
+    await page.waitForSelector('.worldview.is-night', { timeout: 5000 }).catch(() => {});
+    check(/nightshop-site(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')), 'at night below level 20 the night market should still be a building site');
+    // level 20, given by the server: it opens
+    await toastGone().catch(() => {});
+    await page.evaluate(async () => {
+        const { playerXpFor, unlockLevel } = await import('./js/game/player.js');
+        const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        cloud.db.saves[cloud.user.id].data.player = { xp: Math.max(cloud.db.saves[cloud.user.id].data.player.xp, playerXpFor(unlockLevel('nightshop'))) };
+        cloud.db.saves[cloud.user.id].data.coins += 40000;          // (the night market is dear: enough for any one thing of it)
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+    });
+    await dg('__dg.store.sync()');
+    await page.getByText(/Now open: .*Night market/).waitFor({ timeout: 6000 }).catch(() => check(false, 'level 20 should say it opened the night market'));
+    await page.waitForFunction(() => /nightshop-open/.test(document.querySelector('.place[data-place="nightshop"] img').getAttribute('src')), null, { timeout: 4000 }).catch(() => {});
+    await page.waitForSelector('.worldview.is-night .world-night:not([hidden])', { timeout: 5000 }).catch(() => check(false, 'at night the Plaza should go dark'));
+    const dark = await page.evaluate(async () => {
+        const { PLAZA } = await import('./js/data/plaza.js');
+        const g = document.querySelector('.world-night').getContext('2d');
+        const lamp = PLAZA.seasons.normal.props.find((p) => p.sprite === 'lantern');
+        const px = (x, y) => [...g.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3).reduce((a, b) => a + b, 0);
+        const shop = document.querySelector('.place[data-place="nightshop"] img');
+        return { lamp: px(lamp.at[0] + lamp.size[0] / 2, lamp.at[1] + lamp.size[1] * 0.22), corner: px(3, 3), stall: shop.getAttribute('src'), toast: document.querySelector('.toast')?.innerText || '' };
+    });
+    check(dark.lamp > dark.corner + 300 && dark.corner < 400, `at night the Plaza should be dark blue with a warm light round each lamp (${JSON.stringify(dark)})`);
+    check(/nightshop-open/.test(dark.stall), `at night the night market's shutters should be open into a stall (${dark.stall})`);
+    await page.waitForTimeout(400);
+    await noBanners();
+    await shot('plaza-night');
+    // the other maps outdoors go dark too (and the Library, indoors, does not)
+    for (const sc of ['outpost', 'lake', 'forest', 'library']) {
+        await dg(`__dg.ui.travel("${sc}")`);
+        await page.waitForTimeout(700);
+        const nightNow = await page.evaluate(() => document.querySelector('.worldview').classList.contains('is-night'));
+        check(nightNow === (sc !== 'library'), `at night ${sc} should ${sc === 'library' ? 'stay as it is (indoors)' : 'go dark'}`);
+        await noBanners();
+        await shot(`${sc}-night`);
+    }
+    await dg('__dg.ui.travel("plaza")');
+    await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => {});
+    await toastGone().catch(() => {});
+    await go('nightshop');
+    const stall = await page.evaluate(() => ({ n: document.querySelectorAll('.nightmarket .offer').length, ids: [...document.querySelectorAll('.nightmarket .offer')].map((el) => el.dataset.item), top: document.querySelector('.nightmarket .event-ends')?.innerText || '' }));
+    const tonight = await page.evaluate(async () => { const n = await import('./js/game/night.js'); return n.marketOffers(n.nightKey(window.__dg.now())).map((o) => o.id); });
+    check(stall.n >= 1 && stall.n <= 3 && [...stall.ids].sort().join() === [...tonight].sort().join() && /Closes at .* New things every night/.test(stall.top), `the night market should sell tonight's one to three things and say when it closes (${JSON.stringify(stall)})`);
+    await shot('nightmarket');
+    const buyable = page.locator('.nightmarket .offer .btn--go').first();
+    check(await buyable.count() === 1 || stall.n === 0, 'with 40,000 coins one should be able to buy at the night market');
+    if (await buyable.count()) {
+        const coins0 = await dg('__dg.store.save.coins');
+        await noBanners();
+        await buyable.dispatchEvent('click');
+        await page.locator('.toast', { hasText: 'bought' }).waitFor({ timeout: 6000 }).catch(() => check(false, 'buying at the night market should say what was bought'));
+        check(await dg('__dg.store.save.coins') < coins0, 'and should take its coins');
+    }
+    await leave();
+    await clockTo(false);
+    await page.waitForSelector('.worldview:not(.is-night)', { timeout: 5000 }).catch(() => check(false, 'by day the Plaza should be light again'));
+    check(/nightshop(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')), 'and the night market\'s shutters shut');
+    await toastGone().catch(() => {});
+    await dg('__dg.world.visit("nightshop")');
+    await page.locator('.toast', { hasText: 'Night market: opens at night' }).waitFor({ timeout: 10000 }).catch(async () => check(false, `by day the night market should say when it opens (${JSON.stringify(await page.evaluate(() => ({ toasts: [...document.querySelectorAll('.toast')].map((t) => t.innerText), hero: window.__dg.world.hero, near: window.__dg.world.near, night: document.querySelector('.worldview').className })))})`));
+    check(await page.locator('.placewrap').isHidden(), 'and open no menu');
+    await toastGone().catch(() => {});
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
     note(`${n} screenshots, ${problems.length} page problems`);
@@ -2087,6 +2206,36 @@ async function lobbyWalk() {
     check(await ben.page.getByLabel('Your name').inputValue() === 'Zoë B' && first !== 'Zoë B', 'the name field should show the new name, tidied');
     check(await ana.page.waitForFunction(() => { const p = window.__dg.world.players[0]; return p && p.name === 'Zoë B' && p.look === 'gold'; }, null, { timeout: 8000 }).then(() => true, () => false),
         `the others should see the new name and cloak (${JSON.stringify((await ana.others())[0])})`);
+    // ---- Controls (in Settings): each action's keys, changed by a tap and the new key, kept on the device
+    {
+        const keyText = (action, slot = 0) => ben.page.locator(`.keys-row[data-action="${action}"] .keys-key[data-slot="${slot}"]`).innerText();
+        check(await ben.page.locator('.keys-row[data-action]').count() === 7 && await keyText('up') === 'W' && await keyText('up', 1) === 'Up' && await keyText('chat') === 'T' && await keyText('fish') === 'Space',
+            'Settings should list the controls with their keys');
+        await ben.page.locator('.keys-row[data-action="chat"] .keys-key[data-slot="0"]').click();
+        check(/Press a key/.test(await keyText('chat')), 'a tap on a key should wait for the new one');
+        await ben.page.keyboard.press('y');
+        check(await keyText('chat') === 'Y', 'the key pressed should become the action\'s');
+        // a key another action has moves over: W from Walk up to the chat's second key
+        await ben.page.locator('.keys-row[data-action="chat"] .keys-key[data-slot="1"]').click();
+        await ben.page.keyboard.press('w');
+        check(await keyText('chat', 1) === 'W' && await keyText('up') === '-', 'a key taken from another action should leave it there');
+        await shoot(ben.page, 'lobby-03b-controls');
+        await ben.page.keyboard.press('Escape');
+        await ben.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        await ben.page.keyboard.press('t');
+        await ben.page.waitForTimeout(300);
+        const tOpens = await ben.page.locator('.chat-panel:not([hidden])').count();
+        await ben.page.keyboard.press('y');
+        const yOpens = await ben.page.waitForSelector('.chat-panel:not([hidden])', { timeout: 3000 }).then(() => true, () => false);
+        check(tOpens === 0 && yOpens, `the new key should open the chat, and the old one no more (T: ${tOpens}, Y: ${yOpens})`);
+        await ben.page.locator('.chat-input').press('Escape');
+        await ben.page.waitForSelector('.chat-panel', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        check(await ben.page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.keys')).chat[0]) === 'y', 'the controls should be kept on the device');
+        await ben.click('Settings');
+        await ben.page.waitForSelector('.placepanel[data-place="settings"]');
+        await ben.page.locator('.keys-reset').click();
+        check(await keyText('chat') === 'T' && await keyText('up') === 'W' && await ben.page.evaluate(() => localStorage.getItem('dreamgravity.keys')) === null, 'Reset should bring every key back');
+    }
     check(await ana.page.locator('.nametag--other .nametag-name').innerText() === 'Zoë B' && /hero-gold\.png$/.test(await ana.page.locator('.actor--other .actor-sheet').getAttribute('src')), 'on screen too: the name over the head, and the gold cloak');
     check(/hero-gold\.png$/.test(await ben.page.locator('.actor--me .actor-sheet').getAttribute('src')), 'the player\'s own character should wear the new cloak');
     await ben.page.waitForFunction(() => window.__dg.store.online && JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.saves['guest-1'].data.profile?.name === 'Zoë B', null, { timeout: 5000 })

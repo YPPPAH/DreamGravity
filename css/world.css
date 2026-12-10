@@ -507,10 +507,28 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .ll-ring { display: block; width: calc(10 * var(--px)); height: calc(5 * var(--px)); border: calc(1 * var(--px)) solid rgba(220, 245, 255, .75); border-radius: 50%; animation: ll-ring 1.4s ease-out forwards; }
 .ll-ring--small { width: calc(14 * var(--px)); height: calc(7 * var(--px)); }
 @keyframes ll-ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+/* the River's moving water (js/ui/riverlife.js): crests of light carried down the current, a darker line under
+   each; white water flickering below the stepping stones and the waterwheel; a leaf or a bit of ice drifting */
+.rl-crest, .rl-drift, .rl-foam { pointer-events: none; display: block; }
+.rl-crest { width: calc(var(--w) * var(--px)); height: calc(1 * var(--px)); background: #d6f1fb; box-shadow: calc(1 * var(--px)) calc(1 * var(--px)) 0 rgba(31, 95, 149, .55); }
+.rl-drift { width: calc(3 * var(--px)); height: calc(2 * var(--px)); }
+/* the ducks on the river and the birds flying over (js/ui/riverlife.js), their pictures facing right */
+.rl-duck, .rl-bird { pointer-events: none; display: block; }
+.rl-duck.is-flip .rv-strip, .rl-bird.is-flip .rv-strip { transform: scaleX(-1); }
+.rl-bird.world-pin { z-index: 100000; }
+.rl-shadow { pointer-events: none; display: block; width: calc(5 * var(--px)); height: calc(2 * var(--px)); border-radius: 50%; background: rgba(13, 15, 31, .18); }
+.rl-drift.is-leaf { background: #c98a2a; box-shadow: calc(1 * var(--px)) 0 0 #8a5a2a; }
+.rl-drift.is-leaf2 { background: #6fb04e; box-shadow: calc(1 * var(--px)) 0 0 #3f8540; }
+.rl-drift.is-ice { background: #e4f6ff; box-shadow: 0 calc(1 * var(--px)) 0 #86bfdc; }
+.rl-foam { width: calc(1 * var(--px)); height: calc(1 * var(--px)); background: #ffffff; animation: rl-foam .6s steps(1, end) infinite;
+    box-shadow: calc(-3 * var(--px)) calc(-1 * var(--px)) 0 #e2f6ff, calc(3 * var(--px)) 0 0 #e2f6ff, calc(-1 * var(--px)) calc(2 * var(--px)) 0 rgba(226, 246, 255, .7); }
+.rl-foam.is-wide { box-shadow: calc(-8 * var(--px)) 0 0 #fff, calc(-4 * var(--px)) calc(1 * var(--px)) 0 #e2f6ff, calc(4 * var(--px)) calc(-1 * var(--px)) 0 #e2f6ff, calc(8 * var(--px)) 0 0 #fff, calc(2 * var(--px)) calc(2 * var(--px)) 0 rgba(226, 246, 255, .7); }
+@keyframes rl-foam { 50% { transform: translate(-50%, -50%) scaleX(-1); opacity: .7; } }
 /* the Gift Compass's arrow, on the ground round the hero's feet, to the nearest gift (js/ui/gifts.js): pixel art, 9 x 9 */
 .gift-needle { width: calc(9 * var(--px)); height: calc(9 * var(--px)); pointer-events: none; animation: gift-needle 1.1s steps(2, jump-none) infinite; }
 .gift-needle-arrow { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 @keyframes gift-needle { 50% { opacity: .55; } }
+.dig-needle .gift-needle-arrow { filter: hue-rotate(-45deg) saturate(2.2) brightness(.95); }   /* the treasure map's: red, not gold */
 @media (prefers-reduced-motion: reduce) { .gift-needle { animation: none; } }
 
 /* the chat (js/ui/chat.js): a button at the bottom left of the world, the panel over it */
@@ -768,6 +786,77 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 @keyframes ts-now { from { transform: translateX(48px) scale(.8); } 70% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .turn-strip.is-moving .ts-face { animation: none; } }
 
+/* ---- the River (js/ui/riverfish.js, js/ui/riverthings.js) */
+/* the Fish button by the hero at the water's edge; the rod and the line drawn as thin lines from a point */
+.rf-start { pointer-events: auto; transform: translate(-50%, -100%); padding: 6px 8px; min-height: 30px; }
+.rf-line { display: block; width: calc(var(--d) * var(--px)); height: calc(1 * var(--px)); transform-origin: 0 50%; transform: rotate(var(--a)); pointer-events: none; }
+.rf-line.world-pin { transform: rotate(var(--a)); }
+.rf-rod { display: block; width: calc(22 * var(--px)); height: calc(20 * var(--px)); image-rendering: pixelated; pointer-events: none; }
+.rf-rod.is-west { transform: translate(-50%, -50%) scaleX(-1); }
+.rf-fline { height: 1px; background: rgba(255, 255, 255, .75); }
+.rf-runtag { justify-self: center; font: 700 12px/1 var(--pixel); color: #ffd84a; padding: 4px 6px; background: rgba(255, 150, 60, .18); box-shadow: inset 0 0 0 2px #e08a3a; }
+.lf-pop.is-run { box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #e08a3a, 0 6px 0 rgba(0, 0, 0, .35); }
+.rf-pop-gear { width: calc(48 * var(--px) * .75); height: auto; image-rendering: pixelated; }
+.rf-pop-otter { width: calc(20 * var(--px) * 1.5); height: auto; image-rendering: pixelated; }
+/* strips of frames pinned in the world: each frame --w x --h art pixels */
+.rv-strip { display: block; overflow: hidden; width: calc(var(--w) * var(--px)); height: calc(var(--h) * var(--px)); }
+.rv-strip > img { display: block; height: 100%; max-width: none; image-rendering: pixelated; }
+.rv-run { display: block; pointer-events: none; width: calc(30 * var(--px)); height: calc(20 * var(--px)); }
+.rv-run .rv-leap { position: absolute; left: 0; top: 0; }
+.rv-run .rv-leap--2 { left: auto; right: 0; top: calc(4 * var(--px)); animation-delay: -.4s; }
+.rv-bottle, .rv-dig { pointer-events: auto; background: none; border: 0; padding: calc(3 * var(--px)); cursor: pointer; }
+.rv-bottle { filter: drop-shadow(0 0 2px #fff6c0); }
+.rv-dig-img, .rv-dug { display: block; width: calc(16 * var(--px)); height: calc(12 * var(--px)); image-rendering: pixelated; }
+.rv-dig { animation: rv-dig 1.2s ease-in-out infinite; }
+@keyframes rv-dig { 50% { filter: drop-shadow(0 0 3px #ffd84a); } }
+.rv-otter { display: grid; justify-items: center; pointer-events: none; }
+/* an otter stands on its spot as a player does: its feet on it (not its middle, its name and all), and fishing,
+   its body on it with the rod out over the water (the body is the left 30% of the picture, or the right if it faces left) */
+.rv-otter.world-pin { transform: translate(-50%, -100%); }
+.rv-otter[data-look=fish].world-pin { transform: translate(-29%, -100%); }
+.rv-otter[data-look=fish].is-flip.world-pin { transform: translate(-71%, -100%); }
+/* the beavers by the dam (js/ui/riverthings.js): their feet (or, swimming, the waterline) on their spot */
+.rv-beaver { display: block; pointer-events: none; }
+.rv-beaver.world-pin { transform: translate(-50%, -90%); }
+.rv-beaver.is-swim.world-pin { transform: translate(-50%, -70%); }
+.rv-beaver.is-flip .rv-strip { transform: scaleX(-1); }
+.rv-beaver-pic { display: block; }
+.rv-splash { display: block; pointer-events: none; width: calc(14 * var(--px)); height: calc(5 * var(--px)); border-radius: 50%; box-shadow: 0 0 0 2px rgba(240, 250, 255, .85); animation: rv-splash .8s ease-out forwards; }
+@keyframes rv-splash { from { transform: translate(-50%, -50%) scale(.3); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.3); opacity: 0; } }
+.rv-otter > .rv-strip { grid-row: 2; }
+.rv-otter > .rv-otter-pic { grid-row: 2; position: relative; display: block; }
+.rv-otter.is-flip .rv-strip { transform: scaleX(-1); }
+/* asleep: three z's rising off it and fading, one after another */
+.rv-zzz { position: absolute; left: 60%; bottom: 70%; width: 0; height: 0; }
+.rv-z { position: absolute; left: 0; bottom: 0; width: calc(7 * var(--px)); height: calc(7 * var(--px)); image-rendering: pixelated; opacity: 0; animation: rv-z 3s linear infinite; }
+.rv-z1 { animation-delay: 1s; }
+.rv-z2 { animation-delay: 2s; }
+.rv-otter.is-flip .rv-zzz { left: 20%; }
+.rv-otter.is-asleep > .rv-otter-name { visibility: hidden; }          /* (asleep: no name over it, the z's rising free) */
+@keyframes rv-z { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(6 * var(--px)), calc(-14 * var(--px))) scale(1); } }
+.rv-otter-said { position: absolute; left: 0; right: 0; bottom: 100%; width: max-content; margin: 0 auto 5px; }    /* (over its name, as over a player's) */
+.rv-otter-name { position: relative; grid-row: 1; font: 700 10px/1.2 var(--read); color: #fff; padding: 0 3px; background: rgba(13, 15, 31, .7); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .rv-strip > img, .rv-dig { animation: none !important; } .rv-z0 { animation: none; opacity: 1; } }
+/* (the run's water rippling, so the spot shows from afar) */
+.rv-run::before, .rv-run::after { content: ''; position: absolute; left: 50%; top: 60%; width: calc(26 * var(--px)); height: calc(9 * var(--px)); border-radius: 50%; transform: translate(-50%, -50%) scale(.4); box-shadow: 0 0 0 calc(1 * var(--px)) rgba(220, 245, 255, .8); animation: rv-ring 2.4s ease-out infinite; }
+.rv-run::after { animation-delay: -1.2s; }
+@keyframes rv-ring { to { transform: translate(-50%, -50%) scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rv-run::before, .rv-run::after { animation: none; } }
+/* the quest on the screen (js/ui/quest.js): the old fisher's request, a small board at the top left of the world */
+.quest { position: absolute; left: 8px; top: 8px; z-index: 4; display: grid; gap: 4px; min-width: 170px; max-width: 240px; padding: 8px 10px; text-align: left; cursor: pointer;
+    background: var(--panel); color: var(--text); border: 2px solid var(--panel-hi); box-shadow: 0 0 0 2px var(--line), 0 4px 0 rgba(0, 0, 0, .35); font: 700 13px/1.25 var(--read); }
+.quest[hidden] { display: none; }
+.quest:hover, .quest:focus-visible { border-color: var(--gold); outline: none; }
+.quest.is-ready { border-color: var(--gold); }
+.quest-title { font: 700 13px/1 var(--pixel); text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
+.quest-line { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.quest-pic { width: 32px; height: 24px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--line); }
+.quest-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quest-n { font-family: var(--pixel); font-size: 13px; color: var(--soft); }
+.quest-line.is-done .quest-n { color: #5fd85a; }
+.quest-foot { font-size: 12px; color: var(--soft); }
+.quest.is-ready .quest-foot { color: var(--gold); }
+@media (max-width: 520px) { .quest { min-width: 0; max-width: 180px; padding: 6px 8px; } .quest-line { grid-template-columns: 24px minmax(0, 1fr) auto; } .quest-pic { width: 24px; height: 18px; } }
 /* the notices still running (js/ui/inbox.js): a bell at the top right of the world, their list under it */
 .inbox { position: absolute; right: 14px; top: 12px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 .inbox-btn { pointer-events: auto; position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer; background: #2a2f48; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 rgba(0, 0, 0, .35); }
@@ -824,3 +913,20 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 /* a hiccup over the player's own head shows even when nobody else is here (the name stays hidden) */
 .world:not(.has-others) .nametag--me:has(.nametag-hic.is-on) { display: flex; }
 .world:not(.has-others) .nametag--me:has(.nametag-hic.is-on) .nametag-name { visibility: hidden; }
+/* night (js/ui/night.js): the world multiplied by a deep blue, lights cut warm into it; under the names */
+.world-night { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2500; pointer-events: none; mix-blend-mode: multiply; }
+.world-night[hidden] { display: none; }
+.worldview.is-night { background-color: #4b58a3; background-blend-mode: multiply; }
+/* the world map at night: the land and its places dimmed to night blue, the labels over it as they are */
+.is-night .map-land::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #5563ad; mix-blend-mode: multiply; }
+.is-night .map-label { z-index: 3; }
+.world-lit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2501; pointer-events: none; image-rendering: pixelated; }
+.world-lit[hidden] { display: none; }
+/* the strings of lights twinkle (two halves by turns); the flames flicker */
+.world-lit--a, .world-lit--b { animation: night-twinkle 1.8s steps(1, end) infinite; }
+.world-lit--b { animation-delay: -0.9s; }
+@keyframes night-twinkle { 0% { opacity: 1; } 50% { opacity: 0.35; } }
+.world-glow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2502; pointer-events: none; mix-blend-mode: screen; animation: night-flicker 2.3s ease-in-out infinite; }
+.world-glow[hidden] { display: none; }
+@keyframes night-flicker { 0% { opacity: 0.75; } 18% { opacity: 1; } 31% { opacity: 0.6; } 47% { opacity: 0.95; } 63% { opacity: 0.7; } 80% { opacity: 1; } 100% { opacity: 0.75; } }
+@media (prefers-reduced-motion: reduce) { .world-lit--a, .world-lit--b, .world-glow { animation: none; } }

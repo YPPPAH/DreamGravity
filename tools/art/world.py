@@ -1039,6 +1039,10 @@ FEET = {
     'log': (98, 127, 112, 131), 'lantern': (129, 88, 132, 91), 'crate': (176, 201, 187, 207),
     'sack': (170, 212, 178, 217),
 }
+# lamp posts along the paths (where their feet are), lit at night (js/ui/night.js)
+PATH_LAMPS = ((88, 113), (150, 166), (158, 124))
+for _i, (_x, _y) in enumerate(PATH_LAMPS):
+    FEET[f'lamp-{_i}'] = (_x - 1, _y - 2, _x + 2, _y + 1)
 # trees that stand in the clearing's edge: where the trunk meets the ground, the crown's radius
 EDGE_TREES = ((50, 104, 13), (48, 164, 12), (47, 238, 13), (196, 106, 13), (200, 148, 12), (197, 224, 13))
 # bushes in the clearing, to be shaken (js/game/forage.js): where each stands on the ground, which picture
@@ -1095,6 +1099,8 @@ def scene():
     prop('forgeglow', forge_glow(), (canvas['forge'][0] + 20, canvas['forge'][1] + 22), base=places['forge']['base'] + 1, frames=3, ms=180)
     prop('barrel', barrel(), (171, 77))
     prop('lantern', lantern(), (126, 69))
+    for x, y in PATH_LAMPS:
+        prop('lantern', lantern(), (x - 4, y - 22))
     prop('log', log(), (97, 125))
     prop('banner', banner(), (173, 172))
     prop('crate', crate(), (176, 197))

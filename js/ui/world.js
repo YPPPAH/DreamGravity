@@ -12,6 +12,8 @@ import { h, pix, icon, num, onHold } from './dom.js';
 import { CARDS } from '../data/cards.js';
 import { makeGrid, findPath, nearestOpen } from './path.js';
 import { TEST, now } from './platform.js';
+import { actionOf, is as keyIs } from './keys.js';
+import { nightLayer } from './night.js';
 
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
@@ -34,10 +36,8 @@ const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', tr
 // stands inside the hero, who is always exactly on the spot.
 const OVERLAP = 8;                      // closer than this to someone else, another player is drawn a step aside
 const ASIDE = [[16, 7], [-16, 7], [15, -7], [-15, -7], [29, 1], [-29, 1], [3, 14], [-3, 14]];
-const KEYS = {
-    ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0],
-    ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
-};
+// the walking actions (their keys are the player's: js/ui/keys.js)
+const MOVES = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 const sprite = (name) => `assets/world/${name}.png`;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -83,7 +83,7 @@ export function heroPicture(look) {
  * @param {(key: string) => boolean} [o.onPlayer]   another player was tapped: true when that was used (a snowball thrown)
  * @param {(key: string, x: number, y: number) => void} [o.onMenu]   a player was right-clicked (or pressed long): their key ('me': the hero), where on the screen
  */
-export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, me = { name: '', look: O.hero.looks[0] } }) {
+export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: O.hero.looks[0] } }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
@@ -115,10 +115,53 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let active = true;                   // taps and keys move the hero (off while a menu is open)
     let near = null;                     // the place the hero is standing at
     let openPlace = null;
-    const held = new Set();              // movement keys held down
+    const held = new Set();              // walking actions held down (up, down, left, right)
     let drag = null;                     // a press held and dragged on the ground: the hero walks toward it ({ id, x0, y0, cx, cy, on })
     let draggedAt = -1e9;                // when a drag ended (the click that ends it is not a tap)
     const actors = [];
+
+    // ------------------------------------------------------------ night (outdoors: js/ui/night.js)
+    let nightEl = null;
+    let nightOn = false;
+    let shut = new Set();               // places with a building site (`site`) that the player's level has not opened yet
+    /** The picture a place is drawn with now: its building site while shut, its night one at night, else its own. */
+    const lookOf = (id) => { const p = S.places[id]; return shut.has(id) && p.site ? p.site : nightOn && p.night ? p.night : p.sprite; };
+    function redraw() {
+        for (const id of Object.keys(S.places)) {
+            if (!places[id] || !(S.places[id].night || S.places[id].site)) continue;
+            const want = lookOf(id);
+            if (places[id].sprite !== want) { places[id].sprite = want; places[id].img.src = art(want); }
+            const name = shut.has(id) ? 'Building site' : S.places[id].name;
+            if (places[id].name !== name) {
+                places[id].name = name;
+                places[id].said = null;              // (update() says it again, with the name it has now)
+                places[id].btn.setAttribute('aria-label', name);
+                places[id].btn.dataset.name = name;
+            }
+        }
+    }
+    /** Night falls, or day comes: the dark layer with its lights, and the places that look other at night. */
+    function setNight(on) {
+        on = !!on;
+        if (on === nightOn) return;
+        nightOn = on;
+        if (on && !nightEl) { nightEl = nightLayer(S, shut, art); for (const c of nightEl) world.insertBefore(c, labels); }
+        if (nightEl) for (const c of nightEl) c.hidden = !on;
+        view.classList.toggle('is-night', on);
+        redraw();
+    }
+    /** The places that stand behind their building site (ids), until the player's level opens them. */
+    function setShut(ids) {
+        const next = new Set(ids.filter((id) => S.places[id]?.site));
+        if ([...next].join() === [...shut].join()) return;
+        shut = next;
+        if (nightEl) {                          // (a shut stall gives no light)
+            const was = nightEl;
+            nightEl = nightLayer(S, shut, art);
+            nightEl.forEach((c, i) => { c.hidden = !nightOn; was[i].replaceWith(c); });
+        }
+        redraw();
+    }
 
     // ------------------------------------------------------------ places, scenery, labels
     const places = {};
@@ -338,7 +381,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             // walking with the keys, or toward a held press: slide along whatever is in the way
             let dx = 0;
             let dy = 0;
-            for (const key of held) { dx += KEYS[key][0]; dy += KEYS[key][1]; }
+            for (const move of held) { dx += MOVES[move][0]; dy += MOVES[move][1]; }
             if (pull) [dx, dy] = pull;
             if (dx || dy) {
                 const len = Math.hypot(dx, dy);
@@ -352,6 +395,17 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 if (walk.openAt(nx, ny)) { a.x = nx; a.y = ny; moved = true; }
                 else if (walk.openAt(nx, a.y)) { a.x = nx; moved = true; }
                 else if (walk.openAt(a.x, ny)) { a.y = ny; moved = true; }
+                else {
+                    // a jagged edge (a river's bank) catches both slides: turn a little either way, up to
+                    // almost square to the way pressed, and go along it rather than stop dead
+                    const d = SPEED * dt;
+                    const base = Math.atan2(dy, dx);
+                    for (const turn of [.4, -.4, .8, -.8, 1.2, -1.2, 1.5, -1.5]) {
+                        const tx = a.x + Math.cos(base + turn) * d;
+                        const ty = a.y + Math.sin(base + turn) * d;
+                        if (walk.openAt(tx, ty)) { a.x = tx; a.y = ty; moved = true; break; }
+                    }
+                }
                 keysMoved = keysMoved || moved;
             }
         } else if (a.path.length) {
@@ -742,17 +796,18 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
     document.addEventListener('keydown', (e) => {
         if (!active || rooted || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
-        if (KEYS[e.key]) {
+        const move = actionOf(e);
+        if (MOVES[move]) {
             e.preventDefault();
-            held.add(e.key);
+            held.add(move);
             view.classList.add('uses-keys');
             wake();
-        } else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') && near && !e.target?.closest?.('button')) {
+        } else if (keyIs(e, 'use') && near && !e.target?.closest?.('button')) {
             e.preventDefault();
             visit(near);
         }
     }, { signal: off.signal });
-    document.addEventListener('keyup', (e) => { held.delete(e.key); }, { signal: off.signal });
+    document.addEventListener('keyup', (e) => { const move = actionOf({ key: e.key }); if (MOVES[move]) held.delete(move); }, { signal: off.signal });
     window.addEventListener('blur', () => { held.clear(); drag = null; view.classList.remove('is-steering'); }, { signal: off.signal });
 
     /** The other player drawn under a point of the world (their body, not their name), or null. */
@@ -1209,6 +1264,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     resize();
+    setShut(shutAt);
+    setNight(night);              // (as it is when the world is drawn: main.js keeps it up to date)
+
     return {
         el: box,
         /** Whether taps and keys move the hero. Off while a menu is open. */
@@ -1370,10 +1428,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         /** The player went away from the game, or came back: the hero shows it as everybody else's does. */
         setAway(away) { rest(hero, away); },
         setPlayers,
+        setNight,
+        setShut,
+        get night() { return nightOn; },
         showMoment,
         say,
         get near() { return near; },
-        get hero() { return { x: hero.x, y: hero.y, moving: hero.moving, dir: hero.dir }; },
+        get hero() { return { x: hero.x, y: hero.y, moving: hero.moving, dir: hero.dir, steering: !!drag?.on }; },
         /** Turns the hero to look a way ('up', 'down', 'left', 'right'). */
         face(dir) { turn(hero, dir); draw(hero); },
         /** The other players as they are drawn: [{ key, name, look, x, y, moving, afk }] */

@@ -1061,14 +1061,16 @@ CARDS = {'gear-worms': worms, 'gear-corn': corn, 'gear-shrimp': shrimp, 'gear-lu
 def main():
     root = os.path.normpath(os.path.join(HERE, '..', '..'))
     pics = []
-    for cid, fn in CARDS.items():
+    import river_gear                               # (the River's: drawn in a file of their own)
+    every = {**CARDS, **river_gear.CARDS}
+    for cid, fn in every.items():
         img = fn()
         if (img.w, img.h) != (48, 36) or not img.opaque():
             sys.exit(f'{cid}: picture must be 48x36 and fully opaque')
         img.save(os.path.join(root, 'assets', 'art', f'{cid}.png'))
         pics.append(img)
     out = os.path.join(root, 'build', 'preview', 'gear.png')
-    sheet(pics, 4, labels=[c[5:] for c in CARDS]).save(out, 5)
+    sheet(pics, 4, labels=[c[5:] for c in every]).save(out, 5)
     print(f'wrote {len(pics)} pictures to assets/art/gear-*.png, preview {out}')
 
 

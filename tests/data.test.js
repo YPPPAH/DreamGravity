@@ -41,25 +41,26 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
-    assert.equal(CARD_IDS.length, 182 + 67 + 6, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js)');
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish').length, 30, 'and the Lake\'s fish, five of each rarity');
+    assert.equal(CARD_IDS.length, 214 + 67 + 6 + 30 + 10 + 3 + 1, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure');
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && !CARDS[id].water).length, 30, 'and the Lake\'s fish, five of each rarity');
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && CARDS[id].water === 'river').length, 30, 'and the River\'s, as many');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water').length, 3, 'and its treasures');
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 88);
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'creature').length, 120 + 3, 'and the fish run\'s three');
+    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].run), ['giant_otter', 'pink_river_dolphin', 'giant_salamander'], 'the fish run\'s creatures: water, Superior');
     // a few cards are of every element: what the Forge makes of the four materials, and of the event's Candy Canes
     assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element) && !CARDS[id].wild).map((id) => [id, CARDS[id].element, CARDS[id].kind]),
         [['elemental_totem', 'any', 'equipment'], ['forge_charm', 'any', 'material'], ['candy_cane', 'any', 'material'], ['peppermint_blade', 'any', 'equipment'], ['yule_blessing', 'any', 'blessing']]);
     assert.deepEqual(T.recipes.totem, { makes: 'elemental_totem', needs: Object.fromEntries(CARD_IDS.filter((id) => CARDS[id].rarity === 'junk' && !CARDS[id].wild).map((id) => [id, 1])) }, 'it takes one of each pack material');
     for (const el of T.elements) {
-        const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el && c.rarity !== 'event' && c.kind !== 'fish' && c.kind !== 'treasure' && !c.wild);
+        const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el && c.rarity !== 'event' && c.kind !== 'fish' && c.kind !== 'treasure' && !c.wild && !c.run);
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
-        // (the Advanced Pack's creatures came as drafts and two were dropped: earth has a Superior less, air a Rare less)
-        assert.deepEqual(['common', 'basic', 'uncommon', 'rare', 'superior'].map((r) => count('creature', r)),
-            { fire: [5, 4, 4, 5, 4], water: [5, 4, 4, 5, 4], earth: [5, 4, 4, 5, 3], air: [5, 4, 4, 4, 4] }[el], el);
+        // (the Epic Pack filled the tiers it holds up to five an element, and brought five Epic ones)
+        assert.deepEqual(['common', 'basic', 'uncommon', 'rare', 'superior', 'exotic', 'epic'].map((r) => count('creature', r)), [5, 4, 5, 5, 5, 0, 5], el);
         assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('equipment', r)), [3, 2, 1, 1], el);
         assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('blessing', r)), [3, 1, 2, 0], el);
         assert.equal(count('equipment', 'basic') + count('blessing', 'basic') + count('equipment', 'uncommon') + count('blessing', 'uncommon'), 6, `${el}: three Basic and three Uncommon items`);
         assert.equal(count('material', 'junk'), 1, el);
-        assert.equal(mine.length, { fire: 36, water: 36, earth: 35, air: 35 }[el], el);
+        assert.equal(mine.length, 43, el);
     }
     // the ladder, the most common first: what a pack's odds and a card's highest level go by
     const ladder = ['common', 'basic', 'uncommon', 'rare', 'superior'];
@@ -349,7 +350,7 @@ test('attachments add to their creature, half as much again when the element mat
 });
 
 test('packs: three for sale and three that are won, their size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials', 'materials_advanced', 'pack_of_packs']);
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs']);
     assert.deepEqual([T.packs.advanced.name, T.packs.advanced.price > T.packs.beginner.price], ['Advanced Pack', true]);
     // the better packs open with the player's level, the second one early; the first is open from the start
     assert.deepEqual([T.player.unlocks.starter, T.player.unlocks.beginner < T.player.unlocks.advanced, T.player.unlocks.beginner <= 5], [undefined, true, true]);
@@ -369,16 +370,17 @@ test('packs: three for sale and three that are won, their size, serial numbers a
     }
     let serials = {};
     const seen = {};
-    for (let i = 0; i < 1800; i++) {
-        const r = openPack(['starter', 'beginner', 'advanced'][i % 3], { seed: 7, packNo: i, serials, now: 0 });
+    for (let i = 0; i < 8000; i++) {
+        const r = openPack(['starter', 'beginner', 'advanced', 'epic'][i % 4], { seed: 7, packNo: i, serials, now: 0 });
         for (const c of r.cards) {
             seen[c.id] = (seen[c.id] || 0) + 1;
             assert.equal(c.n, seen[c.id], 'serials count up from 1 per design');
         }
         serials = r.serials;
     }
-    const creatures = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity !== 'event');
+    const creatures = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity !== 'event' && !CARDS[id].run);
     assert.ok(creatures.every((id) => seen[id] > 0), 'every creature can drop');
+    assert.ok(CARD_IDS.filter((id) => CARDS[id].run).every((id) => !seen[id]), 'the fish run\'s creatures never do');
     assert.ok(!Object.keys(seen).some((id) => CARDS[id].rarity === 'event'), 'an event\'s cards come from no pack');
     assert.ok(Object.keys(seen).every((id) => ['creature', 'material'].includes(CARDS[id].kind)), 'packs hold creatures, and now and then a material');
     assert.throws(() => openPack('nope', { seed: 1, packNo: 0, serials: {}, now: 0 }));
@@ -400,10 +402,10 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
     };
     for (const [id, pack] of Object.entries(T.packs).filter(([, p]) => !p.contains)) {
         const written = Object.entries(pack.odds);
-        for (let i = 1; i < written.length; i++) {
-            assert.ok(written[i][1] < written[i - 1][1], `${id}: ${written[i][0]} is harder to get than ${written[i - 1][0]}`);
-            assert.ok(RARITY[written[i][0]].order > RARITY[written[i - 1][0]].order, `${id}: the odds are listed from the most common rarity up`);
-        }
+        // the pack's best rarity is its rarest (in between, a pack may give more of a better one: the Epic
+        // Pack has more Rare than Uncommon, the user's wish of 2026-12-10)
+        for (let i = 0; i < written.length - 1; i++) assert.ok(written.at(-1)[1] < written[i][1], `${id}: ${written.at(-1)[0]} is harder to get than ${written[i][0]}`);
+        for (let i = 1; i < written.length; i++) assert.ok(RARITY[written[i][0]].order > RARITY[written[i - 1][0]].order, `${id}: the odds are listed from the most common rarity up`);
         // what the shop shows: the rarities that have a creature today, as written, in parts of a hundred
         const odds = packOdds(id);
         const live = written.filter(([r]) => CARD_IDS.some((c) => pack.holds[CARDS[c].kind] > 0 && CARDS[c].rarity === r));
@@ -429,7 +431,15 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
     assert.deepEqual(T.packs.advanced.extra, T.packs.beginner.extra, 'a material comes as often from the Advanced Pack as from the Beginner Pack');
     assert.deepEqual(packOdds('advanced'), [['uncommon', 60], ['rare', 30], ['superior', 10]]);
     assert.deepEqual(Object.keys(T.packs.beginner.odds), ['basic', 'uncommon', 'rare']);
-    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.superior), ['advanced', 'mutated_advanced'], 'Superior creatures come from the Advanced Pack only, and its mutated one');
+    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.superior), ['advanced', 'epic', 'mutated_advanced', 'mutated_epic'], 'Superior creatures come from the Advanced and Epic Packs, and their mutated ones');
+    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.epic && T.packs[id].holds.creature), ['epic', 'mutated_epic'], 'Epic creatures from the Epic Pack only, and its mutated one');
+    assert.deepEqual(packOdds('epic'), [['uncommon', 30], ['rare', 45], ['superior', 22], ['epic', 3]]);
+    // and on top, now and then, a pack of materials: in about 8 and 2 of a hundred
+    {
+        const on = {};
+        for (let i = 0; i < 5000; i++) { const b = openPack('epic', { seed: 5, packNo: i, serials: {}, now: 0 }).bonus; if (b) on[b] = (on[b] || 0) + 1; }
+        assert.ok(Math.abs(on.materials / 50 - 8) < 1.2 && Math.abs(on.materials_advanced / 50 - 2) < 0.7 && Object.keys(on).length === 2, `the Epic Pack's bonus packs (${JSON.stringify(on)})`);
+    }
     assert.equal(T.packs.starter.odds.rare, undefined, 'no Rare comes from a Starter Pack');
     assert.deepEqual(packOdds('starter'), [['common', 60], ['basic', 27], ['uncommon', 13]]);
     assert.deepEqual(packOdds('beginner'), [['basic', 60], ['uncommon', 30], ['rare', 10]]);
@@ -630,6 +640,8 @@ test('a Mutated Pack is a Starter Pack whose three creatures are golden or rainb
         const { cards } = openPack('mutated_advanced', { seed, packNo: 0, serials: {}, now: 0 });
         assert.ok(cards.length === 3 && cards.every((c) => c.m && ['uncommon', 'rare', 'superior'].includes(CARDS[c.id].rarity)), 'an Advanced Pack mutated: Uncommon and up, every card a variation');
     }
+    assert.deepEqual([T.packs.mutated_epic.holds, T.packs.mutated_epic.odds, T.packs.mutated_epic.mutation, T.packs.mutated_epic.bonus], [T.packs.epic.holds, T.packs.epic.odds, T.packs.mutated.mutation, undefined], 'the Epic Pack mutated, with no pack on top');
+    assert.equal(T.packs.mutated_advanced.up, 'mutated_epic', 'the peddler swaps three Mutated Advanced Packs for one');
     for (let seed = 0; seed < 100; seed++) {
         const { cards } = openPack('mutated_beginner', { seed, packNo: 0, serials: {}, now: 0 });
         assert.ok(cards.length === 3 && cards.every((c) => c.m && CARDS[c.id].rarity !== 'common'), 'a Beginner Pack mutated: no Common, every card a variation');

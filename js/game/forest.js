@@ -26,7 +26,7 @@ export const SPOTS = T.forest.rings.flatMap((ring, r) => Array.from({ length: ri
 const byTier = {};
 for (const id of CARD_IDS) {
     const def = CARDS[id];
-    if (def.kind === 'creature') (byTier[def.rarity] ||= []).push(id);
+    if (def.kind === 'creature' && !def.run) (byTier[def.rarity] ||= []).push(id);          // (the fish run's own are not wild here)
 }
 
 /** How much stronger than fresh cards a wild creature of level L is (the inverse of wildUnit's level). */

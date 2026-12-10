@@ -65,6 +65,13 @@ def _emblem_gem(img, cx, cy, *_):
     img.blit(g, pal(o='#0e3a3a', W='#ffffff', L='#7ff0e0', D='#2fa8a0'), cx - 5, cy - 4)
 
 
+def _emblem_epic(img, cx, cy, *_):
+    """A cut gem in the Epic tier's violet, a spark on it: the Epic Pack, the only one that holds Epic creatures."""
+    g = ["..ooooooo..", ".oWWLLLLDo.", "oWWLLLLLDDo", "oLLLLLLDDDo", ".oLLLLDDDo.", "..oLLLDDo..", "...oLDDo...", "....oDo....", ".....o....."]
+    img.blit(g, pal(o='#2a0a3a', W='#ffffff', L='#e0a8ff', D='#9a4ad0'), cx - 5, cy - 4)
+    sparkle(img, cx + 5, cy - 6, '#ffffff', '#ffd24a')
+
+
 def _emblem_elements(img, cx, cy, *_):
     """Four small stones in a diamond, one of each element's colour: a little of every material."""
     for (dx, dy), c, d in (((0, -5), '#f0704a', '#a8321e'), ((5, 0), '#6fb0ff', '#2f5fa8'), ((0, 5), '#7fc85a', '#3f7a2a'), ((-5, 0), '#e6eef8', '#9aaac0')):
@@ -169,7 +176,7 @@ MUTATED = '#ffd24a'
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner', 'advanced', 'mutated', 'mutated_beginner', 'mutated_advanced', 'materials', 'materials_advanced', 'pack_of_packs']
+IN_GAME = ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs']
 
 
 def build():
@@ -177,10 +184,13 @@ def build():
         'basic': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', PLAIN, _emblem_star),
         'beginner': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', PLAIN, _emblem_star),
         'advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', PLAIN, _emblem_gem),
+        # (violet: the Epic tier's colour, deeper than the Pack of Packs' purple; white trim: gold is a mutated pack's)
+        'epic': lambda: pack('#7a2a9a', '#40104f', '#c070e0', PLAIN, _emblem_epic),
         'starter': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', PLAIN, _emblem_sun, '#ffe07a', '#ffb347'),
         'mutated': lambda: pack('#2f8a8a', '#1a5a62', '#6fd0c8', MUTATED, _emblem_mutation),
         'mutated_beginner': lambda: pack('#6a4fb0', '#3d2a6b', '#9a80e0', MUTATED, _emblem_mutation),
         'mutated_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', MUTATED, _emblem_mutation),
+        'mutated_epic': lambda: pack('#7a2a9a', '#40104f', '#c070e0', MUTATED, _emblem_mutation),
         'materials': lambda: pack('#8a6a44', '#4f3a22', '#c49c68', PLAIN, _emblem_elements),
         # (the Advanced Pack's red: red is the advanced tier's colour)
         'materials_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', PLAIN, _emblem_elements),

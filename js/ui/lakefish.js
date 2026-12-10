@@ -11,6 +11,7 @@ import { CARDS } from '../data/cards.js';
 import { masteryInfo, needleOf, rodOf, baitOf, kgText } from '../game/fishing.js';
 import { h, icon, pix, num } from './dom.js';
 import { cardEl } from './card.js';
+import { is as keyIs, keyLabel } from './keys.js';
 import { SCENES } from './scenes.js';
 import { packImg, packName } from './screens/packs.js';
 
@@ -89,7 +90,8 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         castBtn.textContent = state === 'bite' ? 'Tap!' : 'Cast';
         castBtn.classList.toggle('is-tap', state === 'bite');
         castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling';
-        castBtn.title = state === 'bite' ? 'Tap (or Space) with the needle in the green' : state === 'idle' && a.on ? 'Cast by hand, or Space (the rod stops fishing by itself)' : 'Cast, or Space';
+        const k = keyLabel('fish');
+        castBtn.title = state === 'bite' ? `Tap (or ${k}) with the needle in the green` : state === 'idle' && a.on ? `Cast by hand, or ${k} (the rod stops fishing by itself)` : `Cast, or ${k}`;
         world().setSprite('rod', STAND);
         if (held.getAttribute('src') !== heldArt(s)) held.src = heldArt(s);
     }
@@ -107,12 +109,16 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         refresh();
     }
 
+    // the card shown for the last catch: taken away at once when the next cast goes out (it would cover the float)
+    let popOff = null;
+    const unpop = () => { popOff?.(); popOff = null; };
     // ---- a cast
     async function cast() {
         if (state !== 'idle') return;
         if (ui.autoFish.on) ui.autoFish.stop();    // (by hand now: the rod stops fishing by itself)
         const mine = ++run;
         state = 'casting';
+        unpop();
         floatIs('is-cast');
         off.push(world().pin(by(FLOAT), float, { under: 1 }));          // (on the water, under the buttons and the needle)
         refresh();
@@ -197,9 +203,11 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
                 r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null,
                 h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`)),
                 r.g ? h('span', { class: 'lf-kg', title: 'What it weighed' }, kgText(r.g)) : null));
+        unpop();
         const unpin = w.pin(by(CATCH), pop);
-        setTimeout(() => pop.classList.add('is-going'), 3000);
-        setTimeout(unpin, 3600);
+        const fade = setTimeout(() => pop.classList.add('is-going'), 3000);
+        const gone = setTimeout(unpop, 3600);
+        popOff = () => { clearTimeout(fade); clearTimeout(gone); unpin(); };
         if (r.levelUp) {
             const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => s.cards[c.uid]).filter(Boolean);
             setTimeout(() => w.bubble(by([SPOT[0], SPOT[1] - 30]), [
@@ -241,11 +249,16 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const unheld = world().pin(by(HELD), held, { under: at[1] });        // (held out in front: the hero's body hides its handle)
         // Space: the needle's tap at a bite, and a cast when the rod is idle (not a button's own press: the
         // key is the game's here; held down, it casts once)
-        const space = (e) => e.code === 'Space' || e.key === ' ';
+        // (the key is the player's: Space unless changed in the settings, js/ui/keys.js)
+        const space = (e) => keyIs(e, 'fish');
         keys = (e) => {
             if (!on || !space(e)) return;
-            // typing (in the chat): a space is a space, but a bite takes it, for the needle
-            if (e.target.closest?.('input, textarea, select') && !(state === 'bite' && e.target.closest('.chat'))) return;
+            // in the chat: while its line is empty Space is the rod's (a cast, the needle at a bite); once a
+            // message is begun a space is a space, at a bite too (a stray tap would lose the fish)
+            // (a letter as the key is always the line's there: it would be the message's first letter)
+            const letter = e.key.length === 1 && e.key !== ' ';
+            const chatLine = e.target.closest?.('.chat') && e.target.matches?.('input') && !letter ? e.target : null;
+            if (e.target.closest?.('input, textarea, select') && !(chatLine && !chatLine.value.trim())) return;
             if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); return; }
             e.preventDefault();
             e.stopPropagation();

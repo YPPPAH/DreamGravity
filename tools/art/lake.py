@@ -17,6 +17,7 @@ import math
 import os
 import sys
 
+import lamps
 import winter
 from px import Img, blend, col, lcg, sheet
 from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEAF_DD, LEAF_L, SAND, SAND_D, SAND_L, STEEL,
@@ -573,7 +574,8 @@ def land(snow):
 # The rods a player can own (T.fishing.rods): the one at the pier's end is drawn as the best they bought.
 # kind: (the rod, its grip, its tip)
 RODS = {'wooden': ('#8a5a30', '#d9b77a', '#e0483a'), 'bamboo': ('#9a9a3a', '#5a6a2a', '#e0483a'),
-        'carbon': ('#1c1f2c', '#c03030', '#7ff0e0'), 'golden': ('#e0a820', '#fff1a0', '#ffffff')}
+        'carbon': ('#1c1f2c', '#c03030', '#7ff0e0'), 'golden': ('#e0a820', '#fff1a0', '#ffffff'),
+        'leaping': ('#3a2a1e', '#c8d0dc', '#ff9ab0')}          # (built at the River's mill: ironwood with a silver reel)
 
 
 def rod_frame(i, snow=False, kind='wooden', bare=False):
@@ -934,6 +936,15 @@ def scene(snow, ground):
     prop('log', cold(log()), LOG)
     if snow:
         props.append({'sprite': 'snowman', 'img': snowman(), 'at': SNOWMAN, 'size': (snowman().w, snowman().h), 'base': SNOWMAN[1] + snowman().h - 1})
+    # lamp posts along the paths, lit at night (tools/art/lamps.py); the snowman's corner kept free in summer too
+    feet, off = walkable(), lamps.clear_of([PATH], 14) 
+    side_off = lamps.clear_of(SIDE_PATHS, 9)
+    sx, sy = SNOWMAN
+    ok = lambda x, y: (all((x + dx, y + dy) in feet for dx in range(-4, 5) for dy in range(-3, 2)) and off(x, y) and side_off(x, y)
+                       and not (sx - 12 <= x <= sx + 28 and sy + 12 <= y <= sy + 32))
+    spots = [p for o in (19, 24, 30) for p in lamps.along(PATH[1:], 22, o, phase=.3)]
+    spots += [p for side in SIDE_PATHS for o in (12, 16, 20) for s_ in (1, -1) for p in lamps.along(side, 23, o, phase=.6, start_side=s_)]
+    lamps.add('lake', props, places, spots, ok, sprite='lantern' + tag, img=cold(lantern()), spacing=40)
     return places, props
 
 

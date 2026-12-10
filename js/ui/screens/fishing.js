@@ -3,8 +3,8 @@
 // and fish sold, every one of them a card with its price under it. The fish log (the board on the shore):
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
-import { CARDS } from '../../data/cards.js';
-import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, kgText } from '../../game/fishing.js';
+import { CARDS, CARD_IDS } from '../../data/cards.js';
+import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, kgText, fishOf, setKey } from '../../game/fishing.js';
 import { dateKey } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
@@ -14,7 +14,8 @@ const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t 
 const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'treasure'];      // (the last row: the treasures)
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 
-const TABS = { bait: 'fishshop', rods: 'fishshop/rods', sell: 'fishshop/sell' };
+/** The shop's tabs and their addresses: at the Lake's shop (`fishshop`) or the River's mill (`mill`). */
+const tabsOf = (base) => ({ bait: base, rods: `${base}/rods`, sell: `${base}/sell` });
 
 /** A card with what can be done with it under it. */
 const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div', { class: 'shop-under' }, ...under));
@@ -22,6 +23,8 @@ const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div',
 /** The fishing shop. */
 export function fishShopScreen(ui) {
     const s = ui.store.save;
+    const base = ui.route[0] === 'mill' ? 'mill' : 'fishshop';
+    const TABS = tabsOf(base);
     const tab = TABS[ui.route[1]] ? ui.route[1] : 'bait';
     const level = masteryInfo(s.fishing.xp).level;
     const fish = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'fish');
@@ -31,6 +34,12 @@ export function fishShopScreen(ui) {
     const baitCard = (id) => {
         const b = T.fishing.bait[id];
         const held = s.fishing.bait[id] || 0;
+        // (a bait never sold, the fish run's: only shown when held)
+        if (b.sold === false) {
+            return h('div', { data: { bait: id }, class: `shop-cell ${baitOf(s) === id ? 'is-on' : ''}`.trim() }, item(
+                gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b), count: `x${num(held)}` }),
+                h('span', { class: 'shop-tag shop-tag--soft' }, 'From fishing spots')));
+        }
         // (a bait that needs more fishing mastery: shut, the level named)
         if (!baitOpen(s, id)) {
             return h('div', { data: { bait: id }, class: 'shop-cell is-shut' }, item(
@@ -48,6 +57,11 @@ export function fishShopScreen(ui) {
         const owned = ROD_IDS.indexOf(id) <= ROD_IDS.indexOf(rodOf(s).id);
         const using = rodOf(s).id === id;
         const shut = level < r.mastery;
+        if (r.built && !using) {
+            return h('div', { data: { rod: id }, class: 'shop-cell is-shut' }, item(
+                gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Fishing spot x${r.runWide}`] }),
+                base === 'mill' ? button('Workshop', () => ui.pointAt('workshop'), { cls: 'btn--go' }) : h('span', { class: 'shop-tag shop-tag--shut' }, 'Built at the mill')));
+        }
         return h('div', { data: { rod: id }, class: `shop-cell ${using ? 'is-on' : ''} ${shut && !owned ? 'is-shut' : ''}`.trim() }, item(
             gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Auto ${clock(r.autoMs)}`] }),
             using ? h('span', { class: 'shop-tag' }, 'In use') : owned ? h('span', { class: 'shop-tag shop-tag--soft' }, 'Owned')
@@ -69,28 +83,33 @@ export function fishShopScreen(ui) {
 
     return {
         el: h('section', { class: 'screen fishshop' },
-            h('div', { class: 'seg' }, seg('bait', 'Bait'), seg('rods', 'Rods'), seg('sell', 'Sell fish', fish.length ? num(fish.length) : null)),
-            tab === 'bait' ? h('div', { class: 'grid shop-grid' }, Object.keys(T.fishing.bait).map(baitCard))
+            h('div', { class: 'seg' }, seg('bait', 'Bait'), seg('rods', 'Rods'), seg('sell', 'Sell fish', fish.length ? num(fish.length) : null),
+            ),
+            tab === 'bait' ? h('div', { class: 'grid shop-grid' }, Object.keys(T.fishing.bait).filter((id) => T.fishing.bait[id].sold !== false || s.fishing.bait[id] > 0).map(baitCard))
                 : tab === 'rods' ? h('div', { class: 'grid shop-grid' }, ROD_IDS.map(rodCard))
                     : stacks.size ? [
                         stacks.size > 1 ? h('div', { class: 'row row--center' }, button(['Sell all', ...coins(worth)], () => sell(), { cls: 'btn--go btn--big shop-sellall' })) : null,
                         h('div', { class: 'grid shop-grid' }, [...stacks].sort((a, b) => CARDS[b[0]].price - CARDS[a[0]].price).map(sellCard)),
-                    ] : h('p', { class: 'plain' }, 'No fish yet: catch some at the end of the pier.')),
+                    ] : h('p', { class: 'plain' }, base === 'mill' ? 'No fish yet: cast from the bank.' : 'No fish yet: catch some at the end of the pier.')),
     };
 }
 
 /** The fish log: every fish as a card, a row for each rarity; one not caught yet is its outline. */
 export function fishLogScreen(ui) {
     const s = ui.store.save;
-    const caught = FISH_IDS.filter((id) => s.index[id]).length;
+    // (the River's own log is the `riverlog` board: its fish, its sets, its treasures)
+    const water = ui.route[0] === 'riverlog' ? 'river' : 'lake';
+    const all = fishOf(water);
+    const treasures = water === 'lake' ? TREASURE_IDS : CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'river');
+    const caught = all.filter((id) => s.index[id]).length;
     return {
         el: h('section', { class: 'screen fishlog' },
-            h('h2', { class: 'head' }, `Fish log ${caught}/${FISH_IDS.length}`),
-            RARITIES.map((r) => {
-                const ids = (r === 'treasure' ? TREASURE_IDS : FISH_IDS).filter((id) => CARDS[id].rarity === r);
+            h('h2', { class: 'head' }, `${water === 'river' ? 'River fish log' : 'Fish log'} ${caught}/${all.length}`),
+            RARITIES.filter((r) => r !== 'treasure' || treasures.length).map((r) => {
+                const ids = (r === 'treasure' ? treasures : all).filter((id) => CARDS[id].rarity === r);
                 // what catching every one of them gives (T.fishing.sets), ticked once given
                 const set = T.fishing.sets[r];
-                const done = s.fishing.sets.includes(r);
+                const done = s.fishing.sets.includes(setKey(water, r));
                 return h('div', { class: 'fish-row', data: { rarity: r } },
                     h('div', { class: 'fish-row-head' },
                         h('span', { class: 'odds-tag fish-row-tag', style: { '--c': RARITY[r].colors.tag } }, RARITY[r].name, ` ${ids.filter((id) => s.index[id]).length}/${ids.length}`),

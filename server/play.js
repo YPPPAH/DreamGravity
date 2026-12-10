@@ -20,6 +20,8 @@
 //   giftTake(slot, gen, now, respawnMs) -> true when this player got that gift ('<event>/<scene>.<slot>'), false when it is gone
 //   seen(user, now)         -> notes that the player's page asked just now (who is online, for the sparkles' regrowing)
 //   onlineSince(since)      -> how many players were seen since then
+//   otterSet(user, row)     -> the player's fisher otter at work for everybody to see: { name, rarity, skin, since, fullAt }, or null (none)
+//   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
@@ -31,6 +33,7 @@ import { newSave, migrate, rekey, OWN_COUNTS, keepLetters } from '../js/game/sav
 import { countOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
+import { workingOtter, basketOf } from '../js/game/river.js';
 import { ALL_SLOTS, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor } from '../js/game/trade.js';
@@ -64,15 +67,16 @@ const MOVES = {
     forestClaim: ['boss', 'attempt'],
     pickGift: ['scene', 'slot', 'gen'],
     eventBuy: ['item'],
+    nightBuy: ['item'],
     useItem: ['item', 'uid'],
     readLetters: [],
     claimLetter: ['at', 'kind'],
     seePlace: ['place'],
     upgrade: ['uid', 'charm'],
-    fishCast: [],
+    fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],
-    fishAutoOn: [],
+    fishAutoOn: ['water'],
     sellFish: ['id'],
     buyRod: ['rod'],
     buyBait: ['bait', 'n'],
@@ -88,8 +92,27 @@ const MOVES = {
     casinoWheel: ['free', 'times'],
     casinoRoulette: ['bets'], casinoDrink: ['drink'], casinoDeal: ['bet'], casinoHit: [], casinoStand: [], casinoHiLo: ['bet', 'guess', 'take'],
     casinoDice: ['bet', 'on'], casinoDuel: ['bet', 'uid', 'lend'],
+    // the River (js/game/river.js)
+    buildRod: [],
+    buyOtterRod: ['rod'],
+    otterWork: ['no'],
+    otterStop: [],
+    otterBasket: [],
+    riverBottle: [],
+    riverDig: ['spot'],
+    hutGive: [],
+    hutTake: [],
+    shedPut: ['wood'],
+    shedTake: ['rack'],
+    rackAdd: [],
+    damTap: [],
+    cook: ['dish'],
+    cookTake: ['pan'],
+    panAdd: [],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade'];
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
+    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake'];
+const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day
 const MINT_MAX = 12;                 // numbers the database hands out in one call
@@ -172,6 +195,7 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
         }
         const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
         const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
+        const otterBefore = JSON.stringify(otterRow(save, now));
         const results = [];
         for (const raw of ops) {
             // starting over is the one move that is not in the rules: the save is simply made anew.
@@ -209,6 +233,11 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 await quiet(() => db.seen(user, now));  // (every open page asks this once a minute: who is online)
                 const finds = await quiet(() => db.findsSince(now - FIND_MS));
                 results.push({ result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } });
+                continue;
+            }
+            if (raw?.type === 'otterLook') {            // (at the River: every fisher otter at work, offline players' too)
+                const rows = await quiet(() => db.ottersAt(now - OTTER_SEEN_MS));
+                results.push({ result: { now, otters: (rows || []).map(({ user: u, ...o }) => ({ ...o, me: u === user })) } });
                 continue;
             }
             if (raw?.type === 'bossLook') {             // (anywhere: is a boss out? for the notice every player gets)
@@ -358,6 +387,9 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
         if (verified && casino.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino) !== casinoBefore)) {
             await quiet(() => db.casinoSet(user, { name: profileOf(save).name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));
         }
+        // the fisher otter at work, for everybody to see at the River (when it changed)
+        const otter = otterRow(save, now);
+        if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
         return { status: 200, body: { save, results, now } };
     } catch (e) {
         // (a card put up in a request whose save was never written: its listing is taken down again)
@@ -367,6 +399,12 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
         await db.unlock(user);
         throw e;
     }
+}
+
+/** The otter a save has at work, as everybody sees it ({ name, rarity, skin, since, fullAt }), or null. */
+function otterRow(save, now) {
+    const o = workingOtter(save);
+    return o ? { name: profileOf(save).name, rarity: o.rarity, skin: o.skin, since: o.since, fullAt: basketOf(save, now).fullAt } : null;
 }
 
 /**

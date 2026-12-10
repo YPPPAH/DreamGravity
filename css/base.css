@@ -234,6 +234,9 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
     font-family: var(--pixel); font-size: 16px; color: var(--text);
 }
 .boost .ico { height: 21px; image-rendering: pixelated; }
+.boost-pic { position: relative; display: inline-flex; }
+.boost .boost-dish { border: 1px solid var(--line); }
+.boost .boost-food { position: absolute; right: -5px; bottom: -4px; height: 12px; }
 .boost { position: relative; pointer-events: auto; cursor: help; }
 .boost:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 /* what a boost gives, on hover or a tap: a framed note over it (clear of the toasts at the bottom) */

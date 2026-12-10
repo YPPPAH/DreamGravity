@@ -6,11 +6,12 @@ import { earlierXp } from './player.js';
 import { adventPackBefore } from './advent.js';
 import { cleanName, isLook } from './profile.js';
 import { FISH_IDS } from './fishing.js';
+import { newRiver, cleanRiver } from './river.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -22,7 +23,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
  * Fishing as it starts: { xp (mastery), casts, pending: { no, at, catch } or null, lastCast, lastAuto (ms),
  * rod (the best owned), bait: { id: how many }, use (the bait chosen, or null) }.
  */
-const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null });
+const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
 export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd'];
@@ -60,6 +61,7 @@ export function newSave(seed, now) {
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         casino: newCasino(),
         trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
+        night: null,                     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
@@ -69,6 +71,7 @@ export function newSave(seed, now) {
         letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
         seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
         fishing: newFishing(),           // the Lake: mastery XP, casts so far, the cast waiting to be reeled, when the rod last fished
+        river: newRiver(),               // the River's own things (js/game/river.js): otters, rod parts, the map, the hut, the dam
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
@@ -165,8 +168,10 @@ const MIGRATIONS = {
     },
     // 19 -> 20: travelling merchants. A save from before traded with none.
     19: (s) => ({ ...s, v: 20, merchant: null, counters: { ...s.counters, merchant: 0 } }),
-    // 20 -> 21: the casino. A save from before has no chips.
-    20: (s) => ({ ...s, v: 21, casino: newCasino() }),
+    // 20 -> 21: the night market. A save from before bought nothing at it.
+    20: (s) => ({ ...s, v: 21, night: null }),
+    // 21 -> 22: the casino and the Market. A save from before has no chips and nothing up for sale.
+    21: (s) => ({ ...s, v: 22, casino: newCasino(), trade: { open: [], got: [] } }),
     // 16 -> 17: fishing at the Lake
     16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
     // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
@@ -294,6 +299,12 @@ export function validate(save) {
         id: ev.id, flakes: count(ev.flakes) ? ev.flakes : 0,
         bought: Object.fromEntries(Object.entries(isObj(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split('-')[0]].shop.some((x) => x.id === id) && count(n))),
     } : null;
+    // the night market: the night (its day) and what of its pool was bought then
+    const nt = isObj(save.night) ? save.night : null;
+    save.night = nt && typeof nt.key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(nt.key) ? {
+        key: nt.key,
+        bought: Object.fromEntries(Object.entries(isObj(nt.bought) ? nt.bought : {}).filter(([id, n]) => T.night.market.pool.some((o) => o.id === id) && count(n))),
+    } : null;
     save.items = Object.fromEntries(Object.entries(isObj(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
     save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {})
         .filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until)
@@ -352,13 +363,16 @@ export function validate(save) {
         const f = isObj(save.fishing) ? save.fishing : {};
         const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
         const p = f.pending;
-        const okCatch = (c) => isObj(c) && typeof c.rarity === 'string' && (c.kind === 'card' ? !!CARDS[c.id] : c.kind === 'pack' && !!T.packs[c.pack]);
+        const okCatch = (c) => isObj(c) && typeof c.rarity === 'string' && (c.kind === 'card' ? !!CARDS[c.id] : c.kind === 'pack' ? !!T.packs[c.pack]
+            : c.kind === 'part' ? !!T.fishing.river.parts[c.part] : c.kind === 'roe' ? Number.isInteger(c.n) && c.n > 0
+                : c.kind === 'otter' && !!T.fishing.river.otters[c.rarity]?.skins?.includes(c.skin));
         save.fishing = {
             xp: whole(f.xp), casts: whole(f.casts), lastCast: whole(f.lastCast), lastAuto: whole(f.lastAuto),
             pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
+            autoWater: f.autoWater === 'river' ? 'river' : 'lake',         // (where the rod fishes by itself: the Lake or the River)
             rod: T.fishing.rods[f.rod] ? f.rod : 'wooden',
             bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
-            sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => T.fishing.sets[r]))],
+            sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => typeof r === 'string' && T.fishing.sets[r.replace(/^river:/, '')]))],
             boardDay: typeof f.boardDay === 'string' ? f.boardDay.slice(0, 10) : '',      // (the day the leaderboard's prizes were last looked for)
             won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-60),     // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
             // the day's numbers for the leaderboard (js/game/fishing.js dayStats): of one day, whole, a known fish
@@ -371,6 +385,7 @@ export function validate(save) {
         };
         save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
     }
+    save.river = cleanRiver(save.river);
     // cards owed: known designs, whole numbers
     {
         const o = isObj(save.owed) ? save.owed : {};

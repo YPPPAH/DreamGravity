@@ -156,7 +156,7 @@ test('the world map: ten places on the land, the Forest to the west, the new pla
     assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Lake', 'Plaza', 'Neighborhood', 'Forest', 'Mountains', 'River', 'Lumberyard', 'Night market', 'Beach']);
     // the first five where they always were
     assert.deepEqual(['outpost', 'lake', 'plaza', 'neighborhood', 'forest'].map((id) => M.places[id].at), [[89, 19], [171, 17], [115, 78], [187, 71], [10, 57]]);
-    assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'lake', 'plaza', 'forest'], 'the places that can be gone to');
+    assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'lake', 'plaza', 'forest', 'river'], 'the places that can be gone to');
     const list = Object.entries(M.places);
     // the Forest is in the woods west of the rest
     assert.ok(list.every(([id, p]) => id === 'forest' || M.places.forest.at[0] + M.places.forest.size[0] <= p.at[0]), 'the Forest is west of every other place');
@@ -237,4 +237,22 @@ test('the casino: two floors, the stairs between them, every place can be walked
     for (const kind of ['roulette', 'twentyone', 'hilo', 'dice', 'duel']) assert.ok(existsSync(asset(`casino/table-${kind}.png`)), `the ${kind} table up close`);
     for (const pic of ['bar-back', 'bar-front', ...Object.keys(T.casino.bar.drinks).flatMap((d) => [`drink-${d}`, `drink-${d}-held`])]) assert.ok(existsSync(asset(`casino/${pic}.png`)), pic);
     for (let n = 0; n < 52; n++) assert.ok(existsSync(asset(`casino/card-${n}.png`)), `card ${n}`);
+});
+
+test('the River: its own place on the world map, opened by fishing mastery, fished from its bank', async () => {
+    const { RIVER } = await import('../js/data/river.js');
+    const { riverOpen, masteryXpFor } = await import('../js/game/fishing.js');
+    const { playerXpFor, unlockLevel } = await import('../js/game/player.js');
+    const { T } = await import('../js/data/tuning.js');
+    assert.ok(M.places.river.open, 'the River can be gone to from the map');
+    const xpTo = (L) => { let xp = 0; for (let l = 1; l < L; l++) xp += masteryXpFor(l); return xp; };
+    const save = (level, mastery) => ({ player: { xp: playerXpFor(level) }, fishing: { xp: xpTo(mastery) } });
+    assert.equal(riverOpen(save(unlockLevel('lake'), T.fishing.river.mastery - 1)), false, 'not before the mastery');
+    assert.equal(riverOpen(save(unlockLevel('lake'), T.fishing.river.mastery)), true, 'at the mastery');
+    assert.equal(riverOpen(save(unlockLevel('lake') - 1, T.fishing.river.mastery)), false, 'not before the Lake is open');
+    // every square one fishes from is open ground, and there are squares on both banks and on the stepping stones
+    const c = RIVER.cell;
+    for (const [x, y] of RIVER.bank) assert.equal(RIVER.walk[Math.floor(y / c)][Math.floor(x / c)], '1', `bank square ${x},${y} is walkable`);
+    assert.ok(RIVER.bank.length > 60, 'a long bank to fish from');
+    for (const s of Object.values(RIVER.seasons)) for (const id of ['mill', 'chest', 'map']) assert.ok(s.places[id], `${id} in every season`);
 });

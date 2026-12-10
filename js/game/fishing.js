@@ -1,10 +1,14 @@
-// Fishing at the Lake: what a cast hooks, how hard the needle game is for it, and fishing mastery.
+// Fishing at the Lake and the River: what a cast hooks, how hard the needle game is for it, and fishing mastery.
+// The River (`water` 'river') plays the same, with its own fish and finds, and the fish run (riverRun).
 // Pure: the same on the page and the server. The moves are in js/game/ops.js (fishCast, fishReel,
 // fishAuto, sellFish); the numbers in js/data/tuning.js (T.fishing).
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { rollWater } from './forage.js';
+import { isOpen } from './player.js';
+import { RIVER_SPOTS } from '../data/river-spots.js';
+import { treasurePct } from './event.js';
 
 const F = () => T.fishing;
 const byRarity = (kind, element = null) => {
@@ -12,14 +16,31 @@ const byRarity = (kind, element = null) => {
     for (const id of CARD_IDS) if (CARDS[id].kind === kind && (!element || CARDS[id].element === element)) (out[CARDS[id].rarity] ||= []).push(id);
     return out;
 };
-const FISH = byRarity('fish');
-const WATER_CREATURES = byRarity('creature', 'water');
+/** The waters fished: the Lake's and the River's. A fish is of one of them (its card's `water`; none: the Lake). */
+export const WATERS = ['lake', 'river'];
+export const waterOf = (id) => CARDS[id]?.water || 'lake';
+const fishBy = (water) => {
+    const out = {};
+    for (const id of CARD_IDS) if (CARDS[id].kind === 'fish' && waterOf(id) === water) (out[CARDS[id].rarity] ||= []).push(id);
+    return out;
+};
+const FISH_OF = Object.fromEntries(WATERS.map((w) => [w, fishBy(w)]));
+const FISH = FISH_OF.lake;
+// (the fish run's own creatures, `run`, are hooked only there)
+const WATER_CREATURES = (() => { const out = {}; for (const id of CARD_IDS) if (CARDS[id].kind === 'creature' && CARDS[id].element === 'water' && !CARDS[id].run) (out[CARDS[id].rarity] ||= []).push(id); return out; })();
+/** The fish run's own creatures. */
+export const RUN_CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].run);
 /** The water's own material (Driftwood). */
 export const WATER_MATERIAL = CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild && CARDS[id].element === 'water');
-/** Every fish there is, the commonest first. */
-export const FISH_IDS = Object.keys(F().fish).flatMap((r) => FISH[r] || []);
-/** The treasures a cast can fish up (one cast in T.fishing.treasureIn): the water's. */
+/** The fish of a water, the commonest first. */
+export const fishOf = (water = 'lake') => Object.keys(F().fish).flatMap((r) => FISH_OF[water][r] || []);
+/** Every fish there is (the Lake's, then the River's), the commonest first of each. */
+export const FISH_IDS = WATERS.flatMap((w) => fishOf(w));
+/** The treasures a cast can fish up (one cast in T.fishing.treasureIn): the Lake's (source 'water'), and the River's. */
 export const TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water');
+const TREASURES_OF = { lake: TREASURE_IDS, river: CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'river') };
+/** The key a set of a water's fish of a rarity is kept under (save.fishing.sets): 'common', 'river:common'. */
+export const setKey = (water, rarity) => (water === 'lake' ? rarity : `${water}:${rarity}`);
 
 // ------------------------------------------------------------------ mastery
 /** XP from level L to L + 1. */
@@ -38,10 +59,57 @@ export const masteryLevel = (xp) => masteryInfo(xp).level;
 /** What reaching levels above `from` up to `to` gives (T.fishing.track): [{ level, packs?, items?, coins? }]. */
 export const trackBetween = (from, to) => Object.entries(F().track).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to);
 
+/** Whether a save may go to the River: the Lake open (the player's level) and fishing mastery T.fishing.river.mastery. */
+export const riverOpen = (save) => isOpen(save, 'lake') && masteryLevel(save?.fishing?.xp || 0) >= F().river.mastery;
+
 /** The rod a save fishes with: { id, name, mastery, price, zone, rare, autoMs } (the best bought; the wooden one at first). */
 export const rodOf = (save) => { const id = T.fishing.rods[save?.fishing?.rod] ? save.fishing.rod : 'wooden'; return { id, ...T.fishing.rods[id] }; };
+/** How long the rod by itself waits for a catch at `now`: its own autoMs, less while Smoked Fish runs, less with the Golden Reel held. */
+export const autoMsOf = (save, now = 0) => Math.round(rodOf(save).autoMs * (100 - (dishOn(save, 'smoked_fish', now) ? T.items.smoked_fish.autoPct : 0) - treasurePct(save, 'autoPct')) / 100);
+/** Whether a dish (T.items) is running for a save at `now`. */
+export const dishOn = (save, id, now) => Boolean(save?.boosts?.[id] && save.boosts[id].until > now);
 /** The rods in order, the plainest first. */
 export const ROD_IDS = Object.keys(T.fishing.rods);
+
+// ------------------------------------------------------------------ the River's fish run
+/** Where the fish run is at `now`: { at: [x, y], r, i (its spot), until } (every player sees the same). */
+export function runAt(now) {
+    const R = F().river.run;
+    const turn = Math.floor(now / R.moveMs);
+    const n = RIVER_SPOTS.runs.length;
+    // every n turns visit each spot once, in a shuffled order; never twice in a row at the same spot (a new
+    // round that would start where the last ended starts with its second instead)
+    const round = (b) => {
+        const order = [...Array(n).keys()];
+        for (let k = n - 1; k > 0; k--) { const j = hashSeed('fish-run', b, k) % (k + 1); [order[k], order[j]] = [order[j], order[k]]; }
+        return order;
+    };
+    const b = Math.floor(turn / n);
+    const order = round(b);
+    if (n > 2 && order[0] === round(b - 1)[n - 1]) [order[0], order[1]] = [order[1], order[0]];
+    const i = order[turn - b * n];
+    return { at: RIVER_SPOTS.runs[i], r: R.r, i, until: (turn + 1) * R.moveMs };
+}
+/** Whether a float at [x, y] lies in the fish run at `now`, for a save (the Leaping Salmon Rod's owner: `runWide` times as wide). */
+export function inRun(save, at, now) {
+    if (!Array.isArray(at) || at.length !== 2 || !at.every(Number.isFinite)) return false;
+    const run = runAt(now);
+    return Math.hypot(at[0] - run.at[0], at[1] - run.at[1]) <= run.r * (rodOf(save).runWide || 1);
+}
+/** The mastery XP a catch is multiplied by: the run's (and the Feast's on it), Grilled Dace's. */
+export function xpTimes(save, c, now = 0) {
+    let k = 1;
+    if (c?.run) k *= F().river.run.xpPct / 100 * (dishOn(save, 'feast', now) ? T.items.feast.runTimes : 1);
+    if (dishOn(save, 'grilled_dace', now)) k *= (100 + T.items.grilled_dace.fishXpPct) / 100;
+    return k;
+}
+/** The otter a cast into the run hooks: its rarity (by `weight`) and one of its skins. */
+function rollOtter(rng) {
+    const O = F().river.otters;
+    const rarities = Object.keys(O).filter((r) => O[r]?.weight);
+    const rarity = rarities[rng.weighted(rarities.map((r) => O[r].weight))];
+    return { rarity, skin: rng.pick(O[rarity].skins) };
+}
 /** The bait a cast by hand would use now: its id while one is chosen and held, else null. */
 export const baitOf = (save) => { const b = save?.fishing?.use; return b && T.fishing.bait[b] && save.fishing.bait?.[b] > 0 ? b : null; };
 
@@ -120,9 +188,9 @@ const RARE = new Set(['uncommon', 'rare', 'superior', 'epic']);
  * In how many casts of a hundred each fish rarity comes, with the mastery perk, the auto rod's handicap,
  * and `more` (the rod's and the bait's x rare).
  */
-export function fishOdds(level, auto = false, more = 1) {
+export function fishOdds(level, auto = false, more = 1, water = 'lake') {
     const k = perksOf(level).rare * (auto ? F().auto.rarePct / 100 : 1) * more;
-    const w = Object.entries(F().fish).filter(([r]) => FISH[r]?.length).map(([r, n]) => [r, RARE.has(r) ? n * k : n]);
+    const w = Object.entries(F().fish).filter(([r]) => FISH_OF[water][r]?.length).map(([r, n]) => [r, RARE.has(r) ? n * k : n]);
     const all = w.reduce((a, [, n]) => a + n, 0);
     return w.map(([r, n]) => [r, n * 100 / all]);
 }
@@ -158,30 +226,43 @@ export const kgText = (g) => `${(g / 1000).toFixed(g < 10000 ? 2 : 1)} kg`;
 
 /**
  * What cast number `no` of a save hooks: { kind: 'card', id, rarity, g (a fish's weight) } (a fish, Driftwood, a Forge Charm, a
- * water creature or a treasure) or { kind: 'pack', pack, rarity }. `rarity` sets the needle
- * game ('junk' for what is not a fish, creature or treasure).
+ * water creature or a treasure) or { kind: 'pack', pack, rarity }; at the River's fish run (`run`) maybe one of its
+ * own: a run creature (a card, `run`), { kind: 'otter', rarity, skin }, { kind: 'part', part } or { kind: 'roe', n }.
+ * `rarity` sets the needle game ('junk' for what is not a fish, creature or treasure).
+ * opts: `water` ('lake', 'river'), `run` (a cast by hand into the fish run), `otter` (an otter's catch: no treasure).
  */
-export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1) {
+export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water = 'lake', run = false, otter = false } = {}) {
     // a treasure: its own draw (the same chance for every cast, nothing changes it)
     const luck = makeRng(hashSeed(seed, 'treasure', no));
-    if (TREASURE_IDS.length && luck.next() * F().treasureIn < 1) return { kind: 'card', id: luck.pick(TREASURE_IDS), rarity: 'treasure' };
+    const treasures = otter ? [] : TREASURES_OF[water];
+    if (treasures.length && luck.next() * F().treasureIn < 1) return { kind: 'card', id: luck.pick(treasures), rarity: 'treasure' };
+    // the fish run's own things: their own draws, the rarest first
+    if (run) {
+        const R = F().river.run;
+        const r = makeRng(hashSeed(seed, 'run', no));
+        if (RUN_CREATURES.length && r.next() * R.creatureIn < 1) return { kind: 'card', id: r.pick(RUN_CREATURES), rarity: 'superior', run: true };
+        if (r.next() * R.otterIn < 1) return { kind: 'otter', ...rollOtter(r), run: true };
+        if (r.next() * R.partIn < 1) return { kind: 'part', part: r.pick(Object.keys(F().river.parts)), rarity: 'rare', run: true };
+        if (r.next() * R.roeIn < 1) return { kind: 'roe', n: R.roeN, rarity: 'rare', run: true };
+    }
     const rng = makeRng(hashSeed(seed, 'fish', no));
     const pool = poolOdds(auto, level);
     const kind = pool[rng.weighted(pool.map(([, n]) => n))][0];
+    const tag = run ? { run: true } : {};
     if (kind === 'fish') {
-        const odds = fishOdds(level, auto, more);
+        const odds = fishOdds(level, auto, more, water);
         const rarity = odds[rng.weighted(odds.map(([, n]) => n))][0];
-        return { kind: 'card', id: rng.pick(FISH[rarity]), rarity, g: fishGrams(seed, no, rarity, big) };
+        return { kind: 'card', id: rng.pick(FISH_OF[water][rarity]), rarity, g: fishGrams(seed, no, rarity, big), ...tag };
     }
     if (kind === 'creature') {
         const tiers = Object.entries(F().creature).filter(([r]) => WATER_CREATURES[r]?.length);
         const rarity = tiers[rng.weighted(tiers.map(([, n]) => n))][0];
-        return { kind: 'card', id: rng.pick(WATER_CREATURES[rarity]), rarity };
+        return { kind: 'card', id: rng.pick(WATER_CREATURES[rarity]), rarity, ...tag };
     }
-    if (kind === 'junk') return { kind: 'card', id: rollWater(rng), rarity: 'junk' };          // (a material of the water's pool: js/game/forage.js)
-    if (kind === 'charm') return { kind: 'card', id: T.upgrade.charm, rarity: 'junk' };
+    if (kind === 'junk') return { kind: 'card', id: rollWater(rng, water === 'river' ? 'river' : 'water'), rarity: 'junk', ...tag };      // (a material of the water's pool: js/game/forage.js)
+    if (kind === 'charm') return { kind: 'card', id: T.upgrade.charm, rarity: 'junk', ...tag };
     const packs = packsAt(level);
-    return { kind: 'pack', pack: packs[rng.weighted(packs.map(([, n]) => n))][0], rarity: 'junk' };
+    return { kind: 'pack', pack: packs[rng.weighted(packs.map(([, n]) => n))][0], rarity: 'junk', ...tag };
 }
 
 /** The needle game for a rarity at a mastery level, with a rod's `zone` more: { zonePct, sweepMs, hits }. */
@@ -190,21 +271,21 @@ export function needleOf(rarity, level = 1, zone = 0) {
     return { zonePct: Math.min(60, F().zonePct[r] + perksOf(level).zone + zone), sweepMs: F().sweepMs[r], hits: F().hits };
 }
 
-/** The mastery XP a catch gives (half when the rod fished by itself). */
-export function catchXp(c, auto = false) {
+/** The mastery XP a catch gives (half when the rod fished by itself; x`times`: xpTimes). */
+export function catchXp(c, auto = false, times = 1) {
     const base = c.kind !== 'card' ? F().xpOther : CARDS[c.id].kind === 'treasure' ? F().xpTreasure
         : CARDS[c.id].kind === 'fish' ? F().xp[c.rarity] ?? F().xpOther : F().xpOther;
-    return Math.round(base * (auto ? F().auto.xpPct / 100 : 1));
+    return Math.round(base * (auto ? F().auto.xpPct / 100 : 1) * times);
 }
 
 /**
  * The cards landing a catch makes, in order: the catch itself when it is a card, then what the mastery
  * levels it reaches give on the track. (The same list numbers them first: mintPlan.)
  */
-export function catchCards(save, c, auto = false) {
+export function catchCards(save, c, auto = false, times = 1) {
     const out = c.kind === 'card' ? [c.id] : [];
     const xp = save.fishing.xp;
-    for (const r of trackBetween(masteryLevel(xp), masteryLevel(xp + catchXp(c, auto)))) {
+    for (const r of trackBetween(masteryLevel(xp), masteryLevel(xp + catchXp(c, auto, times)))) {
         for (const [id, n] of Object.entries(r.cards || {})) for (let i = 0; i < n; i++) out.push(id);
     }
     return out;

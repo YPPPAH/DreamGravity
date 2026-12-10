@@ -19,7 +19,7 @@ export function memoryDb(store) {
     const owe = (db, user, row) => {
         db.owed.push({ id: (db.owed.at(-1)?.id || 0) + 1, user, coins: 0, cards: [], count: 1, listing: null, back: false, n: null, state: 'open', ...row });
     };
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, ...(store.get() || {}) });
     return {
         async lock(user, now, fresh) {
             const db = read();
@@ -117,6 +117,16 @@ export function memoryDb(store) {
             db.joins.push({ boss, attempt, user, name: String(name).slice(0, 20), unit: structuredClone(unit), at: now });
             store.set(db);
             return true;
+        },
+        // the fisher otters at work at the River, one a player: { name, rarity, skin, since, fullAt }
+        async otterSet(user, row) {
+            const db = read();
+            if (row) db.otters[user] = { ...row };
+            else delete db.otters[user];
+            store.set(db);
+        },
+        async ottersAt(since) {
+            return Object.entries(read().otters).filter(([, o]) => o.fullAt >= since).map(([user, o]) => ({ user, ...o })).slice(0, 50);
         },
         // treasures fished up, told to everybody: { user, name, card, n, at }; the last day's, newest first
         async findAdd(e) {

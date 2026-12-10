@@ -1,9 +1,9 @@
-// The rod that fishes by itself: only while the player stays at the Lake's fishing spot (js/ui/lakefish.js
-// turns it on there and off when the hero walks away). Every rod's autoMs (T.fishing.rods) it asks the server for a catch (fishAuto), which says no when it
+// The rod that fishes by itself: only while the player stays at the Lake's fishing spot or on the River's
+// bank (js/ui/lakefish.js, js/ui/riverfish.js turn it on there, with the water, and off when the hero walks away). Every rod's autoMs (T.fishing.rods) it asks the server for a catch (fishAuto), which says no when it
 // comes too soon; each catch is told in a toast. It stops when the page goes. Turning it on tells the
 // server (fishAutoOn): the first catch comes a whole autoMs later, not at once.
 import { CARDS } from '../data/cards.js';
-import { rodOf } from '../game/fishing.js';
+import { autoMsOf } from '../game/fishing.js';
 import { now } from './platform.js';
 
 /**
@@ -13,7 +13,7 @@ import { now } from './platform.js';
 export function autoFishing({ ui, store, tell = () => false }) {
     let on = false;
     let timer = 0;
-    const due = () => (store.save.fishing?.lastAuto || 0) + rodOf(store.save).autoMs;
+    const due = () => (store.save.fishing?.lastAuto || 0) + autoMsOf(store.save, now());
 
     async function pull() {
         clearTimeout(timer);
@@ -34,10 +34,10 @@ export function autoFishing({ ui, store, tell = () => false }) {
     return {
         get on() { return on; },
         /** @returns {Promise<boolean>} whether it is on */
-        async start() {
+        async start(water = 'lake') {
             if (on) return true;
             on = true;
-            const r = await ui.ask({ type: 'fishAutoOn' });
+            const r = await ui.ask({ type: 'fishAutoOn', water });
             if (!r || !on) { on = false; return false; }
             timer = setTimeout(pull, Math.max(1000, due() - now() + 300));
             return true;

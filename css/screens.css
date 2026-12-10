@@ -315,6 +315,9 @@ button.unit { cursor: default; }
 .door--open .pack-img { position: absolute; left: 50%; top: -4px; width: calc(var(--g) * .44); height: auto; transform: translateX(-50%); image-rendering: pixelated; }
 .door--open > b { background: #2f8f4a; color: #fff; }
 .advent-got { display: grid; justify-items: center; gap: 8px; }
+/* the otters' basket emptied: every catch as its card */
+.rv-basket { display: grid; justify-items: center; gap: 10px; }
+.rv-basket-grid { justify-self: stretch; max-height: 62vh; overflow-y: auto; }
 @media (prefers-reduced-motion: reduce) { .placepanel[data-place="advent"] { animation: none; } .door--ready .door-gift { animation: none; } }
 
 /* ------------------------------------------------------------------ the Library
@@ -695,19 +698,19 @@ button.unit { cursor: default; }
 .fb-you .fb-row { flex: 1; }
 .fb-wait { text-align: center; }
 /* ------------------------------------------------------------------ the Lake's own windows
-   The fish log is lake water, the leaderboard dark wood with gold like its board, the fishing mastery green like its star. */
-.placepanel[data-place="fishlog"] {
+   The fish log is lake water (the River's too), the leaderboard dark wood with gold like its board, the fishing mastery green like its star. */
+.placepanel[data-place="fishlog"], .placepanel[data-place="riverlog"] {
     border-color: #2c6f93;
     box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #8fd3e6, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
     background: radial-gradient(ellipse 10px 2px at 50% 50%, rgba(143, 211, 230, .16) 0 98%, transparent 100%) 0 0 / 56px 30px,
         radial-gradient(ellipse 7px 2px at 50% 50%, rgba(143, 211, 230, .1) 0 98%, transparent 100%) 28px 15px / 56px 30px, #13304a;
 }
-.placepanel[data-place="fishlog"] .placehead {
+.placepanel[data-place="fishlog"] .placehead, .placepanel[data-place="riverlog"] .placehead {
     background: #2c6f93 repeating-linear-gradient(0deg, transparent 0 10px, rgba(255, 255, 255, .07) 10px 12px);
     box-shadow: inset 0 2px 0 #5aa8cc, inset 0 -3px 0 #8fd3e6;
 }
-.placepanel[data-place="fishlog"] .placehead-title { text-shadow: 2px 2px 0 #123a52; }
-.placepanel[data-place="fishlog"] .place-close { background: #123a52; }
+.placepanel[data-place="fishlog"] .placehead-title, .placepanel[data-place="riverlog"] .placehead-title { text-shadow: 2px 2px 0 #123a52; }
+.placepanel[data-place="fishlog"] .place-close, .placepanel[data-place="riverlog"] .place-close { background: #123a52; }
 
 .placepanel[data-place="fishboard"] {
     border-color: #3a2a22;
@@ -1206,3 +1209,98 @@ button.unit { cursor: default; }
 .mk-part--market .mk-part-h { position: absolute; top: 14px; left: 10px; color: #f6e2ae; }
 .mk-part--market .mk-part-h .ico { height: 14px; }
 .mk-part--market > .mk-stats:first-of-type, .mk-part--market > .mk-value:first-of-type { margin-top: 4px; }
+/* ---- the River's menus (js/ui/screens/river.js) */
+.river-workshop, .river-otters { display: grid; gap: 12px; }
+.otter-basket { display: flex; gap: 12px; align-items: center; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
+.otter-basket-img { width: 64px; height: auto; image-rendering: pixelated; }
+.otter-basket .btn { margin: 4px 6px 0 0; }
+.otter-rod { display: grid; gap: 6px; }
+.otter-grid { margin-top: 10px; }
+.otter-cell { position: relative; }
+.otter-atwork { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 2; background: var(--panel, #1c1a2e); }
+.otter-face { width: 60px; height: 60px; image-rendering: pixelated; }
+.river-say { font-style: italic; }
+.river-reward { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 6px 0 14px; }
+.river-for { margin-top: 14px; }
+.river-gift { display: grid; justify-items: center; gap: 6px; font-size: 15px; }
+.river-gift > .ico { width: 44px; height: 44px; image-rendering: pixelated; }
+.river-gift > b { font-family: var(--pixel); font-size: 20px; font-weight: 700; text-transform: uppercase; color: var(--gold); }   /* (the amounts: the pixel letters of the coin counter) */
+.river-gift > b.river-gift-name { font: 700 14px/1.2 var(--read); text-transform: none; color: var(--text); }   /* (a pack's name: plain words) */
+.river-gift-icons { display: flex; gap: 22px; align-items: flex-end; }
+.river-gift--card .card.card--tile { --u: 2px; --f-big: 14px; --f-name: 11px; --f-bar: 11px; --f-small: 10px; --f-meta: 10px; --f-tag: 9px; }
+.river-gift-pack { height: 96px; width: auto; }
+.otter-none { display: grid; justify-items: center; gap: 6px; padding: 24px 0; text-align: center; }
+.otter-face--none { width: 80px; height: 80px; opacity: .55; filter: grayscale(.6); }
+/* the campfire: a row a dish: what it takes (cards), an arrow, the dish and Cook */
+.cook-list { display: grid; gap: 12px; }
+/* a row: what it takes fills the room left of the arrow, its cards as big as fit, at most the chest's cards' size (.grid .card--tile):
+   --n cards side by side; the button in a column of its own, at the same place on every row */
+.cook-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
+/* (the ingredients in the middle of the room left of Cook, as big as fits: from them to Cook as far as from Cook to the dish) */
+.cook-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+.cook-needs { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
+.cook-need .card.card--tile {
+    --u: clamp(2px, calc((100cqw - (var(--n, 2) - 1) * 4px - 4px) / (var(--n, 2) * 56)), var(--cap, 3px));      /* (a card is 56 of its units wide) */
+    --f-big: max(14px, calc(var(--u) * 6)); --f-name: max(11px, calc(var(--u) * 4.3)); --f-bar: max(11px, calc(var(--u) * 4)); --f-small: max(10px, calc(var(--u) * 3.8)); --f-meta: max(10px, calc(var(--u) * 3.5)); --f-tag: max(9px, calc(var(--u) * 3.3));
+}
+@media (max-width: 719.98px) and (min-resolution: 1.5dppx) { .cook-needs { --cap: 2.5px; } }
+/* (cards round their size up to whole screen dots; these round down, to a quarter of one, so a row never spills onto a
+   second line yet four of them still grow with the room: whole dots only would leave them at 2 till there is room for 3) */
+@supports (width: round(up, 1.5px, 1px)) { .cook-need .card.card--tile { --uu: round(down, var(--u), calc(var(--px, 1px) / 4)); } }
+@media (max-width: 560px) { .cook-row { grid-template-columns: 1fr; justify-items: center; } .cook-main { grid-template-columns: 1fr; justify-self: stretch; justify-items: center; } .cook-needs { justify-self: stretch; justify-content: center; } }
+.cook-row.is-ok { box-shadow: inset 0 0 0 2px var(--gold); }
+.cook-need { display: grid; justify-items: center; gap: 2px; opacity: .6; }
+.cook-need.is-ok { opacity: 1; }
+.cook-dish .card.card--tile { --u: 3px; --f-big: 18px; --f-name: 13px; --f-bar: 13px; --f-small: 12px; --f-meta: 11px; --f-tag: 10px; }
+.cook-go { align-self: center; justify-self: center; min-width: 84px; }
+.cook-go:has(.cook-price) { display: grid; justify-items: center; gap: 4px; }
+.cook-price { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.cook-price > .ico { width: 14px; height: 14px; }
+.cook-dish { display: grid; justify-items: center; gap: 6px; margin-left: auto; }
+.river-dam-img { width: 56px; height: auto; image-rendering: pixelated; }
+.rv-letter { display: grid; gap: 10px; max-width: 340px; justify-items: center; text-align: center; }
+/* the note on the bottle's old paper (pixel art cut in nine and stretched round it), the bottle over it */
+.rv-letter-bottle { width: calc(26px * 4); height: calc(14px * 4); image-rendering: pixelated; }
+.rv-letter-text { margin: 0; color: #3a2a1e; font: 700 14px/1.5 var(--read); padding: 0 4px; border: 24px solid transparent;
+    border-image: url('../assets/river/letter-paper.png') 8 fill / 24px; image-rendering: pixelated; }
+.rv-letter-got { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.rv-got { display: grid; justify-items: center; gap: 4px; font-weight: 700; }
+.rv-got-img { width: 72px; height: auto; image-rendering: pixelated; }
+.river-donehead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.river-done { font-size: 16px; color: #5fd85a; box-shadow: 0 0 0 2px #5fd85a; }   /* (the old fisher's request, brought) */
+/* the drying shed (js/ui/screens/river.js): its racks on top, each a card (drying: the time left; dry: Take) */
+.shed-racks { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; padding: 4px 0 18px; margin-bottom: 14px; border-bottom: 2px solid var(--line); }
+.shed-rack { display: grid; justify-items: center; align-content: start; gap: 8px; width: 168px; }
+.shed-rack.is-empty { min-height: 240px; place-content: center; border: 2px dashed var(--line); color: var(--soft); font: 700 13px/1 var(--pixel); text-transform: uppercase; }
+.shed-left { font: 700 18px/1 var(--pixel); color: var(--gold); }
+.shed-rack .card.card--tile { --u: 3px; --f-big: 18px; --f-name: 13px; --f-bar: 13px; --f-small: 12px; --f-meta: 11px; --f-tag: 10px; }
+.cook-go-box { display: grid; justify-items: center; align-self: center; gap: 6px; }
+.cook-go-box > .cook-go { align-self: auto; }
+.cook-time { display: inline-flex; align-items: center; gap: 4px; font: 700 13px/1 var(--pixel); color: var(--gold); }   /* (how long a dish cooks, under Cook) */
+.cook-time::before { content: ''; width: 9px; height: 9px; border: 2px solid currentColor; border-radius: 50%; box-sizing: border-box; background: linear-gradient(currentColor, currentColor) 50% 1px / 1.5px 3px no-repeat; }
+/* the campfire's next pan: what it takes, Add pan */
+.pan-add { min-height: 240px; align-content: center; padding: 10px; border: 2px dashed var(--gold); }
+.pan-add-title { font: 700 13px/1 var(--pixel); text-transform: uppercase; color: var(--gold); }
+.pan-add-needs { display: grid; gap: 6px; width: 100%; }
+.pan-need { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 6px; font: 700 12px/1.2 var(--read); color: var(--text); }
+.pan-need-pic { width: 32px; height: 24px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--line); }
+.pan-need-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pan-need-n { font-family: var(--pixel); color: var(--soft); }
+.pan-need.is-ok .pan-need-n { color: #5fd85a; }
+/* Settings, Controls (js/ui/screens/settings.js): each action and its two keys */
+.keys-list { display: grid; gap: 4px; margin: 8px 0; }
+.keys-row { display: grid; grid-template-columns: 1fr 92px 92px; align-items: center; gap: 6px; }
+.keys-row.is-fixed { grid-template-columns: 1fr 92px 92px; }
+.keys-name { font: 600 15px/1.3 var(--read); color: var(--plain); }
+.keys-key { min-height: 36px; padding: 4px 6px; border: 0; background: #2a2f48; color: var(--text); font: 700 15px/1 var(--read); cursor: pointer; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 rgba(0, 0, 0, .35); text-align: center; }
+.keys-key:hover, .keys-key:focus-visible { background: #3a4060; outline: 2px solid var(--gold); outline-offset: 1px; }
+.keys-key.is-empty { color: var(--soft); }
+.keys-key.is-listening { background: #5a4a20; color: #ffd24a; font-size: 13px; }
+.keys-key.is-fixed { display: grid; place-items: center; cursor: default; opacity: .7; }
+@media (max-width: 440px) { .keys-row, .keys-row.is-fixed { grid-template-columns: 1fr 76px 76px; } .keys-key { font-size: 14px; } }
+
+/* a pack that came on top of a pack's cards (the Epic Pack's chance of a Materials Pack: js/ui/screens/packs.js) */
+.pack-bonus { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 0; font: 700 16px/1.3 var(--read); color: var(--gold); }
+.pack-bonus .pack-img--small { width: 30px; height: 39px; image-rendering: pixelated; }
+.wiki-bonus { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font: 700 14px/1.2 var(--read); }
+.wiki-bonus .pack-img--small { width: 20px; height: 26px; image-rendering: pixelated; }

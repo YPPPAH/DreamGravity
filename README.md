@@ -139,9 +139,9 @@ rebuild the server file (the advent calendar's rule reads it too) and put both l
 
 **The advent calendar** (`advent` in the tuning file, `js/game/advent.js`): in winter, each of the
 first 24 days of December has a present. It can be opened on its day or on any later day of the
-calendar, so a missed day is not lost. Inside is one of the game's six packs, by the chances in
-`advent.packs` (in how many presents of a hundred: Starter 30, Beginner 25, Advanced 10, Mutated
-Starter 15, Mutated Beginner 12, Mutated Advanced 8); the calendar does not show them. Which pack
+calendar, so a missed day is not lost. Inside is one of the game's eight packs of creatures, each as
+likely (`advent.packs`, in how many presents of a hundred: 12.5 each, for the Starter, Beginner,
+Advanced and Epic Packs and their four mutated ones); the calendar does not show them. Which pack
 a day holds is fixed by the save's seed and that day's date, and the save keeps the pack each
 opened door gave (`advent.got`), so changing the chances never changes a door already opened.
 Its menu has a frame of its own (not the wooden one of the other places) and the whole sheet is
@@ -230,6 +230,33 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   `fish_prizes` on the server; the save counts the day's catches in `fishing.today`).
 - **Others**: everyone fishes in their own save; the others see you at your spot with the rod in hand.
 
+### The River
+
+Its own place on the world map, open from fishing mastery 30 (`tools/art/river.py` draws it and writes
+`js/data/river.js`; the rules are `js/game/river.js` and `js/game/fishing.js`, the numbers
+`fishing.river` in `js/data/tuning.js`, the page `js/ui/riverfish.js`, `js/ui/riverthings.js`,
+`js/ui/riverlife.js` and `js/ui/screens/river.js`). The Library's wiki has a River tab with every number.
+
+```
+   fields   mill + wheel        ~ river ~          woods: drying shed + woodcutter
+   Workshop  Otter house     ~ stepping stones ~   campfire       dig spot (a map's X)
+   Fish log  basket          ~ fishing spots ~     beaver dam     old fisher's hut
+```
+
+- **Fishing** from any square of the bank (a Fish button comes up there). 30 fish of its own (none of
+  the Lake's), its own Fish log and records, its own finds (10 materials) and treasure (the Golden Reel:
+  the rod by itself 10% faster). Same needle, odds, prices and XP as the Lake.
+- **Fishing spots** (`run`): one for everyone, moving every 10 min. A cast on it: mastery x1.5, and
+  sometimes a run creature (3, Superior), a fisher otter, a rod part (four make the Leaping Salmon Rod
+  at the Workshop, with 50,000 coins) or Golden Roe bait.
+- **Otters**: one works at a time with a rod bought for them, fishing while you are away into the
+  basket by the Otter house (no treasures, no mastery XP). Everyone sees everyone's otter: the server
+  keeps who works in `river_otters` (run the end of `tools/supabase/schema.sql`).
+- **Woods**: a campfire (dishes cooked from River fish, on pans), a drying shed (wood dried a tier up, on
+  racks; more pans and racks for materials), the old fisher's daily request, a beaver dam to tap every
+  30 min, bottles drifting by with notes and map pieces (four make a Treasure Map; dig at its X).
+- Only for the eye: the water running, otters fishing and sleeping, beavers, ducks, a heron, birds.
+
 ### Foraging
 
 Trees, bushes and stones that glow gold can be shaken, on every map (the rules are `js/game/forage.js`,
@@ -289,6 +316,21 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 - **The maps** mark what can be shaken (`shake` on a prop); `tools/art/shakespots.py` writes where each
   stands and where it is shaken from, and stops the build if there are too few to reach.
 
+### Controls
+
+The keys are the player's to change (Settings, Controls; `js/ui/keys.js`, kept on the device):
+
+| Action | Keys at first |
+|---|---|
+| Walk | W A S D, the arrow keys |
+| Go in / use | E, Enter |
+| Open the chat | T |
+| Cast and reel | Space |
+| Close a window | Esc (fixed) |
+
+A key given to an action leaves the one that had it. In the chat, a letter is always typed (a fishing key
+that is a letter does not cast from there).
+
 ### Who is online
 
 For a signed-in player (one with an email; a guest has none), the button at the bottom right of the world
@@ -341,11 +383,48 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
 - **Picking.** A trade that takes found materials lets the player pick which (the move's `cards`); fish
   are picked for them, the cheapest first. A card got is shown face down and turned over.
 - **Two packs only merchants have.** The Advanced Materials Pack (3 materials, found ones of every tier
-  too) and the Pack of Packs: one other pack, each as likely. It is a rare trade (`rare`, weight 0.12)
+  too) and the Pack of Packs: one pack of creatures, each as likely (no materials pack). It is a rare trade (`rare`, weight 0.12)
   of the Collector and the Curio Dealer: about one visit of theirs in 14.
 - **Trying it at home**: `node tools/play-local.mjs`, then
   `http://localhost:8124/?level=15&goods&merchant=curio&where=plaza&rare`: a merchant always about
   (`=kind`, `&where=map` to choose), its rare trades among its offers, and some of everything to trade.
+
+### Night and the night market
+
+```
+ Paris 06:00 ────────── day ────────── 20:00 ───── night ───── 06:00
+                                        │ maps outdoors go dark blue, lamps and fires glow
+                                        │ the night market (Plaza) opens: 1 to 3 dear things, new every night
+```
+
+- **When.** From 20:00 to 06:00 in Paris (`night.zone`, summer time and all), the same moment for every
+  player (`night` in the tuning file, `js/game/night.js`). A night is named by the day it began on there:
+  02:00 on the 11th is the night of the 10th. The page and the server read the hour with `Intl`.
+  Locally, `tools/play-local.mjs` takes `?night` (night all the time) and `?day` (never).
+- **The look** (`js/ui/night.js`). Every map outdoors (Outpost, Plaza, Forest, Lake, River) and the
+  world map are multiplied by a deep blue; campfires, lanterns, torches, the forge's glow, strings of
+  lights and the night market's stall cut warm pools into it (found by their pictures' names). The
+  Cave and the Library are indoors and stay as they are. The page checks every 15 seconds and says
+  when night falls or day breaks.
+- **The night market** (the Plaza's right-hand row). It opens at player level 20 (`player.unlocks`):
+  till then it stays a building site like the shops to come (`site` in its place), with no level
+  plate and no light at night, and the server refuses its moves. Then it is a plain house with its
+  shutters closed by day. At night the shutters open into a stall (`night` in its place: `nightshop-open[-snow]`). It sells 1 to 3
+  (`count`, `countWeights`) of the things of `night.market.pool`, picked by weight from the night's name
+  alone, so everybody sees the same. All are of the best and dear, one of each a player a night:
+
+  | Thing | Coins |
+  |---|---|
+  | Mutated Epic Pack | 12,000 |
+  | Pack of Packs | 9,000 |
+  | Golden Epic creature (tonight's, `pick`) | 16,000 |
+  | Rainbow Epic creature (tonight's) | 32,000 |
+  | Epic material (tonight's) | 5,000 |
+  | Riverside Feast | 4,000 |
+
+  A thing with `pick` is a card of that kind and rarity, drawn from the night's name too (`m`: golden or
+  rainbow, numbered among those). No treasure: one sells for a million coins. By day a tap says when it opens (on the player's clock).
+  The move is `nightBuy` (`item`); the save keeps `night: { key, bought }` (save version 21).
 
 ### Winter: the first event
 
@@ -359,7 +438,8 @@ every year (`seasons` in `js/data/tuning.js`, `js/game/season.js`). In winter:
  Event Shop (the Plaza's top right house)   ❄ → packs of any level, Mutated packs (limited), Material,
             Candy Cane, Santa Hat (1, worn at once), Gift Compass (1, a relic: kept, points to the nearest gift), Hot Cocoa, Fury, Lucky Charm, Study Lamp
             one thing a day at half price, the same for everyone
- Forge      Candy Canes → Frost Stag (16), Ginger Golem (8), Peppermint Blade (6), Yule Blessing (6)
+ Forge      Candy Canes → Frost Stag (16), Ginger Golem (8), Yule Boar (12), Holly Robin (10),
+            Peppermint Blade (6), Yule Blessing (6): a creature of each element
  Frost Elder  the Forest boss, icy: +60 ❄ to each winner
  18 Jan     each ❄ left becomes 3 coins; a letter says so
 ```
@@ -475,32 +555,39 @@ There are three ways to play, and each gives something different:
   | Basic | x1.1 | 25 |
   | Uncommon | x1.2 | 30 |
   | Rare | x1.3 | 35 |
+  | Superior | x1.4 | 40 |
+  | Epic | x1.75 | 45 |
 
-  Below them is Material, the tier of the crafting materials. The tiers above Rare have frames and no cards yet.
+  Below them is Material, the tier of the crafting materials. Exotic (between Superior and Epic) and the
+  tiers above Epic have frames and no cards yet.
 - **Packs.** Two kinds, each three creatures of different elements. Each of the three rolls its
   tier by the pack's odds:
 
-  | Pack | Coins | Sold from player level | Common | Basic | Uncommon | Rare | Superior | On top |
-  |---|---|---|---|---|---|---|---|---|
-  | Starter Pack | 150 | 1 | 60% | 27% | 13% | | | |
-  | Beginner Pack | 200 | 4 | | 60% | 30% | 10% | | 4%: one material as a fourth card |
-  | Advanced Pack | 400 | 10 | | | 60% | 30% | 10% | 4%: one material as a fourth card |
+  | Pack | Coins | Sold from player level | Common | Basic | Uncommon | Rare | Superior | Epic | On top |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Starter Pack | 150 | 1 | 60% | 27% | 13% | | | | |
+  | Beginner Pack | 200 | 4 | | 60% | 30% | 10% | | | 4%: one material as a fourth card |
+  | Advanced Pack | 400 | 10 | | | 60% | 30% | 10% | | 4%: one material as a fourth card |
+  | Epic Pack | 800 | 20 | | | 30% | 45% | 22% | 3% | 8%: a Materials Pack, 2%: an Advanced Materials Pack (`bonus`) |
 
   Starter Packs are also won by playing; the other two are only sold, and only from their level
   (`player.unlocks`; a pack that was given, by the advent calendar say, can be opened at any level).
   A pack that is not open yet shows in the shop with its level in place of its price. A press on a
   pack's picture shows its odds. Equipment and blessings only come from expeditions.
   Superior is the tier after Rare (value x1.4, highest level 40, an orange border of its own in
-  `tools/art/frames.py`); its creatures come from the Advanced Pack only. A share for a tier that
+  `tools/art/frames.py`); its creatures come from the Advanced and Epic Packs. Epic creatures (five an
+  element, beasts of myth: the tiers after Superior are fantasy) come from the Epic Pack only. A share for a tier that
   has no creature counts for nothing, and the first creature of that tier starts coming out with
   no other change.
 - **Golden and rainbow cards.** A variation of a card is the same design with stronger stats and a
   look of its own: a golden card's stats count 1.25 times, a rainbow card's 1.5 times
   (`mutations` in the tuning file), and its value number rises with them. The card holds it as
-  `m` (`gold` or `rainbow`). Only the three mutated packs hold them. Each is a pack that is sold,
-  mutated (the Mutated Starter, Beginner and Advanced Pack): three creatures by the same tiers,
-  each golden 85 times in 100 and rainbow 15, and no material on top. They are not sold. The
-  Mutated Advanced Pack is in no shop: the advent calendar, prizes and the travelling merchants give it. Every pack's ends and ring are white,
+  `m` (`gold` or `rainbow`). Only the four mutated packs hold them. Each is a pack that is sold,
+  mutated (the Mutated Starter, Beginner, Advanced and Epic Pack): three creatures by the same tiers,
+  each golden 85 times in 100 and rainbow 15, and no material or pack on top. They are not sold. The
+  Mutated Advanced Pack is in no shop: the advent calendar, prizes and the travelling merchants give it.
+  The Mutated Epic Pack comes from the advent calendar, the Pack of Packs and the merchants
+  (the peddler swaps three Mutated Advanced Packs for one). Every pack's ends and ring are white,
   a mutated pack's yellow (`PLAIN` and `MUTATED` in `tools/art/packs.py`). The day's first Daily Hunt
   win gives a Mutated Starter Pack in place of its Starter Pack, 50 times in 100
   (`rewards.dailyBonus`); which days

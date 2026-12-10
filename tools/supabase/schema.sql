@@ -814,3 +814,18 @@ grant execute on function public.market_buy(bigint, uuid, timestamptz), public.m
     public.market_sweep(timestamptz), public.market_prices(timestamptz),
     public.bazaar_trade(uuid, text, text, text, bigint, int, jsonb, bigint, boolean, timestamptz), public.bazaar_cancel(bigint, uuid),
     public.bazaar_book(int) to service_role;
+-- ---------------------------------------------------------------- the River's fisher otters (0.34)
+-- One row a player with a fisher otter at work, kept by the "play" function: everybody at the River sees
+-- it fishing (offline players' too) until its basket is full (full_at), and a while after, by the basket.
+create table if not exists public.river_otters (
+    user_id uuid primary key references auth.users (id) on delete cascade,
+    name    text not null check (char_length(name) <= 40),
+    rarity  text not null check (char_length(rarity) <= 20),
+    skin    text not null check (char_length(skin) <= 20),
+    since   timestamptz not null,
+    full_at timestamptz not null
+);
+create index if not exists river_otters_full_at on public.river_otters (full_at);
+alter table public.river_otters enable row level security;
+revoke all on public.river_otters from anon, authenticated;
+grant select, insert, update, delete on public.river_otters to service_role;

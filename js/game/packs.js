@@ -12,8 +12,10 @@ function packOf(packId) {
     return pack;
 }
 
-/** The packs a Pack of Packs (`contains: 'pack'`) can hold: every pack of cards, each as likely. */
+/** Every pack of cards (all but the Pack of Packs, `contains: 'pack'`). */
 export const PACKS_IN_PACK = () => Object.keys(T.packs).filter((id) => !T.packs[id].contains);
+/** What a Pack of Packs can hold: every pack of creatures, each as likely (no materials pack: the user's wish, 2026-12-10). */
+export const PACK_OF_PACKS_POOL = () => PACKS_IN_PACK().filter((id) => T.packs[id].holds.creature);
 
 /** How many cards a pack holds (its extra card, when there is one, comes on top). */
 export const packSize = (packId) => KINDS.reduce((sum, kind) => sum + (packOf(packId).holds[kind] || 0), 0);
@@ -45,7 +47,8 @@ function rollDesign(rng, pool, odds) {
  */
 function rollDesigns(pack, rng) {
     // (what is found in the world only, `wild`, is in a pack only when the pack says so: the Advanced Materials Pack)
-    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && (!element || CARDS[id].element === element));
+    // (nor the fish run's creatures, `run`: only it gives them)
+    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && !CARDS[id].run && (!element || CARDS[id].element === element));
     const elements = rng.shuffle(T.elements);
     const out = [];
     for (const kind of KINDS) {
@@ -54,7 +57,7 @@ function rollDesigns(pack, rng) {
         }
     }
     if (pack.extra && rng.next() * 100 < pack.extra.pct) {
-        const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity && !CARDS[id].wild);
+        const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity && !CARDS[id].wild && !CARDS[id].run);
         if (pool.length) out.push(rng.pick(pool));
     }
     return out;
@@ -64,13 +67,14 @@ function rollDesigns(pack, rng) {
  * @param {string} packId
  * @param {{ seed: number, packNo: number, serials: Record<string, number>, given?: number[], now: number }} ctx
  *   `given` are numbers from the shared count, one per card; without them the save's own counters are used
- * @returns {{ cards: object[], serials: Record<string, number>, pack?: string }} the new cards and the updated serial
- *   counters (a counter per count: see countOf in js/game/cards.js); a Pack of Packs gives no cards but `pack`
+ * @returns {{ cards: object[], serials: Record<string, number>, pack?: string, bonus?: string }} the new cards and the updated serial
+ *   counters (a counter per count: see countOf in js/game/cards.js); a Pack of Packs gives no cards but `pack`;
+ *   `bonus`: a pack that came on top (a pack with a `bonus`, the Epic Pack)
  */
 export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     const rng = makeRng(hashSeed(seed, 'pack', packNo));
     const pack = packOf(packId);
-    if (pack.contains === 'pack') return { cards: [], serials: { ...serials }, pack: rng.pick(PACKS_IN_PACK()) };
+    if (pack.contains === 'pack') return { cards: [], serials: { ...serials }, pack: rng.pick(PACK_OF_PACKS_POOL()) };
     const giver = serialGiver(serials, given);
     const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, 0, now));
     if (pack.mutation) {                                 // every card of such a pack is a variation
@@ -79,7 +83,18 @@ export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     }
     // numbers last: a variation is numbered in a count of its own
     for (const card of cards) card.n = giver.next(countOf(card.id, card.m));
-    return { cards, serials: giver.counters };
+    return { cards, serials: giver.counters, ...bonusOf(pack, rng) };
+}
+
+/** The pack that may come on top of a pack's cards (its `bonus`: pack id -> in so many of a hundred): { bonus } or nothing. */
+function bonusOf(pack, rng) {
+    if (!pack.bonus) return {};
+    let roll = rng.next() * 100;
+    for (const [id, pct] of Object.entries(pack.bonus)) {
+        if (roll < pct) return { bonus: id };
+        roll -= pct;
+    }
+    return {};
 }
 
 /** The counts that pack's cards will be numbered in, in order, so their numbers can be fetched before it is opened. */

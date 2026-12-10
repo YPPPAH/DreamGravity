@@ -1,6 +1,8 @@
 // The training ring: the Farm (Auto fights for XP and coins). (The Cave's fights are played in the Cave
 // itself: js/ui/cave.js.)
-import { levelInfo, isMaxLevel } from '../../game/cards.js';
+import { levelInfo, isMaxLevel, gainFarmXp } from '../../game/cards.js';
+import { boosted, boostOn, treasurePct } from '../../game/event.js';
+import { now } from '../platform.js';
 import { winXp } from '../../game/player.js';
 import { playOut } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
@@ -47,8 +49,8 @@ function farm(ui) {
             const save = ui.store.save;
             const sides = [squadUnits(save), stageEnemies(save.farm.stage)];
             const seed = hashSeed(save.seed, 'farm', no);
-            const { events } = playOut({ seed, sides, policies: [autoAction, autoAction] });
-            lengths.set(no, { ms: fightMs(events), events, sides, seed });
+            const { events, state } = playOut({ seed, sides, policies: [autoAction, autoAction] });
+            lengths.set(no, { ms: fightMs(events), events, sides, seed, won: state.winner === 0 });
         }
         return lengths.get(no);
     };
@@ -59,11 +61,23 @@ function farm(ui) {
     };
 
     const set = (on, st = stage) => { ui.act({ type: 'farm', on, stage: st }); };
+    // Fights won on the board that the server has not paid yet (its answer comes up to half a minute
+    // later): the levels and the count show them at once, as the server will (js/game/ops.js farmRun).
+    const wonHere = new Set();           // fight numbers
+    const ahead = () => {
+        const done = ui.store.save.counters.farm;
+        for (const n of wonHere) if (n < done) wonHere.delete(n);       // paid by now: in the save itself
+        return wonHere.size;
+    };
     const drawLevels = () => {
         const save = ui.store.save;
+        const wins = ahead();
+        const xp = wins ? boosted(farmXp(save.farm.stage || stage) * wins, 'study', boostOn(save, 'study', now()) ? 1 : 0, treasurePct(save, 'xpPct')) : 0;
         save.squad.forEach((slot, i) => {
-            const card = save.cards[slot.c];
-            if (!card || !levels[i]) return;
+            const real = save.cards[slot.c];
+            if (!real || !levels[i]) return;
+            const card = { ...real };
+            gainFarmXp(card, xp);
             const lv = levelInfo(card.xp);
             const max = isMaxLevel(card);
             levels[i].title = max ? `Level ${lv.level}, its highest` : `Level ${lv.level}: ${num(lv.into)}/${num(lv.need)} XP`;
@@ -75,7 +89,8 @@ function farm(ui) {
     // "12 games won in stage 3": the count starts again when the stage is changed
     const drawStatus = () => {
         const f = ui.store.save.farm;
-        fill(status, h('strong', null, num(f.wins)), ` ${f.wins === 1 ? 'game' : 'games'} won in stage ${num(f.stage || stage)}`);
+        const wins = f.wins + ahead();
+        fill(status, h('strong', null, num(wins)), ` ${wins === 1 ? 'game' : 'games'} won in stage ${num(f.stage || stage)}`);
     };
     const watch = () => {
         if (!arena.isConnected) return;                  // the screen is not on the page yet
@@ -111,6 +126,7 @@ function farm(ui) {
             if (mine !== token) return;                  // stopped, or the screen is gone
             arena.dataset.ended = '1';
             playing = false;
+            if (fight.won && no >= ui.store.save.counters.farm) { wonHere.add(no); drawLevels(); drawStatus(); }
             watch();
         });
     };

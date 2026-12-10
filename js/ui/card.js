@@ -11,11 +11,11 @@ const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Ble
 export function treasureBonusText(id) {
     const b = T.fishing.treasureBonus[id] || {};
     return b.coinPct ? `+${b.coinPct}% coins` : b.xpPct ? `+${b.xpPct}% XP` : b.rarePct ? `+${b.rarePct}% rare fish`
-        : b.dmgPct ? `+${b.dmgPct}% damage` : b.sellPct ? `+${b.sellPct}% fish coins` : b.foragePct ? `+${b.foragePct}% rare finds` : b.healPct ? `Heals ${b.healPct}% a turn` : b.hpPct ? `+${b.hpPct}% health` : '';
+        : b.autoPct ? `Auto rod ${b.autoPct}% faster` : b.dmgPct ? `+${b.dmgPct}% damage` : b.sellPct ? `+${b.sellPct}% fish coins` : b.foragePct ? `+${b.foragePct}% rare finds` : b.healPct ? `Heals ${b.healPct}% a turn` : b.hpPct ? `+${b.hpPct}% health` : '';
 }
 
 /** Where a material found in the world comes from (js/game/forage.js), in a word or two; the Geode says what to do with it. */
-const FROM = { rock: 'From stones', tree: 'From trees', bush: 'From bushes', water: 'From the Lake' };
+const FROM = { rock: 'From stones', tree: 'From trees', bush: 'From bushes', water: 'From the Lake', river: 'From the River' };
 export const materialText = (def) => (def.id === 'geode' ? 'Open in Items' : def.wild ? FROM[def.source] : 'For crafting');
 
 /** The frame of a card: a material of a higher tier wears the Material frame with a rim of its tier's metal. */

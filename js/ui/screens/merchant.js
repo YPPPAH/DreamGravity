@@ -81,12 +81,12 @@ function gives(save, give) {
     return out;
 }
 
-/** The found materials of a tier a save holds, by design: [[id, uids, plain ones first]], the designs held most first. */
-function matsHeld(save, tier) {
+/** The fish or found materials ('fish' | 'mat') of a tier a save holds, by design: [[id, uids, plain ones first]], the designs held most first. */
+function heldBy(save, kind, tier) {
     const by = {};
     for (const [uid, c] of Object.entries(save.cards)) {
         const d = CARDS[c.id];
-        if (d.kind === 'material' && d.source && d.rarity === tier) (by[c.id] ||= []).push([uid, c]);
+        if (d.rarity === tier && (kind === 'fish' ? d.kind === 'fish' : d.kind === 'material' && d.source)) (by[c.id] ||= []).push([uid, c]);
     }
     return Object.entries(by)
         .map(([id, list]) => [id, list.sort(([, a], [, b]) => !!a.m - !!b.m).map(([uid]) => uid)])
@@ -126,10 +126,11 @@ export function merchantScreen(ui) {
         footer.querySelector('button').focus();
     }
 
-    /** The found materials a trade takes, picked by the player (it starts with what would be picked for them). */
+    /** The fish or found materials a trade takes, picked by the player (it starts with what would be picked for them). */
     function pickMats(offer) {
-        const [tier, n] = offer.give.mat;
-        const held = matsHeld(s, tier);
+        const kind = offer.give.fish ? 'fish' : 'mat';
+        const [tier, n] = offer.give[kind];
+        const held = heldBy(s, kind, tier);
         const mine = new Set(held.flatMap(([, uids]) => uids));
         const count = {};
         for (const uid of cardsToGive(s, offer) || []) if (mine.has(uid)) count[s.cards[uid].id] = (count[s.cards[uid].id] || 0) + 1;
@@ -138,7 +139,7 @@ export function merchantScreen(ui) {
         const close = ui.modal(body, { cls: 'sheet--wide' });
         const draw = () => {
             fill(body,
-                h('h2', { class: 'head' }, `Pick ${n} ${tierName(tier)} material${n === 1 ? '' : 's'}`),
+                h('h2', { class: 'head' }, kind === 'fish' ? `Pick ${n} ${RARITY[tier].name} fish` : `Pick ${n} ${tierName(tier)} material${n === 1 ? '' : 's'}`),
                 h('p', { class: 'plain center' }, `You get: ${gotName(offer.get)}. Tap a card to give one more of it, − for one less.`),
                 h('div', { class: 'matpick-grid' }, held.map(([id, uids]) => {
                     const k = count[id] || 0;
@@ -164,7 +165,7 @@ export function merchantScreen(ui) {
         const short = parts.some(([, , ok]) => !ok);
         const swap = !!(offer.give.fish || offer.give.mat || offer.give.packs);
         const btn = left <= 0 ? button('Sold out', () => {}, { cls: 'offer-buy', disabled: true })
-            : button([h('span', null, swap ? 'Trade' : 'Buy'), h('small', { class: 'event-left' }, `${left} left`)], () => (offer.give.mat ? pickMats(offer) : trade(offer)),
+            : button([h('span', null, swap ? 'Trade' : 'Buy'), h('small', { class: 'event-left' }, `${left} left`)], () => (offer.give.mat || offer.give.fish ? pickMats(offer) : trade(offer)),
                 { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? 'You do not have enough' : `${swap ? 'Trade for' : 'Buy'}: ${gotName(offer.get)}` });
         const rare = offer.id.startsWith('rare:');                     // a trade the merchant only seldom brings (T.merchants `rare`)
         return h('div', { class: `offer event-offer merchant-offer merchant-tag ${rare ? 'is-rare' : ''} ${left <= 0 ? 'is-gone' : ''}`.replace(/ +/g, ' ').trim(), data: { offer: offer.id } },

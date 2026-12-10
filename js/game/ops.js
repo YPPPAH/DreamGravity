@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, upgradeOf, upgradeCost, upgradeChance } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -16,15 +16,17 @@ import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, 
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
 import { cleanName, isLook, profileOf } from './profile.js';
-import { winXp, gainPlayerXp, isOpen, unlockLevel } from './player.js';
+import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
-import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, treasurePct, withTreasures } from './event.js';
+import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
 import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.js';
-import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
+import { nightKey, marketOffer, marketLeft } from './night.js';
+import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -113,15 +115,15 @@ function bestSquad(s) {
 /** How long a Farm fight takes: a pause, plus a little for every move made in it. */
 export const fightMs = (events) => T.farm.pauseMs + T.farm.actionMs * events.filter((e) => e.t === 'action').length;
 
-/** The Farm's two sides; `fury`: the squad fights with Fury's extra damage. */
-function farmSides(s, fury = false) {
-    const squad = squadUnits(s).map((unit) => (fury ? withFury(unit) : unit));
+/** The Farm's two sides; `fury`: the squad fights with Fury's extra damage; `dishes`: with those dishes' (withDishes). */
+function farmSides(s, fury = false, dishes = []) {
+    const squad = squadUnits(s).map((unit) => withDishes(fury ? withFury(unit) : unit, dishes));
     return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
 }
 
 /** The Farm fight going on now: how long it takes and how much of that has passed. Null when the Farm cannot run. */
 export function farmPending(save, now = null) {
-    const sides = save.farm.on ? farmSides(save, now != null && boostOn(save, 'fury', now)) : null;
+    const sides = save.farm.on ? farmSides(save, now != null && boostOn(save, 'fury', now), now != null ? FIGHT_DISHES.filter((id) => boostOn(save, id, now)) : []) : null;
     if (!sides) return null;
     const seed = hashSeed(save.seed, 'farm', save.counters.farm);
     return { ms: fightMs(playOut({ seed, sides, policies: [autoAction, autoAction] }).events), doneMs: save.farm.creditMs };
@@ -136,7 +138,7 @@ export function farmPending(save, now = null) {
 function farmRun(s, span = [0, 0]) {
     const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [], player: gainPlayerXp(s, 0) };
     const share = (id) => boostShare(s, id, span[0], span[1]);
-    const sides = farmSides(s, share('fury') >= 0.5);
+    const sides = farmSides(s, share('fury') >= 0.5, FIGHT_DISHES.filter((id) => share(id) >= 0.5));
     if (!sides) {
         s.farm.on = false;
         return out;
@@ -182,7 +184,7 @@ function farmRun(s, span = [0, 0]) {
         }
         const last = out.fights.findLast((f) => f.won);
         if (last) last.levelUps = levelUps;
-        s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 3600000 * (100 + T.items.luck.coinPct * share('luck') + treasurePct(s, 'coinPct')) / 100;
+        s.farm.coinCarry = (s.farm.coinCarry || 0) + coinsPerHour(stage) * wonMs / 3600000 * (100 + T.items.luck.coinPct * share('luck') + T.items.golden_pie.coinPct * share('golden_pie') + treasurePct(s, 'coinPct')) / 100;
         out.coins = Math.floor(s.farm.coinCarry);
         s.farm.coinCarry -= out.coins;
         s.coins += out.coins;
@@ -229,11 +231,18 @@ export function mintPlan(save, op, now = 0) {
     }
     if (op.type === 'fishReel') {
         const p = save.fishing?.pending;
-        return p && op.hits === T.fishing.hits && now - p.at <= T.fishing.maxReelMs ? catchCards(save, p.catch).map((id) => countOf(id)) : [];
+        return p && op.hits === T.fishing.hits && now - p.at <= T.fishing.maxReelMs ? catchCards(save, p.catch, false, xpTimes(save, p.catch, now)).map((id) => countOf(id)) : [];
     }
-    if (op.type === 'fishAuto') return save.fishing ? catchCards(save, autoCatch(save), true).map((id) => countOf(id)) : [];
+    if (op.type === 'fishAuto') return save.fishing ? catchCards(save, autoCatch(save), true, xpTimes(save, null, now)).map((id) => countOf(id)) : [];
+    // the River's (js/game/river.js)
+    if (op.type === 'otterBasket') return save.river ? basketCatches(save, now).filter((c) => c.kind === 'card').map((c) => countOf(c.id)) : [];
+    if (op.type === 'riverDig') { const f = save.river && chestOf(save.seed, save.river.dug).find; return f ? [countOf(f)] : []; }
+    if (op.type === 'hutGive') { const r = hutReward(save.seed, now ? dateKeyAt(now) : ''); return [...r.finds, ...trackIds(save, r.xp)].map((id) => countOf(id)); }
+    if (op.type === 'damTap') return save.river ? [countOf(damFind(save.seed, save.river.dams))] : [];
+    if (op.type === 'shedTake') { const r = save.river?.shed?.[op.rack]; return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : []; }
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
+    if (op.type === 'nightBuy') { const o = marketOffer(now, op.item); return o?.kind === 'card' ? [countOf(o.card, o.m)] : []; }
     if (op.type === 'merchantTrade') {
         const offer = merchantOffer(save, op, now);
         const id = offer && cardGot(save, offer);
@@ -257,10 +266,70 @@ function shakeRoll(save, op) {
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
 const SCENE_LOCK = { forest: 'forest', lake: 'lake' };
+/** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing mastery. */
+function sceneCheck(s, scene) {
+    if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
+    if (scene === 'river' && !riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+}
 
-/** What the rod fishing by itself lands next. */
+/** The water a fishing move is at ('lake' unless 'river'), checked open for the save. */
+function waterCheck(s, water) {
+    if (water === 'river') {
+        if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+        return 'river';
+    }
+    if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
+    return 'lake';
+}
+
+/** What the rod fishing by itself lands next (at the water it was turned on at). */
 const pearl = (save) => 1 + treasurePct(save, 'rarePct') / 100;      // (the Tide Pearl: rarer fish, not more treasures)
-const autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save));
+const autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save), 1, { water: save.fishing.autoWater === 'river' ? 'river' : 'lake' });
+/** The day (UTC) of a time, as ctx.dateKey writes it. */
+const dateKeyAt = (now) => new Date(now).toISOString().slice(0, 10);
+/** The cards the mastery track gives for `xp` more mastery XP. */
+const trackIds = (save, xp) => {
+    const out = [];
+    for (const r of trackBetween(masteryLevel(save.fishing.xp), masteryLevel(save.fishing.xp + xp))) for (const [id, n] of Object.entries(r.cards || {})) for (let i = 0; i < n; i++) out.push(id);
+    return out;
+};
+/** Mastery XP added, and what the levels it reaches give on the track (their cards are minted by the caller). @returns { xp, level, levelUp, rewards } */
+function gainMastery(s, xp) {
+    const before = masteryLevel(s.fishing.xp);
+    s.fishing.xp += xp;
+    const level = masteryLevel(s.fishing.xp);
+    const rewards = trackBetween(before, level);
+    for (const r of rewards) {
+        for (const [pack, n] of Object.entries(r.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+        for (const [item, n] of Object.entries(r.items || {})) s.items[item] = (s.items[item] || 0) + n;
+        if (r.coins) s.coins += r.coins;
+    }
+    return { xp, level, levelUp: level > before ? level : null, rewards };
+}
+/** A fish just caught: when it is the last of its water's rarity not caught before, the set's reward (once). @returns the set, or null */
+function fishSet(s, id) {
+    if (CARDS[id]?.kind !== 'fish') return null;
+    const water = waterOf(id);
+    const r = CARDS[id].rarity;
+    const key = setKey(water, r);
+    const set = T.fishing.sets[r];
+    if (!set || s.fishing.sets.includes(key) || !fishOf(water).filter((f) => CARDS[f].rarity === r).every((f) => s.index[f]?.n > 0)) return null;
+    s.fishing.sets = [...s.fishing.sets, key];
+    for (const [pack, n] of Object.entries(set.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+    s.coins += set.coins || 0;
+    return { rarity: r, water, coins: set.coins || 0, packs: { ...set.packs } };
+}
+/** Cards minted from ids (numbered by `given`, drawn from the save's seed and `key`), added to the save. */
+function mintIds(s, ids, given, key, now) {
+    if (!ids.length) return [];
+    const rng = makeRng(hashSeed(s.seed, ...key));
+    const giver = serialGiver(s.serials, given);
+    const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
+    s.serials = giver.counters;
+    return addCards(s, cards, now);
+}
+/** Cards of a save taken away (fish given, a dish's ingredients). */
+const takeCards = (s, cards) => { for (const c of cards) delete s.cards[uidOf(c)]; };
 /** The cards a save is owed (s.owed: { id: n }), one id each, in a fixed order. */
 const owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
 
@@ -269,12 +338,13 @@ const owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => A
  * track gives. The cards (the catch's, then the track's: catchCards) are numbered by `given`.
  * @returns what the page shows: { caught, kind, rarity, cards (the catch's first), pack, xp, level, levelUp, rewards }
  */
-function landCatch(s, c, { auto, given, now, cast, day }) {
-    const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null };
-    // a fish's weight (a cast from before fish were weighed: weighed now, as by no bait)
-    const grams = c.kind === 'card' && CARDS[c.id]?.kind === 'fish' ? (Number.isInteger(c.g) && c.g > 0 ? c.g : fishGrams(s.seed, cast, c.rarity)) : 0;
+function landCatch(s, c, { auto, given, now, cast, day, times = 1 }) {
+    const out = { caught: true, kind: c.kind, rarity: c.rarity, cards: [], pack: null, ...(c.run ? { run: true } : {}) };
+    // a fish's weight (a cast from before fish were weighed: weighed now, as by no bait); the Feast doubles it
+    let grams = c.kind === 'card' && CARDS[c.id]?.kind === 'fish' ? (Number.isInteger(c.g) && c.g > 0 ? c.g : fishGrams(s.seed, cast, c.rarity)) : 0;
+    if (grams && dishOn(s, 'feast', now)) grams *= T.items.feast.kgTimes;
     if (grams) out.g = grams;
-    const ids = catchCards(s, c, auto);
+    const ids = catchCards(s, c, auto, times);
     if (ids.length) {
         const rng = makeRng(hashSeed(s.seed, 'fish-mint', cast));
         const giver = serialGiver(s.serials, given);
@@ -289,28 +359,21 @@ function landCatch(s, c, { auto, given, now, cast, day }) {
         s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
         out.pack = c.pack;
     }
-    // the last fish of a rarity not caught before: every one of them is now, and the set gives its reward (once)
-    const r = c.kind === 'card' && CARDS[c.id]?.kind === 'fish' ? CARDS[c.id].rarity : null;
-    const set = r && T.fishing.sets[r];
-    if (set && !s.fishing.sets.includes(r) && FISH_IDS.filter((id) => CARDS[id].rarity === r).every((id) => s.index[id]?.n > 0)) {
-        s.fishing.sets = [...s.fishing.sets, r];
-        for (const [pack, n] of Object.entries(set.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
-        s.coins += set.coins || 0;
-        out.set = { rarity: r, coins: set.coins || 0, packs: { ...set.packs } };
+    // the fish run's own things that are not cards: a rod part, Golden Roe, an otter
+    if (c.kind === 'part') { s.river.parts[c.part] = (s.river.parts[c.part] || 0) + 1; out.part = c.part; }
+    if (c.kind === 'roe') { s.fishing.bait.roe = (s.fishing.bait.roe || 0) + c.n; out.roe = c.n; }
+    if (c.kind === 'otter') {
+        const kept = s.river.otters.length < T.fishing.river.otters.keep;
+        if (kept) s.river.otters = [...s.river.otters, { no: s.river.otterNo, rarity: c.rarity, skin: c.skin }];
+        out.otter = { no: kept ? s.river.otterNo : null, rarity: c.rarity, skin: c.skin, kept };
+        if (kept) s.river.otterNo += 1;
     }
-    const before = masteryLevel(s.fishing.xp);
-    out.xp = catchXp(c, auto);
-    s.fishing.xp += out.xp;
-    if (day) countToday(s, day, c.kind === 'card' ? c.id : null, out.xp, grams);      // (the day's leaderboard)
-    out.level = masteryLevel(s.fishing.xp);
-    out.levelUp = out.level > before ? out.level : null;
-    out.rewards = trackBetween(before, out.level);
-    for (const r of out.rewards) {
-        for (const [pack, n] of Object.entries(r.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
-        for (const [item, n] of Object.entries(r.items || {})) s.items[item] = (s.items[item] || 0) + n;
-        if (r.coins) s.coins += r.coins;
-    }
-    return out;
+    // the last fish of its water's rarity not caught before: every one of them is now, and the set gives its reward (once)
+    const set = c.kind === 'card' ? fishSet(s, c.id) : null;
+    if (set) out.set = set;
+    const m = gainMastery(s, catchXp(c, auto, times));
+    if (day) countToday(s, day, c.kind === 'card' ? c.id : null, m.xp, grams);      // (the day's leaderboard)
+    return Object.assign(out, m);
 }
 
 /**
@@ -374,7 +437,7 @@ function addFlakes(s, ev, n, now) {
 }
 
 // (a boost while it runs, and the treasures held, for good)
-const luck = (s, n, now) => boosted(n, 'luck', boostOn(s, 'luck', now) ? 1 : 0, treasurePct(s, 'coinPct'));
+const luck = (s, n, now) => boosted(n, 'luck', boostOn(s, 'luck', now) ? 1 : 0, treasurePct(s, 'coinPct') + (boostOn(s, 'golden_pie', now) ? T.items.golden_pie.coinPct : 0));
 const study = (s, n, now) => boosted(n, 'study', boostOn(s, 'study', now) ? 1 : 0, treasurePct(s, 'xpPct'));
 
 /** Refuses a casino move before the player's level opens the casino. */
@@ -439,7 +502,8 @@ function run(s, op, ctx) {
             const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = opened.serials;
             if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;     // (a Pack of Packs)
-            return { cards: addCards(s, opened.cards, ctx.now), ...(opened.pack ? { pack: opened.pack } : {}) };
+            if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;   // (a pack on top: the Epic Pack's)
+            return { cards: addCards(s, opened.cards, ctx.now), ...(opened.pack ? { pack: opened.pack } : {}), ...(opened.bonus ? { bonus: opened.bonus } : {}) };
         }
         case 'openAdvent': {
             const today = adventDay(ctx.dateKey);
@@ -538,19 +602,22 @@ function run(s, op, ctx) {
         // do not go together: a cast puts the rod's own wait back to its start, and while a cast waits to
         // be reeled in the rod catches nothing; turning the rod on lets a cast that is out go.
         // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
+        // At the River (`water` 'river', from fishing mastery T.fishing.river.mastery) a cast is the same, with the
+        // River's fish and finds; a float `at` [x, y] in the fish run (js/game/fishing.js inRun) adds the run's.
         case 'fishCast': {
-            if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
+            const water = waterCheck(s, op.water);
             const F = T.fishing;
             if (ctx.now - s.fishing.lastCast < F.castMs) throw new Error('Wait a moment before casting again.');
             const bait = baitOf(s);
             if (bait && --s.fishing.bait[bait] <= 0) { delete s.fishing.bait[bait]; s.fishing.use = null; }
             const no = s.fishing.casts;
-            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s), (bait && F.bait[bait].big) || 1);
+            const run = water === 'river' && inRun(s, op.at, ctx.now);
+            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s), (bait && F.bait[bait].big) || 1, { water, run });
             s.fishing.casts = no + 1;
             s.fishing.lastCast = ctx.now;
             s.fishing.lastAuto = ctx.now;
             s.fishing.pending = { no, at: ctx.now, catch: c };
-            return { no, rarity: c.rarity, bait };
+            return { no, rarity: c.rarity, bait, run };
         }
         case 'fishReel': {
             const p = s.fishing.pending;
@@ -560,30 +627,31 @@ function run(s, op, ctx) {
             s.fishing.pending = null;
             const late = ctx.now - p.at > T.fishing.maxReelMs;
             if (ctx.now - p.at < T.fishing.minReelMs) throw new Error('Too quick: wait for a bite.');
-            if (late || hits < T.fishing.hits) return { caught: false, rarity: p.catch.rarity };
-            return landCatch(s, p.catch, { auto: false, given: op.serials || null, now: ctx.now, cast: p.no, day: ctx.dateKey });
+            if (late || hits < T.fishing.hits) return { caught: false, rarity: p.catch.rarity, ...(p.catch.run ? { run: true } : {}) };
+            return landCatch(s, p.catch, { auto: false, given: op.serials || null, now: ctx.now, cast: p.no, day: ctx.dateKey, times: xpTimes(s, p.catch, ctx.now) });
         }
         case 'fishAutoOn': {
-            if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
+            s.fishing.autoWater = waterCheck(s, op.water);
             s.fishing.lastAuto = ctx.now;
             s.fishing.pending = null;
-            return { at: ctx.now + rodOf(s).autoMs };
+            return { at: ctx.now + autoMsOf(s, ctx.now) };
         }
         case 'fishAuto': {
-            if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
+            waterCheck(s, s.fishing.autoWater);
             if (s.fishing.pending && ctx.now - s.fishing.pending.at <= T.fishing.maxReelMs) throw new Error('Reel in the cast first.');
-            if (ctx.now - s.fishing.lastAuto < rodOf(s).autoMs) throw new Error('The rod is still waiting for a bite.');
+            if (ctx.now - s.fishing.lastAuto < autoMsOf(s, ctx.now)) throw new Error('The rod is still waiting for a bite.');
             const no = s.fishing.casts;
             const c = autoCatch(s);
             s.fishing.casts = no + 1;
             s.fishing.lastAuto = ctx.now;
-            return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no, day: ctx.dateKey }), auto: true };
+            return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no, day: ctx.dateKey, times: xpTimes(s, null, ctx.now) }), auto: true };
         }
         // The fishing shop: a better rod (the mastery it needs, its price; never a worse one than owned),
         // bait (`n` of a kind), and which bait the next casts use (null: none).
         case 'buyRod': {
             const rod = T.fishing.rods[op.rod];
             if (!rod || !isOpen(s, 'lake')) throw new Error('There is no such rod.');
+            if (rod.built) throw new Error(`The ${rod.name} is not sold: it is built at the River's mill.`);
             if (ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(rodOf(s).id)) throw new Error('You have that rod or a better one.');
             if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing mastery ${rod.mastery} first.`);
             if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
@@ -594,7 +662,7 @@ function run(s, op, ctx) {
         case 'buyBait': {
             const bait = T.fishing.bait[op.bait];
             const n = op.n ?? 1;
-            if (!bait || !isOpen(s, 'lake')) throw new Error('There is no such bait.');
+            if (!bait || !isOpen(s, 'lake') || bait.sold === false) throw new Error('There is no such bait.');
             if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error('That is not a number of bait.');
             if (!baitOpen(s, op.bait)) throw new Error(`${bait.name} is sold from fishing mastery ${bait.mastery}.`);
             if (s.coins < bait.price * n) throw new Error(`You need ${bait.price * n - s.coins} more coins.`);
@@ -758,6 +826,204 @@ function run(s, op, ctx) {
             s.trade.got = [...s.trade.got, ...rows.map((r) => r.id)].slice(-T.trade.keepGot);
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'market', lines: lines.slice(0, 40), more: Math.max(0, lines.length - 40), coins, read: false }]);
             return { rows: rows.length, coins };
+        }
+        // ---- the River (js/game/river.js)
+        // The Leaping Salmon Rod: built at the mill from one of each rod part and its price in coins.
+        case 'buildRod': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const rod = T.fishing.rods.leaping;
+            if (s.fishing.rod === 'leaping') throw new Error(`You have the ${rod.name}.`);
+            const missing = Object.keys(T.fishing.river.parts).filter((k) => !(s.river.parts[k] > 0));
+            if (missing.length) throw new Error(`Still missing: ${missing.map((k) => T.fishing.river.parts[k]).join(', ')} (fishing spots give them).`);
+            if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
+            s.coins -= rod.price;
+            for (const k of Object.keys(T.fishing.river.parts)) if (--s.river.parts[k] <= 0) delete s.river.parts[k];
+            s.fishing.rod = 'leaping';
+            return { rod: 'leaping', coins: rod.price };
+        }
+        // The otters' rod (one for whichever otter works): a rod of the shop, at its price, a better one than theirs.
+        case 'buyOtterRod': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const rod = T.fishing.rods[op.rod];
+            if (!rod || rod.built) throw new Error('There is no such rod.');
+            if (s.river.otterRod && ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(s.river.otterRod)) throw new Error('The otters have that rod or a better one.');
+            if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing mastery ${rod.mastery} first.`);
+            if (basketOf(s, ctx.now).n) throw new Error('Empty the otters\' basket first.');
+            if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
+            s.coins -= rod.price;
+            s.river.otterRod = op.rod;
+            if (s.river.work) s.river.work.since = ctx.now;
+            return { rod: op.rod, coins: rod.price };
+        }
+        // An otter goes to work (another one stops), or the one at work stops: only with its basket empty.
+        case 'otterWork': {
+            const otter = s.river.otters.find((x) => x.no === op.no);
+            if (!otter) throw new Error('There is no such otter.');
+            if (!s.river.otterRod) throw new Error('Buy the otters a rod at the mill first.');
+            if (basketOf(s, ctx.now).n) throw new Error('Empty the otters\' basket first.');
+            s.river.work = { no: otter.no, since: ctx.now };
+            return { no: otter.no, ...basketOf(s, ctx.now) };
+        }
+        case 'otterStop': {
+            if (!s.river.work) throw new Error('No otter is at work.');
+            if (basketOf(s, ctx.now).n) throw new Error('Empty the otters\' basket first.');
+            s.river.work = null;
+            return {};
+        }
+        // The basket by the otters' house emptied: what the otter caught (cards, packs), no mastery XP; full, it starts again now.
+        case 'otterBasket': {
+            const o = workingOtter(s);
+            if (!o) throw new Error('No otter is at work.');
+            const b = basketOf(s, ctx.now);
+            const got = basketCatches(s, ctx.now);
+            if (!got.length) throw new Error('The basket is empty.');
+            const cards = mintIds(s, got.filter((c) => c.kind === 'card').map((c) => c.id), op.serials || null, ['otter-mint', s.river.made], ctx.now);
+            const packs = {};
+            for (const c of got) if (c.kind === 'pack') { s.packs[c.pack] = (s.packs[c.pack] || 0) + 1; packs[c.pack] = (packs[c.pack] || 0) + 1; }
+            const sets = got.filter((c) => c.kind === 'card').map((c) => fishSet(s, c.id)).filter(Boolean);
+            s.river.made += got.length;
+            s.river.work.since = b.full ? ctx.now : o.since + got.length * o.every;
+            return { n: got.length, cards, packs, sets };
+        }
+        // A message in a bottle, caught as it drifts by (one every T.fishing.river.bottle.everyMs at most).
+        case 'riverBottle': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (ctx.now < bottleNext(s)) throw new Error('No bottle has drifted by yet.');
+            const b = bottleOf(s.seed, s.river.bottles);
+            s.river.bottles += 1;
+            s.river.bottleAt = ctx.now;
+            const out = { note: NOTES[b.note] };
+            if (b.pack) { s.packs[b.pack] = (s.packs[b.pack] || 0) + 1; out.pack = b.pack; }
+            if (b.bait) { s.fishing.bait[b.bait[0]] = (s.fishing.bait[b.bait[0]] || 0) + b.bait[1]; out.bait = b.bait; }
+            if (b.coins) { s.coins += b.coins; out.coins = b.coins; }
+            if (b.piece) {
+                s.river.pieces += 1;
+                out.piece = true;
+                if (s.river.pieces >= T.fishing.river.map.pieces) { s.river.pieces -= T.fishing.river.map.pieces; s.river.maps += 1; out.map = true; }
+            }
+            out.pieces = s.river.pieces;
+            return out;
+        }
+        // Digging where the Treasure Map marks (`spot`, one of js/data/river-spots.js digs): the Buried Chest.
+        case 'riverDig': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!(s.river.maps > 0)) throw new Error('You have no Treasure Map.');
+            if (op.spot !== digSpotOf(s)) throw new Error('Nothing is buried here. The map marks another place.');
+            const c = chestOf(s.seed, s.river.dug);
+            s.river.maps -= 1;
+            s.river.dug += 1;
+            s.coins += c.coins;
+            for (const [pack, n] of Object.entries(c.packs)) s.packs[pack] = (s.packs[pack] || 0) + n;
+            const cards = c.find ? mintIds(s, [c.find], op.serials || null, ['chest-mint', s.river.dug], ctx.now) : [];
+            return { coins: c.coins, packs: c.packs, cards };
+        }
+        // The old fisher's hut: the day's three fish brought, for coins, a River find and mastery XP (once a day).
+        // The old fisher's request taken on for the day (a quest: shown on the screen till it is brought, then when to come back).
+        case 'hutTake': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
+            s.river.hutTaken = ctx.dateKey;
+            return { day: ctx.dateKey };
+        }
+        case 'hutGive': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
+            const want = hutWant(s.seed, ctx.dateKey);
+            const held = Object.values(s.cards);
+            const give = [];
+            for (const w of want) {
+                const have = held.filter((c) => c.id === w.id).sort((a, b) => (a.g || 0) - (b.g || 0) || a.n - b.n);
+                if (have.length < w.n) throw new Error(`The old fisher wants ${want.map((x) => `${x.n} ${CARDS[x.id].name}`).join(' and ')}.`);
+                give.push(...have.slice(0, w.n));
+            }
+            takeCards(s, give);
+            const r = hutReward(s.seed, ctx.dateKey, playerLevel(s));
+            s.coins += r.coins;
+            for (const [pack, n] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + n;
+            s.river.hut = ctx.dateKey;
+            const ids = [...r.finds, ...trackIds(s, r.xp)];
+            const m = gainMastery(s, r.xp);
+            const player = gainPlayerXp(s, r.player);
+            const cards = mintIds(s, ids, op.serials || null, ['hut-mint', ctx.dateKey], ctx.now);
+            return { coins: r.coins, packs: r.packs, cards, player, ...m };
+        }
+        // The beaver dam, tapped (every T.fishing.river.dam.everyMs): a Willow Twig, or a Beaver Tooth.
+        case 'damTap': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (ctx.now < damNext(s)) throw new Error('The beavers are busy. Come back a little later.');
+            const id = damFind(s.seed, s.river.dams);
+            const cards = mintIds(s, [id], op.serials || null, ['dam-mint', s.river.dams], ctx.now);
+            s.river.dams += 1;
+            s.river.damAt = ctx.now;
+            return { cards };
+        }
+        // The drying shed (T.fishing.river.shed): a wood put on a free rack; taken off dry, one of the next wood up.
+        case 'shedPut': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const d = T.fishing.river.shed.dry[op.wood];
+            if (!d) throw new Error('That does not dry into anything.');
+            const rack = s.river.shed.findIndex((x) => !x);
+            if (rack < 0) throw new Error(s.river.shed.length > 1 ? 'Every rack is full.' : 'The rack is full.');
+            const u = shedUse(s, op.wood);
+            if (!u.ok) throw new Error(`It takes ${d.n} ${CARDS[op.wood].name}.`);
+            takeCards(s, u.cards);
+            s.river.shed[rack] = { wood: op.wood, at: ctx.now };
+            return { rack };
+        }
+        // One more rack at the drying shed, for its cards (T.fishing.river.shed.racks.more).
+        case 'rackAdd': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const nx = rackNext(s);
+            if (!nx) throw new Error('The shed has every rack it can hold.');
+            if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
+            takeCards(s, nx.use);
+            s.river.rackUp += 1;
+            s.river.shed.push(null);
+            return { racks: s.river.shed.length };
+        }
+        case 'shedTake': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const r = Number.isInteger(op.rack) ? s.river.shed[op.rack] : null;
+            if (!r) throw new Error('Nothing is drying there.');
+            if (ctx.now < dryAt(r)) throw new Error('It is not dry yet.');
+            const cards = mintIds(s, [T.fishing.river.shed.dry[r.wood].to], op.serials || null, ['shed-mint', s.river.dried], ctx.now);
+            s.river.shed[op.rack] = null;
+            s.river.dried += 1;
+            return { cards };
+        }
+        // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards put on a free pan; the
+        // dish (T.items) is taken off it when it is ready (cookTake).
+        case 'cook': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!T.fishing.river.cook[op.dish]) throw new Error('There is no such dish.');
+            const st = cookState(s, op.dish);
+            if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join('')}.`);
+            const pan = s.river.pans.findIndex((x) => !x);
+            if (pan < 0) throw new Error('Every pan is in use.');
+            takeCards(s, st.use);
+            s.river.pans[pan] = { dish: op.dish, at: ctx.now };
+            return { dish: op.dish, pan, used: st.use.length };
+        }
+        // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
+        case 'panAdd': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const nx = panNext(s);
+            if (!nx) throw new Error('The campfire has every pan it can hold.');
+            if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
+            takeCards(s, nx.use);
+            s.river.panUp += 1;
+            s.river.pans.push(null);
+            return { pans: s.river.pans.length };
+        }
+        // A dish taken off its pan once it is ready: one more of it among the things to use.
+        case 'cookTake': {
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            const p = Number.isInteger(op.pan) ? s.river.pans[op.pan] : null;
+            if (!p) throw new Error('Nothing is cooking there.');
+            if (ctx.now < cookedAt(p)) throw new Error('It is not ready yet.');
+            s.items[p.dish] = (s.items[p.dish] || 0) + 1;
+            s.river.pans[op.pan] = null;
+            return { dish: p.dish };
         }
         case 'setBait': {
             if (op.bait != null && !(s.fishing.bait[op.bait] > 0)) throw new Error('You have none of that bait.');
@@ -1035,7 +1301,7 @@ function run(s, op, ctx) {
         // was first (`taken`); what falls out comes of their own luck, numbered like any card.
         case 'shake': {
             if (!SHAKE_SCENES.includes(op.scene)) throw new Error('There is nothing to shake there.');
-            if (SCENE_LOCK[op.scene] && !isOpen(s, SCENE_LOCK[op.scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[op.scene])}.`);
+            sceneCheck(s, op.scene);
             const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
             if (!spot) throw new Error('There is nothing to shake there.');
             if (!op.taken) throw new Error('Someone got to it first.');
@@ -1105,12 +1371,41 @@ function run(s, op, ctx) {
             rec.bought[item.id] = (rec.bought[item.id] || 0) + 1;
             return out;
         }
+        // Something bought at the night market, for coins: one of tonight's things (js/game/night.js).
+        case 'nightBuy': {
+            if (!isOpen(s, 'nightshop')) throw new Error(`The night market opens at level ${unlockLevel('nightshop')}.`);
+            const key = nightKey(ctx.now);
+            if (!key) throw new Error('The night market opens at night.');
+            const offer = marketOffer(ctx.now, op.item);
+            if (!offer) throw new Error('The night market has no such thing tonight.');
+            if (marketLeft(s, ctx.now, offer) <= 0) throw new Error('You have bought all you may of that tonight.');
+            if (s.coins < offer.coins) throw new Error(`You need ${offer.coins - s.coins} more coins.`);
+            if (s.night?.key !== key) s.night = { key, bought: {} };
+            const out = { item: offer.id, price: offer.coins, cards: [] };
+            if (offer.kind === 'pack') {
+                s.packs[offer.pack] = (s.packs[offer.pack] || 0) + 1;
+                out.pack = offer.pack;
+            } else if (offer.kind === 'item') {
+                s.items[offer.item] = (s.items[offer.item] || 0) + 1;
+            } else {
+                const rng = makeRng(hashSeed(s.seed, 'night-buy', s.counters.buy || 0));
+                s.counters.buy = (s.counters.buy || 0) + 1;
+                const giver = serialGiver(s.serials, op.serials || null);
+                const made = mint(offer.card, rng, giver.next(countOf(offer.card, offer.m)), ctx.now);
+                if (offer.m) made.m = offer.m;                                    // (tonight's golden or rainbow one)
+                s.serials = giver.counters;
+                out.cards = addCards(s, [made], ctx.now);
+            }
+            s.coins -= offer.coins;
+            s.night.bought[offer.id] = (s.night.bought[offer.id] || 0) + 1;
+            return out;
+        }
         // A trade with the travelling merchant here now (js/game/merchant.js): what the offer asks is
         // taken (coins, packs, and fish or found materials, picked by cardsToGive), and what it gives is added.
         case 'merchantTrade': {
             const v = merchantAt(ctx.now, T.merchants.graceMs);
             if (!v || v.id !== op.visit) throw new Error('The merchant has moved on.');
-            if (SCENE_LOCK[v.scene] && !isOpen(s, SCENE_LOCK[v.scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[v.scene])}.`);
+            sceneCheck(s, v.scene);
             const offer = offersOf(v, s.seed).find((o) => o.id === op.offer);
             if (!offer) throw new Error('The merchant has no such thing for you.');
             if (tradesLeft(s, v, offer) <= 0) throw new Error('You have taken all you may of that.');
@@ -1462,7 +1757,8 @@ function run(s, op, ctx) {
                 if (!card || CARDS[card.id].kind !== 'creature') throw new Error('Pick one of your creatures.');
                 if (isMaxLevel(card)) throw new Error('That creature is at its highest level.');
                 const before = levelOf(card.xp);
-                const gain = gainXp(card, farmXp(Math.max(1, s.progress.cleared)) * def.farmWins);
+                // `levels`: the XP of that many whole levels from where it is now; `farmWins`: of that many Farm wins
+                const gain = gainXp(card, def.levels ? totalXpFor(before + def.levels) - totalXpFor(before) : farmXp(Math.max(1, s.progress.cleared)) * def.farmWins);
                 const ix = s.index[card.id];
                 if (ix) ix.best = Math.max(ix.best, valueOf(card));
                 out = { ...out, uid: op.uid, gain, before, level: levelOf(card.xp) };

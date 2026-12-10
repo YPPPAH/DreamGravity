@@ -98,6 +98,9 @@ SEVEN = {
     # a badge of the player's profile: first on the fishing leaderboard
     'cup': (["ooooooo", "oyWyyno", "ooyyyoo", ".oyyno.", "..ono..", ".onnno.", ".ooooo."],
             pal(o=O, y='#ffd24a', n='#e89a2c', W='#fff6c8')),
+    # a boost that is a dish (the River's campfire), on its corner at the bottom right of the world: a drumstick
+    'food': (["...ooo.", "..ommmo", ".ommWmo", ".ommmmo", "obommo.", "obbo...", ".oo...."],
+             pal(o=O, m='#c8743a', W='#f0b070', b='#f4ecd8')),
     'crown': ([".o.o.o.", "oyoyoyo", "oyyyyyo", "oyWryno", "oyyyyno", "ooooooo", "......."],
               pal(o=O, y='#ffd24a', n='#e89a2c', W='#fff6c8', r='#e0402a')),
     'pack': ([".ooooo.", "opppqqo", "oyyyyyo", "opWpqqo", "opppqqo", "opqqqqo", ".ooooo."],
@@ -352,6 +355,36 @@ EVENT_ICONS = {
     'compass-arrow-d': (["..ooooooo", "..oLLLLYo", "...ooLYYo", "...oLYYDo", "..oLYDoDo", ".oLYDo.oo", "oLYDo....", "oYDo.....", "ooo......"],
                         pal(o='#1a1020', L='#fff1a0', Y='#ffd24a', D='#c8901a')),
     'splat': (["..W..L...", "L.WWLW..W", ".WWWWWW..", "W.WLWWLW.", "..L..W..L"], pal(W='#ffffff', L='#cfe0f2')),
+    # the River's (river_gear.py): Golden Roe, three golden eggs, the best bait
+    'bait-roe': ([".oo.oo.", "oWyoWyo", "oynoyno", ".ooWyo.", "..oyno.", "...oo..", "......."],
+                 pal(o=O, W='#fff1a0', y='#ffb42a', n='#c8701a')),
+    # a Map Piece: a torn quarter of parchment, a red path on it
+    'map-piece': (["oooooo.", "oPPPPPo", "oPrPPo.", "oPPrPPo", "oPPPrdo", "oPdPPo.", "oo.oo.."],
+                  pal(o=O, P='#e8d4a0', d='#b8965a', r='#c8342a')),
+    # the Treasure Map: the whole sheet, a river winding across it and a red X
+    'treasure-map': (["ooooooo", "obPPPdo", "oPbbPPo", "oPPrPro", "odPPRPo", "oPPrPro", "ooooooo"],
+                     pal(o=O, P='#f4e4b8', d='#b8965a', b='#3a7ac8', r='#e8212e', R='#a81a22')),
+    # a part for the Leaping Salmon Rod: a little silver reel, its crank knob at the top right
+    'rodpart': (["..ooo.o", ".oWssok", "oWsDsSo", "osDhDSo", "osSDSSo", ".oSSSo.", "..ooo.."],
+                pal(o=O, W='#ffffff', s='#c0c8d8', S='#8a95ab', D='#5a637a', h='#f4eee0', k='#8a5a3a')),
+    # a dish cooked at the campfire: a steaming wooden bowl of stew
+    'dish': (["..w.w..", ".w.w...", "ooooooo", "oCcCcCo", "obBbbdo", ".obbdo.", "..ooo.."],
+             pal(o=O, w='#e6ecf8', C='#f4ead0', c='#e0a060', b='#a86a3a', B='#d8975e', d='#6a3e1e')),
+    # an otter's head: a round face, small dark ears, a pale muzzle, a dark nose
+    'otter': ([".ooooo.", "oebbbeo", "obkbkbo", "obBnBbo", "oBBBBBo", ".oBBBo.", "..ooo.."],
+              pal(o=O, b='#8a5a3a', B='#e8d0a8', k='#1a1020', n='#1a1020', e='#5a3820')),
+    # a woven fish basket (a creel), its handle up, a fish's tail poking out
+    'basket': (["..ooo..", ".o..oto", "ooooooo", "obBbBbo", "oBbBbBo", "obBbBbo", ".ooooo."],
+               pal(o=O, b='#a8743e', B='#d8a460', t='#6fc3ff')),
+    # a message in a bottle: green glass, a cork, a rolled note inside
+    'bottle': (["..ooo..", "..oco..", "..ogo..", ".oWggo.", "oWPPPgo", "oggggdo", ".ooooo."],
+               pal(o=O, c='#e0a060', g='#5aa88a', W='#c8f4e0', P='#f4e8c8', d='#2f6a5a')),
+    # a beaver's head: dark brown, small dark ears, a tan muzzle, its big front tooth
+    'beaver': ([".ooooo.", "otbbbto", "obkbkbo", "obbnbbo", "oBBBBBo", ".oBTBo.", "..oTo.."],
+               pal(o=O, b='#6a4024', B='#a87850', k='#1a1020', n='#1a1020', T='#ffd88a', t='#3a2414')),
+    # a little spade: a T grip, its wooden shaft, a steel blade
+    'spade': (["....ooo", "....owo", "...owo.", ".oowo..", "oWsSo..", "osSo...", "ooo...."],
+              pal(o=O, w='#b07a48', W='#ffffff', s='#c0c8d8', S='#8a95ab')),
 }
 # gifts lying about the world, 10x10: the box's colour and its ribbon's
 GIFT_LOOKS = (('#d8262e', '#ffd24a'), ('#2f8f4a', '#ffffff'), ('#2f6fc8', '#ffd24a'), ('#8a4fc0', '#ffffff'))

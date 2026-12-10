@@ -893,7 +893,7 @@ def check(places):
                 sys.exit(f'world map: the name plate of {pid} would cover {other}')
 
 
-OPEN = {'outpost', 'plaza', 'forest', 'lake'}          # the places that can be gone to: the rest say "Coming soon" (js/ui/screens/map.js)
+OPEN = {'outpost', 'plaza', 'forest', 'lake', 'river'}          # the places that can be gone to: the rest say "Coming soon" (js/ui/screens/map.js)
 
 
 def build():

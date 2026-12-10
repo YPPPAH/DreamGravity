@@ -17,7 +17,7 @@ export const WORLDMAP = {
         "neighborhood": {"name": "Neighborhood", "at": [187, 71], "size": [47, 36]},
         "forest": {"name": "Forest", "at": [10, 57], "size": [49, 40], "open": true},
         "mountains": {"name": "Mountains", "at": [254, 17], "size": [47, 35]},
-        "river": {"name": "River", "at": [303, 51], "size": [33, 25]},
+        "river": {"name": "River", "at": [303, 51], "size": [33, 25], "open": true},
         "lumberyard": {"name": "Lumberyard", "at": [250, 58], "size": [37, 25]},
         "nightmarket": {"name": "Night market", "at": [254, 93], "size": [30, 18]},
         "beach": {"name": "Beach", "at": [306, 96], "size": [49, 22]}

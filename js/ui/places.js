@@ -27,9 +27,13 @@ import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
+import { nightMarketScreen } from './screens/nightmarket.js';
+import { isNight, nightTurn } from '../game/night.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
-import { masteryLevel, FISH_IDS } from '../game/fishing.js';
+import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
+import { basketOf, damNext, dryAt, cookedAt } from '../game/river.js';
+import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
 import { awayUids } from '../game/expeditions.js';
@@ -53,7 +57,16 @@ export const PLACES = {
     advent: { title: 'Advent', screen: adventScreen },
     camp: { title: 'Camp', screen: campScreen },
     event: { title: 'Event Shop', screen: eventScreen },
+    nightshop: { title: 'Night market', screen: nightMarketScreen },
     fishshop: { title: 'Fishing shop', screen: fishShopScreen },
+    mill: { title: 'Mill', screen: fishShopScreen },          // (the River's fishing shop)
+    workshop: { title: 'Rod workshop', screen: workshopScreen },
+    riverlog: { title: 'River fish log', screen: fishLogScreen },
+    otters: { title: 'Otter house', screen: otterHouseScreen },
+    hut: { title: "Old fisher's hut", screen: hutScreen },
+    campfire: { title: 'Campfire', screen: campfireScreen },
+    shed: { title: 'Drying shed', screen: shedScreen },
+    // (the beaver dam and the otters' basket open no menu: a tap there helps the beavers, or empties the basket: js/ui/riverthings.js)
     tackle: { title: 'Fishing mastery', screen: fishMasteryScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
@@ -127,7 +140,8 @@ export function worldInfo(save) {
         // the Plaza
         library: { status: 'Go in' }, sell: SOON, market: marketInfo(save), ranks: SOON,
         // the shops to come, behind their building sites (their signs say "soon": no plate)
-        museum: BUILDING, petshop: BUILDING, smithy: BUILDING, jeweler: BUILDING, clothes: BUILDING, nightshop: BUILDING,
+        museum: BUILDING, petshop: BUILDING, smithy: BUILDING, jeweler: BUILDING, clothes: BUILDING,
+        nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: 'Opens at night' },
         // the Library's inside
         book: { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },
@@ -142,13 +156,38 @@ export function worldInfo(save) {
         rod: { status: `Fishing mastery ${masteryLevel(save.fishing.xp)}` },
         fishshop: { status: 'Bait, rods, fish sold' },
         tackle: { status: `Mastery ${masteryLevel(save.fishing.xp)}` },
-        fishlog: { status: found(save, FISH_IDS) },
+        fishlog: { status: found(save, fishOf('lake')) },
         fishboard: { status: 'Top fishers' },
+        // the River
+        mill: { status: 'Bait, rods, fish sold' },
+        workshop: { status: Object.keys(T.fishing.river.parts).filter((k) => save.river?.parts?.[k] > 0).length + '/4 rod parts' },
+        otters: save.river?.otters?.length ? { status: `${num(save.river.otters.length)} otter${save.river.otters.length === 1 ? '' : 's'}` } : { status: 'No otters yet' },
+        riverlog: { status: found(save, fishOf('river')) },
+        basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),
+        hut: save.river?.hut === dateKey() ? { status: 'Helped today' } : { status: 'Wants three fish', plate: { mark: 'alert' } },
+        campfire: (() => {
+            const pans = (save.river?.pans || []).filter(Boolean);
+            if (pans.some((p) => cookedAt(p) <= now())) return { status: 'A dish is ready', plate: { mark: 'alert' } };
+            if (!pans.length) return { status: 'Cook River fish' };
+            const soon = Math.min(...pans.map(cookedAt)) - now();
+            return { status: `Cooking: ${timeLeft(soon)}`, plate: { text: timeLeft(soon) } };
+        })(),
+        // (wood dry on a rack: the alert mark; drying: the time to the first one dry)
+        shed: (() => {
+            const racks = (save.river?.shed || []).filter(Boolean);
+            if (racks.some((r) => dryAt(r) <= now())) return { status: 'Wood is dry', plate: { mark: 'alert' } };
+            if (!racks.length) return { status: 'Dry wood into better wood' };
+            const soon = Math.min(...racks.map(dryAt)) - now();
+            return { status: `Drying: ${timeLeft(soon)}`, plate: { text: timeLeft(soon) } };
+        })(),
+        // (a timer on it as on the Trips: when the beavers will have something again)
+        dam: !save.river || damNext(save) <= now() ? { status: 'The beavers have something', plate: { mark: 'alert' } }
+            : { status: `Busy: ${timeLeft(damNext(save) - now())}`, plate: { text: timeLeft(damNext(save) - now()) } },
         // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
     };
     Object.assign(info, casinoInfo(save), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
-    for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
+    for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = id === 'nightshop' ? BUILDING : shut(id);       // (the night market: its building site till then, no level on it)
     return info;
 }
 

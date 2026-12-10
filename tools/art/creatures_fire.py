@@ -1343,6 +1343,821 @@ def ember_firefly():
     return s
 
 
+def ember_drake():
+    def mixc(a, b, k):
+        a = hx(a) if isinstance(a, str) else a
+        b = hx(b) if isinstance(b, str) else b
+        return tuple(round(a[i] * (1 - k) + b[i] * k) for i in range(3)) + (255,)
+
+    s = scenes.fire(12, volcano=None, ground='#1a1216', edge='#3a2a30')
+    for y in range(28):                                                          # a dark smoky red sky
+        for x in range(48):
+            s.p[y][x] = mixc(s.p[y][x], '#2a0e14', .5 if y < 16 else .68)
+    for cx, cy, rx, ry in ((8, 9, 9, 2.4), (40, 4, 9, 2), (30, 22, 14, 1.8)):    # banks of smoke
+        for y in range(36):
+            for x in range(48):
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 and (x + y) % 2 == 0:
+                    s.p[y][x] = mixc(s.p[y][x], '#4a3038', .35)
+    for a, b in (((3, 31), (8, 33)), ((8, 33), (11, 32)), ((36, 30), (40, 32)), ((40, 32), (45, 31)), ((26, 33), (30, 35))):
+        s.line(a[0], a[1], b[0], b[1], '#08050a')                                 # cracks in the black rock
+    scenes.shadow(s, 24, 31, 16, '#0a0608')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    R, RH, RL = '#b82a2a', '#e8573a', '#6a1420'
+    FR, FRH = '#7a1a22', '#962a2a'
+    WM, WMH, WML = '#d8603a', '#f08a50', '#a03a2a'
+    BEL, BELL = '#f68a2c', '#c0581e'
+    BN, BNH, BNL = '#d9cbb2', '#f6ecd8', '#9a8a70'
+
+    # far wing, peeking up behind
+    sp.blob(["26.5,14 26.6,6 24.6,0.4 27,2.6 29,2 29.6,7 31.4,6.6 30,14"], '#9a3a2a', '#b84a32', '#6a2020')
+    # far legs
+    sp.blob(["19.4,22 22.6,22 23,27 24.6,28.6 24.6,30 20.6,30 21,27"], FR, FRH, RL)
+    sp.blob(["31,21 34,21 35,26 37.4,28.6 37.4,30 33.6,30 33,26"], FR, FRH, RL)
+    # far horn
+    sp.blob(_tube("38.4,6.6 36.6,4.4 34.6,2.6 33,1.6", 1.1, .5), BNL, BN, '#6a5a48')
+    # long tail curling behind
+    tail_sh = _tube("13,21 8.6,23 5,25.6 3,28.6 4.6,31.4 8,31.6 9.6,29.4 8,27.6", 3.2, .9)
+    tm = sp.blob(tail_sh, R, RH, RL)
+    # body
+    body = sp.blob([E(21, 20, 9.5, 5)], R, RH, RL, ld=2)
+    # neck and head
+    neck = "27,18 31,14 34.5,11"
+    neck_sh = _tube(neck, 3.4, 2.4)
+    head_sh = [E(37.5, 9.6, 3.8, 3.2), "37,7 42,8 45.6,9.8 45.6,12 41,13 36,13"]
+    nh = sp.blob(neck_sh + head_sh, R, RH, RL)
+    # orange belly plates
+    for x, y in sp.mask([E(21.5, 23.6, 9, 2.6)]) & body:
+        sp.img.p[y][x] = hx(BELL if x % 3 == 0 or (x, y + 1) not in body else BEL)
+    nm = sp.mask(neck_sh)
+    up = sp.mask(_tube(neck, 3.4, 2.4, -1.5, -1.5))
+    for x, y in nm - up:
+        if y >= 12 and x <= 35:
+            sp.img.p[y][x] = hx(BELL if (x + y) % 3 == 0 else BEL)
+    # near horn: a thin curve swept back off the skull
+    _part(sp, _tube("36.4,7.6 34,5.6 31.6,4.2 29.4,3.6", 1.4, .5), BN, BNH, BNL)
+    # flames along the spine
+    allm = body | nh | tm
+    F = [".r.", ".n.", "rnr", "nyn"]
+    for x0 in (9, 12, 15, 18, 28):
+        ys = [y for (x, y) in allm if x == x0]
+        if ys:
+            sp.img.blit(F, FIRE, x0 - 1, min(ys) - 3)
+    # near legs, grown out of the body
+    sp.blob([E(16.4, 20.6, 4, 3.8), "14.8,22 18.8,22 18,27.6 20.6,28.4 20.6,30 14.6,30 15.4,26"], R, RH, RL)
+    sp.blob([E(28.6, 20.6, 3, 3.2), "26.8,21.6 30.6,21.6 30.8,28 33.6,28.6 33.6,30 27.6,30 28,26"], R, RH, RL)
+    for x, y in ((19, 24), (19, 25), (18, 26), (26, 24), (26, 25), (27, 26)):    # creases where the legs meet the belly
+        sp.img.put(x, y, hx(RL))
+    # near wing, half spread: glowing membrane on dark bones, scalloped between the fingers
+    _part(sp, ["25,15.5 23,9 21,3.6 14,1.4 5.4,0.6 10.4,3.8 7.6,7 12.4,7.4 12.6,10.6 17,10.2 18,13.6 22,15"],
+          WM, WMH, WML)
+    for a, b in (((24, 14), (21, 4)), ((21, 4), (6, 1)), ((21, 4), (8, 6)), ((21, 4), (13, 10)), ((21, 4), (18, 13))):
+        sp.line(a[0], a[1], b[0], b[1], RL)
+    sp.outline(OUT)
+    # face
+    sp.img.rect(37, 7, 40, 7, hx(RL))                                            # heavy brow
+    sp.img.rect(38, 8, 39, 9, hx('#ffd24a'))                                     # glowing eye
+    sp.img.put(39, 8, hx('#fff6c8'))
+    sp.img.put(38, 9, hx('#f68a2c'))
+    sp.img.put(44, 10, hx(OUT))                                                  # nostril
+    sp.img.line(39, 12, 45, 11, hx(RL))                                          # mouth
+    sp.img.put(42, 12, hx('#fff6e0'))                                            # fang
+    sp.img.put(21, 3, hx(BN))                                                    # wing claw
+    for x, y in ((20, 29), (33, 29), (24, 29), (37, 29)):                        # claws
+        sp.img.put(x, y, hx(BN))
+    sp.onto(s, 0, 0)
+    for x, y, k in ((46, 9, 'y'), (47, 8, 'n'), (46, 7, 'n'), (47, 6, 'r'), (46, 5, 'r')):
+        s.put(x, y, FIRE[k])                                                     # flames from the nostrils
+    for x, y, k in ((3, 14, 'y'), (1, 10, 'n'), (42, 2, 'r'), (44, 20, 'y'), (2, 20, 'n')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def sunfire_phoenix():
+    def mixc(a, b, k):
+        a, b = (hx(a) if isinstance(a, str) else a), (hx(b) if isinstance(b, str) else b)
+        return tuple(round(a[i] * (1 - k) + b[i] * k) for i in range(3)) + (255,)
+
+    s = scenes.fire(12, volcano=None, ground='#1e0e14', edge='#4a1a24')
+    for y in range(36):                                                    # deep crimson sky
+        for x in range(48):
+            s.p[y][x] = mixc(s.p[y][x], '#3a0a1a', .45)
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    G, GH, GL = '#f2c230', '#fff0a0', '#c8841c'
+    O, OH, OL = '#f07c26', '#ffb050', '#b0441a'
+    R, RH, RL = '#d8302a', '#ff6448', '#8a1622'
+    FW, FWH, FWL = '#c03a2a', '#e8683a', '#6e1620'
+    tiers = {hx(G): 0, hx(GH): 1, hx(GL): 2}
+    sets = [(G, GH, GL), (O, OH, OL), (R, RH, RL)]
+    darker = {hx(G): hx(GL), hx(GH): hx(GL), hx(O): hx(OL), hx(OH): hx(OL), hx(R): hx(RL), hx(RH): hx(RL),
+              hx(FW): hx(FWL), hx(FWH): hx(FWL), FIRE['n']: FIRE['r'], FIRE['y']: FIRE['n']}
+
+    def grade(m, cx, cy, b1, b2, b3, b4):
+        for x, y in m:
+            t = tiers.get(sp.img.p[y][x])
+            if t is None:
+                continue
+            d = math.hypot(x + .5 - cx, y + .5 - cy)
+            if d < b1:
+                continue
+            if d < b2:
+                sp.img.p[y][x] = hx(sets[1][t])
+            elif d < b3:
+                sp.img.p[y][x] = hx(sets[2][t])
+            else:
+                rim = any(n not in m for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+                sp.img.p[y][x] = FIRE[('r' if rim else 'n') if d < b4 else ('n' if rim else 'y')]
+
+    def grooves(m, segs):
+        ln = Sprite(48, 36, 0, 0, 1)
+        for a, b, c, d in segs:
+            ln.line(a, b, c, d, '#000000')
+        for x, y in m:
+            if ln.img.p[y][x][3] and sp.img.p[y][x] in darker:
+                sp.img.p[y][x] = darker[sp.img.p[y][x]]
+
+    def tongue(x0, y0, x1, y1, w):
+        dx, dy = x1 - x0, y1 - y0
+        L = math.hypot(dx, dy)
+        nx, ny = -dy / L, dx / L
+        f = lambda a, b: (x0 + dx * a + nx * w * b, y0 + dy * a + ny * w * b)
+        return [f(0, 1), f(.45, .8), f(.7, .15), (x1, y1), f(.6, -.5), f(.3, -.9), f(0, -1)]
+
+    # flames off the outer wing tips and the plume ends
+    for t in (tongue(15, 1.5, 7, 0, 2), tongue(13.5, 5, 5, 4, 2.1), tongue(13, 9.6, 7, 9.2, 1.6),
+              tongue(7.5, 22, 0, 20.6, 1.8), tongue(9, 27.2, 1, 28.6, 2), tongue(12, 31.2, 4, 34.6, 2)):
+        _flame(sp, [t])
+
+    # far wing, raised behind: three crimson feathers burning at their tips
+    fw = sp.blob(["30,15.5 33.4,10 34.6,5.5 34.4,1.6 33.2,3.8 32.4,0.2 31.2,2.8 29.8,0.2 29.2,3.2 27.6,1.4 27.4,4.4 26.5,5"],
+                 FW, FWH, FWL)
+    for x, y in fw:
+        if y < 3:
+            sp.img.p[y][x] = FIRE['y' if y < 1 else 'n']
+        elif y == 3:
+            sp.img.p[y][x] = FIRE['r']
+    grooves(fw, ((31, 13, 33.2, 4), (30.4, 13, 31.2, 3), (29.6, 12, 29.2, 3.4)))
+
+    # tail: a root fan and three long plumes fanning down and back
+    tail = sp.blob(["22,18 16.5,19.5 16,23.5 22,23.5"], G, GH, GL)
+    for pts in ("20,20.5 14,21.5 10,22 7.5,22", "20,21.5 15,24 11,26.5 8.6,27.2", "21,22.5 18,26.5 14.5,29.8 12,31.2"):
+        tail |= sp.blob(_tube(pts, 1.9, 1.2), G, GH, GL)
+    grade(tail, 21, 21, 4, 8.5, 12, 14)
+
+    # body, chest and neck
+    sp.blob([E(25.5, 19.5, 7.5, 3.6), E(31.5, 18, 3.8, 3.8), "30,15.5 35,12 38.5,14 36.5,18.5 31.5,21.5"],
+            G, GH, GL, hd=1, ld=2)
+    for x, y in sp.mask([E(26, 22, 6, 1.4)]):                              # orange belly
+        if sp.img.p[y][x] in (hx(G), hx(GL)):
+            sp.img.p[y][x] = hx(OL if sp.img.p[y][x] == hx(GL) else O)
+
+    # crest of flame, then the head over its base
+    _flame(sp, ["36.4,11 35.6,7.6 36,4.4 37.4,7 38.4,2.6 39.8,7.2 41.8,5 41.2,10 40,11"])
+    _part(sp, [E(38.4, 13.2, 3.5, 3.1)], G, GH, GL)
+    _part(sp, ["41,11.8 44.8,13 46,14.8 45.2,15.8 44,15.2 41.4,16"], '#f6d070', '#fff0b8', '#a86a1c')  # hooked beak
+
+    # near wing, raised high and swept back
+    wing = ["29,16 29.5,10 27.5,5 23,1.5 17,0 13,1.5 17,3.5 11.5,5 16.5,7.5 11,10 17,11.5 14,14.5 20,14.5 18.5,17.5 24,17"]
+    wm = _part(sp, wing, G, GH, GL)
+    grade(wm, 28, 16, 9, 12.5, 15.5, 17.5)
+    grooves(wm, ((27, 13, 17, 3.5), (27, 13.5, 16.5, 7.5), (27, 14, 17, 11.5), (27, 15, 20, 14.5),
+                 (28.5, 11, 21.5, 4)))
+
+    sp.outline(OUT)
+    sp.img.rect(39, 12, 40, 13, hx('#1a1020'))                             # eye with a glint
+    sp.img.put(39, 12, hx('#fff6c8'))
+    sp.img.put(41, 14, hx(R))                                              # red face mark
+    sp.img.put(42, 14, hx(R))
+    sp.img.put(43, 15, hx('#a86a1c'))                                      # beak line
+    sp.onto(s, 0, 0)
+
+    for x, y in ((44, 4), (44, 24), (24, 31)):
+        scenes.sparkle(s, x, y, '#fff6c8', '#ffd24a')
+    for x, y, k in ((46, 9, 'n'), (40, 29, 'r'), (18, 34, 'y'), (31, 27, 'n'), (36, 32, 'y'),
+                    (3, 2, 'r'), (46, 19, 'r'), (24, 0, 'n'), (2, 12, 'y')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def lava_wyrm():
+    s = scenes.fire(12, volcano=None, ground='#1c1218', edge='#3a2430')
+
+    def mixc(a, b, k):
+        a, b = (hx(a) if isinstance(a, str) else a), (hx(b) if isinstance(b, str) else b)
+        return tuple(round(a[i] * (1 - k) + b[i] * k) for i in range(3)) + (255,)
+
+    for y in range(29):                                                         # a dark cave, lit from the pool below
+        k = max(.1, .74 - y * .026)
+        for x in range(48):
+            s.p[y][x] = mixc(s.p[y][x], '#1e0c16', k)
+            d = math.hypot(x - 24, (y - 14) * 1.2)
+            if d < 18:                                                          # warm glow in the cave behind the wyrm
+                s.p[y][x] = mixc(s.p[y][x], '#8a3a34', .38 * (1 - d / 18))
+
+    def rock(pts, c, lit):
+        scenes.poly(s, pts, c)
+        m = scenes._layer().mask([pts])
+        for x, y in m:
+            if any(n not in m for n in ((x + 1, y), (x - 1, y), (x, y + 1))) and 0 < x < 47:
+                s.put(x, y, lit)
+
+    rock([(0, 0), (48, 0), (48, 2), (44, 3), (42, 7), (40, 3), (34, 2), (32, 5), (30, 2), (22, 2), (20, 4),
+          (18, 1.5), (12, 2.5), (10, 6), (8, 2.5), (0, 3)], '#150a12', '#3a1a24')          # ceiling, stalactites
+    rock([(0, 0), (8, 0), (6, 5), (4, 12), (5, 19), (3, 26), (0, 27)], '#150a12', '#5a2428')   # left wall
+    rock([(48, 0), (41, 0), (43, 6), (46, 13), (45, 20), (48, 26)], '#150a12', '#5a2428')      # right wall
+    rock([(0, 26), (6, 25), (12, 26.5), (20, 25.5), (30, 26.5), (38, 25), (48, 26), (48, 29), (0, 29)],
+         '#24141c', '#7a3a30')                                                  # ledge behind the pool
+    for y in range(29, 36):                                                     # the lava pool
+        c = '#ffb04a' if y == 29 else '#f68a2c' if y < 32 else '#e0402a' if y < 34 else '#b8321e'
+        s.rect(0, y, 47, y, c)
+        if y in (31, 33):
+            for x in range(48):
+                if (x + y) % 2 == 0:
+                    s.put(x, y, '#e0402a' if y == 31 else '#b8321e')
+    for x, y, n in ((2, 32, 3), (22, 34, 4), (28, 31, 2), (16, 33, 2), (41, 34, 3)):
+        s.rect(x, y, x + n, y, '#ffd24a')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    B, BH, BW = '#2e2a34', '#7a7086', '#5a2a28'
+    MC = '#7a1424'
+
+    def hot(x, y, c, m):
+        x, y = int(x), int(y)
+        if (x, y) in m and sp.img.p[y][x] != hx(OUT):
+            sp.img.p[y][x] = hx(c)
+
+    def cracks(pts, r0, r1, m):
+        path = _path(pts)
+        n = len(path)
+        for i in range(1, n - 1):
+            (ax, ay), (bx, by) = path[i - 1], path[i + 1]
+            d = math.hypot(bx - ax, by - ay) or 1
+            nx, ny = -(by - ay) / d, (bx - ax) / d
+            r = r0 + (r1 - r0) * i / (n - 1)
+            cx, cy = path[i]
+            off = math.sin(i * .5) * r * .45
+            if (i // 6) % 3 == 0:                                               # broken seams, not a continuous line
+                hot(cx + nx * off, cy + ny * off, '#ff7a2a', m)
+            if i % 16 == 8:
+                for t in range(-int(r) + 2, 0):
+                    hot(cx + nx * t, cy + ny * t, '#e0602a', m)
+                hot(cx + nx * off, cy + ny * off, '#ffd24a', m)
+
+    # tail arching out of the lava
+    tail_path = "33,34 35,28.5 39,25.4 43,26 45.6,30 46.6,35"
+    tm = _part(sp, _tube(tail_path, 2.8, 1.6), B, BH, BW)
+    cracks(tail_path, 2.8, 1.6, tm)
+    # the S-curved body
+    body_path = "8,35 12,30.5 17,27 18.6,22.6 15.6,18.4 12.6,14.6 14,10 19,7.6 25,8.6"
+    bm = _part(sp, _tube(body_path, 4.2, 2.6), B, BH, BW, ld=2)
+    cracks(body_path, 4.2, 2.6, bm)
+    # a fan of flames behind the head, deeply notched
+    frill = ["31,8 27,7 23,7.6 20,8.6 16.6,6.4 20.6,5.4 17.6,1.8 22.6,4 23,-0.4 26.4,3.4 28.6,-0.2 "
+             "30.2,3.6 34,1.4 33.8,5.6 32,8"]
+    _edge(sp, sp.mask(frill))
+    _flame(sp, frill)
+    # open mouth, skull and upper jaw, lower jaw
+    sp.poly("31,10.6 45,10.4 44,14.6 36,15.6 30,14", MC)
+    _part(sp, [E(29.5, 10, 4.2, 3.6), "27,6.6 34,6.4 40,7.6 44.6,9.4 45,11 36,11.2 30,12"], B, BH, '#1a1620')
+    _part(sp, ["29,13 36,14.6 42,15.6 45,16.4 44.4,18 36,18.6 29.4,17"], B, BH, BW)
+    sp.outline(OUT)
+
+    mp = {(x, y) for y in range(36) for x in range(48) if sp.img.p[y][x] == hx(MC)}
+    for x, y in mp:                                                             # glowing throat
+        if x < 34:
+            sp.img.p[y][x] = hx('#ffd24a')
+        elif x < 37:
+            sp.img.p[y][x] = hx('#f68a2c')
+    for x in range(36, 45, 2):                                                  # upper fangs
+        ys = sorted(y for xx, y in mp if xx == x)
+        if ys:
+            sp.img.p[ys[0]][x] = hx('#fff6e0')
+            if x in (38, 42) and len(ys) > 2:
+                sp.img.p[ys[1]][x] = hx('#fff6e0')
+    for x in range(37, 44, 3):                                                  # lower fangs
+        ys = sorted(y for xx, y in mp if xx == x)
+        if len(ys) > 1:
+            sp.img.p[ys[-1]][x] = hx('#fff6e0')
+    for x in range(30, 35):                                                     # heavy brow
+        sp.img.put(x, 7, hx(OUT))
+    sp.img.rect(31, 8, 33, 9, hx('#ffd24a'))                                    # big burning eye
+    sp.img.put(31, 8, hx('#fff6c8'))
+    sp.img.put(33, 8, hx('#1a1020'))
+    sp.img.put(33, 9, hx('#1a1020'))
+    sp.img.put(43, 9, hx('#1a1020'))                                            # nostril
+    for x, y in ((36, 8), (37, 9), (39, 8), (34, 17), (35, 17)):                # cracks on the head
+        if sp.img.p[y][x][3] and sp.img.p[y][x] != hx(OUT):
+            sp.img.p[y][x] = hx('#ff7a2a')
+    for y in range(29, 36):                                                     # sunk in the lava
+        for x in range(48):
+            sp.img.p[y][x] = (0, 0, 0, 0)
+    sp.onto(s, 0, 0)
+    for x in range(48):                                                         # glow where it leaves the lava
+        if sp.img.p[28][x][3]:
+            s.put(x, 29, '#fff6c8' if x % 3 else '#ffd24a')
+            if x % 2 == 0:
+                s.put(x, 30, '#ffd24a')
+    for x, y, c in ((40, 20, '#ff7a2a'), (40, 21, '#ffd24a'), (36, 22, '#ffb04a'),
+                    (24, 25, '#ff7a2a'), (24, 26, '#ffd24a'), (25, 28, '#ffb04a')):
+        s.put(x, y, c)                                                          # drops of lava falling
+    for x, y, k in ((14, 1, 'y'), (37, 1, 'n'), (12, 6, 'r'), (37, 5, 'y')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def ember_lynx():
+    s = scenes.fire(14, volcano=None, ground='#2a1a1c', edge='#5a3434')
+    # ---- the rock it crouches on
+    rk = Sprite(48, 36, 0, 0, 1)
+    rk.blob(["1,36 2,31 6,27.4 18,26.6 34,26.6 43,27.6 46.6,32 47,36"], '#4a3034', '#6e4a48', '#2e1c22', hd=1, ld=1)
+    for pts, c in (("4,32 11,30 15,34 9,36 4,36", '#3a2428'), ("35,31 43,29.6 45,35 37,36", '#3a2428'),
+                   ("20,27 29,27 26,28.4 21,28.4", '#5e3e3e'), ("24,32 28,31 30,34 25,34", '#3a2428')):
+        rk.poly(pts, c)
+    rk.outline(OUT)
+    rk.onto(s)
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    O, OH, OL = '#d88c48', '#f4b670', '#9c5628'
+    FO, FH, FOL = '#a8622e', '#c47a3c', '#6e3818'
+    W, WL = '#f4e4c4', '#cdb08a'
+    SP = '#7e4020'
+    sp.blob(_tube("33,18 33.6,23 36.6,25.4 40.6,25.6", 2.0, 1.7), FO, FH, FOL)                           # far foreleg
+    sp.blob(["33.2,9.6 33.6,3.6 36.8,8.6"], FO, FH, FOL)                                                    # far ear
+    sp.blob(_tube("7,13.6 4.6,15 3.2,17", 2.1, 1.7), O, OH, OL)                                          # short bobtail
+    body = sp.blob([E(12.6, 17.6, 6.6, 6.6), E(21, 18.8, 9.6, 5.0), E(29.6, 16.8, 5.4, 5.8), E(30, 13.6, 4.2, 2.8),
+                    "28,12 34,11 38.6,15 37,20 32,22.6"], O, OH, OL, ld=2)                              # haunch, body, shoulder, neck
+    for x, y in sp.mask([E(21, 23.4, 10, 1.8), E(31, 21.4, 3.4, 1.8)]) & body:                           # pale belly
+        sp.img.p[y][x] = hx(WL if (x, y + 1) not in body else W)
+    for x, y in ((10, 15), (14, 13), (15, 17), (11, 19), (18, 16), (21, 18), (24, 16), (19, 20), (26, 19),
+                 (28, 15), (31, 14), (23, 21), (16, 21), (13, 22), (27, 22), (33, 17), (8, 17)):          # dark spots
+        if (x, y) in body and sp.img.p[y][x] not in (hx(W), hx(WL)):
+            sp.img.p[y][x] = hx(SP)
+    hind = _part(sp, ["6,19 9.4,22.4 16,23.2 19.4,24.6 19.6,26.6 7,26.6 5.2,23.6"], O, OH, OL)            # hind leg folded under
+    fore = _part(sp, _tube("30.6,18 29.4,23.4 32,25.4 37.4,25.6", 2.3, 1.9), O, OH, OL)                  # near foreleg, paw forward
+    ruff = sp.mask(["34.6,12.6 40.6,15.6 42.4,18.4 40.8,18.8 41.4,22 39.2,20.2 38.2,23.4 36.8,20.6 35,23 34.6,19.8 32.2,21 32.6,17.6 31.8,15.4"])
+    _edge(sp, ruff)
+    head = _part(sp, [E(38.8, 12.4, 5.6, 5.0), E(43.6, 14.6, 3.0, 2.5)], O, OH, OL)                     # broad head, short muzzle
+    for x, y in ruff - head:                                                                             # cheek ruff, burning at its tips
+        d = next(k for k in range(1, 9) if (x, y + k) not in ruff)
+        sp.img.p[y][x] = hx('#e0402a' if d == 1 and y > 20 else '#f68a2c' if d == 1 else '#ffd24a' if d == 2 else W)
+    for x, y in ruff & head:
+        if y >= 15:
+            sp.img.p[y][x] = hx(W)
+    for x, y in ((35, 17), (36, 17), (37, 18), (38, 18)):                                                # the dark bar in the ruff
+        if (x, y) in ruff:
+            sp.img.p[y][x] = hx(SP)
+    _part(sp, ["35.2,9 37.2,2.6 40.4,8.2"], O, OH, OL)                                                   # near ear
+    for x, y in sp.mask([E(43.8, 15.8, 2.8, 1.5)]) & head:                                               # pale muzzle and chin
+        sp.img.p[y][x] = hx(W)
+    for x, y in ((35, 10), (37, 10), (35, 12), (34, 11)):
+        if (x, y) in head:
+            sp.img.p[y][x] = hx(SP)
+    for x, y in ((3, 16), (3, 17), (4, 17), (2, 17)):                                                    # black tail tip
+        sp.img.put(x, y, hx(OUT))
+    sp.outline(OUT)
+    sp.img.put(37, 6, hx('#6a2a1c'))                                                                     # inner ear
+    sp.img.put(37, 7, hx('#6a2a1c'))
+    sp.img.put(38, 7, hx('#6a2a1c'))
+    sp.img.rect(39, 10, 42, 10, hx(OUT))                                                                 # amber eye, dark rim
+    sp.img.put(40, 11, hx('#ffd24a'))
+    sp.img.put(41, 11, hx(OUT))
+    sp.img.put(42, 11, hx('#ffd24a'))
+    sp.img.put(39, 11, hx(OUT))
+    sp.img.rect(40, 12, 42, 12, hx(W))
+    sp.img.put(46, 13, hx(OUT))                                                                          # nose
+    sp.img.put(45, 13, hx('#a04a3a'))
+    for x, y in ((44, 15), (45, 15), (43, 16)):                                                          # mouth
+        sp.img.put(x, y, hx('#5a2a1c'))
+    for x, y in ((38, 25), (36, 25), (18, 25), (16, 25)):                                                # toes
+        sp.img.put(x, y, hx(OL))
+    sp.onto(s, 0, 1)
+    for x, y0, top in ((37, 3, 0), (33, 4, 1)):                                                          # ember ear tufts, outlined
+        for y in range(top, y0):
+            s.put(x - 1, y, OUT)
+            s.put(x + 1, y, OUT)
+            s.put(x, y, FIRE['y' if y == top else 'n' if y == top + 1 else 'r'])
+    for x, y, k in ((28, 6, 'n'), (44, 4, 'r'), (46, 8, 'y'), (25, 2, 'r'), (3, 6, 'n'), (19, 8, 'y'),
+                    (12, 4, 'n')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def flare_cassowary():
+    def mixc(a, b, k):
+        a, b = (hx(a) if isinstance(a, str) else a), (hx(b) if isinstance(b, str) else b)
+        return tuple(round(a[i] * (1 - k) + b[i] * k) for i in range(3)) + (255,)
+
+    def paint(layer):
+        """Lay a backdrop layer straight onto the scene (not part of the creature)."""
+        for y in range(36):
+            for x in range(48):
+                if layer.img.p[y][x][3]:
+                    s.p[y][x] = layer.img.p[y][x]
+
+    # ---- a dark jungle, lit red from below
+    s = scenes.fire(15, volcano=None, ground='#1c0e12', edge='#4a1a20')
+    for y in range(28):
+        for x in range(48):
+            s.p[y][x] = mixc(s.p[y][x], '#24081a', max(.05, .7 - y * .03))
+    scenes.halo(s, 22, 16, 13, '#4a1a2c')
+    bg = Sprite(48, 36, 0, 0, 1)
+    for x0, x1, c in ((1, 4, '#160810'), (42, 45, '#160810')):                                           # trunks
+        bg.poly([(x0, 0), (x1, 0), (x1 + .8, 28), (x0 - .8, 28)], c)
+    for pts in ("0,0 13,0 10,3 6,5.6 2,9.6 0,11", "48,0 37,0 40,2.6 44,5 47,9 48,10",
+                "0,22 3,19 6,20 4,24 0,26", "48,21 45,19 42,21 45,24 48,25"):                             # palm leaves
+        bg.poly(pts, '#1e0a14')
+    for pts in ("1,7 5,3.6 9,1.6", "46,6 43,3 39,1", "2,22 5,20.4", "46,22 43.4,20.6"):                   # their midribs, lit red
+        p = P(pts)
+        for a, b in zip(p, p[1:]):
+            bg.line(a[0], a[1], b[0], b[1], '#4a1622')
+    for x in range(48):                                                                                  # undergrowth along the ground
+        h = 1.6 + 1.2 * math.sin(x * .9) + .8 * math.sin(x * 2.3)
+        for y in range(int(28 - max(0, h)), 28):
+            bg.img.put(x, y, hx('#2a0e18' if y < 27 else '#3a1420'))
+    paint(bg)
+    scenes.halo(s, 35, 3, 7, '#5a1a2a')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    K, KS, KH, KL = '#2a2432', '#3e3548', '#5a4e6a', '#6a1e2a'
+    G, GH, GL = '#8e8a78', '#bcb6a2', '#56524a'
+    FG, FGL = '#5a5650', '#3a3632'
+    B, BH, BL = '#2a86da', '#7ccbf8', '#1a5098'
+    R, RH, RL = '#e02c2c', '#ff6a52', '#8a1424'
+
+    sp.blob(_tube("15.6,19 13.6,25.4 12,29.8", 2.3, 1.6), FG, None, FGL)                                # far leg, pushing off
+    sp.blob(["11.2,28.8 13.2,30 10.6,31.8 7.6,31.8"], FG, None, FGL)                                     # its toes
+    sp.blob(_tube("21.4,18 24.4,24.6 26.6,29.8", 3.2, 1.9), G, GH, GL)                                   # near leg, striding forward
+    sp.blob(["24.6,28.4 31,29.6 34.6,31 34.6,31.8 24.2,31.8"], G, GH, GL)                                # its big toes
+    shape = ("2.4,19.4 3.6,15 7,11.8 12,10.4 17.6,10.4 22,11.8 25.4,14.2 27.8,17.2 28.4,19.2 27,20.2 26,21.9 24.6,20.4 "
+             "23.4,22.6 21.8,20.5 20.4,22.9 18.8,20.9 17.2,23.1 15.6,21.0 13.8,22.7 12.4,20.7 10.6,21.9 9.4,20.2 7.4,21.0 "
+             "6.4,19.7 4,20.5 3.6,19.5 1.4,20.2")
+    body = sp.blob([shape], K, KH, KL, hd=1, ld=2)                                                       # mound of shaggy black feathers
+    for x, y in body:                                                                                    # long hair-like plumes hanging down
+        if sp.img.p[y][x] == hx(K):
+            k = (x * 7 + (y // 3) * 3) % 5
+            sp.img.p[y][x] = hx(KS if k == 0 else '#1c1822' if k == 3 else K)
+    _part(sp, _tube("25.8,17.8 28,15.8 30,13.8 31.6,11.6", 2.6, 2.0), B, BH, BL)                                 # base of the blue neck
+    head = check('cassowary head', [
+        ".....WWy.........",
+        "....WWyyn........",
+        "....Wyyynr.......",
+        "...yyyynnr.......",
+        "...yyynnnrr......",
+        "...nnnnnrrr......",
+        "...nnnrrrrr......",
+        "...bbbbbbbbb.....",
+        "..bBBBBeoBBBggg..",
+        "..bBBBBeeBBkgggg.",
+        ".bBBBBBBBBBkkkkkk",
+        ".bBBBBBBBBRoo....",
+        "..bBBBd..RRhR....",
+        "..bBBd...RRRR....",
+        "..........RhR....",
+        "..........RR.R...",
+        ".................",
+    ], 17)
+    sp.img.blit(head, pal(W='#fff6c8', y='#ffd24a', n='#f68a2c', r='#c8402a', b=BH, B=B, d=BL, e='#ffd24a', o=OUT,
+                          g='#8a8094', k='#4a4252', R=R, h=RH), 29, 0)                                    # blue head, casque of hot metal, wattles
+    sp.outline(OUT)
+    sp.img.put(37, 9, hx('#ffd24a'))                                                                     # eye
+    sp.img.put(38, 9, hx(OUT))
+    sp.img.put(37, 8, hx(BL))
+    sp.img.put(42, 10, hx('#2a2430'))                                                                     # nostril
+    for x, y in ((24, 23), (25, 25), (26, 27)):                                                          # scaly shin
+        sp.img.put(x, y, hx(GL))
+    for x, y in ((28, 30), (30, 30), (32, 31)):                                                          # toe joints
+        sp.img.put(x, y, hx(GL))
+    sp.img.put(35, 31, hx('#e8e0c8'))                                                                    # claw
+    sp.onto(s)
+    for x0, top, bot, ph in ((30, 0, 7, 0), (40, 0, 6, 1.5), (42.5, 1, 7, 3), (28, 2, 8, 2)):          # heat shimmer round the casque
+        for y in range(top, bot):
+            x = round(x0 + math.sin(y * 1.1 + ph) * 1.2)
+            if 0 <= x < 48 and not sp.img.p[y][x][3]:
+                s.p[y][x] = mixc(s.p[y][x], '#ff9a5a', .55 if (y - top) % 4 else .3)
+    for x, y, k in ((38, 13, 'n'), (24, 4, 'n'), (44, 15, 'r'), (20, 3, 'n'), (38, 13, 'y'), (2, 14, 'r')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def cinder_kirin():
+    s = scenes.fire(12, volcano=None, glow=(28, 13, 17, '#6e2236'), ground='#1e1218', edge='#4a2430')
+    scenes.shadow(s, 20, 32, 14, '#120a12')
+    for x, y in ((4, 22), (9, 3), (15, 6), (20, 2), (44, 15), (45, 21), (44, 3), (6, 25), (40, 25), (13, 9)):
+        s.put(x, y, '#8a7e8a' if (x + y) % 2 else '#b0a4b0')                                    # drifting ash
+    sp = Sprite(48, 36, 0, 0, 1)
+    B, BH, BL, WL = '#3a3540', '#6e6878', '#1f1b25', '#4a2228'
+    FB, FH = '#25212b', '#433d4c'
+    G, GH, GL = '#e8b030', '#ffe07a', '#a8701a'
+
+    _flame(sp, ["9,13.5 7,11 6.6,7 4.4,9 2.6,5 2,10 0.4,11 2.4,14 0.6,17 4.2,16.8 5,19.4 8,17"])  # tail of fire
+    _flame(sp, ["32,4 30.8,1.4 29.6,3.2 27.8,1.2 27.2,4.6 24.8,3.6 25.2,7.4 22.2,7.6 23.4,10.4 "
+                "20.6,11.2 22.6,13.4 26,14 29.5,6 32,5"])                                           # mane of fire
+    sp.blob(["14.2,19 16.8,19 16.4,25 17.2,29.6 14.8,29.6 14.6,25"], FB, FH, BL)                  # far hind leg
+    sp.blob(["25.2,19 27.6,19 27.8,29.6 25.4,29.6"], FB, FH, BL)                                  # far front leg
+    body = sp.blob([E(19.5, 16.5, 9.5, 4.6), E(11.5, 16, 4.2, 4.6), E(27.5, 16, 4.2, 4.4),
+                    "25.5,15 29.5,5 34.5,4.5 34,10 30.5,18 27,19.5"], B, BH, WL, hd=1, ld=2)      # body, upright neck
+    _edge(sp, sp.mask(["32,4 34,2 37,1.8 40,3.2 44,5.2 45.6,6.6 45.6,8.4 43,9 40,10.6 35,10.6 32,8.6"]))
+    face = check('kirin head', [
+        "..bbbb........",
+        ".bBBBBbb......",
+        "bBBBkkkBbb....",
+        "BBBBeWkBBBbb..",
+        "BBbBBdBBBBBBbb",
+        "BBBbBBBBBBBBkB",
+        "dBBBbBBBmmmmmd",
+        ".dBBBbBBBBBdd.",
+        "..ddBBBBdd....",
+    ], 14)
+    sp.img.blit(face, pal(b=BH, B=B, d=BL, k=OUT, e='#ffd24a', W='#fff6c8', m=BL), 32, 2)                                                # noble head: high brow, long tapering muzzle
+    _part(sp, ["4.6,17 14.2,18 13.4,22 12.2,24.6 13,29.6 10.6,29.6 10.4,24.6 9.6,22"][0:0] +
+          ["8.6,17 14.2,18 13.4,22 12.2,24.6 13,29.6 10.6,29.6 10.4,24.6 9.6,22"], B, BH, BL)    # near hind leg
+    raised = _part(sp, _tube("28.5,18.5 33,21.5 31.6,25.4", 1.4, 1.1), B, BH, BL)                  # near foreleg, lifted
+
+    cr = Sprite(48, 36, 0, 0, 1)                                                                  # glowing cracks between scales
+    nodes = []
+    for pts in ("8.5,15 11.5,17.6 15,15.4 19,17.2 23,14.8 27,16.6 29.5,12 31.5,7.6",
+                "15,15.4 14.6,13", "23,14.8 23.4,12.6", "19,17.2 18.6,20.6"):
+        p = P(pts)
+        for a, b in zip(p, p[1:]):
+            cr.line(a[0], a[1], b[0], b[1], '#ff7a2a')
+        nodes += p[1:-1]
+    for x, y in body:
+        if cr.img.p[y][x][3]:
+            sp.img.p[y][x] = hx('#ff7a2a')
+        elif sp.img.p[y][x] == hx(B) and (x * 3 + y * 5) % 7 == 0:
+            sp.img.p[y][x] = hx('#4a4552')
+    for nx, ny in nodes:
+        if (int(nx), int(ny)) in body:
+            sp.img.p[int(ny)][int(nx)] = hx('#ffd24a')
+
+    for y in (28, 29):                                                                            # golden cloven hooves
+        for x in range(8, 30):
+            if sp.img.p[y][x][3]:
+                sp.img.p[y][x] = hx(G if y == 28 else GL)
+    for x, y in raised:
+        if math.hypot(x + .5 - 31.6, y + .5 - 25.4) < 1.6:
+            sp.img.p[y][x] = hx(G)
+    sp.outline(OUT)
+    for x, y in ((11, 29), (15, 29), (26, 29)):                                                   # the cleft
+        sp.img.put(x, y, hx(OUT))
+    sp.img.put(38, 10, hx(WL))                                                                    # ember light under the jaw
+    sp.img.put(39, 10, hx(WL))
+    for x, y in ((12, 23), (15, 24), (33, 21)):                                                   # glowing joints
+        sp.img.put(x, y, hx('#ff7a2a'))
+    sp.onto(s, 0, 2)
+    hr = Sprite(48, 36, 0, 0, 1)                                                                  # ear and two small golden horns, swept back
+    hr.blob(_tube("34.2,6 32.4,4.6 30.8,4", 1.2, .6), B, BH, BL)
+    hr.blob(_tube("35.6,5.4 34.8,3.4 33.4,1.8 32.2,1.2", 1.0, .55), GL, G)
+    hr.blob(_tube("38.2,5.4 37.6,3.2 36.4,1.4 35.2,.6", 1.1, .6), G, GH, GL)
+    hr.outline(OUT)
+    for y in range(36):
+        for x in range(48):
+            if hr.img.p[y][x] == hx(OUT) and y >= 2 and sp.img.p[y - 2][x][3]:
+                hr.img.p[y][x] = (0, 0, 0, 0)
+    hr.onto(s)
+    for x, y, k in ((22, 5, 'y'), (25, 2, 'n'), (19, 8, 'r'), (2, 3, 'n'), (6, 4, 'y')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def flame_chimera():
+    def mixc(a, b, k):
+        a, b = (hx(a) if isinstance(a, str) else a), (hx(b) if isinstance(b, str) else b)
+        return tuple(round(a[i] * (1 - k) + b[i] * k) for i in range(3)) + (255,)
+
+    # ---- a dark red sky over cracked volcanic ground
+    s = scenes.fire(16, volcano=None, ground='#1c1016', edge='#4a2026')
+    for y in range(28):
+        for x in range(48):
+            s.p[y][x] = mixc(s.p[y][x], '#3a0c16', .5)
+    for pts in ("2,31 6,30 9,32 13,31", "18,34 22,33 25,34 29,33.6", "33,30.6 37,31.6 40,30.6 44,32", "0,34 3,35"):
+        p = P(pts)
+        for a, b in zip(p, p[1:]):
+            s.line(int(a[0]), int(a[1]), int(b[0]), int(b[1]), '#ff7a2a')
+        for a in p[1:-1]:
+            s.put(int(a[0]), int(a[1]), '#ffd24a')
+    scenes.shadow(s, 22, 32, 17, '#0e080c')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    O, OH, OL = '#d8a05a', '#f2c47e', '#a0662e'
+    FO, FOL = '#a8743c', '#6e4222'
+    W, WL = '#f4e2bc', '#cfb48a'
+    S, SH, SL = '#4aa848', '#8ad46a', '#256a2e'
+    M, MH, ML = '#c25a46', '#e8846a', '#5a1a1e'
+
+    # far legs, in shade
+    sp.blob(["29.4,21 32.6,21 32.4,26 33.4,29.4 34.4,30 34.4,31.6 30,31.6 30.4,26"], FO, None, FOL)       # far foreleg
+    sp.blob(["14.4,20 18,20 17.4,24 16.4,27 17.4,30 18.4,30.6 18.4,31.6 13.8,31.6 14.2,27 13.6,24"], FO, None, FOL)  # far hind leg
+    # snake tail rising from the rump
+    tail = sp.blob(_tube("7,15 4.2,12.6 2.8,9 3.4,5.8 5.6,3.8", 1.7, 1.3), S, SH, SL)
+    for x, y in sp.mask(_tube("7.6,15.4 6,14.4", 1.8)):                                                   # a tuft where fur meets scales
+        sp.img.p[y][x] = hx(O)
+    _part(sp, [E(7.8, 3.4, 2.8, 2.0), "8.8,1.8 12.6,3 12.8,4.2 8.8,5.2"], S, SH, SL)                  # snake head, looking forward
+    # small leathery wings on the back, the far one peeking out
+    wing = "15,.6 18.6,3.4 14.6,6.4 19,7.8 17.6,11.4 22,11.2 26.8,12.8 27.2,6 26.6,.2"
+    _part(sp, [wing], M)
+    for x, y in sp.mask([wing]):                                                                         # lit near the wrist
+        if math.hypot(x + .5 - 26, y + .5 - 1) < 4.4:
+            sp.img.p[y][x] = hx(MH)
+    for pts in ("26.8,12.4 26.4,1", "26,.8 15.6,1", "26,1.2 15.4,6.2", "26.2,1.6 18.4,11"):              # its bones
+        p = P(pts)
+        for a, b in zip(p, p[1:]):
+            sp.line(a[0], a[1], b[0], b[1], '#8a2e2e')
+    # the lion: haunch, body, chest
+    body = _part(sp, [E(12.2, 16.6, 6.2, 6.4), E(20.6, 18.2, 9.4, 4.6), E(29, 16.4, 6.2, 7.0)], O, OH, OL, ld=2)
+    for x, y in ((16, 13), (17, 14), (17, 15), (17, 16), (17, 17), (16, 18), (24, 14), (24, 15), (25, 16)):  # thigh and shoulder muscles
+        sp.img.p[y][x] = hx(OL)
+    _part(sp, ["7.6,18 15.6,19 14.8,23.6 13.2,26.4 13.6,29.4 16,30.2 16,31.6 9.4,31.6 9.8,29 10,26.4 8.4,23.4"], O, OH, OL)  # near hind leg, hock bent back
+    _part(sp, ["26.2,19 32,19.6 31.2,25 30.8,28.4 33.8,29.4 34.6,31.6 27.4,31.6 27.6,28.4 27.2,25"], O, OH, OL)   # near foreleg, big paw
+    # mane of red flames round the head and over the chest
+    ray = []
+    for i in range(26):
+        a = math.pi * 2 * i / 26
+        r = 10.4 if i % 2 == 0 else 6.8
+        ray.append((36 + r * math.cos(a) * .86 - (1.4 if math.sin(a) < 0 else 0), 13 + r * math.sin(a) * .95))
+    mane = sp.mask([ray])
+    _edge(sp, mane)
+    for x, y in mane:
+        d = math.hypot(x + .5 - 37.6, y + .5 - 13.2)
+        sp.img.p[y][x] = FIRE['y' if d < 4 else 'n' if d < 6 else 'r' if d < 8.4 else 'R']
+    head = _part(sp, ["35.6,10 37.6,8.2 41,7.8 44,9.2 46.4,11.2 47,13.4 46.4,15.2 46.4,16.4 44.6,18 40.6,18.2 37,17.2 35.2,14"],
+                 O, OH, OL)                                                                              # square lion head, deep muzzle
+    for x, y in sp.mask([E(44.6, 15.8, 2.8, 2.0)]) & head:                                               # pale muzzle and chin
+        sp.img.p[y][x] = hx(W)
+    for x, y in ((42, 9), (43, 10), (44, 10), (45, 11)):                                                 # light down the nose bridge
+        sp.img.put(x, y, hx(OH))
+    _part(sp, ["37,9.4 37.6,6.4 39.8,8.4"], O, OH, OL)                                                     # ear
+    sp.outline(OUT)
+    sp.img.put(41, 11, hx('#ffd24a'))                                                                    # eye under a heavy brow
+    sp.img.put(42, 11, hx(OUT))
+    sp.img.rect(40, 10, 42, 10, hx(OL))
+    sp.img.rect(45, 12, 46, 12, hx('#5a2a24'))                                                           # nose
+    sp.img.put(46, 13, hx('#3a1a1a'))
+    for x, y in ((42, 16), (43, 16), (44, 15), (45, 15), (46, 15)):                                                          # mouth
+        sp.img.put(x, y, hx('#5a2a24'))
+    sp.img.put(27, 0, hx('#f4e2bc'))                                                                     # claw at the wing's wrist
+    sp.img.put(8, 3, hx('#ff2a2a'))                                                                     # the snake's red eye
+    for x, y, c in ((13, 4, '#ff5a6a'), (14, 4, '#ff5a6a')):   # its forked tongue
+        sp.img.put(x, y, hx(c))
+    for x, y in ((4, 11), (3, 8), (4, 6)):                                                               # scales
+        sp.img.put(x, y, hx(SL))
+    for x, y in ((11, 31), (13, 31), (29, 31), (31, 31), (15, 31), (17, 31)):                            # toes
+        if sp.img.p[y][x][3]:
+            sp.img.put(x, y, hx(OL))
+    sp.onto(s)
+    for x, y, k in ((31, 1, 'y'), (34, 0, 'n'), (44, 3, 'r'), (2, 18, 'n'), (46, 22, 'y')):
+        s.put(x, y, FIRE[k])
+    return s
+
+
+def yule_boar():
+    s = scenes.fire(3, volcano=None)
+    s.bands([(0, '#070b26'), (6, '#0c1336'), (12, '#111b46'), (18, '#172456'), (24, '#1d2e64')])   # winter night
+    for x, y in ((3, 1), (15, 3), (21, 0), (46, 8), (30, 2), (40, 1)):                                 # stars
+        s.put(x, y, '#c8d8ff')
+    for x in range(48):                                                                                # far snowy hills
+        h = int(26 - (2 + 1.5 * math.sin(x * .3) + math.sin(x * .13 + 1)))
+        s.rect(x, h, x, 29, '#22346a')
+        s.put(x, h, '#34487e')
+    scenes.poly(s, [(44.5, 12), (40, 29), (49, 29)], '#101a40')                                        # a dark pine
+    scenes.poly(s, [(44.5, 12), (43, 20), (44.5, 20)], '#1a2a58')
+    s.rect(0, 29, 47, 35, '#3c5284')                                                                   # snow field
+    for x in range(48):
+        s.put(x, 29, '#6a82b6' if (x * 3) % 5 < 3 else '#4a6294')
+        if (x * 7) % 11 < 2:
+            s.put(x, 32 + (x % 3), '#5068a0')
+    for y in range(36):                                                                                # warm firelight from the left
+        for x in range(48):
+            d = math.hypot(x + .5 - 4, (y + .5 - 25) / .9)
+            k = max(0.0, 1 - d / 24) * .6
+            k = round(k / .12) * .12 + (.06 if (x + y) % 2 else -.06) * (k > 0)
+            if k > 0:
+                s.p[y][x] = scenes.blend(s.p[y][x], '#e8803a', min(k, .62))
+    scenes.shadow(s, 28, 32, 14, '#2a2c4a')
+    scenes.poly(s, [(-1, 27), (9, 25.6), (10.6, 30.6), (-1, 31.6)], OUT)                                # the yule log
+    scenes.poly(s, [(-1, 27.6), (8.6, 26.4), (9.6, 30), (-1, 30.8)], '#6a4228')
+    scenes.poly(s, [(-1, 27.6), (8.6, 26.4), (8.8, 27.6), (-1, 28.8)], '#8e5c36')
+    scenes.ell(s, 9.2, 28.3, 1.4, 2.1, '#c89a64')                                                     # cut end with rings
+    s.put(9, 28, '#8e5c36')
+    for x, y in ((2, 29), (5, 30), (7, 29)):
+        s.put(x, y, '#4a2c1c')
+    flames = "-1,27.4 0,21 1.6,24 2.6,15.6 4.6,22 6,17.4 7.6,23.6 9,21 9.4,26.4"
+    fl = Sprite(48, 36, 0, 0, 1)
+    for x, y in _flame(fl, [flames]):                                                                  # crackling flames
+        s.put(x, y, fl.img.p[y][x])
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    I = sp.img
+    B, BH, BL = '#5e3624', '#b06a3a', '#34201a'
+    D, DH, DL = '#3c2418', '#7a4628', '#22140e'
+    F, FH, FL = '#6a3c26', '#b06e40', '#3a2218'                                                        # the face, lit by its tusks
+    sp.blob(["18,23 21,23 20.4,28 20.6,31 18.4,31 18.6,28", "32.4,23 35.2,23 34.6,28 34.8,31 32.6,31 32.8,28"],
+            D, DH, DL)                                                                                 # far legs
+    body = ("10.4,22 10.4,17.6 13,14.6 19,12.4 25,9.4 29,8.2 32.4,8.8 34,10 31,26.8 24,26.6 17,25.2 12,24.4")
+    bm = sp.blob([body, E(29, 19, 6, 8)], B, BH, BL, hd=2, ld=2)                                       # low rump, high shoulders
+    hm = sp.blob(["30.6,10 33,7.4 37.6,8 42,11.4 45,15 47.6,17.2 47.6,24.8 44,25.8 40.6,27.2 "
+                  "34,27.4 30.6,24"], F, FH, FL)                                                     # long wedge head
+    for x, y in hm:                                                                                    # the neck keeps the body's coat
+        if x <= 33 and I.p[y][x] in (hx(F), hx(FH)):
+            I.p[y][x] = hx(B if (x - 1, y) in bm and (x - 1, y) not in hm or I.p[y][x] == hx(F) else BH)
+        elif x <= 33 and I.p[y][x] == hx(FL):
+            I.p[y][x] = hx(BL)
+        elif x == 34 and I.p[y][x] == hx(F) and y % 2:
+            I.p[y][x] = hx(B)
+    sp.blob(["33,9.4 33.8,2.6 37,8.4"], '#7a4628', '#b87444', BL)                                      # ear, pricked up
+    _part(sp, ["28.2,22 31.8,22 31,28 31.4,31 28.8,31 29,28", "13.6,21.4 18.4,21.4 17.4,27 17.8,31 15.2,31 15.4,27"],
+          B, BH, BL)                                                                                   # near legs
+    sp.blob(["10.8,18.6 8.6,17 7.8,20 10.4,21"], B, BH, BL)                                            # tail
+    _part(sp, ["31.6,10 26,9.2 26.6,7.6 27.8,8 28,6.4 29.6,7.2 30.2,6 32,8.4"], '#2e8a3a', '#5ad064', '#1a5a26')
+    _part(sp, ["32.6,9.4 29.4,5.6 29.8,4.4 30.8,4.8 31,3.2 32.2,4.4 33.4,4 33.6,8.6"], '#3a9a44', '#6ae074', '#1a5a26')       # a sprig of holly behind the ear
+    sn = _part(sp, [E(46.6, 21.4, 1.3, 2.8)], '#b07a62', '#e0a890', '#7a4a3a')                         # snout disc
+    tm = sp.blob(["40.4,27.2 42.6,26.8 44,24.6 44.2,21.4 43.2,18.2 41.6,15.6 42.2,18.6 42.4,21.4 41.8,23.8 40.4,25.4"], '#ffd24a')  # tusk
+    sp.outline(OUT)
+    for x, y in ((14, 19), (15, 20), (18, 16), (19, 17), (22, 14), (23, 15), (17, 22), (18, 23), (25, 17),
+                 (26, 18), (21, 20), (22, 21), (27, 22), (28, 23)):                                    # strokes of coarse hair
+        if I.p[y][x] == hx(B):
+            I.p[y][x] = hx(BL)
+    for x, y in bm - hm:                                                                               # firelight on the near flank, cold shade on the far side
+        if I.p[y][x] == hx(B):
+            v = (x - 4) + (y - 18) * .6 + ((x + y) % 2) * 1.2
+            I.p[y][x] = hx('#a85e34' if v < 10 else '#84482a' if v < 15.5 else B if v < 23 else '#4a2a1e')
+    for x, y in ((12, 17), (11, 19), (12, 21), (15, 16)):                                              # firelit flecks
+        if I.p[y][x] in (hx(B), hx(BH)):
+            I.p[y][x] = hx('#d08048')
+    for y in (30,):                                                                                    # hooves
+        for x in range(48):
+            if I.p[y][x][3] and I.p[y][x] != hx(OUT):
+                I.p[y][x] = hx('#1e1210')
+    for x, y in ((28, 8), (29, 8), (31, 6), (31, 7)):                                                  # leaf veins
+        I.put(x, y, hx('#1a5a26'))
+    for x, y in ((30, 7), (31, 7), (31, 8), (32, 8), (33, 8)):                                       # dark stalks between the berries
+        I.put(x, y, hx('#5a1018'))
+    for x, y in ((30, 8), (32, 7), (31, 9), (33, 9)):                                                # four red berries where the leaves meet
+        I.put(x, y, hx('#f0303a'))
+    I.put(32, 7, hx('#ff6a6a'))
+    I.put(34, 5, hx('#c86a5a'))                                                                        # inner ear
+    I.put(34, 6, hx('#c86a5a'))
+    I.put(35, 7, hx('#a04a3a'))
+    I.rect(36, 11, 39, 11, hx('#d8955a'))                                                              # brow lit warm above the eye
+    I.rect(37, 12, 38, 13, hx(OUT))                                                                    # small dark eye
+    I.put(38, 12, hx('#fff6d8'))                                                                       # with a bright glint
+    I.put(37, 12, hx('#ffd24a'))
+    I.rect(37, 14, 39, 14, hx(FH))
+    for x, y in ((35, 17), (35, 18), (36, 19), (36, 20), (37, 21)):                                    # jowl line
+        I.put(x, y, hx(FL))
+    I.put(46, 20, hx(OUT))                                                                             # nostrils
+    I.put(46, 22, hx(OUT))
+    for x, y in ((36, 25), (37, 25), (38, 25), (39, 25), (40, 25)):                                    # mouth line
+        I.put(x, y, hx(FL))
+    for x, y in tm:                                                                                    # an ember-red rim where it lies on the face
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if (nx, ny) not in tm and (nx, ny) not in sn and I.get(nx, ny)[3] and I.get(nx, ny) != hx(OUT):
+                I.p[ny][nx] = scenes.blend(I.p[ny][nx], '#a8302a', .5)
+    for x, y in tm:                                                                                    # the tusk glows: hot at the root, white at the tip
+        edge = (x + 1, y) not in tm or (x - 1, y) not in tm
+        I.p[y][x] = hx('#e0402a' if y >= 26 else '#ff7a2a' if y >= 24 else '#ffb04a' if y >= 22 and edge else
+                       '#ffd24a' if y >= 20 or edge and y >= 17 else '#fff6c8')
+    for y in range(36):                                                                                # ember light on the cheek beside it
+        for x in range(38, 48):
+            c = I.p[y][x]
+            if c[3] and (x, y) not in tm | sn and c not in (hx(OUT), hx('#7a2418')):
+                d = min(math.hypot(x - tx, y - ty) for tx, ty in tm)
+                if d <= 2.2:
+                    I.p[y][x] = scenes.blend(c, '#ff8a3a', .3 if d <= 1.5 else .18)
+    crest = {}
+    for x in range(11, 32):                                                                            # the bristle crest: tufts swept back
+        y = next(y for y in range(36) if I.p[y][x][3])
+        crest[x] = y
+    for i, x in enumerate(range(12, 28, 2)):
+        y = crest[x]
+        h = (2, 3, 2, 3)[i % 4] + (1 if 16 <= x <= 26 else 0)
+        pts = [(x - round(k * .45), y - k) for k in range(h)]
+        for k, (px_, py) in enumerate(pts):                                                            # a dark edge on the side away from the fire
+            if not I.get(px_ + 1, py)[3]:
+                I.put(px_ + 1, py, hx(OUT))
+            if k == h - 1 and not I.get(px_, py - 1)[3]:
+                I.put(px_, py - 1, hx(OUT))
+        for k, (px_, py) in enumerate(pts):
+            I.put(px_, py, hx(('#e89050' if x < 20 else '#b06a3a') if k >= h - 2 else D))
+    for x in range(22, 46):                                                                            # snow settled on the back and brow, away from the fire
+        y = next((y for y in range(36) if I.p[y][x][3] and I.p[y][x] != hx(OUT)), None)
+        if y is not None and I.p[y][x] in (hx(B), hx(BH), hx(F), hx(FH), hx(D), hx('#b06a3a'), hx('#9a5e38'), hx('#4a2a1e')):
+            I.p[y][x] = hx('#eef4ff' if (x * 3) % 4 else '#b8c8e8')
+    sp.onto(s, -1, 0)
+    for x, y in ((44, 15), (45, 16), (43, 14), (41, 14), (42, 13), (45, 17), (40, 15)):               # a halo round the tusk tip
+        if s.get(x, y) != hx(OUT):
+            s.p[y][x] = scenes.blend(s.p[y][x], '#ff9a3a', .45)
+    for x, y, c in ((45, 12, '#ffd24a'), (43, 11, '#ff9a3a'), (47, 14, '#ff7a2a'), (44, 9, '#ffb04a')):                    # sparks off the tusk
+        s.put(x, y, c)
+    for x, y, c in ((12, 6, '#ffd24a'), (7, 11, '#ff7a2a'), (15, 3, '#ffb04a'), (4, 13, '#ffd24a'),
+                    (9, 4, '#ff7a2a')):                                                                # sparks from the fire
+        s.put(x, y, c)
+    for x, y in ((19, 2), (37, 2), (40, 9), (25, 0), (46, 24), (2, 6), (35, 4)):                       # falling snow
+        s.put(x, y, '#ffffff')
+    return s
+
+
 CARDS = {'sun_lion': sun_lion, 'ember_fox': ember_fox, 'fire_salamander': fire_salamander, 'cinder_moth': cinder_moth,
          'fire_ant': fire_ant, 'lava_toad': lava_toad, 'coal_scorpion': coal_scorpion, 'lava_snail': lava_snail,
          'ash_viper': ash_viper, 'cinder_bull': cinder_bull, 'flame_falcon': flame_falcon,
@@ -1356,4 +2171,12 @@ CARDS = {'sun_lion': sun_lion, 'ember_fox': ember_fox, 'fire_salamander': fire_s
          'lava_crocodile': lava_crocodile,
          'magma_komodo': magma_komodo,
          'cinder_hare': cinder_hare,
-         'ember_firefly': ember_firefly}
+         'ember_firefly': ember_firefly,
+         'ember_drake': ember_drake,
+         'sunfire_phoenix': sunfire_phoenix,
+         'lava_wyrm': lava_wyrm,
+         'ember_lynx': ember_lynx,
+         'flare_cassowary': flare_cassowary,
+         'cinder_kirin': cinder_kirin,
+         'flame_chimera': flame_chimera,
+         'yule_boar': yule_boar}
