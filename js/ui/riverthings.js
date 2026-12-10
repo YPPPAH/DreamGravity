@@ -9,7 +9,7 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { RIVER_SPOTS } from '../data/river-spots.js';
 import { runAt } from '../game/fishing.js';
-import { bottleNext, digSpotOf, workingOtter, basketOf, basketCatches, damNext } from '../game/river.js';
+import { bottleNext, digSpotOf, workingOtter, basketOf, damNext } from '../game/river.js';
 import { makeGrid, findPath, nearestOpen } from './path.js';
 import { timeLeft } from './screens/expeditions.js';
 import { SCENES } from './scenes.js';
@@ -200,7 +200,8 @@ export function createRiverThings({ ui, store, world }) {
             tree: bed?.tree ?? null, moveAt: now() + rand(T.fishing.river.otters.moveMs), made: o.key === 'me' ? basketOf(store.save, now()).n : 0,
         };
         a.pic = h('span', { class: 'rv-otter-pic' });
-        a.el = h('span', { class: 'rv-otter' }, a.pic, h('span', { class: 'rv-otter-name' }, o.key === 'me' ? 'Your otter' : `${o.name} otter`));
+        a.said = h('span', { class: 'nametag-said rv-otter-said', hidden: true }, icon('fish', ''));
+        a.el = h('span', { class: 'rv-otter' }, a.pic, h('span', { class: 'rv-otter-name' }, a.said, o.key === 'me' ? 'Your otter' : `${o.name} otter`));
         a.off = world().pin(a.at, a.el, { under: a.at[1] });
         a.el.title = `${o.name} otter`;
         setLook(a, bed ? 'sleep' : 'fish');
@@ -263,7 +264,7 @@ export function createRiverThings({ ui, store, world }) {
         for (const a of otters.values()) {
             if (a.key === 'me') {
                 const b = basketOf(store.save, t);
-                if (b.n > a.made) caught(a, b.n);
+                if (b.n > a.made) caught(a);
                 a.made = b.n;
                 a.full = b.full;
             }
@@ -292,13 +293,15 @@ export function createRiverThings({ ui, store, world }) {
             }
         }
     }
-    /** Your otter caught something: what, in a bubble over it. */
-    function caught(a, n) {
-        const c = basketCatches(store.save, now())[n - 1];
-        if (!c || a.look !== 'fish') return;
-        const what = c.kind === 'card' && CARDS[c.id] ? pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art')
-            : c.kind === 'pack' ? packImg(c.pack, 'loot-pack') : null;
-        if (what) world().bubble([a.at[0], a.at[1] - 22], [what], { ms: 2200 });
+    /** Your otter caught something: the little speech bubble with a fish players show when they catch one. */
+    function caught(a) {
+        if (a.look !== 'fish') return;
+        a.said.hidden = false;
+        a.said.classList.remove('is-on');
+        void a.said.offsetWidth;
+        a.said.classList.add('is-on');
+        clearTimeout(a.saidTimer);
+        a.saidTimer = setTimeout(() => { a.said.hidden = true; }, 3200);
     }
     async function look() {
         clearTimeout(lookTimer);
