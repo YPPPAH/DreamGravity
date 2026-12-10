@@ -39,7 +39,7 @@ MAT_AT = (OX + 148, 307)               # where the way out lies, in the gate
 PLACES = (
     ('library', 'Library', 'library', (OX + 100, 40), (OX + 127, 110), 'up', False),
     ('sell', 'Sell shop', 'sellshop', (OX + 170, 40), (OX + 204, 110), 'up', True),
-    ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', True),
+    ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', False),
     ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', True),
     # the way out: in the gap of the south wall, set in the paving like the Library's door mat; it opens the world map
     ('map', 'Way out', 'exitmat', MAT_AT, (OX + 160, 314), 'down', False),
@@ -396,16 +396,18 @@ def stall(snow=False):
     paint(im, rect(2, 36, 41, 36), WOOD_DD)
     for x in range(2, 42, 8):
         paint(im, rect(x, 27, x, 35), WOOD_D)
-    # goods: three crates, and a pot
-    for x0, fruit in ((5, ('#e0483a', '#f0704a')), (15, ('#ffd24a', '#fff1a8')), (25, ('#7fd85a', '#b4f08a'))):
-        paint(im, rect(x0, 20, x0 + 7, 24), '#b98a56')
+    # goods: cards on show, standing in three racks, and a pack on the counter
+    for x0, cols in ((5, ('#8a94b0', '#5a9ad8', '#7fd85a')), (15, ('#c070e0', '#ffd24a', '#8a94b0')), (25, ('#5a9ad8', '#e0483a', '#ffd24a'))):
+        paint(im, rect(x0, 22, x0 + 7, 24), '#b98a56')                        # a rack
         paint(im, rect(x0, 24, x0 + 7, 24), WOOD_D)
-        for i, x in enumerate(range(x0, x0 + 8, 2)):
-            paint(im, {(x, 19), (x + 1, 19), (x, 18 + i % 2), (x + 1, 20)}, fruit[0])
-            im.put(x, 18 + i % 2, fruit[1])
-    paint(im, rect(34, 19, 37, 24), '#3f9cc0')                                # a jar
-    paint(im, rect(34, 19, 34, 24), '#8fd3e6')
-    paint(im, rect(34, 18, 37, 18), WOOD_D)
+        for i, c in enumerate(cols):                                          # three cards in it, their borders by rarity
+            x = x0 + i * 3 - (1 if i == 2 else 0)
+            paint(im, rect(x, 16 + (i % 2), x + 2, 21), '#f6ecd8')
+            paint(im, rect(x, 16 + (i % 2), x + 2, 16 + (i % 2)) | rect(x, 21, x + 2, 21), c)
+            im.put(x + 1, 18 + (i % 2), c)
+    paint(im, rect(34, 18, 38, 24), '#3a2c5c')                                # a pack
+    paint(im, rect(34, 18, 38, 18) | rect(34, 24, 38, 24), '#ffd24a')
+    im.put(36, 21, '#ffd24a')
     return outline(im)
 
 

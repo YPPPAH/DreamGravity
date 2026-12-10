@@ -123,7 +123,7 @@ export const PLAZA = {
             "places": {
                 "library": {"name": "Library", "sprite": "library", "at": [141, 45], "size": [52, 53], "base": 97, "spot": [167, 110], "face": "up", "label": [167, 44], "to": "library"},
                 "sell": {"name": "Sell shop", "sprite": "sellshop", "at": [211, 40], "size": [48, 58], "base": 97, "spot": [244, 110], "face": "up", "label": [235, 39], "soon": true},
-                "market": {"name": "Market", "sprite": "stall", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172], "soon": true},
+                "market": {"name": "Market", "sprite": "stall", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172]},
                 "ranks": {"name": "Leaderboards", "sprite": "board", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},
                 "map": {"name": "Way out", "sprite": "exitmat", "at": [188, 307], "size": [24, 12], "base": 307, "spot": [200, 314], "face": "down", "label": [200, 306]},
                 "chest": {"name": "Chest", "sprite": "chest", "at": [118, 288], "size": [28, 20], "base": 307, "spot": [132, 314], "face": "up", "label": [132, 287], "open": "chest-open"},
@@ -171,7 +171,7 @@ export const PLAZA = {
             "places": {
                 "library": {"name": "Library", "sprite": "library-snow", "at": [141, 45], "size": [52, 53], "base": 97, "spot": [167, 110], "face": "up", "label": [167, 44], "to": "library"},
                 "sell": {"name": "Sell shop", "sprite": "sellshop-snow", "at": [211, 40], "size": [48, 58], "base": 97, "spot": [244, 110], "face": "up", "label": [235, 39], "soon": true},
-                "market": {"name": "Market", "sprite": "stall-snow", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172], "soon": true},
+                "market": {"name": "Market", "sprite": "stall-snow", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172]},
                 "ranks": {"name": "Leaderboards", "sprite": "board-snow", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},
                 "map": {"name": "Way out", "sprite": "exitmat-snow", "at": [188, 307], "size": [24, 12], "base": 307, "spot": [200, 314], "face": "down", "label": [200, 306]},
                 "chest": {"name": "Chest", "sprite": "chest-winter", "at": [118, 288], "size": [28, 20], "base": 307, "spot": [132, 314], "face": "up", "label": [132, 287], "open": "chest-open-winter"},

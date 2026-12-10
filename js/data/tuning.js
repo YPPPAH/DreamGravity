@@ -46,6 +46,10 @@ export const T = {
     // getting one from a pack costs: a Superior is ten times as hard to get as an Uncommon), in steps of
     // `step`. A material is worth `material` of its tier (20 for any other).
     seenMax: 64,                       // how many opened places a save keeps (there are fewer than that)
+    // The Market in the Plaza (js/game/trade.js): a card is put up for `band` times its worth (least, most),
+    // the Market keeps `fee` of a sale, a player has at most `most` cards up, each for `days` days. Only players
+    // signed in with a confirmed email can sell or buy; `browse` listings are shown at most.
+    trade: { band: [0.5, 5], fee: 0.05, most: 10, days: 3, browse: 300 },
     market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1000 } },
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
     // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
@@ -546,7 +550,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, casino: 20 },
+        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

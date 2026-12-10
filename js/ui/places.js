@@ -22,6 +22,7 @@ import { merchantScreen } from './screens/merchant.js';
 import { cashierScreen, slotsScreen, wheelScreen, shellScreen, flipScreen, casinoInfo } from './screens/casino.js';
 import { rouletteScreen, twentyOneScreen, hiloScreen, diceScreen, duelScreen, barScreen, casinoUpInfo } from './screens/casinoup.js';
 import { casinoBoardScreen } from './screens/casinoboard.js';
+import { marketScreen, marketInfo } from './screens/market.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
@@ -78,6 +79,7 @@ export const PLACES = {
     duel: { title: 'Creature duel', screen: duelScreen },
     bar: { title: 'Bar', screen: barScreen },
     casinoboard: { title: 'Casino leaderboard', screen: casinoBoardScreen },
+    market: { title: 'Market', screen: marketScreen },          // (the Plaza's stall)
 };
 
 const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };
@@ -123,7 +125,7 @@ export function worldInfo(save) {
         // the Cave's inside: its camp
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         // the Plaza
-        library: { status: 'Go in' }, sell: SOON, market: SOON, ranks: SOON,
+        library: { status: 'Go in' }, sell: SOON, market: marketInfo(save), ranks: SOON,
         // the shops to come, behind their building sites (their signs say "soon": no plate)
         museum: BUILDING, petshop: BUILDING, smithy: BUILDING, jeweler: BUILDING, clothes: BUILDING, nightshop: BUILDING,
         // the Library's inside

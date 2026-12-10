@@ -33,10 +33,13 @@ import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/even
 import { dayStats } from '../js/game/fishing.js';
 import { ALL_SLOTS, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
+import { listingOf } from '../js/game/trade.js';
+import { countOf as countOfCard } from '../js/game/cards.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
 const MOVES = {
+    tradeList: ['uid', 'price'], tradeCancel: ['id'], tradeBuy: ['id'],
     openPack: ['pack'],
     buyPack: ['pack'],
     openAdvent: ['day'],
@@ -116,6 +119,8 @@ function clean(op) {
  *   move stops the rest.
  */
 export async function play({ user, verified = false, ops, db, now, seed }) {
+    let listedNow = [];                  // (the Market's listings made in this request, until its save is written)
+    let boughtNow = [];                  // (and the ones bought: put up again if it never is)
     if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: 'Too many moves at once.' } };
     const row = await db.lock(user, now, () => newSave(seed(), now));
     if (!row) return { status: 409, body: { error: 'Another move is still being worked on. Try again.' } };
@@ -152,6 +157,14 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 casinoNew = true;
             }
         }
+        // the Market: a seller's cards bought since (paid, less the fee) or whose time is up (back to them)
+        let tradeSettled = [];
+        if (save.trade.open.length) {
+            const due = await quiet(() => db.tradeSettle(user, now));
+            for (const id of due?.sold || []) save = applyOp(save, { type: 'tradeSold', id }, ctx).save;
+            for (const id of due?.back || []) save = applyOp(save, { type: 'tradeBack', id }, ctx).save;
+            tradeSettled = [...(due?.sold || []), ...(due?.back || [])];
+        }
         const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
         const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
         const results = [];
@@ -170,6 +183,11 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
             if (raw?.type === 'boardLook') {           // (the fishing leaderboard)
                 const top = await quiet(() => db.boardTop(user, T.fishing.board.top, ctx.dateKey));
                 results.push(top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' });
+                continue;
+            }
+            if (raw?.type === 'tradeLook') {           // (the Market: every card up, newest first; which are the player's)
+                const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
+                results.push(list ? { result: { now, verified, list: list.map(({ seller, ...l }) => ({ ...l, mine: seller === user })) } } : { error: 'The Market cannot be reached now. Try again later.' });
                 continue;
             }
             if (raw?.type === 'casinoBoardLook') {     // (the casino's leaderboard: the day's and of all time)
@@ -234,6 +252,30 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                     if (!at || !at.started || !at.members.some((m) => m.user === user)) throw new Error('You were not in that fight.');
                     op.party = at.members.map((m) => m.unit);
                 }
+                // the Market: checked by the rules first, then the shared step, then the move with what the server says
+                if (op.type === 'tradeList' || op.type === 'tradeBuy') op.verified = verified;
+                if (op.type === 'tradeList') {
+                    const { result } = applyOp(save, op, ctx);
+                    const ends = now + T.trade.days * 86400000;
+                    const id = await market(() => db.tradeAdd({ seller: user, name: profileOf(save).name, count: countOfCard(result.card.id, result.card.m), ...listingOf(result.card, op.price), listed: now, ends }));
+                    listedNow.push(id);
+                    op.listing = { id, ends };
+                }
+                if (op.type === 'tradeCancel') {
+                    applyOp(save, op, ctx);
+                    if (!(await market(() => db.tradeCancel(op.id, user)))) throw new Error('That card was just bought, or its time is up: it comes back by itself.');
+                    op.back = true;
+                }
+                if (op.type === 'tradeBuy') {
+                    const l = await market(() => db.tradeGet(op.id, now));
+                    if (!l) throw new Error('That card is gone from the Market.');
+                    if (l.seller === user) throw new Error('That card is yours.');
+                    applyOp(save, { ...op, price: l.price }, ctx);
+                    const got = await market(() => db.tradeBuy(op.id, user, now));
+                    if (!got) throw new Error('Somebody bought it first.');
+                    boughtNow.push(op.id);
+                    op.listing = got;
+                }
                 if (MINTS.includes(op.type)) {
                     const counts = mintPlan(save, op, now);
                     // make sure the move is allowed before any card number is used up
@@ -259,6 +301,9 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
             }
         }
         await db.write(user, save, row.rev);
+        listedNow = [];
+        boughtNow = [];
+        if (tradeSettled.length) await quiet(() => db.tradeDone(user, tradeSettled));
         // on the day's leaderboard: what a confirmed player stands with today, when it changed (or once a day).
         // (Only once the day's prizes were looked for: yesterday's row decides them, and is not to go first.)
         const stats = dayStats(save, ctx.dateKey);
@@ -271,6 +316,9 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
         }
         return { status: 200, body: { save, results, now } };
     } catch (e) {
+        // (a card put up in a request whose save was never written: its listing is taken down again)
+        for (const id of listedNow) await quiet(() => db.tradeCancel(id, user));
+        for (const id of boughtNow) await quiet(() => db.tradeUnbuy(id, user));
         await db.unlock(user);
         throw e;
     }
@@ -412,6 +460,11 @@ async function shakeLook(user, db, now) {
         shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + respawnMs };
     }
     return { now, online, respawnMs, shakes };
+}
+
+/** A call to the Market's tables: what fails there is told to the player as the Market out of reach. */
+async function market(call) {
+    try { return await call(); } catch (e) { console.error(e); throw new Error('The Market cannot be reached now. Try again later.'); }
 }
 
 /**

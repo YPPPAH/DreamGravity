@@ -109,6 +109,39 @@ function database(admin) {
         async casinoPrizes(user, day) {
             return must(await admin.rpc('casino_prizes_due', { p_user: user, p_day: day }));
         },
+        // the Market (tools/supabase/schema.sql market_listings)
+        async tradeAdd(l) {
+            const rows = must(await admin.from('market_listings').insert({ seller: l.seller, name: l.name, count: l.count, n: l.card.n, card: l.card, card_id: l.id, kind: l.kind, rarity: l.rarity,
+                price: l.price, listed_at: new Date(l.listed).toISOString(), ends_at: new Date(l.ends).toISOString() }).select('id'));
+            return Number(rows[0].id);
+        },
+        async tradeGet(id, now) {
+            const rows = must(await admin.from('market_listings').select('id, seller, price').eq('id', id).eq('state', 'open').gt('ends_at', new Date(now).toISOString()));
+            return rows[0] ? { id: Number(rows[0].id), seller: rows[0].seller, price: Number(rows[0].price) } : null;
+        },
+        async tradeBuy(id, buyer, now) {
+            const r = must(await admin.rpc('market_buy', { p_id: id, p_buyer: buyer, p_now: new Date(now).toISOString() }));
+            return r ? { id: Number(r.id), card: r.card, price: Number(r.price), seller: r.seller } : null;
+        },
+        async tradeUnbuy(id, buyer) {
+            must(await admin.rpc('market_unbuy', { p_id: id, p_buyer: buyer }));
+        },
+        async tradeCancel(id, seller) {
+            const rows = must(await admin.from('market_listings').update({ state: 'cancelled' }).eq('id', id).eq('seller', seller).eq('state', 'open').select('id'));
+            return rows.length > 0;
+        },
+        async tradeSettle(seller, now) {
+            const r = must(await admin.rpc('market_settle', { p_seller: seller, p_now: new Date(now).toISOString() }));
+            return { sold: (r.sold || []).map(Number), back: (r.back || []).map(Number) };
+        },
+        async tradeDone(seller, ids) {
+            must(await admin.rpc('market_done', { p_seller: seller, p_ids: ids }));
+        },
+        async tradeBrowse(now, n) {
+            const rows = must(await admin.from('market_listings').select('id, seller, name, card, price, ends_at').eq('state', 'open').gt('ends_at', new Date(now).toISOString())
+                .order('id', { ascending: false }).limit(n));
+            return rows.map((r) => ({ id: Number(r.id), seller: r.seller, name: r.name, card: r.card, price: Number(r.price), ends: Date.parse(r.ends_at) }));
+        },
         async unlock(user) {
             await admin.from('saves').update({ lock_until: null }).eq('user_id', user);
         },

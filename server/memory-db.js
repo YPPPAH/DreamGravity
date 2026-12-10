@@ -7,7 +7,7 @@ import { BOARDS, boardRanks } from '../js/game/fishing.js';
 import { CASINO_BOARDS, casinoRanks } from '../js/game/casino.js';
 
 export function memoryDb(store) {
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, finds: [], shakes: {}, seen: {}, ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, trade: [], finds: [], shakes: {}, seen: {}, ...(store.get() || {}) });
     return {
         async lock(user, now, fresh) {
             const db = read();
@@ -186,6 +186,67 @@ export function memoryDb(store) {
             const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
             return Object.entries(db.casinoPrizes).filter(([d]) => d >= from && d <= day)
                 .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place]) => ({ day: d, board, place }))));
+        },
+        // ---- the Market (as the real one, tools/supabase/schema.sql market_listings): a listing is
+        // { id, seller, name, count, uid, id_, kind, rarity, price, card, listed, ends, state, buyer }; state open,
+        // sold (until the seller is paid: paid), back (its time up, until given back: returned), cancelled
+        async tradeAdd(l) {
+            const db = read();
+            const id = (db.trade.at(-1)?.id || 0) + 1;
+            db.trade.push({ id, seller: l.seller, name: l.name, count: l.count, card: l.card, kind: l.kind, rarity: l.rarity, price: l.price, listed: l.listed, ends: l.ends, state: 'open', buyer: null });
+            store.set(db);
+            return id;
+        },
+        async tradeGet(id, now) {
+            const l = read().trade.find((x) => x.id === id && x.state === 'open' && x.ends > now);
+            return l ? { id: l.id, seller: l.seller, price: l.price } : null;
+        },
+        async tradeBuy(id, buyer, now) {
+            const db = read();
+            const l = db.trade.find((x) => x.id === id && x.state === 'open' && x.ends > now && x.seller !== buyer);
+            if (!l) return null;
+            l.state = 'sold';
+            l.buyer = buyer;
+            const c = db.cards.find((x) => x.card === l.count && x.n === l.card.n);
+            if (c) c.owner = buyer;                       // (the ledger: the card is the buyer's now)
+            store.set(db);
+            return { id: l.id, card: l.card, price: l.price, seller: l.seller };
+        },
+        async tradeUnbuy(id, buyer) {
+            const db = read();
+            const l = db.trade.find((x) => x.id === id && x.state === 'sold' && x.buyer === buyer);
+            if (!l) return;
+            l.state = 'open';
+            l.buyer = null;
+            const c = db.cards.find((x) => x.card === l.count && x.n === l.card.n);
+            if (c) c.owner = l.seller;
+            store.set(db);
+        },
+        async tradeCancel(id, seller) {
+            const db = read();
+            const l = db.trade.find((x) => x.id === id && x.seller === seller && x.state === 'open');
+            if (!l) return false;
+            l.state = 'cancelled';
+            store.set(db);
+            return true;
+        },
+        // a seller's listings bought, and whose time is up (marked: back), not yet settled: { sold: [id], back: [id] }
+        async tradeSettle(seller, now) {
+            const db = read();
+            for (const l of db.trade) if (l.seller === seller && l.state === 'open' && l.ends <= now) l.state = 'back';
+            store.set(db);
+            const mine = db.trade.filter((l) => l.seller === seller);
+            return { sold: mine.filter((l) => l.state === 'sold').map((l) => l.id), back: mine.filter((l) => l.state === 'back').map((l) => l.id) };
+        },
+        async tradeDone(seller, ids) {
+            const db = read();
+            for (const l of db.trade) if (l.seller === seller && ids.includes(l.id)) l.state = { sold: 'paid', back: 'returned' }[l.state] || l.state;
+            store.set(db);
+        },
+        // every card up (its time not up), newest first: { id, seller, name, card, price, ends }
+        async tradeBrowse(now, n) {
+            return read().trade.filter((l) => l.state === 'open' && l.ends > now).reverse().slice(0, n)
+                .map((l) => ({ id: l.id, seller: l.seller, name: l.name, card: l.card, price: l.price, ends: l.ends }));
         },
         async unlock(user) {
             const db = read();

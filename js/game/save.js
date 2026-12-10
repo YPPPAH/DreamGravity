@@ -58,7 +58,8 @@ export function newSave(seed, now) {
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
         forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
-        casino: newCasino(),             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
+        casino: newCasino(),
+        trade: { open: [] },             // the cards put up at the Market: [{ id: the listing's, card, price, ends }]             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
@@ -308,6 +309,13 @@ export function validate(save) {
     save.merchant = mer && Number.isInteger(mer.visit) && mer.visit >= 0 ? {
         visit: mer.visit, bought: Object.fromEntries(Object.entries(isObj(mer.bought) ? mer.bought : {}).filter(([id, n]) => /^[a-z_]{1,12}(:[a-z_]{1,24})?$/.test(id) && count(n)).slice(0, 20)),
     } : null;
+    // the Market: the cards put up (each a whole card, its price and listing's id, when its time is up)
+    {
+        const t = isObj(save.trade) ? save.trade : {};
+        save.trade = { open: (Array.isArray(t.open) ? t.open : []).filter((l) => isObj(l) && Number.isSafeInteger(l.id) && l.id > 0 && isObj(l.card) && CARDS[l.card.id]
+            && Number.isInteger(l.card.n) && Number.isSafeInteger(l.price) && l.price > 0 && Number.isFinite(l.ends)).slice(0, T.trade.most)
+            .map((l) => ({ id: l.id, card: l.card, price: l.price, ends: l.ends })) };
+    }
     // the casino: whole numbers of chips; a coin flip's pot is whole, and flipped at most the most times
     {
         const c = isObj(save.casino) ? save.casino : {};

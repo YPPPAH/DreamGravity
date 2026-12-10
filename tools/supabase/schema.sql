@@ -507,3 +507,83 @@ begin
 end $$;
 revoke all on function public.casino_prizes_due(uuid, text) from public, anon, authenticated;
 grant execute on function public.casino_prizes_due(uuid, text) to service_role;
+
+
+-- The Market in the Plaza (js/game/trade.js). Written and read only by the "play" function.
+-- A card put up leaves its player's save and is kept here whole (card) until it is bought, taken back or its
+-- time is up. state: open; sold (until the seller is paid: paid); back (its time up, until it is given back:
+-- returned); cancelled. A card bought is its buyer's in the ledger (public.cards) from then.
+create table if not exists public.market_listings (
+    id        bigserial primary key,
+    seller    uuid not null references auth.users (id) on delete cascade,
+    name      text not null check (char_length(name) <= 40),
+    count     text not null,
+    n         bigint not null,
+    card      jsonb not null,
+    card_id   text not null,
+    kind      text not null,
+    rarity    text not null,
+    price     bigint not null check (price > 0),
+    listed_at timestamptz not null default now(),
+    ends_at   timestamptz not null,
+    state     text not null default 'open' check (state in ('open', 'sold', 'paid', 'back', 'returned', 'cancelled')),
+    buyer     uuid references auth.users (id) on delete set null,
+    sold_at   timestamptz
+);
+create index if not exists market_open on public.market_listings (state, ends_at);
+create index if not exists market_seller on public.market_listings (seller, state);
+alter table public.market_listings enable row level security;
+revoke all on public.market_listings from anon, authenticated;
+grant select, insert, update, delete on public.market_listings to service_role;
+grant usage, select on sequence public.market_listings_id_seq to service_role;
+
+-- Buys a card still up (not the seller's own), at once: the listing is sold and the card is the buyer's in
+-- the ledger. Returns { id, card, price, seller }, or null when somebody got there first or its time is up.
+create or replace function public.market_buy(p_id bigint, p_buyer uuid, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v public.market_listings%rowtype;
+begin
+    update public.market_listings set state = 'sold', buyer = p_buyer, sold_at = p_now
+        where id = p_id and state = 'open' and ends_at > p_now and seller <> p_buyer
+        returning * into v;
+    if not found then return null; end if;
+    update public.cards set owner = p_buyer where card_id = v.count and n = v.n;
+    return jsonb_build_object('id', v.id, 'card', v.card, 'price', v.price, 'seller', v.seller);
+end $$;
+revoke all on function public.market_buy(bigint, uuid, timestamptz) from public, anon, authenticated;
+grant execute on function public.market_buy(bigint, uuid, timestamptz) to service_role;
+
+-- A buy whose buyer's save could not be written: the card is up again, and the seller's in the ledger.
+create or replace function public.market_unbuy(p_id bigint, p_buyer uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+    v public.market_listings%rowtype;
+begin
+    update public.market_listings set state = 'open', buyer = null, sold_at = null
+        where id = p_id and state = 'sold' and buyer = p_buyer returning * into v;
+    if found then update public.cards set owner = v.seller where card_id = v.count and n = v.n; end if;
+end $$;
+revoke all on function public.market_unbuy(bigint, uuid) from public, anon, authenticated;
+grant execute on function public.market_unbuy(bigint, uuid) to service_role;
+
+-- A seller's listings bought and whose time is up (marked back here), not yet settled: { sold: [id], back: [id] }.
+create or replace function public.market_settle(p_seller uuid, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    update public.market_listings set state = 'back' where seller = p_seller and state = 'open' and ends_at <= p_now;
+    return jsonb_build_object(
+        'sold', coalesce((select jsonb_agg(id) from public.market_listings where seller = p_seller and state = 'sold'), '[]'::jsonb),
+        'back', coalesce((select jsonb_agg(id) from public.market_listings where seller = p_seller and state = 'back'), '[]'::jsonb));
+end $$;
+revoke all on function public.market_settle(uuid, timestamptz) from public, anon, authenticated;
+grant execute on function public.market_settle(uuid, timestamptz) to service_role;
+
+-- Settled, once the seller's save holds it: sold -> paid, back -> returned.
+create or replace function public.market_done(p_seller uuid, p_ids bigint[]) returns void
+language sql security definer set search_path = public as $$
+    update public.market_listings set state = case state when 'sold' then 'paid' when 'back' then 'returned' else state end
+        where seller = p_seller and id = any(p_ids);
+$$;
+revoke all on function public.market_done(uuid, bigint[]) from public, anon, authenticated;
+grant execute on function public.market_done(uuid, bigint[]) to service_role;

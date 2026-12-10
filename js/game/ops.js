@@ -23,6 +23,7 @@ import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
+import { priceBand, feeOf, cantList } from './trade.js';
 import { rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, FISH_IDS, countToday, fishGrams } from './fishing.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -398,6 +399,11 @@ function twentyOneEnd(s, ctx, luck) {
     return { me, dealer, win, done: true };
 }
 
+function tradeOpen(s, op) {
+    if (!isOpen(s, 'market')) throw new Error(`The Market opens at level ${unlockLevel('market')}.`);
+    if (op.verified !== true) throw new Error('The Market is for players who have confirmed their email.');
+}
+
 function casinoOpen(s) {
     if (!isOpen(s, 'casino')) throw new Error(`The casino opens at level ${unlockLevel('casino')}.`);
 }
@@ -601,6 +607,62 @@ function run(s, op, ctx) {
             s.casino.won = [...s.casino.won, key].slice(-60);
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'casinoWon', board: op.board, day: String(op.day || ''), place: op.place, packs: prize.packs || {}, chips: prize.chips || 0, coins: 0, read: false, held: true }]);
             return { board: op.board, place: op.place, ...prize };
+        }
+        // ---- the Market (js/game/trade.js). Putting a card up (`uid` for `price` coins): the server gives the
+        // listing (`listing` { id, ends }) once it is kept; asked without one, the move is only checked.
+        case 'tradeList': {
+            tradeOpen(s, op);
+            const why = cantList(s, op.uid, new Set(teamUids(s)));
+            if (why) throw new Error(why);
+            const card = s.cards[op.uid];
+            const [least, most] = priceBand(card);
+            if (!Number.isSafeInteger(op.price) || op.price < least || op.price > most) throw new Error(`${CARDS[card.id].name} can be put up for ${least} to ${most} coins.`);
+            if (!op.listing) return { card, price: op.price, check: true };
+            delete s.cards[op.uid];
+            s.trade.open = [...s.trade.open, { id: op.listing.id, card, price: op.price, ends: op.listing.ends }];
+            return { id: op.listing.id, price: op.price, ends: op.listing.ends };
+        }
+        // Taking a card back off the Market (`id`): the server says it was still up (`back`).
+        case 'tradeCancel': {
+            const l = s.trade.open.find((x) => x.id === op.id);
+            if (!l) throw new Error('That card is not up at the Market.');
+            if (!op.back) return { check: true };
+            s.trade.open = s.trade.open.filter((x) => x !== l);
+            s.cards[uidOf(l.card)] = l.card;
+            return { id: l.id, uid: uidOf(l.card) };
+        }
+        // Buying a card (`id`): the server gives the listing it marked bought (`listing` { id, card, price,
+        // seller }); asked without one, the move is only checked against `price`.
+        case 'tradeBuy': {
+            tradeOpen(s, op);
+            const l = op.listing;
+            const price = l ? l.price : op.price;
+            if (!Number.isSafeInteger(price) || price < 1) throw new Error('There is no such card at the Market.');
+            if (s.coins < price) throw new Error(`That costs ${price} coins.`);
+            if (!l) return { check: true };
+            if (s.cards[uidOf(l.card)]) throw new Error('That card number is already in your collection.');
+            s.coins -= price;
+            const [got] = addCards(s, [l.card], ctx.now);
+            return { uid: got.uid, isNew: got.isNew, price };
+        }
+        // What the server tells a seller when they come (never a move of the page's): a card of theirs was
+        // bought (paid, less the fee), or its time was up (back to them). Each once: by its listing still up.
+        case 'tradeSold': {
+            const l = s.trade.open.find((x) => x.id === op.id);
+            if (!l) return { again: true };
+            s.trade.open = s.trade.open.filter((x) => x !== l);
+            const coins = l.price - feeOf(l.price);
+            s.coins += coins;
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'tradeSold', card: l.card.id, n: l.card.n, price: l.price, coins, read: false }]);
+            return { id: l.id, coins };
+        }
+        case 'tradeBack': {
+            const l = s.trade.open.find((x) => x.id === op.id);
+            if (!l) return { again: true };
+            s.trade.open = s.trade.open.filter((x) => x !== l);
+            s.cards[uidOf(l.card)] = l.card;
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'tradeBack', card: l.card.id, n: l.card.n, read: false }]);
+            return { id: l.id };
         }
         case 'setBait': {
             if (op.bait != null && !(s.fishing.bait[op.bait] > 0)) throw new Error('You have none of that bait.');

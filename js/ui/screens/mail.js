@@ -24,6 +24,13 @@ export function letterBody(l) {
             ? h('div', { class: 'letter-line' },
                 h('p', { class: 'plain' }, `#1 on the fishing leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
                 h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('coin', 'Coins'), ` +${num(l.coins)}`))
+            : l.kind === 'tradeSold'
+                // a card of the player's bought at the Market (server/play.js): what came, less the fee
+                ? h('div', { class: 'letter-line' },
+                    h('p', { class: 'plain' }, `Your ${CARDS[l.card]?.name || 'card'} #${l.n} was bought at the Market for ${num(l.price)} coins. After the Market's share:`),
+                    h('p', { class: 'reward' }, icon('coin', 'Coins'), ` +${num(l.coins)}`))
+            : l.kind === 'tradeBack'
+                ? h('div', { class: 'letter-line' }, h('p', { class: 'plain' }, `Nobody bought your ${CARDS[l.card]?.name || 'card'} #${l.n} at the Market in ${T.trade.days} days: it is back with your cards.`))
             : l.kind === 'casinoWon'
                 // on the casino's leaderboard when the day changed (server/play.js): its prize
                 ? h('div', { class: 'letter-line' },

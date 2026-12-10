@@ -368,7 +368,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
@@ -390,7 +390,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: Beginner Pack, The Forest, Advanced Pack, The Lake: fishing, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: Beginner Pack, The Forest, Advanced Pack, The Lake: fishing, Market, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
@@ -1099,7 +1099,7 @@ async function walk(name) {
     check(await page.locator('.world-ground').getAttribute('src') === `assets/plaza/${season === 'winter' ? 'ground-winter' : 'ground'}.png`, 'the ground should be the season\'s');
     check((await page.locator('.worldview').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(`assets/plaza/tile${season === 'winter' ? '-winter' : ''}.png`), 'and so should the forest round the Plaza');
     const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare):not(.place-label--mark)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'level 20', 'market coming soon', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate with words (the casino: the level it opens at) (${plates.map((p) => p.text).join(' | ')})`);
+    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'level 20', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate with words (the casino: the level it opens at) (${plates.map((p) => p.text).join(' | ')})`);
     const plateClash = plates.flatMap((a, i) => plates.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
     // the Plaza is larger than a phone's screen: the view goes with the character
@@ -1110,10 +1110,10 @@ async function walk(name) {
     const seen = async () => page.evaluate(() => { const b = document.querySelector('.actor--me').getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom; });
     check(await seen(), 'the character should be on screen where it arrives');
     await toastGone().catch(() => {});
-    await dg('__dg.world.visit("market")');
-    await page.getByText('Market: coming soon.').waitFor({ timeout: 6000 }).catch(() => check(false, 'a place of the Plaza that is not built should say so when walked to'));
+    await dg('__dg.world.visit("sell")');
+    await page.getByText('Sell shop: coming soon.').waitFor({ timeout: 6000 }).catch(() => check(false, 'a place of the Plaza that is not built should say so when walked to'));
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
-    check(await seen(), 'the view should have gone with the character to the Market');
+    check(await seen(), 'the view should have gone with the character to the Sell shop');
     await toastGone().catch(() => {});
     await dg('__dg.world.visit("museum")');
     await page.getByText('Building site: coming soon.').waitFor({ timeout: 8000 }).catch(() => check(false, 'a shop behind its building site should say it is coming soon when walked to'));
@@ -1123,6 +1123,13 @@ async function walk(name) {
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
     await toastGone().catch(() => {});
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
+    // the Market: its stall opens its window, with what is up for sale (nothing yet) and the player's cards to sell
+    await go('market');
+    await page.getByText('Nothing up for sale here yet.').waitFor({ timeout: 8000 }).catch(() => check(false, 'the Market should open, with nothing up for sale yet'));
+    await page.locator('.market .seg-b', { hasText: 'Sell' }).click();
+    check(await page.locator('.market .mk-item').count() > 0, 'and the player\'s cards should be there to sell');
+    await shot('market');
+    await leave();
 
     // ---- the winter event (its season is the date's: only in winter): gifts, the Event Shop, a boost, Hot Cocoa, the hat
     if (season === 'winter') {
