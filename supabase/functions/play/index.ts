@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"e5e8e59984038894d17ee81a1223d6022db8470c98093fde617acdd5cae2f13f","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"c7df322d5fbf5824c110f45610807c247bed7222e22708bc1a747c9bfa9f0b0a","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -118,19 +118,24 @@ var T = {
     zone: "Europe/Paris",
     from: 20,
     to: 6,
-    // the night market: 1 to 3 things a night (`count`, by `countWeights`), each one of a kind and dear,
+    // the night market: 1 to 5 things a night (`count`, by `countWeights`), each one of a kind and dear,
     // one of each per player a night. A thing with `pick` is tonight's card of that kind and rarity, the same
     // for everybody (and `m`: golden or rainbow). (No treasure: one sells for a million coins.)
     market: {
-      count: [1, 2, 3],
-      countWeights: [2, 3, 1],
+      count: [1, 2, 3, 4, 5],
+      countWeights: [1, 2, 3, 2, 1],
       pool: [
-        { id: "mutated_epic", kind: "pack", pack: "mutated_epic", coins: 12e3, limit: 1, weight: 3 },
+        { id: "mutated_epic", kind: "pack", pack: "mutated_epic", coins: 2e4, limit: 1, weight: 3 },
         { id: "pack_of_packs", kind: "pack", pack: "pack_of_packs", coins: 9e3, limit: 1, weight: 2 },
-        { id: "golden_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "gold", coins: 16e3, limit: 1, weight: 2 },
-        { id: "rainbow_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "rainbow", coins: 32e3, limit: 1, weight: 1 },
+        { id: "golden_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "gold", coins: 3e4, limit: 1, weight: 2 },
+        { id: "rainbow_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "rainbow", coins: 6e4, limit: 1, weight: 1 },
         { id: "epic_material", kind: "card", pick: { kind: "material", rarity: "epic" }, coins: 5e3, limit: 1, weight: 2 },
-        { id: "feast", kind: "item", item: "feast", coins: 4e3, limit: 1, weight: 2 }
+        { id: "feast", kind: "item", item: "feast", coins: 4e3, limit: 1, weight: 2 },
+        { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", coins: 6e3, limit: 1, weight: 2 },
+        // (a Superior sells for more than an Epic: a rainbow one up to 21,185 coins at its top level)
+        { id: "golden_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "gold", coins: 1e4, limit: 1, weight: 2 },
+        { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 24e3, limit: 1, weight: 1 },
+        { id: "hunters_stew", kind: "item", item: "hunters_stew", coins: 2500, limit: 1, weight: 2 }
       ]
     }
   },

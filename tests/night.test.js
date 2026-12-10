@@ -30,10 +30,10 @@ test('night is from 20:00 to 06:00 in Paris (summer time too), named by the day 
     assert.equal(nightTurn(Date.UTC(2027, 9, 30, 22)), Date.UTC(2027, 9, 31, 5));
 });
 
-test('the night market: 1 to 3 dear things a night, no two alike, the same for everybody, new every night', () => {
+test('the night market: 1 to 5 dear things a night, no two alike, the same for everybody, new every night', () => {
     const pool = T.night.market.pool;
     const pickOk = (o) => Object.values(CARDS).some((c) => c.kind === o.pick.kind && c.rarity === o.pick.rarity);
-    assert.ok(pool.every((o) => o.coins >= 4000 && o.limit === 1 && o.weight > 0 && (o.kind === 'pack' ? T.packs[o.pack] : o.kind === 'item' ? T.items[o.item] : pickOk(o))), 'everything it sells is in the game, dear, one a night');
+    assert.ok(pool.every((o) => o.coins >= 2500 && o.limit === 1 && o.weight > 0 && (o.kind === 'pack' ? T.packs[o.pack] : o.kind === 'item' ? T.items[o.item] : pickOk(o))), 'everything it sells is in the game, dear, one a night');
     assert.equal(new Set(pool.map((o) => o.id)).size, pool.length);
     assert.ok(!pool.some((o) => o.pick?.kind === 'treasure'), 'no treasure: one sells for a million');
     const seen = {};
@@ -45,7 +45,7 @@ test('the night market: 1 to 3 dear things a night, no two alike, the same for e
         const key = new Date(Date.UTC(2027, 0, 1) + d * 86400000).toISOString().slice(0, 10);
         const offers = marketOffers(key);
         const ids = offers.map((o) => o.id);
-        assert.ok(ids.length >= 1 && ids.length <= 3);
+        assert.ok(ids.length >= 1 && ids.length <= 5);
         sizes[ids.length] = (sizes[ids.length] || 0) + 1;
         assert.equal(new Set(ids).size, ids.length, 'no two alike');
         assert.deepEqual(marketOffers(key), offers, 'the same every time it is asked');
@@ -60,7 +60,7 @@ test('the night market: 1 to 3 dear things a night, no two alike, the same for e
         if (last && ids.join() !== last) changed++;
         last = ids.join();
     }
-    assert.deepEqual(Object.keys(sizes).sort(), ['1', '2', '3'], `nights of one, two and three things (${JSON.stringify(sizes)})`);
+    assert.deepEqual(Object.keys(sizes).sort(), ['1', '2', '3', '4', '5'], `nights of one to five things (${JSON.stringify(sizes)})`);
     assert.deepEqual(Object.keys(seen).sort(), pool.map((o) => o.id).sort(), 'everything comes some night');
     assert.ok(cards.golden_epic.size > 10, 'tonight\'s golden creature changes from night to night');
     assert.ok(changed > 300, 'other things most nights');
@@ -82,7 +82,7 @@ test('buying at the night market: only at night, for coins, up to the limit a ni
     const offers = marketOffers(nightKey(night));
     const pack = offers.find((o) => o.kind === 'pack') || offers[0];
     assert.throws(() => op(s, { type: 'nightBuy', item: pack.id }, at(10, 12)), /opens at night/);
-    const notTonight = T.night.market.pool.find((o) => !offers.includes(o));
+    const notTonight = T.night.market.pool.find((o) => !offers.some((x) => x.id === o.id));
     assert.throws(() => op(s, { type: 'nightBuy', item: notTonight.id }, night), /no such thing tonight/);
     for (let i = 0; i < pack.limit; i++) {
         const before = s;

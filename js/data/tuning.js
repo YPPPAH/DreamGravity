@@ -119,19 +119,24 @@ export const T = {
         zone: 'Europe/Paris',
         from: 20,
         to: 6,
-        // the night market: 1 to 3 things a night (`count`, by `countWeights`), each one of a kind and dear,
+        // the night market: 1 to 5 things a night (`count`, by `countWeights`), each one of a kind and dear,
         // one of each per player a night. A thing with `pick` is tonight's card of that kind and rarity, the same
         // for everybody (and `m`: golden or rainbow). (No treasure: one sells for a million coins.)
         market: {
-            count: [1, 2, 3],
-            countWeights: [2, 3, 1],
+            count: [1, 2, 3, 4, 5],
+            countWeights: [1, 2, 3, 2, 1],
             pool: [
-                { id: 'mutated_epic', kind: 'pack', pack: 'mutated_epic', coins: 12000, limit: 1, weight: 3 },
+                { id: 'mutated_epic', kind: 'pack', pack: 'mutated_epic', coins: 20000, limit: 1, weight: 3 },
                 { id: 'pack_of_packs', kind: 'pack', pack: 'pack_of_packs', coins: 9000, limit: 1, weight: 2 },
-                { id: 'golden_epic', kind: 'card', pick: { kind: 'creature', rarity: 'epic' }, m: 'gold', coins: 16000, limit: 1, weight: 2 },
-                { id: 'rainbow_epic', kind: 'card', pick: { kind: 'creature', rarity: 'epic' }, m: 'rainbow', coins: 32000, limit: 1, weight: 1 },
+                { id: 'golden_epic', kind: 'card', pick: { kind: 'creature', rarity: 'epic' }, m: 'gold', coins: 30000, limit: 1, weight: 2 },
+                { id: 'rainbow_epic', kind: 'card', pick: { kind: 'creature', rarity: 'epic' }, m: 'rainbow', coins: 60000, limit: 1, weight: 1 },
                 { id: 'epic_material', kind: 'card', pick: { kind: 'material', rarity: 'epic' }, coins: 5000, limit: 1, weight: 2 },
                 { id: 'feast', kind: 'item', item: 'feast', coins: 4000, limit: 1, weight: 2 },
+                { id: 'mutated_advanced', kind: 'pack', pack: 'mutated_advanced', coins: 6000, limit: 1, weight: 2 },
+                // (a Superior sells for more than an Epic: a rainbow one up to 21,185 coins at its top level)
+                { id: 'golden_superior', kind: 'card', pick: { kind: 'creature', rarity: 'superior' }, m: 'gold', coins: 10000, limit: 1, weight: 2 },
+                { id: 'rainbow_superior', kind: 'card', pick: { kind: 'creature', rarity: 'superior' }, m: 'rainbow', coins: 24000, limit: 1, weight: 1 },
+                { id: 'hunters_stew', kind: 'item', item: 'hunters_stew', coins: 2500, limit: 1, weight: 2 },
             ],
         },
     },

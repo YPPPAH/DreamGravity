@@ -1876,7 +1876,7 @@ async function walk(name) {
         const { playerXpFor, unlockLevel } = await import('./js/game/player.js');
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         cloud.db.saves[cloud.user.id].data.player = { xp: Math.max(cloud.db.saves[cloud.user.id].data.player.xp, playerXpFor(unlockLevel('nightshop'))) };
-        cloud.db.saves[cloud.user.id].data.coins += 40000;          // (the night market is dear: enough for any one thing of it)
+        cloud.db.saves[cloud.user.id].data.coins += 70000;          // (the night market is dear: enough for any one thing of it)
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
@@ -1911,10 +1911,10 @@ async function walk(name) {
     await go('nightshop');
     const stall = await page.evaluate(() => ({ n: document.querySelectorAll('.nightmarket .offer').length, ids: [...document.querySelectorAll('.nightmarket .offer')].map((el) => el.dataset.item), top: document.querySelector('.nightmarket .event-ends')?.innerText || '' }));
     const tonight = await page.evaluate(async () => { const n = await import('./js/game/night.js'); return n.marketOffers(n.nightKey(window.__dg.now())).map((o) => o.id); });
-    check(stall.n >= 1 && stall.n <= 3 && [...stall.ids].sort().join() === [...tonight].sort().join() && /Closes at .* New things every night/.test(stall.top), `the night market should sell tonight's one to three things and say when it closes (${JSON.stringify(stall)})`);
+    check(stall.n >= 1 && stall.n <= 5 && [...stall.ids].sort().join() === [...tonight].sort().join() && /Closes at .* New things every night/.test(stall.top), `the night market should sell tonight's one to five things and say when it closes (${JSON.stringify(stall)})`);
     await shot('nightmarket');
     const buyable = page.locator('.nightmarket .offer .btn--go').first();
-    check(await buyable.count() === 1 || stall.n === 0, 'with 40,000 coins one should be able to buy at the night market');
+    check(await buyable.count() === 1 || stall.n === 0, 'with 70,000 coins one should be able to buy at the night market');
     if (await buyable.count()) {
         const coins0 = await dg('__dg.store.save.coins');
         await noBanners();
