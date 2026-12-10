@@ -1053,12 +1053,51 @@ def anyfish():
     return s
 
 
+def _otter(skin):
+    """A fisher otter (held, in the chest's Items): sitting on the bank with its rod out over the river, the
+    otter's own picture from the River (river_props.otter_fish, its first frame) drawn twice as big."""
+    import river_props as rp
+    def draw():
+        s = Img(48, 36)
+        s.bands([(0, '#3a8aa0'), (8, '#2e7a92'), (16, '#266a84'), (22, '#1e5a74')])        # the river behind
+        for x in range(-14, 48, 7):
+            for y in range(0, 24):
+                xx = x + y // 3
+                if 0 <= xx < 48 and (xx + y) % 2 == 0:
+                    s.put(xx, y, blend(s.p[y][xx], '#c8f0f0', .12))
+        for x in range(48):                                                            # the bank it sits on
+            top = 25 + round(math.sin(x * .35) * 1.2) + (1 if x > 30 else 0)
+            for y in range(top, 36):
+                s.put(x, y, '#5e8a3a' if y < top + 2 else '#7a5a34' if y < 33 else '#5a4024')
+            s.put(x, top, '#86b24e')
+        fish = rp.otter_fish(skin)
+        frame = Img(24, 16)
+        for y in range(16):
+            for x in range(24):
+                frame.p[y][x] = fish.p[y][x]
+        for y in range(16):                                                            # twice as big, its feet on the bank
+            for x in range(24):
+                p = frame.p[y][x]
+                if p[3]:
+                    for dy in (0, 1):
+                        for dx in (0, 1):
+                            X, Y = x * 2 + dx, 2 + y * 2 + dy
+                            k = p[3] / 255                                             # (a river spirit's glow: see-through)
+                            s.p[Y][X] = tuple(round(s.p[Y][X][c] * (1 - k) + p[c] * k) for c in range(3)) + (255,)
+        return s
+    return draw
+
+
+OTTER_SKINS = ['brown', 'sandy', 'grey', 'dark', 'spotted', 'straw_hat', 'albino', 'fisher_cap', 'golden', 'river_spirit']
+
+
 IDS = ['gear-roe', 'gear-leaping', 'gear-blank', 'gear-reel', 'gear-line', 'gear-leapure',
        'gear-grilled_dace', 'gear-fish_skewer', 'gear-herb_trout', 'gear-river_chowder', 'gear-smoked_fish',
-       'gear-golden_pie', 'gear-hunters_stew', 'gear-feast', 'gear-map_piece', 'gear-treasure_map', 'gear-anyfish']
+       'gear-golden_pie', 'gear-hunters_stew', 'gear-feast', 'gear-map_piece', 'gear-treasure_map', 'gear-anyfish'] + [f'gear-otter-{k}' for k in OTTER_SKINS]
 CARDS = {'gear-roe': roe, 'gear-leaping': leaping, 'gear-blank': blank, 'gear-reel': reel, 'gear-line': line,
          'gear-leapure': leapure, 'gear-grilled_dace': grilled_dace, 'gear-fish_skewer': fish_skewer,
          'gear-herb_trout': herb_trout, 'gear-river_chowder': river_chowder, 'gear-smoked_fish': smoked_fish,
          'gear-golden_pie': golden_pie, 'gear-hunters_stew': hunters_stew, 'gear-feast': feast,
-         'gear-map_piece': map_piece, 'gear-treasure_map': treasure_map, 'gear-anyfish': anyfish}
+         'gear-map_piece': map_piece, 'gear-treasure_map': treasure_map, 'gear-anyfish': anyfish,
+         **{f'gear-otter-{k}': _otter(k) for k in OTTER_SKINS}}
 assert list(CARDS) == IDS

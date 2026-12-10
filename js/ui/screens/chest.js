@@ -115,6 +115,14 @@ function usables(ui) {
                 gearEl({ id, name: def.name, rarity: def.rarity || 'basic', lines: itemLines(def), count: `x${num(s.items[id])}`, onClick: () => openItem(ui, id) }),
                 running ? h('span', { class: 'usable-tag is-on usable-tag--time', title: 'Time left' }, duration(s.boosts[id].until - t)) : null);
         })() })),
+        // the River's fisher otters (caught on a fishing spot; put to work at the Otter house)
+        ...(s.river?.otters || []).map((o) => {
+            const O = T.fishing.river.otters[o.rarity];
+            const name = `${T.fishing.river.skins[o.skin]} otter`;
+            const working = s.river.work?.no === o.no;
+            return { kind: 'otter', name, rarity: o.rarity, n: 1, el: h('div', { class: 'usable', data: { otter: o.no } },
+                gearEl({ id: `otter-${o.skin}`, name, rarity: o.rarity, lines: [working ? 'At work' : 'Fisher otter', `Basket of ${O.basket}`] })) };
+        }),
         // the River's map pieces (from bottles; four make a Treasure Map) and the maps held (dug up at the X)
         ...(s.river?.pieces > 0 ? [{ kind: 'map', name: 'Map piece', rarity: 'uncommon', n: s.river.pieces, el: h('div', { class: 'usable', data: { item: 'map_piece' } },
             gearEl({ id: 'map_piece', name: 'Map piece', rarity: 'uncommon', lines: ['From River bottles', `${s.river.pieces}/${T.fishing.river.map.pieces} for a map`], count: `x${num(s.river.pieces)}` })) }] : []),
@@ -132,7 +140,7 @@ function usables(ui) {
 
 // what the Items tab shows (kept between openings): a kind, and an order
 const itemsShown = { kind: 'all', sort: 'rarity' };
-const ITEM_KINDS = [['pack', 'Packs'], ['treasure', 'Treasures'], ['relic', 'Relics'], ['material', 'Materials'], ['fish', 'Fish'], ['use', 'Boosts'], ['bait', 'Bait'], ['map', 'Maps']];
+const ITEM_KINDS = [['pack', 'Packs'], ['treasure', 'Treasures'], ['relic', 'Relics'], ['material', 'Materials'], ['fish', 'Fish'], ['use', 'Boosts'], ['bait', 'Bait'], ['map', 'Maps'], ['otter', 'Otters']];
 const ITEM_SORTS = [['rarity', 'Rarity'], ['most', 'Most'], ['name', 'Name']];
 const PACK_ORDER = Object.keys(T.packs);
 // packs, plainest to rarest (for the Rarity order: the rarest first)
@@ -193,7 +201,7 @@ export function chestScreen(ui) {
     const packs = Object.values(s.packs).reduce((a, b) => a + b, 0);
     const cards = Object.values(s.cards);
     const materials = cards.filter(isMaterial).length;
-    const usable = Object.values(s.items || {}).reduce((a, b) => a + b, 0) + Object.values(s.fishing?.bait || {}).reduce((a, b) => a + b, 0) + (s.river?.pieces || 0) + (s.river?.maps || 0);
+    const usable = Object.values(s.items || {}).reduce((a, b) => a + b, 0) + Object.values(s.fishing?.bait || {}).reduce((a, b) => a + b, 0) + (s.river?.pieces || 0) + (s.river?.maps || 0) + (s.river?.otters?.length || 0);
     const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(TABS[id]) }, label, h('span', { class: 'seg-n' }, n));
     return {
         el: h('section', { class: 'screen chest' },

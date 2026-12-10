@@ -696,19 +696,19 @@ button.unit { cursor: default; }
 .fb-you .fb-row { flex: 1; }
 .fb-wait { text-align: center; }
 /* ------------------------------------------------------------------ the Lake's own windows
-   The fish log is lake water, the leaderboard dark wood with gold like its board, the fishing mastery green like its star. */
-.placepanel[data-place="fishlog"] {
+   The fish log is lake water (the River's too), the leaderboard dark wood with gold like its board, the fishing mastery green like its star. */
+.placepanel[data-place="fishlog"], .placepanel[data-place="riverlog"] {
     border-color: #2c6f93;
     box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #8fd3e6, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
     background: radial-gradient(ellipse 10px 2px at 50% 50%, rgba(143, 211, 230, .16) 0 98%, transparent 100%) 0 0 / 56px 30px,
         radial-gradient(ellipse 7px 2px at 50% 50%, rgba(143, 211, 230, .1) 0 98%, transparent 100%) 28px 15px / 56px 30px, #13304a;
 }
-.placepanel[data-place="fishlog"] .placehead {
+.placepanel[data-place="fishlog"] .placehead, .placepanel[data-place="riverlog"] .placehead {
     background: #2c6f93 repeating-linear-gradient(0deg, transparent 0 10px, rgba(255, 255, 255, .07) 10px 12px);
     box-shadow: inset 0 2px 0 #5aa8cc, inset 0 -3px 0 #8fd3e6;
 }
-.placepanel[data-place="fishlog"] .placehead-title { text-shadow: 2px 2px 0 #123a52; }
-.placepanel[data-place="fishlog"] .place-close { background: #123a52; }
+.placepanel[data-place="fishlog"] .placehead-title, .placepanel[data-place="riverlog"] .placehead-title { text-shadow: 2px 2px 0 #123a52; }
+.placepanel[data-place="fishlog"] .place-close, .placepanel[data-place="riverlog"] .place-close { background: #123a52; }
 
 .placepanel[data-place="fishboard"] {
     border-color: #3a2a22;
@@ -877,8 +877,9 @@ button.unit { cursor: default; }
 /* a row: what it takes fills the room left of the arrow, its cards as big as fit, at most the chest's cards' size (.grid .card--tile):
    --n cards side by side; the button in a column of its own, at the same place on every row */
 .cook-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
-.cook-main { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 8px; }
-.cook-needs { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* (the ingredients in the middle of the room left of Cook, as big as fits: from them to Cook as far as from Cook to the dish) */
+.cook-main { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 14px; }
+.cook-needs { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .cook-need .card.card--tile {
     --u: clamp(2px, calc((100cqw - (var(--n, 2) - 1) * 8px) / (var(--n, 2) * 60)), var(--cap, 3px));
     --f-big: max(14px, calc(var(--u) * 6)); --f-name: max(11px, calc(var(--u) * 4.3)); --f-bar: max(11px, calc(var(--u) * 4)); --f-small: max(10px, calc(var(--u) * 3.8)); --f-meta: max(10px, calc(var(--u) * 3.5)); --f-tag: max(9px, calc(var(--u) * 3.3));

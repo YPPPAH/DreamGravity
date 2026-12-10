@@ -178,7 +178,7 @@ export function createRiverThings({ ui, store, world }) {
             const b = basketOf(s, now());
             list.push({ key: 'me', name: 'Your', skin: mine.skin, full: b.full, fullAt: b.fullAt });
         }
-        for (const o of others) if (!o.me) list.push({ key: `o:${o.name}`, name: `${o.name}'s`, skin: o.skin, full: !!(o.fullAt && o.fullAt <= now()), fullAt: o.fullAt });
+        for (const o of others) if (!o.me) list.push({ key: `o:${o.name}`, name: o.name ? `${o.name}'s` : 'An', skin: o.skin, full: !!(o.fullAt && o.fullAt <= now()), fullAt: o.fullAt });
         return list;
     }
     function drawOtters() {
