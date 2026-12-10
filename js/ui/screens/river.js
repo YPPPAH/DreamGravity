@@ -85,8 +85,7 @@ function otters(ui) {
                 return button([`${rod.name} `, ...coins(rod.price)], () => { if (ui.act({ type: 'buyOtterRod', rod: id })) ui.toast(`The otters got a ${rod.name}.`); },
                     { cls: 'btn--go', disabled: level < rod.mastery || s.coins < rod.price || b.n > 0, title: level < rod.mastery ? `Fishing mastery ${rod.mastery}` : '' });
             }))) : null,
-        r.otters.length ? h('div', { class: 'otter-grid' }, r.otters.map((x) => otterCard(x, { rod: r.otterRod, working: o?.no === x.no, onWork: () => work(x.no) }))) : null,
-        r.otters.length ? h('p', { class: 'plain small' }, `${R().otters.slots} otter at work at a time. It fishes until its basket is full: no treasures, no mastery XP.`) : null);
+        r.otters.length ? h('div', { class: 'otter-grid' }, r.otters.map((x) => otterCard(x, { rod: r.otterRod, working: o?.no === x.no, onWork: () => work(x.no) }))) : null);
 }
 
 /** The rod workshop, right of the chest. */
@@ -113,9 +112,11 @@ export function hutScreen(ui) {
     const ok = want.every((w) => have(w.id) >= w.n);
     return {
         el: h('section', { class: 'screen river-hut' },
-            h('p', { class: 'plain river-say' }, done ? '"Thank you kindly. Come back tomorrow."' : '"Would you bring me these?"'),
+            // (done: said at the top, where it is seen first)
+            done ? h('div', { class: 'river-donehead' }, h('span', { class: 'shop-tag river-done' }, 'Completed'), h('p', { class: 'plain river-say' }, '"Thank you kindly."'))
+                : h('p', { class: 'plain river-say' }, '"Would you bring me these?"'),
             h('div', { class: 'grid shop-grid' }, want.map((w) => h('div', { class: `shop-cell ${have(w.id) >= w.n || done ? '' : 'is-shut'}`.trim() },
-                thing(w.id, `${num(Math.min(have(w.id), w.n))}/${w.n}`, !!s.index[w.id])))),
+                thing(w.id, `${num(done ? w.n : Math.min(have(w.id), w.n))}/${w.n}`, !!s.index[w.id])))),
             h('h3', { class: 'head river-for' }, 'Rewards'),
             // what it gives: the finds as cards, the pack, then coins, mastery and player XP as big icons
             h('div', { class: 'river-reward' },
@@ -125,7 +126,7 @@ export function hutScreen(ui) {
                     h('span', { class: 'river-gift', title: 'Coins' }, icon('coin', 'Coins'), h('b', null, num(reward.coins))),
                     h('span', { class: 'river-gift', title: 'Fishing mastery XP' }, icon('fxp', 'Mastery XP'), h('b', null, `+${num(reward.xp)}`)),
                     h('span', { class: 'river-gift', title: 'Player XP' }, icon('pxp', 'Player XP'), h('b', null, `+${num(reward.player)}`)))),
-            done ? h('p', { class: 'plain' }, 'New fish tomorrow (midnight UTC).')
+            done ? null
                 // (first taken on, as a quest: then it shows at the top left till it is brought)
                 : s.river.hutTaken !== day ? button('Accept', () => { if (ui.act({ type: 'hutTake' })) ui.toast('Taken on: it shows at the top left.'); }, { cls: 'btn--go btn--big' })
                 : button('Give them', async () => { const r = await ui.ask({ type: 'hutGive' }); if (r) ui.toast(`+${num(r.coins)} coins, +${num(r.player?.xp || 0)} XP${r.player?.level > r.player?.before ? `: level ${r.player.level}!` : ''}`); }, { cls: 'btn--go btn--big', disabled: !ok })),

@@ -908,3 +908,5 @@ button.unit { cursor: default; }
 .rv-letter-got { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .rv-got { display: grid; justify-items: center; gap: 4px; font-weight: 700; }
 .rv-got-img { width: 72px; height: auto; image-rendering: pixelated; }
+.river-donehead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.river-done { font-size: 16px; color: #5fd85a; box-shadow: 0 0 0 2px #5fd85a; }   /* (the old fisher's request, brought) */
