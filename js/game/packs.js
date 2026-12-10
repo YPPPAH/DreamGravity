@@ -12,8 +12,10 @@ function packOf(packId) {
     return pack;
 }
 
-/** The packs a Pack of Packs (`contains: 'pack'`) can hold: every pack of cards, each as likely. */
+/** Every pack of cards (all but the Pack of Packs, `contains: 'pack'`). */
 export const PACKS_IN_PACK = () => Object.keys(T.packs).filter((id) => !T.packs[id].contains);
+/** What a Pack of Packs can hold: every pack of creatures, each as likely (no materials pack: the user's wish, 2026-12-10). */
+export const PACK_OF_PACKS_POOL = () => PACKS_IN_PACK().filter((id) => T.packs[id].holds.creature);
 
 /** How many cards a pack holds (its extra card, when there is one, comes on top). */
 export const packSize = (packId) => KINDS.reduce((sum, kind) => sum + (packOf(packId).holds[kind] || 0), 0);
@@ -71,7 +73,7 @@ function rollDesigns(pack, rng) {
 export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     const rng = makeRng(hashSeed(seed, 'pack', packNo));
     const pack = packOf(packId);
-    if (pack.contains === 'pack') return { cards: [], serials: { ...serials }, pack: rng.pick(PACKS_IN_PACK()) };
+    if (pack.contains === 'pack') return { cards: [], serials: { ...serials }, pack: rng.pick(PACK_OF_PACKS_POOL()) };
     const giver = serialGiver(serials, given);
     const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, 0, now));
     if (pack.mutation) {                                 // every card of such a pack is a variation

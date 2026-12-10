@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"107866df97a8881a53676dbc31ac165f1c5275ea3bc33556d87c1c69806edeb2","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"887fa1d50b48e026ba6cba0ec971b0a4b3718751eccb8b3915e5015228953a71","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3144,6 +3144,7 @@ function packOf(packId) {
   return pack;
 }
 var PACKS_IN_PACK = () => Object.keys(T.packs).filter((id) => !T.packs[id].contains);
+var PACK_OF_PACKS_POOL = () => PACKS_IN_PACK().filter((id) => T.packs[id].holds.creature);
 function rollDesign(rng, pool, odds) {
   const rarities = Object.keys(odds).filter((r) => odds[r] > 0 && pool.some((id) => CARDS[id].rarity === r));
   if (!rarities.length) throw new Error("That pack has nothing to give.");
@@ -3168,7 +3169,7 @@ function rollDesigns(pack, rng) {
 function openPack(packId, { seed, packNo, serials, given = null, now }) {
   const rng = makeRng(hashSeed(seed, "pack", packNo));
   const pack = packOf(packId);
-  if (pack.contains === "pack") return { cards: [], serials: { ...serials }, pack: rng.pick(PACKS_IN_PACK()) };
+  if (pack.contains === "pack") return { cards: [], serials: { ...serials }, pack: rng.pick(PACK_OF_PACKS_POOL()) };
   const giver = serialGiver(serials, given);
   const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, 0, now));
   if (pack.mutation) {

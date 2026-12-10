@@ -356,7 +356,7 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
 - **Picking.** A trade that takes found materials lets the player pick which (the move's `cards`); fish
   are picked for them, the cheapest first. A card got is shown face down and turned over.
 - **Two packs only merchants have.** The Advanced Materials Pack (3 materials, found ones of every tier
-  too) and the Pack of Packs: one other pack, each as likely. It is a rare trade (`rare`, weight 0.12)
+  too) and the Pack of Packs: one pack of creatures, each as likely (no materials pack). It is a rare trade (`rare`, weight 0.12)
   of the Collector and the Curio Dealer: about one visit of theirs in 14.
 - **Trying it at home**: `node tools/play-local.mjs`, then
   `http://localhost:8124/?level=15&goods&merchant=curio&where=plaza&rare`: a merchant always about

@@ -34,7 +34,7 @@ function packsTab() {
         packImg(id),
         h('div', { class: 'wiki-pack-text' },
             h('h2', { class: 'head head--small' }, pack.name),
-            pack.contains === 'pack' ? h('p', { class: 'fact-line' }, 'Holds ', big(1), ' pack: any pack there is, or ever will be · not sold') :
+            pack.contains === 'pack' ? h('p', { class: 'fact-line' }, 'Holds ', big(1), ' pack: any pack of creatures there is, or ever will be · not sold') :
             h('p', { class: 'fact-line' }, big(packSize(id)), pack.wild ? ' materials, ones found in the world too' : pack.holds.material ? ' materials, every element as likely' : ' creatures, each of another element',
                 pack.price != null ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)}`, unlockLevel(id) > 1 ? ` · from level ${unlockLevel(id)}` : null] : ' · not sold'),
             h('div', { class: 'wiki-odds' }, packOdds(id).map(([r, pct]) => tag(r, `${RARITY[r].name} ${share(pct)}`))),

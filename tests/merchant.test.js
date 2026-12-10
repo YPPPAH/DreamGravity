@@ -7,7 +7,7 @@ import { MERCHANT_SPOTS } from '../js/data/merchant-spots.js';
 import { visitOf, offersOf, poolOf, packCoins, mysteryPack, merchantAt, nextMerchant, tradesLeft, cardsToGive, MATS_OF, MERCHANT_KINDS } from '../js/game/merchant.js';
 import { newSave, migrate, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
-import { openPack, PACKS_IN_PACK } from '../js/game/packs.js';
+import { openPack, PACKS_IN_PACK, PACK_OF_PACKS_POOL } from '../js/game/packs.js';
 import { playerXpFor } from '../js/game/player.js';
 import { mint } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
@@ -188,8 +188,9 @@ test('the Pack of Packs: one other pack, each as likely; a rare trade of the Col
         assert.deepEqual(r.cards, []);
         got[r.pack] = (got[r.pack] || 0) + 1;
     }
-    assert.deepEqual(Object.keys(got).sort(), PACKS_IN_PACK().sort(), 'every other pack, and never itself');
-    for (const n of Object.values(got)) assert.ok(Math.abs(n - 4000 / PACKS_IN_PACK().length) < 120, JSON.stringify(got));
+    assert.deepEqual(Object.keys(got).sort(), PACK_OF_PACKS_POOL().sort(), 'every pack of creatures, never itself');
+    assert.deepEqual(PACKS_IN_PACK().filter((id) => !PACK_OF_PACKS_POOL().includes(id)), ['materials', 'materials_advanced'], 'and never a pack of materials');
+    for (const n of Object.values(got)) assert.ok(Math.abs(n - 4000 / PACK_OF_PACKS_POOL().length) < 120, JSON.stringify(got));
     // opened as a move: the pack it holds goes to the chest
     let s = newSave(3, BASE);
     s.packs = { pack_of_packs: 1 };
