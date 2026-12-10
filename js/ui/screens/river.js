@@ -31,13 +31,13 @@ function workshop(ui) {
     const ok = !owned && parts.every(([k]) => has(k) > 0) && s.coins >= rod.price;
     return h('div', { class: 'cook-list river-workshop' },
         h('div', { class: `cook-row ${ok ? 'is-ok' : ''}`.trim() },
-            h('div', { class: 'cook-needs cook-needs--full' },
+            h('div', { class: 'cook-main' }, h('div', { class: 'cook-needs cook-needs--full' },
                 parts.map(([k, name]) => h('div', { class: `cook-need ${has(k) || owned ? 'is-ok' : ''}`.trim(), data: { part: k } },
                     gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part'], count: `${Math.min(has(k), 1)}/1` }))),
                 h('div', { class: `cook-need cook-coins ${s.coins >= rod.price || owned ? 'is-ok' : ''}`.trim() },
                     icon('coin', 'Coins'), h('b', null, num(rod.price)))),
             owned ? h('span', { class: 'shop-tag cook-go' }, 'In use')
-                : button('Build', () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); }, { cls: 'btn--go cook-go', disabled: !ok }),
+                : button('Build', () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); }, { cls: 'btn--go cook-go', disabled: !ok })),
             h('div', { class: 'cook-dish' },
                 gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Fishing spot x${rod.runWide}`] }))));
 }
@@ -148,8 +148,9 @@ export function campfireScreen(ui) {
                 ];
                 // what it takes, Cook, the dish
                 return h('div', { class: `cook-row ${st.ok ? 'is-ok' : ''}`.trim(), data: { dish: id } },
-                    h('div', { class: 'cook-needs', style: { '--n': needs.length } }, needs),
-                    button('Cook', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`${def.name}: in the chest's Items.`); }, { cls: 'btn--go cook-go', disabled: !st.ok }),
+                    h('div', { class: 'cook-main' },
+                        h('div', { class: 'cook-needs', style: { '--n': needs.length } }, needs),
+                        button('Cook', () => { if (ui.act({ type: 'cook', dish: id })) ui.toast(`${def.name}: in the chest's Items.`); }, { cls: 'btn--go cook-go', disabled: !st.ok })),
                     h('div', { class: 'cook-dish' },
                         gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: s.items[id] ? `x${num(s.items[id])}` : '' })));
             }))),

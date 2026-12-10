@@ -871,17 +871,18 @@ button.unit { cursor: default; }
 /* the campfire: a row a dish: what it takes (cards), an arrow, the dish and Cook */
 .cook-list { display: grid; gap: 12px; }
 /* a row: what it takes fills the room left of the arrow, its cards as big as fit, at most the chest's cards' size (.grid .card--tile):
-   --n cards side by side, --extra pixels of other things (the workshop's coins) */
-.cook-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
-.cook-needs { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+   --n cards side by side, and room kept for the button, which stands in the middle of what is left */
+.cook-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
+.cook-main { container-type: inline-size; display: flex; align-items: center; gap: 8px; }
+.cook-needs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cook-need .card.card--tile {
-    --u: clamp(2px, calc((100cqw - (var(--n, 2) - 1) * 8px - var(--extra, 0px)) / (var(--n, 2) * 60)), var(--cap, 3px));
+    --u: clamp(2px, calc((100cqw - (var(--n, 2) - 1) * 8px - 130px) / (var(--n, 2) * 60)), var(--cap, 3px));
     --f-big: max(14px, calc(var(--u) * 6)); --f-name: max(11px, calc(var(--u) * 4.3)); --f-bar: max(11px, calc(var(--u) * 4)); --f-small: max(10px, calc(var(--u) * 3.8)); --f-meta: max(10px, calc(var(--u) * 3.5)); --f-tag: max(9px, calc(var(--u) * 3.3));
 }
-@media (max-width: 719.98px) and (min-resolution: 1.5dppx) { .cook-needs { --cap: 2.5px; } }
+@media (max-width: 719.98px) and (min-resolution: 1.5dppx) { .cook-main { --cap: 2.5px; } }
 /* (cards round their size up to whole screen dots; these round down, so a row never spills onto a second line) */
 @supports (width: round(up, 1.5px, 1px)) { .cook-need .card.card--tile { --uu: round(down, var(--u), var(--px, 0.01px)); } }
-@media (max-width: 560px) { .cook-row { grid-template-columns: 1fr; justify-items: center; } }
+@media (max-width: 560px) { .cook-row { grid-template-columns: 1fr; justify-items: center; } .cook-main { flex-direction: column; justify-self: stretch; } }
 .cook-row.is-ok { box-shadow: inset 0 0 0 2px var(--gold); }
 .cook-need { display: grid; justify-items: center; gap: 2px; opacity: .6; }
 .cook-need.is-ok { opacity: 1; }
@@ -889,7 +890,7 @@ button.unit { cursor: default; }
 .cook-coins { align-self: center; padding: 10px; }
 .cook-coins > .ico { width: 40px; height: 40px; image-rendering: pixelated; }
 .cook-coins > b { font-size: 15px; }
-.cook-go { align-self: center; min-width: 96px; }
+.cook-go { align-self: center; min-width: 96px; margin-inline: auto; flex: none; }
 /* the workshop: its parts as big as the made card, wrapping as they need */
 .cook-needs--full .cook-need .card.card--tile { --u: var(--cap, 3px); }
 .cook-needs.cook-needs--full { display: grid; grid-template-columns: auto auto auto; justify-content: start; }
