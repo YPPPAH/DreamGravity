@@ -20,8 +20,8 @@ const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div', { class: 'shop-under' }, ...under));
 const clock = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); const hh = Math.floor(t / 3600); const mm = Math.floor((t % 3600) / 60); return hh ? `${hh}h ${String(mm).padStart(2, '0')}m` : `${mm}:${String(t % 60).padStart(2, '0')}`; };
 
-/** The workshop, as a campfire row (and the Forge's recipes): the four rod parts and the coins it takes, an
-arrow, the Leaping Salmon Rod and Build. */
+/** The workshop, as a campfire row (and the Forge's recipes): the four rod parts, Build (with the coins it
+takes), the Leaping Salmon Rod. */
 function workshop(ui) {
     const s = ui.store.save;
     const rod = T.fishing.rods.leaping;
@@ -31,13 +31,13 @@ function workshop(ui) {
     const ok = !owned && parts.every(([k]) => has(k) > 0) && s.coins >= rod.price;
     return h('div', { class: 'cook-list river-workshop' },
         h('div', { class: `cook-row ${ok ? 'is-ok' : ''}`.trim() },
-            h('div', { class: 'cook-main' }, h('div', { class: 'cook-needs cook-needs--full' },
+            h('div', { class: 'cook-main' }, h('div', { class: 'cook-needs', style: { '--n': parts.length } },
                 parts.map(([k, name]) => h('div', { class: `cook-need ${has(k) || owned ? 'is-ok' : ''}`.trim(), data: { part: k } },
-                    gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part'], count: `${Math.min(has(k), 1)}/1` }))),
-                h('div', { class: `cook-need cook-coins ${s.coins >= rod.price || owned ? 'is-ok' : ''}`.trim() },
-                    icon('coin', 'Coins'), h('b', null, num(rod.price)))),
+                    gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part'], count: `${Math.min(has(k), 1)}/1` })))),
+            // (the coins it takes are on the button)
             owned ? h('span', { class: 'shop-tag cook-go' }, 'In use')
-                : button('Build', () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); }, { cls: 'btn--go cook-go', disabled: !ok })),
+                : button(['Build', h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(rod.price))], () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); },
+                    { cls: 'btn--go cook-go', disabled: !ok, title: s.coins < rod.price ? `You need ${num(rod.price - s.coins)} more coins` : '' })),
             h('div', { class: 'cook-dish' },
                 gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Fishing spot x${rod.runWide}`] }))));
 }
