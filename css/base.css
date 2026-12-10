@@ -227,7 +227,7 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .wallet[hidden], .boosts[hidden] { display: none; }
 /* the boosts that run: at the bottom right of the world, over the "2 here", each in a frame like the money's,
    its icon and the minutes left written the same way */
-.boosts { position: absolute; right: 8px; bottom: 40px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.boosts { position: absolute; right: 8px; bottom: 64px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 .boost {
     display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px;
     background: var(--panel); border: 2px solid var(--panel-hi); box-shadow: 0 0 0 2px #0d0f1f;

@@ -1266,16 +1266,17 @@ async function walk(name) {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
     check(tabs.join() === 'Packs,Elements,Cards,Farm and trips,Level,Fishing,Foraging,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
-    check(await page.locator('.wiki-pack').count() === 9 && /1 pack: any of the other 8, each as likely/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
+    check(await page.locator('.wiki-pack').count() === 9 && /Holds\s*1\s*pack: any pack there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), 'the Packs tab should give each pack\'s odds, the golden and rainbow shares and the chance of a material');
     await shot('wiki-packs');
-    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%/, 'the treasure among the odds of a cast'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
+    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and trips', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%[\s\S]*\bkg\b[\s\S]*12-60[\s\S]*best of 3/, 'the treasure among the odds of a cast, the fish\'s weights and the bait that weighs bigger'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
         await page.waitForFunction((l) => document.querySelector('.wiki-tabs .chip.is-on')?.innerText.trim() === l, label);
         const body = await page.locator('.wiki').innerText();
         check(want.test(body) && !/\b(null|undefined|NaN)\b/.test(body), `the ${label} tab should say ${text}`);
         const wide = await page.evaluate(() => document.querySelector('.placebody').scrollWidth <= document.querySelector('.placebody').clientWidth + 1);
         const spill = await page.evaluate(() => [...document.querySelectorAll('.wiki-table')].map((t) => Math.round(t.getBoundingClientRect().right - (t.closest('.panel').getBoundingClientRect().right - parseFloat(getComputedStyle(t.closest('.panel')).paddingRight)))).filter((d) => d > 1));
-        check(spill.length === 0, `on the ${label} tab every table should fit inside its panel (over by ${spill.join(', ')} px)`);
+        const spillWho = await page.evaluate(() => [...document.querySelectorAll('.wiki-table')].map((t) => [t.querySelector('th')?.textContent + '|' + [...t.querySelectorAll('th')].map((x) => x.textContent).join('/'), Math.round(t.getBoundingClientRect().right - (t.closest('.panel').getBoundingClientRect().right - parseFloat(getComputedStyle(t.closest('.panel')).paddingRight)))]).filter(([, d]) => d > 1).map(([n, d]) => `${n}: ${d}`));
+        check(spill.length === 0, `on the ${label} tab every table should fit inside its panel (over by ${spill.join(', ')} px: ${spillWho.join('; ')})`);
         check(wide, `the ${label} tab should fit the menu's width`);
         await shot(`wiki-${label.split(' ')[0].toLowerCase()}`);
     }
@@ -1372,6 +1373,35 @@ async function walk(name) {
         const banner = await page.evaluate(() => { const el = document.querySelector('.stage .banners .notice--boss'); const b = el?.getBoundingClientRect(); const st = document.querySelector('.stage').getBoundingClientRect(); return el && { top: b.top - st.top, w: b.width, vw: st.width, pic: !!el.querySelector('.notice-pic img') }; });
         check(/Forest boss![\s\S]*Lv \d+[\s\S]*\d+ min left/i.test(note || '') && banner && banner.top >= 0 && banner.top < 40 && banner.w >= Math.min(300, banner.vw - 20) && banner.pic, `a boss out should be told to a player in the outpost, in a big banner at the top with its picture (${note} ${JSON.stringify(banner)})`);
         await shot('boss-notice');
+        // kept with the notices (the bell at the top right) until the boss leaves, with its own Go
+        await page.locator('.notice--boss .notice-x').click();
+        await page.locator('.inbox-btn').click();
+        const kept = await page.evaluate(() => { const n = document.querySelector('.inbox-note[data-note^="boss:"]'); return n && { text: n.innerText.replace(/\s+/g, ' '), go: !!n.querySelector('.inbox-go'), pic: !!n.querySelector('.inbox-pic img') }; });
+        check(kept && /Forest boss!/.test(kept.text) && /\d+ min left/.test(kept.text) && kept.go && kept.pic, `a boss out should be kept with the notices, its time left and a Go (${JSON.stringify(kept)})`);
+        await shot('inbox');
+        // a treasure another player found three hours ago, while this one was away: no banner, but kept a day
+        const away = await page.evaluate(async () => {
+            const { TREASURE_IDS } = await import('./js/game/fishing.js');
+            const t = window.__dg.now();
+            window.__dg.bossNote.finds({ now: t, finds: [{ id: 990001, name: 'Away Test', card: TREASURE_IDS[0], n: 1, at: t - 3 * 3600000 }] });
+            await new Promise((r) => setTimeout(r, 300));
+            const n = window.__dg.inbox.notes.find((x) => x.key === 'find:990001');
+            return { kept: !!n, hours: n && Math.round((n.until - t) / 3600000), banner: document.querySelectorAll('.notice--treasure').length };
+        });
+        check(away.kept && away.hours === 21 && away.banner === 0, `a treasure found while away should be kept with the notices for the rest of its day, with no banner (${JSON.stringify(away)})`);
+        await page.locator('.inbox-btn').click();
+        await page.locator('.inbox-btn').click();
+        await page.locator('.inbox-note[data-note="find:990001"] .inbox-drop').click();
+        check(await page.evaluate(() => !window.__dg.inbox.notes.some((x) => x.key === 'find:990001')), 'its × should put it away');
+        await page.locator('.inbox-go').first().click();
+        await page.waitForSelector('.world-ground[src^="assets/forest/ground"]', { timeout: 4000 }).catch(() => check(false, 'Go in the notices should take the player to the Forest'));
+        await dg('__dg.ui.travel("outpost")');
+        await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => {});
+        // the banner's own Go: as before (told again, as a reload would)
+        await dg('__dg.bossNote.told.clear()');
+        await dg('__dg.bossNote.look()');
+        await page.waitForSelector('.notice--boss:not(.is-going)', { timeout: 6000 }).catch(() => {});
+        check(await page.evaluate(() => window.__dg.inbox.notes.filter((n) => n.key.startsWith('boss:')).length) === 1, 'the same boss told again should stay one notice');
         await page.locator('.notice--boss .notice-go').click();
         await page.waitForSelector('.world-ground[src^="assets/forest/ground"]', { timeout: 4000 }).catch(() => check(false, 'Go should take the player to the Forest'));
         await dg('__dg.bossNote.look()');
@@ -1383,6 +1413,7 @@ async function walk(name) {
         await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => {});
         await page.waitForFunction(() => !window.__dg.world.hero.walking, null, { timeout: 8000 }).catch(() => {});
         await page.waitForTimeout(1500);           // (the hero walks in from the Forest's side: the land stops moving)
+        check(await page.evaluate(() => !window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a notice should go once what it told of is over (the boss gone)');
         // (the clock went on past the boss: what the Farm won meanwhile is shown, and collected)
         const collect = page.getByRole('button', { name: 'Collect' });
         if (await collect.count()) await collect.first().click();
@@ -1512,14 +1543,16 @@ async function walk(name) {
         await page.keyboard.type('hi there');
         check(await page.locator('.chat-input').inputValue() === 'hi there' && await page.locator('.lf-float').count() === 0, 'typing in the chat while fishing should type its spaces, not cast');
         await page.locator('.lf-cast').click();
+        await page.locator('.chat-input').focus();                  // (back to writing while the float waits)
         await page.waitForSelector('.lf-needle', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite'));
-        await page.locator('.chat-input').focus();
+        check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'a bite should leave the chat its focus (the line being written)');
         await page.keyboard.press('Space');
         await page.waitForTimeout(150);
         const took = await page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !!document.querySelector('.lf-needle.is-hit, .lf-needle.is-miss, .loot-bubble.is-lost, .lf-pip.is-on, .lf-pips .is-on') || !document.querySelector('.lf-needle') }));
         check(took.typed === 'hi there' && took.tapped, `at a bite, Space in the chat should go to the needle (${JSON.stringify(took)})`);
         if (await page.locator('.lf-needle').count()) await tapNeedle(true);       // (let that fish go)
         await page.waitForSelector('.lf-needle', { state: 'detached', timeout: 6000 }).catch(() => {});
+        check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'and after the fish, the chat should still have it');
         await page.locator('.chat-input').press('Escape');
         await page.waitForSelector('.chat-panel', { state: 'hidden', timeout: 3000 }).catch(() => {});
         // a miss: the fish gets away (casts are four seconds apart); this cast by Space, the needle's key
@@ -2084,20 +2117,18 @@ async function lobbyWalk() {
         const { TREASURE_IDS } = await import('./js/game/fishing.js');
         window.__dg.ui.foundTreasure({ id: TREASURE_IDS[0], n: 1 });
     });
-    const fire = await ben.page.waitForSelector('.actor--other .actor-aura', { timeout: 8000 }).then(() => true, () => false);
+    // (a presence record is written 4 times in 30 s at most: the others may hear of it up to half a minute later)
+    const fire = await ben.page.waitForSelector('.actor--other .actor-aura', { timeout: 35000 }).then(() => true, () => false);
     const mine = await ana.page.waitForSelector('.actor--me .actor-aura', { timeout: 8000 }).then(() => true, () => false);
-    check(fire && mine, `a treasure found should put a gold fire round the finder, for them and the others (others: ${fire}, own: ${mine})`);
+    const why = fire ? '' : JSON.stringify({ ana: await ana.page.evaluate(() => [window.__dg.now(), window.__dg.store.save.aura]), ben: await ben.page.evaluate(() => [window.__dg.now(), window.__dg.lobby.players.map((p) => [p.name, p.aura, p.room])]) });
+    check(fire && mine, `a treasure found should put a gold fire round the finder, for them and the others (others: ${fire}, own: ${mine} ${why})`);
     check(await ana.page.locator('.chat-line.is-news').count() === 1, 'a treasure found should be told in the chat');
     await shoot(ben.page, 'lobby-04d-treasure-fire');
     // turned off in the settings: gone for everybody
     await ana.page.evaluate(() => window.__dg.ui.act({ type: 'setting', key: 'aura', value: 'off' }));
     await ana.page.waitForTimeout(400);
     await ana.page.evaluate(() => window.__dg.lobby.refresh());
-    check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 8000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
-    // Try it (in the settings): the fire on this player's own screen for a while, nobody else's
-    await ana.page.evaluate(() => window.__dg.ui.tryAura());
-    await ben.page.waitForTimeout(1500);
-    check(await ana.page.locator('.actor--me .actor-aura').count() === 1 && await ben.page.locator('.actor--other .actor-aura').count() === 0, 'Try it should show the fire to the player alone');
+    check(await ben.page.waitForSelector('.actor--other .actor-aura', { state: 'detached', timeout: 35000 }).then(() => true, () => false) && await ana.page.locator('.actor--me .actor-aura').count() === 0, 'the fire turned off should go, for the others too');
     // ---- a right click on another player: a menu, and their profile, asked of their game
     {
         if (await ana.page.locator('.placewrap').isVisible()) { await ana.page.locator('.place-close').click(); await ana.page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }); }
@@ -2141,6 +2172,42 @@ async function lobbyWalk() {
     check((await cho.others()).some((p) => p.name === 'Zoë B' && p.look === 'gold'), 'the newcomer should see the chosen name and cloak');
     await cho.page.waitForTimeout(300);
     await shoot(cho.page, 'lobby-05-three-here');
+
+    // ---- who is online (the button at the bottom right): everybody, where they are; Go to one in another place.
+    // Only for a signed-in player: a guest has no button. (Ben is given an email here, as adding one does.)
+    {
+        check(await ben.page.locator('.online-btn').isHidden() && await ana.page.locator('.online-btn').isHidden(), 'a guest should not see who is online');
+        await ben.page.evaluate(() => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            cloud.user.email = 'ben@example.com';
+            cloud.accounts['ben@example.com'] = cloud.user.id;
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+            window.__dg.online.draw();
+        });
+        await ben.page.waitForSelector('.online-btn', { timeout: 3000 }).catch(() => check(false, 'a signed-in player should see the online button'));
+        const box = await ben.page.locator('.online-btn').boundingBox();
+        const vp = ben.page.viewportSize();
+        check(box && box.x + box.width > vp.width - 60 && box.y + box.height > vp.height - 140, `the online button should be at the bottom right (${JSON.stringify(box)})`);
+        check(await ben.page.locator('.online-n').innerText() === '3', 'it should count everybody online, this player too');
+        await ben.page.locator('.online-btn').click();
+        const rows = () => ben.page.evaluate(() => [...document.querySelectorAll('.online-row')].map((r) => ({ who: r.dataset.player, text: r.innerText.replace(/\s+/g, ' '), go: !!r.querySelector('.online-go') })));
+        let list = await rows();
+        check(list.length === 3 && list[0].who === 'me' && /\(you\)/.test(list[0].text) && list.slice(1).every((r) => /Here, in the Outpost/.test(r.text) && !r.go), `the list should have this player first and the two others, here (${JSON.stringify(list)})`);
+        await shoot(ben.page, 'lobby-05b-online');
+        await cho.page.evaluate(() => window.__dg.ui.travel('plaza'));
+        await ben.page.waitForFunction((k) => document.querySelector(`.online-row[data-player="${k}"]`)?.innerText.includes('In the Plaza'), cho.key, { timeout: 35000 }).catch(() => {});
+        list = await rows();
+        const away = list.find((r) => r.who === cho.key);
+        check(away && /In the Plaza/.test(away.text) && away.go, `one gone to the Plaza should show there, with a Go (${JSON.stringify(list)})`);
+        await ben.page.locator(`.online-row[data-player="${cho.key}"] .online-go`).click();
+        check(await ben.page.evaluate(() => window.__dg.lobby.room) === 'plaza', 'Go should take this player to the same place');
+        for (const who of [cho, ben]) await who.page.evaluate(() => window.__dg.ui.travel('outpost'));
+        check(await ana.page.locator('.online-btn').isHidden(), 'and a guest still not');
+        // (as they were: Ana at the chest, Ben at the Farm, the newcomer where they came in)
+        await ben.page.evaluate((at) => window.__dg.world.goTo(at), spots.farm);
+        await ben.page.waitForTimeout(3000);
+        await sees(ana, 2);
+    }
 
     // ---- out of sight for long (another tab, a window behind others): the player stays in the outpost,
     // marked as away, for as long as the game is open. Ten minutes pass on that page's clock at once.
@@ -2219,6 +2286,9 @@ async function lobbyWalk() {
             f.onBoss();
         });
         const bossKey = await ana.page.waitForSelector('.wild--big', { timeout: 8000 }).then((el) => el.getAttribute('data-wild'), () => null);
+        // kept in the bell while it is out (asked of the server here, as every minute)
+        await ana.page.evaluate(() => { window.__dg.bossNote.told.clear(); return window.__dg.bossNote.look(); });
+        check(await ana.page.evaluate(() => window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a boss out should be kept in the bell');
         check(await ana.page.waitForFunction(() => window.__dg.world.sign === null, null, { timeout: 4000 }).then(() => true, () => false), 'while the boss is out, no sign over its spot');
         check(!!bossKey, 'when a boss is out, it should stand in the middle of the Forest');
         const plate = () => ana.page.evaluate((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent, bossKey);
@@ -2263,6 +2333,9 @@ async function lobbyWalk() {
         check(await ana.page.locator('.placewrap').isHidden(), 'with no menu');
         await shoot(ana.page, 'lobby-10-boss-fight');
         check(await ana.page.waitForFunction((key) => window.__dg.store.save.forest.claimed.includes(key), `${joined.boss}.${joined.attempt}`, { timeout: 20000 }).then(() => true, () => false), 'a won fight should pay each who was in it');
+        // beaten: its notice leaves the bell, though its time is not over
+        await ana.page.evaluate(() => window.__dg.bossNote.look());
+        check(await ana.page.evaluate(() => !window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a beaten boss should leave the bell');
         // the reward drops in a chest on the stones; a tap opens it and what it held rises out
         check(await ana.page.waitForSelector('.boss-chest', { timeout: 6000 }).then(() => true, () => false), 'a beaten boss should drop a chest');
         await ana.page.waitForTimeout(900);

@@ -26,6 +26,8 @@ import { createLakeLife } from './lakelife.js';
 import { createGifts } from './gifts.js';
 import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
+import { createInbox } from './inbox.js';
+import { createOnline } from './online.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
 import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
@@ -306,6 +308,7 @@ function start(save, backend) {
             old.el.replaceWith(world.el);
             world.setAway(lobby.away);
             lobby.setRoom(id, world.hero.x, world.hero.y);
+            online.draw();
             forest.setHere(id === 'forest');
             cave.setHere(id === 'cave');
             lakeFish.setHere(id === 'lake');
@@ -333,6 +336,7 @@ function start(save, backend) {
     ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) });
     const lakeFish = createLakeFishing({ ui, store, world: () => world, onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
+    let online = null;                        // (made with the chat, below)
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
         me: () => ({ ...profileOf(store.save), pet: forest?.pet || null, rod: lakeFish.on ? rodOf(store.save).id : null }),
@@ -349,6 +353,7 @@ function start(save, backend) {
         onChat: (from, m) => chat?.heard(from, m),
         onBuild: (n) => build?.hint(n),          // (presence may come before the watcher below is made)
         onChange() {
+            online?.draw();
             world.setPlayers(lobby.players);
             lakeFish.setOthers(lobby.players);
             const { state } = lobby.status;
@@ -363,6 +368,9 @@ function start(save, backend) {
     });
     // the chat, at the bottom left (js/ui/chat.js): everybody online hears it
     chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save) });
+    // ---- who is online, and where (js/ui/online.js)
+    online = createOnline({ lobby, me: () => profileOf(store.save), here: () => sceneId, save: () => store.save, go: (id) => travel(id),
+        profile: (p) => openProfile(ui, p.name, () => lobby.profile(p.key), { room: p.room, afk: p.afk }), allowed: () => !!backend.user() && !backend.user().guest });
     // a first look round for a new player (js/ui/guide.js), skippable
     const guide = createGuide({ world: () => world, scene: () => sceneId, places: () => SCENES[sceneId].places, save: () => store.save });
     ui.guide = guide;
@@ -379,13 +387,10 @@ function start(save, backend) {
     // the fish and the frog at the Lake, for the eye only
     const lakeLife = createLakeLife({ world: () => world });
     lakeLife.setHere(sceneId === 'lake');
-    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners,
+    // ---- the notices still running, kept in one place (js/ui/inbox.js)
+    const inbox = createInbox({ go: (id) => travel(id) });
+    const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
-    /** The treasure fire on this player for 15 seconds, to see it (Settings): on this screen only, nobody else's. */
-    ui.tryAura = () => {
-        world.setMe({ ...profileOf(store.save), aura: now() + 15000 });
-        setTimeout(() => world.setMe(profileOf(store.save)), 15100);
-    };
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
@@ -393,7 +398,7 @@ function start(save, backend) {
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
     const forage = createForage({ ui, world: () => world, lobby });
     // ---- the travelling merchant, when one is about (js/ui/merchants.js)
-    const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners });
+    const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add });
     ui.merchant = () => merchants.now;
     let petShown = null;
     function forestNow() {
@@ -704,7 +709,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, boostBox, guide.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, inbox.el, guide.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
@@ -817,7 +822,7 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, forage, merchants, bossNote, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, forage, merchants, bossNote, inbox, online, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     gifts.setScene(sceneId);
