@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"596fbc2d1cb9c16cd62fd4a6c12fe80ea7b99af092f020f0c0abb75b3bedf5ea","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"8bd0be71036f453b8e5c276b5a7dc51ef31ced660f4b8dbf05837730892f28b2","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -47,6 +47,23 @@ var T = {
   // `step`. A material is worth `material` of its tier (20 for any other).
   seenMax: 64,
   // how many opened places a save keeps (there are fewer than that)
+  // The Market in the Plaza (js/game/trade.js): a card is put up for any whole price from 1 to `top` coins
+  // (its value is only shown as a guide), the Market keeps `fee` of a sale (none for now), a player has at
+  // most `most` cards up (0: no limit, for now), each for `days` days. Only players signed in with a confirmed email can sell or
+  // buy; `browse` listings are shown at most.
+  // An auction is up for one of `auction.hours`; a bid is at least `auction.stepPct` % more than the last; one in its
+  // last `auction.late` gives everyone that long again. At the Bazaar at most `bazaar.most` in one go, and the
+  // book shows `bazaar.depth` prices each side.
+  trade: {
+    top: 99999999,
+    fee: 0,
+    most: 0,
+    days: 3,
+    browse: 300,
+    keepGot: 300,
+    auction: { hours: [1, 6, 12, 24, 48], stepPct: 10, late: 6e4 },
+    bazaar: { most: 500, depth: 8 }
+  },
   market: { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1e3 } },
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
@@ -533,6 +550,92 @@ var T = {
       rare: { pack_of_packs: { give: { coins: 3e3, mat: ["epic", 2] }, weight: 0.12, limit: 1 } }
     }
   },
+  // The casino (js/game/casino.js), in the Plaza. Its games are played with chips: the cashier sells
+  // them at `chipCoins` coins each, as many as the player likes ("buy in"), and buys them back at the
+  // same price, at most `cashCap` chips a day (UTC) ("cash out"). Every game gives back a little less than is bet, over many rounds (the
+  // tests work out how much): the casino takes coins out of the game, it never makes them. The server
+  // decides every result with luck of its own, which the page cannot know beforehand.
+  //   flip     coin flip: `bet` [least, most]; a win pays `pays` times the bet (rounded down); after a
+  //            win the pot can be flipped again, `most` flips in all
+  //   slots    three reels alike: each symbol's `weight`; `three` pays when all three show it (an
+  //            element: `element`), `stars` by how many stars show, `pair` when the first two reels show
+  //            the same element. A pull pays its best line, times the bet.
+  //   shell    the gem is under one of three cups: the right one pays `pays` times the bet (rounded down)
+  //   wheel    a spin costs `cost` chips, and one a day is free for a player with a confirmed email.
+  //            `slices`: the wheel, in order round it, each as likely: chips, or a pack.
+  casino: {
+    chipCoins: 10,
+    cashCap: 1e3,
+    // the leaderboard upstairs (only players signed in with a confirmed email are on it): each day's
+    // first three on each tab when the day changes (midnight UTC) get chips, the first the best pack too
+    board: {
+      top: 20,
+      prizes: [{ chips: 500, packs: { mutated_advanced: 1 } }, { chips: 250 }, { chips: 100 }]
+    },
+    // the bar upstairs: a drink for chips, just for fun: the player holds it (all see it) for `ms`,
+    // bubbles rising from it and a hiccup now and then
+    bar: {
+      ms: 10 * 60 * 1e3,
+      drinks: {
+        punch: { name: "Ember Punch", chips: 5 },
+        fizz: { name: "Tide Fizz", chips: 10 },
+        mojito: { name: "Moss Mojito", chips: 15 },
+        cream: { name: "Cloud Cream", chips: 25 }
+      }
+    },
+    flip: { bet: [2, 200], pays: 1.95, most: 5 },
+    slots: {
+      bet: [1, 100],
+      weight: { star: 1, pack: 3, fish: 4, fire: 6, water: 6, earth: 6, air: 6 },
+      three: { star: 250, pack: 50, fish: 25 },
+      element: 10,
+      stars: [0, 2, 15, 250],
+      pair: 3
+    },
+    shell: { bet: [1, 200], pays: 2.85 },
+    // upstairs: bigger bets, games that take a choice
+    roulette: { bet: [5, 200], spots: 20 },
+    // one zero, as for real: every bet 97.3%; a spin's chips on at most 20 places
+    twentyOne: { bet: [5, 200], win: 2, natural: 2.2, stands: 17 },
+    // the best play gets back 96.6%
+    hilo: { bet: [5, 200], keep: 0.95, most: 5, cap: 20 },
+    // each right guess pays its chance less 5%
+    dice: { bet: [5, 200], beat: 2.15, doubles: 5.5 },
+    // 95.4% and 91.7%
+    duel: { bet: [5, 200], pays: 1.9 },
+    // an even chance: 95%
+    wheel: {
+      times: [1, 2, 5],
+      // a spin bet once, twice or five times over: its cost and its prize alike
+      cost: 50,
+      slices: [
+        { chips: 10 },
+        { pack: "materials" },
+        { chips: 25 },
+        { chips: 10 },
+        { pack: "materials_advanced" },
+        { chips: 10 },
+        { chips: 250 },
+        { chips: 10 },
+        { pack: "materials" },
+        { chips: 25 },
+        { chips: 10 },
+        { chips: 100 },
+        { chips: 10 },
+        { pack: "materials" },
+        { chips: 25 },
+        { pack: "mutated_advanced" },
+        { chips: 10 },
+        { pack: "materials" },
+        { chips: 25 },
+        { chips: 50 },
+        { chips: 10 },
+        { pack: "materials_advanced" },
+        { chips: 25 },
+        { pack: "materials" }
+      ]
+    }
+  },
   // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
   // a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
   // in how many doors of a hundred each pack is: every pack of creatures as likely (the user's wish,
@@ -674,7 +777,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, epic: 20, nightshop: 20 }
+    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
@@ -2743,6 +2846,7 @@ function profileOf(save) {
   const out = { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
   if (save.hat) out.hat = save.hat;
   if (save.aura && save.settings?.aura !== "off") out.aura = save.aura;
+  if (save.casino?.drink) out.drink = { ...save.casino.drink };
   return out;
 }
 
@@ -3177,11 +3281,11 @@ var NOTES = [
 ];
 var digSpotOf = (save) => save.river?.maps > 0 ? hashSeed(save.seed, "dig", save.river.dug) % RIVER_SPOTS.digs.length : -1;
 function chestOf(seed, no) {
-  const C = R2().map.chest;
+  const C2 = R2().map.chest;
   const rng = makeRng(hashSeed(seed, "chest", no));
-  const coins = C.coins[0] + Math.floor(rng.next() * (C.coins[1] - C.coins[0] + 1));
-  const find = rng.next() * C.findIn < 1 ? rareFind(rng) : null;
-  return { coins, packs: { ...C.packs }, find };
+  const coins = C2.coins[0] + Math.floor(rng.next() * (C2.coins[1] - C2.coins[0] + 1));
+  const find = rng.next() * C2.findIn < 1 ? rareFind(rng) : null;
+  return { coins, packs: { ...C2.packs }, find };
 }
 var rareFind = (rng) => {
   const pool = Object.keys(CARDS).filter((id) => CARDS[id].kind === "material" && CARDS[id].source === "river" && CARDS[id].rarity === "rare");
@@ -3239,15 +3343,16 @@ function cookState(save, dish) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 21;
+var SAVE_VERSION = 22;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], today: null, autoWater: "lake" });
-var HOLDING = ["boardWon", "eventEnd"];
+var HOLDING = ["boardWon", "casinoWon", "eventEnd"];
 function keepLetters(list) {
   let drop = Math.max(0, list.length - T.letters.keep);
   return list.filter((l) => drop > 0 && !l.held ? (drop--, false) : true);
 }
+var newCasino = () => ({ chips: 0, day: "", cashed: 0, spun: "", flip: null, bj: null, hl: null, drink: null, today: null, ever: null, boardDay: "", won: [] });
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -3281,6 +3386,9 @@ function newSave(seed, now) {
     // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
     merchant: null,
     // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
+    casino: newCasino(),
+    trade: { open: [], got: [] },
+    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
     night: null,
     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
     event: null,
@@ -3400,6 +3508,8 @@ var MIGRATIONS = {
   19: (s) => ({ ...s, v: 20, merchant: null, counters: { ...s.counters, merchant: 0 } }),
   // 20 -> 21: the night market. A save from before bought nothing at it.
   20: (s) => ({ ...s, v: 21, night: null }),
+  // 21 -> 22: the casino and the Market. A save from before has no chips and nothing up for sale.
+  21: (s) => ({ ...s, v: 22, casino: newCasino(), trade: { open: [], got: [] } }),
   // 16 -> 17: fishing at the Lake
   16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
   // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
@@ -3418,7 +3528,7 @@ var MIGRATIONS = {
     }))
   })
 };
-var PLACE_ID = /^[a-z][a-z0-9]{0,19}$/;
+var PLACE_ID = /^[a-z][a-z0-9_]{0,19}$/;
 function usedPlaces(s) {
   const c = s.counters || {};
   const used = {
@@ -3538,6 +3648,44 @@ function validate(save) {
     visit: mer.visit,
     bought: Object.fromEntries(Object.entries(isObj(mer.bought) ? mer.bought : {}).filter(([id, n]) => /^[a-z_]{1,12}(:[a-z_]{1,24})?$/.test(id) && count(n)).slice(0, 20))
   } : null;
+  {
+    const t = isObj(save.trade) ? save.trade : {};
+    save.trade = {
+      open: (Array.isArray(t.open) ? t.open : []).filter((l) => isObj(l) && Number.isSafeInteger(l.id) && l.id > 0 && isObj(l.card) && CARDS[l.card.id] && Number.isInteger(l.card.n) && Number.isSafeInteger(l.price) && l.price > 0 && Number.isFinite(l.ends)).slice(0, T.trade.most || Infinity).map((l) => ({ id: l.id, card: l.card, price: l.price, ends: l.ends, ...l.auction === true ? { auction: true } : {} })),
+      got: (Array.isArray(t.got) ? t.got : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.trade.keepGot)
+    };
+  }
+  {
+    const c = isObj(save.casino) ? save.casino : {};
+    const whole2 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
+    const stats = (t) => ({ bet: whole2(t.bet), net: Number.isSafeInteger(t.net) ? t.net : 0, win: whole2(t.win), game: typeof t.game === "string" && /^[a-z]{1,12}$/.test(t.game) ? t.game : null });
+    const f = c.flip;
+    save.casino = {
+      chips: whole2(c.chips),
+      day: typeof c.day === "string" ? c.day.slice(0, 10) : "",
+      cashed: whole2(c.cashed),
+      spun: typeof c.spun === "string" ? c.spun.slice(0, 10) : "",
+      flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n, bet: whole2(f.bet) } : null,
+      bj: null,
+      hl: null,
+      // a drink from the bar in hand: which, and until when
+      drink: isObj(c.drink) && Object.hasOwn(T.casino.bar.drinks, c.drink.id) && Number.isFinite(c.drink.until) && c.drink.until > 0 ? { id: c.drink.id, until: c.drink.until } : null,
+      // the leaderboard's numbers: of a day, and of all time (js/game/casino.js casinoStaked)
+      today: isObj(c.today) && typeof c.today.d === "string" ? { d: c.today.d.slice(0, 10), ...stats(c.today) } : null,
+      ever: isObj(c.ever) ? stats(c.ever) : null,
+      boardDay: typeof c.boardDay === "string" ? c.boardDay.slice(0, 10) : "",
+      // (the day the leaderboard's prizes were last looked for)
+      won: (Array.isArray(c.won) ? c.won : []).filter((k) => typeof k === "string" && k.length <= 24).slice(-60)
+      // (the prizes paid: 'day/tab')
+    };
+    const card = (n) => Number.isInteger(n) && n >= 0 && n <= 51;
+    const bj = c.bj;
+    if (isObj(bj) && Number.isInteger(bj.bet) && bj.bet > 0 && Array.isArray(bj.me) && bj.me.length >= 2 && bj.me.length <= 11 && bj.me.every(card) && card(bj.up)) save.casino.bj = { bet: bj.bet, me: [...bj.me], up: bj.up };
+    const hl = c.hl;
+    if (isObj(hl) && Number.isInteger(hl.bet) && hl.bet > 0 && card(hl.card) && Number.isInteger(hl.pot) && hl.pot > 0 && Number.isInteger(hl.n) && hl.n >= 0 && hl.n < T.casino.hilo.most) {
+      save.casino.hl = { bet: hl.bet, card: hl.card, pot: hl.pot, n: hl.n };
+    }
+  }
   for (const key of ["shake", "geode", "merchant"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
   {
     const f = isObj(save.fishing) ? save.fishing : {};
@@ -4510,6 +4658,178 @@ function cardGot(save, offer) {
   return null;
 }
 
+// js/game/casino.js
+var C = () => T.casino;
+var SYMBOLS = () => Object.keys(C().slots.weight);
+var ELEMENTS = ["fire", "water", "earth", "air"];
+var LUCK = {
+  casinoFlip: 1,
+  casinoSlots: 3,
+  casinoShell: 1,
+  casinoWheel: 1,
+  casinoRoulette: 1,
+  casinoDeal: 4,
+  casinoHit: 13,
+  casinoStand: 12,
+  casinoHiLo: 1,
+  casinoDice: 4,
+  casinoDuel: 4
+};
+function luckOf(n) {
+  let h = n >>> 0 ^ 2654435769;
+  h = Math.imul(h ^ h >>> 16, 2246822507);
+  h = Math.imul(h ^ h >>> 13, 3266489909);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function luckFor(op, n) {
+  const l = op.luck;
+  if (!Array.isArray(l) || l.length < n || !l.slice(0, n).every((x) => typeof x === "number" && x >= 0 && x < 1)) throw new Error("The casino only plays with the server.");
+  return l.slice(0, n);
+}
+var betOk = (bet, [least, most]) => Number.isInteger(bet) && bet >= least && bet <= most;
+var payOf = (bet, times) => Math.floor(bet * times + 1e-9);
+function reelOf(x) {
+  const w = C().slots.weight;
+  const total = Object.values(w).reduce((a, b) => a + b, 0);
+  let at = x * total;
+  for (const [sym, n] of Object.entries(w)) {
+    if (at < n) return sym;
+    at -= n;
+  }
+  return SYMBOLS()[SYMBOLS().length - 1];
+}
+function slotsPay([a, b, c]) {
+  const S = C().slots;
+  const lines = [];
+  if (a === b && b === c) lines.push({ times: S.three[a] ?? S.element, line: "three" });
+  const stars = [a, b, c].filter((s) => s === "star").length;
+  if (S.stars[stars]) lines.push({ times: S.stars[stars], line: "stars" });
+  if (a === b && ELEMENTS.includes(a)) lines.push({ times: S.pair, line: "pair" });
+  return lines.reduce((best, l) => l.times > best.times ? l : best, { times: 0, line: null });
+}
+var sliceOf = (x) => Math.min(C().wheel.slices.length - 1, Math.floor(x * C().wheel.slices.length));
+var POCKETS = 37;
+var RED = /* @__PURE__ */ new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+var numberOf = (x) => Math.min(POCKETS - 1, Math.floor(x * POCKETS));
+var SPOTS2 = (() => {
+  const out = {};
+  const add = (nums) => {
+    out[nums.join("-")] = nums;
+  };
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  for (let n = 0; n <= 36; n++) add([n]);
+  for (let n = 1; n <= 36; n++) {
+    if (n % 3) add([n, n + 1]);
+    if (n <= 33) add([n, n + 3]);
+    if (n % 3 === 1) add([n, n + 1, n + 2]);
+    if (n % 3 && n <= 32) add([n, n + 1, n + 3, n + 4]);
+    if (n % 3 === 1 && n <= 31) add(range(n, n + 5));
+  }
+  for (const nums of [[0, 1], [0, 2], [0, 3], [0, 1, 2], [0, 2, 3]]) add(nums);
+  const all = range(1, 36);
+  Object.assign(out, {
+    red: all.filter((n) => RED.has(n)),
+    black: all.filter((n) => !RED.has(n)),
+    odd: all.filter((n) => n % 2),
+    even: all.filter((n) => n % 2 === 0),
+    low: range(1, 18),
+    high: range(19, 36),
+    dozen1: range(1, 12),
+    dozen2: range(13, 24),
+    dozen3: range(25, 36),
+    col1: all.filter((n) => n % 3 === 1),
+    col2: all.filter((n) => n % 3 === 2),
+    col3: all.filter((n) => n % 3 === 0)
+  });
+  return out;
+})();
+var roulettePays = (spot, n) => SPOTS2[spot]?.includes(n) ? 36 / SPOTS2[spot].length : 0;
+var houseCreature = (element) => Object.values(CARDS).find((c) => c.kind === "creature" && c.element === element && c.rarity === "common")?.id || Object.values(CARDS).find((c) => c.kind === "creature" && c.element === element)?.id;
+var cardOf = (x) => Math.min(51, Math.floor(x * 52));
+var rankOf = (n) => n % 13 + 1;
+function handTotal(cards) {
+  let t = 0;
+  let elder = false;
+  for (const c of cards) {
+    t += Math.min(10, rankOf(c));
+    elder ||= rankOf(c) === 1;
+  }
+  return elder && t + 10 <= 21 ? t + 10 : t;
+}
+var isNatural = (cards) => cards.length === 2 && handTotal(cards) === 21;
+function dealerHand(up, luck2) {
+  const hand = [up];
+  for (let i = 0; handTotal(hand) < C().twentyOne.stands; i++) {
+    const x = i < luck2.length ? luck2[i] : luckOf(Math.floor(luck2[i % luck2.length] * 4294967296) + i);
+    hand.push(cardOf(x));
+  }
+  return hand;
+}
+var hiloWins = (rank, guess) => guess === "hi" ? 13 - rank : rank - 1;
+var hiloPot = (pot, rank, guess, bet) => Math.min(bet * C().hilo.cap, payOf(pot, C().hilo.keep * 13 / hiloWins(rank, guess)));
+function casinoToday(s, dateKey) {
+  if (s.casino.day !== dateKey) s.casino = { ...s.casino, day: dateKey, cashed: 0 };
+  return s.casino;
+}
+var canCash = (s, dateKey) => Math.max(0, C().cashCap - (s.casino.day === dateKey ? s.casino.cashed : 0));
+var freeSpin = (s, dateKey) => s.casino.spun !== dateKey;
+var blank = () => ({ bet: 0, net: 0, win: 0, game: null });
+var todayOf = (s, dateKey) => {
+  if (s.casino.today?.d !== dateKey) s.casino.today = { d: dateKey, ...blank() };
+  if (!s.casino.ever) s.casino.ever = blank();
+  return [s.casino.today, s.casino.ever];
+};
+function casinoStaked(s, dateKey, n) {
+  for (const t of todayOf(s, dateKey)) {
+    t.bet += n;
+    t.net -= n;
+  }
+}
+function casinoPaid(s, dateKey, game, bet, paid) {
+  for (const t of todayOf(s, dateKey)) {
+    t.net += paid;
+    if (paid - bet > t.win) {
+      t.win = paid - bet;
+      t.game = game;
+    }
+  }
+}
+function casinoStats(save, dateKey) {
+  const t = save.casino?.today;
+  const e = save.casino?.ever;
+  return {
+    day: t && t.d === dateKey && t.bet > 0 ? { bet: t.bet, net: t.net, win: t.win, game: t.game } : null,
+    ever: e && e.bet > 0 ? { bet: e.bet, net: e.net, win: e.win, game: e.game } : null
+  };
+}
+
+// js/game/trade.js
+var M2 = () => T.trade;
+var isBazaar = (id) => CARDS[id]?.kind === "material" || CARDS[id]?.kind === "fish";
+var priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M2().top;
+var qtyOk = (n) => Number.isSafeInteger(n) && n >= 1 && n <= M2().bazaar.most;
+var hoursOk = (h) => M2().auction.hours.includes(h);
+var upFor = (auction, hours) => auction ? hours * 36e5 : M2().days * 864e5;
+function cantSell(save, uid, teams) {
+  const card = save.cards[uid];
+  if (!card || !CARDS[card.id]) return "You do not have that card.";
+  if (teams.has(uid)) return "Cards in one of your teams cannot be sold. Take them out first.";
+  if (awayUids(save).includes(uid)) return "That card is out on an expedition.";
+  return null;
+}
+function cantList(save, uid, teams) {
+  const why = cantSell(save, uid, teams);
+  if (why) return why;
+  if (isBazaar(save.cards[uid].id)) return `${CARDS[save.cards[uid].id].name} is traded at the Bazaar.`;
+  if (M2().most && (save.trade?.open || []).length >= M2().most) return `You can have ${M2().most} cards up at once.`;
+  return null;
+}
+function listingOf(card, price) {
+  const def = CARDS[card.id];
+  return { uid: uidOf(card), id: card.id, kind: def.kind, rarity: def.rarity, price, card };
+}
+
 // js/game/night.js
 var HOUR = 60 * 60 * 1e3;
 var DAY2 = 24 * HOUR;
@@ -4870,6 +5190,44 @@ function addFlakes(s, ev, n, now) {
 }
 var luck = (s, n, now) => boosted(n, "luck", boostOn(s, "luck", now) ? 1 : 0, treasurePct(s, "coinPct") + (boostOn(s, "golden_pie", now) ? T.items.golden_pie.coinPct : 0));
 var study = (s, n, now) => boosted(n, "study", boostOn(s, "study", now) ? 1 : 0, treasurePct(s, "xpPct"));
+function stake(s, bet, range) {
+  if (!betOk(bet, range)) throw new Error(`A bet is ${range[0]} to ${range[1]} chips.`);
+  if (s.casino.chips < bet) throw new Error("You do not have that many chips.");
+  s.casino.chips -= bet;
+}
+function twentyOneEnd(s, ctx, luck2) {
+  const c = s.casino;
+  const { bet, me, up } = c.bj;
+  const dealer = dealerHand(up, luck2);
+  const mine = handTotal(me);
+  const theirs = handTotal(dealer);
+  const win = theirs > 21 || mine > theirs ? payOf(bet, T.casino.twentyOne.win) : mine === theirs ? bet : 0;
+  c.chips += win;
+  c.bj = null;
+  casinoPaid(s, ctx.dateKey, "twentyone", bet, win);
+  return { me, dealer, win, done: true };
+}
+function bazaarCards(s, item, uids) {
+  bazaarItem(item);
+  if (!Array.isArray(uids) || !uids.length || uids.length > T.trade.bazaar.most || new Set(uids).size !== uids.length) throw new Error(`From 1 to ${T.trade.bazaar.most} cards at once.`);
+  const teams = new Set(teamUids(s));
+  for (const uid of uids) {
+    const why = cantSell(s, uid, teams);
+    if (why) throw new Error(why);
+    if (s.cards[uid].id !== item) throw new Error("Those are not all the same card.");
+  }
+  return uids;
+}
+function bazaarItem(item) {
+  if (!isBazaar(item)) throw new Error("That is not traded at the Bazaar.");
+}
+function tradeOpen(s, op) {
+  if (!isOpen(s, "market")) throw new Error(`The Market opens at level ${unlockLevel("market")}.`);
+  if (op.verified !== true) throw new Error("The Market is for players who have confirmed their email.");
+}
+function casinoOpen(s) {
+  if (!isOpen(s, "casino")) throw new Error(`The casino opens at level ${unlockLevel("casino")}.`);
+}
 function applyOp(save, op, ctx = {}) {
   const s = structuredClone(save);
   const result = run2(s, op, ctx);
@@ -5063,6 +5421,153 @@ function run2(s, op, ctx) {
       s.fishing.won = [...s.fishing.won, key].slice(-60);
       s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "boardWon", board: op.board, day: String(op.day || ""), packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
       return { board: op.board, ...prize };
+    }
+    // A place on a tab of the casino's leaderboard when the day changed (`place` 1..3): its prize, by letter.
+    case "casinoPrize": {
+      const prize = T.casino.board.prizes[op.place - 1];
+      const key = `${op.day}/${op.board}`;
+      if (!prize || !["win", "net", "bet"].includes(op.board)) throw new Error("There is no such leaderboard.");
+      if (s.casino.won.includes(key)) return { board: op.board, again: true };
+      s.casino.won = [...s.casino.won, key].slice(-60);
+      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "casinoWon", board: op.board, day: String(op.day || ""), place: op.place, packs: prize.packs || {}, chips: prize.chips || 0, coins: 0, read: false, held: true }]);
+      return { board: op.board, place: op.place, ...prize };
+    }
+    // ---- the Market (js/game/trade.js). Each move is first only checked (asked without the server's part);
+    // the server then does what touches others, and the move is made with what it says.
+    //
+    // The Auction House. Putting a card up (`uid`): for `price` to buy it now, or (`auction`) with `price` the
+    // starting bid, for `hours`. The server gives the listing (`listing` { id, ends }) once it is kept.
+    case "tradeList": {
+      tradeOpen(s, op);
+      const why = cantList(s, op.uid, new Set(teamUids(s)));
+      if (why) throw new Error(why);
+      const card = s.cards[op.uid];
+      if (!priceOk(op.price)) throw new Error(`A price is a whole number of coins, from 1 to ${T.trade.top.toLocaleString("en")}.`);
+      if (op.auction && !hoursOk(op.hours)) throw new Error(`An auction lasts ${T.trade.auction.hours.join(", ")} hours.`);
+      if (!op.listing) return { card, price: op.price, check: true };
+      delete s.cards[op.uid];
+      s.trade.open = [...s.trade.open, { id: op.listing.id, card, price: op.price, ends: op.listing.ends, ...op.auction ? { auction: true } : {} }];
+      return { id: op.listing.id, price: op.price, ends: op.listing.ends };
+    }
+    // Taking a card back (`id`): the server says it was still up, with no bid on it (`back`).
+    case "tradeCancel": {
+      const l = s.trade.open.find((x) => x.id === op.id);
+      if (!l) throw new Error("That card is not up at the Market.");
+      if (!op.back) return { check: true };
+      s.trade.open = s.trade.open.filter((x) => x !== l);
+      s.cards[uidOf(l.card)] = l.card;
+      return { id: l.id, uid: uidOf(l.card) };
+    }
+    // Buying a card now (`id`): the server gives the listing it marked bought (`listing` { id, card, price });
+    // asked without one, the move is only checked against `price`.
+    case "tradeBuy": {
+      tradeOpen(s, op);
+      const l = op.listing;
+      const price = l ? l.price : op.price;
+      if (!Number.isSafeInteger(price) || price < 1) throw new Error("There is no such card at the Market.");
+      if (s.coins < price) throw new Error(`That costs ${price} coins.`);
+      if (!l) return { check: true };
+      if (s.cards[uidOf(l.card)]) throw new Error("That card number is already in your collection.");
+      s.coins -= price;
+      const [got] = addCards(s, [l.card], ctx.now);
+      return { uid: got.uid, isNew: got.isNew, price };
+    }
+    // A bid of `amount` in an auction (`id`): the coins are held from now (`bid`: the server took it). An
+    // outbid player gets them back; the winner gets the card when the auction is over (marketGot).
+    case "tradeBid": {
+      tradeOpen(s, op);
+      if (!priceOk(op.amount)) throw new Error("A bid is a whole number of coins.");
+      if (s.coins < op.amount) throw new Error(`You have ${s.coins} coins: not enough for a bid of ${op.amount}.`);
+      if (!op.bid) return { check: true };
+      s.coins -= op.amount;
+      return { id: op.id, amount: op.amount, ends: op.bid.ends };
+    }
+    // The Bazaar. Selling now: `uids` (all of the card `item`) to the best buy orders, none for less than
+    // `least` each. The server gives what each went for (`fills`: [price], the first uids'); the rest stay.
+    case "bazaarSell": {
+      tradeOpen(s, op);
+      const uids = bazaarCards(s, op.item, op.uids);
+      if (!priceOk(op.least)) throw new Error("A price is a whole number of coins.");
+      if (!op.fills) return { check: true, n: uids.length };
+      const sold = uids.slice(0, op.fills.length);
+      for (const uid of sold) delete s.cards[uid];
+      const coins = op.fills.reduce((a, b) => a + b, 0);
+      s.coins += coins;
+      return { sold: sold.length, coins };
+    }
+    // Buying now: up to `qty` of `item` from the cheapest sell offers, none for more than `most` each. The
+    // server gives the cards and what they cost (`got` { cards, spent }).
+    case "bazaarBuy": {
+      tradeOpen(s, op);
+      bazaarItem(op.item);
+      if (!qtyOk(op.qty)) throw new Error(`From 1 to ${T.trade.bazaar.most} at once.`);
+      if (!priceOk(op.most)) throw new Error("A price is a whole number of coins.");
+      if (s.coins < 1) throw new Error("You have no coins.");
+      if (!op.got) return { check: true };
+      if (op.got.spent > s.coins) throw new Error("Not enough coins.");
+      s.coins -= op.got.spent;
+      const got = addCards(s, op.got.cards, ctx.now);
+      return { bought: got.length, spent: op.got.spent, uids: got.map((g) => g.uid) };
+    }
+    // An order that waits: `side` buy (`qty` of `item` at up to `price` each: the coins are held) or sell
+    // (`uids` at `price` each: the cards are held). It first meets the other side where prices cross; the
+    // server gives the order kept (`placed` { id, fills: [{ price, card? }], left }). A buy filled for less
+    // than its price gets the difference back at once.
+    case "bazaarOrder": {
+      tradeOpen(s, op);
+      bazaarItem(op.item);
+      if (!priceOk(op.price)) throw new Error(`A price is a whole number of coins, from 1 to ${T.trade.top.toLocaleString("en")}.`);
+      if (op.side === "buy") {
+        if (!qtyOk(op.qty)) throw new Error(`From 1 to ${T.trade.bazaar.most} at once.`);
+        if (s.coins < op.price * op.qty) throw new Error(`That needs ${op.price * op.qty} coins.`);
+        if (!op.placed) return { check: true };
+        const fills = op.placed.fills;
+        s.coins -= fills.reduce((a, f) => a + f.price, 0) + op.price * op.placed.left;
+        const got = addCards(s, fills.map((f) => f.card), ctx.now);
+        return { id: op.placed.id, filled: got.length, left: op.placed.left };
+      }
+      if (op.side !== "sell") throw new Error("An order buys or sells.");
+      const uids = bazaarCards(s, op.item, op.uids);
+      if (!op.placed) return { check: true, n: uids.length };
+      for (const uid of uids) delete s.cards[uid];
+      const coins = op.placed.fills.reduce((a, f) => a + f.price, 0);
+      s.coins += coins;
+      return { id: op.placed.id, filled: op.placed.fills.length, left: op.placed.left, coins };
+    }
+    // Cancelling an order (`id`): what it still held comes back (`back` { coins, cards }).
+    case "bazaarCancel": {
+      tradeOpen(s, op);
+      if (!op.back) return { check: true };
+      s.coins += op.back.coins || 0;
+      for (const card of op.back.cards || []) if (!s.cards[uidOf(card)]) s.cards[uidOf(card)] = card;
+      return { coins: op.back.coins || 0, cards: (op.back.cards || []).length };
+    }
+    // What the Market kept for this player while they were away (never a move of the page's): `rows`
+    // [{ id, coins, cards, what, item, n, count, listing, back }]: coins for what sold, cards bought or won or
+    // come back, coins of a bid outdone. All of it at once, each row once (its id kept), with one letter.
+    case "marketGot": {
+      const seen = new Set(s.trade.got);
+      const rows = (op.rows || []).filter((r) => !seen.has(r.id));
+      if (!rows.length) return { again: true };
+      const lines = [];
+      let coins = 0;
+      for (const r of rows) {
+        if (r.listing) s.trade.open = s.trade.open.filter((x) => x.id !== r.listing);
+        coins += r.coins || 0;
+        const cards = (r.cards || []).filter((c) => CARDS[c.id] && !s.cards[uidOf(c)]);
+        if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
+        else addCards(s, cards, ctx.now);
+        const line = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length || 1, coins: r.coins || 0 };
+        const same = line.n === null && lines.find((x) => x.n === null && x.what === line.what && x.item === line.item);
+        if (same) {
+          same.count += line.count;
+          same.coins += line.coins;
+        } else lines.push(line);
+      }
+      s.coins += coins;
+      s.trade.got = [...s.trade.got, ...rows.map((r) => r.id)].slice(-T.trade.keepGot);
+      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "market", lines: lines.slice(0, 40), more: Math.max(0, lines.length - 40), coins, read: false }]);
+      return { rows: rows.length, coins };
     }
     // ---- the River (js/game/river.js)
     // The Leaping Salmon Rod: built at the mill from one of each rod part and its price in coins.
@@ -5715,6 +6220,306 @@ function run2(s, op, ctx) {
       s.merchant.bought[offer.id] = (s.merchant.bought[offer.id] || 0) + 1;
       return out;
     }
+    // ---- the casino (js/game/casino.js): chips for coins and back, and the games, played with chips.
+    // A game's luck is the server's (op.luck): without it the move is refused.
+    case "casinoBuy": {
+      casinoOpen(s);
+      const n = op.n;
+      if (!Number.isInteger(n) || n < 1) throw new Error("That is not a number of chips.");
+      const coins = n * T.casino.chipCoins;
+      if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
+      s.coins -= coins;
+      s.casino.chips += n;
+      return { chips: n, coins };
+    }
+    // A drink at the bar upstairs, for chips: in hand for a while (one at a time: a new one takes its place).
+    case "casinoDrink": {
+      casinoOpen(s);
+      const B = T.casino.bar;
+      const d = Object.hasOwn(B.drinks, op.drink) ? B.drinks[op.drink] : null;
+      if (!d) throw new Error("The bar does not serve that.");
+      if (s.casino.chips < d.chips) throw new Error(`${d.name} costs ${d.chips} chips.`);
+      s.casino.chips -= d.chips;
+      s.casino.drink = { id: op.drink, until: (ctx.now ?? Date.now()) + B.ms };
+      return { drink: op.drink, chips: d.chips };
+    }
+    case "casinoCash": {
+      casinoOpen(s);
+      const left = canCash(s, ctx.dateKey);
+      if (!left) throw new Error("You have cashed out all the chips you can today: more tomorrow.");
+      const n = op.n ?? Math.min(s.casino.chips, left);
+      if (!Number.isInteger(n) || n < 1) throw new Error("That is not a number of chips.");
+      if (n > s.casino.chips) throw new Error("You do not have that many chips.");
+      if (n > left) throw new Error(`You can cash out ${left} more chips today.`);
+      const coins = n * T.casino.chipCoins;
+      const today = casinoToday(s, ctx.dateKey);
+      today.chips -= n;
+      today.cashed += n;
+      s.coins += coins;
+      return { chips: n, coins };
+    }
+    // A coin flip: `call` heads or tails with a `bet`; then, with a pot on the table, `again` (flip it
+    // all once more) or `take` (it goes to the chips). The last flip a pot may have takes it by itself.
+    case "casinoFlip": {
+      casinoOpen(s);
+      const F3 = T.casino.flip;
+      const c = s.casino;
+      if (op.take) {
+        if (!c.flip) throw new Error("There is nothing on the table.");
+        const pot2 = c.flip.pot;
+        c.chips += pot2;
+        casinoPaid(s, ctx.dateKey, "flip", c.flip.bet ?? 0, pot2);
+        c.flip = null;
+        return { took: pot2 };
+      }
+      if (op.call !== "heads" && op.call !== "tails") throw new Error("Call heads or tails.");
+      let stake2;
+      if (op.again) {
+        if (!c.flip) throw new Error("There is nothing on the table to flip again.");
+        stake2 = c.flip.pot;
+      } else {
+        if (c.flip) throw new Error("Take the pot on the table, or flip it again.");
+        if (!betOk(op.bet, F3.bet)) throw new Error(`A bet is ${F3.bet[0]} to ${F3.bet[1]} chips.`);
+        if (c.chips < op.bet) throw new Error("You do not have that many chips.");
+        stake2 = op.bet;
+      }
+      const [x] = luckFor(op, 1);
+      const side = x < 0.5 ? "heads" : "tails";
+      const n = op.again ? c.flip.n + 1 : 1;
+      const bet = op.again ? c.flip.bet ?? 0 : stake2;
+      if (!op.again) {
+        c.chips -= stake2;
+        casinoStaked(s, ctx.dateKey, stake2);
+      }
+      if (side !== op.call) {
+        c.flip = null;
+        casinoPaid(s, ctx.dateKey, "flip", bet, 0);
+        return { side, won: false, lost: stake2 };
+      }
+      const pot = payOf(stake2, F3.pays);
+      if (n >= F3.most) {
+        c.chips += pot;
+        c.flip = null;
+        casinoPaid(s, ctx.dateKey, "flip", bet, pot);
+        return { side, won: true, pot, n, took: pot };
+      }
+      c.flip = { pot, n, bet };
+      return { side, won: true, pot, n };
+    }
+    case "casinoSlots": {
+      casinoOpen(s);
+      const S = T.casino.slots;
+      if (!betOk(op.bet, S.bet)) throw new Error(`A bet is ${S.bet[0]} to ${S.bet[1]} chips.`);
+      if (s.casino.chips < op.bet) throw new Error("You do not have that many chips.");
+      const reels = luckFor(op, 3).map(reelOf);
+      const { times, line } = slotsPay(reels);
+      const win = payOf(op.bet, times);
+      s.casino.chips += win - op.bet;
+      casinoStaked(s, ctx.dateKey, op.bet);
+      casinoPaid(s, ctx.dateKey, "slots", op.bet, win);
+      return { reels, line, times, win, bet: op.bet };
+    }
+    // The shell game: the gem was hidden before the cups were moved, so there is nothing to follow.
+    case "casinoShell": {
+      casinoOpen(s);
+      const S = T.casino.shell;
+      if (!betOk(op.bet, S.bet)) throw new Error(`A bet is ${S.bet[0]} to ${S.bet[1]} chips.`);
+      if (![0, 1, 2].includes(op.cup)) throw new Error("Pick one of the three cups.");
+      if (s.casino.chips < op.bet) throw new Error("You do not have that many chips.");
+      const [x] = luckFor(op, 1);
+      const gem = Math.min(2, Math.floor(x * 3));
+      const win = gem === op.cup ? payOf(op.bet, S.pays) : 0;
+      s.casino.chips += win - op.bet;
+      casinoStaked(s, ctx.dateKey, op.bet);
+      casinoPaid(s, ctx.dateKey, "shell", op.bet, win);
+      return { gem, cup: op.cup, win, bet: op.bet };
+    }
+    // The Wheel of Fortune: paid with chips, or `free` once a day (the server says whether the
+    // account has a confirmed email: op.verified).
+    case "casinoWheel": {
+      casinoOpen(s);
+      const W = T.casino.wheel;
+      const times = op.free || op.times === void 0 ? 1 : op.times;
+      if (!W.times.includes(times)) throw new Error(`A spin is bet ${W.times.join(", ")} times over.`);
+      if (op.free) {
+        if (op.verified !== true) throw new Error("The free spin is for players who have confirmed their email.");
+        if (!freeSpin(s, ctx.dateKey)) throw new Error("Your free spin is used today. Come back tomorrow.");
+      } else if (s.casino.chips < W.cost * times) throw new Error(`A spin costs ${W.cost * times} chips.`);
+      const [x] = luckFor(op, 1);
+      const slice = sliceOf(x);
+      const prize = W.slices[slice];
+      if (op.free) s.casino.spun = ctx.dateKey;
+      else s.casino.chips -= W.cost * times;
+      if (prize.chips) s.casino.chips += prize.chips * times;
+      if (prize.pack) s.packs[prize.pack] = (s.packs[prize.pack] || 0) + times;
+      if (!op.free) casinoStaked(s, ctx.dateKey, W.cost * times);
+      casinoPaid(s, ctx.dateKey, "wheel", op.free ? 0 : W.cost * times, (prize.chips || 0) * times);
+      return { slice, prize, times, free: !!op.free };
+    }
+    // ---- upstairs. Roulette: `bets` { spot: chips } (js/game/casino.js SPOTS), on as many spots as the
+    // table has room for; all of them together are the spin's bet.
+    case "casinoRoulette": {
+      casinoOpen(s);
+      const R3 = T.casino.roulette;
+      const bets = op.bets && typeof op.bets === "object" && !Array.isArray(op.bets) ? Object.entries(op.bets) : [];
+      if (!bets.length || bets.length > R3.spots) throw new Error(`Put chips on 1 to ${R3.spots} places on the table.`);
+      for (const [spot, n] of bets) {
+        if (!Object.hasOwn(SPOTS2, spot)) throw new Error("There is no such bet on the table.");
+        if (!Number.isInteger(n) || n < 1) throw new Error("A bet is a whole number of chips.");
+      }
+      const total = bets.reduce((t, [, n]) => t + n, 0);
+      stake(s, total, R3.bet);
+      const [x] = luckFor(op, 1);
+      const number = numberOf(x);
+      const wins = Object.fromEntries(bets.map(([spot, n]) => [spot, payOf(n, roulettePays(spot, number))]).filter(([, w]) => w));
+      const win = Object.values(wins).reduce((t, w) => t + w, 0);
+      s.casino.chips += win;
+      casinoStaked(s, ctx.dateKey, total);
+      casinoPaid(s, ctx.dateKey, "roulette", total, win);
+      return { number, wins, win };
+    }
+    // Twenty-One: `bet` deals two cards to the player and one up to the dealer. Then `casinoHit` (one more
+    // card: over 21 loses, 21 stands by itself) or `casinoStand` (the dealer draws to 17 or more). Nearer 21
+    // wins twice the bet; 21 in the first two cards 2.2 times; the same total gives the bet back. The
+    // dealer's second card is drawn when they play: nothing on the page shows it before.
+    case "casinoDeal": {
+      casinoOpen(s);
+      const c = s.casino;
+      if (c.bj) throw new Error("Finish the hand on the table first.");
+      stake(s, op.bet, T.casino.twentyOne.bet);
+      casinoStaked(s, ctx.dateKey, op.bet);
+      const [a, b, u, hole] = luckFor(op, 4).map(cardOf);
+      const me = [a, b];
+      if (isNatural(me)) {
+        const dealer = [u, hole];
+        const win = isNatural(dealer) ? op.bet : payOf(op.bet, T.casino.twentyOne.natural);
+        c.chips += win;
+        casinoPaid(s, ctx.dateKey, "twentyone", op.bet, win);
+        return { me, dealer, win, natural: true, done: true };
+      }
+      c.bj = { bet: op.bet, me, up: u };
+      return { me, up: u, done: false };
+    }
+    case "casinoHit": {
+      casinoOpen(s);
+      const c = s.casino;
+      if (!c.bj) throw new Error("There is no hand on the table.");
+      const l = luckFor(op, 13);
+      c.bj.me = [...c.bj.me, cardOf(l[0])];
+      const total = handTotal(c.bj.me);
+      if (total > 21) {
+        const out = { me: c.bj.me, bust: true, win: 0, done: true };
+        casinoPaid(s, ctx.dateKey, "twentyone", c.bj.bet, 0);
+        c.bj = null;
+        return out;
+      }
+      if (total === 21) return { ...twentyOneEnd(s, ctx, l.slice(1)), hit: true };
+      return { me: c.bj.me, done: false };
+    }
+    case "casinoStand": {
+      casinoOpen(s);
+      if (!s.casino.bj) throw new Error("There is no hand on the table.");
+      return twentyOneEnd(s, ctx, luckFor(op, 12));
+    }
+    // High or low: `bet` turns a card up; then `guess` 'hi' or 'lo' for the next (the same rank loses):
+    // right, the pot grows by what the guess's chance pays, less the house's share; `take` it after a
+    // right guess. The last guess a round may have takes it by itself.
+    case "casinoHiLo": {
+      casinoOpen(s);
+      const H = T.casino.hilo;
+      const c = s.casino;
+      if (op.take) {
+        if (!c.hl || c.hl.n < 1) throw new Error("There is nothing to take yet.");
+        const pot2 = c.hl.pot;
+        c.chips += pot2;
+        casinoPaid(s, ctx.dateKey, "hilo", c.hl.bet, pot2);
+        c.hl = null;
+        return { took: pot2 };
+      }
+      if (op.guess === void 0) {
+        if (c.hl) throw new Error("Guess the next card, or take the pot.");
+        stake(s, op.bet, H.bet);
+        casinoStaked(s, ctx.dateKey, op.bet);
+        const [x2] = luckFor(op, 1);
+        c.hl = { bet: op.bet, card: cardOf(x2), pot: op.bet, n: 0 };
+        return { card: c.hl.card };
+      }
+      if (!c.hl) throw new Error("Turn a card up first.");
+      if (op.guess !== "hi" && op.guess !== "lo") throw new Error("Guess higher or lower.");
+      const rank = rankOf(c.hl.card);
+      if (!hiloWins(rank, op.guess)) throw new Error(op.guess === "hi" ? "Nothing is higher." : "Nothing is lower.");
+      const [x] = luckFor(op, 1);
+      const next = cardOf(x);
+      const right = op.guess === "hi" ? rankOf(next) > rank : rankOf(next) < rank;
+      if (!right) {
+        const lost = c.hl.pot;
+        casinoPaid(s, ctx.dateKey, "hilo", c.hl.bet, 0);
+        c.hl = null;
+        return { card: next, right: false, lost };
+      }
+      const pot = hiloPot(c.hl.pot, rank, op.guess, c.hl.bet);
+      const n = c.hl.n + 1;
+      if (n >= H.most) {
+        c.chips += pot;
+        casinoPaid(s, ctx.dateKey, "hilo", c.hl.bet, pot);
+        c.hl = null;
+        return { card: next, right: true, pot, took: pot };
+      }
+      c.hl = { ...c.hl, card: next, pot, n };
+      return { card: next, right: true, pot };
+    }
+    // The dice: the player's two dice and the dealer's. A `bet` `on` 'beat' wins when the player's are
+    // higher (the same is the house's); `on` 'doubles' when the player's two dice are the same.
+    case "casinoDice": {
+      casinoOpen(s);
+      const D = T.casino.dice;
+      if (op.on !== "beat" && op.on !== "doubles") throw new Error("Bet on beating the dealer, or on doubles.");
+      stake(s, op.bet, D.bet);
+      const dice = luckFor(op, 4).map((x) => Math.min(6, Math.floor(x * 6) + 1));
+      const [a, b, c, d] = dice;
+      const won = op.on === "beat" ? a + b > c + d : a === b;
+      const win = won ? payOf(op.bet, op.on === "beat" ? D.beat : D.doubles) : 0;
+      s.casino.chips += win;
+      casinoStaked(s, ctx.dateKey, op.bet);
+      casinoPaid(s, ctx.dateKey, "dice", op.bet, win);
+      return { me: [a, b], dealer: [c, d], win };
+    }
+    // The creature duel: the player puts down one of their creatures (`uid`; its stats do not count and it
+    // is never lost). The dealer draws an element, all four alike, and one of their creatures of the same
+    // tier: the element that beats the other wins, otherwise a die each (an even chance).
+    case "casinoDuel": {
+      casinoOpen(s);
+      const lent = op.lend !== void 0;
+      if (lent && !ELEMENTS.includes(op.lend)) throw new Error("The house lends a creature of fire, water, earth or air.");
+      const card = lent ? { id: houseCreature(op.lend) } : s.cards[op.uid];
+      const def = card && CARDS[card.id];
+      if (!def || def.kind !== "creature") throw new Error("Put down one of your creatures.");
+      stake(s, op.bet, T.casino.duel.bet);
+      const [e, p, coin, face] = luckFor(op, 4);
+      const element = ELEMENTS[Math.min(3, Math.floor(e * 4))];
+      const creatures = Object.values(CARDS).filter((c) => c.kind === "creature" && c.element === element);
+      const same = creatures.filter((c) => c.rarity === def.rarity);
+      const pool = same.length ? same : creatures;
+      const theirs = pool[Math.min(pool.length - 1, Math.floor(p * pool.length))].id;
+      const by = T.beats[def.element] === element ? "element" : T.beats[element] === def.element ? "element" : "dice";
+      const won = by === "element" ? T.beats[def.element] === element : coin < 0.5;
+      let dice = null;
+      if (by === "dice") {
+        const k = Math.min(14, Math.floor(face * 15));
+        let hi = 2;
+        let left = k;
+        while (left >= hi - 1) {
+          left -= hi - 1;
+          hi++;
+        }
+        dice = won ? [hi, left + 1] : [left + 1, hi];
+      }
+      const win = won ? payOf(op.bet, T.casino.duel.pays) : 0;
+      s.casino.chips += win;
+      casinoStaked(s, ctx.dateKey, op.bet);
+      casinoPaid(s, ctx.dateKey, "duel", op.bet, win);
+      return { mine: card.id, theirs, element, by, dice, win };
+    }
     // One of the things that are used up (T.items): a boost starts (or runs on longer), Hot Cocoa
     // gives a creature (`uid`) XP.
     case "useItem": {
@@ -5755,13 +6560,16 @@ function run2(s, op, ctx) {
     // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
     case "claimLetter": {
       const all = op.at == null;
-      const out = { n: 0, coins: 0, packs: {} };
+      const out = { n: 0, coins: 0, chips: 0, packs: {} };
       s.letters = s.letters.map((l) => {
         if (!l.held || !all && (l.at !== op.at || l.kind !== op.kind)) return l;
         out.n += 1;
         const coins = Number.isInteger(l.coins) && l.coins > 0 ? Math.min(l.coins, 1e9) : 0;
         s.coins += coins;
         out.coins += coins;
+        const chips = Number.isInteger(l.chips) && l.chips > 0 ? Math.min(l.chips, 1e9) : 0;
+        s.casino.chips += chips;
+        out.chips += chips;
         for (const [id, n] of Object.entries(l.packs && typeof l.packs === "object" ? l.packs : {})) {
           if (!T.packs[id] || !Number.isInteger(n) || n < 1 || n > 100) continue;
           s.packs[id] = (s.packs[id] || 0) + n;
@@ -5779,6 +6587,14 @@ function run2(s, op, ctx) {
 
 // server/play.js
 var MOVES = {
+  tradeList: ["uid", "price", "auction", "hours"],
+  tradeCancel: ["id"],
+  tradeBuy: ["id"],
+  tradeBid: ["id", "amount"],
+  bazaarSell: ["item", "uids", "least"],
+  bazaarBuy: ["item", "qty", "most"],
+  bazaarOrder: ["item", "side", "price", "qty", "uids"],
+  bazaarCancel: ["id"],
   openPack: ["pack"],
   buyPack: ["pack"],
   openAdvent: ["day"],
@@ -5819,6 +6635,20 @@ var MOVES = {
   shake: ["scene", "kind", "slot", "gen"],
   openGeode: ["uid"],
   merchantTrade: ["visit", "offer", "cards"],
+  casinoBuy: ["n"],
+  casinoCash: ["n"],
+  casinoFlip: ["bet", "call", "again", "take"],
+  casinoSlots: ["bet"],
+  casinoShell: ["bet", "cup"],
+  casinoWheel: ["free", "times"],
+  casinoRoulette: ["bets"],
+  casinoDrink: ["drink"],
+  casinoDeal: ["bet"],
+  casinoHit: [],
+  casinoStand: [],
+  casinoHiLo: ["bet", "guess", "take"],
+  casinoDice: ["bet", "on"],
+  casinoDuel: ["bet", "uid", "lend"],
   // the River (js/game/river.js)
   buildRod: [],
   buyOtterRod: ["rod"],
@@ -5876,6 +6706,9 @@ function clean(op) {
   return out;
 }
 async function play({ user, verified = false, ops, db, now, seed }) {
+  let listedNow = [];
+  let boughtNow = [];
+  let bidNow = [];
   if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: "Too many moves at once." } };
   const row = await db.lock(user, now, () => newSave(seed(), now));
   if (!row) return { status: 409, body: { error: "Another move is still being worked on. Try again." } };
@@ -5898,7 +6731,24 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         boardNew = true;
       }
     }
+    let casinoNew = false;
+    if (save.casino.boardDay !== ctx.dateKey) {
+      const due = await quiet(() => db.casinoPrizes(user, ctx.dateKey));
+      if (due) {
+        for (const p of due) save = applyOp(save, { type: "casinoPrize", board: p.board, day: p.day, place: p.place }, ctx).save;
+        save.casino.boardDay = ctx.dateKey;
+        casinoNew = true;
+      }
+    }
+    let owedGiven = [];
+    await quiet(() => db.marketSweep(now));
+    const owed = await quiet(() => db.marketOwed(user));
+    if (owed?.length) {
+      save = applyOp(save, { type: "marketGot", rows: owed }, ctx).save;
+      owedGiven = owed.map((r) => r.id);
+    }
     const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
+    const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
     const otterBefore = JSON.stringify(otterRow(save, now));
     const results = [];
     for (const raw of ops) {
@@ -5911,6 +6761,24 @@ async function play({ user, verified = false, ops, db, now, seed }) {
       }
       if (raw?.type === "boardLook") {
         const top = await quiet(() => db.boardTop(user, T.fishing.board.top, ctx.dateKey));
+        results.push(top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." });
+        continue;
+      }
+      if (raw?.type === "tradeLook") {
+        const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
+        const [prices, book, orders] = list ? await Promise.all([quiet(() => db.tradePrices(now)), quiet(() => db.bazaarBook(T.trade.bazaar.depth)), quiet(() => db.bazaarMine(user))]) : [];
+        results.push(list ? { result: {
+          now,
+          verified,
+          prices: prices || {},
+          book: book || {},
+          orders: orders || [],
+          list: list.map(({ seller, name, bidder, ...l }) => ({ ...l, mine: seller === user, lead: !!bidder && bidder === user }))
+        } } : { error: "The Market cannot be reached now. Try again later." });
+        continue;
+      }
+      if (raw?.type === "casinoBoardLook") {
+        const top = await quiet(() => db.casinoTop(user, T.casino.board.top, ctx.dateKey));
         results.push(top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." });
         continue;
       }
@@ -5945,6 +6813,8 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         results.push({ error: "That move is not allowed." });
         break;
       }
+      if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf(seed()));
+      if (op.type === "casinoWheel") op.verified = verified;
       try {
         if (op.type === "forestFight") {
           if (!Number.isInteger(op.spot) || !Number.isInteger(op.gen)) throw new Error("There is no such creature.");
@@ -5971,6 +6841,70 @@ async function play({ user, verified = false, ops, db, now, seed }) {
           if (!at || !at.started || !at.members.some((m) => m.user === user)) throw new Error("You were not in that fight.");
           op.party = at.members.map((m) => m.unit);
         }
+        if (TRADES.includes(op.type)) op.verified = verified;
+        if (op.type === "tradeList") {
+          const { result } = applyOp(save, op, ctx);
+          const ends = now + upFor(!!op.auction, op.hours);
+          const id = await market(() => db.tradeAdd({ seller: user, name: profileOf(save).name, count: countOf(result.card.id, result.card.m), ...listingOf(result.card, op.price), auction: !!op.auction, listed: now, ends }));
+          listedNow.push(id);
+          op.listing = { id, ends };
+        }
+        if (op.type === "tradeCancel") {
+          applyOp(save, op, ctx);
+          if (!await market(() => db.tradeCancel(op.id, user))) throw new Error("That card was just bought, or its time is up: it comes back by itself.");
+          op.back = true;
+        }
+        if (op.type === "tradeBuy") {
+          const l = await market(() => db.tradeGet(op.id, now));
+          if (!l) throw new Error("That card is gone from the Market.");
+          if (l.seller === user) throw new Error("That card is yours.");
+          if (l.auction) throw new Error("That card is up for auction: bid on it.");
+          applyOp(save, { ...op, price: l.price }, ctx);
+          const got = await market(() => db.tradeBuy(op.id, user, now, profileOf(save).name));
+          if (!got) throw new Error("Somebody bought it first.");
+          boughtNow.push(op.id);
+          op.listing = got;
+        }
+        if (op.type === "tradeBid") {
+          applyOp(save, op, ctx);
+          const r = await market(() => db.tradeBid(op.id, user, profileOf(save).name, op.amount, now));
+          if (r.why) throw new Error(r.why);
+          bidNow.push({ id: op.id, amount: op.amount });
+          op.bid = { ends: r.ends };
+        }
+        if (op.type === "bazaarSell") {
+          applyOp(save, op, ctx);
+          const r = await market(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: "sell", price: op.least, cards: op.uids.map((u) => save.cards[u]), rest: false, now }));
+          if (!r.fills.length) throw new Error("Nobody is buying that at your price now. Put up a sell offer instead.");
+          op.fills = r.fills.map((f) => f.price);
+        }
+        if (op.type === "bazaarBuy") {
+          applyOp(save, op, ctx);
+          const r = await market(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: "buy", price: op.most, qty: op.qty, budget: save.coins, rest: false, now }));
+          if (!r.fills.length) throw new Error("Nothing is up for sale at your price now. Place a buy order instead.");
+          op.got = { cards: r.fills.map((f) => f.card), spent: r.fills.reduce((a, f) => a + f.price, 0) };
+        }
+        if (op.type === "bazaarOrder") {
+          applyOp(save, op, ctx);
+          const r = await market(() => db.bazaarTrade({
+            user,
+            name: profileOf(save).name,
+            item: op.item,
+            side: op.side,
+            price: op.price,
+            qty: op.qty,
+            cards: op.side === "sell" ? op.uids.map((u) => save.cards[u]) : [],
+            rest: true,
+            now
+          }));
+          op.placed = { id: r.id, fills: r.fills, left: r.left };
+        }
+        if (op.type === "bazaarCancel") {
+          applyOp(save, op, ctx);
+          const back = await market(() => db.bazaarCancel(op.id, user));
+          if (!back) throw new Error("That order was filled, or is gone.");
+          op.back = back;
+        }
         if (MINTS.includes(op.type)) {
           const counts = mintPlan(save, op, now);
           applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
@@ -5993,14 +6927,25 @@ async function play({ user, verified = false, ops, db, now, seed }) {
       }
     }
     await db.write(user, save, row.rev);
+    listedNow = [];
+    boughtNow = [];
+    bidNow = [];
+    if (owedGiven.length) await quiet(() => db.marketOwedDone(user, owedGiven));
     const stats = dayStats(save, ctx.dateKey);
     if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
       await quiet(() => db.boardSet(user, { name: profileOf(save).name, day: ctx.dateKey, ...stats }));
+    }
+    const casino = casinoStats(save, ctx.dateKey);
+    if (verified && casino.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino) !== casinoBefore)) {
+      await quiet(() => db.casinoSet(user, { name: profileOf(save).name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));
     }
     const otter = otterRow(save, now);
     if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
     return { status: 200, body: { save, results, now } };
   } catch (e) {
+    for (const id of listedNow) await quiet(() => db.tradeCancel(id, user));
+    for (const id of boughtNow) await quiet(() => db.tradeUnbuy(id, user));
+    for (const b of bidNow) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
     await db.unlock(user);
     throw e;
   }
@@ -6131,6 +7076,15 @@ async function shakeLook(user, db, now) {
   }
   return { now, online, respawnMs, shakes };
 }
+var TRADES = ["tradeList", "tradeBuy", "tradeBid", "bazaarSell", "bazaarBuy", "bazaarOrder", "bazaarCancel"];
+async function market(call) {
+  try {
+    return await call();
+  } catch (e) {
+    console.error(e);
+    throw new Error("The Market cannot be reached now. Try again later.");
+  }
+}
 async function quiet(call) {
   try {
     return await call();
@@ -6142,6 +7096,7 @@ async function quiet(call) {
 var LOCK_MS = 15e3;
 
 // server/edge.js
+var iso = (ms) => new Date(ms).toISOString();
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -6255,6 +7210,134 @@ function database(admin) {
     },
     async boardPrizes(user, day) {
       return must(await admin.rpc("fish_prizes_due", { p_user: user, p_day: day }));
+    },
+    // the casino's leaderboard (tools/supabase/schema.sql casino_board)
+    async casinoSet(user, e) {
+      must(await admin.from("casino_board").upsert({
+        user_id: user,
+        name: e.name,
+        day: e.date,
+        d_bet: e.day?.bet ?? null,
+        d_net: e.day?.net ?? null,
+        d_win: e.day?.win ?? null,
+        d_game: e.day?.game ?? null,
+        e_bet: e.ever?.bet || 0,
+        e_net: e.ever?.net || 0,
+        e_win: e.ever?.win || 0,
+        e_game: e.ever?.game ?? null,
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
+      }));
+    },
+    async casinoTop(user, n, day) {
+      return must(await admin.rpc("casino_board_top", { p_user: user, p_n: n, p_day: day }));
+    },
+    async casinoPrizes(user, day) {
+      return must(await admin.rpc("casino_prizes_due", { p_user: user, p_day: day }));
+    },
+    // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
+    async tradeAdd(l) {
+      const rows = must(await admin.from("market_listings").insert({
+        seller: l.seller,
+        name: l.name,
+        count: l.count,
+        n: l.card.n,
+        card: l.card,
+        card_id: l.id,
+        kind: l.kind,
+        rarity: l.rarity,
+        price: l.price,
+        auction: !!l.auction,
+        listed_at: iso(l.listed),
+        ends_at: iso(l.ends)
+      }).select("id"));
+      return Number(rows[0].id);
+    },
+    async tradeGet(id, now) {
+      const rows = must(await admin.from("market_listings").select("id, seller, price, auction, bid, bidder").eq("id", id).eq("state", "open").gt("ends_at", iso(now)));
+      const r = rows[0];
+      return r ? { id: Number(r.id), seller: r.seller, price: Number(r.price), auction: r.auction, bid: Number(r.bid), bidder: r.bidder } : null;
+    },
+    async tradeBuy(id, buyer, now) {
+      const r = must(await admin.rpc("market_buy", { p_id: id, p_buyer: buyer, p_now: iso(now) }));
+      return r ? { id: Number(r.id), card: r.card, price: Number(r.price), seller: r.seller } : null;
+    },
+    async tradeUnbuy(id, buyer) {
+      must(await admin.rpc("market_unbuy", { p_id: id, p_buyer: buyer }));
+    },
+    async tradeCancel(id, seller) {
+      const rows = must(await admin.from("market_listings").update({ state: "cancelled" }).eq("id", id).eq("seller", seller).eq("state", "open").is("bidder", null).select("id"));
+      return rows.length > 0;
+    },
+    async tradeBid(id, user, name, amount, now) {
+      const r = must(await admin.rpc("market_bid", { p_id: id, p_user: user, p_name: name, p_amount: amount, p_now: iso(now), p_pct: T.trade.auction.stepPct, p_late_ms: T.trade.auction.late }));
+      return r.why ? { why: r.why, least: r.least } : { ends: Number(r.ends) };
+    },
+    async tradeUnbid(id, user, amount) {
+      must(await admin.rpc("market_unbid", { p_id: id, p_user: user, p_amount: amount }));
+    },
+    async marketSweep(now) {
+      return must(await admin.rpc("market_sweep", { p_now: iso(now) }));
+    },
+    async marketOwed(user) {
+      const rows = must(await admin.from("market_owed").select("id, coins, cards, what, item, n, count, listing, back").eq("player", user).eq("state", "open").order("id").limit(200));
+      return rows.map((r) => ({
+        id: Number(r.id),
+        coins: Number(r.coins),
+        cards: r.cards || [],
+        what: r.what,
+        item: r.item,
+        n: r.n == null ? null : Number(r.n),
+        count: r.count,
+        listing: r.listing == null ? null : Number(r.listing),
+        back: r.back
+      }));
+    },
+    async marketOwedDone(user, ids) {
+      must(await admin.from("market_owed").update({ state: "given" }).eq("player", user).in("id", ids));
+    },
+    async tradePrices(now) {
+      return must(await admin.rpc("market_prices", { p_now: iso(now) })) || {};
+    },
+    async tradeBrowse(now, n) {
+      const rows = must(await admin.from("market_listings").select("id, seller, name, card, price, auction, bid, bidder, bids, ends_at").eq("state", "open").gt("ends_at", iso(now)).order("id", { ascending: false }).limit(n));
+      return rows.map((r) => ({
+        id: Number(r.id),
+        seller: r.seller,
+        name: r.name,
+        card: r.card,
+        price: Number(r.price),
+        auction: r.auction,
+        bid: Number(r.bid),
+        bidder: r.bidder,
+        bids: r.bids,
+        ends: Date.parse(r.ends_at)
+      }));
+    },
+    async bazaarTrade({ user, name, item, side, price, qty = 0, cards = [], budget = null, rest, now }) {
+      const r = must(await admin.rpc("bazaar_trade", {
+        p_user: user,
+        p_name: name,
+        p_item: item,
+        p_side: side,
+        p_price: price,
+        p_qty: qty,
+        p_cards: cards,
+        p_budget: Number.isFinite(budget) ? budget : null,
+        p_rest: !!rest,
+        p_now: iso(now)
+      }));
+      return { id: r.id == null ? null : Number(r.id), fills: (r.fills || []).map((f) => ({ price: Number(f.price), ...f.card ? { card: f.card } : {} })), left: r.left };
+    },
+    async bazaarCancel(id, user) {
+      const r = must(await admin.rpc("bazaar_cancel", { p_id: id, p_user: user }));
+      return r ? { item: r.item, side: r.side, coins: Number(r.coins), cards: r.cards || [] } : null;
+    },
+    async bazaarBook(depth) {
+      return must(await admin.rpc("bazaar_book", { p_depth: depth })) || {};
+    },
+    async bazaarMine(user) {
+      const rows = must(await admin.from("market_orders").select("id, side, item, price, qty, left_n, at").eq("player", user).eq("state", "open").order("id"));
+      return rows.map((r) => ({ id: Number(r.id), side: r.side, item: r.item, price: Number(r.price), qty: r.qty, left: r.left_n, at: Date.parse(r.at) }));
     },
     async unlock(user) {
       await admin.from("saves").update({ lock_until: null }).eq("user_id", user);

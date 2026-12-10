@@ -78,8 +78,9 @@ The Plaza is a second place to walk around in, a town square reached by the worl
 south only: the meadow round it and its houses can be walked to (the houses stand solid in it). It is
 larger than a phone's screen, so the view follows the character there (`view` in its data). Its
 signpost opens the map again, which leads back. `tools/art/plaza.py` draws it and writes `js/data/plaza.js`;
-`js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Leaderboards, the
-Market and the Sell shop stand there and can be walked to, but open nothing yet (`soon` in the data).
+`js/ui/scenes.js` hands it to the same `js/ui/world.js` that shows the outpost. The Market stall opens at
+level 10 and the casino at level 20 (see below); the Leaderboards and the Sell shop stand there and can be
+walked to, but open nothing yet (`soon` in the data).
 The other houses are shops to come (`SITES` in `tools/art/plaza.py`; their hand-drawn pictures in
 `tools/art/shops/`, each with a building site, `-cover`, and a winter twin). Until a shop is in `OPENED` it
 stands behind its building site, a `soon` place named "Building site" with no plate (the site's own sign
@@ -829,10 +830,52 @@ live service's protocol. It checks that a hidden page keeps its connection alive
 are slowed, and is back in the channel by itself after the connection is cut. Run it after putting
 a newer client library into `assets/vendor/`.
 
+### The casino
+
+A house in the Plaza's left-hand row (`OPENED` in `tools/art/plaza.py`), behind its building site till
+player level 20 (`site`, as the night market). Its door leads to two floors to walk around in
+(`js/data/casino.js`, `js/data/casinoup.js`, drawn by `tools/art/casinoroom.py`; stairs between them).
+
+- **Chips.** Bought and cashed at the cashier, 10 coins each both ways (`casino.chipCoins`); at most
+  1,000 cashed out a day (`cashCap`). Every game is a move on the server (`casino*` in `server/play.js`
+  MOVES), with the house's edge in the tuning file; the save keeps `casino` (save version 22).
+- **Ground floor:** the cashier, slot machines, the wheel of fortune (a free spin a day with a confirmed
+  email), the shell game and a coin flip. **Upstairs:** roulette, Twenty-One (a deck of creature cards),
+  high or low, a dice table, a creature duel, the bar (drinks that last a while) and the leaderboard.
+- **Leaderboard** (`casino_board`, `casino_prizes` in the SQL): biggest win, net won and most bet, of the
+  day and of all time. The first three of each tab when the day changes get a prize by letter.
+
+### The Market
+
+The Plaza's stall, from player level 10 (`market` in `player.unlocks`); trading needs a confirmed email.
+One window: Buy, Sell and Yours. A card's sheet has two parts: the card (its stats and their quality,
+0 to 100), then the Market (`js/ui/screens/market.js`).
+
+```
+ numbered cards (creatures, gear, treasures) ── the Auction House: each on its own
+     buy now (up 3 days) │ auction (1/6/12/24/48 h; a bid 10% over the last; one in the last minute adds a minute)
+ materials and fish ─────────────────────────── the Bazaar: an order book per card
+     buy now · sell now · a buy order (its coins held) · a sell offer (its cards held); orders meet at the waiting one's price
+```
+
+- **The rules** are `js/game/trade.js` and the `trade*` / `bazaar*` moves in `js/game/ops.js`; the
+  numbers are `trade` in the tuning file (no fee for now: `fee: 0`). Any price can be asked; a card's
+  value is shown as a guide only. The search bar (`js/game/marketsearch.js`) reads words like
+  `fox rare <500`, `dmg90`, `hp70`, `q80` (every stat's quality on average), `#42`.
+- **The server** keeps what is up and what is owed in the database (`market_listings`, `market_orders`,
+  `market_owed`, `market_sales` and their functions in `tools/supabase/schema.sql`; the stand-in
+  `server/memory-db.js` does the same for the tests). On every request it settles any listing whose
+  time is up, for everybody, then gives the player what is owed to them (`marketGot`): coins for what
+  sold, cards bought, won or come back, a bid outdone, with one letter. Who sold or bought is never shown.
+  The ledger (`public.cards`) follows every card that changes hands.
+- **Known gap:** a Bazaar trade is not undone if the player's save then fails to be written (the other
+  Market moves are).
+- Locally, `?market` puts made-up players' cards, auctions, orders and sales up.
+
 ## Not in this build
 
-Friend duels and trading; cards rarer than Superior; a wardrobe for hats;
-the Neighborhood, the Mountains, the River, the Lumberyard, the Night market and the Beach; what the Plaza's Leaderboards, Market and Sell shop open; sound.
+Friend duels; cards rarer than Superior; a wardrobe for hats;
+the Neighborhood, the Mountains, the Lumberyard and the Beach; what the Plaza's Leaderboards and Sell shop open; a market fee; sound.
 
 ## Credits
 

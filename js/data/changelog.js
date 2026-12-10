@@ -5,6 +5,18 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.41.0', date: '2026-12-10', title: 'Casino and Market',
+        notes: [
+            'The casino opens in the Plaza at level 20: two floors of games played with chips.',
+            'Slots, roulette, Twenty-One, high or low, dice, a creature duel and more. Drinks at the bar.',
+            'A daily casino leaderboard with prizes for the top three.',
+            'The Market opens at level 10: buy and sell cards with other players.',
+            'Creatures, gear and treasures: buy now or bid in an auction. Compare their stat qualities.',
+            'Materials and fish: an order book. Buy or sell at once, or place an order that waits.',
+            'What sells while you are away reaches you next time, with one letter.',
+        ],
+    },
+    {
         v: '0.40.0', date: '2026-12-10', title: 'Night',
         notes: [
             'Night falls from 20:00 to 06:00 Paris time, for everybody at once.',
@@ -47,14 +59,6 @@ export const CHANGELOG = [
             'Settings has a Controls panel: every key the game uses, in one place.',
             'Tap a key and press another to change it; two keys for each action.',
             'Kept on this device; Reset brings them all back.',
-        ],
-    },
-    {
-        v: '0.35.0', date: '2026-12-09', title: 'Who is online',
-        notes: [
-            'Signed in, the button at the bottom right lists everybody online and where they are.',
-            'Tap a name to see their profile.',
-            'Go takes you to the place they are in.',
         ],
     },
 ];
