@@ -5,6 +5,15 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.37.0', date: '2026-12-10', title: 'The Epic Pack',
+        notes: [
+            'The Epic Pack, from level 20: Uncommon, Rare, Superior and now and then Epic.',
+            '20 Epic creatures, five of each element: dragons, a phoenix, a kraken, a griffin...',
+            'Sometimes a Materials Pack comes on top of it, or an Advanced one.',
+            'Every element now has five Uncommon, Rare and Superior creatures: 10 new ones.',
+        ],
+    },
+    {
         v: '0.36.0', date: '2026-12-10', title: 'Controls',
         notes: [
             'Settings has a Controls panel: every key the game uses, in one place.',
@@ -47,14 +56,6 @@ export const CHANGELOG = [
             'New bait at mastery 30: the Silver Minnow, for bigger fish.',
             'A treasure found is told in the chat too.',
             'Find a treasure and a gold fire burns round you for an hour. Turn it off in the settings.',
-        ],
-    },
-    {
-        v: '0.31.0', date: '2026-12-09', title: 'Building sites',
-        notes: [
-            'Seven building sites have gone up round the Plaza. What they will be is a surprise.',
-            'The Plaza\'s paving now reaches every house, and the houses down the sides stand further out.',
-            'New firs to shake: a clump in the top right corner, and four in stone planters on the square.',
         ],
     },
 ];

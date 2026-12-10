@@ -64,8 +64,9 @@ function rollDesigns(pack, rng) {
  * @param {string} packId
  * @param {{ seed: number, packNo: number, serials: Record<string, number>, given?: number[], now: number }} ctx
  *   `given` are numbers from the shared count, one per card; without them the save's own counters are used
- * @returns {{ cards: object[], serials: Record<string, number>, pack?: string }} the new cards and the updated serial
- *   counters (a counter per count: see countOf in js/game/cards.js); a Pack of Packs gives no cards but `pack`
+ * @returns {{ cards: object[], serials: Record<string, number>, pack?: string, bonus?: string }} the new cards and the updated serial
+ *   counters (a counter per count: see countOf in js/game/cards.js); a Pack of Packs gives no cards but `pack`;
+ *   `bonus`: a pack that came on top (a pack with a `bonus`, the Epic Pack)
  */
 export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     const rng = makeRng(hashSeed(seed, 'pack', packNo));
@@ -79,7 +80,18 @@ export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     }
     // numbers last: a variation is numbered in a count of its own
     for (const card of cards) card.n = giver.next(countOf(card.id, card.m));
-    return { cards, serials: giver.counters };
+    return { cards, serials: giver.counters, ...bonusOf(pack, rng) };
+}
+
+/** The pack that may come on top of a pack's cards (its `bonus`: pack id -> in so many of a hundred): { bonus } or nothing. */
+function bonusOf(pack, rng) {
+    if (!pack.bonus) return {};
+    let roll = rng.next() * 100;
+    for (const [id, pct] of Object.entries(pack.bonus)) {
+        if (roll < pct) return { bonus: id };
+        roll -= pct;
+    }
+    return {};
 }
 
 /** The counts that pack's cards will be numbered in, in order, so their numbers can be fetched before it is opened. */

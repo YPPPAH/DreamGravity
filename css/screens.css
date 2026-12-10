@@ -860,3 +860,9 @@ button.unit { cursor: default; }
 .keys-key.is-listening { background: #5a4a20; color: #ffd24a; font-size: 13px; }
 .keys-key.is-fixed { display: grid; place-items: center; cursor: default; opacity: .7; }
 @media (max-width: 440px) { .keys-row, .keys-row.is-fixed { grid-template-columns: 1fr 76px 76px; } .keys-key { font-size: 14px; } }
+
+/* a pack that came on top of a pack's cards (the Epic Pack's chance of a Materials Pack: js/ui/screens/packs.js) */
+.pack-bonus { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 0; font: 700 16px/1.3 var(--read); color: var(--gold); }
+.pack-bonus .pack-img--small { width: 30px; height: 39px; image-rendering: pixelated; }
+.wiki-bonus { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font: 700 14px/1.2 var(--read); }
+.wiki-bonus .pack-img--small { width: 20px; height: 26px; image-rendering: pixelated; }

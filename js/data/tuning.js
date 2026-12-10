@@ -30,7 +30,7 @@ export const T = {
         xpPow: 1.5,
         // the highest level a card of that rarity reaches; a rarity not listed has none. (The `junk` rarity
         // is the crafting materials, shown as "Material", which have no levels at all.)
-        max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, event: 40 },
+        max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, epic: 50, event: 40 },
     },
 
 
@@ -77,8 +77,10 @@ export const T = {
         // the world (the materials shaken out or fished up)
         starter: { name: 'Starter Pack', up: 'beginner', price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 } },
         beginner: { name: 'Beginner Pack', up: 'advanced', price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, extra: { rarity: 'junk', pct: 4 } },
-        // (the only pack that holds Superior creatures)
-        advanced: { name: 'Advanced Pack', price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: 'junk', pct: 4 } },
+        advanced: { name: 'Advanced Pack', up: 'epic', price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: 'junk', pct: 4 } },
+        // the tier above: the only pack that holds Epic creatures (fantasy beasts). `bonus`: a pack that may
+        // come with it on top, in so many packs of a hundred (js/game/packs.js)
+        epic: { name: 'Epic Pack', price: 800, holds: { creature: 3 }, odds: { uncommon: 30, rare: 45, superior: 22, epic: 3 }, bonus: { materials: 8, materials_advanced: 2 } },
         mutated: { name: 'Mutated Starter Pack', of: 'starter', up: 'mutated_beginner', price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
         mutated_beginner: { name: 'Mutated Beginner Pack', of: 'beginner', up: 'mutated_advanced', price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
         mutated_advanced: { name: 'Mutated Advanced Pack', of: 'advanced', price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
@@ -364,7 +366,7 @@ export const T = {
     advent: {
         month: 12,
         days: 24,
-        packs: { starter: 30, beginner: 25, advanced: 10, mutated: 15, mutated_beginner: 12, mutated_advanced: 8 },
+        packs: { starter: 28, beginner: 25, advanced: 10, epic: 2, mutated: 15, mutated_beginner: 12, mutated_advanced: 8 },
     },
 
     stage: {
@@ -487,7 +489,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15 },
+        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, epic: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

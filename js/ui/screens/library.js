@@ -40,6 +40,9 @@ function packsTab() {
             h('div', { class: 'wiki-odds' }, packOdds(id).map(([r, pct]) => tag(r, `${RARITY[r].name} ${share(pct)}`))),
             pack.mutation ? h('div', { class: 'wiki-odds' }, Object.entries(pack.mutation).map(([m, pct]) => h('span', { class: `odds-tag odds-tag--${m}` }, `${T.mutations[m].name} ${pct}%`))) : null,
             pack.extra ? h('div', { class: 'wiki-odds wiki-odds--extra', title: 'One extra card, in that many packs of a hundred' }, '+ ', tag(pack.extra.rarity, `${RARITY[pack.extra.rarity].name} ${pack.extra.pct}%`)) : null,
+            // a pack that may come on top (the Epic Pack's): its picture and the chance
+            pack.bonus ? h('div', { class: 'wiki-odds wiki-odds--extra', title: 'A pack on top, in that many packs of a hundred' }, '+ ',
+                Object.entries(pack.bonus).map(([b, pct]) => h('span', { class: 'wiki-bonus' }, packImg(b, 'pack-img--small'), ` ${T.packs[b].name} ${pct}%`))) : null,
 )));
 }
 

@@ -490,23 +490,28 @@ There are three ways to play, and each gives something different:
   | Basic | x1.1 | 25 |
   | Uncommon | x1.2 | 30 |
   | Rare | x1.3 | 35 |
+  | Superior | x1.4 | 40 |
+  | Epic | x1.75 | 50 |
 
-  Below them is Material, the tier of the crafting materials. The tiers above Rare have frames and no cards yet.
+  Below them is Material, the tier of the crafting materials. Exotic (between Superior and Epic) and the
+  tiers above Epic have frames and no cards yet.
 - **Packs.** Two kinds, each three creatures of different elements. Each of the three rolls its
   tier by the pack's odds:
 
-  | Pack | Coins | Sold from player level | Common | Basic | Uncommon | Rare | Superior | On top |
-  |---|---|---|---|---|---|---|---|---|
-  | Starter Pack | 150 | 1 | 60% | 27% | 13% | | | |
-  | Beginner Pack | 200 | 4 | | 60% | 30% | 10% | | 4%: one material as a fourth card |
-  | Advanced Pack | 400 | 10 | | | 60% | 30% | 10% | 4%: one material as a fourth card |
+  | Pack | Coins | Sold from player level | Common | Basic | Uncommon | Rare | Superior | Epic | On top |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Starter Pack | 150 | 1 | 60% | 27% | 13% | | | | |
+  | Beginner Pack | 200 | 4 | | 60% | 30% | 10% | | | 4%: one material as a fourth card |
+  | Advanced Pack | 400 | 10 | | | 60% | 30% | 10% | | 4%: one material as a fourth card |
+  | Epic Pack | 800 | 20 | | | 30% | 45% | 22% | 3% | 8%: a Materials Pack, 2%: an Advanced Materials Pack (`bonus`) |
 
   Starter Packs are also won by playing; the other two are only sold, and only from their level
   (`player.unlocks`; a pack that was given, by the advent calendar say, can be opened at any level).
   A pack that is not open yet shows in the shop with its level in place of its price. A press on a
   pack's picture shows its odds. Equipment and blessings only come from expeditions.
   Superior is the tier after Rare (value x1.4, highest level 40, an orange border of its own in
-  `tools/art/frames.py`); its creatures come from the Advanced Pack only. A share for a tier that
+  `tools/art/frames.py`); its creatures come from the Advanced and Epic Packs. Epic creatures (five an
+  element, beasts of myth: the tiers after Superior are fantasy) come from the Epic Pack only. A share for a tier that
   has no creature counts for nothing, and the first creature of that tier starts coming out with
   no other change.
 - **Golden and rainbow cards.** A variation of a card is the same design with stronger stats and a

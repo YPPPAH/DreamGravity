@@ -1267,6 +1267,530 @@ def frost_stag():
     return s
 
 
+def tide_leviathan():
+    s = scenes.water(5, 'shore')
+    s.bands([(0, '#090a1a'), (6, '#0e1128'), (12, '#151a36'), (18, '#1c2342'), (23, '#232b4c')])   # stormy night
+    for cx, cy, rx, ry, c in ((10, 2, 11, 3.4, '#1a1f3c'), (34, 1, 12, 2.6, '#181d38'), (22, 5.5, 7, 1.8, '#20264a'),
+                              (44, 6, 6, 1.6, '#1e2444')):
+        scenes.ell(s, cx, cy, rx, ry, c)
+    for x, y in ((11, 4), (10, 5), (10, 6), (9, 7), (10, 8), (9, 9), (8, 10), (8, 11)):            # lightning
+        s.put(x, y, '#fff4b0')
+    r = 11
+    for i in range(18):                                                                            # rain
+        r = (r * 1103515245 + 12345) & 0x7fffffff
+        x, y = r % 48, (r // 48) % 22 + 2
+        s.put(x, y, '#3a4668')
+        s.put(x - 1, y + 1, '#2e3858')
+
+    def top(x):
+        return 26 + round(1.2 * math.sin(x * .6) + .7 * math.sin(x * .23 + 1))
+
+    for x in range(48):                                                                            # rough dark sea
+        t = top(x)
+        s.rect(x, t, x, 35, '#14294a')
+        s.rect(x, max(t + 1, 31), x, 35, '#0e1e3a')
+        s.put(x, t, '#8fa8c4' if (x * 3) % 5 else '#dfeaf2')
+        if (x * 7) % 9 == 0:
+            s.put(x, t + 3, '#2c4a70')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    B, BH, BL = '#2a62c0', '#5a92e6', '#173a7c'
+    T, TH, TL = '#6fe0d6', '#b8fff4', '#3aa6ae'
+    FN, FNH, FNL = '#4fb8e8', '#a0e4fa', '#2a74b4'
+
+    paths = ["8,31,2.2 7.4,25,1.9 5.6,20.4,1.5 3.8,17.8,1.1",
+             "11,31,3 12,22,3.1 14.8,15,3.3 19.6,12.5,3.4 24.4,15,3.3 26.6,22,3.1 27,31,3.1",
+             "34.6,31,3.4 35,23,3.2 35.6,16,3 37,11,2.8 39.6,8.6,2.7"]
+    tubes = [[(e[1], e[2], e[3]) for e in _tube(p)] for p in paths]
+
+    def tan(pts, i):
+        a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        tx, ty = b[0] - a[0], b[1] - a[1]
+        n = math.hypot(tx, ty) or 1
+        return tx / n, ty / n
+
+    spikes = []                                                                                    # big fin crest along the back
+    for k, pts in enumerate(tubes):
+        if k == 0:
+            continue
+        for i in range(3, len(pts) - 1, 5):
+            cx, cy, rr = pts[i]
+            if cy > 21:
+                continue
+            tx, ty = tan(pts, i)
+            nx, ny = ty, -tx
+            b1 = (cx + nx * (rr - .6) + tx * 1.8, cy + ny * (rr - .6) + ty * 1.8)
+            b2 = (cx + nx * (rr - .6) - tx * 1.8, cy + ny * (rr - .6) - ty * 1.8)
+            tip = (cx + nx * (rr + 3.2) - tx * 2.0, cy + ny * (rr + 3.2) - ty * 2.0)
+            spikes.append([b1, tip, b2])
+    spikes += [_pts("38.4,6.4 33,1.6 35.8,7.6"), _pts("40.4,5 38.8,0.4 42.4,4.8")]                # head fins
+    spikes.append(_pts("37.8,10.6 33.4,13.6 37.4,12.4"))                                           # gill fin
+    spikes += [_pts("4.4,18.6 0.4,11.4 2.2,17.2"), _pts("4.2,18.8 0.2,22 2.8,19.6")]              # tail fluke
+    sp.blob(spikes, FN, FNH, FNL)
+
+    sp.blob(["41.4,8 47,8.6 46,11.4 41.4,11"], '#5a1430')                                         # open mouth
+    head = [E(40.6, 8, 3.6, 3.1), "41.2,4.8 47.6,7 47.6,8.4 41.8,8.6"]
+    lower = "41.4,10.4 46.4,11.4 46,12.8 41,12.4"
+    shapes = [E(x, y, rr) for pts in tubes for x, y, rr in pts] + head + [lower]
+    m = sp.blob(shapes, B, BH, BL)
+    bel = []
+    for pts in tubes:                                                                              # narrow pale belly on the inner side
+        for i, (cx, cy, rr) in enumerate(pts):
+            tx, ty = tan(pts, i)
+            nx, ny = -ty, tx
+            bel.append(E(cx + nx * rr * .75, cy + ny * rr * .75, max(rr * .42, .6)))
+    bel.append(E(43.6, 12, 3.2, .9))
+    bm = sp.mask(bel) & m
+    for x, y in bm:
+        c = T
+        if (x, y + 1) not in m or (x + 1, y) not in m:
+            c = TL
+        elif (x - 1, y) not in bm and (x, y - 1) not in bm:
+            c = TH
+        sp.img.p[y][x] = hx(c)
+    for x, y in m:                                                                                 # faint scale rows
+        if sp.img.p[y][x] == hx(B) and (x + 2 * y) % 5 == 0:
+            sp.img.p[y][x] = hx('#2456b0')
+    for x in range(48):                                                                            # below the waves
+        for y in range(top(x) + 1, 36):
+            sp.img.clear(x, y)
+    sp.outline(OUT)
+    _creases(sp, '#173a7c')
+    sp.img.line(40, 5, 43, 5, hx(BL))                                                              # brow
+    sp.img.rect(41, 6, 42, 7, hx('#5ff8ff'))                                                       # glowing eye
+    sp.img.put(42, 6, hx('#ffffff'))
+    for x, y in ((43, 9), (45, 9), (47, 9), (44, 11), (46, 11)):                                   # fangs
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#ffffff'))
+    sp.img.put(46, 7, hx('#0c1838'))                                                               # nostril
+    for x, y in ((15, 14), (19, 11), (36, 14), (38, 10)):                                          # wet shine
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#a8d0ff'))
+    sp.onto(s)
+    s.put(43, 6, '#3fc8e0')                                                                        # eye glow
+    s.put(43, 7, '#2a90b0')
+    for x0 in (7.5, 11, 27, 34.6):                                                                 # foam where it breaks the surface
+        t = top(int(x0))
+        scenes.ell(s, x0, t + .4, 3.6, 1.3, '#8fa8c4')
+        scenes.ell(s, x0, t, 2.4, .7, '#eef5fb')
+    for x, y in ((5, 23), (2, 25), (9, 21), (18, 23), (21, 21), (24, 24), (31, 22), (30, 25), (40, 24), (43, 22), (14, 9)):
+        if not sp.img.get(x, y)[3]:
+            s.put(x, y, '#ffffff')                                                                 # spray
+    for x, y in ((6, 25), (20, 25), (41, 25), (31, 19)):
+        if not sp.img.get(x, y)[3]:
+            s.put(x, y, '#bcd3e4')
+    return s
+
+
+def abyss_kraken():
+    s = scenes.water(10, 'under')
+    s.bands([(0, '#173262'), (6, '#132a54'), (12, '#0f2147'), (18, '#0b1939'), (24, '#08122c'), (30, '#060d22')])   # dark navy deep
+    for y in range(36):                                                                                # faint rays from far above
+        for x in range(48):
+            t = (x + .5 - 20) / (y + 20)
+            d = min((min(t - a, b - t) for a, b in ((-.5, -.36), (-.1, .08), (.36, .5)) if a <= t <= b), default=-1)
+            if d > .02 or (d >= 0 and (x + y) % 2 == 0):
+                s.put(x, y, blend(s.p[y][x], '#6aa8e0', .5 * (1 - y / 40)))
+    for x in range(48):                                                                                # black rocks below
+        for y in range(35 - int(1 + 2 * abs(math.sin(x * .43 + 2)) + (x * 5 % 7 == 0)), 36):
+            s.put(x, y, '#050a1c')
+    for x, y, c in ((6, 30, '#2a9aa8'), (40, 33, '#3fd8d0'), (18, 3, '#8fb8e8'), (3, 2, '#5f8fc8')):
+        s.put(x, y, c)
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    V, VH, VL = '#6a3a9c', '#9a6ad0', '#3e2068'
+    D, DH, DL = '#563084', '#7a52ae', '#331a58'
+    SK = '#d8b0e0'
+
+    def tent(path, cols, suck=True):
+        m = sp.blob(_tube(path), *cols)
+        if suck:
+            for x, y in m:
+                if (x, y + 1) not in m and (x, y - 1) in m and x % 2 == 0:
+                    sp.img.p[y][x] = hx(SK)
+        return m
+
+    tent("30.5,11.5,1.6 29.4,7,1.4 30.4,3.6,1.1 33,2.2,.8 34.6,3.2,.6", (D, DH, DL), False)          # far tentacles
+    tent("30,20.5,1.8 29.2,25.4,1.6 30.8,29.6,1.3 34.2,31.8,1 37,31,.7", (D, DH, DL), False)
+    sp.blob(["10,11 4.6,4.4 2,6.6 2.6,12.8", "10,18 4.6,24.6 2,22.4 2.6,16.2"], V, VH, VL)            # the fins at the tip
+    mantle = "2,14.5 5.4,11.6 10,9.8 17,9 23,9.6 27.4,11.4 29,14.5 27.6,18.2 23,20 16,20.4 9.4,19.4 5,17.4"
+    m = sp.blob([mantle], V, VH, VL, hd=2, ld=2)                                                       # long mantle
+    for x, y in m:                                                                                     # darker ridge along the back, pale belly line
+        if 6 <= x <= 26 and (x, y - 2) not in m and (x, y - 1) in m:
+            sp.img.p[y][x] = hx('#56308a')
+        elif 6 <= x <= 25 and (x, y + 3) not in m and (x, y + 2) in m and (x + y) % 2 == 0:
+            sp.img.p[y][x] = hx('#8a5cc0')
+    sp.blob([E(30.5, 15.5, 4, 4.4)], V, VH, VL, hd=2)                                                  # head
+    tent("32,12,1.8 35,8,1.6 37.2,4.6,1.4 40,2.4,1.1 42.6,2.8,.9 43,5,.7 41.4,5.6,.6", (V, VH, VL))   # tentacles, curling forward and up
+    tent("34,14.5,1.8 38.4,13,1.5 42,10.4,1.2 45,9,1 46.6,10.8,.8 45.4,12.2,.6", (V, VH, VL))
+    tent("34,17.6,1.8 38.6,19,1.6 42.6,19,1.3 45.4,17.6,1 45.4,15.6,.7", (V, VH, VL))
+    tent("32.6,20,1.8 35,24.6,1.6 39,27.6,1.3 43,27.8,1 44.8,25.6,.8 43.2,24,.6", (V, VH, VL))
+    sp.outline(OUT)
+    _creases(sp, '#2a1448')
+    for x, y in ((7, 14), (11, 12), (15, 15), (19, 12), (13, 17), (21, 15), (24, 17), (25, 12),
+                 (36, 7), (39, 13), (40, 19), (37, 25), (30, 6), (30, 25), (43, 10)):                  # glowing blue spots
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx('#7ff4ff'))
+            q = sp.img.get(x + 1, y)
+            if q[3] and q != hx(OUT):
+                sp.img.put(x + 1, y, hx('#3aa8e6'))
+    sp.disc(29.6, 14.6, 2.6, '#ffe27a')                                                                # big eye
+    for x, y in ((27, 13), (32, 13), (27, 16), (32, 16)):
+        sp.img.put(x, y, hx('#e09a2a'))
+    sp.img.rect(29, 13, 30, 16, hx('#0a0614'))
+    sp.img.put(28, 13, hx('#ffffff'))
+    for x in range(27, 33):                                                                            # heavy lid
+        q = sp.img.get(x, 11)
+        if q[3] and q != hx(OUT):
+            sp.img.put(x, 11, hx(VL))
+    sp.onto(s)
+    for bx, by in ((22, 5), (24, 2), (12, 4), (47, 22), (20, 27)):                                     # bubbles
+        s.put(bx, by, '#d8f6ff')
+        s.put(bx - 1 if bx > 46 else bx + 1, by - 1, '#8fc8ea')
+    return s
+
+
+def coral_hippocamp():
+    s = scenes.water(3, 'under')
+    for branches, c, cl in ((("16,34 16,30 14,28 14,26", "16,31 18,29 18,27", "14,28 12,27"), '#ff8ab0', '#c8406a'),
+                            (("43,34 43,30 41,28 41,26", "43,31 46,28 46,26"), '#ffb04a', '#c8702c'),
+                            (("27,34 27,31 25,30", "27,32 29,30"), '#58d8c6', '#2f9d92')):
+        for b in branches:                                                         # corals on the sand
+            p = _pts(b)
+            for a, q in zip(p, p[1:]):
+                s.line(a[0] + 1, a[1], q[0] + 1, q[1], cl)
+                s.line(a[0], a[1], q[0], q[1], c)
+            s.put(int(p[-1][0]), int(p[-1][1]), '#ffffff')
+
+    G, GH, GL = '#2fb8a0', '#7ae8c8', '#1a7a74'
+    FN, FNH, FNL = '#ff7aa0', '#ffc0d2', '#c8406a'
+    BEL = '#c8f4e0'
+
+    back = Sprite(48, 36, 0, 0, 1)                                                  # far foreleg on its own layer
+    back.blob(["39.2,16.4 43.4,15.8 43,20.8 39.6,20.4"], '#d85a84', '#f08aaa', '#9a2a52')   # far leg fin
+    back.blob(_tube("31,19,1.8 35.6,19.4,1.5 39.6,18.6,1.2"), '#1f8a80', '#3fae9e', '#14605c')   # reaching forward
+    back.outline(OUT)
+    for x, y in ((41, 17), (41, 19)):
+        back.img.put(x, y, hx('#9a2a52'))
+    back.onto(s)
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    sp.blob(["5.4,19.6 1.2,14.6 3.6,11.6 6.6,12.6 9.8,15.4 7,19.4"], FN, FNH, FNL)  # pink tail fin
+    tail = _tube("20,18.4,4.6 14.6,21.4,3.8 10,24.6,3 6.4,26,2.4 3.8,24.4,1.8 3.4,21.2,1.4 5.2,18.8,1")
+    tm = sp.blob(tail, G, GH, GL, hd=1, ld=2)                                       # curling fish tail
+    body = [E(24.5, 17.6, 8, 5), E(31, 16.6, 4.6, 5.2)]
+    m = sp.blob(body, G, GH, GL, hd=2, ld=2)                                        # torso and chest
+    for x, y in m:                                                                  # pale belly
+        if x > 17 and ((x, y + 1) not in m or (x, y + 2) not in m):
+            sp.img.p[y][x] = hx(BEL)
+    sp.blob(_tube("30.6,14.6,4.2 32.6,10.4,3.4 35,6.4,2.8"), G, GH, GL)             # arched neck
+    sp.blob(["35,3.6 35.4,-0.6 38,2.8"], G, GH, GL)                                 # upright ear
+    head = [E(37.4, 6.4, 3.4, 3.4), "34.6,3.2 37.6,2.2 41,5 44.6,9.6 45,12 42.6,13.4 39.6,12.2 36.2,9.6 34.4,6.6"]
+    sp.blob(head, G, GH, GL, hd=2)                                                  # bowed horse head
+    sp.blob(["42,9.6 44.6,9.6 45,12 42.6,13.4 41,12"], '#9ef0dc', '#d8fff2', '#4fb8a8')   # pale muzzle
+    for (x0, y0, x1, y1) in ((32, 4, 29, 0), (30, 8, 26, 5), (28, 11, 23, 9)):       # coral branches in the mane
+        sp.line(x0, y0, x1, y1, FN)
+    sp.blob(_tube("34.6,2.6,1.6 32.4,4.6,2 30.4,8,2.2 28.2,11.4,2 25.4,13.2,1.4"), FN, FNH, FNL)   # coral mane
+    sp.blob(["35.4,26 39.2,26.2 40,29.8 35.8,29.2"], FN, FNH, FNL)                  # near leg fin
+    sp.blob(_tube("32.4,20,2.2 36.2,22.4,1.8 37,25.8,1.5"), G, GH, GL)              # near foreleg, bent under
+    sp.outline(OUT)
+    _creases(sp, '#14605c')
+    for x, y in ((30, 2), (31, 3), (27, 6), (25, 7), (24, 10), (26, 10), (22, 12), (21, 11)):   # seaweed strands
+        sp.img.put(x, y, hx('#4fae3f'))
+    for x, y in ((29, 0), (26, 5), (23, 9)):                                        # coral tips
+        sp.img.put(x, y, hx('#ffffff'))
+    for x, y in tm:                                                                 # scales on the tail
+        if x < 17 and (x + 2 * y) % 5 == 0 and sp.img.p[y][x] == hx(G):
+            sp.img.p[y][x] = hx(GL)
+    for x, y in ((3, 14), (5, 13), (7, 15), (37, 28), (39, 28)):                    # fin rays
+        sp.img.put(x, y, hx(FNL))
+    sp.img.rect(38, 5, 39, 6, hx('#12090c'))                                        # eye
+    sp.img.put(38, 5, hx('#ffffff'))
+    sp.img.put(44, 11, hx('#14605c'))                                               # nostril
+    for x, y in ((41, 12), (42, 13)):                                               # mouth
+        sp.img.put(x, y, hx('#2a7a70'))
+    for x, y in ((22, 14), (26, 14), (36, 4)):                                      # shine
+        sp.img.put(x, y, hx('#c8fff0'))
+    sp.onto(s)
+    for bx, by in ((46, 6), (45, 3), (47, 1), (12, 8), (14, 5)):                    # bubbles
+        s.put(bx, by, '#e6fbff')
+        s.put(bx + 1, by - 1, '#aee6f4')
+    return s
+
+
+def frost_wyvern():
+    s = scenes.water(11, 'under')
+    s.bands([(0, '#060a24'), (6, '#0a1232'), (12, '#0f1a44'), (18, '#152452')])   # deep blue night
+    for x, y in ((3, 2), (12, 6), (44, 3), (41, 14), (20, 1), (46, 17), (7, 15)):
+        s.put(x, y, '#c8d8ff')
+    for pts in ([(0, 22), (2, 18.6), (6, 18), (9, 22)], [(38, 22), (41, 19.4), (45, 18.6), (48, 20), (48, 22)]):
+        scenes.poly(s, pts, '#2c4672')                                                 # far icebergs
+    scenes.poly(s, [(2, 18.6), (6, 18), (5, 22), (2, 22)], '#46628f')
+    s.rect(0, 22, 47, 35, '#0a1834')                                                   # dark arctic water
+    for x, y, n in ((3, 24, 3), (14, 23, 2), (36, 25, 3), (42, 23, 2), (28, 24, 2), (8, 26, 2)):
+        s.rect(x, y, x + n, y, '#1b3460')
+    floe = [(1, 30.4), (6, 28.4), (24, 28), (40, 28.4), (46, 30), (45, 33.4), (3, 33.6)]
+    scenes.poly(s, floe, '#bcd8ec')
+    scenes.poly(s, [(1, 31.4), (46, 31), (45, 33.4), (3, 33.6)], '#6f96bc')             # front face of the floe
+    for x in range(4, 44):
+        s.put(x, 28 if 8 <= x <= 38 else 29, '#e8f6ff')
+    for x, y in ((6, 34), (20, 35), (36, 34), (12, 35)):
+        s.rect(x, y, x + 3, y, '#1b3460')
+    scenes.shadow(s, 21, 30, 10, '#8fb2d0')
+    for x, y in ((10, 20), (2, 10), (44, 22), (30, 23), (41, 6), (16, 25), (33, 20), (46, 26)):
+        s.put(x, y, '#ffffff')                                                         # falling snow
+    for x, y in ((41, 6), (2, 10)):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            s.put(x + dx, y + dy, '#7f9cd0')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    C, CH, CL = '#8cbfe6', '#d8f2ff', '#4a76b0'
+    A, AH, AL = '#e6fbff', '#ffffff', '#7fc0e8'
+    BE = '#dcf0fb'
+    M, MH, ML = '#9fd0f2', '#c8ecff', '#6aa0d4'                                        # wing glass (recoloured later)
+    FM, FMH, FML = '#7aaad8', '#9cc8ee', '#5482b8'
+
+    sp.blob(["25,15 23.6,7 24.6,2 27.6,0.4 29.6,1.4 28.4,4 30.4,6.4 27.4,9 28.4,12.4"], FM, FMH, FML)   # far wing
+    sp.blob(_tube("25.4,14,1.1 24.2,7,1 26,1.6,.8"), CL)
+    sp.blob(_tube("16,21,2.8 11,24,2.2 7,26.4,1.7 3.6,26,1.3 2.2,23.4,1 3.4,21,.7"), C, CH, CL)   # long tail
+    sp.blob(["26.4,24 29,24 29.8,29.6 26,29.6"], CL, None, '#36588a')                  # far leg
+    for x, y in ((30.4, 12.6), (32.6, 10.2), (10, 22.4), (6, 24.6), (13.4, 20.6)):     # ice spikes on neck and tail
+        sp.blob([[(x - 1.4, y + .9), (x + 1.2, y + .5), (x - 1.2, y - 2.8)]], A, AH, AL)
+    m = sp.blob([E(21.5, 20.5, 7.6, 5), E(27, 18.4, 4, 4.6)], C, CH, CL, hd=1, ld=2)   # body and chest
+    nk = sp.blob(_tube("27.5,17,2.6 30,13.8,2.1 32.6,11,1.8 35,9.2,1.8"), C, CH, CL)   # slim neck
+    body = m | nk
+    for x, y in body:                                                                  # ridged pale belly plates
+        if x > 18 and ((x, y + 1) not in body or (x, y + 2) not in body or ((x - 1, y + 1) not in body and x > 27)):
+            sp.img.p[y][x] = hx(BE if (y % 2 or x > 29) else '#b4d6ee')
+    sp.blob(["22,17 18,8 16,4 10,1.5 5,0.6 3.6,3 7,5 5,9 9,9.5 9,13.5 13,12 14,16 17,14.6 19,18"], M, MH, ML)  # near wing
+    sp.blob(_tube("22.4,16,1.6 19,9,1.3 16,4.4,1"), C, CH, CL)                        # wing arm
+    sp.blob([E(20.4, 23.4, 4, 3.6)], C, CH, CL, hd=2)                                  # thigh
+    sp.blob(["19.6,24 23.2,24 24.4,28.6 21,28.6"], C, CH, CL)                          # shin
+    sp.blob(["19.6,27.8 26.6,27.8 27.2,29.6 19.4,29.6"], C, CH, CL)                    # foot
+    sp.blob(["36.4,6.2 29.4,2.2 35.2,8", "38.6,5.4 35.2,0.4 37.2,5.8"], A, AH, AL)     # long swept-back ice horns
+    sp.blob([E(38, 8.4, 3.9, 3.2)], C, CH, CL, hd=2)                                   # head
+    sp.blob(["37.4,6.2 44.6,7.8 45.2,9.6 38,10.2"], C, CH, CL)                         # upper snout
+    sp.blob(["37.6,10 44,10 43.4,11.4 37.6,11.8"], BE, '#ffffff', '#a6c8e4')           # pale lower jaw
+    sp.outline(OUT)
+    _creases(sp, '#36588a')
+    for y in range(36):                                                                # frosted glass: the night shows through
+        for x in range(48):
+            q = sp.img.p[y][x]
+            for c, k in ((M, .42), (MH, .6), (ML, .38), (FM, .32), (FMH, .45), (FML, .28)):
+                if q == hx(c):
+                    sp.img.p[y][x] = blend(s.p[y][x], c, k)
+                    break
+    for (x0, y0), (x1, y1) in (((16, 4), (5, 1)), ((16, 4), (6, 8)), ((16, 5), (9, 12)), ((17, 7), (13, 15))):
+        sp.img.line(x0, y0, x1, y1, hx('#e8f8ff'))                                     # wing bones
+    for x, y in ((8, 3), (11, 7), (12, 10), (7, 6)):
+        sp.img.put(x, y, hx('#ffffff'))
+    sp.img.rect(38, 7, 39, 8, hx('#7ff0ff'))                                           # glowing eye
+    sp.img.put(39, 8, hx('#0a1430'))
+    sp.img.put(38, 7, hx('#ffffff'))
+    sp.img.line(37, 6, 40, 6, hx(CL))                                                  # brow
+    for x in range(39, 45):                                                            # mouth line
+        sp.img.put(x, 10, hx('#36588a'))
+    sp.img.put(41, 11, hx('#ffffff'))                                                  # fangs
+    sp.img.put(43, 11, hx('#ffffff'))
+    sp.img.put(44, 8, hx('#36588a'))                                                   # nostril
+    for x in (22, 24, 26):
+        sp.img.put(x, 29, hx(AH))                                                      # claws
+    sp.onto(s, 0, 0)
+    for cx, cy, rx, ry, c in ((46.2, 10.6, 1.6, 1.2, '#4e6ca8'), (47.4, 9, 1.4, 1.4, '#4e6ca8'),
+                              (46.2, 10.4, 1, .7, '#a8c4e6'), (47.4, 8.8, .9, .8, '#a8c4e6')):
+        scenes.ell(s, cx, cy, rx, ry, c)                                               # breath of cold mist
+    for x, y in ((46, 10), (47, 8), (46, 12)):
+        s.put(x, y, '#e6f4ff')
+    return s
+
+
+def koi_dragon():
+    s = scenes.water(3, 'under')
+    s.bands([(0, '#3a7cb8'), (8, '#336fab'), (16, '#2c629c'), (24, '#26568c')])        # the face of the waterfall
+    for x in range(48):                                                                 # falling streaks
+        ph = (x * 37) % 11
+        for y in range(36):
+            k = (y + ph * 3) % 9
+            if (x * 5) % 7 < 2 and k < 6:
+                s.put(x, y, blend(s.p[y][x], '#6aa6d6', .6))
+            elif (x * 5) % 7 == 3 and k < 3:
+                s.put(x, y, '#86bce4')
+    for x in range(48):                                                                 # the lip of the fall
+        s.put(x, 0, '#cfeaf8' if x % 3 else '#ffffff')
+        if x % 2:
+            s.put(x, 1, '#9fd0f0')
+    scenes.poly(s, [(0, 0), (5, 0), (4, 10), (6, 20), (4, 36), (0, 36)], '#1e2a40')    # dark wet rocks
+    scenes.poly(s, [(0, 0), (2, 0), (2, 10), (3, 20), (2, 36), (0, 36)], '#2a3852')
+    scenes.poly(s, [(48, 0), (43, 0), (44, 8), (42, 18), (44, 36), (48, 36)], '#1e2a40')
+    scenes.poly(s, [(48, 0), (46, 0), (46, 8), (45, 18), (46, 36), (48, 36)], '#2a3852')
+    for cx, cy, rx, ry in ((6, 36, 11, 6), (20, 37, 13, 6.4), (36, 36, 12, 6), (47, 35, 7, 5)):   # blue mist at the foot
+        scenes.ell(s, cx, cy, rx, ry, '#5a96ca')
+    for cx, cy, rx, ry in ((10, 37, 10, 4), (30, 37, 11, 4.2), (45, 37, 6, 3.4)):
+        scenes.ell(s, cx, cy, rx, ry, '#84b8e2')
+    for cx, cy, rx, ry in ((18, 37, 8, 2.4), (38, 37, 6, 2.2)):
+        scenes.ell(s, cx, cy, rx, ry, '#acd4f0')
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    W, WH, WL = '#f4f2ec', '#ffffff', '#b4c0d2'
+    O, OH, OL = '#f27a22', '#ffa858', '#b44e16'
+    R, RH, RL = '#dc3a2c', '#ff7a5a', '#9a2222'
+    G, GH, GL = '#f0bc34', '#ffe680', '#b07c1a'
+    sp.blob(["7,30 3,26.4 0.4,26 2,30 0.4,34.6 4,35.6 7.6,33"], G, GH, GL)             # flowing tail fin
+    sp.blob(["10,29 9.4,27 7.6,24.2 13,25.6 12.6,22 16.4,23.6 14.6,19.4 18.6,20.6 16.6,16.4 20.6,16.8 "
+             "19.6,12.6 23.6,13.4 23.4,9.2 26.4,10.6 27,6.4 30,9 30,14 25,20 20,26 14,28.4"], G, GH, GL)   # spiny dragon fin
+    sp.blob(_tube("21,29,1.8 24.4,31.6,1.4 27.6,31.6,1.1"), W, WH, WL)                 # hind leg
+    sp.blob(_tube("30,17,1.8 33.4,19.4,1.4 36.4,19.6,1.1"), W, WH, WL)                 # foreleg, reaching
+    for t in ("32.4,6.4,.9 31.2,3.4,.75 30.4,1.2,.55", "31.2,3.6,.6 28.8,2.4,.5",       # small antlers
+              "35,6,.9 35.8,3,.75 35.6,.8,.55", "35.8,3.2,.6 38,2,.5"):
+        sp.blob(_tube(t), '#f6e0a0', '#fff6d8', '#c4a060')
+    body = _tube("6,31,1.6 10,29.6,2.8 15,29,3.8 20,27,4.6 23,22.6,5 26,18,4.8 29,14,4.2 32,11,3.6")
+    head = [E(35, 9.6, 5, 4.2), "38,6.6 44.4,8.4 45,10.4 41.4,11.2 38,11.4", "38,12 43,12.4 42.2,14 38,14"]
+    m = sp.blob(body + head, W, WH, WL, hd=1, ld=2)
+    for shape, (b, h, l) in ((E(14, 28.6, 3, 2.4), (O, OH, OL)), (E(22, 23, 3.6, 3), (R, RH, RL)),
+                             (E(28.4, 15.6, 2.6, 3), (O, OH, OL)), (E(32.6, 7, 2.4, 1.5), (R, RH, RL)),
+                             (E(18.6, 29.4, 1.8, 1.2), (O, OH, OL))):
+        for x, y in sp.mask(shape) & m:                                                 # koi patches
+            c = sp.img.p[y][x]
+            sp.img.p[y][x] = hx(h if c == hx(WH) else l if c == hx(WL) else b)
+    shade = {hx(W): hx('#d8dce6'), hx(O): hx('#e0601a'), hx(R): hx('#c02a26')}
+    for x, y in m:                                                                      # scales
+        if x < 31 and y % 2 == 0 and (x + y // 2) % 3 == 0 and sp.img.p[y][x] in shade:
+            sp.img.p[y][x] = shade[sp.img.p[y][x]]
+    sp.blob(["27.4,19.4 23.6,25.6 26.6,25 29.8,21.4"], G, GH, GL)                     # golden pectoral fin
+    sp.outline(OUT)
+    _creases(sp, '#8a6a4a')
+    for x0, y0, x1, y1 in ((10, 26, 9, 25), (14, 24, 13, 23), (17, 21, 16, 19), (20, 17, 19, 15), (24, 13, 24, 11)):
+        sp.img.line(x0, y0, x1, y1, hx(GL))                                             # fin rays
+    for x0, y0, x1, y1 in ((5, 30, 2, 27), (5, 32, 2, 34)):
+        sp.img.line(x0, y0, x1, y1, hx(GL))
+    for x in range(39, 44):                                                             # open mouth
+        sp.img.put(x, 11, hx('#7a1a26'))
+    sp.img.put(40, 12, hx('#ffffff'))                                                   # a fang
+    for x, y in ((36, 7), (37, 7), (38, 7), (35, 8), (39, 8), (35, 9), (39, 9), (36, 10), (37, 10), (38, 10)):
+        sp.img.put(x, y, hx(G))                                                         # golden eye ring
+    sp.img.rect(36, 8, 38, 9, hx('#12090c'))                                            # eye
+    sp.img.put(36, 8, hx('#ffffff'))
+    sp.img.put(43, 9, hx('#6a4a3a'))                                                    # nostril
+    for pts in (((45, 10), (46, 12), (47, 15), (46, 18)), ((42, 14), (43, 17), (42, 20), (44, 23))):
+        for a, b in zip(pts, pts[1:]):                                                  # long whiskers
+            sp.img.line(a[0], a[1], b[0], b[1], hx('#ffe27a'))
+    for x, y in ((37, 18), (38, 19), (37, 20), (28, 30), (29, 31), (28, 32)):          # claws
+        sp.img.put(x, y, hx('#fff6d0'))
+    sp.onto(s, 0, 0)
+    for x, y in ((41, 3), (43, 5), (8, 16), (12, 12), (41, 27)):                        # spray
+        s.put(x, y, '#ffffff')
+    return s
+
+
+def surf_dolphin():
+    s = scenes.water(3, 'shore')
+    s.bands([(0, '#8fd4f4'), (5, '#a8def7'), (10, '#c4eafa'), (15, '#def5fc'), (18, '#4fb0da'), (21, '#3b9ccf'), (26, '#2e86c0'), (31, '#236fa8')])
+    for cx, cy, w in ((9, 5, 9), (41, 8, 7)):
+        scenes.cloud(s, cx, cy, w, top='#ffffff', under='#e0f3fc')
+    for x in range(48):                                                                                # glints on the sea
+        if (x * 5) % 7 < 2:
+            s.put(x, 19 + (x * 3) % 8, '#8fd0ec')
+    sp = Sprite(48, 36, 0, 0, 1)
+    B, BH, BL = '#56718e', '#86a2be', '#34495f'
+    P, PL = '#eaf2f6', '#b4c4d4'
+    sp.blob(["9.4,23.6 5.4,19 1.8,16.6 2.4,19.4 5.4,23.8 1.4,26.6 0.4,29 3.4,28.4 9,26.4"], B, BH, BL)   # tail flukes
+    sp.blob(["25,9.4 20.6,4.4 17.2,2.6 18.8,5.8 18.6,10.6"], B, BH, BL)                                # dorsal fin, swept back
+    body = _tube("7.6,25,1.2 10.6,21.4,2.1 14.6,16.8,3.4 19.6,13,4.5 25.4,11.2,5.0 31.2,11.6,5.0 36.2,13.4,4.4 40,16,3.3 42.8,18.4,2.1 45.8,20.2,1.1")
+    m = sp.blob(body + [E(38.8, 14.4, 3.7, 3.3)], B, BH, BL, hd=1)
+    for x, y in m:                                                                                     # pale belly
+        if x > 9 and ((x, y + 1) not in m or (x, y + 2) not in m):
+            sp.img.p[y][x] = hx(P)
+        elif x > 12 and (x, y + 3) not in m:
+            sp.img.p[y][x] = hx(PL)
+    sp.blob(["34.6,17.8 30.6,23.6 28.8,23.8 32,18"], B, BH, BL)                                        # flipper
+    sp.outline(OUT)
+    sp.img.rect(39, 15, 40, 15, hx('#12090c'))                                                         # eye
+    sp.img.put(39, 15, hx('#ffffff'))
+    for x, y in ((42, 18), (43, 19), (44, 19), (45, 20)):                                              # mouth line
+        sp.img.put(x, y, hx(PL))
+    sp.img.put(24, 7, hx('#b4cce2'))                                                                   # wet shine on the back
+    sp.img.put(25, 7, hx('#b4cce2'))
+    sp.onto(s)
+    wave = [(0, 28.4), (4, 27.2), (8, 27.6), (12, 29), (17, 30.4), (26, 31.2), (36, 31.4), (48, 30.6), (48, 36), (0, 36)]
+    scenes.poly(s, wave, '#2a7fbc')                                                                    # the wave it leaps out of
+    scenes.poly(s, [(x, y + 3) for x, y in wave[:8]] + [(48, 36), (0, 36)], '#1f68a0')
+    for cx, cy, rx, ry in ((1.6, 27.4, 3.6, 1.9), (7, 27.2, 3.8, 1.9), (12.4, 28.8, 3.4, 1.6), (17.4, 30.2, 3, 1.3)):
+        scenes.ell(s, cx, cy + .9, rx, ry, '#a8dcf2')                                                 # its foamy crest
+    for cx, cy, rx, ry in ((1.6, 27.4, 3.6, 1.9), (7, 27.2, 3.8, 1.9), (12.4, 28.8, 3.4, 1.6), (17.4, 30.2, 3, 1.3)):
+        scenes.ell(s, cx, cy, rx - .4, ry - .4, '#f4fcff')
+    for x, y in ((24, 31), (30, 32), (38, 31), (44, 32), (5, 31), (11, 32)):
+        s.put(x, y, '#9fd8f2')
+        s.put(x + 1, y, '#9fd8f2')
+    for x, y in ((1, 17), (0, 19), (3, 15), (5, 14), (2, 13), (7, 16), (10, 19), (12, 22), (4, 11), (0, 14), (13, 25)):   # spray trailing off the tail
+        s.put(x, y, '#ffffff')
+    for x, y in ((2, 16), (4, 13), (6, 17), (1, 12), (11, 20)):
+        s.put(x, y, '#c8eefc')
+    for x in range(0, 48, 3):
+        s.put(x + (x // 3) % 2, 34, '#2f86bf')
+    return s
+
+
+def coral_sea_turtle():
+    s = scenes.water(12, 'under')
+    s.bands([(0, '#6cd0ec'), (6, '#52bce2'), (12, '#3ea6d6'), (18, '#3090c8'), (24, '#287ab6'), (30, '#2268a4')])   # clear blue water
+    for y in range(36):                                                                                # light rays from the surface
+        for x in range(48):
+            t = (x + .5 - 30) / (y + 20)
+            d = min((min(t - a, b - t) for a, b in ((-1.2, -1.0), (-.75, -.55), (-.3, -.18), (.1, .3), (.55, .7)) if a <= t <= b), default=-1)
+            if d > .03 or (d >= 0 and (x + y) % 2 == 0):
+                s.put(x, y, blend(s.p[y][x], '#e0f8ff', .4 * (1 - y / 44)))
+    for x in range(48):                                                                                # the reef far below
+        top = 32 + round(1.4 * math.sin(x * .45) + math.sin(x * .19 + 2))
+        s.rect(x, top, x, 35, '#1d5c8e')
+    for fx, fy, c, cl in ((40, 5, '#ffd84a', '#d89a1a'), (44, 9, '#ffd84a', '#d89a1a'), (3, 8, '#ff9a5a', '#c8602a')):   # a few small fish
+        s.dots(((fx, fy), (fx + 1, fy), (fx + 2, fy), (fx + 3, fy), (fx + 1, fy - 1), (fx + 2, fy - 1)), c)
+        s.dots(((fx + 1, fy + 1), (fx + 2, fy + 1), (fx - 1, fy - 1), (fx - 1, fy + 1)), cl)
+        s.put(fx + 3, fy - 1, '#1a1020')
+    sp = Sprite(48, 36, 0, 0, 1)
+    G, GH, GL = '#8a9c48', '#b6c470', '#5a6a2a'
+    SH, SHH, SHL = '#5e5a2a', '#8a8640', '#393718'
+    sp.blob(["35,20 38.6,24 41.4,28.6 43.4,29.4 42.6,26.4 39.6,21.4 36.6,18.6"], GL)                  # far front flipper
+    sp.blob(["11,20.6 6,22.6 2.6,25 3.6,26.4 8.6,25.4 13,23"], G, GH, GL)                             # hind flipper
+    sp.blob(["33.4,15.6 37.6,15 38.4,21.4 34,22"], G, GH, GL)                                         # neck
+    sp.blob([E(41, 17.6, 4.6, 3.6), "42,16 46.6,17.6 46,20.2 42,20.6"], G, GH, GL, hd=2)              # head and beak
+    sp.blob(["9.6,21.6 35.4,20.4 33.6,23.8 13,24"], '#d8c98a', '#f0e6b4', '#a8985a')                  # pale underside
+    shell = "8.4,21.6 9,17.4 11.4,13.6 15.6,10.6 21.6,9.2 27.6,9.6 32.4,12 35.2,15.8 36.2,20.6"
+    sm = sp.blob([shell], SH, SHH, SHL, hd=2, ld=1)                                                    # the shell
+    sp.blob(_tube("14.6,12,1.1 13.8,9,1 12.4,6.4,.9 11.6,4.4,.8") + _tube("14.8,10.4,1 16.8,7.6,.9 17.4,4.6,.8")
+            + _tube("13.4,8.6,.8 10.6,7.4,.7") + ["13,11.6 19.4,10 19.4,11.6 14,12.6"], '#ff7fae', '#ffc0d8', '#c84a80')                     # pink branching coral
+    sp.blob(["19,10.4 25.6,10.4 25.6,6.4 23.4,6.4 23.4,3.2 21.2,3.2 21.2,5.2 19,5.2"],
+            '#ff9a3a', '#ffd07a', '#c8601c')                                                           # orange tube coral
+    sp.blob([E(30, 6.4, 4.4, 3.8), "29.2,10.8 30.8,10.8 30.6,7 29.4,7"], '#9a5ad8', '#c89af0', '#6a34a8')          # purple sea fan
+    sp.blob([E(33.6, 12.6, 1.7, 1.3), E(10.4, 15.6, 1.5, 1.2)], '#ff5a8a', '#ffb0c8', '#b8305c')      # small anemones
+    sp.blob(["32.6,19 28.6,22.6 23.6,27.4 19,31.6 18.6,33.4 22,32.6 27.4,28.6 32.6,24.6 35.6,21.6"], G, GH, GL)   # near front flipper
+    sp.outline(OUT)
+    for x0, y0, x1, y1 in ((15, 13, 14, 20), (21, 11, 21, 20), (28, 11, 28, 20), (33, 15, 32, 20), (10, 18, 35, 18)):
+        sp.img.line(x0, y0, x1, y1, hx(SHL))                                                           # scute lines
+    for tx, ty in ((26, 4), (28, 3), (30, 3), (32, 3), (34, 4)):                                      # the fan's ribs
+        sp.img.line(30, 9, tx, ty + 1, hx('#6a34a8'))
+    for x, y in ((27, 5), (29, 4), (31, 5), (33, 5), (28, 7), (32, 7)):
+        sp.img.put(x, y, hx('#e0c4ff'))
+    for x in range(4, 11):                                                                             # seams between the tubes
+        sp.img.put(21, x, hx('#c8601c')) if x >= 6 else None
+        sp.img.put(23, x, hx('#c8601c')) if x >= 7 else None
+    for x, y in ((19, 5), (20, 5), (21, 3), (22, 3), (24, 6), (25, 6), (23, 6)):                                # the tubes' open ends
+        sp.img.put(x, y, hx('#8a3410'))
+    for x, y in ((12, 4), (17, 4), (10, 7)):                                                           # polyps on the branch tips
+        sp.img.put(x, y, hx('#ffe0ec'))
+    for x, y in ((33, 10), (34, 10), (32, 11), (35, 11), (10, 13), (9, 14), (11, 14)):                 # anemone tentacles
+        sp.img.put(x, y, hx('#ffd0e0'))
+    sp.img.rect(41, 16, 42, 17, hx('#12090c'))                                                         # eye
+    sp.img.put(41, 16, hx('#ffffff'))
+    for x, y in ((43, 19), (44, 19), (45, 19)):                                                        # mouth
+        sp.img.put(x, y, hx(GL))
+    for x, y in ((38, 15), (40, 14), (39, 19), (30, 23), (26, 26), (22, 30), (28, 25)):                # pale scales
+        sp.img.put(x, y, hx('#d4dc96'))
+    sp.onto(s)
+    for x, y in ((46, 13), (47, 11), (46, 15)):                                                        # bubbles
+        s.put(x, y, '#e6fbff')
+    return s
+
+
 CARDS = {'tide_orca': tide_orca, 'river_otter': river_otter, 'reef_crab': reef_crab, 'snapping_turtle': snapping_turtle,
          'pond_frog': pond_frog, 'pike': pike, 'moon_jelly': moon_jelly, 'seahorse': seahorse, 'ink_octopus': ink_octopus,
          'manta_ray': manta_ray, 'abyss_shark': abyss_shark,
@@ -1281,4 +1805,11 @@ CARDS = {'tide_orca': tide_orca, 'river_otter': river_otter, 'reef_crab': reef_c
          'glacier_narwhal': glacier_narwhal,
          'reed_duck': reed_duck,
          'tide_starfish': tide_starfish,
-         'frost_stag': frost_stag}
+         'frost_stag': frost_stag,
+         'tide_leviathan': tide_leviathan,
+         'abyss_kraken': abyss_kraken,
+         'coral_hippocamp': coral_hippocamp,
+         'frost_wyvern': frost_wyvern,
+         'koi_dragon': koi_dragon,
+         'surf_dolphin': surf_dolphin,
+         'coral_sea_turtle': coral_sea_turtle}

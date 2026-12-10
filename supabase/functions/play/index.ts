@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4a055c56db3f0787ebf6b2acd37f655df11ea2c03a7023cfd8cc72267ddfbc0b","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"79970f14ba510c3625133dc7a252d059f277f3b05d06b3843cfac6e73943e5e4","files":["js/data/cards.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -32,7 +32,7 @@ var T = {
     xpPow: 1.5,
     // the highest level a card of that rarity reaches; a rarity not listed has none. (The `junk` rarity
     // is the crafting materials, shown as "Material", which have no levels at all.)
-    max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, event: 40 }
+    max: { junk: 1, common: 20, basic: 25, uncommon: 30, rare: 35, superior: 40, epic: 50, event: 40 }
   },
   // Every stat of every copy of a card rolls a quality of its own, 0 to 100. The stat is the card's
   // base plus minPct (at 0) to maxPct (at 100). Middle qualities are the most common. One card in
@@ -78,8 +78,10 @@ var T = {
     // the world (the materials shaken out or fished up)
     starter: { name: "Starter Pack", up: "beginner", price: 150, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 } },
     beginner: { name: "Beginner Pack", up: "advanced", price: 200, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, extra: { rarity: "junk", pct: 4 } },
-    // (the only pack that holds Superior creatures)
-    advanced: { name: "Advanced Pack", price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: "junk", pct: 4 } },
+    advanced: { name: "Advanced Pack", up: "epic", price: 400, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, extra: { rarity: "junk", pct: 4 } },
+    // the tier above: the only pack that holds Epic creatures (fantasy beasts). `bonus`: a pack that may
+    // come with it on top, in so many packs of a hundred (js/game/packs.js)
+    epic: { name: "Epic Pack", price: 800, holds: { creature: 3 }, odds: { uncommon: 30, rare: 45, superior: 22, epic: 3 }, bonus: { materials: 8, materials_advanced: 2 } },
     mutated: { name: "Mutated Starter Pack", of: "starter", up: "mutated_beginner", price: null, holds: { creature: 3 }, odds: { common: 60, basic: 27, uncommon: 13 }, mutation: { gold: 85, rainbow: 15 } },
     mutated_beginner: { name: "Mutated Beginner Pack", of: "beginner", up: "mutated_advanced", price: null, holds: { creature: 3 }, odds: { basic: 60, uncommon: 30, rare: 10 }, mutation: { gold: 85, rainbow: 15 } },
     mutated_advanced: { name: "Mutated Advanced Pack", of: "advanced", price: null, holds: { creature: 3 }, odds: { uncommon: 60, rare: 30, superior: 10 }, mutation: { gold: 85, rainbow: 15 } },
@@ -417,7 +419,7 @@ var T = {
   advent: {
     month: 12,
     days: 24,
-    packs: { starter: 30, beginner: 25, advanced: 10, mutated: 15, mutated_beginner: 12, mutated_advanced: 8 }
+    packs: { starter: 28, beginner: 25, advanced: 10, epic: 2, mutated: 15, mutated_beginner: 12, mutated_advanced: 8 }
   },
   stage: {
     start: 0.88,
@@ -551,7 +553,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15 }
+    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, epic: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
@@ -1854,6 +1856,310 @@ var LIST = [
   treasure("golden_apple", "Golden Apple", 1e6, "tree", "fruit"),
   treasure("moonbloom", "Moonbloom", 1e6, "bush", "flower"),
   treasure("sunpetal", "Sunpetal", 1e6, "bush", "flower"),
+  // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
+  // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
+  // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.
+  creature(
+    "ember_drake",
+    "Ember Drake",
+    "fire",
+    34,
+    136,
+    { name: "Dragon Breath", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 110 }, { op: "status", to: "allEnemies", id: "burn", turns: 2, power: 50 }] },
+    { name: "Dragon Scales", mods: [{ mod: "takePct", pct: -15 }] },
+    "epic"
+  ),
+  creature(
+    "sunfire_phoenix",
+    "Sunfire Phoenix",
+    "fire",
+    31,
+    128,
+    { name: "Rebirth Flame", cost: 4, target: "none", ai: "allyHurt", effects: [{ op: "heal", to: "allAllies", pctMax: 20 }, { op: "status", to: "allAllies", id: "boost", turns: 2, power: 30 }] },
+    { name: "From the Ashes", triggers: [{ on: "death", effects: [{ op: "heal", to: "allAllies", pctMax: 25 }] }] },
+    "epic"
+  ),
+  creature(
+    "cinder_kirin",
+    "Cinder Kirin",
+    "fire",
+    32,
+    140,
+    { name: "Blazing Hooves", cost: 3, target: "enemy", ai: "always", effects: [hit(170), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "Holy Ember", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 4 }] }] },
+    "epic"
+  ),
+  creature(
+    "flame_chimera",
+    "Flame Chimera",
+    "fire",
+    35,
+    130,
+    { name: "Three Heads", cost: 3, target: "enemy", ai: "always", effects: [hit(90, { hits: 3 })] },
+    { name: "Wild Hunger", mods: [{ mod: "dealPct", pct: 30, when: "targetBelowHalf" }] },
+    "epic"
+  ),
+  creature(
+    "lava_wyrm",
+    "Lava Wyrm",
+    "fire",
+    36,
+    124,
+    { name: "Magma Coil", cost: 4, target: "enemy", ai: "always", effects: [hit(260), { op: "status", to: "target", id: "burn", turns: 3, power: 60 }] },
+    { name: "Molten Blood", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 2, power: 40 }] }] },
+    "epic"
+  ),
+  creature(
+    "tide_leviathan",
+    "Tide Leviathan",
+    "water",
+    33,
+    150,
+    { name: "Tidal Crush", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 120 }, { op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 30 }] },
+    { name: "Deep Hide", mods: [{ mod: "takePct", pct: -20 }] },
+    "epic"
+  ),
+  creature(
+    "abyss_kraken",
+    "Abyss Kraken",
+    "water",
+    32,
+    140,
+    { name: "Crushing Grip", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "randomEnemy", pct: 70, hits: 4 }] },
+    { name: "Ink Cloud", mods: [{ mod: "evadeFirstHit", pct: 50 }] },
+    "epic"
+  ),
+  creature(
+    "coral_hippocamp",
+    "Coral Hippocamp",
+    "water",
+    30,
+    134,
+    { name: "Healing Current", cost: 3, target: "none", ai: "allyHurt", effects: [{ op: "heal", to: "allAllies", pctMax: 18 }, { op: "shield", to: "allAllies", pctMax: 10 }] },
+    { name: "Reef Guard", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "allAllies", pctMax: 10 }] }] },
+    "epic"
+  ),
+  creature(
+    "frost_wyvern",
+    "Frost Wyvern",
+    "water",
+    34,
+    128,
+    { name: "Frost Breath", cost: 4, target: "enemy", ai: "always", effects: [hit(200), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "Cold Blood", mods: [{ mod: "dealPct", pct: 40, when: "firstAttack" }] },
+    "epic"
+  ),
+  creature(
+    "koi_dragon",
+    "Koi Dragon",
+    "water",
+    31,
+    138,
+    { name: "Waterfall Leap", cost: 3, target: "enemy", ai: "always", effects: [hit(160, { leech: 50 })] },
+    { name: "Good Fortune", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: 15 }] }] },
+    "epic"
+  ),
+  creature(
+    "geode_golem",
+    "Geode Golem",
+    "earth",
+    30,
+    170,
+    { name: "Crystal Slam", cost: 4, target: "enemy", ai: "always", effects: [hit(210), { op: "shield", to: "self", pctMax: 25 }] },
+    { name: "Stone Body", mods: [{ mod: "takePct", pct: -20 }], triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "taunt", turns: 2 }] }] },
+    "epic"
+  ),
+  creature(
+    "grove_treant",
+    "Grove Treant",
+    "earth",
+    28,
+    160,
+    { name: "Deep Roots", cost: 4, target: "none", ai: "allyHurt", effects: [{ op: "heal", to: "allAllies", pctMax: 22 }, { op: "status", to: "self", id: "taunt", turns: 2 }] },
+    { name: "Living Bark", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 5 }] }] },
+    "epic"
+  ),
+  creature(
+    "jade_qilin",
+    "Jade Qilin",
+    "earth",
+    32,
+    140,
+    { name: "Jade Blessing", cost: 4, target: "none", ai: "twoAllies", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 2, power: 40 }, { op: "shield", to: "allAllies", pctMax: 12 }] },
+    { name: "Lucky Step", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "epic"
+  ),
+  creature(
+    "sand_basilisk",
+    "Sand Basilisk",
+    "earth",
+    35,
+    132,
+    { name: "Stone Gaze", cost: 4, target: "enemy", ai: "always", effects: [hit(190), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "King of Sands", mods: [{ mod: "dealPct", pct: 30, when: "targetMoreHealth" }] },
+    "epic"
+  ),
+  creature(
+    "spore_behemoth",
+    "Spore Behemoth",
+    "earth",
+    29,
+    165,
+    { name: "Spore Cloud", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 70 }, { op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 40 }] },
+    { name: "Regrowth", triggers: [{ on: "damaged", effects: [{ op: "heal", to: "self", pctMax: 3 }] }] },
+    "epic"
+  ),
+  creature(
+    "storm_griffin",
+    "Storm Griffin",
+    "air",
+    34,
+    132,
+    { name: "Sky Dive", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "weakestEnemy", pct: 220 }] },
+    { name: "Sharp Talons", mods: [{ mod: "dealPct", pct: 30, when: "targetBelowHalf" }] },
+    "epic"
+  ),
+  creature(
+    "thunderbird",
+    "Thunderbird",
+    "air",
+    35,
+    124,
+    { name: "Thunderclap", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 110 }, { op: "status", to: "allEnemies", id: "weaken", turns: 1, power: 30 }] },
+    { name: "Storm Wings", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "epic"
+  ),
+  creature(
+    "cloud_pegasus",
+    "Cloud Pegasus",
+    "air",
+    31,
+    136,
+    { name: "Gale Gallop", cost: 3, target: "enemy", ai: "always", effects: [hit(150), { op: "status", to: "allAllies", id: "boost", turns: 2, power: 25 }] },
+    { name: "Cloud Step", mods: [{ mod: "evadeFirstHit", pct: 50 }] },
+    "epic"
+  ),
+  creature(
+    "sky_serpent",
+    "Sky Serpent",
+    "air",
+    32,
+    142,
+    { name: "Pearl of Storms", cost: 4, target: "none", ai: "allyHurt", effects: [{ op: "heal", to: "allAllies", pctMax: 18 }, { op: "status", to: "allAllies", id: "boost", turns: 2, power: 30 }] },
+    { name: "Wind Scales", mods: [{ mod: "takePct", pct: -15 }] },
+    "epic"
+  ),
+  creature(
+    "gale_kitsune",
+    "Gale Kitsune",
+    "air",
+    33,
+    128,
+    { name: "Fox Fire", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "randomEnemy", pct: 80, hits: 3 }] },
+    { name: "Trickster", mods: [{ mod: "evadeFirstHit", pct: 60 }] },
+    "epic"
+  ),
+  // (the tiers the Epic Pack holds, filled up to five creatures an element)
+  creature(
+    "ember_lynx",
+    "Ember Lynx",
+    "fire",
+    28,
+    86,
+    { name: "Ember Pounce", cost: 3, target: "enemy", ai: "always", effects: [hit(160), { op: "status", to: "target", id: "burn", turns: 2, power: 40 }] },
+    { name: "Stalker", mods: [{ mod: "dealPct", pct: 40, when: "firstAttack" }] },
+    "uncommon"
+  ),
+  creature(
+    "surf_dolphin",
+    "Surf Dolphin",
+    "water",
+    25,
+    96,
+    { name: "Splash", cost: 3, target: "none", ai: "allyHurt", effects: [{ op: "heal", to: "weakestAlly", pctMax: 25 }] },
+    { name: "Playful", mods: [{ mod: "evadeFirstHit", pct: 30 }] },
+    "uncommon"
+  ),
+  creature(
+    "clay_beaver",
+    "Clay Beaver",
+    "earth",
+    24,
+    104,
+    { name: "Dam Up", cost: 3, target: "none", ai: "twoAllies", effects: [{ op: "shield", to: "allAllies", pctMax: 14 }] },
+    { name: "Builder", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 10 }] }] },
+    "uncommon"
+  ),
+  creature(
+    "hover_kestrel",
+    "Hover Kestrel",
+    "air",
+    27,
+    84,
+    { name: "Hover Strike", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "weakestEnemy", pct: 170 }] },
+    { name: "Keen Eye", mods: [{ mod: "dealPct", pct: 30, when: "targetBelowHalf" }] },
+    "uncommon"
+  ),
+  creature(
+    "cyclone_harrier",
+    "Cyclone Harrier",
+    "air",
+    28,
+    92,
+    { name: "Cyclone", cost: 4, target: "none", ai: "twoEnemies", effects: [{ op: "damage", to: "allEnemies", pct: 85 }, { op: "status", to: "allEnemies", id: "weaken", turns: 2, power: 25 }] },
+    { name: "Glide", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "rare"
+  ),
+  creature(
+    "flare_cassowary",
+    "Flare Cassowary",
+    "fire",
+    30,
+    110,
+    { name: "Fire Kick", cost: 3, target: "enemy", ai: "always", effects: [hit(200), { op: "status", to: "target", id: "burn", turns: 2, power: 50 }] },
+    { name: "Hot Head", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 2, power: 30 }] }] },
+    "superior"
+  ),
+  creature(
+    "coral_sea_turtle",
+    "Coral Sea Turtle",
+    "water",
+    23,
+    130,
+    { name: "Coral Shell", cost: 4, target: "none", ai: "twoAllies", effects: [{ op: "shield", to: "allAllies", pctMax: 18 }, { op: "heal", to: "allAllies", pctMax: 8 }] },
+    { name: "Old Shell", mods: [{ mod: "takePct", pct: -15 }] },
+    "superior"
+  ),
+  creature(
+    "sequoia_moose",
+    "Sequoia Moose",
+    "earth",
+    28,
+    124,
+    { name: "Antler Charge", cost: 4, target: "enemy", ai: "always", effects: [hit(230), { op: "status", to: "target", id: "stun", turns: 1 }] },
+    { name: "Mossy Coat", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 4 }] }] },
+    "superior"
+  ),
+  creature(
+    "opal_anteater",
+    "Opal Anteater",
+    "earth",
+    26,
+    114,
+    { name: "Opal Tongue", cost: 3, target: "enemy", ai: "always", effects: [hit(150, { leech: 50 })] },
+    { name: "Shimmer", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
+    "superior"
+  ),
+  creature(
+    "harpy_eagle",
+    "Harpy Eagle",
+    "air",
+    30,
+    104,
+    { name: "Crushing Talons", cost: 3, target: "enemy", ai: "always", effects: [hit(200), { op: "status", to: "target", id: "weaken", turns: 2, power: 30 }] },
+    { name: "Apex Hunter", mods: [{ mod: "dealPct", pct: 40, when: "targetBelowHalf" }] },
+    "superior"
+  ),
   // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
   // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
   material("forge_charm", "Forge Charm", "any", "uncommon"),
@@ -2846,7 +3152,16 @@ function openPack(packId, { seed, packNo, serials, given = null, now }) {
     for (const card of cards) if (statKeys(card.id).length) card.m = kinds[rng.weighted(kinds.map((kind) => pack.mutation[kind]))];
   }
   for (const card of cards) card.n = giver.next(countOf(card.id, card.m));
-  return { cards, serials: giver.counters };
+  return { cards, serials: giver.counters, ...bonusOf(pack, rng) };
+}
+function bonusOf(pack, rng) {
+  if (!pack.bonus) return {};
+  let roll = rng.next() * 100;
+  for (const [id, pct] of Object.entries(pack.bonus)) {
+    if (roll < pct) return { bonus: id };
+    roll -= pct;
+  }
+  return {};
 }
 var packCounts = (packId, { seed, packNo }) => openPack(packId, { seed, packNo, serials: {}, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
@@ -3992,7 +4307,8 @@ function run2(s, op, ctx) {
       const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
       s.serials = opened.serials;
       if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;
-      return { cards: addCards(s, opened.cards, ctx.now), ...opened.pack ? { pack: opened.pack } : {} };
+      if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;
+      return { cards: addCards(s, opened.cards, ctx.now), ...opened.pack ? { pack: opened.pack } : {}, ...opened.bonus ? { bonus: opened.bonus } : {} };
     }
     case "openAdvent": {
       const today = adventDay(ctx.dateKey);

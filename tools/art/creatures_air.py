@@ -980,6 +980,616 @@ def squall_gull():
     return s
 
 
+def storm_griffin():
+    s = scenes.air(5, 'storm')
+    for cx, cy, r, c in ((40, 9, 10, '#2c386e'), (47, 15, 7, '#2c386e'), (40, 7, 6.5, '#3a4884'), (46, 12, 4, '#3a4884')):
+        s.disc(cx, cy, r, c, ry=r * .6)                                                                # thunderheads on the right
+    for (ax, ay), (bx, by) in (((44, 12), (41, 18)), ((41, 18), (44, 18)), ((44, 18), (41, 25))):      # lightning bolt
+        s.line(ax, ay, bx, by, '#ffe85a')
+    s.put(43, 13, '#ffffff')
+    _paint(s, ["3,36 10,31 17,29.4 24,29 33,29.2 38,31 45,36"], '#2a2f55')                             # the rocky peak
+    _paint(s, ["3,36 10,31 17,29.4 24,29 33,29.2 34,30.2 24,30.1 18,30.8 12,32.6 8,36"], '#434a7a')
+    for x, y in ((20, 33), (28, 32), (33, 34), (15, 34)):
+        s.put(x, y, '#1b1f3c')
+
+    W_, WH, WL = '#eef0f6', '#ffffff', '#b4bacd'
+    G, GH, GL = '#8a93a8', '#b0b8ca', '#5e667c'
+    L, LH, LL = '#c8903c', '#e8b860', '#8e5e24'
+    Y, YH, YL = '#f2c230', '#ffe58a', '#c8901f'
+
+    far = Sprite(48, 36, 0, 0, 1)                                                                      # far wing, raised behind the shoulder
+    far.blob(["21,17 23,11 25,6 27,2 30,0 29.4,2.6 31.4,3 29,5.4 30.4,6.4 27.6,9.4 26.6,17"], G, GH, GL)
+    far.outline(OUT)
+    far.onto(s, 0, 0)
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    tail = []
+    for i in range(18):                                                                                # thick lion tail sweeping low and back
+        t = i / 17
+        x = (1 - t) ** 2 * 13 + 2 * (1 - t) * t * 4 + t * t * 3
+        y = (1 - t) ** 2 * 22 + 2 * (1 - t) * t * 28 + t * t * 19
+        tail.append(E(x, y, 1.15))
+    sp.blob(tail, L, LH, LL)
+    sp.blob([E(3.4, 17.6, 2.1, 2.5)], '#6e4420', '#8e5e24', '#4a2c14')                                 # tail tuft
+    sp.blob(["19,23 21.4,23 21.4,27 22.4,29 19,29"], LL)                                               # far hind leg
+    sp.blob(["25.4,23 27.2,23 27.2,29 25,29"], YL)                                                     # far front leg
+    sp.blob([E(21, 21.4, 8.5, 4.2)], L, LH, LL, hd=2)                                                  # lion body
+    sp.blob([E(14.6, 21.4, 4.4, 4.6)], L, LH, LL)                                                      # haunch
+    sp.blob(["11.6,22 17,22 17.4,25 15.8,27 17,28 18.6,29 13,29 13.4,27 12.2,25"], L, LH, LL)          # near hind leg with its hock
+    sp.blob(["27,17 29.6,12 33,10 37,12 34,18 31.6,21.4 28,20"], W_, WH, WL)                           # neck
+    sp.blob([E(29.4, 19.4, 3.4, 3.6)], W_, WH, WL)                                                     # feathered chest
+    sp.blob(["31.6,8 28,7.4 29.4,9 28,10.8 31.6,11.8"], G, GH, GL)                                     # swept-back crest
+    sp.blob([E(34.6, 10, 3.7, 3.3)], W_, WH, WL)                                                       # eagle head
+    sp.blob(["37.6,8.4 40.6,9 42,11 41.6,13 40.6,12 37.6,12"], Y, YH, YL)                              # hooked beak
+    wing = "19,19 25,18 27,14 25,9 20,5 13,2 5,0 1,1 5,2.5 1,4 6,5 2,7 7,8 4,10 9,11 7,13.5 12,14 15,17"
+    sp.blob([wing], W_, WH, WL)                                                                        # near wing, spread up
+    _recolour(sp, ["0,0 10,0 11,15 0,15"], [W_, WH, WL], G)                                            # grey primaries
+    _recolour(sp, ["27,14 25,9 20,5 13,2 10,1.2 10,2.6 13,3.6 19.4,6.6 23.6,10.4 25.4,14.6"], [W_, WH], GH)  # grey leading edge
+    sp.blob([E(29, 23, 2.4, 2.4)], W_, WH, WL)                                                         # feathered thigh
+    sp.blob(["28,23.6 30,23.6 30,29 28,29"], Y, YH, YL)                                                # scaly front leg
+    sp.blob(["30,20.6 33,19.8 36,18.4 37.6,19.4 34,22.4 31,23.6"], Y, YH, YL)                          # raised front claw
+    sp.outline(OUT)
+    for x0, y0, x1, y1 in ((24, 15, 5, 3), (23, 16, 4, 7), (21, 17, 7, 11)):                           # feather lines
+        sp.img.line(x0, y0, x1, y1, hx(WL))
+    for x0, y0, x1, y1 in ((10, 6, 4, 3), (10, 9, 5, 7)):
+        sp.img.line(x0, y0, x1, y1, hx(GL))
+    sp.img.rect(33, 7, 36, 7, hx(GL))                                                                  # stern brow
+    sp.img.rect(35, 8, 36, 9, hx('#ffd83a'))                                                           # fierce eye
+    sp.img.put(36, 9, hx('#12090c'))
+    sp.img.put(36, 8, hx('#12090c'))
+    sp.img.line(38, 11, 40, 11, hx(OUT))                                                               # beak line
+    for x, y in ((31, 28), (32, 28), (31, 27), (38, 18), (38, 20), (37, 21)):                          # talons
+        sp.img.put(x, y, hx('#2a1c18'))
+    for x, y in ((14, 28), (16, 28), (20, 28)):                                                        # toes on the lion paws
+        sp.img.put(x, y, hx(OUT))
+    sp.img.line(18, 25, 26, 25, hx(LL))                                                                # belly line
+    sp.img.line(16, 23, 18, 20, hx(LL))                                                                # haunch muscle
+    for x, y in ((15, 18), (12, 19), (5, 16), (4, 18)):                                                # light on the fur
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx(LH))
+
+    def spark(x, y):                                                                                   # lightning zigzags on the feathers
+        for dx, dy in ((0, 0), (-1, 1), (-2, 2), (-1, 2), (0, 2), (-1, 3), (-2, 4)):
+            sp.img.put(x + dx, y + dy, hx('#ffe85a'))
+        sp.img.put(x - 1, y + 2, hx('#ffffff'))
+
+    spark(17, 5)
+    spark(23, 10)
+    spark(9, 8)
+    sp.onto(s, 0, 0)
+    return s
+
+
+def cloud_pegasus():
+    s = scenes.air(13, clouds=False)
+    s.bands([(0, '#2f6cc8'), (8, '#3f7fd8'), (16, '#5290e0'), (24, '#6fa8ea')])
+    scenes.cloud(s, 8, 32, 14)
+    scenes.cloud(s, 40, 32, 14)
+    scenes.cloud(s, 24, 34, 18, top='#f4f9ff', under='#c5daf2')
+    for x0, y0, n in ((39, 15, 7), (41, 18, 5), (38, 25, 6), (1, 26, 4)):        # wind streaks
+        s.rect(x0, y0, x0 + n, y0, '#d8ecff')
+
+    W_, WH, WL = '#f4f6fb', '#ffffff', '#b9c4dc'
+    SH, SHH, SHL = '#d6deec', '#e8eef8', '#a3afca'                               # far limbs, in shade
+    B, BH, BL = '#6fb4f0', '#b8e0ff', '#3f7fc8'
+    PB = '#cfe8fb'
+    CL, CLH, CLL = '#e4eefb', '#ffffff', '#a9c0e4'                               # soft cloud
+    GO, GOH, GOL = '#f2c230', '#ffe58a', '#c8901f'
+
+    def layer(draw):
+        sp = Sprite(48, 36, 0, 0, 1)
+        draw(sp)
+        sp.outline(OUT)
+        sp.onto(s, 0, 0)
+        return sp
+
+    def far_wing(sp):
+        sp.blob(["24,14 28,9 31,4 31.4,0.4 29,-0.4 27,1 27.6,3 25,3.6 26,5.6 23,7"], SH, SHH, SHL)
+        _recolour(sp, [E(30, -1, 5, 5)], [SH, SHH], B)
+        _recolour(sp, [E(30, -1, 5, 5)], SHL, BL)
+    layer(far_wing)
+
+    def tail(sp):
+        puffs = [E(11.6, 16.8, 2.6, 2.3), E(8.2, 17.6, 2.9, 2.5), E(4.8, 19, 2.7, 2.3), E(2.2, 21.4, 2.2, 2), E(7.2, 20.8, 2.2, 1.8)]
+        sp.blob(puffs, CL, CLH, CLL, hd=1, ld=2)
+        for x, y in ((9, 18), (5, 20), (12, 17)):
+            sp.img.put(x, y, hx(CLH))
+        for x, y in ((7, 18), (3, 21), (10, 18)):
+            sp.img.put(x, y, hx(CLL))
+    layer(tail)
+
+    def far_legs(sp):
+        sp.blob(["29.4,19.4 32,18.8 35,21.6 33.4,23.2"], SH, SHH, SHL)          # foreleg reaching forward
+        sp.blob(["15,21 17.4,21 18.4,25.4 16.6,26"], SH, SHH, SHL)              # hind leg
+        sp.blob([E(34.6, 23, 1.2, 1), E(17.4, 26.4, 1.2, 1)], GO, GOH, GOL)
+    layer(far_legs)
+
+    def body(sp):
+        sp.blob([E(22, 18, 8.5, 4.4)], W_, WH, WL, hd=2)
+        sp.blob(["26,16 29,11 32,7.5 36,8 35,13 31,20"], W_, WH, WL)
+        sp.blob(["33,6 33.6,2.6 35.4,5.6"], W_, WH, WL)
+        sp.blob([E(35, 8.5, 2.8, 2.6), "34,6.5 39,8.6 41.6,10.6 41,12.6 37.6,12.6 33.6,10.6"], W_, WH, WL)
+    layer(body)
+
+    def near_legs(sp):
+        sp.blob(["27,20 30,20 31.6,23.6 29.6,24.4", "29.6,23.4 31.6,24.2 30.2,27 28.4,26.4"], W_, WH, WL)   # foreleg folded
+        sp.blob(["14.6,18 20,19 20,22.6 17.6,23.6 15,22.4", "16.6,22 18.6,22 22.6,25.2 21.4,26.4"], W_, WH, WL)  # hind leg tucked
+        sp.blob([E(29.2, 27.2, 1.3, 1.1), E(22.4, 26.2, 1.3, 1.1)], GO, GOH, GOL)
+    layer(near_legs)
+
+    def mane(sp):
+        puffs = [E(32.6, 5.4, 1.9, 1.7), E(30.4, 7.8, 2.2, 2), E(28.2, 10.8, 2.3, 2), E(26.2, 13.6, 2.2, 1.9), E(36.6, 5.6, 1.4, 1.1)]
+        sp.blob(puffs, CL, CLH, CLL, hd=1, ld=2)
+    layer(mane)
+
+    def near_wing(sp):
+        wing = "17,16 26,16 27.6,12 27,7 24,3 19,0.6 13,0 8,0.4 4,1.4 8,3 3,4.4 8,5.8 4,7.4 9,8.8 6,10.6 11,11.6 10,13.6 14,14.4"
+        sp.blob([wing], W_, WH, WL)
+        for x0, y0, x1, y1 in ((19, 13, 7, 6.8), (20, 10.6, 5, 3.8), (22, 7.6, 8, 1.6), (17, 15, 10, 11.8)):
+            sp.line(x0, y0, x1, y1, WL)                                           # feather lines
+        sp.line(25, 6, 16, 2.4, WL)                                               # row of coverts
+        _recolour(sp, ["10,-1 14,-1 16,16 12,16"], [W_, WH], PB)                  # fading to sky blue
+        _recolour(sp, ["0,-1 10,-1 12,16 0,16"], [W_, WH, PB], B)
+        _recolour(sp, ["0,-1 10,-1 12,16 0,16"], WL, BL)
+        sp.dots(((5, 1.5), (4, 4.5), (5, 7.6)), BH)
+    layer(near_wing)
+
+    s.put(36, 8, hx('#12090c'))                                                   # eye
+    s.put(37, 8, hx('#12090c'))
+    s.put(36, 7, hx('#ffffff'))
+    s.put(40, 11, hx(WL))                                                         # nostril
+    s.rect(38, 12, 40, 12, hx(WL))                                                # mouth
+    return s
+
+
+def sky_serpent():
+    s = scenes.air(13, clouds=False)
+    s.bands([(0, '#5d6aa6'), (7, '#7a78b4'), (13, '#a084b4'), (19, '#cf92a8'), (25, '#eaaa98'), (30, '#f4c8a2')])
+    scenes.halo(s, 8, 27, 9, '#f6c0a0')                                            # dawn glow
+    s.disc(8, 27, 3.6, hx('#fff0c8'))                                              # the rising sun
+    for x0, y0, n in ((28, 3, 9), (31, 5, 5), (2, 6, 7)):
+        s.rect(x0, y0, x0 + n, y0, '#9a90c4')
+    scenes.cloud(s, 40, 31, 13, top='#f6dcd4', under='#d6a6b4')
+    scenes.cloud(s, 6, 32, 12, top='#f6dcd4', under='#d6a6b4')
+    scenes.halo(s, 41, 23, 5.5, '#f0c4c8')                                         # light round the pearl
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    S, SH, SL = '#a9bfdc', '#e4eefa', '#6d85ad'
+    HS, HSH, HSL = '#9cb2d4', '#d4e2f4', '#5c7299'
+    LG, LGH, LGL = '#7d93bc', '#a9bfdc', '#4f6290'
+    M, MH, ML = '#f4f6fb', '#ffffff', '#c4cad8'
+    BE, BEL = '#ece2c6', '#c4b48e'
+    A = '#e0b45a'
+
+    nodes = [(1, 22, .9), (3, 18, 1.3), (6, 13.5, 1.8), (10, 10.5, 2.3), (14, 10, 2.7), (17.5, 12.5, 3.0),
+             (20.5, 17, 3.2), (23.5, 22, 3.4), (27, 25, 3.5), (31, 24.5, 3.5), (34, 21, 3.3), (36, 16, 3.0), (37.5, 12, 2.8)]
+    pts = []
+    for (x0, y0, r0), (x1, y1, r1) in zip(nodes, nodes[1:]):
+        for k in range(4):
+            t = k / 4
+            pts.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r0 + (r1 - r0) * t))
+    pts.append(nodes[-1])
+
+    def frame(i):
+        a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dy) or 1
+        dx, dy = dx / L, dy / L
+        return dx, dy, dy, -dx
+
+    tufts = []                                                                     # flowing white mane along the back
+    for i in range(5, len(pts) - 2, 3):
+        x, y, r = pts[i]
+        dx, dy, nx, ny = frame(i)
+        tufts.append([(x + nx * r * .4 + dx * 1.4, y + ny * r * .4 + dy * 1.4),
+                      (x + nx * (r + 2.8) - dx * 2.6, y + ny * (r + 2.8) - dy * 2.6),
+                      (x + nx * r * .4 - dx * 1.6, y + ny * r * .4 - dy * 1.6)])
+    sp.blob(tufts, M, MH, ML)
+    sp.blob(["2.4,19.6 -1,21 -1,26.6 1.4,23.6 2.6,25"], M, MH, ML)                  # tail tuft
+
+    def limb(i, reach, fwd):
+        x, y, r = pts[i]
+        dx, dy, nx, ny = frame(i)
+        rx, ry = x - nx * r * .3, y - ny * r * .3
+        fx, fy = x - nx * (r + reach) + dx * fwd, y - ny * (r + reach) + dy * fwd
+        ux, uy = fx - rx, fy - ry
+        L = math.hypot(ux, uy)
+        px_, py_ = -uy / L * 1.2, ux / L * 1.2
+        sp.blob([[(rx + px_, ry + py_), (fx + px_, fy + py_), (fx - px_, fy - py_), (rx - px_, ry - py_)], E(fx, fy, 1.4)], LG, LGH, LGL)
+        return fx, fy, ux / L, uy / L
+
+    feet = [limb(15, 4.4, 2.4), limb(21, 4, 2.4), limb(37, 3.6, 1.6)]
+    pf = limb(41, 4.2, .5)
+
+    sp.blob([E(x, y, r) for x, y, r in pts], S, SH, SL, hd=1, ld=1)                # the long body
+    for y, row in enumerate(sp.img.p):                                             # scale pattern
+        for x, c in enumerate(row):
+            if c == hx(S) and (x + 2 * y) % 5 == 0:
+                row[x] = hx('#93abcc')
+    belly = []
+    for i, (x, y, r) in enumerate(pts):
+        if r > 1.5:
+            dx, dy, nx, ny = frame(i)
+            belly.append(E(x - nx * r * .65, y - ny * r * .65, r * .45))
+    _recolour(sp, belly, [S, SH, '#93abcc'], BE)
+    _recolour(sp, belly, SL, BEL)
+    for i in range(10, len(pts) - 3, 3):                                           # belly plates
+        x, y, r = pts[i]
+        dx, dy, nx, ny = frame(i)
+        for k in (.4, .7, 1.0):
+            qx, qy = sp.px(x - nx * r * k, y - ny * r * k)
+            if sp.img.get(qx, qy) == hx(BE):
+                sp.img.put(qx, qy, hx(BEL))
+
+    # head
+    sp.blob(["37,7.6 33.4,7 31.6,9 34,9.6 33,11.4 36.4,11"], M, MH, ML)           # mane tuft behind the head
+    sp.line(38, 8, 35, 2, A)                                                       # antler rooted in the skull
+    sp.line(36, 4, 38, 2, A)
+    sp.blob([E(39.5, 9.6, 3.6, 3.2)], HS, HSH, HSL, ld=2)                          # skull
+    sp.blob(["40,7.6 44.6,8 46.4,8.6 46.4,11.2 41,11.8"], HS, HSH, HSL)            # snout
+    sp.blob([E(45.4, 9.4, 1.6, 1.5)], HS, HSH, HSL)                                # rounded nose
+    sp.blob(["40,11.8 45.2,12 44,13.8 40,13.6"], HS, HSH, HSL)                     # jaw
+    sp.blob(["40.4,13.2 42.6,13.6 41.4,15.8 39.6,14.6"], M, MH, ML)                # little beard
+
+    fx, fy, ux, uy = pf                                                            # the pearl in the front claw
+    px0, py0 = fx + ux * 2.2 + 1, fy + uy * 2.2 - .6
+    sp.blob([E(px0, py0, 2.5)], '#e4ecfc', '#ffffff', '#a89cd8')
+    sp.outline(OUT)
+
+    sp.img.rect(40, 7, 43, 7, hx(OUT))                                             # stern brow
+    sp.img.rect(41, 8, 42, 9, hx('#ffd84a'))                                       # eye
+    sp.img.rect(42, 8, 42, 9, hx('#12090c'))
+    sp.img.put(46, 9, hx(OUT))                                                     # nostril
+    sp.img.line(41, 12, 45, 12, hx('#7a2a3a'))                                     # mouth
+    sp.img.line(46, 8, 45, 5, hx('#f4d070'))                                       # long whiskers
+    sp.img.line(45, 5, 47, 2, hx('#f4d070'))
+    sp.img.line(46, 12, 45, 15, hx('#f4d070'))
+    sp.img.line(45, 15, 42, 17, hx('#f4d070'))
+    for fx2, fy2, ux2, uy2 in feet:                                                # spread gold claws
+        cx, cy = round(fx2 + ux2 * 1.8), round(fy2 + uy2 * 1.8)
+        sp.img.put(cx - 1, cy, hx(A))
+        sp.img.put(cx + 1, cy, hx(A))
+        sp.img.put(cx, cy + 1, hx(A))
+    pcx, pcy = round(px0), round(py0)
+    sp.img.put(pcx - 1, pcy - 1, hx('#ffffff'))                                    # pearl shine
+    sp.img.put(pcx + 1, pcy + 1, hx('#f0b8d0'))
+    sp.img.put(round(fx), round(fy) + 1, hx(A))
+    sp.onto(s, -1, 0)
+    scenes.cloud(s, 22, 29, 8, top='#f6dcd4', under='#d6a6b4')                     # a wisp it flies through
+    return s
+
+
+def gale_kitsune():
+    s = scenes.air(5, 'dusk')
+    for x0, y0, n in ((2, 4, 6), (36, 3, 8), (40, 6, 4), (0, 13, 5)):                    # wind streaks
+        s.rect(x0, y0, x0 + n, y0, '#b48ac8')
+    for x, y, c1, c2 in ((29, 3, '#f0a040', '#b8602a'), (45, 17, '#9ad06a', '#5a8a3a'), (29, 31, '#f0a040', '#b8602a'), (23, 6, '#e8c050', '#a8802a')):
+        s.dots(((x, y), (x + 1, y - 1)), c1)                                              # spinning leaves
+        s.put(x + 1, y, c2)
+        s.put(x - 1, y + 1, c2)
+
+    W_, WH, WL = '#f4f0fa', '#ffffff', '#c8b8e0'
+    LV, LVH, LVL = '#d8c8f0', '#efe6ff', '#a894cc'
+    BL, BLH, BLL = '#7ac8f4', '#bfe8ff', '#3f8ad0'
+
+    def tail(p0, p1, p2, c):
+        t_sp = Sprite(48, 36, 0, 0, 1)
+        allp, tip = [], []
+        for i in range(25):
+            t = i / 24
+            x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0]
+            y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]
+            r = 0.8 + 1.7 * math.sin(math.pi * t * .85)
+            allp.append(E(x, y, r, r))
+            if t >= .76:
+                tip.append(E(x, y, r + .4, r + .4))
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        n = math.hypot(dx, dy)
+        ex, ey = p2[0] + dx / n * 2.0, p2[1] + dy / n * 2.0
+        allp.append(E(ex, ey, .9, .9))
+        tip.append(E(ex, ey, 1.3, 1.3))
+        t_sp.blob(allp, c[0], c[1], c[2])
+        for frm, to in ((c[0], BL), (c[1], BLH), (c[2], BLL)):
+            _recolour(t_sp, tip, frm, to)
+        t_sp.outline(OUT)
+        t_sp.onto(s, 0, 0)
+
+    W3 = (W_, WH, WL)
+    L3 = (LV, LVH, LVL)
+    tail((21, 19), (17, 28), (12, 31), L3)                                               # outer tails first
+    tail((21, 14), (19, 5), (11, 3), L3)
+    tail((20, 18), (12, 23), (6, 26), W3)
+    tail((20, 15), (13, 7), (6, 8), W3)
+    tail((20, 17), (11, 18), (5, 20), L3)
+    tail((20, 16), (12, 12), (5, 14), W3)
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    sp.blob(["24,18 27,19.5 23.5,24 19.5,27.5 18,26.4 21,22.5"], LV, LVH, LVL)            # far hind leg
+    sp.blob(["30,17 33,18 39,23 40,25 38.5,25.5 31,20"], LV, LVH, LVL)                   # far front leg
+    sp.blob(["19,17.5 21.5,13 27,11 32,9.6 36,11.6 37,16 34,19.6 28,20.8 22,21 19.4,20"], W_, WH, WL, hd=2)   # arched leaping body
+    _recolour(sp, ["21,19.6 28,19.6 33,18.6 33,22 21,22"], [W_, WH], WL)                 # lavender belly
+    sp.blob(["21.5,17 25,19 20,24 15.5,27 14,26 17.5,22"], W_, WH, WL)                   # near hind leg kicked back
+    sp.blob(["32,16 35,17 42,21 43.5,23 42,24 40,22.5 33,19.5"], W_, WH, WL)             # near front leg reaching
+    sp.blob(["31,11 34,7 39,8 38,15.5 33,15"], W_, WH, WL)                               # neck
+    sp.blob(["33.8,14 37.6,14.4 38.6,17.8 37,17 36.6,19.6 35,18.2 33.6,19.6 33.4,17"], LV, LVH, LVL)   # fluffy chest ruff
+    sp.blob(["34.2,8 34.2,2 37.6,6.4", "37,7 39.6,1.6 40.8,7.6"], W_, WH, WL)            # ears
+    sp.blob([E(38.2, 10, 4.2, 3.7)], W_, WH, WL)                                         # head
+    sp.blob(["39.4,8.8 44.8,11.4 44.4,13.2 39.4,13.8"], W_, WH, WL)                      # snout
+    _recolour(sp, [E(36, 13.4, 2.4, 1.3)], [W_, WH], LV)                                 # cheek ruff
+    sp.outline(OUT)
+    for x, y in ((35, 4), (35, 5), (39, 4), (39, 5)):
+        sp.img.put(x, y, hx('#c890d8'))                                                  # inside of the ears
+    sp.img.put(39, 10, hx('#12090c'))                                                    # narrow fox eye
+    sp.img.put(40, 10, hx('#12090c'))
+    sp.img.put(40, 9, hx('#3f8ad0'))
+    sp.img.put(44, 11, hx(OUT))                                                          # nose
+    sp.img.put(44, 12, hx(OUT))
+    sp.img.line(41, 13, 43, 13, hx(LVL))                                                 # mouth line
+    sp.img.put(37, 7, hx('#ffffff'))                                                     # glowing forehead mark
+    for dx, dy in ((1, 0), (-1, 0), (0, -1), (0, 1)):
+        sp.img.put(37 + dx, 7 + dy, hx('#7ae8ff'))
+    for x, y in ((25, 13), (29, 12), (22, 15)):                                          # fur tufts along the back
+        sp.img.put(x, y, hx(LV))
+    for x, y in ((43, 23), (42, 23), (39, 25), (14, 26), (15, 26), (18, 27), (19, 27)):  # blue-tipped paws
+        if sp.img.get(x, y)[3] and sp.img.get(x, y) != hx(OUT):
+            sp.img.put(x, y, hx(BL))
+    sp.onto(s, 0, 0)
+
+    curl = [".###.",
+            "#...#",
+            "#.#.#",
+            "#..#.",
+            ".#..."]
+
+    def swirl(x0, y0, n, c):                                                             # a little curl of wind with a trailing streak
+        for gy, row in enumerate(curl):
+            for gx, ch in enumerate(row):
+                if ch == '#':
+                    s.put(x0 + gx, y0 + gy, c)
+        s.rect(x0 - n, y0 + 4, x0, y0 + 4, c)
+
+    swirl(41, 26, 6, '#eef6ff')                                                          # wind round the front paws
+    swirl(15, 29, 4, '#eef6ff')                                                          # and the hind paws
+    return s
+
+
+def hover_kestrel():
+    s = scenes.air(11)
+    sp = Sprite(48, 36, 0, 0, 1)
+    R, RH, RL = '#b8602e', '#d8834a', '#7f3c1c'
+    K, KH, KL = '#3a2a26', '#5c4840', '#1f1614'
+    G, GH, GL = '#8a93a8', '#b3bccc', '#5f677c'
+    C, CH, CL = '#f3dfb8', '#fff4dc', '#d0b488'
+    Y = '#f2c230'
+    far = "27,13 22,8 16,4 10,1.5 5,0.6 4,2 7,3.4 6,5 9,6.2 9,8 13,10 17,13.4 22,17"
+    sp.blob([far], C, CH, CL)                                                                          # far wing, pale underside
+    _recolour(sp, ["0,0 11,0 12,10 0,10"], [C, CH, CL], '#bfae96')                                    # greyer tip
+    for x0, y0, x1, y1 in ((12, 4, 11, 8), (15, 5, 14, 10), (18, 7, 17, 12), (21, 9, 20, 14)):        # bars under the wing
+        sp.line(x0, y0, x1, y1, CL)
+    tail = "22,19.5 19,21 14,23 9.6,24.6 6.4,27 5.6,29.6 7.6,32.2 11,33.2 14.4,32.4 18,28.6 22.6,24"
+    m = sp.blob([tail], G, GH, GL)                                                                     # fanned tail
+    for x, y in m:
+        d = math.hypot(x + .5 - 21, y + .5 - 23)
+        if d >= 13.6:
+            sp.img.p[y][x] = hx('#f4f4f8')                                                             # white tip
+        elif d >= 11.6:
+            sp.img.p[y][x] = hx(K)                                                                     # black band
+    for a in (-.35, .05, .45):                                                                         # feather lines
+        sp.line(21, 23, 21 - 11 * math.cos(a + .55), 23 + 11 * math.sin(a + .55), GL)
+    sp.blob(["33,12 35,15 33,20 28,23 23,24 20,22 21,18 25,15 29,13"], C, CH, CL, hd=2)            # body
+    _recolour(sp, ["20,16 27,12 25,18 21,22"], [C, CH, CL], R)                                        # rusty back
+    for f in ("23,1.4 15,0.2 11,0.4 12.6,1.6 20,3.6", "21,3 14,2.8 11,3.6 13,4.8 20.4,5.8",
+              "20.6,5.2 15,5.8 13,7 15,7.8 21,7.8", "21,7.4 17,8.6 15.6,9.8 18,10.2 22,9.6"):
+        sp.blob([f], K, KH, KL)                                                                        # long dark primaries, fanned
+    near = "31,13 31,9 29,5 26,2.4 22.4,1.4 20.4,3.6 20.6,6 21,8.4 21.6,10.4 21,11.6 23,14.4 25,17"
+    sp.blob([near], R, RH, RL)                                                                         # near wing, raised: rusty coverts
+    _recolour(sp, ["21,9 23,8.6 25.4,13.6 24,16 21,12"], [R, RH, RL], RL)                              # shade on the trailing feathers
+    sp.blob([E(34.6, 10.4, 4, 3.6)], G, GH, GL)                                                       # grey head
+    _recolour(sp, ["35,11 38.6,11 38,14 35,14"], [G, GH, GL], '#f4ecdc')                              # pale cheek
+    sp.blob(["37.6,8.6 39.6,9.2 40.6,10.6 40.4,12.6 38.6,11.6 37.6,11.6"], '#3f4a5c', '#6a7488', '#2a3040')   # hooked beak
+    sp.blob(["28.6,22 30.6,22 30.6,25 28.6,25"], Y)                                                    # legs
+    sp.outline(OUT)
+    for x, y in ((22, 3), (25, 5), (23, 7), (27, 8), (25, 10), (28, 11), (22, 13)):                   # black spots on the back
+        sp.img.put(x, y, hx(K))
+    for x, y in ((31, 15), (29, 17), (32, 18), (27, 19), (30, 20), (25, 21), (33, 15)):               # spotted chest
+        sp.img.put(x, y, hx('#6b3a20'))
+    for (x0, y0), (x1, y1) in (((19, 3), (13, 2)), ((19, 5), (13, 4)), ((19, 7), (15, 7)), ((20, 9), (17, 9))):
+        sp.img.line(x0, y0, x1, y1, hx(KL))                                                            # gaps between the primaries
+    sp.img.put(36, 9, hx(Y))                                                                           # eye with its yellow ring
+    sp.img.put(37, 9, hx('#12090c'))
+    sp.img.put(37, 8, hx(Y))
+    sp.img.line(36, 11, 36, 13, hx(K))                                                                 # moustache stripe
+    sp.img.put(38, 9, hx(Y))                                                                           # yellow cere
+    sp.img.put(40, 12, hx(OUT))
+    sp.onto(s, 0, 1)
+    for x0, y0, n in ((41, 17, 6), (43, 20, 4), (0, 14, 4), (36, 28, 8), (1, 20, 3), (39, 4, 6)):      # wind lines
+        s.rect(x0, y0, x0 + n, y0, '#ffffff')
+    return s
+
+
+def cyclone_harrier():
+    s = scenes.air(12, clouds=False)
+    s.bands([(0, '#4a5f82'), (7, '#566c8e'), (14, '#64799a'), (21, '#7388a6')])                     # a windy grey-blue sky
+    for x0, y0, n in ((28, 3, 9), (31, 5, 5), (2, 10, 6), (38, 9, 7), (20, 26, 5), (1, 22, 4)):         # wind streaks
+        s.rect(x0, y0, x0 + n, y0, '#8fa2bc')
+    for x in range(48):                                                                                # grass bending in the wind
+        top = 29 + round(math.sin(x * .7) * .8)
+        s.rect(x, top, x, 35, '#4c7438')
+        if x % 3 == 0:
+            s.put(x + 1, top - 1, '#6a9446')
+            s.put(x + 2, top - 2, '#6a9446')
+        if x % 4 == 1:
+            s.put(x, 32 + x % 3, '#3a5a2c')
+    for i, (cy, rx) in enumerate(((31, 1.5), (28.6, 2.4), (26.2, 3.4), (23.8, 4.4), (21.4, 5.4))):   # the little whirlwind: rings widening upwards
+        cx = 36 + (.6 if i % 2 else -.4)
+        for t in range(60):
+            a_ = t / 60 * 6.283
+            x, y = cx + math.cos(a_) * rx, cy + math.sin(a_) * rx * .32
+            if math.sin(a_) > 0:
+                s.put(int(x), int(round(y)), '#dbe5f0')
+            elif t % 3 == 0:
+                s.put(int(x), int(round(y)), '#9fb2c8')
+    for x, y, c in ((31, 21, '#e0b84a'), (41, 21, '#7fb04a'), (32, 24, '#a8642a'), (40, 24, '#e0b84a'), (34, 27, '#7fb04a'),
+                    (37, 29, '#a8642a'), (29, 19, '#7fb04a'), (42, 19, '#a8642a'), (38, 26, '#e0b84a'), (35, 22, '#a8642a')):
+        s.put(x, y, c)                                                                                 # leaves caught in it
+        s.put(x + 1, y - 1 if x % 2 else y, c)
+    for x, y in ((41, 20), (42, 19), (43, 18), (43, 17), (42, 16), (41, 16)):                         # a gust curling up from it
+        s.put(x, y, '#dbe5f0')
+    sp = Sprite(48, 36, 0, 0, 1)
+    G, GH, GL = '#aeb6c4', '#e2e7ee', '#7a8496'
+    W_, WH, WL = '#eef0f4', '#ffffff', '#c2c8d4'
+    K, KH, KL = '#24222c', '#45424f', '#141218'
+    far = "27,13 22,9 16,5.5 10,3 5,2 2,2.4 4,3.6 2.6,4.6 5.6,5.6 4.6,6.6 8,7.6 13,10 18,12.6 22,14.6"
+    sp.blob([far], G, GH, GL)                                                                          # far wing, raised
+    _recolour(sp, ["0,0 9,0 10,9 0,9"], [G, GH, GL], K)                                                # black tip
+    tail = "18,12.6 18,16.4 12,17.4 6,18.4 3.6,17.4 3,14.6 4.6,12 12,12.2"
+    sp.blob([tail], '#8a92a2', '#b4bbc8', '#5f6676')                                                   # long barred tail
+    _recolour(sp, ["16,10 19,10 19,19 16,19"], [G, GH, GL], W_)                                       # white rump
+    sp.blob([E(24, 15.6, 8, 3.6)], G, GH, GL, hd=2)                                                    # body
+    _recolour(sp, ["16,16.6 31,16 31,20 16,20"], [G, GH, GL], W_)                                     # white belly
+    sp.blob([E(33, 12.8, 3.6, 3.3)], G, GH, GL)                                                        # head
+    sp.blob(["35.6,11.4 37.8,12.4 37.6,15 35.6,14"], '#3a3a48', '#62647a', '#20202a')                  # hooked beak
+    _recolour(sp, ["8,7.6 13,10 18,12.6 22,14.6 22.4,12.8 18,10.8 13,8.2 8.6,6"], [G, GH, GL], '#6c7486')   # dark trailing edge
+    near = "29,16 24,20 18,24 12,27 7,29 3,30 5,28.4 2.6,27.6 5.6,26.4 4,25.4 8,24 13,20.4 18,17 23,15"
+    sp.blob([near], G, GH, GL)                                                                         # near wing, dipped low
+    _recolour(sp, ["0,22 10,22 10,32 0,32"], [G, GH, GL], K)                                           # black tip
+    _recolour(sp, ["8,24 13,20.4 18,17 23,15 23.6,16.4 18.6,18.6 13.6,21.8 8.6,25.4"], [G, GH, GL], '#6c7486')
+    sp.erase(["0,3.4 6.4,3.6 6.4,4.4 0,4.2", "0,26.6 6.4,26.8 6.4,27.6 0,27.4"])                       # gaps between the long finger feathers
+    sp.outline(OUT)
+    sp.img.put(34, 12, hx('#ffd83a'))                                                                  # yellow eye
+    sp.img.put(35, 12, hx('#12090c'))
+    sp.img.put(35, 11, hx('#f2c230'))                                                                  # cere
+    sp.img.put(37, 15, hx(OUT))
+    for x0, y0, x1, y1 in ((12, 8, 10, 10), (15, 9, 13, 11), (18, 11, 16, 13)):                       # feather lines
+        sp.img.line(x0, y0, x1, y1, hx(GL))
+    for x0, y0, x1, y1 in ((12, 23, 11, 25), (15, 21, 14, 23), (18, 19, 17, 21)):
+        sp.img.line(x0, y0, x1, y1, hx(GL))
+    for x, y in ((31, 11), (32, 10), (32, 14), (33, 15)):                                            # pale facial ruff
+        sp.img.put(x, y, hx(GH))
+    for x in (6, 9, 12):                                                                               # bars on the tail
+        sp.img.line(x, 13, x - 1, 17, hx('#5f6676'))
+    for x, y in ((31, 13), (32, 13), (31, 14)):                                                        # the rim of the owl-like face
+        sp.img.put(x, y, hx(GL))
+    sp.onto(s, 0, 0)
+    return s
+
+
+def harpy_eagle():
+    s = scenes.air(13, clouds=False)
+    s.bands([(0, '#8fa8a2'), (8, '#9fb5ae'), (16, '#b0c3bb'), (24, '#c0d0c8')])                       # a high misty cloud forest
+    for cx, cy, r, c in ((4, 14, 7, '#7d9890'), (15, 12, 5, '#7d9890'), (40, 11, 7, '#7d9890'), (47, 14, 5, '#7d9890'),
+                         (2, 22, 8, '#6a877d'), (12, 23, 6, '#6a877d'), (38, 21, 7, '#6a877d'), (47, 23, 6, '#6a877d')):
+        s.disc(cx, cy, r, c, ry=r * .7)                                                                # rows of tree crowns in the mist
+    for x0, y0, n in ((0, 17, 14), (30, 16, 18), (0, 26, 20), (34, 26, 14)):                           # mist lying between them
+        s.rect(x0, y0, x0 + n, y0 + 1, '#c9d8d2')
+        scenes.dith(s, x0 + 1, y0 + 2, x0 + n - 1, y0 + 2, '#c9d8d2')
+    for x0, y0, n in ((36, 4, 7), (39, 6, 4), (2, 6, 5)):                                              # wind
+        s.rect(x0, y0, x0 + n, y0, '#e4eeea')
+    _paint(s, ["0,29 20,28.4 48,29.6 48,33 20,32 0,32.6"], '#5a3f2c')                                  # the branch
+    _paint(s, ["0,29 20,28.4 48,29.6 48,30.4 20,29.4 0,30"], '#7a5a3e')
+    _paint(s, ["0,32 20,31.4 48,32.4 48,33 20,32 0,32.6"], '#3c2a1e')
+    s.rect(0, 33, 47, 35, '#8fa89c')
+    for x, y in ((2, 28), (3, 28), (8, 28), (40, 29), (41, 28), (45, 29), (14, 28)):                   # moss
+        s.put(x, y, '#6f9a4a')
+    sp = Sprite(48, 36, 0, 0, 1)
+    D, DH, DL = '#353845', '#575c6e', '#1e2028'
+    G, GH, GL = '#7c8293', '#a8aebd', '#555a68'
+    W_, WH, WL = '#eeeef0', '#ffffff', '#c2c4cc'
+    Y, YH, YL = '#f2c230', '#ffe27a', '#c08a1e'
+    sp.blob(["17,21 21,23 16,33 11.4,33 12,28"], D, DH, DL)                                            # long tail
+    sp.blob(["27,10 31,13 32,17 31,22 28,26 23,27 18,24 17,18 19,12 23,10"], W_, WH, WL, hd=2)      # body
+    _recolour(sp, ["17,9 33,9 33,15.4 17,16"], [W_, WH, WL], D)                                       # black chest band
+    sp.blob(["23,22 28,21.6 29.6,26.6 24,27.6"], W_, WH, WL)                                           # feathered thigh
+    sp.blob(["26.4,25 30,25 30.6,28.4 26.8,28.4"], Y, YH, YL)                                                # bare yellow leg
+    sp.blob(["28,27.4 34.6,27.6 35,29.6 28,29.6", "28,29 31,29.6 33,31 32,32.4 28,31", "28.6,27.4 28.6,29.6 23.4,29.8 23,27.8"], Y, YH, YL)                                                # huge toes on the branch
+    wing = "24,12 20,7 15,5 10,5.6 7,9 5,15 4,21 5.6,26 8,23 9,27 11.6,22 13.6,25.6 15,20 18,20 22,17"
+    sp.blob([wing], D, DH, DL)                                                                         # near wing, half raised
+    sp.blob(["22.6,6.4 19.6,1.2 21.8,1 25.4,4.2", "25.4,4.6 24.8,0.8 27,0.6 28.4,4.6"], G, GH, GL)                               # split crest
+    sp.blob([E(29, 8, 5, 4.2)], G, GH, GL)                                                             # big slate grey head
+    sp.blob(["32.6,6 36,6.6 38,9 37.6,12 36,10.6 33,10.6"], '#2a2a32', '#4e4e5c', '#16161c')           # heavy hooked beak
+    sp.outline(OUT)
+    for x0, y0, x1, y1 in ((10, 9, 8, 20), (13, 8, 11, 19), (16, 8, 14, 18)):                         # grey bars on the wing
+        sp.img.line(x0, y0, x1, y1, hx(G))
+    for x, y in ((24, 23), (26, 23), (25, 25), (27, 24)):                                              # bars on the thigh
+        sp.img.put(x, y, hx(D))
+    for x, y in ((35, 28), (36, 29), (36, 30), (35, 31), (33, 32), (33, 33), (32, 34), (22, 29), (21, 30), (21, 31)):
+        sp.img.put(x, y, hx('#16161c'))                                                                # long black talons hooked round the branch
+    sp.img.line(29, 29, 31, 30, hx(YL))                                                                # the toes apart
+    for x, y in ((31, 28), (33, 28), (25, 28)):                                                        # scales
+        sp.img.put(x, y, hx(YL))
+    sp.img.line(21, 2, 23, 5, hx(GL))                                                                  # a dark line in each crest feather
+    sp.img.line(26, 2, 26, 4, hx(GL))
+    for x, y in ((6, 8), (5, 9), (4, 11)):                                                             # feathers lifted by the wind
+        sp.img.put(x, y, hx(DH))
+    for x, y in ((30, 6), (31, 5), (32, 5), (30, 8), (31, 9), (32, 9)):                                # pale facial disc round the eye
+        sp.img.put(x, y, hx(GH))
+    sp.img.put(31, 7, hx('#12090c'))                                                                   # dark fierce eye
+    sp.img.put(32, 7, hx('#12090c'))
+    sp.img.put(31, 6, hx(DL))
+    sp.img.put(32, 6, hx(DL))
+    sp.img.put(32, 7, hx('#f4f1ff'))
+    for x, y in ((31, 20), (32, 18), (30, 23), (17, 13)):                                              # feathers ruffled by the wind
+        sp.img.put(x + 1, y, hx(W_ if x > 20 else D))
+    sp.onto(s, 0, 0)
+    return s
+
+
+def thunderbird():
+    s = scenes.air(5, 'storm')
+    s.bands([(0, '#4a5278'), (8, '#545d84'), (16, '#5e6890'), (24, '#68729a'), (31, '#727ca2')])   # slate rain sky
+    for cx, cy, r, c in ((42, 3, 12, '#3a4166'), (30, 0, 8, '#3a4166'), (6, 34, 12, '#3a4166'), (44, 34, 11, '#3a4166'),
+                         (43, 1.6, 9, '#2e3456'), (45, 35, 8, '#2e3456'), (5, 35, 8, '#2e3456')):
+        s.disc(cx, cy, r, c, ry=r * .55)                                                # dark rain clouds
+    for x0, y0 in ((44, 13), (40, 19), (46, 23), (36, 26), (3, 22), (30, 4)):           # slanting rain
+        for i in range(3):
+            s.put(x0 - i, y0 + i * 2, '#7e88ae')
+    Y = '#ffe14a'
+    K, KH, KL = '#2a2846', '#55528a', '#18162c'
+    B, BH, BL = '#3a62cc', '#6c96f0', '#22388a'
+    N, NH, NL = '#22306e', '#3a4c9a', '#141c48'
+    FB, FBH, FBL = '#2a4596', '#4566c0', '#18296a'
+
+    sp = Sprite(48, 36, 0, 0, 1)
+    far = "27,13 22,8 17,4 11,1 5,0 8,2.6 4,3 9,5 6,6.6 12,8 18,12 20,14"
+    sp.blob([far], FB, FBH, FBL)                                                        # far wing raised behind
+    _recolour(sp, ["0,-1 11,-1 11,9.5 0,9.5"], [FB, FBH, FBL], K)                       # its dark tip
+    for a, b in (((24, 12), (19, 9)), ((19, 9), (20, 8)), ((20, 8), (14, 5)), ((14, 5), (15, 4)), ((15, 4), (12, 3))):
+        sp.line(a[0], a[1], b[0], b[1], Y)
+    sp.blob(["13,15 3,12 1,14 2,17 1,20 4,21 13,19"], K, KH, KL)                         # fanned tail
+    sp.line(12, 16, 3, 14, Y)
+    sp.line(12, 18, 3, 19, Y)
+    sp.blob([E(23, 16, 10, 4.5)], N, NH, NL, hd=2)                                      # body
+    sp.blob(["30,13 34,10 38,12 36,18 30,19"], K, KH, KL)                               # neck
+    sp.blob(["33,10 29,7 32,8.6 31,5.6 35,9"], K, KH, KL)                               # swept crest
+    sp.blob([E(36, 12.6, 4.6, 4.1)], K, KH, KL)                                         # head
+    sp.blob(["39.5,10.6 44,11.4 46,13.4 46,16 44.6,14.6 42.6,14.2 39.5,15"], '#d4d0e2', '#f6f4fc', '#8a86a0')   # hooked beak
+    sp.outline(OUT)
+    sp.img.rect(37, 11, 38, 12, hx(Y))                                                  # glowing eye
+    sp.img.put(38, 11, hx('#ffffff'))
+    sp.img.put(36, 12, hx('#ffb03a'))
+    sp.img.rect(36, 10, 38, 10, hx(OUT))                                                # fierce brow
+    sp.img.line(40, 13, 44, 13, hx('#8a86a0'))                                          # beak seam
+    sp.onto(s, 0, 0)
+
+    wg = Sprite(48, 36, 0, 0, 1)
+    near = "21,15 31,15 33,18 30,23 25,28 19,32 13,35 10,34.6 12,32.6 8,33 11,30.6 7,30.6 12,27 17,22 19,18"
+    wg.blob([near], B, BH, BL, hd=2)                                                    # near wing sweeping down
+    _recolour(wg, ["0,27.5 24,27.5 24,36 0,36"], [B, BH, BL], K)                        # dark flight feathers
+    for a, b in (((29, 17), (24, 21)), ((24, 21), (27, 22)), ((27, 22), (20, 26)), ((20, 26), (23, 27)), ((23, 27), (16, 31))):
+        wg.line(a[0], a[1], b[0], b[1], Y)                                              # lightning zigzag
+    wg.outline(OUT)
+    wg.onto(s, 0, 0)
+
+    def bolt(pts):
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            s.line(ax, ay, bx, by, '#ffe85a')
+        s.put(pts[1][0], pts[1][1], '#ffffff')
+
+    bolt([(6, 31), (4, 32), (5, 33), (1, 35)])                                          # crackling off the wing tips
+    bolt([(4, 1), (2, 3), (3, 4), (0, 7)])
+    return s
+
+
 CARDS = {'thunder_eagle': thunder_eagle, 'gale_hawk': gale_hawk, 'storm_owl': storm_owl, 'dragonfly': dragonfly,
          'dusk_bat': dusk_bat, 'cloud_swift': cloud_swift, 'sky_squirrel': sky_squirrel, 'swallowtail': swallowtail,
          'mist_crane': mist_crane, 'storm_raven': storm_raven, 'tempest_condor': tempest_condor,
@@ -992,4 +1602,12 @@ CARDS = {'thunder_eagle': thunder_eagle, 'gale_hawk': gale_hawk, 'storm_owl': st
          'gale_quetzal': gale_quetzal,
          'aurora_swan': aurora_swan,
          'breeze_sparrow': breeze_sparrow,
-         'squall_gull': squall_gull}
+         'squall_gull': squall_gull,
+         'storm_griffin': storm_griffin,
+         'cloud_pegasus': cloud_pegasus,
+         'sky_serpent': sky_serpent,
+         'gale_kitsune': gale_kitsune,
+         'hover_kestrel': hover_kestrel,
+         'cyclone_harrier': cyclone_harrier,
+         'harpy_eagle': harpy_eagle,
+         'thunderbird': thunderbird}
