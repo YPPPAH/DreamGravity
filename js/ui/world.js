@@ -145,8 +145,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         on = !!on;
         if (on === nightOn) return;
         nightOn = on;
-        if (on && !nightEl) { nightEl = nightLayer(S, shut); world.insertBefore(nightEl, labels); }
-        if (nightEl) nightEl.hidden = !on;
+        if (on && !nightEl) { nightEl = nightLayer(S, shut, art); for (const c of nightEl) world.insertBefore(c, labels); }
+        if (nightEl) for (const c of nightEl) c.hidden = !on;
         view.classList.toggle('is-night', on);
         redraw();
     }
@@ -155,7 +155,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const next = new Set(ids.filter((id) => S.places[id]?.site));
         if ([...next].join() === [...shut].join()) return;
         shut = next;
-        if (nightEl) { const was = nightEl; nightEl = nightLayer(S, shut); nightEl.hidden = !nightOn; was.replaceWith(nightEl); }      // (a shut stall gives no light)
+        if (nightEl) {                          // (a shut stall gives no light)
+            const was = nightEl;
+            nightEl = nightLayer(S, shut, art);
+            nightEl.forEach((c, i) => { c.hidden = !nightOn; was[i].replaceWith(c); });
+        }
         redraw();
     }
 

@@ -898,3 +898,5 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 /* the world map at night: the land and its places dimmed to night blue, the labels over it as they are */
 .is-night .map-land::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #5563ad; mix-blend-mode: multiply; }
 .is-night .map-label { z-index: 3; }
+.world-lit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2501; pointer-events: none; image-rendering: pixelated; }
+.world-lit[hidden] { display: none; }

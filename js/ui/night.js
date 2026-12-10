@@ -1,6 +1,10 @@
-// Night on the maps outdoors (js/game/night.js says when): a layer over the world that darkens it to night
-// blue (multiplied), with warm pools of light round what burns or shines: campfires, lanterns, torches, the
-// forge's glow, strings of lights, the night market's stall. Drawn once for a scene, at its own size.
+// Night on the maps outdoors (js/game/night.js says when): two layers over the world.
+//   dark   multiplies the world by a deep blue, with pools of light cut into it: warm round what burns
+//          or shines (campfires, lanterns, torches, the forge's glow, lit windows), and of their own
+//          colour round each bulb of a string of Christmas lights
+//   lit    drawn as it is over that: the windows' panes lit warm, and every bulb at its full colour
+// The lights named below are placed by hand; the windows and the bulbs are found in the pictures by
+// their colours (tools/art/: the glass and lit panes of the buildings, BULBS and the advent tree's).
 
 /** A time of day on the player's own clock, '21:00'. */
 export const clockAt = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -11,43 +15,137 @@ const DARK = '#4b58a3';             // what the world is multiplied by at night:
 const LIGHTS = {
     campfire: { x: 0.5, y: 0.6, r: 52 },
     forgeglow: { x: 0.5, y: 0.5, r: 34 },
+    forge: { x: 0.5, y: 0.62, r: 26 },            // the fire in its mouth
     lantern: { x: 0.5, y: 0.22, r: 30 },
     torch: { x: 0.5, y: 0.2, r: 24 },
-    'lights-deck': { x: 0.5, y: 0.5, r: 34 },
-    'lights-eaves': { x: 0.5, y: 0.5, r: 24 },
     'nightshop-open': [{ x: 0.33, y: 0.78, r: 30 }, { x: 0.72, y: 0.76, r: 16 }],
+    tent: { x: 0.5, y: 0.78, r: 18 },             // a lamp inside, through the door
+    library: [{ x: 0.2, y: 0.68, r: 14 }, { x: 0.8, y: 0.68, r: 14 }],     // its windows of books
+    sellshop: { x: 0.3, y: 0.72, r: 18 },         // the shop window
+    fishshop: [{ x: 0.5, y: 0.1, r: 16 }, { x: 0.5, y: 0.55, r: 22 }],     // the sign on top, the counter
+    workshop: { x: 0.5, y: 0.5, r: 18 },
+    mill: { x: 0.45, y: 0.75, r: 22 },            // the counter under the awning
 };
 const nameOf = (sprite) => sprite.replace(/-(winter|snow)$/, '').replace(/-r$/, '');
 
-/** The lights of a scene: [x, y, r], from its places (as they are at night; not those shut behind a building site) and props. */
+// buildings whose windows light up at night: glass -> the colour of the pane lit (a pane drawn lit keeps its own)
+// (in winter the blue glass is drawn as ice: e4f6ff, b4def2)
+const BUILDING = /^(cottage|house-\d+|eventshop|sellshop|mill|hut|otterhouse|workshop|shed|nightshop-open)$/;      // (not the fishing shop or the Library: their awning and gem are of the glass colours)
+const GLASS = {
+    '86c8e4': 'ffd76b', e2f6ff: 'fff1c8', '5fa9cf': 'f0b44a', e4f6ff: 'ffd76b', b4def2: 'f0b44a',
+    ffd76b: 'ffd76b', fff1c8: 'fff1c8', ffe9a0: 'ffe9a0',
+};
+// pictures with strings of bulbs, and the bulbs' colours (tools/art/world.py BULBS, the advent tree's, the night market's)
+const BULBED = /^(lights-deck|lights-eaves|tree|eventshop|nightshop-open)$/;
+const BULB = new Set(['ff4a4a', 'ffd24a', '5ae06a', '4aa8ff', 'ff5a5a', 'ffe84a', '6ad0ff', 'ff9ae0', 'ff6a8a', '7ad8ff', 'ff8a3a']);
+
+/** The things of a scene that are drawn, as they are at night (not those shut behind a building site). */
+const thingsOf = (scene, shut) => [...Object.entries(scene.places || {}).filter(([id]) => !shut.has(id)).map(([, p]) => p), ...(scene.props || [])];
+
+/** The lights placed by hand of a scene: [x, y, r]. */
 export function lightsOf(scene, shut = new Set()) {
     const out = [];
-    for (const t of [...Object.entries(scene.places || {}).filter(([id]) => !shut.has(id)).map(([, p]) => p), ...(scene.props || [])]) {
+    for (const t of thingsOf(scene, shut)) {
         const def = LIGHTS[nameOf(t.night || t.sprite)];
         for (const l of def ? [].concat(def) : []) out.push([t.at[0] + t.size[0] * l.x, t.at[1] + t.size[1] * l.y, l.r]);
     }
     return out;
 }
 
-/** The night layer of a scene: a canvas of its size (art pixels), drawn stretched over the world. */
-export function nightLayer(scene, shut) {
+const hex = (r, g, b) => ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+const rgb = (h) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+const found = new Map();        // a picture's address -> a promise of { panes: [[x, y, lit]], bulbs: [[x, y, colour]] } (in one frame)
+
+/** The lit panes and the bulbs in a picture (a strip of `frames`: every frame's, in the first one's pixels). */
+function scan(src, frames, panes, bulbs) {
+    if (!found.has(src)) {
+        found.set(src, new Promise((done) => {
+            const img = new Image();
+            img.onerror = () => done({ panes: [], bulbs: [] });
+            img.onload = () => {
+                const c = document.createElement('canvas');
+                c.width = img.naturalWidth;
+                c.height = img.naturalHeight;
+                const g = c.getContext('2d');
+                if (!g) { done({ panes: [], bulbs: [] }); return; }
+                g.drawImage(img, 0, 0);
+                const px = g.getImageData(0, 0, c.width, c.height).data;
+                const fw = Math.floor(c.width / frames);
+                const out = { panes: new Map(), bulbs: new Map() };
+                for (let y = 0; y < c.height; y++) {
+                    for (let x = 0; x < c.width; x++) {
+                        const i = (y * c.width + x) * 4;
+                        if (px[i + 3] < 200) continue;
+                        const k = hex(px[i], px[i + 1], px[i + 2]);
+                        const at = `${x % fw},${y}`;
+                        if (panes && GLASS[k]) out.panes.set(at, GLASS[k]);
+                        else if (bulbs && BULB.has(k)) out.bulbs.set(at, k);
+                    }
+                }
+                const list = (m) => [...m].map(([at, colour]) => [...at.split(',').map(Number), colour]);
+                done({ panes: list(out.panes), bulbs: list(out.bulbs) });
+            };
+            img.src = src;
+        }));
+    }
+    return found.get(src);
+}
+
+/** A pool of light at x, y, of a colour ([r, g, b]), `r` pixels round, `k` as strong at its middle. */
+function pool(g, x, y, r, [cr, cg, cb], k = 1) {
+    const glow = g.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${k})`);
+    glow.addColorStop(0.35, `rgba(${cr}, ${cg}, ${cb}, ${k * 0.7})`);
+    glow.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+    g.fillStyle = glow;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+/**
+ * The night layers of a scene: [dark, lit], canvases of its size (art pixels), drawn stretched over the
+ * world. The windows and bulbs come in as their pictures are read. `art`: a picture's address by its name.
+ */
+export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/${n}.png`) {
     const [w, h] = scene.size;
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    c.className = 'world-night';
-    c.setAttribute('aria-hidden', 'true');
-    const g = c.getContext('2d');
-    if (!g) return c;
+    const canvas = (cls) => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.className = cls;
+        c.setAttribute('aria-hidden', 'true');
+        return c;
+    };
+    const dark = canvas('world-night');
+    const lit = canvas('world-lit');
+    const g = dark.getContext('2d');
+    const gl = lit.getContext('2d');
+    if (!g || !gl) return [dark, lit];
     g.fillStyle = DARK;
     g.fillRect(0, 0, w, h);
-    for (const [x, y, r] of lightsOf(scene, shut)) {
-        const glow = g.createRadialGradient(x, y, 0, x, y, r);
-        glow.addColorStop(0, 'rgba(255, 238, 205, 1)');
-        glow.addColorStop(0.35, 'rgba(255, 214, 160, 0.75)');
-        glow.addColorStop(1, 'rgba(255, 200, 140, 0)');
-        g.fillStyle = glow;
-        g.fillRect(x - r, y - r, r * 2, r * 2);
+    for (const [x, y, r] of lightsOf(scene, shut)) pool(g, x, y, r, [255, 226, 180]);
+    for (const t of thingsOf(scene, shut)) {
+        const name = nameOf(t.night || t.sprite);
+        const panes = BUILDING.test(name);
+        const bulbs = BULBED.test(name);
+        if (!panes && !bulbs) continue;
+        scan(art(t.night || t.sprite), t.frames || 1, panes, bulbs).then((f) => {
+            // a window: its panes lit, and a soft warm pool in front of it (one for every few panes, not one a pixel)
+            const near = new Set();
+            for (const [x, y, colour] of f.panes) {
+                gl.fillStyle = `#${colour}`;
+                gl.fillRect(t.at[0] + x, t.at[1] + y, 1, 1);
+                const cell = `${Math.floor(x / 5)},${Math.floor(y / 5)}`;
+                if (near.has(cell)) continue;
+                near.add(cell);
+                pool(g, t.at[0] + x + 2, t.at[1] + y + 3, 13, [255, 214, 150], 0.45);
+            }
+            // a bulb: at its full colour, and a small pool of that colour round it
+            for (const [x, y, colour] of f.bulbs) {
+                gl.fillStyle = `#${colour}`;
+                gl.fillRect(t.at[0] + x, t.at[1] + y, 1, 1);
+                pool(g, t.at[0] + x + 0.5, t.at[1] + y + 0.5, 7, rgb(colour), 0.85);
+            }
+        });
     }
-    return c;
+    return [dark, lit];
 }
