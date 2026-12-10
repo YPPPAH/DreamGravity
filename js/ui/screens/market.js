@@ -346,8 +346,6 @@ function openListing(ui, first) {
                 part('card', kindLine(def), keys.length ? statChips(l.card) : null, ...rulesText(def, l.card)),
                 part('market',
                 h('div', { class: 'mk-stats' },
-                    stat(l.auction ? (l.bid ? 'Top bid' : 'Starts at') : 'Price', coins(standsAt(l)), l.auction ? h('span', { class: 'mk-stat-sub' }, `${num(l.bids)} bid${l.bids === 1 ? '' : 's'}`) : null),
-                    stat('Ends in', h('span', { class: 'mk-coins' }, left(l.ends))),
                     stat('Value', coins(valueOf(l.card))),
                     ...avgStats(look.data?.prices?.[def.id])),
                 h('div', { class: 'row' }, act),
@@ -564,8 +562,7 @@ function openBazaar(ui, item, start = 'buy') {
                     stat('Buy price', ask0 != null ? coins(ask0) : none('none up')),
                     stat('Sell price', bid0 != null ? coins(bid0) : none('none')),
                     ...avgStats(look.data?.prices?.[item]),
-                    stat('Value', coins(worth)),
-                    stat('You have', h('span', { class: 'mk-coins' }, num(have.length)))),
+                    stat('Value', coins(worth))),
                 !look.data ? h('p', { class: 'mk-found' }, look.failed ? 'The Market cannot be reached now.' : 'Looking at the Market...')
                     : h('div', { class: 'mk-book-wrap' }, side(`Sell offers · ${num(b.sellN)}`, b.sell, 'is-sell'), side(`Buy orders · ${num(b.buyN)}`, b.buy, 'is-buy')),
                 h('div', { class: 'seg mk-modes' }, Object.entries(MODES).map(([id, label]) => h('button', { type: 'button', class: `seg-b ${mode === id ? 'is-on' : ''}`, onClick: () => { mode = id; draw(); } }, label))),

@@ -1168,7 +1168,7 @@ button.unit { cursor: default; }
 .mk-td-side { font: 400 10px/1 var(--pixel); text-transform: uppercase; white-space: nowrap; }
 .mk-tr.is-buy .mk-td-side { color: #3a7a2a; }
 .mk-tr.is-sell .mk-td-side { color: #a8402a; }
-.mk-bazaar .mk-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mk-part--market .mk-stats { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
 .mk-bid { display: grid; gap: 8px; }
 .letter-list { margin: 4px 0; padding-left: 18px; display: grid; gap: 3px; font: 600 14px/1.3 var(--read); }
 .letter-coins { white-space: nowrap; }
