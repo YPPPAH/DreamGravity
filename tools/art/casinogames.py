@@ -15,7 +15,7 @@ from casinotables import D, INK, INK_D, box, icon, ring, rounded, table_base, te
 
 ELEMENTS = ('fire', 'water', 'earth', 'air')               # (js/game/casino.js: a card's suit is ELEMENTS[n / 13])
 SUIT_INK = {'fire': '#c0341e', 'water': '#2a5ab0', 'earth': '#7a4e22', 'air': '#4a7aa8'}
-RANKS = ('E', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K')
+RANKS = ('A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K')
 PAPER, PAPER_L, PAPER_D = '#f4ecd8', '#fffaf0', '#d8ccb0'
 
 # ------------------------------------------------------------------ where things lie on each table

@@ -47,7 +47,7 @@ async function turn(el, n) {
     el.src = cardSrc(n);
     await el.animate([{ scale: '0 1' }, { scale: '1 1' }], { duration: 110, easing: 'ease-out' }).finished;
 }
-const RANK_NAME = (n) => ({ 1: 'Elder', 11: 'J', 12: 'Q', 13: 'K' }[rankOf(n)] || `${rankOf(n)}`);
+const RANK_NAME = (n) => ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }[rankOf(n)] || `${rankOf(n)}`);
 
 /**
  * A hand of cards in a row, centred on x, at y: add(n) deals one in from the shoe at (fx, fy) (face down
