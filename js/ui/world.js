@@ -663,7 +663,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function walkTo(point, then = null, run = false) {
-        if (rooted) return;                  // (the rod in hand, a fight watched: no walking off, by any way)
+        if (rooted) return false;            // (the rod in hand, a fight watched: no walking off, by any way)
         setGoal(null);
         const way = findPath(walk, [hero.x, hero.y], point);
         if (way === null || calm) {
@@ -680,6 +680,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const [gx, gy] = hero.path.length ? hero.path.at(-1) : [hero.x, hero.y];
         tell(Math.round(gx), Math.round(gy), hero.run);
         wake();
+        return true;
     }
 
     /**
@@ -837,12 +838,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
         for (const [key, g] of gifts) if (!keep.has(key)) { g.el.remove(); gifts.delete(key); }
     }
-    /** Walks the hero to a point (a gift), and calls `then` there; `look`: a point to face once there. */
+    /** Walks the hero to a point (a gift), and calls `then` there; `look`: a point to face once there. @returns whether the walk began */
     function goTo([x, y], then, look = null) {
         // (a fight is on and this is outside its ring: nothing there can be reached, nor used, until it is over)
-        if (!inRing(x, y)) { onFenced(null); return; }
+        if (!inRing(x, y)) { onFenced(null); return false; }
         const spot = nearestOpen(walk, x, y + 1);
-        if (spot) walkTo(spot, () => { hero.run = false; if (look) face(hero, look[0] - hero.x, look[1] - hero.y); draw(hero); then?.(); });
+        return !!spot && walkTo(spot, () => { hero.run = false; if (look) face(hero, look[0] - hero.x, look[1] - hero.y); draw(hero); then?.(); });
     }
 
     // ------------------------------------------------------------ a travelling merchant (js/ui/merchants.js)
@@ -1074,11 +1075,19 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     /** Walks the hero up to `away` art pixels beside a point (a creature), then calls `then`, facing it. */
     function approach([x, y], then, away = 40) {
-        if (!inRing(x, y)) { onFenced(null); return; }            // (as goTo: outside a fight's ring)
+        if (!inRing(x, y)) { onFenced(null); return false; }      // (as goTo: outside a fight's ring)
         const side = hero.x <= x ? -1 : 1;
         const spot = nearestOpen(walk, x + side * away, y + 1) || nearestOpen(walk, x - side * away, y + 1) || nearestOpen(walk, x, y + 14);
-        if (!spot) return;
-        walkTo(spot, () => { hero.run = false; turn(hero, side < 0 ? 'right' : 'left'); draw(hero); then?.(); });
+        if (!spot) return false;
+        return walkTo(spot, () => { hero.run = false; turn(hero, side < 0 ? 'right' : 'left'); draw(hero); then?.(); });
+    }
+    /** What the hero is on the way to do (the walk's own callback), or null: a walk given up shows as it changing. */
+    function heading() { return hero.onArrive; }
+    /** How long, in ms, till the hero is at the end of their walk (0: there, or not walking). */
+    function arrivingIn() {
+        let d = 0, x = hero.x, y = hero.y;
+        for (const [tx, ty] of hero.path) { d += Math.hypot(tx - x, ty - y); x = tx; y = ty; }
+        return d / (SPEED * (hero.run ? RUN : 1)) * 1000;
     }
 
     /**
@@ -1342,6 +1351,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         /** Where another player is drawn, by key, or null. */
         playerAt(key) { const a = others.get(key)?.actor; return a ? [a.x, a.y] : null; },
         approach,
+        heading,
+        arrivingIn,
         playFight,
         bubble,
         dropChest,

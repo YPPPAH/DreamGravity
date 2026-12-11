@@ -11,6 +11,7 @@ import { ALL_SLOTS, SHAKE_SCENES, shakeAt, shakeKey, shakeStanding } from '../ga
 import { h, icon, pix } from './dom.js';
 import { cardEl } from './card.js';
 import { now } from './platform.js';
+import { walkAsk } from './walkask.js';
 
 const LOOK_MS = 30 * 1000;              // how often the shared slots are asked again while the player is on a map with them
 const NOTHING = { tree: 'Only leaves fell.', bush: 'Only a few leaves fell.', rock: 'Nothing under it.' };
@@ -71,28 +72,24 @@ export function createForage({ ui, world, lobby }) {
         recs[key] = { gen: gen + 1, back: now() + respawnMs };
     }
 
-    /** The player tapped a sparkle: walk up to the thing and shake it. */
-    function tap(key) {
+    /** The player tapped a sparkle: walk up to the thing and shake it (asked for on the way, a little before getting there: see walkask.js). */
+    async function tap(key) {
         const [kind, slot, gen] = key.split('.');
         const s = shakeAt(scene, kind, Number(slot), Number(gen));
         if (!s || shaking) return;
         const here = scene;
-        world().goTo([s.stand[0], s.stand[1] - 1], () => shake(here, s), s.at);
-    }
-
-    async function shake(here, s) {
-        if (shaking || here !== scene) return;
         shaking = true;
         try {
-            world().wiggle?.(s.kind, s.at[0], s.at[1]);
-            lobby.say?.('shake');                                     // a leaf over this player's head, for the others
-            let r;
-            try {
-                [r] = await store.request([{ type: 'shake', scene: here, kind: s.kind, slot: s.slot, gen: s.gen }]);
-            } catch {
-                ui.toast('The server could not be reached.');
-                return;
-            }
+            const out = await walkAsk(world(), (then) => world().goTo([s.stand[0], s.stand[1] - 1], then, s.at),
+                () => store.request([{ type: 'shake', scene: here, kind: s.kind, slot: s.slot, gen: s.gen }]).then(([r]) => r),
+                () => {
+                    world().wiggle?.(s.kind, s.at[0], s.at[1]);
+                    lobby.say?.('shake');                             // a leaf over this player's head, for the others
+                });
+            if (!out) return;
+            if (out.failed) { ui.toast('The server could not be reached.'); return; }
+            if (here !== scene) return;
+            const r = out.r;
             gone(s.kind, s.slot, s.gen);
             draw();
             const over = [s.at[0], s.at[1] - 16];
