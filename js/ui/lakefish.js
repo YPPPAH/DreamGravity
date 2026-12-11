@@ -28,6 +28,7 @@ const NEEDLE = [200, 64];                          // the needle game, over the 
 const HUD = [200, 156];                            // the buttons, on the pier below the hero
 const CATCH = [200, 58];                           // where a catch's card pops up: over the water beyond the hero
 const NEAR = 20;
+const HOOK_MS = 60 * 1000;                         // a bite waits this long for the player to reel in; then the rod fishes by itself
 const WINTER = LAKE.places.rod.sprite.endsWith('-winter');
 
 /** The rod picture of the rod a save owns (assets/lake/rod[-kind][-winter].png). */
@@ -44,7 +45,9 @@ const HELD = [200, 103];                           // the held rod's picture: th
 export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
     let here = false;
     let on = false;
-    let state = 'idle';                            // idle, casting, waiting, bite, reeling
+    let state = 'idle';                            // idle, casting, waiting, hooked (a bite, waiting for the player), bite (the needle), reeling
+    let hookTimer = 0;
+    let atY = SPOT[1];                             // the spot fished from: its depth (the float is drawn in front of the rod in hand and its line)
     let run = 0;                                   // a number for each cast, so a cast left behind stops by itself
     const off = [];                                // what to take away when the buttons go
     let watch = 0;
@@ -56,7 +59,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
     const by = ([x, y]) => [x + dx, y];
 
     // ---- the buttons and the bar of mastery
-    const castBtn = h('button', { type: 'button', class: 'lf-btn lf-cast', onClick: () => (state === 'bite' ? tapNeedle() : cast()) }, 'Cast');
+    const castBtn = h('button', { type: 'button', class: 'lf-btn lf-cast', onClick: () => (state === 'hooked' ? swing() : state === 'bite' ? tapNeedle() : cast()) }, 'Cast');
     // by hand or by itself, one at a time: Auto lets a cast that is out go; Cast stops Auto
     const autoBtn = h('button', { type: 'button', class: 'lf-btn lf-auto', onClick: async () => {
         if (ui.autoFish.on) ui.autoFish.stop();
@@ -91,11 +94,11 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const b = baitOf(s);
         baitBtn.replaceChildren(...(b ? [icon(`bait-${b}`, T.fishing.bait[b].name), `${num(s.fishing.bait[b])}`] : [h('span', null, 'No bait')]));
         baitBtn.title = b ? `${T.fishing.bait[b].name}: rare fish x${T.fishing.bait[b].rare}. Tap for another` : 'No bait chosen (the fishing shop sells some). Tap to choose';
-        castBtn.textContent = state === 'bite' ? 'Tap!' : 'Cast';
-        castBtn.classList.toggle('is-tap', state === 'bite');
+        castBtn.textContent = state === 'bite' ? 'Tap!' : state === 'hooked' ? 'Reel!' : 'Cast';
+        castBtn.classList.toggle('is-tap', state === 'bite' || state === 'hooked');
         castBtn.disabled = state === 'casting' || state === 'waiting' || state === 'reeling';
         const k = keyLabel('fish');
-        castBtn.title = state === 'bite' ? `Tap (or ${k}) with the needle in the green` : state === 'idle' && a.on ? `Cast by hand, or ${k} (the rod stops fishing by itself)` : `Cast, or ${k}`;
+        castBtn.title = state === 'hooked' ? `A bite: reel in (or ${k}); left a minute, the rod fishes by itself` : state === 'bite' ? `Tap (or ${k}) with the needle in the green` : state === 'idle' && a.on ? `Cast by hand, or ${k} (the rod stops fishing by itself)` : `Cast, or ${k}`;
         world().setSprite('rod', STAND);
         if (held.getAttribute('src') !== heldArt(s)) held.src = heldArt(s);
         held.classList.toggle('is-out', state !== 'idle');                     // (a float out: the one drawn on it hidden)
@@ -125,7 +128,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         state = 'casting';
         unpop();
         floatIs('is-cast');
-        off.push(world().pin(by(FLOAT), float, { under: 1 }));          // (on the water, under the buttons and the needle)
+        off.push(world().pin(by(FLOAT), float, { under: atY + 2 }));     // (in front of the rod in hand and its line; under the buttons and the needle)
         refresh();
         const cast0 = performance.now();
         const r = await ui.ask({ type: 'fishCast' });
@@ -139,11 +142,35 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         biteTimer = setTimeout(() => { if (mine === run) bite(r.rarity); }, Math.max(BITE_MIN_MS, wait));
     }
 
+    // a bite: the float bobs and "A bite!" waits for the player (the fishing key, or a tap) before the needle
+    // swings; left a minute, the bite goes and the rod fishes by itself (Auto: its own timer starts)
+    let hooked = null;                             // { rarity, box }
+    function bite(rarity) {
+        state = 'hooked';
+        floatIs('is-bite');
+        const box = h('button', { type: 'button', class: 'lf-needlebox lf-hookbox', onPointerdown: (e) => { e.preventDefault(); e.stopPropagation(); swing(); } },
+            h('b', { class: 'lf-bite' }, 'A bite!'), h('span', { class: 'lf-hook-k' }, `${keyLabel('fish')} or tap to reel in`));
+        hooked = { rarity, unpin: world().pin(by(NEEDLE), box) };
+        const mine = run;
+        hookTimer = setTimeout(async () => {
+            if (mine !== run || state !== 'hooked') return;
+            run++;
+            reset();
+            await ui.autoFish.start();
+            refresh();
+        }, HOOK_MS);
+        refresh();
+        if (!document.activeElement?.closest?.('input, textarea, select, [contenteditable="true"]')) castBtn.focus({ preventScroll: true });
+    }
     // the needle swings; a tap stops it: in the green, a hit, and the green moves; out of it, the fish is gone
     let needle = null;
-    function bite(rarity) {
+    function swing() {
+        if (state !== 'hooked' || !hooked) return;
+        clearTimeout(hookTimer);
+        const { rarity } = hooked;
+        hooked.unpin();
+        hooked = null;
         state = 'bite';
-        floatIs('is-bite');
         const s = store.save;
         const { zonePct, sweepMs, hits: need } = needleOf(rarity, masteryInfo(s.fishing.xp).level, rodOf(s).zone);
         const zone = h('span', { class: 'lf-zone' });
@@ -240,6 +267,9 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
 
     function reset() {
         clearTimeout(biteTimer);
+        clearTimeout(hookTimer);
+        hooked?.unpin();
+        hooked = null;
         cancelAnimationFrame(raf);
         needle = null;
         state = 'idle';
@@ -252,6 +282,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         if (!here || on) return;
         on = true;
         dx = at[0] - SPOT[0];
+        atY = at[1];
         off.length = 0;
         const unhud = world().pin(by(HUD), hud);
         world().root(true);                        // (the rod in hand, the hero stays: Stop lets them go)
@@ -271,7 +302,8 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
             if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); return; }
             e.preventDefault();
             e.stopPropagation();
-            if (state === 'idle' && !e.repeat && !castBtn.disabled) cast();
+            if (state === 'hooked' && !e.repeat) swing();
+            else if (state === 'idle' && !e.repeat && !castBtn.disabled) cast();
         };
         const keysUp = (e) => { if (on && space(e) && !e.target.closest?.('input, textarea, select')) e.preventDefault(); };
         document.addEventListener('keydown', keys, true);
@@ -286,6 +318,18 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         refresh();
         onFish();
     }
+    // the fishing key, standing on a spot at the pier's end with the rod put away: fishing starts (not while typing,
+    // nor over a menu or a window)
+    document.addEventListener('keydown', (e) => {
+        if (!here || on || e.repeat || !keyIs(e, 'fish')) return;
+        if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+        if (document.querySelector('.overlay, .battle-panel') || [...document.querySelectorAll('.placewrap')].some((w) => w.getClientRects().length)) return;
+        const p = world().hero;
+        const at = SPOTS.find((q) => Math.hypot(q[0] - p.x, q[1] - p.y) <= NEAR);
+        if (!at) return;
+        e.preventDefault();
+        start(at);
+    });
     let stopHud = () => {};
     function stop() {
         if (!on) return;

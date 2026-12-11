@@ -337,3 +337,6 @@
 .stage:has(.battle-panel) .boosts { display: none; }
 .stage:has(.world-hint:not([hidden])) .guide { bottom: 64px; }
 .stage:has(.guide:not([hidden])) .guide { bottom: 8px; }
+/* a bite waiting for the player: "A bite!" and how to reel in, a button over the water */
+.lf-hookbox { border: 0; padding: 6px 10px; background: rgba(13, 15, 31, .72); box-shadow: 0 0 0 2px #ffd24a; cursor: pointer; width: auto; }
+.lf-hook-k { font: 700 12px/1 var(--read); color: #fff; }
