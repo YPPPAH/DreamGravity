@@ -330,3 +330,26 @@ test('bossLook: whether a boss is out, from anywhere, without a save changing', 
     }
     assert.equal(JSON.stringify(w.data()).length >= before.length, true);
 });
+
+test('a request that only looks at what is shared: no lock, no save written or sent, the version told', async () => {
+    const w = world();
+    await w.send('ana', []);
+    const calls = [];
+    const db = new Proxy(w.db, { get: (t, k) => (typeof t[k] === 'function' ? (...a) => { calls.push(k); return t[k](...a); } : t[k]) });
+    const { play } = await import('../server/play.js');
+    const { SAVE_VERSION } = await import('../js/game/save.js');
+    const r = await play({ user: 'ana', ops: [{ type: 'bossLook' }, { type: 'findLook' }, { type: 'giftLook' }], db, now: NOW, seed: () => 1 });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.save, undefined, 'no save sent');
+    assert.equal(r.body.v, SAVE_VERSION);
+    assert.equal(r.body.results.length, 3);
+    assert.ok(r.body.results.every((x) => x.result), JSON.stringify(r.body.results));
+    for (const k of ['lock', 'write', 'unlock', 'marketSweep']) assert.ok(!calls.includes(k), `${k} was called`);
+    // a look sent with a move: the usual way, the save written and sent
+    const both = await play({ user: 'ana', ops: [{ type: 'bossLook' }, { type: 'openPack', pack: 'starter' }], db, now: NOW, seed: () => 1 });
+    assert.ok(both.body.save && both.body.results[1].result && calls.includes('write'));
+    // and a player with no save yet who only looks: none is made
+    const fresh = await play({ user: 'nobody', ops: [{ type: 'bossLook' }], db, now: NOW, seed: () => 1 });
+    assert.equal(fresh.status, 200);
+    assert.equal(w.data().saves?.nobody, undefined);
+});

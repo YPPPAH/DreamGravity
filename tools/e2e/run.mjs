@@ -1448,6 +1448,9 @@ async function walk(name) {
         // back, and on past this boss, so the Forest below is as it would be
         const out = await dg('__dg.store.request([{ type: "bossLook" }]).then(([r]) => r.result)');
         if (out.boss) await page.evaluate((ms) => window.__dg.shiftClock(ms), out.boss.end - out.now + 1000);
+        // (the time gone by reaches the Farm with the next sync, as when a player comes back to the page: looks alone do not
+        // touch the save)
+        await dg('__dg.store.sync()');
         await dg('__dg.ui.travel("outpost")');
         await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => {});
         await page.waitForFunction(() => !window.__dg.world.hero.walking, null, { timeout: 8000 }).catch(() => {});

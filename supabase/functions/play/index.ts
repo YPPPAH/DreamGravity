@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6d60071a8b3bcf51c1a6597dbf0751b54a89d16bcf4ab8f97eb92aa1d6dfebe8","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"4c0331804c74253f41cb63c820156abc17632959c7036ad822a986580f0fee49","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2771,7 +2771,7 @@ function cleanName(raw) {
   if (!/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(name)) throw new Error("A name is made of letters, digits, spaces and . _ - ' and starts with a letter or a digit.");
   return name;
 }
-var isLook = (look) => T.profile.looks.includes(look);
+var isLook = (look2) => T.profile.looks.includes(look2);
 function defaultProfile(seed) {
   const h = hashSeed("profile", seed);
   const { words, looks } = T.profile;
@@ -5992,8 +5992,8 @@ function run2(s, op, ctx) {
     }
     // the name and the cloak other players see: either or both may be given
     case "setProfile": {
-      const { name, look } = profileOf(s);
-      const next = { name, look };
+      const { name, look: look2 } = profileOf(s);
+      const next = { name, look: look2 };
       if (op.name !== void 0) next.name = cleanName(op.name);
       if (op.look !== void 0) {
         if (!isLook(op.look)) throw new Error("There is no such cloak.");
@@ -6651,6 +6651,19 @@ async function play({ user, verified = false, ops, db, now, seed }) {
   let boughtNow = [];
   let bidNow = [];
   if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: "Too many moves at once." } };
+  if (ops.length && ops.every((o) => LOOKS.has(o?.type))) {
+    const results = [];
+    for (const raw of ops) {
+      try {
+        results.push(await look(raw, { user, verified, db, now, dateKey: dateKeyOf(now) }));
+      } catch (e) {
+        if (e.constructor !== Error) throw e;
+        results.push({ error: e.message });
+        break;
+      }
+    }
+    return { status: 200, body: { v: SAVE_VERSION, results, now } };
+  }
   const row = await db.lock(user, now, () => newSave(seed(), now));
   if (!row) return { status: 409, body: { error: "Another move is still being worked on. Try again." } };
   try {
@@ -6700,48 +6713,20 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         results.push({ result: {} });
         continue;
       }
-      if (raw?.type === "boardLook") {
-        const top = await quiet(() => db.boardTop(user, T.fishing.board.top, ctx.dateKey));
-        results.push(top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." });
-        continue;
-      }
-      if (raw?.type === "tradeLook") {
-        const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
-        const [prices, book, orders] = list ? await Promise.all([quiet(() => db.tradePrices(now)), quiet(() => db.bazaarBook(T.trade.bazaar.depth)), quiet(() => db.bazaarMine(user))]) : [];
-        results.push(list ? { result: {
-          now,
-          verified,
-          prices: prices || {},
-          book: book || {},
-          orders: orders || [],
-          list: list.map(({ seller, name, bidder, ...l }) => ({ ...l, mine: seller === user, lead: !!bidder && bidder === user }))
-        } } : { error: "The Market cannot be reached now. Try again later." });
-        continue;
-      }
-      if (raw?.type === "casinoBoardLook") {
-        const top = await quiet(() => db.casinoTop(user, T.casino.board.top, ctx.dateKey));
-        results.push(top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." });
-        continue;
-      }
-      if (raw?.type === "findLook") {
-        await quiet(() => db.seen(user, now));
-        const finds = await quiet(() => db.findsSince(now - FIND_MS));
-        results.push({ result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } });
-        continue;
-      }
-      if (raw?.type === "otterLook") {
-        const rows = await quiet(() => db.ottersAt(now - OTTER_SEEN_MS));
-        results.push({ result: { now, otters: (rows || []).map(({ user: u, ...o }) => ({ ...o, me: u === user })) } });
-        continue;
-      }
-      if (raw?.type === "bossLook") {
-        results.push({ result: await bossLook(db, now) });
-        continue;
-      }
-      if (raw?.type === "forestLook" || raw?.type === "forestJoin" || raw?.type === "giftLook" || raw?.type === "shakeLook") {
+      if (LOOKS.has(raw?.type)) {
         try {
-          if (raw.type === "forestJoin") await forestJoin(save, user, raw.boss, db, now);
-          results.push({ result: raw.type === "giftLook" ? await giftLook(db, now) : raw.type === "shakeLook" ? await shakeLook(user, db, now) : await forestLook(user, db, now) });
+          results.push(await look(raw, { user, verified, db, now, dateKey: ctx.dateKey }));
+        } catch (e) {
+          if (e.constructor !== Error) throw e;
+          results.push({ error: e.message });
+          break;
+        }
+        continue;
+      }
+      if (raw?.type === "forestJoin") {
+        try {
+          await forestJoin(save, user, raw.boss, db, now);
+          results.push({ result: await forestLook(user, db, now) });
         } catch (e) {
           if (e.constructor !== Error) throw e;
           results.push({ error: e.message });
@@ -6889,6 +6874,50 @@ async function play({ user, verified = false, ops, db, now, seed }) {
     for (const b of bidNow) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
     await db.unlock(user);
     throw e;
+  }
+}
+var LOOKS = /* @__PURE__ */ new Set(["boardLook", "tradeLook", "casinoBoardLook", "findLook", "otterLook", "bossLook", "forestLook", "giftLook", "shakeLook"]);
+async function look(raw, { user, verified, db, now, dateKey }) {
+  switch (raw.type) {
+    case "boardLook": {
+      const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));
+      return top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." };
+    }
+    case "tradeLook": {
+      const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
+      if (!list) return { error: "The Market cannot be reached now. Try again later." };
+      const [prices, book, orders] = await Promise.all([quiet(() => db.tradePrices(now)), quiet(() => db.bazaarBook(T.trade.bazaar.depth)), quiet(() => db.bazaarMine(user))]);
+      return { result: {
+        now,
+        verified,
+        prices: prices || {},
+        book: book || {},
+        orders: orders || [],
+        list: list.map(({ seller, name, bidder, ...l }) => ({ ...l, mine: seller === user, lead: !!bidder && bidder === user }))
+      } };
+    }
+    case "casinoBoardLook": {
+      const top = await quiet(() => db.casinoTop(user, T.casino.board.top, dateKey));
+      return top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." };
+    }
+    case "findLook": {
+      await quiet(() => db.seen(user, now));
+      const finds = await quiet(() => db.findsSince(now - FIND_MS));
+      return { result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } };
+    }
+    case "otterLook": {
+      const rows = await quiet(() => db.ottersAt(now - OTTER_SEEN_MS));
+      return { result: { now, otters: (rows || []).map(({ user: u, ...o }) => ({ ...o, me: u === user })) } };
+    }
+    case "bossLook":
+      return { result: await bossLook(db, now) };
+    // (anywhere: is a boss out? for the notice every player gets)
+    case "giftLook":
+      return { result: await giftLook(db, now) };
+    case "shakeLook":
+      return { result: await shakeLook(user, db, now) };
+    default:
+      return { result: await forestLook(user, db, now) };
   }
 }
 function otterRow(save, now) {

@@ -35,8 +35,9 @@ export function fakeBackend() {
             const body = JSON.parse(JSON.stringify(out.body));
             // the page and the server on different versions of the save: a server that was not deployed
             // again yet, and a server that was while this page stayed open
-            if (window.__dgOldServer) body.save.v -= 1;
-            if (window.__dgNewServer) body.save.v += 1;
+            const said = body.save || body;            // (an answer to looks only tells its version without a save)
+            if (window.__dgOldServer) said.v -= 1;
+            if (window.__dgNewServer) said.v += 1;
             return body;
         },
         async addEmail(email) {

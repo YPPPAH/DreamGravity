@@ -59,14 +59,18 @@ export function createStore(initial, backend) {
             versions(null);
             syncClock(body.now);
             const refused = body.results.slice(0, sent).find((r) => r.error);
-            const later = refused ? [] : queue.slice(sent);
-            save = body.save;
-            queue = [];
-            // moves made here while the request was on its way are played again on top of the server's save
-            for (const op of later) {
-                try { save = local(op).save; queue.push(op); } catch { /* no longer possible: dropped */ }
+            // (a request that only looked at what all players share gets no save back: the one here stands, and so
+            // does what is queued)
+            if (body.save) {
+                const later = refused ? [] : queue.slice(sent);
+                save = body.save;
+                queue = [];
+                // moves made here while the request was on its way are played again on top of the server's save
+                for (const op of later) {
+                    try { save = local(op).save; queue.push(op); } catch { /* no longer possible: dropped */ }
+                }
+                cache();
             }
-            cache();
             tell({ type: refused ? 'refused' : 'synced' }, { error: refused?.error });
             return body.results.slice(sent);
         };

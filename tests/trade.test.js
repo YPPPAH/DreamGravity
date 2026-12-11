@@ -170,12 +170,13 @@ test('the Bazaar: sell offers and buy orders, bought and sold at once against th
     r = await w.send('ana', [], NOW + 1000);
     assert.equal(r.body.save.coins, 54);
     assert.deepEqual(letters(r.body.save).map((l) => l.lines.map((x) => [x.what, x.count, x.coins])), [[['bzSold', 5, 54]]]);
-    r = await w.send('ben', [{ type: 'tradeLook' }], NOW + 1000);
+    r = await w.send('ben', [], NOW + 1000);
     assert.equal(uidsOf(r.body.save, 'pebble').length, 4 + 1 + 4);
+    const coins = r.body.save.coins;
+    r = await w.send('ben', [{ type: 'tradeLook' }], NOW + 1000);
     assert.deepEqual(r.body.results[0].result.orders.map((o) => [o.price, o.left]), [[11, 2]]);
     assert.equal(r.body.results[0].result.orders.find((o) => o.id === order), undefined, 'a filled order is done');
     // ben cancels the order at 11: its 22 coins back
-    const coins = r.body.save.coins;
     r = await w.send('ben', [{ type: 'bazaarCancel', id: r.body.results[0].result.orders[0].id }]);
     assert.equal(r.body.save.coins, coins + 22);
     // ana's own offer is never filled by her own order

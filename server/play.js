@@ -29,7 +29,7 @@ import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } fr
 import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
-import { newSave, migrate, rekey, OWN_COUNTS, keepLetters } from '../js/game/save.js';
+import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION } from '../js/game/save.js';
 import { countOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
@@ -138,7 +138,8 @@ function clean(op) {
 /**
  * @param {{ user: string, verified?: boolean, ops: object[], db: object, now: number, seed: () => number }} request
  *   verified: the account has a confirmed email (not a guest): only such players are on leaderboards.
- * @returns {Promise<{ status: number, body: object }>} body is { save, results, now } or { error }
+ * @returns {Promise<{ status: number, body: object }>} body is { save, results, now } or { error }; for moves that
+ *   only look (LOOKS) { v, results, now }: the save was not needed, and is not sent
  *   results has one entry per move that was looked at: { result } or { error }. The first refused
  *   move stops the rest.
  */
@@ -149,6 +150,21 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
     // (A Bazaar trade is not undone so: the save is locked for this request, and is only not written when the
     // database fails right after the trade. Then the player keeps what they paid with, and gets what they bought.)
     if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: 'Too many moves at once.' } };
+    // Only looking at what all players share (the page asks so every half minute or minute, on every map): answered
+    // without the save. No lock, no write, no save sent back: { v, results, now }, v the save version this server
+    // plays by. (Writing the whole save back for each of these was most of the database's writes, and made it slow.)
+    if (ops.length && ops.every((o) => LOOKS.has(o?.type))) {
+        const results = [];
+        for (const raw of ops) {
+            try { results.push(await look(raw, { user, verified, db, now, dateKey: dateKeyOf(now) })); }
+            catch (e) {
+                if (e.constructor !== Error) throw e;
+                results.push({ error: e.message });
+                break;
+            }
+        }
+        return { status: 200, body: { v: SAVE_VERSION, results, now } };
+    }
     const row = await db.lock(user, now, () => newSave(seed(), now));
     if (!row) return { status: 409, body: { error: 'Another move is still being worked on. Try again.' } };
     try {
@@ -208,46 +224,20 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 results.push({ result: {} });
                 continue;
             }
-            // the shared things: what stands where in the Forest and the boss, and the event's gifts (they change no save)
-            if (raw?.type === 'boardLook') {           // (the fishing leaderboard)
-                const top = await quiet(() => db.boardTop(user, T.fishing.board.top, ctx.dateKey));
-                results.push(top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' });
+            // the shared things (leaderboards, the Market, treasures found, otters, the Forest, gifts): no save changes
+            if (LOOKS.has(raw?.type)) {
+                try { results.push(await look(raw, { user, verified, db, now, dateKey: ctx.dateKey })); }
+                catch (e) {
+                    if (e.constructor !== Error) throw e;
+                    results.push({ error: e.message });
+                    break;
+                }
                 continue;
             }
-            if (raw?.type === 'tradeLook') {           // (the Market: every card up, newest first; which are the player's)
-                // who put a card up is not told (only "yours"): a seller alone learns, by letter, who bought theirs.
-                // prices: what each card sold for, on average, in the last day and week ({ id: { d1, n1, d7, n7 } })
-                // the Bazaar's book (every card with orders: its prices each side) and this player's orders
-                const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
-                const [prices, book, orders] = list ? await Promise.all([quiet(() => db.tradePrices(now)), quiet(() => db.bazaarBook(T.trade.bazaar.depth)), quiet(() => db.bazaarMine(user))]) : [];
-                results.push(list ? { result: { now, verified, prices: prices || {}, book: book || {}, orders: orders || [],
-                    list: list.map(({ seller, name, bidder, ...l }) => ({ ...l, mine: seller === user, lead: !!bidder && bidder === user })) } } : { error: 'The Market cannot be reached now. Try again later.' });
-                continue;
-            }
-            if (raw?.type === 'casinoBoardLook') {     // (the casino's leaderboard: the day's and of all time)
-                const top = await quiet(() => db.casinoTop(user, T.casino.board.top, ctx.dateKey));
-                results.push(top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' });
-                continue;
-            }
-            if (raw?.type === 'findLook') {             // (anywhere: treasures fished up in the last day, told to everybody)
-                await quiet(() => db.seen(user, now));  // (every open page asks this once a minute: who is online)
-                const finds = await quiet(() => db.findsSince(now - FIND_MS));
-                results.push({ result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } });
-                continue;
-            }
-            if (raw?.type === 'otterLook') {            // (at the River: every fisher otter at work, offline players' too)
-                const rows = await quiet(() => db.ottersAt(now - OTTER_SEEN_MS));
-                results.push({ result: { now, otters: (rows || []).map(({ user: u, ...o }) => ({ ...o, me: u === user })) } });
-                continue;
-            }
-            if (raw?.type === 'bossLook') {             // (anywhere: is a boss out? for the notice every player gets)
-                results.push({ result: await bossLook(db, now) });
-                continue;
-            }
-            if (raw?.type === 'forestLook' || raw?.type === 'forestJoin' || raw?.type === 'giftLook' || raw?.type === 'shakeLook') {
+            if (raw?.type === 'forestJoin') {
                 try {
-                    if (raw.type === 'forestJoin') await forestJoin(save, user, raw.boss, db, now);
-                    results.push({ result: raw.type === 'giftLook' ? await giftLook(db, now) : raw.type === 'shakeLook' ? await shakeLook(user, db, now) : await forestLook(user, db, now) });
+                    await forestJoin(save, user, raw.boss, db, now);
+                    results.push({ result: await forestLook(user, db, now) });
                 } catch (e) {
                     if (e.constructor !== Error) throw e;
                     results.push({ error: e.message });
@@ -398,6 +388,49 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
         for (const b of bidNow) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
         await db.unlock(user);
         throw e;
+    }
+}
+
+/** The moves that only look at what all players share: they need no save and change none. */
+const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook']);
+
+/**
+ * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
+ * to stop there (the Forest, gifts, shaking).
+ */
+async function look(raw, { user, verified, db, now, dateKey }) {
+    switch (raw.type) {
+        case 'boardLook': {                 // (the fishing leaderboard)
+            const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));
+            return top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' };
+        }
+        case 'tradeLook': {                 // (the Market: every card up, newest first; which are the player's)
+            // who put a card up is not told (only "yours"): a seller alone learns, by letter, who bought theirs.
+            // prices: what each card sold for, on average, in the last day and week ({ id: { d1, n1, d7, n7 } })
+            // the Bazaar's book (every card with orders: its prices each side) and this player's orders
+            const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
+            if (!list) return { error: 'The Market cannot be reached now. Try again later.' };
+            const [prices, book, orders] = await Promise.all([quiet(() => db.tradePrices(now)), quiet(() => db.bazaarBook(T.trade.bazaar.depth)), quiet(() => db.bazaarMine(user))]);
+            return { result: { now, verified, prices: prices || {}, book: book || {}, orders: orders || [],
+                list: list.map(({ seller, name, bidder, ...l }) => ({ ...l, mine: seller === user, lead: !!bidder && bidder === user })) } };
+        }
+        case 'casinoBoardLook': {           // (the casino's leaderboard: the day's and of all time)
+            const top = await quiet(() => db.casinoTop(user, T.casino.board.top, dateKey));
+            return top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' };
+        }
+        case 'findLook': {                  // (anywhere: treasures fished up in the last day, told to everybody)
+            await quiet(() => db.seen(user, now));      // (every open page asks this once a minute: who is online)
+            const finds = await quiet(() => db.findsSince(now - FIND_MS));
+            return { result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } };
+        }
+        case 'otterLook': {                 // (at the River: every fisher otter at work, offline players' too)
+            const rows = await quiet(() => db.ottersAt(now - OTTER_SEEN_MS));
+            return { result: { now, otters: (rows || []).map(({ user: u, ...o }) => ({ ...o, me: u === user })) } };
+        }
+        case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
+        case 'giftLook': return { result: await giftLook(db, now) };
+        case 'shakeLook': return { result: await shakeLook(user, db, now) };
+        default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
 }
 

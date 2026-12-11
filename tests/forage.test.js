@@ -180,7 +180,7 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     let seeds = 500;
     const send = (user, ops, now = NOW) => play({ user, ops, db, now, seed: () => seeds++ });
     const join = async (user) => {
-        await send(user, [{ type: 'shakeLook' }]);
+        await send(user, []);
         const v = structuredClone(value);
         v.saves[user].data.player = { xp: playerXpFor(unlockLevel('forest')) };
         store.set(v);

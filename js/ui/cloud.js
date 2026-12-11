@@ -261,7 +261,7 @@ export async function connectCloud() {
     const play = backend.play;
     backend.play = async (ops) => {
         const body = await play(ops);
-        const v = body.save?.v;
+        const v = body.save ? body.save.v : body.v;          // (an answer to looks only carries no save: its version alone)
         if (v !== SAVE_VERSION) {
             const stale = v > SAVE_VERSION;
             throw Object.assign(new Error(stale
