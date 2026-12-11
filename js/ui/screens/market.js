@@ -31,7 +31,7 @@ let look = { at: 0, data: null, asking: false, failed: false };
 let redraw = null;                     // (the open window's: draws its cards again, keeping the search box as it is)
 let sheetRedraw = null;                // (and the open sheet, with what is up now)
 const blank = () => ({ q: '', sort: 'type', open: false, kinds: new Set(), rarities: new Set(), elements: new Set(), muts: new Set(), lo: null, hi: null, qmin: {}, afford: false, shown: PAGE });
-const views = { buy: blank(), sell: blank() };
+const views = { buy: blank(), sell: blank(), mine: blank() };
 
 async function ask(ui) {
     if (look.asking) return;
@@ -129,7 +129,7 @@ function searchBar(ui, tab, v, apply) {
         box.value = v.q; drawPills(); apply();
     } }, p.label, h('span', { class: 'mk-pill-x', 'aria-hidden': 'true' }, 'x'))));
     box.addEventListener('input', () => { v.q = box.value; v.shown = PAGE; drawPills(); apply(); });
-    const sorts = Object.entries(MARKET_SORTS).filter(([, o]) => tab === 'buy' || !o.buy);
+    const sorts = Object.entries(MARKET_SORTS).filter(([, o]) => tab !== 'sell' || !o.buy);
     const order = h('select', { class: 'mk-sort', 'aria-label': 'Order' }, sorts.map(([id, o]) => h('option', { value: id, selected: v.sort === id }, o.name)));
     order.addEventListener('change', () => { v.sort = order.value; apply(); });
     const count = () => v.kinds.size + v.rarities.size + v.elements.size + v.muts.size + (v.lo !== null) + (v.hi !== null) + (v.afford ? 1 : 0) + Object.keys(v.qmin).length;
@@ -153,7 +153,7 @@ function searchBar(ui, tab, v, apply) {
         chips('Rarity', v.rarities, MARKET_RARITIES.filter((r) => r !== 'junk' && r !== 'treasure').map((r) => [r, RARITY[r].name])),
         chips('Element', v.elements, MARKET_ELEMENTS.map((e) => [e, e[0].toUpperCase() + e.slice(1)])),
         chips('Variation', v.muts, [['plain', 'Plain'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name])]),
-        h('div', { class: 'mk-row' }, h('span', { class: 'mk-row-k' }, tab === 'buy' ? 'Price' : 'Value'),
+        h('div', { class: 'mk-row' }, h('span', { class: 'mk-row-k' }, tab === 'sell' ? 'Value' : 'Price'),
             h('div', { class: 'mk-chips' }, amountBox('lo', 'from'), h('span', { class: 'mk-dash' }, '-'), amountBox('hi', 'to'), tab === 'buy' ? afford : null)),
         h('div', { class: 'mk-row' }, h('span', { class: 'mk-row-k' }, 'Quality'),
             h('div', { class: 'mk-chips' }, ...Object.entries(QUALITY_NAMES).map(([k, name]) => {
@@ -184,8 +184,14 @@ export function marketScreen(ui) {
     const apply = () => {
         drawSegs();
         const s = ui.store.save;
-        if (tab === 'mine') { put(results, ...yours(ui)); return; }
         const v = views[tab];
+        if (tab === 'mine') {
+            // (the same search and filters: on the cards up, the bids that lead and the Bazaar orders alike)
+            const f = readSearch(v.q);
+            const panel = { kinds: v.kinds, rarities: v.rarities, elements: v.elements, muts: v.muts, lo: v.lo, hi: v.hi, q: v.qmin };
+            put(results, ...yours(ui, (e) => marketMatch(e, f, panel), MARKET_SORTS[v.sort]?.cmp || MARKET_SORTS.type.cmp));
+            return;
+        }
         if (tab === 'buy' && !look.data) { put(results, h('p', { class: 'plain mk-wait' }, look.failed ? 'The Market cannot be reached now.' : 'Loading...')); return; }
         const f = readSearch(v.q);
         const panel = { kinds: v.kinds, rarities: v.rarities, elements: v.elements, muts: v.muts, lo: v.lo, hi: v.afford ? Math.min(v.hi ?? Infinity, s.coins) : v.hi, q: v.qmin };
@@ -227,7 +233,7 @@ export function marketScreen(ui) {
         el: h('section', { class: 'screen market' },
             h('div', { class: 'mk-awning', 'aria-hidden': 'true' }),
             segs, note,
-            tab === 'mine' ? null : searchBar(ui, tab, views[tab], apply),
+            searchBar(ui, tab, views[tab], apply),
             results),
         onSync() { apply(); },
     };
@@ -235,10 +241,17 @@ export function marketScreen(ui) {
 
 /** Yours: the cards the player has up at the Auction House (alike ones stacked), the auctions they lead, and
  *  their Bazaar orders. */
-function yours(ui) {
+function yours(ui, match = () => true, cmp = null) {
     const s = ui.store.save;
     const live = new Map((look.data?.list || []).filter((l) => l.mine).map((l) => [l.id, l]));
-    const up = [...s.trade.open].sort((a, b) => a.ends - b.ends || a.id - b.id).map((l) => {
+    // each as an entry the search knows ({ card, amount, value, at, ends }), kept if it matches, in the order chosen
+    const pick = (list, entry) => {
+        const es = list.map((x) => ({ x, ...entry(x) })).filter(match);
+        return (cmp ? es.sort(cmp) : es).map((e) => e.x);
+    };
+    const upAll = [...s.trade.open].sort((a, b) => a.ends - b.ends || a.id - b.id);
+    const upShown = pick(upAll, (l) => ({ card: l.card, amount: live.get(l.id)?.bid || l.price, value: valueOf(l.card), at: l.id, ends: live.get(l.id)?.ends || l.ends }));
+    const up = upShown.map((l) => {
         const now = live.get(l.id);
         return h('div', { class: 'mk-item' },
             h('div', { class: 'mk-cardwrap' }, cardEl(l.card, { size: 'tile', onClick: now ? () => openListing(ui, now) : null })),
@@ -248,15 +261,18 @@ function yours(ui) {
                 h('span', { class: 'mk-left' }, left(now?.ends || l.ends)),
                 now?.bid ? h('span', { class: 'mk-by' }, 'bid on: it stays up') : button('Take back', () => takeBack(ui, l), { cls: 'mk-btn' })));
     });
-    const bids = (look.data?.list || []).filter((l) => l.lead);
-    const orders = look.data?.orders || [];
+    const bidsAll = (look.data?.list || []).filter((l) => l.lead);
+    const bids = pick(bidsAll, (l) => ({ card: l.card, amount: l.bid, value: valueOf(l.card), at: l.id, ends: l.ends }));
+    const ordersAll = look.data?.orders || [];
+    const orders = pick(ordersAll, (o) => ({ card: sample(o.item), amount: o.price, value: valueOf(sample(o.item)), at: o.id, ends: Number.MAX_SAFE_INTEGER, count: o.left }));
     const section = (title, ...kids) => h('div', { class: 'mk-section' }, h('h3', { class: 'mk-h' }, title), ...kids);
+    const none = 'Nothing of these matches. Try fewer words or filters.';
     return [
-        section('Up at the Auction House', up.length ? h('div', { class: 'grid mk-grid' }, up) : h('p', { class: 'plain mk-wait' }, 'Nothing of yours is up. Put a card up in Sell.')),
+        section('Up at the Auction House', up.length ? h('div', { class: 'grid mk-grid' }, up) : h('p', { class: 'plain mk-wait' }, upAll.length ? none : 'Nothing of yours is up. Put a card up in Sell.')),
         section('Your top bids', bids.length ? h('div', { class: 'grid mk-grid' }, bids.map((l) => h('div', { class: 'mk-item' },
             h('div', { class: 'mk-cardwrap' }, cardEl(l.card, { size: 'tile', onClick: () => openListing(ui, l) })),
-            tag(true, h('span', { class: 'mk-bz-k' }, 'Your bid'), coins(l.bid), h('span', { class: 'mk-left' }, left(l.ends)))))) : h('p', { class: 'plain mk-wait' }, look.data ? 'No bids of yours lead now.' : 'Loading...')),
-        section('Your Bazaar orders', orders.length ? orderTable(ui, orders) : h('p', { class: 'plain mk-wait' }, look.data ? 'No orders. Tap a material or fish on Buy to place one.' : 'Loading...')),
+            tag(true, h('span', { class: 'mk-bz-k' }, 'Your bid'), coins(l.bid), h('span', { class: 'mk-left' }, left(l.ends)))))) : h('p', { class: 'plain mk-wait' }, !look.data ? 'Loading...' : bidsAll.length ? none : 'No bids of yours lead now.')),
+        section('Your Bazaar orders', orders.length ? orderTable(ui, orders) : h('p', { class: 'plain mk-wait' }, !look.data ? 'Loading...' : ordersAll.length ? none : 'No orders. Tap a material or fish on Buy to place one.')),
     ];
 }
 
