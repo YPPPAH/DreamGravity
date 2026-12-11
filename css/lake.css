@@ -179,8 +179,9 @@
 .lf-bar { flex: 1; height: 7px; background: #0d0f1f; box-shadow: 0 0 0 1px #2d3560; }
 .lf-bar i { display: block; height: 100%; background: #ffd24a; transition: width .4s; }
 /* the float on the water */
-.lf-float { width: calc(5 * var(--px)); height: calc(6 * var(--px)); }
-.lf-float i { position: absolute; inset: 0; background: linear-gradient(180deg, #e0402a 55%, #fff 55%); box-shadow: 0 0 0 calc(1 * var(--px)) #0d0f1f; }
+/* the float: the one drawn on the Lake's rod, a red cap and a white band (assets/river/float.png, tools/art/river.py bobber) */
+.lf-float { width: calc(8 * var(--px)); height: calc(6 * var(--px)); }
+.lf-float i { position: absolute; inset: 0; background: url('../assets/river/float.png') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
 .lf-float.is-cast i { animation: lf-cast .5s ease-out both; }
 .lf-float.is-waiting i { animation: lf-bob 1.4s ease-in-out infinite; }
 .lf-float.is-bite i { animation: lf-bite .22s ease-in-out infinite; }

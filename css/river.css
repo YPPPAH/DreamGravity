@@ -98,11 +98,8 @@
 /* ---- the River (js/ui/riverfish.js, js/ui/riverthings.js) */
 /* the Fish button by the hero at the water's edge; the rod and the line drawn as thin lines from a point */
 .rf-start { pointer-events: auto; transform: translate(-50%, -100%); padding: 6px 8px; min-height: 30px; }
-.rf-line { display: block; width: calc(var(--d) * var(--px)); height: calc(1 * var(--px)); transform-origin: 0 50%; transform: rotate(var(--a)); pointer-events: none; }
-.rf-line.world-pin { transform: rotate(var(--a)); }
 .rf-rod { display: block; width: calc(22 * var(--px)); height: calc(20 * var(--px)); image-rendering: pixelated; pointer-events: none; }
 .rf-rod.is-west { transform: translate(-50%, -50%) scaleX(-1); }
-.rf-fline { height: 1px; background: rgba(255, 255, 255, .75); }
 .rf-runtag { justify-self: center; font: 700 12px/1 var(--pixel); color: #ffd84a; padding: 4px 6px; background: rgba(255, 150, 60, .18); box-shadow: inset 0 0 0 2px #e08a3a; }
 .lf-pop.is-run { box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #e08a3a, 0 6px 0 rgba(0, 0, 0, .35); }
 .rf-pop-gear { width: calc(48 * var(--px) * .75); height: auto; image-rendering: pixelated; }
@@ -239,6 +236,7 @@
 .world-glow[hidden] { display: none; }
 @keyframes night-flicker { 0% { opacity: 0.75; } 18% { opacity: 1; } 31% { opacity: 0.6; } 47% { opacity: 0.95; } 63% { opacity: 0.7; } 80% { opacity: 1; } 100% { opacity: 0.75; } }
 @media (prefers-reduced-motion: reduce) { .world-lit--a, .world-lit--b, .world-glow { animation: none; } }
-/* the float: the Lake's own, a red cap and a white band (assets/river/float.png, tools/art/river.py bobber) */
-.lf-float.rf-float { width: calc(8 * var(--px)); height: calc(6 * var(--px)); }
-.lf-float.rf-float i { background: url('../assets/river/float.png') 0 0 / 100% 100% no-repeat; box-shadow: none; image-rendering: pixelated; }
+/* the fishing line: the Lake's, pixel by pixel from the rod's tip (js/ui/riverfish.js lay) */
+.rf-string { display: block; width: 0; height: 0; pointer-events: none; }
+.rf-string.world-pin { transform: none; }
+.rf-string b { position: absolute; left: calc(var(--dx) * var(--px)); top: calc(var(--dy) * var(--px)); width: var(--px); height: var(--px); background: #e8f8ff; }

@@ -34,9 +34,9 @@ function midAt(y) {
 /** The bank square the hero stands on, or null. */
 export const bankAt = (x, y) => BANK.find((b) => Math.abs(b[0] - x) <= NEAR && Math.abs(b[1] - y) <= NEAR) || null;
 
-/** A straight thin line pinned in the world from a to b (art pixels): the rod, the line to the float. */
+/** The fishing line pinned in the world (art pixels): drawn by `lay`, pixel by pixel, as the Lake's on its rod. */
 function lineEl(cls) {
-    return h('i', { class: `rf-line ${cls}`, 'aria-hidden': 'true' });
+    return h('i', { class: `rf-string ${cls}`, 'aria-hidden': 'true' });
 }
 /** A rod held on the bank at (x, y): the water's side (`dir`), where its picture goes (its middle), its tip, the float. */
 function rigAt(x, y) {
@@ -51,9 +51,24 @@ function rigAt(x, y) {
         float: [x + dir * out, y - 6],
     };
 }
+/**
+ * Lays a line from a (the rod's tip, where it is pinned) to b (the float): the Lake's line (tools/art/lake.py
+ * rod), one art pixel at a time in its pale blue, bowing a little under its own weight on the way.
+ */
 function lay(el, [x0, y0], [x1, y1]) {
-    el.style.setProperty('--d', Math.hypot(x1 - x0, y1 - y0).toFixed(2));
-    el.style.setProperty('--a', `${Math.atan2(y1 - y0, x1 - x0)}rad`);
+    const dx = x1 - x0, dy = y1 - y0;
+    const n = Math.max(2, Math.round(Math.max(Math.abs(dx), Math.abs(dy))));
+    const sag = Math.min(2, Math.hypot(dx, dy) / 16);
+    const seen = new Set();
+    const dots = [];
+    for (let k = 1; k < n; k++) {
+        const t = k / n;
+        const x = Math.round(dx * t), y = Math.round(dy * t + Math.sin(t * Math.PI) * sag);
+        if (seen.has(`${x},${y}`)) continue;
+        seen.add(`${x},${y}`);
+        dots.push(h('b', { style: { '--dx': x, '--dy': y } }));
+    }
+    el.replaceChildren(...dots);
 }
 
 /**
