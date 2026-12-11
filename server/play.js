@@ -198,7 +198,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         if (save.fishing.boardDay !== ctx.dateKey) {
             const due = await quiet(() => db.boardPrizes(user, ctx.dateKey));
             if (due) {
-                for (const p of due) save = applyOp(save, { type: 'boardPrize', board: p.board, day: p.day }, ctx).save;
+                for (const p of due) save = applyOp(save, { type: 'boardPrize', board: p.board, day: p.day, place: p.place || 1 }, ctx).save;
                 save.fishing.boardDay = ctx.dateKey;
                 boardNew = true;
             }

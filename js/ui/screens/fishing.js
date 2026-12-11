@@ -264,7 +264,6 @@ export function fishBoardScreen(ui) {
     const tab = BOARD_TABS[ui.route[1]] ? ui.route[1] : 'best';
     if (!board.asking && Date.now() - board.at > BOARD_MS) setTimeout(() => askBoard(ui), 0);
     const d = board.data;
-    const prize = T.fishing.board.prizes[tab];
     // (k: the row's place; rows even share one)
     const row = (r, k) => h('div', { class: `fb-row ${k <= 3 ? `fb-${k}` : ''} ${r.me ? 'is-me' : ''}`.trim() },
         h('span', { class: 'fb-k' }, `${k}`), h('span', { class: 'fb-name' }, r.name), boardValue(tab, r));
@@ -278,11 +277,11 @@ export function fishBoardScreen(ui) {
     return {
         el: h('section', { class: 'screen fishboard' },
             h('div', { class: 'seg' }, Object.keys(BOARD_TABS).map(seg)),
-            // the day's prize for the first, as a picture: cup -> pack + coins
-            h('div', { class: 'fb-prize', title: 'First when the day changes (midnight UTC): this, by letter (all who share first place)' },
-                h('span', { class: 'fb-cup' }, '#1'), h('span', { class: 'fb-arrow' }),
-                ...Object.entries(prize.packs || {}).map(([p, n]) => h('span', { class: 'fb-thing' }, packImg(p, 'fb-pack'), n > 1 ? `x${n}` : '')),
-                prize.coins ? h('span', { class: 'fb-thing' }, icon('coin', 'Coins'), ` ${num(prize.coins)}`) : null,
+            // the day's prizes, as a picture: #1, #2, #3 -> their pack (as the casino's board)
+            h('div', { class: 'fb-prize cb-prize', title: 'The first three when the day changes (midnight UTC): this, by letter (rows even share a place)' },
+                ...T.fishing.board.prizes.map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup cb-${i + 1}` }, `#${i + 1}`),
+                    ...Object.entries(p.packs || {}).map(([id, n]) => [packImg(id, 'fb-pack'), n > 1 ? `x${n}` : '']),
+                    p.coins ? [icon('coin', 'Coins'), ` ${num(p.coins)}`] : null)),
                 prizeClock()),
             !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
                 : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, r.k ?? i + 1)))

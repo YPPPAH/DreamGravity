@@ -20,10 +20,10 @@ export function letterBody(l) {
                     l.flakes ? [' ', icon('flake', ''), ` +${num(l.flakes)}`] : null,
                     ...(l.cards || []).filter((id) => CARDS[id]).map((id) => pix(`assets/art/${id}.png`, CARDS[id].name, 'loot-art'))))
         : l.kind === 'boardWon'
-            // first on a tab of the fishing leaderboard when the day changed (server/play.js): its prize
+            // among the first three on a tab of the fishing leaderboard when the day changed (server/play.js): its prize
             ? h('div', { class: 'letter-line' },
-                h('p', { class: 'plain' }, `#1 on the fishing leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
-                h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('coin', 'Coins'), ` +${num(l.coins)}`))
+                h('p', { class: 'plain' }, `#${l.place || 1} on the fishing leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
+                h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), l.coins ? [icon('coin', 'Coins'), ` +${num(l.coins)}`] : null))
             : l.kind === 'market'
                 // what the Market kept for the player while they were away (server/play.js marketGot), one line each
                 ? h('div', { class: 'letter-line' },

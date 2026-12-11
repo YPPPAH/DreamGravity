@@ -673,16 +673,18 @@ function run(s, op, ctx) {
             if (!baitOf(s)) s.fishing.use = op.bait;            // (bought with none chosen: it is used from now on)
             return { bait: op.bait, n, coins: bait.price * n };
         }
-        // (made by the server only, at a day's change, for a player first on a tab of the fishing leaderboard)
+        // (made by the server only, at a day's change, for a player among the first three (`place`) on a tab of
+        // the fishing leaderboard)
         case 'boardPrize': {
-            const prize = T.fishing.board.prizes[op.board];
+            const place = op.place || 1;
+            const prize = T.fishing.board.prizes[place - 1];
             const key = `${op.day}/${op.board}`;
-            if (!prize) throw new Error('There is no such leaderboard.');
+            if (!prize || !['best', 'most', 'mastery'].includes(op.board)) throw new Error('There is no such leaderboard.');
             if (s.fishing.won.includes(key)) return { board: op.board, again: true };     // (paid already)
             s.fishing.won = [...s.fishing.won, key].slice(-60);
             // (the prize waits in the letter until it is claimed in the mailbox)
-            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'boardWon', board: op.board, day: String(op.day || ''), packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
-            return { board: op.board, ...prize };
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'boardWon', board: op.board, day: String(op.day || ''), place, packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
+            return { board: op.board, place, ...prize };
         }
         // A place on a tab of the casino's leaderboard when the day changed (`place` 1..3): its prize, by letter.
         case 'casinoPrize': {

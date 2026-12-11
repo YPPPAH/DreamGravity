@@ -87,15 +87,11 @@ export const fishing = {
         epic: { coins: 50000, packs: { mutated_epic: 2, pack_of_packs: 1 } },
     },
     // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
-    // three tabs, the `top` first of each shown. At each day's change (midnight UTC) whoever is first
-    // on a tab gets its prize, by letter.
+    // three tabs, the `top` first of each shown. At each day's change (midnight UTC) the first three on
+    // each tab get a prize, by letter (`prizes`: #1, #2, #3; rows even share a place).
     board: {
         top: 20,
-        prizes: {
-            best: { coins: 1000, packs: { mutated_advanced: 1 } },
-            most: { coins: 1000, packs: { mutated_advanced: 1 } },
-            mastery: { coins: 1000, packs: { mutated_advanced: 1 } },
-        },
+        prizes: [{ packs: { mutated_epic: 1 } }, { packs: { mutated_advanced: 1 } }, { packs: { epic: 1 } }],
     },
     xpOther: 10,
     xpBase: 50, xpStep: 25, maxLevel: 50,

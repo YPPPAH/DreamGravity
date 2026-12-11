@@ -180,13 +180,15 @@ export function memoryDb(store) {
             if (!db.prizes[day]) {
                 const before = new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
                 const rows = Object.entries(db.board).filter(([, r]) => r.day === before).map(([u, r]) => ({ user: u, ...r }));
-                // (every row first on a tab: rows even share the prize)
-                db.prizes[day] = rows.length ? Object.fromEntries(Object.keys(BOARDS).map((tab) => [tab, boardRanks(rows, tab).filter((r) => r.k === 1).map((r) => r.user)])) : {};
+                // (the first three of each tab, [user, place]: rows even share a place)
+                db.prizes[day] = rows.length ? Object.fromEntries(Object.keys(BOARDS).map((tab) => [tab, boardRanks(rows, tab).filter((r) => r.k <= 3).map((r) => [r.user, r.k])])) : {};
                 store.set(db);
             }
             const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
             return Object.entries(db.prizes).filter(([d]) => d >= from && d <= day)
-                .flatMap(([d, tabs]) => Object.entries(tabs).filter(([, u]) => [].concat(u).includes(user)).map(([board]) => ({ day: d, board })));
+                // (a day kept before 0.42.4: its tab's first, by name only)
+                .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => [].concat(list).map((x) => (Array.isArray(x) ? x : [x, 1]))
+                    .filter(([u]) => u === user).map(([, place]) => ({ day: d, board, place }))));
         },
         // the casino's leaderboard: one row a player ({ date, name, day: that date's { bet, net, win, game } or
         // null, ever: all time's })

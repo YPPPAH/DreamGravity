@@ -47,6 +47,7 @@
 .fishboard { display: grid; gap: 10px; }
 .fb-prize { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 10px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); font: 700 14px/1 var(--read); }
 .fb-cup { font: 800 18px/1 var(--read); color: var(--gold); }
+.fb-prize.cb-prize { flex-wrap: wrap; gap: 6px 14px; }                   /* (#1, #2, #3 and their packs: css/casino.css colours the cups) */
 .fb-thing { display: inline-flex; align-items: center; gap: 4px; }
 .fb-thing .ico { height: 20px; }
 .fb-pack { height: 30px; width: auto; }

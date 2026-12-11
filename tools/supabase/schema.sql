@@ -393,6 +393,8 @@ create table if not exists public.fish_prizes (
 -- (0.25: rows even when the day began share the prize: one row each. Before, one row a tab.)
 alter table public.fish_prizes drop constraint if exists fish_prizes_pkey;
 alter table public.fish_prizes add primary key (day, board, user_id);
+-- (0.42.4: the first three of each tab get a prize: their place)
+alter table public.fish_prizes add column if not exists place int not null default 1;
 alter table public.fish_prize_days enable row level security;
 alter table public.fish_prizes enable row level security;
 revoke all on public.fish_prize_days, public.fish_prizes from anon, authenticated;
@@ -435,18 +437,18 @@ declare
 begin
     insert into public.fish_prize_days (day) values (p_day) on conflict (day) do nothing;
     if found then
-        insert into public.fish_prizes (day, board, user_id)
-            -- (everyone first on a tab: rows even share the prize)
-            (select p_day, 'best', user_id from public.fish_board where day = v_before
-                and (best, best_n) = (select best, best_n from public.fish_board where day = v_before order by best desc, best_n desc limit 1))
+        insert into public.fish_prizes (day, board, user_id, place)
+            -- (the first three of each tab: rows even share a place)
+            select p_day, 'best', user_id, k from (select user_id, rank() over (order by best desc, best_n desc) as k
+                from public.fish_board where day = v_before) x where k <= 3
             union all
-            (select p_day, 'most', user_id from public.fish_board where day = v_before
-                and (fish, best, best_n) = (select fish, best, best_n from public.fish_board where day = v_before order by fish desc, best desc, best_n desc limit 1))
+            select p_day, 'most', user_id, k from (select user_id, rank() over (order by fish desc, best desc, best_n desc) as k
+                from public.fish_board where day = v_before) x where k <= 3
             union all
-            (select p_day, 'mastery', user_id from public.fish_board where day = v_before
-                and xp = (select max(xp) from public.fish_board where day = v_before));
+            select p_day, 'mastery', user_id, k from (select user_id, rank() over (order by xp desc) as k
+                from public.fish_board where day = v_before) x where k <= 3;
     end if;
-    return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board)) from public.fish_prizes
+    return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board, 'place', place)) from public.fish_prizes
         where user_id = p_user and day <= p_day and day >= to_char(p_day::date - 30, 'YYYY-MM-DD')), '[]'::jsonb);
 end $$;
 revoke all on function public.fish_prizes_due(uuid, text) from public, anon, authenticated;

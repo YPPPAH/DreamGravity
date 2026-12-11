@@ -301,17 +301,20 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     assert.deepEqual(look.mastery.map((r) => r.xp), [900, 400]);
     const mine = (await send('ana', [{ type: 'boardLook' }], NOW + DAY + 2000)).body.results[0].result;
     assert.deepEqual([mine.verified, mine.mine.most, mine.mine.mastery, mine.most[1].me, mine.most[0].me], [true, 2, 2, true, false]);
-    // the next day: ben was first on Most fish and Mastery: two prizes, by letter, once
-    const coins = value.saves.ben.data.coins;
+    // the next day: ben was first on Most fish and Mastery, second on Best catch: three prizes, by letter, once
+    const packsBefore = structuredClone(value.saves.ben.data.packs);
     await send('guest', [], NOW + 2 * DAY);                    // (the day's first look, by anybody, decides)
     const r = await send('ben', [], NOW + 2 * DAY + 1000);
     const letters = r.body.save.letters.filter((l) => l.kind === 'boardWon');
-    assert.deepEqual(letters.map((l) => l.board).sort(), bestFirst === 'ben' ? ['best', 'mastery', 'most'] : ['mastery', 'most']);
+    assert.deepEqual(letters.map((l) => `${l.board}${l.place}`).sort(), bestFirst === 'ben' ? ['best1', 'mastery1', 'most1'] : ['best2', 'mastery1', 'most1']);
+    const P = T.fishing.board.prizes;
+    assert.deepEqual(letters.map((l) => l.packs), letters.map((l) => P[l.place - 1].packs), 'each place its own pack');
     // the prizes wait in the letters, until claimed in the mailbox
-    assert.equal(r.body.save.coins, coins);
+    assert.deepEqual(r.body.save.packs, packsBefore);
     assert.ok(letters.every((l) => l.held));
     const claimed = await send('ben', [{ type: 'claimLetter' }], NOW + 2 * DAY + 1500);
-    assert.equal(claimed.body.save.coins - coins, letters.length * T.fishing.board.prizes.most.coins);
+    const got = (id) => (claimed.body.save.packs[id] || 0) - (packsBefore[id] || 0);
+    assert.deepEqual([got('mutated_epic'), got('mutated_advanced')], [2, 1], 'two firsts and a second');
     assert.equal(claimed.body.results[0].result.n, letters.length);
     assert.ok(claimed.body.save.letters.every((l) => !l.held));
     // and the new day's board starts empty: everybody from 0
