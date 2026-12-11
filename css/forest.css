@@ -41,11 +41,13 @@
 .snowball, .splat { pointer-events: none; }
 .splat { animation: splat .7s steps(4) forwards; }
 @keyframes splat { 70% { opacity: 1; } 100% { opacity: 0; } }
-.snowfall { position: absolute; inset: 0; z-index: 3100; pointer-events: none; overflow: hidden;
-    background-image: radial-gradient(circle, #fff 0 1.2px, transparent 1.6px), radial-gradient(circle, #fff 0 1px, transparent 1.4px), radial-gradient(circle, #e8f2ff 0 1.6px, transparent 2px);
-    background-size: 97px 113px, 61px 79px, 151px 173px; background-position: 0 0, 30px 20px, 70px 50px;
-    opacity: .75; animation: snowfall 14s linear infinite; }
-@keyframes snowfall { to { background-position: 40px 565px, 50px 395px, 30px 865px; } }
+/* (three tiles of flakes strewn at random, far to near: tools/art/snowfall.py; each falls a whole number
+   of its tiles, and drifts a whole tile or none, in a loop, so the loop never jumps) */
+.snowfall { position: absolute; inset: 0; z-index: 3100; pointer-events: none; overflow: hidden; image-rendering: pixelated;
+    background-image: url(../assets/world/snowfall-1.png), url(../assets/world/snowfall-2.png), url(../assets/world/snowfall-3.png);
+    background-size: 223px 241px, 283px 307px, 353px 379px; background-position: 0 0, 101px 57px, 211px 163px;
+    opacity: .8; animation: snowfall 20s linear infinite; }
+@keyframes snowfall { to { background-position: 0 482px, 384px 978px, 564px 1300px; } }
 @media (prefers-reduced-motion: reduce) { .snowfall { animation: none; opacity: .45; } .gift { animation: none; } .prop.is-sparkling { animation: none; filter: drop-shadow(var(--px) 0 0 #ffd24a) drop-shadow(calc(-1 * var(--px)) 0 0 #ffd24a); } }
 .is-quiet .snowfall { display: none; }                  /* (a menu is open over the world) */
 .fight-life { position: absolute; inset: 0; pointer-events: none; }
