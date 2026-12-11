@@ -67,7 +67,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         tabs.hidden = !two;
         for (const b of tabs.children) b.classList.toggle('is-on', b.dataset.tab === tab);
         const shown = lines.filter((l) => !two || l.drop === (tab === 'drops')).map((l) => l.el);
-        list.replaceChildren(...(shown.length ? shown : [h('p', { class: 'chat-empty' }, two && tab === 'drops' ? 'Nothing found yet.' : 'Say hi!')]));
+        list.replaceChildren(...shown);                   // (nothing yet: the list stays empty)
         form.hidden = two && tab === 'drops';
         list.scrollTop = list.scrollHeight;
     }
