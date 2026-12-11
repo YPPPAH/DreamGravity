@@ -81,7 +81,7 @@ export function createForage({ ui, world, lobby }) {
         const here = scene;
         shaking = true;
         try {
-            const out = await walkAsk(world(), (then) => world().goTo([s.stand[0], s.stand[1] - 1], then, s.at),
+            const out = await walkAsk(world(), (then) => world().reach([s.at[0] - 4, s.at[1] - 6, s.at[0] + 4, s.at[1]], [s.stand[0], s.stand[1] - 1], then),
                 () => store.request([{ type: 'shake', scene: here, kind: s.kind, slot: s.slot, gen: s.gen }]).then(([r]) => r),
                 () => {
                     world().wiggle?.(s.kind, s.at[0], s.at[1]);

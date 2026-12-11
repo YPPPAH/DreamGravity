@@ -738,7 +738,13 @@ def placed(row, img):
          'face': face, 'label': (at[0] + wide // 2, at[1] + top - 1)}
     if frames > 1:
         p.update(frames=frames, ms=ms)
+    if pid in AROUND:
+        p['around'] = True
     return p
+
+
+# used from any side: the hero walks to whichever is nearest (js/ui/world.js sideSpot)
+AROUND = ('dam',)
 
 
 def scene(snow, ground, way=frozenset()):
@@ -944,6 +950,8 @@ def _place(p):
         entry.update(frames=p['frames'], ms=p['ms'])
     if p.get('open'):
         entry['open'] = p['open']
+    if p.get('around'):
+        entry['around'] = True
     return entry
 
 

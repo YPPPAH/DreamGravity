@@ -643,9 +643,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     window.addEventListener('resize', resize, { signal: off.signal });
 
     // ------------------------------------------------------------ walking and visiting
+    /** How far the hero is from a place's picture (0: over it). */
+    const boxGap = (p) => Math.hypot(Math.max(p.at[0] - hero.x, 0, hero.x - (p.at[0] + p.size[0])), Math.max(p.at[1] - hero.y, 0, hero.y - p.base));
     function nearby() {
         let found = null;
-        for (const p of Object.values(places)) if (Math.hypot(p.spot[0] - hero.x, p.spot[1] - hero.y) <= NEAR) found = p.id;
+        for (const p of Object.values(places)) if (Math.hypot(p.spot[0] - hero.x, p.spot[1] - hero.y) <= NEAR || (p.around && boxGap(p) <= NEAR)) found = p.id;
         if (found === near) return;
         near = found;
         for (const p of Object.values(places)) {
@@ -688,12 +690,38 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
      * players): the one the hero is at already, else the first nobody else stands at or walks to.
      */
     function spotFor(p) {
+        if (p.around) return sideSpot([p.at[0], p.at[1], p.at[0] + p.size[0] - 1, p.base], p.spot);
         const all = [p.spot, ...(p.spots || [])];
         if (all.length === 1) return p.spot;
         const at = all.find((s) => Math.hypot(hero.x - s[0], hero.y - s[1]) < 4);
         if (at) return at;
         const ends = [...others.values()].map((o) => o.at);           // (where each stands or walks to: told, not as drawn)
         return all.find((s) => !ends.some((e) => Math.hypot(e[0] - s[0], e[1] - s[1]) < 8)) || p.spot;
+    }
+
+    /** How far the hero walks to a point (along the way found), or Infinity when there is no way. */
+    function walkLength(point) {
+        const way = findPath(walk, [hero.x, hero.y], point);
+        if (way === null) return Infinity;
+        let [px, py] = [hero.x, hero.y], n = 0;
+        for (const [x, y] of way) { n += Math.hypot(x - px, y - py); [px, py] = [x, y]; }
+        return n;
+    }
+    /**
+     * Where to stand to use a thing (its box x0, y0, x1, y1: its foot at the bottom) from whichever side is
+     * the nearest walk: below it (`spot`, the usual place, kept when as near), left, right or above it.
+     */
+    function sideSpot([x0, y0, x1, y1], spot) {
+        const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+        const sides = [spot, [x0 - 6, Math.max(cy, y1 - 6)], [x1 + 6, Math.max(cy, y1 - 6)], [cx, y0 - 4]];
+        let best = spot, bestN = Infinity;
+        for (const side of sides) {
+            const at = nearestOpen(walk, side[0], side[1]);
+            if (!at || Math.hypot(at[0] - side[0], at[1] - side[1]) > 8 || !inRing(at[0], at[1])) continue;
+            const n = walkLength(at);
+            if (n < bestN - 1) { best = at; bestN = n; }
+        }
+        return best;
     }
 
     function visit(id) {
@@ -705,7 +733,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         walkTo(spot, () => {
             setGoal(null);
             hero.run = false;
-            turn(hero, p.face);
+            if (p.around) face(hero, p.at[0] + p.size[0] / 2 - hero.x, p.base - 4 - hero.y);      // (from any side: towards it)
+            else turn(hero, p.face);
             draw(hero);
             onVisit(id, spot);
         }, hurry);
@@ -837,6 +866,17 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             gifts.set(g.key, { el, x: g.x, y: g.y });
         }
         for (const [key, g] of gifts) if (!keep.has(key)) { g.el.remove(); gifts.delete(key); }
+    }
+    /**
+     * Walks the hero up to a thing (a tree, a bush, a rock: `box` x0, y0, x1, y1, its foot at the bottom) from
+     * whichever side is nearest (`stand`: where to stand below it), faces it, and calls `then` there.
+     * @returns whether the walk began
+     */
+    function reach(box, stand, then) {
+        const [fx, fy] = [(box[0] + box[2]) / 2, box[3]];
+        if (!inRing(fx, fy)) { onFenced(null); return false; }
+        const spot = sideSpot(box, nearestOpen(walk, stand[0], stand[1]) || stand);
+        return walkTo(spot, () => { hero.run = false; face(hero, fx - hero.x, fy - 2 - hero.y); draw(hero); then?.(); });
     }
     /** Walks the hero to a point (a gift), and calls `then` there; `look`: a point to face once there. @returns whether the walk began */
     function goTo([x, y], then, look = null) {
@@ -1333,6 +1373,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setShakes,
         wiggle,
         goTo,
+        reach,
         throwBall,
         /** The gifts lying about, as drawn: [{ key, x, y }] */
         get gifts() { return [...gifts].map(([key, g]) => ({ key, x: g.x, y: g.y })); },

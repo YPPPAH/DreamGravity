@@ -235,7 +235,7 @@ export const RIVER = {
                 "basket": {"name": "Otter basket", "sprite": "basket", "at": [137, 314], "size": [14, 12], "base": 325, "spot": [144, 332], "face": "up", "label": [144, 313]},
                 "hut": {"name": "Old fisher's hut", "sprite": "hut", "at": [542, 660], "size": [52, 46], "base": 705, "spot": [564, 714], "face": "up", "label": [568, 659]},
                 "campfire": {"name": "Campfire", "sprite": "campfire", "at": [518, 334], "size": [24, 24], "base": 357, "spot": [530, 366], "face": "up", "label": [530, 333], "frames": 4, "ms": 160},
-                "dam": {"name": "Beaver dam", "sprite": "dam", "at": [380, 591], "size": [64, 29], "base": 619, "spot": [412, 628], "face": "up", "label": [412, 590]},
+                "dam": {"name": "Beaver dam", "sprite": "dam", "at": [380, 591], "size": [64, 29], "base": 619, "spot": [412, 628], "face": "up", "label": [412, 590], "around": true},
                 "shed": {"name": "Drying shed", "sprite": "shed", "at": [474, 70], "size": [58, 44], "base": 113, "spot": [498, 122], "face": "up", "label": [503, 69]}
             },
             "props": [
@@ -584,7 +584,7 @@ export const RIVER = {
                 "basket": {"name": "Otter basket", "sprite": "basket-winter", "at": [137, 314], "size": [14, 12], "base": 325, "spot": [144, 332], "face": "up", "label": [144, 313]},
                 "hut": {"name": "Old fisher's hut", "sprite": "hut-winter", "at": [542, 660], "size": [52, 46], "base": 705, "spot": [564, 714], "face": "up", "label": [568, 659]},
                 "campfire": {"name": "Campfire", "sprite": "campfire-winter", "at": [518, 334], "size": [24, 24], "base": 357, "spot": [530, 366], "face": "up", "label": [530, 333], "frames": 4, "ms": 160},
-                "dam": {"name": "Beaver dam", "sprite": "dam-winter", "at": [380, 591], "size": [64, 29], "base": 619, "spot": [412, 628], "face": "up", "label": [412, 590]},
+                "dam": {"name": "Beaver dam", "sprite": "dam-winter", "at": [380, 591], "size": [64, 29], "base": 619, "spot": [412, 628], "face": "up", "label": [412, 590], "around": true},
                 "shed": {"name": "Drying shed", "sprite": "shed-winter", "at": [474, 70], "size": [58, 44], "base": 113, "spot": [498, 122], "face": "up", "label": [503, 69]}
             },
             "props": [
