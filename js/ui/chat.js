@@ -3,7 +3,8 @@
 // in a speech bubble over the speaker's head when they are in the same place. Nothing is kept: who comes
 // online later does not see what was said before. Every line is shown as text, never as markup.
 // Drops (treasures found by anyone; this player's shake finds, when the settings send them here) are lines
-// too: with the talk in one list, or (settings: two tabs) apart, under People and Drops.
+// too: with the talk in one list, or (settings: two tabs) apart, under People and Drops (a treasure under both).
+// Each line starts with the time it came.
 import { h, button, icon, pix } from './dom.js';
 import { CARDS } from '../data/cards.js';
 import { RARITY } from '../data/tuning.js';
@@ -11,6 +12,8 @@ import { CHAT_MAX } from './lobby.js';
 import { is as keyIs } from './keys.js';
 
 const KEEP = 50;                 // lines kept in the panel
+/** When a line came, on the player's own clock: '21:04'. */
+const stamp = () => h('time', { class: 'chat-time', datetime: new Date().toISOString() }, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
 /**
  * @param {{ lobby, world: () => object, me: () => { name: string }, twoTabs?: () => boolean }} o
@@ -21,7 +24,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
     let open = false;
     let unread = 0;
     let tab = 'people';                                      // (two tabs: the one shown)
-    const lines = [];                                        // { drop: boolean, el }, oldest first
+    const lines = [];                                        // { drop: true (a find), false (talk) or 'all' (a treasure: under both tabs), el }, oldest first
     const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite' });
     const tabBtn = (id, label) => h('button', { type: 'button', class: 'chat-tab', data: { tab: id }, onClick: () => { tab = id; draw(); } }, label);
     const tabs = h('div', { class: 'chat-tabs', role: 'tablist' }, tabBtn('people', 'People'), tabBtn('drops', 'Drops'));
@@ -66,13 +69,14 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         const two = twoTabs();
         tabs.hidden = !two;
         for (const b of tabs.children) b.classList.toggle('is-on', b.dataset.tab === tab);
-        const shown = lines.filter((l) => !two || l.drop === (tab === 'drops')).map((l) => l.el);
+        const shown = lines.filter((l) => !two || l.drop === 'all' || l.drop === (tab === 'drops')).map((l) => l.el);
         list.replaceChildren(...shown);                   // (nothing yet: the list stays empty)
         form.hidden = two && tab === 'drops';
         list.scrollTop = list.scrollHeight;
     }
-    /** A line put in (`drop`: a find, else talk); `count`: it counts as unread while the chat is shut. */
+    /** A line put in (`drop`: a find, else talk; 'all': both), its time first; `count`: it counts as unread while the chat is shut. */
     function put(el, drop, count) {
+        el.prepend(stamp(), ' ');
         lines.push({ drop, el });
         // (each kind keeps its last KEEP lines)
         if (lines.filter((l) => l.drop === drop).length > KEEP) lines.splice(lines.findIndex((l) => l.drop === drop), 1);
@@ -118,7 +122,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
             const card = CARDS[id];
             if (!card) return;
             put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', null, name), water ? ' fished up ' : ' found ',
-                pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)), true, !mine);
+                pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)), 'all', !mine);      // (to every tab: People and Drops alike)
         },
         /** This player's finds (a shake's, when the settings send them here): "You found" and each by name, in its rarity's colour. */
         found(cards) {
