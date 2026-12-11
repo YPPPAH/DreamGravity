@@ -76,17 +76,17 @@ function scan(src, frames, panes, bulbs, own = {}) {
     if (!found.has(src)) {
         found.set(src, new Promise((done) => {
             const img = new Image();
-            img.onerror = () => done({ panes: [], bulbs: [] });
+            img.onerror = () => done({ panes: [], bulbs: [], signs: [] });
             img.onload = () => {
                 const c = document.createElement('canvas');
                 c.width = img.naturalWidth;
                 c.height = img.naturalHeight;
                 const g = c.getContext('2d');
-                if (!g) { done({ panes: [], bulbs: [] }); return; }
+                if (!g) { done({ panes: [], bulbs: [], signs: [] }); return; }
                 g.drawImage(img, 0, 0);
                 const px = g.getImageData(0, 0, c.width, c.height).data;
                 const fw = Math.floor(c.width / frames);
-                const out = { panes: new Map(), bulbs: new Map() };
+                const out = { panes: new Map(), bulbs: new Map(), signs: new Map() };
                 for (let y = 0; y < c.height; y++) {
                     for (let x = 0; x < c.width; x++) {
                         const i = (y * c.width + x) * 4;
@@ -94,13 +94,13 @@ function scan(src, frames, panes, bulbs, own = {}) {
                         const k = hex(px[i], px[i + 1], px[i + 2]);
                         const at = `${x % fw},${y}`;
                         const fx = x % fw;
-                        if (own.bulbs?.colours.has(k) && fx >= bx0 && fx <= bx1 && y >= by0 && y <= by1) out.bulbs.set(at, k);
+                        if (own.bulbs?.colours.has(k) && fx >= bx0 && fx <= bx1 && y >= by0 && y <= by1) out.signs.set(at, k);
                         else if (panes && (GLASS[k] || glass[k])) out.panes.set(at, GLASS[k] || glass[k]);
                         else if (bulbs && BULB.has(k)) out.bulbs.set(at, k);
                     }
                 }
                 const list = (m) => [...m].map(([at, colour]) => [...at.split(',').map(Number), colour]);
-                done({ panes: list(out.panes), bulbs: list(out.bulbs) });
+                done({ panes: list(out.panes), bulbs: list(out.bulbs), signs: list(out.signs) });
             };
             img.src = src;
         }));
@@ -137,13 +137,17 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
     const bulbsA = canvas('world-lit world-lit--a');
     const bulbsB = canvas('world-lit world-lit--b');
     const flames = canvas('world-glow');
+    const signA = canvas('world-lit world-sign--a');         // a sign's bulbs (the casino's): one half lit, the other dark,
+    const signB = canvas('world-lit world-sign--b');         // and the other way round; shown by turns, as a marquee
     const g = dark.getContext('2d');
     const gl = lit.getContext('2d');
     const ga = bulbsA.getContext('2d');
     const gb = bulbsB.getContext('2d');
     const gf = flames.getContext('2d');
-    const layers = [dark, lit, bulbsA, bulbsB, flames];
-    if (!g || !gl || !ga || !gb || !gf) return layers;
+    const sa = signA.getContext('2d');
+    const sb = signB.getContext('2d');
+    const layers = [dark, lit, bulbsA, bulbsB, flames, signA, signB];
+    if (!g || !gl || !ga || !gb || !gf || !sa || !sb) return layers;
     g.fillStyle = DARK;
     g.fillRect(0, 0, w, h);
     for (const [x, y, r] of lightsOf(scene, shut)) pool(g, x, y, r, [255, 226, 180]);
@@ -176,6 +180,16 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
                 on.fillStyle = `#${colour}`;
                 on.fillRect(t.at[0] + x, t.at[1] + y, 1, 1);
                 pool(g, t.at[0] + x + 0.5, t.at[1] + y + 0.5, 7, rgb(colour), 0.85);
+            }
+            // a sign's bulbs (the casino's), every other one by turns: in each of the two layers its half lit, at
+            // its full colour with a small glow, and the other half dark; one layer or the other shows at a time
+            for (const [x, y, colour] of f.signs) {
+                const half = (Math.floor(x / 2) + Math.floor(y / 2)) % 2;
+                for (const [layer, lit] of [[sa, !half], [sb, !!half]]) {
+                    if (lit) pool(layer, t.at[0] + x + 0.5, t.at[1] + y + 0.5, 2.5, rgb(colour), 0.9);
+                    layer.fillStyle = lit ? `#${colour}` : '#4a2418';
+                    layer.fillRect(t.at[0] + x, t.at[1] + y, 1, 1);
+                }
             }
         });
     }

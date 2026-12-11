@@ -211,3 +211,10 @@
 .mk-orders .mk-td-left { color: #d8b47a; }
 .mk-orders .mk-tr.is-buy .mk-td-side { color: #8ad88a; }
 .mk-orders .mk-tr.is-sell .mk-td-side { color: #f08a6a; }
+/* (and a little bigger than the Market's other tables: what one reads of one's own orders) */
+.mk-orders .mk-td-what strong { font-size: 15px; }
+.mk-orders .mk-td-side { font-size: 12px; }
+.mk-orders .mk-td-price .mk-coins { font-size: 18px; }
+.mk-orders .mk-td-price .mk-coins .ico { height: 18px; }
+.mk-orders .mk-stat-sub { font-size: 13px; }
+.mk-orders .mk-td-left { font-size: 13px; }

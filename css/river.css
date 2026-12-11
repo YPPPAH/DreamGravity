@@ -236,7 +236,11 @@
 .world-glow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2502; pointer-events: none; mix-blend-mode: screen; animation: night-flicker 2.3s ease-in-out infinite; }
 .world-glow[hidden] { display: none; }
 @keyframes night-flicker { 0% { opacity: 0.75; } 18% { opacity: 1; } 31% { opacity: 0.6; } 47% { opacity: 0.95; } 63% { opacity: 0.7; } 80% { opacity: 1; } 100% { opacity: 0.75; } }
-@media (prefers-reduced-motion: reduce) { .world-lit--a, .world-lit--b, .world-glow { animation: none; } }
+/* a sign's bulbs (js/ui/night.js): its two layers by turns, never both, a marquee's chase */
+.world-sign--a, .world-sign--b { animation: night-marquee 0.8s steps(1, end) infinite; }
+.world-sign--b { animation-delay: -0.4s; }
+@keyframes night-marquee { 0% { opacity: 1; } 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .world-lit--a, .world-lit--b, .world-glow, .world-sign--a { animation: none; } .world-sign--b { animation: none; opacity: 0; } }
 /* the fishing line: the Lake's, pixel by pixel from the rod's tip (js/ui/riverfish.js lay) */
 .rf-string { display: block; width: 0; height: 0; pointer-events: none; }
 .rf-string.world-pin { transform: none; }
