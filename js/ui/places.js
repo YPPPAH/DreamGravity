@@ -106,7 +106,7 @@ const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes
 const canCraft = (save) => isOpen(save, 'forge') && Object.keys(T.recipes).some((id) => recipeState(save, id).ok);
 const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);
 const found = (save, ids) => `${ids.filter((id) => save.index[id]).length}/${ids.length}`;
-const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;
+export const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;
 const hasSquad = (save) => squadUnits(save).some(Boolean);
 /** Whether today's Daily Hunt is still to be won. */
 const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && save.daily.done);

@@ -118,7 +118,7 @@ export const LAKE = {
                 "tackle": {"name": "Fishing level", "sprite": "tackle", "at": [98, 248], "size": [24, 30], "base": 277, "spot": [109, 290], "face": "up", "label": [110, 247]},
                 "fishshop": {"name": "Fishing shop", "sprite": "fishshop", "at": [226, 236], "size": [48, 43], "base": 278, "spot": [250, 286], "face": "up", "label": [250, 235]},
                 "chest": {"name": "Chest", "sprite": "chest", "at": [139, 290], "size": [28, 20], "base": 309, "spot": [152, 318], "face": "up", "label": [153, 289], "open": "chest-open"},
-                "fishboard": {"name": "Fishing leaderboard", "sprite": "fishboard", "at": [286, 232], "size": [28, 38], "base": 269, "spot": [300, 284], "face": "up", "label": [300, 231]},
+                "fishboard": {"name": "Fishing leaderboard", "sprite": "fishboard", "at": [286, 232], "size": [28, 38], "base": 269, "spot": [300, 284], "face": "up", "label": [300, 231], "frames": 2, "ms": 450},
                 "map": {"name": "Way out", "sprite": "exitmat", "at": [188, 322], "size": [24, 12], "base": 322, "spot": [200, 330], "face": "down", "label": [200, 321]}
             },
             "props": [
@@ -161,7 +161,7 @@ export const LAKE = {
                 "tackle": {"name": "Fishing level", "sprite": "tackle-winter", "at": [98, 248], "size": [24, 30], "base": 277, "spot": [109, 290], "face": "up", "label": [110, 247]},
                 "fishshop": {"name": "Fishing shop", "sprite": "fishshop-winter", "at": [226, 236], "size": [48, 43], "base": 278, "spot": [250, 286], "face": "up", "label": [250, 235]},
                 "chest": {"name": "Chest", "sprite": "chest-winter", "at": [139, 290], "size": [28, 20], "base": 309, "spot": [152, 318], "face": "up", "label": [153, 289], "open": "chest-open-winter"},
-                "fishboard": {"name": "Fishing leaderboard", "sprite": "fishboard-winter", "at": [286, 232], "size": [28, 38], "base": 269, "spot": [300, 284], "face": "up", "label": [300, 231]},
+                "fishboard": {"name": "Fishing leaderboard", "sprite": "fishboard-winter", "at": [286, 232], "size": [28, 38], "base": 269, "spot": [300, 284], "face": "up", "label": [300, 231], "frames": 2, "ms": 450},
                 "map": {"name": "Way out", "sprite": "exitmat-winter", "at": [188, 322], "size": [24, 12], "base": 322, "spot": [200, 330], "face": "down", "label": [200, 321]}
             },
             "props": [

@@ -204,7 +204,7 @@ export function marketScreen(ui) {
         const card = (e) => {
             if (e.bazaar && tab === 'buy') {
                 return h('div', { class: 'mk-item mk-item--bz' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: () => openBazaar(ui, e.item) })),
-                    tag(false, h('span', { class: 'mk-bz-k' }, 'Bazaar'),
+                    tag(false,
                         // (Buy and Sell one under the other, their words and prices lined up)
                         h('span', { class: 'mk-bz-rows' },
                             h('span', { class: 'mk-bz-l' }, 'Buy'), e.ask != null ? coins(e.ask) : none('none'),
@@ -222,7 +222,7 @@ export function marketScreen(ui) {
             }
             const open = () => (e.bazaar ? openBazaar(ui, e.card.id, 'sell') : sell(ui, e.all));
             return h('div', { class: 'mk-item' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: full || !ok ? null : open }), pile(e.count, `${e.count} of them`)),
-                tag(false, e.bazaar ? h('span', { class: 'mk-bz-k' }, 'Bazaar') : null, coins(e.value), e.bazaar ? null : qualityBars(e.card), button('Sell', open, { cls: 'mk-btn', disabled: (full && !e.bazaar) || !ok })));
+                tag(false, coins(e.value), e.bazaar ? null : qualityBars(e.card), button('Sell', open, { cls: 'mk-btn', disabled: (full && !e.bazaar) || !ok })));
         };
         put(results, head,
             !list.length ? h('p', { class: 'plain mk-wait' }, all.length ? 'Nothing matches. Try fewer words or filters.' : tab === 'buy' ? 'Nothing up for sale here yet.' : 'No cards to sell.')
@@ -401,24 +401,41 @@ function sell(ui, uids) {
     let count = 1;
     let auction = false;
     let hours = T.trade.auction.hours[2];
-    const priceBox = h('input', { type: 'number', min: 1, max: T.trade.top, step: 1, inputmode: 'numeric', class: 'mk-price-box', 'aria-label': 'Price in coins' });
-    const getN = h('span', { class: 'mk-get' });
-    const countN = h('input', { type: 'number', min: 1, max: uids.length, step: 1, inputmode: 'numeric', class: 'mk-num mk-qty', 'aria-label': 'How many' });
-    const priceK = h('span', { class: 'mk-row-k' });
+    let cheapest = null;                // (the cheapest alike card up now, once the Market is read: a price to go under)
+    // the form, as the Bazaar's (openBazaar): the words in a column, the boxes alike, what helps fill one on its right
+    const priceBox = h('input', { type: 'number', min: 1, max: T.trade.top, step: 1, inputmode: 'numeric', class: 'mk-in', 'aria-label': 'Price in coins' });
+    const countN = h('input', { type: 'number', min: 1, max: uids.length, step: 1, inputmode: 'numeric', class: 'mk-in', 'aria-label': 'How many' });
+    const priceK = h('span', { class: 'mk-field-k' });
+    const priceHelp = h('span');
+    const totalK = h('span', { class: 'mk-field-k' });
+    const totalN = h('output', { class: 'mk-in mk-total', 'aria-label': 'Total' });
+    const note = h('p', { class: 'mk-sum' });
     const goB = button('Put it up', () => go(), { cls: 'btn--go' });
     const modes = h('div', { class: 'seg mk-modes' });
-    const hoursRow = h('div', { class: 'row mk-quicks' });
+    const fields = h('div', { class: 'mk-fields' });
+    /** The rows of the form, for the way chosen (an auction: how long it lasts too). */
+    const layout = () => {
+        fields.replaceChildren(
+            ...(uids.length > 1 ? [h('span', { class: 'mk-field-k' }, 'How many'), h('span', { class: 'mk-field' }, countN),
+                h('span', null, button('Max', () => setCount(uids.length), { cls: 'mk-quick', title: `${num(uids.length)}` }))] : []),
+            priceK, h('span', { class: 'mk-field' }, icon('coin', 'Coins'), priceBox), priceHelp,
+            ...(auction ? [h('span', { class: 'mk-field-k' }, 'Lasts'),
+                h('span', { class: 'mk-hours' }, ...T.trade.auction.hours.map((x) => button(`${x}h`, () => { hours = x; layout(); show(); }, { cls: `mk-quick ${hours === x ? 'is-on' : ''}` })))] : []),
+            totalK, h('span', { class: 'mk-field is-out' }, icon('coin', 'Coins'), totalN), h('span'));
+        modes.replaceChildren(...[[false, 'Buy now'], [true, 'Auction']].map(([a, label]) => h('button', { type: 'button', class: `seg-b ${auction === a ? 'is-on' : ''}`, onClick: () => { auction = a; layout(); show(); } }, label)));
+    };
     const show = (from) => {
         if (from !== priceBox) priceBox.value = price;
         if (from !== countN) countN.value = count;
         priceK.textContent = auction ? 'Starting bid' : count > 1 ? 'Price each' : 'Price';
-        const each = price - feeOf(price);
-        getN.textContent = auction ? `The highest bid when its ${hours} hour${hours > 1 ? 's are' : ' is'} up wins it; no bid, it comes back.`
-            : count > 1 ? `You get ${num(each * count)} coins for all ${count} (${num(each)} each).` : `You get all ${num(price)} coins.`;
+        priceHelp.replaceChildren(cheapest != null && cheapest > 1 ? button('Cheapest -1', () => set(cheapest - 1), { cls: 'mk-quick' }) : button('Value', () => set(worth), { cls: 'mk-quick' }));
+        totalK.textContent = auction ? 'At least' : 'You get';
+        const total = (price - feeOf(price)) * count;
+        totalN.value = num(total);
+        totalN.textContent = num(total);
+        note.textContent = auction ? `The highest bid when its ${hours} hour${hours > 1 ? 's are' : ' is'} up wins it; no bid, it comes back.` : '';
+        note.hidden = !auction;
         goB.textContent = auction ? (count > 1 ? `Start ${count} auctions` : 'Start the auction') : count > 1 ? `Put ${count} up` : 'Put it up';
-        modes.replaceChildren(...[[false, 'Buy now'], [true, 'Auction']].map(([a, label]) => h('button', { type: 'button', class: `seg-b ${auction === a ? 'is-on' : ''}`, onClick: () => { auction = a; show(); } }, label)));
-        hoursRow.hidden = !auction;
-        hoursRow.replaceChildren(h('span', { class: 'mk-row-k' }, 'Lasts'), ...T.trade.auction.hours.map((x) => button(`${x}h`, () => { hours = x; show(); }, { cls: `mk-quick ${hours === x ? 'is-on' : ''}` })));
     };
     const set = (n, from) => { price = Math.min(T.trade.top, Math.max(1, Math.round(n) || 1)); show(from); };
     const setCount = (n, from) => { count = Math.min(uids.length, Math.max(1, Math.floor(n) || 1)); show(from); };
@@ -426,23 +443,26 @@ function sell(ui, uids) {
     countN.addEventListener('blur', () => show());
     priceBox.addEventListener('input', () => { if (priceBox.value !== '') set(Number(priceBox.value), priceBox); });
     priceBox.addEventListener('blur', () => show());
-    const quick = [[0.5, 'Half'], [1, 'Value'], [2, 'x2'], [5, 'x5']].map(([k, label]) => button(label, () => set(worth * k), { cls: 'mk-quick' }));
-    // what alike cards are up for now (the same card and variation), cheapest first: a press on one takes its price
+    // what it sold for lately and its value, as the Bazaar's; then what alike cards are up for now (the same card
+    // and variation), cheapest first: a press on one takes its price
     const offers = h('div', { class: 'mk-offers' });
     const drawOffers = () => {
-        if (!look.data) { put(offers, h('p', { class: 'mk-found' }, look.failed ? 'The Market cannot be reached now.' : 'Looking at the Market...')); return; }
+        const sold = look.data?.prices?.[card.id];
+        const stats = h('div', { class: 'mk-stats' }, ...avgStats(sold), stat('Value', coins(worth)));
+        if (!look.data) { put(offers, stats, h('p', { class: 'mk-found' }, look.failed ? 'The Market cannot be reached now.' : 'Looking at the Market...')); return; }
         const same = look.data.list.filter((l) => l.card.id === card.id).sort((a, b) => standsAt(a) - standsAt(b) || a.id - b.id);
-        const sold = look.data.prices?.[card.id];
-        put(offers,
-            h('p', { class: 'mk-found' }, same.length ? `Similar offers: ${num(same.length)}` : 'Similar offers: none up now',
-                sold?.n7 ? h('span', { class: 'mk-avg' }, ' · 24h avg ', sold.n1 ? num(sold.d1) : '-', ' · 7d avg ', num(sold.d7)) : null),
+        cheapest = same.find((l) => !l.mine) ? standsAt(same.find((l) => !l.mine)) : null;
+        show();
+        put(offers, stats,
+            h('h3', { class: 'mk-h' }, `Up now · ${num(same.length)}`),
             same.length ? h('div', { class: 'mk-list mk-list--short' }, h('table', { class: 'mk-table' }, h('tbody', null, same.map((l) => h('tr', { class: `mk-tr ${l.mine ? 'is-mine' : ''}`.trim(), title: 'Use this price', onClick: () => set(standsAt(l)) },
                 h('td', { class: 'mk-td-price' }, coins(standsAt(l))),
                 h('td', { class: 'mk-td-what' }, l.mine ? h('strong', null, 'yours ') : null, `#${l.card.n}${l.card.m ? ` · ${T.mutations[l.card.m]?.name}` : ''}${l.auction ? ' · auction' : ''}`),
                 h('td', { class: 'mk-td-qs' }, qualityBars(l.card)),
-                h('td', { class: 'mk-td-left' }, left(l.ends))))))) : null);
+                h('td', { class: 'mk-td-left' }, left(l.ends))))))) : h('p', { class: 'mk-stat-none' }, 'none'));
     };
     if (!look.data || Date.now() - look.at > ASK_MS) ask(ui);
+    layout();
     drawOffers();
     sheetRedraw = drawOffers;
     let close = null;
@@ -460,21 +480,13 @@ function sell(ui, uids) {
     close = ui.modal(h('div', { class: 'detail mk-sheet' },
         h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
         h('div', { class: 'detail-text' },
-            h('h2', { class: 'head' }, `Sell ${def.name}`),
+            h('h2', { class: 'head' }, def.name),
             part('card', kindLine(def), def.base ? statChips(card) : null),
             part('market',
-            value(worth),
-            offers,
-            modes,
-            uids.length > 1 ? h('div', { class: 'row mk-quicks mk-howmany' }, h('span', { class: 'mk-row-k' }, 'How many'),
-                countN,
-                button(`All ${uids.length}`, () => setCount(uids.length), { cls: 'mk-quick' })) : null,
-            priceK,
-            h('label', { class: 'mk-price-line' }, icon('coin', 'Coins'), priceBox),
-            h('div', { class: 'row mk-quicks' }, ...quick),
-            hoursRow,
-            h('p', { class: 'soft' }, getN),
-            h('div', { class: 'row' }, button('Cancel', () => close()), goB)))),
+                offers,
+                modes,
+                h('div', { class: 'mk-form' }, fields, note, h('div', { class: 'row' }, goB))),
+            h('div', { class: 'row' }, button('Cancel', () => close())))),
     { cls: 'sheet--wide', onClose: () => { if (sheetRedraw === drawOffers) sheetRedraw = null; } });
 }
 

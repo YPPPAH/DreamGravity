@@ -10,7 +10,7 @@ import { OUTPOST as O } from '../data/outpost.js';
 import { hashSeed } from '../game/rng.js';
 import { h, pix, icon, num, onHold } from './dom.js';
 import { CARDS } from '../data/cards.js';
-import { makeGrid, findPath, nearestOpen } from './path.js';
+import { makeGrid, findPath, nearestOpen, nearestReachable } from './path.js';
 import { TEST, now } from './platform.js';
 import { actionOf, is as keyIs } from './keys.js';
 import { nightLayer } from './night.js';
@@ -130,7 +130,15 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         for (const id of Object.keys(S.places)) {
             if (!places[id] || !(S.places[id].night || S.places[id].site)) continue;
             const want = lookOf(id);
-            if (places[id].sprite !== want) { places[id].sprite = want; places[id].img.src = art(want); }
+            if (places[id].sprite !== want) {
+                // (only its own picture may be a strip: a building site or a night picture is one frame)
+                const p = S.places[id], f = want === p.sprite ? p.frames || 1 : 1;
+                places[id].frames = f;
+                places[id].img.style.width = f > 1 ? `${f * 100}%` : '';
+                places[id].img.style.animation = f > 1 ? `strip-run ${f * p.ms}ms steps(${f}) infinite` : 'none';
+                places[id].sprite = want;
+                places[id].img.src = art(want);
+            }
             const name = shut.has(id) ? 'Building site' : S.places[id].name;
             if (places[id].name !== name) {
                 places[id].name = name;
@@ -169,7 +177,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const img = picture(art(p.sprite), p.frames, p.ms);
         const btn = thing('button', 'place', p.at, p.size, p.base, { type: 'button', data: { place: id, name: p.name }, 'aria-label': p.name });
         img.addEventListener('error', () => btn.classList.add('is-missing'));
-        img.addEventListener('load', () => { places[id].solid = solidPixels(img, p.frames); });
+        img.addEventListener('load', () => { places[id].solid = solidPixels(img, places[id].frames ?? p.frames); });
         // a picture that moves is a strip seen through a window one frame wide; the window is what lights up
         btn.append(p.frames > 1 ? h('span', { class: 'strip' }, img) : img);
         btn.addEventListener('click', (e) => {
@@ -668,7 +676,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     function walkTo(point, then = null, run = false) {
         if (rooted) return false;            // (the rod in hand, a fight watched: no walking off, by any way)
         setGoal(null);
-        const way = findPath(walk, [hero.x, hero.y], point);
+        let way = findPath(walk, [hero.x, hero.y], point);
+        if (way === null) {
+            // no way there (a pocket of ground cut off from where the hero stands): as near to it as a way leads
+            point = nearestReachable(walk, [hero.x, hero.y], point) || point;
+            way = findPath(walk, [hero.x, hero.y], point);
+        }
         if (way === null || calm) {
             // no way (should not happen) or the player asked for no motion: just be there
             const [x, y] = nearestOpen(walk, point[0], point[1]) || S.spawn;
@@ -744,7 +757,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     let rooted = false;                  // the hero stays where they are (fishing on the pier, the rod in hand)
     function tapGround(x, y) {
-        const target = nearestOpen(walk, x, y);
+        const target = nearestReachable(walk, [hero.x, hero.y], [x, y]);          // (a cut-off pocket of ground: the nearest point a way leads to)
         if (!target || !active) return;
         tapMark.style.setProperty('--x', Math.round(target[0]));
         tapMark.style.setProperty('--y', Math.round(target[1]));

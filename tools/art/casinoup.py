@@ -18,6 +18,7 @@ from px import Img, blend
 from world import CELL, GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, cast, ell, fit, hero_sheet, outline, paint, rect, shade, shadow
 from library import plant
 import casinoroom as R
+import boardlights
 
 W, H = R.W, R.H
 ROOM, WALL, BACK_TOP, BACK_FOOT, CORE, DARK = R.ROOM, R.WALL, R.BACK_TOP, R.BACK_FOOT, R.CORE, R.DARK
@@ -354,6 +355,8 @@ def scene():
              'spot': spot, 'face': face, 'label': (at[0] + img.w // 2, at[1] + top - 1)}
         if pid in TO:
             p['to'] = TO[pid]
+        if pid == 'casinoboard':                     # (tiny lights round its gold frame)
+            p.update(img=boardlights.lit(img, (1, 1, img.w - 2, img.h - 2), on=boardlights.WHITE), frames=2, ms=boardlights.BLINK_MS)
         places[pid] = p
     props = []
 

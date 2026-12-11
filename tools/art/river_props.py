@@ -784,7 +784,7 @@ _LUMBERJACK = [
     ".....cCCCCc.....",
     ".....KKKKKK.....",
     "....ssssssss....",
-    "....sesssses....",
+    "....ssessess....",
     "....bbsSSsbb....",
     "....bbbbbbbb....",
     "...rRbbbbbbRr...",
@@ -813,7 +813,7 @@ def lumberjack(snow=False):
     WOODH, HEAD, HEAD_L = '#a87a4a', STEEL, STEEL_L
     # each pose: the hands (where the handle is held), the handle's far end, the axe head's box (its edge's side)
     poses = {
-        'rest': ((22, 18), (20, 9), (18, 6, 21, 9)),
+        'rest': ((22, 18), (22, 7), (20, 3, 23, 6)),           # (upright by his shoulder, its head clear of his cap)
         'up': ((23, 7), (16, 1), (13, 0, 16, 3)),
         'mid': ((13, 14), (8, 7), (5, 4, 8, 7)),
         'down': ((12, 18), (6, 12), (2, 9, 5, 12)),

@@ -91,7 +91,7 @@ export const CASINOUP = {
         "duel": {"name": "Creature duel", "sprite": "dueltable", "at": [212, 156], "size": [43, 38], "base": 193, "spot": [234, 206], "face": "up", "label": [233, 155]},
         "downstairs": {"name": "Ground floor", "sprite": "stairsdown", "at": [156, 222], "size": [40, 30], "base": 222, "spot": [176, 214], "face": "down", "label": [176, 221], "to": "casino"},
         "bar": {"name": "Bar", "sprite": "bar", "at": [44, 42], "size": [86, 44], "base": 85, "spot": [86, 98], "face": "up", "label": [87, 41]},
-        "casinoboard": {"name": "Leaderboard", "sprite": "leaders", "at": [154, 34], "size": [44, 32], "base": 65, "spot": [176, 92], "face": "up", "label": [176, 33]}
+        "casinoboard": {"name": "Leaderboard", "sprite": "leaders", "at": [154, 34], "size": [44, 32], "base": 65, "spot": [176, 92], "face": "up", "label": [176, 33], "frames": 2, "ms": 450}
     },
     "props": [
         {"sprite": "sofa", "at": [236, 61], "size": [64, 25], "base": 85},

@@ -37,7 +37,7 @@ import { isNight, nightTurn } from '../game/night.js';
 import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
-import { PLACES, worldInfo, worldHint, ringOf, unreadMail } from './places.js';
+import { PLACES, worldInfo, worldHint, ringOf, unreadMail, backNow } from './places.js';
 import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
@@ -818,9 +818,24 @@ function start(save, backend) {
         mailWas = n;
     }
     mailNote();
+    // ---- expeditions back: a notice under the bell (straight there, no banner), kept until they are collected;
+    // one more back: new again. Looked at on every change and every few seconds (they come back by the clock)
+    let tripsWas = -1;
+    function tripsNote() {
+        const n = backNow(store.save);
+        if (tripsWas >= 0 && n > tripsWas) inbox.drop('trips');
+        if (n && n !== tripsWas) {
+            inbox.add({ key: 'trips', pic: `assets/world/signpost${SEASON === 'winter' ? '-winter' : ''}.png`, title: n === 1 ? 'An expedition is back' : `${n} expeditions are back`,
+                lasting: true, text: 'Collect at the signpost, in the Outpost', until: Date.now() + 30 * 86400000, go: 'outpost' });
+        } else if (!n) inbox.drop('trips');
+        tripsWas = n;
+    }
+    tripsNote();
+    setInterval(tripsNote, 5000);
     store.subscribe((op, result) => {
         header();
         mailNote();
+        tripsNote();
         dressed();
         levelled();
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);

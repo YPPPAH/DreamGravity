@@ -21,6 +21,7 @@ from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, S
 from world import chest, lights
 import winter
 import xmas
+import boardlights
 
 W, H = 400, 360
 OX = 40                                # the square's left wall is this far in: room for a row of houses on each side
@@ -829,6 +830,7 @@ def scene(snow):
         c = placed(CHEST, chest(), 'chest')
         c.update(open='chest-open', open_img=chest(True))
     places['chest'] = c
+    places['ranks'].update(img=boardlights.lit(places['ranks']['img'], (1, 10, 26, 32)), frames=2, ms=boardlights.BLINK_MS)   # (tiny lights round it)
     props = []
 
     def prop(sprite, img, at, frames=1, ms=0):
@@ -852,7 +854,8 @@ def scene(snow):
             row = (sid, SHOP_NAMES[sid] if sid in OPENED else SITE_NAME, sid if sid in OPENED else f'{sid}-site', (ax, ay), (ax + w // 2, base + (9 if i < 2 else 6)), 'up', sid not in OPENED)     # (a side shop's is just under its foot: the next one's roof is close)
             places[sid] = placed(row, site_picture(sid, snow), row[2] + tag)
             if snow and sid == 'casino':          # (Christmas lights under its eaves, painted in: until it opens, its building site shows, bare)
-                xmas.paint_on(places[sid]['img'], XMAS_CASINO)
+                base_img = places[sid]['img']           # (two frames, lit by turns, as the Event Shop's)
+                places[sid].update(img=strip([xmas.paint_on(base_img, XMAS_CASINO, f) for f in (0, 1)]), frames=2, ms=700)
             if sid in OPENED and sid in AT_NIGHT:
                 night_pic = load_png(os.path.join(SHOPS_DIR, f'{sid}-open{"-snow" if snow else ""}.png'))
                 if (night_pic.w, night_pic.h) != tuple(places[sid]['size']):

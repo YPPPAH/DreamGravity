@@ -21,6 +21,7 @@ import os
 import sys
 
 import winter
+import boardlights
 from px import Img, blend, col, lcg, sheet
 from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEAF_DD, LEAF_L, SAND, SAND_D, SAND_L, STONE,
                    STEEL_D, STEEL_L, STONE_D, STONE_DD, STONE_L, WATER, WATER_D, WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, bush, cast, chest,
@@ -760,6 +761,7 @@ def scene(snow, ground, way=frozenset()):
         pid, name, sprite, at, spot, face = row
         places[pid] = placed((pid, name, sprite + tag, at, spot, face), draw[sprite]())
     places['chest'].update(open=f'chest-open{tag}', open_img=cold(chest(True)))
+    places['fishboard'].update(img=boardlights.lit(places['fishboard']['img'], (1, 9, 26, 31)), frames=2, ms=boardlights.BLINK_MS)   # (tiny lights round it)
     props = []
 
     def prop(sprite, img, at, shake=None, frames=None):

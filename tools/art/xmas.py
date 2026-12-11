@@ -29,10 +29,12 @@ def eaves(places, spec):
     return out
 
 
-def paint_on(img, runs):
-    """The strings painted into a picture itself (their first frame): for a house that stands behind its
-    building site until it opens, so that no string hangs over the site."""
+def paint_on(img, runs, frame=0):
+    """The strings painted into a picture itself (their frame `frame`, 0 or 1): for a house that stands behind
+    its building site until it opens, so that no string hangs over the site. Two copies, one with each frame,
+    make it blink (plaza.py: the casino)."""
+    img = img.copy()
     for x0, x1, y in runs:
         strip, w = string(x0, x1)
-        img.paste(crop(strip, 0, 0, w - 1, strip.h - 1), x0, y)
+        img.paste(crop(strip, frame * w, 0, frame * w + w - 1, strip.h - 1), x0, y)
     return img

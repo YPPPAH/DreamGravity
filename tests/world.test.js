@@ -14,7 +14,7 @@ import { FOREST as F } from '../js/data/forest-scene.js';
 import { SPOTS } from '../js/game/forest.js';
 import { T } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
-import { makeGrid, nearestOpen, lineOpen, findPath, reachable } from '../js/ui/path.js';
+import { makeGrid, nearestOpen, lineOpen, findPath, reachable, nearestReachable } from '../js/ui/path.js';
 
 const asset = (path) => new URL(`../assets/${path}`, import.meta.url);
 
@@ -46,6 +46,9 @@ test('finding a way: around a wall, never through it, and null when there is non
     assert.equal(findPath(grid, [2, 2], [2, 22]), null, 'the bottom row is cut off');
     assert.equal(reachable(grid, [2, 2], [18, 2]), true);
     assert.deepEqual(findPath(grid, [2, 2], [10, 6]).at(-1), near, 'a closed goal becomes the nearest open point');
+    assert.deepEqual(nearestReachable(grid, [2, 2], [18, 2]), [18, 2], 'a goal a way leads to is kept');
+    const pocket = nearestReachable(grid, [2, 2], [2, 22]);
+    assert.ok(findPath(grid, [2, 2], pocket) !== null && pocket[1] < 22, `a tap on the cut-off row walks to the nearest ground a way reaches (${pocket})`);
 });
 
 test('the outpost: every place is inside the core and can be walked to', () => {

@@ -46,6 +46,9 @@
 .mk-wait { text-align: center; }
 .mk-results { display: grid; gap: 10px; }
 .mk-grid { gap: 18px 6px; }
+/* (a card's frame there is 216px wide, ornaments and all: a column that holds it whole, so that a row of
+   treasures neither overlaps nor runs past the stall's edge) */
+@media (min-width: 720px) { .grid.mk-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
 .mk-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .mk-cardwrap { position: relative; }
 /* a stack's count: a dark wooden plate at the card's corner */
@@ -102,7 +105,6 @@
 .mk-stat-sub { font: 600 11px/1 var(--read); color: #9a7a5a; }
 .mk-stat-none { font: 700 13px/1.2 var(--read); color: #9a7a5a; }
 .mk-td-buy { text-align: right; width: 1%; white-space: nowrap; }
-.mk-howmany { align-items: center; }
 .mk-count { min-width: 2ch; text-align: center; font: 400 20px/1 var(--pixel); color: var(--gold); }
 /* the Market's number boxes: no up and down arrows of the browser's */
 .market input[type=number], .mk-sheet input[type=number] { -moz-appearance: textfield; appearance: textfield; }
@@ -218,3 +220,5 @@
 .mk-orders .mk-td-price .mk-coins .ico { height: 18px; }
 .mk-orders .mk-stat-sub { font-size: 13px; }
 .mk-orders .mk-td-left { font-size: 13px; }
+/* the Auction House's sell sheet, as the Bazaar's form: how long an auction lasts, its hours side by side */
+.mk-hours { grid-column: span 2; display: flex; flex-wrap: wrap; gap: 4px; }

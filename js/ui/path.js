@@ -36,6 +36,40 @@ export function nearestOpen(grid, x, y) {
     return best;
 }
 
+/**
+ * The point nearest to `to` that can be walked to from `from`: `to` itself (or its nearest open point) when a
+ * way leads there, else the middle of the closest square of the open ground `from` stands on (a pocket of
+ * open squares no way reaches, as a strip between a field and the water, is never chosen). Null off the grid.
+ */
+export function nearestReachable(grid, from, to) {
+    const start = nearestOpen(grid, from[0], from[1]);
+    const goal = nearestOpen(grid, to[0], to[1]);
+    if (!start || !goal) return null;
+    const cellOf = ([x, y]) => [Math.floor(x / grid.cell), Math.floor(y / grid.cell)];
+    const [sx, sy] = cellOf(start);
+    const [gx, gy] = cellOf(goal);
+    const key = (x, y) => y * grid.cols + x;
+    const seen = new Set([key(sx, sy)]);
+    const todo = [[sx, sy]];
+    let best = [sx, sy];
+    let bestD = Infinity;
+    for (let i = 0; i < todo.length; i++) {
+        const [x, y] = todo[i];
+        if (x === gx && y === gy) return goal;
+        const [px, py] = grid.centre(x, y);
+        const d = (px - to[0]) ** 2 + (py - to[1]) ** 2;
+        if (d < bestD) { bestD = d; best = [x, y]; }
+        for (const [dx, dy] of NEIGHBOURS) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (seen.has(key(nx, ny)) || !grid.open(nx, ny) || (dx && dy && (!grid.open(x + dx, y) || !grid.open(x, y + dy)))) continue;
+            seen.add(key(nx, ny));
+            todo.push([nx, ny]);
+        }
+    }
+    return grid.centre(...best);
+}
+
 /** Whether the straight line from a to b stays on open squares. */
 export function lineOpen(grid, a, b) {
     const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
