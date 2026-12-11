@@ -364,6 +364,7 @@ function start(save, backend) {
             merchants.setScene(id);
             world.setPlayers(lobby.players);
             lakeFish.setOthers(lobby.players);
+            riverFish.setOthers(lobby.players);
             outpost();
             guide.place();
             unpoint();
@@ -404,6 +405,7 @@ function start(save, backend) {
             online?.draw();
             world.setPlayers(lobby.players);
             lakeFish.setOthers(lobby.players);
+            riverFish.setOthers(lobby.players);
             const { state } = lobby.status;
             if (state === 'on') lobbyTries = 0;
             else if (state === 'off' && backend.lobby && !stopped && !lobbyRetry) {
