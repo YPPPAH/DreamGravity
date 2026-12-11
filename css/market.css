@@ -187,3 +187,13 @@
 .mk-fields .mk-quick { margin: 0; }
 .mk-field.is-out { background: transparent; box-shadow: 0 0 0 2px #6a4a2a; }      /* (the total: read, not typed) */
 .mk-total { display: flex; align-items: center; justify-content: flex-end; }
+/* the Bazaar's two prices on a Buy tab tile: words right, prices left, lined up */
+.mk-bz-rows { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 4px 6px; }
+.mk-bz-rows > :nth-child(even) { justify-self: start; }
+/* the player's orders: what (Buying/Selling over the name, which wraps), the price over how much is filled, Cancel */
+.mk-orders td { padding: 6px 6px; }
+.mk-orders .mk-td-what { display: grid; gap: 3px; align-content: center; overflow-wrap: break-word; }
+.mk-orders .mk-td-price { width: 1%; white-space: nowrap; }
+.mk-orders .mk-td-price > * { display: block; }
+.mk-orders .mk-td-left { margin-top: 3px; font: 700 11px/1 var(--read); color: #8a5a32; }
+.mk-orders .mk-td-buy { width: 1%; text-align: right; }

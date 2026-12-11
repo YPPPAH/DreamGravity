@@ -205,8 +205,10 @@ export function marketScreen(ui) {
             if (e.bazaar && tab === 'buy') {
                 return h('div', { class: 'mk-item mk-item--bz' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: () => openBazaar(ui, e.item) })),
                     tag(false, h('span', { class: 'mk-bz-k' }, 'Bazaar'),
-                        h('span', { class: 'mk-bz' }, h('span', { class: 'mk-bz-l' }, 'Buy'), e.ask != null ? coins(e.ask) : none('none')),
-                        h('span', { class: 'mk-bz' }, h('span', { class: 'mk-bz-l' }, 'Sell'), e.bid != null ? coins(e.bid) : none('no orders')),
+                        // (Buy and Sell one under the other, their words and prices lined up)
+                        h('span', { class: 'mk-bz-rows' },
+                            h('span', { class: 'mk-bz-l' }, 'Buy'), e.ask != null ? coins(e.ask) : none('none'),
+                            h('span', { class: 'mk-bz-l' }, 'Sell'), e.bid != null ? coins(e.bid) : none('no orders')),
                         button('Trade', () => openBazaar(ui, e.item), { cls: 'btn--go mk-btn' })));
             }
             if (tab === 'buy') {
@@ -277,12 +279,14 @@ function yours(ui, match = () => true, cmp = null) {
 }
 
 /** The player's Bazaar orders: what, a price each, how many filled, and taking it back. */
-function orderTable(ui, orders) {
-    return h('div', { class: 'mk-list' }, h('table', { class: 'mk-table' }, h('tbody', null, orders.map((o) => h('tr', { class: `mk-tr ${o.side === 'buy' ? 'is-buy' : 'is-sell'}`, onClick: () => openBazaar(ui, o.item) },
-        h('td', { class: 'mk-td-side' }, o.side === 'buy' ? 'Buying' : 'Selling'),
-        h('td', { class: 'mk-td-what' }, h('strong', null, CARDS[o.item]?.name || o.item)),
-        h('td', { class: 'mk-td-price' }, coins(o.price), h('span', { class: 'mk-stat-sub' }, ' each')),
-        h('td', { class: 'mk-td-left' }, `${num(o.qty - o.left)}/${num(o.qty)} filled`),
+/** The player's orders in the Bazaar, a row each; `named`: with the card's name (not on that card's own sheet). */
+function orderTable(ui, orders, named = true) {
+    return h('div', { class: 'mk-list' }, h('table', { class: 'mk-table mk-orders' }, h('tbody', null, orders.map((o) => h('tr', { class: `mk-tr ${o.side === 'buy' ? 'is-buy' : 'is-sell'}`, onClick: () => openBazaar(ui, o.item) },
+        // (three cells, so that a long name has room even on a phone: what, its price and how much is done, Cancel)
+        h('td', { class: 'mk-td-what' }, h('span', { class: 'mk-td-side' }, o.side === 'buy' ? 'Buying' : 'Selling'),
+            named ? h('strong', null, CARDS[o.item]?.name || o.item) : null),
+        h('td', { class: 'mk-td-price' }, h('span', { class: 'mk-nowrap' }, coins(o.price), h('span', { class: 'mk-stat-sub' }, ' each')),
+            h('span', { class: 'mk-td-left' }, `${num(o.qty - o.left)}/${num(o.qty)} filled`)),
         h('td', { class: 'mk-td-buy' }, button('Cancel', async (ev) => {
             ev.stopPropagation();
             const r = await ui.ask({ type: 'bazaarCancel', id: o.id });
@@ -603,7 +607,7 @@ function openBazaar(ui, item, start = 'buy') {
                         h('span', { class: 'mk-field-k' }, 'Total'), h('span', { class: 'mk-field is-out' }, icon('coin', 'Coins'), totalN), h('span')),
                     summary,
                     h('div', { class: 'row' }, goB)),
-                mine.length ? h('div', { class: 'mk-section' }, h('h3', { class: 'mk-h' }, 'Your orders on it'), orderTable(ui, mine)) : null),
+                mine.length ? h('div', { class: 'mk-section' }, h('h3', { class: 'mk-h' }, 'Your orders on it'), orderTable(ui, mine, false)) : null),
                 h('div', { class: 'row' }, button('Close', () => close()))));
         sum();
     };
