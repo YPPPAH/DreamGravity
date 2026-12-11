@@ -11,6 +11,7 @@ import { riverOpen } from '../../game/fishing.js';
 import { T } from '../../data/tuning.js';
 import { SEASON } from '../scenes.js';
 import { featureOn } from '../../data/features.js';
+import { mapNight } from '../night.js';
 
 const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: the sea goes on under the land)
 const DRAG = 5;                         // how far the mouse moves, in screen pixels, before a press is a drag
@@ -20,6 +21,7 @@ export function mapScreen(ui) {
     const HERE = ui.scene;                  // the place the player is in
     const [W, H] = M.size;
     const land = h('div', { class: 'map-land' }, pix(`assets/map/ground${TAG}.png`, '', 'map-ground'));
+    const lit = [];                         // (at night: a light round each place that can be gone to)
     for (const [id, p] of Object.entries(M.places)) {
         const here = id === HERE;
         const soon = !p.open || !featureOn(id);          // (not drawn as open yet, or switched off while it is built: js/data/features.js)
@@ -28,6 +30,7 @@ export function mapScreen(ui) {
         const lock = id === 'river' ? `Fishing level ${T.fishing.river.mastery}` : `Level ${unlockLevel(id)}`;
         const say = () => { if (here) ui.go(''); else if (soon) ui.toast(`${p.name}: coming soon.`); else if (shut) ui.toast(`${p.name}: opens at ${lock.toLowerCase()}.`); else ui.travel(id); };
         const state = here ? 'You are here' : soon ? 'Coming soon' : shut ? lock : 'Go there';
+        if (!soon && !shut) lit.push([p.at[0] + p.size[0] / 2, p.at[1] + p.size[1] * 0.6, Math.max(p.size[0], p.size[1]) * 0.8]);
         land.append(
             h('button', {
                 type: 'button', class: `map-place ${here ? 'is-here' : ''} ${soon || shut ? 'is-soon' : ''}`.trim(), data: { place: id }, 'aria-label': `${p.name}. ${state}`, onClick: say,
@@ -39,6 +42,8 @@ export function mapScreen(ui) {
                 style: { '--x': p.at[0] + p.size[0] / 2, '--y': p.at[1] - 1 },
             }, h('b', null, p.name), h('i', null, state)));
     }
+    // at night (js/ui/main.js: the body's is-night) the land dark blue, and lit round the places open to the player
+    if (document.body.classList.contains('is-night')) { land.classList.add('has-lights'); land.append(mapNight([W, H], lit)); }
     // the window onto the land: the whole window
     const view = h('div', { class: 'map-view', style: { '--W': W, '--H': H } }, land);
     const wrap = h('div', { class: 'map-wrap' }, view);

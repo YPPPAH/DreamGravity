@@ -227,6 +227,10 @@
 /* the world map at night: the land and its places dimmed to night blue, the labels over it as they are */
 .is-night .map-land::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #5563ad; mix-blend-mode: multiply; }
 .is-night .map-label { z-index: 3; }
+/* (with lights: js/ui/night.js mapNight, a warm pool round each place that can be gone to, in place of the flat blue) */
+.is-night .map-land.has-lights::after { display: none; }
+.is-night .map-view { background: #13317b; }      /* (the sea under the land: its day blue times the night's, #3f8fc0 x #4b58a3) */
+.map-night { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: multiply; }
 .world-lit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2501; pointer-events: none; image-rendering: pixelated; }
 .world-lit[hidden] { display: none; }
 /* the strings of lights twinkle (two halves by turns); the flames flicker */

@@ -110,6 +110,24 @@ function scan(src, frames, panes, bulbs, own = {}) {
 }
 
 /**
+ * The world map at night (js/ui/screens/map.js): a canvas of its size (art pixels), its deep blue to multiply the
+ * land by, and a warm pool round each place that can be gone to (`spots`: [x, y, r]).
+ */
+export function mapNight([w, h], spots) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    c.className = 'map-night';
+    c.setAttribute('aria-hidden', 'true');
+    const g = c.getContext('2d');
+    if (!g) return c;
+    g.fillStyle = DARK;
+    g.fillRect(0, 0, w, h);
+    for (const [x, y, r] of spots) pool(g, x, y, r, [255, 226, 180]);
+    return c;
+}
+
+/**
  * A sign's bulbs ([x, y, colour], round its border) in their order round it, from the top left one, each with
  * its half: 0 and 1 by turns, so that neighbours never light together; an odd one out (an odd number of bulbs:
  * the last, beside the first) 2, lit in both. [[x, y, colour, half]]
