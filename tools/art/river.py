@@ -1003,6 +1003,19 @@ def rod_side(kind='wooden'):
     return outline(im)                                                   # (no snow on a rod in the hand)
 
 
+def bobber():
+    """The float on the water (js/ui/riverfish.js), the Lake's own (tools/art/lake.py, on its rod's picture):
+    a red cap with a light on it, a white band, outlined; a fleck of light water each side where it sits."""
+    bob = Img(4, 5)
+    paint(bob, rect(1, 1, 2, 2), '#e0483a')
+    bob.put(1, 1, '#ff8a6a')
+    paint(bob, rect(1, 3, 2, 3), '#ffffff')
+    out = Img(8, 6)
+    out.paste(outline(bob), 2, 0)
+    paint(out, {(2, 4), (5, 4)}, WATER_L)
+    return out
+
+
 def extras():
     """The River's pictures that are not places or props (js/ui/riverlife.js, js/ui/screens/river.js pin or show them):
     the fisher otters of every skin (walking, swimming, fishing; a face for menus), the basket filling up, the
@@ -1029,6 +1042,7 @@ def extras():
     out['letter-paper.png'] = rp.letter_paper()
     out['zee.png'] = rp.zee()
     out['leap.png'] = rp.leap()
+    out['float.png'] = bobber()
     out['dig-x.png'] = rp.dig('x')
     out['dig-dug.png'] = rp.dig('dug')
     b = rp.beaver()

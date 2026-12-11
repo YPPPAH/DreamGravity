@@ -107,12 +107,12 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         h('div', { class: 'lf-row' }, castBtn, autoBtn, baitBtn, stopBtn),
         h('div', { class: 'lf-mastery' }, h('b', { class: 'lf-lv', title: 'Fishing mastery' }, icon('fxp', 'Mastery'), levelN), h('span', { class: 'lf-bar' }, fillEl)),
         runTag);
-    const floatEl = h('span', { class: 'lf-float', 'aria-hidden': 'true' }, h('i'));
+    const floatEl = h('span', { class: 'lf-float rf-float', 'aria-hidden': 'true' }, h('i'));
     const floatIs = (cls) => { floatEl.classList.remove('is-cast', 'is-waiting', 'is-bite'); floatEl.classList.add(cls); };
     const rodEl = pix(rodArt('wooden'), '', 'rf-rod');
     const lineToFloat = lineEl('rf-fline');
     // while the rod fishes by itself: its line out and the float bobbing on the water, as at the Lake
-    const autoFloat = h('span', { class: 'lf-float is-waiting', 'aria-hidden': 'true' }, h('i'));
+    const autoFloat = h('span', { class: 'lf-float rf-float is-waiting', 'aria-hidden': 'true' }, h('i'));
     const autoLine = lineEl('rf-fline');
     let autoOff = null;
     function autoRig() {
@@ -376,7 +376,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
             const g = rigAt(p.x, p.y);
             const rod = pix(rodArt(p.rod), '', `rf-rod${g.dir < 0 ? ' is-west' : ''}`);
             const line = lineEl('rf-fline');
-            const bob = h('span', { class: 'lf-float is-waiting', 'aria-hidden': 'true' }, h('i'));
+            const bob = h('span', { class: 'lf-float rf-float is-waiting', 'aria-hidden': 'true' }, h('i'));
             const offs = [world().pin(g.rodAt, rod, { under: p.y + 1 }), world().pin(g.tip, line, { under: p.y + 1 }), world().pin(g.float, bob, { under: 1 })];
             lay(line, g.tip, g.float);
             theirs.set(p.key, { x: p.x, y: p.y, rod: p.rod, off: () => offs.forEach((f) => f()) });

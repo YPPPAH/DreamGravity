@@ -239,3 +239,6 @@
 .world-glow[hidden] { display: none; }
 @keyframes night-flicker { 0% { opacity: 0.75; } 18% { opacity: 1; } 31% { opacity: 0.6; } 47% { opacity: 0.95; } 63% { opacity: 0.7; } 80% { opacity: 1; } 100% { opacity: 0.75; } }
 @media (prefers-reduced-motion: reduce) { .world-lit--a, .world-lit--b, .world-glow { animation: none; } }
+/* the float: the Lake's own, a red cap and a white band (assets/river/float.png, tools/art/river.py bobber) */
+.lf-float.rf-float { width: calc(8 * var(--px)); height: calc(6 * var(--px)); }
+.lf-float.rf-float i { background: url('../assets/river/float.png') 0 0 / 100% 100% no-repeat; box-shadow: none; image-rendering: pixelated; }
