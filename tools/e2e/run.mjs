@@ -1959,9 +1959,9 @@ async function walk(name) {
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => {});
     await toastGone().catch(() => {});
     await go('nightshop');
-    const stall = await page.evaluate(() => ({ n: document.querySelectorAll('.nightmarket .offer').length, ids: [...document.querySelectorAll('.nightmarket .offer')].map((el) => el.dataset.item), top: document.querySelector('.nightmarket .event-ends')?.innerText || '' }));
+    const stall = await page.evaluate(() => ({ n: document.querySelectorAll('.nightmarket .offer').length, ids: [...document.querySelectorAll('.nightmarket .offer')].map((el) => el.dataset.item), top: document.querySelector('.nightmarket .event-ends')?.innerText || '', coins: !!document.querySelector('.nightmarket .event-have') }));
     const tonight = await page.evaluate(async () => { const n = await import('./js/game/night.js'); return n.marketOffers(n.nightKey(window.__dg.now())).map((o) => o.id); });
-    check(stall.n >= 1 && stall.n <= 5 && [...stall.ids].sort().join() === [...tonight].sort().join() && /Closes at .* New things every night/.test(stall.top), `the night market should sell tonight's one to five things and say when it closes (${JSON.stringify(stall)})`);
+    check(stall.n >= 1 && stall.n <= 5 && [...stall.ids].sort().join() === [...tonight].sort().join() && /^Closes in \d/.test(stall.top) && !stall.coins, `the night market should sell tonight's one to five things and say when it closes (${JSON.stringify(stall)})`);
     await shot('nightmarket');
     const buyable = page.locator('.nightmarket .offer .btn--go').first();
     check(await buyable.count() === 1 || stall.n === 0, 'with 70,000 coins one should be able to buy at the night market');

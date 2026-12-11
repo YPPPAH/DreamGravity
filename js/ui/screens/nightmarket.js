@@ -40,8 +40,8 @@ export function nightMarketScreen(ui) {
     return {
         el: h('section', { class: 'screen event nightmarket' },
             h('div', { class: 'event-top' },
-                h('span', { class: 'event-have', title: 'Coins' }, icon('coin', 'Coins'), h('strong', null, num(s.coins))),
-                h('span', { class: 'event-ends' }, `Closes at ${clockAt(nightTurn(t))}, in ${duration(nightTurn(t) - t)}. New things every night.`)),
+                // (only how long it stays open: the coins are on the bar at the top)
+                h('span', { class: 'event-ends', title: `Closes at ${clockAt(nightTurn(t))}` }, `Closes in ${duration(nightTurn(t) - t)}`)),
             h('div', { class: 'offers' }, offers.map((o) => ({ o, gone: marketLeft(s, t, o) <= 0 })).sort((a, b) => a.gone - b.gone).map(({ o }) => offerEl(o)))),
     };
 }
