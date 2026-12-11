@@ -127,7 +127,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
     const runTag = h('span', { class: 'rf-runtag', hidden: true }, 'Fishing spot! XP x1.5');
     const hud = h('div', { class: 'lf-hud rf-hud', role: 'group', 'aria-label': 'Fishing' },
         h('div', { class: 'lf-row' }, castBtn, autoBtn, baitBtn, stopBtn),
-        h('div', { class: 'lf-mastery' }, h('b', { class: 'lf-lv', title: 'Fishing mastery' }, icon('fxp', 'Mastery'), levelN), h('span', { class: 'lf-bar' }, fillEl)),
+        h('div', { class: 'lf-mastery' }, h('b', { class: 'lf-lv', title: 'Fishing level' }, icon('fxp', 'Fishing level'), levelN), h('span', { class: 'lf-bar' }, fillEl)),
         runTag);
     const floatEl = h('span', { class: 'lf-float rf-float', 'aria-hidden': 'true' }, h('i'));
     const floatIs = (cls) => { floatEl.classList.remove('is-cast', 'is-waiting', 'is-bite'); floatEl.classList.add(cls); };
@@ -310,10 +310,10 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         const what = own || (card ? cardEl(card, { cls: 'lf-pop-card' })
             : r.pack ? h('span', { class: 'lf-pop-packbox' }, packImg(r.pack, 'lf-pop-pack'), h('b', null, packName(r.pack))) : null);
         const name = id ? CARDS[id].name : r.pack ? packName(r.pack) : r.part ? T_.parts[r.part] : r.roe ? 'Golden Roe' : r.otter ? 'a fisher otter' : 'something';
-        const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''} ${r.run ? 'is-run' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${name}, ${r.xp} mastery` },
+        const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''} ${r.run ? 'is-run' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${name}, ${r.xp} fishing XP` },
             h('span', { class: 'lf-pop-what' }, what,
                 r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null,
-                h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`)),
+                h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing XP` }, icon('fxp', 'Fishing level'), h('b', null, `+${num(r.xp)}`)),
                 r.g ? h('span', { class: 'lf-kg', title: 'What it weighed' }, kgText(r.g)) : null));
         unpop();
         const unpin = w.pin(at, pop);
@@ -323,7 +323,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         if (r.levelUp) {
             const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => gotCard(s, c)).filter(Boolean);
             setTimeout(() => w.bubble([spot[0], spot[1] - 34], [
-                h('span', null, `Mastery ${r.levelUp}!`),
+                h('span', null, `Fishing level ${r.levelUp}!`),
                 ...(r.rewards || []).flatMap((x) => Object.entries(x.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : ''))),
                 ...extra.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
                 ...(r.rewards || []).filter((x) => x.coins).map((x) => h('span', null, icon('coin', 'Coins'), ` +${num(x.coins)}`)),

@@ -195,7 +195,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
    │  🎣     🎣     🎣     🎣     🎣  │  the pier's end: five spots, the first free one is yours
    └────────────┐     ┌───────────┘
    Fish log     │pier │    Fishing shop   Leaderboard
-   Mastery      │     │
+   Fishing level│     │
    Chest        way out (the world map)
 ```
 
@@ -203,11 +203,11 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   bites, tap three times with the needle in the green. Auto: the rod fishes by itself (slower, less
   rare) while you stay. Stop puts the rod back.
 - **What bites**: mostly fish (30, in six tiers: the five Epic ones are of fantasy), sometimes a
-  material of the water's pool (Common 90%, Uncommon 9%, Rare 0.8%, Epic 0.2%: Foraging, below), a Forge Charm, a water creature or a pack (Starter; Materials from mastery 5,
-  Beginner from 10, Advanced from 25). Bait and better rods make rarer things bite; both open by mastery.
+  material of the water's pool (Common 90%, Uncommon 9%, Rare 0.8%, Epic 0.2%: Foraging, below), a Forge Charm, a water creature or a pack (Starter; Materials from fishing level 5,
+  Beginner from 10, Advanced from 25, Epic from 40; 5% of them mutated). Bait and better rods make rarer things bite; both open by fishing level.
 - **Weight**: every fish is weighed (`fishGrams` in `js/game/fishing.js`, its own draw of the cast), in
   its rarity's range (`kg` in `js/data/tuning.js`; they overlap), the heavy end rarer. The Silver Minnow
-  (Superior bait, mastery 30) makes rarer fish x2 and weighs each three times, keeping the heaviest. The fish card keeps its weight (`g`, grams).
+  (Superior bait, fishing level 30) makes rarer fish x2 and weighs each three times, keeping the heaviest. The fish card keeps its weight (`g`, grams).
 
   | Common | Basic | Uncommon | Rare | Superior | Epic |
   |---|---|---|---|---|---|
@@ -220,12 +220,12 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   (`findLook`) with its once-a-minute look for the Forest's boss (`js/ui/bossnote.js`).
   Whoever finds a treasure (fished or shaken) burns in a gold fire for an hour (`aura` in the save, sent with
   the cloak to the others; off in the settings: Treasure fire).
-- **Mastery** (1 to 50): every catch gives XP; each level makes rarer fish likelier and the green
+- **Fishing level** (1 to 50): every catch gives XP; each level makes rarer fish likelier and the green
   wider. Rewards on a timeline: every fifth level, and every level from 25.
 - **The shop** sells bait and rods and buys fish. **The Fish log** shows the fish found, with a prize
   for each tier completed.
 - **The leaderboard** (verified accounts only) is **of one day** (UTC) and starts from 0 at midnight: best
-  catch (the heaviest fish caught that day: its weight goes in `fish_board.best`, in grams), most fish that day, mastery XP got that
+  catch (the heaviest fish caught that day: its weight goes in `fish_board.best`, in grams), most fish that day, fishing XP got that
   day. Players even on a tab share its place. At midnight each tab's first (all who share it) gets a
   Mutated Advanced Pack and 1,000 coins in a letter (`fish_board`, a row a player with its `day`, and
   `fish_prizes` on the server; the save counts the day's catches in `fishing.today`).
@@ -233,7 +233,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
 
 ### The River
 
-Its own place on the world map, open from fishing mastery 30 (`tools/art/river.py` draws it and writes
+Its own place on the world map, open from fishing level 30 (`tools/art/river.py` draws it and writes
 `js/data/river.js`; the rules are `js/game/river.js` and `js/game/fishing.js`, the numbers
 `fishing.river` in `js/data/tuning.js`, the page `js/ui/riverfish.js`, `js/ui/riverthings.js`,
 `js/ui/riverlife.js` and `js/ui/screens/river.js`). The Library's wiki has a River tab with every number.
@@ -247,11 +247,11 @@ Its own place on the world map, open from fishing mastery 30 (`tools/art/river.p
 - **Fishing** from any square of the bank (a Fish button comes up there). 30 fish of its own (none of
   the Lake's), its own Fish log and records, its own finds (10 materials) and treasure (the Golden Reel:
   the rod by itself 10% faster). Same needle, odds, prices and XP as the Lake.
-- **Fishing spots** (`run`): one for everyone, moving every 10 min. A cast on it: mastery x1.5, and
+- **Fishing spots** (`run`): one for everyone, moving every 10 min. A cast on it: fishing XP x1.5, and
   sometimes a run creature (3, Superior), a fisher otter, a rod part (four make the Leaping Salmon Rod
   at the Workshop, with 50,000 coins) or Golden Roe bait.
 - **Otters**: one works at a time with a rod bought for them, fishing while you are away into the
-  basket by the Otter house (no treasures, no mastery XP). Everyone sees everyone's otter: the server
+  basket by the Otter house (no treasures, no fishing XP). Everyone sees everyone's otter: the server
   keeps who works in `river_otters` (run the end of `tools/supabase/schema.sql`).
 - **Woods**: a campfire (dishes cooked from River fish, on pans), a drying shed (wood dried a tier up, on
   racks; more pans and racks for materials), the old fisher's daily request, a beaver dam to tap every
@@ -478,7 +478,7 @@ player's record in the live channel says which of the two they are in (`s`, abse
 - **Profiles.** A right click on a player (a long press on a phone; on yourself too) opens a small
   menu; **Profile** shows their outfit, name, level, Cave stage, the day they started, where they are
   (and AFK), their badges, the creatures found by element, their numbers (fights, packs, fish, fishing
-  mastery, expeditions, crafts, best catch), their squad and their treasures. It is asked of that
+  fishing level, expeditions, crafts, best catch), their squad and their treasures. It is asked of that
   player's own game over the live channel (`pa`, answered with `pr`, once a second at most) and
   checked on arrival (`cleanSheet` in `js/game/sheet.js`): drawn, never stored, nothing on the server.
   So a player shows only while online, and a doctored game could show a doctored sheet: it changes

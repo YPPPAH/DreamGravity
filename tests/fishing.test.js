@@ -166,14 +166,14 @@ test('a version 16 save: starts fishing from nothing; a broken fishing record is
 test('the fishing shop: rods by mastery and coins, bait used up by casts and making rare fish likelier', () => {
     let s = angler();
     s.coins = 100000;
-    assert.throws(() => at(s, { type: 'buyRod', rod: 'bamboo' }, NOW), /mastery 10/);
+    assert.throws(() => at(s, { type: 'buyRod', rod: 'bamboo' }, NOW), /level 10/);
     let need = 0;
     for (let L = 1; L < 10; L++) need += masteryXpFor(L);
     s.fishing.xp = need;
     s = at(s, { type: 'buyRod', rod: 'bamboo' }, NOW).save;
     assert.deepEqual([s.fishing.rod, s.coins], ['bamboo', 100000 - T.fishing.rods.bamboo.price]);
     assert.throws(() => at(s, { type: 'buyRod', rod: 'wooden' }, NOW), /better one/);
-    assert.throws(() => at(s, { type: 'buyRod', rod: 'golden' }, NOW), /mastery 40/);
+    assert.throws(() => at(s, { type: 'buyRod', rod: 'golden' }, NOW), /level 40/);
     // bait: bought, chosen at once, one a cast, none left: no bait chosen
     const b = at(s, { type: 'buyBait', bait: 'worms', n: 2 }, NOW);
     s = b.save;
@@ -181,7 +181,7 @@ test('the fishing shop: rods by mastery and coins, bait used up by casts and mak
     assert.throws(() => at(s, { type: 'buyBait', bait: 'worms', n: 0 }, NOW), /number of bait/);
     // Shrimp from mastery 10 (this save has it), the Golden Lure only from 25
     assert.ok(at(s, { type: 'buyBait', bait: 'shrimp', n: 1 }, NOW).result);
-    assert.throws(() => at(s, { type: 'buyBait', bait: 'lure', n: 1 }, NOW), /mastery 25/);
+    assert.throws(() => at(s, { type: 'buyBait', bait: 'lure', n: 1 }, NOW), /level 25/);
     assert.throws(() => at(s, { type: 'setBait', bait: 'lure' }, NOW), /none of that/);
     s = at(s, { type: 'fishCast' }, NOW).save;
     assert.deepEqual(s.fishing.bait, { worms: 1 });

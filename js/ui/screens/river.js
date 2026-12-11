@@ -98,7 +98,7 @@ function otters(ui) {
             h('div', { class: 'row' }, nextRods.slice(0, 2).map((id) => {
                 const rod = T.fishing.rods[id];
                 return button([`${rod.name} `, ...coins(rod.price)], () => { if (ui.act({ type: 'buyOtterRod', rod: id })) ui.toast(`The otters got a ${rod.name}.`); },
-                    { cls: 'btn--go', disabled: level < rod.mastery || s.coins < rod.price || b.n > 0, title: level < rod.mastery ? `Fishing mastery ${rod.mastery}` : '' });
+                    { cls: 'btn--go', disabled: level < rod.mastery || s.coins < rod.price || b.n > 0, title: level < rod.mastery ? `Fishing level ${rod.mastery}` : '' });
             }))) : null,
         r.otters.length ? h('div', { class: 'grid shop-grid otter-grid' }, r.otters.map((x) => otterCard(x, { rod: r.otterRod, working: o?.no === x.no, busy: b.n > 0, onWork: () => work(x.no), onStop: stop }))) : null);
 }
@@ -139,7 +139,7 @@ export function hutScreen(ui) {
                 ...Object.entries(reward.packs).map(([p, n]) => h('div', { class: 'river-gift', title: packName(p) }, packImg(p, 'river-gift-pack'), h('b', { class: 'river-gift-name' }, n > 1 ? `${packName(p)} x${n}` : packName(p)))),
                 h('div', { class: 'river-gift-icons' },
                     h('span', { class: 'river-gift', title: 'Coins' }, icon('coin', 'Coins'), h('b', null, num(reward.coins))),
-                    h('span', { class: 'river-gift', title: 'Fishing mastery XP' }, icon('fxp', 'Mastery XP'), h('b', null, `+${num(reward.xp)}`)),
+                    h('span', { class: 'river-gift', title: 'Fishing XP' }, icon('fxp', 'Fishing XP'), h('b', null, `+${num(reward.xp)}`)),
                     h('span', { class: 'river-gift', title: 'Player XP' }, icon('pxp', 'Player XP'), h('b', null, `+${num(reward.player)}`)))),
             done ? null
                 // (first taken on, as a quest: then it shows at the top left till it is brought)

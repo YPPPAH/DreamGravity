@@ -1,19 +1,19 @@
 // Written out of js/data/tuning.js (it puts it back together as T): change the numbers here.
 // One file a feature, so that features built side by side do not change the same lines.
 
-// The River (its own place on the world map): opens at this fishing mastery level (the Lake's level first).
+// The River (its own place on the world map): opens at this fishing level level (the Lake's level first).
 // Fishing there is the Lake's, with the River's own fish and finds (worth the same); what is its own:
 export const river = {
     mastery: 30,
     // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
-    // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: mastery XP x`xpPct`%,
+    // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: fishing XP x`xpPct`%,
     // and its own finds, each one cast in so many, looked at in this order before the cast's own catch:
     // a run creature, an otter (a worker: `otters`), a rod part (one of `parts`, any), Golden Roe (`roeN` of it).
     run: { moveMs: 10 * 60 * 1000, r: 30, xpPct: 150, creatureIn: 1500, otterIn: 500, partIn: 300, roeIn: 100, roeN: 3 },
     parts: { blank: 'Ironwood Blank', reel: 'Silver Reel', line: 'Silk Line', leapure: 'Leaping Lure' },
     // Fisher otters: one works at a time (`slots`), fishing the River with a rod bought for it at the mill (a rod's
     // price), offline too: a catch every `slow` times its rod's autoMs, as the rod by itself catches (no treasure,
-    // nothing of the run, no mastery XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.
+    // nothing of the run, no fishing XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.
     // `weight`: how often a hooked otter is of that rarity; `skins`: the looks of the rarity. `keep`: otters held at most.
     otters: {
         slots: 1, keep: 20,
@@ -31,7 +31,7 @@ export const river = {
     bottle: { everyMs: 15 * 60 * 1000, coins: [20, 80], bait: [2, 5], baitOf: ['worms', 'corn', 'shrimp'], pieceIn: 20, packIn: 100, pack: 'mutated_advanced' },
     map: { pieces: 4, chest: { packs: { advanced: 1 }, coins: [2000, 5000], findIn: 4 } },
     // The old fisher's hut: each day (UTC) three River fish wanted (`want`: two of one kind of the first rarities,
-    // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` mastery XP
+    // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` fishing XP
     // and player XP: `playerPct` % of what the player's level takes.
     hut: { want: [['common', 'basic'], ['basic', 'uncommon']], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
     // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
@@ -66,7 +66,7 @@ export const river = {
 // Dishes cooked at the River's campfire (T.fishing.river.cook), put in T.items with the other things to use:
 // each gives what no other boost does.
 export const dishes = {
-    grilled_dace: { name: 'Grilled Dace', rarity: 'common', dish: true, ms: 30 * 60 * 1000, fishXpPct: 10 },       // more fishing mastery XP
+    grilled_dace: { name: 'Grilled Dace', rarity: 'common', dish: true, ms: 30 * 60 * 1000, fishXpPct: 10 },       // more fishing XP
     fish_skewer: { name: 'Fish Skewer', rarity: 'basic', dish: true, levels: 1 },                                    // a creature's XP, at once
     herb_trout: { name: 'Herb Trout', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, zone: 5 },                // the needle's green wider (points of %)
     river_chowder: { name: 'River Chowder', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, hpPct: 15 },        // more health for every creature

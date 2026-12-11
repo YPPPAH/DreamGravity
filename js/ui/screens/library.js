@@ -173,7 +173,7 @@ function fishingTab() {
             branch(tag('treasure', `Treasure ${pctText(100 / F.treasureIn)}`), ...TREASURE_IDS.map((id) => fact(CARDS[id].name, big(treasureBonusText(id))))))),
         part('Fish',
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'kg'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'), h('th', null, 'All caught'))),
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'kg'), h('th', null, icon('coin', 'Coins')), h('th', null, 'XP'), h('th', null, 'All caught'))),
                 h('tbody', null, Object.keys(F.xp).map((r) => {
                     const prices = fishOf('lake').filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price);   // (the Lake's: the River has its own tab)
                     const set = F.sets[r] || {};
@@ -186,20 +186,20 @@ function fishingTab() {
                 fact('Best catch on the leaderboard:', big('the day\'s heaviest fish')))),
         part('Rods',
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Mastery'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Zone'), h('th', null, 'Rare'), h('th', null, 'Auto'))),
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Level'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Zone'), h('th', null, 'Rare'), h('th', null, 'Auto'))),
                 h('tbody', null, Object.values(F.rods).map((r) => h('tr', null, h('td', null, r.name), h('td', null, num(r.mastery)), h('td', null, r.price ? num(r.price) : '-'), h('td', null, `+${r.zone}%`), h('td', null, `x${r.rare}`),
                     h('td', null, `${Math.floor(r.autoMs / 60000)}:${String((r.autoMs / 1000) % 60).padStart(2, '0')}`))))),
             h('ul', { class: 'facts' },
                 fact('The best rod owned is used'),
-                fact(icon('rod', ''), 'By itself, while you stay at the rod: rarer', big(`x${F.auto.rarePct / 100}`), 'mastery', big(`x${F.auto.xpPct / 100}`)))),
+                fact(icon('rod', ''), 'By itself, while you stay at the rod: rarer', big(`x${F.auto.rarePct / 100}`), 'fishing XP', big(`x${F.auto.xpPct / 100}`)))),
         part('Bait',
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, 'Bait'), h('th', null, 'Rare fish'), h('th', null, 'Size'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'))),
+                h('thead', null, h('tr', null, h('th', null, 'Bait'), h('th', null, 'Rare fish'), h('th', null, 'Size'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Level'))),
                 h('tbody', null, Object.entries(F.bait).map(([id, b]) => h('tr', null, h('td', null, icon(`bait-${id}`, ''), ` ${b.name}`), h('td', null, `x${b.rare}`),
                     h('td', null, b.big > 1 ? h('strong', { class: 'fact-n' }, `best of ${b.big}`) : '-'), h('td', null, num(b.price)), h('td', null, num(b.mastery || 1)))))),
             h('ul', { class: 'facts' }, fact('One used up', big('each cast'), 'by hand'), fact('Fishing without bait works too'),
                 ...Object.values(F.bait).filter((b) => b.big > 1).map((b) => fact(b.name, 'weighs each fish', big(`${b.big} times`), 'and keeps the heaviest')))),
-        part('Mastery',
+        part('Fishing level',
             h('ul', { class: 'facts' },
                 fact('Each level', big(`+${F.rarePerLevel}%`), 'rare fish,', big(`+${F.zonePerLevel}%`), 'zone'),
                 fact('Level 2 takes', big(`${masteryXpFor(1)} XP`), `· then +${F.xpStep} a level, up to ${F.maxLevel}`))),
@@ -212,7 +212,7 @@ const cardsText = (needs) => Object.entries(needs).map(([id, n]) => `${n > 1 ? `
 /** What a dish does, in a few words (its card says it shorter still). */
 function dishDoes(d) {
     if (d.levels) return `+${d.levels} level${d.levels > 1 ? 's' : ''} to a creature`;
-    if (d.fishXpPct) return `+${d.fishXpPct}% fishing mastery XP`;
+    if (d.fishXpPct) return `+${d.fishXpPct}% fishing XP`;
     if (d.zone) return `Needle's green +${d.zone}%`;
     if (d.hpPct) return `+${d.hpPct}% health, every creature`;
     if (d.autoPct) return `Rod by itself ${d.autoPct}% faster`;
@@ -233,12 +233,12 @@ function riverTab() {
     return [
         part('The River',
             h('ul', { class: 'facts' },
-                fact('Opens at fishing mastery', big(num(R.mastery))),
+                fact('Opens at fishing level', big(num(R.mastery))),
                 fact('Its own fish:', big(num(fishOf('river').length)), '· its own log and records'),
                 fact(`Fishing there finds River materials and the ${CARDS.golden_reel.name}:`, big(treasureBonusText('golden_reel'))))),
         part('River fish',
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Fish'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Mastery'))),
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Fish'), h('th', null, icon('coin', 'Coins')), h('th', null, 'XP'))),
                 h('tbody', null, Object.keys(F.xp).map((r) => {
                     const ids = fishOf('river').filter((id) => CARDS[id].rarity === r);
                     if (!ids.length) return null;
@@ -248,7 +248,7 @@ function riverTab() {
         part('Fishing spots',
             h('ul', { class: 'facts' },
                 fact('A spot everyone sees · moves every', big(mins(R.run.moveMs))),
-                fact('Cast on it by hand: mastery XP', big(`x${R.run.xpPct / 100}`))),
+                fact('Cast on it by hand: fishing XP', big(`x${R.run.xpPct / 100}`))),
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, 'A cast on it can bring'), h('th', null, 'Chance'))),
                 h('tbody', null,
@@ -268,7 +268,7 @@ function riverTab() {
                 fact('One at work at a time · up to', big(num(O.keep)), 'kept'),
                 fact('Needs a rod bought for the otters at the mill'),
                 fact('Fishes while you are away · stops when the basket is full'),
-                fact('No treasures, no mastery XP'))),
+                fact('No treasures, no fishing XP'))),
         part('Campfire dishes',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, 'Dish'), h('th', null, 'Cook with'), h('th', null, 'Pan'), h('th', null, 'Does'), h('th', null, 'Lasts'))),
@@ -289,7 +289,7 @@ function riverTab() {
             h('ul', { class: 'facts' },
                 fact('Each day: 2 of one River fish and 1 of another'),
                 fact('Brought:', icon('coin', 'Coins'), big(`x${R.hut.times}`), 'their price ·', big(num(R.hut.finds)), `River finds · ${Object.entries(R.hut.packs).map(([p, n]) => `${n} ${packName(p)}`).join(', ')}`),
-                fact('Mastery', big(`+${num(R.hut.xp)}`), '· player XP', big(`${R.hut.playerPct}%`), 'of your level'))),
+                fact('Fishing XP', big(`+${num(R.hut.xp)}`), '· player XP', big(`${R.hut.playerPct}%`), 'of your level'))),
         part('Bottles and maps',
             h('ul', { class: 'facts' },
                 fact('A bottle drifts by at most every', big(mins(R.bottle.everyMs))),

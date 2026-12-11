@@ -7,7 +7,7 @@ import { h, icon, pix, num, button } from '../dom.js';
 import { packImg, packName } from './packs.js';
 
 // the leaderboards' tabs, by name
-const FISH_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Mastery' };
+const FISH_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Fishing level' };
 const CASINO_TABS = { win: 'Biggest win', net: 'Net won', bet: 'Most bet' };
 
 /** One thing given, in the Reward line: its picture and its name or amount. */

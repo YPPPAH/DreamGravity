@@ -38,7 +38,7 @@ export function itemText(def) {
     const time = def.ms ? duration(def.ms) : '';
     const again = def.ms ? ` Using another while it runs adds ${time}.` : '';
     // the River's dishes (cooked at its campfire)
-    if (def.fishXpPct) return `+${def.fishXpPct}% fishing mastery XP from every catch, for ${time}.${again}`;
+    if (def.fishXpPct) return `+${def.fishXpPct}% fishing XP from every catch, for ${time}.${again}`;
     if (def.zone) return `The fishing needle's green zone is ${def.zone} points wider, for ${time}.${again}`;
     if (def.hpPct) return `Your creatures have ${def.hpPct}% more health in every fight, for ${time}.${again}`;
     if (def.autoPct) return `The rod fishing by itself catches ${def.autoPct}% sooner, for ${time}.${again}`;

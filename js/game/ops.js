@@ -282,17 +282,17 @@ function shakeRoll(save, op) {
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
 const SCENE_LOCK = { forest: 'forest', lake: 'lake' };
-/** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing mastery. */
+/** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 function sceneCheck(s, scene) {
     if (!featureOn(scene)) throw new Error('That is not open yet.');            // (switched off while it is built: js/data/features.js)
     if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
-    if (scene === 'river' && !riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+    if (scene === 'river' && !riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
 }
 
 /** The water a fishing move is at ('lake' unless 'river'), checked open for the save. */
 function waterCheck(s, water) {
     if (water === 'river') {
-        if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+        if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
         return 'river';
     }
     if (!isOpen(s, 'lake')) throw new Error(`The Lake opens at level ${unlockLevel('lake')}.`);
@@ -304,13 +304,13 @@ const pearl = (save) => 1 + treasurePct(save, 'rarePct') / 100;      // (the Tid
 const autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save), 1, { water: save.fishing.autoWater === 'river' ? 'river' : 'lake' });
 /** The day (UTC) of a time, as ctx.dateKey writes it. */
 const dateKeyAt = (now) => new Date(now).toISOString().slice(0, 10);
-/** The cards the mastery track gives for `xp` more mastery XP. */
+/** The cards the mastery track gives for `xp` more fishing XP. */
 const trackIds = (save, xp) => {
     const out = [];
     for (const r of trackBetween(masteryLevel(save.fishing.xp), masteryLevel(save.fishing.xp + xp))) for (const [id, n] of Object.entries(r.cards || {})) for (let i = 0; i < n; i++) out.push(id);
     return out;
 };
-/** Mastery XP added, and what the levels it reaches give on the track (their cards are minted by the caller). @returns { xp, level, levelUp, rewards } */
+/** Fishing XP added, and what the levels it reaches give on the track (their cards are minted by the caller). @returns { xp, level, levelUp, rewards } */
 function gainMastery(s, xp) {
     const before = masteryLevel(s.fishing.xp);
     s.fishing.xp += xp;
@@ -351,7 +351,7 @@ const takeUse = (s, use) => { for (const [id, n] of Object.entries(use)) takeSta
 const owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
 
 /**
- * Gives a catch (rollCatch) to the save: a card or a pack, its mastery XP, and what reaching a level on the
+ * Gives a catch (rollCatch) to the save: a card or a pack, its fishing XP, and what reaching a level on the
  * track gives. The cards (the catch's, then the track's: catchCards) are numbered by `given`.
  * @returns what the page shows: { caught, kind, rarity, cards (the catch's first), pack, xp, level, levelUp, rewards }
  */
@@ -620,7 +620,7 @@ function run(s, op, ctx) {
         // do not go together: a cast puts the rod's own wait back to its start, and while a cast waits to
         // be reeled in the rod catches nothing; turning the rod on lets a cast that is out go.
         // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
-        // At the River (`water` 'river', from fishing mastery T.fishing.river.mastery) a cast is the same, with the
+        // At the River (`water` 'river', from fishing level T.fishing.river.mastery) a cast is the same, with the
         // River's fish and finds; a float `at` [x, y] in the fish run (js/game/fishing.js inRun) adds the run's.
         case 'fishCast': {
             const water = waterCheck(s, op.water);
@@ -671,7 +671,7 @@ function run(s, op, ctx) {
             if (!rod || !isOpen(s, 'lake')) throw new Error('There is no such rod.');
             if (rod.built) throw new Error(`The ${rod.name} is not sold: it is built at the River's mill.`);
             if (ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(rodOf(s).id)) throw new Error('You have that rod or a better one.');
-            if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing mastery ${rod.mastery} first.`);
+            if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing level ${rod.mastery} first.`);
             if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
             s.coins -= rod.price;
             s.fishing.rod = op.rod;
@@ -682,7 +682,7 @@ function run(s, op, ctx) {
             const n = op.n ?? 1;
             if (!bait || !isOpen(s, 'lake') || bait.sold === false) throw new Error('There is no such bait.');
             if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error('That is not a number of bait.');
-            if (!baitOpen(s, op.bait)) throw new Error(`${bait.name} is sold from fishing mastery ${bait.mastery}.`);
+            if (!baitOpen(s, op.bait)) throw new Error(`${bait.name} is sold from fishing level ${bait.mastery}.`);
             if (s.coins < bait.price * n) throw new Error(`You need ${bait.price * n - s.coins} more coins.`);
             s.coins -= bait.price * n;
             s.fishing.bait[op.bait] = (s.fishing.bait[op.bait] || 0) + n;
@@ -860,7 +860,7 @@ function run(s, op, ctx) {
         // ---- the River (js/game/river.js)
         // The Leaping Salmon Rod: built at the mill from one of each rod part and its price in coins.
         case 'buildRod': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const rod = T.fishing.rods.leaping;
             if (s.fishing.rod === 'leaping') throw new Error(`You have the ${rod.name}.`);
             const missing = Object.keys(T.fishing.river.parts).filter((k) => !(s.river.parts[k] > 0));
@@ -873,11 +873,11 @@ function run(s, op, ctx) {
         }
         // The otters' rod (one for whichever otter works): a rod of the shop, at its price, a better one than theirs.
         case 'buyOtterRod': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const rod = T.fishing.rods[op.rod];
             if (!rod || rod.built) throw new Error('There is no such rod.');
             if (s.river.otterRod && ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(s.river.otterRod)) throw new Error('The otters have that rod or a better one.');
-            if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing mastery ${rod.mastery} first.`);
+            if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing level ${rod.mastery} first.`);
             if (basketOf(s, ctx.now).n) throw new Error('Empty the otters\' basket first.');
             if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
             s.coins -= rod.price;
@@ -900,7 +900,7 @@ function run(s, op, ctx) {
             s.river.work = null;
             return {};
         }
-        // The basket by the otters' house emptied: what the otter caught (cards, packs), no mastery XP; full, it starts again now.
+        // The basket by the otters' house emptied: what the otter caught (cards, packs), no fishing XP; full, it starts again now.
         case 'otterBasket': {
             const o = workingOtter(s);
             if (!o) throw new Error('No otter is at work.');
@@ -917,7 +917,7 @@ function run(s, op, ctx) {
         }
         // A message in a bottle, caught as it drifts by (one every T.fishing.river.bottle.everyMs at most).
         case 'riverBottle': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             if (ctx.now < bottleNext(s)) throw new Error('No bottle has drifted by yet.');
             const b = bottleOf(s.seed, s.river.bottles);
             s.river.bottles += 1;
@@ -936,7 +936,7 @@ function run(s, op, ctx) {
         }
         // Digging where the Treasure Map marks (`spot`, one of js/data/river-spots.js digs): the Buried Chest.
         case 'riverDig': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             if (!(s.river.maps > 0)) throw new Error('You have no Treasure Map.');
             if (op.spot !== digSpotOf(s)) throw new Error('Nothing is buried here. The map marks another place.');
             const c = chestOf(s.seed, s.river.dug);
@@ -947,16 +947,16 @@ function run(s, op, ctx) {
             const cards = c.find ? mintIds(s, [c.find], op.serials || null, ['chest-mint', s.river.dug], ctx.now) : [];
             return { coins: c.coins, packs: c.packs, cards };
         }
-        // The old fisher's hut: the day's three fish brought, for coins, a River find and mastery XP (once a day).
+        // The old fisher's hut: the day's three fish brought, for coins, a River find and fishing XP (once a day).
         // The old fisher's request taken on for the day (a quest: shown on the screen till it is brought, then when to come back).
         case 'hutTake': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
             s.river.hutTaken = ctx.dateKey;
             return { day: ctx.dateKey };
         }
         case 'hutGive': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
             const want = hutWant(s.seed, ctx.dateKey);
             for (const w of want) {
@@ -975,7 +975,7 @@ function run(s, op, ctx) {
         }
         // The beaver dam, tapped (every T.fishing.river.dam.everyMs): a Willow Twig, or a Beaver Tooth.
         case 'damTap': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             if (ctx.now < damNext(s)) throw new Error('The beavers are busy. Come back a little later.');
             const id = damFind(s.seed, s.river.dams);
             const cards = mintIds(s, [id], op.serials || null, ['dam-mint', s.river.dams], ctx.now);
@@ -985,7 +985,7 @@ function run(s, op, ctx) {
         }
         // The drying shed (T.fishing.river.shed): a wood put on a free rack; taken off dry, one of the next wood up.
         case 'shedPut': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const d = T.fishing.river.shed.dry[op.wood];
             if (!d) throw new Error('That does not dry into anything.');
             const rack = s.river.shed.findIndex((x) => !x);
@@ -998,7 +998,7 @@ function run(s, op, ctx) {
         }
         // One more rack at the drying shed, for its cards (T.fishing.river.shed.racks.more).
         case 'rackAdd': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const nx = rackNext(s);
             if (!nx) throw new Error('The shed has every rack it can hold.');
             if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
@@ -1008,7 +1008,7 @@ function run(s, op, ctx) {
             return { racks: s.river.shed.length };
         }
         case 'shedTake': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const r = Number.isInteger(op.rack) ? s.river.shed[op.rack] : null;
             if (!r) throw new Error('Nothing is drying there.');
             if (ctx.now < dryAt(r)) throw new Error('It is not dry yet.');
@@ -1020,7 +1020,7 @@ function run(s, op, ctx) {
         // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards put on a free pan; the
         // dish (T.items) is taken off it when it is ready (cookTake).
         case 'cook': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             if (!T.fishing.river.cook[op.dish]) throw new Error('There is no such dish.');
             const st = cookState(s, op.dish);
             if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join('')}.`);
@@ -1032,7 +1032,7 @@ function run(s, op, ctx) {
         }
         // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
         case 'panAdd': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const nx = panNext(s);
             if (!nx) throw new Error('The campfire has every pan it can hold.');
             if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
@@ -1043,7 +1043,7 @@ function run(s, op, ctx) {
         }
         // A dish taken off its pan once it is ready: one more of it among the things to use.
         case 'cookTake': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const p = Number.isInteger(op.pan) ? s.river.pans[op.pan] : null;
             if (!p) throw new Error('Nothing is cooking there.');
             if (ctx.now < cookedAt(p)) throw new Error('It is not ready yet.');

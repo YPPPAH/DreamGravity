@@ -1,5 +1,5 @@
 // The Lake's menus. (Fishing itself is done on the pier, in the world: js/ui/lakefish.js.)
-// The fishing shop, at the pier's foot: bait, better rods (opened by fishing mastery, bought with coins)
+// The fishing shop, at the pier's foot: bait, better rods (opened by fishing level, bought with coins)
 // and fish sold, every one of them a card with its price under it. The fish log (the board on the shore):
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
@@ -42,11 +42,11 @@ export function fishShopScreen(ui) {
                 gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b), count: `x${num(held)}` }),
                 h('span', { class: 'shop-tag shop-tag--soft' }, 'From fishing spots')));
         }
-        // (a bait that needs more fishing mastery: shut, the level named)
+        // (a bait that needs more fishing level: shut, the level named)
         if (!baitOpen(s, id)) {
             return h('div', { data: { bait: id }, class: 'shop-cell is-shut' }, item(
                 gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b) }),
-                h('span', { class: 'shop-tag shop-tag--shut' }, `Mastery ${b.mastery}`)));
+                h('span', { class: 'shop-tag shop-tag--shut' }, `Level ${b.mastery}`)));
         }
         return h('div', { data: { bait: id }, class: `shop-cell ${baitOf(s) === id ? 'is-on' : ''}`.trim() }, item(
             gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b), count: held ? `x${num(held)}` : '' }),
@@ -67,7 +67,7 @@ export function fishShopScreen(ui) {
         return h('div', { data: { rod: id }, class: `shop-cell ${using ? 'is-on' : ''} ${shut && !owned ? 'is-shut' : ''}`.trim() }, item(
             gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Auto ${clock(r.autoMs)}`] }),
             using ? h('span', { class: 'shop-tag' }, 'In use') : owned ? h('span', { class: 'shop-tag shop-tag--soft' }, 'Owned')
-                : shut ? h('span', { class: 'shop-tag shop-tag--shut' }, `Mastery ${r.mastery}`)
+                : shut ? h('span', { class: 'shop-tag shop-tag--shut' }, `Level ${r.mastery}`)
                     : button(coins(r.price), () => buy({ type: 'buyRod', rod: id }, `${r.name}!`), { cls: 'btn--go', disabled: s.coins < r.price })));
     };
 
@@ -134,7 +134,7 @@ export function fishLogScreen(ui) {
 }
 
 /**
- * The fishing mastery (the bucket of rods and bait by the fish log): its level and how far to the next,
+ * The fishing level (the bucket of rods and bait by the fish log): its level and how far to the next,
  * what it gives now, and the next rod it opens at the shop.
  */
 export function fishMasteryScreen(ui) {
@@ -146,7 +146,7 @@ export function fishMasteryScreen(ui) {
     const next = levels.find((lv) => lv > m.level);
     const pct = (x) => `${Math.round(x)}%`;
     // where the player stands on the timeline; the tab opens scrolled to it (not when it is only drawn anew)
-    const you = h('div', { class: 'mr-you' }, h('span', { class: 'mr-dot' }), h('span', { class: 'mr-you-tag' }, icon('fxp', ''), ` You: Mastery ${num(m.level)}`));
+    const you = h('div', { class: 'mr-you' }, h('span', { class: 'mr-dot' }), h('span', { class: 'mr-you-tag' }, icon('fxp', ''), ` You: Level ${num(m.level)}`));
     if (tab === 'all') {
         if (!allLive) requestAnimationFrame(() => you.isConnected && you.scrollIntoView({ block: 'center' }));
         allLive++;
@@ -154,7 +154,7 @@ export function fishMasteryScreen(ui) {
     const seg = (id, label) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'all' ? 'tackle/all' : 'tackle') }, label);
     return {
         el: h('section', { class: 'screen fishmastery' },
-            h('div', { class: 'seg' }, seg('now', 'Mastery'), seg('all', 'All rewards')),
+            h('div', { class: 'seg' }, seg('now', 'Level'), seg('all', 'All rewards')),
             tab === 'all'
                 // every level that brings something, down a timeline: green up to the player, who is marked on it
                 ? h('div', { class: 'mr-line' }, levels.flatMap((lv, i) => [
@@ -162,7 +162,7 @@ export function fishMasteryScreen(ui) {
                     masteryRow(lv, m.level)]), m.level >= levels[levels.length - 1] ? you : null)
                 : [
                     h('div', { class: 'panel mastery-top' },
-                        h('span', { class: 'mastery-lv' }, h('small', null, 'Mastery'), h('b', null, num(m.level))),
+                        h('span', { class: 'mastery-lv' }, h('small', null, 'Level'), h('b', null, num(m.level))),
                         h('div', { class: 'mastery-bar' }, h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: m.max ? '100%' : pct(m.into * 100 / m.need) } })),
                             h('span', { class: 'mastery-n' }, m.max ? 'Max' : `${num(m.into)} / ${num(m.need)}`))),
                     // what it gives now, as two big numbers
@@ -207,7 +207,7 @@ function masteryRow(lv, level, label = '') {
         h('span', { class: 'mr-dot' }),
         h('div', { class: 'mr-body' },
         h('div', { class: 'fish-row-head' },
-            h('span', { class: 'odds-tag fish-row-tag mr-tag' }, label ? `${label}: Mastery ${lv}` : `Mastery ${lv}`),
+            h('span', { class: 'odds-tag fish-row-tag mr-tag' }, label ? `${label}: Level ${lv}` : `Level ${lv}`),
             coins ? h('span', { class: 'fish-set mr-coins' }, icon('coin', 'Coins'), ` ${num(coins)}`) : null,
             got ? h('b', { class: 'fish-set-tick' }, '✓') : null),
         things.length ? h('div', { class: 'fish-cards' }, things) : null));
@@ -216,7 +216,7 @@ function masteryRow(lv, level, label = '') {
 // ---------------------------------------------------------------- the fishing leaderboard
 // Asked of the server (`boardLook`) when opened and every little while it stays open; the last answer is
 // kept, so the menu is drawn at once the next time. Only players with a confirmed email are on it.
-const BOARD_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Mastery' };
+const BOARD_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Level' };
 const BOARD_MS = 30000;
 let board = { at: 0, data: null, asking: false, failed: false };
 
@@ -237,7 +237,7 @@ const baitLines = (b) => ['Bait', b.rare > 1 ? `Rare fish x${b.rare}` : null, b.
 
 /**
  * What a row of a tab shows on its right: the heaviest fish (its picture, its rarity, what it weighed),
- * how many fish, or the mastery XP in all.
+ * how many fish, or the fishing XP in all.
  */
 function boardValue(tab, r) {
     if (tab === 'best') {
@@ -247,7 +247,7 @@ function boardValue(tab, r) {
             h('span', { class: 'fb-kg', title: `The heaviest fish caught today: a ${card.name}` }, kgText(Math.max(0, r.best)))) : h('span', { class: 'fb-val' }, '-');
     }
     if (tab === 'most') return h('span', { class: 'fb-val fb-num' }, num(r.fish));
-    return h('span', { class: 'fb-val fb-num', title: 'Mastery XP got today' }, icon('fxp', 'Mastery XP'), ` ${num(r.xp)} XP`);
+    return h('span', { class: 'fb-val fb-num', title: 'Fishing XP got today' }, icon('fxp', 'Fishing XP'), ` ${num(r.xp)} XP`);
 }
 
 /** "new in 5 h 12 min": the time to the next prize and a new board (midnight UTC), kept up to date while it is on screen. */

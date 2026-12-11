@@ -53,8 +53,8 @@ BOAT_AT = (166, 152)                   # the rowing boat's top left, moored by t
 PLACES = (
     ('rod', 'Fishing spot', 'rod', (176, 81), (200, 134), 'up'),
     ('fishlog', 'Fish log', 'fishlog', (137, 228), (152, 272), 'up'),
-    # left of the board: a bucket of rods and bait, the fishing mastery
-    ('tackle', 'Fishing mastery', 'tackle', (98, 248), (109, 290), 'up'),
+    # left of the board: a bucket of rods and bait, the fishing level
+    ('tackle', 'Fishing level', 'tackle', (98, 248), (109, 290), 'up'),
     # the fishing shop (bait, rods, fish sold) stands where the pier's path meets the shore
     ('fishshop', 'Fishing shop', 'fishshop', (226, 236), (250, 286), 'up'),
     ('chest', 'Chest', 'chest', (139, 284), (152, 318), 'up'),      # below the fish board
@@ -867,7 +867,7 @@ def swim_cells():
 
 
 def tackle(snow=False):
-    """The fishing mastery: a wooden bucket with rods standing in it, a tin of bait and a jar of worms by it."""
+    """The fishing level: a wooden bucket with rods standing in it, a tin of bait and a jar of worms by it."""
     im = Img(24, 30)
     # the rods first, standing up out of the bucket at angles, each its own colour (lake's RODS)
     for (x0, x1, y1), kind in (((8, 3, 1), 'bamboo'), ((11, 13, 0), 'wooden'), ((14, 21, 3), 'carbon')):

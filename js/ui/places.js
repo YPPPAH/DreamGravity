@@ -68,7 +68,7 @@ export const PLACES = {
     campfire: { title: 'Campfire', screen: campfireScreen },
     shed: { title: 'Drying shed', screen: shedScreen },
     // (the beaver dam and the otters' basket open no menu: a tap there helps the beavers, or empties the basket: js/ui/riverthings.js)
-    tackle: { title: 'Fishing mastery', screen: fishMasteryScreen },
+    tackle: { title: 'Fishing level', screen: fishMasteryScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
     mail: { title: 'Mailbox', screen: mailScreen },
@@ -154,9 +154,9 @@ export function worldInfo(save) {
         camp: { status: buddy ? CARDS[save.cards[buddy.c].id].name : 'No creature with you' },
         event: { status: eventAt(now()) ? `${num(save.event?.id === eventAt(now()).id ? save.event.flakes : 0)} ${eventAt(now()).currency.toLowerCase()}` : 'Closed' },
         // the Lake
-        rod: { status: `Fishing mastery ${masteryLevel(save.fishing.xp)}` },
+        rod: { status: `Fishing level ${masteryLevel(save.fishing.xp)}` },
         fishshop: { status: 'Bait, rods, fish sold' },
-        tackle: { status: `Mastery ${masteryLevel(save.fishing.xp)}` },
+        tackle: { status: `Level ${masteryLevel(save.fishing.xp)}` },
         fishlog: { status: found(save, fishOf('lake')) },
         fishboard: { status: 'Top fishers' },
         // the River

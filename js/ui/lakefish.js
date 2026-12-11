@@ -1,5 +1,5 @@
 // Fishing on the pier, in the world itself (no menu). Walking to the rod at the pier's end brings up its
-// buttons by the hero: Cast, the rod fishing by itself, the bait, and the fishing mastery bar. A cast
+// buttons by the hero: Cast, the rod fishing by itself, the bait, and the fishing level bar. A cast
 // throws the float out; after a while it bites, and the needle swings over the water: each tap (the
 // button, the bar or Space) must stop it in the green, three times. What is landed pops up over the
 // water as its card, with the mastery it gave; a new mastery level and what it brings float up too.
@@ -72,7 +72,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
     const baitBtn = h('button', { type: 'button', class: 'lf-btn lf-bait', onClick: () => nextBait() });
     const stopBtn = h('button', { type: 'button', class: 'lf-btn lf-stop', title: 'Put the rod back', onClick: () => stop() }, 'Stop');
     const levelN = h('span', { class: 'wallet-n' });
-    const level = h('b', { class: 'lf-lv', title: 'Fishing mastery' }, icon('fxp', 'Mastery'), levelN);       // (written like the money)
+    const level = h('b', { class: 'lf-lv', title: 'Fishing level' }, icon('fxp', 'Fishing level'), levelN);       // (written like the money)
     const fillEl = h('i');
     const hud = h('div', { class: 'lf-hud', role: 'group', 'aria-label': 'Fishing' },
         h('div', { class: 'lf-row' }, castBtn, autoBtn, baitBtn, stopBtn),
@@ -234,10 +234,10 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
             : r.pack ? h('span', { class: 'lf-pop-packbox' }, packImg(r.pack, 'lf-pop-pack'), h('b', null, packName(r.pack))) : null;
         // the mastery it gave: the XP star in green (fishing's), with the number, on the card's top right corner;
         // a fish never caught before: New on its top left
-        const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${id ? CARDS[id].name : r.pack ? packName(r.pack) : 'something'}, ${r.xp} mastery` },
+        const pop = h('div', { class: `lf-pop ${auto ? 'is-auto' : ''}`.trim(), role: 'status', 'aria-label': `Caught: ${id ? CARDS[id].name : r.pack ? packName(r.pack) : 'something'}, ${r.xp} fishing XP` },
             h('span', { class: 'lf-pop-what' }, what,
                 r.cards?.[0]?.isNew ? h('span', { class: 'lf-pop-new' }, 'New') : null,
-                h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing mastery` }, icon('fxp', 'Mastery'), h('b', null, `+${num(r.xp)}`)),
+                h('span', { class: 'lf-star', title: `+${num(r.xp)} fishing XP` }, icon('fxp', 'Fishing level'), h('b', null, `+${num(r.xp)}`)),
                 r.g ? h('span', { class: 'lf-kg', title: 'What it weighed' }, kgText(r.g)) : null));
         unpop();
         const unpin = w.pin(by(CATCH), pop);
@@ -247,7 +247,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         if (r.levelUp) {
             const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => gotCard(s, c)).filter(Boolean);
             setTimeout(() => w.bubble(by([SPOT[0], SPOT[1] - 30]), [
-                h('span', null, `Mastery ${r.levelUp}!`),
+                h('span', null, `Fishing level ${r.levelUp}!`),
                 ...(r.rewards || []).flatMap((x) => Object.entries(x.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : ''))),
                 ...extra.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
                 ...(r.rewards || []).filter((x) => x.coins).map((x) => h('span', null, icon('coin', 'Coins'), ` +${num(x.coins)}`)),

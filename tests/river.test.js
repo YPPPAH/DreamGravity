@@ -1,4 +1,4 @@
-// The River: opened at fishing mastery 30; the fish run, its rod parts and the rod built of them; the fisher
+// The River: opened at fishing level 30; the fish run, its rod parts and the rod built of them; the fisher
 // otters and their basket; the bottle, the map and the dig; the old fisher's hut, the beaver dam, the campfire.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,12 +38,12 @@ function give(s, id, n = 1) {
 }
 const count = (s, id) => (isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id).length);
 
-test('the River opens at fishing mastery 30: before that nothing of it can be done', () => {
+test('the River opens at fishing level 30: before that nothing of it can be done', () => {
     const s = fisher(R.mastery - 1);
     assert.equal(masteryLevel(s.fishing.xp), R.mastery - 1);
-    assert.throws(() => at(s, { type: 'fishCast', water: 'river', at: [300, 300] }), /mastery 30/);
-    assert.throws(() => at(s, { type: 'riverBottle' }, NOW + R.bottle.everyMs), /mastery 30/);
-    assert.throws(() => at(s, { type: 'hutGive' }), /mastery 30/);
+    assert.throws(() => at(s, { type: 'fishCast', water: 'river', at: [300, 300] }), /level 30/);
+    assert.throws(() => at(s, { type: 'riverBottle' }, NOW + R.bottle.everyMs), /level 30/);
+    assert.throws(() => at(s, { type: 'hutGive' }), /level 30/);
     const ok = fisher();
     assert.equal(masteryLevel(ok.fishing.xp), R.mastery);
     const r = at(ok, { type: 'fishCast', water: 'river', at: [300, 300] });
@@ -136,7 +136,7 @@ test('a fisher otter: given a rod, it fills its basket while the player is away,
     const xp = s.fishing.xp;
     const r = at(s, { type: 'otterBasket' }, later);
     assert.equal(r.n, R.otters.common.basket);
-    assert.equal(s.fishing.xp, xp, 'no mastery XP from an otter');
+    assert.equal(s.fishing.xp, xp, 'no fishing XP from an otter');
     assert.ok(r.cards.length > 0 && r.cards.length <= r.n, 'its fish (and a pack now and then)');
     assert.equal(basketOf(s, later).n, 0, 'emptied, it starts again');
     assert.equal(basketOf(s, later + every).n, 1);

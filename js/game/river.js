@@ -131,7 +131,7 @@ export function hutWant(seed, dateKey) {
     const second = rng.pick(of(b).filter((id) => id !== first));
     return [{ id: first, n: 2 }, { id: second, n: 1 }];
 }
-/** What helping the fisher on a day gives: coins (`times` the fish's price), River finds, packs, mastery XP, player XP (at a player level). */
+/** What helping the fisher on a day gives: coins (`times` the fish's price), River finds, packs, fishing XP, player XP (at a player level). */
 export function hutReward(seed, dateKey, level = 1) {
     const H = R().hut;
     const want = hutWant(seed, dateKey);

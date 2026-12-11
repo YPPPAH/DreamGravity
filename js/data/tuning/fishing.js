@@ -9,7 +9,7 @@ import { river } from './river.js';
 // zone: `zonePct` of the bar wide and the needle crossing in `sweepMs`, by the rarity hooked. Casts are
 // `castMs` apart at least; the reel must come `minReelMs` to `maxReelMs` after its cast.
 // Fishing by itself (`auto`, only while the game is open): a catch every `ms`, rarer things x`rarePct`%,
-// mastery x`xpPct`%. Every catch gives mastery XP (`xp` by rarity; `xpOther` for what is not a fish);
+// mastery x`xpPct`%. Every catch gives fishing XP (`xp` by rarity; `xpOther` for what is not a fish);
 // level L to L+1 takes xpBase + xpStep x (L - 1), up to `maxLevel`. Each level: rarer fish x(1 + rarePerLevel%),
 // the zone + zonePerLevel (points of %). `track`: what reaching a level gives (packs, items, coins).
 export const fishing = {
@@ -17,7 +17,7 @@ export const fishing = {
     pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
     fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4 },
     creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
-    // Packs a cast can hook: each from a fishing mastery level on, with its weight in the pool.
+    // Packs a cast can hook: each from a fishing level level on, with its weight in the pool.
     packs: {
         starter: { mastery: 1, weight: 0.5 },
         materials: { mastery: 5, weight: 0.4 },
@@ -64,7 +64,7 @@ export const fishing = {
         leaping: { name: 'Leaping Salmon Rod', rarity: 'epic', mastery: 30, price: 50000, zone: 12, rare: 2, autoMs: 60 * 1000, built: true, runWide: 2 },
     },
     // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
-    // `mastery`: sold only from that fishing mastery level on. `big`: the fish's weight is weighed that many
+    // `mastery`: sold only from that fishing level level on. `big`: the fish's weight is weighed that many
     // times and the heaviest kept (bigger catches).
     bait: {
         worms: { name: 'Worms', rarity: 'common', price: 5, rare: 1.25 },

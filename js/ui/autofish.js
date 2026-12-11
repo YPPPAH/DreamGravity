@@ -25,7 +25,7 @@ export function autoFishing({ ui, store, tell = () => false }) {
             if (!r) wait = 15000;                  // (refused or not reached: asked again in a while, not every second)
             if (r?.caught && !tell(r)) {
                 ui.toast(`Your rod caught ${caught(r)}.`);
-                if (r.levelUp) ui.toast(`Fishing mastery ${r.levelUp}!`);
+                if (r.levelUp) ui.toast(`Fishing level ${r.levelUp}!`);
             }
         }
         if (on) timer = setTimeout(pull, Math.max(1000, wait, due() - now() + 300));

@@ -239,7 +239,7 @@ test('the casino: two floors, the stairs between them, every place can be walked
     for (let n = 0; n < 52; n++) assert.ok(existsSync(asset(`casino/card-${n}.png`)), `card ${n}`);
 });
 
-test('the River: its own place on the world map, opened by fishing mastery, fished from its bank', async () => {
+test('the River: its own place on the world map, opened by fishing level, fished from its bank', async () => {
     const { RIVER } = await import('../js/data/river.js');
     const { riverOpen, masteryXpFor } = await import('../js/game/fishing.js');
     const { playerXpFor, unlockLevel } = await import('../js/game/player.js');

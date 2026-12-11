@@ -71,7 +71,7 @@ export function newSave(seed, now) {
         aura: 0,                         // until when a fire of gold burns round the character (a treasure found: js/game/ops.js addCards)
         letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
         seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
-        fishing: newFishing(),           // the Lake: mastery XP, casts so far, the cast waiting to be reeled, when the rod last fished
+        fishing: newFishing(),           // the Lake: fishing XP, casts so far, the cast waiting to be reeled, when the rod last fished
         river: newRiver(),               // the River's own things (js/game/river.js): otters, rod parts, the map, the hut, the dam
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown

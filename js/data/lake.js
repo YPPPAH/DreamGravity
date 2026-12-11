@@ -115,7 +115,7 @@ export const LAKE = {
             "places": {
                 "rod": {"name": "Fishing spot", "sprite": "rod", "at": [176, 81], "size": [48, 44], "base": 124, "spot": [200, 134], "face": "up", "label": [200, 82], "spots": [[179, 134], [221, 134], [158, 134], [242, 134]], "frames": 3, "ms": 420},
                 "fishlog": {"name": "Fish log", "sprite": "fishlog", "at": [137, 228], "size": [32, 36], "base": 263, "spot": [152, 272], "face": "up", "label": [153, 227]},
-                "tackle": {"name": "Fishing mastery", "sprite": "tackle", "at": [98, 248], "size": [24, 30], "base": 277, "spot": [109, 290], "face": "up", "label": [110, 247]},
+                "tackle": {"name": "Fishing level", "sprite": "tackle", "at": [98, 248], "size": [24, 30], "base": 277, "spot": [109, 290], "face": "up", "label": [110, 247]},
                 "fishshop": {"name": "Fishing shop", "sprite": "fishshop", "at": [226, 236], "size": [48, 43], "base": 278, "spot": [250, 286], "face": "up", "label": [250, 235]},
                 "chest": {"name": "Chest", "sprite": "chest", "at": [139, 290], "size": [28, 20], "base": 309, "spot": [152, 318], "face": "up", "label": [153, 289], "open": "chest-open"},
                 "fishboard": {"name": "Fishing leaderboard", "sprite": "fishboard", "at": [286, 232], "size": [28, 38], "base": 269, "spot": [300, 284], "face": "up", "label": [300, 231]},
@@ -158,7 +158,7 @@ export const LAKE = {
             "places": {
                 "rod": {"name": "Fishing spot", "sprite": "rod-winter", "at": [176, 81], "size": [48, 44], "base": 124, "spot": [200, 134], "face": "up", "label": [200, 82], "spots": [[179, 134], [221, 134], [158, 134], [242, 134]], "frames": 3, "ms": 420},
                 "fishlog": {"name": "Fish log", "sprite": "fishlog-winter", "at": [137, 228], "size": [32, 36], "base": 263, "spot": [152, 272], "face": "up", "label": [153, 227]},
-                "tackle": {"name": "Fishing mastery", "sprite": "tackle-winter", "at": [98, 248], "size": [24, 30], "base": 277, "spot": [109, 290], "face": "up", "label": [110, 247]},
+                "tackle": {"name": "Fishing level", "sprite": "tackle-winter", "at": [98, 248], "size": [24, 30], "base": 277, "spot": [109, 290], "face": "up", "label": [110, 247]},
                 "fishshop": {"name": "Fishing shop", "sprite": "fishshop-winter", "at": [226, 236], "size": [48, 43], "base": 278, "spot": [250, 286], "face": "up", "label": [250, 235]},
                 "chest": {"name": "Chest", "sprite": "chest-winter", "at": [139, 290], "size": [28, 20], "base": 309, "spot": [152, 318], "face": "up", "label": [153, 289], "open": "chest-open-winter"},
                 "fishboard": {"name": "Fishing leaderboard", "sprite": "fishboard-winter", "at": [286, 232], "size": [28, 38], "base": 269, "spot": [300, 284], "face": "up", "label": [300, 231]},

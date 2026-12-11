@@ -23,9 +23,9 @@ export function mapScreen(ui) {
     for (const [id, p] of Object.entries(M.places)) {
         const here = id === HERE;
         const soon = !p.open || !featureOn(id);          // (not drawn as open yet, or switched off while it is built: js/data/features.js)
-        // the player's level has not opened it yet (the River: their fishing mastery)
+        // the player's level has not opened it yet (the River: their fishing level)
         const shut = !soon && (id === 'river' ? !riverOpen(ui.store.save) : !isOpen(ui.store.save, id));
-        const lock = id === 'river' ? `Fishing mastery ${T.fishing.river.mastery}` : `Level ${unlockLevel(id)}`;
+        const lock = id === 'river' ? `Fishing level ${T.fishing.river.mastery}` : `Level ${unlockLevel(id)}`;
         const say = () => { if (here) ui.go(''); else if (soon) ui.toast(`${p.name}: coming soon.`); else if (shut) ui.toast(`${p.name}: opens at ${lock.toLowerCase()}.`); else ui.travel(id); };
         const state = here ? 'You are here' : soon ? 'Coming soon' : shut ? lock : 'Go there';
         land.append(

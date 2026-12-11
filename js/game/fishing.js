@@ -1,4 +1,4 @@
-// Fishing at the Lake and the River: what a cast hooks, how hard the needle game is for it, and fishing mastery.
+// Fishing at the Lake and the River: what a cast hooks, how hard the needle game is for it, and fishing level.
 // The River (`water` 'river') plays the same, with its own fish and finds, and the fish run (riverRun).
 // Pure: the same on the page and the server. The moves are in js/game/ops.js (fishCast, fishReel,
 // fishAuto, sellFish); the numbers in js/data/tuning.js (T.fishing).
@@ -59,7 +59,7 @@ export const masteryLevel = (xp) => masteryInfo(xp).level;
 /** What reaching levels above `from` up to `to` gives (T.fishing.track): [{ level, packs?, items?, coins? }]. */
 export const trackBetween = (from, to) => Object.entries(F().track).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to);
 
-/** Whether a save may go to the River: the Lake open (the player's level) and fishing mastery T.fishing.river.mastery. */
+/** Whether a save may go to the River: the Lake open (the player's level) and fishing level T.fishing.river.mastery. */
 export const riverOpen = (save) => isOpen(save, 'lake') && masteryLevel(save?.fishing?.xp || 0) >= F().river.mastery;
 
 /** The rod a save fishes with: { id, name, mastery, price, zone, rare, autoMs } (the best bought; the wooden one at first). */
@@ -96,7 +96,7 @@ export function inRun(save, at, now) {
     const run = runAt(now);
     return Math.hypot(at[0] - run.at[0], at[1] - run.at[1]) <= run.r * (rodOf(save).runWide || 1);
 }
-/** The mastery XP a catch is multiplied by: the run's (and the Feast's on it), Grilled Dace's. */
+/** The fishing XP a catch is multiplied by: the run's (and the Feast's on it), Grilled Dace's. */
 export function xpTimes(save, c, now = 0) {
     let k = 1;
     if (c?.run) k *= F().river.run.xpPct / 100 * (dishOn(save, 'feast', now) ? T.items.feast.runTimes : 1);
@@ -114,13 +114,13 @@ function rollOtter(rng) {
 export const baitOf = (save) => { const b = save?.fishing?.use; return b && T.fishing.bait[b] && save.fishing.bait?.[b] > 0 ? b : null; };
 
 /** The perks of a mastery level: rarer things x`rare`, the zone + `zone` points of %. */
-/** Whether a save's fishing mastery lets it buy a bait (some bait needs a level: T.fishing.bait[...].mastery). */
+/** Whether a save's fishing level lets it buy a bait (some bait needs a level: T.fishing.bait[...].mastery). */
 export const baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
 
 /**
  * What a save stands on the fishing leaderboard with: `best` the order of the rarest rarity of fish it
  * ever caught (-1: none yet), `bestFish` the dearest fish of it and `bestN` how many of that rarity it
- * caught, `fish` how many fish it caught in all, `xp` its mastery XP (all of it: no top level caps it).
+ * caught, `fish` how many fish it caught in all, `xp` its fishing XP (all of it: no top level caps it).
  */
 export function boardStats(save) {
     let best = -1, bestFish = null, bestN = 0, fish = 0;
@@ -141,7 +141,7 @@ export function boardStats(save) {
 /**
  * What a save stands on the day's leaderboard with (it starts anew at each day's change, midnight UTC):
  * `best` the weight of the heaviest fish caught on `dateKey` in grams (-1: none) and `bestFish` that fish,
- * `fish` how many fish, `xp` the mastery XP got that day. (`bestN` is no longer used: 0.)
+ * `fish` how many fish, `xp` the fishing XP got that day. (`bestN` is no longer used: 0.)
  */
 export function dayStats(save, dateKey) {
     const t = save.fishing?.today;
@@ -149,7 +149,7 @@ export function dayStats(save, dateKey) {
         : { best: -1, bestFish: null, bestN: 0, fish: 0, xp: t && t.d === dateKey ? t.xp : 0 };
 }
 
-/** Counts a catch in the day's numbers (save.fishing.today): a fish of `id` weighing `g` grams (id null: none), `xp` mastery XP. */
+/** Counts a catch in the day's numbers (save.fishing.today): a fish of `id` weighing `g` grams (id null: none), `xp` fishing XP. */
 export function countToday(save, dateKey, id, xp, g = 0) {
     const t = save.fishing.today?.d === dateKey ? save.fishing.today : { d: dateKey, g: 0, bestFish: null, fish: 0, xp: 0 };
     t.xp += xp;
@@ -277,7 +277,7 @@ export function needleOf(rarity, level = 1, zone = 0) {
     return { zonePct: Math.min(60, F().zonePct[r] + perksOf(level).zone + zone), sweepMs: F().sweepMs[r], hits: F().hits };
 }
 
-/** The mastery XP a catch gives (half when the rod fished by itself; x`times`: xpTimes). */
+/** The fishing XP a catch gives (half when the rod fished by itself; x`times`: xpTimes). */
 export function catchXp(c, auto = false, times = 1) {
     const base = c.kind !== 'card' ? F().xpOther : CARDS[c.id].kind === 'treasure' ? F().xpTreasure
         : CARDS[c.id].kind === 'fish' ? F().xp[c.rarity] ?? F().xpOther : F().xpOther;

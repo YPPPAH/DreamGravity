@@ -1058,7 +1058,7 @@ async function walk(name) {
     const land = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(); const l = document.querySelector('.map-land').getBoundingClientRect(); const head = document.querySelector('.placepanel[data-place="map"] .placehead').getBoundingClientRect(); return { top: l.top - v.top, cut: l.bottom - v.bottom, under: head.bottom - v.top, h: l.height }; });
     check(land.top >= -1 && land.cut <= 1 && land.under <= 1, `the whole height of the land should be in sight (${JSON.stringify(land)})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
-    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'MOUNTAINS COMING SOON', 'RIVER FISHING MASTERY 30', 'LUMBERYARD COMING SOON', 'NIGHT MARKET COMING SOON', 'BEACH COMING SOON']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
+    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'MOUNTAINS COMING SOON', 'RIVER FISHING LEVEL 30', 'LUMBERYARD COMING SOON', 'NIGHT MARKET COMING SOON', 'BEACH COMING SOON']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');
     // dragged with the mouse: the land moves under it (to the right if it can, so the west comes into sight),
     // and a drag that ends on a place goes nowhere
@@ -1705,13 +1705,13 @@ async function walk(name) {
         check(shopBait.join() === 'worms:true,corn:true,shrimp:true,lure:true,minnow:true', `the shop should sell five baits, each a card (${shopBait})`);
         check(await page.locator('.fishshop p').count() === 0, 'and say nothing under them');
         const shut = await page.evaluate(() => ['shrimp', 'lure', 'minnow'].map((b) => document.querySelector(`.shop-cell[data-bait="${b}"].is-shut .shop-tag`)?.textContent).join());
-        check(shut === 'Mastery 10,Mastery 25,Mastery 30', `Shrimp should open at mastery 10, the Golden Lure at 25, the Silver Minnow at 30 (${shut})`);
+        check(shut === 'Level 10,Level 25,Level 30', `Shrimp should open at mastery 10, the Golden Lure at 25, the Silver Minnow at 30 (${shut})`);
         await shot('lake-shop');
         await page.locator('.shop-cell[data-bait="worms"] .btn').first().click();
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
         await page.locator('.fishshop .seg-b', { hasText: 'Rods' }).click();
         const rods = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.rod}:${r.querySelector('.shop-tag')?.textContent || 'buy'}:${!!r.querySelector('.card .card-frame')}`));
-        check(rods.join() === 'wooden:In use:true,bamboo:Mastery 10:true,carbon:Mastery 25:true,golden:Mastery 40:true,leaping:Built at the mill:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
+        check(rods.join() === 'wooden:In use:true,bamboo:Level 10:true,carbon:Level 25:true,golden:Level 40:true,leaping:Built at the mill:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
         check(await page.locator('.fishshop .xp-bar').count() === 0, 'the rods should not show the mastery bar');
         await shot('lake-rods');
         await page.locator('.fishshop .seg-b', { hasText: 'Sell fish' }).click();
@@ -1736,11 +1736,11 @@ async function walk(name) {
         const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry.card').length, rows: [...document.querySelectorAll('.fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join(), steps: document.querySelectorAll('.fish-step').length, head: document.querySelector('.fishlog .head')?.textContent }));
         check(log.n === 33 && log.rows === 'common:5,basic:5,uncommon:5,rare:5,superior:5,epic:5,treasure:3' && log.steps === 0 && /^Fish log \d+\/30$/.test(log.head || ''), `the fish log should show the 30 fish and 3 treasures as cards, a row a rarity, and no reward track (${JSON.stringify(log)})`);
         await shot('lake-log');
-        // the bucket of rods and bait by it: the fishing mastery, and the next rod it opens
+        // the bucket of rods and bait by it: the fishing level, and the next rod it opens
         await go('tackle');
         const mastery = await page.evaluate(() => ({ lv: document.querySelector('.mastery-lv b')?.textContent, perks: document.querySelectorAll('.mastery-perk').length,
             next: document.querySelectorAll('.mastery-next .mr-row .fish-cards > *').length }));
-        check(/^\d+$/.test(mastery.lv || '') && mastery.perks === 2 && mastery.next >= 1, `the fishing mastery should show its level, what it gives and all of the next reward (${JSON.stringify(mastery)})`);
+        check(/^\d+$/.test(mastery.lv || '') && mastery.perks === 2 && mastery.next >= 1, `the fishing level should show its level, what it gives and all of the next reward (${JSON.stringify(mastery)})`);
         await shot('lake-mastery');
         await page.locator('.fishmastery .seg-b', { hasText: 'All rewards' }).click();
         await page.waitForSelector('.mr-line .mr-row', { timeout: 3000 }).catch(() => {});
@@ -1753,7 +1753,7 @@ async function walk(name) {
         const fb = await page.evaluate(() => ({ tabs: [...document.querySelectorAll('.fishboard .seg-b')].map((b) => b.textContent).join(), guest: !!document.querySelector('.fb-guest'), prize: !!document.querySelector('.fb-prize .pack-img, .fb-prize img') }));
         const clock = await page.locator('.fb-daily').innerText();
         check(/^today · new in \d+ (h|min)/i.test(clock), `the leaderboard should say it is today's, and how long until a new one (${clock})`);
-        check(fb.tabs === 'Best catch,Most fish,Mastery' && fb.guest && fb.prize, `the fishing leaderboard should have three tabs, its prize, and tell a guest it is not on it (${JSON.stringify(fb)})`);
+        check(fb.tabs === 'Best catch,Most fish,Level' && fb.guest && fb.prize, `the fishing leaderboard should have three tabs, its prize, and tell a guest it is not on it (${JSON.stringify(fb)})`);
         await shot('lake-board');
         // the chest's Items: no selling there any more
         await page.evaluate(() => window.__dg.ui.go('chest/items'));
