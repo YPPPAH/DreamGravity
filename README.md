@@ -40,7 +40,7 @@ right-click menu is off over the game, but not in text boxes.
 |---|---|
 | Cave | Leads inside the Cave, where the fights you play yourself are (below) |
 | Training ring | The Farm. While it runs, one of your squad is seen sparring there with one of the stage's creatures, and the pair changes every few seconds |
-| Signpost | Trips (expeditions) |
+| Signpost | Expeditions |
 | Chest | Your cards, your squad with its five teams, and your items: the packs waiting to be opened and your materials |
 | Forge | Crafting (a recipe: its materials, an arrow and the card it makes; `recipes` in `js/data/tuning.js`) and upgrades: equipment and blessings go +1 to +10, each try with a chance. It opens at player level 15: until then its plate says "Level 15" |
 | Mailbox | The letters (prizes, the end of an event): newest first, new ones marked. A prize waits in its letter until **Claim** (or Claim all); such a letter is never dropped for newer ones. While one waits unread, envelopes stick out of its open door and its flag waves |

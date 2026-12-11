@@ -194,7 +194,7 @@ export const T = {
         slots: 2,            // expeditions out at the same time
         maxCards: 3,         // creatures per expedition
         tiers: [
-            { id: 'short', name: 'Short Trip', ms: 30 * 60 * 1000, rarePct: 50 },
+            { id: 'short', name: 'Short Expedition', ms: 30 * 60 * 1000, rarePct: 50 },
             { id: 'long', name: 'Long Trek', ms: 2 * 3600 * 1000, rarePct: 100 },
             { id: 'far', name: 'Far Journey', ms: 8 * 3600 * 1000, rarePct: 250 },
         ],

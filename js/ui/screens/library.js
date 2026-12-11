@@ -339,7 +339,7 @@ function foragingTab() {
     ];
 }
 
-const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and trips', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];
 
 /** The wiki: its tab is the second part of the address (#/wiki/fishing). */
 export function wikiScreen(ui) {

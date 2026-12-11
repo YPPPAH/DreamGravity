@@ -1007,7 +1007,7 @@ FLOOR = (62, 82, 180, 231)             # the character's feet stay inside this b
 #        id       name     sprite      canvas at   stands at   faces
 PLACES = (
     ('cave', 'Cave', 'cave', (60, 42), (80, 87), 'up'),
-    ('trips', 'Trips', 'signpost', (97, 79), (105, 112), 'up'),
+    ('trips', 'Expeditions', 'signpost', (97, 79), (105, 112), 'up'),
     ('shop', 'Shop', 'cottage', (132, 30), (147, 96), 'up'),
     ('forge', 'Forge', 'forge', (146, 110), (160, 150), 'up'),
     ('mail', 'Mailbox', 'mailbox', (61, 106), (72, 142), 'up'),

@@ -46,7 +46,7 @@ export const PLACES = {
     shop: { title: 'Shop', screen: shopScreen },
     forge: { title: 'Forge', screen: forgeScreen },
     tent: { title: 'Camp', screen: squadScreen },             // (the Cave's camp: the squad, its teams and what each carries)
-    trips: { title: 'Trips', screen: tripsScreen },
+    trips: { title: 'Expeditions', screen: tripsScreen },
     book: { title: 'Index', screen: bookScreen },
     forgebook: { title: 'Forge index', screen: forgeBookScreen },
     matbook: { title: 'Materials', screen: materialBookScreen },

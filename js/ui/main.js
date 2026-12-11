@@ -806,9 +806,10 @@ function start(save, backend) {
         level = now_;
     }
     // ---- letters waiting in the mailbox: a notice under the bell, kept until they are read (a new letter: new again)
+    const marketLetters = () => (store.save.letters || []).filter((l) => l.kind === 'market' && !l.read);
     let mailWas = -1;                                         // (-1: not looked yet; a reload does not make them new again)
     function mailNote() {
-        const n = unreadMail(store.save);
+        const n = unreadMail(store.save) - marketLetters().length;          // (the Market's letters: a notice of their own)
         if (mailWas >= 0 && n > mailWas) inbox.drop('mail');                  // (one more letter: told as new)
         if (n && n !== mailWas) {
             inbox.add({ key: 'mail', pic: `assets/world/mailbox-full${SEASON === 'winter' ? '-winter' : ''}.png`, title: 'Mail came',
@@ -817,6 +818,33 @@ function start(save, backend) {
         mailWas = n;
     }
     mailNote();
+    // ---- the Market's news (an auction won, outbid, something sold or back): its own notice under the bell, saying
+    // what happened; kept until its letter is read in the mailbox (one more letter: new again)
+    const MARKET_NEWS = [['won', 'Auction won'], ['outbid', 'Outbid'], ['sold', 'Sold at the Market'], ['bzSold', 'Sold at the Bazaar'], ['bzBought', 'Your buy order filled'], ['back', 'Not sold']];
+    let marketWas = -1;
+    // (the notice's line, short: the letter itself says it whole)
+    const marketShort = (x) => {
+        const name = CARDS[x.item]?.name || 'A card';
+        const card = x.n != null ? `${name} #${x.n}` : x.count > 1 ? `${num(x.count)} ${name}` : name;
+        const coins = x.coins ? ` (+${num(x.coins)} coins)` : '';
+        return { won: `${card} is yours`, outbid: `Outbid on ${card}`, sold: `${card} sold${coins}`, bzSold: `${card} sold${coins}`, bzBought: `${card} bought`, back: `${card} came back` }[x.what] || card;
+    };
+    function marketNote() {
+        const ls = marketLetters();
+        const n = ls.length;
+        if (marketWas >= 0 && n > marketWas) inbox.drop('market');
+        if (n && n !== marketWas) {
+            const lines = ls.flatMap((l) => l.lines || []);
+            const [what, title] = MARKET_NEWS.find(([w]) => lines.some((x) => x.what === w)) || [null, 'News from the Market'];
+            const first = lines.find((x) => x.what === what) || lines[0];
+            const others = lines.length - 1 + ls.reduce((a, l) => a + (l.more || 0), 0);
+            inbox.add({ key: 'market', pic: `assets/plaza/stall${SEASON === 'winter' ? '-snow' : ''}.png`, title, lasting: true,
+                text: `${first ? marketShort(first) : 'A letter came'}${others > 0 ? ` · ${num(others)} more` : ''} · in the mailbox`,
+                until: Date.now() + 30 * 86400000, go: 'outpost' });
+        } else if (!n) inbox.drop('market');
+        marketWas = n;
+    }
+    marketNote();
     // ---- expeditions back: a notice under the bell (straight there, no banner), kept until they are collected;
     // one more back: new again. Looked at on every change and every few seconds (they come back by the clock)
     let tripsWas = -1;
@@ -834,6 +862,7 @@ function start(save, backend) {
     store.subscribe((op, result) => {
         header();
         mailNote();
+        marketNote();
         tripsNote();
         dressed();
         levelled();
