@@ -21,7 +21,7 @@ export function memoryDb(store) {
         db.owed.push({ id: (db.owed.at(-1)?.id || 0) + 1, user, coins: 0, cards: [], count: 1, listing: null, back: false, n: null, state: 'open', ...row });
     };
     const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, ...(store.get() || {}) });
-    return {
+    const api = {
         async lock(user, now, fresh) {
             const db = read();
             let row = db.saves[user];
@@ -30,10 +30,13 @@ export function memoryDb(store) {
             row.lockUntil = now + LOCK_MS;
             store.set(db);
             // (as save_lock: a save that still holds its cards itself is `inline`; otherwise they come from their rows)
-            if ('cards' in row.data) return { data: structuredClone(row.data), rev: row.rev, inline: true };
+            // (as play_begin: the Market settled and what it keeps for the player read in the same step)
+            let owed = null;
+            try { await api.marketSweep(now); owed = await api.marketOwed(user); } catch { owed = null; }
+            if ('cards' in row.data) return { data: structuredClone(row.data), rev: row.rev, inline: true, owed };
             const rows = db.saveCards?.[user] || {};
             const cards = Object.fromEntries(Object.entries(rows).map(([uid, r]) => [uid, unpackCard(uid, structuredClone(r))]));
-            return { data: { ...structuredClone(row.data), cards }, rev: row.rev, inline: false };
+            return { data: { ...structuredClone(row.data), cards }, rev: row.rev, inline: false, owed };
         },
         async mint(user, counts) {
             // (as the real one, tools/supabase/schema.sql mint_cards)
@@ -47,7 +50,7 @@ export function memoryDb(store) {
             store.set(db);
             return out;
         },
-        async write(user, rest, rev, { put = {}, drop = [], fresh = false } = {}) {
+        async write(user, rest, rev, { put = {}, drop = [], fresh = false, owed = [] } = {}) {
             // (as save_write: the save without its cards, and its cards' rows changed, together)
             const db = read();
             db.saveCards = db.saveCards || {};
@@ -57,6 +60,7 @@ export function memoryDb(store) {
             db.saveCards[user] = rows;
             const { cards, ...data } = structuredClone(rest);
             db.saves[user] = { data, rev: rev + 1, lockUntil: 0 };
+            for (const o of db.owed) if (o.user === user && owed.includes(o.id)) o.state = 'given';
             store.set(db);
             return rev + 1;
         },
@@ -422,6 +426,7 @@ export function memoryDb(store) {
             store.set(db);
         },
     };
+    return api;
 }
 
 /** The cards a player holds, from the stand-in database's stored value (for tests): their rows, unpacked (or the

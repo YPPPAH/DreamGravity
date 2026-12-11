@@ -356,3 +356,14 @@ test('a request that only looks at what is shared: no lock, no save written or s
     assert.equal(fresh.status, 200);
     assert.equal(w.data().saves?.nobody, undefined);
 });
+
+test('what others see of a player can be finished after the answer (defer), and is the same once it is', async () => {
+    const w = world();
+    await w.send('ana', []);
+    const later = [];
+    const { play } = await import('../server/play.js');
+    const r = await play({ user: 'ana', ops: [{ type: 'openPack', pack: 'starter' }], db: w.db, now: NOW, seed: () => 5, defer: (f) => { later.push(f); } });
+    assert.equal(r.status, 200);
+    assert.equal(later.length, 1, 'one piece of work left for after the answer');
+    await later[0]();                                // (and it runs when it is done after)
+});

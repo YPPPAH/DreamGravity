@@ -4,6 +4,10 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { play, LOCK_MS } from './play.js';
 import { T } from '../js/data/tuning.js';
 import { packCard, unpackCard } from '../js/game/cardrows.js';
+import { tokenChecker } from './auth.js';
+
+// (made once while the function runs: the project's public keys are kept between requests)
+const checkToken = tokenChecker({ url: Deno.env.get('SUPABASE_URL') });
 
 const iso = (ms) => new Date(ms).toISOString();
 
@@ -36,18 +40,23 @@ const must = ({ data, error }) => { if (error) throw new Error(`database: ${erro
 
 /** What save_lock gave ({ data, rev, cards }), as play() takes it: the cards unpacked into the save, or `inline`
  * when the save still holds them itself (cards null: a save from before cards had rows). */
-function saveOf({ data, rev, cards }) {
-    if (cards == null) return { data, rev: Number(rev), inline: true };
+function saveOf({ data, rev, cards, owed }) {
+    const more = owed === undefined ? {} : { owed: owed === null ? null : owed.map(owedOf) };
+    if (cards == null) return { data, rev: Number(rev), inline: true, ...more };
     const held = {};
     for (const [uid, row] of Object.entries(cards)) held[uid] = unpackCard(uid, row);
-    return { data: { ...data, cards: held }, rev: Number(rev), inline: false };
+    return { data: { ...data, cards: held }, rev: Number(rev), inline: false, ...more };
 }
+/** A row of market_owed as play() takes it. */
+const owedOf = (r) => ({ id: Number(r.id), coins: Number(r.coins), cards: r.cards || [], what: r.what, item: r.item, n: r.n == null ? null : Number(r.n), count: r.count,
+    listing: r.listing == null ? null : Number(r.listing), back: r.back });
 
 function database(admin) {
     return {
         async lock(user, now, fresh) {
-            // (save_lock: the save locked, and its cards read from their rows, in one go; null when another request holds it)
-            const got = must(await admin.rpc('save_lock', { p_user: user, p_now: iso(now), p_until: iso(now + LOCK_MS) }));
+            // (play_begin: the save locked and its cards read from their rows, the Market settled and what it keeps
+            // for the player read, in one trip; null when another request holds the save, or there is none)
+            const got = must(await admin.rpc('play_begin', { p_user: user, p_now: iso(now), p_until: iso(now + LOCK_MS) }));
             if (got) return saveOf(got);
             // no free row: either the player has no save yet, or another request holds it
             const made = await admin.from('saves').insert({ user_id: user, data: fresh(), rev: 1, lock_until: iso(now + LOCK_MS) }).select('data, rev');
@@ -60,10 +69,10 @@ function database(admin) {
         async mint(user, counts) {
             return must(await admin.rpc('mint_cards', { owner: user, ids: counts })).map(Number);
         },
-        async write(user, rest, rev, { put = {}, drop = [], fresh = false } = {}) {
-            // (save_write: the save and the cards that changed, together or not at all)
+        async write(user, rest, rev, { put = {}, drop = [], fresh = false, owed = [] } = {}) {
+            // (save_write: the save, the cards that changed and the Market's payouts marked given, together or not at all)
             const rows = Object.fromEntries(Object.entries(put).map(([uid, card]) => [uid, packCard(uid, card)]));
-            return Number(must(await admin.rpc('save_write', { p_user: user, p_data: rest, p_rev: rev, p_put: rows, p_drop: drop, p_fresh: fresh })));
+            return Number(must(await admin.rpc('save_write', { p_user: user, p_data: rest, p_rev: rev, p_put: rows, p_drop: drop, p_fresh: fresh, p_owed: owed })));
         },
         async forestSpots() {
             const rows = must(await admin.from('forest_spots').select('spot, gen, gone_at'));
@@ -183,8 +192,7 @@ function database(admin) {
         },
         async marketOwed(user) {
             const rows = must(await admin.from('market_owed').select('id, coins, cards, what, item, n, count, listing, back').eq('player', user).eq('state', 'open').order('id').limit(200));
-            return rows.map((r) => ({ id: Number(r.id), coins: Number(r.coins), cards: r.cards || [], what: r.what, item: r.item, n: r.n == null ? null : Number(r.n), count: r.count,
-                listing: r.listing == null ? null : Number(r.listing), back: r.back }));
+            return rows.map(owedOf);
         },
         async marketOwedDone(user, ids) {
             must(await admin.from('market_owed').update({ state: 'given' }).eq('player', user).in('id', ids));
@@ -231,17 +239,29 @@ Deno.serve(async (req) => {
     try {
         const admin = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
         const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-        const { data: who, error: whoError } = await admin.auth.getUser(token);
+        // the sign-in token checked here, with the project's public key (server/auth.js); only when that cannot
+        // tell, the sign-in service is asked, as before
+        let who = null;
+        const local = await checkToken(token).catch(() => null);
+        if (local?.bad) return json(401, { error: 'Sign in first.' });
+        if (local?.user) who = { user: local.user, verified: !local.user.is_anonymous && !!local.user.email };
+        else {
+            const { data, error: whoError } = await admin.auth.getUser(token);
+            // (401 only when the sign-in is refused; when the check itself could not be made, the page is to try again)
+            if (!data?.user) return whoError && !(whoError.status >= 400 && whoError.status < 500) ? json(503, { error: 'The sign-in could not be checked. Try again in a moment.' }) : json(401, { error: 'Sign in first.' });
+            who = { user: data.user, verified: !data.user.is_anonymous && !!data.user.email && !!data.user.email_confirmed_at };
+        }
         auth = Math.round(performance.now() - t0);
-        // (401 only when the sign-in is refused; when the check itself could not be made, the page is to try again)
-        if (!who?.user) return whoError && !(whoError.status >= 400 && whoError.status < 500) ? json(503, { error: 'The sign-in could not be checked. Try again in a moment.' }) : json(401, { error: 'Sign in first.' });
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'Not a move list.' }); }
         ops = Array.isArray(body?.ops) ? body.ops : [];
         const out = await play({
             user: who.user.id, ops: body?.ops ?? [], base: Number.isInteger(body?.base) ? body.base : null, db: timed(database(admin), steps), now: Date.now(),
-            // (a confirmed email, not a guest: only such players are on leaderboards)
-            verified: !who.user.is_anonymous && !!who.user.email && !!who.user.email_confirmed_at,
+            // (a confirmed email, not a guest: only such players are on leaderboards. In a token, `email` is there only
+            // once confirmed: an email being added waits elsewhere until its link is followed)
+            verified: who.verified,
+            // what others see of the player (leaderboards, otters) is finished after the answer has gone
+            defer: (f) => { const p = f(); if (globalThis.EdgeRuntime?.waitUntil) globalThis.EdgeRuntime.waitUntil(p); else return p; },
             seed: () => crypto.getRandomValues(new Uint32Array(1))[0],
         });
         status = out.status;

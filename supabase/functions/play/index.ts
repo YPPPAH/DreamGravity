@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d10b46db26018320db6429db92b9943801d32967887025a338e0211b44e848d8","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"0267d3789c155d5331a64a82d0d54f52a9433708e702697ae50f8909fc145821","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -6694,7 +6694,7 @@ function clean(op) {
   if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && (out.value === "card" || out.value === "line") || out.key === "aura" && (out.value === "on" || out.value === "off"))) return null;
   return out;
 }
-async function play({ user, verified = false, ops, db, now, seed, base = null }) {
+async function play({ user, verified = false, ops, db, now, seed, base = null, defer = (f) => f() }) {
   let listedNow = [];
   let boughtNow = [];
   let bidNow = [];
@@ -6744,8 +6744,8 @@ async function play({ user, verified = false, ops, db, now, seed, base = null })
       }
     }
     let owedGiven = [];
-    await quiet(() => db.marketSweep(now));
-    const owed = await quiet(() => db.marketOwed(user));
+    if (!("owed" in row)) await quiet(() => db.marketSweep(now));
+    const owed = "owed" in row ? row.owed : await quiet(() => db.marketOwed(user));
     if (owed?.length) {
       save = applyOp(save, { type: "marketGot", rows: owed }, ctx).save;
       owedGiven = owed.map((r) => r.id);
@@ -6902,21 +6902,23 @@ async function play({ user, verified = false, ops, db, now, seed, base = null })
       }
     }
     const changes = changesOf(before2, save.cards);
-    const rev = await db.write(user, withoutCards(save), row.rev, { ...changes, fresh: !!row.inline });
+    const rev = await db.write(user, withoutCards(save), row.rev, { ...changes, fresh: !!row.inline, owed: owedGiven });
     listedNow = [];
     boughtNow = [];
     bidNow = [];
-    if (owedGiven.length) await quiet(() => db.marketOwedDone(user, owedGiven));
     const stats = dayStats(save, ctx.dateKey);
-    if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
-      await quiet(() => db.boardSet(user, { name: profileOf(save).name, day: ctx.dateKey, ...stats }));
-    }
     const casino2 = casinoStats(save, ctx.dateKey);
-    if (verified && casino2.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino2) !== casinoBefore)) {
-      await quiet(() => db.casinoSet(user, { name: profileOf(save).name, date: ctx.dateKey, day: casino2.day, ever: casino2.ever }));
-    }
     const otter = otterRow(save, now);
-    if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
+    const name = profileOf(save).name;
+    await defer(async () => {
+      if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
+        await quiet(() => db.boardSet(user, { name, day: ctx.dateKey, ...stats }));
+      }
+      if (verified && casino2.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino2) !== casinoBefore)) {
+        await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino2.day, ever: casino2.ever }));
+      }
+      if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
+    });
     if (!row.inline && Number.isInteger(base) && base === row.rev) return { status: 200, body: { save: withoutCards(save), cards: changes, rev, results, now } };
     return { status: 200, body: { save, rev, results, now } };
   } catch (e) {
@@ -7116,7 +7118,70 @@ async function quiet(call) {
 }
 var LOCK_MS = 15e3;
 
+// server/auth.js
+var b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
+var json = (part) => JSON.parse(new TextDecoder().decode(b64url(part)));
+var KEEP_MS = 60 * 60 * 1e3;
+var SKEW_S = 30;
+function tokenChecker({ url, fetch = globalThis.fetch, subtle = globalThis.crypto.subtle, now = () => Date.now() }) {
+  let keys = null;
+  let keysAt = 0;
+  let asked = null;
+  async function fetchKeys() {
+    const r = await fetch(`${url}/auth/v1/.well-known/jwks.json`);
+    if (!r.ok) throw new Error(`keys: ${r.status}`);
+    const out = /* @__PURE__ */ new Map();
+    for (const k of (await r.json()).keys || []) {
+      if (k.kty !== "EC" || k.crv !== "P-256" || !k.kid) continue;
+      const { kty, crv, x, y } = k;
+      out.set(k.kid, await subtle.importKey("jwk", { kty, crv, x, y }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]));
+    }
+    keys = out;
+    keysAt = now();
+  }
+  async function keyFor(kid) {
+    if (!keys || now() - keysAt > KEEP_MS || !keys.has(kid)) {
+      asked ||= fetchKeys().finally(() => {
+        asked = null;
+      });
+      await asked;
+    }
+    return keys.get(kid) || null;
+  }
+  return async function check(token) {
+    const parts = typeof token === "string" ? token.split(".") : [];
+    if (parts.length !== 3) return { bad: true };
+    let head, body;
+    try {
+      head = json(parts[0]);
+      body = json(parts[1]);
+    } catch {
+      return { bad: true };
+    }
+    if (head.alg !== "ES256" || !head.kid) return null;
+    let key;
+    try {
+      key = await keyFor(head.kid);
+    } catch {
+      return null;
+    }
+    if (!key) return null;
+    let good;
+    try {
+      good = await subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, b64url(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+    } catch {
+      good = false;
+    }
+    if (!good) return { bad: true };
+    const t = now() / 1e3;
+    const aud = Array.isArray(body.aud) ? body.aud : [body.aud];
+    if (!(body.exp > t - SKEW_S) || body.iss !== `${url}/auth/v1` || !aud.includes("authenticated") || body.role !== "authenticated" || typeof body.sub !== "string" || !body.sub) return { bad: true };
+    return { user: { id: body.sub, is_anonymous: body.is_anonymous === true, email: typeof body.email === "string" && body.email ? body.email : null } };
+  };
+}
+
 // server/edge.js
+var checkToken = tokenChecker({ url: Deno.env.get("SUPABASE_URL") });
 var iso = (ms) => new Date(ms).toISOString();
 var SLOW_MS = 2e3;
 var warm = false;
@@ -7141,21 +7206,33 @@ var CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
-var json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+var json2 = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 var must = ({ data, error }) => {
   if (error) throw new Error(`database: ${error.message}`);
   return data;
 };
-function saveOf({ data, rev, cards }) {
-  if (cards == null) return { data, rev: Number(rev), inline: true };
+function saveOf({ data, rev, cards, owed }) {
+  const more = owed === void 0 ? {} : { owed: owed === null ? null : owed.map(owedOf) };
+  if (cards == null) return { data, rev: Number(rev), inline: true, ...more };
   const held = {};
   for (const [uid, row] of Object.entries(cards)) held[uid] = unpackCard(uid, row);
-  return { data: { ...data, cards: held }, rev: Number(rev), inline: false };
+  return { data: { ...data, cards: held }, rev: Number(rev), inline: false, ...more };
 }
+var owedOf = (r) => ({
+  id: Number(r.id),
+  coins: Number(r.coins),
+  cards: r.cards || [],
+  what: r.what,
+  item: r.item,
+  n: r.n == null ? null : Number(r.n),
+  count: r.count,
+  listing: r.listing == null ? null : Number(r.listing),
+  back: r.back
+});
 function database(admin) {
   return {
     async lock(user, now, fresh) {
-      const got = must(await admin.rpc("save_lock", { p_user: user, p_now: iso(now), p_until: iso(now + LOCK_MS) }));
+      const got = must(await admin.rpc("play_begin", { p_user: user, p_now: iso(now), p_until: iso(now + LOCK_MS) }));
       if (got) return saveOf(got);
       const made = await admin.from("saves").insert({ user_id: user, data: fresh(), rev: 1, lock_until: iso(now + LOCK_MS) }).select("data, rev");
       if (made.error) {
@@ -7167,9 +7244,9 @@ function database(admin) {
     async mint(user, counts) {
       return must(await admin.rpc("mint_cards", { owner: user, ids: counts })).map(Number);
     },
-    async write(user, rest, rev, { put = {}, drop = [], fresh = false } = {}) {
+    async write(user, rest, rev, { put = {}, drop = [], fresh = false, owed = [] } = {}) {
       const rows = Object.fromEntries(Object.entries(put).map(([uid, card]) => [uid, packCard(uid, card)]));
-      return Number(must(await admin.rpc("save_write", { p_user: user, p_data: rest, p_rev: rev, p_put: rows, p_drop: drop, p_fresh: fresh })));
+      return Number(must(await admin.rpc("save_write", { p_user: user, p_data: rest, p_rev: rev, p_put: rows, p_drop: drop, p_fresh: fresh, p_owed: owed })));
     },
     async forestSpots() {
       const rows = must(await admin.from("forest_spots").select("spot, gen, gone_at"));
@@ -7324,17 +7401,7 @@ function database(admin) {
     },
     async marketOwed(user) {
       const rows = must(await admin.from("market_owed").select("id, coins, cards, what, item, n, count, listing, back").eq("player", user).eq("state", "open").order("id").limit(200));
-      return rows.map((r) => ({
-        id: Number(r.id),
-        coins: Number(r.coins),
-        cards: r.cards || [],
-        what: r.what,
-        item: r.item,
-        n: r.n == null ? null : Number(r.n),
-        count: r.count,
-        listing: r.listing == null ? null : Number(r.listing),
-        back: r.back
-      }));
+      return rows.map(owedOf);
     },
     async marketOwedDone(user, ids) {
       must(await admin.from("market_owed").update({ state: "given" }).eq("player", user).in("id", ids));
@@ -7390,7 +7457,7 @@ function database(admin) {
 }
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return json(405, { error: "POST only." });
+  if (req.method !== "POST") return json2(405, { error: "POST only." });
   const t0 = performance.now();
   const cold = !warm;
   warm = true;
@@ -7399,14 +7466,21 @@ Deno.serve(async (req) => {
   try {
     const admin = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const { data: who, error: whoError } = await admin.auth.getUser(token);
+    let who = null;
+    const local = await checkToken(token).catch(() => null);
+    if (local?.bad) return json2(401, { error: "Sign in first." });
+    if (local?.user) who = { user: local.user, verified: !local.user.is_anonymous && !!local.user.email };
+    else {
+      const { data, error: whoError } = await admin.auth.getUser(token);
+      if (!data?.user) return whoError && !(whoError.status >= 400 && whoError.status < 500) ? json2(503, { error: "The sign-in could not be checked. Try again in a moment." }) : json2(401, { error: "Sign in first." });
+      who = { user: data.user, verified: !data.user.is_anonymous && !!data.user.email && !!data.user.email_confirmed_at };
+    }
     auth = Math.round(performance.now() - t0);
-    if (!who?.user) return whoError && !(whoError.status >= 400 && whoError.status < 500) ? json(503, { error: "The sign-in could not be checked. Try again in a moment." }) : json(401, { error: "Sign in first." });
     let body;
     try {
       body = await req.json();
     } catch {
-      return json(400, { error: "Not a move list." });
+      return json2(400, { error: "Not a move list." });
     }
     ops = Array.isArray(body?.ops) ? body.ops : [];
     const out = await play({
@@ -7415,16 +7489,23 @@ Deno.serve(async (req) => {
       base: Number.isInteger(body?.base) ? body.base : null,
       db: timed(database(admin), steps),
       now: Date.now(),
-      // (a confirmed email, not a guest: only such players are on leaderboards)
-      verified: !who.user.is_anonymous && !!who.user.email && !!who.user.email_confirmed_at,
+      // (a confirmed email, not a guest: only such players are on leaderboards. In a token, `email` is there only
+      // once confirmed: an email being added waits elsewhere until its link is followed)
+      verified: who.verified,
+      // what others see of the player (leaderboards, otters) is finished after the answer has gone
+      defer: (f) => {
+        const p = f();
+        if (globalThis.EdgeRuntime?.waitUntil) globalThis.EdgeRuntime.waitUntil(p);
+        else return p;
+      },
       seed: () => crypto.getRandomValues(new Uint32Array(1))[0]
     });
     status = out.status;
-    return json(out.status, out.body);
+    return json2(out.status, out.body);
   } catch (e) {
     status = 500;
     console.error(e);
-    return json(500, { error: "The server had a problem. Try again." });
+    return json2(500, { error: "The server had a problem. Try again." });
   } finally {
     const ms = Math.round(performance.now() - t0);
     if (ms >= SLOW_MS) {

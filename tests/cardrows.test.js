@@ -56,7 +56,7 @@ test('the server: cards in rows, the save without them; a move writes only the c
     assert.deepEqual(heldCards(w.data(), 'ana'), r.body.save.cards, 'the rows hold them, whole again when read');
     // nothing changed in the cards: none written
     r = await w.send('ana', []);
-    assert.deepEqual(w.writes.at(-1).ch, { put: {}, drop: [], fresh: false });
+    assert.deepEqual(w.writes.at(-1).ch, { put: {}, drop: [], fresh: false, owed: [] });
     assert.deepEqual(r.body.save.cards, heldCards(w.data(), 'ana'));
     // a move on one card: that one alone
     r = await w.send('ana', [{ type: 'autoSquad' }]);

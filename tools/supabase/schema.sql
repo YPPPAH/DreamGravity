@@ -129,8 +129,10 @@ revoke all on function public.save_lock(uuid, timestamptz, timestamptz) from pub
 grant execute on function public.save_lock(uuid, timestamptz, timestamptz) to service_role;
 
 -- the save written without its cards, and the cards that changed (put: new or changed, drop: gone; fresh: all
--- the player's rows made anew), together, the lock freed: the new rev
-create or replace function public.save_write(p_user uuid, p_data jsonb, p_rev bigint, p_put jsonb, p_drop text[], p_fresh boolean) returns bigint
+-- the player's rows made anew), together, the lock freed: the new rev. p_owed: what the Market kept for the player
+-- and this save now holds, marked given in the same step (so it can never be given twice).
+drop function if exists public.save_write(uuid, jsonb, bigint, jsonb, text[], boolean);
+create or replace function public.save_write(p_user uuid, p_data jsonb, p_rev bigint, p_put jsonb, p_drop text[], p_fresh boolean, p_owed bigint[] default null) returns bigint
 language plpgsql security definer set search_path = public as $$
 begin
     if p_data ? 'cards' then raise exception 'save_write: the save is written without its cards'; end if;
@@ -144,10 +146,13 @@ begin
         on conflict (user_id, uid) do update set card = excluded.card;
     update public.saves set data = p_data, rev = p_rev + 1, lock_until = null where user_id = p_user;
     if not found then raise exception 'save_write: no save'; end if;
+    if coalesce(array_length(p_owed, 1), 0) > 0 then
+        update public.market_owed set state = 'given' where player = p_user and id = any(p_owed);
+    end if;
     return p_rev + 1;
 end $$;
-revoke all on function public.save_write(uuid, jsonb, bigint, jsonb, text[], boolean) from public, anon, authenticated;
-grant execute on function public.save_write(uuid, jsonb, bigint, jsonb, text[], boolean) to service_role;
+revoke all on function public.save_write(uuid, jsonb, bigint, jsonb, text[], boolean, bigint[]) from public, anon, authenticated;
+grant execute on function public.save_write(uuid, jsonb, bigint, jsonb, text[], boolean, bigint[]) to service_role;
 
 -- ---------------------------------------------------------------- the outpost: players see each other
 -- The game has one live channel, "outpost" (Supabase Realtime). It is private: only signed-in players
@@ -885,3 +890,29 @@ create index if not exists river_otters_full_at on public.river_otters (full_at)
 alter table public.river_otters enable row level security;
 revoke all on public.river_otters from anon, authenticated;
 grant select, insert, update, delete on public.river_otters to service_role;
+
+-- ---------------------------------------------------------------- a move's start, in one call
+-- What every move needs before the rules run, in one trip from the function instead of three: the save
+-- locked with its cards (save_lock), the Market's listings whose time is up settled (market_sweep), and what
+-- the Market keeps for this player (`owed`: null when that part failed; the game goes on without it).
+-- Null when another request holds the save (or there is none yet).
+create or replace function public.play_begin(p_user uuid, p_now timestamptz, p_until timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v      jsonb;
+    v_owed jsonb;
+begin
+    v := public.save_lock(p_user, p_now, p_until);
+    if v is null then return null; end if;
+    begin
+        perform public.market_sweep(p_now);
+        select coalesce(jsonb_agg(to_jsonb(o) order by o.id), '[]'::jsonb) into v_owed
+            from (select id, coins, cards, what, item, n, count, listing, back from public.market_owed
+                  where player = p_user and state = 'open' order by id limit 200) o;
+    exception when others then
+        v_owed := null;
+    end;
+    return v || jsonb_build_object('owed', v_owed);
+end $$;
+revoke all on function public.play_begin(uuid, timestamptz, timestamptz) from public, anon, authenticated;
+grant execute on function public.play_begin(uuid, timestamptz, timestamptz) to service_role;

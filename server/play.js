@@ -4,15 +4,18 @@
 //
 // It runs in a Supabase Edge Function (server/edge.js) and, with a stand-in database, in the tests
 // and the browser walk-through. `db` is:
-//   lock(user, now, fresh)  -> { data, rev, inline } with the row locked for this request, or null when another
+//   lock(user, now, fresh)  -> { data, rev, inline, owed? } with the row locked for this request, or null when another
 //                              request for the same player is running. `fresh()` makes a first save. `data` is
 //                              the whole save, its cards read from their rows (js/game/cardrows.js); `inline`
 //                              when they were still in the save itself (a save from before cards had rows).
+//                              `owed`, if there: the Market already settled and what it keeps for the player read
+//                              in the same trip (marketSweep + marketOwed; null when that failed).
 //   mint(user, counts)      -> the next shared number of each count (a card design, or a design's golden
 //                              or rainbow cards: countOf in js/game/cards.js), recorded as that player's
 //   write(user, rest, rev, { put, drop, fresh }) -> stores the save without its cards (`rest`), and of its cards
 //                              only those that changed (put: new or changed, drop: gone; fresh: all its rows
-//                              made anew, put holding every card), frees the lock, and gives the new rev
+//                              made anew, put holding every card), marks the Market's `owed` ids given, frees the
+//                              lock, and gives the new rev
 //   unlock(user)            -> frees the lock without storing
 //   forestSpots()           -> { spot: { gen, gone } } for every Forest spot that was ever fought (gone: ms)
 //   forestTake(spot, gen, now, respawnMs) -> true when this player got that creature, false when it is gone
@@ -144,13 +147,14 @@ function clean(op) {
  * @param {{ user: string, verified?: boolean, ops: object[], db: object, now: number, seed: () => number }} request
  *   verified: the account has a confirmed email (not a guest): only such players are on leaderboards.
  *   base: the rev of the save the page holds (the `rev` it was last sent), or null.
+ *   defer: runs what can be done after the answer (others' view of the player); by default at once, waited for.
  * @returns {Promise<{ status: number, body: object }>} body is { save, rev, results, now } or { error }; with `base`
  *   the save the server had, { save (no cards), cards: { put, drop }, rev, results, now }; for moves that
  *   only look (LOOKS) { v, results, now }: the save was not needed, and is not sent
  *   results has one entry per move that was looked at: { result } or { error }. The first refused
  *   move stops the rest.
  */
-export async function play({ user, verified = false, ops, db, now, seed, base = null }) {
+export async function play({ user, verified = false, ops, db, now, seed, base = null, defer = (f) => f() }) {
     let listedNow = [];                  // (the Market's listings made in this request, until its save is written)
     let boughtNow = [];                  // (and the ones bought: put up again if it never is)
     let bidNow = [];                     // (and the bids made: undone if it never is)
@@ -211,9 +215,11 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         }
         // the Market: auctions and listings whose time is up are settled (anybody's, by whoever comes first), then
         // what it kept for this player is given, all at once (coins for what sold, cards bought, won or come back)
+        // (the database may have done both with the lock, in the same trip: `owed` came with the save, null when
+        // that part failed)
         let owedGiven = [];
-        await quiet(() => db.marketSweep(now));
-        const owed = await quiet(() => db.marketOwed(user));
+        if (!('owed' in row)) await quiet(() => db.marketSweep(now));
+        const owed = 'owed' in row ? row.owed : await quiet(() => db.marketOwed(user));
         if (owed?.length) {
             save = applyOp(save, { type: 'marketGot', rows: owed }, ctx).save;
             owedGiven = owed.map((r) => r.id);
@@ -372,24 +378,29 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
             }
         }
         const changes = changesOf(before, save.cards);
-        const rev = await db.write(user, withoutCards(save), row.rev, { ...changes, fresh: !!row.inline });
+        // (what the Market kept for the player and the save now holds is marked given with the write itself)
+        const rev = await db.write(user, withoutCards(save), row.rev, { ...changes, fresh: !!row.inline, owed: owedGiven });
         listedNow = [];
         boughtNow = [];
         bidNow = [];
-        if (owedGiven.length) await quiet(() => db.marketOwedDone(user, owedGiven));
-        // on the day's leaderboard: what a confirmed player stands with today, when it changed (or once a day).
-        // (Only once the day's prizes were looked for: yesterday's row decides them, and is not to go first.)
+        // What others see of this player, updated once the save is written: the player need not wait for it
+        // (`defer`: the real server finishes it after the answer has gone).
         const stats = dayStats(save, ctx.dateKey);
-        if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
-            await quiet(() => db.boardSet(user, { name: profileOf(save).name, day: ctx.dateKey, ...stats }));
-        }
         const casino = casinoStats(save, ctx.dateKey);
-        if (verified && casino.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino) !== casinoBefore)) {
-            await quiet(() => db.casinoSet(user, { name: profileOf(save).name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));
-        }
-        // the fisher otter at work, for everybody to see at the River (when it changed)
         const otter = otterRow(save, now);
-        if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
+        const name = profileOf(save).name;
+        await defer(async () => {
+            // on the day's leaderboard: what a confirmed player stands with today, when it changed (or once a day).
+            // (Only once the day's prizes were looked for: yesterday's row decides them, and is not to go first.)
+            if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
+                await quiet(() => db.boardSet(user, { name, day: ctx.dateKey, ...stats }));
+            }
+            if (verified && casino.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino) !== casinoBefore)) {
+                await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));
+            }
+            // the fisher otter at work, for everybody to see at the River (when it changed)
+            if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
+        });
         // the page holds the save as it was (it says which, `base`: the rev it was last sent): it is sent the save
         // without its cards, and only the cards that changed. Otherwise, all of it.
         if (!row.inline && Number.isInteger(base) && base === row.rev) return { status: 200, body: { save: withoutCards(save), cards: changes, rev, results, now } };
