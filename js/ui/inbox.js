@@ -16,7 +16,8 @@ const left = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >=
 
 /**
  * @param {{ go: (scene: string) => void }} o   go: travel to a map (a notice's Go)
- * @returns {{ el: HTMLElement, add(note: { key: string, pic?: string, icon?: string, title: string, text: string, until: number, go?: string }): void, readonly notes: object[] }}
+ * @returns {{ el: HTMLElement, add(note: { key: string, pic?: string, frames?: number, icon?: string, title: string, text: string, until: number, lasting?: boolean, go?: string }): void, readonly notes: object[] }}
+ *   (frames: the picture is a strip of so many frames, the first shown; lasting: no time left shown, it lasts until put away)
  */
 export function createInbox({ go }) {
     // each: { key, pic (a picture's path) or icon (an icon's name), title, text, until (ms), go (a map's id), seen }
@@ -54,8 +55,8 @@ export function createInbox({ go }) {
         if (!notes.length && open && before) show(false);
         if (!open) return;
         list.replaceChildren(...(notes.length ? notes.slice().sort((a, b) => b.at - a.at).map((n) => h('div', { class: 'inbox-note', data: { note: n.key } },
-            h('span', { class: 'inbox-pic' }, n.pic ? pix(n.pic, '') : icon(n.icon || 'bell', '')),
-            h('span', { class: 'inbox-text' }, h('b', null, n.title), h('span', null, n.text), h('span', { class: 'inbox-time' }, left(n.until - t))),
+            h('span', { class: 'inbox-pic' }, n.pic ? pix(n.pic, '', n.frames ? 'is-strip' : '') : icon(n.icon || 'bell', '')),
+            h('span', { class: 'inbox-text' }, h('b', null, n.title), h('span', null, n.text), n.lasting ? null : h('span', { class: 'inbox-time' }, left(n.until - t))),
             n.go ? h('button', { type: 'button', class: 'btn btn--go inbox-go', onClick: () => { show(false); go(n.go); } }, 'Go') : null,
             h('button', { type: 'button', class: 'inbox-drop', 'aria-label': 'Put this notice away', onClick: () => drop(n.key) }, '×')))
             : [h('p', { class: 'inbox-empty' }, 'Nothing going on right now.')]));

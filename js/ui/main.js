@@ -37,7 +37,7 @@ import { isNight, nightTurn } from '../game/night.js';
 import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
-import { PLACES, worldInfo, worldHint, ringOf } from './places.js';
+import { PLACES, worldInfo, worldHint, ringOf, unreadMail } from './places.js';
 import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
@@ -804,8 +804,21 @@ function start(save, backend) {
         }
         level = now_;
     }
+    // ---- letters waiting in the mailbox: a notice under the bell, kept until they are read (a new letter: new again)
+    let mailWas = -1;                                         // (-1: not looked yet; a reload does not make them new again)
+    function mailNote() {
+        const n = unreadMail(store.save);
+        if (mailWas >= 0 && n > mailWas) inbox.drop('mail');                  // (one more letter: told as new)
+        if (n && n !== mailWas) {
+            inbox.add({ key: 'mail', pic: `assets/world/mailbox-full${SEASON === 'winter' ? '-winter' : ''}.png`, title: 'Mail came',
+                frames: 4, lasting: true, text: `${n === 1 ? 'A letter waits' : `${n} letters wait`} in the mailbox, in the Outpost`, until: Date.now() + 30 * 86400000, go: 'outpost' });
+        } else if (!n) inbox.drop('mail');
+        mailWas = n;
+    }
+    mailNote();
     store.subscribe((op, result) => {
         header();
+        mailNote();
         dressed();
         levelled();
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);

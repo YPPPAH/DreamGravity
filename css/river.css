@@ -180,6 +180,7 @@
 .inbox-note { display: flex; align-items: center; gap: 8px; padding: 6px; background: rgba(255, 255, 255, .05); box-shadow: inset 3px 0 0 var(--gold); }
 .inbox-pic { flex: none; display: grid; place-items: center; width: 48px; height: 36px; background: var(--bg2); }
 .inbox-pic img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.inbox-pic img.is-strip { width: 28px; height: 36px; max-width: none; object-fit: cover; object-position: 0 0; }       /* (a strip of frames: its first, 22 x 28 drawn larger) */
 .inbox-text { flex: 1; min-width: 0; display: grid; gap: 1px; font: 600 13px/1.25 var(--read); color: var(--plain); }
 .inbox-text b { color: var(--gold); font-size: 14px; }
 .inbox-time { color: var(--soft); font-size: 12px; }

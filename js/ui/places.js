@@ -198,8 +198,8 @@ export function worldInfo(save) {
  * The next thing worth doing, in one line, or null. It stands in for a tutorial. `scene` is where the
  * player is; `boss`: in the Forest, whether its boss stands there now (not beaten yet).
  */
-/** How many letters wait in the mailbox, not read yet. */
-const unreadMail = (save) => (save.letters || []).filter((l) => !l.read || l.held).length;
+/** How many letters wait in the mailbox, not read yet (told under the bell, js/ui/main.js: not in the hint line). */
+export const unreadMail = (save) => (save.letters || []).filter((l) => !l.read || l.held).length;
 
 export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
     if (scene === 'library') return null;
@@ -215,13 +215,11 @@ export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
         return boss ? 'The boss is on the old stones in the middle. Tap it to join the fight.' : neverShook(save) ? 'Tap a creature to fight it, or a sparkle to shake it.' : 'Tap a creature to fight it.';
     }
     if (scene !== 'outpost') {
-        if (unreadMail(save)) return 'Mail came. The mailbox is in the Outpost.';
         if (adventWaiting(save, dateKey()).length) return 'A present of the advent calendar is waiting under the tree.';
         return neverShook(save) && scene !== 'library' ? SHAKE_HINT : null;
     }
     if (!Object.keys(save.cards).length) return packsHeld(save) ? 'Your first pack is in the chest. Tap the chest.' : 'The shop sells packs of creatures.';
     if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest.';
-    if (unreadMail(save)) return 'Mail came. Tap the mailbox.';
     if (packsHeld(save)) return 'A pack is waiting in the chest.';
     if (!save.progress.cleared) return 'The cave is where you fight. Walk in: stage 1 is waiting.';
     if (backNow(save)) return 'An expedition is back. Collect it at the signpost.';
