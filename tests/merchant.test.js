@@ -9,7 +9,7 @@ import { newSave, migrate, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { openPack, PACKS_IN_PACK, PACK_OF_PACKS_POOL } from '../js/game/packs.js';
 import { playerXpFor } from '../js/game/player.js';
-import { mint } from '../js/game/cards.js';
+import { mint, isStack, gotCard } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
 
 const M = T.merchants;
@@ -24,12 +24,13 @@ function findVisit(kind, scene = null) {
     }
 }
 
-/** A save with cards of these ids added. */
+/** A save with cards of these ids added (fish and materials: onto their count). */
 function withCards(save, ids) {
     const s = structuredClone(save);
     const rng = makeRng(7);
     let n = 1000;
     for (const id of ids) {
+        if (isStack(id)) { s.stacks[id] = (s.stacks[id] || 0) + 1; continue; }
         const c = mint(id, rng, n++, BASE);
         s.cards[`${id}#${c.n}`] = c;
     }
@@ -147,14 +148,17 @@ test('trading: coins for a pack, fish for a pack, found materials for a rarer on
         let t = withCards(newSave(2, BASE), [...Array(n).fill(a), b]);
         t.coins = 100000;
         const picked = cardsToGive(t, up);
-        assert.equal(picked.length, n);
-        assert.ok(picked.every((uid) => t.cards[uid].id === a), 'the lone one of a design is kept');
+        assert.deepEqual(picked, { [a]: n }, 'the lone one of a design is kept');
         const r = applyOp(t, { type: 'merchantTrade', visit: coll.id, offer: up.id }, ctxAt(coll.start + 1000));
+        const before = t;
         t = r.save;
-        assert.ok(Object.values(t.cards).some((c) => c.id === b), 'the last of a design stayed');
+        assert.equal(t.stacks[b], 1, 'the last of a design stayed');
+        assert.equal(t.stacks[a], undefined);
         if (up.get.mat) {
             assert.equal(r.result.cards.length, 1);
-            assert.equal(CARDS[t.cards[r.result.cards[0].uid].id].rarity, up.get.mat);
+            const got = r.result.cards[0];
+            assert.equal(CARDS[gotCard(t, got).id].rarity, up.get.mat);
+            assert.deepEqual([got.uid, t.stacks[got.id]], [null, (before.stacks[got.id] || 0) + 1], 'onto its count, with no number');
         }
         const poor = withCards(newSave(2, BASE), Array(n - 1).fill(a));
         assert.throws(() => applyOp(poor, { type: 'merchantTrade', visit: coll.id, offer: up.id }, ctxAt(coll.start + 1000)), /not have enough/);
@@ -167,7 +171,7 @@ test('trading: coins for a pack, fish for a pack, found materials for a rarer on
     assert.throws(() => applyOp(f, { type: 'merchantTrade', visit: far.id, offer: fish.id }, ctxAt(far.start + 1000)), /opens at level/);
     f.player.xp = playerXpFor(40);
     f = applyOp(f, { type: 'merchantTrade', visit: far.id, offer: fish.id }, ctxAt(far.start + 1000)).save;
-    assert.equal(Object.values(f.cards).filter((c) => CARDS[c.id].kind === 'fish').length, 0, 'the fish were given');
+    assert.equal(Object.keys(f.stacks).filter((id) => CARDS[id].kind === 'fish').length, 0, 'the fish were given');
 });
 
 test('the save keeps the visit last traded with; an older save traded with none', () => {
@@ -219,24 +223,27 @@ test('the player picks the found materials a trade takes; the wrong ones are ref
     const up = poolOf('collector').find((o) => o.id === 'up:junk');
     let s = newSave(8, BASE);
     const mats = MATS_OF.junk.slice(0, 3);
-    let k = 0;
-    for (const id of [mats[0], mats[0], mats[0], mats[1], mats[1], mats[2], mats[2]]) s.cards[`m${k++}`] = { id, n: k, at: BASE };
-    s.cards.f1 = { id: Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish'), n: 1, at: BASE };
+    const fish = Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish');
+    s.stacks = { [mats[0]]: 3, [mats[1]]: 2, [mats[2]]: 2, [fish]: 1 };
     // force the offer into this player's visit (offers are picked per player)
     const visit = { ...coll };
     const seed = [...Array(400).keys()].find((x) => offersOf(visit, x).some((o) => o.id === up.id));
     s.seed = seed;
-    const chosen = ['m3', 'm4', 'm5', 'm6', 'm0'];                 // the player's pick, not the one that would be made
+    assert.equal(up.give.mat[1], 5);
+    const chosen = { [mats[1]]: 2, [mats[2]]: 2, [mats[0]]: 1 };      // the player's pick, not the one that would be made
+    assert.notDeepEqual(cardsToGive(s, up), chosen);
     const r = applyOp(s, { type: 'merchantTrade', visit: coll.id, offer: up.id, cards: chosen }, ctx);
-    for (const uid of chosen) assert.equal(r.save.cards[uid], undefined, uid);
-    assert.ok(r.save.cards.m1 && r.save.cards.m2, 'the others stay');
+    assert.deepEqual([r.save.stacks[mats[0]], r.save.stacks[mats[1]], r.save.stacks[mats[2]], r.save.stacks[fish]], [2, undefined, undefined, 1], 'the pick is taken, the others stay');
+    assert.equal(r.result.given, 5);
     assert.equal(r.result.cards.length, 1);
-    assert.equal(CARDS[r.save.cards[r.result.cards[0].uid].id].rarity, 'uncommon');
+    assert.equal(CARDS[gotCard(r.save, r.result.cards[0]).id].rarity, 'uncommon');
     const no = (cards, why) => assert.throws(() => applyOp(s, { type: 'merchantTrade', visit: coll.id, offer: up.id, cards }, ctx), why);
-    no(['m0', 'm1', 'm2', 'm3'], /not what the merchant asks/);              // too few
-    no(['m0', 'm0', 'm1', 'm2', 'm3'], /not what the merchant asks/);        // one twice
-    no(['m0', 'm1', 'm2', 'm3', 'f1'], /not what the merchant asks/);        // a fish
-    no(['m0', 'm1', 'm2', 'm3', 'nope'], /not what the merchant asks/);      // none such
+    no({ [mats[0]]: 1, [mats[1]]: 2, [mats[2]]: 1 }, /not what the merchant asks/);                // too few
+    no({ [mats[0]]: 1, [mats[1]]: 3, [mats[2]]: 1 }, /not what the merchant asks/);                // more of a design than held
+    no({ [mats[0]]: 1, [mats[1]]: 2, [mats[2]]: 1, [fish]: 1 }, /not what the merchant asks/);     // a fish
+    no({ [mats[0]]: 1, [mats[1]]: 2, [mats[2]]: 1, nope: 1 }, /not cards to trade/);               // none such
+    no({ [mats[0]]: 2, [mats[1]]: 2, [mats[2]]: 1.5 }, /not cards to trade/);                      // not a whole number
+    no(['m0', 'm1', 'm2', 'm3', 'm4'], /not cards to trade/);                                        // a list of card numbers (as before)
     no('m0', /not cards to trade/);
 });
 
@@ -247,14 +254,15 @@ test('the player picks the fish a fishmonger\'s trade takes too; the wrong ones 
     const [, n] = offer.give.fish;
     let s = newSave(8, BASE);
     const commons = Object.keys(CARDS).filter((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === 'common');
-    for (let k = 0; k < n + 2; k++) s.cards[`f${k}`] = { id: commons[k % commons.length], n: k + 1, at: BASE };
-    s.cards.b1 = { id: Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === 'basic'), n: 1, at: BASE };
+    const basic = Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === 'basic');
+    const [cheap, dear] = [...commons].sort((a, b) => CARDS[a].price - CARDS[b].price || (a < b ? -1 : 1));
+    s.stacks = { [cheap]: n, [dear]: n, [basic]: 1 };
     s.seed = [...Array(400).keys()].find((x) => offersOf(fm, x).some((o) => o.id === offer.id));
-    const chosen = Array.from({ length: n }, (_, k) => `f${k + 2}`);   // the player's pick: the last ones, not the first
+    const chosen = { [dear]: n };                                        // the player's pick: the dearer ones, not the cheapest
+    assert.notDeepEqual(cardsToGive(s, offer), chosen);
     const r = applyOp(s, { type: 'merchantTrade', visit: fm.id, offer: offer.id, cards: chosen }, ctx);
-    for (const uid of chosen) assert.equal(r.save.cards[uid], undefined, uid);
-    assert.ok(r.save.cards.f0 && r.save.cards.f1, 'the others stay');
+    assert.deepEqual([r.save.stacks[dear], r.save.stacks[cheap], r.save.stacks[basic]], [undefined, n, 1], 'the pick is taken, the others stay');
     const no = (cards) => assert.throws(() => applyOp(s, { type: 'merchantTrade', visit: fm.id, offer: offer.id, cards }, ctx), /not what the merchant asks/);
-    no(chosen.slice(1));                                                // too few
-    no([...chosen.slice(1), 'b1']);                                     // a fish of another rarity
+    no({ [dear]: n - 1 });                                              // too few
+    no({ [dear]: n - 1, [basic]: 1 });                                  // a fish of another rarity
 });

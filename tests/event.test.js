@@ -144,11 +144,12 @@ test('the shop: prices in snowflakes, the day\'s deal at half, limits for one wi
     assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'hat' }, ctxAt(NOW)), /You need \d+ more snowflakes/);
     assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'nothing' }, ctxAt(NOW)), /no such thing/);
     assert.throws(() => applyOp(low, { type: 'eventBuy', item: 'starter' }, ctxAt(SPRING)), /shop is closed/);
-    // a Materials Pack goes to the chest; a Candy Cane is a card at once
+    // a Materials Pack goes to the chest; a Candy Cane (a material: a count) is held at once
     buy('materials');
     assert.equal(s.packs.materials, 1);
-    const made = (item) => { const uid = buy(item).cards[0].uid; return s.cards[uid].id; };
+    const made = (item) => { const got = buy(item).cards[0]; assert.equal(got.uid, null, 'no number'); return got.id; };
     assert.equal(made('candy_cane'), 'candy_cane');
+    assert.equal(s.stacks.candy_cane, 1);
     // the hat goes on at once; things to use go to the items
     buy('hat');
     assert.equal(s.hat, 'santa');
@@ -328,13 +329,15 @@ test('the server: a gift goes to the first who asks, and another lies in that sl
     // out of winter: no gifts, and a refused pick takes nothing from anybody
     assert.deepEqual(await look(SPRING), { now: SPRING, event: null, gifts: {} });
     assert.match((await send('cid', [{ type: 'pickGift', scene: 'plaza', slot: 0, gen: 0 }], SPRING)).body.results[0].error, /no gifts now/);
-    // the shop through the server: a bought card gets a shared number
+    // the shop through the server: a bought Candy Cane (a material) goes onto its count, with no number
     const v = structuredClone(value);
     v.saves.ana.data.event = { id: 'winter-2026', flakes: 700, bought: {} };
     store.set(v);
     const stag = await send('ana', [{ type: 'eventBuy', item: 'candy_cane' }, { type: 'useItem', item: 'cocoa' }]);
     assert.ok(!stag.body.results[0].error, stag.body.results[0].error);
-    assert.equal(stag.body.save.cards[stag.body.results[0].result.cards[0].uid].n, 1);
+    assert.deepEqual(stag.body.results[0].result.cards[0], { uid: null, id: 'candy_cane', isNew: true });
+    assert.equal(stag.body.save.stacks.candy_cane, 1);
+    assert.equal(Object.values(stag.body.save.cards).filter((c) => c.id === 'candy_cane').length, 0);
     assert.match(stag.body.results[1].error, /You have no Hot Cocoa/);
     assert.equal(levelOf(0), 1);
 });

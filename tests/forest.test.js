@@ -9,7 +9,7 @@ import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { playerXpFor, unlockLevel, playerLevel } from '../js/game/player.js';
 import { SPOTS, wildAt, standing, buddyOf, fallingPct, forestFight, bossTurn, bossDue, bossOf, bossAt, bossById, bossState, bossFight, bossUnit, tierHasCreatures } from '../js/game/forest.js';
 import { play } from '../server/play.js';
-import { mint, unitOf, xpCapOf } from '../js/game/cards.js';
+import { mint, unitOf, xpCapOf, isStack } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
 import { memoryDb } from '../server/memory-db.js';
 
@@ -80,7 +80,8 @@ test('a wild fight: only once the server took the creature, loot on a win, nothi
         if (res.won) {
             wins++;
             assert.ok(res.coins > 0 && r.save.coins === cur.coins + res.coins);
-            assert.equal(res.cards.length, counts.length, 'the cards made are the ones the server fetched numbers for');
+            assert.equal(res.cards.filter((c) => c.uid).length, counts.length, 'the numbered cards made are the ones the server fetched numbers for');
+            assert.ok(res.cards.every((c) => (c.uid ? !isStack(r.save.cards[c.uid].id) : isStack(c.id) && r.save.stacks[c.id] > 0)), 'materials: onto their count, with no number');
             assert.ok(r.save.player.xp > cur.player.xp, 'a win gives the player XP');
         } else {
             losses++;

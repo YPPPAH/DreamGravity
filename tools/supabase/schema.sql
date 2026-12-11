@@ -69,6 +69,9 @@ declare
     card   text;
     got    bigint;
 begin
+    -- (not waiting for the disk, as play_begin and save_write: a number lost in a crash goes with the save that
+    -- used it, written after it, so none is ever given twice)
+    perform set_config('synchronous_commit', 'off', true);
     if ids is null or coalesce(array_length(ids, 1), 0) = 0 or array_length(ids, 1) > 12 then
         raise exception 'mint_cards: between 1 and 12 cards at a time';
     end if;
@@ -776,25 +779,25 @@ language sql stable security definer set search_path = public as $$
         group by item) t;
 $$;
 
--- A trade at the Bazaar on the card p_item. Side buy: up to p_qty from the cheapest sell offers (not the
--- player's own) at up to p_price each, while p_budget lasts; side sell: the cards p_cards to the best buy
--- orders at p_price each at least. The other side of each fill is owed to its player (coins to a seller, cards
--- to a buyer); the ledger moves with every card. What meets nothing waits as an order when p_rest. Returns
--- { id: the order kept or null, fills: [{ price, card? }], left }.
+-- A trade at the Bazaar on the card p_item (a fish or material, held as a count). Side buy: up to p_qty from
+-- the cheapest sell offers (not the player's own) at up to p_price each, while p_budget lasts; side sell: p_qty
+-- to the best buy orders at p_price each at least. The other side of each fill is owed to its player (coins to
+-- a seller, the count to a buyer). What meets nothing waits as an order when p_rest. Returns
+-- { id: the order kept or null, fills: [{ price }], left }.
 create or replace function public.bazaar_trade(p_user uuid, p_name text, p_item text, p_side text, p_price bigint, p_qty int, p_cards jsonb, p_budget bigint, p_rest boolean, p_now timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
+-- (fish and materials are counts since 0.43.0: an order holds how many are left (left_n), a fill moves one,
+-- and no card or ledger row goes with it. p_cards is no longer read: kept so the call keeps its shape.)
 declare
     o public.market_orders%rowtype;
-    sell jsonb := coalesce(p_cards, '[]'::jsonb);
-    want int := case when p_side = 'buy' then p_qty else jsonb_array_length(coalesce(p_cards, '[]'::jsonb)) end;
+    want int := p_qty;
     budget bigint := coalesce(p_budget, 9223372036854775807);
     fills jsonb := '[]'::jsonb;
     got int;
-    moved jsonb;
-    card jsonb;
     new_id bigint := null;
 begin
     if p_side not in ('buy', 'sell') then raise exception 'side'; end if;
+    if want is null or want < 1 then raise exception 'bazaar_trade: how many'; end if;
     for o in select * from public.market_orders
         where state = 'open' and item = p_item and player <> p_user and side <> p_side
           and (case when p_side = 'buy' then price <= p_price else price >= p_price end)
@@ -803,44 +806,32 @@ begin
     loop
         exit when want <= 0 or (p_side = 'buy' and budget < o.price);
         got := 0;
-        moved := '[]'::jsonb;
         while want > 0 and o.left_n > 0 and (p_side = 'sell' or budget >= o.price) loop
-            if p_side = 'buy' then
-                card := o.cards -> 0;
-                o.cards := o.cards - 0;
-                fills := fills || jsonb_build_array(jsonb_build_object('price', o.price, 'card', card));
-                budget := budget - o.price;
-                update public.cards set owner = p_user where card_id = public.market_count(card) and n = (card->>'n')::bigint;
-            else
-                card := sell -> 0;
-                sell := sell - 0;
-                moved := moved || jsonb_build_array(card);
-                fills := fills || jsonb_build_array(jsonb_build_object('price', o.price));
-                update public.cards set owner = o.player where card_id = public.market_count(card) and n = (card->>'n')::bigint;
-            end if;
+            fills := fills || jsonb_build_array(jsonb_build_object('price', o.price));
+            if p_side = 'buy' then budget := budget - o.price; end if;
             insert into public.market_sales (item, price, at) values (p_item, o.price, p_now);
             o.left_n := o.left_n - 1;
             want := want - 1;
             got := got + 1;
         end loop;
         if got > 0 then
-            update public.market_orders set left_n = o.left_n, cards = o.cards, state = case when o.left_n = 0 then 'done' else 'open' end where id = o.id;
+            update public.market_orders set left_n = o.left_n, state = case when o.left_n = 0 then 'done' else 'open' end where id = o.id;
             if p_side = 'buy' then
                 insert into public.market_owed (player, coins, what, item, count, at) values (o.player, got * o.price, 'bzSold', p_item, got, p_now);
             else
-                insert into public.market_owed (player, cards, what, item, count, at) values (o.player, moved, 'bzBought', p_item, got, p_now);
+                insert into public.market_owed (player, cards, what, item, count, at) values (o.player, '[]'::jsonb, 'bzBought', p_item, got, p_now);
             end if;
         end if;
     end loop;
     if p_rest and want > 0 then
         insert into public.market_orders (player, name, side, item, price, qty, left_n, cards, at)
-            values (p_user, left(p_name, 40), p_side, p_item, p_price, want, want, case when p_side = 'sell' then sell else '[]'::jsonb end, p_now)
+            values (p_user, left(p_name, 40), p_side, p_item, p_price, want, want, '[]'::jsonb, p_now)
             returning id into new_id;
     end if;
     return jsonb_build_object('id', new_id, 'fills', fills, 'left', case when p_rest then want else 0 end);
 end $$;
 
--- An order taken back by its player: what it still held ({ item, side, coins, cards }), or null.
+-- An order taken back by its player: what it still held ({ item, side, coins, count }), or null.
 create or replace function public.bazaar_cancel(p_id bigint, p_user uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -849,7 +840,7 @@ begin
     update public.market_orders set state = 'cancelled' where id = p_id and player = p_user and state = 'open' returning * into o;
     if not found then return null; end if;
     return jsonb_build_object('item', o.item, 'side', o.side, 'coins', case when o.side = 'buy' then o.price * o.left_n else 0 end,
-        'cards', case when o.side = 'sell' then o.cards else '[]'::jsonb end);
+        'count', case when o.side = 'sell' then o.left_n else 0 end);
 end $$;
 
 -- The book: for each card with orders, its sell offers (cheapest first) and buy orders (dearest first) as
@@ -903,7 +894,7 @@ grant select, insert, update, delete on public.river_otters to service_role;
 -- Neither this nor save_write waits for the disk to confirm what it wrote (synchronous_commit off, for these two
 -- only): the disk at times takes seconds to, and a move waited that long. The write is kept all the same; only if
 -- the database server itself crashed could the last fraction of a second of moves be lost (never half of one,
--- and never a card number given twice: the numbers are taken with the disk's confirmation, before).
+-- and never a card number given twice: mint_cards, the same, comes before the write that uses its numbers).
 create or replace function public.play_begin(p_user uuid, p_now timestamptz, p_until timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare

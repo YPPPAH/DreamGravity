@@ -14,6 +14,7 @@ import { SCENES } from './scenes.js';
 import { packImg, packName } from './screens/packs.js';
 import { now } from './platform.js';
 import { is as keyIs } from './keys.js';
+import { gotCard } from '../game/cards.js';
 
 const BITE_MIN_MS = 600;                 // a cast's float settles at least this long before a bite
 const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
@@ -272,7 +273,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         const at = float ? [float[0], float[1] - 34] : [spot[0] + dir * 20, spot[1] - 40];
         if (!r.caught) { w.bubble(at, [h('span', null, 'It got away...')], { lost: true }); return; }
         const s = store.save;
-        const card = r.cards?.[0] ? s.cards[r.cards[0].uid] : null;
+        const card = r.cards?.[0] ? gotCard(s, r.cards[0]) : null;
         const id = card?.id;
         const T_ = T.fishing.river;
         // the run's own: a part, Golden Roe, an otter (not cards: a picture and a word)
@@ -294,7 +295,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         const gone = setTimeout(unpop, own ? 5100 : 3600);
         popOff = () => { clearTimeout(fade); clearTimeout(gone); unpin(); };
         if (r.levelUp) {
-            const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => s.cards[c.uid]).filter(Boolean);
+            const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => gotCard(s, c)).filter(Boolean);
             setTimeout(() => w.bubble([spot[0], spot[1] - 34], [
                 h('span', null, `Mastery ${r.levelUp}!`),
                 ...(r.rewards || []).flatMap((x) => Object.entries(x.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : ''))),

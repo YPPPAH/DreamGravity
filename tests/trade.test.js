@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
-import { uidOf, coinsOf } from '../js/game/cards.js';
+import { uidOf, coinsOf, isStack, heldOf } from '../js/game/cards.js';
 import { feeOf, nextBid } from '../js/game/trade.js';
 import { play } from '../server/play.js';
 import { memoryDb, heldCards } from '../server/memory-db.js';
@@ -17,7 +17,8 @@ function world() {
     let value = null;
     const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
     const send = (user, ops, now = NOW, verified = user !== 'guest') => play({ user, verified, ops, db, now, seed: () => 7 });
-    // a player of the Market's level, with coins and a few cards of their own (in the ledger, as minted)
+    // a player of the Market's level, with coins and a few cards of their own (in the ledger, as minted; fish and
+    // materials onto their count, with no number and no row in the ledger)
     const give = (user, cards, coins = 0) => {
         const v = structuredClone(value);
         const sv = v.saves[user].data;
@@ -25,6 +26,7 @@ function world() {
         sv.player.xp = playerXpFor(unlockLevel('market'));
         sv.coins = coins;
         for (const [id, n] of cards) {
+            if (isStack(id)) { sv.stacks[id] = heldOf(sv, id) + 1; continue; }
             const card = { id, n, q: id === 'pebble' ? {} : { damage: 50, health: 50 }, xp: 0, at: NOW };
             sv.cards[uidOf(card)] = card;
             v.cards.push({ card: id, n, owner: user });
@@ -36,7 +38,7 @@ function world() {
     return { send, give, owner, look, get: () => value };
 }
 const pebbles = (from, k) => Array.from({ length: k }, (_, i) => ['pebble', from + i]);
-const uidsOf = (save, id) => Object.keys(save.cards).filter((u) => save.cards[u].id === id).sort();
+const ledgerOf = (v, id) => v.cards.filter((c) => c.card === id);
 const letters = (save) => save.letters.filter((l) => l.kind === 'market');
 
 test('the Auction House: a card bought now, its seller paid with one letter when they come, once; who sold it is not told', async () => {
@@ -54,7 +56,9 @@ test('the Auction House: a card bought now, its seller paid with one letter when
     }
     assert.match((await w.send('guest', [{ type: 'tradeList', uid: 'fire_salamander#9003', price: 100 }])).body.results[0].error, /confirmed their email/);
     w.give('ana', [['pebble', 9500]]);
-    assert.match((await w.send('ana', [{ type: 'tradeList', uid: 'pebble#9500', price: 5 }])).body.results[0].error, /Bazaar/);
+    // a material is no numbered card: there is none to put up at the Auction House (it goes to the Bazaar)
+    assert.match((await w.send('ana', [{ type: 'tradeList', uid: 'pebble#9500', price: 5 }])).body.results[0].error, /do not have that card/);
+    assert.equal(saveIn(w.get(), 'ana').stacks.pebble, 1, 'the pebble stays on its count');
     let r = await w.send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price }]);
     assert.ok(!r.body.save.cards['ember_fox#9001']);
     const id = r.body.results[0].result.id;
@@ -139,11 +143,12 @@ test('the Bazaar: sell offers and buy orders, bought and sold at once against th
     w.give('ana', pebbles(9000, 10));
     w.give('ben', [], 10000);
     w.give('cat', pebbles(9100, 4), 0);
-    let a = saveIn(w.get(), 'ana');
+    assert.equal(saveIn(w.get(), 'ana').stacks.pebble, 10);
     // ana: 3 at 10 each, 2 at 12 each
-    let r = await w.send('ana', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 10, uids: uidsOf(a, 'pebble').slice(0, 3) },
-        { type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 12, uids: uidsOf(a, 'pebble').slice(3, 5) }]);
-    assert.equal(uidsOf(r.body.save, 'pebble').length, 5, 'the cards are held');
+    let r = await w.send('ana', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 10, qty: 3 },
+        { type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 12, qty: 2 }]);
+    assert.equal(heldOf(r.body.save, 'pebble'), 5, 'the ones on offer are held by the Bazaar, the rest stay');
+    assert.match((await w.send('ana', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 10, qty: 6 }])).body.results[0].error, /You have 5 Pebble/);
     assert.deepEqual(r.body.results.map((x) => x.result.left), [3, 2]);
     assert.match((await w.send('ana', [{ type: 'bazaarOrder', item: 'ember_fox', side: 'buy', price: 1, qty: 1 }])).body.results[0].error, /not traded at the Bazaar/);
     let book = (await w.look('ben')).book.pebble;
@@ -151,8 +156,8 @@ test('the Bazaar: sell offers and buy orders, bought and sold at once against th
     // ben buys 4 at once, no more than 12 each: 3 at 10 and 1 at 12
     r = await w.send('ben', [{ type: 'bazaarBuy', item: 'pebble', qty: 4, most: 12 }]);
     assert.equal(r.body.save.coins, 10000 - 42);
-    assert.equal(uidsOf(r.body.save, 'pebble').length, 4);
-    assert.equal(w.owner('pebble', 9000), 'ben');
+    assert.equal(heldOf(r.body.save, 'pebble'), 4);
+    assert.deepEqual(ledgerOf(w.get(), 'pebble'), [], 'no ledger rows: pebbles have no numbers');
     assert.match((await w.send('ben', [{ type: 'bazaarBuy', item: 'pebble', qty: 1, most: 11 }])).body.results[0].error, /Nothing is up for sale at your price/);
     // ben: a buy order for 5 at up to 12: meets ana's last offer at 12 at once, 4 wait (48 coins held)
     r = await w.send('ben', [{ type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 12, qty: 5 }]);
@@ -164,16 +169,15 @@ test('the Bazaar: sell offers and buy orders, bought and sold at once against th
     book = (await w.look('cat')).book.pebble;
     assert.deepEqual([book.sell, book.buy], [[], [[12, 4, 1], [11, 2, 1]]]);
     // cat sells 4 at once, no less than 11 each: 4 to ben's order at 12, none to the one at 11
-    const c = saveIn(w.get(), 'cat');
-    r = await w.send('cat', [{ type: 'bazaarSell', item: 'pebble', uids: uidsOf(c, 'pebble'), least: 11 }]);
+    r = await w.send('cat', [{ type: 'bazaarSell', item: 'pebble', qty: 4, least: 11 }]);
     assert.equal(r.body.save.coins, 48);
-    assert.equal(uidsOf(r.body.save, 'pebble').length, 0);
+    assert.equal(heldOf(r.body.save, 'pebble'), 0);
     // ana comes: paid for her 5 (3 x 10 + 2 x 12), one letter of two lines; ben comes: his 4 pebbles
     r = await w.send('ana', [], NOW + 1000);
     assert.equal(r.body.save.coins, 54);
     assert.deepEqual(letters(r.body.save).map((l) => l.lines.map((x) => [x.what, x.count, x.coins])), [[['bzSold', 5, 54]]]);
     r = await w.send('ben', [], NOW + 1000);
-    assert.equal(uidsOf(r.body.save, 'pebble').length, 4 + 1 + 4);
+    assert.equal(heldOf(r.body.save, 'pebble'), 4 + 1 + 4);
     const coins = r.body.save.coins;
     r = await w.send('ben', [{ type: 'tradeLook' }], NOW + 1000);
     assert.deepEqual(r.body.results[0].result.orders.map((o) => [o.price, o.left]), [[11, 2]]);
@@ -182,10 +186,13 @@ test('the Bazaar: sell offers and buy orders, bought and sold at once against th
     r = await w.send('ben', [{ type: 'bazaarCancel', id: r.body.results[0].result.orders[0].id }]);
     assert.equal(r.body.save.coins, coins + 22);
     // ana's own offer is never filled by her own order
-    a = r.body.save;
-    a = (await w.send('ana', [])).body.save;
-    r = await w.send('ana', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 5, uids: uidsOf(a, 'pebble').slice(0, 1) }, { type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 6, qty: 1 }]);
+    assert.equal(heldOf((await w.send('ana', [])).body.save, 'pebble'), 5, 'the 5 she did not offer');
+    r = await w.send('ana', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 5, qty: 1 }, { type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 6, qty: 1 }]);
     assert.deepEqual(r.body.results.map((x) => x.result.left), [1, 1]);
+    assert.equal(heldOf(r.body.save, 'pebble'), 4);
+    // a sell offer cancelled: what it held comes back onto the count
+    r = await w.send('ana', [{ type: 'bazaarCancel', id: r.body.results[0].result.id }]);
+    assert.deepEqual([r.body.results[0].result.cards, heldOf(r.body.save, 'pebble')], [1, 5]);
     // averages count every unit sold
     assert.equal((await w.look('ben', NOW + 2000)).prices.pebble.n7, 9);
 });

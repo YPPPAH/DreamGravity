@@ -10,6 +10,7 @@ import { now, dateKey } from '../platform.js';
 import { packImg } from './packs.js';
 import { designEl, gearEl } from '../card.js';
 import { heroPicture } from '../world.js';
+import { gotCard } from '../../game/cards.js';
 
 /** What a thing of the shop is called. */
 export function itemName(item, ev) {
@@ -66,7 +67,7 @@ export function eventScreen(ui) {
     async function buy(item) {
         const r = await ui.ask({ type: 'eventBuy', item: item.id });
         if (!r) return;
-        const what = r.cards?.length ? CARDS[ui.store.save.cards[r.cards[0].uid]?.id]?.name || itemName(item, ev) : itemName(item, ev);
+        const what = r.cards?.length ? CARDS[gotCard(ui.store.save, r.cards[0])?.id]?.name || itemName(item, ev) : itemName(item, ev);
         const relic = item.kind === 'item' && T.items[item.item].relic;
         ui.toast(item.kind === 'hat' ? 'The hat is on. Everybody can see it.' : relic ? `${what} bought. It points you to the nearest gift.` : `${what} bought. ${item.kind === 'pack' ? 'It is in the chest.' : item.kind === 'item' ? 'Use it from the chest, under Items.' : 'It is in the chest.'}`);
     }

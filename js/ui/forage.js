@@ -12,6 +12,7 @@ import { h, icon, pix } from './dom.js';
 import { cardEl } from './card.js';
 import { now } from './platform.js';
 import { walkAsk } from './walkask.js';
+import { gotCard } from '../game/cards.js';
 
 const LOOK_MS = 30 * 1000;              // how often the shared slots are asked again while the player is on a map with them
 const NOTHING = { tree: 'Only leaves fell.', bush: 'Only a few leaves fell.', rock: 'Nothing under it.' };
@@ -99,7 +100,7 @@ export function createForage({ ui, world, lobby }) {
                 return;
             }
             lobby.shake?.(`${here}.${s.kind}.${s.slot}.${s.gen}`);
-            const got = (r.result.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean);
+            const got = (r.result.cards || []).map((c) => gotCard(store.save, c)).filter(Boolean);
             if (!got.length) { world().bubble(over, [h('span', null, NOTHING[s.kind])], { lost: true }); return; }
             // the card itself pops out of what was shaken (a tap closes it); or, as the player may choose in
             // the settings, a line with its picture and name

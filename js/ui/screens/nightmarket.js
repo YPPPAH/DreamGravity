@@ -7,6 +7,7 @@ import { h, button, icon, num, duration } from '../dom.js';
 import { now } from '../platform.js';
 import { itemName, itemPic } from './event.js';
 import { clockAt } from '../night.js';
+import { gotCard } from '../../game/cards.js';
 
 export function nightMarketScreen(ui) {
     const s = ui.store.save;
@@ -19,7 +20,7 @@ export function nightMarketScreen(ui) {
     async function buy(offer) {
         const r = await ui.ask({ type: 'nightBuy', item: offer.id });
         if (!r) return;
-        const what = r.cards?.length ? CARDS[ui.store.save.cards[r.cards[0].uid]?.id]?.name || itemName(offer) : itemName(offer);
+        const what = r.cards?.length ? CARDS[gotCard(ui.store.save, r.cards[0])?.id]?.name || itemName(offer) : itemName(offer);
         ui.toast(`${what} bought. ${offer.kind === 'item' ? 'Use it from the chest, under Items.' : 'It is in the chest.'}`);
     }
     const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];

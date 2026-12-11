@@ -2,7 +2,8 @@
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf, gotCard, isStack, heldOf } from '../../game/cards.js';
+import { kgText } from '../../game/fishing.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedBonus } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
@@ -267,23 +268,28 @@ function openDesign(ui, id, mutation = null) {
     { cls: 'sheet--wide' });
 }
 
+/** A card's sheet: `uid` a card held, or the id of a fish or material held (a count: isStack). */
 export function openCard(ui, uid) {
     const body = h('div', { class: 'detail' });
     const close = ui.modal(body, { cls: 'sheet--wide' });
     const draw = () => {
         const s = ui.store.save;
-        const card = s.cards[uid];
+        const stack = isStack(uid) ? heldOf(s, uid) : 0;
+        const card = stack ? { id: uid, n: 0, q: {}, xp: 0 } : s.cards[uid];
         if (!card) { close(); return; }
         const def = CARDS[card.id];
         if (!hasStats(card)) {                               // a material: nothing to level, carry or feed
+            const heaviest = def.kind === 'fish' ? s.index[def.id]?.g : 0;
             fill(body,
                 h('div', { class: 'detail-card' }, cardEl(card, { size: 'full' })),
                 h('div', { class: 'detail-text' },
                     h('h2', { class: 'head' }, def.name),
-                    h('p', { class: 'worth' }, h('span', { class: 'worth-coins', title: 'Worth in coins, for the market' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card))))),
+                    h('p', { class: 'worth' }, h('span', { class: 'worth-coins', title: 'Worth in coins, for the market' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card)))),
+                        stack ? h('span', { class: 'worth-held' }, ` · ${num(stack)} held`) : null),
+                    heaviest ? h('p', { class: 'plain' }, `Your heaviest: ${kgText(heaviest)}`) : null,
                     ...rulesText(def, card),
                     h('div', { class: 'row' },
-                        def.id === 'geode' ? button('Open', () => openGeode(ui, uid, close), { cls: 'btn--go' }) : null,
+                        def.id === 'geode' ? button('Open', () => openGeode(ui, close), { cls: 'btn--go' }) : null,
                         button('Close', () => close(), def.id === 'geode' ? {} : { cls: 'btn--go' }))));
             return;
         }
@@ -344,14 +350,14 @@ export function openCard(ui, uid) {
 }
 
 /** Opens a Geode (js/game/forage.js crackGeode): what came of it is shown in its place. */
-async function openGeode(ui, uid, close) {
-    const r = await ui.ask({ type: 'openGeode', uid });
+async function openGeode(ui, close) {
+    const r = await ui.ask({ type: 'openGeode' });
     if (!r) return;
-    const made = r.cards?.[0] && ui.store.save.cards[r.cards[0].uid];
+    const made = r.cards?.[0] && gotCard(ui.store.save, r.cards[0]);
     close();
     if (!made) return;
     ui.toast(r.gem ? `A gem: ${CARDS[made.id].name}!` : `It broke into ${CARDS[made.id].name}.`);
-    openCard(ui, r.cards[0].uid);
+    openCard(ui, r.cards[0].uid || made.id);
 }
 
 function openFeed(ui, targetUid, after) {

@@ -206,14 +206,14 @@ function database(admin) {
             return rows.map((r) => ({ id: Number(r.id), seller: r.seller, name: r.name, card: r.card, price: Number(r.price), auction: r.auction, bid: Number(r.bid), bidder: r.bidder,
                 bids: r.bids, ends: Date.parse(r.ends_at) }));
         },
-        async bazaarTrade({ user, name, item, side, price, qty = 0, cards = [], budget = null, rest, now }) {
-            const r = must(await admin.rpc('bazaar_trade', { p_user: user, p_name: name, p_item: item, p_side: side, p_price: price, p_qty: qty, p_cards: cards,
+        async bazaarTrade({ user, name, item, side, price, qty = 0, budget = null, rest, now }) {
+            const r = must(await admin.rpc('bazaar_trade', { p_user: user, p_name: name, p_item: item, p_side: side, p_price: price, p_qty: qty, p_cards: null,
                 p_budget: Number.isFinite(budget) ? budget : null, p_rest: !!rest, p_now: iso(now) }));
-            return { id: r.id == null ? null : Number(r.id), fills: (r.fills || []).map((f) => ({ price: Number(f.price), ...(f.card ? { card: f.card } : {}) })), left: r.left };
+            return { id: r.id == null ? null : Number(r.id), fills: (r.fills || []).map((f) => ({ price: Number(f.price) })), left: r.left };
         },
         async bazaarCancel(id, user) {
             const r = must(await admin.rpc('bazaar_cancel', { p_id: id, p_user: user }));
-            return r ? { item: r.item, side: r.side, coins: Number(r.coins), cards: r.cards || [] } : null;
+            return r ? { item: r.item, side: r.side, coins: Number(r.coins), count: Number(r.count) || 0 } : null;
         },
         async bazaarBook(depth) {
             return must(await admin.rpc('bazaar_book', { p_depth: depth })) || {};

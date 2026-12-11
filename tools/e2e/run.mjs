@@ -307,10 +307,12 @@ async function walk(name) {
     check(await page.locator('.shake-spot').count() === 4 && await page.locator('.prop.is-sparkling').count() === 4, `the Outpost should have 2 trees and 2 bushes glowing (${await page.locator('.shake-spot').count()})`);
     await shot('forage');
     {
-        const cards = await dg('Object.keys(__dg.store.save.cards).length');
+        // (what is held: the cards, and the fish and materials, which are counts)
+        const heldN = 'Object.keys(__dg.store.save.cards).length + Object.values(__dg.store.save.stacks || {}).reduce((a, b) => a + b, 0)';
+        const cards = await dg(heldN);
         await page.evaluate(() => document.querySelector('.shake-spot').click());
         await page.waitForSelector('.loot-bubble', { timeout: 15000 }).catch(() => {});
-        const after = await dg('({ shakes: __dg.store.save.counters.shake, cards: Object.keys(__dg.store.save.cards).length })');
+        const after = await dg(`({ shakes: __dg.store.save.counters.shake, cards: ${heldN} })`);
         const bubble = await page.locator('.loot-bubble').first().innerText().catch(() => '');
         check(after.shakes === 1 && await page.locator('.shake-spot').count() === 3 && (after.cards === cards + 1 || /fell|Nothing/.test(bubble)),
             `a shake should be counted, its glow go, and a card or "nothing" float up (${JSON.stringify(after)}, "${bubble}")`);
@@ -875,15 +877,19 @@ async function walk(name) {
         await page.locator('.held-pack[data-pack="beginner"]').click();
         await page.waitForSelector('.pack-open');
         const before = await dg('Object.keys(__dg.store.save.cards)');
+        const stacksBefore = await dg('({ ...(__dg.store.save.stacks || {}) })');
         await page.locator('.pack-open').click();
         await page.waitForSelector('.opening-cards .card--back');
         await click('Turn all over');
         await page.waitForFunction(() => !document.querySelector('.opening-cards .card--back'), null, { timeout: 5000 });
         await page.waitForTimeout(300);
-        const got = await page.evaluate(async (had) => {
+        const got = await page.evaluate(async ([had, st]) => {
             const { CARDS } = await import('./js/data/cards.js');
-            return Object.keys(window.__dg.store.save.cards).filter((uid) => !had.includes(uid)).map((uid) => { const d = CARDS[window.__dg.store.save.cards[uid].id]; return { name: d.name, kind: d.kind, rarity: d.rarity }; });
-        }, before);
+            const s = window.__dg.store.save;
+            // (a material on top is a count: one more of it)
+            const more = Object.entries(s.stacks || {}).flatMap(([id, n]) => Array(Math.max(0, n - (st[id] || 0))).fill(id));
+            return [...Object.keys(s.cards).filter((uid) => !had.includes(uid)).map((uid) => s.cards[uid].id), ...more].map((id) => { const d = CARDS[id]; return { name: d.name, kind: d.kind, rarity: d.rarity }; });
+        }, [before, stacksBefore]);
         await shot('beginner-opened');
         const fighters = got.filter((c) => c.kind === 'creature');
         check(fighters.length === 3 && fighters.every((c) => ['basic', 'uncommon', 'rare'].includes(c.rarity)), `a Beginner Pack should hold three creatures, none of them Common (${JSON.stringify(got)})`);
@@ -983,7 +989,7 @@ async function walk(name) {
         await page.waitForSelector('.opening-cards .card');
         await page.waitForTimeout(300);
         await shot('forge-made');
-        const made = await page.evaluate((ids) => { const cards = Object.values(window.__dg.store.save.cards); return { totem: cards.filter((c) => c.id === 'elemental_totem').map((c) => c.n), junk: cards.filter((c) => ids.includes(c.id)).length, label: document.querySelector('.opening-cards .card').getAttribute('aria-label') }; }, junk);
+        const made = await page.evaluate((ids) => { const s = window.__dg.store.save; const cards = Object.values(s.cards); return { totem: cards.filter((c) => c.id === 'elemental_totem').map((c) => c.n), junk: ids.reduce((a, id) => a + (s.stacks?.[id] || 0), 0) + cards.filter((c) => ids.includes(c.id)).length, label: document.querySelector('.opening-cards .card').getAttribute('aria-label') }; }, junk);
         check(made.totem.join() === '1' && made.junk === 0 && /Elemental Totem, Rare equipment/.test(made.label), `crafting should use the four materials up and give the first Elemental Totem (${JSON.stringify(made)})`);
         check((await page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.serials.elemental_totem)) === 1, 'and the server should have numbered it');
         await page.locator('.opening').getByRole('button', { name: 'Done' }).click();
@@ -1003,7 +1009,7 @@ async function walk(name) {
             const data = cloud.db.saves[cloud.user.id].data;
             for (const n of [901, 902]) ((cloud.db.saveCards ||= {})[cloud.user.id] ||= {})[`pebble#${n}`] = { at: data.started || 1 };     // (cards' rows, packed)
             cloud.db.saves[cloud.user.id].rev += 1;
-            data.owed = { forge_charm: 1 };          // (owed: the server gives it as a card at the next request)
+            data.owed = { forge_charm: 1 };          // (owed: a count, given at the next request)
             data.coins = Math.max(data.coins, 5000);
             localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         });
@@ -1021,7 +1027,7 @@ async function walk(name) {
         await page.waitForSelector('.up-burst--win');
         await page.waitForTimeout(500);
         await shot('forge-upgraded');
-        const after = await page.evaluate(() => { const t = Object.values(window.__dg.store.save.cards).find((c) => c.id === 'elemental_totem'); return { u: t.u, face: document.querySelector('.upgrade .card .card-up')?.textContent, pebbles: Object.values(window.__dg.store.save.cards).filter((c) => c.id === 'pebble').length, chance: document.querySelector('.up-chance').dataset.chance }; });
+        const after = await page.evaluate(() => { const t = Object.values(window.__dg.store.save.cards).find((c) => c.id === 'elemental_totem'); return { u: t.u, face: document.querySelector('.upgrade .card .card-up')?.textContent, pebbles: window.__dg.store.save.stacks?.pebble || 0, chance: document.querySelector('.up-chance').dataset.chance }; });
         check(after.u === 1 && after.face === '+1' && after.pebbles === 1 && Number(after.chance) < 100, `the upgrade should work, show +1 on the card, use one material and offer +2 at less (${JSON.stringify(after)})`);
         await page.locator('.upgrade').getByRole('button', { name: 'Close' }).click();
         await leave();
@@ -1251,7 +1257,7 @@ async function walk(name) {
         // materials: one stack for each kind, a pack's cell each, with how many
         const mats = await page.evaluate(() => {
             const held = {};
-            for (const c of Object.values(window.__dg.store.save.cards)) if (window.__dg.cards?.[c.id]?.kind === 'material' || /^(charcoal|driftwood|pebble|feather|candy_cane|forge_charm)$/.test(c.id)) held[c.id] = (held[c.id] || 0) + 1;
+            for (const [id, n] of Object.entries(window.__dg.store.save.stacks || {})) if (window.__dg.cards?.[id]?.kind === 'material' || /^(charcoal|driftwood|pebble|feather|candy_cane|forge_charm)$/.test(id)) held[id] = n;
             const shown = [...document.querySelectorAll('.held .held-mat')].map((b) => [b.dataset.card, b.querySelector('.held-n').textContent, Math.round(b.querySelector('.held-card').getBoundingClientRect().height)]);
             const pack = document.querySelector('.held .held-pack:not(.held-mat) .pack-img');
             return { held, shown, packH: pack ? Math.round(pack.getBoundingClientRect().height) : null };
@@ -1579,8 +1585,8 @@ async function walk(name) {
         await page.waitForTimeout(750);                // (it grows in)
         const landed = await page.evaluate(() => { const p = document.querySelector('.lf-pop'); const b = p?.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { text: p?.innerText.replace(/\s+/g, ' ').trim(), star: /^\+\d+$/.test(p?.querySelector('.lf-star')?.textContent || ''), bare: !p?.querySelector('.lf-pop-xp, .lf-pop-coin') && !/mastery/i.test(p?.innerText || ''), card: !!p?.querySelector('.card .card-frame, .pack-img, img'), xp: window.__dg.store.save.fishing.xp, on: b && b.top >= v.top && b.bottom <= v.bottom && b.left >= v.left && b.right <= v.right, needle: !!document.querySelector('.lf-needle') }; });
         check(landed.star && landed.bare && landed.card && landed.xp > xp0 && landed.on && !landed.needle, `the catch should pop up on screen as its card, its mastery a star on it (${JSON.stringify(landed)})`);
-        // a fish says what it weighed, under its card (and its card keeps it)
-        const weighed = await page.evaluate(() => { const s = window.__dg.store.save; const fish = Object.values(s.cards).filter((c) => c.g); return { kg: document.querySelector('.lf-pop .lf-kg')?.textContent || null, fish: fish.length, today: s.fishing.today?.g || 0 }; });
+        // a fish says what it weighed, under its card (and its kind's heaviest is kept in the index)
+        const weighed = await page.evaluate(() => { const s = window.__dg.store.save; const fish = Object.values(s.index).filter((x) => x.g); return { kg: document.querySelector('.lf-pop .lf-kg')?.textContent || null, fish: fish.length, today: s.fishing.today?.g || 0 }; });
         if (weighed.fish) check(/^\d+\.\d{1,2} kg$/.test(weighed.kg || '') && weighed.today > 0, `a fish caught should show its weight in kg (${JSON.stringify(weighed)})`);
         else note('lake: the first catch was not a fish (no weight to see)');
         await shot('lake-caught');

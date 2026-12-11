@@ -38,7 +38,7 @@ import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
 import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION } from '../js/game/save.js';
-import { countOf } from '../js/game/cards.js';
+import { countOf, gotCard } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
 import { workingOtter, basketOf } from '../js/game/river.js';
@@ -51,7 +51,7 @@ import { countOf as countOfCard } from '../js/game/cards.js';
 // request is dropped: time, card numbers and dice always come from here.
 const MOVES = {
     tradeList: ['uid', 'price', 'auction', 'hours'], tradeCancel: ['id'], tradeBuy: ['id'], tradeBid: ['id', 'amount'],
-    bazaarSell: ['item', 'uids', 'least'], bazaarBuy: ['item', 'qty', 'most'], bazaarOrder: ['item', 'side', 'price', 'qty', 'uids'], bazaarCancel: ['id'],
+    bazaarSell: ['item', 'qty', 'least'], bazaarBuy: ['item', 'qty', 'most'], bazaarOrder: ['item', 'side', 'price', 'qty'], bazaarCancel: ['id'],
     openPack: ['pack'],
     buyPack: ['pack'],
     openAdvent: ['day'],
@@ -331,7 +331,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                 // the Bazaar: the trade is the database's (at once, against the book); the move then gives and takes
                 if (op.type === 'bazaarSell') {
                     applyOp(save, op, ctx);
-                    const r = await market(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: 'sell', price: op.least, cards: op.uids.map((u) => save.cards[u]), rest: false, now }));
+                    const r = await market(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: 'sell', price: op.least, qty: op.qty, rest: false, now }));
                     if (!r.fills.length) throw new Error('Nobody is buying that at your price now. Put up a sell offer instead.');
                     op.fills = r.fills.map((f) => f.price);
                 }
@@ -339,12 +339,12 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                     applyOp(save, op, ctx);
                     const r = await market(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: 'buy', price: op.most, qty: op.qty, budget: save.coins, rest: false, now }));
                     if (!r.fills.length) throw new Error('Nothing is up for sale at your price now. Place a buy order instead.');
-                    op.got = { cards: r.fills.map((f) => f.card), spent: r.fills.reduce((a, f) => a + f.price, 0) };
+                    op.got = { count: r.fills.length, spent: r.fills.reduce((a, f) => a + f.price, 0) };
                 }
                 if (op.type === 'bazaarOrder') {
                     applyOp(save, op, ctx);
                     const r = await market(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: op.side, price: op.price,
-                        qty: op.qty, cards: op.side === 'sell' ? op.uids.map((u) => save.cards[u]) : [], rest: true, now }));
+                        qty: op.qty, rest: true, now }));
                     op.placed = { id: r.id, fills: r.fills, left: r.left };
                 }
                 if (op.type === 'bazaarCancel') {
@@ -503,7 +503,7 @@ async function payBoss(save, user, db, now, ctx) {
         const r = out.result;
         save = out.save;
         save.letters = keepLetters([...(save.letters || []), { at: now, kind: 'bossWon', boss: boss.cardId, pack: r.pack, coins: r.coins, flakes: r.flakes || 0,
-            cards: (r.cards || []).map((c) => save.cards[c.uid]?.id).filter(Boolean), read: false }]);
+            cards: (r.cards || []).map((c) => gotCard(save, c)?.id).filter(Boolean), read: false }]);
     }
     return waiting ? save : { ...save, forest: { ...save.forest, joined: null } };
 }

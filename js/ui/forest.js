@@ -23,6 +23,7 @@ import { h, icon, pix, num, duration } from './dom.js';
 import { now } from './platform.js';
 import { SEASON } from './scenes.js';
 import { walkAsk } from './walkask.js';
+import { gotCard } from '../game/cards.js';
 
 // In winter the boss is the Frost Elder: the same fight, drawn icy (css/world.css, .wild--frozen)
 const FROZEN = SEASON === 'winter';
@@ -299,7 +300,7 @@ export function createForest({ ui, world, lobby }) {
             r.player?.xp ? h('span', null, icon('pxp', 'XP'), `+${num(r.player.xp)}`) : null,
             r.flakes ? h('span', null, icon('flake', 'Snowflakes'), `+${num(r.flakes)}`) : null,
             r.pack ? h('span', { title: T.packs[r.pack].name }, pix(`assets/pack/${r.pack}.png`, T.packs[r.pack].name, 'loot-pack')) : null,
-            ...(r.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean).map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
+            ...(r.cards || []).map((c) => gotCard(store.save, c)).filter(Boolean).map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
         ].filter(Boolean);
     }
 

@@ -41,7 +41,7 @@ test('a first request makes a new game, and packs get their numbers from the sha
     assert.deepEqual(w.data().cards.filter((c) => c.owner === 'ana').map((c) => `${c.card}#${c.n}`).sort(), cards.map((c) => `${c.id}#${c.n}`).sort());
 });
 
-test('a Beginner Pack is bought and opened on the server, and its extra card gets a number like the rest', async () => {
+test('a Beginner Pack is bought and opened on the server; its creatures get numbers, its extra material goes onto a count with none', async () => {
     const w = world();
     for (const [pack, name] of [['beginner', 'Beginner Pack'], ['advanced', 'Advanced Pack']]) {
         const shut = await w.send('ana', [{ type: 'buyPack', pack }]);
@@ -64,16 +64,22 @@ test('a Beginner Pack is bought and opened on the server, and its extra card get
         w.store.set(v);
         const r = await w.send(user, [{ type: 'buyPack', pack: 'beginner' }, { type: 'openPack', pack: 'beginner' }]);
         assert.deepEqual(r.body.results.map((x) => x.error), [undefined, undefined]);
-        const cards = r.body.results[1].result.cards.map((c) => r.body.save.cards[c.uid]);
-        assert.ok(cards.length === 3 || cards.length === 4);
-        assert.ok(cards.slice(0, 3).every((c) => CARDS[c.id].kind === 'creature' && CARDS[c.id].rarity !== 'common'));
-        if (cards.length === 4) { extras++; assert.equal(CARDS[cards[3].id].kind, 'material'); }
+        const got = r.body.results[1].result.cards;
+        assert.ok(got.length === 3 || got.length === 4);
+        const cards = got.slice(0, 3).map((c) => r.body.save.cards[c.uid]);
+        assert.ok(cards.every((c) => CARDS[c.id].kind === 'creature' && CARDS[c.id].rarity !== 'common'));
+        if (got.length === 4) {
+            extras++;
+            assert.equal(CARDS[got[3].id].kind, 'material');
+            assert.deepEqual([got[3].uid, r.body.save.stacks[got[3].id]], [null, 1], 'a material: a count, no number');
+        }
         made += cards.length;
         assert.deepEqual([r.body.save.coins, r.body.save.packs.beginner], [0, 0]);
     }
     assert.ok(extras > 0, 'some of 120 packs held a material');
     const ledger = w.data().cards.map((c) => `${c.card}#${c.n}`);
-    assert.deepEqual([ledger.length, new Set(ledger).size], [made, made], 'every card, the materials too, has a number nobody else has');
+    assert.deepEqual([ledger.length, new Set(ledger).size], [made, made], 'every creature has a number nobody else has');
+    assert.ok(w.data().cards.every((c) => CARDS[c.card.split('__')[0]].kind !== 'material'), 'and no material is in the ledger');
     for (const [card, top] of Object.entries(w.data().serials)) assert.equal(ledger.filter((x) => x.startsWith(`${card}#`)).length, top, `${card}: numbered 1 to ${top} with none left out`);
 });
 

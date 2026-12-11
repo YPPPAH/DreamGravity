@@ -14,7 +14,7 @@
 // its focus. A Bazaar card with no orders yet is found by its name.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { uidOf } from '../../game/cards.js';
+import { uidOf, heldOf } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
 import { feeOf, valueOf, isBazaar, nextBid } from '../../game/trade.js';
 import { readSearch, marketMatch, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, QUALITY_NAMES, qualityOn } from '../../game/marketsearch.js';
@@ -77,13 +77,8 @@ const kindLine = (def) => h('p', { class: 'mk-kind' }, [RARITY[def.rarity]?.name
 /** The price an auction stands at: its top bid, or where it starts. */
 const standsAt = (l) => (l.auction && l.bid ? l.bid : l.price);
 
-/** The player's cards of a Bazaar card that can be sold (not in a team, not away), lightest fish first. */
-function sellable(save, item) {
-    const teams = new Set(teamUids(save));
-    const away = new Set(awayUids(save));
-    return Object.values(save.cards).filter((c) => c.id === item && !teams.has(uidOf(c)) && !away.has(uidOf(c)))
-        .sort((a, b) => (a.g || 0) - (b.g || 0) || a.n - b.n).map(uidOf);
-}
+/** How many of a Bazaar card (a fish or material: a count) the player can sell, as a list of that many. */
+const sellable = (save, item) => Array(heldOf(save, item)).fill(item);
 
 /** The entries a tab shows, each { key, card, amount (a price on Buy, the value on Sell), value, at, ends, mine,
  *  count, all }. Buy: the Auction House's cards, alike ones (the same card and variation) in one stack shown by
@@ -96,6 +91,12 @@ function entriesOf(ui, tab, f) {
         const away = new Set(awayUids(s));
         const out = [];
         const stack = new Map();
+        // (fish and materials: one stack each, as many as are held)
+        for (const [id, n] of Object.entries(s.stacks || {})) {
+            if (!CARDS[id]) continue;
+            const card = sample(id);
+            out.push({ card, amount: valueOf(card), value: valueOf(card), at: 0, ends: 0, mine: false, key: id, all: [], count: n, bazaar: true });
+        }
         for (const c of Object.values(s.cards).filter((x) => CARDS[x.id] && !teams.has(uidOf(x)) && !away.has(uidOf(x))).sort((a, b) => valueOf(a) - valueOf(b))) {
             const e = { card: c, amount: valueOf(c), value: valueOf(c), at: c.at || 0, ends: 0, mine: false, key: uidOf(c), all: [uidOf(c)], count: 1, bazaar: isBazaar(c.id) };
             if (e.bazaar && stack.has(c.id)) { const st = stack.get(c.id); st.all.push(uidOf(c)); st.count++; continue; }
@@ -536,11 +537,11 @@ function openBazaar(ui, item, start = 'buy') {
                 if (r) ui.toast(`Bought ${num(r.bought)} ${def.name} for ${num(r.spent)} coins.`);
             } else if (mode === 'sellnow') {
                 const w = walk(b.buy, qty);
-                r = await ui.ask({ type: 'bazaarSell', item, uids: have.slice(0, qty), least: w.last ?? 1 });
+                r = await ui.ask({ type: 'bazaarSell', item, qty, least: w.last ?? 1 });
                 if (r) ui.toast(`Sold ${num(r.sold)} ${def.name} for ${num(r.coins)} coins.`);
             } else {
                 const side = mode === 'buyorder' ? 'buy' : 'sell';
-                r = await ui.ask({ type: 'bazaarOrder', item, side, price: p, ...(side === 'buy' ? { qty } : { uids: have.slice(0, qty) }) });
+                r = await ui.ask({ type: 'bazaarOrder', item, side, price: p, qty });
                 if (r) ui.toast(r.filled ? `${num(r.filled)} ${side === 'buy' ? 'bought' : 'sold'} at once${r.left ? `, ${num(r.left)} waiting` : ''}.` : `Your ${side === 'buy' ? 'buy order' : 'sell offer'} for ${num(r.left)} is up.`);
             }
             if (r) { qty = 1; delete prices[mode]; }

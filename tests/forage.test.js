@@ -10,7 +10,7 @@ import { rollCatch, TREASURE_IDS } from '../js/game/fishing.js';
 import { withTreasures, treasurePct } from '../js/game/event.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
-import { unitOf } from '../js/game/cards.js';
+import { unitOf, isStack, gotCard, heldOf } from '../js/game/cards.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { play } from '../server/play.js';
 import { memoryDb, heldCards } from '../server/memory-db.js';
@@ -18,7 +18,10 @@ import { memoryDb, heldCards } from '../server/memory-db.js';
 const NOW = Date.UTC(2027, 2, 10, 12);
 const ctx = (now = NOW) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
 const FISH = CARD_IDS.find((id) => CARDS[id].kind === 'fish');
-const give = (s, id, n = 1) => { s.cards[`${id}#${n}`] = { id, n, q: {}, xp: 0, at: NOW }; };
+const give = (s, id, n = 1) => {
+    if (isStack(id)) s.stacks[id] = (s.stacks[id] || 0) + 1;            // (fish and materials: a count)
+    else s.cards[`${id}#${n}`] = { id, n, q: {}, xp: 0, at: NOW };
+};
 
 test('the pools: rock, tree, bush, water and river, each of four tiers, every card of one pool only and from there only', () => {
     const counts = Object.fromEntries(Object.entries(POOLS).map(([src, tiers]) => [src, Object.values(tiers).map((ids) => ids.length)]));
@@ -86,7 +89,7 @@ test('a full round of 30 shakes gives 10 to 20 commons nine times in ten; rarer 
     assert.equal(pctText(44.5199), '44.52%');
 });
 
-test('the shake move: first come gets what falls out, numbered like any card; somebody late gets nothing', () => {
+test('the shake move: first come gets what falls out, onto its count (a material has no number); somebody late gets nothing', () => {
     let s = newSave(5, NOW);
     s.player.xp = playerXpFor(unlockLevel('forest'));
     const o = { type: 'shake', scene: 'forest', kind: 'rock', slot: 0, gen: 0 };
@@ -99,9 +102,10 @@ test('the shake move: first come gets what falls out, numbered like any card; so
         const one = { ...o, slot, taken: true };
         const plan = mintPlan(s, one, NOW);
         const out = applyOp(s, one, ctx());
-        assert.equal(out.result.cards.length, plan.length);
+        assert.equal(out.result.cards.filter((c) => c.uid).length, plan.length, 'a number asked only for what is no material');
         for (const c of out.result.cards) {
-            assert.ok(POOLS.rock[out.result.tier].includes(out.save.cards[c.uid].id));
+            assert.ok(POOLS.rock[out.result.tier].includes(gotCard(out.save, c).id));
+            if (isStack(c.id)) assert.deepEqual([c.uid, out.save.stacks[c.id]], [null, (s.stacks[c.id] || 0) + 1]);
             got++;
         }
         s = out.save;
@@ -119,13 +123,16 @@ test('a Geode opens into a gem a third of the time, else it breaks into a lesser
     }
     assert.ok(Math.abs(kinds.gem / 200 - 35) < 1.5 && Math.abs(kinds.uncommon / 200 - 35) < 1.5 && Math.abs(kinds.junk / 200 - 30) < 1.5, JSON.stringify(kinds));
     const s = newSave(4, NOW);
-    give(s, 'geode', 3);
-    const out = applyOp(s, { type: 'openGeode', uid: 'geode#3' }, ctx());
-    assert.equal(out.save.cards['geode#3'], undefined);
+    give(s, 'geode'); give(s, 'geode');
+    const out = applyOp(s, { type: 'openGeode' }, ctx());
+    assert.equal(out.save.stacks.geode, 1, 'one Geode used up');
     assert.equal(out.result.cards.length, 1);
+    assert.equal(heldOf(out.save, out.result.cards[0].id), 1, 'what it gave is on its count');
     assert.equal(out.save.counters.geode, 1);
-    assert.throws(() => applyOp(out.save, { type: 'openGeode', uid: 'geode#3' }, ctx()), /not a Geode/);
-    assert.deepEqual(mintPlan(s, { type: 'openGeode', uid: 'geode#3' }).length, 1);
+    const two = applyOp(out.save, { type: 'openGeode' }, ctx());
+    assert.equal(two.save.stacks.geode, undefined, 'the last one gone');
+    assert.throws(() => applyOp(two.save, { type: 'openGeode' }, ctx()), /no Geode/);
+    assert.deepEqual(mintPlan(s, { type: 'openGeode' }).length, 0, 'a gem or rock material: no number');
 });
 
 test('the treasures of the land: more damage, a heal each turn, more for fish sold, rarer shakes', () => {
@@ -204,13 +211,15 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     await look(NOW + R);
     assert.ok(!(await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 1 }], NOW + R)).body.results[0].error);
     assert.notEqual(shakeAt('forest', 'tree', 3, 1).spot, shakeAt('forest', 'tree', 3, 0).spot, 'and on another tree');
-    // what falls out is numbered by the server
-    let numbered = 0;
+    // what falls out (a material) goes onto its count, with no number and no row in the ledger
+    let counted = 0;
+    const ledger = value.cards.length;
     for (let slot = 4; slot < 30; slot++) {
         const r = (await send('ana', [{ type: 'shake', scene: 'forest', kind: 'tree', slot, gen: 0 }])).body.results[0].result;
-        for (const c of r.cards) { assert.ok(heldCards(value, 'ana')[c.uid].n >= 1); numbered++; }
+        for (const c of r.cards) { assert.equal(c.uid, null); assert.ok(value.saves.ana.data.stacks[c.id] >= 1); counted++; }
     }
-    assert.ok(numbered > 5);
+    assert.ok(counted > 5);
+    assert.equal(value.cards.length, ledger, 'no ledger rows for materials');
     // a treasure (made sure of here) is told to everybody, with who found it
     const was = T.forage.treasureIn;
     T.forage.treasureIn = 1;

@@ -14,6 +14,7 @@ import { cardEl } from './card.js';
 import { is as keyIs, keyLabel } from './keys.js';
 import { SCENES } from './scenes.js';
 import { packImg, packName } from './screens/packs.js';
+import { gotCard } from '../game/cards.js';
 
 const BITE_MIN_MS = 600;                 // a cast's float settles at least this long before a bite
 const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
@@ -199,7 +200,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const w = world();
         if (!r.caught) { w.bubble(by(CATCH), [h('span', null, 'It got away...')], { lost: true }); return; }
         const s = store.save;
-        const card = r.cards?.[0] ? s.cards[r.cards[0].uid] : null;
+        const card = r.cards?.[0] ? gotCard(s, r.cards[0]) : null;
         const id = card?.id;
         // the card itself, in its frame (a pack: its picture and name)
         const what = card ? cardEl(card, { cls: 'lf-pop-card' })
@@ -217,7 +218,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         const gone = setTimeout(unpop, 3600);
         popOff = () => { clearTimeout(fade); clearTimeout(gone); unpin(); };
         if (r.levelUp) {
-            const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => s.cards[c.uid]).filter(Boolean);
+            const extra = (r.cards || []).slice(card ? 1 : 0).map((c) => gotCard(s, c)).filter(Boolean);
             setTimeout(() => w.bubble(by([SPOT[0], SPOT[1] - 30]), [
                 h('span', null, `Mastery ${r.levelUp}!`),
                 ...(r.rewards || []).flatMap((x) => Object.entries(x.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : ''))),

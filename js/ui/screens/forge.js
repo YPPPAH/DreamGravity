@@ -5,7 +5,7 @@
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { recipeState, upgradeMaterial } from '../../game/ops.js';
-import { isUpgradable, upgradeOf, upgradeCost, upgradeChance, valueOf, uidOf, exactStatsOf, statKeys } from '../../game/cards.js';
+import { isUpgradable, upgradeOf, upgradeCost, upgradeChance, valueOf, uidOf, exactStatsOf, statKeys, gotCard, heldOf } from '../../game/cards.js';
 import { filteredGrid } from './cards.js';
 import { h, button, pix, num, icon, fill } from '../dom.js';
 import { cardEl, designEl, pickCard } from '../card.js';
@@ -14,7 +14,7 @@ function showMade(ui, cards) {
     const save = ui.store.save;
     const close = ui.modal(h('div', { class: 'opening' },
         h('h2', { class: 'head' }, 'Forged'),
-        h('div', { class: 'opening-cards' }, cards.map((c) => cardEl(save.cards[c.uid], { badge: c.isNew ? 'New' : null, cls: 'card--flip' }))),
+        h('div', { class: 'opening-cards' }, cards.map((c) => cardEl(gotCard(save, c), { badge: c.isNew ? 'New' : null, cls: 'card--flip' }))),
         h('div', { class: 'row row--center' }, button('Done', () => close(), { cls: 'btn--go' }))),
     { cls: 'sheet--wide' });
 }
@@ -58,10 +58,10 @@ export function openUpgrade(ui, uid) {
         if (!card) { close(); return; }
         const u = upgradeOf(card);
         const cost = upgradeCost(card);
-        const charms = Object.values(s.cards).filter((c) => c.id === T.upgrade.charm).length;      // (Forge Charm cards)
+        const charms = heldOf(s, T.upgrade.charm);                  // (Forge Charms: a count)
         if (!charms) charm = false;
         const mat = cost ? upgradeMaterial(s, cost.element) : null;
-        const mats = cost ? Object.values(s.cards).filter((c) => mat && c.id === mat.id).length : 0;
+        const mats = cost && mat ? heldOf(s, mat.id) : 0;
         const pic = cardEl(card, { size: 'full', cls: fx ? `up-card up-card--${fx.ok ? 'win' : 'fail'}` : 'up-card' });
         const can = cost && s.coins >= cost.coins && mat && !busy;
         const why = !cost ? null : s.coins < cost.coins ? 'Not enough coins' : !mat ? 'No material of its element' : null;

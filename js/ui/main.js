@@ -6,7 +6,7 @@ import { createQuest } from './quest.js';
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
 import { migrate, SAVE_VERSION } from '../game/save.js';
-import { isPerfect } from '../game/cards.js';
+import { isPerfect, gotCard } from '../game/cards.js';
 import { CARDS } from '../data/cards.js';
 import { packImg } from './screens/packs.js';
 import { stageInfo } from '../game/stages.js';
@@ -489,11 +489,11 @@ function start(save, backend) {
 
     /** A big moment is shown over the player's head on everybody else's screen. */
     function shout(op, result) {
-        if (op.type === 'openPack') lobby.say(result.cards?.some((c) => store.save.cards[c.uid] && isPerfect(store.save.cards[c.uid])) ? 'perfect' : 'pack');
+        if (op.type === 'openPack') lobby.say(result.cards?.some((c) => gotCard(store.save, c) && isPerfect(gotCard(store.save, c))) ? 'perfect' : 'pack');
         else if (op.type === 'finishBattle' && result.won && result.firstClear && stageInfo(result.stage).boss) lobby.say('boss');
         // a catch at the Lake (reeled in, or the rod fishing by itself): a fish, a treasure, or a pack
         else if ((op.type === 'fishReel' || op.type === 'fishAuto') && result.caught) {
-            const card = result.cards?.[0] ? store.save.cards[result.cards[0].uid] : null;
+            const card = result.cards?.[0] ? gotCard(store.save, result.cards[0]) : null;
             lobby.say(card && CARDS[card.id]?.kind === 'treasure' ? 'treasure' : result.pack && !card ? 'pack' : 'fish');
             if (card && CARDS[card.id]?.kind === 'treasure') ui.foundTreasure(card);
         }
@@ -791,7 +791,7 @@ function start(save, backend) {
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
-    const look = () => { const v = store.save; return JSON.stringify([v.coins, v.packs, v.cards, v.squad, v.progress, v.farm.on, v.farm.stage, v.expeditions, v.daily, v.index, v.event, v.items, v.boosts, v.hat]); };
+    const look = () => { const v = store.save; return JSON.stringify([v.coins, v.packs, v.cards, v.stacks, v.squad, v.progress, v.farm.on, v.farm.stage, v.expeditions, v.daily, v.index, v.event, v.items, v.boosts, v.hat]); };
     let seen = look();
     // a new level is said once, with what it opened, however it came (a fight, the Farm, the server's count of the time away)
     let level = playerLevel(store.save);

@@ -9,6 +9,8 @@ import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { rollCatch, TREASURE_IDS } from '../js/game/fishing.js';
 import { play } from '../server/play.js';
 import { profileOf } from '../js/game/profile.js';
+import { mint } from '../js/game/cards.js';
+import { makeRng } from '../js/game/rng.js';
 import { memoryDb } from '../server/memory-db.js';
 
 const NOW = 1_800_000_000_000;
@@ -63,8 +65,11 @@ test('a treasure fished up is told to everybody for a day: who, which, its numbe
 test('who fished a treasure up stays on it; on any other card such a field is dropped', () => {
     const s = newSave(5, NOW);
     s.cards['tide_pearl#2'] = { id: 'tide_pearl', n: 2, q: {}, xp: 0, by: '  Ana  ' };
+    s.cards['ember_fox#9'] = { ...mint('ember_fox', makeRng(1), 9, NOW), by: 'Ana' };
     s.cards['minnow#9'] = { id: 'minnow', n: 9, q: {}, xp: 0, by: 'Ana' };
     const v = validate(s);
     assert.equal(v.cards['tide_pearl#2'].by, 'Ana');
-    assert.equal(v.cards['minnow#9'].by, undefined);
+    assert.equal(v.cards['ember_fox#9'].by, undefined);
+    // (a fish is no card of its own any more: folded into its count, with nothing of who caught it)
+    assert.deepEqual([v.cards['minnow#9'], v.stacks.minnow], [undefined, 1]);
 });

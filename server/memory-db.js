@@ -354,41 +354,31 @@ export function memoryDb(store) {
         // orders at `price` each at least. What meets nothing waits as an order (`rest`), else is left. The other
         // side of each fill is owed to its player (coins to a seller, cards to a buyer). Returns { id: the order
         // kept or null, fills: [{ price, card? }], left }.
-        async bazaarTrade({ user, name, item, side, price, qty = 0, cards = [], budget = Infinity, rest, now }) {
+        async bazaarTrade({ user, name, item, side, price, qty = 0, budget = Infinity, rest, now }) {
+            // (fish and materials are counts: an order holds how many are left, a fill moves one)
             const db = read();
             const fills = [];
             const other = db.orders.filter((o) => o.state === 'open' && o.item === item && o.user !== user && o.side !== side
                 && (side === 'buy' ? o.price <= price : o.price >= price))
                 .sort((a, b) => (side === 'buy' ? a.price - b.price : b.price - a.price) || a.id - b.id);
-            let want = side === 'buy' ? qty : cards.length;
+            let want = qty;
             let left = budget;
-            const sell = [...cards];
             for (const o of other) {
                 let got = 0;
-                const moved = [];
                 while (want > 0 && o.left > 0 && (side === 'sell' || left >= o.price)) {
-                    if (side === 'buy') {
-                        const card = o.cards.shift();
-                        own(db, card, user);
-                        fills.push({ price: o.price, card });
-                        left -= o.price;
-                    } else {
-                        const card = sell.shift();
-                        own(db, card, o.user);
-                        moved.push(card);
-                        fills.push({ price: o.price });
-                    }
+                    fills.push({ price: o.price });
+                    if (side === 'buy') left -= o.price;
                     db.sales.push({ item, price: o.price, at: now });
                     o.left--; want--; got++;
                 }
-                if (got) owe(db, o.user, side === 'buy' ? { coins: got * o.price, what: 'bzSold', item, count: got } : { cards: moved, what: 'bzBought', item, count: got, coins: 0 });
+                if (got) owe(db, o.user, side === 'buy' ? { coins: got * o.price, what: 'bzSold', item, count: got } : { cards: [], what: 'bzBought', item, count: got, coins: 0 });
                 if (!o.left) o.state = 'done';
                 if (!want || (side === 'buy' && left < o.price)) break;
             }
             let id = null;
             if (rest && want > 0) {
                 id = (db.orders.at(-1)?.id || 0) + 1;
-                db.orders.push({ id, user, name, side, item, price, qty: want, left: want, cards: side === 'sell' ? sell : [], state: 'open', at: now });
+                db.orders.push({ id, user, name, side, item, price, qty: want, left: want, state: 'open', at: now });
             }
             store.set(db);
             return { id, fills, left: rest ? want : 0 };
@@ -400,7 +390,7 @@ export function memoryDb(store) {
             if (!o) return null;
             o.state = 'cancelled';
             store.set(db);
-            return { item: o.item, side: o.side, coins: o.side === 'buy' ? o.price * o.left : 0, cards: o.side === 'sell' ? o.cards.slice(0, o.left) : [] };
+            return { item: o.item, side: o.side, coins: o.side === 'buy' ? o.price * o.left : 0, count: o.side === 'sell' ? o.left : 0 };
         },
         // the book: for each card with orders, its sell offers (cheapest first) and buy orders (dearest first),
         // as [price, how many, how many orders], `depth` prices each side

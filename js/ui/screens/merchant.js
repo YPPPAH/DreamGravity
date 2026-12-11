@@ -10,6 +10,7 @@ import { now } from '../platform.js';
 import { packImg } from './packs.js';
 import { designEl, gearEl, cardEl, cardBack } from '../card.js';
 import { itemLines } from './event.js';
+import { gotCard } from '../../game/cards.js';
 
 const ABOUT = {
     peddler: 'Packs, for coins. Some you will not find in any shop.',
@@ -91,17 +92,15 @@ function affordable(save, give, cap) {
     return Math.max(0, k);
 }
 
-/** The fish or found materials ('fish' | 'mat') of a tier a save holds, by design: [[id, uids, plain ones first]], the designs held most first. */
+/** The fish or found materials ('fish' | 'mat') of a tier a save holds, by design: [[id, how many]], the designs held most first. */
 function heldBy(save, kind, tier) {
-    const by = {};
-    for (const [uid, c] of Object.entries(save.cards)) {
-        const d = CARDS[c.id];
-        if (d.rarity === tier && (kind === 'fish' ? d.kind === 'fish' : d.kind === 'material' && d.source)) (by[c.id] ||= []).push([uid, c]);
-    }
-    return Object.entries(by)
-        .map(([id, list]) => [id, list.sort(([, a], [, b]) => !!a.m - !!b.m).map(([uid]) => uid)])
-        .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
+    return Object.entries(save.stacks || {}).filter(([id]) => {
+        const d = CARDS[id];
+        return d.rarity === tier && (kind === 'fish' ? d.kind === 'fish' : d.kind === 'material' && d.source);
+    }).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
 }
+/** A pick as the move takes it: { id: how many }, from a list of ids. */
+const pickOf = (ids) => { const out = {}; for (const id of ids) out[id] = (out[id] || 0) + 1; return out; };
 
 export function merchantScreen(ui) {
     const s = ui.store.save;
@@ -112,7 +111,7 @@ export function merchantScreen(ui) {
     let busy = false;
     const dim = (on) => document.querySelectorAll('.merchant .offer-buy, .merchant .merchant-times button').forEach((b) => { b.classList.toggle('is-wait', on); });
 
-    /** The trade made `times` times over, one after the other (`cards`: a pick of times x the fish or materials asked, in turn). */
+    /** The trade made `times` times over, one after the other (`cards`: a pick of times x the fish or materials asked, in turn: their ids). */
     async function trade(offer, times = 1, cards = null) {
         if (busy) return;
         busy = true;
@@ -124,7 +123,7 @@ export function merchantScreen(ui) {
             const per = cards ? cards.length / times : 0;
             for (let i = 0; i < times; i++) {
                 const mine = cards ? cards.slice(i * per, (i + 1) * per) : null;
-                const r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.id, ...(mine ? { cards: mine } : {}) });
+                const r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.id, ...(mine ? { cards: pickOf(mine) } : {}) });
                 if (!r) break;
                 done++;
                 got.push(...(r.cards || []));
@@ -154,7 +153,7 @@ export function merchantScreen(ui) {
         const finish = () => { fill(footer, button('Done', close, { cls: 'btn--go' })); footer.querySelector('button').focus(); };
         const backs = list.map((got) => {
             const back = cardBack({ size: 'tile', onClick: () => {
-                back.replaceWith(cardEl(ui.store.save.cards[got.uid], { size: 'tile', badge: got.isNew ? 'New' : null, cls: 'card--flip' }));
+                back.replaceWith(cardEl(gotCard(ui.store.save, got), { size: 'tile', badge: got.isNew ? 'New' : null, cls: 'card--flip' }));
                 if (--hidden === 0) finish();
             } });
             return back;
@@ -183,18 +182,18 @@ export function merchantScreen(ui) {
             fill(body,
                 h('h2', { class: 'head' }, kind === 'fish' ? `Pick ${n} ${RARITY[tier].name} fish` : `Pick ${n} ${tierName(tier)} material${n === 1 ? '' : 's'}`),
                 h('p', { class: 'plain center' }, `You get: ${gotName(offer.get)}. Tap a card to give one more of it, − for one less.`),
-                h('div', { class: 'matpick-grid' }, held.map(([id, uids]) => {
+                h('div', { class: 'matpick-grid' }, held.map(([id, have]) => {
                     const k = count[id] || 0;
-                    const more = k < uids.length && total() < n;
+                    const more = k < have && total() < n;
                     return h('div', { class: `matpick-one ${k ? 'is-on' : ''}`.trim(), data: { id } },
                         designEl(CARDS[id], { size: 'tile', onClick: more ? () => { count[id] = k + 1; draw(); } : null }),
                         h('div', { class: 'matpick-n' },
                             button('−', () => { count[id] = k - 1; draw(); }, { cls: 'matpick-less', disabled: !k, title: 'One less' }),
-                            h('b', null, `${k} of ${uids.length}`),
-                            k === uids.length ? h('small', null, 'your last') : null));
+                            h('b', null, `${k} of ${have}`),
+                            k === have ? h('small', null, 'your last') : null));
                 })),
                 h('div', { class: 'row row--center' },
-                    button(`Trade ${total()} of ${n}`, () => { if (busy) return; close(); trade(offer, times, held.flatMap(([id, uids]) => uids.slice(0, count[id] || 0))); },
+                    button(`Trade ${total()} of ${n}`, () => { if (busy) return; close(); trade(offer, times, held.flatMap(([id]) => Array(count[id] || 0).fill(id))); },
                         { cls: 'btn--go', disabled: total() !== n }),
                     button('Cancel', close, { cls: 'btn--quiet' })));
             const grid = body.querySelector('.matpick-grid');

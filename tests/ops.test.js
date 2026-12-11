@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { levelOf, levelInfo, cardLevel, totalXpFor, valueOf, statsOf, rolledStats, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp, evenQuality, isPerfect, gainFarmXp, feedXpOf } from '../js/game/cards.js';
+import { levelOf, levelInfo, cardLevel, totalXpFor, valueOf, statsOf, rolledStats, unitOf, maxLevelOf, xpCapOf, isMaxLevel, gainXp, evenQuality, isPerfect, gainFarmXp, feedXpOf, isStack } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, squadUnits, squadUids, squadValue, squadLinks, farmPending, mintPlan, teamsOf, teamUids, teamsWith, recipeState } from '../js/game/ops.js';
 
@@ -33,6 +33,7 @@ function started(seed = 5) {
 /** Adds a card straight into a save, for tests. `q` is one quality for all its stats, or one per stat. */
 function give(save, id, n, q = 50, xp = 0) {
     const s = structuredClone(save);
+    if (isStack(id)) { s.stacks[id] = (s.stacks[id] || 0) + 1; return s; }       // (fish and materials: a count)
     s.cards[`${id}#${n}`] = { id, n, q: typeof q === 'number' ? evenQuality(id, q) : q, xp, at: NOW };
     return s;
 }
@@ -129,23 +130,17 @@ test('the Beginner Pack: 200 coins, three creatures that are never Common, and n
         s.packs.beginner = 1;
         const r = op(s, { type: 'openPack', pack: 'beginner' });
         s = r.save;
-        assert.deepEqual(mintPlan(newSaveWith(seed), { type: 'openPack', pack: 'beginner' }), r.result.cards.map((c) => s.cards[c.uid].id), 'the server asks for a number for every card, the extra one too');
+        assert.deepEqual(mintPlan(newSaveWith(seed), { type: 'openPack', pack: 'beginner' }), r.result.cards.slice(0, 3).map((c) => s.cards[c.uid].id), 'the server asks for a number for every creature; the extra material needs none');
         assert.ok(r.result.cards.length === 3 || r.result.cards.length === 4);
         if (r.result.cards.length < 4) continue;
         extras++;
-        const extra = s.cards[r.result.cards[3].uid];
-        assert.deepEqual([CARDS[extra.id].kind, CARDS[extra.id].rarity, extra.q, extra.xp], ['material', 'junk', {}, 0]);
+        // the extra: a material, held as a count (no number, not in the cards)
+        const extra = r.result.cards[3];
+        assert.deepEqual([extra.uid, CARDS[extra.id].kind, CARDS[extra.id].rarity, s.stacks[extra.id]], [null, 'material', 'junk', 1]);
+        assert.ok(!Object.values(s.cards).some((c) => c.id === extra.id));
         assert.equal(s.index[extra.id].n, 1, 'it is in the index like any other card');
         assert.doesNotThrow(() => validate(structuredClone(s)));
-        assert.deepEqual(migrate(JSON.stringify(s)).cards, s.cards, 'and survives being saved and read again');
-        // a material is no fighter and no food: it stays out of the squad, and Auto squad never picks it
-        const s2 = op(s, { type: 'autoSquad' }).save;
-        assert.ok(!squadUids(s2).includes(r.result.cards[3].uid));
-        for (const role of ['c', 'e', 'b']) assert.throws(() => op(s, { type: 'setSquad', slot: 0, role, uid: r.result.cards[3].uid }), /That slot takes/);
-        const eater = r.result.cards[0].uid;
-        assert.throws(() => op(s, { type: 'feed', target: eater, fodder: [r.result.cards[3].uid] }), /kept for crafting/);
-        assert.throws(() => op(s, { type: 'feed', target: r.result.cards[3].uid, fodder: [eater] }), /no levels/);
-        assert.throws(() => op(s, { type: 'startExpedition', tier: 'short', cards: [r.result.cards[3].uid] }), /Only creatures/);
+        assert.deepEqual(migrate(JSON.stringify(s)).stacks, s.stacks, 'and survives being saved and read again');
     }
     assert.ok(extras >= 4 && extras <= 40, `a material came in ${extras} of 400 packs (the pack says ${T.packs.beginner.extra.pct}%)`);
     function newSaveWith(seed) { const s = newSave(seed, NOW); s.packs.beginner = 1; return s; }
@@ -346,11 +341,11 @@ test('about every second Daily Hunt win gives a Mutated Pack in place of the Sta
     // a save keeps the variation, and drops one it does not know or that sits on a material
     const kept = validate(structuredClone(opened.save));
     assert.equal(kept.cards[opened.result.cards[0].uid].m, opened.save.cards[opened.result.cards[0].uid].m);
-    const odd = give(give(opened.save, 'ember_fox', 900), 'pebble', 901);
+    const odd = give(opened.save, 'ember_fox', 900);
     odd.cards['ember_fox#900'].m = 'shiny';
-    odd.cards['pebble#901'].m = 'gold';
+    odd.cards['pebble#901'] = { id: 'pebble', n: 901, q: {}, xp: 0, at: NOW, m: 'gold' };
     const cleaned = validate(odd);
-    assert.deepEqual(['m' in cleaned.cards['ember_fox#900'], 'm' in cleaned.cards['pebble#901']], [false, false]);
+    assert.deepEqual(['m' in cleaned.cards['ember_fox#900'], 'pebble#901' in cleaned.cards, cleaned.stacks.pebble], [false, false, 1], 'a material card left over joins its count');
     // a golden card under a plain card's key is not let through
     const wrong = give(opened.save, 'ember_fox', 902);
     wrong.cards['ember_fox#902'].m = 'gold';
@@ -375,8 +370,8 @@ test('a version 6 save: its golden and rainbow cards go under keys of their own,
     assert.deepEqual(up.cards[golden], { ...fox, m: 'gold' });
     assert.equal(up.squad[0].c, golden, 'the squad follows');
     assert.deepEqual(up.expeditions[0].cards, ['ember_fox__rainbow#40'], 'and so does an expedition');
-    assert.deepEqual([first.c in up.cards, 'ember_fox#40' in up.cards, 'ember_fox#42' in up.cards, up.cards['pebble#7']], [false, false, true, { id: 'pebble', n: 7, q: {}, xp: 0, at: NOW }]);
-    assert.equal(Object.keys(up.cards).length, Object.keys(v6.cards).length, 'no card is lost');
+    assert.deepEqual([first.c in up.cards, 'ember_fox#40' in up.cards, 'ember_fox#42' in up.cards, 'pebble#7' in up.cards, up.stacks.pebble], [false, false, true, false, 1]);
+    assert.equal(Object.keys(up.cards).length + 1, Object.keys(v6.cards).length, 'no card is lost (the pebble is a count)');
     // played by itself (no shared count), the next rainbow fox takes the number after the highest there is
     assert.deepEqual([up.serials.ember_fox__rainbow, up.serials[`${fox.id}__gold`], up.serials[fox.id]], [41, fox.n, now7.serials[fox.id]]);
     assert.deepEqual(migrate(up), up, 'a second time changes nothing');
@@ -719,7 +714,7 @@ test('every card in the set can be put in a squad and fought with', () => {
     let n = 0;
     for (const def of Object.values(CARDS)) {
         save = give(save, def.id, 1, 0);          // the worst copy there is
-        n++;
+        if (!isStack(def.id)) n++;
     }
     assert.equal(Object.keys(save.cards).length, n);
     const creatures = Object.values(CARDS).filter((c) => c.kind === 'creature').map((c) => `${c.id}#1`);
@@ -875,17 +870,16 @@ test('the Forge: one of each material makes an Elemental Totem, which fits every
     assert.throws(() => op(s, { type: 'craft', recipe: 'nothing' }), /no such recipe/);
     for (const id of junk.slice(0, 3)) s = give(s, id, 2, {});
     assert.throws(() => op(s, { type: 'craft', recipe: 'totem' }), /You need a Feather/);
-    assert.equal(Object.keys(s.cards).filter((uid) => junk.includes(s.cards[uid].id)).length, 3, 'a refused recipe uses nothing up');
+    assert.deepEqual(junk.slice(0, 3).map((id) => s.stacks[id]), [1, 1, 1], 'a refused recipe uses nothing up');
     s = give(s, 'feather', 2, {});
     s = give(s, 'feather', 7, {});                       // a second feather, found later
-    s.cards['feather#7'].at = NOW + 50;
     assert.equal(recipeState(s, 'totem').ok, true);
     assert.deepEqual(mintPlan(s, { type: 'craft', recipe: 'totem' }), ['elemental_totem']);
     const out = op(s, { type: 'craft', recipe: 'totem', serials: [41] });
     const made = out.save.cards['elemental_totem#41'];
     assert.ok(made && out.result.cards[0].uid === 'elemental_totem#41' && out.result.cards[0].isNew);
-    assert.deepEqual(Object.values(out.save.cards).filter((c) => junk.includes(c.id)).map((c) => `${c.id}#${c.n}`), ['feather#7'], 'the oldest of each is used up; a spare stays');
-    assert.deepEqual(out.result.used.sort(), ['charcoal#2', 'driftwood#2', 'feather#2', 'pebble#2']);
+    assert.deepEqual(out.save.stacks, { feather: 1 }, 'one of each is used up; a spare stays');
+    assert.deepEqual(out.result.used.map((u) => `${u.id}x${u.n}`).sort(), ['charcoalx1', 'driftwoodx1', 'featherx1', 'pebblex1']);
     assert.deepEqual([out.save.counters.craft, out.save.index.elemental_totem.n], [1, 1]);
     assert.deepEqual(Object.keys(made.q).sort(), ['damage', 'health'], 'it rolls like any equipment');
     assert.deepEqual(op(s, { type: 'craft', recipe: 'totem', serials: [41] }).save, out.save, 'the same save makes the same card');

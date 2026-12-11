@@ -122,9 +122,11 @@ const LEVEL = `
                 const uid = id + '#' + n, card = { id, n: n++, q: {}, xp: 0, at: Date.now() };
                 if (rows) rows[uid] = packCard(uid, card); else save.cards[uid] = card;
             };
+            // (fish and materials are counts since 0.43.0: save.stacks)
+            save.stacks = save.stacks || {};
             for (const [id, d] of Object.entries(CARDS)) {
-                const k = d.kind === 'material' ? 3 : d.kind === 'fish' ? 2 : d.kind === 'treasure' ? 1 : 0;
-                for (let i = 0; i < k; i++) add(id);
+                if (d.kind === 'material' || d.kind === 'fish') save.stacks[id] = (save.stacks[id] || 0) + (d.kind === 'material' ? 3 : 2);
+                if (d.kind === 'treasure') add(id);
             }
             for (const id of Object.keys(T.packs)) save.packs[id] = (save.packs[id] || 0) + 3;
             save.items = save.items || {};
@@ -161,7 +163,7 @@ const LEVEL = `
             };
             const order = (item, side, price, qty) => {
                 const w = who();
-                db.orders.push({ id: oid++, user: w.user, name: w.name, side, item, price, qty, left: qty, cards: side === 'sell' ? Array.from({ length: qty }, () => make(CARDS[item])) : [], state: 'open', at: now - r(0, 48) * 3600000 });
+                db.orders.push({ id: oid++, user: w.user, name: w.name, side, item, price, qty, left: qty, state: 'open', at: now - r(0, 48) * 3600000 });
             };
             const sold = (item, price) => db.sales.push({ item, price, at: now - r(1, 160) * 3600000 });
             const price = () => r(5, 400) * 10;

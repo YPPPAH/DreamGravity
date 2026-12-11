@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T, RARITY } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { coinsOf } from '../js/game/cards.js';
+import { coinsOf, isStack, gotCard } from '../js/game/cards.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -81,16 +81,18 @@ test('cast and reel: three hits land the catch; fewer lose it; casts are spaced;
         const r = at(s, { type: 'fishReel', hits: 3 }, t + 3000);
         s = r.save;
         assert.equal(r.result.caught, true);
-        assert.equal(plan.length, c.kind === 'card' ? 1 : 0);
-        if (c.kind === 'card') assert.equal(s.cards[r.result.cards[0].uid].id, c.id);
+        assert.equal(plan.length, c.kind === 'card' && !isStack(c.id) ? 1 : 0, 'a number only for a card that is no fish or material');
+        if (c.kind === 'card') assert.equal(gotCard(s, r.result.cards[0]).id, c.id);
+        if (c.kind === 'card' && isStack(c.id)) assert.ok(s.stacks[c.id] > 0, 'a fish or material goes onto its count');
         assert.equal(r.result.xp, catchXp(c));
         landed++;
     }
     assert.ok(s.fishing.xp > 0 && landed === 40);
-    const fish = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'fish');
-    const worth = fish.reduce((a, c) => a + CARDS[c.id].price, 0);
+    const fish = Object.entries(s.stacks).filter(([id]) => CARDS[id].kind === 'fish');
+    const worth = fish.reduce((a, [id, n]) => a + CARDS[id].price * n, 0);
     const sold = at(s, { type: 'sellFish' }, t);
-    assert.deepEqual([sold.result.coins, sold.result.n, sold.save.coins], [worth, fish.length, s.coins + worth]);
+    assert.deepEqual([sold.result.coins, sold.result.n, sold.save.coins], [worth, fish.reduce((a, [, n]) => a + n, 0), s.coins + worth]);
+    assert.ok(fish.length && Object.keys(sold.save.stacks).every((id) => CARDS[id].kind !== 'fish'), 'every fish sold');
     assert.throws(() => at(sold.save, { type: 'sellFish' }, t), /no fish/);
 });
 
@@ -192,14 +194,16 @@ test('the fishing shop: rods by mastery and coins, bait used up by casts and mak
     assert.ok(needleOf('rare', 1, T.fishing.rods.golden.zone).zonePct === needleOf('rare', 1).zonePct + T.fishing.rods.golden.zone);
 });
 
-test('the Forge Charm is a card: caught as one, and an old save\'s charms come as cards', async () => {
+test('the Forge Charm is a material: caught onto its count, and an old save\'s charms come onto it too', async () => {
     const { play } = await import('../server/play.js');
     const { memoryDb } = await import('../server/memory-db.js');
-    // an old (version 17) save that held 3 charms as a count: owed, then given by the server as cards
+    // an old (version 17) save that held 3 charms as an item count: owed, and a material owed goes straight onto its count
     const old = { ...structuredClone(angler()), v: 17, items: { charm: 3 } };
     delete old.owed;
+    delete old.stacks;
     delete old.fishing.rod; delete old.fishing.bait; delete old.fishing.use;
-    assert.deepEqual(migrate(JSON.stringify(old)).owed, { forge_charm: 3 });
+    const up = migrate(JSON.stringify(old));
+    assert.deepEqual([up.owed, up.stacks.forge_charm, up.items.charm], [{}, 3, undefined]);
     let value = null;
     const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
     await play({ user: 'ana', ops: [], db, now: NOW, seed: () => 1 });
@@ -209,27 +213,28 @@ test('the Forge Charm is a card: caught as one, and an old save\'s charms come a
     const r = await play({ user: 'ana', ops: [], db, now: NOW + 1000, seed: () => 1 });
     const save = r.body.save;
     assert.deepEqual([save.owed, save.items.charm], [{}, undefined]);
-    const charms = Object.values(save.cards).filter((c) => c.id === 'forge_charm');
-    assert.deepEqual(charms.map((c) => c.n).sort(), [1, 2, 3], 'numbered like any card');
-    // many owed (more than the database numbers in one call): all given, in several calls
+    assert.equal(save.stacks.forge_charm, 3, 'a count, as any material');
+    assert.equal(Object.values(save.cards).filter((c) => c.id === 'forge_charm').length, 0, 'no numbered charm cards');
+    // many owed (more than the database would number in one call): all onto the count at once
     const many = structuredClone(value);
     many.saves.ana.data = { ...structuredClone(old), items: { charm: 30 } };
     value = many;
     const r2 = await play({ user: 'ana', ops: [], db, now: NOW + 2000, seed: () => 1 });
     assert.equal(r2.status, 200, JSON.stringify(r2.body).slice(0, 200));
-    assert.equal(Object.values(r2.body.save.cards).filter((c) => c.id === 'forge_charm').length, 30);
+    assert.equal(r2.body.save.stacks.forge_charm, 30);
     assert.deepEqual(r2.body.save.owed, {});
     value = v;
     await play({ user: 'ana', ops: [], db, now: NOW + 1000, seed: () => 1 });
-    // a charm hooked and landed is a card too
+    // a charm hooked and landed goes onto the count too, with no number asked
     let no = 0;
     while (rollCatch(save.seed, no).id !== 'forge_charm') no++;
     let s = structuredClone(save);
     s.fishing.casts = no;
     s = at(s, { type: 'fishCast' }, NOW + 10000).save;
-    assert.equal(mintPlan(s, { type: 'fishReel', hits: 3 }, NOW + 13000).length, 1);
-    const landed = at(s, { type: 'fishReel', hits: 3, serials: [99] }, NOW + 13000);      // (numbered by the server, as in play)
-    assert.equal(landed.save.cards[landed.result.cards[0].uid].id, 'forge_charm');
+    assert.equal(mintPlan(s, { type: 'fishReel', hits: 3 }, NOW + 13000).length, 0);
+    const landed = at(s, { type: 'fishReel', hits: 3 }, NOW + 13000);
+    assert.deepEqual([landed.result.cards[0].uid, landed.result.cards[0].id], [null, 'forge_charm']);
+    assert.equal(landed.save.stacks.forge_charm, (s.stacks.forge_charm || 0) + 1);
 });
 
 test('every fish of a rarity caught: its reward, once, on the catch that makes it whole', async () => {
@@ -404,7 +409,7 @@ test('the day\'s numbers: only what was caught that day (UTC), from 0 the next',
     const reeled = applyOp(cast, { type: 'fishReel', hits: T.fishing.hits }, { now: NOW + 3000, dateKey: '2026-12-08' });
     assert.ok(reeled.result.caught);
     assert.equal(dayStats(reeled.save, '2026-12-08').xp, reeled.result.xp);
-    assert.equal(dayStats(reeled.save, '2026-12-08').fish, FISH_IDS.includes(reeled.save.cards[reeled.result.cards[0]?.uid]?.id) ? 1 : 0);
+    assert.equal(dayStats(reeled.save, '2026-12-08').fish, FISH_IDS.includes(reeled.result.cards[0]?.id) ? 1 : 0);
 });
 
 test('a fish is weighed: within its rarity\'s range, the same for the same cast, heavier with a bait that weighs more', () => {
@@ -419,17 +424,23 @@ test('a fish is weighed: within its rarity\'s range, the same for the same cast,
     }
     assert.equal(fishGrams(7, 12, 'rare'), fishGrams(7, 12, 'rare'));
     assert.deepEqual([kgText(3421), kgText(12345)], ['3.42 kg', '12.3 kg']);
-    // a reel of a fish keeps its weight on the card, and in the day's numbers
+    // a reel of a fish: its weight on what it gave, the heaviest of its kind in the index, and in the day's numbers
     let t = angler();
+    let weighed = 0;
     for (let i = 0; i < 60; i++) {
         const cast = applyOp(t, { type: 'fishCast' }, { now: NOW + i * 10000, dateKey: '2026-12-08' });
         const r = applyOp(cast.save, { type: 'fishReel', hits: T.fishing.hits }, { now: NOW + i * 10000 + 3000, dateKey: '2026-12-08' });
+        const before = t.index[r.result.cards[0]?.id]?.g || 0;
         t = r.save;
-        const card = t.cards[r.result.cards[0]?.uid];
-        if (CARDS[card?.id]?.kind !== 'fish') continue;
-        assert.ok(card.g > 0 && card.g === r.result.g, 'the fish card weighs what the catch said');
-        assert.ok(dayStats(t, '2026-12-08').best >= card.g);
+        const got = r.result.cards[0];
+        if (CARDS[got?.id]?.kind !== 'fish') continue;
+        weighed++;
+        assert.ok(got.g > 0 && got.g === r.result.g, 'the fish weighs what the catch said');
+        assert.equal(gotCard(t, got).g, got.g);
+        assert.equal(t.index[got.id].g, Math.max(before, got.g), 'the index keeps the heaviest of its kind');
+        assert.ok(dayStats(t, '2026-12-08').best >= got.g);
     }
+    assert.ok(weighed > 10, `${weighed} fish weighed`);
     // the Silver Minnow: superior, from mastery 30
     assert.deepEqual([T.fishing.bait.minnow.rarity, T.fishing.bait.minnow.mastery, T.fishing.bait.minnow.rare], ['superior', 30, 2], 'bigger fish, and rarer x2');
 });

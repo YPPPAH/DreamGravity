@@ -410,7 +410,7 @@ function forestXp(s, stage, wins, now) {
 
 /**
  * The material an upgrade uses: one of that element (any material for 'any'; never a foraged one: those have a type), the one held the most
- * of, the oldest of those. An event's material (a Candy Cane) is kept for its recipes. @returns a card or null
+ * of (even: by name). An event's material (a Candy Cane) is kept for its recipes. @returns { id } or null
  */
 export function upgradeMaterial(s, element) {
     const ids = Object.keys(s.stacks || {}).filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild && (element === 'any' || CARDS[id].element === element));

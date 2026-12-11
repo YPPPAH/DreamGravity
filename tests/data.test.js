@@ -5,7 +5,7 @@ import { T, RARITY, elementPct } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS, rolledStat } from '../js/data/cards.js';
 import { STATUSES } from '../js/data/statuses.js';
 import { hashSeed, makeRng, step } from '../js/game/rng.js';
-import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf } from '../js/game/cards.js';
+import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPerfect, hasLevels, qualityOf, evenQuality, statKeys, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, levelOf, levelInfo, xpForNext, xpCapOf, gainXp, totalXpFor, unitOf, wildUnit, mutationOf, isStack } from '../js/game/cards.js';
 
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
@@ -374,7 +374,8 @@ test('packs: three for sale and three that are won, their size, serial numbers a
         const r = openPack(['starter', 'beginner', 'advanced', 'epic'][i % 4], { seed: 7, packNo: i, serials, now: 0 });
         for (const c of r.cards) {
             seen[c.id] = (seen[c.id] || 0) + 1;
-            assert.equal(c.n, seen[c.id], 'serials count up from 1 per design');
+            if (isStack(c.id)) assert.equal(c.n, 0, 'a material is held as a count: no number');
+            else assert.equal(c.n, seen[c.id], 'serials count up from 1 per design');
         }
         serials = r.serials;
     }

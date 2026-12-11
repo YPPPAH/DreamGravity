@@ -17,6 +17,7 @@ import { h, pix, icon, num, button } from './dom.js';
 import { packImg, packName } from './screens/packs.js';
 import { cardEl, gearEl } from './card.js';
 import { now } from './platform.js';
+import { gotCard } from '../game/cards.js';
 
 const RIVER = SCENES.river;
 const BANK = RIVER?.bank || [];
@@ -166,7 +167,7 @@ export function createRiverThings({ ui, store, world }) {
                 const dugEl = pix(art('dig-dug'), '', 'rv-dug');
                 const unDug = world().pin(at, dugEl, { under: at[1] });
                 setTimeout(unDug, 8000);
-                const c = r.cards?.[0] && s.cards[r.cards[0].uid];
+                const c = r.cards?.[0] && gotCard(s, r.cards[0]);
                 world().bubble([at[0], at[1] - 18], [
                     h('span', null, 'A Buried Chest!'),
                     h('span', null, icon('coin', 'Coins'), ` +${num(r.coins)}`),
@@ -395,7 +396,7 @@ export function createRiverThings({ ui, store, world }) {
         damBusy = true;
         try {
             const r = await ui.ask({ type: 'damTap' });
-            const c = r?.cards?.[0] && store.save.cards[r.cards[0].uid];
+            const c = r?.cards?.[0] && gotCard(store.save, r.cards[0]);
             if (c) world().bubble(over, [h('span', null, 'The beavers share:'), h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'), ` ${CARDS[c.id].name}`)], { ms: 4000 });
         } finally { damBusy = false; }
     }
@@ -413,7 +414,7 @@ export function createRiverThings({ ui, store, world }) {
             const r = await ui.ask({ type: 'otterBasket' });
             if (!r) return;
             // every catch as its card (the rarest first), then the packs
-            const got = (r.cards || []).map((c) => store.save.cards[c.uid]).filter(Boolean)
+            const got = (r.cards || []).map((c) => gotCard(store.save, c)).filter(Boolean)
                 .sort((a, b) => RANK.indexOf(CARDS[b.id].rarity) - RANK.indexOf(CARDS[a.id].rarity) || CARDS[a.id].name.localeCompare(CARDS[b.id].name));
             const packs = Object.entries(r.packs || {});
             const close = ui.modal(h('div', { class: 'rv-basket' },

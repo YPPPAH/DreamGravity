@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { evenQuality } from '../js/game/cards.js';
+import { evenQuality, isStack, heldOf } from '../js/game/cards.js';
 import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -32,10 +32,11 @@ function fisher(level = R.mastery) {
 }
 let serial = 1000;
 function give(s, id, n = 1) {
+    if (isStack(id)) { s.stacks[id] = heldOf(s, id) + n; return s; }          // (fish and materials: a count)
     for (let i = 0; i < n; i++) { const k = ++serial; s.cards[`${id}#${k}`] = { id, n: k, q: evenQuality(id, 50), xp: 0, at: NOW }; }
     return s;
 }
-const count = (s, id) => Object.values(s.cards).filter((c) => c.id === id).length;
+const count = (s, id) => (isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id).length);
 
 test('the River opens at fishing mastery 30: before that nothing of it can be done', () => {
     const s = fisher(R.mastery - 1);

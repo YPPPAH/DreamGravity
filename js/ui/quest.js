@@ -27,7 +27,7 @@ export function createQuest({ ui, store, scene }) {
         if (el.hidden) return;
         const want = hutWant(s.seed, day);
         const held = {};
-        for (const c of Object.values(s.cards)) held[c.id] = (held[c.id] || 0) + 1;
+        for (const [id, n] of Object.entries(s.stacks || {})) held[id] = n;       // (fish: counts)
         const ready = want.every((w) => (held[w.id] || 0) >= w.n);
         const key = JSON.stringify([day, want.map((w) => Math.min(held[w.id] || 0, w.n))]);
         if (el.dataset.shown === key) return;

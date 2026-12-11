@@ -126,7 +126,7 @@ export function hutScreen(ui) {
     const want = hutWant(s.seed, day);
     const reward = hutReward(s.seed, day, playerLevel(s));
     const done = s.river.hut === day;
-    const have = (id) => Object.values(s.cards).filter((c) => c.id === id).length;
+    const have = (id) => s.stacks?.[id] || 0;               // (fish and finds: counts)
     const ok = want.every((w) => have(w.id) >= w.n);
     return {
         el: h('section', { class: 'screen river-hut' },

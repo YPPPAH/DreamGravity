@@ -20,8 +20,8 @@ function smith({ coins = 100000, mats = 30, charms = 0 } = {}) {
     s.player.xp = playerXpFor(unlockLevel('forge'));
     s.coins = coins;
     s.cards[`${sword}#1`] = { id: sword, n: 1, q: evenQuality(sword, 50), xp: 0, at: NOW };
-    for (let n = 1; n <= mats; n++) s.cards[`${charcoal}#${n}`] = { id: charcoal, n, q: {}, xp: 0, at: NOW + n };
-    for (let n = 1; n <= charms; n++) s.cards[`forge_charm#${n}`] = { id: 'forge_charm', n, q: {}, xp: 0, at: NOW + n };
+    if (mats) s.stacks[charcoal] = mats;                    // (materials and charms: counts)
+    if (charms) s.stacks.forge_charm = charms;
     return s;
 }
 
@@ -53,18 +53,20 @@ test('only equipment and blessings are upgraded; they take no XP, each + adds to
 test('an upgrade: coins and a material whatever comes of it; +1 always works; a failure keeps the +', () => {
     let s = smith();
     assert.throws(() => op({ ...s, player: { ...s.player, xp: 0 } }, { type: 'upgrade', uid: `${sword}#1` }), /Forge opens/);
-    assert.throws(() => op(s, { type: 'upgrade', uid: `${charcoal}#1` }), /Only equipment and blessings/);
+    const fox = { ...s, cards: { ...s.cards, 'ember_fox#1': { id: 'ember_fox', n: 1, q: evenQuality('ember_fox', 50), xp: 0, at: NOW } } };
+    assert.throws(() => op(fox, { type: 'upgrade', uid: 'ember_fox#1' }), /Only equipment and blessings/);
+    assert.throws(() => op(s, { type: 'upgrade', uid: `${charcoal}#1` }), /do not have that card/, 'a material is a count, not a card to upgrade');
     const first = op(s, { type: 'upgrade', uid: `${sword}#1` });
     assert.equal(first.result.ok, true);
     assert.equal(first.save.cards[`${sword}#1`].u, 1);
     assert.equal(first.save.coins, s.coins - upgradeCost(s.cards[`${sword}#1`]).coins);
-    assert.equal(Object.values(first.save.cards).filter((c) => c.id === charcoal).length, 29, 'one material used');
+    assert.equal(first.save.stacks[charcoal], 29, 'one material used');
     // to the top, counting what happens
     let tries = 0, fails = 0;
     s = first.save;
     while (upgradeOf(s.cards[`${sword}#1`]) < T.upgrade.max) {
         const from = upgradeOf(s.cards[`${sword}#1`]);
-        if (!upgradeMaterial(s, 'fire')) for (let n = 100 + tries; n < 130 + tries; n++) s.cards[`${charcoal}#${n}`] = { id: charcoal, n, q: {}, xp: 0, at: NOW };
+        if (!upgradeMaterial(s, 'fire')) s.stacks[charcoal] = 30;
         const r = op(s, { type: 'upgrade', uid: `${sword}#1` });
         s = r.save;
         tries++;
@@ -85,7 +87,7 @@ test('a Forge Charm: used up on an upgrade, adds to its chance, and is used nowh
     s.cards[`${sword}#1`].u = 9;
     const r = op(s, { type: 'upgrade', uid: `${sword}#1`, charm: true });
     assert.equal(r.result.chance, T.upgrade.last + T.upgrade.charmPct);
-    assert.deepEqual(Object.keys(r.save.cards).filter((u) => u.startsWith('forge_charm')), ['forge_charm#2'], 'the oldest charm card is used up');
+    assert.equal(r.save.stacks.forge_charm, 1, 'one charm is used up');
     assert.throws(() => op(smith(), { type: 'upgrade', uid: `${sword}#1`, charm: true }), /no Forge Charm/);
     assert.throws(() => op(s, { type: 'useItem', item: 'charm' }), /no such thing/);
     // over many tries, the chance is what it says
@@ -93,7 +95,7 @@ test('a Forge Charm: used up on an upgrade, adds to its chance, and is used nowh
     let t = smith({ mats: 0, coins: 10 ** 6 });
     for (let i = 0; i < 400; i++) {
         t.cards[`${sword}#1`].u = 9;
-        t.cards[`${charcoal}#${i}`] = { id: charcoal, n: i, q: {}, xp: 0, at: NOW };
+        t.stacks[charcoal] = (t.stacks[charcoal] || 0) + 1;
         const out = op(t, { type: 'upgrade', uid: `${sword}#1` });
         t = out.save;
         ok += out.result.ok ? 1 : 0;
@@ -104,12 +106,11 @@ test('a Forge Charm: used up on an upgrade, adds to its chance, and is used nowh
 test('the material: of the item\'s element, the kind held most; an event material is kept', () => {
     const s = smith({ mats: 0 });
     const feather = CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].element === 'air');
-    s.cards['candy_cane#1'] = { id: 'candy_cane', n: 1, q: {}, xp: 0, at: NOW };
+    s.stacks.candy_cane = 1;
     assert.equal(upgradeMaterial(s, 'fire'), null);
     assert.equal(upgradeMaterial(s, 'any'), null, 'a Candy Cane is not used');
-    s.cards[`${feather}#1`] = { id: feather, n: 1, q: {}, xp: 0, at: NOW };
-    s.cards[`${feather}#2`] = { id: feather, n: 2, q: {}, xp: 0, at: NOW };
-    s.cards[`${charcoal}#1`] = { id: charcoal, n: 1, q: {}, xp: 0, at: NOW };
+    s.stacks[feather] = 2;
+    s.stacks[charcoal] = 1;
     assert.equal(upgradeMaterial(s, 'any').id, feather);
     assert.equal(upgradeMaterial(s, 'fire').id, charcoal);
 });

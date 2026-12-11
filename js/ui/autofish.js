@@ -5,6 +5,7 @@
 import { CARDS } from '../data/cards.js';
 import { autoMsOf } from '../game/fishing.js';
 import { now } from './platform.js';
+import { gotCard } from '../game/cards.js';
 
 /**
  * @param {{ ui, store, tell?: (r) => boolean }} o  `tell` shows a catch in the world (at the Lake), else a toast says it
@@ -29,7 +30,7 @@ export function autoFishing({ ui, store, tell = () => false }) {
         }
         if (on) timer = setTimeout(pull, Math.max(1000, wait, due() - now() + 300));
     }
-    const caught = (r) => (r.cards?.[0] ? `a ${CARDS[store.save.cards[r.cards[0].uid]?.id]?.name || 'catch'}` : r.pack ? 'a pack' : 'something');
+    const caught = (r) => (r.cards?.[0] ? `a ${CARDS[gotCard(store.save, r.cards[0])?.id]?.name || 'catch'}` : r.pack ? 'a pack' : 'something');
 
     return {
         get on() { return on; },

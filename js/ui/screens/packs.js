@@ -3,6 +3,7 @@ import { T } from '../../data/tuning.js';
 import { squadUnits } from '../../game/ops.js';
 import { h, pix, button, fill } from '../dom.js';
 import { cardEl, cardBack } from '../card.js';
+import { gotCard } from '../../game/cards.js';
 
 const ORDER = Object.keys(T.packs);
 const KIND_WORDS = { creature: ['creature', 'creatures'], equipment: ['equipment', 'equipment'], blessing: ['blessing', 'blessings'] };
@@ -61,7 +62,7 @@ export function openPacks(ui, first = null) {
             if (fresh) ui.toast('Your first cards are in your squad.');
         };
         const flip = (slot, c) => {
-            const card = cardEl(save.cards[c.uid], { size: 'tile', badge: c.isNew ? 'New' : null, cls: 'card--flip' });
+            const card = cardEl(gotCard(save, c), { size: 'tile', badge: c.isNew ? 'New' : null, cls: 'card--flip' });
             slot.replaceWith(card);
             if (--hidden === 0) finish();
         };

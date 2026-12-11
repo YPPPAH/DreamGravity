@@ -27,7 +27,9 @@ export function fishShopScreen(ui) {
     const TABS = tabsOf(base);
     const tab = TABS[ui.route[1]] ? ui.route[1] : 'bait';
     const level = masteryInfo(s.fishing.xp).level;
-    const fish = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'fish');
+    // (fish are held as counts: save.stacks)
+    const fishIds = Object.keys(s.stacks || {}).filter((id) => CARDS[id].kind === 'fish');
+    const fishN = fishIds.reduce((a, id) => a + s.stacks[id], 0);
     const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(TABS[id]) }, label, n != null ? h('span', { class: 'seg-n' }, n) : null);
     const buy = (op, text) => { const r = ui.act(op); if (r) ui.toast(text); };
 
@@ -70,20 +72,19 @@ export function fishShopScreen(ui) {
     };
 
     // fish held: one card a kind with how many, the dearest first
-    const stacks = new Map();
-    for (const c of fish) stacks.set(c.id, [...(stacks.get(c.id) || []), c]);
-    const sellCard = ([id, cards]) => h('div', { data: { fish: id }, class: 'shop-cell' }, item(
-        cardEl(cards[0], { badge: `x${num(cards.length)}` }),
-        button(['Sell', ...coins(CARDS[id].price * cards.length)], () => sell(id), { cls: 'btn--go' })));
+    const stacks = new Map(fishIds.map((id) => [id, s.stacks[id]]));
+    const sellCard = ([id, n]) => h('div', { data: { fish: id }, class: 'shop-cell' }, item(
+        cardEl({ id, n: 0, q: {}, xp: 0 }, { badge: `x${num(n)}` }),
+        button(['Sell', ...coins(CARDS[id].price * n)], () => sell(id), { cls: 'btn--go' })));
     async function sell(id = null) {
         const r = await ui.ask({ type: 'sellFish', ...(id ? { id } : {}) });
         if (r) ui.toast(`Sold ${num(r.n)} fish for ${num(r.coins)} coins.`);
     }
-    const worth = fish.reduce((a, c) => a + CARDS[c.id].price, 0);
+    const worth = fishIds.reduce((a, id) => a + CARDS[id].price * s.stacks[id], 0);
 
     return {
         el: h('section', { class: 'screen fishshop' },
-            h('div', { class: 'seg' }, seg('bait', 'Bait'), seg('rods', 'Rods'), seg('sell', 'Sell fish', fish.length ? num(fish.length) : null),
+            h('div', { class: 'seg' }, seg('bait', 'Bait'), seg('rods', 'Rods'), seg('sell', 'Sell fish', fishN ? num(fishN) : null),
             ),
             tab === 'bait' ? h('div', { class: 'grid shop-grid' }, Object.keys(T.fishing.bait).filter((id) => T.fishing.bait[id].sold !== false || s.fishing.bait[id] > 0).map(baitCard))
                 : tab === 'rods' ? h('div', { class: 'grid shop-grid' }, ROD_IDS.map(rodCard))
@@ -119,7 +120,10 @@ export function fishLogScreen(ui) {
                             done ? h('b', { class: 'fish-set-tick' }, '✓') : null) : null),
                     h('div', { class: 'fish-cards' }, ids.map((id) => {
                         const n = s.index[id]?.n || 0;
-                        const el = designEl(CARDS[id], { found: !!n, note: n ? `x${num(n)}` : '' });
+                        // how many caught, and the heaviest of them (a fish's own weight is only kept so)
+                        const g = s.index[id]?.g;
+                        const el = designEl(CARDS[id], { found: !!n, note: n ? `x${num(n)}${g ? ` · ${kgText(g)}` : ''}` : '' });
+                        if (g) el.title = `Your heaviest: ${kgText(g)}`;
                         el.dataset.fish = id;
                         el.classList.add('fish-entry');
                         if (!n) el.classList.add('is-unknown');

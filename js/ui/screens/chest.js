@@ -154,24 +154,22 @@ const PACK_RANK = ['materials', 'starter', 'beginner', 'advanced', 'epic', 'muta
  */
 function itemsView(ui) {
     const s = ui.store.save;
-    const stacks = new Map();
-    for (const card of Object.values(s.cards).filter(isMaterial).sort((a, b) => a.n - b.n)) {
-        // (a treasure is numbered and each is its own: never stacked)
-        const key = CARDS[card.id].kind === 'treasure' ? uidOf(card) : card.id;
-        if (!stacks.has(key)) stacks.set(key, []);
-        stacks.get(key).push(card);
-    }
+    // fish and materials: a count each (save.stacks); a treasure is numbered and each is its own
+    const stacks = [
+        ...Object.entries(s.stacks || {}).map(([id, n]) => ({ key: id, card: { id, n: 0, q: {}, xp: 0 }, n })),
+        ...Object.values(s.cards).filter(isMaterial).sort((a, b) => a.n - b.n).map((card) => ({ key: uidOf(card), card, n: 1 })),
+    ];
     const packCell = (id) => h('button', {
         type: 'button', class: 'held-pack', data: { pack: id }, onClick: () => openPacks(ui, id), 'aria-label': `Open ${packName(id)}, ${s.packs[id]} held`,
     }, packImg(id), h('span', { class: 'held-n' }, `x${s.packs[id]}`), h('span', { class: 'held-name' }, packName(id)));
-    const matCell = (cards, id = cards[0].id) => h('button', {
-        type: 'button', class: `held-pack held-mat ${cards.length > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, uidOf(cards[0])),
-        'aria-label': `${CARDS[id].name}, ${{ fish: 'a fish', treasure: 'a treasure' }[CARDS[id].kind] || 'a material'}, ${cards.length} held`,
-    }, h('span', { class: 'held-card' }, cardEl(cards[0])), CARDS[id].kind === 'treasure' ? null : h('span', { class: 'held-n' }, `x${cards.length}`));      // (its name is on its card)
+    const matCell = ({ key, card, n }, id = card.id) => h('button', {
+        type: 'button', class: `held-pack held-mat ${n > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, key),
+        'aria-label': `${CARDS[id].name}, ${{ fish: 'a fish', treasure: 'a treasure' }[CARDS[id].kind] || 'a material'}, ${n} held`,
+    }, h('span', { class: 'held-card' }, cardEl(card)), CARDS[id].kind === 'treasure' ? null : h('span', { class: 'held-n' }, `x${n}`));      // (its name is on its card)
     // everything held, as { kind, name, rarity (a pack: its place in the shop), n, el }
     const all = [
         ...PACK_ORDER.filter((id) => s.packs[id] > 0).map((id) => ({ kind: 'pack', name: packName(id), order: PACK_RANK.indexOf(id), n: s.packs[id], el: packCell(id) })),
-        ...[...stacks.values()].map((cards) => { const def = CARDS[cards[0].id]; return { kind: def.kind, name: def.name, rarity: def.rarity, n: cards.length, el: matCell(cards) }; }),
+        ...stacks.map((x) => { const def = CARDS[x.card.id]; return { kind: def.kind, name: def.name, rarity: def.rarity, n: x.n, el: matCell(x) }; }),
         ...usables(ui),
     ];
     if (!all.length) return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'Packs you buy or win wait here until you open them. Materials are kept here too.'));
@@ -201,7 +199,8 @@ export function chestScreen(ui) {
     const tab = TABS[ui.route[1]] ? ui.route[1] : 'cards';
     const packs = Object.values(s.packs).reduce((a, b) => a + b, 0);
     const cards = Object.values(s.cards);
-    const materials = cards.filter(isMaterial).length;
+    const treasures = cards.filter(isMaterial).length;
+    const materials = treasures + Object.values(s.stacks || {}).reduce((a, b) => a + b, 0);
     const usable = Object.values(s.items || {}).reduce((a, b) => a + b, 0) + Object.values(s.fishing?.bait || {}).reduce((a, b) => a + b, 0) + (s.river?.pieces || 0) + (s.river?.maps || 0) + (s.river?.otters?.length || 0);
     const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(TABS[id]) }, label, h('span', { class: 'seg-n' }, n));
     return {
@@ -210,7 +209,7 @@ export function chestScreen(ui) {
                 h('p', { class: 'head' }, packs === 1 ? 'A pack is waiting' : `${num(packs)} packs are waiting`),
                 button('Open', () => openPacks(ui), { cls: 'btn--go' })) : null,
             h('div', { class: 'seg' },
-                seg('cards', 'Cards', `${num(cards.length - materials)} cards`),
+                seg('cards', 'Cards', `${num(cards.length - treasures)} cards`),
                 seg('squad', 'Squad', `value ${num(squadValue(s))}`),
                 seg('items', 'Items', num(packs + materials + usable))),
             tab === 'squad' ? squadScreen(ui).el : tab === 'items' ? itemsView(ui) : mineView(ui)),

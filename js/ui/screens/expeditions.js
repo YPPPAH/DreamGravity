@@ -2,7 +2,7 @@
 // of its own element.
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { levelOf, valueOf, uidOf } from '../../game/cards.js';
+import { levelOf, valueOf, uidOf, gotCard } from '../../game/cards.js';
 import { squadUids, teamsWith } from '../../game/ops.js';
 import { tierOf, returnsAt, awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
@@ -20,7 +20,7 @@ function showLoot(ui, cards) {
     const save = ui.store.save;
     const close = ui.modal(h('div', { class: 'opening' },
         h('h2', { class: 'head' }, 'Back from the expedition'),
-        h('div', { class: 'opening-cards' }, cards.map((c) => cardEl(save.cards[c.uid], { badge: c.isNew ? 'New' : null, cls: 'card--flip' }))),
+        h('div', { class: 'opening-cards' }, cards.map((c) => cardEl(gotCard(save, c), { badge: c.isNew ? 'New' : null, cls: 'card--flip' }))),
         h('div', { class: 'row row--center' }, button('Done', () => close(), { cls: 'btn--go' }))),
     { cls: 'sheet--wide' });
 }
