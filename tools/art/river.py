@@ -27,7 +27,7 @@ from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEA
                    crop, darken, dither, edge, ell, fit, hero_sheet, lawn, outline, over, paint, path, poly, rect, rock,
                    shade, shadow, strip, stroke)
 from plaza import SNOW_D, SNOW_L, fir, forest_tile, snowfield
-from lake import RODS, depth, fishlog, reeds, round_tree, spread
+from lake import RODS, depth, fishboard, fishlog, reeds, round_tree, spread
 import lamps
 import river_props as rp
 
@@ -66,6 +66,7 @@ HERON = (272, 380)                      # where the heron's feet are, in the sha
 SHED_AT = (474, 70)                     # the woodcutter's corner, where the north path ends (the third clearing): the drying shed
 DAM_AT = (380, 590)                     # on the bank by the calm pool (the fourth clearing and the third are still free)
 RIVERLOG_AT = (204, 386)                # by the road to the stepping stones, on its north side
+FISHBOARD_AT = (138, 388)               # the fishing leaderboard (the Lake's own board): across the path from the fish log
 WORKSHOP_AT = (144, 216)                # the rod workshop, right of the chest
 OTTERS_AT = (90, 288)                   # the otters' house, south-west of the mill
 BASKET_AT = (136, 312)                  # by the otters' house, where they leave their catches
@@ -137,6 +138,7 @@ PLACES = (
     # the River's own (js/ui/screens/river.js): its fish log, the otters' basket, and in the woods' clearings the
     # old fisher's hut, the campfire and the beaver dam
     ('riverlog', 'River fish log', 'riverlog', RIVERLOG_AT, (RIVERLOG_AT[0] + 16, RIVERLOG_AT[1] + 42), 'up'),
+    ('fishboard', 'Fishing leaderboard', 'fishboard', FISHBOARD_AT, (FISHBOARD_AT[0] + 14, FISHBOARD_AT[1] + 44), 'up'),
     ('workshop', 'Rod workshop', 'workshop', WORKSHOP_AT, (WORKSHOP_AT[0] + 20, WORKSHOP_AT[1] + 40), 'up'),
     ('otters', 'Otter house', 'otterhouse', OTTERS_AT, (OTTERS_AT[0] + 15, OTTERS_AT[1] + 44), 'up'),
     ('basket', 'Otter basket', 'basket', BASKET_AT, (BASKET_AT[0] + 8, BASKET_AT[1] + 20), 'up'),
@@ -246,6 +248,9 @@ def shore_green():
             continue
         kind = 'tree' if edge_ or next(rnd) < .55 else 'bush'
         out.append((x, y, int(next(rnd) * 5), kind))
+    # (what grew where the leaderboard stands is taken away, the rest left where it was)
+    bx, by = FISHBOARD_AT
+    out = [t for t in out if not (bx - 16 <= t[0] <= bx + 28 + 16 and by - 4 <= t[1] <= by + 38 + 30)]
     _SHORE = out
     return out
 
@@ -431,6 +436,7 @@ def flowers(g, ground):
     """Little clusters of wild flowers on the west shore, clear of the paths and the fields."""
     rnd = lcg(29)
     keep = stroke(PATH, 9) | stroke(TO_FIELDS, 8) | stroke(TO_FORD, 8) | fields_set() | mill_set()
+    keep |= rect(FISHBOARD_AT[0] - 6, FISHBOARD_AT[1] - 8, FISHBOARD_AT[0] + 34, FISHBOARD_AT[1] + 46)      # (not under the leaderboard)
     for _ in range(70):
         cx, cy = int(28 + next(rnd) * 230), int(40 + next(rnd) * 720)
         if (cx, cy) in keep or is_east(cx + 26, cy):
@@ -740,7 +746,7 @@ def scene(snow, ground, way=frozenset()):
     tag = '-winter' if snow else ''
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
     draw = {'mill': lambda: mill(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow),
-            'riverlog': lambda: fishlog(snow), 'basket': lambda: cold(rp.basket(0)), 'otterhouse': lambda: rp.otter_house(snow), 'workshop': lambda: rp.workshop(snow), 'hut': lambda: rp.hut(snow),
+            'riverlog': lambda: fishlog(snow), 'fishboard': lambda: fishboard(snow), 'basket': lambda: cold(rp.basket(0)), 'otterhouse': lambda: rp.otter_house(snow), 'workshop': lambda: rp.workshop(snow), 'hut': lambda: rp.hut(snow),
             'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow), 'shed': lambda: rp.shed(snow)}
     places = {}
     for row in PLACES:
