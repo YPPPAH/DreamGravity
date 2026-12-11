@@ -312,10 +312,16 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     // the prizes wait in the letters, until claimed in the mailbox
     assert.deepEqual(r.body.save.packs, packsBefore);
     assert.ok(letters.every((l) => l.held));
+    // one letter claimed: only its own prize, though the day's letters came in the same moment
+    const one = letters.find((l) => l.board === 'most');
+    const first = await send('ben', [{ type: 'claimLetter', at: one.at, kind: one.kind, board: one.board }], NOW + 2 * DAY + 1200);
+    assert.equal(first.body.results[0].result.n, 1);
+    assert.deepEqual(first.body.save.letters.filter((l) => l.kind === 'boardWon' && l.held).map((l) => l.board).sort(), letters.map((l) => l.board).filter((b) => b !== 'most').sort());
+    assert.equal((first.body.save.packs.mutated_epic || 0) - (packsBefore.mutated_epic || 0), 1);
     const claimed = await send('ben', [{ type: 'claimLetter' }], NOW + 2 * DAY + 1500);
     const got = (id) => (claimed.body.save.packs[id] || 0) - (packsBefore[id] || 0);
     assert.deepEqual([got('mutated_epic'), got('mutated_advanced')], [2, 1], 'two firsts and a second');
-    assert.equal(claimed.body.results[0].result.n, letters.length);
+    assert.equal(claimed.body.results[0].result.n, letters.length - 1);
     assert.ok(claimed.body.save.letters.every((l) => !l.held));
     // and the new day's board starts empty: everybody from 0
     const fresh = (await send('ana', [{ type: 'boardLook' }], NOW + 2 * DAY + 2000)).body.results[0].result;

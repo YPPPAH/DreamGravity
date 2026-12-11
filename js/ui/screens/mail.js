@@ -66,7 +66,7 @@ export function mailScreen(ui) {
     let done = false;
     // a letter's prize (or every one's) to the player: what came, in a toast
     const claim = (l) => {
-        const r = ui.act(l ? { type: 'claimLetter', at: l.at, kind: l.kind } : { type: 'claimLetter' });
+        const r = ui.act(l ? { type: 'claimLetter', at: l.at, kind: l.kind, ...(l.board ? { board: l.board } : {}) } : { type: 'claimLetter' });
         if (!r) return;
         const got = r;
         const packs = Object.values(got.packs).reduce((a, n) => a + n, 0);

@@ -1783,10 +1783,11 @@ function run(s, op, ctx) {
         // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
         // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
         case 'claimLetter': {
+            // (one letter: its time and kind, and its leaderboard's tab: a day's prizes come in the same moment)
             const all = op.at == null;
             const out = { n: 0, coins: 0, chips: 0, packs: {} };
             s.letters = s.letters.map((l) => {
-                if (!l.held || (!all && (l.at !== op.at || l.kind !== op.kind))) return l;
+                if (!l.held || (!all && (l.at !== op.at || l.kind !== op.kind || (op.board != null && l.board !== op.board)))) return l;
                 out.n += 1;
                 const coins = Number.isInteger(l.coins) && l.coins > 0 ? Math.min(l.coins, 1e9) : 0;
                 s.coins += coins;
