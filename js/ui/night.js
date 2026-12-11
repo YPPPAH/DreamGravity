@@ -29,7 +29,7 @@ const LIGHTS = {
     workshop: { x: 0.5, y: 0.5, r: 18 },
     mill: { x: 0.45, y: 0.75, r: 22 },            // the counter under the awning
     stall: [{ x: 0.5, y: 0.5, r: 30 }, { x: 0.5, y: 0.8, r: 18 }],     // the Market: its goods under the awning, the counter
-    casino: [{ x: 0.68, y: 0.9, r: 24 }, { x: 0.3, y: 0.88, r: 16 }, { x: 0.93, y: 0.42, r: 20 }],    // its door, the slot machine in its window, its sign
+    casino: [{ x: 0.68, y: 0.9, r: 24 }, { x: 0.3, y: 0.88, r: 16 }, { x: 0.9, y: 0.5, r: 18 }],    // its door, the slot machine in its window, its sign (round its middle)
 };
 const FLAMES = new Set(['campfire', 'forgeglow', 'forge', 'torch']);       // what flickers
 const nameOf = (sprite) => sprite.replace(/-(winter|snow)$/, '').replace(/-r$/, '');
@@ -162,12 +162,15 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
         const panes = BUILDING.test(name);
         const bulbs = BULBED.test(name);
         if (!panes && !bulbs) continue;
+        const box = OWN[name]?.bulbs?.box;
+        const sign = (x, y) => !!box && x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
         scan(art(t.night || t.sprite), t.frames || 1, panes, bulbs, OWN[name]).then((f) => {
             // a window: its panes lit, and a soft warm pool in front of it (one for every few panes, not one a pixel)
             const near = new Set();
             for (const [x, y, colour] of f.panes) {
                 gl.fillStyle = `#${colour}`;
                 gl.fillRect(t.at[0] + x, t.at[1] + y, 1, 1);
+                if (sign(x, y)) continue;                     // (a sign's face: lit, its own light round it, LIGHTS; no pools spilling under it)
                 const cell = `${Math.floor(x / 5)},${Math.floor(y / 5)}`;
                 if (near.has(cell)) continue;
                 near.add(cell);
