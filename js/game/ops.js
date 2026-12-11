@@ -650,7 +650,10 @@ function run(s, op, ctx) {
         }
         case 'fishAutoOn': {
             s.fishing.autoWater = waterCheck(s, op.water);
-            s.fishing.lastAuto = ctx.now;
+            // its wait counted from the float thrown, when one is out (a bite left: the rod takes over that cast);
+            // else from now (never from before a whole wait ago: no catch owed for a cast long gone)
+            const out = s.fishing.pending?.at;
+            s.fishing.lastAuto = out != null ? Math.min(ctx.now, Math.max(out, ctx.now - autoMsOf(s, ctx.now))) : ctx.now;
             s.fishing.pending = null;
             return { at: ctx.now + autoMsOf(s, ctx.now) };
         }

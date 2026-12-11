@@ -124,11 +124,15 @@ test('the rod by itself: its first catch a whole wait after it is turned on; not
     const reeled = at(cast, { type: 'fishReel', hits: T.fishing.hits }, NOW + W).save;
     assert.throws(() => at(reeled, { type: 'fishAuto' }, NOW + W + 1000), /still waiting/);
     assert.doesNotThrow(() => at(reeled, { type: 'fishAuto' }, NOW + 2 * W));
-    // turning the rod on while a cast is out: the cast goes, and the rod's wait starts
+    // turning the rod on while a cast is out (a bite left): the cast goes, and the rod's wait counts from when it was thrown
     const dropped = at(cast, { type: 'fishAutoOn' }, NOW + W).save;
     assert.equal(dropped.fishing.pending, null);
     assert.throws(() => at(dropped, { type: 'fishReel', hits: T.fishing.hits }, NOW + W + 2000), /Cast first/);
-    assert.doesNotThrow(() => at(dropped, { type: 'fishAuto' }, NOW + 2 * W));
+    assert.throws(() => at(dropped, { type: 'fishAuto' }, NOW + 2 * W - 5001), /still waiting/);
+    assert.doesNotThrow(() => at(dropped, { type: 'fishAuto' }, NOW + 2 * W - 5000), 'a whole wait after the cast');
+    // a cast long gone: due at once, not owed more than one catch
+    const old = at(cast, { type: 'fishAutoOn' }, NOW + 5 * W).save;
+    assert.equal(old.fishing.lastAuto, NOW + 4 * W);
 });
 
 test('mastery: levels up to 50 from catch XP; the track gives its rewards once, on the way up', () => {
