@@ -14,6 +14,7 @@
 import { eventAt, giftStanding, giftAt, slotsOf, GIFT_SCENES } from '../game/event.js';
 import { h, icon, num } from './dom.js';
 import { now } from './platform.js';
+import { walkAsk } from './walkask.js';
 
 const LOOK_MS = 30 * 1000;              // how often the shared slots are asked again while the player is in a place with gifts
 const NEEDLE_R = [16, 8];               // the compass arrow's way round the hero's feet (wide, and flatter, being on the ground)
@@ -116,27 +117,21 @@ export function createGifts({ ui, world, lobby }) {
         recs[slot] = { gen: gen + 1, back: now() + eventAt(now()).gifts.respawnMs };
     }
 
-    /** The player tapped a gift: walk up to it and take it. */
-    function tap(key) {
+    /** The player tapped a gift: walk up to it and take it (asked for on the way, a little before getting there: see walkask.js). */
+    async function tap(key) {
         const [slot, gen] = key.split('.').map(Number);
         const ev = eventAt(now());
         const g = ev && giftAt(ev, scene, slot, gen);
-        if (!g) return;
+        if (!g || taking) return;
         const here = scene;
-        world().goTo(g.at, () => take(here, slot, gen, g.at));
-    }
-
-    async function take(here, slot, gen, at) {
-        if (taking || here !== scene) return;
+        const at = g.at;
         taking = true;
         try {
-            let r;
-            try {
-                [r] = await store.request([{ type: 'pickGift', scene: here, slot, gen }]);
-            } catch {
-                ui.toast('The server could not be reached.');
-                return;
-            }
+            const out = await walkAsk(world(), (then) => world().goTo(at, then), () => store.request([{ type: 'pickGift', scene: here, slot, gen }]).then(([r]) => r));
+            if (!out) return;
+            if (out.failed) { ui.toast('The server could not be reached.'); return; }
+            if (here !== scene) return;
+            const r = out.r;
             gone(slot, gen);
             draw();
             if (r.error) {

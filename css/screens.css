@@ -4,6 +4,9 @@
 .pack-img { width: 80px; height: 104px; flex: none; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .45)); }
 .pack-img--big { width: 160px; height: 208px; }
 .pack-open { display: block; margin: 12px auto; padding: 8px; background: none; border: 0; cursor: pointer; animation: pack-bob 1.2s steps(4) infinite; }
+.pack-open.is-opening { animation: pack-shake .14s steps(1) infinite; cursor: wait; }
+@keyframes pack-shake { 0% { translate: 3px 0; rotate: 2deg; } 25% { translate: -3px -1px; rotate: -2deg; } 50% { translate: 2px -2px; rotate: 1deg; } 75% { translate: -2px 0; rotate: -1deg; } }
+@media (prefers-reduced-motion: reduce) { .pack-open.is-opening { animation: none; } }
 @keyframes pack-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .opening-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 6px; padding: 14px 0; }
 .offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 220px)); justify-content: center; gap: 12px; }

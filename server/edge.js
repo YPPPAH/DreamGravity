@@ -12,7 +12,7 @@ const checkToken = tokenChecker({ url: Deno.env.get('SUPABASE_URL') });
 const iso = (ms) => new Date(ms).toISOString();
 
 // A request slower than this writes one line to the function's logs (Supabase: Edge Functions, play, Logs;
-// search "slow"): how long each part took, so a spike says where it was spent. `cold`: the first request
+// search "slow"): how long each part took, so a spike says where it was spent. (Others write a shorter "move" line.) `cold`: the first request
 // of a freshly started function (its start-up counts in it).
 const SLOW_MS = 2000;
 let warm = false;
@@ -272,12 +272,16 @@ Deno.serve(async (req) => {
         return json(500, { error: 'The server had a problem. Try again.' });
     } finally {
         const ms = Math.round(performance.now() - t0);
-        if (ms >= SLOW_MS) {
+        const db = steps.reduce((a, [, t]) => a + t, 0);
+        const kinds = {};
+        for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
+        if (ms < SLOW_MS) {
+            // every move, in short (search "move"): the whole, the sign-in check, each database call in order,
+            // and the moves asked for; so the usual time can be taken apart, not only the spikes
+            console.log(JSON.stringify({ move: ms, cold, status, auth, rest: ms - auth - db, steps, ops: kinds }));
+        } else {
             // where the time went: the sign-in check, each database call (the slowest first), and what is left
             // over (the rules themselves, and reading and writing the request)
-            const db = steps.reduce((a, [, t]) => a + t, 0);
-            const kinds = {};
-            for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
             console.log(JSON.stringify({ slow: ms, cold, status, auth, db, rest: ms - auth - db, calls: steps.length,
                 top: [...steps].sort((a, b) => b[1] - a[1]).slice(0, 8), ops: kinds, bytes: Number(req.headers.get('content-length')) || 0 }));
         }

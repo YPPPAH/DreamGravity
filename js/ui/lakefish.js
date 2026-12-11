@@ -15,6 +15,9 @@ import { is as keyIs, keyLabel } from './keys.js';
 import { SCENES } from './scenes.js';
 import { packImg, packName } from './screens/packs.js';
 
+const BITE_MIN_MS = 600;                 // a cast's float settles at least this long before a bite
+const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
+
 const LAKE = SCENES.lake;
 const SPOT = LAKE.places.rod.spot;
 const SPOTS = [SPOT, ...(LAKE.places.rod.spots || [])];                 // where the hero stands to fish (at the rod; the others, `spots`, are along the pier's end:
@@ -123,13 +126,16 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         floatIs('is-cast');
         off.push(world().pin(by(FLOAT), float, { under: 1 }));          // (on the water, under the buttons and the needle)
         refresh();
+        const cast0 = performance.now();
         const r = await ui.ask({ type: 'fishCast' });
         if (mine !== run) return;
         if (!r) { reset(); return; }
         state = 'waiting';
         floatIs('is-waiting');
         refresh();
-        biteTimer = setTimeout(() => { if (mine === run) bite(r.rarity); }, 1600 + Math.random() * 2400);
+        // (the wait for a bite counted from the cast, not from the server's answer: that time was waiting too)
+        const wait = 1600 + Math.random() * 2400 - (performance.now() - cast0);
+        biteTimer = setTimeout(() => { if (mine === run) bite(r.rarity); }, Math.max(BITE_MIN_MS, wait));
     }
 
     // the needle swings; a tap stops it: in the green, a hit, and the green moves; out of it, the fish is gone
@@ -178,10 +184,11 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         state = 'reeling';
         refresh();
         const mine = run;
-        setTimeout(() => reel(n.hits, mine), 450);
+        reel(n.hits, mine);
     }
     async function reel(hits, mine) {
-        const r = await ui.ask({ type: 'fishReel', hits });
+        // (asked at once; the needle stays a moment all the same, its last tap seen)
+        const [r] = await Promise.all([ui.ask({ type: 'fishReel', hits }), new Promise((res) => setTimeout(res, REEL_SHOW_MS))]);
         if (mine !== run) return;
         reset();
         if (r) show(r);

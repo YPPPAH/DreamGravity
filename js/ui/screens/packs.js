@@ -33,6 +33,7 @@ export function openPacks(ui, first = null) {
     async function reveal(id) {
         if (opening) return;
         opening = true;
+        body.querySelector('.pack-open')?.classList.add('is-opening');      // (shakes at once, until the cards are in)
         const r = await ui.ask({ type: 'openPack', pack: id });
         opening = false;
         if (!r) { close(); return; }

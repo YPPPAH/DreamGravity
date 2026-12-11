@@ -1175,6 +1175,8 @@ async function walk(name) {
         if (inView >= 0) await page.locator('.gift').nth(inView).click();
         else await page.locator('.gift').first().dispatchEvent('click');      // (none in view: the tap the screen would give)
         await page.waitForFunction((n) => (window.__dg.store.save.event?.flakes ?? 0) > n, flakesBefore, { timeout: 15000 }).catch(() => check(false, 'a tap on a gift should walk there and give snowflakes'));
+        // (asked for on the way: the snowflakes can be in before the hero is at the gift, which goes once there)
+        await page.waitForFunction(() => document.querySelectorAll('.gift').length === 3, null, { timeout: 8000 }).catch(() => {});
         check(await page.locator('.gift').count() === 3, 'and the gift should be gone');
         await page.waitForSelector('.loot-bubble', { timeout: 3000 }).catch(() => check(false, 'what it gave should float up'));
         await shot('gift');

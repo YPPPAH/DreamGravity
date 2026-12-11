@@ -22,6 +22,7 @@ import { awayUids } from '../game/expeditions.js';
 import { h, icon, pix, num, duration } from './dom.js';
 import { now } from './platform.js';
 import { SEASON } from './scenes.js';
+import { walkAsk } from './walkask.js';
 
 // In winter the boss is the Frost Elder: the same fight, drawn icy (css/world.css, .wild--frozen)
 const FROZEN = SEASON === 'winter';
@@ -302,49 +303,45 @@ export function createForest({ ui, world, lobby }) {
         ].filter(Boolean);
     }
 
-    /** The player tapped a wild creature: walk up to it, and fight it. */
-    function tap(key) {
+    /** The player tapped a wild creature: walk up to it, and fight it (asked for on the way, a little before getting there: see walkask.js). */
+    async function tap(key) {
         if (key.startsWith('boss.')) { joinBoss(); return; }
-        if (fighting) return;
+        if (fighting || !here) return;
         const [spot, gen] = key.split('.').map(Number);
         if (!buddy()) { ui.toast('Bring a creature: pick one at the Camp.'); return; }
         const wild = wildAt(spot, gen);
-        // the player stands behind their creature, which stands beside the wild one
-        world().approach(FOREST.spots[spot], () => fight(spot, gen, wild), apart(store.save.cards[buddy().c].id, wild.id) + 14);
-    }
-
-    async function fight(spot, gen, wild) {
-        if (fighting || !here) return;
         fighting = true;
         try {
-            let r;
-            try {
-                [r] = await store.request([{ type: 'forestFight', spot, gen }]);
-            } catch {
-                ui.toast('The server could not be reached.');
-                return;
-            }
+            // the player stands behind their creature, which stands beside the wild one
+            const w = world();                   // (the world this fight is played in)
+            const out = await walkAsk(w, (then) => w.approach(FOREST.spots[spot], then, apart(store.save.cards[buddy().c].id, wild.id) + 14),
+                () => store.request([{ type: 'forestFight', spot, gen }]).then(([r]) => r));
+            if (!out) return;
+            if (out.failed) { ui.toast('The server could not be reached.'); return; }
+            const r = out.r;
             if (r.error) {
                 ui.toast(r.error);
                 look();
                 return;
             }
-            const out = r.result;
+            const res = r.result;
             gone(spot, gen);
-            if (out.won && coming) coming = { start: coming.start - T.forest.boss.cutMs };
-            lobby.fight({ s: spot, g: gen, d: out.seed, u: out.sides[0][0] });
+            if (res.won && coming) coming = { start: coming.start - T.forest.boss.cutMs };
+            lobby.fight({ s: spot, g: gen, d: res.seed, u: res.sides[0][0] });
             const [x, y] = FOREST.spots[spot];
-            const w = world();                   // (the world this fight is played in)
-            const side = w.hero.x <= x ? -1 : 1;
-            w.holdBuddy(true);
-            w.fence(ringRound([x, y], [w.hero.x, w.hero.y]));        // the player keeps near their creature until it is over
-            try {
-                await play(spot, out.seed, out.sides, side);
-            } finally {
-                w.fence(null);
-                w.holdBuddy(false);
+            // (a walk given up on the way: the fight was fought all the same; what it gave is shown where it was)
+            if (out.there && w === world() && here) {
+                const side = w.hero.x <= x ? -1 : 1;
+                w.holdBuddy(true);
+                w.fence(ringRound([x, y], [w.hero.x, w.hero.y]));        // the player keeps near their creature until it is over
+                try {
+                    await play(spot, res.seed, res.sides, side);
+                } finally {
+                    w.fence(null);
+                    w.holdBuddy(false);
+                }
             }
-            if (w === world()) w.bubble([x, y - 22], loot(out, wild), { lost: !out.won });
+            if (w === world()) w.bubble([x, y - 22], loot(res, wild), { lost: !res.won });
         } finally {
             fighting = false;
         }
