@@ -381,14 +381,14 @@ function sell(ui, uids) {
     let hours = T.trade.auction.hours[2];
     const priceBox = h('input', { type: 'number', min: 1, max: T.trade.top, step: 1, inputmode: 'numeric', class: 'mk-price-box', 'aria-label': 'Price in coins' });
     const getN = h('span', { class: 'mk-get' });
-    const countN = h('strong', { class: 'mk-count' });
+    const countN = h('input', { type: 'number', min: 1, max: uids.length, step: 1, inputmode: 'numeric', class: 'mk-num mk-qty', 'aria-label': 'How many' });
     const priceK = h('span', { class: 'mk-row-k' });
     const goB = button('Put it up', () => go(), { cls: 'btn--go' });
     const modes = h('div', { class: 'seg mk-modes' });
     const hoursRow = h('div', { class: 'row mk-quicks' });
     const show = (from) => {
         if (from !== priceBox) priceBox.value = price;
-        countN.textContent = `${count}`;
+        if (from !== countN) countN.value = count;
         priceK.textContent = auction ? 'Starting bid' : count > 1 ? 'Price each' : 'Price';
         const each = price - feeOf(price);
         getN.textContent = auction ? `The highest bid when its ${hours} hour${hours > 1 ? 's are' : ' is'} up wins it; no bid, it comes back.`
@@ -399,11 +399,12 @@ function sell(ui, uids) {
         hoursRow.replaceChildren(h('span', { class: 'mk-row-k' }, 'Lasts'), ...T.trade.auction.hours.map((x) => button(`${x}h`, () => { hours = x; show(); }, { cls: `mk-quick ${hours === x ? 'is-on' : ''}` })));
     };
     const set = (n, from) => { price = Math.min(T.trade.top, Math.max(1, Math.round(n) || 1)); show(from); };
-    const setCount = (n) => { count = Math.min(uids.length, Math.max(1, n)); show(); };
+    const setCount = (n, from) => { count = Math.min(uids.length, Math.max(1, Math.floor(n) || 1)); show(from); };
+    countN.addEventListener('input', () => { if (countN.value !== '') setCount(Number(countN.value), countN); });
+    countN.addEventListener('blur', () => show());
     priceBox.addEventListener('input', () => { if (priceBox.value !== '') set(Number(priceBox.value), priceBox); });
     priceBox.addEventListener('blur', () => show());
     const quick = [[0.5, 'Half'], [1, 'Value'], [2, 'x2'], [5, 'x5']].map(([k, label]) => button(label, () => set(worth * k), { cls: 'mk-quick' }));
-    const nudge = (d) => button(d > 0 ? '+' : '-', () => set(price + d * Math.max(1, Math.round(worth / 20))), { cls: 'mk-quick' });
     // what alike cards are up for now (the same card and variation), cheapest first: a press on one takes its price
     const offers = h('div', { class: 'mk-offers' });
     const drawOffers = () => {
@@ -444,11 +445,11 @@ function sell(ui, uids) {
             offers,
             modes,
             uids.length > 1 ? h('div', { class: 'row mk-quicks mk-howmany' }, h('span', { class: 'mk-row-k' }, 'How many'),
-                button('-', () => setCount(count - 1), { cls: 'mk-quick' }), countN, button('+', () => setCount(count + 1), { cls: 'mk-quick' }),
+                countN,
                 button(`All ${uids.length}`, () => setCount(uids.length), { cls: 'mk-quick' })) : null,
             priceK,
             h('label', { class: 'mk-price-line' }, icon('coin', 'Coins'), priceBox),
-            h('div', { class: 'row mk-quicks' }, nudge(-1), ...quick, nudge(1)),
+            h('div', { class: 'row mk-quicks' }, ...quick),
             hoursRow,
             h('p', { class: 'soft' }, getN),
             h('div', { class: 'row' }, button('Cancel', () => close()), goB)))),
@@ -566,7 +567,7 @@ function openBazaar(ui, item, start = 'buy') {
                 h('div', { class: 'seg mk-modes' }, Object.entries(MODES).map(([id, label]) => h('button', { type: 'button', class: `seg-b ${mode === id ? 'is-on' : ''}`, onClick: () => { mode = id; draw(); } }, label))),
                 h('div', { class: 'mk-form' },
                     h('div', { class: 'row mk-quicks mk-howmany' }, h('span', { class: 'mk-row-k' }, 'How many'),
-                        button('-', () => setQty(qty - 1), { cls: 'mk-quick' }), qtyBox, button('+', () => setQty(qty + 1), { cls: 'mk-quick' }),
+                        qtyBox,
                         mode !== 'buyorder' && most > 1 ? button(`All ${num(most)}`, () => setQty(most), { cls: 'mk-quick' }) : null),
                     ordering ? h('div', { class: 'row mk-quicks' }, h('span', { class: 'mk-row-k' }, 'Price each'), icon('coin', 'Coins'), priceBox) : null,
                     ordering ? h('div', { class: 'row mk-quicks' },

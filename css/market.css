@@ -174,3 +174,4 @@
 .mk-part--market .mk-part-h { position: absolute; top: 14px; left: 10px; color: #f6e2ae; }
 .mk-part--market .mk-part-h .ico { height: 14px; }
 .mk-part--market > .mk-stats:first-of-type, .mk-part--market > .mk-value:first-of-type { margin-top: 4px; }
+.mk-quicks[hidden] { display: none; }                                        /* (the auction's Lasts row, while Buy now is chosen) */

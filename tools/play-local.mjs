@@ -114,7 +114,14 @@ const LEVEL = `
             const { CARDS } = await import('./js/data/cards.js');
             const { T } = await import('./js/data/tuning.js');
             let n = 90000;
-            const add = (id) => { save.cards[id + '#' + n] = { id, n: n++, q: {}, xp: 0, at: Date.now() }; };
+            // (since 0.42.0 a save's cards are rows of their own, server/memory-db.js saveCards: put there, unless
+            // this save still holds them itself)
+            const { packCard } = await import('./js/game/cardrows.js');
+            const rows = save.cards ? null : ((cloud.db.saveCards ||= {})[cloud.user.id] ||= {});
+            const add = (id) => {
+                const uid = id + '#' + n, card = { id, n: n++, q: {}, xp: 0, at: Date.now() };
+                if (rows) rows[uid] = packCard(uid, card); else save.cards[uid] = card;
+            };
             for (const [id, d] of Object.entries(CARDS)) {
                 const k = d.kind === 'material' ? 3 : d.kind === 'fish' ? 2 : d.kind === 'treasure' ? 1 : 0;
                 for (let i = 0; i < k; i++) add(id);
@@ -202,8 +209,10 @@ const LEVEL = `
         }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
+        const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
         ask.delete('level'); ask.delete('mastery'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
+        if (cardsAdded) location.reload();
     }
     </script>`;
 const server = await startServer(root, { test: true, port, extra: LEVEL });
