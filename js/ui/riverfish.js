@@ -13,6 +13,7 @@ import { cardEl } from './card.js';
 import { SCENES } from './scenes.js';
 import { packImg, packName } from './screens/packs.js';
 import { now } from './platform.js';
+import { is as keyIs } from './keys.js';
 
 const BITE_MIN_MS = 600;                 // a cast's float settles at least this long before a bite
 const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
@@ -228,7 +229,8 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         const frame = () => { if (!needle || needle.done) return; hand.style.left = `${needle.at()}%`; raf = requestAnimationFrame(frame); };
         raf = requestAnimationFrame(frame);
         refresh();
-        castBtn.focus({ preventScroll: true });
+        // the TAP button takes the keys, unless the player is typing (the chat): they keep their line (as at the Lake)
+        if (!document.activeElement?.closest?.('input, textarea, select, [contenteditable="true"]')) castBtn.focus({ preventScroll: true });
     }
     function place() {
         const n = needle;
@@ -345,10 +347,15 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         const unhud = world().pin([p.x, p.y + 6], hud);
         const unrod = world().pin(rodMid(), rodEl, { under: p.y + 1 });
         rodEl.classList.toggle('is-west', dir < 0);
-        const space = (e) => e.code === 'Space' || e.key === ' ';
+        // (the key is the player's: Space unless changed in the settings, js/ui/keys.js)
+        const space = (e) => keyIs(e, 'fish');
         keys = (e) => {
             if (!on || !space(e)) return;
-            if (e.target.closest?.('input, textarea, select') && !(state === 'bite' && e.target.closest('.chat'))) return;
+            // in the chat: while its line is empty the key is the rod's (a cast, the needle at a bite); once a
+            // message is begun a space is a space, at a bite too (as at the Lake, js/ui/lakefish.js)
+            const letter = e.key.length === 1 && e.key !== ' ';
+            const chatLine = e.target.closest?.('.chat') && e.target.matches?.('input') && !letter ? e.target : null;
+            if (e.target.closest?.('input, textarea, select') && !(chatLine && !chatLine.value.trim())) return;
             if (state === 'bite') { e.preventDefault(); e.stopPropagation(); tapNeedle(); return; }
             e.preventDefault();
             e.stopPropagation();
