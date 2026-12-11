@@ -5,6 +5,16 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.43.0', date: '2026-12-11', title: 'Fish and materials in piles',
+        notes: [
+            'Fish and materials are now simple piles: you hold 12 pebbles, not 12 numbered pebble cards.',
+            'Catching, shaking and opening material packs answer faster.',
+            'The fish log shows your heaviest catch of every fish. The day\'s leaderboard still counts each catch\'s weight.',
+            'At the Bazaar you sell an amount: pick how many, not which ones.',
+            'Nothing to do: what you hold turns into piles by itself the next time you play.',
+        ],
+    },
+    {
         v: '0.42.0', date: '2026-12-11', title: 'Faster saving',
         notes: [
             'Your game saves much faster, however many cards and fish you hold.',
@@ -50,15 +60,6 @@ export const CHANGELOG = [
             'Two more winter creatures at the Forge: the Yule Boar (fire) and the Holly Robin (air).',
             'Now every element has a winter creature, made of Candy Canes.',
             'The advent calendar: every pack of creatures is as likely behind a door.',
-        ],
-    },
-    {
-        v: '0.37.0', date: '2026-12-10', title: 'The Epic Pack',
-        notes: [
-            'The Epic Pack, from level 20: Uncommon, Rare, Superior and now and then Epic.',
-            '20 Epic creatures, five of each element: dragons, a phoenix, a kraken, a griffin...',
-            'Sometimes a Materials Pack comes on top of it, or an Advanced one.',
-            'Every element now has five Uncommon, Rare and Superior creatures: 10 new ones.',
         ],
     },
 ];

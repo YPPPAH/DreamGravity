@@ -682,6 +682,11 @@ back. The browser only keeps a copy for showing the game at once.
   the server had, is sent only the cards that changed too. A save from before this holds its cards
   itself, and they move to rows the next time it is played. (Do not go back to a function from
   before 0.42.0 once saves have moved: it would see them without cards.)
+- **Fish and materials are counts.** Since 0.43.0 (save version 23) they are not cards with numbers
+  but `stacks: { id: n }` in the save (`isStack` in [`js/game/cards.js`](js/game/cards.js)); a fish's
+  heaviest is kept in the index (`g`). They take no number from the shared count and have no rows in
+  `save_cards` or the `cards` ledger (old ledger rows stay, as history). The Bazaar trades them by
+  how many. Do not go back to a function before 0.43.0 once saves have moved.
 - **Time.** The Farm, expeditions and the Daily Hunt go by the server's clock. The day changes at
   midnight UTC for everyone.
 - **The Forest.** What all players share there is kept by the server too: how often each spot was

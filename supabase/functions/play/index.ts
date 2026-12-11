@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"b74bb597e4321c6e4540dfd455a0d893ceea66d100069e64604ac5780c292785","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"5fd4576ac3ce746c19471673b3ee3a5764453a6cb1d569c262559fdf0c4162ba","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -172,15 +172,11 @@ var fishing = {
     epic: { coins: 5e4, packs: { mutated_epic: 2, pack_of_packs: 1 } }
   },
   // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
-  // three tabs, the `top` first of each shown. At each day's change (midnight UTC) whoever is first
-  // on a tab gets its prize, by letter.
+  // three tabs, the `top` first of each shown. At each day's change (midnight UTC) the first three on
+  // each tab get a prize, by letter (`prizes`: #1, #2, #3; rows even share a place).
   board: {
     top: 20,
-    prizes: {
-      best: { coins: 1e3, packs: { mutated_advanced: 1 } },
-      most: { coins: 1e3, packs: { mutated_advanced: 1 } },
-      mastery: { coins: 1e3, packs: { mutated_advanced: 1 } }
-    }
+    prizes: [{ packs: { mutated_epic: 1 } }, { packs: { mutated_advanced: 1 } }, { packs: { epic: 1 } }]
   },
   xpOther: 10,
   xpBase: 50,
@@ -764,7 +760,8 @@ var T = {
     R("unique", "Unique", 400, 0, { top: "#2a1810", topShadow: "none", bar: "#ffc08a", tag: "#ffc08a", text: "#2a1810" }),
     R("secret", "Secret", 300, 0, { top: "#c8c8d8", bar: "#b56bff", tag: "#c9a0ff", text: "#c8c8d8" }),
     R("limited", "Limited", 250, 0, { top: "#f0f4ff", bar: "#c8d0e8", tag: "#e6ecf8" }),
-    R("event", "Event", 200, 0, { top: "#2a1040", topShadow: "none", bar: "#ff8ad0", tag: "#ff8ad0" }),
+    R("event", "Event", 200, 0, { top: "#ffd6ee", bar: "#ff8ad0", tag: "#ff8ad0" }),
+    // (top: light on the frame's dark plum strip)
     R("cursed", "Cursed", 220, 0, { top: "#d8c8f0", bar: "#7dff5a", tag: "#7dff5a", text: "#140a22" }),
     R("corrupted", "Corrupted", 240, 0, { top: "#ffd8d8", bar: "#ff5a6a", tag: "#ff5a6a", text: "#1a0508" }),
     R("prismatic", "Prismatic", 350, 0, { top: "#ffffff", bar: "#ffffff", tag: "#ffffff" }),
@@ -2598,12 +2595,24 @@ function totalXpFor(L) {
 }
 var gainFarmXp = (card, xp) => gainXp(card, Math.max(0, Math.floor(xp)));
 var feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
+var isStack = (id) => CARDS[id]?.kind === "material" || CARDS[id]?.kind === "fish";
+var heldOf = (save, id) => save.stacks?.[id] || 0;
+function takeStack(s, id, n = 1) {
+  if (!(n > 0) || heldOf(s, id) < n) throw new Error(`Not enough ${CARDS[id]?.name || id}.`);
+  s.stacks[id] -= n;
+  if (!s.stacks[id]) delete s.stacks[id];
+}
+function gotCard(save, got) {
+  if (got?.uid && save.cards[got.uid]) return save.cards[got.uid];
+  return got?.id && isStack(got.id) ? { id: got.id, n: 0, q: {}, xp: 0, ...got.g ? { g: got.g } : {} } : null;
+}
 function serialGiver(counters, given = null) {
   const out = { ...counters };
   let i = 0;
   return {
     counters: out,
     next(id) {
+      if (isStack(id)) return 0;
       if (!given) return out[id] = (out[id] || 0) + 1;
       const n = given[i++];
       if (!Number.isInteger(n) || n < 1) throw new Error("A card number is missing.");
@@ -3296,38 +3305,38 @@ var damFind = (seed, no) => makeRng(hashSeed(seed, "dam", no)).next() * R2().dam
 var dryAt = (rack) => rack.at + R2().shed.dry[rack.wood].ms;
 function shedUse(save, wood) {
   const d = R2().shed.dry[wood];
-  const have = Object.values(save.cards).filter((c) => c.id === wood).sort((p, q) => (p.g || 0) - (q.g || 0) || (p.at || 0) - (q.at || 0) || p.n - q.n);
-  return { need: d.n, have: have.length, ok: have.length >= d.n, cards: have.slice(0, d.n) };
+  const have = heldOf(save, wood);
+  return { need: d.n, have, ok: have >= d.n, use: { [wood]: d.n } };
 }
 var cookedAt = (pan) => pan.at + R2().cook[pan.dish].ms;
 function upNext(save, list, done) {
   const want = list[done || 0];
   if (!want) return null;
-  const held = Object.values(save.cards);
-  const needs = Object.entries(want).map(([id, need3]) => {
-    const have = held.filter((c) => c.id === id).sort((p, q) => (p.g || 0) - (q.g || 0) || (p.at || 0) - (q.at || 0) || p.n - q.n);
-    return { id, need: need3, have: have.length, cards: have.slice(0, need3) };
-  });
-  return { needs, ok: needs.every((n) => n.have >= n.need), use: needs.flatMap((n) => n.cards) };
+  const needs = Object.entries(want).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
+  return { needs, ok: needs.every((n) => n.have >= n.need), use: Object.fromEntries(needs.map((n) => [n.id, n.need])) };
 }
 var panNext = (save) => upNext(save, R2().pans.more, save.river?.panUp);
 var rackNext = (save) => upNext(save, R2().shed.racks.more, save.river?.rackUp);
 function cookState(save, dish) {
   const c = R2().cook[dish];
-  const held = Object.values(save.cards);
-  const fishHeld = held.filter((x) => CARDS[x.id]?.kind === "fish" && CARDS[x.id].water === "river" && CARDS[x.id].rarity === c.fish[0]);
-  const byId = {};
-  for (const x of fishHeld) (byId[x.id] ||= []).push(x);
-  const fish2 = Object.values(byId).sort((p, q) => q.length - p.length || (p[0].id < q[0].id ? -1 : 1)).flat().slice(0, c.fish[1]);
-  const needs = Object.entries(c.needs).map(([id, need3]) => {
-    const have = held.filter((x) => x.id === id).sort((p, q) => (p.at || 0) - (q.at || 0) || p.n - q.n);
-    return { id, need: need3, have: have.length, cards: have.slice(0, need3) };
-  });
-  return { fish: { rarity: c.fish[0], need: c.fish[1], have: fishHeld.length }, needs, ok: fishHeld.length >= c.fish[1] && needs.every((n) => n.have >= n.need), use: [...fish2, ...needs.flatMap((n) => n.cards)] };
+  const kinds = Object.keys(save.stacks || {}).filter((id) => CARDS[id]?.kind === "fish" && CARDS[id].water === "river" && CARDS[id].rarity === c.fish[0]).sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
+  const use = {};
+  let left = c.fish[1], fishHave = 0;
+  for (const id of kinds) {
+    fishHave += heldOf(save, id);
+    const k = Math.min(left, heldOf(save, id));
+    if (k > 0) {
+      use[id] = k;
+      left -= k;
+    }
+  }
+  const needs = Object.entries(c.needs).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
+  for (const n of needs) use[n.id] = (use[n.id] || 0) + n.need;
+  return { fish: { rarity: c.fish[0], need: c.fish[1], have: fishHave }, needs, ok: fishHave >= c.fish[1] && needs.every((n) => n.have >= n.need), use };
 }
 
 // js/game/save.js
-var SAVE_VERSION = 22;
+var SAVE_VERSION = 23;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], today: null, autoWater: "lake" });
@@ -3346,10 +3355,12 @@ function newSave(seed, now) {
     packs: { ...T.start.packs },
     cards: {},
     // uid -> { id, n, q, xp, at }, see js/game/cards.js
+    stacks: {},
+    // fish and materials, held as counts: card id -> how many (isStack in js/game/cards.js)
     serials: {},
     // count (a design, or a design's variation) -> cards created so far
     index: {},
-    // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
+    // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation; a fish's g: its heaviest (grams)
     counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0, merchant: 0 },
     squad: emptySquad(),
     // the team in use: three slots of { c, e, b }, uids or null
@@ -3494,6 +3505,9 @@ var MIGRATIONS = {
   20: (s) => ({ ...s, v: 21, night: null }),
   // 21 -> 22: the casino and the Market. A save from before has no chips and nothing up for sale.
   21: (s) => ({ ...s, v: 22, casino: newCasino(), trade: { open: [], got: [] } }),
+  // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
+  // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
+  22: (s) => ({ ...s, v: 23, stacks: {} }),
   // 16 -> 17: fishing at the Lake
   16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
   // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
@@ -3569,6 +3583,18 @@ function validate(save) {
   }
   if (!Array.isArray(save.squad) || save.squad.length !== 3) fail("the squad is broken");
   if (!Array.isArray(save.expeditions)) fail("the expeditions are broken");
+  {
+    const st = isObj2(save.stacks) ? save.stacks : {};
+    save.stacks = Object.fromEntries(Object.entries(st).filter(([id, n]) => isStack(id) && Number.isInteger(n) && n > 0 && n <= 1e9));
+    for (const [uid, card] of Object.entries(save.cards)) {
+      if (!isStack(card?.id)) continue;
+      save.stacks[card.id] = (save.stacks[card.id] || 0) + 1;
+      const ix = save.index[card.id];
+      if (Number.isInteger(card.g) && card.g > 0 && card.g <= 1e6 && isObj2(ix)) ix.g = Math.max(Number.isInteger(ix.g) ? ix.g : 0, card.g);
+      delete save.cards[uid];
+    }
+    for (const ix of Object.values(save.index)) if (isObj2(ix) && "g" in ix && !(Number.isInteger(ix.g) && ix.g > 0 && ix.g <= 1e6)) delete ix.g;
+  }
   for (const [uid, card] of Object.entries(save.cards)) {
     const def = CARDS[card?.id];
     if (!def) fail(`it holds an unknown card (${uid})`);
@@ -3705,6 +3731,10 @@ function validate(save) {
   {
     const o = isObj2(save.owed) ? save.owed : {};
     save.owed = Object.fromEntries(Object.entries(o).filter(([id, n]) => CARDS[id] && Number.isInteger(n) && n > 0 && n <= 1e4));
+    for (const [id, n] of Object.entries(save.owed)) if (isStack(id)) {
+      save.stacks[id] = (save.stacks[id] || 0) + n;
+      delete save.owed[id];
+    }
   }
   save.seen = [...new Set((Array.isArray(save.seen) ? save.seen : []).filter((id) => typeof id === "string" && PLACE_ID.test(id)))].slice(0, T.seenMax);
   const got = isObj2(adv.got) ? adv.got : {};
@@ -4596,41 +4626,43 @@ function tradesLeft(save, visit, offer) {
   return Math.max(0, offer.limit - took);
 }
 function payable(save, kind, tier) {
-  return Object.entries(save.cards).filter(([, c]) => {
-    const d = CARDS[c.id];
+  return Object.keys(save.stacks || {}).filter((id) => {
+    const d = CARDS[id];
     return kind === "fish" ? d.kind === "fish" && d.rarity === tier : d.kind === "material" && !!d.source && d.rarity === tier;
   });
 }
+var heldOf2 = (save, kind, tier) => payable(save, kind, tier).reduce((a, id) => a + save.stacks[id], 0);
 function cardsToGive(save, offer, chosen = null) {
-  const out = [];
+  const out = {};
   for (const kind of ["fish", "mat"]) {
     const want = offer.give[kind];
     if (!want) continue;
     const [tier, n] = want;
-    const list = payable(save, kind, tier);
-    if (list.length < n) return null;
+    const ids = payable(save, kind, tier);
+    if (heldOf2(save, kind, tier) < n) return null;
     if (chosen) {
-      const ok = new Set(list.map(([uid]) => uid));
-      if (chosen.length !== n || new Set(chosen).size !== n || !chosen.every((uid) => ok.has(uid))) return false;
-      out.push(...chosen);
+      const mine = Object.entries(chosen).filter(([id]) => ids.includes(id) || CARDS[id] && (kind === "fish" ? CARDS[id].kind === "fish" : CARDS[id].kind === "material"));
+      if (mine.some(([id, k]) => !ids.includes(id) || !(Number.isInteger(k) && k > 0) || k > save.stacks[id])) return false;
+      if (mine.reduce((a, [, k]) => a + k, 0) !== n) return false;
+      for (const [id, k] of mine) out[id] = k;
       continue;
     }
-    const left = {};
-    for (const [, c] of list) left[c.id] = (left[c.id] || 0) + 1;
-    const held = { ...left };
-    const by = (x, y) => x < y ? -1 : x > y ? 1 : 0;
-    list.sort(([ua, a], [ub, b]) => !!a.m - !!b.m || (kind === "fish" ? CARDS[a.id].price - CARDS[b.id].price : held[b.id] - held[a.id]) || by(a.id, b.id) || by(ua, ub));
-    const mine = [];
+    const held = (id) => save.stacks[id];
+    ids.sort((a, b) => (kind === "fish" ? CARDS[a].price - CARDS[b].price : held(b) - held(a)) || (a < b ? -1 : 1));
+    let left = n;
     for (const lastToo of [false, true]) {
-      for (const [uid, c] of list) {
-        if (mine.length >= n) break;
-        if (mine.includes(uid) || !lastToo && left[c.id] <= 1) continue;
-        mine.push(uid);
-        left[c.id]--;
+      for (const id of ids) {
+        if (!left) break;
+        const room = held(id) - (out[id] || 0) - (lastToo ? 0 : 1);
+        const k = Math.min(left, Math.max(0, room));
+        if (k) {
+          out[id] = (out[id] || 0) + k;
+          left -= k;
+        }
       }
     }
-    out.push(...mine);
   }
+  if (chosen && Object.keys(chosen).some((id) => !(id in out))) return false;
   return out;
 }
 function cardGot(save, offer) {
@@ -4790,7 +4822,7 @@ function casinoStats(save, dateKey) {
 
 // js/game/trade.js
 var M2 = () => T.trade;
-var isBazaar = (id) => CARDS[id]?.kind === "material" || CARDS[id]?.kind === "fish";
+var isBazaar = (id) => isStack(id);
 var priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M2().top;
 var qtyOk = (n) => Number.isSafeInteger(n) && n >= 1 && n <= M2().bazaar.most;
 var hoursOk = (h) => M2().auction.hours.includes(h);
@@ -4882,6 +4914,14 @@ function noBattle(s) {
 function addCards(s, cards, now) {
   if (cards.some((card) => CARDS[card.id]?.kind === "treasure")) s.aura = now + T.profile.auraMs;
   return cards.map((card) => {
+    if (isStack(card.id)) {
+      s.stacks[card.id] = heldOf(s, card.id) + 1;
+      const ix2 = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
+      const isNew2 = ix2.n === 0;
+      ix2.n++;
+      if (card.g > 0) ix2.g = Math.max(ix2.g || 0, card.g);
+      return { uid: null, id: card.id, isNew: isNew2, ...card.g > 0 ? { g: card.g } : {} };
+    }
     const uid = uidOf(card);
     if (s.cards[uid]) throw new Error("That card number is already in your collection.");
     s.cards[uid] = card;
@@ -4976,6 +5016,9 @@ function farmRun(s, span = [0, 0]) {
   return out;
 }
 function mintPlan(save, op, now = 0) {
+  return countsOf(save, op, now).filter((count) => !isStack(count));
+}
+function countsOf(save, op, now) {
   if (op.type === "openPack" && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
   if (op.type === "eventBuy") {
     const id = shopCard(shopItem(eventAt(now), op.item));
@@ -5030,7 +5073,7 @@ function mintPlan(save, op, now = 0) {
     const id = offer && cardGot(save, offer);
     return id ? [countOf(id)] : [];
   }
-  if (op.type === "openGeode") return save.cards[op.uid]?.id === "geode" ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
+  if (op.type === "openGeode") return heldOf(save, "geode") ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
   return [];
 }
 function merchantOffer(save, op, now) {
@@ -5095,8 +5138,8 @@ function mintIds(s, ids, given, key, now) {
   s.serials = giver.counters;
   return addCards(s, cards, now);
 }
-var takeCards = (s, cards) => {
-  for (const c of cards) delete s.cards[uidOf(c)];
+var takeUse = (s, use) => {
+  for (const [id, n] of Object.entries(use)) takeStack(s, id, n);
 };
 var owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
 function landCatch(s, c, { auto, given, now, cast, day, times = 1 }) {
@@ -5150,11 +5193,9 @@ function forestXp(s, stage, wins, now) {
   return got;
 }
 function upgradeMaterial(s, element) {
-  const mats = Object.values(s.cards).filter((c) => CARDS[c.id].kind === "material" && CARDS[c.id].rarity === "junk" && !CARDS[c.id].wild && (element === "any" || CARDS[c.id].element === element));
-  if (!mats.length) return null;
-  const count = {};
-  for (const c of mats) count[c.id] = (count[c.id] || 0) + 1;
-  return mats.sort((a, b) => count[b.id] - count[a.id] || a.at - b.at || a.n - b.n)[0];
+  const ids = Object.keys(s.stacks || {}).filter((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && !CARDS[id].wild && (element === "any" || CARDS[id].element === element));
+  if (!ids.length) return null;
+  return { id: ids.sort((a, b) => heldOf(s, b) - heldOf(s, a) || (a < b ? -1 : 1))[0] };
 }
 var shopCard = (item) => item?.kind === "card" ? item.card : null;
 function settleEvent(s, now) {
@@ -5196,17 +5237,14 @@ function twentyOneEnd(s, ctx, luck2) {
   casinoPaid(s, ctx.dateKey, "twentyone", bet, win);
   return { me, dealer, win, done: true };
 }
-function bazaarCards(s, item, uids) {
+function bazaarQty(s, item, qty) {
   bazaarItem(item);
-  if (!Array.isArray(uids) || !uids.length || uids.length > T.trade.bazaar.most || new Set(uids).size !== uids.length) throw new Error(`From 1 to ${T.trade.bazaar.most} cards at once.`);
-  const teams = new Set(teamUids(s));
-  for (const uid of uids) {
-    const why = cantSell(s, uid, teams);
-    if (why) throw new Error(why);
-    if (s.cards[uid].id !== item) throw new Error("Those are not all the same card.");
-  }
-  return uids;
+  if (!qtyOk(qty)) throw new Error(`From 1 to ${T.trade.bazaar.most} at once.`);
+  if (heldOf(s, item) < qty) throw new Error(`You have ${heldOf(s, item)} ${CARDS[item].name}.`);
+  return qty;
 }
+var addStack = (s, id, n, now) => n > 0 ? addCards(s, Array.from({ length: n }, () => ({ id })), now) : [];
+var countIn = (x) => Number.isInteger(x?.count) ? x.count : Array.isArray(x?.cards) ? x.cards.length : 0;
 function bazaarItem(item) {
   if (!isBazaar(item)) throw new Error("That is not traded at the Bazaar.");
 }
@@ -5284,17 +5322,25 @@ function run2(s, op, ctx) {
       if (!isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
       const used = [];
       for (const [id, n] of Object.entries(recipe.needs)) {
-        const have = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n);
-        if (have.length < n) throw new Error(`You need ${n === 1 ? "a" : n} ${CARDS[id].name} for that.`);
-        used.push(...have.slice(0, n));
+        const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id).length;
+        if (have < n) throw new Error(`You need ${n === 1 ? "a" : n} ${CARDS[id].name} for that.`);
       }
-      for (const card of used) delete s.cards[uidOf(card)];
+      for (const [id, n] of Object.entries(recipe.needs)) {
+        if (isStack(id)) {
+          takeStack(s, id, n);
+          used.push({ id, n });
+          continue;
+        }
+        const cards = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
+        for (const card of cards) delete s.cards[uidOf(card)];
+        used.push({ id, n, uids: cards.map(uidOf) });
+      }
       const rng = makeRng(hashSeed(s.seed, "craft", s.counters.craft || 0));
       s.counters.craft = (s.counters.craft || 0) + 1;
       const giver = serialGiver(s.serials, op.serials || null);
       const made = mint(recipe.makes, rng, giver.next(countOf(recipe.makes)), ctx.now);
       s.serials = giver.counters;
-      return { cards: addCards(s, [made], ctx.now), used: used.map(uidOf) };
+      return { cards: addCards(s, [made], ctx.now), used };
     }
     // An equipment or blessing goes up one + at the Forge, or tries to: it costs coins and a material of
     // its element whatever comes of it; it works by upgradeChance (more with a Forge Charm, which is
@@ -5309,11 +5355,10 @@ function run2(s, op, ctx) {
       const mat = upgradeMaterial(s, cost.element);
       if (!mat) throw new Error(cost.element === "any" ? "You need a material." : `You need a material of ${T.elementNames[cost.element].toLowerCase()}.`);
       const charm = op.charm === true;
-      const charmCard = charm ? Object.values(s.cards).filter((c) => c.id === T.upgrade.charm).sort((a, b) => a.at - b.at || a.n - b.n)[0] : null;
-      if (charm && !charmCard) throw new Error("You have no Forge Charm.");
+      if (charm && !heldOf(s, T.upgrade.charm)) throw new Error("You have no Forge Charm.");
       s.coins -= cost.coins;
-      delete s.cards[uidOf(mat)];
-      if (charmCard) delete s.cards[uidOf(charmCard)];
+      takeStack(s, mat.id);
+      if (charm) takeStack(s, T.upgrade.charm);
       const chance = upgradeChance(cost.to, charm);
       const rng = makeRng(hashSeed(s.seed, "upgrade", s.counters.upgrade));
       s.counters.upgrade += 1;
@@ -5401,15 +5446,17 @@ function run2(s, op, ctx) {
       if (!baitOf(s)) s.fishing.use = op.bait;
       return { bait: op.bait, n, coins: bait.price * n };
     }
-    // (made by the server only, at a day's change, for a player first on a tab of the fishing leaderboard)
+    // (made by the server only, at a day's change, for a player among the first three (`place`) on a tab of
+    // the fishing leaderboard)
     case "boardPrize": {
-      const prize = T.fishing.board.prizes[op.board];
+      const place = op.place || 1;
+      const prize = T.fishing.board.prizes[place - 1];
       const key = `${op.day}/${op.board}`;
-      if (!prize) throw new Error("There is no such leaderboard.");
+      if (!prize || !["best", "most", "mastery"].includes(op.board)) throw new Error("There is no such leaderboard.");
       if (s.fishing.won.includes(key)) return { board: op.board, again: true };
       s.fishing.won = [...s.fishing.won, key].slice(-60);
-      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "boardWon", board: op.board, day: String(op.day || ""), packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
-      return { board: op.board, ...prize };
+      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "boardWon", board: op.board, day: String(op.day || ""), place, packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
+      return { board: op.board, place, ...prize };
     }
     // A place on a tab of the casino's leaderboard when the day changed (`place` 1..3): its prize, by letter.
     case "casinoPrize": {
@@ -5471,21 +5518,21 @@ function run2(s, op, ctx) {
       s.coins -= op.amount;
       return { id: op.id, amount: op.amount, ends: op.bid.ends };
     }
-    // The Bazaar. Selling now: `uids` (all of the card `item`) to the best buy orders, none for less than
-    // `least` each. The server gives what each went for (`fills`: [price], the first uids'); the rest stay.
+    // The Bazaar. Selling now: `qty` of `item` (a fish or material) to the best buy orders, none for less than
+    // `least` each. The server gives what each went for (`fills`: [price]); the rest stay.
     case "bazaarSell": {
       tradeOpen(s, op);
-      const uids = bazaarCards(s, op.item, op.uids);
+      const qty = bazaarQty(s, op.item, op.qty);
       if (!priceOk(op.least)) throw new Error("A price is a whole number of coins.");
-      if (!op.fills) return { check: true, n: uids.length };
-      const sold = uids.slice(0, op.fills.length);
-      for (const uid of sold) delete s.cards[uid];
+      if (!op.fills) return { check: true, n: qty };
+      const sold = Math.min(qty, op.fills.length);
+      takeStack(s, op.item, sold);
       const coins = op.fills.reduce((a, b) => a + b, 0);
       s.coins += coins;
-      return { sold: sold.length, coins };
+      return { sold, coins };
     }
     // Buying now: up to `qty` of `item` from the cheapest sell offers, none for more than `most` each. The
-    // server gives the cards and what they cost (`got` { cards, spent }).
+    // server gives how many and what they cost (`got` { count, spent }).
     case "bazaarBuy": {
       tradeOpen(s, op);
       bazaarItem(op.item);
@@ -5495,13 +5542,14 @@ function run2(s, op, ctx) {
       if (!op.got) return { check: true };
       if (op.got.spent > s.coins) throw new Error("Not enough coins.");
       s.coins -= op.got.spent;
-      const got = addCards(s, op.got.cards, ctx.now);
-      return { bought: got.length, spent: op.got.spent, uids: got.map((g) => g.uid) };
+      const n = countIn(op.got);
+      addStack(s, op.item, n, ctx.now);
+      return { bought: n, spent: op.got.spent };
     }
-    // An order that waits: `side` buy (`qty` of `item` at up to `price` each: the coins are held) or sell
-    // (`uids` at `price` each: the cards are held). It first meets the other side where prices cross; the
-    // server gives the order kept (`placed` { id, fills: [{ price, card? }], left }). A buy filled for less
-    // than its price gets the difference back at once.
+    // An order that waits: `side` buy or sell, `qty` of `item` at `price` each (a buy's coins are held, a
+    // sell's fish or materials). It first meets the other side where prices cross; the server gives the order
+    // kept (`placed` { id, fills: [{ price }], left }). A buy filled for less than its price gets the difference
+    // back at once.
     case "bazaarOrder": {
       tradeOpen(s, op);
       bazaarItem(op.item);
@@ -5512,24 +5560,27 @@ function run2(s, op, ctx) {
         if (!op.placed) return { check: true };
         const fills = op.placed.fills;
         s.coins -= fills.reduce((a, f) => a + f.price, 0) + op.price * op.placed.left;
-        const got = addCards(s, fills.map((f) => f.card), ctx.now);
-        return { id: op.placed.id, filled: got.length, left: op.placed.left };
+        addStack(s, op.item, fills.length, ctx.now);
+        return { id: op.placed.id, filled: fills.length, left: op.placed.left };
       }
       if (op.side !== "sell") throw new Error("An order buys or sells.");
-      const uids = bazaarCards(s, op.item, op.uids);
-      if (!op.placed) return { check: true, n: uids.length };
-      for (const uid of uids) delete s.cards[uid];
+      const qty = bazaarQty(s, op.item, op.qty);
+      if (!op.placed) return { check: true, n: qty };
+      takeStack(s, op.item, qty);
       const coins = op.placed.fills.reduce((a, f) => a + f.price, 0);
       s.coins += coins;
       return { id: op.placed.id, filled: op.placed.fills.length, left: op.placed.left, coins };
     }
-    // Cancelling an order (`id`): what it still held comes back (`back` { coins, cards }).
+    // Cancelling an order (`id`): what it still held comes back (`back` { coins, item, count }; an order from
+    // before counts held whole cards: `cards`).
     case "bazaarCancel": {
       tradeOpen(s, op);
       if (!op.back) return { check: true };
       s.coins += op.back.coins || 0;
-      for (const card of op.back.cards || []) if (!s.cards[uidOf(card)]) s.cards[uidOf(card)] = card;
-      return { coins: op.back.coins || 0, cards: (op.back.cards || []).length };
+      const item = op.back.item || op.back.cards?.[0]?.id;
+      const n = isStack(item) ? countIn(op.back) : 0;
+      if (n) s.stacks[item] = heldOf(s, item) + n;
+      return { coins: op.back.coins || 0, cards: n };
     }
     // What the Market kept for this player while they were away (never a move of the page's): `rows`
     // [{ id, coins, cards, what, item, n, count, listing, back }]: coins for what sold, cards bought or won or
@@ -5543,10 +5594,15 @@ function run2(s, op, ctx) {
       for (const r of rows) {
         if (r.listing) s.trade.open = s.trade.open.filter((x) => x.id !== r.listing);
         coins += r.coins || 0;
-        const cards = (r.cards || []).filter((c) => CARDS[c.id] && !s.cards[uidOf(c)]);
+        const all = (r.cards || []).filter((c) => CARDS[c.id]);
+        const cards = all.filter((c) => !isStack(c.id) && !s.cards[uidOf(c)]);
+        const stacked = all.filter((c) => isStack(c.id)).map((c) => c.id);
+        if (!all.length && r.what === "bzBought" && isStack(r.item)) stacked.push(...Array(Math.min(countIn(r), 1e6)).fill(r.item));
         if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
         else addCards(s, cards, ctx.now);
-        const line = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length || 1, coins: r.coins || 0 };
+        if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
+        else addCards(s, stacked.map((id) => ({ id })), ctx.now);
+        const line = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length + stacked.length || 1, coins: r.coins || 0 };
         const same = line.n === null && lines.find((x) => x.n === null && x.what === line.what && x.item === line.item);
         if (same) {
           same.count += line.count;
@@ -5676,14 +5732,10 @@ function run2(s, op, ctx) {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
       if (s.river.hut === ctx.dateKey) throw new Error("The old fisher has what he needs today. Come back tomorrow.");
       const want = hutWant(s.seed, ctx.dateKey);
-      const held = Object.values(s.cards);
-      const give = [];
       for (const w of want) {
-        const have = held.filter((c) => c.id === w.id).sort((a, b) => (a.g || 0) - (b.g || 0) || a.n - b.n);
-        if (have.length < w.n) throw new Error(`The old fisher wants ${want.map((x) => `${x.n} ${CARDS[x.id].name}`).join(" and ")}.`);
-        give.push(...have.slice(0, w.n));
+        if (heldOf(s, w.id) < w.n) throw new Error(`The old fisher wants ${want.map((x) => `${x.n} ${CARDS[x.id].name}`).join(" and ")}.`);
       }
-      takeCards(s, give);
+      for (const w of want) takeStack(s, w.id, w.n);
       const r = hutReward(s.seed, ctx.dateKey, playerLevel(s));
       s.coins += r.coins;
       for (const [pack, n] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + n;
@@ -5713,7 +5765,7 @@ function run2(s, op, ctx) {
       if (rack < 0) throw new Error(s.river.shed.length > 1 ? "Every rack is full." : "The rack is full.");
       const u = shedUse(s, op.wood);
       if (!u.ok) throw new Error(`It takes ${d.n} ${CARDS[op.wood].name}.`);
-      takeCards(s, u.cards);
+      takeUse(s, u.use);
       s.river.shed[rack] = { wood: op.wood, at: ctx.now };
       return { rack };
     }
@@ -5723,7 +5775,7 @@ function run2(s, op, ctx) {
       const nx = rackNext(s);
       if (!nx) throw new Error("The shed has every rack it can hold.");
       if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(", ")}.`);
-      takeCards(s, nx.use);
+      takeUse(s, nx.use);
       s.river.rackUp += 1;
       s.river.shed.push(null);
       return { racks: s.river.shed.length };
@@ -5747,9 +5799,9 @@ function run2(s, op, ctx) {
       if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join("")}.`);
       const pan = s.river.pans.findIndex((x) => !x);
       if (pan < 0) throw new Error("Every pan is in use.");
-      takeCards(s, st.use);
+      takeUse(s, st.use);
       s.river.pans[pan] = { dish: op.dish, at: ctx.now };
-      return { dish: op.dish, pan, used: st.use.length };
+      return { dish: op.dish, pan, used: Object.values(st.use).reduce((a, n) => a + n, 0) };
     }
     // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
     case "panAdd": {
@@ -5757,7 +5809,7 @@ function run2(s, op, ctx) {
       const nx = panNext(s);
       if (!nx) throw new Error("The campfire has every pan it can hold.");
       if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(", ")}.`);
-      takeCards(s, nx.use);
+      takeUse(s, nx.use);
       s.river.panUp += 1;
       s.river.pans.push(null);
       return { pans: s.river.pans.length };
@@ -5791,16 +5843,18 @@ function run2(s, op, ctx) {
     }
     // Sells every fish of a design (`id`), or every fish held (no id), for their price.
     case "sellFish": {
-      const sold = Object.values(s.cards).filter((c) => CARDS[c.id].kind === "fish" && (op.id == null || c.id === op.id));
-      if (!sold.length) throw new Error("You have no fish to sell.");
-      let coins = 0;
-      for (const c of sold) {
-        coins += CARDS[c.id].price;
-        delete s.cards[uidOf(c)];
+      const ids = Object.keys(s.stacks).filter((id) => CARDS[id].kind === "fish" && (op.id == null || id === op.id));
+      if (!ids.length) throw new Error("You have no fish to sell.");
+      let coins = 0, n = 0;
+      for (const id of ids) {
+        const k = heldOf(s, id);
+        coins += CARDS[id].price * k;
+        n += k;
+        takeStack(s, id, k);
       }
       coins = Math.floor(coins * (100 + treasurePct(s, "sellPct")) / 100);
       s.coins += coins;
-      return { coins, n: sold.length };
+      return { coins, n };
     }
     // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
     case "setTeam": {
@@ -6073,12 +6127,11 @@ function run2(s, op, ctx) {
     }
     // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
     case "openGeode": {
-      const geode = s.cards[op.uid];
-      if (!geode || geode.id !== "geode") throw new Error("That is not a Geode.");
+      if (!heldOf(s, "geode")) throw new Error("You have no Geode.");
       const no = s.counters.geode || 0;
       const got = crackGeode(s.seed, no);
       s.counters.geode = no + 1;
-      delete s.cards[op.uid];
+      takeStack(s, "geode");
       const rng = makeRng(hashSeed(s.seed, "geode-mint", no));
       const giver = serialGiver(s.serials, op.serials || null);
       const made = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
@@ -6169,7 +6222,8 @@ function run2(s, op, ctx) {
       if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
       const [packIn, packsN] = offer.give.packs || [];
       if (packIn && !((s.packs[packIn] || 0) >= packsN)) throw new Error(`You need ${packsN} ${T.packs[packIn].name}s.`);
-      if (op.cards != null && !(Array.isArray(op.cards) && op.cards.length <= 20 && op.cards.every((u) => typeof u === "string"))) throw new Error("Those are not cards to trade.");
+      const isPick = (x) => x && typeof x === "object" && !Array.isArray(x) && Object.keys(x).length <= 20 && Object.entries(x).every(([id2, n]) => isStack(id2) && Number.isInteger(n) && n > 0);
+      if (op.cards != null && !isPick(op.cards)) throw new Error("Those are not cards to trade.");
       const given = cardsToGive(s, offer, op.cards ?? null);
       if (given === false) throw new Error("Those cards are not what the merchant asks for.");
       if (!given) throw new Error("You do not have enough to trade.");
@@ -6177,8 +6231,8 @@ function run2(s, op, ctx) {
       if (get.item && T.items[get.item]?.relic && s.items[get.item] > 0) throw new Error("You have it already.");
       s.coins -= coins;
       if (packIn && (s.packs[packIn] -= packsN) <= 0) delete s.packs[packIn];
-      for (const uid of given) delete s.cards[uid];
-      const out = { offer: offer.id, given: given.length, cards: [] };
+      takeUse(s, given);
+      const out = { offer: offer.id, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
       const pack = get.mystery ? mysteryPack(s.seed, s.counters.merchant || 0) : get.pack;
       if (pack) {
         s.packs[pack] = (s.packs[pack] || 0) + 1;
@@ -6551,7 +6605,7 @@ function run2(s, op, ctx) {
       const all = op.at == null;
       const out = { n: 0, coins: 0, chips: 0, packs: {} };
       s.letters = s.letters.map((l) => {
-        if (!l.held || !all && (l.at !== op.at || l.kind !== op.kind)) return l;
+        if (!l.held || !all && (l.at !== op.at || l.kind !== op.kind || op.board != null && l.board !== op.board)) return l;
         out.n += 1;
         const coins = Number.isInteger(l.coins) && l.coins > 0 ? Math.min(l.coins, 1e9) : 0;
         s.coins += coins;
@@ -6580,9 +6634,9 @@ var MOVES = {
   tradeCancel: ["id"],
   tradeBuy: ["id"],
   tradeBid: ["id", "amount"],
-  bazaarSell: ["item", "uids", "least"],
+  bazaarSell: ["item", "qty", "least"],
   bazaarBuy: ["item", "qty", "most"],
-  bazaarOrder: ["item", "side", "price", "qty", "uids"],
+  bazaarOrder: ["item", "side", "price", "qty"],
   bazaarCancel: ["id"],
   openPack: ["pack"],
   buyPack: ["pack"],
@@ -6610,7 +6664,7 @@ var MOVES = {
   nightBuy: ["item"],
   useItem: ["item", "uid"],
   readLetters: [],
-  claimLetter: ["at", "kind"],
+  claimLetter: ["at", "kind", "board"],
   seePlace: ["place"],
   upgrade: ["uid", "charm"],
   fishCast: ["water", "at"],
@@ -6691,7 +6745,7 @@ function clean(op) {
   if (!fields) return null;
   const out = { type: op.type };
   for (const key of fields) if (op[key] !== void 0) out[key] = op[key];
-  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && (out.value === "card" || out.value === "line") || out.key === "aura" && (out.value === "on" || out.value === "off"))) return null;
+  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && ["card", "line", "chat"].includes(out.value) || out.key === "chat" && (out.value === "one" || out.value === "two") || out.key === "aura" && (out.value === "on" || out.value === "off"))) return null;
   return out;
 }
 async function play({ user, verified = false, ops, db, now, seed, base = null, defer = (f) => f() }) {
@@ -6729,7 +6783,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     if (save.fishing.boardDay !== ctx.dateKey) {
       const due = await quiet(() => db.boardPrizes(user, ctx.dateKey));
       if (due) {
-        for (const p of due) save = applyOp(save, { type: "boardPrize", board: p.board, day: p.day }, ctx).save;
+        for (const p of due) save = applyOp(save, { type: "boardPrize", board: p.board, day: p.day, place: p.place || 1 }, ctx).save;
         save.fishing.boardDay = ctx.dateKey;
         boardNew = true;
       }
@@ -6849,7 +6903,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
         }
         if (op.type === "bazaarSell") {
           applyOp(save, op, ctx);
-          const r = await market2(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: "sell", price: op.least, cards: op.uids.map((u) => save.cards[u]), rest: false, now }));
+          const r = await market2(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: "sell", price: op.least, qty: op.qty, rest: false, now }));
           if (!r.fills.length) throw new Error("Nobody is buying that at your price now. Put up a sell offer instead.");
           op.fills = r.fills.map((f) => f.price);
         }
@@ -6857,7 +6911,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
           applyOp(save, op, ctx);
           const r = await market2(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: "buy", price: op.most, qty: op.qty, budget: save.coins, rest: false, now }));
           if (!r.fills.length) throw new Error("Nothing is up for sale at your price now. Place a buy order instead.");
-          op.got = { cards: r.fills.map((f) => f.card), spent: r.fills.reduce((a, f) => a + f.price, 0) };
+          op.got = { count: r.fills.length, spent: r.fills.reduce((a, f) => a + f.price, 0) };
         }
         if (op.type === "bazaarOrder") {
           applyOp(save, op, ctx);
@@ -6868,7 +6922,6 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
             side: op.side,
             price: op.price,
             qty: op.qty,
-            cards: op.side === "sell" ? op.uids.map((u) => save.cards[u]) : [],
             rest: true,
             now
           }));
@@ -7014,7 +7067,7 @@ async function payBoss(save, user, db, now, ctx) {
       pack: r.pack,
       coins: r.coins,
       flakes: r.flakes || 0,
-      cards: (r.cards || []).map((c) => save.cards[c.uid]?.id).filter(Boolean),
+      cards: (r.cards || []).map((c) => gotCard(save, c)?.id).filter(Boolean),
       read: false
     }]);
   }
@@ -7424,7 +7477,7 @@ function database(admin) {
         ends: Date.parse(r.ends_at)
       }));
     },
-    async bazaarTrade({ user, name, item, side, price, qty = 0, cards = [], budget = null, rest, now }) {
+    async bazaarTrade({ user, name, item, side, price, qty = 0, budget = null, rest, now }) {
       const r = must(await admin.rpc("bazaar_trade", {
         p_user: user,
         p_name: name,
@@ -7432,16 +7485,16 @@ function database(admin) {
         p_side: side,
         p_price: price,
         p_qty: qty,
-        p_cards: cards,
+        p_cards: null,
         p_budget: Number.isFinite(budget) ? budget : null,
         p_rest: !!rest,
         p_now: iso(now)
       }));
-      return { id: r.id == null ? null : Number(r.id), fills: (r.fills || []).map((f) => ({ price: Number(f.price), ...f.card ? { card: f.card } : {} })), left: r.left };
+      return { id: r.id == null ? null : Number(r.id), fills: (r.fills || []).map((f) => ({ price: Number(f.price) })), left: r.left };
     },
     async bazaarCancel(id, user) {
       const r = must(await admin.rpc("bazaar_cancel", { p_id: id, p_user: user }));
-      return r ? { item: r.item, side: r.side, coins: Number(r.coins), cards: r.cards || [] } : null;
+      return r ? { item: r.item, side: r.side, coins: Number(r.coins), count: Number(r.count) || 0 } : null;
     },
     async bazaarBook(depth) {
       return must(await admin.rpc("bazaar_book", { p_depth: depth })) || {};
