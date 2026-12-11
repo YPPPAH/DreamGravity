@@ -15,11 +15,12 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { coinsOf, uidOf } from './cards.js';
 import { awayUids } from './expeditions.js';
+import { isStack } from './cards.js';
 
 const M = () => T.trade;
 
 /** Whether a card (by its id) is traded at the Bazaar (one as good as another), not the Auction House. */
-export const isBazaar = (id) => CARDS[id]?.kind === 'material' || CARDS[id]?.kind === 'fish';
+export const isBazaar = (id) => isStack(id);           // (the fish and materials held as counts)
 
 /** A price a card may be put up for, or a bid, or a price each at the Bazaar: any whole number of coins from 1
  *  to T.trade.top. (Its value, js/game/cards.js coinsOf, is only a guide: the player decides.) */

@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -77,11 +77,22 @@ function noBattle(s) {
     if (s.battle) throw new Error('Finish the battle first.');
 }
 
-/** Puts new cards into the save and the index. @returns [{ uid, isNew }] */
+/**
+ * Puts new cards into the save and the index; fish and materials onto their count (isStack: no uid, a fish
+ * its weight, its kind's heaviest kept in the index). @returns [{ uid, isNew }], [{ uid: null, id, isNew, g? }]
+ */
 function addCards(s, cards, now) {
     // a treasure found: a fire of gold round the player for a while (js/ui/world.js; it can be turned off)
     if (cards.some((card) => CARDS[card.id]?.kind === 'treasure')) s.aura = now + T.profile.auraMs;
     return cards.map((card) => {
+        if (isStack(card.id)) {
+            s.stacks[card.id] = heldOf(s, card.id) + 1;
+            const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
+            const isNew = ix.n === 0;
+            ix.n++;
+            if (card.g > 0) ix.g = Math.max(ix.g || 0, card.g);
+            return { uid: null, id: card.id, isNew, ...(card.g > 0 ? { g: card.g } : {}) };
+        }
         const uid = uidOf(card);
         if (s.cards[uid]) throw new Error('That card number is already in your collection.');
         s.cards[uid] = card;
@@ -198,7 +209,7 @@ function farmRun(s, span = [0, 0]) {
 export function recipeState(save, recipeId) {
     const recipe = T.recipes[recipeId];
     const held = Object.values(save.cards);
-    const needs = Object.entries(recipe.needs).map(([id, need]) => ({ id, need, have: held.filter((c) => c.id === id).length }));
+    const needs = Object.entries(recipe.needs).map(([id, need]) => ({ id, need, have: isStack(id) ? heldOf(save, id) : held.filter((c) => c.id === id).length }));
     return { makes: recipe.makes, needs, ok: needs.every((n) => n.have >= n.need) };
 }
 
@@ -209,6 +220,10 @@ export function recipeState(save, recipeId) {
  * number per entry and passes them on as `op.serials`.
  */
 export function mintPlan(save, op, now = 0) {
+    // (fish and materials are held as counts: given no number)
+    return countsOf(save, op, now).filter((count) => !isStack(count));
+}
+function countsOf(save, op, now) {
     if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
     if (op.type === 'eventBuy') {
         const id = shopCard(shopItem(eventAt(now), op.item));
@@ -249,7 +264,7 @@ export function mintPlan(save, op, now = 0) {
         const id = offer && cardGot(save, offer);
         return id ? [countOf(id)] : [];
     }
-    if (op.type === 'openGeode') return save.cards[op.uid]?.id === 'geode' ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
+    if (op.type === 'openGeode') return heldOf(save, 'geode') ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
     return [];
 }
 
@@ -330,8 +345,8 @@ function mintIds(s, ids, given, key, now) {
     s.serials = giver.counters;
     return addCards(s, cards, now);
 }
-/** Cards of a save taken away (fish given, a dish's ingredients). */
-const takeCards = (s, cards) => { for (const c of cards) delete s.cards[uidOf(c)]; };
+/** Fish and materials taken away ({ id: n }: wood on a rack, a dish's ingredients). */
+const takeUse = (s, use) => { for (const [id, n] of Object.entries(use)) takeStack(s, id, n); };
 /** The cards a save is owed (s.owed: { id: n }), one id each, in a fixed order. */
 const owedList = (save) => Object.keys(save.owed || {}).sort().flatMap((id) => Array(save.owed[id]).fill(id));
 
@@ -398,11 +413,10 @@ function forestXp(s, stage, wins, now) {
  * of, the oldest of those. An event's material (a Candy Cane) is kept for its recipes. @returns a card or null
  */
 export function upgradeMaterial(s, element) {
-    const mats = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'material' && CARDS[c.id].rarity === 'junk' && !CARDS[c.id].wild && (element === 'any' || CARDS[c.id].element === element));
-    if (!mats.length) return null;
-    const count = {};
-    for (const c of mats) count[c.id] = (count[c.id] || 0) + 1;
-    return mats.sort((a, b) => count[b.id] - count[a.id] || a.at - b.at || a.n - b.n)[0];
+    const ids = Object.keys(s.stacks || {}).filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild && (element === 'any' || CARDS[id].element === element));
+    if (!ids.length) return null;
+    // (the one held most; even: by name, so always the same)
+    return { id: ids.sort((a, b) => heldOf(s, b) - heldOf(s, a) || (a < b ? -1 : 1))[0] };
 }
 
 /** The card a thing of the event's shop creates, or null for one that creates none. */
@@ -464,18 +478,18 @@ function twentyOneEnd(s, ctx, luck) {
     return { me, dealer, win, done: true };
 }
 
-/** The cards (`uids`) a player sells at the Bazaar: theirs, all of the card `item`, none in a team or away. */
-function bazaarCards(s, item, uids) {
+/** How many of `item` a player sells at the Bazaar (`qty`): held, and from 1 to the most at once. */
+function bazaarQty(s, item, qty) {
     bazaarItem(item);
-    if (!Array.isArray(uids) || !uids.length || uids.length > T.trade.bazaar.most || new Set(uids).size !== uids.length) throw new Error(`From 1 to ${T.trade.bazaar.most} cards at once.`);
-    const teams = new Set(teamUids(s));
-    for (const uid of uids) {
-        const why = cantSell(s, uid, teams);
-        if (why) throw new Error(why);
-        if (s.cards[uid].id !== item) throw new Error('Those are not all the same card.');
-    }
-    return uids;
+    if (!qtyOk(qty)) throw new Error(`From 1 to ${T.trade.bazaar.most} at once.`);
+    if (heldOf(s, item) < qty) throw new Error(`You have ${heldOf(s, item)} ${CARDS[item].name}.`);
+    return qty;
 }
+/** `n` of a fish or material come to a save: onto its count and into the index (as cards caught or bought). */
+const addStack = (s, id, n, now) => (n > 0 ? addCards(s, Array.from({ length: n }, () => ({ id })), now) : []);
+/** How many of the Bazaar's cards (old orders held whole cards; new ones a count) that is. */
+const countIn = (x) => (Number.isInteger(x?.count) ? x.count : Array.isArray(x?.cards) ? x.cards.length : 0);
+
 function bazaarItem(item) {
     if (!isBazaar(item)) throw new Error('That is not traded at the Bazaar.');
 }
@@ -558,17 +572,21 @@ function run(s, op, ctx) {
             if (!isOpen(s, 'forge')) throw new Error(`The Forge opens at level ${unlockLevel('forge')}.`);
             const used = [];
             for (const [id, n] of Object.entries(recipe.needs)) {
-                const have = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n);
-                if (have.length < n) throw new Error(`You need ${n === 1 ? 'a' : n} ${CARDS[id].name} for that.`);
-                used.push(...have.slice(0, n));
+                const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id).length;
+                if (have < n) throw new Error(`You need ${n === 1 ? 'a' : n} ${CARDS[id].name} for that.`);
             }
-            for (const card of used) delete s.cards[uidOf(card)];
+            for (const [id, n] of Object.entries(recipe.needs)) {
+                if (isStack(id)) { takeStack(s, id, n); used.push({ id, n }); continue; }
+                const cards = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
+                for (const card of cards) delete s.cards[uidOf(card)];
+                used.push({ id, n, uids: cards.map(uidOf) });
+            }
             const rng = makeRng(hashSeed(s.seed, 'craft', s.counters.craft || 0));
             s.counters.craft = (s.counters.craft || 0) + 1;
             const giver = serialGiver(s.serials, op.serials || null);
             const made = mint(recipe.makes, rng, giver.next(countOf(recipe.makes)), ctx.now);
             s.serials = giver.counters;
-            return { cards: addCards(s, [made], ctx.now), used: used.map(uidOf) };
+            return { cards: addCards(s, [made], ctx.now), used };
         }
         // An equipment or blessing goes up one + at the Forge, or tries to: it costs coins and a material of
         // its element whatever comes of it; it works by upgradeChance (more with a Forge Charm, which is
@@ -583,12 +601,10 @@ function run(s, op, ctx) {
             const mat = upgradeMaterial(s, cost.element);
             if (!mat) throw new Error(cost.element === 'any' ? 'You need a material.' : `You need a material of ${T.elementNames[cost.element].toLowerCase()}.`);
             const charm = op.charm === true;
-            // (the oldest Forge Charm card is used up)
-            const charmCard = charm ? Object.values(s.cards).filter((c) => c.id === T.upgrade.charm).sort((a, b) => a.at - b.at || a.n - b.n)[0] : null;
-            if (charm && !charmCard) throw new Error('You have no Forge Charm.');
+            if (charm && !heldOf(s, T.upgrade.charm)) throw new Error('You have no Forge Charm.');
             s.coins -= cost.coins;
-            delete s.cards[uidOf(mat)];
-            if (charmCard) delete s.cards[uidOf(charmCard)];
+            takeStack(s, mat.id);
+            if (charm) takeStack(s, T.upgrade.charm);
             const chance = upgradeChance(cost.to, charm);
             const rng = makeRng(hashSeed(s.seed, 'upgrade', s.counters.upgrade));
             s.counters.upgrade += 1;
@@ -746,21 +762,21 @@ function run(s, op, ctx) {
             s.coins -= op.amount;
             return { id: op.id, amount: op.amount, ends: op.bid.ends };
         }
-        // The Bazaar. Selling now: `uids` (all of the card `item`) to the best buy orders, none for less than
-        // `least` each. The server gives what each went for (`fills`: [price], the first uids'); the rest stay.
+        // The Bazaar. Selling now: `qty` of `item` (a fish or material) to the best buy orders, none for less than
+        // `least` each. The server gives what each went for (`fills`: [price]); the rest stay.
         case 'bazaarSell': {
             tradeOpen(s, op);
-            const uids = bazaarCards(s, op.item, op.uids);
+            const qty = bazaarQty(s, op.item, op.qty);
             if (!priceOk(op.least)) throw new Error('A price is a whole number of coins.');
-            if (!op.fills) return { check: true, n: uids.length };
-            const sold = uids.slice(0, op.fills.length);
-            for (const uid of sold) delete s.cards[uid];
+            if (!op.fills) return { check: true, n: qty };
+            const sold = Math.min(qty, op.fills.length);
+            takeStack(s, op.item, sold);
             const coins = op.fills.reduce((a, b) => a + b, 0);
             s.coins += coins;
-            return { sold: sold.length, coins };
+            return { sold, coins };
         }
         // Buying now: up to `qty` of `item` from the cheapest sell offers, none for more than `most` each. The
-        // server gives the cards and what they cost (`got` { cards, spent }).
+        // server gives how many and what they cost (`got` { count, spent }).
         case 'bazaarBuy': {
             tradeOpen(s, op);
             bazaarItem(op.item);
@@ -770,13 +786,14 @@ function run(s, op, ctx) {
             if (!op.got) return { check: true };
             if (op.got.spent > s.coins) throw new Error('Not enough coins.');
             s.coins -= op.got.spent;
-            const got = addCards(s, op.got.cards, ctx.now);
-            return { bought: got.length, spent: op.got.spent, uids: got.map((g) => g.uid) };
+            const n = countIn(op.got);
+            addStack(s, op.item, n, ctx.now);
+            return { bought: n, spent: op.got.spent };
         }
-        // An order that waits: `side` buy (`qty` of `item` at up to `price` each: the coins are held) or sell
-        // (`uids` at `price` each: the cards are held). It first meets the other side where prices cross; the
-        // server gives the order kept (`placed` { id, fills: [{ price, card? }], left }). A buy filled for less
-        // than its price gets the difference back at once.
+        // An order that waits: `side` buy or sell, `qty` of `item` at `price` each (a buy's coins are held, a
+        // sell's fish or materials). It first meets the other side where prices cross; the server gives the order
+        // kept (`placed` { id, fills: [{ price }], left }). A buy filled for less than its price gets the difference
+        // back at once.
         case 'bazaarOrder': {
             tradeOpen(s, op);
             bazaarItem(op.item);
@@ -787,24 +804,27 @@ function run(s, op, ctx) {
                 if (!op.placed) return { check: true };
                 const fills = op.placed.fills;
                 s.coins -= fills.reduce((a, f) => a + f.price, 0) + op.price * op.placed.left;
-                const got = addCards(s, fills.map((f) => f.card), ctx.now);
-                return { id: op.placed.id, filled: got.length, left: op.placed.left };
+                addStack(s, op.item, fills.length, ctx.now);
+                return { id: op.placed.id, filled: fills.length, left: op.placed.left };
             }
             if (op.side !== 'sell') throw new Error('An order buys or sells.');
-            const uids = bazaarCards(s, op.item, op.uids);
-            if (!op.placed) return { check: true, n: uids.length };
-            for (const uid of uids) delete s.cards[uid];
+            const qty = bazaarQty(s, op.item, op.qty);
+            if (!op.placed) return { check: true, n: qty };
+            takeStack(s, op.item, qty);
             const coins = op.placed.fills.reduce((a, f) => a + f.price, 0);
             s.coins += coins;
             return { id: op.placed.id, filled: op.placed.fills.length, left: op.placed.left, coins };
         }
-        // Cancelling an order (`id`): what it still held comes back (`back` { coins, cards }).
+        // Cancelling an order (`id`): what it still held comes back (`back` { coins, item, count }; an order from
+        // before counts held whole cards: `cards`).
         case 'bazaarCancel': {
             tradeOpen(s, op);
             if (!op.back) return { check: true };
             s.coins += op.back.coins || 0;
-            for (const card of op.back.cards || []) if (!s.cards[uidOf(card)]) s.cards[uidOf(card)] = card;
-            return { coins: op.back.coins || 0, cards: (op.back.cards || []).length };
+            const item = op.back.item || op.back.cards?.[0]?.id;
+            const n = isStack(item) ? countIn(op.back) : 0;
+            if (n) s.stacks[item] = heldOf(s, item) + n;
+            return { coins: op.back.coins || 0, cards: n };
         }
         // What the Market kept for this player while they were away (never a move of the page's): `rows`
         // [{ id, coins, cards, what, item, n, count, listing, back }]: coins for what sold, cards bought or won or
@@ -818,11 +838,17 @@ function run(s, op, ctx) {
             for (const r of rows) {
                 if (r.listing) s.trade.open = s.trade.open.filter((x) => x.id !== r.listing);
                 coins += r.coins || 0;
-                const cards = (r.cards || []).filter((c) => CARDS[c.id] && !s.cards[uidOf(c)]);
+                // (fish and materials onto their counts: an old row's cards counted by design, a new one's `count` of `item`)
+                const all = (r.cards || []).filter((c) => CARDS[c.id]);
+                const cards = all.filter((c) => !isStack(c.id) && !s.cards[uidOf(c)]);
+                const stacked = all.filter((c) => isStack(c.id)).map((c) => c.id);
+                if (!all.length && r.what === 'bzBought' && isStack(r.item)) stacked.push(...Array(Math.min(countIn(r), 1e6)).fill(r.item));
                 if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
                 else addCards(s, cards, ctx.now);
+                if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
+                else addCards(s, stacked.map((id) => ({ id })), ctx.now);
                 // (alike lines together: pebbles sold in three trades are one line)
-                const line = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length || 1, coins: r.coins || 0 };
+                const line = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length + stacked.length || 1, coins: r.coins || 0 };
                 const same = line.n === null && lines.find((x) => x.n === null && x.what === line.what && x.item === line.item);
                 if (same) { same.count += line.count; same.coins += line.coins; } else lines.push(line);
             }
@@ -933,14 +959,10 @@ function run(s, op, ctx) {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
             if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
             const want = hutWant(s.seed, ctx.dateKey);
-            const held = Object.values(s.cards);
-            const give = [];
             for (const w of want) {
-                const have = held.filter((c) => c.id === w.id).sort((a, b) => (a.g || 0) - (b.g || 0) || a.n - b.n);
-                if (have.length < w.n) throw new Error(`The old fisher wants ${want.map((x) => `${x.n} ${CARDS[x.id].name}`).join(' and ')}.`);
-                give.push(...have.slice(0, w.n));
+                if (heldOf(s, w.id) < w.n) throw new Error(`The old fisher wants ${want.map((x) => `${x.n} ${CARDS[x.id].name}`).join(' and ')}.`);
             }
-            takeCards(s, give);
+            for (const w of want) takeStack(s, w.id, w.n);
             const r = hutReward(s.seed, ctx.dateKey, playerLevel(s));
             s.coins += r.coins;
             for (const [pack, n] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + n;
@@ -970,7 +992,7 @@ function run(s, op, ctx) {
             if (rack < 0) throw new Error(s.river.shed.length > 1 ? 'Every rack is full.' : 'The rack is full.');
             const u = shedUse(s, op.wood);
             if (!u.ok) throw new Error(`It takes ${d.n} ${CARDS[op.wood].name}.`);
-            takeCards(s, u.cards);
+            takeUse(s, u.use);
             s.river.shed[rack] = { wood: op.wood, at: ctx.now };
             return { rack };
         }
@@ -980,7 +1002,7 @@ function run(s, op, ctx) {
             const nx = rackNext(s);
             if (!nx) throw new Error('The shed has every rack it can hold.');
             if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
-            takeCards(s, nx.use);
+            takeUse(s, nx.use);
             s.river.rackUp += 1;
             s.river.shed.push(null);
             return { racks: s.river.shed.length };
@@ -1004,9 +1026,9 @@ function run(s, op, ctx) {
             if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join('')}.`);
             const pan = s.river.pans.findIndex((x) => !x);
             if (pan < 0) throw new Error('Every pan is in use.');
-            takeCards(s, st.use);
+            takeUse(s, st.use);
             s.river.pans[pan] = { dish: op.dish, at: ctx.now };
-            return { dish: op.dish, pan, used: st.use.length };
+            return { dish: op.dish, pan, used: Object.values(st.use).reduce((a, n) => a + n, 0) };
         }
         // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
         case 'panAdd': {
@@ -1014,7 +1036,7 @@ function run(s, op, ctx) {
             const nx = panNext(s);
             if (!nx) throw new Error('The campfire has every pan it can hold.');
             if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
-            takeCards(s, nx.use);
+            takeUse(s, nx.use);
             s.river.panUp += 1;
             s.river.pans.push(null);
             return { pans: s.river.pans.length };
@@ -1048,13 +1070,13 @@ function run(s, op, ctx) {
         }
         // Sells every fish of a design (`id`), or every fish held (no id), for their price.
         case 'sellFish': {
-            const sold = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'fish' && (op.id == null || c.id === op.id));
-            if (!sold.length) throw new Error('You have no fish to sell.');
-            let coins = 0;
-            for (const c of sold) { coins += CARDS[c.id].price; delete s.cards[uidOf(c)]; }
+            const ids = Object.keys(s.stacks).filter((id) => CARDS[id].kind === 'fish' && (op.id == null || id === op.id));
+            if (!ids.length) throw new Error('You have no fish to sell.');
+            let coins = 0, n = 0;
+            for (const id of ids) { const k = heldOf(s, id); coins += CARDS[id].price * k; n += k; takeStack(s, id, k); }
             coins = Math.floor(coins * (100 + treasurePct(s, 'sellPct')) / 100);          // (the Ancient Coin)
             s.coins += coins;
-            return { coins, n: sold.length };
+            return { coins, n };
         }
         // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
         case 'setTeam': {
@@ -1321,12 +1343,11 @@ function run(s, op, ctx) {
         }
         // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
         case 'openGeode': {
-            const geode = s.cards[op.uid];
-            if (!geode || geode.id !== 'geode') throw new Error('That is not a Geode.');
+            if (!heldOf(s, 'geode')) throw new Error('You have no Geode.');
             const no = s.counters.geode || 0;
             const got = crackGeode(s.seed, no);
             s.counters.geode = no + 1;
-            delete s.cards[op.uid];
+            takeStack(s, 'geode');
             const rng = makeRng(hashSeed(s.seed, 'geode-mint', no));
             const giver = serialGiver(s.serials, op.serials || null);
             const made = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
@@ -1417,7 +1438,8 @@ function run(s, op, ctx) {
             if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
             const [packIn, packsN] = offer.give.packs || [];
             if (packIn && !((s.packs[packIn] || 0) >= packsN)) throw new Error(`You need ${packsN} ${T.packs[packIn].name}s.`);
-            if (op.cards != null && !(Array.isArray(op.cards) && op.cards.length <= 20 && op.cards.every((u) => typeof u === 'string'))) throw new Error('Those are not cards to trade.');
+            const isPick = (x) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length <= 20 && Object.entries(x).every(([id, n]) => isStack(id) && Number.isInteger(n) && n > 0);
+            if (op.cards != null && !isPick(op.cards)) throw new Error('Those are not cards to trade.');
             const given = cardsToGive(s, offer, op.cards ?? null);
             if (given === false) throw new Error('Those cards are not what the merchant asks for.');
             if (!given) throw new Error('You do not have enough to trade.');
@@ -1425,8 +1447,8 @@ function run(s, op, ctx) {
             if (get.item && T.items[get.item]?.relic && s.items[get.item] > 0) throw new Error('You have it already.');
             s.coins -= coins;
             if (packIn && (s.packs[packIn] -= packsN) <= 0) delete s.packs[packIn];
-            for (const uid of given) delete s.cards[uid];               // (fish and found materials: never in a squad)
-            const out = { offer: offer.id, given: given.length, cards: [] };
+            takeUse(s, given);
+            const out = { offer: offer.id, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
             const pack = get.mystery ? mysteryPack(s.seed, s.counters.merchant || 0) : get.pack;
             if (pack) { s.packs[pack] = (s.packs[pack] || 0) + 1; out.pack = pack; }
             if (get.bait) { s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1]; out.bait = get.bait; }

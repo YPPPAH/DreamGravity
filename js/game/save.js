@@ -1,7 +1,7 @@
 // The save file: one plain object. Creating it, checking it, and bringing old versions up to date.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { xpCapOf, statKeys, evenQuality, uidOf, countOf, levelOf } from './cards.js';
+import { xpCapOf, statKeys, evenQuality, uidOf, countOf, levelOf, isStack } from './cards.js';
 import { earlierXp } from './player.js';
 import { adventPackBefore } from './advent.js';
 import { cleanName, isLook } from './profile.js';
@@ -11,7 +11,7 @@ import { newRiver, cleanRiver } from './river.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -45,8 +45,9 @@ export function newSave(seed, now) {
         coins: T.start.coins,
         packs: { ...T.start.packs },
         cards: {},                       // uid -> { id, n, q, xp, at }, see js/game/cards.js
+        stacks: {},                      // fish and materials, held as counts: card id -> how many (isStack in js/game/cards.js)
         serials: {},                     // count (a design, or a design's variation) -> cards created so far
-        index: {},                       // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation
+        index: {},                       // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation; a fish's g: its heaviest (grams)
         counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0, merchant: 0 },
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
@@ -172,6 +173,9 @@ const MIGRATIONS = {
     20: (s) => ({ ...s, v: 21, night: null }),
     // 21 -> 22: the casino and the Market. A save from before has no chips and nothing up for sale.
     21: (s) => ({ ...s, v: 22, casino: newCasino(), trade: { open: [], got: [] } }),
+    // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
+    // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
+    22: (s) => ({ ...s, v: 23, stacks: {} }),
     // 16 -> 17: fishing at the Lake
     16: (s) => ({ ...s, v: 17, fishing: newFishing() }),
     // 15 -> 16: an equipment or blessing no longer gains XP: it is upgraded at the Forge, +1 to +10, each
@@ -251,6 +255,20 @@ export function validate(save) {
     }
     if (!Array.isArray(save.squad) || save.squad.length !== 3) fail('the squad is broken');
     if (!Array.isArray(save.expeditions)) fail('the expeditions are broken');
+    // fish and materials: held as counts (save.stacks: { id: n }). One still a card (a save from before, one the
+    // Market gave back) joins its count; a fish's weight is kept as its kind's heaviest, in the index.
+    {
+        const st = isObj(save.stacks) ? save.stacks : {};
+        save.stacks = Object.fromEntries(Object.entries(st).filter(([id, n]) => isStack(id) && Number.isInteger(n) && n > 0 && n <= 1e9));
+        for (const [uid, card] of Object.entries(save.cards)) {
+            if (!isStack(card?.id)) continue;
+            save.stacks[card.id] = (save.stacks[card.id] || 0) + 1;
+            const ix = save.index[card.id];
+            if (Number.isInteger(card.g) && card.g > 0 && card.g <= 1e6 && isObj(ix)) ix.g = Math.max(Number.isInteger(ix.g) ? ix.g : 0, card.g);
+            delete save.cards[uid];
+        }
+        for (const ix of Object.values(save.index)) if (isObj(ix) && 'g' in ix && !(Number.isInteger(ix.g) && ix.g > 0 && ix.g <= 1e6)) delete ix.g;
+    }
     for (const [uid, card] of Object.entries(save.cards)) {
         const def = CARDS[card?.id];
         if (!def) fail(`it holds an unknown card (${uid})`);
@@ -390,6 +408,8 @@ export function validate(save) {
     {
         const o = isObj(save.owed) ? save.owed : {};
         save.owed = Object.fromEntries(Object.entries(o).filter(([id, n]) => CARDS[id] && Number.isInteger(n) && n > 0 && n <= 10000));
+        // (owed fish and materials need no number: straight onto their counts)
+        for (const [id, n] of Object.entries(save.owed)) if (isStack(id)) { save.stacks[id] = (save.stacks[id] || 0) + n; delete save.owed[id]; }
     }
     save.seen = [...new Set((Array.isArray(save.seen) ? save.seen : []).filter((id) => typeof id === 'string' && PLACE_ID.test(id)))].slice(0, T.seenMax);
     // the pack each opened door gave: only of a door that is open, and of a pack the game has

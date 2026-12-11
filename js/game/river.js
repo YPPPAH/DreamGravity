@@ -4,6 +4,7 @@
 // js/data/tuning.js (T.fishing.river).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
+import { heldOf } from './cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { rollCatch, rodOf, fishOf, masteryLevel } from './fishing.js';
 import { rollWater } from './forage.js';
@@ -149,27 +150,23 @@ export const damFind = (seed, no) => (makeRng(hashSeed(seed, 'dam', no)).next() 
 // ------------------------------------------------------------------ the drying shed
 /** When a rack's wood is dry (a rack as saved: { wood, at }). */
 export const dryAt = (rack) => rack.at + R().shed.dry[rack.wood].ms;
-/** The cards a wood put on a rack would take (the plain ones, the oldest first), and whether there are enough. */
+/** What a wood put on a rack would take ({ id: n }), and whether there is enough. */
 export function shedUse(save, wood) {
     const d = R().shed.dry[wood];
-    const have = Object.values(save.cards).filter((c) => c.id === wood).sort((p, q) => (p.g || 0) - (q.g || 0) || (p.at || 0) - (q.at || 0) || p.n - q.n);
-    return { need: d.n, have: have.length, ok: have.length >= d.n, cards: have.slice(0, d.n) };
+    const have = heldOf(save, wood);
+    return { need: d.n, have, ok: have >= d.n, use: { [wood]: d.n } };
 }
 
 // ------------------------------------------------------------------ the campfire
 /** When a pan's dish is ready (a pan as saved: { dish, at }). */
 export const cookedAt = (pan) => pan.at + R().cook[pan.dish].ms;
-/** The next of a place's upgrades (`list`, `done` of them made): its cards, how many of each are held, the
- *  cards it would take; or null when all are made. */
+/** The next of a place's upgrades (`list`, `done` of them made): its cards, how many of each are held, what
+ *  it would take ({ id: n }); or null when all are made. */
 function upNext(save, list, done) {
     const want = list[done || 0];
     if (!want) return null;
-    const held = Object.values(save.cards);
-    const needs = Object.entries(want).map(([id, need]) => {
-        const have = held.filter((c) => c.id === id).sort((p, q) => (p.g || 0) - (q.g || 0) || (p.at || 0) - (q.at || 0) || p.n - q.n);
-        return { id, need, have: have.length, cards: have.slice(0, need) };
-    });
-    return { needs, ok: needs.every((n) => n.have >= n.need), use: needs.flatMap((n) => n.cards) };
+    const needs = Object.entries(want).map(([id, need]) => ({ id, need, have: heldOf(save, id) }));
+    return { needs, ok: needs.every((n) => n.have >= n.need), use: Object.fromEntries(needs.map((n) => [n.id, n.need])) };
 }
 /** The next pan to add at the campfire, or null at the most. */
 export const panNext = (save) => upNext(save, R().pans.more, save.river?.panUp);
@@ -181,14 +178,16 @@ export const rackNext = (save) => upNext(save, R().shed.racks.more, save.river?.
  */
 export function cookState(save, dish) {
     const c = R().cook[dish];
-    const held = Object.values(save.cards);
-    const fishHeld = held.filter((x) => CARDS[x.id]?.kind === 'fish' && CARDS[x.id].water === 'river' && CARDS[x.id].rarity === c.fish[0]);
-    const byId = {};
-    for (const x of fishHeld) (byId[x.id] ||= []).push(x);
-    const fish = Object.values(byId).sort((p, q) => q.length - p.length || (p[0].id < q[0].id ? -1 : 1)).flat().slice(0, c.fish[1]);
-    const needs = Object.entries(c.needs).map(([id, need]) => {
-        const have = held.filter((x) => x.id === id).sort((p, q) => (p.at || 0) - (q.at || 0) || p.n - q.n);
-        return { id, need, have: have.length, cards: have.slice(0, need) };
-    });
-    return { fish: { rarity: c.fish[0], need: c.fish[1], have: fishHeld.length }, needs, ok: fishHeld.length >= c.fish[1] && needs.every((n) => n.have >= n.need), use: [...fish, ...needs.flatMap((n) => n.cards)] };
+    const kinds = Object.keys(save.stacks || {}).filter((id) => CARDS[id]?.kind === 'fish' && CARDS[id].water === 'river' && CARDS[id].rarity === c.fish[0])
+        .sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
+    const use = {};
+    let left = c.fish[1], fishHave = 0;
+    for (const id of kinds) {
+        fishHave += heldOf(save, id);
+        const k = Math.min(left, heldOf(save, id));
+        if (k > 0) { use[id] = k; left -= k; }
+    }
+    const needs = Object.entries(c.needs).map(([id, need]) => ({ id, need, have: heldOf(save, id) }));
+    for (const n of needs) use[n.id] = (use[n.id] || 0) + n.need;
+    return { fish: { rarity: c.fish[0], need: c.fish[1], have: fishHave }, needs, ok: fishHave >= c.fish[1] && needs.every((n) => n.have >= n.need), use };
 }

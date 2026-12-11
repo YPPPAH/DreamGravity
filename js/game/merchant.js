@@ -163,53 +163,52 @@ export function tradesLeft(save, visit, offer) {
     return Math.max(0, offer.limit - took);
 }
 
-/** What part of a save's cards can go for [tier, n] of a kind ('fish' or 'mat'). */
+/** The fish or found material designs a save holds that can go for [tier, n] of a kind ('fish' or 'mat'). */
 function payable(save, kind, tier) {
-    return Object.entries(save.cards).filter(([, c]) => {
-        const d = CARDS[c.id];
+    return Object.keys(save.stacks || {}).filter((id) => {
+        const d = CARDS[id];
         return kind === 'fish' ? d.kind === 'fish' && d.rarity === tier : d.kind === 'material' && !!d.source && d.rarity === tier;
     });
 }
 
-/** How many cards of [tier] fish or found materials a save holds. */
-export const heldOf = (save, kind, tier) => payable(save, kind, tier).length;
+/** How many [tier] fish or found materials a save holds. */
+export const heldOf = (save, kind, tier) => payable(save, kind, tier).reduce((a, id) => a + save.stacks[id], 0);
 
 /**
- * The cards an offer would take (their uids), or null when the save has not enough. Plain ones before
- * golden or rainbow ones; of fish the cheapest first, of materials the designs held most first; and the
- * last one of a design only once there is nothing else. `chosen`: the fish or found materials the player picked
- * (uids); false when they are not just as many as asked, each one of the tier asked.
+ * What an offer would take ({ id: n }), or null when the save has not enough. Of fish the cheapest first, of
+ * materials the designs held most first; and the last one of a design only once there is nothing else.
+ * `chosen`: the fish or found materials the player picked ({ id: n }); false when they are not just as many
+ * as asked, each of the tier asked and held.
  */
 export function cardsToGive(save, offer, chosen = null) {
-    const out = [];
+    const out = {};
     for (const kind of ['fish', 'mat']) {
         const want = offer.give[kind];
         if (!want) continue;
         const [tier, n] = want;
-        const list = payable(save, kind, tier);
-        if (list.length < n) return null;
-        if (chosen) {                                               // the player's own pick (fish or found materials): just as many, each one of them
-            const ok = new Set(list.map(([uid]) => uid));
-            if (chosen.length !== n || new Set(chosen).size !== n || !chosen.every((uid) => ok.has(uid))) return false;
-            out.push(...chosen);
+        const ids = payable(save, kind, tier);
+        if (heldOf(save, kind, tier) < n) return null;
+        if (chosen) {                                               // the player's own pick (fish or found materials): just as many, each held
+            const mine = Object.entries(chosen).filter(([id]) => ids.includes(id) || (CARDS[id] && (kind === 'fish' ? CARDS[id].kind === 'fish' : CARDS[id].kind === 'material')));
+            if (mine.some(([id, k]) => !ids.includes(id) || !(Number.isInteger(k) && k > 0) || k > save.stacks[id])) return false;
+            if (mine.reduce((a, [, k]) => a + k, 0) !== n) return false;
+            for (const [id, k] of mine) out[id] = k;
             continue;
         }
-        const left = {};
-        for (const [, c] of list) left[c.id] = (left[c.id] || 0) + 1;
-        const held = { ...left };
-        const by = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
-        list.sort(([ua, a], [ub, b]) => (!!a.m - !!b.m) || (kind === 'fish' ? CARDS[a.id].price - CARDS[b.id].price : held[b.id] - held[a.id]) || by(a.id, b.id) || by(ua, ub));
-        const mine = [];
+        const held = (id) => save.stacks[id];
+        ids.sort((a, b) => (kind === 'fish' ? CARDS[a].price - CARDS[b].price : held(b) - held(a)) || (a < b ? -1 : 1));
+        let left = n;
         for (const lastToo of [false, true]) {
-            for (const [uid, c] of list) {
-                if (mine.length >= n) break;
-                if (mine.includes(uid) || (!lastToo && left[c.id] <= 1)) continue;
-                mine.push(uid);
-                left[c.id]--;
+            for (const id of ids) {
+                if (!left) break;
+                const room = held(id) - (out[id] || 0) - (lastToo ? 0 : 1);
+                const k = Math.min(left, Math.max(0, room));
+                if (k) { out[id] = (out[id] || 0) + k; left -= k; }
             }
         }
-        out.push(...mine);
     }
+    // (a pick naming anything the offer does not ask for)
+    if (chosen && Object.keys(chosen).some((id) => !(id in out))) return false;
     return out;
 }
 

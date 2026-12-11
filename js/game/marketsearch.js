@@ -10,6 +10,7 @@
 // Everything typed must hold; within the panel's chips (js/ui/screens/market.js), any one chip of a row does.
 import { RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
+import { isStack } from './cards.js';
 
 /** The kinds the Market sorts cards into (gear: equipment and blessings), in the order shown. */
 export const MARKET_KINDS = { creature: 'Creatures', gear: 'Gear', material: 'Materials', fish: 'Fish', treasure: 'Treasures' };
@@ -133,4 +134,4 @@ export const stackKey = (card) => `${card.id}${card.m ? `:${card.m}` : ''}`;
 /** Whether cards of this kind are alike, one as good as another (no number shown, nothing rolled): materials
  *  and fish (a fish's weight only counted the day it was caught). On the Market they are stacked, and only the
  *  cheapest of a stack can be bought. */
-export const stacks = (id) => CARDS[id]?.kind === 'material' || CARDS[id]?.kind === 'fish';
+export const stacks = (id) => isStack(id);

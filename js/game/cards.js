@@ -71,6 +71,29 @@ export const gainFarmXp = (card, xp) => gainXp(card, Math.max(0, Math.floor(xp))
 export const feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
 
 /**
+ * Whether cards of this design are held as a count (save.stacks: { id: n }) and not one by one: fish and
+ * materials, all alike but a fish's weight (its kind's heaviest kept in the index, as `g`). They have no
+ * number and are not in save.cards.
+ */
+export const isStack = (id) => CARDS[id]?.kind === 'material' || CARDS[id]?.kind === 'fish';
+/** How many of a stack design the save holds. */
+export const heldOf = (save, id) => save.stacks?.[id] || 0;
+/** Takes `n` of a stack design out of the save (all there, or an error). */
+export function takeStack(s, id, n = 1) {
+    if (!(n > 0) || heldOf(s, id) < n) throw new Error(`Not enough ${CARDS[id]?.name || id}.`);
+    s.stacks[id] -= n;
+    if (!s.stacks[id]) delete s.stacks[id];
+}
+/**
+ * A card a move gave ({ uid } or, of a stack design, { id, g }), as the page shows it: the card held, or for a
+ * stack one like it (no number); null when neither.
+ */
+export function gotCard(save, got) {
+    if (got?.uid && save.cards[got.uid]) return save.cards[got.uid];
+    return got?.id && isStack(got.id) ? { id: got.id, n: 0, q: {}, xp: 0, ...(got.g ? { g: got.g } : {}) } : null;
+}
+
+/**
  * Hands out serial numbers for new cards. With `given` (numbers from the shared count in the
  * database, one per card in order) those are used; without, the save's own counters count up.
  * @returns {{ next: (id: string) => number, counters: Record<string, number> }}
@@ -81,6 +104,7 @@ export function serialGiver(counters, given = null) {
     return {
         counters: out,
         next(id) {
+            if (isStack(id)) return 0;                 // (held as a count: no number, none used up)
             if (!given) return (out[id] = (out[id] || 0) + 1);
             const n = given[i++];
             if (!Number.isInteger(n) || n < 1) throw new Error('A card number is missing.');
