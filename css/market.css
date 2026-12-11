@@ -197,3 +197,5 @@
 .mk-orders .mk-td-price > * { display: block; }
 .mk-orders .mk-td-left { margin-top: 3px; font: 700 11px/1 var(--read); color: #8a5a32; }
 .mk-orders .mk-td-buy { width: 1%; text-align: right; }
+.mk-tr.is-still { cursor: default; }
+.mk-tr.is-still:hover { background: none; }

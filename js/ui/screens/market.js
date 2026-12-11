@@ -279,9 +279,10 @@ function yours(ui, match = () => true, cmp = null) {
 }
 
 /** The player's Bazaar orders: what, a price each, how many filled, and taking it back. */
-/** The player's orders in the Bazaar, a row each; `named`: with the card's name (not on that card's own sheet). */
+/** The player's orders in the Bazaar, a row each; `named`: with the card's name, a tap opening its sheet (not on
+ * that card's own sheet: there the rows are just shown). */
 function orderTable(ui, orders, named = true) {
-    return h('div', { class: 'mk-list' }, h('table', { class: 'mk-table mk-orders' }, h('tbody', null, orders.map((o) => h('tr', { class: `mk-tr ${o.side === 'buy' ? 'is-buy' : 'is-sell'}`, onClick: () => openBazaar(ui, o.item) },
+    return h('div', { class: 'mk-list' }, h('table', { class: 'mk-table mk-orders' }, h('tbody', null, orders.map((o) => h('tr', { class: `mk-tr ${o.side === 'buy' ? 'is-buy' : 'is-sell'} ${named ? '' : 'is-still'}`.trim(), onClick: named ? () => openBazaar(ui, o.item) : null },
         // (three cells, so that a long name has room even on a phone: what, its price and how much is done, Cancel)
         h('td', { class: 'mk-td-what' }, h('span', { class: 'mk-td-side' }, o.side === 'buy' ? 'Buying' : 'Selling'),
             named ? h('strong', null, CARDS[o.item]?.name || o.item) : null),
@@ -598,7 +599,7 @@ function openBazaar(ui, item, start = 'buy') {
                     // (one grid: the words in a column, the two boxes alike, what helps fill one on its right)
                     h('div', { class: 'mk-fields' },
                         h('span', { class: 'mk-field-k' }, 'How many'), h('span', { class: 'mk-field' }, qtyBox),
-                        h('span', null, mode !== 'buyorder' && most > 1 ? button(`All ${num(most)}`, () => setQty(most), { cls: 'mk-quick' }) : null),
+                        h('span', null, mode !== 'buyorder' && most > 1 ? button(`Max ${num(most)}`, () => setQty(most), { cls: 'mk-quick' }) : null),
                         ordering ? [
                             h('span', { class: 'mk-field-k' }, 'Price each'), h('span', { class: 'mk-field' }, icon('coin', 'Coins'), priceBox),
                             h('span', null, mode === 'buyorder' && bid0 != null ? button('Top order +1', () => setPrice(bid0 + 1), { cls: 'mk-quick' })
