@@ -23,6 +23,7 @@ export const fishing = {
         materials: { mastery: 5, weight: 0.4 },
         beginner: { mastery: 10, weight: 0.3 },
         advanced: { mastery: 25, weight: 0.2 },
+        epic: { mastery: 40, weight: 0.1 },
     },
     // A treasure: one cast in `treasureIn`, before anything else is rolled, whatever the rod, the bait,
     // the mastery or fishing by itself. Its needle is the easiest (zonePct.treasure).
