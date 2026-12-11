@@ -646,6 +646,17 @@ def rod_stand(snow=False):
     return strip([rod_frame(0, snow, bare=True)] * 3)
 
 
+def rod_held_mask():
+    """What of a held rod's picture shows while a float is out (css/lake.css .lf-held.is-out): all of it but
+    the float drawn on it, at 8..11, 12..16 (rod_held), so the float cast and bobbing is the only one seen."""
+    m = Img(48, 44)
+    paint(m, rect(0, 0, 47, 43), '#000000')
+    for y in range(12, 17):
+        for x in range(8, 12):
+            m.p[y][x] = (0, 0, 0, 0)
+    return m
+
+
 def rod_held(snow=False, kind='wooden'):
     """The rod in the hero's hands at the pier's end (drawn over the hero, on the rod's own 48 x 44 canvas at
     176, 81). The hero faces the water, so the hands and the grip are hidden in front of them: the rod comes
@@ -1141,6 +1152,7 @@ def build(root, sheets):
                 wanted[f'rod-{kind}{tag}.png'] = rod(snow, kind)
             wanted[f'rodheld-{kind}{tag}.png'] = rod_held(snow, kind)
         wanted[f'rodstand{tag}.png'] = rod_stand(snow)
+        wanted['rodheld-mask.png'] = rod_held_mask()
         wanted['frog.png'], wanted['frog-jump.png'], wanted['fishshade.png'] = frog(), frog(True), fish_shade()
         for p in list(places.values()) + props:
             wanted[f'{p["sprite"]}.png'] = p['img']

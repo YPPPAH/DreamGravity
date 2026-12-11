@@ -94,6 +94,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         castBtn.title = state === 'bite' ? `Tap (or ${k}) with the needle in the green` : state === 'idle' && a.on ? `Cast by hand, or ${k} (the rod stops fishing by itself)` : `Cast, or ${k}`;
         world().setSprite('rod', STAND);
         if (held.getAttribute('src') !== heldArt(s)) held.src = heldArt(s);
+        held.classList.toggle('is-out', state !== 'idle');                     // (a float out: the one drawn on it hidden)
     }
     const held = h('img', { class: 'lf-held', alt: '', 'aria-hidden': 'true', draggable: 'false' });
     const clock = (ms) => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };

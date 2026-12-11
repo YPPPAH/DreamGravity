@@ -224,6 +224,8 @@
 @keyframes lf-pop { from { transform: translate(-50%, -20%) scale(.3); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
 /* the rod in the hero's hands: drawn over the hero, the size of its picture */
 .lf-held { width: calc(48 * var(--px)); height: calc(44 * var(--px)); image-rendering: pixelated; pointer-events: none; }
+/* a float cast: the one drawn on the rod's picture is hidden, so only the one bobbing is seen (assets/lake/rodheld-mask.png) */
+.lf-held.is-out { -webkit-mask: url('../assets/lake/rodheld-mask.png') 0 0 / 100% 100% no-repeat; mask: url('../assets/lake/rodheld-mask.png') 0 0 / 100% 100% no-repeat; }
 @media (prefers-reduced-motion: reduce) { .lf-float i, .lf-float::after, .lf-cast, .lf-bite, .lf-pop, .lf-needle { animation: none !important; } }
 /* the Lake's life (js/ui/lakelife.js): fish seen faint through the water, a frog on the lily pads, rings on the water */
 .ll-fish, .ll-frog, .ll-ring { pointer-events: none; }
