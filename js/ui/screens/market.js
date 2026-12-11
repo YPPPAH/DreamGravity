@@ -508,32 +508,40 @@ function openBazaar(ui, item, start = 'buy') {
         const most = { buynow: b.sellN, sellnow: Math.min(have.length, b.buyN), buyorder: T.trade.bazaar.most, selloffer: have.length }[mode];
         qty = Math.max(1, Math.min(qty, Math.max(1, most)));
         const priceOf = () => prices[mode] ?? dflt[mode];
-        const summary = h('p', { class: 'mk-sum' });
+        const summary = h('p', { class: 'mk-sum' });           // (only what needs saying: not enough coins, nobody buying, ...)
+        const totalN = h('output', { class: 'mk-in mk-total', 'aria-label': 'Total' });
         const goB = button('', () => go(), { cls: 'btn--go' });
         const qtyBox = h('input', { type: 'number', min: 1, max: Math.max(1, most), step: 1, inputmode: 'numeric', class: 'mk-in', value: qty, 'aria-label': 'How many' });
         const priceBox = h('input', { type: 'number', min: 1, max: T.trade.top, step: 1, inputmode: 'numeric', class: 'mk-in', value: priceOf(), 'aria-label': 'Price each' });
         const sum = () => {
             const p = priceOf();
-            let text = '', label = '', can = ok && most > 0;
+            let text = '', label = '', total = 0, can = ok && most > 0;
             if (mode === 'buynow') {
                 const w = walk(b.sell, qty);
+                total = w.total;
                 can = can && w.got > 0 && w.total <= s.coins;
-                text = !b.sellN ? 'Nothing is up for sale: place a buy order.' : `${w.got < qty ? `Only ${num(w.got)} at the prices shown. ` : ''}Costs ${num(w.total)} coins (${num(Math.round(w.total / Math.max(1, w.got)))} each).${w.total > s.coins ? ' You have not enough coins.' : ''}`;
+                text = !b.sellN ? 'Nothing is up for sale: place a buy order.' : `${w.got < qty ? `Only ${num(w.got)} up at these prices. ` : ''}${w.total > s.coins ? 'You have not enough coins.' : ''}`;
                 label = `Buy ${num(w.got || qty)}`;
             } else if (mode === 'sellnow') {
                 const w = walk(b.buy, qty);
+                total = w.total;
                 can = can && w.got > 0;
-                text = !have.length ? 'You have none of these to sell.' : !b.buyN ? 'Nobody is buying now: put up a sell offer.' : `${w.got < qty ? `Only ${num(w.got)} wanted at the prices shown. ` : ''}You get ${num(w.total)} coins (${num(Math.round(w.total / Math.max(1, w.got)))} each).`;
+                text = !have.length ? 'You have none of these to sell.' : !b.buyN ? 'Nobody is buying now: put up a sell offer.' : w.got < qty ? `Only ${num(w.got)} wanted at these prices.` : '';
                 label = `Sell ${num(w.got || qty)}`;
             } else if (mode === 'buyorder') {
+                total = p * qty;
                 can = can && p * qty <= s.coins;
-                text = `Holds ${num(p * qty)} coins until it is filled or you cancel it.${ask0 != null && p >= ask0 ? ' It meets sell offers at once, at their price.' : ''}${p * qty > s.coins ? ' You have not enough coins.' : ''}`;
+                text = `${ask0 != null && p >= ask0 ? 'It meets sell offers at once, at their price. ' : ''}${p * qty > s.coins ? 'You have not enough coins.' : ''}`;
                 label = 'Place buy order';
             } else {
-                text = !have.length ? 'You have none of these to sell.' : `You get ${num(p * qty)} coins once ${qty > 1 ? `all ${num(qty)} sell` : 'it sells'}.${bid0 != null && p <= bid0 ? ' It meets buy orders at once, at their price.' : ''}`;
+                total = p * qty;
+                text = !have.length ? 'You have none of these to sell.' : bid0 != null && p <= bid0 ? 'It meets buy orders at once, at their price.' : '';
                 label = 'Place sell offer';
             }
-            summary.textContent = text;
+            totalN.value = num(total);
+            totalN.textContent = num(total);
+            summary.textContent = text.trim();
+            summary.hidden = !summary.textContent;
             goB.textContent = label;
             goB.disabled = !can;
         };
@@ -590,7 +598,9 @@ function openBazaar(ui, item, start = 'buy') {
                         ordering ? [
                             h('span', { class: 'mk-field-k' }, 'Price each'), h('span', { class: 'mk-field' }, icon('coin', 'Coins'), priceBox),
                             h('span', null, mode === 'buyorder' && bid0 != null ? button('Top order +1', () => setPrice(bid0 + 1), { cls: 'mk-quick' })
-                                : mode === 'selloffer' && ask0 != null ? button('Cheapest -1', () => setPrice(Math.max(1, ask0 - 1)), { cls: 'mk-quick' }) : null)] : null),
+                                : mode === 'selloffer' && ask0 != null ? button('Cheapest -1', () => setPrice(Math.max(1, ask0 - 1)), { cls: 'mk-quick' }) : null)] : null,
+                        // (what it all comes to: costs, holds, or brings)
+                        h('span', { class: 'mk-field-k' }, 'Total'), h('span', { class: 'mk-field is-out' }, icon('coin', 'Coins'), totalN), h('span')),
                     summary,
                     h('div', { class: 'row' }, goB)),
                 mine.length ? h('div', { class: 'mk-section' }, h('h3', { class: 'mk-h' }, 'Your orders on it'), orderTable(ui, mine)) : null),

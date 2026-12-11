@@ -185,3 +185,5 @@
     font: 700 16px/1 var(--read); text-align: right; outline: none; -moz-appearance: textfield; appearance: textfield; }
 .mk-in::-webkit-outer-spin-button, .mk-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .mk-fields .mk-quick { margin: 0; }
+.mk-field.is-out { background: transparent; box-shadow: 0 0 0 2px #6a4a2a; }      /* (the total: read, not typed) */
+.mk-total { display: flex; align-items: center; justify-content: flex-end; }
