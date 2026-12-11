@@ -292,6 +292,12 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         // (the key is the player's: Space unless changed in the settings, js/ui/keys.js)
         const space = (e) => keyIs(e, 'fish');
         keys = (e) => {
+            // Esc with no cast out (Auto's wait included): the rod is put away (not from the chat's line, nor
+            // over a menu or a window: Esc closes those)
+            if (on && e.key === 'Escape' && state === 'idle' && !e.repeat && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')
+                && !document.querySelector('.overlay') && ![...document.querySelectorAll('.placewrap')].some((w) => w.getClientRects().length)) {
+                e.preventDefault(); e.stopPropagation(); stop(); return;
+            }
             if (!on || !space(e)) return;
             // in the chat: while its line is empty Space is the rod's (a cast, the needle at a bite); once a
             // message is begun a space is a space, at a bite too (a stray tap would lose the fish)
@@ -352,6 +358,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
         for (const p of here ? list : []) {
             if (!T.fishing.rods[p.rod] || !SPOTS.some((q) => Math.hypot(q[0] - p.x, q[1] - p.y) < 2)) continue;
             seen.add(p.key);
+            world().faceOther(p.key, 'up');                     // (facing the water, as the hero fishes)
             const src = `assets/lake/rodheld-${p.rod}${WINTER ? '-winter' : ''}.png`;
             let o = theirs.get(p.key);
             if (o && o.x !== p.x) { o.off(); o = null; }
@@ -361,7 +368,7 @@ export function createLakeFishing({ ui, store, world, onFish = () => {} }) {
                 theirs.set(p.key, o);
             } else if (o.img.getAttribute('src') !== src) o.img.src = src;
         }
-        for (const [k, o] of theirs) if (!seen.has(k)) { o.off(); theirs.delete(k); }
+        for (const [k, o] of theirs) if (!seen.has(k)) { o.off(); theirs.delete(k); world().faceOther(k, null); }
     }
 
     return {

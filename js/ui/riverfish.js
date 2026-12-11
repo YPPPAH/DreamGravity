@@ -380,6 +380,12 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         // (the key is the player's: Space unless changed in the settings, js/ui/keys.js)
         const space = (e) => keyIs(e, 'fish');
         keys = (e) => {
+            // Esc with no cast out (Auto's wait included): the rod is put away (not from the chat's line, nor
+            // over a menu or a window: Esc closes those)
+            if (on && e.key === 'Escape' && state === 'idle' && !e.repeat && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')
+                && !document.querySelector('.overlay') && ![...document.querySelectorAll('.placewrap')].some((w) => w.getClientRects().length)) {
+                e.preventDefault(); e.stopPropagation(); stop(); return;
+            }
             if (!on || !space(e)) return;
             // in the chat: while its line is empty the key is the rod's (a cast, the needle at a bite); once a
             // message is begun a space is a space, at a bite too (as at the Lake, js/ui/lakefish.js)
@@ -442,10 +448,11 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         for (const p of here ? list : []) {
             if (!T.fishing.rods[p.rod] || !bankAt(p.x, p.y)) continue;
             seen.add(p.key);
+            const g = rigAt(p.x, p.y);
+            world().faceOther(p.key, g.dir < 0 ? 'left' : 'right');       // (facing the water, as the hero fishes)
             let o = theirs.get(p.key);
             if (o && (o.x !== p.x || o.y !== p.y || o.rod !== p.rod)) { o.off(); o = null; }
             if (o) continue;
-            const g = rigAt(p.x, p.y);
             const rod = pix(rodArt(p.rod), '', `rf-rod${g.dir < 0 ? ' is-west' : ''}`);
             const line = lineEl('rf-fline');
             const bob = h('span', { class: 'lf-float rf-float is-waiting', 'aria-hidden': 'true' }, h('i'));
@@ -453,7 +460,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
             lay(line, g.tip, g.float);
             theirs.set(p.key, { x: p.x, y: p.y, rod: p.rod, off: () => offs.forEach((f) => f()) });
         }
-        for (const [k, o] of theirs) if (!seen.has(k)) { o.off(); theirs.delete(k); }
+        for (const [k, o] of theirs) if (!seen.has(k)) { o.off(); theirs.delete(k); world().faceOther(k, null); }
     }
 
     return {

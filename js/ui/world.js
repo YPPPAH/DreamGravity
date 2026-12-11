@@ -419,6 +419,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             }
             moved = true;
         }
+        if (!moved && a.rest && !a.path.length) turn(a, a.rest);        // (come to a stop where it faces a way: at a fishing spot)
         if (moved !== a.moving) { a.moving = moved; a.frame = 0; a.frameAt = t; }
         else if (moved && t - a.frameAt >= STEP_MS / (a.run ? 1.5 : 1)) { a.frame++; a.frameAt = t; }
         draw(a);
@@ -1390,6 +1391,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (!on) { a.pet.x = a.x - 14; a.pet.y = a.y + 2; placePet(a); wake(); }
         },
         /** Where another player is drawn, by key, or null. */
+        /** The way another player faces whenever they stand still (`way`: up, down, left, right; null: as they came). */
+        faceOther(key, way) {
+            const a = others.get(key)?.actor;
+            if (!a || a.rest === way) return;
+            a.rest = way || null;
+            if (way && !a.moving && !a.path.length) { turn(a, way); draw(a); }
+        },
         playerAt(key) { const a = others.get(key)?.actor; return a ? [a.x, a.y] : null; },
         approach,
         heading,
@@ -1490,7 +1498,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         /** Turns the hero to look a way ('up', 'down', 'left', 'right'). */
         face(dir) { turn(hero, dir); draw(hero); },
         /** The other players as they are drawn: [{ key, name, look, x, y, moving, afk }] */
-        get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving, afk: a.away, pet: a.pet?.id || null })); },
+        get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving, afk: a.away, pet: a.pet?.id || null, facing: a.dir === 'side' ? (a.flip ? 'left' : 'right') : a.dir })); },
         /** The hero's sheet (its cloak, and hat), for the walk-through. */
         get wearing() { return hero.look; },
         stop() {
