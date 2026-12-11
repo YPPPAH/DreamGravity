@@ -25,6 +25,9 @@ export const fishing = {
         advanced: { mastery: 25, weight: 0.2 },
         epic: { mastery: 40, weight: 0.1 },
     },
+    // A pack hooked may come up mutated instead (its Mutated Pack: T.packs `of`), in so many of a hundred.
+    // (The Materials Pack has none: it stays as it is.)
+    packMutatedPct: 5,
     // A treasure: one cast in `treasureIn`, before anything else is rolled, whatever the rod, the bait,
     // the mastery or fishing by itself. Its needle is the easiest (zonePct.treasure).
     treasureIn: 1000000,

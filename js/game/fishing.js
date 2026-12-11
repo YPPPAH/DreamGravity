@@ -195,6 +195,9 @@ export function fishOdds(level, auto = false, more = 1, water = 'lake') {
     return w.map(([r, n]) => [r, n * 100 / all]);
 }
 
+/** A pack's Mutated Pack (T.packs `of`): { starter: 'mutated', beginner: 'mutated_beginner', ... }. */
+const MUTATED_OF = Object.fromEntries(Object.entries(T.packs).filter(([, p]) => p.of).map(([id, p]) => [p.of, id]));
+
 /** The packs a cast can hook at a mastery level: [[pack, weight]] (T.fishing.packs). */
 export const packsAt = (level = 1) => Object.entries(F().packs).filter(([, p]) => level >= p.mastery).map(([id, p]) => [id, p.weight]);
 
@@ -262,7 +265,10 @@ export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, 
     if (kind === 'junk') return { kind: 'card', id: rollWater(rng, water === 'river' ? 'river' : 'water'), rarity: 'junk', ...tag };      // (a material of the water's pool: js/game/forage.js)
     if (kind === 'charm') return { kind: 'card', id: T.upgrade.charm, rarity: 'junk', ...tag };
     const packs = packsAt(level);
-    return { kind: 'pack', pack: packs[rng.weighted(packs.map(([, n]) => n))][0], rarity: 'junk', ...tag };
+    const pack = packs[rng.weighted(packs.map(([, n]) => n))][0];
+    // (sometimes mutated: the Mutated Pack of it, when it has one)
+    const mutated = MUTATED_OF[pack] && rng.next() * 100 < (F().packMutatedPct || 0) ? MUTATED_OF[pack] : null;
+    return { kind: 'pack', pack: mutated || pack, rarity: 'junk', ...(mutated ? { mutated: true } : {}), ...tag };
 }
 
 /** The needle game for a rarity at a mastery level, with a rod's `zone` more: { zonePct, sweepMs, hits }. */

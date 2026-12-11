@@ -362,18 +362,26 @@ test('a treasure: one cast in T.fishing.treasureIn, the same casts whatever the 
     } finally { T.fishing.treasureIn = was; }
 });
 
-test('packs from the Lake: the Starter Pack always, the Materials Pack from mastery 5, the Beginner from 10, the Advanced from 25', () => {
+test('packs from the Lake: the Starter Pack always, the Materials Pack from mastery 5, the Beginner from 10, the Advanced from 25, the Epic from 40; now and then mutated', () => {
     assert.deepEqual(packsAt(1).map(([id]) => id), ['starter']);
     assert.deepEqual(packsAt(5).map(([id]) => id), ['starter', 'materials']);
     assert.deepEqual(packsAt(10).map(([id]) => id), ['starter', 'materials', 'beginner']);
     assert.deepEqual(packsAt(25).map(([id]) => id), ['starter', 'materials', 'beginner', 'advanced']);
+    assert.deepEqual(packsAt(40).map(([id]) => id), ['starter', 'materials', 'beginner', 'advanced', 'epic']);
     const hooked = (level) => {
         const got = {};
         for (let no = 0; no < 60000; no++) { const c = rollCatch(7, no, level); if (c.kind === 'pack') got[c.pack] = (got[c.pack] || 0) + 1; }
         return got;
     };
-    assert.deepEqual(Object.keys(hooked(1)), ['starter']);
-    assert.deepEqual(Object.keys(hooked(30)).sort(), ['advanced', 'beginner', 'materials', 'starter']);
+    // (a pack hooked may be its Mutated Pack: T.fishing.packMutatedPct in a hundred; the Materials Pack never)
+    const plainOf = (id) => T.packs[id].of || id;
+    const h1 = hooked(1);
+    assert.deepEqual([...new Set(Object.keys(h1).map(plainOf))], ['starter']);
+    assert.deepEqual([...new Set(Object.keys(hooked(30)).map(plainOf))].sort(), ['advanced', 'beginner', 'materials', 'starter']);
+    const h40 = hooked(40);
+    assert.ok(h40.epic > 0 && !('mutated_materials' in h40), `the Epic Pack from mastery 40 (${JSON.stringify(h40)})`);
+    const share = h1.mutated / (h1.mutated + h1.starter);
+    assert.ok(Math.abs(share * 100 - T.fishing.packMutatedPct) < 2, `about ${T.fishing.packMutatedPct}% of them mutated (${(share * 100).toFixed(1)}%)`);
     const pack = (level) => poolOdds(false, level).find(([k]) => k === 'pack')[1];
     assert.ok(pack(25) > pack(10) && pack(10) > pack(5) && pack(5) > pack(1), 'more packs open, more packs hooked');
 });
