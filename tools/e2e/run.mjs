@@ -2345,7 +2345,9 @@ async function lobbyWalk() {
     const mine = await ana.page.waitForSelector('.actor--me .actor-aura', { timeout: 8000 }).then(() => true, () => false);
     const why = fire ? '' : JSON.stringify({ ana: await ana.page.evaluate(() => [window.__dg.now(), window.__dg.store.save.aura]), ben: await ben.page.evaluate(() => [window.__dg.now(), window.__dg.lobby.players.map((p) => [p.name, p.aura, p.room])]) });
     check(fire && mine, `a treasure found should put a gold fire round the finder, for them and the others (others: ${fire}, own: ${mine} ${why})`);
-    check(await ana.page.locator('.chat-line.is-news').count() === 1, 'a treasure found should be told in the chat');
+    // (the chat draws its lines while it is open; its button under the treasure's own picture just now)
+    const news = await ana.page.evaluate(() => { const b = document.querySelector('.chat-btn'); b.click(); const n = document.querySelectorAll('.chat-line.is-news').length; b.click(); return n; });
+    check(news === 1, `a treasure found should be told in the chat (${news})`);
     await shoot(ben.page, 'lobby-04d-treasure-fire');
     // turned off in the settings: gone for everybody
     await ana.page.evaluate(() => window.__dg.ui.act({ type: 'setting', key: 'aura', value: 'off' }));
@@ -2591,8 +2593,8 @@ async function lobbyWalk() {
     check(!end.broken.length, `the channel's limits should be kept (${end.broken.join('; ')})`);
     const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
     // (s: the place they are in when it is not the outpost; b: the creature walking with them in the Forest;
-    // h: a hat; v: the build of the page they are on; a: until when a treasure's fire burns round them)
-    check(records.length >= 4 && records.every((keys) => /^(a,)?b?,?(h,)?look,n,name,(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them, a treasure's fire and the build, nothing else (${[...new Set(records)].join(' | ')})`);
+    // h: a hat; r: the rod in their hands; v: the build of the page they are on; a: until when a treasure's fire burns round them)
+    check(records.length >= 4 && records.every((keys) => /^(a,)?b?,?(h,)?look,n,name,(r,)?(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them, a treasure's fire and the build, nothing else (${[...new Set(records)].join(' | ')})`);
     check(records.includes('b,look,n,name,s,v,x,y'), 'and in the Forest the creature with them');
     check(records.includes('look,n,name,v,x,y,z'), 'and a player who was away should have said so in it');
     check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');

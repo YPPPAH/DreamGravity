@@ -1,21 +1,30 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"5fd4576ac3ce746c19471673b3ee3a5764453a6cb1d569c262559fdf0c4162ba","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"7907cbcfa3a520ff1001b358150d024cc363f8e25f9586a4bd2bd8828c202846","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // js/data/tuning/river.js
 var river = {
+  // Every River fish of a rarity caught: given once, on the catch that makes it whole (the Lake's: T.fishing.sets)
+  sets: {
+    common: { coins: 500, packs: { beginner: 1 } },
+    basic: { coins: 1e3, packs: { advanced: 1 } },
+    uncommon: { coins: 2500, packs: { advanced: 1, materials_advanced: 1 } },
+    rare: { coins: 5e3, packs: { epic: 1, mutated_advanced: 1 } },
+    superior: { coins: 15e3, packs: { epic: 2, mutated_epic: 1 } },
+    epic: { coins: 5e4, packs: { mutated_epic: 2, pack_of_packs: 1 } }
+  },
   mastery: 30,
   // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
-  // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: mastery XP x`xpPct`%,
+  // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: fishing XP x`xpPct`%,
   // and its own finds, each one cast in so many, looked at in this order before the cast's own catch:
   // a run creature, an otter (a worker: `otters`), a rod part (one of `parts`, any), Golden Roe (`roeN` of it).
   run: { moveMs: 10 * 60 * 1e3, r: 30, xpPct: 150, creatureIn: 1500, otterIn: 500, partIn: 300, roeIn: 100, roeN: 3 },
   parts: { blank: "Ironwood Blank", reel: "Silver Reel", line: "Silk Line", leapure: "Leaping Lure" },
   // Fisher otters: one works at a time (`slots`), fishing the River with a rod bought for it at the mill (a rod's
   // price), offline too: a catch every `slow` times its rod's autoMs, as the rod by itself catches (no treasure,
-  // nothing of the run, no mastery XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.
+  // nothing of the run, no fishing XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.
   // `weight`: how often a hooked otter is of that rarity; `skins`: the looks of the rarity. `keep`: otters held at most.
   otters: {
     slots: 1,
@@ -35,7 +44,7 @@ var river = {
   bottle: { everyMs: 15 * 60 * 1e3, coins: [20, 80], bait: [2, 5], baitOf: ["worms", "corn", "shrimp"], pieceIn: 20, packIn: 100, pack: "mutated_advanced" },
   map: { pieces: 4, chest: { packs: { advanced: 1 }, coins: [2e3, 5e3], findIn: 4 } },
   // The old fisher's hut: each day (UTC) three River fish wanted (`want`: two of one kind of the first rarities,
-  // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` mastery XP
+  // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` fishing XP
   // and player XP: `playerPct` % of what the player's level takes.
   hut: { want: [["common", "basic"], ["basic", "uncommon"]], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
   // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
@@ -68,7 +77,7 @@ var river = {
 };
 var dishes = {
   grilled_dace: { name: "Grilled Dace", rarity: "common", dish: true, ms: 30 * 60 * 1e3, fishXpPct: 10 },
-  // more fishing mastery XP
+  // more fishing XP
   fish_skewer: { name: "Fish Skewer", rarity: "basic", dish: true, levels: 1 },
   // a creature's XP, at once
   herb_trout: { name: "Herb Trout", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, zone: 5 },
@@ -90,13 +99,17 @@ var fishing = {
   pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
   fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4 },
   creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
-  // Packs a cast can hook: each from a fishing mastery level on, with its weight in the pool.
+  // Packs a cast can hook: each from a fishing level level on, with its weight in the pool.
   packs: {
     starter: { mastery: 1, weight: 0.5 },
     materials: { mastery: 5, weight: 0.4 },
     beginner: { mastery: 10, weight: 0.3 },
-    advanced: { mastery: 25, weight: 0.2 }
+    advanced: { mastery: 25, weight: 0.2 },
+    epic: { mastery: 40, weight: 0.1 }
   },
+  // A pack hooked may come up mutated instead (its Mutated Pack: T.packs `of`), in so many of a hundred.
+  // (The Materials Pack has none: it stays as it is.)
+  packMutatedPct: 5,
   // A treasure: one cast in `treasureIn`, before anything else is rolled, whatever the rod, the bait,
   // the mastery or fishing by itself. Its needle is the easiest (zonePct.treasure).
   treasureIn: 1e6,
@@ -143,7 +156,7 @@ var fishing = {
     leaping: { name: "Leaping Salmon Rod", rarity: "epic", mastery: 30, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3, built: true, runWide: 2 }
   },
   // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
-  // `mastery`: sold only from that fishing mastery level on. `big`: the fish's weight is weighed that many
+  // `mastery`: sold only from that fishing level level on. `big`: the fish's weight is weighed that many
   // times and the heaviest kept (bigger catches).
   bait: {
     worms: { name: "Worms", rarity: "common", price: 5, rare: 1.25 },
@@ -163,13 +176,14 @@ var fishing = {
   xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250 },
   xpTreasure: 1e3,
   // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
+  // The Lake's (the River's own: river.sets).
   sets: {
     common: { coins: 500, packs: { beginner: 1 } },
     basic: { coins: 1e3, packs: { advanced: 1 } },
-    uncommon: { coins: 2500, packs: { advanced: 1, materials_advanced: 1 } },
-    rare: { coins: 5e3, packs: { epic: 1, mutated_advanced: 1 } },
-    superior: { coins: 15e3, packs: { epic: 2, mutated_epic: 1 } },
-    epic: { coins: 5e4, packs: { mutated_epic: 2, pack_of_packs: 1 } }
+    uncommon: { coins: 2500, packs: { advanced: 2 } },
+    rare: { coins: 5e3, packs: { mutated_advanced: 1 } },
+    superior: { coins: 15e3, packs: { mutated_advanced: 2 } },
+    epic: { coins: 5e4, packs: { mutated_advanced: 3, pack_of_packs: 1 } }
   },
   // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
   // three tabs, the `top` first of each shown. At each day's change (midnight UTC) the first three on
@@ -226,7 +240,7 @@ var trade = {
   top: 99999999,
   fee: 0,
   most: 0,
-  days: 3,
+  days: 0,
   browse: 300,
   keepGot: 300,
   auction: { hours: [1, 6, 12, 24, 48], stepPct: 10, late: 6e4 },
@@ -374,10 +388,11 @@ var casino = {
   chipCoins: 10,
   cashCap: 1e3,
   // the leaderboard upstairs (only players signed in with a confirmed email are on it): each day's
-  // first three on each tab when the day changes (midnight UTC) get chips, the first the best pack too
+  // first three on each tab when the day changes (midnight UTC) get chips and a pack (the fishing
+  // leaderboard's packs: T.fishing.board.prizes)
   board: {
     top: 20,
-    prizes: [{ chips: 500, packs: { mutated_advanced: 1 } }, { chips: 250 }, { chips: 100 }]
+    prizes: [{ chips: 500, packs: { mutated_epic: 1 } }, { chips: 250, packs: { mutated_advanced: 1 } }, { chips: 100, packs: { epic: 1 } }]
   },
   // the bar upstairs: a drink for chips, just for fun: the player holds it (all see it) for `ms`,
   // bubbles rising from it and a hiccup now and then
@@ -685,7 +700,7 @@ var T = {
     maxCards: 3,
     // creatures per expedition
     tiers: [
-      { id: "short", name: "Short Trip", ms: 30 * 60 * 1e3, rarePct: 50 },
+      { id: "short", name: "Short Expedition", ms: 30 * 60 * 1e3, rarePct: 50 },
       { id: "long", name: "Long Trek", ms: 2 * 3600 * 1e3, rarePct: 100 },
       { id: "far", name: "Far Journey", ms: 8 * 3600 * 1e3, rarePct: 250 }
     ]
@@ -2856,8 +2871,8 @@ var SHAKE_SPOTS = {
     rock: [[70, 212, 70, 222], [128, 225, 126, 230], [268, 227, 266, 234], [330, 210, 334, 218]]
   },
   river: {
-    tree: [[50, 64, 50, 70], [388, 56, 390, 62], [481, 52, 482, 58], [505, 55, 506, 58], [550, 54, 550, 58], [589, 75, 590, 78], [35, 111, 34, 114], [97, 98, 98, 102], [397, 98, 398, 102], [416, 103, 418, 106], [50, 133, 50, 138], [352, 152, 350, 158], [363, 143, 362, 146], [396, 146, 398, 150], [409, 123, 410, 126], [421, 120, 422, 126], [600, 145, 598, 150], [610, 127, 610, 130], [43, 166, 42, 170], [356, 174, 358, 178], [375, 197, 374, 202], [392, 191, 390, 194], [408, 194, 406, 198], [425, 173, 426, 178], [432, 198, 434, 202], [448, 173, 446, 178], [513, 170, 514, 174], [524, 196, 522, 202], [545, 175, 546, 178], [551, 194, 550, 198], [561, 176, 562, 182], [581, 173, 582, 178], [31, 234, 30, 238], [34, 203, 34, 206], [339, 216, 338, 222], [360, 221, 358, 226], [373, 224, 374, 230], [404, 216, 406, 222], [503, 200, 502, 206], [512, 223, 510, 226], [543, 222, 542, 226], [610, 217, 610, 222], [54, 277, 54, 282], [75, 259, 74, 262], [333, 271, 334, 274], [352, 244, 350, 250], [420, 248, 418, 254], [421, 267, 422, 270], [477, 270, 478, 274], [487, 240, 486, 246], [490, 264, 490, 270], [513, 272, 514, 278], [537, 266, 538, 270], [558, 240, 558, 246], [571, 241, 570, 246], [596, 240, 598, 246], [31, 295, 30, 298], [54, 317, 54, 322], [335, 314, 334, 318], [383, 316, 382, 322], [404, 317, 402, 322], [409, 289, 410, 294], [490, 289, 490, 294], [494, 311, 494, 314], [521, 316, 522, 322], [526, 294, 526, 298], [547, 289, 546, 294], [576, 290, 578, 294], [583, 316, 582, 322], [46, 351, 46, 354], [167, 325, 166, 330], [345, 340, 346, 346], [365, 336, 366, 342], [390, 337, 390, 342], [409, 359, 410, 362], [415, 336, 414, 342], [599, 343, 598, 346], [32, 376, 30, 382], [49, 399, 50, 402], [65, 373, 66, 378], [115, 376, 114, 382], [361, 361, 362, 366], [41, 424, 42, 430], [355, 410, 354, 414], [456, 439, 458, 442], [473, 413, 474, 418], [522, 412, 522, 418], [541, 412, 542, 418], [557, 412, 558, 418], [39, 462, 38, 466], [134, 442, 134, 446], [195, 479, 194, 482], [424, 460, 422, 466], [455, 460, 454, 466], [522, 455, 522, 458], [551, 479, 550, 482], [562, 461, 562, 466], [49, 503, 50, 506], [78, 486, 78, 490], [368, 481, 370, 486], [378, 503, 378, 506], [420, 480, 418, 486], [444, 487, 442, 490], [444, 509, 446, 514], [474, 512, 474, 518], [498, 504, 498, 510], [529, 485, 530, 490], [543, 510, 542, 514], [559, 510, 558, 514], [580, 488, 578, 494], [39, 553, 38, 558], [115, 528, 114, 534], [206, 558, 206, 562], [350, 553, 350, 558], [458, 529, 458, 534], [535, 551, 534, 554], [564, 552, 562, 558], [607, 554, 606, 558], [50, 578, 50, 582], [175, 594, 174, 598], [509, 577, 510, 582], [527, 576, 526, 582], [48, 614, 46, 618], [91, 635, 90, 638], [221, 623, 222, 626], [496, 602, 494, 606], [512, 603, 510, 606], [550, 627, 550, 630], [564, 600, 562, 606], [577, 627, 578, 630], [610, 605, 610, 610], [51, 669, 50, 674], [352, 676, 350, 682], [369, 672, 370, 678], [409, 671, 410, 674], [582, 652, 582, 658], [55, 700, 54, 706], [422, 699, 422, 702], [452, 696, 454, 702], [465, 680, 466, 686], [36, 730, 38, 734], [68, 723, 66, 726], [207, 755, 206, 758], [258, 727, 258, 730], [368, 723, 366, 726], [375, 750, 374, 754], [387, 728, 386, 734], [401, 749, 402, 754], [427, 748, 426, 754], [489, 749, 490, 754], [566, 748, 566, 754]],
-    bush: [[579, 90, 578, 94], [90, 156, 90, 162], [577, 147, 578, 150], [495, 184, 494, 190], [81, 207, 82, 210], [121, 266, 122, 270], [470, 252, 470, 258], [479, 303, 478, 306], [237, 351, 238, 354], [160, 399, 162, 402], [388, 364, 390, 370], [466, 397, 466, 402], [83, 434, 82, 438], [242, 470, 242, 474], [149, 488, 150, 494], [62, 543, 62, 546], [422, 521, 422, 526], [112, 589, 110, 594], [244, 678, 246, 682], [608, 643, 606, 646], [99, 684, 98, 690], [168, 686, 170, 690]],
+    tree: [[50, 64, 50, 70], [388, 56, 390, 62], [481, 52, 482, 58], [505, 55, 506, 58], [550, 54, 550, 58], [589, 75, 590, 78], [35, 111, 34, 114], [97, 98, 98, 102], [397, 98, 398, 102], [416, 103, 418, 106], [50, 133, 50, 138], [352, 152, 350, 158], [363, 143, 362, 146], [396, 146, 398, 150], [409, 123, 410, 126], [421, 120, 422, 126], [600, 145, 598, 150], [610, 127, 610, 130], [43, 166, 42, 170], [356, 174, 358, 178], [375, 197, 374, 202], [392, 191, 390, 194], [408, 194, 406, 198], [425, 173, 426, 178], [432, 198, 434, 202], [448, 173, 446, 178], [513, 170, 514, 174], [524, 196, 522, 202], [545, 175, 546, 178], [551, 194, 550, 198], [561, 176, 562, 182], [581, 173, 582, 178], [31, 234, 30, 238], [34, 203, 34, 206], [339, 216, 338, 222], [360, 221, 358, 226], [373, 224, 374, 230], [404, 216, 406, 222], [503, 200, 502, 206], [512, 223, 510, 226], [543, 222, 542, 226], [610, 217, 610, 222], [54, 277, 54, 282], [75, 259, 74, 262], [333, 271, 334, 274], [352, 244, 350, 250], [420, 248, 418, 254], [421, 267, 422, 270], [477, 270, 478, 274], [487, 240, 486, 246], [490, 264, 490, 270], [513, 272, 514, 278], [537, 266, 538, 270], [558, 240, 558, 246], [571, 241, 570, 246], [596, 240, 598, 246], [31, 295, 30, 298], [54, 317, 54, 322], [335, 314, 334, 318], [383, 316, 382, 322], [404, 317, 402, 322], [409, 289, 410, 294], [490, 289, 490, 294], [494, 311, 494, 314], [521, 316, 522, 322], [526, 294, 526, 298], [547, 289, 546, 294], [576, 290, 578, 294], [583, 316, 582, 322], [46, 351, 46, 354], [167, 325, 166, 330], [345, 340, 346, 346], [365, 336, 366, 342], [390, 337, 390, 342], [409, 359, 410, 362], [415, 336, 414, 342], [599, 343, 598, 346], [32, 376, 30, 382], [49, 399, 50, 402], [65, 373, 66, 378], [115, 376, 114, 382], [361, 361, 362, 366], [41, 424, 42, 430], [355, 410, 354, 414], [456, 439, 458, 442], [473, 413, 474, 418], [522, 412, 522, 418], [541, 412, 542, 418], [557, 412, 558, 418], [39, 462, 38, 466], [195, 479, 194, 482], [424, 460, 422, 466], [455, 460, 454, 466], [522, 455, 522, 458], [551, 479, 550, 482], [562, 461, 562, 466], [49, 503, 50, 506], [78, 486, 78, 490], [368, 481, 370, 486], [378, 503, 378, 506], [420, 480, 418, 486], [444, 487, 442, 490], [444, 509, 446, 514], [474, 512, 474, 518], [498, 504, 498, 510], [529, 485, 530, 490], [543, 510, 542, 514], [559, 510, 558, 514], [580, 488, 578, 494], [39, 553, 38, 558], [115, 528, 114, 534], [206, 558, 206, 562], [350, 553, 350, 558], [458, 529, 458, 534], [535, 551, 534, 554], [564, 552, 562, 558], [607, 554, 606, 558], [50, 578, 50, 582], [175, 594, 174, 598], [509, 577, 510, 582], [527, 576, 526, 582], [48, 614, 46, 618], [91, 635, 90, 638], [221, 623, 222, 626], [496, 602, 494, 606], [512, 603, 510, 606], [550, 627, 550, 630], [564, 600, 562, 606], [577, 627, 578, 630], [610, 605, 610, 610], [51, 669, 50, 674], [352, 676, 350, 682], [369, 672, 370, 678], [409, 671, 410, 674], [582, 652, 582, 658], [55, 700, 54, 706], [422, 699, 422, 702], [452, 696, 454, 702], [465, 680, 466, 686], [36, 730, 38, 734], [68, 723, 66, 726], [207, 755, 206, 758], [258, 727, 258, 730], [368, 723, 366, 726], [375, 750, 374, 754], [387, 728, 386, 734], [401, 749, 402, 754], [427, 748, 426, 754], [489, 749, 490, 754], [566, 748, 566, 754]],
+    bush: [[579, 90, 578, 94], [90, 156, 90, 162], [577, 147, 578, 150], [495, 184, 494, 190], [81, 207, 82, 210], [121, 266, 122, 270], [470, 252, 470, 258], [479, 303, 478, 306], [237, 351, 238, 354], [388, 364, 390, 370], [466, 397, 466, 402], [83, 434, 82, 438], [242, 470, 242, 474], [149, 488, 150, 494], [62, 543, 62, 546], [422, 521, 422, 526], [112, 589, 110, 594], [244, 678, 246, 682], [608, 643, 606, 646], [99, 684, 98, 690], [168, 686, 170, 690]],
     rock: [[342, 360, 342, 366], [262, 470, 262, 474], [342, 470, 342, 474], [258, 600, 246, 602]]
   },
   outpost: {
@@ -2936,10 +2951,10 @@ var RIVER_SPOTS = { "runs": [[307, 92], [284, 318], [298, 506], [284, 612], [304
 // js/data/gift-spots.js
 var GIFT_SPOTS = {
   outpost: [[70, 102], [94, 90], [118, 90], [122, 106], [138, 114], [90, 130], [94, 146], [114, 142], [142, 154], [146, 174], [146, 190], [122, 218], [138, 218]],
-  plaza: [[218, 114], [94, 122], [134, 130], [158, 142], [190, 122], [246, 138], [286, 158], [310, 122], [90, 174], [126, 162], [166, 198], [170, 170], [230, 162], [250, 182], [298, 182], [94, 234], [98, 206], [174, 226], [234, 226], [310, 234], [314, 206], [130, 262], [150, 242], [182, 254], [218, 254], [262, 254], [90, 286], [154, 286], [182, 282], [218, 282], [250, 286], [266, 310], [278, 282], [306, 282]],
+  plaza: [[198, 118], [94, 122], [118, 138], [162, 134], [242, 138], [310, 122], [86, 190], [118, 166], [170, 170], [230, 166], [246, 190], [298, 182], [74, 238], [94, 218], [166, 218], [238, 218], [314, 222], [114, 250], [154, 254], [186, 262], [214, 254], [242, 254], [110, 286], [174, 298], [218, 282], [230, 310], [246, 286], [266, 310], [274, 282], [294, 302]],
   forest: [[546, 58], [418, 86], [514, 106], [650, 106], [694, 86], [778, 98], [342, 146], [814, 138], [378, 174], [502, 198], [554, 198], [858, 162], [390, 226], [438, 234], [594, 238], [658, 214], [722, 206], [766, 210], [706, 262], [854, 266], [166, 314], [350, 318], [590, 290], [670, 314], [774, 298], [970, 294], [1046, 302], [238, 338], [306, 322], [406, 358], [566, 350], [706, 346], [842, 358], [910, 326], [202, 386], [298, 370], [462, 386], [638, 370], [698, 398], [742, 382], [902, 398], [966, 362], [166, 422], [266, 402], [322, 426], [378, 438], [422, 418], [526, 410], [602, 438], [802, 414], [958, 418], [1034, 426], [1106, 414], [118, 466], [218, 446], [262, 454], [466, 470], [554, 454], [642, 466], [682, 442], [754, 442], [862, 454], [1006, 466], [1138, 474], [166, 482], [254, 514], [338, 518], [418, 482], [546, 514], [682, 486], [750, 506], [818, 482], [902, 494], [950, 494], [154, 550], [438, 554], [498, 526], [794, 522], [838, 546], [962, 558], [1018, 558], [1194, 534], [138, 594], [366, 566], [410, 598], [562, 590], [706, 582], [766, 578], [186, 614], [258, 610], [302, 630], [518, 614], [602, 610], [666, 610], [846, 602], [1010, 614], [1062, 630], [154, 666], [210, 678], [294, 674], [502, 658], [594, 658], [654, 654], [702, 646], [894, 658], [938, 646], [1162, 650], [258, 706], [330, 718], [550, 682], [734, 718], [966, 714], [1102, 702], [214, 734], [514, 754], [554, 726], [606, 750], [854, 742], [906, 726], [1030, 754], [338, 766], [402, 766], [894, 782], [958, 778], [194, 814], [246, 834], [346, 830], [394, 834], [438, 802], [502, 814], [786, 802], [854, 822], [938, 818], [582, 866], [690, 866], [1022, 842], [506, 898], [550, 914], [630, 886], [758, 890], [806, 902], [426, 926], [474, 946], [650, 934], [714, 934], [782, 958], [922, 926], [538, 994], [602, 974], [670, 982]],
   lake: [[238, 118], [162, 122], [198, 190], [202, 162], [46, 214], [78, 234], [110, 234], [198, 222], [322, 238], [354, 218], [38, 274], [66, 258], [130, 262], [198, 278], [202, 250], [178, 318], [226, 286], [314, 314], [346, 318], [346, 282], [62, 322], [90, 322], [262, 322]],
-  river: [[86, 46], [126, 74], [150, 50], [90, 118], [170, 114], [238, 102], [526, 126], [74, 174], [174, 182], [338, 162], [138, 266], [446, 246], [142, 358], [170, 334], [242, 322], [218, 370], [426, 386], [66, 430], [146, 450], [102, 494], [218, 486], [134, 550], [154, 522], [90, 598], [202, 566], [414, 566], [502, 618], [74, 646], [130, 650], [138, 678], [194, 662], [198, 698], [182, 750], [230, 742], [38, 762], [586, 762]]
+  river: [[86, 46], [186, 50], [90, 118], [126, 86], [154, 102], [190, 138], [238, 138], [74, 174], [162, 186], [146, 302], [502, 330], [562, 358], [170, 378], [242, 366], [66, 430], [258, 438], [102, 494], [146, 510], [238, 506], [126, 554], [202, 522], [418, 550], [90, 598], [154, 590], [382, 582], [74, 646], [122, 650], [222, 662], [138, 714], [154, 686], [194, 698], [174, 738], [546, 758], [598, 746], [38, 762], [230, 762]]
 };
 
 // js/game/event.js
@@ -3042,6 +3057,7 @@ var FISH_IDS = WATERS.flatMap((w) => fishOf(w));
 var TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "water");
 var TREASURES_OF2 = { lake: TREASURE_IDS, river: CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "river") };
 var setKey = (water, rarity) => water === "lake" ? rarity : `${water}:${rarity}`;
+var setOf = (water, rarity) => (water === "river" ? F2().river.sets : F2().sets)[rarity];
 var masteryXpFor = (L) => F2().xpBase + F2().xpStep * (L - 1);
 function masteryInfo(xp) {
   let level = 1;
@@ -3127,6 +3143,7 @@ function fishOdds(level, auto = false, more = 1, water = "lake") {
   const all = w.reduce((a, [, n]) => a + n, 0);
   return w.map(([r, n]) => [r, n * 100 / all]);
 }
+var MUTATED_OF = Object.fromEntries(Object.entries(T.packs).filter(([, p]) => p.of).map(([id, p]) => [p.of, id]));
 var packsAt = (level = 1) => Object.entries(F2().packs).filter(([, p]) => level >= p.mastery).map(([id, p]) => [id, p.weight]);
 function poolOdds(auto = false, level = 1) {
   const k = auto ? F2().auto.rarePct / 100 : 1;
@@ -3171,7 +3188,9 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water
   if (kind === "junk") return { kind: "card", id: rollWater(rng, water === "river" ? "river" : "water"), rarity: "junk", ...tag };
   if (kind === "charm") return { kind: "card", id: T.upgrade.charm, rarity: "junk", ...tag };
   const packs = packsAt(level);
-  return { kind: "pack", pack: packs[rng.weighted(packs.map(([, n]) => n))][0], rarity: "junk", ...tag };
+  const pack = packs[rng.weighted(packs.map(([, n]) => n))][0];
+  const mutated = MUTATED_OF[pack] && rng.next() * 100 < (F2().packMutatedPct || 0) ? MUTATED_OF[pack] : null;
+  return { kind: "pack", pack: mutated || pack, rarity: "junk", ...mutated ? { mutated: true } : {}, ...tag };
 }
 function catchXp(c, auto = false, times = 1) {
   const base = c.kind !== "card" ? F2().xpOther : CARDS[c.id].kind === "treasure" ? F2().xpTreasure : CARDS[c.id].kind === "fish" ? F2().xp[c.rarity] ?? F2().xpOther : F2().xpOther;
@@ -3403,7 +3422,7 @@ function newSave(seed, now) {
     seen: [],
     // the places the player has opened (place ids): the others wear a sparkle
     fishing: newFishing(),
-    // the Lake: mastery XP, casts so far, the cast waiting to be reeled, when the rod last fished
+    // the Lake: fishing XP, casts so far, the cast waiting to be reeled, when the rod last fished
     river: newRiver(),
     // the River's own things (js/game/river.js): otters, rod parts, the map, the hut, the dam
     clock: { lastSeen: now },
@@ -4825,8 +4844,9 @@ var M2 = () => T.trade;
 var isBazaar = (id) => isStack(id);
 var priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M2().top;
 var qtyOk = (n) => Number.isSafeInteger(n) && n >= 1 && n <= M2().bazaar.most;
+var FOREVER_MS = 100 * 365 * 864e5;
 var hoursOk = (h) => M2().auction.hours.includes(h);
-var upFor = (auction, hours) => auction ? hours * 36e5 : M2().days * 864e5;
+var upFor = (auction, hours) => auction ? hours * 36e5 : M2().days ? M2().days * 864e5 : FOREVER_MS;
 function cantSell(save, uid, teams) {
   const card = save.cards[uid];
   if (!card || !CARDS[card.id]) return "You do not have that card.";
@@ -5088,11 +5108,11 @@ var SCENE_LOCK = { forest: "forest", lake: "lake" };
 function sceneCheck(s, scene) {
   if (!featureOn(scene)) throw new Error("That is not open yet.");
   if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
-  if (scene === "river" && !riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+  if (scene === "river" && !riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
 }
 function waterCheck(s, water) {
   if (water === "river") {
-    if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+    if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
     return "river";
   }
   if (!isOpen(s, "lake")) throw new Error(`The Lake opens at level ${unlockLevel("lake")}.`);
@@ -5123,7 +5143,7 @@ function fishSet(s, id) {
   const water = waterOf(id);
   const r = CARDS[id].rarity;
   const key = setKey(water, r);
-  const set = T.fishing.sets[r];
+  const set = setOf(water, r);
   if (!set || s.fishing.sets.includes(key) || !fishOf(water).filter((f) => CARDS[f].rarity === r).every((f) => s.index[f]?.n > 0)) return null;
   s.fishing.sets = [...s.fishing.sets, key];
   for (const [pack, n] of Object.entries(set.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
@@ -5374,7 +5394,7 @@ function run2(s, op, ctx) {
     // do not go together: a cast puts the rod's own wait back to its start, and while a cast waits to
     // be reeled in the rod catches nothing; turning the rod on lets a cast that is out go.
     // The rod owned and the bait chosen (one used up a cast) make rarer fish likelier.
-    // At the River (`water` 'river', from fishing mastery T.fishing.river.mastery) a cast is the same, with the
+    // At the River (`water` 'river', from fishing level T.fishing.river.mastery) a cast is the same, with the
     // River's fish and finds; a float `at` [x, y] in the fish run (js/game/fishing.js inRun) adds the run's.
     case "fishCast": {
       const water = waterCheck(s, op.water);
@@ -5407,7 +5427,8 @@ function run2(s, op, ctx) {
     }
     case "fishAutoOn": {
       s.fishing.autoWater = waterCheck(s, op.water);
-      s.fishing.lastAuto = ctx.now;
+      const out = s.fishing.pending?.at;
+      s.fishing.lastAuto = out != null ? Math.min(ctx.now, Math.max(out, ctx.now - autoMsOf(s, ctx.now))) : ctx.now;
       s.fishing.pending = null;
       return { at: ctx.now + autoMsOf(s, ctx.now) };
     }
@@ -5428,7 +5449,7 @@ function run2(s, op, ctx) {
       if (!rod || !isOpen(s, "lake")) throw new Error("There is no such rod.");
       if (rod.built) throw new Error(`The ${rod.name} is not sold: it is built at the River's mill.`);
       if (ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(rodOf(s).id)) throw new Error("You have that rod or a better one.");
-      if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing mastery ${rod.mastery} first.`);
+      if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing level ${rod.mastery} first.`);
       if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
       s.coins -= rod.price;
       s.fishing.rod = op.rod;
@@ -5439,7 +5460,7 @@ function run2(s, op, ctx) {
       const n = op.n ?? 1;
       if (!bait || !isOpen(s, "lake") || bait.sold === false) throw new Error("There is no such bait.");
       if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error("That is not a number of bait.");
-      if (!baitOpen(s, op.bait)) throw new Error(`${bait.name} is sold from fishing mastery ${bait.mastery}.`);
+      if (!baitOpen(s, op.bait)) throw new Error(`${bait.name} is sold from fishing level ${bait.mastery}.`);
       if (s.coins < bait.price * n) throw new Error(`You need ${bait.price * n - s.coins} more coins.`);
       s.coins -= bait.price * n;
       s.fishing.bait[op.bait] = (s.fishing.bait[op.bait] || 0) + n;
@@ -5617,7 +5638,7 @@ function run2(s, op, ctx) {
     // ---- the River (js/game/river.js)
     // The Leaping Salmon Rod: built at the mill from one of each rod part and its price in coins.
     case "buildRod": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const rod = T.fishing.rods.leaping;
       if (s.fishing.rod === "leaping") throw new Error(`You have the ${rod.name}.`);
       const missing = Object.keys(T.fishing.river.parts).filter((k) => !(s.river.parts[k] > 0));
@@ -5630,11 +5651,11 @@ function run2(s, op, ctx) {
     }
     // The otters' rod (one for whichever otter works): a rod of the shop, at its price, a better one than theirs.
     case "buyOtterRod": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const rod = T.fishing.rods[op.rod];
       if (!rod || rod.built) throw new Error("There is no such rod.");
       if (s.river.otterRod && ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(s.river.otterRod)) throw new Error("The otters have that rod or a better one.");
-      if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing mastery ${rod.mastery} first.`);
+      if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing level ${rod.mastery} first.`);
       if (basketOf(s, ctx.now).n) throw new Error("Empty the otters' basket first.");
       if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
       s.coins -= rod.price;
@@ -5657,7 +5678,7 @@ function run2(s, op, ctx) {
       s.river.work = null;
       return {};
     }
-    // The basket by the otters' house emptied: what the otter caught (cards, packs), no mastery XP; full, it starts again now.
+    // The basket by the otters' house emptied: what the otter caught (cards, packs), no fishing XP; full, it starts again now.
     case "otterBasket": {
       const o = workingOtter(s);
       if (!o) throw new Error("No otter is at work.");
@@ -5677,7 +5698,7 @@ function run2(s, op, ctx) {
     }
     // A message in a bottle, caught as it drifts by (one every T.fishing.river.bottle.everyMs at most).
     case "riverBottle": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       if (ctx.now < bottleNext(s)) throw new Error("No bottle has drifted by yet.");
       const b = bottleOf(s.seed, s.river.bottles);
       s.river.bottles += 1;
@@ -5709,7 +5730,7 @@ function run2(s, op, ctx) {
     }
     // Digging where the Treasure Map marks (`spot`, one of js/data/river-spots.js digs): the Buried Chest.
     case "riverDig": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       if (!(s.river.maps > 0)) throw new Error("You have no Treasure Map.");
       if (op.spot !== digSpotOf(s)) throw new Error("Nothing is buried here. The map marks another place.");
       const c = chestOf(s.seed, s.river.dug);
@@ -5720,16 +5741,16 @@ function run2(s, op, ctx) {
       const cards = c.find ? mintIds(s, [c.find], op.serials || null, ["chest-mint", s.river.dug], ctx.now) : [];
       return { coins: c.coins, packs: c.packs, cards };
     }
-    // The old fisher's hut: the day's three fish brought, for coins, a River find and mastery XP (once a day).
+    // The old fisher's hut: the day's three fish brought, for coins, a River find and fishing XP (once a day).
     // The old fisher's request taken on for the day (a quest: shown on the screen till it is brought, then when to come back).
     case "hutTake": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       if (s.river.hut === ctx.dateKey) throw new Error("The old fisher has what he needs today. Come back tomorrow.");
       s.river.hutTaken = ctx.dateKey;
       return { day: ctx.dateKey };
     }
     case "hutGive": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       if (s.river.hut === ctx.dateKey) throw new Error("The old fisher has what he needs today. Come back tomorrow.");
       const want = hutWant(s.seed, ctx.dateKey);
       for (const w of want) {
@@ -5748,7 +5769,7 @@ function run2(s, op, ctx) {
     }
     // The beaver dam, tapped (every T.fishing.river.dam.everyMs): a Willow Twig, or a Beaver Tooth.
     case "damTap": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       if (ctx.now < damNext(s)) throw new Error("The beavers are busy. Come back a little later.");
       const id = damFind(s.seed, s.river.dams);
       const cards = mintIds(s, [id], op.serials || null, ["dam-mint", s.river.dams], ctx.now);
@@ -5758,7 +5779,7 @@ function run2(s, op, ctx) {
     }
     // The drying shed (T.fishing.river.shed): a wood put on a free rack; taken off dry, one of the next wood up.
     case "shedPut": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const d = T.fishing.river.shed.dry[op.wood];
       if (!d) throw new Error("That does not dry into anything.");
       const rack = s.river.shed.findIndex((x) => !x);
@@ -5771,7 +5792,7 @@ function run2(s, op, ctx) {
     }
     // One more rack at the drying shed, for its cards (T.fishing.river.shed.racks.more).
     case "rackAdd": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const nx = rackNext(s);
       if (!nx) throw new Error("The shed has every rack it can hold.");
       if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(", ")}.`);
@@ -5781,7 +5802,7 @@ function run2(s, op, ctx) {
       return { racks: s.river.shed.length };
     }
     case "shedTake": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const r = Number.isInteger(op.rack) ? s.river.shed[op.rack] : null;
       if (!r) throw new Error("Nothing is drying there.");
       if (ctx.now < dryAt(r)) throw new Error("It is not dry yet.");
@@ -5793,7 +5814,7 @@ function run2(s, op, ctx) {
     // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards put on a free pan; the
     // dish (T.items) is taken off it when it is ready (cookTake).
     case "cook": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       if (!T.fishing.river.cook[op.dish]) throw new Error("There is no such dish.");
       const st = cookState(s, op.dish);
       if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join("")}.`);
@@ -5805,7 +5826,7 @@ function run2(s, op, ctx) {
     }
     // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
     case "panAdd": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const nx = panNext(s);
       if (!nx) throw new Error("The campfire has every pan it can hold.");
       if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(", ")}.`);
@@ -5816,7 +5837,7 @@ function run2(s, op, ctx) {
     }
     // A dish taken off its pan once it is ready: one more of it among the things to use.
     case "cookTake": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing mastery ${T.fishing.river.mastery}.`);
+      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const p = Number.isInteger(op.pan) ? s.river.pans[op.pan] : null;
       if (!p) throw new Error("Nothing is cooking there.");
       if (ctx.now < cookedAt(p)) throw new Error("It is not ready yet.");

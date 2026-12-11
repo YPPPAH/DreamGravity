@@ -5,6 +5,18 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.44.0', date: '2026-12-12', title: 'Easier fishing and warm lights',
+        notes: [
+            'The Lake and the River fish the same way: the rod in your hands, no menus. Space to fish, Esc to stop.',
+            'On a phone, tap the water to fish and tap yourself to stop. Small hints say what to do; turn them off in Settings.',
+            'A bite waits for you. Leave it a minute and your rod fishes by itself, counted from your cast.',
+            'Fish up and down the River, with its own fishing leaderboard.',
+            'Street lamps in the Plaza, reading lamps on the boards, a blinking casino sign and Christmas lights in winter.',
+            'Badges in groups, with Every Lake fish and Every River fish. Your profile shows your treasures as cards.',
+            'The bell tells you when expeditions are back and what happened at the Market. The mailbox has filters.',
+        ],
+    },
+    {
         v: '0.43.0', date: '2026-12-11', title: 'Fish and materials in piles',
         notes: [
             'Fish and materials are now simple piles: you hold 12 pebbles, not 12 numbered pebble cards.',
@@ -52,14 +64,6 @@ export const CHANGELOG = [
             'Cook dishes at the campfire, dry wood at the shed, help the old fisher each day.',
             'Bottles drift by with notes and map pieces: four make a Treasure Map.',
             'Every tier of the Fish log now gives the new packs: Epic, Mutated Epic, Pack of Packs.',
-        ],
-    },
-    {
-        v: '0.38.0', date: '2026-12-10', title: 'Winter creatures',
-        notes: [
-            'Two more winter creatures at the Forge: the Yule Boar (fire) and the Holly Robin (air).',
-            'Now every element has a winter creature, made of Candy Canes.',
-            'The advent calendar: every pack of creatures is as likely behind a door.',
         ],
     },
 ];
