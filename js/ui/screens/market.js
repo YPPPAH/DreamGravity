@@ -282,7 +282,7 @@ function yours(ui, match = () => true, cmp = null) {
 /** The player's orders in the Bazaar, a row each; `named`: with the card's name, a tap opening its sheet (not on
  * that card's own sheet: there the rows are just shown). */
 function orderTable(ui, orders, named = true) {
-    return h('div', { class: 'mk-list' }, h('table', { class: 'mk-table mk-orders' }, h('tbody', null, orders.map((o) => h('tr', { class: `mk-tr ${o.side === 'buy' ? 'is-buy' : 'is-sell'} ${named ? '' : 'is-still'}`.trim(), onClick: named ? () => openBazaar(ui, o.item) : null },
+    return h('div', { class: 'mk-list mk-list--orders' }, h('table', { class: 'mk-table mk-orders' }, h('tbody', null, orders.map((o) => h('tr', { class: `mk-tr ${o.side === 'buy' ? 'is-buy' : 'is-sell'} ${named ? '' : 'is-still'}`.trim(), onClick: named ? () => openBazaar(ui, o.item) : null },
         // (three cells, so that a long name has room even on a phone: what, its price and how much is done, Cancel)
         h('td', { class: 'mk-td-what' }, h('span', { class: 'mk-td-side' }, o.side === 'buy' ? 'Buying' : 'Selling'),
             named ? h('strong', null, CARDS[o.item]?.name || o.item) : null),

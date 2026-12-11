@@ -199,3 +199,15 @@
 .mk-orders .mk-td-buy { width: 1%; text-align: right; }
 .mk-tr.is-still { cursor: default; }
 .mk-tr.is-still:hover { background: none; }
+/* the player's orders (a card's sheet, the Yours tab): in the colours of the form's boxes (How many) */
+.mk-list--orders { background: #1c1426; box-shadow: inset 0 2px 0 #0e0a14, 0 0 0 2px #6a4a2a; }
+.mk-orders { color: #f0e6d0; }
+.mk-orders .mk-tr { border-bottom-color: #2e2238; }
+.mk-orders .mk-tr:hover { background: #2a1f38; }
+.mk-orders .mk-tr.is-still:hover { background: none; }
+.mk-orders .mk-td-what { color: #f0e6d0; }
+.mk-orders .mk-td-price .mk-coins { color: #ffd24a; }
+.mk-orders .mk-stat-sub { color: #b9a88a; }
+.mk-orders .mk-td-left { color: #d8b47a; }
+.mk-orders .mk-tr.is-buy .mk-td-side { color: #8ad88a; }
+.mk-orders .mk-tr.is-sell .mk-td-side { color: #f08a6a; }
