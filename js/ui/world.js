@@ -187,6 +187,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             // A button is a box, but a picture is not: a tap on the empty corner of a place's box
             // belongs to whatever is really drawn there, or to the ground.
             const [x, y] = pointOf(e);
+            for (const fn of firstTaps.values()) if (fn(x, y)) return;          // (fishing first: the Lake's rod reaches over the water)
             const hit = placeAt(x, y);
             if (hit) visit(hit); else tapGround(x, y);
         });
@@ -755,6 +756,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setGoal(id);
     }
 
+    const firstTaps = new Map();          // what may take a tap on the world before walking does (tapFirst)
     let rooted = false;                  // the hero stays where they are (fishing on the pier, the rod in hand)
     function tapGround(x, y) {
         const target = nearestReachable(walk, [hero.x, hero.y], [x, y]);          // (a cut-off pocket of ground: the nearest point a way leads to)
@@ -806,8 +808,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     view.addEventListener('pointercancel', letGo);
     view.addEventListener('click', (e) => {
         if (justDragged()) return;
-        if (!active || rooted || e.target.closest('button')) return;
+        if (!active || e.target.closest('button, .lf-needlebox')) return;
         const [x, y] = pointOf(e);
+        for (const fn of firstTaps.values()) if (fn(x, y)) return;          // (fishing: a tap on the water, js/ui/waterfish.js)
+        if (rooted) return;
         const who = playerAtPoint(x, y);
         if (who && onPlayer(who)) return;
         const hit = placeAt(x, y);
@@ -1468,6 +1472,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             box.classList.toggle('has-panel', !!panelEl);
             resize();
         },
+        /** `fn(x, y)` is asked first about every tap on the world (art pixels); true: it was its, nothing more is done. */
+        tapFirst(key, fn) { if (fn) firstTaps.set(key, fn); else firstTaps.delete(key); },
+        /** Whether the hero's feet may be at (x, y). */
+        openAt: (x, y) => walk.openAt(x, y),
         /** Keeps the hero where they are (taps on the world and the walking keys do nothing), or lets them go. */
         root(on) {
             rooted = !!on;

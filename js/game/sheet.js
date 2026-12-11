@@ -14,7 +14,7 @@ import { CARDS, CARD_IDS } from '../data/cards.js';
 import { profileOf, isLook } from './profile.js';
 import { playerLevel } from './player.js';
 import { isPerfect, statKeys } from './cards.js';
-import { masteryLevel, boardStats, FISH_IDS, TREASURE_IDS } from './fishing.js';
+import { masteryLevel, boardStats, FISH_IDS, TREASURE_IDS, setKey } from './fishing.js';
 
 export const SHEET_VERSION = 1;
 const DAY = 86400000;
@@ -27,18 +27,22 @@ const ever = (s, m) => Object.values(s.index || {}).some((ix) => ix?.[m] > 0);
  * is read from what the save keeps already: nothing new is stored to give them.
  */
 export const BADGES = [
-    { id: 'cave-boss', name: 'Beat a Cave boss', icon: 'elder', plate: '#8a94b0', has: (s) => s.progress.cleared >= T.stage.areaSize },
-    { id: 'forest-boss', name: 'Beat a Forest boss', icon: 'elder', plate: '#4a9a3a', has: (s) => (s.forest?.claimed || []).length > 0 },
-    ...Object.keys(T.fishing.sets).map((r) => ({ id: `fish-${r}`, name: `Every ${RARITY[r].name} fish`, icon: 'fish', plate: RARITY[r].colors.tag, has: (s) => (s.fishing?.sets || []).includes(r) })),
-    { id: 'treasure', name: 'Holds a treasure', icon: 'crown', plate: '#c9a24e', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id]?.kind === 'treasure') },
-    { id: 'perfect', name: 'A perfect card', icon: 'star', plate: '#e8ecf4', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
-    { id: 'golden', name: 'Found a golden card', icon: 'star', plate: '#ffd24a', has: (s) => ever(s, 'gold') },
-    { id: 'rainbow', name: 'Found a rainbow card', icon: 'star', plate: 'rainbow', has: (s) => ever(s, 'rainbow') },
-    { id: 'advent', name: 'Every advent door', icon: 'gift-0', plate: '#c8382a', has: (s) => (s.advent?.days || []).length >= 24 },
-    { id: 'champion', name: 'First on the fishing leaderboard', icon: 'cup', plate: '#ffd24a', has: (s) => (s.fishing?.won || []).length > 0 },
-    { id: 'high-roller', name: 'On the casino leaderboard\'s podium', icon: 'chip', plate: '#8a4fc8', has: (s) => (s.casino?.won || []).length > 0 },
-    { id: 'first-winter', name: 'First Winter', icon: 'edition-first-winter', plate: '#6fc3ff', has: (s) => s.event?.id === 'winter-2026' },
+    { id: 'cave-boss', group: 'Bosses', name: 'Beat a Cave boss', icon: 'elder', plate: '#8a94b0', has: (s) => s.progress.cleared >= T.stage.areaSize },
+    { id: 'forest-boss', group: 'Bosses', name: 'Beat a Forest boss', icon: 'elder', plate: '#4a9a3a', has: (s) => (s.forest?.claimed || []).length > 0 },
+    // every fish of a water, Common to Epic (its sets: save.fishing.sets, js/game/fishing.js setKey)
+    { id: 'fish-lake', group: 'Fish', name: 'Every Lake fish', icon: 'fish', plate: '#4aa8ff', has: (s) => Object.keys(T.fishing.sets).every((r) => (s.fishing?.sets || []).includes(setKey('lake', r))) },
+    { id: 'fish-river', group: 'Fish', name: 'Every River fish', icon: 'fish', plate: '#3ab89a', has: (s) => Object.keys(T.fishing.river.sets).every((r) => (s.fishing?.sets || []).includes(setKey('river', r))) },
+    { id: 'treasure', group: 'Treasure', name: 'Holds a treasure', icon: 'crown', plate: '#c9a24e', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id]?.kind === 'treasure') },
+    { id: 'perfect', group: 'Collection', name: 'A perfect card', icon: 'star', plate: '#e8ecf4', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
+    { id: 'golden', group: 'Collection', name: 'Found a golden card', icon: 'star', plate: '#ffd24a', has: (s) => ever(s, 'gold') },
+    { id: 'rainbow', group: 'Collection', name: 'Found a rainbow card', icon: 'star', plate: 'rainbow', has: (s) => ever(s, 'rainbow') },
+    { id: 'advent', group: 'Event', name: 'Every advent door', icon: 'gift-0', plate: '#c8382a', has: (s) => (s.advent?.days || []).length >= 24 },
+    { id: 'first-winter', group: 'Event', name: 'First Winter', icon: 'edition-first-winter', plate: '#6fc3ff', has: (s) => s.event?.id === 'winter-2026' },
+    { id: 'champion', group: 'Leaderboard', name: 'First on the fishing leaderboard', icon: 'cup', plate: '#ffd24a', has: (s) => (s.fishing?.won || []).length > 0 },
+    { id: 'high-roller', group: 'Leaderboard', name: 'On the casino leaderboard\'s podium', icon: 'chip', plate: '#8a4fc8', has: (s) => (s.casino?.won || []).length > 0 },
 ];
+/** The badges' groups, in the order they are shown. */
+export const BADGE_GROUPS = ['Bosses', 'Fish', 'Treasure', 'Collection', 'Event', 'Leaderboard'];
 const BADGE_IDS = BADGES.map((b) => b.id);
 
 /** The creatures there are, by element: what a collection is counted out of. */

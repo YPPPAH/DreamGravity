@@ -21,6 +21,10 @@ const LIGHTS = {
     lantern: { x: 0.5, y: 0.22, r: 30 },
     streetlamp: [{ x: 0.5, y: 0.22, r: 110 }, { x: 0.5, y: 0.3, r: 44 }],       // the Plaza's: its glass up top, lighting the square far round it, bright near
     torch: { x: 0.5, y: 0.2, r: 24 },
+    // the leaderboards' reading lamps (tools/art/boardlights.py): the bulb, and the board's face lit under it
+    board: [{ x: 23.5 / 28, y: 4.5 / 41, r: 9 }, { x: 0.55, y: 0.45, r: 24 }],
+    fishboard: [{ x: 23.5 / 28, y: 4.5 / 38, r: 9 }, { x: 0.55, y: 0.5, r: 24 }],
+    leaders: [{ x: 0.5, y: 3.5 / 37, r: 12 }, { x: 0.5, y: 0.45, r: 30 }],
     'nightshop-open': [{ x: 0.33, y: 0.78, r: 30 }, { x: 0.72, y: 0.76, r: 16 }],
     tent: { x: 0.5, y: 0.78, r: 18 },             // a lamp inside, through the door
     library: [{ x: 0.2, y: 0.68, r: 14 }, { x: 0.8, y: 0.68, r: 14 }],     // its windows of books
@@ -49,9 +53,6 @@ const OWN = {
     casino: { glass: { f6e2ae: 'fff4d0', ffe07a: 'ffe07a' }, bulbs: { box: [45, 32, 56, 75], colours: new Set(['ffd76b', 'fff1c8']), extra: [[55, 73]] } },      // (47 bulbs, and one at night in the bottom right corner of its frame: an even ring, all by turns)
     streetlamp: { glass: { ffd24a: 'ffd24a', ffe88a: 'ffe88a', fff6c8: 'fff6c8' } },
 };
-// the leaderboards' tiny lights round their frames (tools/art/boardlights.py: lit, dim, white on the casino's gold),
-// at night lit by turns as the casino's sign
-for (const [name, on] of [['board', 'fff1a8'], ['fishboard', 'fff1a8'], ['leaders', 'ffffff']]) OWN[name] = { bulbs: { box: [0, 0, 99, 99], colours: new Set([on, '5a3a1c']) } };
 // pictures with strings of bulbs, and the bulbs' colours (tools/art/world.py BULBS, the advent tree's, the night market's)
 const BULBED = /^(lights-[a-z-]+|tree|eventshop|nightshop-open|casino)$/;      // (lights-<place>: tools/art/xmas.py; the casino's painted in)
 const BULB = new Set(['ff4a4a', 'ffd24a', '5ae06a', '4aa8ff', 'ff5a5a', 'ffe84a', '6ad0ff', 'ff9ae0', 'ff6a8a', '7ad8ff', 'ff8a3a']);
@@ -198,7 +199,7 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
         const name = nameOf(t.night || t.sprite);
         const panes = BUILDING.test(name);
         const bulbs = BULBED.test(name);
-        if (!panes && !bulbs && !OWN[name]?.bulbs) continue;
+        if (!panes && !bulbs) continue;
         const box = OWN[name]?.bulbs?.box;
         const sign = (x, y) => !!box && x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
         scan(art(t.night || t.sprite), t.frames || 1, panes, bulbs, OWN[name]).then((f) => {

@@ -640,61 +640,12 @@ def rod_frame(i, snow=False, kind='wooden', bare=False):
 
 
 def rod(snow=False, kind='wooden'):
-    return strip([rod_frame(i, snow, kind) for i in range(3)])
+    return strip([rod_frame(0, snow, kind)] * 3)            # (held still: its float's bobbing in rings is a bite's now, tools/art/river.py float_bite)
 
 
 def rod_stand(snow=False):
     """While the hero fishes: the holder and the bucket, the rod gone from it (three frames like the rod's)."""
     return strip([rod_frame(0, snow, bare=True)] * 3)
-
-
-def rod_held_mask():
-    """What of a held rod's picture shows while a float is out (css/lake.css .lf-held.is-out): all of it but
-    the float drawn on it, at 8..11, 12..16 (rod_held), so the float cast and bobbing is the only one seen."""
-    m = Img(48, 44)
-    paint(m, rect(0, 0, 47, 43), '#000000')
-    for y in range(12, 17):
-        for x in range(8, 12):
-            m.p[y][x] = (0, 0, 0, 0)
-    return m
-
-
-def rod_held(snow=False, kind='wooden'):
-    """The rod in the hero's hands at the pier's end (drawn over the hero, on the rod's own 48 x 44 canvas at
-    176, 81). The hero faces the water, so the hands and the grip are hidden in front of them: the rod comes
-    up over their head and reaches out over the water, its tip bowed a little by the line to the float."""
-    im = Img(48, 44)
-    shaft, grip, tip = RODS[kind]
-    at = lambda t: (round(27 - 15 * t), round(38 - 37 * t + 3 * t * t))       # (from the hero's head, where the hands hold it in front)
-    pts = []
-    for k in range(121):
-        p = at(k / 120)
-        if not pts or pts[-1] != p:
-            pts.append(p)
-    paint(im, set(pts), shaft)
-    paint(im, {(x + 1, y) for x, y in pts[:6]}, blend(shaft, '#000000', .3) if kind != 'golden' else '#b07a10')   # (thicker at the butt)
-    if kind == 'bamboo':
-        for t in (.3, .55, .8):
-            im.put(*at(t), '#5a6a2a')
-    if kind == 'golden':
-        for t in (.35, .6, .85):
-            im.put(*at(t), '#fff8c0')
-    rx, ry = at(.08)
-    paint(im, {(rx + 1, ry), (rx + 2, ry), (rx + 1, ry + 1), (rx + 2, ry + 1)}, STEEL_L)  # the reel, just over the head
-    im.put(rx + 2, ry + 1, STEEL_D)
-    im.put(*at(1), tip)
-    out = outline(im)                                                    # (no snow on a rod in the hand)
-    fx, fy = 9, 13                                                       # the line and the float, bare, as on the stand's
-    for k in range(1, fy - 4):
-        t = k / (fy - 4)
-        out.put(round(12 - t * 2.6 + math.sin(t * math.pi) * .9), 4 + k, '#e8f8ff')
-    paint(out, {(fx - 1, fy + 3), (fx + 2, fy + 3)}, WATER_L)
-    bob = Img(4, 5)
-    paint(bob, rect(1, 1, 2, 2), '#e0483a')
-    bob.put(1, 1, '#ff8a6a')
-    paint(bob, rect(1, 3, 2, 3), '#ffffff')
-    out.paste(outline(bob), fx - 1, fy - 1)
-    return out
 
 
 def fishshop(snow=False):
@@ -925,7 +876,7 @@ def scene(snow, ground):
         pid, name, sprite, at, spot, face = row
         places[pid] = placed((pid, name, sprite + tag, at, spot, face), draw[sprite]())
     places['chest'].update(open=f'chest-open{tag}', open_img=cold(chest(True)))
-    places['fishboard'].update(img=boardlights.lit(places['fishboard']['img'], (1, 9, 26, 31)), frames=2, ms=boardlights.BLINK_MS)   # (tiny lights round it)
+    places['fishboard'].update(img=boardlights.gooseneck(places['fishboard']['img'], 8))     # (a reading lamp over it)
     props = []
 
     def prop(sprite, img, at, shake=None):
@@ -1155,9 +1106,7 @@ def build(root, sheets):
         for kind in RODS:
             if kind != 'wooden':
                 wanted[f'rod-{kind}{tag}.png'] = rod(snow, kind)
-            wanted[f'rodheld-{kind}{tag}.png'] = rod_held(snow, kind)
         wanted[f'rodstand{tag}.png'] = rod_stand(snow)
-        wanted['rodheld-mask.png'] = rod_held_mask()
         wanted['frog.png'], wanted['frog-jump.png'], wanted['fishshade.png'] = frog(), frog(True), fish_shade()
         for p in list(places.values()) + props:
             wanted[f'{p["sprite"]}.png'] = p['img']

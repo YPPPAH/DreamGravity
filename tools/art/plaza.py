@@ -830,7 +830,7 @@ def scene(snow):
         c = placed(CHEST, chest(), 'chest')
         c.update(open='chest-open', open_img=chest(True))
     places['chest'] = c
-    places['ranks'].update(img=boardlights.lit(places['ranks']['img'], (1, 10, 26, 32)), frames=2, ms=boardlights.BLINK_MS)   # (tiny lights round it)
+    places['ranks'].update(img=boardlights.gooseneck(places['ranks']['img'], 9))     # (a reading lamp over it)
     props = []
 
     def prop(sprite, img, at, frames=1, ms=0):

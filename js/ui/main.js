@@ -21,8 +21,7 @@ import { createWorld } from './world.js';
 import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
 import { autoFishing } from './autofish.js';
-import { createLakeFishing } from './lakefish.js';
-import { createRiverFishing } from './riverfish.js';
+import { createFishing } from './waterfish.js';
 import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
@@ -291,7 +290,7 @@ function start(save, backend) {
                 if (back) firstVisit(back);
                 travel(p.to);
             }
-            else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at); }      // (fishing is done on the pier, not in a menu; at the spot walked to)
+            else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at, true); }      // (fishing is done on the pier, not in a menu; at the spot walked to, the float out at once)
             else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
             else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
             else ui.go(id);
@@ -379,11 +378,11 @@ function start(save, backend) {
     let lobbyTries = 0;
     let lobbyRetry = 0;                       // a timer: the channel gave up and is asked again
     let build = null;
-    // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/lakefish.js);
+    // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/waterfish.js);
     // the others see the rod in their hands while they fish (`rod` in what the lobby says of the player)
     ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) || riverFish.tell(r) });
-    const lakeFish = createLakeFishing({ ui, store, world: () => world, onFish: () => lobby.refresh() });
-    const riverFish = createRiverFishing({ ui, store, world: () => world, onFish: () => lobby.refresh() });
+    const lakeFish = createFishing({ ui, store, world: () => world, water: 'lake', onFish: () => lobby.refresh() });
+    const riverFish = createFishing({ ui, store, world: () => world, water: 'river', onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
     let online = null;                        // (made with the chat, below)
     const lobby = createLobby({

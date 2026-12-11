@@ -355,8 +355,9 @@ def scene():
              'spot': spot, 'face': face, 'label': (at[0] + img.w // 2, at[1] + top - 1)}
         if pid in TO:
             p['to'] = TO[pid]
-        if pid == 'casinoboard':                     # (tiny lights round its gold frame)
-            p.update(img=boardlights.lit(img, (1, 1, img.w - 2, img.h - 2), on=boardlights.WHITE), frames=2, ms=boardlights.BLINK_MS)
+        if pid == 'casinoboard':                     # (a brass picture light over it: the picture taller, as high up)
+            lit, lift = boardlights.picture_light(p['img'])
+            p.update(img=lit, at=(p['at'][0], p['at'][1] - lift), size=(lit.w, lit.h), label=(p['label'][0], p['label'][1] - lift))
         places[pid] = p
     props = []
 

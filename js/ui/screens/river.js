@@ -1,4 +1,4 @@
-// The River's menus (fishing itself is on the bank: js/ui/riverfish.js). The mill is the River's fishing
+// The River's menus (fishing itself is on the bank: js/ui/waterfish.js). The mill is the River's fishing
 // shop (js/ui/screens/fishing.js); the rod workshop beside the chest, where the fish run's four rod parts
 // become the Leaping Salmon Rod. The otters' house (and its basket beside it): the fisher otters held, the one
 // at work, its rod and its basket. Then the old fisher's hut (the day's three fish), the campfire (dishes) and

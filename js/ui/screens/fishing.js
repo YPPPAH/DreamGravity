@@ -1,4 +1,4 @@
-// The Lake's menus. (Fishing itself is done on the pier, in the world: js/ui/lakefish.js.)
+// The Lake's menus. (Fishing itself is done on the pier, in the world: js/ui/waterfish.js.)
 // The fishing shop, at the pier's foot: bait, better rods (opened by fishing level, bought with coins)
 // and fish sold, every one of them a card with its price under it. The fish log (the board on the shore):
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.

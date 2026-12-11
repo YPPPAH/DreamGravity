@@ -6,7 +6,7 @@ import { CARDS } from '../js/data/cards.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { profileOf } from '../js/game/profile.js';
-import { sheetOf, cleanSheet, BADGES, CREATURES_BY_ELEMENT, SHEET_VERSION } from '../js/game/sheet.js';
+import { sheetOf, cleanSheet, BADGES, BADGE_GROUPS, CREATURES_BY_ELEMENT, SHEET_VERSION } from '../js/game/sheet.js';
 
 const NOW = Date.UTC(2026, 11, 7, 15, 30);
 const op = (s, o) => applyOp(s, o, { now: NOW });
@@ -36,7 +36,8 @@ test('a sheet says who the player is from their save, and comes through the chec
 test('badges come from what the save keeps', () => {
     const s = started();
     s.progress.cleared = T.stage.areaSize;
-    s.fishing.sets = ['common'];
+    s.fishing.sets = Object.keys(T.fishing.sets);                 // (every Lake set: every Lake fish; one River set is not all of them)
+    s.fishing.sets.push('river:common');
     s.fishing.won = ['best.2026-12-06'];
     s.advent.days = Array.from({ length: 24 }, (_, i) => i + 1);
     s.event = { id: 'winter-2026', flakes: 0, bought: {} };
@@ -44,9 +45,10 @@ test('badges come from what the save keeps', () => {
     const first = Object.keys(s.index)[0];
     s.index[first].gold = 1;
     const p = sheetOf(s);
-    assert.deepEqual(p.b, ['cave-boss', 'fish-common', 'treasure', 'golden', 'advent', 'champion', 'first-winter']);
+    assert.deepEqual(p.b, ['cave-boss', 'fish-lake', 'treasure', 'golden', 'advent', 'first-winter', 'champion']);
     assert.deepEqual(p.tr, [{ id: 'tide_pearl', n: 4, by: 'Ana' }]);
     assert.equal(new Set(BADGES.map((b) => b.id)).size, BADGES.length, 'every badge has its own id');
+    assert.ok(BADGES.every((b) => BADGE_GROUPS.includes(b.group)), 'every badge is in a group');
 });
 
 test('a sheet from elsewhere is believed no further than drawing it', () => {

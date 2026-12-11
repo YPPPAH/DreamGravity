@@ -248,7 +248,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             const pet = typeof best.meta.b === 'string' && /^[a-z0-9_-]{1,40}$/.test(best.meta.b) ? best.meta.b : null;
             // the hat on their head (only one there is: a sheet of that name must exist, js/ui/world.js)
             const hat = HATS.includes(best.meta.h) ? best.meta.h : null;
-            // the rod in their hands, fishing at the Lake (a name only: js/ui/lakefish.js draws it if it is a rod)
+            // the rod in their hands, fishing at the Lake (a name only: js/ui/waterfish.js draws it if it is a rod)
             const rod = typeof best.meta.r === 'string' && /^[a-z]{1,16}$/.test(best.meta.r) ? best.meta.r : null;
             // until when a fire of gold burns round them (a treasure found: a time, no more than an hour and a bit off)
             const aura = Number.isFinite(best.meta.a) && best.meta.a > 0 && best.meta.a < now() + T.profile.auraMs + 600000 ? best.meta.a : 0;

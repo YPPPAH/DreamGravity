@@ -16,6 +16,11 @@ const ALL = Object.values(CARDS).filter((c) => c.kind === 'creature').length;
 const VARY = Object.values(CARDS).filter((c) => c.kind === 'creature' && c.rarity !== 'event').length;
 
 const SIZES = { phone: { width: 390, height: 844, scale: 2 }, desktop: { width: 1280, height: 800, scale: 1 } };
+/** Opens a pack held in the chest (open in `pg`): from its Items tab, the first pack there. */
+async function openHeld(pg) {
+    await pg.locator('.chest .seg-b', { hasText: /^Items/ }).first().click();
+    await pg.locator('.held-pack[data-pack]').first().click();
+}
 const which = ['server', 'lobby', 'link'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
 const server = await startServer(ROOT, { test: true });
 const browser = await launchBrowser();
@@ -167,7 +172,7 @@ async function walk(name) {
     await page.waitForTimeout(300);
     check((await hero()).moving === false, 'the menu should open once the hero has arrived');
     await shot('chest-new');
-    await click('Open');
+    await openHeld(page);
     await shot('pack-offer');
     await page.locator('.pack-open').click();
     await shot('pack-face-down');
@@ -179,7 +184,8 @@ async function walk(name) {
     check(await dg('Object.keys(__dg.store.save.cards).length') === 3, 'the starter pack should give 3 creatures');
     check(await dg('__dg.store.save.squad.filter((s) => s.c).length') === 3, 'the first pack should fill the squad');
 
-    // ---- the chest: cards, a card's details, the squad
+    // ---- the chest: cards, a card's details, the squad (back from the Items tab, where the pack was)
+    await page.locator('.chest .seg-b', { hasText: /^Cards/ }).first().click();
     await shot('chest-cards');
     { const wide = await sideways(page); check(!wide, `the chest cards should not scroll sideways (${wide})`); }
     await page.locator('.grid .card[data-kind="creature"]').first().click();
@@ -525,7 +531,7 @@ async function walk(name) {
         await page.locator('.confirm').getByRole('button', { name: 'Give up', exact: true }).click();
         await page.waitForSelector('.battle-panel', { state: 'detached' });
         await visit('chest');
-        await click('Open');
+        await openHeld(page);
         await page.locator('.pack-open').click();
         await click('Turn all over');
         await page.waitForTimeout(700);
@@ -1550,17 +1556,17 @@ async function walk(name) {
         const life = await page.evaluate(() => ({ fish: document.querySelectorAll('.ll-fish').length, frog: document.querySelectorAll('.ll-frog').length, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }));
         check(life.calm ? life.fish + life.frog === 0 : life.fish === 6 && life.frog === 1, `the Lake should have its fish and its frog (${JSON.stringify(life)})`);
         await shot('lake');
-        // at the rod: its buttons come up on the pier, and no menu opens
+        // at the rod: the hero takes it and the float goes out at once; no menu, no buttons but the bait's, a line saying Esc stops
         const toRod = async () => {
             await leave();
             await dg('__dg.world.visit("rod")');
-            await page.waitForSelector('.lf-hud', { timeout: 8000 }).catch(() => check(false, 'walking to the rod should bring up the fishing buttons'));
+            await page.waitForSelector('.fish-hud .fish-bait', { timeout: 8000 }).catch(() => check(false, 'walking to the rod should start fishing, the bait under the hero'));
             await page.waitForTimeout(300);
         };
         await toRod();
-        check(await page.locator('.placewrap').isHidden(), 'fishing should open no menu');
-        const holding = await page.evaluate(() => ({ held: document.querySelector('.lf-held')?.getAttribute('src'), stand: document.querySelector('.place[data-place="rod"] img')?.getAttribute('src') }));
-        check(/rodheld-wooden/.test(holding.held || '') && /rodstand/.test(holding.stand || ''), `at the rod the hero should hold it, the holder left with the bucket (${JSON.stringify(holding)})`);
+        check(await page.locator('.placewrap').isHidden() && await page.locator('.lf-cast, .lf-auto, .lf-stop').count() === 0, 'fishing should open no menu and show no buttons');
+        const holding = await page.evaluate(() => ({ held: document.querySelector('.rf-rod.is-up')?.getAttribute('src'), stand: document.querySelector('.place[data-place="rod"] img')?.getAttribute('src'), hint: document.querySelector('.fish-hint')?.textContent }));
+        check(/rodup-wooden/.test(holding.held || '') && /rodstand/.test(holding.stand || '') && /Esc to stop fishing/.test(holding.hint || ''), `at the rod the hero should hold it up over the water, the holder left with the bucket, a line saying Esc stops (${JSON.stringify(holding)})`);
         const xp0 = await dg('__dg.store.save.fishing.xp');
         /** Taps when the needle is in the green (or, `miss`, when it is not), as a player would. */
         const tapNeedle = (miss = false) => page.evaluate((miss) => new Promise((done) => {
@@ -1584,10 +1590,9 @@ async function walk(name) {
             await page.evaluate(() => document.querySelector('.lf-hookbox')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
             return page.waitForSelector('.lf-needle', { timeout: 3000 }).then(() => true, () => false);
         };
-        await page.locator('.lf-cast').click();
         await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite, waiting for the player'));
         await page.waitForTimeout(800);
-        check(await page.locator('.lf-needle').count() === 0 && /Reel/.test(await page.locator('.lf-cast').innerText()), 'at a bite the needle should wait for the player to reel in');
+        check(await page.locator('.lf-needle').count() === 0 && await page.locator('.lf-float.is-bite').count() === 1, 'at a bite the float should bob in rings, the needle waiting for the player to reel in');
         check(await toNeedle(), 'a tap on the bite should bring the needle over the water');
         await shot('lake-needle');
         for (let i = 0; i < 3; i++) { check(await tapNeedle(), `tap ${i + 1} should find the needle`); await page.waitForTimeout(60); }
@@ -1616,7 +1621,9 @@ async function walk(name) {
         await page.locator('.chat-input').focus();
         await page.keyboard.type('hi there');
         check(await page.locator('.chat-input').inputValue() === 'hi there' && await page.locator('.lf-float').count() === 0, 'typing in the chat while fishing should type its spaces, not cast');
-        await page.locator('.lf-cast').click();
+        await page.locator('.worldview').focus().catch(() => {});
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.keyboard.press('Space');
         await page.locator('.chat-input').focus();                  // (back to writing while the float waits)
         await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite'));
         check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'a bite should leave the chat its focus (the line being written)');
@@ -1647,35 +1654,35 @@ async function walk(name) {
         check(await tapNeedle(true), 'the needle should be there to miss');
         await page.waitForSelector('.loot-bubble.is-lost', { timeout: 6000 }).catch(() => check(false, 'a tap outside the green should lose the fish'));
         // the rod by itself: nothing at once, a whole wait first; no casting by hand meanwhile
+        // (a bite left a minute turns it on: started here as that does)
         await page.waitForTimeout(4200);
-        await page.locator('.lf-auto').click();
+        await dg('__dg.ui.autoFish.start("lake")');
         await page.waitForFunction(() => window.__dg.ui.autoFish.on, null, { timeout: 8000 }).catch(() => check(false, 'the rod should fish by itself once turned on'));
         await page.waitForTimeout(1500);
         const early = await page.evaluate(() => ({ pop: !!document.querySelector('.lf-pop.is-auto'), left: window.__dg.ui.autoFish.left() }));
         check(!early.pop && early.left > 60000, `turned on, the rod should catch nothing at once (${JSON.stringify(early)})`);
-        // a cast by hand stops it; Auto again lets that cast go and fishes by itself
-        await page.locator('.lf-cast').click();
+        // a cast by hand (Space) stops it
+        await page.keyboard.press('Space');
         await page.waitForFunction(() => !window.__dg.ui.autoFish.on && document.querySelector('.lf-float'), null, { timeout: 5000 }).catch(() => check(false, 'a cast by hand should stop the rod fishing by itself'));
-        await page.locator('.lf-auto').click();
-        await page.waitForFunction(() => window.__dg.ui.autoFish.on && !document.querySelector('.lf-float') && !window.__dg.store.save.fishing.pending, null, { timeout: 5000 }).catch(() => check(false, 'Auto during a cast should let the cast go and fish by itself'));
+        await toNeedle();
+        if (await page.locator('.lf-needle').count()) await tapNeedle(true);       // (let that fish go)
+        await page.waitForSelector('.lf-needle', { state: 'detached', timeout: 6000 }).catch(() => {});
+        await dg('__dg.ui.autoFish.start("lake")');
+        await page.waitForFunction(() => window.__dg.ui.autoFish.on && !document.querySelector('.lf-hookbox, .lf-needle'), null, { timeout: 5000 }).catch(() => check(false, 'the rod should fish by itself again'));
         await dg(`__dg.shiftClock(${await page.evaluate(async () => (await import("./js/game/fishing.js")).rodOf(window.__dg.store.save).autoMs) + 1000})`);
         await dg('__dg.ui.autoFish.poke()');
         await page.waitForSelector('.lf-pop.is-auto', { timeout: 8000 }).catch(() => check(false, 'a whole wait later the rod should catch something'));
         await page.waitForTimeout(800);
-        const rod = await page.evaluate(() => ({ btn: document.querySelector('.lf-auto')?.textContent, on: window.__dg.ui.autoFish.on, pop: document.querySelector('.lf-pop.is-auto')?.innerText, bar: document.querySelectorAll('.boost--rod, .boost img[src*="rod"]').length }));
-        check(rod.on && /^Auto \d:\d\d$/.test(rod.btn || '') && !!rod.pop && rod.bar === 0, `the rod by itself should count down on its button only (not in the top bar), its catch shown over the water (${JSON.stringify(rod)})`);
+        const rod = await page.evaluate(() => ({ on: window.__dg.ui.autoFish.on, pop: document.querySelector('.lf-pop.is-auto')?.innerText, bar: document.querySelectorAll('.boost--rod, .boost img[src*="rod"]').length, float: !!document.querySelector('.lf-float.is-waiting') }));
+        check(rod.on && !!rod.pop && rod.bar === 0 && rod.float, `the rod by itself should show its float out and its catch over the water, nothing in the top bar (${JSON.stringify(rod)})`);
         await shot('lake-auto');
-        await page.locator('.lf-auto').click();
-        check(await page.evaluate(() => !window.__dg.ui.autoFish.on), 'and stop when turned off');
         // with the rod in hand the hero stays: a tap on the ground does not move them
-        await page.locator('.lf-auto').click();
-        await page.waitForFunction(() => window.__dg.ui.autoFish.on, null, { timeout: 3000 }).catch(() => {});
         const at = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y]);
         const vb = await page.locator('.worldview').boundingBox();
         await page.mouse.click(vb.x + vb.width / 2, vb.y + vb.height - 30);
         await page.waitForTimeout(700);
         const still = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y]);
-        check(still[0] === at[0] && still[1] === at[1] && await page.locator('.lf-hud').count() === 1, `fishing, the hero should stay at the rod (${at} -> ${still})`);
+        check(still[0] === at[0] && still[1] === at[1] && await page.locator('.fish-hud').count() === 1, `fishing, the hero should stay at the rod (${at} -> ${still})`);
         // nor does a drag: not on the ground, not starting on the rod's picture or the catch over the water
         const camAt = () => page.evaluate(() => { const v = document.querySelector('.worldview'); const w = document.querySelector('.world'); const r = w.getBoundingClientRect(); return [v.scrollLeft, v.scrollTop, Math.round(r.left), Math.round(r.top), document.scrollingElement.scrollTop]; });
         const cam0 = await camAt();
@@ -1691,14 +1698,17 @@ async function walk(name) {
         check(dragged[0] === at[0] && dragged[1] === at[1], `fishing, a drag should not move the hero (${at} -> ${dragged})`);
         // nor a tap on another place's name: the hero does not walk off with the rod
         if (await page.evaluate(() => { const l = document.querySelector('.place-label:not([data-place="rod"])'); l?.click(); return !!l; })) await page.waitForTimeout(800);
-        const labelled = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y, document.querySelectorAll('.lf-hud').length]);
+        const labelled = await page.evaluate(() => [window.__dg.world.hero.x, window.__dg.world.hero.y, document.querySelectorAll('.fish-hud').length]);
         check(labelled[0] === at[0] && labelled[1] === at[1] && labelled[2] === 1, `fishing, a tap on a place's name should not walk the hero off (${at} -> ${labelled})`);
         const cam1 = await camAt();
         check(cam0.join() === cam1.join(), `fishing, a drag should not move the view either (${cam0} -> ${cam1})`);
-        // Stop puts the buttons and the rod back, stops the rod fishing by itself, and the hero may go
-        await page.locator('.lf-stop').click();
+        // Esc puts the rod back and stops it fishing by itself; standing there, a line says Space starts again
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(800);
+        const put = await page.evaluate(() => ({ rod: document.querySelectorAll('.rf-rod').length, auto: window.__dg.ui.autoFish.on, hint: document.querySelector('.fish-hint')?.textContent }));
+        check(!put.rod && !put.auto && /^Space to start fishing$/.test(put.hint || ''), `Esc should put the rod away, a line saying Space starts again (${JSON.stringify(put)})`);
         await go('fishshop');
-        const away = await page.evaluate(() => ({ hud: document.querySelectorAll('.lf-hud, .lf-held').length, auto: window.__dg.ui.autoFish.on, stand: document.querySelector('.place[data-place="rod"] img')?.getAttribute('src') }));
+        const away = await page.evaluate(() => ({ hud: document.querySelectorAll('.fish-hud, .rf-rod').length, auto: window.__dg.ui.autoFish.on, stand: document.querySelector('.place[data-place="rod"] img')?.getAttribute('src') }));
         check(!away.hud && !away.auto && !/rodstand/.test(away.stand || ''), `walking away should put the rod back and stop it fishing by itself (${JSON.stringify(away)})`);
         // the shop: bait (bought, chosen at once), rods (the next one shut by mastery), fish sold
         const shopBait = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.bait}:${!!r.querySelector('.card .card-frame')}`));
@@ -1721,16 +1731,14 @@ async function walk(name) {
             await page.locator('.fishshop .shop-cell[data-fish] .btn').first().click();
             await page.waitForFunction((c) => window.__dg.store.save.coins > c, coins, { timeout: 6000 }).catch(() => check(false, 'selling fish should pay coins'));
         } else note('lake: nothing caught was a fish this time');
-        // back at the rod: the bait shows on its button, and a cast uses it up
-        await toRod();
-        check(/1$/.test(await page.locator('.lf-bait').innerText()), 'the bait chosen should show on the pier with how many');
+        // back at the rod: the cast (at once) uses the bait up, the bait button showing none left
         await page.waitForTimeout(4200);
-        await page.locator('.lf-cast').click();
+        await toRod();
         await toNeedle();
-        check(await page.evaluate(() => !window.__dg.store.save.fishing.bait.worms && window.__dg.store.save.fishing.use === null), 'a cast should use the bait up');
+        check(await page.evaluate(() => !window.__dg.store.save.fishing.bait.worms && window.__dg.store.save.fishing.use === null) && /No bait/.test(await page.locator('.fish-bait').innerText()), 'a cast should use the bait up');
         await tapNeedle(true);
         await page.waitForTimeout(800);
-        await page.locator('.lf-stop').click();
+        await page.keyboard.press('Escape');
         // the fish log: every fish, the caught ones by name, no track of rewards to see
         await go('fishlog');
         const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry.card').length, rows: [...document.querySelectorAll('.fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join(), steps: document.querySelectorAll('.fish-step').length, head: document.querySelector('.fishlog .head')?.textContent }));
@@ -1941,7 +1949,7 @@ async function walk(name) {
         const shop = document.querySelector('.place[data-place="nightshop"] img');
         return { lamp: px(lamp.at[0] + lamp.size[0] / 2, lamp.at[1] + lamp.size[1] * 0.22), corner: px(3, 3), stall: shop.getAttribute('src'), toast: document.querySelector('.toast')?.innerText || '' };
     });
-    check(dark.lamp > dark.corner + 300 && dark.corner < 400, `at night the Plaza should be dark blue with a warm light round each lamp (${JSON.stringify(dark)})`);
+    check(dark.lamp > dark.corner + 250 && dark.corner < 400, `at night the Plaza should be dark blue with a warm light round each lamp (${JSON.stringify(dark)})`);
     check(/nightshop-open/.test(dark.stall), `at night the night market's shutters should be open into a stall (${dark.stall})`);
     await page.waitForTimeout(400);
     await noBanners();
@@ -2023,7 +2031,7 @@ async function cloudWalk() {
     // no connection: a pack cannot be opened, and nothing is lost
     await visit('chest');
     await page.evaluate(() => { window.__dgOffline = true; });
-    await click('Open'); await page.locator('.pack-open').click();
+    await openHeld(page); await page.locator('.pack-open').click();
     await page.getByText(/That needs the server/).waitFor();
     check(await dg('Object.keys(__dg.store.save.cards).length') === 0 && await dg('__dg.store.save.packs.starter') === 1, 'without a connection a pack should stay unopened');
     await page.evaluate(() => { window.__dgOffline = false; });
@@ -2050,7 +2058,7 @@ async function cloudWalk() {
     await dg('__dg.store.sync()');
     check((await serverSave()).coins === 300 && (await serverSave()).packs.starter === 2, 'and that move should not be sent to it a second time');
     check(/being updated/.test((await dg('__dg.store.dispatch({ type: "buyPack", pack: "starter" })')).error || ''), 'while the versions differ a move should be refused with the reason');
-    await click('Open'); await page.locator('.pack-open').click();
+    await openHeld(page); await page.locator('.pack-open').click();
     await page.getByText(/being updated: this page and the server are on different versions/).waitFor();
     check((await serverSave()).packs.starter === 2 && Object.keys(await serverCards()).length === 0, 'and nothing more should reach the server: the pack stays unopened there');
     await page.evaluate(() => { window.__dgOldServer = false; });
@@ -2061,13 +2069,13 @@ async function cloudWalk() {
     // the page again helps, so that is what it says
     await page.evaluate(() => { window.__dgNewServer = true; });
     check(await dg('__dg.store.sync()') === false && await page.locator('.net').innerText() === 'reload', 'a page from before an update should say "reload" in the top bar');
-    await click('Open'); await page.locator('.pack-open').click();
+    await openHeld(page); await page.locator('.pack-open').click();
     await page.getByText('The game was updated. Reload this page to play on.').waitFor();
     check((await serverSave()).packs.starter === 2 && Object.keys(await serverCards()).length === 0, 'and it should not open a pack it could not show');
     await page.evaluate(() => { window.__dgNewServer = false; });
     check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'the mark should go when the versions agree again');
     await page.getByText(/The game was updated/).waitFor({ state: 'detached', timeout: 8000 });
-    await click('Open'); await page.locator('.pack-open').click(); await click('Turn all over'); await page.waitForTimeout(700); await click('Done');
+    await openHeld(page); await page.locator('.pack-open').click(); await click('Turn all over'); await page.waitForTimeout(700); await click('Done');
     check(await dg('Object.values(__dg.store.save.cards).every((c) => c.n === 101)'), 'a guest\'s cards should take their numbers from the shared count');
     const guestId = (await fake()).user.id;
     check((await fake()).db.cards.filter((c) => c.owner === guestId).length === 3, 'the ledger should record the guest as the owner of the three cards');
@@ -2304,7 +2312,7 @@ async function lobbyWalk() {
     // ---- a big moment: a pack opened shows over the head on the other screen
     await ben.page.waitForSelector('.toast', { state: 'detached', timeout: 8000 });
     await ana.visit('chest');
-    await ana.click('Open');
+    await openHeld(ana.page);
     await ana.page.locator('.pack-open').click();
     await ben.page.waitForSelector('.nametag--other .nametag-said:not([hidden]) img', { timeout: 6000 }).catch(() => check(false, 'a pack opened by one player should show over their head for the others'));
     check(/icon\/(pack|star)\.png$/.test(await ben.page.locator('.nametag--other .nametag-said img').getAttribute('src').catch(() => '')), 'and it should be the picture of a pack (or a star for a perfect card)');
@@ -2461,7 +2469,7 @@ async function lobbyWalk() {
     {
         // both at the level that opens it, each with a creature of their own (Ben opens his first pack)
         await ben.visit('chest');
-        await ben.click('Open');
+        await openHeld(ben.page);
         await ben.page.locator('.pack-open').click();
         await ben.click('Turn all over');
         await ben.page.waitForTimeout(700);

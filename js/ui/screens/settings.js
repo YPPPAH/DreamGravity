@@ -6,6 +6,7 @@ import { h, button } from '../dom.js';
 import { heroPicture } from '../world.js';
 import { openChangelog } from './changelog.js';
 import { ACTIONS, SLOTS, bindings, bind, bindable, keyOf, keyName, resetKeys } from '../keys.js';
+import { hintsOn, setHints } from '../hints.js';
 
 /**
  * The keyboard's controls: each action with its two keys. A tap on a key waits for the next key pressed,
@@ -50,6 +51,18 @@ function controlsPanel(ui) {
         h('p', { class: 'plain' }, 'Tap a key to change it, then press the new one. Backspace leaves it empty.'),
         rows,
         button('Reset', () => { stopListening?.(); resetKeys(); draw(); ui.toast('The controls are back as they were.'); }, { cls: 'keys-reset' }));
+}
+
+/** The small lines under the hero while fishing ("Space to start fishing"): on or off, on this device (js/ui/hints.js). */
+function hintsPanel() {
+    const row = h('div', { class: 'row' });
+    const draw = () => row.replaceChildren(...[[true, 'On'], [false, 'Off']].map(([on, label]) =>
+        button(label, () => { setHints(on); draw(); }, { cls: hintsOn() === on ? 'btn--go is-on' : '' })));
+    draw();
+    return h('div', { class: 'panel' },
+        h('h2', { class: 'head' }, 'Key hints'),
+        h('p', { class: 'plain' }, 'Small lines while fishing, like "Space to start fishing".'),
+        row);
 }
 
 export function settingsScreen(ui) {
@@ -145,6 +158,7 @@ export function settingsScreen(ui) {
                 h('h2', { class: 'head' }, 'Treasure fire'),
                 h('p', { class: 'plain' }, 'A gold fire round you for an hour after you find a treasure.'),
                 h('div', { class: 'row' }, aura('on', 'On'), aura('off', 'Off'))),
+            hintsPanel(),
             controlsPanel(ui),
             account,
             ui.guide ? h('div', { class: 'panel' },

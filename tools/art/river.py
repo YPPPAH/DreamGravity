@@ -761,7 +761,7 @@ def scene(snow, ground, way=frozenset()):
         pid, name, sprite, at, spot, face = row
         places[pid] = placed((pid, name, sprite + tag, at, spot, face), draw[sprite]())
     places['chest'].update(open=f'chest-open{tag}', open_img=cold(chest(True)))
-    places['fishboard'].update(img=boardlights.lit(places['fishboard']['img'], (1, 9, 26, 31)), frames=2, ms=boardlights.BLINK_MS)   # (tiny lights round it)
+    places['fishboard'].update(img=boardlights.gooseneck(places['fishboard']['img'], 8))     # (a reading lamp over it)
     props = []
 
     def prop(sprite, img, at, shake=None, frames=None):
@@ -1081,6 +1081,24 @@ def bobber():
     return out
 
 
+def float_bite():
+    """A bite (js/ui/waterfish.js): the float bobbing in rings of water, three frames of 16 x 8, the Lake's old
+    rod's own float (tools/art/lake.py rod_frame): still, dipped with two flecks, then the rings wider."""
+    frames = []
+    for i in range(3):
+        im = Img(16, 8)
+        fx, fy = 7, 2 + (0, 1, 0)[i]
+        rings = ((), ((fx - 3, fy + 3), (fx + 4, fy + 3)), ((fx - 5, fy + 3), (fx + 6, fy + 3), (fx - 4, fy + 4), (fx + 5, fy + 4)))[i]
+        paint(im, set(rings) | {(fx - 1, fy + 3), (fx + 2, fy + 3)}, WATER_L)
+        bob = Img(4, 5)
+        paint(bob, rect(1, 1, 2, 2), '#e0483a')
+        bob.put(1, 1, '#ff8a6a')
+        paint(bob, rect(1, 3, 2, 3), '#ffffff')
+        im.paste(outline(bob), fx - 1, fy - 1)
+        frames.append(im)
+    return strip(frames)
+
+
 def extras():
     """The River's pictures that are not places or props (js/ui/riverlife.js, js/ui/screens/river.js pin or show them):
     the fisher otters of every skin (walking, swimming, fishing; a face for menus), the basket filling up, the
@@ -1110,6 +1128,7 @@ def extras():
     out['zee.png'] = rp.zee()
     out['leap.png'] = rp.leap()
     out['float.png'] = bobber()
+    out['floatbite.png'] = float_bite()
     out['dig-x.png'] = rp.dig('x')
     out['dig-dug.png'] = rp.dig('dug')
     b = rp.beaver()

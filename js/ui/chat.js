@@ -99,7 +99,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
     }
 
     // T (or the player's key for it: js/ui/keys.js) opens the chat (or goes back to its line), from the world: not while typing elsewhere, nor over a menu,
-    // a window or a battle. Fishing goes on meanwhile: while the line is empty, Space casts and taps the needle (js/ui/lakefish.js).
+    // a window or a battle. Fishing goes on meanwhile: while the line is empty, Space casts and taps the needle (js/ui/waterfish.js).
     document.addEventListener('keydown', (e) => {
         if (!keyIs(e, 'chat') || e.repeat) return;
         if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;

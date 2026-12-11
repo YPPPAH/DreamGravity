@@ -6,7 +6,7 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { WORLDMAP } from '../data/worldmap.js';
-import { BADGES, CREATURES_BY_ELEMENT } from '../game/sheet.js';
+import { BADGES, BADGE_GROUPS, CREATURES_BY_ELEMENT } from '../game/sheet.js';
 import { h, button, icon, num } from './dom.js';
 import { cardEl } from './card.js';
 import { heroPicture } from './world.js';
@@ -69,10 +69,13 @@ export function sheetView(p, where = null) {
                 p.since ? h('p', { class: 'prof-soft' }, `Playing since ${since(p.since)}`) : null,
                 where ? h('p', { class: 'prof-soft' }, `In ${placeName(where.room)}`, where.afk ? h('span', { class: 'prof-afk' }, 'AFK') : null) : null)),
         section(`Badges ${p.b.length}/${BADGES.length}`,
-            h('div', { class: 'prof-badges' }, BADGES.map((b) => {
-                const on = p.b.includes(b.id);
-                return h('span', { class: `prof-badge ${on ? 'is-on' : ''} ${b.plate === 'rainbow' ? 'is-rainbow' : ''}`.trim(), style: on && b.plate !== 'rainbow' ? { '--plate': b.plate } : null, title: on ? b.name : `${b.name} (not yet)`, role: 'img', 'aria-label': on ? b.name : `${b.name}, not yet` }, icon(b.icon, ''));
-            }))),
+            // (in their groups: Bosses, Fish, Treasure, Collection, Event, Leaderboard)
+            h('div', { class: 'prof-badgegroups' }, BADGE_GROUPS.map((g) => h('div', { class: 'prof-badgegroup' },
+                h('span', { class: 'prof-badgegroup-k' }, g),
+                h('div', { class: 'prof-badges' }, BADGES.filter((b) => b.group === g).map((b) => {
+                    const on = p.b.includes(b.id);
+                    return h('span', { class: `prof-badge ${on ? 'is-on' : ''} ${b.plate === 'rainbow' ? 'is-rainbow' : ''}`.trim(), style: on && b.plate !== 'rainbow' ? { '--plate': b.plate } : null, title: on ? b.name : `${b.name} (not yet)`, role: 'img', 'aria-label': on ? b.name : `${b.name}, not yet` }, icon(b.icon, ''));
+                })))))),
         section(`Collection ${have}/${total}`,
             h('div', { class: 'prof-col' }, Object.entries(CREATURES_BY_ELEMENT).map(([el, ids]) =>
                 h('div', { class: 'prof-colrow', title: `${T.elementNames[el]}: ${p.col[el]} of ${ids.length} creatures found` },
@@ -92,8 +95,10 @@ export function sheetView(p, where = null) {
                     : null))))))
                 : h('p', { class: 'prof-soft' }, 'No squad yet.')),
         section(`Treasures ${p.tr.length}`,
-            p.tr.length ? h('ul', { class: 'prof-treasures' }, p.tr.map((t) => h('li', null, icon('crown', ''), h('b', null, ` ${CARDS[t.id].name} #${num(t.n)}`),
-                t.by ? h('span', { class: 'prof-soft' }, ` ${CARDS[t.id].source === 'water' ? 'fished up' : 'found'} by ${t.by}`) : null)))
+            // (the cards themselves, three across as the squad's; under each, who first found it)
+            p.tr.length ? h('div', { class: 'prof-squad prof-treasures' }, p.tr.map((t) => h('div', { class: 'prof-slot' },
+                cardEl({ id: t.id, n: t.n, q: {}, xp: 0, at: 0 }, { cls: 'prof-card' }),
+                t.by ? h('span', { class: 'prof-geartag', title: `${CARDS[t.id].source === 'water' ? 'Fished up' : 'Found'} by ${t.by}` }, `${CARDS[t.id].source === 'water' ? 'Fished up' : 'Found'} by ${t.by}`) : null)))
                 : h('p', { class: 'prof-soft' }, 'None yet.')));
 }
 

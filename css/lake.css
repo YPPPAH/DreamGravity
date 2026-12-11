@@ -169,37 +169,34 @@
 .wiki-fishpack { height: 28px; width: auto; vertical-align: middle; margin-left: 6px; }
 
 
-/* ---------------------------------------------------------------- fishing on the pier (js/ui/lakefish.js) */
+/* ---------------------------------------------------------------- fishing (js/ui/waterfish.js) */
 .world-pin { position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -50%); }
-/* the buttons, on the pier under the hero */
-.lf-hud { pointer-events: auto; display: grid; gap: 4px; padding: 5px; background: rgba(13, 15, 31, .82); box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px var(--wood, #8a5a30); transform: translate(-50%, 0); }
-.lf-row { display: flex; gap: 4px; }
 .lf-btn { font: 700 13px/1 var(--pixel); letter-spacing: .04em; color: #fff; background: #2d3560; border: 0; padding: 8px 10px; min-height: 36px; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .35), 0 0 0 2px #0d0f1f; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.lf-btn:disabled { opacity: .55; cursor: default; }
-.lf-btn .ico { height: 18px; }
-.lf-cast { background: #2f9a3a; min-width: 74px; justify-content: center; font-size: 15px; }
-.lf-cast.is-tap { background: #e0a020; color: #1d1a2a; animation: lf-pulse .5s ease-in-out infinite; }
-.lf-auto.is-on { background: #6a4a10; color: #ffd24a; box-shadow: inset 0 0 0 2px #ffd24a, 0 0 0 2px #0d0f1f; }
-.lf-bait { font: 700 13px/1 var(--read); }
 .boss-away { pointer-events: auto; transform: translate(-50%, 0); }
-.lf-stop { background: #8a2f2a; }
 @keyframes lf-pulse { 50% { transform: scale(1.07); } }
-.lf-mastery { display: flex; align-items: center; gap: 8px; }
-.lf-lv { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font: 400 16px/1 var(--pixel); color: var(--text); }
-.lf-lv .ico { height: 21px; }
-.lf-bar { flex: 1; height: 7px; background: #0d0f1f; box-shadow: 0 0 0 1px #2d3560; }
-.lf-bar i { display: block; height: 100%; background: #ffd24a; transition: width .4s; }
+/* under the hero while fishing (js/ui/waterfish.js): a small line saying which key (or tap) does what, and the
+   bait as one faint button (no menu); fishing down the water, over the hero (the float is below) */
+.fish-hud { display: flex; flex-direction: column; align-items: center; gap: 3px; transform: translate(-50%, 0); pointer-events: none; }
+.fish-hud.is-above { flex-direction: column-reverse; transform: translate(-50%, -100%); }
+.fish-hud.is-empty { display: none; }
+.fish-hint { font: 600 12px/1.2 var(--read); color: #fff; white-space: nowrap; padding: 2px 6px; background: rgba(13, 15, 31, .55); border-radius: 3px; text-shadow: 0 1px 0 #000; }
+.fish-bait { pointer-events: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; min-height: 26px; border: 0; border-radius: 3px; cursor: pointer;
+    font: 700 12px/1 var(--read); color: #fff; background: rgba(13, 15, 31, .4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); opacity: .75; }
+.fish-bait:hover, .fish-bait:focus-visible { opacity: 1; background: rgba(13, 15, 31, .7); }
+.fish-bait .ico { height: 16px; }
+.fish-bait[hidden], .fish-hint[hidden] { display: none; }
 /* the float on the water */
 /* the float: the one drawn on the Lake's rod, a red cap and a white band (assets/river/float.png, tools/art/river.py bobber) */
 .lf-float { width: calc(8 * var(--px)); height: calc(6 * var(--px)); }
 .lf-float i { position: absolute; inset: 0; background: url('../assets/river/float.png') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
 .lf-float.is-cast i { animation: lf-cast .5s ease-out both; }
 .lf-float.is-waiting i { animation: lf-bob 1.4s ease-in-out infinite; }
-.lf-float.is-bite i { animation: lf-bite .22s ease-in-out infinite; }
-.lf-float.is-bite::after { content: ''; position: absolute; left: 50%; top: 70%; width: calc(16 * var(--px)); height: calc(5 * var(--px)); transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .6); animation: lf-ripple .6s ease-out infinite; }
+/* a bite: the float bobbing in rings, the Lake's old rod's own (assets/river/floatbite.png: three frames of 16 x 8) */
+.lf-float.is-bite { width: calc(16 * var(--px)); height: calc(8 * var(--px)); overflow: hidden; }
+.lf-float.is-bite i { width: 300%; right: auto; background-image: url('../assets/river/floatbite.png'); animation: lf-bite-strip .42s steps(3) infinite; }
+@keyframes lf-bite-strip { to { transform: translateX(-100%); } }
 @keyframes lf-cast { from { transform: translate(calc(14 * var(--px)), calc(30 * var(--px))) scale(.5); opacity: 0; } }
 @keyframes lf-bob { 50% { transform: translateY(calc(1 * var(--px))); } }
-@keyframes lf-bite { 50% { transform: translateY(calc(3 * var(--px))); } }
 @keyframes lf-ripple { from { transform: translate(-50%, -50%) scale(.4); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
 /* the needle game, over the water */
 .lf-needlebox { display: grid; justify-items: center; gap: 4px; width: min(calc(112 * var(--px)), 92vw); }
@@ -233,11 +230,7 @@
 @keyframes lf-star { from { transform: scale(0) rotate(-40deg); } }
 .lf-pop.is-going { opacity: 0; transform: translate(-50%, -80%); transition: opacity .6s, transform .6s; }
 @keyframes lf-pop { from { transform: translate(-50%, -20%) scale(.3); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
-/* the rod in the hero's hands: drawn over the hero, the size of its picture */
-.lf-held { width: calc(48 * var(--px)); height: calc(44 * var(--px)); image-rendering: pixelated; pointer-events: none; }
-/* a float cast: the one drawn on the rod's picture is hidden, so only the one bobbing is seen (assets/lake/rodheld-mask.png) */
-.lf-held.is-out { -webkit-mask: url('../assets/lake/rodheld-mask.png') 0 0 / 100% 100% no-repeat; mask: url('../assets/lake/rodheld-mask.png') 0 0 / 100% 100% no-repeat; }
-@media (prefers-reduced-motion: reduce) { .lf-float i, .lf-float::after, .lf-cast, .lf-bite, .lf-pop, .lf-needle { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .lf-float i, .lf-bite, .lf-pop, .lf-needle { animation: none !important; } }
 /* the Lake's life (js/ui/lakelife.js): fish seen faint through the water, a frog on the lily pads, rings on the water */
 .ll-fish, .ll-frog, .ll-ring { pointer-events: none; }
 .ll-fish-img { display: block; width: calc(13 * var(--px)); height: calc(6 * var(--px)); opacity: .42; image-rendering: pixelated; }
