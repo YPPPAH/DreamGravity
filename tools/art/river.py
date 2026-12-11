@@ -877,14 +877,27 @@ def walk_rows(places, props):
 
 
 def bank_cells(rows):
-    """The squares one can fish from: open ground with the water close in front (on the bank, or on the stones)."""
+    """The squares one can fish from: open ground with the water close in front (on the bank, or on the stones),
+    each [x, y, ways]: the ways the water lies ('l', 'r', 'u', 'd': as much of it that way as the most, or
+    nearly; on the ford's stones up and down, the river both sides of them). js/ui/riverfish.js fishes the way
+    the hero faces, if it is one of them, else the first."""
     water = water_set()
     near = {p for p, k in spread(water, 9).items() if k > 0}
+    ford_ = ford()
     out = []
     for cy, row in enumerate(rows):
         for cx, c in enumerate(row):
-            if c == '1' and (cx * CELL + CELL // 2, cy * CELL + CELL // 2) in near | ford():
-                out.append([cx * CELL + CELL // 2, cy * CELL + CELL // 2])
+            x, y = cx * CELL + CELL // 2, cy * CELL + CELL // 2
+            if c != '1' or (x, y) not in near | ford_:
+                continue
+            n = {w: sum(1 for d in range(3, 24) for e in range(-3, 4) if (x + dx * d + dy * e, y + dy * d + dx * e) in water)
+                 for w, (dx, dy) in (('l', (-1, 0)), ('r', (1, 0)), ('u', (0, -1)), ('d', (0, 1)))}
+            if (x, y) in ford_ and (n['u'] > 100 or n['d'] > 100):
+                ways = ''.join(w for w in 'ud' if n[w] > 100)           # (on the stones: up or down, where the water is open)
+            else:
+                most = max(n['l'], n['r'], n['u'], n['d'])
+                ways = ''.join(w for w in 'lrud' if n[w] and n[w] >= most * .8) or ('r' if x < W // 2 else 'l')
+            out.append([x, y, ways])
     return out
 
 
@@ -1018,6 +1031,41 @@ def rod_side(kind='wooden'):
     return outline(im)                                                   # (no snow on a rod in the hand)
 
 
+# the rod held facing up the water (the hero's back to us: the rod rises over their head, drawn behind them)
+# and facing down it (toward us: held out before them, drawn over them); canvases, hands, tips as ROD_*
+ROD_UP, ROD_UP_HANDS, ROD_UP_TIP = (10, 28), (4, 26), (6, 1)
+ROD_DOWN, ROD_DOWN_HANDS, ROD_DOWN_TIP = (10, 20), (4, 1), (6, 18)
+
+
+def rod_end(kind, size, hands, tip, up):
+    """The rod seen from behind (`up`) or from before: straight from the hands to the tip, bowed a little to
+    the side by the line; thicker at the butt, the reel by the hands, the grip on the hands' far side."""
+    im = Img(*size)
+    shaft, grip, tipc = RODS[kind]
+    (hx, hy), (tx, ty) = hands, tip
+    pts = []
+    for k in range(121):
+        t = k / 120
+        x = hx + (tx - hx) * t + 1.6 * t * t
+        y = hy + (ty - hy) * t
+        p = (round(x), round(y))
+        if not pts or pts[-1] != p:
+            pts.append(p)
+    paint(im, set(pts), shaft)
+    paint(im, {(x - 1, y) for x, y in pts[:5]}, blend(shaft, '#000000', .3) if kind != 'golden' else '#b07a10')
+    g = 1 if up else -1                                                  # (the grip: below the hands seen from behind, above them from before)
+    paint(im, {(hx, hy + g), (hx - 1, hy + g)}, grip)
+    marks = {'bamboo': '#5a6a2a', 'golden': '#fff8c0', 'leaping': '#c8a040'}
+    if kind in marks:
+        for i in (len(pts) // 3, len(pts) * 2 // 3):
+            im.put(*pts[i], marks[kind])
+    rx, ry = pts[3]
+    paint(im, {(rx + 1, ry), (rx + 2, ry), (rx + 1, ry - g), (rx + 2, ry - g)}, STEEL_L)   # the reel
+    im.put(rx + 2, ry, STEEL_D)
+    im.put(*pts[-1], tipc)
+    return outline(im)
+
+
 def bobber():
     """The float on the water (js/ui/riverfish.js), the Lake's own (tools/art/lake.py, on its rod's picture):
     a red cap with a light on it, a white band, outlined; a fleck of light water each side where it sits."""
@@ -1047,6 +1095,8 @@ def extras():
         out[f'basket-{n}-winter.png'] = winter.snowy(rp.basket(n), 2)
     for kind in RODS:
         out[f'rodside-{kind}.png'] = rod_side(kind)
+        out[f'rodup-{kind}.png'] = rod_end(kind, ROD_UP, ROD_UP_HANDS, ROD_UP_TIP, True)
+        out[f'roddown-{kind}.png'] = rod_end(kind, ROD_DOWN, ROD_DOWN_HANDS, ROD_DOWN_TIP, False)
     out['bottle.png'] = rp.bottle()
     out['beaver-walk.png'] = rp.beaver_walk()
     out['duck.png'] = rp.duck()
@@ -1112,7 +1162,7 @@ def build(root, sheets):
                 sys.exit(f'river: something reaches the edge of the world at ({x}, {y})')
         season_rows = walk_rows(places, props)
         if snow:                                    # (Christmas lights: after the shadows and the walking, in nobody's way)
-            props += xmas.eaves(places, {'mill': [(13, 67, 27)], 'workshop': [(2, 37, 7)], 'otters': [(3, 35, 18)], 'hut': [(3, 41, 23)], 'shed': [(2, 47, 16)]})
+            props += xmas.eaves(places, {'mill': [(13, 67, 27)], 'workshop': [(2, 37, 7)], 'otters': [(3, 35, 20)], 'hut': [(3, 41, 23)], 'shed': [(2, 47, 16)]})
         if rows is not None and season_rows != rows:
             sys.exit('river: the two seasons must leave the same ground to walk on')
         rows = season_rows

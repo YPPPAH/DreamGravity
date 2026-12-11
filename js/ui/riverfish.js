@@ -29,7 +29,15 @@ const REACH = 30;                                    // how far out the float la
 // the rod in hand, the Lake's rods drawn small (tools/art/river.py rod_side): a picture of ROD_SIDE art
 // pixels, the hands at ROD_HANDS in it and the tip at ROD_TIP; drawn facing east, turned for the west
 const ROD_SIDE = [22, 20], ROD_HANDS = [2, 17], ROD_TIP = [17, 2];
-const rodArt = (id) => `assets/river/rodside-${id in T.fishing.rods ? id : 'wooden'}.png`;
+// facing up the water the rod rises over the hero's head (drawn behind them), facing down it is held out toward
+// us (over them): tools/art/river.py ROD_UP, ROD_DOWN, their hands and tips
+const ROD_END = {
+    up: { size: [10, 28], hands: [4, 26], tip: [6, 1] },
+    down: { size: [10, 20], hands: [4, 1], tip: [6, 18] },
+};
+const ROD_PIC = { left: 'rodside', right: 'rodside', up: 'rodup', down: 'roddown' };
+const rodArt = (id, way = 'right') => `assets/river/${ROD_PIC[way]}-${id in T.fishing.rods ? id : 'wooden'}.png`;
+const WAYS = { l: 'left', r: 'right', u: 'up', d: 'down' };
 
 /** The river's middle at height y. */
 function midAt(y) {
@@ -44,19 +52,45 @@ export const bankAt = (x, y) => BANK.find((b) => Math.abs(b[0] - x) <= NEAR && M
 function lineEl(cls) {
     return h('i', { class: `rf-string ${cls}`, 'aria-hidden': 'true' });
 }
-/** A rod held on the bank at (x, y): the water's side (`dir`), where its picture goes (its middle), its tip, the float. */
-function rigAt(x, y) {
-    const mid = midAt(y);
-    const dir = mid >= x ? 1 : -1;
-    const out = Math.min(REACH, Math.max(10, Math.abs(mid - x)));
+/**
+ * The way to fish from the bank square `b` ([x, y, ways]: tools/art/river.py bank_cells): the way the hero
+ * faces, if the water lies that way too (on the ford's stones: up or down), else the first the water lies.
+ */
+function wayAt(b, facing) {
+    const ways = [...(b?.[2] || '')].map((c) => WAYS[c]).filter(Boolean);
+    if (ways.includes(facing)) return facing;
+    if (ways.length) return ways[0];
+    return b && midAt(b[1]) < b[0] ? 'left' : 'right';
+}
+/**
+ * A rod held at (x, y) fishing `way`: where its picture goes (its middle), its tip, the float, and how deep it
+ * is drawn (`under`: behind the hero facing up, else over them).
+ */
+function rigAt(x, y, way) {
+    if (way === 'up' || way === 'down') {
+        const r = ROD_END[way], up = way === 'up';
+        const hands = up ? [x + 1, y - 10] : [x + 2, y - 8];
+        return {
+            way,
+            rodAt: [hands[0] + r.size[0] / 2 - r.hands[0], hands[1] + r.size[1] / 2 - r.hands[1]],
+            tip: [hands[0] + r.tip[0] - r.hands[0], hands[1] + r.tip[1] - r.hands[1]],
+            float: up ? [x + 5, y - 46] : [x + 5, y + 20],
+            under: up ? y - 1 : y + 1,
+        };
+    }
+    const dir = way === 'left' ? -1 : 1;
+    const out = Math.min(REACH, Math.max(10, Math.abs(midAt(y) - x)));
     const hands = [x + dir * 3, y - 9];
     return {
-        dir,
+        way,
         rodAt: [hands[0] + dir * (ROD_SIDE[0] / 2 - ROD_HANDS[0]), hands[1] + ROD_SIDE[1] / 2 - ROD_HANDS[1]],
         tip: [hands[0] + dir * (ROD_TIP[0] - ROD_HANDS[0]), hands[1] + ROD_TIP[1] - ROD_HANDS[1]],
         float: [x + dir * out, y - 6],
+        under: y + 1,
     };
 }
+/** The rod's picture's classes for a way: turned for the west, sized for up and down. */
+const rodCls = (way) => `rf-rod${way === 'left' ? ' is-west' : ''}${way === 'up' || way === 'down' ? ` is-${way}` : ''}`;
 /**
  * Lays a line from a (the rod's tip, where it is pinned) to b (the float): the Lake's line (tools/art/lake.py
  * rod), one art pixel at a time in its pale blue, bowing a little under its own weight on the way.
@@ -94,7 +128,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
     let raf = 0;
     let keys = null;
     let spot = null;            // where the hero stands to fish
-    let dir = 1;                // the water's side: 1 right (east), -1 left
+    let rig = null;             // the rod as held: its way ('left', 'right', 'up', 'down'), picture, tip, float (rigAt)
     let float = null;           // where the float lands
     let unFish = null;          // the Fish button, while it is up
 
@@ -146,10 +180,9 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         } else if (!want && autoOff) { autoOff(); autoOff = null; }
     }
     const clock = (ms) => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-    const hands = () => [spot[0] + dir * 3, spot[1] - 9];
-    const tip = () => [hands()[0] + dir * (ROD_TIP[0] - ROD_HANDS[0]), hands()[1] + ROD_TIP[1] - ROD_HANDS[1]];
+    const tip = () => rig.tip;
     /** Where the rod's picture is pinned (its middle), with the hands where the hero's are. */
-    const rodMid = () => [hands()[0] + dir * (ROD_SIDE[0] / 2 - ROD_HANDS[0]), hands()[1] + ROD_SIDE[1] / 2 - ROD_HANDS[1]];
+    const rodMid = () => rig.rodAt;
 
     function refresh() {
         if (!on) return;
@@ -170,7 +203,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         const inside = float && inRun(s, float, now());
         runTag.hidden = !inside;
         runTag.textContent = dishOn(s, 'feast', now()) ? 'Fishing spot! XP x3' : 'Fishing spot! XP x1.5';
-        const src = rodArt(rodOf(s).id);
+        const src = rodArt(rodOf(s).id, rig?.way);
         if (!rodEl.src.endsWith(src)) rodEl.src = src;
         autoRig();
     }
@@ -296,7 +329,7 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
     /** What came of a catch, over the water. */
     function show(r, { auto = false } = {}) {
         const w = world();
-        const at = float ? [float[0], float[1] - 34] : [spot[0] + dir * 20, spot[1] - 40];
+        const at = float ? [float[0], float[1] - 34] : [spot[0], spot[1] - 40];
         if (!r.caught) { w.bubble(at, [h('span', null, 'It got away...')], { lost: true }); return; }
         const s = store.save;
         const card = r.cards?.[0] ? gotCard(s, r.cards[0]) : null;
@@ -367,16 +400,17 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         hideFish();
         on = true;
         spot = [p.x, p.y];
-        const mid = midAt(p.y);
-        dir = mid >= p.x ? 1 : -1;
-        const out = Math.min(REACH, Math.max(10, Math.abs(mid - p.x)));
-        float = [p.x + dir * out, p.y - 6];
-        world().face(dir > 0 ? 'right' : 'left');
+        rig = rigAt(p.x, p.y, wayAt(b, p.facing));
+        float = rig.float;
+        world().face(rig.way);
         world().root(true);
         off.length = 0;
-        const unhud = world().pin([p.x, p.y + 6], hud);
-        const unrod = world().pin(rodMid(), rodEl, { under: p.y + 1 });
-        rodEl.classList.toggle('is-west', dir < 0);
+        // (the buttons under the hero; fishing down the water, above them: the float is below)
+        hud.classList.toggle('is-above', rig.way === 'down');
+        const unhud = world().pin(rig.way === 'down' ? [p.x, p.y - 26] : [p.x, p.y + 6], hud);
+        rodEl.className = rodCls(rig.way);
+        rodEl.src = rodArt(rodOf(store.save).id, rig.way);
+        const unrod = world().pin(rodMid(), rodEl, { under: rig.under });
         // (the key is the player's: Space unless changed in the settings, js/ui/keys.js)
         const space = (e) => keyIs(e, 'fish');
         keys = (e) => {
@@ -448,17 +482,17 @@ export function createRiverFishing({ ui, store, world, onFish = () => {} }) {
         for (const p of here ? list : []) {
             if (!T.fishing.rods[p.rod] || !bankAt(p.x, p.y)) continue;
             seen.add(p.key);
-            const g = rigAt(p.x, p.y);
-            world().faceOther(p.key, g.dir < 0 ? 'left' : 'right');       // (facing the water, as the hero fishes)
             let o = theirs.get(p.key);
+            const g = rigAt(p.x, p.y, o && o.x === p.x && o.y === p.y ? o.way : wayAt(bankAt(p.x, p.y), p.facing));
+            world().faceOther(p.key, g.way);       // (facing the water, as the hero fishes)
             if (o && (o.x !== p.x || o.y !== p.y || o.rod !== p.rod)) { o.off(); o = null; }
             if (o) continue;
-            const rod = pix(rodArt(p.rod), '', `rf-rod${g.dir < 0 ? ' is-west' : ''}`);
+            const rod = pix(rodArt(p.rod, g.way), '', rodCls(g.way));
             const line = lineEl('rf-fline');
             const bob = h('span', { class: 'lf-float rf-float is-waiting', 'aria-hidden': 'true' }, h('i'));
-            const offs = [world().pin(g.rodAt, rod, { under: p.y + 1 }), world().pin(g.tip, line, { under: p.y + 1 }), world().pin(g.float, bob, { under: p.y + 2 })];
+            const offs = [world().pin(g.rodAt, rod, { under: g.under }), world().pin(g.tip, line, { under: g.under }), world().pin(g.float, bob, { under: g.float[1] + 2 })];
             lay(line, g.tip, g.float);
-            theirs.set(p.key, { x: p.x, y: p.y, rod: p.rod, off: () => offs.forEach((f) => f()) });
+            theirs.set(p.key, { x: p.x, y: p.y, rod: p.rod, way: g.way, off: () => offs.forEach((f) => f()) });
         }
         for (const [k, o] of theirs) if (!seen.has(k)) { o.off(); theirs.delete(k); world().faceOther(k, null); }
     }

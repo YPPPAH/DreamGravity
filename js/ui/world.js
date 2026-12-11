@@ -1494,7 +1494,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         showMoment,
         say,
         get near() { return near; },
-        get hero() { return { x: hero.x, y: hero.y, moving: hero.moving, dir: hero.dir, steering: !!drag?.on }; },
+        get hero() { return { x: hero.x, y: hero.y, moving: hero.moving, dir: hero.dir, facing: hero.dir === 'side' ? (hero.flip ? 'left' : 'right') : hero.dir, steering: !!drag?.on }; },
         /** Turns the hero to look a way ('up', 'down', 'left', 'right'). */
         face(dir) { turn(hero, dir); draw(hero); },
         /** The other players as they are drawn: [{ key, name, look, x, y, moving, afk }] */

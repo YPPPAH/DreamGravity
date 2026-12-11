@@ -841,7 +841,7 @@ async function walk(name) {
         const lying = await page.evaluate(() => [...document.querySelectorAll('.items .held-pack')].map((b) => `${b.dataset.pack} ${b.querySelector('.held-n').textContent}`));
         const packsNow = await dg('__dg.store.save.packs');
         check(lying.join() === ['mutated_advanced', 'mutated_beginner', 'mutated', 'advanced', 'beginner', 'starter'].filter((id) => packsNow[id] > 0).map((id) => `${id} x${packsNow[id]}`).join(), `Items should show every pack held with its count (${lying.join(', ')})`);
-        check(await page.locator('.chest .panel--call').count() === 0, 'the Items tab needs no second "a pack is waiting" above it');
+        check(await page.locator('.chest .panel--call').count() === 0, 'the chest shows no "packs are waiting" panel');
         // a golden and a rainbow card beside a plain one of the same rolls: drawn here to look at, never put in the save
         const looks = await page.evaluate(async () => {
             const { cardEl } = await import('./js/ui/card.js');

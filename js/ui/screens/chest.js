@@ -205,9 +205,7 @@ export function chestScreen(ui) {
     const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(TABS[id]) }, label, h('span', { class: 'seg-n' }, n));
     return {
         el: h('section', { class: 'screen chest' },
-            packs && tab !== 'items' ? h('div', { class: 'panel panel--call' },
-                h('p', { class: 'head' }, packs === 1 ? 'A pack is waiting' : `${num(packs)} packs are waiting`),
-                button('Open', () => openPacks(ui), { cls: 'btn--go' })) : null,
+            // (no "packs are waiting" panel: the packs are under Items, its count on that tab)
             h('div', { class: 'seg' },
                 seg('cards', 'Cards', `${num(cards.length - treasures)} cards`),
                 seg('squad', 'Squad', `value ${num(squadValue(s))}`),
