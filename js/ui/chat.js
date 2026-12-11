@@ -2,22 +2,29 @@
 // online (the lobby's live channel, js/ui/lobby.js 'chat'), wherever they are, and shows for a few seconds
 // in a speech bubble over the speaker's head when they are in the same place. Nothing is kept: who comes
 // online later does not see what was said before. Every line is shown as text, never as markup.
+// Drops (treasures found by anyone; this player's shake finds, when the settings send them here) are lines
+// too: with the talk in one list, or (settings: two tabs) apart, under People and Drops.
 import { h, button, icon, pix } from './dom.js';
 import { CARDS } from '../data/cards.js';
+import { RARITY } from '../data/tuning.js';
 import { CHAT_MAX } from './lobby.js';
 import { is as keyIs } from './keys.js';
 
 const KEEP = 50;                 // lines kept in the panel
 
 /**
- * @param {{ lobby, world: () => object, me: () => { name: string } }} o
- * @returns {{ el: HTMLElement, heard(from: { key, name, here }, text: string): void, refresh(): void }}
+ * @param {{ lobby, world: () => object, me: () => { name: string }, twoTabs?: () => boolean }} o
+ *   twoTabs: whether talk and drops go under two tabs (People, Drops) or together in one list
+ * @returns {{ el: HTMLElement, heard(from: { key, name, here }, text: string): void, news(o: object): void, found(cards: object[]): void, refresh(): void }}
  */
-export function createChat({ lobby, world, me }) {
+export function createChat({ lobby, world, me, twoTabs = () => false }) {
     let open = false;
     let unread = 0;
-    const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite' },
-        h('p', { class: 'chat-empty' }, 'Say hi!'));
+    let tab = 'people';                                      // (two tabs: the one shown)
+    const lines = [];                                        // { drop: boolean, el }, oldest first
+    const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite' });
+    const tabBtn = (id, label) => h('button', { type: 'button', class: 'chat-tab', data: { tab: id }, onClick: () => { tab = id; draw(); } }, label);
+    const tabs = h('div', { class: 'chat-tabs', role: 'tablist' }, tabBtn('people', 'People'), tabBtn('drops', 'Drops'));
     const input = h('input', {
         class: 'chat-input', type: 'text', maxlength: CHAT_MAX, placeholder: 'Say something', autocomplete: 'off',
         'aria-label': 'A line for the chat', enterkeyhint: 'send',
@@ -27,7 +34,7 @@ export function createChat({ lobby, world, me }) {
     const form = h('form', { class: 'chat-form', onSubmit: (e) => { e.preventDefault(); say(); } },
         input, button('Send', () => say(), { cls: 'btn--go chat-send' }));
     const panel = h('div', { class: 'chat-panel', hidden: true, role: 'dialog', 'aria-label': 'Chat' },
-        h('div', { class: 'chat-head' }, h('b', null, 'Chat'),
+        h('div', { class: 'chat-head' }, h('b', null, 'Chat'), tabs,
             h('button', { type: 'button', class: 'chat-x', 'aria-label': 'Close the chat', onClick: () => show(false) }, '×')),
         list, note, form);
     const badge = h('span', { class: 'chat-n', hidden: true });
@@ -40,7 +47,7 @@ export function createChat({ lobby, world, me }) {
         panel.hidden = !on;
         toggle.setAttribute('aria-expanded', String(on));
         el.classList.toggle('is-open', on);
-        if (on) { unread = 0; refresh(); list.scrollTop = list.scrollHeight; input.focus(); }
+        if (on) { unread = 0; refresh(); draw(); input.focus(); }
         badgeShow();
     }
     function badgeShow() {
@@ -54,12 +61,26 @@ export function createChat({ lobby, world, me }) {
         note.hidden = on;
         el.classList.toggle('is-off', !on);
     }
-    function add(name, text, mine = false) {
-        list.querySelector('.chat-empty')?.remove();
-        list.append(h('p', { class: `chat-line ${mine ? 'is-mine' : ''}`.trim() }, h('b', null, name), ' ', text));
-        while (list.children.length > KEEP) list.firstChild.remove();
+    /** The lines of the tab shown (or all, in one tab), the newest at the bottom. */
+    function draw() {
+        const two = twoTabs();
+        tabs.hidden = !two;
+        for (const b of tabs.children) b.classList.toggle('is-on', b.dataset.tab === tab);
+        const shown = lines.filter((l) => !two || l.drop === (tab === 'drops')).map((l) => l.el);
+        list.replaceChildren(...(shown.length ? shown : [h('p', { class: 'chat-empty' }, two && tab === 'drops' ? 'Nothing found yet.' : 'Say hi!')]));
+        form.hidden = two && tab === 'drops';
         list.scrollTop = list.scrollHeight;
-        if (!open && !mine) { unread++; badgeShow(); }
+    }
+    /** A line put in (`drop`: a find, else talk); `count`: it counts as unread while the chat is shut. */
+    function put(el, drop, count) {
+        lines.push({ drop, el });
+        // (each kind keeps its last KEEP lines)
+        if (lines.filter((l) => l.drop === drop).length > KEEP) lines.splice(lines.findIndex((l) => l.drop === drop), 1);
+        if (open) draw();
+        if (!open && count) { unread++; badgeShow(); }
+    }
+    function add(name, text, mine = false) {
+        put(h('p', { class: `chat-line ${mine ? 'is-mine' : ''}`.trim() }, h('b', null, name), ' ', text), false, !mine);
     }
     function say() {
         const line = lobby.chat(input.value);
@@ -85,6 +106,7 @@ export function createChat({ lobby, world, me }) {
     });
 
     refresh();
+    draw();
     return {
         el,
         heard(from, text) {
@@ -95,12 +117,16 @@ export function createChat({ lobby, world, me }) {
         news({ name, id, n, water, mine = false }) {
             const card = CARDS[id];
             if (!card) return;
-            list.querySelector('.chat-empty')?.remove();
-            list.append(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', null, name), water ? ' fished up ' : ' found ',
-                pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)));
-            while (list.children.length > KEEP) list.firstChild.remove();
-            list.scrollTop = list.scrollHeight;
-            if (!open && !mine) { unread++; badgeShow(); }
+            put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', null, name), water ? ' fished up ' : ' found ',
+                pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)), true, !mine);
+        },
+        /** This player's finds (a shake's, when the settings send them here): "You found" and each by name, in its rarity's colour. */
+        found(cards) {
+            const named = cards.filter((c) => CARDS[c.id]);
+            if (!named.length) return;
+            put(h('p', { class: 'chat-line is-drop' }, 'You found ', ...named.flatMap((c, i) => [i ? ', ' : null,
+                pix(`assets/art/${c.id}.png`, '', 'chat-pic'), ' ',
+                h('b', { class: 'chat-find', style: { color: RARITY[CARDS[c.id].rarity]?.colors?.tag || 'inherit' }, title: RARITY[CARDS[c.id].rarity]?.name || '' }, CARDS[c.id].name)])), true, true);
         },
         refresh,
     };

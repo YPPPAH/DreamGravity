@@ -122,7 +122,9 @@ export function settingsScreen(ui) {
     // what a shake shows of its find: the card itself (a tap closes it), or a line with its name
     // the fire of gold round the character for an hour after a treasure found, for everybody to see
     const aura = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'aura', value }), { cls: (s.settings.aura === 'off' ? 'off' : 'on') === value ? 'btn--go is-on' : '' });
-    const finds = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'finds', value }), { cls: (s.settings.finds === 'line' ? 'line' : 'card') === value ? 'btn--go is-on' : '' });
+    const finds = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'finds', value }), { cls: (['line', 'chat'].includes(s.settings.finds) ? s.settings.finds : 'card') === value ? 'btn--go is-on' : '' });
+    // the chat: talk and drops in one list, or under two tabs (People, Drops)
+    const chatTabs = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'chat', value }), { cls: (s.settings.chat === 'two' ? 'two' : 'one') === value ? 'btn--go is-on' : '' });
 
     return {
         /** The other players came, went, or the link to them changed. */
@@ -134,7 +136,11 @@ export function settingsScreen(ui) {
                 h('div', { class: 'row' }, speed(1, 'Normal'), speed(2, 'Fast'))),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Shake finds'),
-                h('div', { class: 'row' }, finds('card', 'Card'), finds('line', 'Line'))),
+                h('div', { class: 'row' }, finds('card', 'Card'), finds('line', 'Line'), finds('chat', 'Chat'))),
+            h('div', { class: 'panel' },
+                h('h2', { class: 'head' }, 'Chat'),
+                h('p', { class: 'plain' }, 'Talk and drops together, or apart under two tabs.'),
+                h('div', { class: 'row' }, chatTabs('one', 'One tab'), chatTabs('two', 'People + Drops'))),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Treasure fire'),
                 h('p', { class: 'plain' }, 'A gold fire round you for an hour after you find a treasure.'),

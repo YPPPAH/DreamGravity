@@ -103,7 +103,9 @@ export function createForage({ ui, world, lobby }) {
             if (!got.length) { world().bubble(over, [h('span', null, NOTHING[s.kind])], { lost: true }); return; }
             // the card itself pops out of what was shaken (a tap closes it); or, as the player may choose in
             // the settings, a line with its picture and name
-            if (store.save.settings?.finds === 'line') world().bubble(over, got.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'), ` ${CARDS[c.id].name}`)));
+            const finds = store.save.settings?.finds;
+            if (finds === 'chat') { if (r.result.tier !== 'treasure') ui.chatFound?.(got); }      // (a treasure: told in the chat already, as news)
+            else if (finds === 'line') world().bubble(over, got.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'), ` ${CARDS[c.id].name}`)));
             else world().bubble(over, got.map((c) => cardEl(c, { size: 'pop' })), { cls: 'loot-bubble--cards', tap: true });
             if (r.result.tier === 'treasure') {
                 lobby.say('treasure');

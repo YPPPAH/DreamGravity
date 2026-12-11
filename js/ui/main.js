@@ -417,7 +417,7 @@ function start(save, backend) {
         },
     });
     // the chat, at the bottom left (js/ui/chat.js): everybody online hears it
-    chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save) });
+    chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save), twoTabs: () => store.save.settings?.chat === 'two' });
     // ---- who is online, and where (js/ui/online.js)
     online = createOnline({ lobby, me: () => profileOf(store.save), here: () => sceneId, save: () => store.save, go: (id) => travel(id),
         profile: (p) => openProfile(ui, p.name, () => lobby.profile(p.key), { room: p.room, afk: p.afk }), allowed: () => !!backend.user() && !backend.user().guest });
@@ -460,6 +460,8 @@ function start(save, backend) {
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
+    /** This player's shake finds, when the settings send them to the chat (js/ui/forage.js). */
+    ui.chatFound = (cards) => chat.found(cards);
     ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby });

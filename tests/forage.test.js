@@ -291,7 +291,7 @@ test('a foraged material is of a type, not an element, and the Forge does not ta
     assert.equal(upgradeMaterial(s, 'any').id, 'pebble');
 });
 
-test('a player may choose how a shake shows its find (a card or a line); nothing else goes into the settings', async () => {
+test('a player may choose how a shake shows its find (a card, a line or the chat) and the chat\'s tabs; nothing else goes into the settings', async () => {
     let value = null;
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
@@ -301,6 +301,9 @@ test('a player may choose how a shake shows its find (a card or a line); nothing
     await send([{ type: 'setting', key: 'finds', value: 'popup' }, { type: 'setting', key: 'coins', value: 9 }]);
     assert.equal(value.saves.ana.data.settings.finds, 'line');
     assert.ok(!('coins' in value.saves.ana.data.settings));
+    // the finds in the chat; the chat in one tab or two
+    await send([{ type: 'setting', key: 'finds', value: 'chat' }, { type: 'setting', key: 'chat', value: 'two' }, { type: 'setting', key: 'chat', value: 'three' }]);
+    assert.deepEqual([value.saves.ana.data.settings.finds, value.saves.ana.data.settings.chat], ['chat', 'two']);
 });
 
 test('every treasure is of a type too (what it is), though its badge is a crown of its own', () => {
