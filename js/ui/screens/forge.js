@@ -84,7 +84,7 @@ export function openUpgrade(ui, uid) {
                         h('span', { class: `up-pay ${mat ? '' : 'is-short'}`.trim(), title: mat ? CARDS[mat.id].name : 'A material of its element' },
                             mat ? pix(`assets/art/${mat.id}.png`, CARDS[mat.id].name, 'up-mat')
                                 : cost.element === 'any' ? 'any material' : icon(`el-${cost.element}-lg`, T.elementNames[cost.element]),
-                            ` 1/${num(mats)}`)),
+                            ` ${num(mats)}/1`)),                  // (owned/needed, as everywhere)
                     charms ? h('label', { class: `up-charm ${charm ? 'is-on' : ''}`.trim() },
                         h('input', { type: 'checkbox', checked: charm, onChange: (e) => { charm = e.target.checked; draw(); } }),
                         icon('charm', CARDS[T.upgrade.charm].name), ` ${CARDS[T.upgrade.charm].name} +${T.upgrade.charmPct}% (${charms})`) : null,

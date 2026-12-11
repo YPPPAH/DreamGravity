@@ -35,7 +35,7 @@ function workshop(ui) {
         h('div', { class: `cook-row ${ok ? 'is-ok' : ''}`.trim() },
             h('div', { class: 'cook-main' }, h('div', { class: 'cook-needs', style: { '--n': parts.length } },
                 parts.map(([k, name]) => h('div', { class: `cook-need ${has(k) || owned ? 'is-ok' : ''}`.trim(), data: { part: k } },
-                    gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part'], count: `${Math.min(has(k), 1)}/1` })))),
+                    gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part'], count: `${owned ? 1 : num(has(k))}/1` })))),
             // (the coins it takes are on the button)
             owned ? h('span', { class: 'shop-tag cook-go' }, 'In use')
                 : button(['Build', h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(rod.price))], () => { if (ui.act({ type: 'buildRod' })) ui.toast(`${rod.name}: built!`); },
@@ -131,7 +131,7 @@ export function hutScreen(ui) {
             done ? h('div', { class: 'river-donehead' }, h('span', { class: 'shop-tag river-done' }, 'Completed'), h('p', { class: 'plain river-say' }, '"Thank you kindly."'))
                 : h('p', { class: 'plain river-say' }, '"Would you bring me these?"'),
             h('div', { class: 'grid shop-grid' }, want.map((w) => h('div', { class: `shop-cell ${have(w.id) >= w.n || done ? '' : 'is-shut'}`.trim() },
-                thing(w.id, `${num(done ? w.n : Math.min(have(w.id), w.n))}/${w.n}`, !!s.index[w.id])))),
+                thing(w.id, `${num(done ? w.n : have(w.id))}/${w.n}`, !!s.index[w.id])))),
             h('h3', { class: 'head river-for' }, 'Rewards'),
             // what it gives: the finds as cards, the pack, then coins, mastery and player XP as big icons
             h('div', { class: 'river-reward' },
@@ -158,7 +158,7 @@ function addTile(ui, next, title, label, op, said) {
         h('div', { class: 'pan-add-needs' }, next.needs.map((n) => h('span', { class: `pan-need ${n.have >= n.need ? 'is-ok' : ''}`.trim(), title: CARDS[n.id].name },
             pix(s.index[n.id] ? `assets/art/${n.id}.png` : `assets/sil/${n.id}.png`, CARDS[n.id].name, 'pan-need-pic'),
             h('span', { class: 'pan-need-name' }, CARDS[n.id].name),
-            h('span', { class: 'pan-need-n' }, `${num(Math.min(n.have, n.need))}/${n.need}`)))),
+            h('span', { class: 'pan-need-n' }, `${num(n.have)}/${n.need}`)))),
         button(label, () => { if (ui.act({ type: op })) ui.toast(said); }, { cls: 'btn--go', disabled: !next.ok }));
 }
 
@@ -190,7 +190,7 @@ export function shedScreen(ui) {
                 return h('div', { class: `cook-row ${u.ok && free ? 'is-ok' : ''}`.trim() },
                     h('div', { class: 'cook-main' },
                         h('div', { class: 'cook-needs', style: { '--n': 2 } },
-                            h('div', { class: `cook-need ${u.ok ? 'is-ok' : ''}`.trim() }, thing(wood, `${num(Math.min(u.have, d.n))}/${d.n}`, !!s.index[wood]))),
+                            h('div', { class: `cook-need ${u.ok ? 'is-ok' : ''}`.trim() }, thing(wood, `${num(u.have)}/${d.n}`, !!s.index[wood]))),
                         // Dry, and under it how long it takes (as Cook at the campfire)
                         h('div', { class: 'cook-go-box' },
                             button(free ? 'Dry' : racks.length > 1 ? 'Racks full' : 'Rack in use', () => { if (ui.act({ type: 'shedPut', wood })) ui.toast(`On the rack: ${CARDS[d.to].name} in ${mins(d.ms)}.`); },
@@ -232,9 +232,9 @@ export function campfireScreen(ui) {
                 const r = st.fish.rarity;
                 const needs = [
                     h('div', { class: `cook-need ${st.fish.have >= st.fish.need ? 'is-ok' : ''}`.trim() },
-                        gearEl({ id: 'anyfish', name: 'Any River fish', rarity: r, lines: [`Any ${RARITY[r].name}`, 'River fish'], count: `${num(Math.min(st.fish.have, st.fish.need))}/${st.fish.need}` })),
+                        gearEl({ id: 'anyfish', name: 'Any River fish', rarity: r, lines: [`Any ${RARITY[r].name}`, 'River fish'], count: `${num(st.fish.have)}/${st.fish.need}` })),
                     ...st.needs.map((n) => h('div', { class: `cook-need ${n.have >= n.need ? 'is-ok' : ''}`.trim() },
-                        thing(n.id, `${num(Math.min(n.have, n.need))}/${n.need}`, !!s.index[n.id]))),
+                        thing(n.id, `${num(n.have)}/${n.need}`, !!s.index[n.id]))),
                 ];
                 // what it takes, Cook, the dish
                 return h('div', { class: `cook-row ${st.ok ? 'is-ok' : ''}`.trim(), data: { dish: id } },
