@@ -68,6 +68,11 @@ function marketLine(x) {
     }[x.what] || card;
 }
 
+// the filters over the letters: all, the ones still to claim, or one sender's (shown only when it sent some)
+const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
+let filter = 'all';                     // (kept while the page is open)
+const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[1].includes(l.kind));
+
 // the letters this box marked read in the last little while: still shown as new while it stays open
 let justRead = { at: 0, keys: new Set() };
 const keyOf = (l) => `${l.at}/${l.kind}`;
@@ -82,22 +87,44 @@ export function mailScreen(ui) {
     if (Date.now() - justRead.at > 120000) justRead = { at: 0, keys: new Set() };
     const isNew = (l) => !l.read || justRead.keys.has(keyOf(l));
     let done = false;
-    // a letter's prize (or every one's) to the player: what came, in a toast
-    const claim = (l) => {
-        const r = ui.act(l ? { type: 'claimLetter', at: l.at, kind: l.kind, ...(l.board ? { board: l.board } : {}) } : { type: 'claimLetter' });
-        if (!r) return;
-        const got = r;
+    // a letter's prize (or every one's, or those of `list`, one by one) to the player: what came, in a toast
+    const claim = (l, list = null) => {
+        const one = (x) => ui.act({ type: 'claimLetter', at: x.at, kind: x.kind, ...(x.board ? { board: x.board } : {}) });
+        let got = null;
+        if (list) {
+            for (const x of list) {
+                const r = one(x);
+                if (!r) break;
+                got = got || { coins: 0, chips: 0, packs: {} };
+                got.coins += r.coins || 0;
+                got.chips += r.chips || 0;
+                for (const [id, n] of Object.entries(r.packs || {})) got.packs[id] = (got.packs[id] || 0) + n;
+            }
+        } else got = l ? one(l) : ui.act({ type: 'claimLetter' });
+        if (!got) return;
         const packs = Object.values(got.packs).reduce((a, n) => a + n, 0);
         ui.toast([got.coins ? `+${num(got.coins)} coins` : null, got.chips ? `+${num(got.chips)} chips` : null, packs ? `+${packs} pack${packs > 1 ? 's' : ''} (in the chest)` : null].filter(Boolean).join(' · ') || 'Claimed.');
         ui.refresh();
     };
     const held = letters.filter((l) => l.held);
+    // the filters: All, To claim (while there is some), each sender with letters; one gone empty falls back to All
+    const tabs = [['all', 'All'], ...(held.length ? [['claim', `To claim (${held.length})`]] : []),
+        ...Object.entries(SENDERS).filter(([, [, kinds]]) => letters.some((l) => kinds.includes(l.kind))).map(([id, [name]]) => [id, name])];
+    if (!tabs.some(([id]) => id === filter)) filter = 'all';
+    const shown = letters.filter((l) => shows(filter, l));
+    const heldShown = shown.filter((l) => l.held);
+    const seg = tabs.length > 2 || (tabs.length === 2 && letters.length > 1)
+        ? h('div', { class: 'seg mail-filters', role: 'group', 'aria-label': 'Show' }, tabs.map(([id, name]) => h('button', { type: 'button', class: `seg-b ${filter === id ? 'is-on' : ''}`, 'aria-pressed': String(filter === id),
+            onClick: () => { if (filter !== id) { filter = id; ui.refresh(); } } }, name)))
+        : null;
     return {
         el: h('section', { class: 'screen mail' },
-            held.length > 1 ? h('div', { class: 'row mail-all' }, button(`Claim all (${held.length})`, () => claim(null), { cls: 'btn--go' })) : null,
-            letters.length
+            seg,
+            // (Claim all: of what the filter shows; every letter's at once when it shows them all)
+            heldShown.length > 1 ? h('div', { class: 'row mail-all' }, button(`Claim all (${heldShown.length})`, () => (heldShown.length === held.length ? claim(null) : claim(null, heldShown)), { cls: 'btn--go' })) : null,
+            shown.length
                 // (each: Sender, Subject, Reward on the left; the day, and Claim, on the right)
-                ? letters.map((l) => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
+                ? shown.map((l) => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
                     letterBody(l),
                     h('div', { class: 'mail-side' },
                         h('div', { class: 'mail-top' }, isNew(l) ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, when(l.at))),
