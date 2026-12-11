@@ -684,17 +684,22 @@ def sack():
 
 
 def lantern():
-    """A post with a lit lantern."""
-    im = Img(10, 24)
-    paint(im, rect(3, 5, 4, 21), WOOD)
-    paint(im, rect(3, 5, 3, 21), WOOD_L)
-    paint(im, rect(3, 3, 7, 4), WOOD)                                        # the arm
-    paint(im, rect(3, 3, 7, 3), WOOD_L)
-    paint(im, rect(2, 21, 5, 22), WOOD_D)
-    paint(im, rect(5, 5, 8, 5), STEEL_D)                                     # the lantern
-    paint(im, rect(5, 6, 8, 9), '#ffd24a')
-    paint(im, {(6, 7), (7, 7), (6, 8)}, '#fff6c8')
-    paint(im, rect(5, 10, 8, 10), STEEL_D)
+    """A lamp post: a wooden post on a foot, an iron lantern on top with a roof, its glass lit (14 x 32; where
+    it meets the ground: tools/art/lamps.py FOOT)."""
+    im = Img(14, 32)
+    paint(im, rect(6, 11, 7, 28), WOOD)                                      # the post
+    paint(im, rect(6, 11, 6, 28), WOOD_L)
+    paint(im, rect(4, 27, 9, 30), WOOD_D)                                    # its foot
+    paint(im, rect(4, 27, 9, 27), WOOD)
+    paint(im, rect(5, 10, 8, 10), STEEL_D)                                   # the lantern: its bottom,
+    paint(im, rect(3, 9, 10, 9), STEEL_D)
+    paint(im, rect(3, 3, 10, 8), STEEL_D)                                    # its frame and glass,
+    paint(im, rect(4, 4, 9, 8), '#ffd24a')
+    paint(im, rect(5, 4, 8, 7), '#ffe88a')
+    paint(im, {(6, 5), (7, 5), (6, 6), (7, 6)}, '#fff6c8')
+    paint(im, rect(2, 2, 11, 2), STEEL_D)                                    # its roof and knob
+    paint(im, rect(4, 1, 9, 1), STEEL)
+    paint(im, rect(6, 0, 7, 0), STEEL_L)
     return outline(im)
 
 
@@ -1098,9 +1103,10 @@ def scene():
     prop('smoke', smoke(), (canvas['shop'][0] + 33, canvas['shop'][1] - 15), base=places['shop']['base'] + 1, frames=4, ms=260)
     prop('forgeglow', forge_glow(), (canvas['forge'][0] + 20, canvas['forge'][1] + 22), base=places['forge']['base'] + 1, frames=3, ms=180)
     prop('barrel', barrel(), (171, 77))
-    prop('lantern', lantern(), (126, 69))
+    import lamps                                                            # (here: it imports this file)
+    prop('lantern', lantern(), lamps.at_foot((129, 91)))
     for x, y in PATH_LAMPS:
-        prop('lantern', lantern(), (x - 4, y - 22))
+        prop('lantern', lantern(), lamps.at_foot((x - 1, y)))
     prop('log', log(), (97, 125))
     prop('banner', banner(), (173, 172))
     prop('crate', crate(), (176, 197))

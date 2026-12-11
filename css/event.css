@@ -3,7 +3,7 @@
 .event-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
 .event-have { display: inline-flex; align-items: center; gap: 6px; font: 700 20px/1 var(--read); }
 .event-have .ico { height: 24px; }
-.event-ends { color: var(--soft, #b9bdd6); font: 14px/1.2 var(--read); }
+.event-ends { margin-left: auto; color: var(--soft, #b9bdd6); font: 14px/1.2 var(--read); }
 .event .offers { grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); grid-auto-rows: 1fr; gap: 10px 8px; padding-top: 6px; }
 .event-offer { padding: 10px 6px; }
 .event-offer .offer-name { font-size: 12px; }

@@ -929,8 +929,8 @@ def scene(snow, ground):
         img, at = fit(img, at)
         props.append({'sprite': sprite + tag, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, **({'shake': shake} if shake else {})})
 
-    for x, y in LAMPS:
-        prop('lantern' if x < 200 else 'lantern-r', cold(lantern() if x < 200 else flip(lantern())), (x, y))
+    for x, y in LAMPS:                                  # (the old small posts' top lefts: their feet kept)
+        prop('lantern' if x < 200 else 'lantern-r', cold(lantern() if x < 200 else flip(lantern())), lamps.at_foot((x + 3, y + 22) if x < 200 else (x + 6, y + 22), x >= 200))
     # what can be shaken (js/game/forage.js): the shore's trees and bushes, and the stones at the water's edge
     for i, (x, y, kind) in enumerate(SHORE_TREES):                        # (the first 8: not the four on the side banks)
         im = shore_tree(x, kind, snow)
@@ -955,7 +955,7 @@ def scene(snow, ground):
                        and not (sx - 12 <= x <= sx + 28 and sy + 12 <= y <= sy + 32))
     spots = [p for o in (19, 24, 30) for p in lamps.along(PATH[1:], 22, o, phase=.3)]
     spots += [p for side in SIDE_PATHS for o in (12, 16, 20) for s_ in (1, -1) for p in lamps.along(side, 23, o, phase=.6, start_side=s_)]
-    lamps.add('lake', props, places, spots, ok, sprite='lantern' + tag, img=cold(lantern()), spacing=40)
+    lamps.add('lake', props, places, spots, ok, sprite='lantern' + tag, img=cold(lantern()), spacing=70)
     return places, props
 
 

@@ -14,6 +14,7 @@ import math
 import os
 import sys
 
+import lamps
 from px import D, Img, blend, col, hx, lcg, load_png, sheet, text
 from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, STONE_D, STONE_DD, STONE_L, WATER, WATER_D,
                    WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, canopy, cast, crop, darken, dither, edge, ell, fit, hero_sheet, lantern,
@@ -84,7 +85,7 @@ def slot_box(i):
     return (cx - pic.w // 2, base - pic.h + 1, pic.w, pic.h), base
 BENCHES = tuple((OX + x, y) for x, y in ((98, 150), (204, 150), (98, 262), (204, 262)))
 LAMPS = tuple((OX + x, y) for x, y in ((66, 108), (244, 108), (66, 286), (244, 286), (157, 74),
-                                       (124, 282), (186, 282), (124, 232), (186, 232)))   # (and an avenue from the gate to the fountain)
+                                       (124, 232), (186, 232)))   # (and a pair on the way from the gate to the fountain: few, big ones)
 SNOWMAN = (OX + 228, 132)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {
@@ -824,8 +825,8 @@ def scene(snow):
                 places[sid].update(site=f'{sid}-site{tag}', site_img=cover)
             continue
         prop(f'house-{i}{tag}', townhouse(*walls[(i * 3) % len(walls)], roofs[(i * 5) % len(roofs)], snow, mirrored), (x, y))
-    for x, y in LAMPS:
-        prop('lantern', lantern(), (x, y))
+    for x, y in LAMPS:                                  # (the old small posts' top lefts: their feet kept)
+        prop('lantern', lantern(), lamps.at_foot((x + 3, y + 22)))
     for x, y, tall, seed in SIDE_FIRS:                # the firs round the square, to be shaken (js/game/forage.js)
         im = fir(seed, tall, snow)
         prop(f'fir-{x}-{y}{tag}', im, (x - im.w // 2, y - im.h))

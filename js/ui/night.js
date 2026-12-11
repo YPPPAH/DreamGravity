@@ -18,7 +18,7 @@ const LIGHTS = {
     campfire: { x: 0.5, y: 0.6, r: 52 },
     forgeglow: { x: 0.5, y: 0.5, r: 34 },
     forge: { x: 0.5, y: 0.62, r: 26 },            // the fire in its mouth
-    lantern: { x: 0.5, y: 0.22, r: 30 },
+    lantern: { x: 0.5, y: 0.19, r: 72 },          // (a lamp post: its glass up top, lighting the ground well round it)
     torch: { x: 0.5, y: 0.2, r: 24 },
     'nightshop-open': [{ x: 0.33, y: 0.78, r: 30 }, { x: 0.72, y: 0.76, r: 16 }],
     tent: { x: 0.5, y: 0.78, r: 18 },             // a lamp inside, through the door
@@ -27,6 +27,7 @@ const LIGHTS = {
     fishshop: [{ x: 0.5, y: 0.1, r: 16 }, { x: 0.5, y: 0.55, r: 22 }],     // the sign on top, the counter
     workshop: { x: 0.5, y: 0.5, r: 18 },
     mill: { x: 0.45, y: 0.75, r: 22 },            // the counter under the awning
+    stall: [{ x: 0.5, y: 0.5, r: 30 }, { x: 0.5, y: 0.8, r: 18 }],     // the Market: its goods under the awning, the counter
     casino: [{ x: 0.68, y: 0.9, r: 24 }, { x: 0.3, y: 0.88, r: 16 }, { x: 0.93, y: 0.42, r: 20 }],    // its door, the slot machine in its window, its sign
 };
 const FLAMES = new Set(['campfire', 'forgeglow', 'forge', 'torch']);       // what flickers
@@ -34,14 +35,18 @@ const nameOf = (sprite) => sprite.replace(/-(winter|snow)$/, '').replace(/-r$/, 
 
 // buildings whose windows light up at night: glass -> the colour of the pane lit (a pane drawn lit keeps its own)
 // (in winter the blue glass is drawn as ice: e4f6ff, b4def2)
-const BUILDING = /^(cottage|house-\d+|eventshop|sellshop|mill|hut|otterhouse|workshop|shed|nightshop-open|casino)$/;      // (not the fishing shop or the Library: their awning and gem are of the glass colours)
+const BUILDING = /^(cottage|house-\d+|eventshop|sellshop|mill|hut|otterhouse|workshop|shed|nightshop-open|casino|lantern)$/;      // (and the lamp posts' glass)      // (not the fishing shop or the Library: their awning and gem are of the glass colours)
 const GLASS = {
     '86c8e4': 'ffd76b', e2f6ff: 'fff1c8', '5fa9cf': 'f0b44a', e4f6ff: 'ffd76b', b4def2: 'f0b44a',
     ffd76b: 'ffd76b', fff1c8: 'fff1c8', ffe9a0: 'ffe9a0',
 };
-// a building's own colours lit besides (the casino: its sign's face and the bottom of its windows; its
-// windows and the bulbs round its door are of the lit panes' colours already)
-const OWN_GLASS = { casino: { f6e2ae: 'fff4d0', ffe07a: 'ffe07a' } };
+// a picture's own colours lit besides (the casino: its sign's face and the bottom of its windows, its windows and
+// the bulbs round its door being of the lit panes' colours already; a lamp post: its glass), and its own bulbs
+// that twinkle (`bulbs`: those colours inside `box`, x0, y0, x1, y1 of its picture: the casino's sign's border)
+const OWN = {
+    casino: { glass: { f6e2ae: 'fff4d0', ffe07a: 'ffe07a' }, bulbs: { box: [45, 32, 56, 75], colours: new Set(['ffd76b', 'fff1c8']) } },
+    lantern: { glass: { ffd24a: 'ffd24a', ffe88a: 'ffe88a', fff6c8: 'fff6c8' } },
+};
 // pictures with strings of bulbs, and the bulbs' colours (tools/art/world.py BULBS, the advent tree's, the night market's)
 const BULBED = /^(lights-deck|lights-eaves|tree|eventshop|nightshop-open)$/;
 const BULB = new Set(['ff4a4a', 'ffd24a', '5ae06a', '4aa8ff', 'ff5a5a', 'ffe84a', '6ad0ff', 'ff9ae0', 'ff6a8a', '7ad8ff', 'ff8a3a']);
@@ -65,6 +70,8 @@ const found = new Map();        // a picture's address -> a promise of { panes: 
 
 /** The lit panes and the bulbs in a picture (a strip of `frames`: every frame's, in the first one's pixels). */
 function scan(src, frames, panes, bulbs, own = {}) {
+    const glass = own.glass || {};
+    const [bx0, by0, bx1, by1] = own.bulbs?.box || [];
     if (!found.has(src)) {
         found.set(src, new Promise((done) => {
             const img = new Image();
@@ -85,7 +92,9 @@ function scan(src, frames, panes, bulbs, own = {}) {
                         if (px[i + 3] < 200) continue;
                         const k = hex(px[i], px[i + 1], px[i + 2]);
                         const at = `${x % fw},${y}`;
-                        if (panes && (GLASS[k] || own[k])) out.panes.set(at, GLASS[k] || own[k]);
+                        const fx = x % fw;
+                        if (own.bulbs?.colours.has(k) && fx >= bx0 && fx <= bx1 && y >= by0 && y <= by1) out.bulbs.set(at, k);
+                        else if (panes && (GLASS[k] || glass[k])) out.panes.set(at, GLASS[k] || glass[k]);
                         else if (bulbs && BULB.has(k)) out.bulbs.set(at, k);
                     }
                 }
@@ -148,7 +157,7 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
         const panes = BUILDING.test(name);
         const bulbs = BULBED.test(name);
         if (!panes && !bulbs) continue;
-        scan(art(t.night || t.sprite), t.frames || 1, panes, bulbs, OWN_GLASS[name]).then((f) => {
+        scan(art(t.night || t.sprite), t.frames || 1, panes, bulbs, OWN[name]).then((f) => {
             // a window: its panes lit, and a soft warm pool in front of it (one for every few panes, not one a pixel)
             const near = new Set();
             for (const [x, y, colour] of f.panes) {
