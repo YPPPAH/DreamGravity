@@ -808,9 +808,9 @@ def scene(snow, ground, way=frozenset()):
     # lamp posts along the paths, lit at night (tools/art/lamps.py)
     feet = _feet_ground()
     ok = lambda x, y: all((x + dx, y + dy) in feet and (x + dx, y + dy) not in way for dx in range(-4, 5) for dy in range(-3, 2))
-    spots = (lamps.along(PATH, 110, 13) + lamps.along(TO_FIELDS, 100, 11, start_side=-1) + lamps.along(TO_FORD, 80, 11)
-             + lamps.along(WOOD_PATH, 120, 12) + lamps.along(WOOD_PATH2, 120, 11, start_side=-1) + lamps.along(WOOD_PATH3, 120, 11))
-    lamps.add('river', props, places, spots, ok, spacing=60)
+    spots = (lamps.along(PATH, 62, 12) + lamps.along(TO_FIELDS, 60, 10, start_side=-1) + lamps.along(TO_FORD, 50, 10)
+             + lamps.along(WOOD_PATH, 70, 11) + lamps.along(WOOD_PATH2, 70, 10, start_side=-1) + lamps.along(WOOD_PATH3, 70, 10))
+    lamps.add('river', props, places, spots, ok)
     return places, props
 
 

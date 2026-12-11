@@ -18,7 +18,8 @@ const LIGHTS = {
     campfire: { x: 0.5, y: 0.6, r: 52 },
     forgeglow: { x: 0.5, y: 0.5, r: 34 },
     forge: { x: 0.5, y: 0.62, r: 26 },            // the fire in its mouth
-    lantern: { x: 0.5, y: 0.19, r: 72 },          // (a lamp post: its glass up top, lighting the ground well round it)
+    lantern: { x: 0.5, y: 0.22, r: 30 },
+    streetlamp: [{ x: 0.5, y: 0.22, r: 110 }, { x: 0.5, y: 0.3, r: 44 }],       // the Plaza's: its glass up top, lighting the square far round it, bright near
     torch: { x: 0.5, y: 0.2, r: 24 },
     'nightshop-open': [{ x: 0.33, y: 0.78, r: 30 }, { x: 0.72, y: 0.76, r: 16 }],
     tent: { x: 0.5, y: 0.78, r: 18 },             // a lamp inside, through the door
@@ -35,17 +36,17 @@ const nameOf = (sprite) => sprite.replace(/-(winter|snow)$/, '').replace(/-r$/, 
 
 // buildings whose windows light up at night: glass -> the colour of the pane lit (a pane drawn lit keeps its own)
 // (in winter the blue glass is drawn as ice: e4f6ff, b4def2)
-const BUILDING = /^(cottage|house-\d+|eventshop|sellshop|mill|hut|otterhouse|workshop|shed|nightshop-open|casino|lantern)$/;      // (and the lamp posts' glass)      // (not the fishing shop or the Library: their awning and gem are of the glass colours)
+const BUILDING = /^(cottage|house-\d+|eventshop|sellshop|mill|hut|otterhouse|workshop|shed|nightshop-open|casino|streetlamp)$/;      // (and the Plaza's street lamps' glass)      // (not the fishing shop or the Library: their awning and gem are of the glass colours)
 const GLASS = {
     '86c8e4': 'ffd76b', e2f6ff: 'fff1c8', '5fa9cf': 'f0b44a', e4f6ff: 'ffd76b', b4def2: 'f0b44a',
     ffd76b: 'ffd76b', fff1c8: 'fff1c8', ffe9a0: 'ffe9a0',
 };
 // a picture's own colours lit besides (the casino: its sign's face and the bottom of its windows, its windows and
-// the bulbs round its door being of the lit panes' colours already; a lamp post: its glass), and its own bulbs
+// the bulbs round its door being of the lit panes' colours already; a street lamp: its glass), and its own bulbs
 // that twinkle (`bulbs`: those colours inside `box`, x0, y0, x1, y1 of its picture: the casino's sign's border)
 const OWN = {
     casino: { glass: { f6e2ae: 'fff4d0', ffe07a: 'ffe07a' }, bulbs: { box: [45, 32, 56, 75], colours: new Set(['ffd76b', 'fff1c8']) } },
-    lantern: { glass: { ffd24a: 'ffd24a', ffe88a: 'ffe88a', fff6c8: 'fff6c8' } },
+    streetlamp: { glass: { ffd24a: 'ffd24a', ffe88a: 'ffe88a', fff6c8: 'fff6c8' } },
 };
 // pictures with strings of bulbs, and the bulbs' colours (tools/art/world.py BULBS, the advent tree's, the night market's)
 const BULBED = /^(lights-deck|lights-eaves|tree|eventshop|nightshop-open)$/;

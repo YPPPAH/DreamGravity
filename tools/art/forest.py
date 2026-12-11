@@ -307,14 +307,14 @@ def layout(paths, floor):
     taken = [(x, y) for x, y, _ in trees] + [(x, y) for x, y, _ in small] + list(stones())
     lit = []
     for k, line in enumerate(ways()):
-        for x, y in (lamps.along(line, 200, PATH_W + 9) if k else [(614, 1004), (650, 1004), (648, 924)] + lamps.along(line, 150, PATH_W + 9, phase=.4)):   # (a pair at the way in)
+        for x, y in (lamps.along(line, 120, PATH_W + 9) if k else [(614, 1004), (650, 1004), (648, 924)] + lamps.along(line, 90, PATH_W + 9, phase=.4)):   # (a pair at the way in)
             # (by the way in, the camp's own ground is no bar: only the creatures' spots and the places' are kept)
             room = clear_of(x, y) if k else all(math.hypot(x - sx, y - sy) >= 30 for sx, sy in kept)
             if not (20 <= x < W - 20 and 40 <= y < H - 30) or not floor[y * W + x] or not room:
                 continue
             if any(paths[(y + dy) * W + x + dx] for dx in (-5, 0, 5) for dy in (-4, 0, 3)):
                 continue
-            if any(abs(x - fx) < 16 and abs(y - fy) < 12 for fx, fy in taken) or any(math.hypot(x - lx, y - ly) < (120 if k else 30) for lx, ly in lit):
+            if any(abs(x - fx) < 16 and abs(y - fy) < 12 for fx, fy in taken) or any(math.hypot(x - lx, y - ly) < (70 if k else 30) for lx, ly in lit):
                 continue
             lit.append((x, y))
             props.append({'sprite': 'lantern', 'img': post, 'at': (x - lamps.FOOT[0], y - lamps.FOOT[1]), 'size': (post.w, post.h), 'base': y + 1})

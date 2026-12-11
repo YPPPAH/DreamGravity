@@ -14,7 +14,6 @@ import math
 import os
 import sys
 
-import lamps
 from px import D, Img, blend, col, hx, lcg, load_png, sheet, text
 from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, STONE_D, STONE_DD, STONE_L, WATER, WATER_D,
                    WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, canopy, cast, crop, darken, dither, edge, ell, fit, hero_sheet, lantern,
@@ -84,8 +83,10 @@ def slot_box(i):
     pic = site_picture(SITES[i])
     return (cx - pic.w // 2, base - pic.h + 1, pic.w, pic.h), base
 BENCHES = tuple((OX + x, y) for x, y in ((98, 150), (204, 150), (98, 262), (204, 262)))
-LAMPS = tuple((OX + x, y) for x, y in ((66, 108), (244, 108), (66, 286), (244, 286), (157, 74),
-                                       (124, 232), (186, 232)))   # (and a pair on the way from the gate to the fountain: few, big ones)
+# two street lamps, where their posts meet the ground: in the middle of each pair of benches, the top one and the
+# bottom one (the top one a little up: between those benches stands the tree, or the fountain, and it stands above it)
+LAMPS = ((OX + 160, 139), (OX + 160, 271))
+LAMP_FOOT = (8, 43)                     # in its picture (17 x 45: street_lamp)
 SNOWMAN = (OX + 228, 132)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {
@@ -96,7 +97,7 @@ FEET = {
 for _i, (_x, _y) in enumerate(BENCHES):
     FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)
 for _i, (_x, _y) in enumerate(LAMPS):
-    FEET[f'lamp-{_i}'] = (_x + 3, _y + 19, _x + 6, _y + 22)
+    FEET[f'lamp-{_i}'] = (_x - 3, _y - 3, _x + 3, _y)
 # firs to be shaken: where the trunk meets the ground, how tall, the seed they are drawn from. Below the side rows
 # (never on a house: check_firs), the right side the left one mirrored, and a clump in the top right corner.
 _LEFT_FIRS = [(30, 319, 29), (58, 328, 34), (86, 328, 32)]
@@ -224,7 +225,7 @@ def land(snow):
         (x, _, w, _), base = slot_box(i)
         darken(g, rect(x + 5, base, x + w - 1, base + 3), .22)
     for x, y in LAMPS:
-        cast(g, x + 5, y + 22, 4, 2)
+        cast(g, x, y, 6, 2)
     for x, y in BENCHES:
         cast(g, x + 9, y + 9, 9, 2.5)
     cast(g, MID[0] + 2, MID[1] + 3, MID_R[0] + 3, MID_R[1] + 1)
@@ -443,6 +444,41 @@ def board(snow=False):
     paint(im, {(9, 3), (9, 4), (10, 5), (10, 2), (20, 3), (20, 4), (19, 5), (19, 2)}, GOLD)       # its two ears
     if snow:
         paint(im, rect(2, 10, 9, 10) | rect(20, 10, 27, 10), SNOW_L)
+    return outline(im)
+
+
+IRON, IRON_L, IRON_D = '#3c4254', '#8a93ab', '#22262f'
+
+
+def street_lamp(snow=False):
+    """The square's street lamp, all iron: a stepped foot, a fluted post with a collar, a two-paned lantern
+    with a wide lit glass under a pointed cap and a finial; in winter snow on the cap (17 x 45; its foot at
+    LAMP_FOOT). At night its glass is lit and it lights the square well round it (js/ui/night.js)."""
+    im = Img(17, 45)
+    paint(im, rect(4, 40, 12, 43), IRON_D)                                   # the foot, in two steps
+    paint(im, rect(5, 38, 11, 39), IRON)
+    paint(im, rect(5, 38, 11, 38), IRON_L)
+    paint(im, rect(4, 40, 12, 40), IRON)
+    paint(im, rect(7, 17, 9, 37), IRON)                                      # the post, lit down its left
+    paint(im, rect(7, 17, 7, 37), IRON_L)
+    paint(im, rect(9, 17, 9, 37), IRON_D)
+    paint(im, rect(6, 28, 10, 29), IRON)                                     # a collar halfway
+    paint(im, rect(6, 28, 10, 28), IRON_L)
+    paint(im, rect(5, 15, 11, 16), IRON)                                     # the lantern's bottom
+    paint(im, rect(6, 16, 10, 16), IRON_D)
+    paint(im, rect(3, 6, 13, 14), IRON_D)                                    # its frame ...
+    paint(im, rect(4, 7, 7, 13), '#ffd24a')                                  # ... and its two panes, lit
+    paint(im, rect(9, 7, 12, 13), '#ffd24a')
+    paint(im, rect(5, 8, 7, 12) | rect(9, 8, 11, 12), '#ffe88a')
+    paint(im, {(5, 8), (6, 8), (5, 9), (9, 8), (10, 8), (9, 9)}, '#fff6c8')
+    paint(im, rect(3, 6, 3, 14), IRON_L)
+    paint(im, rect(2, 5, 14, 5), IRON)                                       # the cap, pointed, and its finial
+    paint(im, rect(3, 4, 13, 4), IRON_L)
+    paint(im, rect(5, 3, 11, 3), IRON)
+    paint(im, rect(7, 2, 9, 2), IRON)
+    paint(im, {(8, 1), (8, 0)}, IRON_L)
+    if snow:
+        paint(im, rect(3, 3, 13, 3) | rect(5, 2, 11, 2), SNOW_L)
     return outline(im)
 
 
@@ -825,8 +861,8 @@ def scene(snow):
                 places[sid].update(site=f'{sid}-site{tag}', site_img=cover)
             continue
         prop(f'house-{i}{tag}', townhouse(*walls[(i * 3) % len(walls)], roofs[(i * 5) % len(roofs)], snow, mirrored), (x, y))
-    for x, y in LAMPS:                                  # (the old small posts' top lefts: their feet kept)
-        prop('lantern', lantern(), lamps.at_foot((x + 3, y + 22)))
+    for x, y in LAMPS:
+        prop(f'streetlamp{tag}', street_lamp(snow), (x - LAMP_FOOT[0], y - LAMP_FOOT[1]))
     for x, y, tall, seed in SIDE_FIRS:                # the firs round the square, to be shaken (js/game/forage.js)
         im = fir(seed, tall, snow)
         prop(f'fir-{x}-{y}{tag}', im, (x - im.w // 2, y - im.h))

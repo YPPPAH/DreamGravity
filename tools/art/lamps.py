@@ -8,12 +8,7 @@ import math
 
 from world import lantern
 
-FOOT = (6, 30)          # where the post meets the ground, in its own picture (14 x 32: world.lantern)
-
-
-def at_foot(foot, flipped=False):
-    """The top left of a lamp post whose foot is at `foot` (`flipped`: the picture mirrored)."""
-    return (foot[0] - (13 - FOOT[0] - 1 if flipped else FOOT[0]), foot[1] - FOOT[1])
+FOOT = (3, 22)          # where the post meets the ground, in its own picture (10 x 24)
 
 
 def along(pts, every=70, off=14, phase=.5, start_side=1):

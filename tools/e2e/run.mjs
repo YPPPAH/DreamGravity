@@ -1936,7 +1936,7 @@ async function walk(name) {
     const dark = await page.evaluate(async () => {
         const { PLAZA } = await import('./js/data/plaza.js');
         const g = document.querySelector('.world-night').getContext('2d');
-        const lamp = PLAZA.seasons.normal.props.find((p) => p.sprite === 'lantern');
+        const lamp = PLAZA.seasons.normal.props.find((p) => p.sprite === 'streetlamp');
         const px = (x, y) => [...g.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3).reduce((a, b) => a + b, 0);
         const shop = document.querySelector('.place[data-place="nightshop"] img');
         return { lamp: px(lamp.at[0] + lamp.size[0] / 2, lamp.at[1] + lamp.size[1] * 0.22), corner: px(3, 3), stall: shop.getAttribute('src'), toast: document.querySelector('.toast')?.innerText || '' };
