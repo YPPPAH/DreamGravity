@@ -18,6 +18,7 @@ import os
 import sys
 
 import lamps
+import xmas
 import winter
 from px import Img, blend, col, lcg, sheet
 from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEAF_DD, LEAF_L, SAND, SAND_D, SAND_L, STEEL,
@@ -1142,6 +1143,8 @@ def build(root, sheets):
             if ground.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]:
                 sys.exit(f'lake: something reaches the edge of the world at ({x}, {y})')
         season_rows = walk_rows(props)
+        if snow:                                    # (Christmas lights: after the shadows and the walking, in nobody's way)
+            props += xmas.eaves(places, {'fishshop': [(1, 46, 12)]})
         if rows is not None and season_rows != rows:
             sys.exit('lake: the two seasons must leave the same ground to walk on')
         rows = season_rows

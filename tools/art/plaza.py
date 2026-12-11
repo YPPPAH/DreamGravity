@@ -20,6 +20,7 @@ from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, S
                    lawn, outline, over, paint, poly, rect, shade, shadow, strip)
 from world import chest, lights
 import winter
+import xmas
 
 W, H = 400, 360
 OX = 40                                # the square's left wall is this far in: room for a row of houses on each side
@@ -87,6 +88,9 @@ BENCHES = tuple((OX + x, y) for x, y in ((98, 150), (204, 150), (98, 262), (204,
 # two at the bottom)
 LAMPS = tuple((OX + x, y + 9) for x in (92, 228) for y in (150, 262))
 LAMP_FOOT = (8, 43)                     # in its picture (17 x 45: street_lamp)
+# Christmas lights under the eaves in winter (tools/art/xmas.py): x0, x1, y in each house's picture
+XMAS = {'library': [(2, 49, 14)], 'sell': [(2, 23, 30)]}
+XMAS_CASINO = [(3, 47, 30)]
 SNOWMAN = (OX + 241, 136)              # (right of the top right street lamp)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {
@@ -847,6 +851,8 @@ def scene(snow):
             (ax, ay, w, h), base = slot_box(i)
             row = (sid, SHOP_NAMES[sid] if sid in OPENED else SITE_NAME, sid if sid in OPENED else f'{sid}-site', (ax, ay), (ax + w // 2, base + (9 if i < 2 else 6)), 'up', sid not in OPENED)     # (a side shop's is just under its foot: the next one's roof is close)
             places[sid] = placed(row, site_picture(sid, snow), row[2] + tag)
+            if snow and sid == 'casino':          # (Christmas lights under its eaves, painted in: until it opens, its building site shows, bare)
+                xmas.paint_on(places[sid]['img'], XMAS_CASINO)
             if sid in OPENED and sid in AT_NIGHT:
                 night_pic = load_png(os.path.join(SHOPS_DIR, f'{sid}-open{"-snow" if snow else ""}.png'))
                 if (night_pic.w, night_pic.h) != tuple(places[sid]['size']):
@@ -879,6 +885,8 @@ def scene(snow):
         prop('snowman', snowman(), SNOWMAN)
     else:
         prop('fountain', fountain(), (MID[0] - 23, MID[1] - 30), 3, 170)
+    if snow:
+        props += xmas.eaves(places, XMAS)
     return places, props
 
 

@@ -50,7 +50,7 @@ const OWN = {
     streetlamp: { glass: { ffd24a: 'ffd24a', ffe88a: 'ffe88a', fff6c8: 'fff6c8' } },
 };
 // pictures with strings of bulbs, and the bulbs' colours (tools/art/world.py BULBS, the advent tree's, the night market's)
-const BULBED = /^(lights-deck|lights-eaves|tree|eventshop|nightshop-open)$/;
+const BULBED = /^(lights-[a-z-]+|tree|eventshop|nightshop-open|casino)$/;      // (lights-<place>: tools/art/xmas.py; the casino's painted in)
 const BULB = new Set(['ff4a4a', 'ffd24a', '5ae06a', '4aa8ff', 'ff5a5a', 'ffe84a', '6ad0ff', 'ff9ae0', 'ff6a8a', '7ad8ff', 'ff8a3a']);
 
 /** The things of a scene that are drawn, as they are at night (not those shut behind a building site). */

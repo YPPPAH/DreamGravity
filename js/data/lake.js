@@ -192,7 +192,8 @@ export const LAKE = {
                 {"sprite": "log-winter", "at": [332, 289], "size": [16, 7], "base": 295},
                 {"sprite": "snowman", "at": [226, 300], "size": [14, 20], "base": 319},
                 {"sprite": "lantern-winter", "at": [178, 267], "size": [10, 24], "base": 290},
-                {"sprite": "lantern-winter", "at": [260, 285], "size": [10, 24], "base": 308}
+                {"sprite": "lantern-winter", "at": [260, 285], "size": [10, 24], "base": 308},
+                {"sprite": "lights-fishshop", "at": [227, 248], "size": [47, 4], "base": 279, "frames": 2, "ms": 700}
             ]
         }
     }

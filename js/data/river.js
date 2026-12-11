@@ -915,7 +915,12 @@ export const RIVER = {
                 {"sprite": "lantern", "at": [442, 345], "size": [10, 24], "base": 368},
                 {"sprite": "lantern", "at": [432, 273], "size": [10, 24], "base": 296},
                 {"sprite": "lantern", "at": [464, 208], "size": [10, 24], "base": 231},
-                {"sprite": "lantern", "at": [465, 134], "size": [10, 24], "base": 157}
+                {"sprite": "lantern", "at": [465, 134], "size": [10, 24], "base": 157},
+                {"sprite": "lights-mill", "at": [197, 209], "size": [56, 4], "base": 262, "frames": 2, "ms": 700},
+                {"sprite": "lights-workshop", "at": [146, 225], "size": [37, 4], "base": 250, "frames": 2, "ms": 700},
+                {"sprite": "lights-otters", "at": [93, 307], "size": [34, 4], "base": 326, "frames": 2, "ms": 700},
+                {"sprite": "lights-hut", "at": [545, 683], "size": [40, 4], "base": 706, "frames": 2, "ms": 700},
+                {"sprite": "lights-shed", "at": [476, 86], "size": [47, 4], "base": 114, "frames": 2, "ms": 700}
             ]
         }
     }

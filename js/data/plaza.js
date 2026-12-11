@@ -208,7 +208,9 @@ export const PLAZA = {
                 {"sprite": "bench-snow", "at": [244, 150], "size": [18, 11], "base": 160},
                 {"sprite": "bench-snow", "at": [138, 262], "size": [18, 11], "base": 272},
                 {"sprite": "bench-snow", "at": [244, 262], "size": [18, 11], "base": 272},
-                {"sprite": "snowman", "at": [282, 136], "size": [12, 19], "base": 154}
+                {"sprite": "snowman", "at": [282, 136], "size": [12, 19], "base": 154},
+                {"sprite": "lights-library", "at": [143, 59], "size": [49, 4], "base": 98, "frames": 2, "ms": 700},
+                {"sprite": "lights-sell", "at": [213, 70], "size": [23, 4], "base": 98, "frames": 2, "ms": 700}
             ]
         }
     }

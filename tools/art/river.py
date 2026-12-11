@@ -29,6 +29,7 @@ from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEA
 from plaza import SNOW_D, SNOW_L, fir, forest_tile, snowfield
 from lake import RODS, depth, fishboard, fishlog, reeds, round_tree, spread
 import lamps
+import xmas
 import river_props as rp
 
 W, H = 640, 800
@@ -1110,6 +1111,8 @@ def build(root, sheets):
             if (x, y) not in wet and (ground.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]):
                 sys.exit(f'river: something reaches the edge of the world at ({x}, {y})')
         season_rows = walk_rows(places, props)
+        if snow:                                    # (Christmas lights: after the shadows and the walking, in nobody's way)
+            props += xmas.eaves(places, {'mill': [(13, 67, 27)], 'workshop': [(2, 37, 7)], 'otters': [(3, 35, 18)], 'hut': [(3, 41, 23)], 'shed': [(2, 47, 16)]})
         if rows is not None and season_rows != rows:
             sys.exit('river: the two seasons must leave the same ground to walk on')
         rows = season_rows

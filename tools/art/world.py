@@ -1654,6 +1654,8 @@ def winter_scene(places, props, ground, front, tile):
     strip, w = lights([(0, 0), (x1 - x0, 0)])
     wprops.append({'sprite': 'lights-eaves', 'img': strip, 'at': (shop['at'][0] + x0, shop['at'][1] + ey), 'size': (w, strip.h),
                    'base': shop['base'] + 1, 'frames': 2, 'ms': 700})
+    import xmas                                                             # (here: it imports this file)
+    wprops += xmas.eaves(wplaces, {'forge': [(17, 32, 8)]})                  # (and on the forge, as on every map's houses)
     cx, cy = places['chest']['spot'][0], 211
     box = [(0, 0), (42, 0), (42, 29), (0, 29), (0, 1)]
     strip, w = lights(box, spacing=4, sag=0)
