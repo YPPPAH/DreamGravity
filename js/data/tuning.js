@@ -273,7 +273,7 @@ export const T = {
         R('unique', 'Unique', 400, 0, { top: '#2a1810', topShadow: 'none', bar: '#ffc08a', tag: '#ffc08a', text: '#2a1810' }),
         R('secret', 'Secret', 300, 0, { top: '#c8c8d8', bar: '#b56bff', tag: '#c9a0ff', text: '#c8c8d8' }),
         R('limited', 'Limited', 250, 0, { top: '#f0f4ff', bar: '#c8d0e8', tag: '#e6ecf8' }),
-        R('event', 'Event', 200, 0, { top: '#2a1040', topShadow: 'none', bar: '#ff8ad0', tag: '#ff8ad0' }),
+        R('event', 'Event', 200, 0, { top: '#ffd6ee', bar: '#ff8ad0', tag: '#ff8ad0' }),          // (top: light on the frame's dark plum strip)
         R('cursed', 'Cursed', 220, 0, { top: '#d8c8f0', bar: '#7dff5a', tag: '#7dff5a', text: '#140a22' }),
         R('corrupted', 'Corrupted', 240, 0, { top: '#ffd8d8', bar: '#ff5a6a', tag: '#ff5a6a', text: '#1a0508' }),
         R('prismatic', 'Prismatic', 350, 0, { top: '#ffffff', bar: '#ffffff', tag: '#ffffff' }),
