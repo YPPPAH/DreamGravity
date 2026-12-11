@@ -4,39 +4,57 @@
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { h, icon, pix, num, button } from '../dom.js';
-import { packImg } from './packs.js';
+import { packImg, packName } from './packs.js';
 
-/** What one letter says, with what it gave. */
-export function letterBody(l) {
-    return (l.kind === 'eventEnd'
-        ? h('div', { class: 'letter-line' },
-            h('p', { class: 'plain' }, `The ${(T.event[l.event.split('-')[0]]?.name || 'last').toLowerCase()} event is over. Your ${T.event[l.event.split('-')[0]]?.currency.toLowerCase() || 'event currency'} became coins:`),
-            h('p', { class: 'reward' }, icon('flake', ''), ` ${num(l.flakes)}`, h('span', { class: 'letter-to' }, 'x', num(T.event[l.event.split('-')[0]]?.coinsPer ?? 0), ' ='), icon('coin', 'Coins'), ` +${num(l.coins)}`))
-        : l.kind === 'bossWon'
+// the leaderboards' tabs, by name
+const FISH_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Mastery' };
+const CASINO_TABS = { win: 'Biggest win', net: 'Net won', bet: 'Most bet' };
+
+/** One thing given, in the Reward line: its picture and its name or amount. */
+const thing = (pic, text) => h('span', { class: 'mail-thing' }, pic, text);
+const packsOf = (packs) => Object.entries(packs || {}).filter(([id]) => T.packs[id]).map(([id, n]) => thing(packImg(id, 'mail-pack'), `${n > 1 ? `${num(n)} x ` : ''}${packName(id)}`));
+const coinsOf = (n) => (n ? thing(icon('coin', ''), `${num(n)} coins`) : null);
+
+/** A letter's parts: who sends it, what it is about, what it gives (and, for the Market, its lines). */
+function letterParts(l) {
+    const ev = T.event[String(l.event || '').split('-')[0]];
+    const on = (tabs) => `#${l.place || 1} on ${tabs[l.board] || l.board}${l.day ? ` (${dayName(l.day)})` : ''}`;
+    switch (l.kind) {
+        case 'eventEnd':
+            return { from: ev?.name ? `${ev.name} event` : 'The event', subject: `The event is over: ${num(l.flakes)} ${(ev?.currency || 'event currency').toLowerCase()} became coins`, reward: [coinsOf(l.coins)] };
+        case 'bossWon':
             // a boss fight won while the player was away (server/play.js payBoss): what it gave
-            ? h('div', { class: 'letter-line' },
-                h('p', { class: 'plain' }, `Your party beat the ${CARDS[l.boss]?.name || 'boss'} in the Forest. Your share:`),
-                h('p', { class: 'reward' }, packImg(l.pack, 'loot-pack'), ' ', icon('coin', 'Coins'), ` +${num(l.coins)}`,
-                    l.flakes ? [' ', icon('flake', ''), ` +${num(l.flakes)}`] : null,
-                    ...(l.cards || []).filter((id) => CARDS[id]).map((id) => pix(`assets/art/${id}.png`, CARDS[id].name, 'loot-art'))))
-        : l.kind === 'boardWon'
-            // among the first three on a tab of the fishing leaderboard when the day changed (server/play.js): its prize
-            ? h('div', { class: 'letter-line' },
-                h('p', { class: 'plain' }, `#${l.place || 1} on the fishing leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ best: 'Best catch', most: 'Most fish', mastery: 'Mastery' }[l.board] || l.board}). Your prize:`),
-                h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), l.coins ? [icon('coin', 'Coins'), ` +${num(l.coins)}`] : null))
-            : l.kind === 'market'
-                // what the Market kept for the player while they were away (server/play.js marketGot), one line each
-                ? h('div', { class: 'letter-line' },
-                    h('p', { class: 'plain' }, 'While you were away, at the Market:'),
-                    h('ul', { class: 'letter-list' }, (l.lines || []).map((x) => h('li', null, marketLine(x), x.coins ? h('span', { class: 'letter-coins' }, ' ', icon('coin', 'Coins'), ` +${num(x.coins)}`) : null)),
-                        l.more ? h('li', { class: 'soft' }, `and ${num(l.more)} more`) : null),
-                    l.coins ? h('p', { class: 'reward' }, icon('coin', 'Coins'), ` +${num(l.coins)}`) : null)
-            : l.kind === 'casinoWon'
-                // on the casino's leaderboard when the day changed (server/play.js): its prize
-                ? h('div', { class: 'letter-line' },
-                    h('p', { class: 'plain' }, `#${l.place || 1} on the casino leaderboard${l.day ? ` of ${dayName(l.day)}` : ''} (${{ win: 'Biggest win', net: 'Net won', bet: 'Most bet' }[l.board] || l.board}). Your prize:`),
-                    h('p', { class: 'reward' }, ...Object.entries(l.packs || {}).map(([p, n]) => [packImg(p, 'loot-pack'), n > 1 ? ` x${n} ` : ' ']), icon('chip', 'Chips'), ` +${num(l.chips || 0)}`))
-                : null);
+            return { from: 'The Forest', subject: `Your party beat the ${CARDS[l.boss]?.name || 'boss'}`,
+                reward: [...packsOf(l.pack ? { [l.pack]: 1 } : {}), coinsOf(l.coins), l.flakes ? thing(icon('flake', ''), `${num(l.flakes)} flakes`) : null,
+                    ...(l.cards || []).filter((id) => CARDS[id]).map((id) => thing(pix(`assets/art/${id}.png`, '', 'mail-art'), CARDS[id].name))] };
+        case 'boardWon':
+            // among the first three on a tab of the fishing leaderboard when the day changed (server/play.js)
+            return { from: 'Fishing leaderboard', subject: on(FISH_TABS), reward: [...packsOf(l.packs), coinsOf(l.coins)] };
+        case 'casinoWon':
+            // on the casino's leaderboard when the day changed (server/play.js)
+            return { from: 'Casino leaderboard', subject: on(CASINO_TABS), reward: [...packsOf(l.packs), l.chips ? thing(icon('chip', ''), `${num(l.chips)} chips`) : null] };
+        case 'market':
+            // what the Market kept for the player while they were away (server/play.js marketGot), one line each
+            return { from: 'The Market', subject: 'While you were away', reward: [coinsOf(l.coins)],
+                more: h('ul', { class: 'letter-list' }, (l.lines || []).map((x) => h('li', null, marketLine(x), x.coins ? h('span', { class: 'letter-coins' }, ' ', icon('coin', 'Coins'), ` +${num(x.coins)}`) : null)),
+                    l.more ? h('li', { class: 'soft' }, `and ${num(l.more)} more`) : null) };
+        default:
+            return null;
+    }
+}
+
+/** What one letter says: Sender, Subject, Reward, one line each. */
+export function letterBody(l) {
+    const p = letterParts(l);
+    if (!p) return null;
+    const reward = p.reward.filter(Boolean);
+    const line = (label, ...value) => [h('dt', null, label), h('dd', null, ...value)];
+    return h('dl', { class: 'mail-lines' },
+        line('Sender', p.from),
+        line('Subject', p.subject),
+        p.more ? [h('dt', null, ''), h('dd', null, p.more)] : null,
+        // (each comma kept with the thing before it: never alone at a line's start)
+        line('Reward', ...(reward.length ? reward.map((x, i) => (i < reward.length - 1 ? (x.append(','), [x, ' ']) : x)) : ['none'])));
 }
 
 /** One line of a Market letter (js/game/ops.js marketGot). */
@@ -78,11 +96,13 @@ export function mailScreen(ui) {
         el: h('section', { class: 'screen mail' },
             held.length > 1 ? h('div', { class: 'row mail-all' }, button(`Claim all (${held.length})`, () => claim(null), { cls: 'btn--go' })) : null,
             letters.length
+                // (each: Sender, Subject, Reward on the left; the day, and Claim, on the right)
                 ? letters.map((l) => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
-                    h('div', { class: 'mail-top' }, isNew(l) ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, when(l.at))),
                     letterBody(l),
-                    l.held ? h('div', { class: 'row mail-claim' }, button('Claim', () => claim(l), { cls: 'btn--go' }))
-                        : l.claimed ? h('p', { class: 'mail-done' }, 'Claimed') : null))
+                    h('div', { class: 'mail-side' },
+                        h('div', { class: 'mail-top' }, isNew(l) ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, when(l.at))),
+                        l.held ? h('div', { class: 'row mail-claim' }, button('Claim', () => claim(l), { cls: 'btn--go' }))
+                            : l.claimed ? h('p', { class: 'mail-done' }, 'Claimed') : null)))
                 : h('p', { class: 'plain mail-none' }, 'No letters yet.')),
         // (read once the box is shut again: till then the new ones keep their mark)
         // (marked once, after the screen is gone: marking redraws the screen, which would take this one down again)

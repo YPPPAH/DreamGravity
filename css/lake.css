@@ -121,7 +121,17 @@
 .mr-coins .ico { height: 18px; }
 /* the Mailbox: its letters, newest first; a new one marked */
 .mail { display: grid; gap: 10px; }
-.mail-letter { display: grid; gap: 6px; }
+.mail-letter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: start; }
+.mail-side { display: grid; gap: 10px; justify-items: end; }
+/* Sender, Subject, Reward: a label and its line each */
+.mail-lines { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: baseline; font: 600 14px/1.35 var(--read); }
+.mail-lines dt { color: var(--soft); font-weight: 700; }
+.mail-lines dt:not(:empty)::after { content: ':'; }
+.mail-lines dd { margin: 0; }
+.mail-thing { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; color: var(--gold); font-weight: 800; }
+.mail-thing .ico { height: 18px; }
+.mail-pack { height: 26px; width: auto; image-rendering: pixelated; }
+.mail-art { height: 26px; width: auto; image-rendering: pixelated; }
 .mail-letter.is-new { box-shadow: 0 0 0 2px var(--gold); }
 .mail-top { display: flex; align-items: center; gap: 8px; }
 .mail-new { padding: 2px 6px; background: var(--gold); color: #1a1020; font: 800 12px/1 var(--read); text-transform: uppercase; }
