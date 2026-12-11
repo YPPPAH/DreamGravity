@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0267d3789c155d5331a64a82d0d54f52a9433708e702697ae50f8909fc145821","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"b74bb597e4321c6e4540dfd455a0d893ceea66d100069e64604ac5780c292785","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -7508,10 +7508,12 @@ Deno.serve(async (req) => {
     return json2(500, { error: "The server had a problem. Try again." });
   } finally {
     const ms = Math.round(performance.now() - t0);
-    if (ms >= SLOW_MS) {
-      const db = steps.reduce((a, [, t]) => a + t, 0);
-      const kinds = {};
-      for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
+    const db = steps.reduce((a, [, t]) => a + t, 0);
+    const kinds = {};
+    for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
+    if (ms < SLOW_MS) {
+      console.log(JSON.stringify({ move: ms, cold, status, auth, rest: ms - auth - db, steps, ops: kinds }));
+    } else {
       console.log(JSON.stringify({
         slow: ms,
         cold,

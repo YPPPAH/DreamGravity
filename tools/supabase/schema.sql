@@ -135,6 +135,8 @@ drop function if exists public.save_write(uuid, jsonb, bigint, jsonb, text[], bo
 create or replace function public.save_write(p_user uuid, p_data jsonb, p_rev bigint, p_put jsonb, p_drop text[], p_fresh boolean, p_owed bigint[] default null) returns bigint
 language plpgsql security definer set search_path = public as $$
 begin
+    -- (the move does not wait for the disk to confirm the write: see play_begin)
+    perform set_config('synchronous_commit', 'off', true);
     if p_data ? 'cards' then raise exception 'save_write: the save is written without its cards'; end if;
     if p_fresh then
         delete from public.save_cards where user_id = p_user;
@@ -896,12 +898,17 @@ grant select, insert, update, delete on public.river_otters to service_role;
 -- locked with its cards (save_lock), the Market's listings whose time is up settled (market_sweep), and what
 -- the Market keeps for this player (`owed`: null when that part failed; the game goes on without it).
 -- Null when another request holds the save (or there is none yet).
+-- Neither this nor save_write waits for the disk to confirm what it wrote (synchronous_commit off, for these two
+-- only): the disk at times takes seconds to, and a move waited that long. The write is kept all the same; only if
+-- the database server itself crashed could the last fraction of a second of moves be lost (never half of one,
+-- and never a card number given twice: the numbers are taken with the disk's confirmation, before).
 create or replace function public.play_begin(p_user uuid, p_now timestamptz, p_until timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
     v      jsonb;
     v_owed jsonb;
 begin
+    perform set_config('synchronous_commit', 'off', true);
     v := public.save_lock(p_user, p_now, p_until);
     if v is null then return null; end if;
     begin
