@@ -466,7 +466,7 @@ function start(save, backend) {
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
     const forage = createForage({ ui, world: () => world, lobby });
     // ---- the travelling merchant, when one is about (js/ui/merchants.js)
-    const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add });
+    const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add, onGone: inbox.drop });
     ui.merchant = () => merchants.now;
     let petShown = null;
     function forestNow() {

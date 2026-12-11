@@ -25,8 +25,9 @@ const keepTold = (set) => { try { localStorage.setItem(TOLD_KEY, JSON.stringify(
  * @param {(id: string) => void} o.travel  takes the player to another map
  * @param {HTMLElement} o.el     where banners go
  * @param {(note: object) => void} [o.onNote]   each notice, to keep with the others (js/ui/inbox.js)
+ * @param {(key: string) => void} [o.onGone]    a notice no longer needed (the merchant's shop opened)
  */
-export function createMerchants({ ui, world, scene, travel, el, onNote = () => {} }) {
+export function createMerchants({ ui, world, scene, travel, el, onNote = () => {}, onGone = () => {} }) {
     let timer = 0;
     let stopped = false;
 
@@ -35,7 +36,7 @@ export function createMerchants({ ui, world, scene, travel, el, onNote = () => {
 
     function tell(v) {
         // kept with the other notices until the merchant moves on (js/ui/inbox.js)
-        onNote({ key: `merchant:${v.kind}:${v.end}`, pic: `assets/merchant/${v.kind}.png`, title: v.name, text: `In ${SCENE_NAMES[v.scene]}`, until: v.end, go: reachable(v) ? v.scene : null });
+        onNote({ key: noteKey(v), pic: `assets/merchant/${v.kind}.png`, title: v.name, text: `In ${SCENE_NAMES[v.scene]}`, until: v.end, go: reachable(v) ? v.scene : null });
         el.querySelector('.notice--merchant')?.remove();
         const gone = () => { note.classList.add('is-going'); setTimeout(() => note.remove(), 400); };
         const here = scene() === v.scene;
@@ -51,11 +52,19 @@ export function createMerchants({ ui, world, scene, travel, el, onNote = () => {
         setTimeout(gone, SHOW_MS);
     }
 
+    const noteKey = (v) => `merchant:${v.kind}:${v.end}`;
+    /** The merchant found: their banner and their notice put away (the bell's count goes down). */
+    function met(v) {
+        const b = el.querySelector('.notice--merchant');
+        if (b) { b.classList.add('is-going'); setTimeout(() => b.remove(), 400); }
+        onGone(noteKey(v));
+    }
+
     /** Walks up to the merchant, and opens what they sell. */
     function tap() {
         const v = merchantAt(now());
         if (!v || v.scene !== scene()) { check(); return; }
-        world().goTo(v.at, () => ui.go('merchant'));
+        world().goTo(v.at, () => { met(v); ui.go('merchant'); });
     }
 
     function check() {
