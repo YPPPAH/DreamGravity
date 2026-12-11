@@ -68,6 +68,7 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
 .card-line { white-space: nowrap; overflow: hidden; }
 .card-line { font-weight: 600; }
 .card-line--soft { opacity: .78; }
+.card-line--by { text-overflow: ellipsis; }          /* (a treasure's finder: a long name cut short) */
 /* a creature's box holds the names of its ability and its passive, and nothing else */
 .card[data-kind='creature']:not(.card--design) .card-body { justify-content: center; gap: calc(1 * var(--uu)); font-size: var(--f-name); }
 .card-tag {

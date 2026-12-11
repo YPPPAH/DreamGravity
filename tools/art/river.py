@@ -762,6 +762,7 @@ def scene(snow, ground, way=frozenset()):
         places[pid] = placed((pid, name, sprite + tag, at, spot, face), draw[sprite]())
     places['chest'].update(open=f'chest-open{tag}', open_img=cold(chest(True)))
     places['fishboard'].update(img=boardlights.gooseneck(places['fishboard']['img'], 8))     # (a reading lamp over it)
+    places['riverlog'].update(img=boardlights.eave_light(places['riverlog']['img'], 10, 8, 23))     # (a brass light under its eave, as the casino board's)
     props = []
 
     def prop(sprite, img, at, shake=None, frames=None):

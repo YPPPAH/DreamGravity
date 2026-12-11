@@ -95,10 +95,9 @@ export function sheetView(p, where = null) {
                     : null))))))
                 : h('p', { class: 'prof-soft' }, 'No squad yet.')),
         section(`Treasures ${p.tr.length}`,
-            // (the cards themselves, three across as the squad's; under each, who first found it)
+            // (the cards themselves, three across as the squad's; who found each on its third line)
             p.tr.length ? h('div', { class: 'prof-squad prof-treasures' }, p.tr.map((t) => h('div', { class: 'prof-slot' },
-                cardEl({ id: t.id, n: t.n, q: {}, xp: 0, at: 0 }, { cls: 'prof-card' }),
-                t.by ? h('span', { class: 'prof-geartag', title: `${CARDS[t.id].source === 'water' ? 'Fished up' : 'Found'} by ${t.by}` }, `${CARDS[t.id].source === 'water' ? 'Fished up' : 'Found'} by ${t.by}`) : null)))
+                cardEl({ id: t.id, n: t.n, q: {}, xp: 0, at: 0, ...(t.by ? { by: t.by } : {}) }, { cls: 'prof-card' }))))
                 : h('p', { class: 'prof-soft' }, 'None yet.')));
 }
 

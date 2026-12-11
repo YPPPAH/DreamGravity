@@ -130,7 +130,9 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
             h('div', { class: 'card-line' }, 'Equipment'),
         );
     } else if (def.kind === 'treasure') {
-        body.append(h('div', { class: 'card-line' }, 'Treasure'), h('div', { class: 'card-line card-line--soft' }, treasureBonusText(def.id)));
+        // (and who found it, for good: js/game/ops.js keeps their name on the card)
+        append(body, [h('div', { class: 'card-line' }, 'Treasure'), h('div', { class: 'card-line card-line--soft' }, treasureBonusText(def.id)),
+            card.by ? h('div', { class: 'card-line card-line--soft card-line--by', title: `Found by ${card.by}` }, `Found by ${card.by}`) : null]);
     } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, KIND_NAME[def.kind]), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else if (plain && def.id === T.upgrade.charm) {

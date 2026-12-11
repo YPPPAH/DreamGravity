@@ -53,3 +53,21 @@ def picture_light(img):
     out.paste(outline(lamp))
     paint(out, rect(cx - 8, 3, cx + 7, 3), BULB)
     return out, lift
+
+
+def eave_light(img, y, x0, x1):
+    """A brass light hung under a roof's eave (the fish logs'): its hood on row `y`, x0..x1, its bulbs lit on the
+    row under it, and the board below warmed where its light falls."""
+    out = img.copy()
+    cx = (x0 + x1) / 2
+    for yy in range(y + 2, min(img.h, y + 14)):
+        for x in range(img.w):
+            c = out.get(x, yy)
+            d = ((x - cx) / ((x1 - x0) / 2 + 3)) ** 2 + ((yy - y) / 13) ** 2
+            if c[3] and d < 1 and sum(c[:3]) > 120:      # (not the outline)
+                out.put(x, yy, blend(c, BULB, .3 * (1 - d)))
+    paint(out, rect(x0 - 1, y, x1 + 1, y), BRASS_D)
+    paint(out, rect(x0, y, x1, y), BRASS)
+    paint(out, rect(x0 + 1, y, x1 - 1, y), BRASS_L)
+    paint(out, rect(x0 + 1, y + 1, x1 - 1, y + 1), BULB)
+    return out

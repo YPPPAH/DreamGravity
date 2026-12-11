@@ -25,6 +25,8 @@ const LIGHTS = {
     board: [{ x: 23.5 / 28, y: 4.5 / 41, r: 9 }, { x: 0.55, y: 0.45, r: 24 }],
     fishboard: [{ x: 23.5 / 28, y: 4.5 / 38, r: 9 }, { x: 0.55, y: 0.5, r: 24 }],
     leaders: [{ x: 0.5, y: 3.5 / 37, r: 12 }, { x: 0.5, y: 0.45, r: 30 }],
+    fishlog: [{ x: 0.5, y: 11 / 36, r: 12 }, { x: 0.5, y: 0.5, r: 22 }],          // (the fish logs' light under the eave)
+    riverlog: [{ x: 0.5, y: 11 / 36, r: 12 }, { x: 0.5, y: 0.5, r: 22 }],
     'nightshop-open': [{ x: 0.33, y: 0.78, r: 30 }, { x: 0.72, y: 0.76, r: 16 }],
     tent: { x: 0.5, y: 0.78, r: 18 },             // a lamp inside, through the door
     library: [{ x: 0.2, y: 0.68, r: 14 }, { x: 0.8, y: 0.68, r: 14 }],     // its windows of books
