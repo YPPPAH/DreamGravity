@@ -41,6 +41,8 @@ export const TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === 'treasure
 const TREASURES_OF = { lake: TREASURE_IDS, river: CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'river') };
 /** The key a set of a water's fish of a rarity is kept under (save.fishing.sets): 'common', 'river:common'. */
 export const setKey = (water, rarity) => (water === 'lake' ? rarity : `${water}:${rarity}`);
+/** What catching every fish of a water's rarity gives: { coins, packs } (each water its own), or undefined. */
+export const setOf = (water, rarity) => (water === 'river' ? F().river.sets : F().sets)[rarity];
 
 // ------------------------------------------------------------------ mastery
 /** XP from level L to L + 1. */

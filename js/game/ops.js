@@ -25,7 +25,7 @@ import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
 import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.js';
 import { nightKey, marketOffer, marketLeft } from './night.js';
-import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
+import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
 import { featureOn } from '../data/features.js';
 
@@ -329,7 +329,7 @@ function fishSet(s, id) {
     const water = waterOf(id);
     const r = CARDS[id].rarity;
     const key = setKey(water, r);
-    const set = T.fishing.sets[r];
+    const set = setOf(water, r);
     if (!set || s.fishing.sets.includes(key) || !fishOf(water).filter((f) => CARDS[f].rarity === r).every((f) => s.index[f]?.n > 0)) return null;
     s.fishing.sets = [...s.fishing.sets, key];
     for (const [pack, n] of Object.entries(set.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;

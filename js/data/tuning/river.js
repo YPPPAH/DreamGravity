@@ -4,6 +4,15 @@
 // The River (its own place on the world map): opens at this fishing level level (the Lake's level first).
 // Fishing there is the Lake's, with the River's own fish and finds (worth the same); what is its own:
 export const river = {
+    // Every River fish of a rarity caught: given once, on the catch that makes it whole (the Lake's: T.fishing.sets)
+    sets: {
+        common: { coins: 500, packs: { beginner: 1 } },
+        basic: { coins: 1000, packs: { advanced: 1 } },
+        uncommon: { coins: 2500, packs: { advanced: 1, materials_advanced: 1 } },
+        rare: { coins: 5000, packs: { epic: 1, mutated_advanced: 1 } },
+        superior: { coins: 15000, packs: { epic: 2, mutated_epic: 1 } },
+        epic: { coins: 50000, packs: { mutated_epic: 2, pack_of_packs: 1 } },
+    },
     mastery: 30,
     // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
     // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: fishing XP x`xpPct`%,

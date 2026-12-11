@@ -18,10 +18,11 @@ export const casino = {
     chipCoins: 10,
     cashCap: 1000,
     // the leaderboard upstairs (only players signed in with a confirmed email are on it): each day's
-    // first three on each tab when the day changes (midnight UTC) get chips, the first the best pack too
+    // first three on each tab when the day changes (midnight UTC) get chips and a pack (the fishing
+    // leaderboard's packs: T.fishing.board.prizes)
     board: {
         top: 20,
-        prizes: [{ chips: 500, packs: { mutated_advanced: 1 } }, { chips: 250 }, { chips: 100 }],
+        prizes: [{ chips: 500, packs: { mutated_epic: 1 } }, { chips: 250, packs: { mutated_advanced: 1 } }, { chips: 100, packs: { epic: 1 } }],
     },
     // the bar upstairs: a drink for chips, just for fun: the player holds it (all see it) for `ms`,
     // bubbles rising from it and a hiccup now and then

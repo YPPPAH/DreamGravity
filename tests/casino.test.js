@@ -372,7 +372,7 @@ test('the leaderboard\'s numbers: chips bet, won less bet, the biggest win of a 
     assert.deepEqual(validate(structuredClone(s)).casino.today, s.casino.today, 'kept by the save');
 });
 
-test('the casino leaderboard: confirmed players only; the first three of each tab get chips (the first the pack too) at the day\'s change, once', async () => {
+test('the casino leaderboard: confirmed players only; the first three of each tab get chips and a pack at the day\'s change, once', async () => {
     let value = null;
     const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
     const D = 86400000;
@@ -404,11 +404,12 @@ test('the casino leaderboard: confirmed players only; the first three of each ta
     assert.deepEqual(await letters('ben'), ['bet1', 'win2']);
     assert.deepEqual(await letters('cat'), ['net2', 'win3']);
     assert.deepEqual(await letters('dan'), ['bet3'], 'nothing won: no prize for a win, nor for chips won');
-    // claimed in the mailbox: chips, and the best pack for a first place
+    // claimed in the mailbox: chips and the packs (the fishing leaderboard's: #1 a Mutated Epic, #2 a Mutated Advanced, #3 an Epic)
     const before = value.saves.ana.data;
     const r = await send('ana', [{ type: 'claimLetter' }], NOW + 2 * D + 2000);
     assert.equal(r.body.save.casino.chips - before.casino.chips, P[0].chips * 2 + P[1].chips);
-    assert.equal(r.body.save.packs.mutated_advanced - (before.packs.mutated_advanced || 0), 2);
+    const got = (id) => (r.body.save.packs[id] || 0) - (before.packs[id] || 0);
+    assert.deepEqual([got('mutated_epic'), got('mutated_advanced'), got('epic')], [2, 1, 0], 'two firsts and a second');
     // not paid twice, even asked again that day
     const again = structuredClone(value);
     again.saves.ana.data.casino.boardDay = '';

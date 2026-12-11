@@ -4,7 +4,7 @@
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, kgText, fishOf, setKey } from '../../game/fishing.js';
+import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, kgText, fishOf, setKey, setOf } from '../../game/fishing.js';
 import { dateKey } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
@@ -108,8 +108,8 @@ export function fishLogScreen(ui) {
             h('h2', { class: 'head' }, `${water === 'river' ? 'River fish log' : 'Fish log'} ${caught}/${all.length}`),
             RARITIES.filter((r) => r !== 'treasure' || treasures.length).map((r) => {
                 const ids = (r === 'treasure' ? treasures : all).filter((id) => CARDS[id].rarity === r);
-                // what catching every one of them gives (T.fishing.sets), ticked once given
-                const set = T.fishing.sets[r];
+                // what catching every one of them gives (each water its own: setOf), ticked once given
+                const set = setOf(water, r);
                 const done = s.fishing.sets.includes(setKey(water, r));
                 return h('div', { class: 'fish-row', data: { rarity: r } },
                     h('div', { class: 'fish-row-head' },
