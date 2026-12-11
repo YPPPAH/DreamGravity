@@ -599,7 +599,7 @@ function openBazaar(ui, item, start = 'buy') {
                     // (one grid: the words in a column, the two boxes alike, what helps fill one on its right)
                     h('div', { class: 'mk-fields' },
                         h('span', { class: 'mk-field-k' }, 'How many'), h('span', { class: 'mk-field' }, qtyBox),
-                        h('span', null, mode !== 'buyorder' && most > 1 ? button(`Max ${num(most)}`, () => setQty(most), { cls: 'mk-quick' }) : null),
+                        h('span', null, mode !== 'buyorder' && most > 1 ? button('Max', () => setQty(most), { cls: 'mk-quick', title: `${num(most)}` }) : null),
                         ordering ? [
                             h('span', { class: 'mk-field-k' }, 'Price each'), h('span', { class: 'mk-field' }, icon('coin', 'Coins'), priceBox),
                             h('span', null, mode === 'buyorder' && bid0 != null ? button('Top order +1', () => setPrice(bid0 + 1), { cls: 'mk-quick' })

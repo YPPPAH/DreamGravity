@@ -83,15 +83,15 @@ def slot_box(i):
     pic = site_picture(SITES[i])
     return (cx - pic.w // 2, base - pic.h + 1, pic.w, pic.h), base
 BENCHES = tuple((OX + x, y) for x, y in ((98, 150), (204, 150), (98, 262), (204, 262)))
-# four street lamps, where their posts meet the ground: beside each bench, on its side toward the middle (two at
-# the top, two at the bottom; not on the outer side: the snowman stands there)
-LAMPS = tuple((OX + x, y + 9) for x in (122, 198) for y in (150, 262))
+# four street lamps, where their posts meet the ground: beside each bench, on its outer side (two at the top,
+# two at the bottom)
+LAMPS = tuple((OX + x, y + 9) for x in (92, 228) for y in (150, 262))
 LAMP_FOOT = (8, 43)                     # in its picture (17 x 45: street_lamp)
-SNOWMAN = (OX + 228, 132)
+SNOWMAN = (OX + 241, 136)              # (right of the top right street lamp)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {
     'row': (OX + 54, 84, OX + 268, 100), 'stall': (OX + 70, 196, OX + 110, 209), 'board': (OX + 225, 204, OX + 249, 210),
-    'snowman': (OX + 228, 144, OX + 241, 151),
+    'snowman': (SNOWMAN[0], SNOWMAN[1] + 12, SNOWMAN[0] + 13, SNOWMAN[1] + 19),
     'chest': (OX + 79, 299, OX + 104, 306),
 }
 for _i, (_x, _y) in enumerate(BENCHES):
