@@ -43,9 +43,10 @@ const GLASS = {
 };
 // a picture's own colours lit besides (the casino: its sign's face and the bottom of its windows, its windows and
 // the bulbs round its door being of the lit panes' colours already; a street lamp: its glass), and its own bulbs
-// that twinkle (`bulbs`: those colours inside `box`, x0, y0, x1, y1 of its picture: the casino's sign's border)
+// that twinkle (`bulbs`: those colours inside `box`, x0, y0, x1, y1 of its picture: the casino's sign's border;
+// `extra`: bulbs added at night where the picture has none)
 const OWN = {
-    casino: { glass: { f6e2ae: 'fff4d0', ffe07a: 'ffe07a' }, bulbs: { box: [45, 32, 56, 75], colours: new Set(['ffd76b', 'fff1c8']) } },
+    casino: { glass: { f6e2ae: 'fff4d0', ffe07a: 'ffe07a' }, bulbs: { box: [45, 32, 56, 75], colours: new Set(['ffd76b', 'fff1c8']), extra: [[55, 73]] } },      // (47 bulbs, and one at night in the bottom right corner of its frame: an even ring, all by turns)
     streetlamp: { glass: { ffd24a: 'ffd24a', ffe88a: 'ffe88a', fff6c8: 'fff6c8' } },
 };
 // pictures with strings of bulbs, and the bulbs' colours (tools/art/world.py BULBS, the advent tree's, the night market's)
@@ -106,6 +107,21 @@ function scan(src, frames, panes, bulbs, own = {}) {
         }));
     }
     return found.get(src);
+}
+
+/**
+ * A sign's bulbs ([x, y, colour], round its border) in their order round it, from the top left one, each with
+ * its half: 0 and 1 by turns, so that neighbours never light together; an odd one out (an odd number of bulbs:
+ * the last, beside the first) 2, lit in both. [[x, y, colour, half]]
+ */
+function marquee(bulbs) {
+    if (!bulbs.length) return [];
+    const cx = bulbs.reduce((a, b) => a + b[0], 0) / bulbs.length, cy = bulbs.reduce((a, b) => a + b[1], 0) / bulbs.length;
+    const angle = (b) => Math.atan2(b[1] - cy, b[0] - cx);
+    const first = bulbs.reduce((a, b) => (b[0] + b[1] < a[0] + a[1] ? b : a));
+    const turn = (b) => (angle(b) - angle(first) + 4 * Math.PI) % (2 * Math.PI);
+    const round = [...bulbs].sort((a, b) => turn(a) - turn(b));
+    return round.map((b, i) => [...b, round.length % 2 && i === round.length - 1 ? 2 : i % 2]);
 }
 
 /** A pool of light at x, y, of a colour ([r, g, b]), `r` pixels round, `k` as strong at its middle. */
@@ -186,11 +202,11 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
             }
             // a sign's bulbs (the casino's), every other one by turns: in each of the two layers its half lit, at
             // its full colour with a small glow, and the other half dark; one layer or the other shows at a time
-            for (const [x, y, colour] of f.signs) {
-                const half = (Math.floor(x / 2) + Math.floor(y / 2)) % 2;
-                for (const [layer, lit] of [[sa, !half], [sb, !!half]]) {
-                    if (lit) pool(layer, t.at[0] + x + 0.5, t.at[1] + y + 0.5, 2.5, rgb(colour), 0.9);
-                    layer.fillStyle = lit ? `#${colour}` : '#4a2418';
+            // (all lit in one warm yellow: the cream ones, by day, are near the sign's face and would not show)
+            for (const [x, y, , half] of marquee([...f.signs, ...(OWN[name]?.bulbs?.extra || []).map(([x, y]) => [x, y, 'ffd76b'])])) {
+                for (const [layer, lit] of [[sa, half !== 1], [sb, half !== 0]]) {
+                    if (lit) pool(layer, t.at[0] + x + 0.5, t.at[1] + y + 0.5, 2.5, rgb('ffd76b'), 0.9);
+                    layer.fillStyle = lit ? '#ffd76b' : '#4a2418';
                     layer.fillRect(t.at[0] + x, t.at[1] + y, 1, 1);
                 }
             }
