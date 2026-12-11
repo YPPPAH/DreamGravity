@@ -34,9 +34,13 @@ export const valueOf = (card) => coinsOf(card);
 /** The least next bid in an auction: its starting bid, or the bid so far and a step more (whole numbers only,
  *  as the database reckons it: tools/supabase/schema.sql market_bid). */
 export const nextBid = (start, bid) => (bid ? bid + Math.max(1, Math.ceil((bid * M().auction.stepPct) / 100)) : start);
-/** How long a card is up: an auction for one of T.trade.auction.hours, a price to buy it now T.trade.days. */
+/** How long "for good" is: a card at a price to buy it now with T.trade.days 0 (it ends only when sold or taken back). */
+export const FOREVER_MS = 100 * 365 * 86400000;
+/** Whether a listing's end is "for good" (nothing to count down). */
+export const endless = (ends, now = Date.now()) => ends - now > FOREVER_MS / 2;
+/** How long a card is up: an auction for one of T.trade.auction.hours, a price to buy it now T.trade.days (0: for good). */
 export const hoursOk = (h) => M().auction.hours.includes(h);
-export const upFor = (auction, hours) => (auction ? hours * 3600000 : M().days * 86400000);
+export const upFor = (auction, hours) => (auction ? hours * 3600000 : M().days ? M().days * 86400000 : FOREVER_MS);
 
 /** Why a player's card cannot leave for the Market (null: it can). `teams`: uids in a team. */
 export function cantSell(save, uid, teams) {

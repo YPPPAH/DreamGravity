@@ -175,3 +175,13 @@
 .mk-part--market .mk-part-h .ico { height: 14px; }
 .mk-part--market > .mk-stats:first-of-type, .mk-part--market > .mk-value:first-of-type { margin-top: 4px; }
 .mk-quicks[hidden] { display: none; }                                        /* (the auction's Lasts row, while Buy now is chosen) */
+/* the Bazaar's form: How many and Price each in one grid, the two boxes alike (dark, the numbers in gold) */
+.mk-fields { display: grid; grid-template-columns: max-content 150px auto; gap: 8px 10px; align-items: center; margin-bottom: 8px; }
+.mk-field-k { font: 400 12px/1 var(--pixel); text-transform: uppercase; color: #d8b47a; }
+.mk-field { position: relative; display: flex; align-items: center; height: 36px; padding: 0 8px; gap: 6px;
+    background: #1c1426; box-shadow: inset 0 2px 0 #0e0a14, 0 0 0 2px #6a4a2a; }
+.mk-field:focus-within { box-shadow: inset 0 2px 0 #0e0a14, 0 0 0 2px var(--gold, #ffd24a); }
+.mk-in { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; color: #ffd24a;
+    font: 700 16px/1 var(--read); text-align: right; outline: none; -moz-appearance: textfield; appearance: textfield; }
+.mk-in::-webkit-outer-spin-button, .mk-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.mk-fields .mk-quick { margin: 0; }

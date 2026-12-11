@@ -125,6 +125,7 @@ test('back by itself when its time is up, or taken back; a card in a team stays;
     w.give('ana', [['cinder_moth', 9100], ['cinder_moth', 9101]]);
     let r = await w.send('ana', [{ type: 'tradeList', uid: 'cinder_moth#9100', price: 5 }]);
     const id = r.body.results[0].result.id;
+    assert.ok(r.body.save.trade.open[0].ends - NOW > 50 * 365 * 86400000, 'a price to buy it now: up for good (no end), till sold or taken back');
     r = await w.send('ana', [{ type: 'tradeCancel', id }]);
     assert.ok(r.body.save.cards['cinder_moth#9100'], 'taken back');
     r = await w.send('ana', [{ type: 'tradeList', uid: 'cinder_moth#9101', price: 5, auction: true, hours: 1 }]);
