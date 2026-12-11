@@ -94,3 +94,9 @@
 /* the expeditions' Send: held at the bottom of the menu while the creatures scroll past above it (below the
    menu's own bottom padding, so no card shows under it) */
 .send-bar { position: sticky; bottom: -25px; z-index: 2; margin: 8px -14px -14px; padding: 10px 14px; background: var(--panel); box-shadow: 0 -2px 0 var(--line), 0 -10px 14px rgba(0, 0, 0, .35); }
+/* a trade made more than once at a go: x1, x2, ... (as many as are left and can be paid) */
+.merchant-times { justify-content: center; gap: 4px; flex-wrap: wrap; width: 100%; }
+.merchant-x { min-width: 34px; height: 26px; padding: 0 6px; border: 0; background: #e8dcc0; color: #3a2a1a; font: 800 13px/1 var(--read); box-shadow: 0 0 0 2px #8a6a44; cursor: pointer; }
+.merchant-x.is-on { background: var(--gold); box-shadow: 0 0 0 2px #3a2a1a; }
+/* a trade on its way: the buttons wait */
+.merchant .is-wait { opacity: .55; pointer-events: none; }

@@ -3,7 +3,7 @@
 // can be taken this visit. Packs and things to use go to the chest; cards to the collection.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { offersOf, tradesLeft, heldOf, cardsToGive } from '../../game/merchant.js';
+import { offersOf, tradesLeft, heldOf } from '../../game/merchant.js';
 import { tierName } from '../../game/forage.js';
 import { h, button, icon, num, duration, fill } from '../dom.js';
 import { now } from '../platform.js';
@@ -81,6 +81,16 @@ function gives(save, give) {
     return out;
 }
 
+/** How many times over a save can pay for `give` (coins, packs, fish, found materials), at most `cap`. */
+function affordable(save, give, cap) {
+    let k = cap;
+    if (give.coins) k = Math.min(k, Math.floor(save.coins / give.coins));
+    if (give.packs) k = Math.min(k, Math.floor((save.packs[give.packs[0]] || 0) / give.packs[1]));
+    if (give.fish) k = Math.min(k, Math.floor(heldOf(save, 'fish', give.fish[0]) / give.fish[1]));
+    if (give.mat) k = Math.min(k, Math.floor(heldOf(save, 'mat', give.mat[0]) / give.mat[1]));
+    return Math.max(0, k);
+}
+
 /** The fish or found materials ('fish' | 'mat') of a tier a save holds, by design: [[id, uids, plain ones first]], the designs held most first. */
 function heldBy(save, kind, tier) {
     const by = {};
@@ -98,46 +108,78 @@ export function merchantScreen(ui) {
     const v = ui.merchant?.();
     if (!v || v.scene !== ui.scene) return { el: h('section', { class: 'screen merchant' }, h('p', { class: 'plain' }, 'The merchant has moved on. Another will come.')) };
 
-    async function trade(offer, cards = null) {
-        const r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.id, ...(cards ? { cards } : {}) });
-        if (!r) return;
+    // (one trade at a time: taps while one is on its way do nothing; the buttons are dimmed meanwhile)
+    let busy = false;
+    const dim = (on) => document.querySelectorAll('.merchant .offer-buy, .merchant .merchant-times button').forEach((b) => { b.classList.toggle('is-wait', on); });
+
+    /** The trade made `times` times over, one after the other (`cards`: a pick of times x the fish or materials asked, in turn). */
+    async function trade(offer, times = 1, cards = null) {
+        if (busy) return;
+        busy = true;
+        dim(true);
+        const got = [];
+        const packs = [];
+        let done = 0;
+        try {
+            const per = cards ? cards.length / times : 0;
+            for (let i = 0; i < times; i++) {
+                const mine = cards ? cards.slice(i * per, (i + 1) * per) : null;
+                const r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.id, ...(mine ? { cards: mine } : {}) });
+                if (!r) break;
+                done++;
+                got.push(...(r.cards || []));
+                if (r.pack && offer.get.mystery) packs.push(r.pack);
+            }
+        } finally {
+            busy = false;
+            dim(false);
+        }
+        if (!done) return;
         const get = offer.get;
-        if (r.cards?.length) { showGot(r.cards[0]); return; }
-        ui.toast(get.coins ? `+${num(get.coins)} coins.`
-            : get.mystery ? `It was a ${T.packs[r.pack].name}! It is in the chest.`
-            : get.bait ? `${gotName(get)}: in your tackle at the Lake.`
-            : get.item ? `${gotName(get)}: use it from the chest, under Items.` : `${gotName(get)}: it is in the chest.`);
+        if (got.length) { showGot(got); return; }
+        const x = done > 1 ? ` x${done}` : '';
+        ui.toast(get.coins ? `+${num(get.coins * done)} coins.`
+            : get.mystery ? `${packs.length > 1 ? `They were: ${packs.map((p) => T.packs[p].name).join(', ')}` : `It was a ${T.packs[packs[0]].name}!`} In the chest.`
+            : get.bait ? `${gotName(get)}${x}: in your tackle at the Lake.`
+            : get.item ? `${gotName(get)}${x}: use it from the chest, under Items.` : `${gotName(get)}${x}: it is in the chest.`);
     }
 
-    /** The card a trade gave, face down: the player turns it over. */
-    function showGot(got) {
+    /** The cards the trades gave, face down: the player turns them over. */
+    function showGot(list) {
         const body = h('div', { class: 'opening' });
         const close = ui.modal(body, { cls: 'sheet--wide', dismissable: false });
         const row = h('div', { class: 'opening-cards' });
         const footer = h('div', { class: 'row row--center' });
-        const back = cardBack({ size: 'tile', onClick: () => {
-            back.replaceWith(cardEl(ui.store.save.cards[got.uid], { size: 'tile', badge: got.isNew ? 'New' : null, cls: 'card--flip' }));
-            fill(footer, button('Done', close, { cls: 'btn--go' }));
-            footer.querySelector('button').focus();
-        } });
-        row.append(back);
-        fill(footer, button('Turn it over', () => back.click(), { cls: 'btn--go' }));
+        let hidden = list.length;
+        const finish = () => { fill(footer, button('Done', close, { cls: 'btn--go' })); footer.querySelector('button').focus(); };
+        const backs = list.map((got) => {
+            const back = cardBack({ size: 'tile', onClick: () => {
+                back.replaceWith(cardEl(ui.store.save.cards[got.uid], { size: 'tile', badge: got.isNew ? 'New' : null, cls: 'card--flip' }));
+                if (--hidden === 0) finish();
+            } });
+            return back;
+        });
+        row.append(...backs);
+        fill(footer, button(list.length > 1 ? 'Turn them over' : 'Turn it over', () => backs.forEach((b) => b.isConnected && b.click()), { cls: 'btn--go' }));
         fill(body, h('h2', { class: 'head' }, `${v.name}: for you`), row, footer);
         footer.querySelector('button').focus();
     }
 
-    /** The fish or found materials a trade takes, picked by the player (it starts with what would be picked for them). */
-    function pickMats(offer) {
+    /** The fish or found materials a trade (made `times` times) takes, picked by the player: none picked at first. */
+    function pickMats(offer, times = 1) {
         const kind = offer.give.fish ? 'fish' : 'mat';
-        const [tier, n] = offer.give[kind];
+        const [tier, per] = offer.give[kind];
+        const n = per * times;
         const held = heldBy(s, kind, tier);
-        const mine = new Set(held.flatMap(([, uids]) => uids));
         const count = {};
-        for (const uid of cardsToGive(s, offer) || []) if (mine.has(uid)) count[s.cards[uid].id] = (count[s.cards[uid].id] || 0) + 1;
         const total = () => Object.values(count).reduce((a, b) => a + b, 0);
         const body = h('div', { class: 'matpick' });
         const close = ui.modal(body, { cls: 'sheet--wide' });
+        // (a pick or an unpick redraws the sheet where it was scrolled: the sheet and the grid keep their place)
         const draw = () => {
+            const scrolled = [];
+            for (let e = body; e; e = e.parentElement) if (e.scrollTop) scrolled.push([e, e.scrollTop]);
+            const gridAt = body.querySelector('.matpick-grid')?.scrollTop || 0;
             fill(body,
                 h('h2', { class: 'head' }, kind === 'fish' ? `Pick ${n} ${RARITY[tier].name} fish` : `Pick ${n} ${tierName(tier)} material${n === 1 ? '' : 's'}`),
                 h('p', { class: 'plain center' }, `You get: ${gotName(offer.get)}. Tap a card to give one more of it, − for one less.`),
@@ -152,9 +194,12 @@ export function merchantScreen(ui) {
                             k === uids.length ? h('small', null, 'your last') : null));
                 })),
                 h('div', { class: 'row row--center' },
-                    button(`Trade ${total()} of ${n}`, () => { close(); trade(offer, held.flatMap(([id, uids]) => uids.slice(0, count[id] || 0))); },
+                    button(`Trade ${total()} of ${n}`, () => { if (busy) return; close(); trade(offer, times, held.flatMap(([id, uids]) => uids.slice(0, count[id] || 0))); },
                         { cls: 'btn--go', disabled: total() !== n }),
                     button('Cancel', close, { cls: 'btn--quiet' })));
+            const grid = body.querySelector('.matpick-grid');
+            if (grid) grid.scrollTop = gridAt;
+            for (const [e, t] of scrolled) e.scrollTop = t;
         };
         draw();
     }
@@ -164,15 +209,29 @@ export function merchantScreen(ui) {
         const parts = gives(s, offer.give);
         const short = parts.some(([, , ok]) => !ok);
         const swap = !!(offer.give.fish || offer.give.mat || offer.give.packs);
+        // a trade the merchant makes more than once: how many times at once (as many as are left and can be paid)
+        const most = offer.get.item && T.items[offer.get.item]?.relic ? 1 : affordable(s, offer.give, left);
+        let times = 1;
+        const timesRow = most > 1 ? h('div', { class: 'row merchant-times' }) : null;
+        const go = () => { if (busy) return; if (offer.give.mat || offer.give.fish) pickMats(offer, times); else trade(offer, times); };
         const btn = left <= 0 ? button('Sold out', () => {}, { cls: 'offer-buy', disabled: true })
-            : button([h('span', null, swap ? 'Trade' : 'Buy'), h('small', { class: 'event-left' }, `${left} left`)], () => (offer.give.mat || offer.give.fish ? pickMats(offer) : trade(offer)),
+            : button([h('span', { class: 'merchant-verb' }, swap ? 'Trade' : 'Buy'), h('small', { class: 'event-left' }, `${left} left`)], go,
                 { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? 'You do not have enough' : `${swap ? 'Trade for' : 'Buy'}: ${gotName(offer.get)}` });
+        const pickTimes = (k) => {
+            times = k;
+            for (const b of timesRow.children) b.classList.toggle('is-on', Number(b.dataset.k) === k);
+            btn.querySelector('.merchant-verb').textContent = `${swap ? 'Trade' : 'Buy'}${k > 1 ? ` x${k}` : ''}`;
+        };
+        if (timesRow) {
+            timesRow.append(...Array.from({ length: most }, (_, i) => h('button', { type: 'button', class: `merchant-x ${i === 0 ? 'is-on' : ''}`.trim(), data: { k: String(i + 1) }, onClick: () => pickTimes(i + 1) }, `x${i + 1}`)));
+        }
         const rare = offer.id.startsWith('rare:');                     // a trade the merchant only seldom brings (T.merchants `rare`)
         return h('div', { class: `offer event-offer merchant-offer merchant-tag ${rare ? 'is-rare' : ''} ${left <= 0 ? 'is-gone' : ''}`.replace(/ +/g, ' ').trim(), data: { offer: offer.id } },
             left <= 0 ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : rare ? h('span', { class: 'event-tag merchant-rare' }, 'Rare find') : null,
             h('div', { class: 'event-pic' }, gotPic(offer.get)),
             h('h3', { class: 'head head--small offer-name' }, gotName(offer.get)),
             h('ul', { class: 'merchant-gives' }, parts.map(([ic, words, ok, held]) => h('li', { class: ok ? '' : 'is-short', title: held }, ic, h('span', null, words), h('small', null, held)))),
+            timesRow,
             btn);
     };
 
