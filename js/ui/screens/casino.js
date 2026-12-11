@@ -15,7 +15,9 @@ import { packName } from './packs.js';
 
 const C = () => T.casino;
 const RACK = [1, 5, 10, 25, 50, 100];                     // the chips there are (tools/art/casinotables.py RACK)
-export const bets = { flip: 5, slots: 1, shell: 5, wheel: 1, roulette: 5, twentyOne: 5, hilo: 5, dice: 5, duel: 5 };     // the bet last made at each game, while the page is open (upstairs too)
+// the bet last made at each game, while the page is open (upstairs too); none at first on the tables: the player
+// puts their own chips down (the slots and the wheel: a bet button chosen, the smallest at first)
+export const bets = { flip: 0, slots: 1, shell: 0, wheel: 1, roulette: 0, twentyOne: 0, hilo: 0, dice: 0, duel: 0 };
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SYMBOL_ICON = { star: 'star', pack: 'pack', fish: 'fish', fire: 'el-fire-lg', water: 'el-water-lg', earth: 'el-earth-lg', air: 'el-air-lg' };
 export const ART = 'assets/casino';
