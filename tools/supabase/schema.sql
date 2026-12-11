@@ -21,7 +21,8 @@ revoke all on public.saves from anon, authenticated;
 grant select on public.saves to authenticated;
 
 drop policy if exists "own save: read" on public.saves;
-create policy "own save: read" on public.saves for select to authenticated using (auth.uid() = user_id);
+-- ((select auth.uid()): worked out once a query, not again for every row)
+create policy "own save: read" on public.saves for select to authenticated using ((select auth.uid()) = user_id);
 -- players can no longer create or change a save themselves
 drop policy if exists "own save: create" on public.saves;
 drop policy if exists "own save: change" on public.saves;
