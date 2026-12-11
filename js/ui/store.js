@@ -13,11 +13,16 @@
 // behind). Until it can, no move is played here or sent: the server would play it by its own rules
 // without the page seeing the result.
 import { applyOp } from '../game/ops.js';
+import { withChanges } from '../game/cardrows.js';
 import { now, dateKey, storeCache, syncClock } from './platform.js';
 
 export function createStore(initial, backend) {
     let save = initial;
     let queue = [];                           // moves played here that the server has not confirmed yet
+    // the save as the server last had it, and its rev (whose it is: another player signed in has another): sent
+    // with each request, so the server sends only the cards that changed since (server/play.js, js/game/cardrows.js)
+    let base = null;                          // { user, rev, save }
+    const baseRev = () => (base && base.user === backend.user()?.id ? base.rev : null);
     let chain = Promise.resolve();            // one request to the server at a time
     let frozen = false;                       // another tab has taken over
     let timer = null;
@@ -39,11 +44,11 @@ export function createStore(initial, backend) {
                 // known to be on another version: first only ask, and stop here while it still is
                 let asked = null;
                 if (store.updating) {
-                    asked = await backend.play([]);
+                    asked = await backend.play([], baseRev());
                     versions(null);
                 }
                 moved = true;
-                body = asked && !sent && !extra.length ? asked : await backend.play([...queue.slice(0, sent), ...extra]);
+                body = asked && !sent && !extra.length ? asked : await backend.play([...queue.slice(0, sent), ...extra], baseRev());
             } catch (e) {
                 store.online = false;
                 if (e?.updating === true) {
@@ -62,8 +67,12 @@ export function createStore(initial, backend) {
             // (a request that only looked at what all players share gets no save back: the one here stands, and so
             // does what is queued)
             if (body.save) {
+                // only the cards that changed came: they are made to the save the server had
+                if (body.cards && baseRev() === null) { base = null; throw new Error('The server sent changes to a save this page does not have.'); }
+                const server = body.cards ? { ...body.save, cards: withChanges(base.save.cards, body.cards) } : body.save;
+                base = Number.isInteger(body.rev) ? { user: backend.user()?.id, rev: body.rev, save: server } : null;
                 const later = refused ? [] : queue.slice(sent);
-                save = body.save;
+                save = server;
                 queue = [];
                 // moves made here while the request was on its way are played again on top of the server's save
                 for (const op of later) {

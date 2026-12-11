@@ -7,7 +7,8 @@
 //   start()            makes sure there is a player (a guest if nobody is signed in)
 //   user()             { id, email, guest, verified }   (verified: has an email, so may buy, sell and be on leaderboards)
 //   onChange(f)        f(user) when the player changes (signed in from an email link, signed out)
-//   play(ops)          sends moves to server/play.js -> { save, results, now }; throws when it cannot be reached
+//   play(ops, base)    sends moves to server/play.js -> { save, rev, results, now }, or with `base` (the rev of the save
+//                      the page holds) { save without cards, cards: { put, drop }, ... }; throws when it cannot be reached
 //   addEmail(email)    a guest claims an email: a link is sent, the game stays. -> { taken: true } if the
 //                      email already has an account
 //   signIn(email)      sends a sign-in link for an account that exists
@@ -197,9 +198,9 @@ async function supabaseBackend({ url, anonKey }) {
         },
         user: () => user,
         onChange(f) { listeners.add(f); },
-        async play(ops) {
+        async play(ops, base = null) {
             for (let attempt = 0; ; attempt++) {
-                const { data, error } = await client.functions.invoke('play', { body: { ops } });
+                const { data, error } = await client.functions.invoke('play', { body: base === null ? { ops } : { ops, base } });
                 if (!error) return data;
                 const status = error.context?.status;
                 if (status === 409 && attempt < 4) { await wait(300 * (attempt + 1)); continue; }     // our own earlier request is still running
@@ -259,8 +260,8 @@ export async function connectCloud() {
     // different versions of the save, say so plainly instead of showing a game the page cannot read.
     // `stale` when it is this page that is behind: it will not pass until the page is loaded again.
     const play = backend.play;
-    backend.play = async (ops) => {
-        const body = await play(ops);
+    backend.play = async (ops, base = null) => {
+        const body = await play(ops, base);
         const v = body.save ? body.save.v : body.v;          // (an answer to looks only carries no save: its version alone)
         if (v !== SAVE_VERSION) {
             const stale = v > SAVE_VERSION;

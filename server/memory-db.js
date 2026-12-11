@@ -1,5 +1,5 @@
 // A stand-in for the database, for the tests and the browser walk-through. `store` is any object with
-// get() and set(value) that keeps one plain value: { saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, boss: null }.
+// get() and set(value) that keeps one plain value: { saves: {}, saveCards: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, boss: null }.
 // It does what tools/supabase/schema.sql does, the Forest's and the gifts' functions included.
 import { LOCK_MS } from './play.js';
 import { bossTurn } from '../js/game/forest.js';
@@ -8,6 +8,7 @@ import { CASINO_BOARDS, casinoRanks } from '../js/game/casino.js';
 import { countOf } from '../js/game/cards.js';
 import { T } from '../js/data/tuning.js';
 import { nextBid } from '../js/game/trade.js';
+import { packCard, unpackCard } from '../js/game/cardrows.js';
 
 export function memoryDb(store) {
     /** The ledger: a card is `owner`'s now. */
@@ -28,7 +29,11 @@ export function memoryDb(store) {
             if (row.lockUntil > now) return null;
             row.lockUntil = now + LOCK_MS;
             store.set(db);
-            return { data: structuredClone(row.data), rev: row.rev };
+            // (as save_lock: a save that still holds its cards itself is `inline`; otherwise they come from their rows)
+            if ('cards' in row.data) return { data: structuredClone(row.data), rev: row.rev, inline: true };
+            const rows = db.saveCards?.[user] || {};
+            const cards = Object.fromEntries(Object.entries(rows).map(([uid, r]) => [uid, unpackCard(uid, structuredClone(r))]));
+            return { data: { ...structuredClone(row.data), cards }, rev: row.rev, inline: false };
         },
         async mint(user, counts) {
             // (as the real one, tools/supabase/schema.sql mint_cards)
@@ -42,10 +47,18 @@ export function memoryDb(store) {
             store.set(db);
             return out;
         },
-        async write(user, data, rev) {
+        async write(user, rest, rev, { put = {}, drop = [], fresh = false } = {}) {
+            // (as save_write: the save without its cards, and its cards' rows changed, together)
             const db = read();
-            db.saves[user] = { data: structuredClone(data), rev: rev + 1, lockUntil: 0 };
+            db.saveCards = db.saveCards || {};
+            const rows = fresh ? {} : { ...(db.saveCards[user] || {}) };
+            for (const uid of drop) delete rows[uid];
+            for (const [uid, card] of Object.entries(put)) rows[uid] = packCard(uid, structuredClone(card));
+            db.saveCards[user] = rows;
+            const { cards, ...data } = structuredClone(rest);
+            db.saves[user] = { data, rev: rev + 1, lockUntil: 0 };
             store.set(db);
+            return rev + 1;
         },
         async forestSpots() {
             const db = read();
@@ -409,4 +422,12 @@ export function memoryDb(store) {
             store.set(db);
         },
     };
+}
+
+/** The cards a player holds, from the stand-in database's stored value (for tests): their rows, unpacked (or the
+ * save's own, if it still holds them). */
+export function heldCards(value, user) {
+    const data = value?.saves?.[user]?.data;
+    if (data && 'cards' in data) return data.cards;
+    return Object.fromEntries(Object.entries(value?.saveCards?.[user] || {}).map(([uid, r]) => [uid, unpackCard(uid, r)]));
 }

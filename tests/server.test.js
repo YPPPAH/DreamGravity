@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { play, dateKeyOf, LOCK_MS } from '../server/play.js';
-import { memoryDb } from '../server/memory-db.js';
+import { memoryDb, heldCards } from '../server/memory-db.js';
 import { replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { totalXpFor } from '../js/game/cards.js';
@@ -108,7 +108,7 @@ test('golden and rainbow cards take their numbers from counts of their own, shar
     const ledger = w.data().cards.map((c) => `${c.card}#${c.n}`);
     assert.equal(new Set(ledger).size, ledger.length, 'no two cards in the game are the same card');
     for (const user of ['p0', 'p39']) {
-        assert.deepEqual(w.data().cards.filter((c) => c.owner === user).map((c) => `${c.card}#${c.n}`).sort(), Object.keys(w.data().saves[user].data.cards).sort(), 'a card\'s key is its entry in the ledger');
+        assert.deepEqual(w.data().cards.filter((c) => c.owner === user).map((c) => `${c.card}#${c.n}`).sort(), Object.keys(heldCards(w.data(), user)).sort(), 'a card\'s key is its entry in the ledger');
     }
 });
 
@@ -122,6 +122,7 @@ test('a save from before the separate counts: its golden and rainbow cards get n
         old[user] = { uid, card: r.body.save.cards[uid] };
         const v = w.data();
         const data = v.saves[user].data;
+        data.cards ??= heldCards(v, user);        // (a save from then held its cards itself)
         data.v = 6;
         data.cards[uid].m = 'gold';
         // a second golden one of the same design, made later, and a rainbow one
@@ -203,6 +204,7 @@ test('time is the server\'s: the Farm earns by its clock, and an expedition cann
     // put the game where the Farm can run (tests may write the database; players cannot)
     const db = w.data();
     const save = db.saves.ana.data;
+    save.cards ??= heldCards(db, 'ana');
     save.progress.cleared = 3;
     for (const slot of save.squad) save.cards[slot.c].xp = totalXpFor(8);
     save.cards['pike#900'] = { id: 'pike', n: 900, q: { damage: 50, health: 50 }, xp: 0, at: NOW };
@@ -306,6 +308,7 @@ test('the Forge on the server: the card it makes takes the next number of its co
     assert.match(refused.body.results[0].error, /You need a Charcoal/);
     assert.equal(w.data().serials.elemental_totem, undefined, 'a refused recipe uses no number up');
     const v = w.data();
+    v.saves.ana.data.cards ??= heldCards(v, 'ana');
     for (const [i, id] of Object.keys(T.recipes.totem.needs).entries()) v.saves.ana.data.cards[`${id}#${i + 1}`] = { id, n: i + 1, q: {}, xp: 0, at: NOW };
     w.store.set(v);
     const made = await w.send('ana', [{ type: 'craft', recipe: 'totem', serials: [77], junk: true }]);

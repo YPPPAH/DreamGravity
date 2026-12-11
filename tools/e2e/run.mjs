@@ -959,7 +959,9 @@ async function walk(name) {
         await page.evaluate((ids) => {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
             const data = cloud.db.saves[cloud.user.id].data;
-            ids.forEach((id, i) => { if (i < 3) data.cards[`${id}#900`] = { id, n: 900, q: {}, xp: 0, at: data.started || 1 }; });
+            const rows = (cloud.db.saveCards ||= {})[cloud.user.id] ||= {};          // (a save's cards are rows: js/game/cardrows.js, packed)
+            ids.forEach((id, i) => { if (i < 3) rows[`${id}#900`] = { at: data.started || 1 }; });
+            cloud.db.saves[cloud.user.id].rev += 1;          // (as any write does: the page then gets the whole save, not changes to its own)
             localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         }, junk);
         await dg('__dg.store.sync()');
@@ -969,7 +971,8 @@ async function walk(name) {
         await page.evaluate(() => {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
             const data = cloud.db.saves[cloud.user.id].data;
-            data.cards['feather#900'] = { id: 'feather', n: 900, q: {}, xp: 0, at: data.started || 1 };
+            ((cloud.db.saveCards ||= {})[cloud.user.id] ||= {})['feather#900'] = { at: data.started || 1 };       // (a card's row, packed)
+            cloud.db.saves[cloud.user.id].rev += 1;
             localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         });
         await dg('__dg.store.sync()');
@@ -998,7 +1001,8 @@ async function walk(name) {
         await page.evaluate(() => {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
             const data = cloud.db.saves[cloud.user.id].data;
-            for (const n of [901, 902]) data.cards[`pebble#${n}`] = { id: 'pebble', n, q: {}, xp: 0, at: data.started || 1 };
+            for (const n of [901, 902]) ((cloud.db.saveCards ||= {})[cloud.user.id] ||= {})[`pebble#${n}`] = { at: data.started || 1 };     // (cards' rows, packed)
+            cloud.db.saves[cloud.user.id].rev += 1;
             data.owed = { forge_charm: 1 };          // (owed: the server gives it as a card at the next request)
             data.coins = Math.max(data.coins, 5000);
             localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
@@ -1774,8 +1778,9 @@ async function walk(name) {
     await page.evaluate(async () => {
         const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         const save = state.db.saves[state.user.id].data;
-        const card = save.cards[save.squad[0].c];
+        const card = state.db.saveCards[state.user.id][save.squad[0].c];          // (its row: a creature's keeps its qualities)
         for (const key of Object.keys(card.q)) card.q[key] = 100;
+        state.db.saves[state.user.id].rev += 1;
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(state));
         await window.__dg.store.sync();
     });
@@ -1879,7 +1884,12 @@ async function walk(name) {
     // ---- night (20:00 to 06:00 Paris time, the same for everybody): the world goes dark, its lamps glow warm, and the night market opens
     const clockTo = async (night) => {
         const ms = await page.evaluate(async (want) => { const n = await import('./js/game/night.js'); const t = window.__dg.now(); return n.isNight(t) === want ? 0 : n.nightTurn(t) - t + 3600 * 1000; }, night);
-        if (ms) await dg(`(async () => { await __dg.store.sync(); __dg.shiftClock(${ms}); await __dg.store.sync(); })()`);
+        if (!ms) return;
+        await dg(`(async () => { await __dg.store.sync(); __dg.shiftClock(${ms}); await __dg.store.sync(); })()`);
+        // (hours gone by: what the Farm won meanwhile may be shown, depending on the hour the walk-through runs at; collected)
+        await page.waitForTimeout(1200);
+        const collect = page.getByRole('button', { name: 'Collect' });
+        if (await collect.count()) { await collect.first().click(); await page.waitForTimeout(300); }
     };
     await leave();
     await dg('__dg.ui.travel("plaza")');
@@ -2002,6 +2012,8 @@ async function cloudWalk() {
     await page.getByText(/That needs the server/).waitFor({ state: 'detached', timeout: 8000 });
     await dg('__dg.store.sync()');
     const serverSave = async () => { const state = await fake(); return state.db.saves[state.user.id].data; };
+    // (a save's cards: its rows, or still in the save itself before its first move)
+    const serverCards = async () => { const state = await fake(); const data = state.db.saves[state.user.id].data; return 'cards' in data ? data.cards : state.db.saveCards?.[state.user.id] || {}; };
     await page.evaluate(() => {
         const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         state.db.saves[state.user.id].data.coins = 450;
@@ -2019,7 +2031,7 @@ async function cloudWalk() {
     check(/being updated/.test((await dg('__dg.store.dispatch({ type: "buyPack", pack: "starter" })')).error || ''), 'while the versions differ a move should be refused with the reason');
     await click('Open'); await page.locator('.pack-open').click();
     await page.getByText(/being updated: this page and the server are on different versions/).waitFor();
-    check((await serverSave()).packs.starter === 2 && Object.keys((await serverSave()).cards).length === 0, 'and nothing more should reach the server: the pack stays unopened there');
+    check((await serverSave()).packs.starter === 2 && Object.keys(await serverCards()).length === 0, 'and nothing more should reach the server: the pack stays unopened there');
     await page.evaluate(() => { window.__dgOldServer = false; });
     check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'once the versions agree the mark should go');
     check(await dg('__dg.store.save.coins') === 300 && await dg('__dg.store.save.packs.starter') === 2, 'and the page should show the game as the server has it');
@@ -2030,7 +2042,7 @@ async function cloudWalk() {
     check(await dg('__dg.store.sync()') === false && await page.locator('.net').innerText() === 'reload', 'a page from before an update should say "reload" in the top bar');
     await click('Open'); await page.locator('.pack-open').click();
     await page.getByText('The game was updated. Reload this page to play on.').waitFor();
-    check((await serverSave()).packs.starter === 2 && Object.keys((await serverSave()).cards).length === 0, 'and it should not open a pack it could not show');
+    check((await serverSave()).packs.starter === 2 && Object.keys(await serverCards()).length === 0, 'and it should not open a pack it could not show');
     await page.evaluate(() => { window.__dgNewServer = false; });
     check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'the mark should go when the versions agree again');
     await page.getByText(/The game was updated/).waitFor({ state: 'detached', timeout: 8000 });
@@ -2441,7 +2453,8 @@ async function lobbyWalk() {
                 const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
                 const save = cloud.db.saves[cloud.user.id].data;
                 save.player = { xp: playerXpFor(unlockLevel('forest')) };
-                save.forest.buddy = Object.keys(save.cards).find((uid) => CARDS[save.cards[uid].id].kind === 'creature');
+                const held = window.__dg.store.save.cards;           // (the server keeps a save's cards in rows: the page holds them whole)
+                save.forest.buddy = Object.keys(held).find((uid) => CARDS[held[uid].id].kind === 'creature');
                 localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
                 await window.__dg.store.sync();
             });

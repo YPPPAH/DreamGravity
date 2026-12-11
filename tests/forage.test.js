@@ -13,7 +13,7 @@ import { applyOp, mintPlan } from '../js/game/ops.js';
 import { unitOf } from '../js/game/cards.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { play } from '../server/play.js';
-import { memoryDb } from '../server/memory-db.js';
+import { memoryDb, heldCards } from '../server/memory-db.js';
 
 const NOW = Date.UTC(2027, 2, 10, 12);
 const ctx = (now = NOW) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
@@ -208,7 +208,7 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     let numbered = 0;
     for (let slot = 4; slot < 30; slot++) {
         const r = (await send('ana', [{ type: 'shake', scene: 'forest', kind: 'tree', slot, gen: 0 }])).body.results[0].result;
-        for (const c of r.cards) { assert.ok(value.saves.ana.data.cards[c.uid].n >= 1); numbered++; }
+        for (const c of r.cards) { assert.ok(heldCards(value, 'ana')[c.uid].n >= 1); numbered++; }
     }
     assert.ok(numbered > 5);
     // a treasure (made sure of here) is told to everybody, with who found it
@@ -217,7 +217,7 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     try {
         const r = (await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 0, gen: 0 }])).body.results[0].result;
         assert.equal(r.tier, 'treasure');
-        assert.deepEqual(r.cards.map((c) => value.saves.ben.data.cards[c.uid].id), ['golden_acorn']);
+        assert.deepEqual(r.cards.map((c) => heldCards(value, 'ben')[c.uid].id), ['golden_acorn']);
         assert.deepEqual(value.finds.map((f) => [f.user, f.card]), [['ben', 'golden_acorn']]);
     } finally { T.forage.treasureIn = was; }
     assert.equal(shakeKey('forest', 'bush', 0), 'forest.bush.0');

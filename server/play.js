@@ -4,11 +4,15 @@
 //
 // It runs in a Supabase Edge Function (server/edge.js) and, with a stand-in database, in the tests
 // and the browser walk-through. `db` is:
-//   lock(user, now, fresh)  -> { data, rev } with the row locked for this request, or null when another
-//                              request for the same player is running. `fresh()` makes a first save.
+//   lock(user, now, fresh)  -> { data, rev, inline } with the row locked for this request, or null when another
+//                              request for the same player is running. `fresh()` makes a first save. `data` is
+//                              the whole save, its cards read from their rows (js/game/cardrows.js); `inline`
+//                              when they were still in the save itself (a save from before cards had rows).
 //   mint(user, counts)      -> the next shared number of each count (a card design, or a design's golden
 //                              or rainbow cards: countOf in js/game/cards.js), recorded as that player's
-//   write(user, data, rev)  -> stores the save and frees the lock
+//   write(user, rest, rev, { put, drop, fresh }) -> stores the save without its cards (`rest`), and of its cards
+//                              only those that changed (put: new or changed, drop: gone; fresh: all its rows
+//                              made anew, put holding every card), frees the lock, and gives the new rev
 //   unlock(user)            -> frees the lock without storing
 //   forestSpots()           -> { spot: { gen, gone } } for every Forest spot that was ever fought (gone: ms)
 //   forestTake(spot, gen, now, respawnMs) -> true when this player got that creature, false when it is gone
@@ -23,6 +27,7 @@
 //   otterSet(user, row)     -> the player's fisher otter at work for everybody to see: { name, rarity, skin, since, fullAt }, or null (none)
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
+import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
 import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } from '../js/game/forest.js';
@@ -138,12 +143,14 @@ function clean(op) {
 /**
  * @param {{ user: string, verified?: boolean, ops: object[], db: object, now: number, seed: () => number }} request
  *   verified: the account has a confirmed email (not a guest): only such players are on leaderboards.
- * @returns {Promise<{ status: number, body: object }>} body is { save, results, now } or { error }; for moves that
+ *   base: the rev of the save the page holds (the `rev` it was last sent), or null.
+ * @returns {Promise<{ status: number, body: object }>} body is { save, rev, results, now } or { error }; with `base`
+ *   the save the server had, { save (no cards), cards: { put, drop }, rev, results, now }; for moves that
  *   only look (LOOKS) { v, results, now }: the save was not needed, and is not sent
  *   results has one entry per move that was looked at: { result } or { error }. The first refused
  *   move stops the rest.
  */
-export async function play({ user, verified = false, ops, db, now, seed }) {
+export async function play({ user, verified = false, ops, db, now, seed, base = null }) {
     let listedNow = [];                  // (the Market's listings made in this request, until its save is written)
     let boughtNow = [];                  // (and the ones bought: put up again if it never is)
     let bidNow = [];                     // (and the bids made: undone if it never is)
@@ -168,6 +175,8 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
     const row = await db.lock(user, now, () => newSave(seed(), now));
     if (!row) return { status: 409, body: { error: 'Another move is still being worked on. Try again.' } };
     try {
+        // what each card was as read: a move then writes only the cards it changed
+        const before = printsOf(row.inline ? {} : row.data?.cards);
         let save = migrate(row.data);
         if (row.data?.v < OWN_COUNTS) save = await recount(save, user, db);
         const ctx = { now, dateKey: dateKeyOf(now) };
@@ -362,7 +371,8 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
                 break;
             }
         }
-        await db.write(user, save, row.rev);
+        const changes = changesOf(before, save.cards);
+        const rev = await db.write(user, withoutCards(save), row.rev, { ...changes, fresh: !!row.inline });
         listedNow = [];
         boughtNow = [];
         bidNow = [];
@@ -380,7 +390,10 @@ export async function play({ user, verified = false, ops, db, now, seed }) {
         // the fisher otter at work, for everybody to see at the River (when it changed)
         const otter = otterRow(save, now);
         if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
-        return { status: 200, body: { save, results, now } };
+        // the page holds the save as it was (it says which, `base`: the rev it was last sent): it is sent the save
+        // without its cards, and only the cards that changed. Otherwise, all of it.
+        if (!row.inline && Number.isInteger(base) && base === row.rev) return { status: 200, body: { save: withoutCards(save), cards: changes, rev, results, now } };
+        return { status: 200, body: { save, rev, results, now } };
     } catch (e) {
         // (a card put up in a request whose save was never written: its listing is taken down again)
         for (const id of listedNow) await quiet(() => db.tradeCancel(id, user));

@@ -3,6 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { play, LOCK_MS } from './play.js';
 import { T } from '../js/data/tuning.js';
+import { packCard, unpackCard } from '../js/game/cardrows.js';
 
 const iso = (ms) => new Date(ms).toISOString();
 
@@ -33,26 +34,36 @@ const CORS = {
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const must = ({ data, error }) => { if (error) throw new Error(`database: ${error.message}`); return data; };
 
+/** What save_lock gave ({ data, rev, cards }), as play() takes it: the cards unpacked into the save, or `inline`
+ * when the save still holds them itself (cards null: a save from before cards had rows). */
+function saveOf({ data, rev, cards }) {
+    if (cards == null) return { data, rev: Number(rev), inline: true };
+    const held = {};
+    for (const [uid, row] of Object.entries(cards)) held[uid] = unpackCard(uid, row);
+    return { data: { ...data, cards: held }, rev: Number(rev), inline: false };
+}
+
 function database(admin) {
     return {
         async lock(user, now, fresh) {
-            const until = new Date(now + LOCK_MS).toISOString();
-            const free = `lock_until.is.null,lock_until.lt."${new Date(now).toISOString()}"`;
-            const rows = must(await admin.from('saves').update({ lock_until: until }).eq('user_id', user).or(free).select('data, rev'));
-            if (rows.length) return { data: rows[0].data, rev: Number(rows[0].rev) };
+            // (save_lock: the save locked, and its cards read from their rows, in one go; null when another request holds it)
+            const got = must(await admin.rpc('save_lock', { p_user: user, p_now: iso(now), p_until: iso(now + LOCK_MS) }));
+            if (got) return saveOf(got);
             // no free row: either the player has no save yet, or another request holds it
-            const made = await admin.from('saves').insert({ user_id: user, data: fresh(), rev: 1, lock_until: until }).select('data, rev');
+            const made = await admin.from('saves').insert({ user_id: user, data: fresh(), rev: 1, lock_until: iso(now + LOCK_MS) }).select('data, rev');
             if (made.error) {
                 if (made.error.code === '23505') return null;
                 throw new Error(`database: ${made.error.message}`);
             }
-            return { data: made.data[0].data, rev: 1 };
+            return { data: made.data[0].data, rev: 1, inline: true };
         },
         async mint(user, counts) {
             return must(await admin.rpc('mint_cards', { owner: user, ids: counts })).map(Number);
         },
-        async write(user, data, rev) {
-            must(await admin.from('saves').update({ data, rev: rev + 1, lock_until: null }).eq('user_id', user).select('rev'));
+        async write(user, rest, rev, { put = {}, drop = [], fresh = false } = {}) {
+            // (save_write: the save and the cards that changed, together or not at all)
+            const rows = Object.fromEntries(Object.entries(put).map(([uid, card]) => [uid, packCard(uid, card)]));
+            return Number(must(await admin.rpc('save_write', { p_user: user, p_data: rest, p_rev: rev, p_put: rows, p_drop: drop, p_fresh: fresh })));
         },
         async forestSpots() {
             const rows = must(await admin.from('forest_spots').select('spot, gen, gone_at'));
@@ -228,7 +239,7 @@ Deno.serve(async (req) => {
         try { body = await req.json(); } catch { return json(400, { error: 'Not a move list.' }); }
         ops = Array.isArray(body?.ops) ? body.ops : [];
         const out = await play({
-            user: who.user.id, ops: body?.ops ?? [], db: timed(database(admin), steps), now: Date.now(),
+            user: who.user.id, ops: body?.ops ?? [], base: Number.isInteger(body?.base) ? body.base : null, db: timed(database(admin), steps), now: Date.now(),
             // (a confirmed email, not a guest: only such players are on leaderboards)
             verified: !who.user.is_anonymous && !!who.user.email && !!who.user.email_confirmed_at,
             seed: () => crypto.getRandomValues(new Uint32Array(1))[0],

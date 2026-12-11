@@ -676,6 +676,12 @@ back. The browser only keeps a copy for showing the game at once.
   (`ember_fox`, `ember_fox__gold`). A save from before the separate counts (version 6) has its
   golden and rainbow cards numbered anew by the server the first time it is opened; the numbers
   they held in the plain count are not given again.
+- **Saves and their cards.** A save is one row (`saves`), and each card it holds a row of its own
+  (`save_cards`, packed: [`js/game/cardrows.js`](js/game/cardrows.js)). A move writes the save and
+  only the cards it changed, so a big inventory costs nothing extra; the page, once it holds the save
+  the server had, is sent only the cards that changed too. A save from before this holds its cards
+  itself, and they move to rows the next time it is played. (Do not go back to a function from
+  before 0.42.0 once saves have moved: it would see them without cards.)
 - **Time.** The Farm, expeditions and the Daily Hunt go by the server's clock. The day changes at
   midnight UTC for everyone.
 - **The Forest.** What all players share there is kept by the server too: how often each spot was

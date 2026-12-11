@@ -94,6 +94,61 @@ grant select, insert, update, delete on public.saves, public.serials, public.car
 -- the old way of taking numbers straight from the browser is gone
 drop function if exists public.take_serials(text[]);
 
+-- ---------------------------------------------------------------- a save's cards: a row each
+-- The cards a player holds are kept apart from the rest of their save: one row a card, `card` packed (what
+-- its uid says, and empty qualities and no XP, left out: js/game/cardrows.js). A move then writes only the
+-- cards it changed, not the whole inventory. A save that still holds its cards inside `data` (from before
+-- this) is read as it is, and its cards are moved to rows when it is next written.
+create table if not exists public.save_cards (
+    user_id uuid not null references auth.users (id) on delete cascade,
+    uid     text not null,
+    card    jsonb not null,
+    primary key (user_id, uid)
+);
+alter table public.save_cards enable row level security;
+revoke all on public.save_cards from anon, authenticated;
+grant select, insert, update, delete on public.save_cards to service_role;
+
+-- the save locked for one request (null when another holds it), with its cards from their rows in one go:
+-- { data, rev, cards } (cards null: the save holds them itself)
+create or replace function public.save_lock(p_user uuid, p_now timestamptz, p_until timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v_data jsonb;
+    v_rev  bigint;
+begin
+    update public.saves set lock_until = p_until
+        where user_id = p_user and (lock_until is null or lock_until < p_now)
+        returning data, rev into v_data, v_rev;
+    if not found then return null; end if;
+    return jsonb_build_object('data', v_data, 'rev', v_rev, 'cards',
+        case when v_data ? 'cards' then null
+             else (select coalesce(jsonb_object_agg(c.uid, c.card), '{}'::jsonb) from public.save_cards c where c.user_id = p_user) end);
+end $$;
+revoke all on function public.save_lock(uuid, timestamptz, timestamptz) from public, anon, authenticated;
+grant execute on function public.save_lock(uuid, timestamptz, timestamptz) to service_role;
+
+-- the save written without its cards, and the cards that changed (put: new or changed, drop: gone; fresh: all
+-- the player's rows made anew), together, the lock freed: the new rev
+create or replace function public.save_write(p_user uuid, p_data jsonb, p_rev bigint, p_put jsonb, p_drop text[], p_fresh boolean) returns bigint
+language plpgsql security definer set search_path = public as $$
+begin
+    if p_data ? 'cards' then raise exception 'save_write: the save is written without its cards'; end if;
+    if p_fresh then
+        delete from public.save_cards where user_id = p_user;
+    elsif coalesce(array_length(p_drop, 1), 0) > 0 then
+        delete from public.save_cards where user_id = p_user and uid = any(p_drop);
+    end if;
+    insert into public.save_cards (user_id, uid, card)
+        select p_user, e.key, e.value from jsonb_each(coalesce(p_put, '{}'::jsonb)) as e
+        on conflict (user_id, uid) do update set card = excluded.card;
+    update public.saves set data = p_data, rev = p_rev + 1, lock_until = null where user_id = p_user;
+    if not found then raise exception 'save_write: no save'; end if;
+    return p_rev + 1;
+end $$;
+revoke all on function public.save_write(uuid, jsonb, bigint, jsonb, text[], boolean) from public, anon, authenticated;
+grant execute on function public.save_write(uuid, jsonb, bigint, jsonb, text[], boolean) to service_role;
+
 -- ---------------------------------------------------------------- the outpost: players see each other
 -- The game has one live channel, "outpost" (Supabase Realtime). It is private: only signed-in players
 -- may listen to it and speak on it (a guest is signed in too), and these two rules open no other

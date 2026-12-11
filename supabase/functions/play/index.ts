@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4c0331804c74253f41cb63c820156abc17632959c7036ad822a986580f0fee49","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"d10b46db26018320db6429db92b9943801d32967887025a338e0211b44e848d8","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -777,6 +777,54 @@ function elementPct(attacker, defender) {
   if (T.beats[attacker] === defender) return T.strongPct;
   if (T.beats[defender] === attacker) return T.weakPct;
   return 100;
+}
+
+// js/game/cardrows.js
+var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var tagOf = (uid) => {
+  const at = uid.lastIndexOf("#");
+  return { count: uid.slice(0, at), n: Number(uid.slice(at + 1)) };
+};
+function packCard(uid, card) {
+  const out = { ...card };
+  const { count, n } = tagOf(uid);
+  if (card.n === n) delete out.n;
+  const id = typeof card.id === "string" && !card.id.includes("__") ? card.id : null;
+  if (id && count === (card.m ? `${id}__${card.m}` : id)) {
+    delete out.id;
+    delete out.m;
+  }
+  if (isObj(card.q) && !Object.keys(card.q).length) delete out.q;
+  if (card.xp === 0) delete out.xp;
+  return out;
+}
+function unpackCard(uid, row) {
+  const { count, n } = tagOf(uid);
+  const card = { ...row };
+  if (card.id === void 0) {
+    const cut = count.indexOf("__");
+    card.id = cut < 0 ? count : count.slice(0, cut);
+    if (cut >= 0) card.m = count.slice(cut + 2);
+  }
+  if (card.n === void 0) card.n = n;
+  if (card.q === void 0) card.q = {};
+  if (card.xp === void 0) card.xp = 0;
+  return card;
+}
+function withoutCards(save) {
+  const { cards, ...rest } = save;
+  return rest;
+}
+function printsOf(cards) {
+  const out = /* @__PURE__ */ new Map();
+  for (const [uid, card] of Object.entries(cards || {})) out.set(uid, JSON.stringify(card));
+  return out;
+}
+function changesOf(prints, cards) {
+  const put = {};
+  for (const [uid, card] of Object.entries(cards)) if (prints.get(uid) !== JSON.stringify(card)) put[uid] = card;
+  const drop = [...prints.keys()].filter((uid) => !(uid in cards));
+  return { put, drop };
 }
 
 // js/data/cards.js
@@ -3511,13 +3559,13 @@ function fail(why) {
   throw new Error(`This save cannot be used: ${why}.`);
 }
 function validate(save) {
-  const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
-  if (!isObj(save)) fail("it is not a save");
+  const isObj2 = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (!isObj2(save)) fail("it is not a save");
   if (save.v !== SAVE_VERSION) fail("its version is not supported");
   if (!Number.isFinite(save.seed)) fail("the seed is missing");
   if (!Number.isFinite(save.coins) || save.coins < 0) fail("the coin count is broken");
   for (const key of ["packs", "cards", "serials", "index", "counters", "progress", "farm", "daily", "clock", "settings"]) {
-    if (!isObj(save[key])) fail(`"${key}" is missing`);
+    if (!isObj2(save[key])) fail(`"${key}" is missing`);
   }
   if (!Array.isArray(save.squad) || save.squad.length !== 3) fail("the squad is broken");
   if (!Array.isArray(save.expeditions)) fail("the expeditions are broken");
@@ -3543,17 +3591,17 @@ function validate(save) {
       card.xp = 0;
       continue;
     }
-    const rolled = isObj(card.q) ? statKeys(card.id).filter((key) => isQ(card.q[key])) : [];
+    const rolled = isObj2(card.q) ? statKeys(card.id).filter((key) => isQ(card.q[key])) : [];
     if (!rolled.length) fail(`card ${uid} has no quality`);
     const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);
     card.q = Object.fromEntries(statKeys(card.id).map((key) => [key, isQ(card.q[key]) ? card.q[key] : even]));
   }
-  const adv = isObj(save.advent) ? save.advent : {};
+  const adv = isObj2(save.advent) ? save.advent : {};
   save.advent = {
     year: Number.isInteger(adv.year) ? adv.year : null,
     days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : []
   };
-  const fo = isObj(save.forest) ? save.forest : {};
+  const fo = isObj2(save.forest) ? save.forest : {};
   save.forest = {
     buddy: typeof fo.buddy === "string" && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === "creature" ? fo.buddy : null,
     claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === "string" && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : [],
@@ -3561,38 +3609,38 @@ function validate(save) {
   };
   if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
   const count = (x) => Number.isInteger(x) && x > 0;
-  const ev = isObj(save.event) ? save.event : null;
+  const ev = isObj2(save.event) ? save.event : null;
   save.event = ev && typeof ev.id === "string" && /^[a-z]+-\d{4}$/.test(ev.id) && T.event[ev.id.split("-")[0]] ? {
     id: ev.id,
     flakes: count(ev.flakes) ? ev.flakes : 0,
-    bought: Object.fromEntries(Object.entries(isObj(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split("-")[0]].shop.some((x) => x.id === id) && count(n)))
+    bought: Object.fromEntries(Object.entries(isObj2(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split("-")[0]].shop.some((x) => x.id === id) && count(n)))
   } : null;
-  const nt = isObj(save.night) ? save.night : null;
+  const nt = isObj2(save.night) ? save.night : null;
   save.night = nt && typeof nt.key === "string" && /^\d{4}-\d{2}-\d{2}$/.test(nt.key) ? {
     key: nt.key,
-    bought: Object.fromEntries(Object.entries(isObj(nt.bought) ? nt.bought : {}).filter(([id, n]) => T.night.market.pool.some((o) => o.id === id) && count(n)))
+    bought: Object.fromEntries(Object.entries(isObj2(nt.bought) ? nt.bought : {}).filter(([id, n]) => T.night.market.pool.some((o) => o.id === id) && count(n)))
   } : null;
-  save.items = Object.fromEntries(Object.entries(isObj(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
-  save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
+  save.items = Object.fromEntries(Object.entries(isObj2(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
+  save.boosts = Object.fromEntries(Object.entries(isObj2(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj2(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
   save.hat = save.hat === "santa" ? save.hat : null;
   save.aura = Number.isFinite(save.aura) && save.aura > 0 ? save.aura : 0;
-  save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
+  save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj2(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
   if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
   if (!Number.isInteger(save.counters.upgrade) || save.counters.upgrade < 0) save.counters.upgrade = 0;
-  const mer = isObj(save.merchant) ? save.merchant : null;
+  const mer = isObj2(save.merchant) ? save.merchant : null;
   save.merchant = mer && Number.isInteger(mer.visit) && mer.visit >= 0 ? {
     visit: mer.visit,
-    bought: Object.fromEntries(Object.entries(isObj(mer.bought) ? mer.bought : {}).filter(([id, n]) => /^[a-z_]{1,12}(:[a-z_]{1,24})?$/.test(id) && count(n)).slice(0, 20))
+    bought: Object.fromEntries(Object.entries(isObj2(mer.bought) ? mer.bought : {}).filter(([id, n]) => /^[a-z_]{1,12}(:[a-z_]{1,24})?$/.test(id) && count(n)).slice(0, 20))
   } : null;
   {
-    const t = isObj(save.trade) ? save.trade : {};
+    const t = isObj2(save.trade) ? save.trade : {};
     save.trade = {
-      open: (Array.isArray(t.open) ? t.open : []).filter((l) => isObj(l) && Number.isSafeInteger(l.id) && l.id > 0 && isObj(l.card) && CARDS[l.card.id] && Number.isInteger(l.card.n) && Number.isSafeInteger(l.price) && l.price > 0 && Number.isFinite(l.ends)).slice(0, T.trade.most || Infinity).map((l) => ({ id: l.id, card: l.card, price: l.price, ends: l.ends, ...l.auction === true ? { auction: true } : {} })),
+      open: (Array.isArray(t.open) ? t.open : []).filter((l) => isObj2(l) && Number.isSafeInteger(l.id) && l.id > 0 && isObj2(l.card) && CARDS[l.card.id] && Number.isInteger(l.card.n) && Number.isSafeInteger(l.price) && l.price > 0 && Number.isFinite(l.ends)).slice(0, T.trade.most || Infinity).map((l) => ({ id: l.id, card: l.card, price: l.price, ends: l.ends, ...l.auction === true ? { auction: true } : {} })),
       got: (Array.isArray(t.got) ? t.got : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.trade.keepGot)
     };
   }
   {
-    const c = isObj(save.casino) ? save.casino : {};
+    const c = isObj2(save.casino) ? save.casino : {};
     const whole2 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
     const stats = (t) => ({ bet: whole2(t.bet), net: Number.isSafeInteger(t.net) ? t.net : 0, win: whole2(t.win), game: typeof t.game === "string" && /^[a-z]{1,12}$/.test(t.game) ? t.game : null });
     const f = c.flip;
@@ -3601,14 +3649,14 @@ function validate(save) {
       day: typeof c.day === "string" ? c.day.slice(0, 10) : "",
       cashed: whole2(c.cashed),
       spun: typeof c.spun === "string" ? c.spun.slice(0, 10) : "",
-      flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n, bet: whole2(f.bet) } : null,
+      flip: isObj2(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n, bet: whole2(f.bet) } : null,
       bj: null,
       hl: null,
       // a drink from the bar in hand: which, and until when
-      drink: isObj(c.drink) && Object.hasOwn(T.casino.bar.drinks, c.drink.id) && Number.isFinite(c.drink.until) && c.drink.until > 0 ? { id: c.drink.id, until: c.drink.until } : null,
+      drink: isObj2(c.drink) && Object.hasOwn(T.casino.bar.drinks, c.drink.id) && Number.isFinite(c.drink.until) && c.drink.until > 0 ? { id: c.drink.id, until: c.drink.until } : null,
       // the leaderboard's numbers: of a day, and of all time (js/game/casino.js casinoStaked)
-      today: isObj(c.today) && typeof c.today.d === "string" ? { d: c.today.d.slice(0, 10), ...stats(c.today) } : null,
-      ever: isObj(c.ever) ? stats(c.ever) : null,
+      today: isObj2(c.today) && typeof c.today.d === "string" ? { d: c.today.d.slice(0, 10), ...stats(c.today) } : null,
+      ever: isObj2(c.ever) ? stats(c.ever) : null,
       boardDay: typeof c.boardDay === "string" ? c.boardDay.slice(0, 10) : "",
       // (the day the leaderboard's prizes were last looked for)
       won: (Array.isArray(c.won) ? c.won : []).filter((k) => typeof k === "string" && k.length <= 24).slice(-60)
@@ -3616,28 +3664,28 @@ function validate(save) {
     };
     const card = (n) => Number.isInteger(n) && n >= 0 && n <= 51;
     const bj = c.bj;
-    if (isObj(bj) && Number.isInteger(bj.bet) && bj.bet > 0 && Array.isArray(bj.me) && bj.me.length >= 2 && bj.me.length <= 11 && bj.me.every(card) && card(bj.up)) save.casino.bj = { bet: bj.bet, me: [...bj.me], up: bj.up };
+    if (isObj2(bj) && Number.isInteger(bj.bet) && bj.bet > 0 && Array.isArray(bj.me) && bj.me.length >= 2 && bj.me.length <= 11 && bj.me.every(card) && card(bj.up)) save.casino.bj = { bet: bj.bet, me: [...bj.me], up: bj.up };
     const hl = c.hl;
-    if (isObj(hl) && Number.isInteger(hl.bet) && hl.bet > 0 && card(hl.card) && Number.isInteger(hl.pot) && hl.pot > 0 && Number.isInteger(hl.n) && hl.n >= 0 && hl.n < T.casino.hilo.most) {
+    if (isObj2(hl) && Number.isInteger(hl.bet) && hl.bet > 0 && card(hl.card) && Number.isInteger(hl.pot) && hl.pot > 0 && Number.isInteger(hl.n) && hl.n >= 0 && hl.n < T.casino.hilo.most) {
       save.casino.hl = { bet: hl.bet, card: hl.card, pot: hl.pot, n: hl.n };
     }
   }
   for (const key of ["shake", "geode", "merchant"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
   {
-    const f = isObj(save.fishing) ? save.fishing : {};
+    const f = isObj2(save.fishing) ? save.fishing : {};
     const whole2 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
     const p = f.pending;
-    const okCatch = (c) => isObj(c) && typeof c.rarity === "string" && (c.kind === "card" ? !!CARDS[c.id] : c.kind === "pack" ? !!T.packs[c.pack] : c.kind === "part" ? !!T.fishing.river.parts[c.part] : c.kind === "roe" ? Number.isInteger(c.n) && c.n > 0 : c.kind === "otter" && !!T.fishing.river.otters[c.rarity]?.skins?.includes(c.skin));
+    const okCatch = (c) => isObj2(c) && typeof c.rarity === "string" && (c.kind === "card" ? !!CARDS[c.id] : c.kind === "pack" ? !!T.packs[c.pack] : c.kind === "part" ? !!T.fishing.river.parts[c.part] : c.kind === "roe" ? Number.isInteger(c.n) && c.n > 0 : c.kind === "otter" && !!T.fishing.river.otters[c.rarity]?.skins?.includes(c.skin));
     save.fishing = {
       xp: whole2(f.xp),
       casts: whole2(f.casts),
       lastCast: whole2(f.lastCast),
       lastAuto: whole2(f.lastAuto),
-      pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
+      pending: isObj2(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
       autoWater: f.autoWater === "river" ? "river" : "lake",
       // (where the rod fishes by itself: the Lake or the River)
       rod: T.fishing.rods[f.rod] ? f.rod : "wooden",
-      bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
+      bait: Object.fromEntries(Object.entries(isObj2(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
       sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => typeof r === "string" && T.fishing.sets[r.replace(/^river:/, "")]))],
       boardDay: typeof f.boardDay === "string" ? f.boardDay.slice(0, 10) : "",
       // (the day the leaderboard's prizes were last looked for)
@@ -3646,7 +3694,7 @@ function validate(save) {
       // the day's numbers for the leaderboard (js/game/fishing.js dayStats): of one day, whole, a known fish
       today: (() => {
         const t = f.today;
-        if (!isObj(t) || typeof t.d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(t.d)) return null;
+        if (!isObj2(t) || typeof t.d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(t.d)) return null;
         const fish2 = FISH_IDS.includes(t.bestFish) && whole2(t.fish) ? t.bestFish : null;
         return { d: t.d, g: fish2 ? whole2(t.g) : 0, bestFish: fish2, fish: whole2(t.fish), xp: whole2(t.xp) };
       })()
@@ -3655,11 +3703,11 @@ function validate(save) {
   }
   save.river = cleanRiver(save.river);
   {
-    const o = isObj(save.owed) ? save.owed : {};
+    const o = isObj2(save.owed) ? save.owed : {};
     save.owed = Object.fromEntries(Object.entries(o).filter(([id, n]) => CARDS[id] && Number.isInteger(n) && n > 0 && n <= 1e4));
   }
   save.seen = [...new Set((Array.isArray(save.seen) ? save.seen : []).filter((id) => typeof id === "string" && PLACE_ID.test(id)))].slice(0, T.seenMax);
-  const got = isObj(adv.got) ? adv.got : {};
+  const got = isObj2(adv.got) ? adv.got : {};
   save.advent.got = Object.fromEntries(save.advent.days.filter((d) => T.packs[got[d]]).map((d) => [d, got[d]]));
   for (const [id, n] of Object.entries(save.packs)) {
     if (T.packs[id]) continue;
@@ -3680,7 +3728,7 @@ function validate(save) {
     const seen = /* @__PURE__ */ new Set();
     const team = emptySquad().map((slot, n) => {
       for (const role of Object.keys(kinds)) {
-        const uid = Array.isArray(kept[i]) && isObj(kept[i][n]) ? kept[i][n][role] : null;
+        const uid = Array.isArray(kept[i]) && isObj2(kept[i][n]) ? kept[i][n][role] : null;
         const card = typeof uid === "string" ? save.cards[uid] : null;
         if (card && CARDS[card.id].kind === kinds[role] && !seen.has(uid)) {
           slot[role] = uid;
@@ -3696,7 +3744,7 @@ function validate(save) {
   const out = new Set(save.expeditions.flatMap((e) => e.cards));
   for (const slot of save.squad) if (out.has(slot.c)) slot.c = null;
   if (save.profile !== void 0) {
-    let ok = isObj(save.profile) && isLook(save.profile.look);
+    let ok = isObj2(save.profile) && isLook(save.profile.look);
     try {
       ok = ok && cleanName(save.profile.name) === save.profile.name;
     } catch {
@@ -6646,7 +6694,7 @@ function clean(op) {
   if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && (out.value === "card" || out.value === "line") || out.key === "aura" && (out.value === "on" || out.value === "off"))) return null;
   return out;
 }
-async function play({ user, verified = false, ops, db, now, seed }) {
+async function play({ user, verified = false, ops, db, now, seed, base = null }) {
   let listedNow = [];
   let boughtNow = [];
   let bidNow = [];
@@ -6667,6 +6715,7 @@ async function play({ user, verified = false, ops, db, now, seed }) {
   const row = await db.lock(user, now, () => newSave(seed(), now));
   if (!row) return { status: 409, body: { error: "Another move is still being worked on. Try again." } };
   try {
+    const before2 = printsOf(row.inline ? {} : row.data?.cards);
     let save = migrate(row.data);
     if (row.data?.v < OWN_COUNTS) save = await recount(save, user, db);
     const ctx = { now, dateKey: dateKeyOf(now) };
@@ -6852,7 +6901,8 @@ async function play({ user, verified = false, ops, db, now, seed }) {
         break;
       }
     }
-    await db.write(user, save, row.rev);
+    const changes = changesOf(before2, save.cards);
+    const rev = await db.write(user, withoutCards(save), row.rev, { ...changes, fresh: !!row.inline });
     listedNow = [];
     boughtNow = [];
     bidNow = [];
@@ -6867,7 +6917,8 @@ async function play({ user, verified = false, ops, db, now, seed }) {
     }
     const otter = otterRow(save, now);
     if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
-    return { status: 200, body: { save, results, now } };
+    if (!row.inline && Number.isInteger(base) && base === row.rev) return { status: 200, body: { save: withoutCards(save), cards: changes, rev, results, now } };
+    return { status: 200, body: { save, rev, results, now } };
   } catch (e) {
     for (const id of listedNow) await quiet(() => db.tradeCancel(id, user));
     for (const id of boughtNow) await quiet(() => db.tradeUnbuy(id, user));
@@ -7095,25 +7146,30 @@ var must = ({ data, error }) => {
   if (error) throw new Error(`database: ${error.message}`);
   return data;
 };
+function saveOf({ data, rev, cards }) {
+  if (cards == null) return { data, rev: Number(rev), inline: true };
+  const held = {};
+  for (const [uid, row] of Object.entries(cards)) held[uid] = unpackCard(uid, row);
+  return { data: { ...data, cards: held }, rev: Number(rev), inline: false };
+}
 function database(admin) {
   return {
     async lock(user, now, fresh) {
-      const until = new Date(now + LOCK_MS).toISOString();
-      const free = `lock_until.is.null,lock_until.lt."${new Date(now).toISOString()}"`;
-      const rows = must(await admin.from("saves").update({ lock_until: until }).eq("user_id", user).or(free).select("data, rev"));
-      if (rows.length) return { data: rows[0].data, rev: Number(rows[0].rev) };
-      const made = await admin.from("saves").insert({ user_id: user, data: fresh(), rev: 1, lock_until: until }).select("data, rev");
+      const got = must(await admin.rpc("save_lock", { p_user: user, p_now: iso(now), p_until: iso(now + LOCK_MS) }));
+      if (got) return saveOf(got);
+      const made = await admin.from("saves").insert({ user_id: user, data: fresh(), rev: 1, lock_until: iso(now + LOCK_MS) }).select("data, rev");
       if (made.error) {
         if (made.error.code === "23505") return null;
         throw new Error(`database: ${made.error.message}`);
       }
-      return { data: made.data[0].data, rev: 1 };
+      return { data: made.data[0].data, rev: 1, inline: true };
     },
     async mint(user, counts) {
       return must(await admin.rpc("mint_cards", { owner: user, ids: counts })).map(Number);
     },
-    async write(user, data, rev) {
-      must(await admin.from("saves").update({ data, rev: rev + 1, lock_until: null }).eq("user_id", user).select("rev"));
+    async write(user, rest, rev, { put = {}, drop = [], fresh = false } = {}) {
+      const rows = Object.fromEntries(Object.entries(put).map(([uid, card]) => [uid, packCard(uid, card)]));
+      return Number(must(await admin.rpc("save_write", { p_user: user, p_data: rest, p_rev: rev, p_put: rows, p_drop: drop, p_fresh: fresh })));
     },
     async forestSpots() {
       const rows = must(await admin.from("forest_spots").select("spot, gen, gone_at"));
@@ -7356,6 +7412,7 @@ Deno.serve(async (req) => {
     const out = await play({
       user: who.user.id,
       ops: body?.ops ?? [],
+      base: Number.isInteger(body?.base) ? body.base : null,
       db: timed(database(admin), steps),
       now: Date.now(),
       // (a confirmed email, not a guest: only such players are on leaderboards)

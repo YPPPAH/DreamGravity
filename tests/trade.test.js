@@ -7,9 +7,10 @@ import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { uidOf, coinsOf } from '../js/game/cards.js';
 import { feeOf, nextBid } from '../js/game/trade.js';
 import { play } from '../server/play.js';
-import { memoryDb } from '../server/memory-db.js';
+import { memoryDb, heldCards } from '../server/memory-db.js';
 
 const NOW = 1_800_000_000_000;
+const saveIn = (v, user) => ({ ...v.saves[user].data, cards: heldCards(v, user) });
 const D = 86400000, H = 3600000;
 
 function world() {
@@ -20,6 +21,7 @@ function world() {
     const give = (user, cards, coins = 0) => {
         const v = structuredClone(value);
         const sv = v.saves[user].data;
+        sv.cards ??= heldCards(v, user);          // (the save holding its cards itself again: moved to rows on the next move)
         sv.player.xp = playerXpFor(unlockLevel('market'));
         sv.coins = coins;
         for (const [id, n] of cards) {
@@ -43,7 +45,7 @@ test('the Auction House: a card bought now, its seller paid with one letter when
     w.give('ana', [['ember_fox', 9001], ['cinder_moth', 9002]]);
     w.give('ben', [], 100000);
     w.give('guest', [['fire_salamander', 9003]]);
-    const fox = w.get().saves.ana.data.cards['ember_fox#9001'];
+    const fox = heldCards(w.get(), 'ana')['ember_fox#9001'];
     const price = coinsOf(fox) * 40;             // (its value is only a guide: any price goes)
     assert.equal(feeOf(price), 0, 'no fee for now');
     for (const bad of [0, 1.5, T.trade.top + 1]) {
@@ -137,7 +139,7 @@ test('the Bazaar: sell offers and buy orders, bought and sold at once against th
     w.give('ana', pebbles(9000, 10));
     w.give('ben', [], 10000);
     w.give('cat', pebbles(9100, 4), 0);
-    let a = w.get().saves.ana.data;
+    let a = saveIn(w.get(), 'ana');
     // ana: 3 at 10 each, 2 at 12 each
     let r = await w.send('ana', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 10, uids: uidsOf(a, 'pebble').slice(0, 3) },
         { type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 12, uids: uidsOf(a, 'pebble').slice(3, 5) }]);
@@ -162,7 +164,7 @@ test('the Bazaar: sell offers and buy orders, bought and sold at once against th
     book = (await w.look('cat')).book.pebble;
     assert.deepEqual([book.sell, book.buy], [[], [[12, 4, 1], [11, 2, 1]]]);
     // cat sells 4 at once, no less than 11 each: 4 to ben's order at 12, none to the one at 11
-    const c = w.get().saves.cat.data;
+    const c = saveIn(w.get(), 'cat');
     r = await w.send('cat', [{ type: 'bazaarSell', item: 'pebble', uids: uidsOf(c, 'pebble'), least: 11 }]);
     assert.equal(r.body.save.coins, 48);
     assert.equal(uidsOf(r.body.save, 'pebble').length, 0);

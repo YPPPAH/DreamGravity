@@ -5,6 +5,14 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.42.0', date: '2026-12-11', title: 'Faster saving',
+        notes: [
+            'Your game saves much faster, however many cards and fish you hold.',
+            'Moves send back only what changed, so big collections no longer slow the game.',
+            'Nothing to do: your game moves to the new way by itself the next time you play.',
+        ],
+    },
+    {
         v: '0.41.0', date: '2026-12-10', title: 'Casino and Market',
         notes: [
             'The casino opens in the Plaza at level 20: two floors of games played with chips.',
@@ -51,14 +59,6 @@ export const CHANGELOG = [
             '20 Epic creatures, five of each element: dragons, a phoenix, a kraken, a griffin...',
             'Sometimes a Materials Pack comes on top of it, or an Advanced one.',
             'Every element now has five Uncommon, Rare and Superior creatures: 10 new ones.',
-        ],
-    },
-    {
-        v: '0.36.0', date: '2026-12-10', title: 'Controls',
-        notes: [
-            'Settings has a Controls panel: every key the game uses, in one place.',
-            'Tap a key and press another to change it; two keys for each action.',
-            'Kept on this device; Reset brings them all back.',
         ],
     },
 ];
