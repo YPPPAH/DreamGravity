@@ -91,10 +91,7 @@ function otters(ui) {
             h('div', null,
                 h('b', null, `Basket: ${num(b.n)}/${num(o.basket)}`),
                 h('p', { class: 'plain' }, b.full ? 'Full: the otter waits until it is emptied.' : `Next catch in ${clock(b.next - now())}. Full in ${clock(b.fullAt - now())}.`),
-                button(`Empty the basket${b.n ? ` (${num(b.n)})` : ''}`, async () => {
-                    const x = await ui.ask({ type: 'otterBasket' });
-                    if (x) ui.toast(`${told(x)}.`);
-                }, { cls: 'btn--go', disabled: !b.n }))) : null,
+                h('p', { class: 'otter-claim' }, 'Claim on the basket, outside by the house.'))) : null,      // (a tap on the basket itself: js/ui/riverthings.js)
         // the otters' rod
         r.otters.length ? h('div', { class: 'otter-rod' },
             h('b', null, r.otterRod ? `The otters fish with a ${T.fishing.rods[r.otterRod].name}.` : 'The otters need a rod first.'),

@@ -2,7 +2,7 @@
 .river-workshop, .river-otters { display: grid; gap: 12px; }
 .otter-basket { display: flex; gap: 12px; align-items: center; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
 .otter-basket-img { width: 64px; height: auto; image-rendering: pixelated; }
-.otter-basket .btn { margin: 4px 6px 0 0; }
+.otter-claim { margin: 4px 0 0; color: var(--gold, #ffd24a); font-weight: 700; }
 .otter-rod { display: grid; gap: 6px; }
 .otter-grid { margin-top: 10px; }
 .otter-cell { position: relative; }
