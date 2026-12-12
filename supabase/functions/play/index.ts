@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"de0bceec9760289a9944b845c0d1a35d1d6040ed3eb0b1d098e9f5e27097dd13","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"82723d61d1a0f3ce874bc0e69a51bdd73ea6d2901a256546b8fcb32114c796e0","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -6739,6 +6739,20 @@ var PLACE = {
   ...Object.fromEntries([...TRADE].filter((t) => t !== "marketGot").map((t) => [t, "market"])),
   ...Object.fromEntries(["Flip", "Slots", "Shell", "Wheel", "Roulette", "Deal", "HiLo", "Dice", "Duel"].map((g) => [`casino${g}`, "casino"]))
 };
+var TABLE = {
+  casinoSlots: "slots",
+  casinoWheel: "wheel",
+  casinoShell: "shell",
+  casinoFlip: "flip",
+  casinoRoulette: "roulette",
+  casinoDeal: "twentyone",
+  casinoHit: "twentyone",
+  casinoStand: "twentyone",
+  casinoHiLo: "hilo",
+  casinoDice: "dice",
+  casinoDuel: "duel"
+};
+var ROUND = { flip: "flip", twentyone: "bj", hilo: "hl" };
 var STEPS = [50, 100, 150, 200, 300, 500, 1e3, 2e3, 5e3, 6e4];
 var SLOW_MS = 2e3;
 var EVEN = [0.25, 0.75];
@@ -6791,6 +6805,22 @@ function recorder() {
       if (t === "openPack") {
         add(all, `pack-.${op.pack}`);
         add(me, "opened");
+      }
+      if (TABLE[t]) {
+        const g = TABLE[t], a = before2.casino?.ever || { bet: 0, net: 0 }, b = after2.casino?.ever || a;
+        const bet = b.bet - a.bet, back = b.net - a.net + bet;
+        if (op.free) {
+          add(all, `chip.${g}.free`);
+          add(all, `chip.${g}.gift`, back);
+        } else {
+          if (bet) {
+            add(all, `chip.${g}.n`);
+            add(me, `casino.${g}`);
+          }
+          add(all, `chip.${g}.bet`, bet);
+          add(all, `chip.${g}.back`, back);
+          if (back) add(all, `max.win.${g}`, Math.max(0, back - (bet || before2.casino?.[ROUND[g]]?.bet || 0)));
+        }
       }
       for (const k of Object.keys(after2.packs)) {
         const got = after2.packs[k] - (before2.packs[k] || 0);
