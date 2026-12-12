@@ -412,6 +412,22 @@ export function memoryDb(store) {
             return read().orders.filter((o) => o.user === user && o.state === 'open')
                 .map((o) => ({ id: o.id, side: o.side, item: o.item, price: o.price, qty: o.qty, left: o.left, at: o.at }));
         },
+        // what happened, for the owner's stats page (as stats_add): { days: { day: { key: n } }, users: { day: { user: { key: n } } },
+        // cards: { day: { 'mode.card': {...} } }, stages: { user: { stage: { tries, wonAt } } } }
+        async statsAdd(user, day, { all, me, cards, stages }) {
+            const db = read();
+            const st = (db.stats ||= { days: {}, users: {}, cards: {}, stages: {} });
+            const into = (to, from) => { for (const [k, v] of Object.entries(from)) to[k] = k.startsWith('max.') ? Math.max(to[k] || 0, v) : (to[k] || 0) + v; };
+            into(st.days[day] ||= {}, all);
+            if (Object.keys(me).length) into((st.users[day] ||= {})[user] ||= {}, me);
+            for (const [k, v] of Object.entries(cards)) into((st.cards[day] ||= {})[k] ||= {}, v);
+            for (const { stage, won } of stages) {
+                const t = ((st.stages[user] ||= {})[stage] ||= { tries: 0, wonAt: null });
+                t.tries++;
+                if (won) t.wonAt ??= Date.now();
+            }
+            store.set(db);
+        },
         async unlock(user) {
             const db = read();
             if (db.saves[user]) db.saves[user].lockUntil = 0;

@@ -136,6 +136,10 @@ function database(admin) {
             const rows = must(await admin.from('river_otters').select('user_id, name, rarity, skin, since, full_at').gte('full_at', new Date(since).toISOString()).limit(50));
             return (rows || []).map((r) => ({ user: r.user_id, name: r.name, rarity: r.rarity, skin: r.skin, since: Date.parse(r.since), fullAt: Date.parse(r.full_at) }));
         },
+        // what happened, for the owner's stats page (tools/supabase/schema.sql, "stats")
+        async statsAdd(user, day, { all, me, cards, stages }) {
+            must(await admin.rpc('stats_add', { p_user: user, p_day: day, p_all: all, p_me: me, p_cards: cards, p_stages: stages }));
+        },
         async findAdd(e) {
             must(await admin.from('treasure_finds').insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
         },

@@ -916,3 +916,83 @@ begin
 end $$;
 revoke all on function public.play_begin(uuid, timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function public.play_begin(uuid, timestamptz, timestamptz) to service_role;
+
+-- ---------------------------------------------------------------- stats: what happened, by the day (the owner's page)
+-- Counted by the "play" function after each request (server/record.js says what every key means), read only by the
+-- "admin" function, for the game's owner (admin.html). No player can read any of it.
+--   stats_days    the whole game's totals of a day, by key
+--   stats_users   the same for one player (what they did that day; gone with their account)
+--   stats_cards   how a card did in a day's fights of one kind (hand, farm, forest)
+--   stats_stages  a player's tries at each stage of the Cave until they beat it
+create table if not exists public.stats_days (
+    day date not null,
+    k   text not null check (char_length(k) <= 80),
+    v   bigint not null,
+    primary key (day, k)
+);
+create table if not exists public.stats_users (
+    day     date not null,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    k       text not null check (char_length(k) <= 80),
+    v       bigint not null,
+    primary key (day, user_id, k)
+);
+create index if not exists stats_users_user on public.stats_users (user_id);
+create table if not exists public.stats_cards (
+    day   date not null,
+    mode  text not null check (char_length(mode) <= 10),
+    card  text not null check (char_length(card) <= 40),
+    n     bigint not null default 0,
+    w     bigint not null default 0,
+    en    bigint not null default 0,
+    ew    bigint not null default 0,
+    ex    double precision not null default 0,
+    dn    bigint not null default 0,
+    dmg   bigint not null default 0,
+    team  bigint not null default 0,
+    taken bigint not null default 0,
+    heal  bigint not null default 0,
+    alive bigint not null default 0,
+    primary key (day, mode, card)
+);
+create table if not exists public.stats_stages (
+    user_id uuid not null references auth.users (id) on delete cascade,
+    stage   int not null,
+    tries   int not null default 0,
+    won_at  timestamptz,
+    primary key (user_id, stage)
+);
+alter table public.stats_days enable row level security;
+alter table public.stats_users enable row level security;
+alter table public.stats_cards enable row level security;
+alter table public.stats_stages enable row level security;
+revoke all on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages from anon, authenticated;
+grant select, insert, update, delete on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages to service_role;
+
+-- One request's counts added to the day's. (Rows are always taken in the same order, so two requests at once wait for
+-- each other instead of blocking; and, as a move's write, it does not wait for the disk.)
+create or replace function public.stats_add(p_user uuid, p_day date, p_all jsonb, p_me jsonb, p_cards jsonb, p_stages jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+    perform set_config('synchronous_commit', 'off', true);
+    insert into public.stats_days as s (day, k, v)
+        select p_day, e.key, e.value::text::numeric::bigint from jsonb_each(coalesce(p_all, '{}'::jsonb)) e order by e.key
+        on conflict (day, k) do update set v = case when s.k like 'max.%' then greatest(s.v, excluded.v) else s.v + excluded.v end;
+    insert into public.stats_users as s (day, user_id, k, v)
+        select p_day, p_user, e.key, e.value::text::numeric::bigint from jsonb_each(coalesce(p_me, '{}'::jsonb)) e order by e.key
+        on conflict (day, user_id, k) do update set v = case when s.k like 'max.%' then greatest(s.v, excluded.v) else s.v + excluded.v end;
+    insert into public.stats_cards as s (day, mode, card, n, w, en, ew, ex, dn, dmg, team, taken, heal, alive)
+        select p_day, split_part(e.key, '.', 1), split_part(e.key, '.', 2), c.n, c.w, c.en, c.ew, c.ex, c.dn, c.dmg, c.team, c.taken, c.heal, c.alive
+            from jsonb_each(coalesce(p_cards, '{}'::jsonb)) e,
+                 jsonb_to_record(e.value) as c(n bigint, w bigint, en bigint, ew bigint, ex double precision, dn bigint, dmg bigint, team bigint, taken bigint, heal bigint, alive bigint)
+            order by split_part(e.key, '.', 1), split_part(e.key, '.', 2)
+        on conflict (day, mode, card) do update set n = s.n + excluded.n, w = s.w + excluded.w, en = s.en + excluded.en, ew = s.ew + excluded.ew,
+            ex = s.ex + excluded.ex, dn = s.dn + excluded.dn, dmg = s.dmg + excluded.dmg, team = s.team + excluded.team,
+            taken = s.taken + excluded.taken, heal = s.heal + excluded.heal, alive = s.alive + excluded.alive;
+    insert into public.stats_stages as s (user_id, stage, tries, won_at)
+        select p_user, (e.value ->> 'stage')::int, count(*), case when bool_or((e.value ->> 'won')::boolean) then now() end
+            from jsonb_array_elements(coalesce(p_stages, '[]'::jsonb)) e group by 2
+        on conflict (user_id, stage) do update set tries = s.tries + excluded.tries, won_at = coalesce(s.won_at, excluded.won_at);
+end $$;
+revoke all on function public.stats_add(uuid, date, jsonb, jsonb, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.stats_add(uuid, date, jsonb, jsonb, jsonb, jsonb) to service_role;

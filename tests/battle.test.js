@@ -175,7 +175,7 @@ test('burn ticks at the start of the bearer\'s turns, for the stated number of t
     const burner = unit({ dmg: 20, ability: hitAbility([{ op: 'status', to: 'target', id: 'burn', turns: 3, power: 50 }]) });
     let { state } = start([burner], [unit({ maxHp: 1000 })]);
     const first = applyAction(state, ability(3));
-    assert.deepEqual(of(first.events, 'status')[0], { t: 'status', unit: 3, id: 'burn', turns: 3, power: 10 });
+    assert.deepEqual(of(first.events, 'status')[0], { t: 'status', unit: 3, by: 0, id: 'burn', turns: 3, power: 10 });
     const burns = of(first.events, 'damage').filter((e) => e.kind === 'burn');
     state = first.state;
     for (let i = 0; i < 6; i++) {

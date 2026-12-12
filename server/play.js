@@ -28,6 +28,7 @@
 //   seen(user, now)         -> notes that the player's page asked just now (who is online, for the sparkles' regrowing)
 //   onlineSince(since)      -> how many players were seen since then
 //   otterSet(user, row)     -> the player's fisher otter at work for everybody to see: { name, rarity, skin, since, fullAt }, or null (none)
+//   statsAdd(user, day, rows) -> counts what happened in a request, for the owner's stats page (rows: server/record.js)
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
@@ -46,6 +47,7 @@ import { ALL_SLOTS, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor } from '../js/game/trade.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
+import { recorder } from './record.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -135,8 +137,8 @@ async function mintAll(db, user, counts) {
 export const dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);       // the day changes at midnight UTC for everyone
 
 function clean(op) {
-    const fields = MOVES[op?.type];
-    if (!fields) return null;
+    if (!Object.hasOwn(MOVES, op?.type)) return null;
+    const fields = MOVES[op.type];
     const out = { type: op.type };
     for (const key of fields) if (op[key] !== undefined) out[key] = op[key];
     if (out.type === 'setting' && !((out.key === 'speed' && (out.value === 1 || out.value === 2)) || (out.key === 'finds' && ['card', 'line', 'chat'].includes(out.value)) || (out.key === 'chat' && (out.value === 'one' || out.value === 'two')) || (out.key === 'aura' && (out.value === 'on' || out.value === 'off')))) return null;
@@ -176,6 +178,8 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         }
         return { status: 200, body: { v: SAVE_VERSION, results, now } };
     }
+    const t0 = performance.now();
+    const rec = recorder();              // (what happened, counted for the owner's stats page: server/record.js)
     const row = await db.lock(user, now, () => newSave(seed(), now));
     if (!row) return { status: 409, body: { error: 'Another move is still being worked on. Try again.' } };
     try {
@@ -185,20 +189,31 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         if (row.data?.v < OWN_COUNTS) save = await recount(save, user, db);
         const ctx = { now, dateKey: dateKeyOf(now) };
         // time first: whatever the Farm did since the last request, by the server's clock
-        save = applyOp(save, { type: 'tick', wall: now, visible: true, exact: true }, ctx).save;
+        // a move made: the save goes on from it, and it is counted
+        const made = (op) => {
+            const out = applyOp(save, op, ctx);
+            try { rec.move(save, out.save, op, out.result, now); } catch (e) { console.error(e); }
+            save = out.save;
+            return out;
+        };
+        made({ type: 'tick', wall: now, visible: true, exact: true });
         // cards the save is owed (a thing that became a card) are given first, numbered like any other
         if (Object.keys(save.owed || {}).length) {
             const counts = mintPlan(save, { type: 'payOwed' }, now);
-            save = applyOp(save, { type: 'payOwed', serials: await mintAll(db, user, counts) }, ctx).save;
+            made({ type: 'payOwed', serials: await mintAll(db, user, counts) });
         }
         // a boss fight this player was in and won, that they did not come to take: paid now, with a letter
-        if (save.forest?.joined) save = await payBoss(save, user, db, now, ctx);
+        if (save.forest?.joined) {
+            const was = save;
+            save = await payBoss(save, user, db, now, ctx);
+            try { if (save.letters !== was.letters) rec.move(was, save, { type: 'forestClaim' }, {}, now); } catch (e) { console.error(e); }
+        }
         // the fishing leaderboard's prizes: looked for once a day (the day's first look by anyone decides the winners)
         let boardNew = false;
         if (save.fishing.boardDay !== ctx.dateKey) {
             const due = await quiet(() => db.boardPrizes(user, ctx.dateKey));
             if (due) {
-                for (const p of due) save = applyOp(save, { type: 'boardPrize', board: p.board, day: p.day, place: p.place || 1 }, ctx).save;
+                for (const p of due) made({ type: 'boardPrize', board: p.board, day: p.day, place: p.place || 1 });
                 save.fishing.boardDay = ctx.dateKey;
                 boardNew = true;
             }
@@ -208,7 +223,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         if (save.casino.boardDay !== ctx.dateKey) {
             const due = await quiet(() => db.casinoPrizes(user, ctx.dateKey));
             if (due) {
-                for (const p of due) save = applyOp(save, { type: 'casinoPrize', board: p.board, day: p.day, place: p.place }, ctx).save;
+                for (const p of due) made({ type: 'casinoPrize', board: p.board, day: p.day, place: p.place });
                 save.casino.boardDay = ctx.dateKey;
                 casinoNew = true;
             }
@@ -221,7 +236,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         if (!('owed' in row)) await quiet(() => db.marketSweep(now));
         const owed = 'owed' in row ? row.owed : await quiet(() => db.marketOwed(user));
         if (owed?.length) {
-            save = applyOp(save, { type: 'marketGot', rows: owed }, ctx).save;
+            made({ type: 'marketGot', rows: owed });
             owedGiven = owed.map((r) => r.id);
         }
         const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
@@ -359,8 +374,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                     applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
                     op.serials = await mintAll(db, user, counts);
                 }
-                const out = applyOp(save, op, ctx);
-                save = out.save;
+                const out = made(op);
                 // a treasure fished up or shaken out: told to everybody, with who and its number
                 if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake') {
                     for (const c of out.result?.cards || []) {
@@ -389,6 +403,9 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         const casino = casinoStats(save, ctx.dateKey);
         const otter = otterRow(save, now);
         const name = profileOf(save).name;
+        if (results.some((r) => r.error)) rec.refused();
+        const first = ops[0]?.type;                 // (a page can send any word here: only a move's name is counted)
+        rec.took(performance.now() - t0, !ops.length ? 'none' : Object.hasOwn(MOVES, first) || LOOKS.has(first) ? first : 'other');
         await defer(async () => {
             // on the day's leaderboard: what a confirmed player stands with today, when it changed (or once a day).
             // (Only once the day's prizes were looked for: yesterday's row decides them, and is not to go first.)
@@ -400,6 +417,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
             }
             // the fisher otter at work, for everybody to see at the River (when it changed)
             if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
+            await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
         });
         // the page holds the save as it was (it says which, `base`: the rev it was last sent): it is sent the save
         // without its cards, and only the cards that changed. Otherwise, all of it.
@@ -411,6 +429,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         for (const id of boughtNow) await quiet(() => db.tradeUnbuy(id, user));
         for (const b of bidNow) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
         await db.unlock(user);
+        await quiet(() => db.statsAdd(user, dateKeyOf(now), { all: { error: 1 }, me: {}, cards: {}, stages: [] }));
         throw e;
     }
 }

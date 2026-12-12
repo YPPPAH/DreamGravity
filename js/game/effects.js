@@ -80,12 +80,12 @@ export function damage(s, tgt, amount, ev, { from = null, pierce = false, kind =
     return lost;
 }
 
-export function heal(s, tgt, amount, ev) {
+export function heal(s, tgt, amount, ev, by = tgt) {
     if (!alive(tgt)) return 0;
     const gained = Math.min(tgt.maxHp - tgt.hp, Math.max(0, amount));
     if (gained <= 0) return 0;
     tgt.hp += gained;
-    ev.push({ t: 'heal', unit: tgt.id, amount: gained, hp: tgt.hp });
+    ev.push({ t: 'heal', unit: tgt.id, by: by.id, amount: gained, hp: tgt.hp });
     return gained;
 }
 
@@ -149,7 +149,7 @@ function addStatus(s, tgt, e, ctx, ev) {
         tgt.statuses.push(st);
     }
     if (fresh) st.fresh = true;
-    ev.push({ t: 'status', unit: tgt.id, id: e.id, turns: st.turns, power: st.power });
+    ev.push({ t: 'status', unit: tgt.id, by: ctx.actor.id, id: e.id, turns: st.turns, power: st.power });
 }
 
 /** Runs a list of effects for `ctx.actor`. */
@@ -163,13 +163,13 @@ export function run(s, effects, ctx, ev) {
                 }
                 break;
             case 'heal':
-                for (const tgt of select(s, e.to, ctx)) heal(s, tgt, Math.floor(tgt.maxHp * e.pctMax / 100), ev);
+                for (const tgt of select(s, e.to, ctx)) heal(s, tgt, Math.floor(tgt.maxHp * e.pctMax / 100), ev, ctx.actor);
                 break;
             case 'shield':
                 for (const tgt of select(s, e.to, ctx)) {
                     if (!alive(tgt)) continue;
                     tgt.shield = Math.max(tgt.shield, Math.floor(tgt.maxHp * e.pctMax / 100));
-                    ev.push({ t: 'shield', unit: tgt.id, shield: tgt.shield });
+                    ev.push({ t: 'shield', unit: tgt.id, by: ctx.actor.id, shield: tgt.shield });
                 }
                 break;
             case 'status':

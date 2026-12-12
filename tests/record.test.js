@@ -1,0 +1,186 @@
+// What the server counts for the owner's stats page (server/record.js), and how a fight is read (js/game/fightstats.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { T } from '../js/data/tuning.js';
+import { CARDS } from '../js/data/cards.js';
+import { play, dateKeyOf } from '../server/play.js';
+import { PLACE } from '../server/record.js';
+import { memoryDb } from '../server/memory-db.js';
+import { replay, playOut } from '../js/game/battle.js';
+import { autoAction } from '../js/game/ai.js';
+import { wildUnit } from '../js/game/cards.js';
+import { stageEnemies } from '../js/game/stages.js';
+import { makeRng } from '../js/game/rng.js';
+import { fightTally, swapped, alikeOf, evenChance } from '../js/game/fightstats.js';
+import { squadUnits, squadUids } from '../js/game/ops.js';
+
+const NOW = 1_800_000_000_000;
+const DAY = dateKeyOf(NOW);
+
+function world(change = {}) {
+    let value = null;
+    const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
+    const db = Object.assign(memoryDb(store), change);
+    let seeds = 100;
+    const send = (user, ops, now = NOW) => play({ user, ops, db, now, seed: () => seeds++ });
+    const edit = (user, f) => { f(value.saves[user].data); };
+    return { send, edit, data: () => value, all: () => value.stats.days[DAY], me: (u) => value.stats.users[DAY][u] };
+}
+/** Plays the battle going on to its end, and takes what it gives. */
+async function fight(w, user, now = NOW) {
+    for (;;) {
+        const b = w.data().saves[user].data.battle;
+        const { state } = replay({ ...b, enemy: autoAction });
+        if (state.winner != null) return (await w.send(user, [{ type: 'finishBattle' }], now)).body.results[0].result;
+        const r = await w.send(user, [{ type: 'battleAction', action: autoAction(state) }], now);
+        assert.equal(r.body.results[0].error, undefined);
+    }
+}
+
+test('packs bought, won and opened, coins spent and players here are counted by the day', async () => {
+    const w = world();
+    await w.send('ana', []);
+    await w.send('ben', []);
+    w.edit('ana', (s) => { s.coins = 5000; });
+    await w.send('ana', [{ type: 'buyPack', pack: 'starter' }, { type: 'openPack', pack: 'starter' }, { type: 'openPack', pack: 'starter' }]);
+    const all = w.all();
+    assert.equal(all['pack+.starter.buyPack'], 1);
+    assert.equal(all['pack-.starter'], 2);
+    assert.equal(all['coin-.buyPack'], T.packs.starter.price);
+    assert.equal(all['move.n'], 3);
+    assert.deepEqual([w.me('ana').here, w.me('ana').opened, w.me('ana').shop, w.me('ben').here], [2, 2, 1, 1]);
+    await w.send('ana', [{ type: 'buyPack', pack: 'advanced' }]);
+    assert.deepEqual([w.all().refused, w.me('ana').refused], [1, 1], 'a refused move');
+    for (const type of ['made.up.key', 'constructor', '__proto__', undefined, 7]) await w.send('ana', [{ type }]);
+    assert.deepEqual(Object.keys(w.all()).filter((k) => k.startsWith('max.ms.')).sort(), ['max.ms.buyPack', 'max.ms.none', 'max.ms.other'], 'only names of moves become keys');
+});
+
+test('cards fed are counted as used up; a card put up at the Market is not', async () => {
+    const w = world();
+    await w.send('ana', []);
+    w.edit('ana', (s) => { s.packs.starter = 6; });
+    const r = await w.send('ana', Array.from({ length: 6 }, () => ({ type: 'openPack', pack: 'starter' })));
+    const mine = Object.entries(r.body.save.cards).filter(([, c]) => CARDS[c.id].kind === 'creature');
+    const [[target], [food, fed]] = mine;
+    const out = await w.send('ana', [{ type: 'feed', target, fodder: [food] }]);
+    assert.equal(out.body.results[0].error, undefined);
+    assert.equal(w.all()[`gone.feed.${fed.id}`], 1);
+    assert.equal(Object.keys(w.all()).filter((k) => k.startsWith('gone.')).length, 1);
+});
+
+test('a fight by hand: its cards, its winner, what each did, and the tries at a new stage', async () => {
+    const w = world();
+    await w.send('ana', []);
+    w.edit('ana', (s) => { s.packs.starter = 6; });
+    await w.send('ana', [...Array.from({ length: 6 }, () => ({ type: 'openPack', pack: 'starter' })), { type: 'autoSquad' }]);
+    await w.send('ana', [{ type: 'startBattle', mode: 'trail' }, { type: 'leaveBattle' }]);
+    assert.deepEqual([w.data().stats.stages.ana[1].tries, w.data().stats.stages.ana[1].wonAt], [1, null], 'given up: a try, not won');
+    await w.send('ana', [{ type: 'startBattle', mode: 'trail' }]);
+    const won = (await fight(w, 'ana')).won;
+    const cards = w.data().stats.cards[DAY];
+    const hand = Object.entries(cards).filter(([k]) => k.startsWith('hand.'));
+    const creatures = hand.filter(([k]) => CARDS[k.slice(5)].kind === 'creature');
+    assert.ok(creatures.length >= 1 && creatures.every(([, c]) => c.n === 1 && c.dn >= 1 && c.w === (won ? c.n : 0)));
+    const team = creatures[0][1].team / creatures[0][1].dn;
+    assert.ok(Math.abs(creatures.reduce((a, [, c]) => a + c.dmg, 0) - team) < 1e-9, 'the squad\'s damage is its creatures\' together');
+    assert.ok(hand.every(([, c]) => c.en <= c.n && c.ew <= c.en && c.ex <= c.en));
+    const st = w.data().stats.stages.ana[1];
+    assert.deepEqual([st.tries, st.wonAt != null], [2, won]);
+    assert.equal(w.me('ana').cave, 2);
+    if (won) {
+        // a beaten stage fought again is not a try at a new one
+        await w.send('ana', [{ type: 'startBattle', mode: 'trail', stage: 1 }]);
+        await fight(w, 'ana');
+        assert.equal(w.data().stats.stages.ana[1].tries, 2);
+    }
+});
+
+test('the Farm\'s fights are counted with the time that passed', async () => {
+    const w = world();
+    await w.send('ana', []);
+    w.edit('ana', (s) => { s.packs.starter = 6; });
+    await w.send('ana', [...Array.from({ length: 6 }, () => ({ type: 'openPack', pack: 'starter' })), { type: 'autoSquad' }]);
+    w.edit('ana', (s) => { s.progress.cleared = 1; });
+    await w.send('ana', [{ type: 'farm', on: true, stage: 1 }]);
+    const later = NOW + 10 * 60 * 1000;
+    await w.send('ana', [], later);
+    const farm = Object.entries(w.data().stats.cards[dateKeyOf(later)]).filter(([k]) => k.startsWith('farm.'));
+    assert.ok(farm.length >= 1 && farm.every(([, c]) => c.n === farm[0][1].n && c.n >= 5 && c.w <= c.n && c.en === 0));
+    assert.ok(w.data().stats.days[dateKeyOf(later)]['coin+.tick'] > 0);
+});
+
+test('a database without the stats tables, or a failure in them, changes nothing for the player', async () => {
+    const w = world({ statsAdd: async () => { throw new Error('database: no such function'); } });
+    const error = console.error;
+    console.error = () => {};
+    try {
+        const r = await w.send('ana', [{ type: 'openPack', pack: 'starter' }]);
+        assert.equal(r.status, 200);
+        assert.equal(r.body.results[0].result.cards.length, 3);
+    } finally { console.error = error; }
+});
+
+test('what a request counts is worked out after the answer is ready, not before', async () => {
+    const held = [];
+    let value = null, seeds = 1;
+    const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
+    const r = await play({ user: 'ana', ops: [], db, now: NOW, seed: () => seeds++, defer: (f) => { held.push(f); } });
+    assert.equal(r.status, 200);
+    assert.equal(value.stats, undefined);
+    for (const f of held) await f();
+    assert.equal(value.stats.users[DAY].ana.here, 1);
+});
+
+test('every move that has a place is a move of the game', async () => {
+    const w = world();
+    for (const type of Object.keys(PLACE)) {
+        const r = await w.send('ana', [{ type }]);
+        assert.notEqual(r.body.results[0].error, 'That move is not allowed.', type);
+    }
+});
+
+test('a fight read blow by blow: damage done is damage taken, a burn is its lighter\'s', () => {
+    const ids = Object.values(CARDS).filter((c) => c.kind === 'creature').map((c) => c.id);
+    const rng = makeRng(5);
+    let burns = 0;
+    for (let i = 0; i < 150; i++) {
+        const six = rng.shuffle([...ids]).slice(0, 6).map((id) => wildUnit(id));
+        const f = playOut({ seed: i, sides: [six.slice(0, 3), six.slice(3)], policies: [autoAction, autoAction] });
+        const did = fightTally(f);
+        const sum = (side, k) => f.state.units.filter((u) => u && u.side === side).reduce((a, u) => a + did[u.id][k], 0);
+        for (const side of [0, 1]) assert.ok(sum(side, 'dmg') <= sum(1 - side, 'taken'));
+        const lost = f.events.filter((e) => e.t === 'damage');
+        burns += lost.filter((e) => e.kind === 'burn').length;
+        // (what is not somebody's: damage a side did to itself)
+        const own = lost.filter((e) => e.kind !== 'burn' && e.from != null && f.state.units[e.from].side === f.state.units[e.unit].side).reduce((a, e) => a + e.lost, 0);
+        const none = lost.filter((e) => e.kind !== 'burn' && e.from == null).reduce((a, e) => a + e.lost, 0);
+        assert.equal(sum(0, 'dmg') + sum(1, 'dmg') + own + none, sum(0, 'taken') + sum(1, 'taken'), `fight ${i}`);
+    }
+    assert.ok(burns > 20);
+});
+
+test('a card is compared with cards of its own kind and tier, as good and as upgraded', () => {
+    const rng = makeRng(9);
+    const save = { squad: [], cards: { a: { id: 'sun_lion', n: 1, q: { damage: 80, health: 40 }, xp: 500 }, b: { id: 'stone_helm', n: 2, q: { health: 70 }, u: 4, xp: 0 }, c: { id: 'mend_blessing', n: 1, q: { power: 10 }, xp: 0 } } };
+    const seen = new Set();
+    for (let i = 0; i < 60; i++) {
+        const s = swapped(save, ['a', 'b', 'c'], rng);
+        for (const k of ['a', 'b', 'c']) {
+            const was = save.cards[k], is = s.cards[k];
+            assert.deepEqual([CARDS[is.id].kind, CARDS[is.id].rarity, is.xp, is.u], [CARDS[was.id].kind, CARDS[was.id].rarity, was.xp, was.u]);
+            assert.deepEqual(Object.keys(is.q), Object.keys(CARDS[is.id].base));
+        }
+        assert.ok(Object.values(s.cards.a.q).every((q) => q === 60));
+        seen.add(s.cards.a.id);
+    }
+    assert.ok(seen.size > 10 && alikeOf('sun_lion').length === 20);
+    assert.equal(save.cards.a.id, 'sun_lion', 'the save itself is left as it is');
+});
+
+test('the chance of a fight: near 1 for a strong squad on the first stage, near 0 on a far one', () => {
+    const cards = Object.fromEntries(['sun_lion', 'tide_orca', 'blaze_tiger'].map((id, i) => [`${id}#1`, { id, n: 1, q: { damage: 60, health: 60 }, xp: 2000, at: i }]));
+    const save = { cards, squad: Object.keys(cards).map((c) => ({ c, e: null, b: null })), items: {}, treasures: {} };
+    const chance = (stage) => evenChance({ save, uids: squadUids(save), build: squadUnits, enemies: stageEnemies(stage), rng: makeRng(3) });
+    assert.ok(chance(1) >= 0.95, String(chance(1)));
+    assert.ok(chance(400) <= 0.05, String(chance(400)));
+});
