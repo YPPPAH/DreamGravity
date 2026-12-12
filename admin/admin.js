@@ -44,7 +44,8 @@ function playFair() {
 }
 
 // ---- drawing
-const NUMBER = new Map(CATS.flatMap((c) => c[4].map((p) => p[0])).map((t, i) => [t, i + 1]));
+const PARTS = CATS.flatMap((c) => c[4]);
+const NUMBER = new Map([...PARTS.filter((p) => !p[4]).map((p, i) => [p[0], i + 1]), ...PARTS.filter((p) => p[4]).map((p) => [p[0], p[4]])]);
 const open = () => CATS.find((c) => c[0] === location.hash.slice(1)) || CATS[0];
 const ctx = () => { const { body } = got[ui.days] || Object.values(got)[0]; return { b: body, p: people(body), ui, fair }; };
 const since = (what, b) => (!what ? '' : b.live ? `${what === 1 ? 'Counted' : `${what} counted`} since ${shortDay(b.live)}` : 'Starts when the new game server is live');

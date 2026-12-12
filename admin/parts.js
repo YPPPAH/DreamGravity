@@ -235,6 +235,18 @@ const casino = (c) => {
     if (!l.length) return empty('Nobody bet today.');
     return `<p class="lead"><b>${num(Math.abs(kept))}</b> chips ${kept < 0 ? 'lost' : 'kept'} by the house, of ${num(sum(l.map((x) => x.bet)))} bet</p><div class="rows" style="--l:96px">${l.map((x) => `<div class="row"><span>${who(c, x.user)}</span>${split(x.net, top)}<b>${signed(x.net)}</b></div>`).join('')}</div><p class="quiet">Left lost chips, right won chips.</p>`;
 };
+const share = (x, sign = false) => `${sign && x < 0 ? '−' : ''}${few(Math.abs(x) * 100)}%`;
+const perTable = (c) => {
+    const l = N.tables(c.b), t = (k) => sum(l.map((x) => x[k])), top = Math.max(1, ...l.map((x) => Math.abs(x.kept))), wheel = l.find((x) => x.id === 'wheel');
+    if (!t('n') && !wheel.free) return empty(`No round was played ${per(c.b)} since the tables are counted one by one.`);
+    const should = ([a, b]) => (b === undefined ? share(a) : b === null ? `${share(a)} or more` : `${share(a)} to ${share(b)}`);
+    return `<p class="lead"><b>${num(Math.abs(t('kept')))}</b> chips ${t('kept') < 0 ? 'lost' : 'kept'} by the house ${per(c.b)}, of ${num(t('bet'))} bet in ${many(t('n'), 'round')}</p>
+    ${grid('tables', { by: 'bet', first: 12, list: l, cols: [
+        { k: 'name', n: 'Table', show: (r) => esc(r.name) }, { k: 'users', n: 'Players', hide: true, show: (r) => num(r.users) }, { k: 'n', n: 'Rounds', show: (r) => num(r.n) }, { k: 'bet', n: 'Chips bet', hide: true, show: (r) => num(r.bet) },
+        { k: 'kept', n: 'House kept', show: (r) => `<span class="vs">${split(r.kept, top)}<b>${signed(r.kept, brief)}</b></span>` }, { k: 'share', n: 'Share', show: (r) => (r.share == null ? '–' : share(r.share, true)) },
+        { k: 'should', n: 'Meant to be', hide: true, by: (r) => r.should[0], show: (r) => should(r.should) }, { k: 'win', n: 'Biggest win', hide: true, show: (r) => (r.win ? num(r.win) : '–') }] })}
+    <p class="quiet"><b>House kept:</b> chips bet less chips paid back; a minus means players are ahead there. <b>Share:</b> that, of the chips bet.<span class="hide"> <b>Meant to be:</b> what the rules keep over thousands of rounds; after a few hundred, luck still decides. “Or more”: it grows with bad play, or by flipping and guessing on.</span>${wheel.packs || wheel.free ? ` The wheel also gave ${many(wheel.packs, 'pack')}, and ${num(wheel.gift)} chips in ${many(wheel.free, 'free spin')}, which are not in the table.` : ' The wheel pays in packs too: those are not in here.'}</p>`;
+};
 const treasures = (c) => (c.b.finds.length ? grid('finds', { by: 'at', first: 6, cls: 'cards', list: c.b.finds.map(([i, id, n, at]) => ({ i, id, n, at, name: N.nameOf(id) })), cols: [
     { k: 'name', n: 'Treasure', show: (r) => pic(r.id, `${esc(r.name)} <small>#${r.n}</small>`) }, { k: 'who', n: 'Found by', by: (r) => c.p[r.i]?.name || '', show: (r) => who(c, r.i) }, { k: 'at', n: 'When', show: (r) => ago(r.at, c.b.now) }] }) : empty('No treasure was found yet.'));
 
@@ -278,7 +290,7 @@ const joined = (c) => {
     return plot(days, [{ name: 'players', short: 'Players', color: A, last: true, values: Object.fromEntries(days.map((d) => [d, all += n[d] || 0])) }], { fmt: num });
 };
 
-/** The headings: [id, picture, name, what it is for, its parts, whether the day buttons change it]. */
+/** The headings: [id, picture, name, what it is for, its parts, whether the day buttons change it]. A part's fifth: its number, for one added later (the others keep theirs). */
 export const CATS = [
     ['overview', 'star', 'Overview', 'What to look at first.', [['Right now', 12, rightNow], ['Looks unusual', 12, unusual]]],
     ['players', 'people', 'Players', 'Who plays, and how far they are.', [['Players per day', 12, playersDay, 1], ['What people play', 12, whatPlayed, 1], ['Where players get stuck', 12, stuck, 1], ['Every player', 12, everyPlayer]], 1],
@@ -286,7 +298,7 @@ export const CATS = [
     ['market', 'cup', 'Market', 'What players sell to each other, and for how much.', [['Market at a glance', 12, glance], ['Coins traded per day', 7, perDay], ['Prices far from worth', 5, farFrom], ['Most traded', 7, mostTraded], ['Bazaar: what waits', 5, book], ['For sale now', 7, forSale], ['Who trades', 5, traders], ['Last sales', 12, lastSales]], 1],
     ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1], ['Cards that exist', 12, exist], ['Created and removed', 12, madeGone, 'Removed cards'], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials']], 1],
     ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1], ['Fair test', 12, fairPart], ['Cards worth a look', 12, worthLook, 1], ['How used and how strong', 12, usedStrong, 1]], 1],
-    ['games', 'chip', 'Casino and fishing', 'Chips won and lost, and the rarest finds.', [['Casino today', 6, casino], ['Treasures found', 6, treasures]]],
+    ['games', 'chip', 'Casino and fishing', 'Chips won and lost, and the rarest finds.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Every casino table', 12, perTable, 1, 30]], 1],
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1]], 1],
     ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began], ['Records', 7, records], ['Players who joined', 5, joined]]],
 ];

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { play, dateKeyOf } from '../server/play.js';
-import { PLACE } from '../server/record.js';
+import { PLACE, TABLE } from '../server/record.js';
 import { memoryDb } from '../server/memory-db.js';
 import { replay, playOut } from '../js/game/battle.js';
 import { autoAction } from '../js/game/ai.js';
@@ -184,4 +184,34 @@ test('the chance of a fight: near 1 for a strong squad on the first stage, near 
     const chance = (stage) => evenChance({ save, uids: squadUids(save), build: squadUnits, enemies: stageEnemies(stage), rng: makeRng(3) });
     assert.ok(chance(1) >= 0.95, String(chance(1)));
     assert.ok(chance(400) <= 0.05, String(chance(400)));
+});
+
+test('each casino table: its rounds, the chips bet and paid back, and they add up to what the leaderboard counts', async () => {
+    const w = world();
+    await w.send('ana', []);
+    w.edit('ana', (s) => { s.player = { xp: 1e9 }; s.casino.chips = 1e6; });
+    const one = async (op) => (await w.send('ana', [op])).body.results[0];
+    for (let i = 0; i < 40; i++) {
+        for (const op of [{ type: 'casinoSlots', bet: 10 }, { type: 'casinoShell', bet: 10, cup: 1 }, { type: 'casinoWheel' }, { type: 'casinoRoulette', bets: { red: 10, 7: 5 } }, { type: 'casinoDice', bet: 10, on: 'beat' }, { type: 'casinoDuel', bet: 10, lend: 'fire' }]) assert.equal((await one(op)).error, undefined, op.type);
+        let r = await one({ type: 'casinoFlip', call: 'heads', bet: 10 });
+        if (r.result.won) r = await one(i % 2 ? { type: 'casinoFlip', take: true } : { type: 'casinoFlip', call: 'tails', again: true });
+        if (r.result.pot && !r.result.took) await one({ type: 'casinoFlip', take: true });
+        r = await one({ type: 'casinoDeal', bet: 20 });
+        while (!r.result.done) r = await one({ type: i % 2 ? 'casinoHit' : 'casinoStand' });
+        r = await one({ type: 'casinoHiLo', bet: 10 });
+        r = await one({ type: 'casinoHiLo', guess: r.result.card % 13 < 6 ? 'hi' : 'lo' });
+        if (r.result.right) await one({ type: 'casinoHiLo', take: true });
+    }
+    const all = w.all(), games = [...new Set(Object.values(TABLE))], ever = w.data().saves.ana.data.casino.ever;
+    const of = (k) => games.map((g) => all[`chip.${g}.${k}`] || 0);
+    assert.deepEqual(of('n'), games.map(() => 40));
+    assert.deepEqual(games.map((g) => w.me('ana')[`casino.${g}`]), games.map(() => 40));
+    const sum = (l) => l.reduce((a, b) => a + b, 0);
+    assert.equal(sum(of('bet')), ever.bet);
+    assert.equal(sum(of('back')) - sum(of('bet')), ever.net);
+    assert.equal(Math.max(...games.map((g) => all[`max.win.${g}`] || 0)), ever.win, 'the biggest win is one of the tables\'');
+    assert.equal(all[`max.win.${ever.game}`], ever.win);
+    const before = all['chip.wheel.back'] || 0;
+    assert.equal((await play({ user: 'ana', verified: true, ops: [{ type: 'casinoWheel', free: true }], db: memoryDb({ get: () => w.data(), set: (v) => Object.assign(w.data(), v) }), now: NOW, seed: () => 5 })).body.results[0].error, undefined);
+    assert.deepEqual([w.all()['chip.wheel.free'], w.all()['chip.wheel.n'], w.all()['chip.wheel.back'] || 0], [1, 40, before], 'a free spin is counted apart');
 });

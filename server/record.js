@@ -9,12 +9,15 @@
 //             coin+.<move>, coin-.<move>       coins in and out; trade+. and trade-. for those that went between players
 //             fights.<mode>, even.<mode>       fights, and those of them that were even (cards, below)
 //             pack+.<pack>.<move>, pack-.<pack>   packs got, and packs opened
+//             chip.<table>.n, .bet, .back      a casino table's rounds, the chips bet on it and those it paid (max.win.<table>:
+//                                              the most one round paid over its bet); chip.wheel.free, .gift: free spins and their chips
 //             gone.<move>.<card>               numbered cards used up
 //             in.<card>, out.<move>.<card>     fish and materials got and used up
 //             move.n, move.slow, move.<ms>     requests, those over 2 seconds, and how many took up to that long
 //             max.ms.<move>                    the slowest one (a key starting with max. keeps the highest, not the sum)
 //             refused, error
-//   me      the same for this player alone: here, <place> (moves made at it), opened (packs), refused, max.coins (most at once)
+//   me      the same for this player alone: here, <place> (moves made at it), opened (packs), refused, max.coins (most at once),
+//           casino.<table> (rounds)
 //   cards   { '<mode>.<card>': { n, w, en, ew, ex, dn, dmg, team, taken, heal, alive } }: fights and wins; of those
 //           where the chance was known and even, how many, how many won and how many were to be expected; and, of the
 //           `dn` fights looked at blow by blow, its damage, its whole squad's, what it took, healed and shielded, and
@@ -40,6 +43,11 @@ export const PLACE = {
     ...Object.fromEntries([...TRADE].filter((t) => t !== 'marketGot').map((t) => [t, 'market'])),
     ...Object.fromEntries(['Flip', 'Slots', 'Shell', 'Wheel', 'Roulette', 'Deal', 'HiLo', 'Dice', 'Duel'].map((g) => [`casino${g}`, 'casino'])),
 };
+/** The casino's tables: the moves made at each (js/game/casino.js casinoPaid names them the same). */
+export const TABLE = { casinoSlots: 'slots', casinoWheel: 'wheel', casinoShell: 'shell', casinoFlip: 'flip', casinoRoulette: 'roulette', casinoDeal: 'twentyone', casinoHit: 'twentyone', casinoStand: 'twentyone',
+    casinoHiLo: 'hilo', casinoDice: 'dice', casinoDuel: 'duel' };
+/** Where a round that takes several moves waits in a save's `casino`. */
+const ROUND = { flip: 'flip', twentyone: 'bj', hilo: 'hl' };
 /** The steps a request's time is counted in, in ms. */
 export const STEPS = [50, 100, 150, 200, 300, 500, 1000, 2000, 5000, 60000];
 const SLOW_MS = 2000;
@@ -90,6 +98,16 @@ export function recorder() {
             if (coins > 0) add(me, 'max.coins', coins);
             if (PLACE[t]) add(me, PLACE[t]);
             if (t === 'openPack') { add(all, `pack-.${op.pack}`); add(me, 'opened'); }
+            if (TABLE[t]) {
+                const g = TABLE[t], a = before.casino?.ever || { bet: 0, net: 0 }, b = after.casino?.ever || a;
+                const bet = b.bet - a.bet, back = b.net - a.net + bet;
+                if (op.free) { add(all, `chip.${g}.free`); add(all, `chip.${g}.gift`, back); } else {
+                    if (bet) { add(all, `chip.${g}.n`); add(me, `casino.${g}`); }          // (a round counts when its chips go down)
+                    add(all, `chip.${g}.bet`, bet);
+                    add(all, `chip.${g}.back`, back);
+                    if (back) add(all, `max.win.${g}`, Math.max(0, back - (bet || before.casino?.[ROUND[g]]?.bet || 0)));
+                }
+            }
             for (const k of Object.keys(after.packs)) {
                 const got = after.packs[k] - (before.packs[k] || 0);
                 if (got > 0) add(all, `pack+.${k}.${t}`, got);

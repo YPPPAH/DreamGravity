@@ -6,6 +6,7 @@ import { coinsOf, isStack } from '../js/game/cards.js';
 import { playerLevelInfo } from '../js/game/player.js';
 import { masteryLevel } from '../js/game/fishing.js';
 import { stageInfo } from '../js/game/stages.js';
+import { returnOf } from '../js/game/casino.js';
 
 export const DAY = 86400000;
 export const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -216,6 +217,28 @@ export function looks(list) {
     const bag = list.filter((c) => c.own >= 3).sort((a, b) => a.use / a.own - b.use / b.own || b.own - a.own)[0];
     return { judged: list.filter((c) => !c.few).length, strong: sure.filter((c) => c.vs > 0).slice(0, 2), weak: sure.filter((c) => c.vs < 0).slice(-2).reverse(),
         bag: bag && bag.use / bag.own < 0.25 ? bag : null, none: list.filter((c) => !c.n) };
+}
+
+// ---- the casino's tables
+const bet100 = (game) => 1 - returnOf(game, 100);
+/** Each table: its name, and the share of the chips bet the house keeps in the long run ([least, most]; most null: more when played badly or on and on). */
+export const TABLES = {
+    slots: ['Slot machines', () => [bet100('slots')]], wheel: ['Fortune wheel', () => [1 - returnOf('wheel', T.casino.wheel.cost)]], shell: ['Shell game', () => [bet100('shell')]], flip: ['Coin flip', () => [bet100('flip'), null]],
+    roulette: ['Roulette', () => [1 - returnOf('roulette', 36)]], twentyone: ['Twenty-One', () => [bet100('twentyOne'), null]], hilo: ['High or low', () => [bet100('hilo'), null]],
+    dice: ['Dice', () => [bet100('diceBeat'), bet100('diceDoubles')]], duel: ['Creature duel', () => [bet100('duel')]],
+};
+let shares = null;
+/** The span's numbers of every table: { id, name, n, bet, back, kept, share (of the chips bet, 0..1, null: none), should, win, users, free, gift, packs }, the most bet on first. */
+export function tables(body) {
+    const s = body.sums;
+    shares ||= Object.fromEntries(Object.entries(TABLES).map(([id, [, f]]) => [id, f()]));
+    return Object.entries(TABLES).map(([id, [name]]) => {
+        const v = (k) => s[`chip.${id}.${k}`] || 0;
+        const bet = v('bet'), back = v('back');
+        return { id, name, n: v('n'), bet, back, kept: bet - back, share: bet ? (bet - back) / bet : null, should: shares[id], win: s[`max.win.${id}`] || 0,
+            users: body.did.find((d) => d[0] === `casino.${id}`)?.[2] || 0, free: v('free'), gift: v('gift'),
+            packs: id === 'wheel' ? sum(Object.entries(s).filter(([k]) => /^pack\+\..*\.casinoWheel$/.test(k)).map(([, n]) => n)) : 0 };
+    }).sort((a, b) => b.bet - a.bet || b.n - a.n);
 }
 
 // ---- the server

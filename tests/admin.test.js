@@ -8,7 +8,7 @@ import * as N from '../admin/numbers.js';
 import { fairJobs, fairRun, fairAdd, fairRead, FAIR_TIERS } from '../admin/fair.js';
 import { esc, grid, plot } from '../admin/view.js';
 import { CATS, playerBox, cardBox } from '../admin/parts.js';
-import { PLACE } from '../server/record.js';
+import { PLACE, TABLE } from '../server/record.js';
 
 const NOW = Date.parse('2026-12-12T15:30:00Z');
 const sample = world(NOW);
@@ -50,7 +50,7 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
-    assert.equal(CATS.flatMap((c) => c[4]).length, 29);
+    assert.equal(CATS.flatMap((c) => c[4]).length, 30);
 });
 
 test('a chart keeps to the days that were counted, and an average leaves today out', () => {
@@ -98,6 +98,15 @@ test('what looks unusual: far over a player\'s usual day, and not a busy ordinar
 
 test('every place the server counts has a name on the page', () => {
     assert.deepEqual([...new Set(Object.values(PLACE))].sort(), Object.keys(N.PLACES).sort());
+});
+
+test('the casino table by table: what the house kept, and what its rules keep', () => {
+    const l = N.tables({ sums: { 'chip.dice.n': 4, 'chip.dice.bet': 100, 'chip.dice.back': 130, 'max.win.dice': 60, 'chip.wheel.free': 2, 'chip.wheel.gift': 35, 'pack+.materials.casinoWheel': 3, 'pack+.materials.openPack': 9 }, did: [['casino.dice', 5, 2, 4, 0]] });
+    const { should, ...dice } = l[0];
+    assert.deepEqual(dice, { id: 'dice', name: 'Dice', n: 4, bet: 100, back: 130, kept: -30, share: -0.3, win: 60, users: 2, free: 0, gift: 0, packs: 0 });
+    assert.deepEqual(l.find((t) => t.id === 'wheel').packs, 3);
+    assert.deepEqual(Object.keys(N.TABLES).sort(), [...new Set(Object.values(TABLE))].sort(), 'every table the server counts is on the page');
+    for (const t of l) assert.ok(t.should[0] > 0.02 && t.should[0] < 0.7 && !(t.should[1] < t.should[0] && t.should[1] !== null), `${t.name}: ${t.should}`);
 });
 
 test('packs: bought, won and from where', async () => {

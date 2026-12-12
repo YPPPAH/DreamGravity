@@ -747,6 +747,8 @@ The page's files are public, and hold no numbers: the database itself gives them
 
 - **What is counted from that day on**: coins earned and spent, packs, cards used up, what people play, fights, the
   server's speed. The rest comes from what the game keeps anyway, and is there at once.
+- **Every casino table**: rounds, chips bet and paid back (`chip.<table>.*`), next to what its rules keep in the long run
+  (`returnOf` in `js/game/casino.js`). Packs from the wheel and its free spins are counted apart.
 - **How a card is judged**: after a fight by hand or in the Forest the server plays it out 24 times with other cards
   of the same tier, level and upgrades in the squad. Only fights won 25% to 75% of the time that way judge a card.
 - **The Fair test** is played in the browser, in workers ([`admin/fair.js`](admin/fair.js)), once for each build.
@@ -835,7 +837,7 @@ js/ui/            world.js (the outpost, the Plaza and the Library's room), scen
                   places.js (what each place opens), screens/ (the menus),
                   lobby.js (the other players), cloud.js (the link to the server)
 server/           the server's side: moves in, save out (bundled into supabase/functions/play)
-admin.html, admin/ the owner's stats page: numbers.js (worked out), parts.js (its 29 parts), view.js (charts, tables)
+admin.html, admin/ the owner's stats page: numbers.js (worked out), parts.js (its 30 parts), view.js (charts, tables)
 assets/           pictures, frames, icons, packs, fonts
 tools/art/        Python generators that draw every image (standard library only)
 tools/balance.mjs balance and progression report
