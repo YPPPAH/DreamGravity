@@ -382,10 +382,10 @@ button.unit { cursor: default; }
 .prof-bar--earth > span { background: #c8905a; } .prof-bar--air > span { background: #c8d8f0; }
 .prof-n { font: 700 13px/1 var(--read); color: var(--plain); text-align: right; }
 .prof-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.prof-stat { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; align-items: center; padding: 6px; background: var(--panel); }
-.prof-stat .ico { grid-row: span 2; height: 20px; }
-.prof-stat b { font: 700 15px/1.1 var(--read); color: var(--text); }
-.prof-stat span { font: 400 11px/1.2 var(--read); color: var(--soft); }
+.prof-stat { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 6px; align-items: center; padding: 6px; background: var(--panel); }
+.prof-stat .ico { grid-row: span 2; justify-self: center; height: 20px; }
+.prof-stat-k { margin: 0 0 3px; font: 400 10px/1.1 var(--pixel); letter-spacing: .04em; text-transform: uppercase; color: var(--plain); }
+.prof-stat b { font: 700 16px/1.1 var(--read); color: var(--text); }
 .prof-best { margin-top: 8px; }
 .prof-squad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; container-type: inline-size; }
 /* three cards across whatever the width: the art pixel is worked out from the room (as in the Items tab) */

@@ -58,7 +58,8 @@ export function sheetView(p, where = null) {
     const total = Object.values(CREATURES_BY_ELEMENT).reduce((a, ids) => a + ids.length, 0);
     const have = Object.values(p.col).reduce((a, n) => a + n, 0);
     const look = p.hat ? `${p.look}-${p.hat}` : p.look;
-    const stat = (ico, value, label) => h('div', { class: 'prof-stat' }, icon(ico, ''), h('b', null, value), h('span', null, label));
+    // (a number under its title)
+    const stat = (ico, value, title) => h('div', { class: 'prof-stat' }, icon(ico, ''), h('h4', { class: 'prof-stat-k' }, title), h('b', null, value));
     const best = p.s.best ? CARDS[p.s.best] : null;
     return h('div', { class: 'prof' },
         h('header', { class: 'prof-head' },
@@ -84,8 +85,8 @@ export function sheetView(p, where = null) {
                     h('span', { class: 'prof-n' }, `${p.col[el]}/${ids.length}`))))),
         section('Numbers',
             h('div', { class: 'prof-stats' },
-                stat('dmg', num(p.s.fights), 'fights'), stat('pack', num(p.s.packs), 'packs opened'), stat('fish', num(p.s.fish), 'fish caught'),
-                stat('fxp', `LV ${num(p.s.mastery)}`, 'fishing'), stat('compass-arrow', num(p.s.trips), 'expeditions'), stat('anvil', num(p.s.crafts), 'crafted')),
+                stat('dmg', num(p.s.fights), 'Fights'), stat('pack', num(p.s.packs), 'Packs opened'), stat('fish', num(p.s.fish), 'Fish caught'),
+                stat('fxp', num(p.s.mastery), 'Fishing level'), stat('compass-arrow', num(p.s.trips), 'Expeditions'), stat('anvil', num(p.s.crafts), 'Crafted')),
             best ? h('p', { class: 'prof-soft prof-best' }, 'Best catch: ', h('b', { style: { color: RARITY[best.rarity].colors.tag } }, best.name)) : null),
         section('Squad',
             p.sq.some((slot) => slot[0]) ? h('div', { class: 'prof-squad' }, p.sq.map((slot) => h('div', { class: 'prof-slot' },
