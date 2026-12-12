@@ -55,7 +55,7 @@ export function createForage({ ui, world, lobby }) {
         clearTimeout(lookTimer);
         if (!scene) return;
         try {
-            const [r] = await store.request([{ type: 'shakeLook' }]);
+            const [r] = await store.look([{ type: 'shakeLook' }]);
             if (r?.result && scene) {
                 recs = { ...(r.result.shakes || {}) };
                 if (r.result.respawnMs > 0) respawnMs = r.result.respawnMs;

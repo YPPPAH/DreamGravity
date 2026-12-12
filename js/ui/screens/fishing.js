@@ -224,7 +224,7 @@ async function askBoard(ui) {
     if (board.asking) return;
     board.asking = true;
     try {
-        const [r] = await ui.store.request([{ type: 'boardLook' }]);
+        const [r] = await ui.store.look([{ type: 'boardLook' }]);
         board = { at: Date.now(), data: r?.result || board.data, asking: false, failed: !r?.result };
     } catch {
         board = { ...board, asking: false, failed: true, at: Date.now() };

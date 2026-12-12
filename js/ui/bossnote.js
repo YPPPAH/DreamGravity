@@ -92,12 +92,12 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
         let wait = LOOK_MS;
         if (!document.hidden && !open()) {
             try {
-                const [f] = await store.request([{ type: 'findLook' }]);
+                const [f] = await store.look([{ type: 'findLook' }]);
                 finds(f?.result);
             } catch { /* asked again in a while */ }
         } else if (!document.hidden) {
             try {
-                const [r, f] = await store.request([{ type: 'bossLook' }, { type: 'findLook' }]);
+                const [r, f] = await store.look([{ type: 'bossLook' }, { type: 'findLook' }]);
                 finds(f?.result);
                 const res = r?.result;
                 if (res?.boss?.beaten) {
