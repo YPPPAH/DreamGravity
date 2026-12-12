@@ -146,7 +146,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
     const baitBtn = h('button', { type: 'button', class: 'fish-bait', onClick: (e) => { e.stopPropagation(); nextBait(); } });
     const runTag = h('span', { class: 'rf-runtag', hidden: true });
     // (the bait and, on a River fishing spot, its XP side by side under the hint)
-    const hud = h('div', { class: 'fish-hud', role: 'group', 'aria-label': 'Fishing' }, hintEl, h('div', { class: 'fish-row' }, baitBtn, runTag));
+    const hud = h('div', { class: 'fish-hud', role: 'group', 'aria-label': 'Fishing' }, hintEl, h('div', { class: 'fish-hud-row' }, baitBtn, runTag));
     let unHud = null;
     let hudAt = null;
     function putHud(at) {

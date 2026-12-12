@@ -1323,6 +1323,7 @@ async function walk(name) {
     check(await page.locator('.grid .card').count() === ALL && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
     await go('matbook');
     check(await page.locator('.matindex .fish-row').count() >= 4, 'the reading table should open the Materials book');
+    check(await page.evaluate(() => [...document.querySelectorAll('.matindex .fish-row')].every((r) => r.children[1].getBoundingClientRect().top >= r.children[0].getBoundingClientRect().bottom - 1)), 'each row of the Materials book should have its title over its cards');
     await go('forgebook');
     check(await page.locator('.grid .card').count() === 58, 'the iron stand should open the Forge index');
     // the wiki: six tabs, each with numbers taken from the rules
@@ -1750,6 +1751,9 @@ async function walk(name) {
         await go('fishlog');
         const log = await page.evaluate(() => ({ n: document.querySelectorAll('.fish-entry.card').length, rows: [...document.querySelectorAll('.fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join(), steps: document.querySelectorAll('.fish-step').length, head: document.querySelector('.fishlog .head')?.textContent }));
         check(log.n === 33 && log.rows === 'common:5,basic:5,uncommon:5,rare:5,superior:5,epic:5,treasure:3' && log.steps === 0 && /^Fish log \d+\/30$/.test(log.head || ''), `the fish log should show the 30 fish and 3 treasures as cards, a row a rarity, and no reward track (${JSON.stringify(log)})`);
+        // (a style of the same name elsewhere once put each row's title beside its cards)
+        const under = () => page.evaluate(() => [...document.querySelectorAll('.fish-row')].every((r) => { const [a, b] = [...r.children].map((x) => x.getBoundingClientRect()); return b.top >= a.bottom - 1 && b.left <= a.left + 8 && b.width > r.clientWidth * .9; }));
+        check(await under(), 'each rarity of the fish log should have its title over its cards, the cards as wide as the menu');
         await shot('lake-log');
         // the bucket of rods and bait by it: the fishing level, and the next rod it opens
         await go('tackle');
