@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"5b1227642985738cb61c371b004dab3a7e275859af1924f601dc05d311aa1f8b","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"214bd7a126de6aa2c2fa1c4cb58dd261f4210f097cadaf897104ca7f60b44839","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -602,9 +602,10 @@ var T = {
   },
   // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt (`pack`).
   // A new stage's pack gets better every `every` stages: the first of `trail` for stages 1 to `every`, the next for
-  // the `every` after them, and so on; the last one from there on.
+  // the `every` after them, and so on; the last one from there on: five stages of a pack, then five of its mutated one.
+  // A boss stage gives one `bossExtra` on top.
   // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
-  rewards: { pack: "starter", trail: ["starter", "beginner", "advanced", "epic", "mutated_advanced", "mutated_epic"], every: 10, stage: 1, boss: 2, daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
+  rewards: { pack: "starter", trail: ["starter", "mutated", "beginner", "mutated_beginner", "advanced", "mutated_advanced", "epic", "mutated_epic"], every: 5, stage: 1, boss: 2, bossExtra: "pack_of_packs", daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
   start: { coins: 150, packs: { starter: 1 } },
   // The seasons, by the date (UTC, the same for everyone; js/game/season.js): winter from `from` to
   // `to` ([month, day], both days in), every year. Out of them the season is 'normal'. In winter the
@@ -4358,7 +4359,7 @@ function stageEnemies(n) {
   return ids.map((id) => wildUnit(id, info.mult));
 }
 var stagePack = (n) => T.rewards.trail[Math.min(T.rewards.trail.length - 1, Math.floor((Math.max(1, n) - 1) / T.rewards.every))];
-var stageReward = (n) => ({ pack: stagePack(n), count: stageInfo(n).boss ? T.rewards.boss : T.rewards.stage });
+var stageReward = (n) => stageInfo(n).boss ? { pack: stagePack(n), count: T.rewards.boss, extra: T.rewards.bossExtra } : { pack: stagePack(n), count: T.rewards.stage };
 var dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
 function dailyBonus(seed, dateKey) {
   const bonus = T.rewards.dailyBonus;
@@ -5989,6 +5990,10 @@ function run2(s, op, ctx) {
         out.pack = reward.pack;
         out.count = reward.count;
         s.packs[reward.pack] = (s.packs[reward.pack] || 0) + reward.count;
+        if (reward.extra) {
+          out.extra = reward.extra;
+          s.packs[reward.extra] = (s.packs[reward.extra] || 0) + 1;
+        }
       }
       return out;
     }
