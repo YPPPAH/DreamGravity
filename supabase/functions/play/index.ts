@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"82723d61d1a0f3ce874bc0e69a51bdd73ea6d2901a256546b8fcb32114c796e0","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"5b1227642985738cb61c371b004dab3a7e275859af1924f601dc05d311aa1f8b","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -600,9 +600,11 @@ var T = {
     gold: { name: "Golden", statPct: 125 },
     rainbow: { name: "Rainbow", statPct: 150 }
   },
-  // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
+  // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt (`pack`).
+  // A new stage's pack gets better every `every` stages: the first of `trail` for stages 1 to `every`, the next for
+  // the `every` after them, and so on; the last one from there on.
   // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
-  rewards: { pack: "starter", stage: 1, boss: 2, daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
+  rewards: { pack: "starter", trail: ["starter", "beginner", "advanced", "epic", "mutated_advanced", "mutated_epic"], every: 10, stage: 1, boss: 2, daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
   start: { coins: 150, packs: { starter: 1 } },
   // The seasons, by the date (UTC, the same for everyone; js/game/season.js): winter from `from` to
   // `to` ([month, day], both days in), every year. Out of them the season is 'normal'. In winter the
@@ -4355,7 +4357,8 @@ function stageEnemies(n) {
   if (info.boss) return [null, wildUnit(ids[1], info.mult, { elder: true }), null];
   return ids.map((id) => wildUnit(id, info.mult));
 }
-var stageReward = (n) => ({ pack: T.rewards.pack, count: stageInfo(n).boss ? T.rewards.boss : T.rewards.stage });
+var stagePack = (n) => T.rewards.trail[Math.min(T.rewards.trail.length - 1, Math.floor((Math.max(1, n) - 1) / T.rewards.every))];
+var stageReward = (n) => ({ pack: stagePack(n), count: stageInfo(n).boss ? T.rewards.boss : T.rewards.stage });
 var dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
 function dailyBonus(seed, dateKey) {
   const bonus = T.rewards.dailyBonus;
@@ -4656,12 +4659,13 @@ function payable(save, kind, tier) {
   });
 }
 var heldOf2 = (save, kind, tier) => payable(save, kind, tier).reduce((a, id) => a + save.stacks[id], 0);
-function cardsToGive(save, offer, chosen = null) {
+function cardsToGive(save, offer, chosen = null, times = 1) {
   const out = {};
   for (const kind of ["fish", "mat"]) {
     const want = offer.give[kind];
     if (!want) continue;
-    const [tier, n] = want;
+    const [tier, per] = want;
+    const n = per * times;
     const ids = payable(save, kind, tier);
     if (heldOf2(save, kind, tier) < n) return null;
     if (chosen) {
@@ -4689,11 +4693,11 @@ function cardsToGive(save, offer, chosen = null) {
   if (chosen && Object.keys(chosen).some((id) => !(id in out))) return false;
   return out;
 }
-function cardGot(save, offer) {
+function cardGot(save, offer, k = 0) {
   if (offer.get.card) return CARDS[offer.get.card] ? offer.get.card : null;
   if (offer.get.mat) {
     const pool = MATS_OF[offer.get.mat];
-    return pool.length ? pool[makeRng(hashSeed(save.seed, "merchant-mat", save.counters.merchant || 0)).int(pool.length)] : null;
+    return pool.length ? pool[makeRng(hashSeed(save.seed, "merchant-mat", (save.counters.merchant || 0) + k)).int(pool.length)] : null;
   }
   return null;
 }
@@ -5095,8 +5099,8 @@ function countsOf(save, op, now) {
   }
   if (op.type === "merchantTrade") {
     const offer = merchantOffer(save, op, now);
-    const id = offer && cardGot(save, offer);
-    return id ? [countOf(id)] : [];
+    const times = Number.isInteger(op.times) && offer ? Math.max(1, Math.min(op.times, offer.limit)) : 1;
+    return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k)).filter(Boolean).map((id) => countOf(id)) : [];
   }
   if (op.type === "openGeode") return heldOf(save, "geode") ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
   return [];
@@ -6239,56 +6243,64 @@ function run2(s, op, ctx) {
     }
     // A trade with the travelling merchant here now (js/game/merchant.js): what the offer asks is
     // taken (coins, packs, and fish or found materials, picked by cardsToGive), and what it gives is added.
+    // `times`: the trade made so many times over at once (none said: once), all of them or none.
     case "merchantTrade": {
       const v = merchantAt(ctx.now, T.merchants.graceMs);
       if (!v || v.id !== op.visit) throw new Error("The merchant has moved on.");
       sceneCheck(s, v.scene);
       const offer = offersOf(v, s.seed).find((o) => o.id === op.offer);
       if (!offer) throw new Error("The merchant has no such thing for you.");
-      if (tradesLeft(s, v, offer) <= 0) throw new Error("You have taken all you may of that.");
-      const coins = offer.give.coins || 0;
+      const left = tradesLeft(s, v, offer);
+      if (left <= 0) throw new Error("You have taken all you may of that.");
+      const times = op.times ?? 1;
+      if (!Number.isInteger(times) || times < 1) throw new Error("That is not a number of times.");
+      if (times > left) throw new Error(`You may take that ${left} more ${left === 1 ? "time" : "times"}.`);
+      const coins = (offer.give.coins || 0) * times;
       if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
-      const [packIn, packsN] = offer.give.packs || [];
+      const [packIn, packsPer] = offer.give.packs || [];
+      const packsN = packsPer * times;
       if (packIn && !((s.packs[packIn] || 0) >= packsN)) throw new Error(`You need ${packsN} ${T.packs[packIn].name}s.`);
-      const isPick = (x) => x && typeof x === "object" && !Array.isArray(x) && Object.keys(x).length <= 20 && Object.entries(x).every(([id2, n]) => isStack(id2) && Number.isInteger(n) && n > 0);
+      const isPick = (x) => x && typeof x === "object" && !Array.isArray(x) && Object.keys(x).length <= 20 && Object.entries(x).every(([id, n]) => isStack(id) && Number.isInteger(n) && n > 0);
       if (op.cards != null && !isPick(op.cards)) throw new Error("Those are not cards to trade.");
-      const given = cardsToGive(s, offer, op.cards ?? null);
+      const given = cardsToGive(s, offer, op.cards ?? null, times);
       if (given === false) throw new Error("Those cards are not what the merchant asks for.");
       if (!given) throw new Error("You do not have enough to trade.");
       const get = offer.get;
-      if (get.item && T.items[get.item]?.relic && s.items[get.item] > 0) throw new Error("You have it already.");
+      if (get.item && T.items[get.item]?.relic && (times > 1 || s.items[get.item] > 0)) throw new Error("You have it already.");
       s.coins -= coins;
       if (packIn && (s.packs[packIn] -= packsN) <= 0) delete s.packs[packIn];
       takeUse(s, given);
-      const out = { offer: offer.id, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
-      const pack = get.mystery ? mysteryPack(s.seed, s.counters.merchant || 0) : get.pack;
-      if (pack) {
-        s.packs[pack] = (s.packs[pack] || 0) + 1;
-        out.pack = pack;
+      const no = s.counters.merchant || 0;
+      const each = Array.from({ length: times }, (_, k) => k);
+      const out = { offer: offer.id, times, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
+      const packs = each.map((k) => get.mystery ? mysteryPack(s.seed, no + k) : get.pack).filter(Boolean);
+      for (const pack of packs) s.packs[pack] = (s.packs[pack] || 0) + 1;
+      if (packs.length) {
+        out.pack = packs[0];
+        out.packs = packs;
       }
       if (get.bait) {
-        s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1];
+        s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1] * times;
         out.bait = get.bait;
       }
       if (get.item) {
-        s.items[get.item] = (s.items[get.item] || 0) + 1;
+        s.items[get.item] = (s.items[get.item] || 0) + times;
         out.item = get.item;
       }
       if (get.coins) {
-        s.coins += get.coins;
-        out.coins = get.coins;
+        s.coins += get.coins * times;
+        out.coins = get.coins * times;
       }
-      const id = cardGot(s, offer);
-      if (id) {
-        const rng = makeRng(hashSeed(s.seed, "merchant-mint", s.counters.merchant || 0));
+      const ids = each.map((k) => cardGot(s, offer, k)).filter(Boolean);
+      if (ids.length) {
         const giver = serialGiver(s.serials, op.serials || null);
-        const made = mint(id, rng, giver.next(countOf(id)), ctx.now);
+        const made = ids.map((id, k) => mint(id, makeRng(hashSeed(s.seed, "merchant-mint", no + k)), giver.next(countOf(id)), ctx.now));
         s.serials = giver.counters;
-        out.cards = addCards(s, [made], ctx.now);
+        out.cards = addCards(s, made, ctx.now);
       }
-      s.counters.merchant = (s.counters.merchant || 0) + 1;
+      s.counters.merchant = no + times;
       if (s.merchant?.visit !== v.id) s.merchant = { visit: v.id, bought: {} };
-      s.merchant.bought[offer.id] = (s.merchant.bought[offer.id] || 0) + 1;
+      s.merchant.bought[offer.id] = (s.merchant.bought[offer.id] || 0) + times;
       return out;
     }
     // ---- the casino (js/game/casino.js): chips for coins and back, and the games, played with chips.
@@ -6924,7 +6936,7 @@ var MOVES = {
   setBait: ["bait"],
   shake: ["scene", "kind", "slot", "gen"],
   openGeode: ["uid"],
-  merchantTrade: ["visit", "offer", "cards"],
+  merchantTrade: ["visit", "offer", "cards", "times"],
   casinoBuy: ["n"],
   casinoCash: ["n"],
   casinoFlip: ["bet", "call", "again", "take"],

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"217cc1817c9df0597a579d03e98c32b0c5b460d282147f0549b62e37b742ffe1","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cards.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"6c0c2285ac7694577bde5f6b45680d7e187c952f6ab0c4da21b6c3e654573319","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cards.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -600,9 +600,11 @@ var T = {
     gold: { name: "Golden", statPct: 125 },
     rainbow: { name: "Rainbow", statPct: 150 }
   },
-  // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt.
+  // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt (`pack`).
+  // A new stage's pack gets better every `every` stages: the first of `trail` for stages 1 to `every`, the next for
+  // the `every` after them, and so on; the last one from there on.
   // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
-  rewards: { pack: "starter", stage: 1, boss: 2, daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
+  rewards: { pack: "starter", trail: ["starter", "beginner", "advanced", "epic", "mutated_advanced", "mutated_epic"], every: 10, stage: 1, boss: 2, daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
   start: { coins: 150, packs: { starter: 1 } },
   // The seasons, by the date (UTC, the same for everyone; js/game/season.js): winter from `from` to
   // `to` ([month, day], both days in), every year. Out of them the season is 'normal'. In winter the
