@@ -110,9 +110,10 @@ export const T = {
     },
     // Packs won by playing: a new Trail stage, a boss stage, the Daily Hunt (`pack`).
     // A new stage's pack gets better every `every` stages: the first of `trail` for stages 1 to `every`, the next for
-    // the `every` after them, and so on; the last one from there on.
+    // the `every` after them, and so on; the last one from there on: five stages of a pack, then five of its mutated one.
+    // A boss stage gives one `bossExtra` on top.
     // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
-    rewards: { pack: 'starter', trail: ['starter', 'beginner', 'advanced', 'epic', 'mutated_advanced', 'mutated_epic'], every: 10, stage: 1, boss: 2, daily: 1, dailyBonus: { pack: 'mutated', pct: 50 } },
+    rewards: { pack: 'starter', trail: ['starter', 'mutated', 'beginner', 'mutated_beginner', 'advanced', 'mutated_advanced', 'epic', 'mutated_epic'], every: 5, stage: 1, boss: 2, bossExtra: 'pack_of_packs', daily: 1, dailyBonus: { pack: 'mutated', pct: 50 } },
 
     start: { coins: 150, packs: { starter: 1 } },
     // The seasons, by the date (UTC, the same for everyone; js/game/season.js): winter from `from` to

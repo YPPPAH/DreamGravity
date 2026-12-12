@@ -552,13 +552,15 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
             assert.equal(new Set(foes.map((f) => f.element)).size, 3, 'three different elements');
             assert.ok(foes.every((f) => !f.elder && f.turns === undefined));
         }
-        assert.deepEqual(stageReward(n), { pack: T.rewards.trail[Math.min(5, Math.floor((n - 1) / 10))], count: n % 5 === 0 ? T.rewards.boss : T.rewards.stage });
+        assert.deepEqual(stageReward(n), { pack: T.rewards.trail[Math.min(7, Math.floor((n - 1) / 5))], ...(n % 5 === 0 ? { count: T.rewards.boss, extra: 'pack_of_packs' } : { count: T.rewards.stage }) });
         assert.ok(stageMult(n + 1) > stageMult(n));
         assert.ok(stageMult(n + 5) < stageMult(n) * 2 || n < 3, 'never doubles within a block after the first steps');
     }
     assert.ok([T.rewards.pack, ...T.rewards.trail].every((p) => T.packs[p]), 'rewards are paid in packs that exist');
-    assert.deepEqual([1, 10, 11, 20, 21, 31, 41, 51, 500].map((n) => stageReward(n).pack), ['starter', 'starter', 'beginner', 'beginner', 'advanced', 'epic', 'mutated_advanced', 'mutated_epic', 'mutated_epic'], 'a better pack every ten stages');
-    assert.deepEqual(T.rewards.trail.map(packCoins), [...T.rewards.trail].map(packCoins).sort((a, b) => a - b), 'each worth more than the one before');
+    assert.deepEqual([1, 5, 6, 10, 11, 16, 21, 26, 31, 35, 36, 41, 500].map((n) => stageReward(n).pack),
+        ['starter', 'starter', 'mutated', 'mutated', 'beginner', 'mutated_beginner', 'advanced', 'mutated_advanced', 'epic', 'epic', 'mutated_epic', 'mutated_epic', 'mutated_epic'], 'a better pack every ten stages: five plain, five mutated');
+    T.rewards.trail.forEach((p, i) => { if (i % 2) assert.equal(T.packs[p].of, T.rewards.trail[i - 1], 'each plain pack is followed by its own mutated one'); });
+    for (const k of [0, 1]) { const worth = T.rewards.trail.filter((_, i) => i % 2 === k).map(packCoins); assert.deepEqual(worth, [...worth].sort((a, b) => a - b), 'each worth more than the one ten stages before'); }
     assert.ok(T.rewards.boss > T.rewards.stage, 'a boss pays more than a plain stage');
     assert.deepEqual(dailyReward(), { pack: T.rewards.pack, count: T.rewards.daily });
     const elder = stageEnemies(5).find((f) => f?.elder);

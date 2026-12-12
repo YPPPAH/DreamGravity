@@ -1183,6 +1183,7 @@ function run(s, op, ctx) {
                 out.pack = reward.pack;
                 out.count = reward.count;
                 s.packs[reward.pack] = (s.packs[reward.pack] || 0) + reward.count;
+                if (reward.extra) { out.extra = reward.extra; s.packs[reward.extra] = (s.packs[reward.extra] || 0) + 1; }
             }
             return out;
         }

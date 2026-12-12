@@ -197,6 +197,7 @@ export function runBattle(ui, { world, foes, mine }) {
                 h('h2', { class: 'head head--win' }, 'Victory'),
                 h('div', { class: 'win-rewards' },
                     r.pack ? h('p', { class: 'win-line', title: packsText(r.pack, r.count) }, packImg(r.pack, 'pack-img--line'), h('span', null, why, r.count > 1 ? ` ×${num(r.count)}` : '')) : null,
+                    r.extra ? h('p', { class: 'win-line', title: packsText(r.extra) }, packImg(r.extra, 'pack-img--line'), h('span', null, 'Boss reward')) : null,
                     r.player?.xp ? h('p', { class: 'win-line reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(r.player.xp)} XP`) : null,
                     r.pack || r.mode !== 'trail' ? null : h('p', { class: 'plain soft' }, 'Already beaten: no pack. The Farm replays it for XP.')),
                 h('div', { class: 'row row--wrap' },
