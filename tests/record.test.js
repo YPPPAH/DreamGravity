@@ -87,6 +87,7 @@ test('a fight by hand: its cards, its winner, what each did, and the tries at a 
     const st = w.data().stats.stages.ana[1];
     assert.deepEqual([st.tries, st.wonAt != null], [2, won]);
     assert.equal(w.me('ana').cave, 2);
+    assert.equal(w.all()['fights.hand'], 1);
     if (won) {
         // a beaten stage fought again is not a try at a new one
         await w.send('ana', [{ type: 'startBattle', mode: 'trail', stage: 1 }]);

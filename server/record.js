@@ -6,7 +6,8 @@
 //
 // rows() gives { all, me, cards, stages }:
 //   all     the day's totals, by key:
-//             coin+.<move>, coin-.<move>       coins in and out (moves between players too: the page leaves them out)
+//             coin+.<move>, coin-.<move>       coins in and out; trade+. and trade-. for those that went between players
+//             fights.<mode>, even.<mode>       fights, and those of them that were even (cards, below)
 //             pack+.<pack>.<move>, pack-.<pack>   packs got, and packs opened
 //             gone.<move>.<card>               numbered cards used up
 //             in.<card>, out.<move>.<card>     fish and materials got and used up
@@ -57,12 +58,15 @@ export function recorder() {
 
     /** `n` fights of the cards `slots` ([{ c, e, b }], uids), `w` of them won; `chance`: how likely a win was, if known. */
     function fought(mode, save, slots, n, w, chance = null) {
+        const even = chance != null && chance >= EVEN[0] && chance <= EVEN[1];
+        add(all, `fights.${mode}`, n);
+        if (even) add(all, `even.${mode}`, n);
         // (two of the same card in a squad: still one squad with it)
         for (const id of new Set(slots.flatMap((x) => [x.c, x.e, x.b]).map((uid) => save.cards[uid]?.id).filter(Boolean))) {
             const c = cardOf(mode, id);
             c.n += n;
             c.w += w;
-            if (chance != null && chance >= EVEN[0] && chance <= EVEN[1]) { c.en += n; c.ew += w; c.ex += n * chance; }
+            if (even) { c.en += n; c.ew += w; c.ex += n * chance; }
         }
     }
     /** One fight blow by blow: what each creature of the player's side did. */
@@ -80,9 +84,9 @@ export function recorder() {
     return {
         /** A move that was made: the save before and after it, the move and what it gave. */
         move(before, after, op, result, now) {
-            const t = op.type;
+            const t = op.type === 'finishBattle' && before.battle?.mode === 'daily' ? 'dailyHunt' : op.type;      // (told apart: what it gives is its own)
             const coins = after.coins - before.coins;
-            add(all, `coin${coins > 0 ? '+' : '-'}.${t}`, Math.abs(coins));
+            add(all, `${TRADE.has(t) ? 'trade' : 'coin'}${coins > 0 ? '+' : '-'}.${t}`, Math.abs(coins));
             if (coins > 0) add(me, 'max.coins', coins);
             if (PLACE[t]) add(me, PLACE[t]);
             if (t === 'openPack') { add(all, `pack-.${op.pack}`); add(me, 'opened'); }
@@ -100,10 +104,10 @@ export function recorder() {
                 }
             }
             // the fights
-            if ((t === 'finishBattle' || t === 'leaveBattle') && before.battle) {
+            if ((op.type === 'finishBattle' || t === 'leaveBattle') && before.battle) {
                 const b = before.battle;
-                if (b.mode === 'trail' && b.stage === before.progress.cleared + 1) stages.push({ stage: b.stage, won: t === 'finishBattle' && !!result.won });
-                if (t === 'finishBattle') later.push(() => {
+                if (b.mode === 'trail' && b.stage === before.progress.cleared + 1) stages.push({ stage: b.stage, won: op.type === 'finishBattle' && !!result.won });
+                if (op.type === 'finishBattle') later.push(() => {
                     const chance = evenChance({ save: before, uids: squadUids(before), build: (s) => squadUnits(s).map((u) => furious(u, s, now)), enemies: b.sides[1], rng: makeRng(b.seed) });
                     fought('hand', before, before.squad, 1, result.won ? 1 : 0, chance);
                     looked('hand', replay({ ...b, enemy: autoAction }));

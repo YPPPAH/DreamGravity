@@ -9,6 +9,7 @@ import { countOf } from '../js/game/cards.js';
 import { T } from '../js/data/tuning.js';
 import { nextBid } from '../js/game/trade.js';
 import { packCard, unpackCard } from '../js/game/cardrows.js';
+import { statsOf } from './memory-stats.js';
 
 export function memoryDb(store) {
     /** The ledger: a card is `owner`'s now. */
@@ -44,7 +45,7 @@ export function memoryDb(store) {
             const db = read();
             const out = counts.map((id) => {
                 const n = db.serials[id] = (db.serials[id] || 0) + 1;
-                db.cards.push({ card: id, n, owner: user });
+                db.cards.push({ card: id, n, owner: user, at: Date.now() });
                 return n;
             });
             store.set(db);
@@ -427,6 +428,12 @@ export function memoryDb(store) {
                 if (won) t.wonAt ??= Date.now();
             }
             store.set(db);
+        },
+        // everything the owner's stats page shows (as stats_read), or null for anybody else
+        async statsRead(user, days, now, skip) {
+            const db = read();
+            if (!(db.owners || []).includes(user)) return null;
+            return statsOf(db, days, now, new Set(skip));
         },
         async unlock(user) {
             const db = read();

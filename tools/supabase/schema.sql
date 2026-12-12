@@ -996,3 +996,116 @@ begin
 end $$;
 revoke all on function public.stats_add(uuid, date, jsonb, jsonb, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.stats_add(uuid, date, jsonb, jsonb, jsonb, jsonb) to service_role;
+
+-- Who may read the stats page. Nobody, until the game's owner puts their own account here, once, by running this
+-- with the email they play with (it is not kept in this file):
+--     insert into public.owners (user_id) select id from auth.users where email = 'YOUR EMAIL' on conflict do nothing;
+create table if not exists public.owners (
+    user_id uuid primary key references auth.users (id) on delete cascade
+);
+alter table public.owners enable row level security;
+revoke all on public.owners from anon, authenticated;
+grant select on public.owners to service_role;
+
+-- Everything the stats page shows, for an owner (null for anybody else), read by the "admin" function. It writes
+-- nothing. p_days: the last so many days, today with them (0: since the game began). p_skip: the cards that are only
+-- counts now (fish and materials: their old numbers in the ledger are left out). Days are UTC. Times are in ms.
+create or replace function public.stats_read(p_user uuid, p_days int, p_now timestamptz, p_skip text[]) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+    d1   date := (p_now at time zone 'utc')::date;
+    d0   date := case when p_days > 0 then d1 - (p_days - 1) else date '2000-01-01' end;
+    was  date := case when p_days > 0 then d0 - p_days else d0 end;
+    t0   timestamptz := d0::timestamp at time zone 'utc';
+    tw   timestamptz := was::timestamp at time zone 'utc';
+    out  jsonb;
+begin
+    if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
+    out := jsonb_build_object('now', floor(extract(epoch from p_now) * 1000)::bigint, 'days', p_days, 'today', d1,
+        'live', (select min(day) from public.stats_days));
+    out := out || jsonb_build_object(
+        'players', (select coalesce(jsonb_agg(jsonb_build_object('user', s.user_id, 'seed', s.data->'seed', 'profile', s.data->'profile', 'created', s.data->'createdAt',
+                'coins', s.data->'coins', 'xp', s.data#>'{player,xp}', 'cleared', s.data#>'{progress,cleared}', 'fish', s.data#>'{fishing,xp}', 'today', s.data#>'{fishing,today}',
+                'counters', s.data->'counters', 'stacks', s.data->'stacks', 'squad', s.data->'squad',
+                'index', (select coalesce(jsonb_object_agg(i.key, i.value->'n'), '{}'::jsonb) from jsonb_each(s.data->'index') i),
+                'heavy', (select jsonb_build_array(i.key, i.value->'g') from jsonb_each(s.data->'index') i where (i.value->>'g') is not null order by (i.value->>'g')::numeric desc, i.key limit 1),
+                'cards', case when s.data ? 'cards' then (select count(*) from jsonb_object_keys(s.data->'cards')) else (select count(*) from public.save_cards c where c.user_id = s.user_id) end,
+                'seen', floor(extract(epoch from greatest(s.updated_at, p.seen_at)) * 1000)::bigint) order by s.user_id), '[]'::jsonb)
+            from public.saves s left join public.players_seen p on p.user_id = s.user_id),
+        'held', (select coalesce(jsonb_agg(jsonb_build_array(h.id, h.n, h.users, h.gold, h.rainbow) order by h.id), '[]'::jsonb) from (
+            select split_part(split_part(u.uid, '#', 1), '__', 1) id, count(*) n, count(distinct u.user_id) users,
+                count(*) filter (where u.uid like '%\_\_gold#%') gold, count(*) filter (where u.uid like '%\_\_rainbow#%') rainbow
+            from (select user_id, uid from public.save_cards
+                  union all select s.user_id, k.uid from public.saves s cross join lateral jsonb_object_keys(s.data->'cards') as k(uid) where s.data ? 'cards') u
+            group by 1) h where not h.id = any(p_skip)));
+    out := out || jsonb_build_object(
+        -- the cards made (the ledger): by the day since the game began, and which in these days
+        'made', (select coalesce(jsonb_agg(jsonb_build_array(m.day, m.n) order by m.day), '[]'::jsonb) from (
+            select (created_at at time zone 'utc')::date as day, count(*) n from public.cards where not split_part(card_id, '__', 1) = any(p_skip) group by 1) m),
+        'madeOf', (select coalesce(jsonb_object_agg(m.id, m.n), '{}'::jsonb) from (
+            select split_part(card_id, '__', 1) id, count(*) n from public.cards where created_at >= t0 and not split_part(card_id, '__', 1) = any(p_skip) group by 1) m),
+        -- what was counted (server/record.js): by the day since it began, and by key in these days
+        'daily', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.coin_in, x.coin_out, x.gone, x.moves, x.slow, x.errors, x.refused, x.packs) order by x.day), '[]'::jsonb) from (
+            select day, coalesce(sum(v) filter (where k like 'coin+.%'), 0) coin_in, coalesce(sum(v) filter (where k like 'coin-.%'), 0) coin_out,
+                coalesce(sum(v) filter (where k like 'gone.%'), 0) gone, coalesce(sum(v) filter (where k = 'move.n'), 0) moves, coalesce(sum(v) filter (where k = 'move.slow'), 0) slow,
+                coalesce(sum(v) filter (where k = 'error'), 0) errors, coalesce(sum(v) filter (where k = 'refused'), 0) refused, coalesce(sum(v) filter (where k like 'pack-.%'), 0) packs
+            from public.stats_days group by day) x),
+        'sums', (select coalesce(jsonb_object_agg(x.k, x.v), '{}'::jsonb) from (
+            select k, case when k like 'max.%' then max(v) else sum(v) end v from public.stats_days where day between d0 and d1 group by k) x),
+        'todaySums', (select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from public.stats_days where day = d1 and (k like 'move.%' or k like 'max.%')),
+        'played', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.n) order by x.day), '[]'::jsonb) from (select day, count(distinct user_id) n from public.stats_users group by day) x),
+        -- what players did: [key, player-days, players, times] in these days, and player-days in as many days before
+        'did', (select coalesce(jsonb_agg(jsonb_build_array(x.k, x.days, x.users, x.v, x.prev) order by x.k), '[]'::jsonb) from (
+            select k, count(*) filter (where day >= d0) days, count(distinct user_id) filter (where day >= d0) users, coalesce(sum(v) filter (where day >= d0), 0) v,
+                count(*) filter (where day < d0) prev
+            from public.stats_users where day between was and d1 and k not like 'max.%' group by k) x),
+        -- the highest of a player in a day, lately (a week) and ever: what may look unusual, and the records
+        'odd', (select coalesce(jsonb_agg(jsonb_build_array(x.k, x.day, x.user_id, x.v, x.usual) order by x.k, x.v desc, x.day, x.user_id), '[]'::jsonb) from (
+            select u.k, u.day, u.user_id, u.v, row_number() over (partition by u.k order by u.v desc, u.day, u.user_id) r,
+                (select round(avg(o.v)) from public.stats_users o where o.k = u.k and o.user_id = u.user_id and o.day < u.day) usual
+            from public.stats_users u where u.k in ('opened', 'refused', 'max.coins') and u.day > d1 - 7) x where x.r <= 5),
+        'mostPacks', (select jsonb_build_array(day, user_id, v) from public.stats_users where k = 'opened' order by v desc, day limit 1),
+        'fights', (select coalesce(jsonb_agg(jsonb_build_array(x.mode, x.card, x.n, x.w, x.en, x.ew, x.ex, x.dn, x.dmg, x.team, x.taken, x.heal, x.alive) order by x.mode, x.card), '[]'::jsonb) from (
+            select mode, card, sum(n) n, sum(w) w, sum(en) en, sum(ew) ew, sum(ex) ex, sum(dn) dn, sum(dmg) dmg, sum(team) team, sum(taken) taken, sum(heal) heal, sum(alive) alive
+            from public.stats_cards where day between d0 and d1 group by mode, card) x),
+        'stages', (select coalesce(jsonb_agg(jsonb_build_array(user_id, stage, tries, floor(extract(epoch from won_at) * 1000)::bigint) order by user_id, stage), '[]'::jsonb) from public.stats_stages));
+    out := out || jsonb_build_object(
+        -- the Market. up: what is for sale now; sold: the last sales of the Auction House; bz: the Bazaar's, those of a minute together
+        'up', (select coalesce(jsonb_agg(jsonb_build_object('seller', l.seller, 'card', l.card, 'price', l.price, 'auction', l.auction, 'bid', l.bid, 'bids', l.bids,
+                'ends', floor(extract(epoch from l.ends_at) * 1000)::bigint) order by l.id desc), '[]'::jsonb)
+            from (select * from public.market_listings where state = 'open' and ends_at > p_now order by id desc limit 300) l),
+        'sold', (select coalesce(jsonb_agg(jsonb_build_object('seller', l.seller, 'buyer', l.buyer, 'card', l.card, 'price', case when l.auction then l.bid else l.price end, 'auction', l.auction, 'bids', l.bids,
+                'at', floor(extract(epoch from l.sold_at) * 1000)::bigint) order by l.sold_at desc, l.id desc), '[]'::jsonb)
+            from (select * from public.market_listings where state in ('sold', 'won') and sold_at >= t0 order by sold_at desc, id desc limit 400) l),
+        'bz', (select coalesce(jsonb_agg(jsonb_build_array(x.item, x.n, x.coins, floor(extract(epoch from x.at) * 1000)::bigint) order by x.at desc, x.item), '[]'::jsonb) from (
+            select item, count(*) n, sum(price) coins, max(at) at from public.market_sales where listing is null and at >= t0 group by item, date_trunc('minute', at) order by max(at) desc, item limit 60) x),
+        'traded', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.house, x.bazaar) order by x.day), '[]'::jsonb) from (
+            select (at at time zone 'utc')::date as day, coalesce(sum(price) filter (where listing is not null), 0) house, coalesce(sum(price) filter (where listing is null), 0) bazaar
+            from public.market_sales group by 1) x),
+        'items', (select coalesce(jsonb_agg(jsonb_build_array(x.item, x.n, x.avg, x.was) order by x.n desc, x.item), '[]'::jsonb) from (
+            select item, count(*) filter (where at >= t0) n, round(avg(price) filter (where at >= t0)) avg, round(avg(price) filter (where at < t0)) was
+            from public.market_sales where at >= tw group by item) x where x.n > 0),
+        'shelf', (select jsonb_build_object('put', count(*) filter (where listed_at >= t0), 'sold', count(*) filter (where state in ('sold', 'won') and sold_at >= t0),
+                'back', count(*) filter (where state in ('back', 'cancelled') and listed_at >= t0),
+                'half', floor(extract(epoch from percentile_cont(0.5) within group (order by sold_at - listed_at) filter (where state in ('sold', 'won') and sold_at >= t0)) * 1000)::bigint)
+            from public.market_listings),
+        'traders', (select coalesce(jsonb_agg(jsonb_build_array(x.u, x.sold, x.bought) order by x.sold + x.bought desc, x.u), '[]'::jsonb) from (
+            select t.u, sum(t.sold) sold, sum(t.bought) bought from (
+                select seller u, case when auction then bid else price end sold, 0 bought from public.market_listings where state in ('sold', 'won') and sold_at >= t0
+                union all select buyer, 0, case when auction then bid else price end from public.market_listings where state in ('sold', 'won') and sold_at >= t0 and buyer is not null) t
+            group by t.u) x),
+        'topSale', (select jsonb_build_object('seller', seller, 'buyer', buyer, 'card', card, 'price', case when auction then bid else price end, 'at', floor(extract(epoch from sold_at) * 1000)::bigint)
+            from public.market_listings where state in ('sold', 'won') order by case when auction then bid else price end desc, id limit 1),
+        'book', (select coalesce(jsonb_agg(jsonb_build_array(x.item, x.sell, x.sell_n, x.buy, x.buy_n) order by x.sell_n + x.buy_n desc, x.item), '[]'::jsonb) from (
+            select item, min(price) filter (where side = 'sell') sell, coalesce(sum(left_n) filter (where side = 'sell'), 0) sell_n, max(price) filter (where side = 'buy') buy,
+                coalesce(sum(left_n) filter (where side = 'buy'), 0) buy_n
+            from public.market_orders where state = 'open' and left_n > 0 group by item) x),
+        'waiting', (select jsonb_build_array(coalesce(sum(price * left_n), 0), count(distinct player)) from public.market_orders where state = 'open' and left_n > 0 and side = 'buy'),
+        -- the casino and the treasures
+        'casino', (select coalesce(jsonb_agg(jsonb_build_object('user', user_id, 'day', day, 'bet', d_bet, 'net', d_net, 'allBet', e_bet, 'allNet', e_net, 'win', e_win, 'game', e_game) order by user_id), '[]'::jsonb) from public.casino_board),
+        'finds', (select coalesce(jsonb_agg(jsonb_build_array(f.user_id, f.card, f.n, floor(extract(epoch from f.at) * 1000)::bigint) order by f.at desc, f.id desc), '[]'::jsonb)
+            from (select * from public.treasure_finds order by at desc, id desc limit 200) f));
+    return out;
+end $$;
+revoke all on function public.stats_read(uuid, int, timestamptz, text[]) from public, anon, authenticated;
+grant execute on function public.stats_read(uuid, int, timestamptz, text[]) to service_role;

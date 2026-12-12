@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"073a6316af80f8cf3d5b6540f4f11c29b2a38e19aac1c04a8ff9bb23665f92b9","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"7ae54c205f575694515995b31b602529299ca38d5baf3ebc7620967940ebb7e0","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3970,12 +3970,12 @@ function damage(s, tgt, amount, ev, { from = null, pierce = false, kind = "hit",
   }
   return lost;
 }
-function heal(s, tgt, amount, ev) {
+function heal(s, tgt, amount, ev, by = tgt) {
   if (!alive(tgt)) return 0;
   const gained = Math.min(tgt.maxHp - tgt.hp, Math.max(0, amount));
   if (gained <= 0) return 0;
   tgt.hp += gained;
-  ev.push({ t: "heal", unit: tgt.id, amount: gained, hp: tgt.hp });
+  ev.push({ t: "heal", unit: tgt.id, by: by.id, amount: gained, hp: tgt.hp });
   return gained;
 }
 function lowest(list, f) {
@@ -4045,7 +4045,7 @@ function addStatus(s, tgt, e, ctx, ev) {
     tgt.statuses.push(st);
   }
   if (fresh) st.fresh = true;
-  ev.push({ t: "status", unit: tgt.id, id: e.id, turns: st.turns, power: st.power });
+  ev.push({ t: "status", unit: tgt.id, by: ctx.actor.id, id: e.id, turns: st.turns, power: st.power });
 }
 function run(s, effects, ctx, ev) {
   for (const e of effects) {
@@ -4057,13 +4057,13 @@ function run(s, effects, ctx, ev) {
         }
         break;
       case "heal":
-        for (const tgt of select(s, e.to, ctx)) heal(s, tgt, Math.floor(tgt.maxHp * e.pctMax / 100), ev);
+        for (const tgt of select(s, e.to, ctx)) heal(s, tgt, Math.floor(tgt.maxHp * e.pctMax / 100), ev, ctx.actor);
         break;
       case "shield":
         for (const tgt of select(s, e.to, ctx)) {
           if (!alive(tgt)) continue;
           tgt.shield = Math.max(tgt.shield, Math.floor(tgt.maxHp * e.pctMax / 100));
-          ev.push({ t: "shield", unit: tgt.id, shield: tgt.shield });
+          ev.push({ t: "shield", unit: tgt.id, by: ctx.actor.id, shield: tgt.shield });
         }
         break;
       case "status":
@@ -6656,6 +6656,195 @@ function run2(s, op, ctx) {
   }
 }
 
+// js/game/fightstats.js
+function fightTally({ state, events }) {
+  const units = state.units.filter(Boolean);
+  const side = Object.fromEntries(units.map((u) => [u.id, u.side]));
+  const out = Object.fromEntries(units.map((u) => [u.id, { dmg: 0, taken: 0, heal: 0, alive: u.hp > 0 }]));
+  const shield = {};
+  const burner = {};
+  for (const e of events) {
+    switch (e.t) {
+      case "damage": {
+        const by = e.kind === "burn" ? burner[e.unit] : e.from;
+        out[e.unit].taken += e.lost;
+        if (by != null && side[by] !== side[e.unit]) out[by].dmg += e.lost;
+        shield[e.unit] = e.shield;
+        break;
+      }
+      case "heal":
+        out[e.by].heal += e.amount;
+        break;
+      case "shield":
+        out[e.by].heal += Math.max(0, e.shield - (shield[e.unit] || 0));
+        shield[e.unit] = e.shield;
+        break;
+      case "status":
+        if (e.id === "burn") burner[e.unit] = e.by;
+        break;
+      default:
+    }
+  }
+  return out;
+}
+var alike = {};
+function alikeOf(id) {
+  const { kind, rarity } = CARDS[id];
+  return alike[`${kind}.${rarity}`] ||= Object.keys(CARDS).filter((x) => CARDS[x].kind === kind && CARDS[x].rarity === rarity);
+}
+function swapped(save, uids, rng) {
+  const cards = { ...save.cards };
+  for (const uid of uids) {
+    const card = cards[uid];
+    if (!card) continue;
+    const id = rng.pick(alikeOf(card.id));
+    const q = Object.values(card.q || {});
+    cards[uid] = { ...card, id, q: evenQuality(id, q.length ? q.reduce((a, b) => a + b, 0) / q.length : 50) };
+  }
+  return { ...save, cards };
+}
+function evenChance({ save, uids, build, enemies: enemies2, rng, times = 24 }) {
+  let won = 0;
+  for (let i = 0; i < times; i++) {
+    const sides = [build(swapped(save, uids, rng)), enemies2];
+    if (playOut({ seed: rng.int(2147483647), sides, policies: [autoAction, autoAction] }).state.winner === 0) won++;
+  }
+  return won / times;
+}
+
+// server/record.js
+var TRADE = /* @__PURE__ */ new Set(["tradeList", "tradeCancel", "tradeBuy", "tradeBid", "bazaarSell", "bazaarBuy", "bazaarOrder", "bazaarCancel", "marketGot"]);
+var PLACE = {
+  startBattle: "cave",
+  farm: "cave",
+  forestFight: "forest",
+  forestClaim: "forest",
+  startExpedition: "expeditions",
+  fishCast: "water",
+  fishAutoOn: "water",
+  riverBottle: "water",
+  riverDig: "water",
+  otterWork: "water",
+  otterBasket: "water",
+  cook: "water",
+  damTap: "water",
+  hutGive: "water",
+  buyPack: "shop",
+  craft: "forge",
+  upgrade: "forge",
+  nightBuy: "night",
+  merchantTrade: "merchant",
+  shake: "forage",
+  pickGift: "forage",
+  ...Object.fromEntries([...TRADE].filter((t) => t !== "marketGot").map((t) => [t, "market"])),
+  ...Object.fromEntries(["Flip", "Slots", "Shell", "Wheel", "Roulette", "Deal", "HiLo", "Dice", "Duel"].map((g) => [`casino${g}`, "casino"]))
+};
+var STEPS = [50, 100, 150, 200, 300, 500, 1e3, 2e3, 5e3, 6e4];
+var SLOW_MS = 2e3;
+var EVEN = [0.25, 0.75];
+var FARM_LOOKS = 3;
+function recorder() {
+  const all = {};
+  const me = { here: 1 };
+  const cards = {};
+  const stages = [];
+  const later = [];
+  const add = (to, key, n = 1) => {
+    if (n) to[key] = key.startsWith("max.") ? Math.max(to[key] || 0, n) : (to[key] || 0) + n;
+  };
+  const cardOf2 = (mode, id) => cards[`${mode}.${id}`] ||= { n: 0, w: 0, en: 0, ew: 0, ex: 0, dn: 0, dmg: 0, team: 0, taken: 0, heal: 0, alive: 0 };
+  function fought(mode, save, slots, n, w, chance = null) {
+    const even = chance != null && chance >= EVEN[0] && chance <= EVEN[1];
+    add(all, `fights.${mode}`, n);
+    if (even) add(all, `even.${mode}`, n);
+    for (const id of new Set(slots.flatMap((x) => [x.c, x.e, x.b]).map((uid) => save.cards[uid]?.id).filter(Boolean))) {
+      const c = cardOf2(mode, id);
+      c.n += n;
+      c.w += w;
+      if (even) {
+        c.en += n;
+        c.ew += w;
+        c.ex += n * chance;
+      }
+    }
+  }
+  function looked(mode, fight) {
+    const did = fightTally(fight);
+    const mine = fight.state.units.filter((u) => u && u.side === 0);
+    const team = mine.reduce((a, u) => a + did[u.id].dmg, 0);
+    for (const u of mine) {
+      const c = cardOf2(mode, u.cardId);
+      c.dn++;
+      c.team += team;
+      c.alive += did[u.id].alive ? 1 : 0;
+      for (const k of ["dmg", "taken", "heal"]) c[k] += did[u.id][k];
+    }
+  }
+  return {
+    /** A move that was made: the save before and after it, the move and what it gave. */
+    move(before2, after2, op, result, now) {
+      const t = op.type;
+      const coins = after2.coins - before2.coins;
+      add(all, `${TRADE.has(t) ? "trade" : "coin"}${coins > 0 ? "+" : "-"}.${t}`, Math.abs(coins));
+      if (coins > 0) add(me, "max.coins", coins);
+      if (PLACE[t]) add(me, PLACE[t]);
+      if (t === "openPack") {
+        add(all, `pack-.${op.pack}`);
+        add(me, "opened");
+      }
+      for (const k of Object.keys(after2.packs)) {
+        const got = after2.packs[k] - (before2.packs[k] || 0);
+        if (got > 0) add(all, `pack+.${k}.${t}`, got);
+      }
+      if (!TRADE.has(t)) {
+        for (const uid of Object.keys(before2.cards)) if (!after2.cards[uid]) add(all, `gone.${t}.${before2.cards[uid].id}`);
+        const a = before2.stacks || {}, b = after2.stacks || {};
+        for (const id of /* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])) {
+          const d = (b[id] || 0) - (a[id] || 0);
+          if (d > 0) add(all, `in.${id}`, d);
+          if (d < 0) add(all, `out.${t}.${id}`, -d);
+        }
+      }
+      if ((t === "finishBattle" || t === "leaveBattle") && before2.battle) {
+        const b = before2.battle;
+        if (b.mode === "trail" && b.stage === before2.progress.cleared + 1) stages.push({ stage: b.stage, won: t === "finishBattle" && !!result.won });
+        if (t === "finishBattle") later.push(() => {
+          const chance = evenChance({ save: before2, uids: squadUids(before2), build: (s) => squadUnits(s).map((u) => furious(u, s, now)), enemies: b.sides[1], rng: makeRng(b.seed) });
+          fought("hand", before2, before2.squad, 1, result.won ? 1 : 0, chance);
+          looked("hand", replay({ ...b, enemy: autoAction }));
+        });
+      }
+      if (t === "forestFight") later.push(() => {
+        const slot = buddyOf(before2, awayUids(before2));
+        const chance = evenChance({ save: before2, uids: Object.values(slot).filter(Boolean), build: (s) => [furious(buddyUnit(s, awayUids(s)), s, now)], enemies: result.sides[1], rng: makeRng(result.seed) });
+        fought("forest", before2, [slot], 1, result.won ? 1 : 0, chance);
+        looked("forest", playOut({ seed: result.seed, sides: result.sides, policies: [autoAction, autoAction] }));
+      });
+      if (t === "tick" && result.fought > 0) later.push(() => {
+        fought("farm", before2, before2.squad, result.fought, result.wins);
+        for (const f of (result.fights || []).slice(0, FARM_LOOKS)) looked("farm", playOut({ seed: f.seed, sides: f.sides, policies: [autoAction, autoAction] }));
+      });
+    },
+    /** A move that was refused. */
+    refused() {
+      add(all, "refused");
+      add(me, "refused");
+    },
+    /** How long the request took, and the first move in it. */
+    took(ms, first) {
+      add(all, "move.n");
+      add(all, `move.${STEPS.find((s) => ms <= s) ?? STEPS.at(-1)}`);
+      if (ms > SLOW_MS) add(all, "move.slow");
+      add(all, `max.ms.${first || "none"}`, Math.round(ms));
+    },
+    /** Everything counted, as db.statsAdd takes it. (The work put off is done here, once.) */
+    rows() {
+      for (const f of later.splice(0)) f();
+      return { all, me, cards, stages };
+    }
+  };
+}
+
 // server/play.js
 var MOVES = {
   tradeList: ["uid", "price", "auction", "hours"],
@@ -6769,8 +6958,8 @@ async function mintAll(db, user, counts) {
 }
 var dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);
 function clean(op) {
-  const fields = MOVES[op?.type];
-  if (!fields) return null;
+  if (!Object.hasOwn(MOVES, op?.type)) return null;
+  const fields = MOVES[op.type];
   const out = { type: op.type };
   for (const key of fields) if (op[key] !== void 0) out[key] = op[key];
   if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && ["card", "line", "chat"].includes(out.value) || out.key === "chat" && (out.value === "one" || out.value === "two") || out.key === "aura" && (out.value === "on" || out.value === "off"))) return null;
@@ -6794,6 +6983,8 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     }
     return { status: 200, body: { v: SAVE_VERSION, results, now } };
   }
+  const t0 = performance.now();
+  const rec = recorder();
   const row = await db.lock(user, now, () => newSave(seed(), now));
   if (!row) return { status: 409, body: { error: "Another move is still being worked on. Try again." } };
   try {
@@ -6801,17 +6992,35 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     let save = migrate(row.data);
     if (row.data?.v < OWN_COUNTS) save = await recount(save, user, db);
     const ctx = { now, dateKey: dateKeyOf(now) };
-    save = applyOp(save, { type: "tick", wall: now, visible: true, exact: true }, ctx).save;
+    const made = (op) => {
+      const out = applyOp(save, op, ctx);
+      try {
+        rec.move(save, out.save, op, out.result, now);
+      } catch (e) {
+        console.error(e);
+      }
+      save = out.save;
+      return out;
+    };
+    made({ type: "tick", wall: now, visible: true, exact: true });
     if (Object.keys(save.owed || {}).length) {
       const counts = mintPlan(save, { type: "payOwed" }, now);
-      save = applyOp(save, { type: "payOwed", serials: await mintAll(db, user, counts) }, ctx).save;
+      made({ type: "payOwed", serials: await mintAll(db, user, counts) });
     }
-    if (save.forest?.joined) save = await payBoss(save, user, db, now, ctx);
+    if (save.forest?.joined) {
+      const was = save;
+      save = await payBoss(save, user, db, now, ctx);
+      try {
+        if (save.letters !== was.letters) rec.move(was, save, { type: "forestClaim" }, {}, now);
+      } catch (e) {
+        console.error(e);
+      }
+    }
     let boardNew = false;
     if (save.fishing.boardDay !== ctx.dateKey) {
       const due = await quiet(() => db.boardPrizes(user, ctx.dateKey));
       if (due) {
-        for (const p of due) save = applyOp(save, { type: "boardPrize", board: p.board, day: p.day, place: p.place || 1 }, ctx).save;
+        for (const p of due) made({ type: "boardPrize", board: p.board, day: p.day, place: p.place || 1 });
         save.fishing.boardDay = ctx.dateKey;
         boardNew = true;
       }
@@ -6820,7 +7029,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     if (save.casino.boardDay !== ctx.dateKey) {
       const due = await quiet(() => db.casinoPrizes(user, ctx.dateKey));
       if (due) {
-        for (const p of due) save = applyOp(save, { type: "casinoPrize", board: p.board, day: p.day, place: p.place }, ctx).save;
+        for (const p of due) made({ type: "casinoPrize", board: p.board, day: p.day, place: p.place });
         save.casino.boardDay = ctx.dateKey;
         casinoNew = true;
       }
@@ -6829,7 +7038,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     if (!("owed" in row)) await quiet(() => db.marketSweep(now));
     const owed = "owed" in row ? row.owed : await quiet(() => db.marketOwed(user));
     if (owed?.length) {
-      save = applyOp(save, { type: "marketGot", rows: owed }, ctx).save;
+      made({ type: "marketGot", rows: owed });
       owedGiven = owed.map((r) => r.id);
     }
     const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
@@ -6966,8 +7175,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
           applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
           op.serials = await mintAll(db, user, counts);
         }
-        const out = applyOp(save, op, ctx);
-        save = out.save;
+        const out = made(op);
         if (op.type === "fishReel" || op.type === "fishAuto" || op.type === "shake") {
           for (const c of out.result?.cards || []) {
             const card = save.cards[c.uid];
@@ -6991,6 +7199,9 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     const casino2 = casinoStats(save, ctx.dateKey);
     const otter = otterRow(save, now);
     const name = profileOf(save).name;
+    if (results.some((r) => r.error)) rec.refused();
+    const first = ops[0]?.type;
+    rec.took(performance.now() - t0, !ops.length ? "none" : Object.hasOwn(MOVES, first) || LOOKS.has(first) ? first : "other");
     await defer(async () => {
       if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
         await quiet(() => db.boardSet(user, { name, day: ctx.dateKey, ...stats }));
@@ -6999,6 +7210,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
         await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino2.day, ever: casino2.ever }));
       }
       if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
+      await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
     });
     if (!row.inline && Number.isInteger(base) && base === row.rev) return { status: 200, body: { save: withoutCards(save), cards: changes, rev, results, now } };
     return { status: 200, body: { save, rev, results, now } };
@@ -7007,6 +7219,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     for (const id of boughtNow) await quiet(() => db.tradeUnbuy(id, user));
     for (const b of bidNow) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
     await db.unlock(user);
+    await quiet(() => db.statsAdd(user, dateKeyOf(now), { all: { error: 1 }, me: {}, cards: {}, stages: [] }));
     throw e;
   }
 }
@@ -7264,7 +7477,7 @@ function tokenChecker({ url, fetch = globalThis.fetch, subtle = globalThis.crypt
 // server/edge.js
 var checkToken = tokenChecker({ url: Deno.env.get("SUPABASE_URL") });
 var iso = (ms) => new Date(ms).toISOString();
-var SLOW_MS = 2e3;
+var SLOW_MS2 = 2e3;
 var warm = false;
 function timed(db, steps) {
   return new Proxy(db, {
@@ -7402,6 +7615,10 @@ function database(admin) {
     async ottersAt(since) {
       const rows = must(await admin.from("river_otters").select("user_id, name, rarity, skin, since, full_at").gte("full_at", new Date(since).toISOString()).limit(50));
       return (rows || []).map((r) => ({ user: r.user_id, name: r.name, rarity: r.rarity, skin: r.skin, since: Date.parse(r.since), fullAt: Date.parse(r.full_at) }));
+    },
+    // what happened, for the owner's stats page (tools/supabase/schema.sql, "stats")
+    async statsAdd(user, day, { all, me, cards, stages }) {
+      must(await admin.rpc("stats_add", { p_user: user, p_day: day, p_all: all, p_me: me, p_cards: cards, p_stages: stages }));
     },
     async findAdd(e) {
       must(await admin.from("treasure_finds").insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
@@ -7592,7 +7809,7 @@ Deno.serve(async (req) => {
     const db = steps.reduce((a, [, t]) => a + t, 0);
     const kinds = {};
     for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
-    if (ms < SLOW_MS) {
+    if (ms < SLOW_MS2) {
       console.log(JSON.stringify({ move: ms, cold, status, auth, rest: ms - auth - db, steps, ops: kinds }));
     } else {
       console.log(JSON.stringify({
