@@ -856,7 +856,13 @@ async function walk(name) {
             row.id = 'variations';
             const card = (m) => ({ id: 'ember_fox', n: 9000, q: { damage: 50, health: 50 }, xp: 0, at: 0, ...(m ? { m } : {}) });
             row.append(cardEl(card()), cardEl(card('gold')), cardEl(card('rainbow')));
-            document.querySelector('.items').append(row);
+            // (beside the chest, not in it: the page compares the chest with a fresh one when the Farm's progress comes)
+            const items = document.querySelector('.items');
+            items.kept = true;
+            const beside = document.createElement('div');
+            beside.className = 'screen';
+            beside.append(row);
+            items.closest('.placebody').append(beside);
             await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
             return [...row.children].map((el) => ({
                 m: el.dataset.mutation || '',
@@ -878,7 +884,7 @@ async function walk(name) {
         check(gold.shine === 1 && gold.sparks === 4 && gold.moves === 'none', 'a golden card should have its band of light and sparkles, and colours that stay as they are');
         check(rainbow.moves === 'card-hue' && rainbow.shine === 0 && rainbow.sparks === 0, `a rainbow card's colours should turn in place, with nothing crossing it (${rainbow.moves})`);
         check(/^Golden Ember Fox/.test(gold.label) && /^Rainbow Ember Fox/.test(rainbow.label) && /^Ember Fox/.test(plain.label), 'a variation should say so in its label');
-        const redrawn = await page.evaluate(() => { const v = document.getElementById('variations'); if (v) { v.remove(); return null; } return { hash: location.hash, toasts: [...document.querySelectorAll('.toast')].map((t) => t.innerText), body: document.body.className, items: !!document.querySelector('.items') }; });
+        const redrawn = await page.evaluate(() => { const kept = document.querySelector('.items')?.kept; document.getElementById('variations')?.parentElement.remove(); if (kept) return null; return { hash: location.hash, toasts: [...document.querySelectorAll('.toast')].map((t) => t.innerText), body: document.body.className, items: !!document.querySelector('.items') }; });
         check(!redrawn, `nothing should draw the chest anew while it is looked at (${JSON.stringify(redrawn)})`);
         await page.locator('.held-pack[data-pack="beginner"]').click();
         await page.waitForSelector('.pack-open');
