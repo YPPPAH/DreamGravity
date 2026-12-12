@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7ae54c205f575694515995b31b602529299ca38d5baf3ebc7620967940ebb7e0","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"82e61cb2fe0e44c5388c8ce8a2b63b989b08d5c9c255947efa7f7fd570b66bf4","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -6783,7 +6783,7 @@ function recorder() {
   return {
     /** A move that was made: the save before and after it, the move and what it gave. */
     move(before2, after2, op, result, now) {
-      const t = op.type;
+      const t = op.type === "finishBattle" && before2.battle?.mode === "daily" ? "dailyHunt" : op.type;
       const coins = after2.coins - before2.coins;
       add(all, `${TRADE.has(t) ? "trade" : "coin"}${coins > 0 ? "+" : "-"}.${t}`, Math.abs(coins));
       if (coins > 0) add(me, "max.coins", coins);
@@ -6805,10 +6805,10 @@ function recorder() {
           if (d < 0) add(all, `out.${t}.${id}`, -d);
         }
       }
-      if ((t === "finishBattle" || t === "leaveBattle") && before2.battle) {
+      if ((op.type === "finishBattle" || t === "leaveBattle") && before2.battle) {
         const b = before2.battle;
-        if (b.mode === "trail" && b.stage === before2.progress.cleared + 1) stages.push({ stage: b.stage, won: t === "finishBattle" && !!result.won });
-        if (t === "finishBattle") later.push(() => {
+        if (b.mode === "trail" && b.stage === before2.progress.cleared + 1) stages.push({ stage: b.stage, won: op.type === "finishBattle" && !!result.won });
+        if (op.type === "finishBattle") later.push(() => {
           const chance = evenChance({ save: before2, uids: squadUids(before2), build: (s) => squadUnits(s).map((u) => furious(u, s, now)), enemies: b.sides[1], rng: makeRng(b.seed) });
           fought("hand", before2, before2.squad, 1, result.won ? 1 : 0, chance);
           looked("hand", replay({ ...b, enemy: autoAction }));
