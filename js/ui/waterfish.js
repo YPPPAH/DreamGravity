@@ -145,7 +145,8 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
     const hintEl = h('span', { class: 'fish-hint' });
     const baitBtn = h('button', { type: 'button', class: 'fish-bait', onClick: (e) => { e.stopPropagation(); nextBait(); } });
     const runTag = h('span', { class: 'rf-runtag', hidden: true });
-    const hud = h('div', { class: 'fish-hud', role: 'group', 'aria-label': 'Fishing' }, hintEl, runTag, baitBtn);
+    // (the bait and, on a River fishing spot, its XP side by side under the hint)
+    const hud = h('div', { class: 'fish-hud', role: 'group', 'aria-label': 'Fishing' }, hintEl, h('div', { class: 'fish-row' }, baitBtn, runTag));
     let unHud = null;
     let hudAt = null;
     function putHud(at) {
@@ -181,7 +182,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         baitBtn.title = b ? `${T.fishing.bait[b].name}: rare fish x${T.fishing.bait[b].rare}. Tap for another` : `No bait chosen (${LAKE ? 'the fishing shop by the pier' : 'the mill'} sells some). Tap to choose`;
         const inside = !LAKE && float && inRun(s, float, now());
         runTag.hidden = !inside;
-        if (inside) runTag.textContent = dishOn(s, 'feast', now()) ? 'Fishing spot! XP x3' : 'Fishing spot! XP x1.5';
+        if (inside) { runTag.textContent = dishOn(s, 'feast', now()) ? 'XP x3' : 'XP x1.5'; runTag.title = 'A fishing spot: more XP here'; }
         hud.classList.toggle('is-empty', hintEl.hidden && baitBtn.hidden && runTag.hidden);
     }
 

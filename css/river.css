@@ -101,7 +101,7 @@
 .rf-rod.is-west { transform: translate(-50%, -50%) scaleX(-1); }
 .rf-rod.is-up { width: calc(10 * var(--px)); height: calc(28 * var(--px)); }      /* (facing up the water, or down it: tools/art/river.py ROD_UP, ROD_DOWN) */
 .rf-rod.is-down { width: calc(10 * var(--px)); height: calc(20 * var(--px)); }
-.rf-runtag { white-space: nowrap; font: 700 12px/1 var(--pixel); color: #ffd84a; padding: 4px 6px; background: rgba(255, 150, 60, .18); box-shadow: inset 0 0 0 2px #e08a3a; }
+.rf-runtag { white-space: nowrap; font: 700 10px/1 var(--pixel); color: #ffd84a; padding: 3px 4px; background: rgba(255, 150, 60, .18); box-shadow: inset 0 0 0 2px #e08a3a; }
 .lf-pop.is-run { box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #e08a3a, 0 6px 0 rgba(0, 0, 0, .35); }
 .rf-pop-gear { width: calc(48 * var(--px) * .75); height: auto; image-rendering: pixelated; }
 .rf-pop-otter { width: calc(20 * var(--px) * 1.5); height: auto; image-rendering: pixelated; }
@@ -112,6 +112,7 @@
 .rv-run .rv-leap { position: absolute; left: 0; top: 0; }
 .rv-run .rv-leap--2 { left: auto; right: 0; top: calc(4 * var(--px)); animation-delay: -.4s; }
 .rv-bottle, .rv-dig { pointer-events: auto; background: none; border: 0; padding: calc(3 * var(--px)); cursor: pointer; }
+.rv-bottle { padding: calc(9 * var(--px)); }      /* (a wider area to tap round it: it drifts) */
 .rv-bottle { filter: drop-shadow(0 0 2px #fff6c0); }
 .rv-dig-img, .rv-dug { display: block; width: calc(16 * var(--px)); height: calc(12 * var(--px)); image-rendering: pixelated; }
 .rv-dig { animation: rv-dig 1.2s ease-in-out infinite; }
