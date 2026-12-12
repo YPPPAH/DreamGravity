@@ -281,7 +281,7 @@ export function casinoStats(save, dateKey) {
 }
 /**
  * The leaderboard's tabs, each comparing two rows ({ bet, net, win }), the first first: Biggest win; Net
- * won (then the most bet); Most bet. Rows even on it share a place. (tools/supabase/schema.sql orders them the same.)
+ * won (then the most bet); Total bet. Rows even on it share a place. (tools/supabase/schema.sql orders them the same.)
  */
 export const CASINO_BOARDS = {
     win: (a, b) => b.win - a.win,

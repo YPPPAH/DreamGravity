@@ -8,7 +8,7 @@ import { packImg, packName } from './packs.js';
 
 // the leaderboards' tabs, by name
 const FISH_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Fishing level' };
-const CASINO_TABS = { win: 'Biggest win', net: 'Net won', bet: 'Most bet' };
+const CASINO_TABS = { win: 'Biggest win', net: 'Net won', bet: 'Total bet' };
 
 /** One thing given, in the Reward line: its picture and its name or amount. */
 const thing = (pic, text) => h('span', { class: 'mail-thing' }, pic, text);

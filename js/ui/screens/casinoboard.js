@@ -8,7 +8,7 @@ import { h, button, icon, num } from '../dom.js';
 import { packImg } from './packs.js';
 import { prizeClock } from './fishing.js';
 
-const TABS = { win: 'Biggest win', net: 'Net won', bet: 'Most bet' };
+const TABS = { win: 'Biggest win', net: 'Net won', bet: 'Total bet' };
 const ASK_MS = 30000;
 let board = { at: 0, data: null, asking: false, failed: false };
 

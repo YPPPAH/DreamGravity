@@ -885,7 +885,7 @@ player level 20 (`site`, as the night market). Its door leads to two floors to w
 - **Ground floor:** the cashier, slot machines, the wheel of fortune (a free spin a day with a confirmed
   email), the shell game and a coin flip. **Upstairs:** roulette, Twenty-One (a deck of creature cards),
   high or low, a dice table, a creature duel, the bar (drinks that last a while) and the leaderboard.
-- **Leaderboard** (`casino_board`, `casino_prizes` in the SQL): biggest win, net won and most bet, of the
+- **Leaderboard** (`casino_board`, `casino_prizes` in the SQL): biggest win, net won and total bet, of the
   day and of all time. The first three of each tab when the day changes get a prize by letter.
 
 ### The Market
