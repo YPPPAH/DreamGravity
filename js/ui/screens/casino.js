@@ -672,7 +672,7 @@ export function flipScreen(ui) {
     const potStack = chipStack(84, 177);
     const potN = says(116, 169, 'ptext--pot', 44);
     const steps = at(h('span', { class: 'psteps', 'aria-hidden': 'true' }), 116, 177, 40, 4);
-    const takeBtn = at(h('button', { type: 'button', class: 'phit phit--box', 'aria-label': 'Take the pot', onClick: () => take() }), 100, 172, 80, 20);
+    const takeBtn = at(h('button', { type: 'button', class: 'phit phit--box phit--flip', 'aria-label': 'Take the pot', onClick: () => take() }), 100.5, 172.5, 81, 21);
     let flipping = false;
     const sideName = (side) => (side === 'heads' ? 'Heads' : 'Tails');
 

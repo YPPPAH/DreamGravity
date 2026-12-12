@@ -478,7 +478,7 @@ export function hiloScreen(ui) {
     const potStack = chipStack(76, 179);                // (the pot's chips, in its box, as at the coin flip)
     const potN = says(112, 167, 'ptext--pot', 52);
     const steps = at(h('span', { class: 'psteps', 'aria-hidden': 'true' }, Array.from({ length: H.most }, () => h('i'))), 112, 177, 40, 5);
-    const takeBtn = at(h('button', { type: 'button', class: 'phit phit--box', 'aria-label': 'Take the pot', onClick: () => take() }), 100, 172, 80, 24);
+    const takeBtn = at(h('button', { type: 'button', class: 'phit phit--box', 'aria-label': 'Take the pot', onClick: () => take() }), 100.5, 172.5, 81, 25);
 
     /** The table as the round stands: its card, the pot, what each guess would make it, the buttons. */
     function draw() {
@@ -675,10 +675,10 @@ export function duelScreen(ui) {
     const choices = () => duelChoices(ui.store.save);
     const chosen = () => choices().find((c) => (duelPick?.uid ? c.uid === duelPick.uid : c.lend && c.lend === duelPick?.lend)) || null;
     if (!chosen()) { const first = choices()[0]; duelPick = first ? (first.uid ? { uid: first.uid } : { lend: first.lend }) : null; }
-    const theirs = at(h('div', { class: 'pduel-back' }), 80, 79.5, 50, 36);
-    const theirArt = at(pix(`${ART}/card-back.png`, '', 'pduel-art'), 80, 79.5, 48, 36);
+    const theirs = at(h('div', { class: 'pduel-back' }), 80, 80, 50, 36);
+    const theirArt = at(pix(`${ART}/card-back.png`, '', 'pduel-art'), 80, 80, 48, 36);
     theirArt.hidden = true;
-    const mineBtn = at(h('button', { type: 'button', class: 'phit pduel-mine', 'aria-label': 'Choose the creature to put down', onClick: () => pick() }), 80, 131.5, 50, 36);
+    const mineBtn = at(h('button', { type: 'button', class: 'phit pduel-mine', 'aria-label': 'Choose the creature to put down', onClick: () => pick() }), 80, 132, 50, 36);
     const mineArt = pix('', '', 'pduel-art');
     mineBtn.append(mineArt);
     const els = { theirs: at(pix('', '', 'pduel-el'), 100, 68, 12, 12), mine: at(pix('', '', 'pduel-el'), 100, 120, 12, 12) };

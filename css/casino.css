@@ -34,8 +34,12 @@
 .phit:hover:not(:disabled), .phit:focus-visible { background: rgba(255, 238, 190, .16); }
 .phit:active:not(:disabled) { background: rgba(255, 238, 190, .28); }
 .phit:disabled { cursor: default; background: rgba(0, 0, 0, .12); }
-.phit--box:not([hidden]) { box-shadow: 0 0 0 calc(.8 * var(--p)) var(--gold), 0 0 calc(5 * var(--p)) rgba(255, 210, 74, .55); animation: phit-glow 1.2s ease-in-out infinite alternate; }
-@keyframes phit-glow { to { box-shadow: 0 0 0 calc(.8 * var(--p)) var(--gold), 0 0 calc(9 * var(--p)) rgba(255, 210, 74, .85); } }
+/* (a lit frame, over the printed one: two pictures by turns, casinotables.py frame_lit) */
+.phit--box { border-radius: 0; }
+.phit--box::after, .is-won::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: url('../assets/casino/pot-lit.png') 0 0 / 200% 100% no-repeat;
+    image-rendering: pixelated; image-rendering: crisp-edges; animation: lit-frame 1s steps(1) infinite; }
+.phit--flip::after { background-image: url('../assets/casino/pot-lit-flip.png'); }
+@keyframes lit-frame { 50% { background-position-x: 100%; } }
 /* chips stacked: each two pixels over the one below */
 .stack { pointer-events: none; }
 .stack-chip { position: absolute; left: 0; width: 100%; bottom: calc(var(--i) * 2 * var(--p)); }
@@ -102,7 +106,6 @@
 .pbtn:disabled img { filter: grayscale(.7) brightness(.65); }
 .pcard { z-index: 2; transition: left .2s ease-out; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
 .pdie { z-index: 2; filter: drop-shadow(0 calc(1 * var(--p)) 0 rgba(0, 0, 0, .35)); }
-.pspot.is-on { background: rgba(255, 238, 190, .14); box-shadow: 0 0 0 calc(.8 * var(--p)) var(--gold), 0 0 calc(5 * var(--p)) rgba(255, 210, 74, .55); }
 .proll-el { z-index: 2; }
 .pduel-back { background: repeating-linear-gradient(45deg, #5a2a70 0 calc(2 * var(--p)), #6e3a8a calc(2 * var(--p)) calc(4 * var(--p)));
     box-shadow: inset 0 0 0 calc(1 * var(--p)) #b07a1a; border-radius: calc(1 * var(--p)); }
@@ -110,7 +113,7 @@
 .pduel-mine { display: grid; place-items: center; padding: 0; }
 .pduel-mine .pduel-art { width: calc(48 * var(--p)); height: calc(36 * var(--p)); }
 .pduel-el { z-index: 3; pointer-events: none; }
-.is-won { box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold), 0 0 calc(8 * var(--p)) rgba(255, 210, 74, .8); }
+.is-won::after { z-index: 2; inset: calc(-1 * var(--p)); background-image: url('../assets/casino/duel-lit.png'); }
 .is-lost { filter: grayscale(.85) brightness(.6); }
 .pduel-pick { z-index: 6; display: flex; flex-direction: column; gap: calc(3 * var(--p)); padding: calc(3 * var(--p)); overflow: hidden;
     background: rgba(20, 12, 28, .95); border: calc(1 * var(--p)) solid var(--gold); border-radius: calc(3 * var(--p)); }
@@ -150,7 +153,7 @@
 .proul-n[data-colour='red'] { background: #c8283a; }
 .proul-n[data-colour='black'] { background: #221c28; }
 .proul-n[data-colour='green'] { background: #2a9a50; }
-@media (prefers-reduced-motion: reduce) { .plights, .phit--box, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever, .pcard { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .plights, .phit--box::after, .is-won::after, .preel.is-spin .preel-sym { animation: none; } .pcup, .plever, .pcard { transition: none; } }
 /* the casino's leaderboard (js/ui/screens/casinoboard.js): a casino window, the board as it hangs on the
    wall upstairs (tools/art/casinoup.py leaders): dark, in a gold frame, pixel letters, medals for the first three */
 .casinoboard { align-items: center; padding: 6px 10px 12px; }

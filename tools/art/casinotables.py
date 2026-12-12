@@ -538,6 +538,23 @@ def ring_lit():
     return im
 
 
+def frame_lit(w, h):
+    """A printed box of w x h, lit in gold (the pot when it can be taken, the duel's winner): over the box's own
+    line and a pixel inside it. Two pictures side by side, the second brighter, shown by turns."""
+    im = Img(w * 2, h)
+    for k, (line, light, dark) in enumerate(((GOLD, GOLD_L, GOLD_D), (GOLD_L, '#fff6c8', GOLD))):
+        x0, x1, y1 = k * w, k * w + w - 1, h - 1
+        box(im, x0, 0, x1, y1, line)
+        paint(im, rect(x0 + 1, 0, x1 - 1, 0) | rect(x0, 1, x0, y1 - 1), light)
+        box(im, x0 + 1, 1, x1 - 1, y1 - 1, dark)
+        for x, y in ((x0 + 1, 1), (x1 - 1, 1), (x0 + 1, y1 - 1), (x1 - 1, y1 - 1)):     # (its corners, full)
+            im.put(x, y, light)
+        if k:                                                                           # a shine on each corner
+            for x, y in ((x0 + 2, 2), (x1 - 2, 2), (x0 + 2, y1 - 2), (x1 - 2, y1 - 2)):
+                im.put(x, y, line)
+    return im
+
+
 def step(lit):
     """One of the pot's five steps, 5 x 5: a gold dot, or its empty ring."""
     im = Img(5, 5)
@@ -595,7 +612,8 @@ def pictures():
     """{file name without .png: Img} for assets/casino/."""
     out = {'table-shell': shell_table(), 'table-coin': coin_table(), 'coin-spin': coin_spin(), 'table-cup': cup(), 'table-gem': gem(),
            'slot-lights': slot_lights(), 'slot-lever': slot_lever(), 'cashier-desk': cashier_desk(),
-           'exit': exit_sign(), 'rack': rack(), 'rack-lit': rack_lit(), 'wheel-console': wheel_console(), 'wheel-bet-lit': wheel_bet_lit(), 'slot-bet-lit': bet_lit(), 'ring-lit': ring_lit(), 'step-on': step(True), 'step-off': step(False)}
+           'exit': exit_sign(), 'rack': rack(), 'rack-lit': rack_lit(), 'wheel-console': wheel_console(), 'wheel-bet-lit': wheel_bet_lit(), 'slot-bet-lit': bet_lit(), 'ring-lit': ring_lit(),
+           'pot-lit': frame_lit(81, 25), 'pot-lit-flip': frame_lit(81, 21), 'duel-lit': frame_lit(52, 38), 'step-on': step(True), 'step-off': step(False)}
     for look in CABINET:
         out[f'slot-{look}-front'] = slot_machine(look)
     for v in CHIPS:
