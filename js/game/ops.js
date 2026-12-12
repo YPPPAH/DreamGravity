@@ -712,6 +712,7 @@ function run(s, op, ctx) {
             if (!prize || !['win', 'net', 'bet'].includes(op.board)) throw new Error('There is no such leaderboard.');
             if (s.casino.won.includes(key)) return { board: op.board, again: true };     // (paid already)
             s.casino.won = [...s.casino.won, key].slice(-60);
+            if (op.place === 1) s.casino.first = true;             // (kept for good: the badge, js/game/sheet.js)
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'casinoWon', board: op.board, day: String(op.day || ''), place: op.place, packs: prize.packs || {}, chips: prize.chips || 0, coins: 0, read: false, held: true }]);
             return { board: op.board, place: op.place, ...prize };
         }

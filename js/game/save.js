@@ -35,7 +35,7 @@ export function keepLetters(list) {
 }
 
 /** A casino part of a save with nothing in it. */
-export const newCasino = () => ({ chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null, today: null, ever: null, boardDay: '', won: [] });
+export const newCasino = () => ({ chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null, today: null, ever: null, boardDay: '', won: [], first: false });
 
 export function newSave(seed, now) {
     return {
@@ -364,6 +364,8 @@ export function validate(save) {
             ever: isObj(c.ever) ? stats(c.ever) : null,
             boardDay: typeof c.boardDay === 'string' ? c.boardDay.slice(0, 10) : '',            // (the day the leaderboard's prizes were last looked for)
             won: (Array.isArray(c.won) ? c.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-60),     // (the prizes paid: 'day/tab')
+            // whether they were ever first on a tab of it (the badge); a first from before this was kept: told by its letter
+            first: c.first === true || save.letters.some((l) => l.kind === 'casinoWon' && l.place === 1),
         };
         // a hand of Twenty-One on the table: its bet, the player's cards (0..51), the dealer's card up
         const card = (n) => Number.isInteger(n) && n >= 0 && n <= 51;
