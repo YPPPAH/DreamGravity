@@ -1,0 +1,167 @@
+// The owner's stats page (admin.html): asks the server for the numbers (link.js), draws the open heading's parts
+// (parts.js) and listens to the buttons. It never changes anything in the game.
+import { FILES } from '../js/data/build.js';
+import { openLink } from './link.js';
+import { people } from './numbers.js';
+import { CATS, playerBox, cardBox } from './parts.js';
+import { fairJobs, fairAdd } from './fair.js';
+import { esc, findGrid, icon, openGrid, pressed, shortDay, sortGrid } from './view.js';
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const page = $('#page'), box = $('#box'), tip = $('#tip');
+const ui = { days: 30, mode: 'hand', even: true, kind: 'creature', flow: 'cards', ftier: 'off' };
+const got = {};                              // days -> { body, at }
+let ask = null;
+let asking = 0;
+
+// ---- the fair test: played once for each version of the game, and kept in this browser
+const FAIR_KEY = 'dreamgravity.stats.fair';
+const fair = { total: {}, done: 0, all: 1, on: false };
+try { const k = JSON.parse(localStorage.getItem(FAIR_KEY)); if (k?.files === FILES) Object.assign(fair, { total: k.total, done: 1, on: true }); } catch { /* none kept */ }
+function playFair() {
+    if (fair.on) return;
+    fair.on = true;
+    const jobs = fairJobs();
+    const simple = jobs.filter((j) => j.play === 'simple').length;
+    fair.all = jobs.length;
+    const next = (w) => { const job = jobs.shift(); if (job) w.postMessage(job); else w.terminate(); };
+    for (let i = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)); i > 0; i--) {
+        const w = new Worker(new URL('./fair-worker.js', import.meta.url), { type: 'module' });
+        w.onmessage = (e) => {
+            fairAdd(fair.total, e.data.job.play, e.data.part);
+            fair.done++;
+            next(w);
+            if (fair.done === fair.all) { try { localStorage.setItem(FAIR_KEY, JSON.stringify({ files: FILES, total: fair.total })); } catch { /* full or private */ } }
+            if (fair.done === fair.all || fair.done === simple) drawPart('Fair test');
+            else {
+                const work = $('.work');
+                if (work) { $('span', work).textContent = `Playing the fights: ${Math.floor((fair.done / fair.all) * 100)}%`; $('i', work).style.width = `${(fair.done / fair.all) * 100}%`; }
+            }
+        };
+        w.onerror = () => { w.terminate(); const work = $('.work span'); if (work) work.textContent = 'This browser could not play the fights.'; };
+        next(w);
+    }
+}
+
+// ---- drawing
+const NUMBER = new Map(CATS.flatMap((c) => c[4].map((p) => p[0])).map((t, i) => [t, i + 1]));
+const open = () => CATS.find((c) => c[0] === location.hash.slice(1)) || CATS[0];
+const ctx = () => { const { body } = got[ui.days] || Object.values(got)[0]; return { b: body, p: people(body), ui, fair }; };
+const since = (what, b) => (!what ? '' : b.live ? `${what === 1 ? 'Counted' : `${what} counted`} since ${shortDay(b.live)}` : 'Starts when the new game server is live');
+function partBody(part, c) {
+    try { return part[2](c); } catch (e) { console.error(e); return `<p class="none">This part could not be drawn: ${esc(e.message)}</p>`; }
+}
+function drawPart(title) {
+    const el = $(`[data-part="${title}"] .body`), part = open()[4].find((p) => p[0] === title);
+    if (el && part) el.innerHTML = partBody(part, ctx());
+}
+function draw() {
+    const c = ctx(), [id, , , line, parts, spans] = open();
+    const seg = (key, list) => `<div class="seg" role="group">${list.map(([v, n]) => `<button type="button" class="btn" data-set="${key}" data-to="${v}" ${pressed(String(ui[key]) === String(v))}>${n}</button>`).join('')}</div>`;
+    $$('#tabs a').forEach((a) => {
+        const on = a.hash === `#${id}`;
+        if (on) { a.setAttribute('aria-current', 'page'); const w = $('#tabs'); w.scrollLeft = a.offsetLeft - (w.clientWidth - a.offsetWidth) / 2; } else a.removeAttribute('aria-current');
+    });
+    hint(null);
+    $('#main').innerHTML = `<p class="for">${line}</p>
+    ${spans ? `<div class="bar">${seg('days', [[7, '7 days'], [30, '30 days'], [0, 'All time']])}</div>` : ''}
+    ${id === 'power' ? `<div class="bar">${seg('mode', [['hand', 'By hand'], ['farm', 'Farm'], ['forest', 'Forest'], ['all', 'All']])}${ui.mode === 'farm' ? '' : `<button type="button" class="btn" id="even" ${pressed(ui.even)}>Even fights only</button><p>${ui.even ? 'Counts fights with a 25% to 75% chance of winning' : 'Counts easy and hopeless fights too'}</p>`}</div>` : ''}
+    <div class="grid">${parts.map((p) => `<section class="part w${p[1]}" data-part="${p[0]}"><div class="head"><span class="no">${NUMBER.get(p[0])}</span><h2>${p[0]}</h2>${p[3] ? `<span class="when">${since(p[3], c.b)}</span>` : ''}</div><div class="body">${partBody(p, c)}</div></section>`).join('')}</div>`;
+    if (id === 'power') playFair();
+}
+function frame() {
+    page.innerHTML = `<header class="top"><div class="wrap"><h1>Game stats</h1><span class="fresh" id="fresh" role="status"></span><button type="button" class="btn" id="refresh">Refresh</button></div></header>
+    <nav class="tabs" aria-label="Headings"><div class="wrap" id="tabs">${CATS.map(([id, pic, name]) => `<a href="#${id}">${icon(pic)}${name}</a>`).join('')}</div></nav><main class="wrap" id="main"></main>`;
+}
+const told = () => { const at = got[ui.days]?.at; if (at) $('#fresh').textContent = `Updated at ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; };
+function sorry(e) {
+    const title = { signin: 'Sign in first', owner: 'Only for the owner' }[e.why] || 'The numbers did not come';
+    page.innerHTML = `<div class="sorry"><h1>${title}</h1><p>${esc(e.message)}</p><p><button type="button" class="btn go" id="again">Try again</button> <a class="btn" href="./">To the game</a></p></div>`;
+}
+/** Asks for the picked span (unless it is here already, and `anew` is not set) and draws. */
+async function load(anew = false) {
+    const days = ui.days, mine = ++asking;
+    if (!got[days] || anew) {
+        if ($('#main')) { $('#main').setAttribute('aria-busy', 'true'); $('#fresh').textContent = 'Loading'; }
+        try {
+            ask ||= await openLink();
+            const body = await ask(days);
+            if (anew) for (const k of Object.keys(got)) delete got[k];
+            got[days] = { body, at: Date.now() };
+        } catch (e) {
+            if (mine !== asking) return;
+            if ($('#main') && Object.keys(got).length && !e.why) {             // (what is on the page stays, with a word about it)
+                $('#main').removeAttribute('aria-busy');
+                $('#fresh').textContent = e.message;
+                ui.days = Object.values(got)[0].body.days;
+                draw();
+            } else sorry(e);
+            return;
+        }
+        if (mine !== asking) return;
+    }
+    if (!$('#main')) frame();
+    $('#main').removeAttribute('aria-busy');
+    told();
+    draw();
+}
+
+// ---- the charts' tips
+function hint(el) {
+    $$('.col.at').forEach((c) => c.classList.remove('at'));
+    if (!el) { tip.hidden = true; return; }
+    el.classList.add('at');
+    const [title, list] = JSON.parse(el.dataset.tip);
+    tip.replaceChildren(title, ...list.map(([color, v, text]) => {
+        const r = document.createElement('div'), i = document.createElement('i'), b = document.createElement('b');
+        i.style.background = color;
+        b.textContent = v;
+        r.append(i, b, ` ${text}`);
+        return r;
+    }));
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+    tip.style.top = `${Math.max(8, r.top - tip.offsetHeight - 6)}px`;
+}
+document.addEventListener('pointerover', (e) => hint(e.target.closest?.('[data-tip]')));
+document.addEventListener('scroll', () => hint(null), { passive: true });
+document.addEventListener('focusin', (e) => { if (e.target.matches?.('.dot')) hint(e.target); });
+document.addEventListener('focusout', (e) => { if (e.target.matches?.('.plot, .dot')) hint(null); });
+document.addEventListener('keydown', (e) => {
+    const chart = e.target.closest?.('.plot');
+    if (!chart || !/^Arrow(Left|Right)$/.test(e.key)) return;
+    e.preventDefault();
+    const cols = $$('.col', chart), i = cols.findIndex((c) => c.classList.contains('at'));
+    hint(cols[i < 0 ? cols.length - 1 : Math.max(0, Math.min(cols.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)))]);
+});
+
+// ---- the buttons
+function show(html) { hint(null); box.innerHTML = html; if (!box.open) box.showModal(); box.scrollTop = 0; }
+document.addEventListener('input', (e) => { if (e.target.dataset?.find) findGrid(e.target.dataset.find, e.target.value); });
+box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if ('shut' in d) box.close();
+    else if (d.who) show(playerBox(ctx(), Number(d.who)));
+    else if (d.card) show(cardBox(ctx(), d.card));
+    else if (d.sort) sortGrid(d.of, d.sort);
+    else if (d.all) openGrid(d.all);
+    else if (b.id === 'refresh') load(true);
+    else if (b.id === 'again') { page.innerHTML = '<p class="boot" role="status">Loading the numbers</p>'; load(true); }
+    else if (b.id === 'even') { ui.even = !ui.even; draw(); $('#even').focus(); }
+    else if (d.set) {
+        ui[d.set] = d.set === 'days' ? Number(d.to) : d.to;
+        const back = () => $(`[data-set="${d.set}"][data-to="${d.to}"]`)?.focus();
+        if (d.set === 'days') load().then(back); else { draw(); back(); }
+    }
+});
+addEventListener('hashchange', () => {
+    if (!$('#main')) return;
+    draw();
+    const top = $('.tabs').offsetTop;
+    if (scrollY > top) scrollTo(0, top);
+});
+load();

@@ -28,6 +28,7 @@
 //   http://localhost:8124/?maps        the treasure map: one piece short of a map, a bottle every 15 seconds, each with a piece
 //   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20);
 //                                        ?day: never night. Without either, night is 20:00 to 06:00 in Paris
+//   http://localhost:8124/admin.html  the owner's stats page for the game played here; ?sample: a made-up month instead
 //   (together: /?level=15&treasure&regrow=20; the otters: /?level=15&mastery=30&otters&otterfast)
 //   Here a guest counts as having a confirmed email: the Market, the casino's free spin and the leaderboards
 //   work without adding one. (?guest: as a real guest, without)

@@ -15,6 +15,9 @@ const TYPES = {
 // drives it with. The real site never has this.
 const TEST_MODE = `<script>window.__dgTest = {};</script>\n    <script type="module">import { fakeBackend } from './tools/e2e/cloud-fake.js'; window.__dgTest.cloud = fakeBackend();</script>\n    `;
 
+// The same for the owner's stats page: the numbers come from the stand-in database (tools/e2e/admin-fake.js).
+const TEST_ADMIN = `<script type="module">import { fakeAdmin } from './tools/e2e/admin-fake.js'; window.__dgTest = fakeAdmin();</script>\n`;
+
 /**
  * The outpost's live channel for the walk-through: what Supabase Realtime is to the real game. One
  * channel; a message goes to everybody but its sender, at once; presence is one record per
@@ -98,6 +101,7 @@ export function startServer(root, { test = false, port = 0, extra = '' } = {}) {
             if (file !== base && !file.startsWith(base + sep)) throw Object.assign(new Error('outside root'), { code: 'ENOENT' });
             let body = await readFile(file);
             if (test && path === '/index.html') body = String(body).replace('<script type="module" src="js/ui/main.js">', `${TEST_MODE}<script type="module" src="js/ui/main.js">`).replace('</body>', `${extra}</body>`);
+            if (test && path === '/admin.html') body = String(body).replace('<script type="module" src="admin/admin.js">', `${TEST_ADMIN}<script type="module" src="admin/admin.js">`);
             res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
             res.end(body);
         } catch (e) {

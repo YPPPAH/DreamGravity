@@ -26,7 +26,7 @@ export function statsOf(db, days, now, skip) {
         if (count.endsWith('__gold')) h.gold++;
         if (count.endsWith('__rainbow')) h.rainbow++;
     }
-    const made = db.cards.filter((c) => !skip.has(design(c.card)));
+    const made = db.cards.filter((c) => c.at && !skip.has(design(c.card)));          // (a local game from before 2026-12-12 has cards without their time)
     const userRows = Object.entries(st.users).flatMap(([day, users]) => Object.entries(users).flatMap(([user, o]) => Object.entries(o).map(([k, v]) => ({ day, user, k, v }))));
     const odd = group(userRows.filter((r) => ['opened', 'refused', 'max.coins'].includes(r.k) && r.day > dayOf(now - 7 * DAY)), (r) => r.k).sort(by((g) => g[0]))
         .flatMap(([, rows]) => rows.sort(by((r) => -r.v, (r) => r.day, (r) => r.user)).slice(0, 5)

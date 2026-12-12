@@ -292,6 +292,8 @@ test('the built server file is the current code', async () => {
     const { fileURLToPath } = await import('node:url');
     const { stampOf, stampIn } = await import('../tools/server-stamp.mjs');
     const stale = 'supabase/functions/play/index.ts is out of date: run tools/build-server.mjs (see the README), then deploy the function again';
+    const admin = stampIn(readFileSync(new URL('../supabase/functions/admin/index.ts', import.meta.url), 'utf8'));
+    assert.ok(admin?.files.includes('server/admin.js') && !admin.files.includes('server/play.js'), 'the stats page has a function of its own, which holds no move');
     const built = readFileSync(new URL('../supabase/functions/play/index.ts', import.meta.url), 'utf8');
     const stamp = stampIn(built);
     assert.ok(stamp && Array.isArray(stamp.files) && stamp.files.length > 5, stale);
@@ -320,7 +322,9 @@ test('the Forge on the server: the card it makes takes the next number of its co
     const made = await w.send('ana', [{ type: 'craft', recipe: 'totem', serials: [77], junk: true }]);
     assert.equal(made.status, 200);
     assert.deepEqual(Object.keys(made.body.save.cards), ['elemental_totem#1'], 'the materials are gone, and the number is the server\'s, not the one sent');
-    assert.deepEqual([w.data().serials.elemental_totem, w.data().cards.at(-1)], [1, { card: 'elemental_totem', n: 1, owner: 'ana' }]);
+    const { at, ...row } = w.data().cards.at(-1);
+    assert.ok(at > 0, 'and when it was made');
+    assert.deepEqual([w.data().serials.elemental_totem, row], [1, { card: 'elemental_totem', n: 1, owner: 'ana' }]);
 });
 
 test('bossLook: whether a boss is out, from anywhere, without a save changing', async () => {

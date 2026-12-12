@@ -1,0 +1,130 @@
+// The owner's stats page: who may read it (server/admin.js) and what it works out (admin/numbers.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { adminLook, SPANS } from '../server/admin.js';
+import { memoryDb } from '../server/memory-db.js';
+import { world } from '../tools/stats-sample.js';
+import * as N from '../admin/numbers.js';
+import { fairJobs, fairRun, fairAdd, fairRead, FAIR_TIERS } from '../admin/fair.js';
+import { esc, grid, plot } from '../admin/view.js';
+import { CATS, playerBox, cardBox } from '../admin/parts.js';
+import { PLACE } from '../server/record.js';
+
+const NOW = Date.parse('2026-12-12T15:30:00Z');
+const sample = world(NOW);
+const owner = sample.owners[0];
+const readOnly = (value) => memoryDb({ get: () => value, set: () => assert.fail('the stats page must not write') });
+const look = async (days, value = sample) => JSON.parse(JSON.stringify((await adminLook({ user: owner, verified: true, days, now: NOW, db: readOnly(value) })).body));
+const ctx = (b, ui = {}) => ({ b, p: N.people(b), ui: { days: b.days, mode: 'hand', even: true, kind: 'creature', flow: 'cards', ftier: 'off', ...ui }, fair: { total: {}, done: 0, all: 1 } });
+
+test('only the owner gets an answer, and nobody\'s account id, email or seed is in it', async () => {
+    const db = readOnly(sample);
+    const ask = (over) => adminLook({ user: owner, verified: true, days: 7, now: NOW, db, ...over });
+    assert.equal((await ask({})).status, 200);
+    const other = Object.keys(sample.saves).find((u) => u !== owner);
+    assert.deepEqual(await ask({ user: other }), { status: 403, body: { error: 'This page is only for the game\'s owner.' } });
+    assert.equal((await ask({ verified: false })).status, 403, 'a guest never is the owner');
+    for (const days of [undefined, null, 8, '7', -1, { a: 1 }]) assert.equal((await ask({ days })).status, 400, `days: ${JSON.stringify(days)}`);
+    const none = { ...sample, owners: [] };
+    assert.equal((await adminLook({ user: owner, verified: true, days: 7, now: NOW, db: readOnly(none) })).status, 403, 'before an owner is named nobody is');
+    for (const days of SPANS) {
+        const text = JSON.stringify((await ask({ days })).body);
+        for (const id of Object.keys(sample.saves)) assert.ok(!text.includes(id), 'an account id went out');
+        assert.ok(!/"seed"|@/.test(text));
+    }
+});
+
+test('every part draws: a full month, the first day, and a game nobody has played yet', async () => {
+    const empty = { ...readOnly, owners: [owner] };
+    const worlds = { month: sample, 'first day': world(NOW, { spanDays: 0 }), 'before the counting': { ...sample, stats: undefined, cards: sample.cards.map(({ at, ...c }) => c) }, empty };
+    for (const [name, value] of Object.entries(worlds)) for (const days of SPANS) {
+        const b = await look(days, value);
+        for (const mode of ['hand', 'farm', 'forest', 'all']) for (const even of [true, false]) for (const [kind, flow] of [['creature', 'cards'], ['equipment', 'stacks'], ['blessing', 'cards']]) {
+            const c = ctx(b, { mode, even, kind, flow });
+            for (const cat of CATS) for (const [title, , draw] of cat[4]) {
+                const html = draw(c);
+                assert.ok(html && !/undefined|NaN|\[object|Infinity/.test(html), `${title} (${name}, ${days} days, ${mode}): ${/.{60}(undefined|NaN|\[object|Infinity).{40}/.exec(html)?.[0]}`);
+            }
+        }
+        const c = ctx(b);
+        c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
+        for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
+    }
+    assert.equal(CATS.flatMap((c) => c[4]).length, 29);
+});
+
+test('a chart keeps to the days that were counted, and an average leaves today out', () => {
+    const days = N.daysBetween('2026-12-01', '2026-12-12');
+    const s = N.series([['2026-12-10', 5], ['2026-12-12', 1]], 1, '2026-12-09', '2026-12-12');
+    assert.deepEqual(s, { '2026-12-09': 0, '2026-12-10': 5, '2026-12-11': 0, '2026-12-12': 1 });
+    assert.deepEqual(N.series([], 1, null, '2026-12-12'), {}, 'nothing counted yet');
+    const w = N.weekly({ '2026-12-10': 10, '2026-12-11': 20, '2026-12-12': 1 }, '2026-12-12');
+    assert.deepEqual(w, { '2026-12-10': 10, '2026-12-11': 15, '2026-12-12': 15 });
+    assert.deepEqual(N.weekly({ '2026-12-12': 4 }, '2026-12-12'), { '2026-12-12': 4 });
+    assert.match(plot(days, [{ name: 'x', color: 'red', values: s }]), /Today so far/);
+});
+
+test('a name cannot carry HTML into the page', () => {
+    assert.equal(esc('<img src=x onerror="a">\''), '&#60;img src=x onerror=&#34;a&#34;&#62;&#39;');
+    const c = { b: { now: NOW, today: '2026-12-12', days: 7 }, p: [{ ...N.people({ players: [{ name: '<b>x</b>', counters: {}, index: {}, squad: [] }], today: '2026-12-12' })[0] }] };
+    const everyone = CATS.find((x) => x[0] === 'players')[4].find((p) => p[0] === 'Every player')[2](c);
+    assert.ok(!everyone.includes('<b>x</b>') && everyone.includes('&#60;b&#62;x'));
+});
+
+test('a card is judged against the players\' own average, from even fights alone', () => {
+    const row = (mode, id, n, w, en, ew, ex) => [mode, id, n, w, en, ew, ex, n, n * 100, n * 300, 0, 0, n];
+    const b = { held: [['ember_fox', 9, 5]], players: [{ name: 'Ana', squad: [{ c: 'ember_fox__gold#3', e: null, b: null }] }], sums: { 'fights.hand': 400, 'even.hand': 200, 'fights.farm': 1000 }, today: '2026-12-12',
+        // both win 10 in 100 more than the game playing for them would: the average; the fox 5 more than that, the toad 5 fewer
+        fights: [row('hand', 'ember_fox', 200, 180, 100, 65, 50), row('hand', 'lava_toad', 200, 150, 100, 55, 50), row('farm', 'ember_fox', 1000, 990, 0, 0, 0)] };
+    const of = (o) => Object.fromEntries(N.power(b, { kind: 'creature', mode: 'hand', even: true, ...o }).map((c) => [c.id, c]));
+    const even = of({});
+    assert.equal(even.ember_fox.vs, 5);
+    assert.equal(even.lava_toad.vs, -5);
+    assert.deepEqual([even.ember_fox.n, even.ember_fox.won, even.ember_fox.pick, even.ember_fox.off, even.ember_fox.few], [100, 65, 50, 10, false]);
+    assert.deepEqual([even.ember_fox.own, even.ember_fox.use], [5, 1], 'a golden fox is a fox');
+    assert.equal(Math.round(even.ember_fox.share), 33);
+    const all = of({ even: false });
+    assert.deepEqual([all.ember_fox.n, all.ember_fox.won, all.ember_fox.vs], [200, 90, 5], 'every fight counts as a fight, only the even ones judge');
+    const farm = of({ mode: 'farm' });
+    assert.deepEqual([farm.ember_fox.n, farm.ember_fox.won, farm.ember_fox.vs], [1000, 99, null]);
+    assert.deepEqual(N.looks(Object.values(even)).strong, [], '5 points off after 100 fights may be luck');
+});
+
+test('what looks unusual: far over a player\'s usual day, and not a busy ordinary one', () => {
+    const b = { now: NOW, today: '2026-12-12', sold: [], daily: [['2026-12-11', 0, 0, 0, 0, 0, 2], ['2026-11-01', 0, 0, 0, 0, 0, 9]],
+        odd: [['opened', '2026-12-11', 0, 214, 20], ['opened', '2026-12-11', 1, 90, 60], ['max.coins', '2026-12-10', 2, 90000, null], ['refused', '2026-12-12', 3, 8, 0]] };
+    assert.deepEqual(N.unusual(b).map((u) => [u.kind, u.who]), [['packs', 0], ['errors', null], ['coins', 2]]);
+});
+
+test('every place the server counts has a name on the page', () => {
+    assert.deepEqual([...new Set(Object.values(PLACE))].sort(), Object.keys(N.PLACES).sort());
+});
+
+test('packs: bought, won and from where', async () => {
+    const { list, from } = N.packs({ sums: { 'pack+.starter.buyPack': 3, 'pack+.starter.finishBattle': 2, 'pack+.epic.someNewMove': 1, 'pack-.starter': 4, 'coin+.tick': 9 } });
+    assert.deepEqual(list, [{ id: 'starter', name: 'Starter', bought: 3, won: 2, opened: 4 }, { id: 'epic', name: 'Epic', bought: 0, won: 1, opened: 0 }]);
+    assert.deepEqual(from, [{ lab: 'Cave stages', v: 2 }, { lab: 'Everything else', v: 1 }]);
+});
+
+test('who is stuck: a week on one stage, and at least since the counting began when nobody knows', () => {
+    const p = (name, cleared, seen = NOW) => ({ name, cleared, seen, created: NOW - 60 * N.DAY });
+    const b = { now: NOW, today: '2026-12-12', live: '2026-12-01', players: [p('Ana', 9), p('Ben', 4), p('Cat', 7), p('Dan', 2, NOW - 30 * N.DAY)], stages: [[0, 9, 1, NOW - 9 * N.DAY], [0, 10, 14, null], [1, 4, 1, NOW - 2 * N.DAY]] };
+    assert.deepEqual(N.stuck(b), [{ i: 2, name: 'Cat', stage: 8, days: 11, more: true, tries: 0 }, { i: 0, name: 'Ana', stage: 10, days: 9, more: false, tries: 14 }]);
+});
+
+test('the fair test: every side even, the same each time, every creature of a full tier in it', () => {
+    const job = { tier: 'epic', play: 'simple', n: 60, seed: 3 };
+    assert.deepEqual(fairRun(job), fairRun(job));
+    const total = {};
+    for (const j of fairJobs({ simple: 30, careful: 2 })) fairAdd(total, j.play, fairRun(j));
+    const read = fairRead(total);
+    assert.equal(read.length, Object.values(FAIR_TIERS).flat().length);
+    const wins = Object.values(total.simple).reduce((a, c) => a + c.w, 0), all = Object.values(total.simple).reduce((a, c) => a + c.n, 0);
+    assert.ok(Math.abs(wins / all - 0.5) < 0.02, 'one side wins each fight');
+});
+
+test('a table sorts with what is missing last, either way', () => {
+    const html = (dir) => grid(`t${dir}`, { by: 'v', dir, list: [{ v: null, n: 'none' }, { v: 2, n: 'two' }, { v: 10, n: 'ten' }], cols: [{ k: 'v', n: 'V', show: (r) => r.n }] });
+    assert.deepEqual([...html(-1).matchAll(/<td class="">(\w+)/g)].map((m) => m[1]), ['ten', 'two', 'none']);
+    assert.deepEqual([...html(1).matchAll(/<td class="">(\w+)/g)].map((m) => m[1]), ['two', 'ten', 'none']);
+});

@@ -728,6 +728,32 @@ it by its own rules, unseen). When the server is the one behind, the top bar sho
 the page carries on by itself once the function is deployed. A page somebody still has open from
 before the update shows "reload", and has to be loaded again.
 
+### The owner's stats page
+
+[`admin.html`](admin.html) shows how the game is doing, to its owner alone: players, coins, the Market, cards and
+packs, how strong each card is, the casino, the server's speed. It only reads. It is turned on once:
+
+1. Run `tools/supabase/schema.sql` again (its "stats" part), **then** deploy `play` again: from then on it counts
+   what happens, a few rows a day ([`server/record.js`](server/record.js)).
+2. Name the owner, in the SQL editor, with the email you play with:
+   `insert into public.owners (user_id) select id from auth.users where email = 'YOUR EMAIL' on conflict do nothing;`
+3. Deploy a second function the same way as `play`, named `admin`, from
+   [`supabase/functions/admin/index.ts`](supabase/functions/admin/index.ts) ("Verify JWT with legacy secret" off too).
+4. Sign in to the game with that email, and open `/admin.html` in the same browser.
+
+The page's files are public, and hold no numbers: the database itself gives them to nobody but an account in
+`owners` (`stats_read`), and no account id, email or seed goes out with them. Deploy `admin` again when
+`server/admin.js` or `server/admin-edge.js` changed, or the game got new fish or materials.
+
+- **What is counted from that day on**: coins earned and spent, packs, cards used up, what people play, fights, the
+  server's speed. The rest comes from what the game keeps anyway, and is there at once.
+- **How a card is judged**: after a fight by hand or in the Forest the server plays it out 24 times with other cards
+  of the same tier, level and upgrades in the squad. Only fights won 25% to 75% of the time that way judge a card.
+- **The Fair test** is played in the browser, in workers ([`admin/fair.js`](admin/fair.js)), once for each build.
+- **Trying it at home**: `node tools/play-local.mjs`, play a little, then `/admin.html` (the player there is the
+  owner). `/admin.html?sample`: a made-up month of 14 players; `&fresh`: counted only since yesterday; `?stranger`,
+  `?signedout`: what anybody else sees.
+
 [`tools/supabase/reset.sql`](tools/supabase/reset.sql) erases every save, card and number. It is for
 the one time the game moves to the server, never after.
 
@@ -809,6 +835,7 @@ js/ui/            world.js (the outpost, the Plaza and the Library's room), scen
                   places.js (what each place opens), screens/ (the menus),
                   lobby.js (the other players), cloud.js (the link to the server)
 server/           the server's side: moves in, save out (bundled into supabase/functions/play)
+admin.html, admin/ the owner's stats page: numbers.js (worked out), parts.js (its 29 parts), view.js (charts, tables)
 assets/           pictures, frames, icons, packs, fonts
 tools/art/        Python generators that draw every image (standard library only)
 tools/balance.mjs balance and progression report
