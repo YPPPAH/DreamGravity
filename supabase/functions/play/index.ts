@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"82e61cb2fe0e44c5388c8ce8a2b63b989b08d5c9c255947efa7f7fd570b66bf4","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"de0bceec9760289a9944b845c0d1a35d1d6040ed3eb0b1d098e9f5e27097dd13","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -724,7 +724,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, forge: 15, casino: 20, epic: 20, nightshop: 20, market: 25 }
+    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
