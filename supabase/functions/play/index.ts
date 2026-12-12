@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7907cbcfa3a520ff1001b358150d024cc363f8e25f9586a4bd2bd8828c202846","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
+// sources: {"sha256":"0500c4d5911484e1f0f0bd060e308df562c3d4411e235c3459a4a2049be7c33c","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3358,13 +3358,13 @@ function cookState(save, dish) {
 var SAVE_VERSION = 23;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
-var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], today: null, autoWater: "lake" });
+var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], first: false, today: null, autoWater: "lake" });
 var HOLDING = ["boardWon", "casinoWon", "eventEnd"];
 function keepLetters(list) {
   let drop = Math.max(0, list.length - T.letters.keep);
   return list.filter((l) => drop > 0 && !l.held ? (drop--, false) : true);
 }
-var newCasino = () => ({ chips: 0, day: "", cashed: 0, spun: "", flip: null, bj: null, hl: null, drink: null, today: null, ever: null, boardDay: "", won: [] });
+var newCasino = () => ({ chips: 0, day: "", cashed: 0, spun: "", flip: null, bj: null, hl: null, drink: null, today: null, ever: null, boardDay: "", won: [], first: false });
 function newSave(seed, now) {
   return {
     v: SAVE_VERSION,
@@ -3704,8 +3704,10 @@ function validate(save) {
       ever: isObj2(c.ever) ? stats(c.ever) : null,
       boardDay: typeof c.boardDay === "string" ? c.boardDay.slice(0, 10) : "",
       // (the day the leaderboard's prizes were last looked for)
-      won: (Array.isArray(c.won) ? c.won : []).filter((k) => typeof k === "string" && k.length <= 24).slice(-60)
+      won: (Array.isArray(c.won) ? c.won : []).filter((k) => typeof k === "string" && k.length <= 24).slice(-60),
       // (the prizes paid: 'day/tab')
+      // whether they were ever first on a tab of it (the badge); a first from before this was kept: told by its letter
+      first: c.first === true || save.letters.some((l) => l.kind === "casinoWon" && l.place === 1)
     };
     const card = (n) => Number.isInteger(n) && n >= 0 && n <= 51;
     const bj = c.bj;
@@ -3734,6 +3736,9 @@ function validate(save) {
       sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => typeof r === "string" && T.fishing.sets[r.replace(/^river:/, "")]))],
       boardDay: typeof f.boardDay === "string" ? f.boardDay.slice(0, 10) : "",
       // (the day the leaderboard's prizes were last looked for)
+      // whether they were ever first on a tab of its leaderboard (the badge); a first from before this was kept: told by
+      // its letter (one with no place is from when only the first was paid)
+      first: f.first === true || save.letters.some((l) => l.kind === "boardWon" && (l.place ?? 1) === 1),
       won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === "string" && k.length <= 24).slice(-60),
       // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
       // the day's numbers for the leaderboard (js/game/fishing.js dayStats): of one day, whole, a known fish
@@ -5476,6 +5481,7 @@ function run2(s, op, ctx) {
       if (!prize || !["best", "most", "mastery"].includes(op.board)) throw new Error("There is no such leaderboard.");
       if (s.fishing.won.includes(key)) return { board: op.board, again: true };
       s.fishing.won = [...s.fishing.won, key].slice(-60);
+      if (place === 1) s.fishing.first = true;
       s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "boardWon", board: op.board, day: String(op.day || ""), place, packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
       return { board: op.board, place, ...prize };
     }
@@ -5486,6 +5492,7 @@ function run2(s, op, ctx) {
       if (!prize || !["win", "net", "bet"].includes(op.board)) throw new Error("There is no such leaderboard.");
       if (s.casino.won.includes(key)) return { board: op.board, again: true };
       s.casino.won = [...s.casino.won, key].slice(-60);
+      if (op.place === 1) s.casino.first = true;
       s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "casinoWon", board: op.board, day: String(op.day || ""), place: op.place, packs: prize.packs || {}, chips: prize.chips || 0, coins: 0, read: false, held: true }]);
       return { board: op.board, place: op.place, ...prize };
     }
