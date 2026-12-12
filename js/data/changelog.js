@@ -40,7 +40,7 @@ export const CHANGELOG = [
             'The casino opens in the Plaza at level 20: two floors of games played with chips.',
             'Slots, roulette, Twenty-One, high or low, dice, a creature duel and more. Drinks at the bar.',
             'A daily casino leaderboard with prizes for the top three.',
-            'The Market opens at level 25: buy and sell cards with other players.',
+            'The Market opens at level 10: buy and sell cards with other players.',
             'Creatures, gear and treasures: buy now or bid in an auction. Compare their stat qualities.',
             'Materials and fish: an order book. Buy or sell at once, or place an order that waits.',
             'What sells while you are away reaches you next time, with one letter.',
