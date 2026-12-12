@@ -30,8 +30,8 @@ export const BADGES = [
     { id: 'cave-boss', group: 'Bosses', name: 'Beat a Cave boss', icon: 'elder', plate: '#8a94b0', has: (s) => s.progress.cleared >= T.stage.areaSize },
     { id: 'forest-boss', group: 'Bosses', name: 'Beat a Forest boss', icon: 'elder', plate: '#4a9a3a', has: (s) => (s.forest?.claimed || []).length > 0 },
     // every fish of a water, Common to Epic (its sets: save.fishing.sets, js/game/fishing.js setKey)
-    { id: 'fish-lake', group: 'Fish', name: 'Every Lake fish', icon: 'fish', plate: '#4aa8ff', has: (s) => Object.keys(T.fishing.sets).every((r) => (s.fishing?.sets || []).includes(setKey('lake', r))) },
-    { id: 'fish-river', group: 'Fish', name: 'Every River fish', icon: 'fish', plate: '#3ab89a', has: (s) => Object.keys(T.fishing.river.sets).every((r) => (s.fishing?.sets || []).includes(setKey('river', r))) },
+    { id: 'fish-lake', group: 'Fishing', name: 'Every Lake fish', icon: 'fish', plate: '#4aa8ff', has: (s) => Object.keys(T.fishing.sets).every((r) => (s.fishing?.sets || []).includes(setKey('lake', r))) },
+    { id: 'fish-river', group: 'Fishing', name: 'Every River fish', icon: 'fish', plate: '#3ab89a', has: (s) => Object.keys(T.fishing.river.sets).every((r) => (s.fishing?.sets || []).includes(setKey('river', r))) },
     { id: 'treasure', group: 'Treasure', name: 'Holds a treasure', icon: 'crown', plate: '#c9a24e', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id]?.kind === 'treasure') },
     { id: 'perfect', group: 'Collection', name: 'A perfect card', icon: 'star', plate: '#e8ecf4', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
     { id: 'golden', group: 'Collection', name: 'Found a golden card', icon: 'star', plate: '#ffd24a', has: (s) => ever(s, 'gold') },
@@ -42,7 +42,7 @@ export const BADGES = [
     { id: 'high-roller', group: 'Leaderboard', name: 'First on the casino leaderboard', icon: 'chip', plate: '#8a4fc8', has: (s) => s.casino?.first === true },
 ];
 /** The badges' groups, in the order they are shown. */
-export const BADGE_GROUPS = ['Bosses', 'Fish', 'Treasure', 'Collection', 'Event', 'Leaderboard'];
+export const BADGE_GROUPS = ['Bosses', 'Fishing', 'Treasure', 'Collection', 'Event', 'Leaderboard'];
 const BADGE_IDS = BADGES.map((b) => b.id);
 
 /** The creatures there are, by element: what a collection is counted out of. */
