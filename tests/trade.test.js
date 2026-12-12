@@ -197,6 +197,14 @@ test('the Bazaar: sell offers and buy orders, bought and sold at once against th
     // averages count every unit sold
     assert.equal((await w.look('ben', NOW + 2000)).prices.pebble.n7, 9);
 });
+test('the Bazaar\'s book without the player\'s own orders', async () => {
+    const { bookWithout } = await import('../js/game/marketsearch.js');
+    const book = { sell: [[80, 3, 1], [100, 7, 2]], buy: [[60, 5, 1]], sellN: 10, buyN: 5 };
+    const own = [{ side: 'sell', price: 80, left: 3 }, { side: 'sell', price: 100, left: 2 }, { side: 'buy', price: 60, left: 5 }];
+    assert.deepEqual(bookWithout(book, own), { sell: [[100, 5, 1]], buy: [], sellN: 5, buyN: 0 });
+    assert.deepEqual(bookWithout(book, []), book);
+    assert.deepEqual(book.sell[0], [80, 3, 1], 'the book given is left as it was');
+});
 test('the Market\'s search: words it understands, and the first order puts treasures last', async () => {
     const { readSearch, marketMatch, MARKET_SORTS, stacks } = await import('../js/game/marketsearch.js');
     const f = readSearch('Fox rare FIRE <500 gold');

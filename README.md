@@ -946,6 +946,7 @@ One window: Buy, Sell and Yours. A card's sheet has two parts: the card (its sta
   numbers are `trade` in the tuning file (no fee for now: `fee: 0`). Any price can be asked; a card's
   value is shown as a guide only. The search bar (`js/game/marketsearch.js`) reads words like
   `fox rare <500`, `dmg90`, `hp70`, `q80` (every stat's quality on average), `#42`.
+  On Buy, "Hide yours" leaves out the player's own cards and orders (kept on the device).
 - **The server** keeps what is up and what is owed in the database (`market_listings`, `market_orders`,
   `market_owed`, `market_sales` and their functions in `tools/supabase/schema.sql`; the stand-in
   `server/memory-db.js` does the same for the tests). On every request it settles any listing whose

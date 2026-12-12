@@ -41,6 +41,8 @@
 .mk-dash { color: #d8b47a; }
 .mk-clear { min-height: 30px; padding: 2px 12px; font-size: 13px; }
 .mk-found { margin: 0; font: 400 12px/1 var(--pixel); text-transform: uppercase; color: #d8b47a; }
+/* (the count, and on Buy the switch that hides the player's own) */
+.mk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
 .mk-full { color: #f0704a; }
 .mk-note { margin: 0; padding: 8px 10px; background: var(--awn-w); color: var(--ink); font: 600 13px/1.35 var(--read); box-shadow: 0 0 0 2px #b98a56; }
 .mk-wait { text-align: center; }
