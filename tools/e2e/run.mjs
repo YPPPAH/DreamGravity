@@ -1691,6 +1691,8 @@ async function walk(name) {
         await page.waitForSelector('.lf-pop.is-auto', { timeout: 8000 }).catch(() => check(false, 'a whole wait later the rod should catch something'));
         await page.waitForTimeout(800);
         const rod = await page.evaluate(() => ({ on: window.__dg.ui.autoFish.on, pop: document.querySelector('.lf-pop.is-auto')?.innerText, bar: document.querySelectorAll('.boost--rod, .boost img[src*="rod"]').length, float: !!document.querySelector('.lf-float.is-waiting') }));
+        const tags = await page.evaluate(() => [...document.querySelectorAll('.fish-hud .fish-tag')].filter((t) => t.offsetParent).map((t) => t.textContent).join('|'));
+        check(tags === 'Auto', `while the rod fishes by itself one tag should say Auto, in place of the bait (${tags})`);
         check(rod.on && !!rod.pop && rod.bar === 0 && rod.float, `the rod by itself should show its float out and its catch over the water, nothing in the top bar (${JSON.stringify(rod)})`);
         await shot('lake-auto');
         // with the rod in hand the hero stays: a tap on the ground does not move them

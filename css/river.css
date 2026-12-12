@@ -101,7 +101,6 @@
 .rf-rod.is-west { transform: translate(-50%, -50%) scaleX(-1); }
 .rf-rod.is-up { width: calc(10 * var(--px)); height: calc(28 * var(--px)); }      /* (facing up the water, or down it: tools/art/river.py ROD_UP, ROD_DOWN) */
 .rf-rod.is-down { width: calc(10 * var(--px)); height: calc(20 * var(--px)); }
-.rf-runtag { white-space: nowrap; font: 700 10px/1 var(--pixel); color: #ffd84a; padding: 3px 4px; background: rgba(255, 150, 60, .18); box-shadow: inset 0 0 0 2px #e08a3a; }
 .lf-pop.is-run { box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #e08a3a, 0 6px 0 rgba(0, 0, 0, .35); }
 .rf-pop-gear { width: calc(48 * var(--px) * .75); height: auto; image-rendering: pixelated; }
 .rf-pop-otter { width: calc(20 * var(--px) * 1.5); height: auto; image-rendering: pixelated; }

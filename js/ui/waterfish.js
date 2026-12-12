@@ -143,10 +143,12 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
 
     // ---- under the hero: a small line saying what to do (unless turned off), and the bait while fishing
     const hintEl = h('span', { class: 'fish-hint' });
-    const baitBtn = h('button', { type: 'button', class: 'fish-bait', onClick: (e) => { e.stopPropagation(); nextBait(); } });
-    const runTag = h('span', { class: 'rf-runtag', hidden: true });
-    // (the bait and, on a River fishing spot, its XP side by side under the hint)
-    const hud = h('div', { class: 'fish-hud', role: 'group', 'aria-label': 'Fishing' }, hintEl, h('div', { class: 'fish-hud-row' }, baitBtn, runTag));
+    const baitBtn = h('button', { type: 'button', class: 'fish-tag fish-bait', onClick: (e) => { e.stopPropagation(); nextBait(); } });
+    const runTag = h('span', { class: 'fish-tag fish-tag--xp', hidden: true });
+    const autoTag = h('span', { class: 'fish-tag', hidden: true, title: 'The rod fishes by itself, without bait' }, 'Auto');
+    // (the bait and, on a River fishing spot, its XP side by side under the hint; while the rod fishes by itself
+    // neither counts: one tag says Auto in their place)
+    const hud = h('div', { class: 'fish-hud', role: 'group', 'aria-label': 'Fishing' }, hintEl, h('div', { class: 'fish-hud-row' }, autoTag, baitBtn, runTag));
     let unHud = null;
     let hudAt = null;
     function putHud(at) {
@@ -175,15 +177,17 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         const t = hintsOn() ? hint() : '';
         hintEl.textContent = t;
         hintEl.hidden = !t;
-        baitBtn.hidden = !on;
+        const auto = on && ui.autoFish.on;
+        autoTag.hidden = !auto;
+        baitBtn.hidden = !on || auto;
         const s = store.save;
         const b = baitOf(s);
         baitBtn.replaceChildren(...(b ? [icon(`bait-${b}`, T.fishing.bait[b].name), `${num(s.fishing.bait[b])}`] : [h('span', null, 'No bait')]));
         baitBtn.title = b ? `${T.fishing.bait[b].name}: rare fish x${T.fishing.bait[b].rare}. Tap for another` : `No bait chosen (${LAKE ? 'the fishing shop by the pier' : 'the mill'} sells some). Tap to choose`;
         const inside = !LAKE && float && inRun(s, float, now());
-        runTag.hidden = !inside;
+        runTag.hidden = !inside || auto;
         if (inside) { runTag.textContent = dishOn(s, 'feast', now()) ? 'XP x3' : 'XP x1.5'; runTag.title = 'A fishing spot: more XP here'; }
-        hud.classList.toggle('is-empty', hintEl.hidden && baitBtn.hidden && runTag.hidden);
+        hud.classList.toggle('is-empty', hintEl.hidden && baitBtn.hidden && runTag.hidden && autoTag.hidden);
     }
 
     const floatEl = h('span', { class: 'lf-float rf-float', 'aria-hidden': 'true' }, h('i'));

@@ -181,11 +181,14 @@
 .fish-hud.is-empty { display: none; }
 .fish-hud-row { display: flex; align-items: center; gap: 4px; }
 .fish-hint { font: 600 12px/1.2 var(--read); color: #fff; white-space: nowrap; padding: 2px 6px; background: rgba(13, 15, 31, .55); border-radius: 3px; text-shadow: 0 1px 0 #000; }
-.fish-bait { pointer-events: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; min-height: 26px; border: 0; border-radius: 3px; cursor: pointer;
-    font: 700 12px/1 var(--read); color: #fff; background: rgba(13, 15, 31, .4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); opacity: .75; }
-.fish-bait:hover, .fish-bait:focus-visible { opacity: 1; background: rgba(13, 15, 31, .7); }
+/* (the boxes under it, all alike: the bait, a fishing spot's XP, Auto; dark enough to be read on snow and on water) */
+.fish-tag { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; padding: 3px 7px; min-height: 26px; border: 0; border-radius: 3px; white-space: nowrap;
+    font: 700 12px/1 var(--read); color: #fff; background: rgba(13, 15, 31, .78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.fish-tag--xp { color: var(--gold); box-shadow: inset 0 0 0 1px #e08a3a; }
+.fish-bait { pointer-events: auto; cursor: pointer; }
+.fish-bait:hover, .fish-bait:focus-visible { background: rgba(13, 15, 31, .95); }
 .fish-bait .ico { height: 16px; }
-.fish-bait[hidden], .fish-hint[hidden] { display: none; }
+.fish-tag[hidden], .fish-hint[hidden] { display: none; }
 /* the float on the water */
 /* the float: the one drawn on the Lake's rod, a red cap and a white band (assets/river/float.png, tools/art/river.py bobber) */
 .lf-float { width: calc(8 * var(--px)); height: calc(6 * var(--px)); }
