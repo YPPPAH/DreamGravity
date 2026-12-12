@@ -14,6 +14,6 @@ export const trade = { top: 99999999, fee: 0, most: 0, days: 0, browse: 300, kee
 // What a card is worth in coins, for the market (js/game/cards.js coinsOf): the same, of its stats AT ITS LEVEL, times
 // `coinsPerValue` (a new Common is about a third of a Starter Pack), times `mutationTimes` for a
 // golden or rainbow card, times `rarityTimes` for its rarity (so a card is worth about half of what
-// getting one from a pack costs: a Superior is ten times as hard to get as an Uncommon), in steps of
+// getting one from a pack costs: a Superior is ten times as hard to get as an Uncommon, an Epic some 11 Epic Packs), in steps of
 // `step`. A material is worth `material` of its tier (20 for any other).
-export const market = { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1000 } };
+export const market = { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, epic: 35, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1000 } };

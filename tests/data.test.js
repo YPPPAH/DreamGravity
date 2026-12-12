@@ -281,7 +281,7 @@ test('stats grow 8% of the roll per level, and the value is the roll and the rar
     assert.deepEqual(['gravel', 'copper_ore', 'gold_nugget', 'ruby', 'golden_apple', 'tide_pearl'].map((id) => coinsOf({ id, n: 1, xp: 0, q: {} })), [20, 100, 200, 1000, 1000000, 1000000]);
     // a rarer card is worth about half of what getting one from a pack costs: the pack's price per card over its odds
     const perCard = (r) => Math.min(...Object.values(T.packs).filter((p) => p.price && p.odds[r]).map((p) => p.price / 3 / (p.odds[r] / 100)));
-    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior']) {
+    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic']) {
         const list = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity === r).map((id) => coinsOf({ id, n: 1, q: evenQuality(id, 50), xp: 0 }));
         const avg = list.reduce((a, b) => a + b, 0) / list.length;
         assert.ok(avg > perCard(r) * 0.4 && avg < perCard(r) * 0.75, `${r}: ${avg} coins against ${Math.round(perCard(r))} from a pack`);
