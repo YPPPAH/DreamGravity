@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"eecb12e3cc6c513d3260b99da05c8a1065b19c64df2da7cbda2c04838d95f55e","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cards.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"7a7ba9e3f8d9c23baae25bc3b29e7434f4a3f85a3aa49f389853f1e662d7a453","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2505,11 +2505,27 @@ function profileOf(save) {
 // js/game/cards.js
 var isStack = (id) => CARDS[id]?.kind === "material" || CARDS[id]?.kind === "fish";
 
+// js/game/polls.js
+var POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0] };
+var POLL_SHOWN_MS = 7 * 864e5;
+var line = (x) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
+function cleanPoll({ q, options, days } = {}) {
+  const out = { q: line(q), options: (Array.isArray(options) ? options : []).map(line).filter(Boolean), days: Number(days) };
+  if (!out.q) throw new Error("Write the question first.");
+  if (out.q.length > POLL.q) throw new Error(`A question has ${POLL.q} letters at most.`);
+  if (out.options.length < POLL.min) throw new Error(`Give at least ${POLL.min} answers.`);
+  if (out.options.length > POLL.max) throw new Error(`Give ${POLL.max} answers at most.`);
+  if (out.options.some((o) => o.length > POLL.answer)) throw new Error(`An answer has ${POLL.answer} letters at most.`);
+  if (new Set(out.options.map((o) => o.toLowerCase())).size < out.options.length) throw new Error("Two answers are the same.");
+  if (!POLL.days.includes(out.days)) throw new Error("Pick how long it stays open.");
+  return out;
+}
+
 // server/admin.js
 var SPANS = [7, 30, 0];
+var no = { status: 403, body: { error: "This page is only for the game's owner." } };
 var SKIP = Object.keys(CARDS).filter((id) => isStack(id));
 async function adminLook({ user, verified, days, now, db }) {
-  const no = { status: 403, body: { error: "This page is only for the game's owner." } };
   if (!verified) return no;
   if (!SPANS.includes(days)) return { status: 400, body: { error: "There is no such span of days." } };
   const raw = await db.statsRead(user, days, now, SKIP);
@@ -2529,6 +2545,23 @@ async function adminLook({ user, verified, days, now, db }) {
     casino: raw.casino.map((c) => ({ ...c, user: who(c.user) })),
     finds: raw.finds.map(([id, ...f]) => [who(id), ...f])
   } };
+}
+async function adminPolls({ user, verified, poll, now, db }) {
+  if (!verified) return no;
+  const what = poll?.do;
+  let data = {};
+  if (what === "new") {
+    try {
+      data = cleanPoll(poll);
+    } catch (e) {
+      return { status: 400, body: { error: e.message } };
+    }
+  } else if (what === "end" || what === "delete") {
+    if (!Number.isSafeInteger(poll.id)) return { status: 400, body: { error: "There is no such poll." } };
+    data = { id: poll.id };
+  } else if (what !== "list") return { status: 400, body: { error: "Polls cannot do that." } };
+  const polls = await db.pollAdmin(user, what, data, now);
+  return polls ? { status: 200, body: { now, polls } } : no;
 }
 
 // server/auth.js
@@ -2623,19 +2656,17 @@ Deno.serve(async (req) => {
     } catch {
       return json2(400, { error: "Not a question." });
     }
-    const out = await adminLook({
-      user: user.id,
-      verified,
-      days: body?.days,
-      now: Date.now(),
-      db: {
-        async statsRead(id, days, now, skip) {
-          const { data, error } = await admin.rpc("stats_read", { p_user: id, p_days: days, p_now: new Date(now).toISOString(), p_skip: skip });
-          if (error) throw new Error(`database: ${error.message}`);
-          return data;
-        }
-      }
-    });
+    const rpc = async (name, args) => {
+      const { data, error } = await admin.rpc(name, args);
+      if (error) throw new Error(`database: ${error.message}`);
+      return data;
+    };
+    const db = {
+      statsRead: (id, days, now, skip) => rpc("stats_read", { p_user: id, p_days: days, p_now: new Date(now).toISOString(), p_skip: skip }),
+      pollAdmin: (id, what, poll, now) => rpc("poll_admin", { p_user: id, p_do: what, p_poll: poll, p_now: new Date(now).toISOString() })
+    };
+    const who = { user: user.id, verified, now: Date.now(), db };
+    const out = body?.poll ? await adminPolls({ ...who, poll: body.poll }) : await adminLook({ ...who, days: body?.days });
     return json2(out.status, out.body);
   } catch (e) {
     console.error(e);

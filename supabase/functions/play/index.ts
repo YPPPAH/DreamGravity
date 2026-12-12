@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"214bd7a126de6aa2c2fa1c4cb58dd261f4210f097cadaf897104ca7f60b44839","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"eb06df97dd24f8706844e1dea04f1c21346c6abbd3b79402d4cdbf5345d108fa","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -7270,7 +7270,19 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     throw e;
   }
 }
-var LOOKS = /* @__PURE__ */ new Set(["boardLook", "tradeLook", "casinoBoardLook", "findLook", "otterLook", "bossLook", "forestLook", "giftLook", "shakeLook"]);
+var LOOKS = /* @__PURE__ */ new Set([
+  "boardLook",
+  "tradeLook",
+  "casinoBoardLook",
+  "findLook",
+  "otterLook",
+  "bossLook",
+  "forestLook",
+  "giftLook",
+  "shakeLook",
+  "pollLook",
+  "pollVote"
+]);
 async function look(raw, { user, verified, db, now, dateKey }) {
   switch (raw.type) {
     case "boardLook": {
@@ -7303,6 +7315,16 @@ async function look(raw, { user, verified, db, now, dateKey }) {
       const rows = await quiet(() => db.ottersAt(now - OTTER_SEEN_MS));
       return { result: { now, otters: (rows || []).map(({ user: u, ...o }) => ({ ...o, me: u === user })) } };
     }
+    case "pollLook":
+      return pollsOf(user, verified, db, now);
+    // (the mailbox: what the owner asks the players)
+    case "pollVote": {
+      if (!verified) return { error: "Add an email in Settings to vote." };
+      if (!Number.isSafeInteger(raw.poll) || !Number.isInteger(raw.pick) || raw.pick < 0) return { error: "There is no such answer." };
+      const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now));
+      if (taken === false) return { error: "That poll is closed." };
+      return taken ? pollsOf(user, verified, db, now) : { error: "Your vote did not get through. Try again." };
+    }
     case "bossLook":
       return { result: await bossLook(db, now) };
     // (anywhere: is a boss out? for the notice every player gets)
@@ -7313,6 +7335,10 @@ async function look(raw, { user, verified, db, now, dateKey }) {
     default:
       return { result: await forestLook(user, db, now) };
   }
+}
+async function pollsOf(user, verified, db, now) {
+  const polls = verified ? await quiet(() => db.pollsFor(user, now)) : [];
+  return polls ? { result: { now, polls } } : { error: "The polls cannot be read now." };
 }
 function otterRow(save, now) {
   const o = workingOtter(save);
@@ -7666,6 +7692,13 @@ function database(admin) {
     // what happened, for the owner's stats page (tools/supabase/schema.sql, "stats")
     async statsAdd(user, day, { all, me, cards, stages }) {
       must(await admin.rpc("stats_add", { p_user: user, p_day: day, p_all: all, p_me: me, p_cards: cards, p_stages: stages }));
+    },
+    // the owner's polls (tools/supabase/schema.sql, "polls")
+    async pollsFor(user, now) {
+      return must(await admin.rpc("polls_for", { p_user: user, p_now: iso(now) }));
+    },
+    async pollVote(user, id, pick, now) {
+      return must(await admin.rpc("poll_vote", { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now) }));
     },
     async findAdd(e) {
       must(await admin.from("treasure_finds").insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));

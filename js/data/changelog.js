@@ -5,6 +5,14 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.45.0', date: '2026-12-12', title: 'Questions in the mail',
+        notes: [
+            'The mailbox can now hold a question for you: press an answer to vote.',
+            'After voting you see how the votes stand. Change yours while it is open.',
+            'Nobody sees who picked what. You need an email on your account to vote.',
+        ],
+    },
+    {
         v: '0.44.0', date: '2026-12-12', title: 'Easier fishing and warm lights',
         notes: [
             'The Lake and the River fish the same way: the rod in your hands, no menus. Space to fish, Esc to stop.',
@@ -52,18 +60,6 @@ export const CHANGELOG = [
             'Night falls from 20:00 to 06:00 Paris time, for everybody at once.',
             'The maps outdoors go dark, and lamps and fires glow.',
             'From level 20 the night market opens in the Plaza at night: 1 to 5 rare, dear things.',
-        ],
-    },
-    {
-        v: '0.39.0', date: '2026-12-10', title: 'The River',
-        notes: [
-            'The River on the world map, from fishing mastery 30: fish from anywhere on its bank.',
-            '30 fish of its own, its own Fish log, materials and a treasure, the Golden Reel.',
-            'Fishing spots move about: cast on one for more XP, rod parts, Golden Roe and fisher otters.',
-            'Otters fish for you, even while you are away. Everyone sees them at work.',
-            'Cook dishes at the campfire, dry wood at the shed, help the old fisher each day.',
-            'Bottles drift by with notes and map pieces: four make a Treasure Map.',
-            'Every tier of the Fish log now gives the new packs: Epic, Mutated Epic, Pack of Packs.',
         ],
     },
 ];
