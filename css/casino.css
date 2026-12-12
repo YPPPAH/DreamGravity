@@ -134,7 +134,9 @@
 .pduel-pick-one.is-on { box-shadow: 0 0 0 calc(1 * var(--p)) var(--gold); }
 .pduel-pick-el { position: absolute; right: calc(1 * var(--p)); top: calc(1 * var(--p)); width: calc(8 * var(--p)); height: calc(8 * var(--p)); image-rendering: pixelated; }
 .pduel-pick-lent, .pduel-lent { padding: 0 calc(1 * var(--p)); font-family: var(--pixel); font-size: calc(3.8 * var(--p)); line-height: 1.3;
-    text-transform: uppercase; color: #5a3410; background: var(--gold); border-radius: calc(1 * var(--p)); pointer-events: none; }
+    text-transform: uppercase; color: #5a3410; background: var(--gold); pointer-events: none;
+    --e: calc(100% - var(--p)); clip-path: polygon(var(--p) 0, var(--e) 0, var(--e) var(--p), 100% var(--p), 100% var(--e), var(--e) var(--e), var(--e) 100%, var(--p) 100%, var(--p) var(--e), 0 var(--e), 0 var(--p), var(--p) var(--p));      /* (its corners one pixel cut) */
+    box-shadow: inset 0 calc(-1 * var(--p)) 0 #c88a2a; }
 .pduel-pick-lent { position: absolute; left: calc(1 * var(--p)); bottom: calc(1 * var(--p)); }
 .pduel-lent { z-index: 3; display: grid; place-items: center; padding: 0; }
 .pduel-pick-note { margin: 0; text-align: center; font-family: var(--pixel); font-size: calc(4 * var(--p)); color: #d8ccb0; }

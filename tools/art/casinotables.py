@@ -138,7 +138,7 @@ def coin_table():
     ring(im, 34, 168, 14, 9)                                           # the bet
     text(im, 34, 152, 'BET', INK)
     box(im, 60, 162, 140, 182)                                         # the pot
-    text(im, 72, 165, 'POT', INK_D)
+    text(im, 69, 165, 'POT', INK_D)                                    # (left of the chips, which stand from x 77)
     return im
 
 

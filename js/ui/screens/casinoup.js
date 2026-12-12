@@ -691,7 +691,7 @@ export function duelScreen(ui) {
     const picker = h('div', { class: 'pduel-pick', hidden: true });
     const pickerAt = at(picker, 80, 112, 148, 176);
 
-    const lentTag = at(h('span', { class: 'pduel-lent', hidden: true }, 'House'), 64, 145, 28, 7);
+    const lentTag = at(h('span', { class: 'pduel-lent', hidden: true }, 'House'), 64, 145.5, 28, 7);
     function drawMine() {
         const c = chosen();
         const def = c?.def;
