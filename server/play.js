@@ -93,7 +93,7 @@ const MOVES = {
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
     openGeode: ['uid'],
-    merchantTrade: ['visit', 'offer', 'cards'],
+    merchantTrade: ['visit', 'offer', 'cards', 'times'],
     casinoBuy: ['n'],
     casinoCash: ['n'],
     casinoFlip: ['bet', 'call', 'again', 'take'],

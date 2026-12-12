@@ -111,30 +111,23 @@ export function merchantScreen(ui) {
     let busy = false;
     const dim = (on) => document.querySelectorAll('.merchant .offer-buy, .merchant .merchant-times button').forEach((b) => { b.classList.toggle('is-wait', on); });
 
-    /** The trade made `times` times over, one after the other (`cards`: a pick of times x the fish or materials asked, in turn: their ids). */
+    /** The trade made `times` times over, at once (`cards`: a pick of times x the fish or materials asked: their ids). */
     async function trade(offer, times = 1, cards = null) {
         if (busy) return;
         busy = true;
         dim(true);
-        const got = [];
-        const packs = [];
-        let done = 0;
+        let r = null;
         try {
-            const per = cards ? cards.length / times : 0;
-            for (let i = 0; i < times; i++) {
-                const mine = cards ? cards.slice(i * per, (i + 1) * per) : null;
-                const r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.id, ...(mine ? { cards: pickOf(mine) } : {}) });
-                if (!r) break;
-                done++;
-                got.push(...(r.cards || []));
-                if (r.pack && offer.get.mystery) packs.push(r.pack);
-            }
+            r = await ui.ask({ type: 'merchantTrade', visit: v.id, offer: offer.id, ...(times > 1 ? { times } : {}), ...(cards ? { cards: pickOf(cards) } : {}) });
         } finally {
             busy = false;
             dim(false);
         }
-        if (!done) return;
+        if (!r) return;
         const get = offer.get;
+        const got = r.cards || [];
+        const packs = r.packs || (r.pack ? [r.pack] : []);
+        const done = r.times || 1;
         if (got.length) { showGot(got); return; }
         const x = done > 1 ? ` x${done}` : '';
         ui.toast(get.coins ? `+${num(get.coins * done)} coins.`

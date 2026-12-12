@@ -11,7 +11,7 @@ export const brief = (n) => (Math.abs(n) >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : 
 export const few = (n) => (n < 20 ? String(+n.toFixed(1)) : num(n));
 export const signed = (n, f = num) => (n < 0 ? `−${f(-n)}` : n > 0 ? `+${f(n)}` : '0');
 export const many = (n, one, more = `${one}s`) => `${num(n)} ${n === 1 ? one : more}`;
-export const secs = (ms) => (ms < 1000 ? `${+(ms / 1000).toFixed(2)} s` : `${+(ms / 1000).toFixed(1)} s`);
+export const msecs = (ms) => `${num(Math.round(ms))} ms`;
 
 const date = (day, o) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
 export const shortDay = (day) => date(day, { day: 'numeric', month: 'short' });

@@ -266,3 +266,37 @@ test('the player picks the fish a fishmonger\'s trade takes too; the wrong ones 
     no({ [dear]: n - 1 });                                              // too few
     no({ [dear]: n - 1, [basic]: 1 });                                  // a fish of another rarity
 });
+
+test('a trade made several times over at once is the same as made one by one, and all of it or nothing', () => {
+    const seen = new Set();
+    for (const kind of MERCHANT_KINDS) {
+        const v = findVisit(kind);
+        const ctx = ctxAt(v.start + 1000);
+        for (const offer of poolOf(kind)) {
+            if (offer.limit < 2 || (offer.get.item && T.items[offer.get.item].relic)) continue;
+            const seed = [...Array(3000).keys()].find((x) => offersOf(v, x).some((o) => o.id === offer.id));
+            if (seed === undefined) continue;
+            const s = newSave(seed, BASE);
+            s.player = { xp: 1e9 };
+            s.fishing.xp = 1e6;
+            s.coins = 1e6;
+            for (const id of Object.keys(T.packs)) s.packs[id] = 20;
+            // (one design of what is asked, so once and at once take the same ones)
+            const ask = offer.give.fish || offer.give.mat;
+            const what = ask && Object.keys(CARDS).find((id) => CARDS[id].rarity === ask[0] && (offer.give.fish ? CARDS[id].kind === 'fish' : CARDS[id].kind === 'material' && CARDS[id].source));
+            s.stacks = what ? { [what]: 100 } : {};
+            const op = { type: 'merchantTrade', visit: v.id, offer: offer.id };
+            let one = s;
+            const packs = [];
+            for (let k = 0; k < offer.limit; k++) { const r = applyOp(one, op, ctx); one = r.save; packs.push(...(r.result.packs || [])); }
+            const all = applyOp(s, { ...op, times: offer.limit }, ctx);
+            assert.deepEqual(all.save, one, `${kind} ${offer.id} x${offer.limit}`);
+            assert.deepEqual(all.result.packs || [], packs);
+            assert.equal(all.result.times, offer.limit);
+            for (const times of [0, -1, 1.5, '2', offer.limit + 1]) assert.throws(() => applyOp(s, { ...op, times }, ctx), /number of times|may take that/);
+            if (offer.give.coins) assert.throws(() => applyOp({ ...s, coins: offer.give.coins * 2 - 1 }, { ...op, times: 2 }, ctx), /more coins/, 'not enough for both: neither');
+            seen.add(Object.keys(offer.get)[0]);
+        }
+    }
+    assert.ok(['pack', 'item', 'mat', 'coins', 'bait'].every((k) => seen.has(k)), `every kind of thing was tried (${[...seen]})`);
+});

@@ -28,7 +28,7 @@ const KEY_TELL_MS = 700;                // walking with the keys, the others are
 const MOMENT_MS = 3200;                 // how long a picture stays over a player's head
 const SAY_MS = 6000;                    // and a chat line
 const ACT_MS = TEST ? 60 : 520;         // a fight on the map: how long each move shows
-const END_MS = TEST ? 200 : 1300;       // ... and how long its end stays before it clears
+const END_MS = TEST ? 200 : 900;        // ... and how long its end stays before it clears (what it gave is shown at once: onEnd)
 const BUBBLE_MS = TEST ? 5000 : 3600;   // how long a loot bubble stays (the walk-through looks at it)
 const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown', shake: 'type-plant', fight: 'dmg' };       // what happened -> the icon shown for it
 // Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
@@ -1152,9 +1152,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
      * Plays a fight where it happens, from its events (js/game/battle.js): `units` are the fighters with
      * where they stand, [{ id, cardId, maxHp, x, y, turned, big }] (id as in the events). Health bars and
      * numbers rise over them; a creature that falls fades, and with `escape` the last one of side 1 left
-     * standing runs off instead. @returns a promise kept when it is over and cleared away
+     * standing runs off instead. `onEnd`: told the moment it is decided (what it gave can show at once).
+     * @returns a promise kept when it is over and cleared away
      */
-    function playFight({ units, events, escape = false }) {
+    function playFight({ units, events, escape = false, onEnd = null }) {
         const stage = h('div', { class: 'fight-life', 'aria-hidden': 'true' });
         things.append(stage);
         const by = new Map();
@@ -1203,6 +1204,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (escape && winner === 1) {
                 for (const u of by.values()) if (u.side === 1 && u.hp > 0) { u.el.classList.add('is-fleeing'); pop(u, 'Escaped!', 'is-word'); }
             }
+            onEnd?.(winner);
             await wait(END_MS);
             stage.remove();
             return winner;
@@ -1242,6 +1244,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setTimeout(() => el.classList.add('is-going'), ms - 500);
         setTimeout(() => el.remove(), ms);
     }
+
+    /** How long a fight of these events plays, till it is decided (ms). */
+    const fightMs = (events) => events.filter((e) => e.t === 'action').length * ACT_MS;
 
     /**
      * Something of the page's own standing at a point of the world (the fishing on the pier): it moves with
@@ -1420,6 +1425,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         heading,
         arrivingIn,
         playFight,
+        fightMs,
         bubble,
         dropChest,
         /** The creatures standing about, as drawn: [{ key, cardId, x, y }] */

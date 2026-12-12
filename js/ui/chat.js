@@ -22,11 +22,12 @@ const stamp = () => h('time', { class: 'chat-time', datetime: new Date().toISOSt
  */
 export function createChat({ lobby, world, me, twoTabs = () => false }) {
     let open = false;
-    let unread = 0;
+    const unread = { people: 0, drops: 0 };                  // lines not seen yet: talk, and finds (each its own number, in its own colour)
     let tab = 'people';                                      // (two tabs: the one shown)
     const lines = [];                                        // { drop: true (a find), false (talk) or 'all' (a treasure: under both tabs), el }, oldest first
     const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite' });
-    const tabBtn = (id, label) => h('button', { type: 'button', class: 'chat-tab', data: { tab: id }, onClick: () => { tab = id; draw(); } }, label);
+    const tabN = { people: h('i', { class: 'chat-tab-n', hidden: true }), drops: h('i', { class: 'chat-tab-n is-drops', hidden: true }) };
+    const tabBtn = (id, label) => h('button', { type: 'button', class: 'chat-tab', data: { tab: id }, onClick: () => { tab = id; draw(); } }, label, tabN[id]);
     const tabs = h('div', { class: 'chat-tabs', role: 'tablist' }, tabBtn('people', 'People'), tabBtn('drops', 'Drops'));
     const input = h('input', {
         class: 'chat-input', type: 'text', maxlength: CHAT_MAX, placeholder: 'Say something', autocomplete: 'off',
@@ -40,9 +41,10 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         h('div', { class: 'chat-head' }, h('b', null, 'Chat'), tabs,
             h('button', { type: 'button', class: 'chat-x', 'aria-label': 'Close the chat', onClick: () => show(false) }, '×')),
         list, note, form);
-    const badge = h('span', { class: 'chat-n', hidden: true });
+    const badge = h('span', { class: 'chat-n', hidden: true, title: 'New lines' });
+    const badgeDrops = h('span', { class: 'chat-n chat-n--drops', hidden: true, title: 'New drops' });
     const toggle = h('button', { type: 'button', class: 'chat-btn', 'aria-label': 'Chat', 'aria-expanded': 'false', title: 'Chat (T)', onClick: () => show(!open) },
-        h('span', { class: 'chat-ico', 'aria-hidden': 'true' }), badge);
+        h('span', { class: 'chat-ico', 'aria-hidden': 'true' }), badge, badgeDrops);
     const el = h('div', { class: 'chat' }, panel, toggle);
 
     function show(on) {
@@ -50,12 +52,14 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         panel.hidden = !on;
         toggle.setAttribute('aria-expanded', String(on));
         el.classList.toggle('is-open', on);
-        if (on) { unread = 0; refresh(); draw(); input.focus(); }
+        if (on) { refresh(); draw(); input.focus(); }
         badgeShow();
     }
     function badgeShow() {
-        badge.hidden = !unread;
-        badge.textContent = unread > 9 ? '9+' : String(unread);
+        for (const [el_, n] of [[badge, unread.people], [badgeDrops, unread.drops], [tabN.people, unread.people], [tabN.drops, unread.drops]]) {
+            el_.hidden = !n;
+            el_.textContent = n > 9 ? '9+' : String(n);
+        }
     }
     /** Whether the chat can be used now: what it says under the lines. */
     function refresh() {
@@ -73,6 +77,8 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         list.replaceChildren(...shown);                   // (nothing yet: the list stays empty)
         form.hidden = two && tab === 'drops';
         list.scrollTop = list.scrollHeight;
+        // (what is shown has been seen: in two tabs only the lines of the tab open)
+        if (open) { for (const id of two ? [tab] : ['people', 'drops']) unread[id] = 0; badgeShow(); }
     }
     /** A line put in (`drop`: a find, else talk; 'all': both), its time first; `count`: it counts as unread while the chat is shut. */
     function put(el, drop, count) {
@@ -80,8 +86,10 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         lines.push({ drop, el });
         // (each kind keeps its last KEEP lines)
         if (lines.filter((l) => l.drop === drop).length > KEEP) lines.splice(lines.findIndex((l) => l.drop === drop), 1);
+        // (a treasure counts with the drops; it stands under People too, and is seen there)
+        const unseen = !open || (twoTabs() && drop !== 'all' && drop !== (tab === 'drops'));
+        if (count && unseen) { unread[drop ? 'drops' : 'people']++; badgeShow(); }
         if (open) draw();
-        if (!open && count) { unread++; badgeShow(); }
     }
     function add(name, text, mine = false) {
         put(h('p', { class: `chat-line ${mine ? 'is-mine' : ''}`.trim() }, h('b', null, name), ' ', text), false, !mine);

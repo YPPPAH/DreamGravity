@@ -178,14 +178,15 @@ export const heldOf = (save, kind, tier) => payable(save, kind, tier).reduce((a,
  * What an offer would take ({ id: n }), or null when the save has not enough. Of fish the cheapest first, of
  * materials the designs held most first; and the last one of a design only once there is nothing else.
  * `chosen`: the fish or found materials the player picked ({ id: n }); false when they are not just as many
- * as asked, each of the tier asked and held.
+ * as asked, each of the tier asked and held. `times`: the trade made so many times at once.
  */
-export function cardsToGive(save, offer, chosen = null) {
+export function cardsToGive(save, offer, chosen = null, times = 1) {
     const out = {};
     for (const kind of ['fish', 'mat']) {
         const want = offer.give[kind];
         if (!want) continue;
-        const [tier, n] = want;
+        const [tier, per] = want;
+        const n = per * times;
         const ids = payable(save, kind, tier);
         if (heldOf(save, kind, tier) < n) return null;
         if (chosen) {                                               // the player's own pick (fish or found materials): just as many, each held
@@ -212,12 +213,12 @@ export function cardsToGive(save, offer, chosen = null) {
     return out;
 }
 
-/** The card id an offer gives (its `card`, or for `mat` one of that tier from the save's seed and how many it traded), or null. */
-export function cardGot(save, offer) {
+/** The card id an offer gives (its `card`, or for `mat` one of that tier from the save's seed and how many it traded), or null. `k`: the k-th of several trades made at once (0 the first). */
+export function cardGot(save, offer, k = 0) {
     if (offer.get.card) return CARDS[offer.get.card] ? offer.get.card : null;
     if (offer.get.mat) {
         const pool = MATS_OF[offer.get.mat];
-        return pool.length ? pool[makeRng(hashSeed(save.seed, 'merchant-mat', save.counters.merchant || 0)).int(pool.length)] : null;
+        return pool.length ? pool[makeRng(hashSeed(save.seed, 'merchant-mat', (save.counters.merchant || 0) + k)).int(pool.length)] : null;
     }
     return null;
 }

@@ -10,7 +10,7 @@
 import { T } from '../../data/tuning.js';
 import { canCash, freeSpin } from '../../game/casino.js';
 import { dateKey } from '../platform.js';
-import { h, pix, num, wait } from '../dom.js';
+import { h, pix, num, wait, onHold } from '../dom.js';
 import { packName } from './packs.js';
 
 const C = () => T.casino;
@@ -37,6 +37,28 @@ export function addChip(ui, game, v) {
     if (noChips(ui, bets[game] + v)) return false;
     bets[game] += v;
     return true;
+}
+/**
+ * Takes the top chip off a game's bet (the smallest on the stack): its value, 0 with nothing there.
+ */
+export function chipOff(game) {
+    const v = chipsFor(bets[game], Infinity).at(-1) || 0;
+    bets[game] -= v;
+    return v;
+}
+/**
+ * A right click on a table takes a chip off (`off(e)`), and a finger held on the bet (`ring`) does too: a phone
+ * has none. For a table's section; a right click on its other buttons does nothing.
+ */
+export function offWithRightClick(section, ring, off) {
+    onHold(ring, off);
+    ring.title = 'A click takes the bet back, a right click one chip';
+    section.addEventListener('contextmenu', (e) => {
+        if (!e.target.closest('.ptable')) return;
+        e.preventDefault();                          // (no browser menu over the table)
+        if (!e.target.closest('button')) off(e);
+    });
+    return section;
 }
 /** The bet made last, if the chips held still cover it (or nothing). */
 export const keptBet = (ui, game) => { if (bets[game] > ui.store.save.casino.chips) bets[game] = 0; return bets[game]; };
@@ -170,6 +192,7 @@ export function chipStack(x, y) {
     let sum = 0;                                     // (what the stack comes to)
     const clear = () => { el.getAnimations().forEach((a) => a.cancel()); el.replaceChildren(); sum = 0; };
     const add = (values) => {
+        el.querySelectorAll('.is-off').forEach((c) => c.remove());          // (one still on its way off)
         const from = el.children.length;
         return values.slice(0, Math.max(0, 14 - from)).map((v, i) => {
             const c = pix(`${ART}/chip-${v}.png`, '', 'stack-chip');
@@ -196,6 +219,18 @@ export function chipStack(x, y) {
             const now = [...el.children].map((k) => +k.dataset.v);
             const best = chipsFor(sum);
             if (now.join() !== best.join()) { el.replaceChildren(); add(best); sum = want; }
+        },
+        /** One chip of `v` off the top, back to the player. */
+        async off(v) {
+            sum = Math.max(0, sum - v);
+            el.replaceChildren();
+            add(chipsFor(sum));
+            if (still()) return;
+            const [c] = add([v]);
+            if (!c) return;
+            c.classList.add('is-off');
+            await c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(400%)', opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+            c.remove();
         },
         /** Taken back by the player. */
         async back() {
@@ -583,6 +618,7 @@ export function shellScreen(ui) {
     const rack = chipRack(ui, (v) => { if (betting() && addChip(ui, 'shell', v)) { betN.textContent = `${bets.shell}`; stack.add(v); } },
         () => ui.store.save.casino.chips - (betting() ? bets.shell : 0));
     betBtn.addEventListener('click', () => { if (betting() && bets.shell) { bets.shell = 0; betN.textContent = '0'; stack.back(); rack.refresh(); } });
+    const off = () => { if (betting() && bets.shell) { stack.off(chipOff('shell')); betN.textContent = `${bets.shell}`; rack.refresh(); } };
     shuffleBtn.addEventListener('click', () => shuffle());
 
     const place = (cup, slot) => { cups[cup].style.setProperty('--x', CUP_X[slot]); };
@@ -648,7 +684,7 @@ export function shellScreen(ui) {
         rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--shell' }, pxTable('shell', look, gem, ...cups, stack.el, betN, said, betBtn, shuffleBtn, ...rack.els)), onSync: () => rack.refresh() };
+    return { el: offWithRightClick(h('section', { class: 'screen casino casino--shell' }, pxTable('shell', look, gem, ...cups, stack.el, betN, said, betBtn, shuffleBtn, ...rack.els)), betBtn, off), onSync: () => rack.refresh() };
 }
 
 // ------------------------------------------------------------------ the coin flip
@@ -766,10 +802,17 @@ export function flipScreen(ui) {
         stack.back();
         draw();
     });
+    const off = () => {
+        if (flipping || ui.store.save.casino.flip || !bets.flip) return;
+        const v = chipOff('flip');
+        drawn = `|${bets.flip}`;
+        stack.off(v);
+        draw();
+    };
     keptBet(ui, 'flip');
     draw();
 
-    return { el: h('section', { class: 'screen casino casino--flip' }, pxTable('coin', look, shadow, coin, said, ...calls, ...doubles, stack.el, betN, betBtn, potStack.el, potN, steps, takeBtn, ...rack.els)),
+    return { el: offWithRightClick(h('section', { class: 'screen casino casino--flip' }, pxTable('coin', look, shadow, coin, said, ...calls, ...doubles, stack.el, betN, betBtn, potStack.el, potN, steps, takeBtn, ...rack.els)), betBtn, off),
         onSync: () => { if (!flipping) draw(); } };
 }
 

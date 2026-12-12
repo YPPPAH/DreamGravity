@@ -382,7 +382,8 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
 - **No database.** When and who come from the clock alone (the hour's number decides it); what was taken
   is kept in the save (`merchant`: the visit last traded with and how often each trade was taken).
 - **Picking.** A trade that takes found materials lets the player pick which (the move's `cards`); fish
-  are picked for them, the cheapest first. A card got is shown face down and turned over.
+  are picked for them, the cheapest first. A card got is shown face down and turned over. A trade made several
+  times over (x2, x3) is one move (`times`): all of them, or none.
 - **Two packs only merchants have.** The Advanced Materials Pack (3 materials, found ones of every tier
   too) and the Pack of Packs: one pack of creatures, each as likely (no materials pack). It is a rare trade (`rare`, weight 0.12)
   of the Collector and the Curio Dealer: about one visit of theirs in 14.
@@ -473,7 +474,8 @@ player's record in the live channel says which of the two they are in (`s`, abse
 - **Chat.** The button at the bottom left opens it: one line of 120 letters at most, one every 1.5 s,
   to everybody online wherever they are, and as a blob over the speaker's head for a few seconds
   (your own too). The panel keeps the lines heard while the game is open; a reload empties it.
-  Nothing is kept on the server: who comes later does not see it. A line is shown as text, and its name is the one
+  Nothing is kept on the server: who comes later does not see it. What is new is counted on the button and the
+  tabs, talk in red and drops in gold. A line is shown as text, and its name is the one
   the speaker's presence record gives (`chat` in `js/ui/lobby.js`, the panel `js/ui/chat.js`).
 - **Profiles.** A right click on a player (a long press on a phone; on yourself too) opens a small
   menu; **Profile** shows their outfit, name, level, Cave stage, the day they started, where they are
@@ -531,7 +533,7 @@ There are three ways to play, and each gives something different:
 |---|---|---|
 | Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight straight after another. Coins buy packs. |
 | Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element: Common, Basic, Uncommon or (equipment only) Rare. Longer trips find more of the rarer ones. |
-| Trail and Daily Hunt | You fight yourself | Starter Packs: one per new stage, two per boss, one for the Daily Hunt. Every second Daily Hunt win gives a Mutated Starter Pack instead |
+| Trail and Daily Hunt | You fight yourself | One pack per new stage, two per boss: a better one every ten stages (`rewards.trail`: Starter, Beginner, Advanced, Epic, Mutated Advanced, then Mutated Epic from stage 51). One Starter Pack for the Daily Hunt. Every second Daily Hunt win gives a Mutated Starter Pack instead |
 
 - **Cards.** 143 cards, 86 of them creatures. For each of Fire, Water, Earth and Air: five Common,
   four Basic, four Uncommon, five Rare and four Superior creatures (Earth has three Superior, Air
@@ -575,7 +577,7 @@ There are three ways to play, and each gives something different:
   | Advanced Pack | 400 | 10 | | | 60% | 30% | 10% | | 4%: one material as a fourth card |
   | Epic Pack | 800 | 20 | | | 30% | 45% | 22% | 3% | 8%: a Materials Pack, 2%: an Advanced Materials Pack (`bonus`) |
 
-  Starter Packs are also won by playing; the other two are only sold, and only from their level
+  Packs are also won by playing (the Trail's get better every ten stages); the Beginner and later ones are sold only from their level
   (`player.unlocks`; a pack that was given, by the advent calendar say, can be opened at any level).
   A pack that is not open yet shows in the shop with its level in place of its price. A press on a
   pack's picture shows its odds. Equipment and blessings only come from expeditions.
@@ -911,6 +913,8 @@ player level 20 (`site`, as the night market). Its door leads to two floors to w
 - **Chips.** Bought and cashed at the cashier, 10 coins each both ways (`casino.chipCoins`); at most
   1,000 cashed out a day (`cashCap`). Every game is a move on the server (`casino*` in `server/play.js`
   MOVES), with the house's edge in the tuning file; the save keeps `casino` (save version 22).
+- **Taking a bet back.** A right click on a table (a finger held on the bet) takes one chip off, a click on the
+  bet all of it; at roulette, the chip on the place pointed at.
 - **Ground floor:** the cashier, slot machines, the wheel of fortune (a free spin a day with a confirmed
   email), the shell game and a coin flip. **Upstairs:** roulette, Twenty-One (a deck of creature cards),
   high or low, a dice table, a creature duel, the bar (drinks that last a while) and the leaderboard.

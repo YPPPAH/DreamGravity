@@ -101,10 +101,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
                 finds(f?.result);
                 const res = r?.result;
                 if (res?.boss?.beaten) {
-                    // beaten: nothing more to join. Its notice goes (the bell's and the banner), and none comes
-                    told.add(res.boss.id);
-                    onGone(`boss:${res.boss.id}`);
-                    el.querySelector('.notice--boss')?.remove();
+                    beaten(res.boss.id);
                 } else if (res?.boss && !told.has(res.boss.id)) {
                     told.add(res.boss.id);
                     note(res.boss);
@@ -118,7 +115,14 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
         if (!stopped) timer = setTimeout(look, wait);
     }
 
+    /** The boss `id` was beaten: nothing more to join. Its notice goes (the bell's and the banner), and none comes. */
+    function beaten(id) {
+        told.add(id);
+        onGone(`boss:${id}`);
+        el.querySelector(`.notice--boss[data-boss="${CSS.escape(id)}"]`)?.remove();
+    }
+
     document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
     look();
-    return { look, finds, stop() { stopped = true; clearTimeout(timer); }, told };
+    return { look, beaten, finds, stop() { stopped = true; clearTimeout(timer); }, told };
 }

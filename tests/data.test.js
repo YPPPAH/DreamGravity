@@ -11,6 +11,7 @@ import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPe
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
 import { openPack, packSize, packCounts, packOdds, PACKS_IN_PACK } from '../js/game/packs.js';
 import { expeditionLoot, tierOf, returnsAt } from '../js/game/expeditions.js';
+import { packCoins } from '../js/game/merchant.js';
 import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
 import { creatureText, attachmentText, elementLine, beatenBy } from '../js/game/describe.js';
 
@@ -551,11 +552,13 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
             assert.equal(new Set(foes.map((f) => f.element)).size, 3, 'three different elements');
             assert.ok(foes.every((f) => !f.elder && f.turns === undefined));
         }
-        assert.deepEqual(stageReward(n), { pack: T.rewards.pack, count: n % 5 === 0 ? T.rewards.boss : T.rewards.stage });
+        assert.deepEqual(stageReward(n), { pack: T.rewards.trail[Math.min(5, Math.floor((n - 1) / 10))], count: n % 5 === 0 ? T.rewards.boss : T.rewards.stage });
         assert.ok(stageMult(n + 1) > stageMult(n));
         assert.ok(stageMult(n + 5) < stageMult(n) * 2 || n < 3, 'never doubles within a block after the first steps');
     }
-    assert.ok(T.packs[T.rewards.pack], 'rewards are paid in a pack that exists');
+    assert.ok([T.rewards.pack, ...T.rewards.trail].every((p) => T.packs[p]), 'rewards are paid in packs that exist');
+    assert.deepEqual([1, 10, 11, 20, 21, 31, 41, 51, 500].map((n) => stageReward(n).pack), ['starter', 'starter', 'beginner', 'beginner', 'advanced', 'epic', 'mutated_advanced', 'mutated_epic', 'mutated_epic'], 'a better pack every ten stages');
+    assert.deepEqual(T.rewards.trail.map(packCoins), [...T.rewards.trail].map(packCoins).sort((a, b) => a - b), 'each worth more than the one before');
     assert.ok(T.rewards.boss > T.rewards.stage, 'a boss pays more than a plain stage');
     assert.deepEqual(dailyReward(), { pack: T.rewards.pack, count: T.rewards.daily });
     const elder = stageEnemies(5).find((f) => f?.elder);

@@ -394,7 +394,7 @@ function start(save, backend) {
         open: (handlers) => (backend.lobby ? backend.lobby(handlers) : null),
         onMoment: (key, what) => world.showMoment(key, what),
         onFight: (key, f) => forest?.onFight(key, f),
-        onBoss: () => forest?.onBoss(),
+        onBoss: (beaten) => { forest?.onBoss(); if (beaten) bossNote?.look(); },
         onGift: (k, g) => gifts?.onGift(k, g),
         onShake: (k, g) => forage?.onShake(k, g),
         onSnow: (from, to) => world.throwBall(from, to),
@@ -441,7 +441,7 @@ function start(save, backend) {
     }
 
     // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
-    const forest = createForest({ ui, world: () => world, lobby });
+    const forest = createForest({ ui, world: () => world, lobby, onBeaten: (id) => bossNote.beaten(id) });
     // ---- the Cave's inside: the monsters waiting, and every battle of the Cave played on its arena (js/ui/cave.js)
     const cave = createCave({ store, ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), lobby });
     ui.fight = (op) => cave.start(op);

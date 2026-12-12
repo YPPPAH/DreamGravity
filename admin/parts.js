@@ -7,7 +7,7 @@ import { stageInfo } from '../js/game/stages.js';
 import { cardLevel } from '../js/game/cards.js';
 import * as N from './numbers.js';
 import { fairRead, FAIR_TIERS } from './fair.js';
-import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, secs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
+import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
 
 const A = 'var(--a)', B = 'var(--b)', C = 'var(--c3)';
 const { sum } = N;
@@ -256,9 +256,9 @@ const speed = (c) => {
     if (!c.b.live) return empty(FROM_LIVE);
     const t = c.b.todaySums, row = c.b.daily.find((d) => d[0] === c.b.today) || [], half = N.usualMs(t), slow = N.slowest(t), errs = c.b.daily.filter((d) => d[6] > 0).at(-1);
     return tiles([
-        [null, 'Usual move', half == null ? '–' : secs(half), 'or faster, half of them'], [null, 'Slowest today', slow ? secs(slow[1]) : '–', slow ? esc(DID[slow[0]] || N.words(slow[0])) : 'nothing yet'],
-        [null, 'Moves today', num(t['move.n'] || 0), `${num(t['move.slow'] || 0)} took over 2 s`], [null, 'Errors today', num(row[6] || 0), errs ? (errs[0] === c.b.today ? 'the logs in Supabase say why' : `the last on ${shortDay(errs[0])}`) : 'none so far'],
-    ]) + `<p class="sub">Moves over 2 seconds, by the day</p>${plot(N.countedDays(c.b), [{ name: 'slow moves', short: 'Slow moves', color: A, values: N.series(c.b.daily, 5, c.b.live, c.b.today) }], { fmt: num })}`;
+        [null, 'Usual move', half == null ? '–' : msecs(half), 'or faster, half of them'], [null, 'Slowest today', slow ? msecs(slow[1]) : '–', slow ? esc(DID[slow[0]] || N.words(slow[0])) : 'nothing yet'],
+        [null, 'Moves today', num(t['move.n'] || 0), `${num(t['move.slow'] || 0)} took over 2,000 ms`], [null, 'Errors today', num(row[6] || 0), errs ? (errs[0] === c.b.today ? 'the logs in Supabase say why' : `the last on ${shortDay(errs[0])}`) : 'none so far'],
+    ]) + `<p class="sub">Moves over 2,000 ms, by the day</p>${plot(N.countedDays(c.b), [{ name: 'slow moves', short: 'Slow moves', color: A, values: N.series(c.b.daily, 5, c.b.live, c.b.today) }], { fmt: num })}`;
 };
 
 // ---- since the game began

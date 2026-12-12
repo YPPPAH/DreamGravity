@@ -1514,10 +1514,19 @@ async function walk(name) {
         await page.waitForSelector('.fighter', { timeout: 8000 }).catch(() => check(false, 'a tapped creature should be fought on the map'));
         check(await page.locator('.placewrap').isHidden() && await page.locator(`.wild[data-wild="${target.key}"]`).count() === 0, 'the fight should play in the world, with no menu, the creature standing as a fighter');
         check(await page.locator('.fighter').count() === 2 && await page.locator('.fighter-hp').count() === 2, 'two fighters, each with its health bar');
+        // (noted by the page itself, the moment the bubble comes: how many fighters still stand there)
+        await page.evaluate(() => {
+            window.__standing = null;
+            const o = new MutationObserver(() => { if (document.querySelector('.loot-bubble')) { window.__standing = document.querySelectorAll('.fighter').length; o.disconnect(); } });
+            o.observe(document.body, { childList: true, subtree: true });
+        });
         await shot('forest-fight');
         await page.waitForSelector('.loot-bubble', { timeout: 15000 }).catch(() => check(false, 'what the fight gave should float up'));
         const fought = await page.evaluate(() => ({ coins: window.__dg.store.save.coins, fights: window.__dg.store.save.counters.forest, bubble: document.querySelector('.loot-bubble')?.innerText.replace(/\s+/g, ' ').trim(), lost: document.querySelector('.loot-bubble')?.classList.contains('is-lost'), fighters: document.querySelectorAll('.fighter').length, wild: document.querySelectorAll('.wild:not(.wild--big)').length }));
-        check(fought.fights === woodsBefore.fights + 1 && fought.fighters === 0, `the fight should be counted and cleared away (${JSON.stringify(fought)})`);
+        // (what it gave shows the moment it is decided, not once the fight is cleared away)
+        const standing = await page.evaluate(() => window.__standing);
+        check(fought.fights === woodsBefore.fights + 1 && standing === 2, `the fight should be counted, and what it gave show while the fighters still stand there (${standing}, ${JSON.stringify(fought)})`);
+        check(await page.waitForFunction(() => !document.querySelector('.fighter'), null, { timeout: 4000 }).then(() => true, () => false), 'then the fight should be cleared away');
         check(fought.lost ? /escaped!$/.test(fought.bubble) && fought.coins === woodsBefore.coins : /^\+\d+/.test(fought.bubble) && fought.coins > woodsBefore.coins, `a win should pay coins, a loss say the creature escaped (${JSON.stringify(fought)})`);
         check(fought.wild === woods.wild - 1, `the creature should be gone from its spot (${fought.wild} left)`);
         const bubbleAt = await page.evaluate(() => { const el = document.querySelector('.loot-bubble'); if (!el) return null; const b = el.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); const st = getComputedStyle(el); return { on: b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom && b.width > 20, b: [b.left, b.top, b.width, b.height], op: st.opacity, vis: st.visibility, disp: st.display }; });
@@ -2190,6 +2199,29 @@ async function lobbyWalk() {
     check((await ben.page.locator('.chat-line').last().innerText()).endsWith('hello <b>ben</b>'), 'the line should be in the panel, as text');
     check(await ana.page.locator('.chat-input').inputValue() === '' && await ana.page.locator('.chat-line.is-mine').count() === 1, 'the sender\'s box should empty, the line kept as theirs');
     await shoot(ben.page, 'lobby-01b-chat');
+    // in two tabs: both as tall; what is new is counted apart, talk in one colour and drops in another
+    await ben.page.evaluate(() => { window.__dg.ui.act({ type: 'setting', key: 'chat', value: 'two' }); });
+    await ben.page.locator('.chat-x').click();
+    await ben.page.locator('.chat-btn').click();
+    const tall = async (id) => { await ben.page.locator(`.chat-tab[data-tab="${id}"]`).click(); return Math.round((await ben.page.locator('.chat-panel').boundingBox()).height); };
+    const heights = [await tall('drops'), await tall('people')];
+    check(heights[0] === heights[1], `the chat's two tabs should be as tall (${heights.join(', ')})`);
+    await ben.page.evaluate(() => window.__dg.ui.chatFound([{ id: 'ember_fox' }]));
+    check(await ben.page.locator('.chat-tab[data-tab="drops"] .chat-tab-n').innerText() === '1' && await ben.page.locator('.chat-n--drops').innerText() === '1' && await ben.page.locator('.chat-n:not(.chat-n--drops)').isHidden(), 'a drop while People is open should be counted on the Drops tab');
+    await shoot(ben.page, 'lobby-01c-chat-tabs');
+    await ben.page.locator('.chat-x').click();
+    await ana.page.waitForTimeout(1100);                     // (a line a second at most)
+    await ana.page.locator('.chat-input').fill('again');
+    await ana.page.keyboard.press('Enter');
+    check(await ben.page.waitForSelector('.chat-n:not(.chat-n--drops):not([hidden])', { timeout: 4000 }).then(() => true, () => false), 'a line should be counted too');
+    const marks = await ben.page.evaluate(() => [...document.querySelectorAll('.chat-btn .chat-n')].map((b) => `${b.textContent} ${getComputedStyle(b).backgroundColor}`));
+    check(marks.length === 2 && marks.every((m) => m.startsWith('1 ')) && marks[0] !== marks[1], `talk and drops should each have a number on the chat's button, in colours of their own (${marks.join(' | ')})`);
+    await shoot(ben.page, 'lobby-01d-chat-marks');
+    await ben.page.locator('.chat-btn').click();
+    check(await ben.page.locator('.chat-n:not(.chat-n--drops)').isHidden() && await ben.page.locator('.chat-n--drops').isVisible(), 'opened on People, only the talk is seen');
+    await ben.page.locator('.chat-tab[data-tab="drops"]').click();
+    check(await ben.page.locator('.chat-n--drops').isHidden(), 'and the drops once their tab is opened');
+    await ben.page.evaluate(() => { window.__dg.ui.act({ type: 'setting', key: 'chat', value: 'one' }); });
     await ana.page.locator('.chat-x').click();
     await ben.page.locator('.chat-x').click();
 
@@ -2545,20 +2577,26 @@ async function lobbyWalk() {
         await ana.page.evaluate(() => window.__dg.forest.onBoss());
         await ana.page.waitForTimeout(800);
         check(await ana.page.evaluate(() => window.__dg.world.inRing(0, 0) && document.querySelector('.fight-ring').hidden && !document.querySelector('.boss-away')), 'Walk away should take the ring away, and it should not come back before the fight');
+        // (Ben, elsewhere, has the boss in the bell)
+        await ben.page.evaluate(() => window.__dg.ui.travel('outpost'));
+        await ben.page.evaluate((ms) => { window.__dg.shiftClock(Math.max(0, ms - window.__dg.now())); window.__dg.bossNote.told.clear(); return window.__dg.bossNote.look(); }, await ana.page.evaluate(() => window.__dg.now()));
+        const benWarned = await ben.page.evaluate(() => [window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:')), window.__dg.forest.boss === null]);
+        check(benWarned.every(Boolean), `a player elsewhere should have the boss in the bell (${JSON.stringify(benWarned)})`);
         // a minute later it starts: played on the stones, without a menu, and what it gave floats up
         const packs0 = await ana.page.evaluate(() => Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0));
+        await ben.page.evaluate(() => { const n = window.__dg.bossNote; const look = n.look; window.__askedBoss = 0; n.look = () => { window.__askedBoss++; return look(); }; });
         await ana.page.evaluate(() => { window.__dg.shiftClock(61000); window.__dg.forest.onBoss(); });
         check(await ana.page.waitForFunction(() => document.querySelectorAll('.fighter').length === 3 && document.querySelectorAll('.fighter--big').length === 1, null, { timeout: 8000 }).then(() => true, () => false),
             'the fight should be played on the stones: the two creatures against the boss');
         check(await ana.page.locator('.placewrap').isHidden(), 'with no menu');
         await shoot(ana.page, 'lobby-10-boss-fight');
         check(await ana.page.waitForFunction((key) => window.__dg.store.save.forest.claimed.includes(key), `${joined.boss}.${joined.attempt}`, { timeout: 20000 }).then(() => true, () => false), 'a won fight should pay each who was in it');
-        // beaten: its notice leaves the bell, though its time is not over
-        await ana.page.evaluate(() => window.__dg.bossNote.look());
-        check(await ana.page.evaluate(() => !window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a beaten boss should leave the bell');
+        // beaten: its notice leaves the bell by itself, though its time is not over
+        const noNote = (who) => who.page.waitForFunction(() => !window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:')), null, { timeout: 8000 }).then(() => true, () => false);
+        check(await noNote(ana), 'a beaten boss should leave the bell');
         // the reward drops in a chest on the stones; a tap opens it and what it held rises out
         check(await ana.page.waitForSelector('.boss-chest', { timeout: 6000 }).then(() => true, () => false), 'a beaten boss should drop a chest');
-        await ana.page.waitForTimeout(900);
+        await ana.page.waitForTimeout(400);
         await shoot(ana.page, 'lobby-11a-boss-chest');
         await ana.page.evaluate(() => document.querySelector('.boss-chest:not(.is-open)')?.click());       // (it opens by itself, too)
         check(await ana.page.waitForSelector('.boss-chest.is-open', { timeout: 3000 }).then(() => true, () => false) && await ana.page.waitForSelector('.loot-bubble', { timeout: 3000 }).then(() => true, () => false), 'opened, the chest should give up the loot');
@@ -2569,7 +2607,8 @@ async function lobbyWalk() {
         check(won.at?.on, `the bubble should be on screen (${JSON.stringify(won.at)})`);
         // (in an event the boss gives the event's currency too: +60)
         check(won.packs === packs0 + 1 && /^\+150 \+[\d,]+( \+60)?$/.test(won.bubble || '') && won.pack && won.boss === 0, `with a pack, shown over the stones, and the boss gone (${JSON.stringify(won)})`);
-        await ana.page.waitForTimeout(450);
+        // (Ben's page has a stand-in server of its own, which knows nothing of this fight: that it asks again at once is what can be seen)
+        check(await ben.page.waitForFunction(() => window.__askedBoss > 0, null, { timeout: 8000 }).then(() => true, () => false), 'a player elsewhere should be told the boss was beaten, and ask about it at once');
         await shoot(ana.page, 'lobby-11-boss-won');
         for (const who of [ana, ben]) await who.page.evaluate(() => window.__dg.ui.travel('outpost'));
     }

@@ -74,7 +74,7 @@ export function onHold(el, fn, ms = 450) {
     let fired = -1e9;
     let swallow = -1e9;                  // (the lifted finger's tap, after a long press)
     const cancel = () => { clearTimeout(timer); timer = 0; };
-    const fire = (e) => { if (performance.now() - fired > 800) { fired = performance.now(); fn(e); } };
+    const fire = (e) => { fired = performance.now(); fn(e); };
     el.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' || e.button !== 0) return;
         from = [e.clientX, e.clientY];
@@ -83,6 +83,11 @@ export function onHold(el, fn, ms = 450) {
     });
     el.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) cancel(); });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, cancel);
-    el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); fire(e); });
+    el.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        cancel();                                                     // (a phone's own long press, come first: not both)
+        if (performance.now() - fired > 800) fn(e);                   // (or come after ours; a mouse's right clicks may follow each other fast)
+    });
     el.addEventListener('click', (e) => { if (performance.now() - swallow < 800) { swallow = -1e9; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }

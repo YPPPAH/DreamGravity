@@ -8,8 +8,8 @@
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { POCKETS, WHEEL_ORDER, colourOf, rankOf, handTotal, hiloWins, hiloPot, ELEMENTS, houseCreature } from '../../game/casino.js';
-import { h, pix, num, wait } from '../dom.js';
-import { bets, still, ART, noChips, addChip, keptBet, tooSmall, chipRack, at, pxTable, chipStack, says } from './casino.js';
+import { h, pix, num, wait, onHold } from '../dom.js';
+import { bets, still, ART, noChips, addChip, keptBet, tooSmall, chipRack, at, pxTable, chipStack, chipsFor, chipOff, offWithRightClick, says } from './casino.js';
 
 const C = () => T.casino;
 /** Each table's dealer (tools/art/casinotables.py DEALERS), as in the room (tools/art/casinoup.py). */
@@ -89,7 +89,10 @@ function betSpot(ui, game, x, y, betting) {
     const shown = () => { n.textContent = `Bet ${bets[game]}`; };
     const rack = chipRack(ui, (v) => { if (betting() && addChip(ui, game, v)) { shown(); stack.add(v); } }, () => ui.store.save.casino.chips - (betting() ? bets[game] : 0));
     btn.addEventListener('click', () => { if (betting() && bets[game]) { bets[game] = 0; shown(); stack.back(); rack.refresh(); } });
+    const off = () => { if (betting() && bets[game]) { stack.off(chipOff(game)); shown(); rack.refresh(); } };
     return {
+        /** The table's section, a right click on it taking a chip off the bet. */
+        on: (section) => offWithRightClick(section, btn, off),
         stack, rack, els: [stack.el, btn, n, ...rack.els],
         /** The last bet again on the felt (as long as the chips held cover it). */
         ready() { keptBet(ui, game); shown(); rack.refresh(); return stack.set(bets[game]); },
@@ -219,7 +222,7 @@ export function rouletteScreen(ui) {
     let spinning = false;
     const layer = h('div', { class: 'pcards' });
     const stacks = new Map();                                       // spot -> its chips on the felt
-    const board = at(h('button', { type: 'button', class: 'pboard', 'aria-label': 'The table: tap where to put a chip' }),
+    const board = at(h('button', { type: 'button', class: 'pboard', 'aria-label': 'The table: tap where to put a chip', title: 'A click puts a chip down, a right click takes one off' }),
         (BOARD[0] + BOARD[2]) / 2, (BOARD[1] + BOARD[3]) / 2, BOARD[2] - BOARD[0], BOARD[3] - BOARD[1]);
     const result = at(h('div', { class: 'proul-n', hidden: true }), 118, 101, 30, 18);
     const said = says(118, 101, 'ptext--small', 50);
@@ -257,6 +260,24 @@ export function rouletteScreen(ui) {
         if (noChips(ui, total() + chipV)) return;
         layout[hit.spot] = { n: (layout[hit.spot]?.n || 0) + chipV, x: hit.x, y: hit.y };
         stackFor(hit.spot, hit.x, hit.y).add(chipV);
+        said.textContent = '';
+        shown();
+    });
+
+    // a right click (or a finger held) on a place takes the top chip off it: the place under it, or the stack that rises there
+    onHold(board, (e) => {
+        if (spinning) return;
+        const r = board.getBoundingClientRect();
+        const [x, y] = [BOARD[0] + ((e.clientX - r.left) / r.width) * (BOARD[2] - BOARD[0]), BOARD[1] + ((e.clientY - r.top) / r.height) * (BOARD[3] - BOARD[1])];
+        const at_ = spotAt(x, y)?.spot;
+        const near = Object.entries(layout).map(([spot, b]) => [spot, Math.abs(b.x - x), b.y - y]).filter(([, dx, dy]) => dx <= 6 && dy > -6 && dy < 16).sort((a, b) => a[1] + Math.abs(a[2]) - b[1] - Math.abs(b[2]))[0]?.[0];
+        const spot = layout[at_] ? at_ : near;
+        if (!spot) return;
+        const v = chipsFor(layout[spot].n, Infinity).at(-1);
+        layout[spot].n -= v;
+        const st = stacks.get(spot);
+        if (layout[spot].n) st.off(v);
+        else { delete layout[spot]; stacks.delete(spot); st.off(v).then(() => st.el.remove()); }
         said.textContent = '';
         shown();
     });
@@ -454,7 +475,7 @@ export function twentyOneScreen(ui) {
         buttons();
     }
 
-    return { el: h('section', { class: 'screen casino casino--twentyone' }, pxTable('twentyone', LOOK.twentyone, layer, theirN, myN, said, ...bet.els, dealBtn, hitBtn, standBtn)), onSync: () => bet.rack.refresh() };
+    return { el: bet.on(h('section', { class: 'screen casino casino--twentyone' }, pxTable('twentyone', LOOK.twentyone, layer, theirN, myN, said, ...bet.els, dealBtn, hitBtn, standBtn))), onSync: () => bet.rack.refresh() };
 }
 
 // ------------------------------------------------------------------ high or low
@@ -589,7 +610,7 @@ export function hiloScreen(ui) {
         await bet.ready();
     }
 
-    return { el: h('section', { class: 'screen casino casino--hilo' }, pxTable('hilo', LOOK.hilo, layer, said, hiBtn, loBtn, hiN, loN, dealBtn, potStack.el, potN, steps, takeBtn, ...bet.els)), onSync: () => bet.rack.refresh() };
+    return { el: bet.on(h('section', { class: 'screen casino casino--hilo' }, pxTable('hilo', LOOK.hilo, layer, said, hiBtn, loBtn, hiN, loN, dealBtn, potStack.el, potN, steps, takeBtn, ...bet.els))), onSync: () => bet.rack.refresh() };
 }
 
 // ------------------------------------------------------------------ the dice
@@ -645,7 +666,7 @@ export function diceScreen(ui) {
         bet.rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--dice' }, pxTable('dice', LOOK.dice, ...dice.dealer, ...dice.me, ...calls, said, ...bet.els)), onSync: () => bet.rack.refresh() };
+    return { el: bet.on(h('section', { class: 'screen casino casino--dice' }, pxTable('dice', LOOK.dice, ...dice.dealer, ...dice.me, ...calls, said, ...bet.els))), onSync: () => bet.rack.refresh() };
 }
 
 // ------------------------------------------------------------------ the creature duel
@@ -799,7 +820,7 @@ export function duelScreen(ui) {
         bet.rack.enable(true);
     }
 
-    return { el: h('section', { class: 'screen casino casino--duel' }, pxTable('duel', LOOK.duel, theirs, theirArt, mineBtn, els.theirs, els.mine, ...dice, nameN, lentTag, said, ...bet.els, duelBtn, pickerAt)), onSync: () => bet.rack.refresh() };
+    return { el: bet.on(h('section', { class: 'screen casino casino--duel' }, pxTable('duel', LOOK.duel, theirs, theirArt, mineBtn, els.theirs, els.mine, ...dice, nameN, lentTag, said, ...bet.els, duelBtn, pickerAt))), onSync: () => bet.rack.refresh() };
 }
 
 // ------------------------------------------------------------------ the bar

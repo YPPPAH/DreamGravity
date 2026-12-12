@@ -34,6 +34,8 @@ const PARTY_MS = 4 * 1000;              // ... and while this player waits with 
 const LATE_MS = 90 * 1000;              // a boss fight that started longer ago than this is not played any more, only paid
 // where the members of a boss fight stand, from the boss's place: left of it, one above the other
 const PARTY_AT = [[-42, -10], [-48, 7], [-38, 24]];
+const CLAIM_MS = 2500;                  // what a won boss fight gives is asked for this long before its end, so the chest drops as the boss falls
+const CHEST_MS = 1200;                  // the boss's chest opens by itself after this long
 const ROOM = 3;                         // art pixels between a fighter and the creature it fights
 
 /**
@@ -67,8 +69,9 @@ export function cleanUnit(u) {
  * @param {object} o.ui      the page (store, toast)
  * @param {() => object} o.world   the world on screen now (js/ui/world.js)
  * @param {object} o.lobby   the live channel (js/ui/lobby.js)
+ * @param {(id: string) => void} [o.onBeaten]   the boss (by its id) was beaten: its notices can go
  */
-export function createForest({ ui, world, lobby }) {
+export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
     const store = ui.store;
     let here = false;
     let recs = {};                       // spot -> { gen, back }, as the server last said, and what was seen since
@@ -134,13 +137,15 @@ export function createForest({ ui, world, lobby }) {
         coming = soon;
         clearTimeout(startTimer);
         if (!boss) return;
+        // (while its last fight is being played, it stands: told once that is over)
+        if (boss.beaten && !bossBusy && !boss.attempts.some((a) => a.won && !played.has(`${boss.id}.${a.attempt}`) && now() - a.startsAt < LATE_MS)) onBeaten(boss.id);
         for (const a of boss.attempts) {
             const key = `${boss.id}.${a.attempt}`;
             if (!a.started || played.has(key)) continue;
             played.add(key);
             const mine = a.members.some((m) => m.me);
             if (now() - a.startsAt < LATE_MS) playBoss(a, mine);
-            else if (mine && a.won) claim(a);
+            else if (mine && a.won && !store.save.forest.claimed.includes(key)) giveClaim(askClaim(boss.id, a));
         }
         // the moment the gathering party's fight starts, it is asked about again (and so played)
         const a = openFight();
@@ -192,8 +197,15 @@ export function createForest({ ui, world, lobby }) {
         // a member standing near keeps inside the fight's ring until it is over (one far off only watches)
         const near = mine && (held || Math.hypot(w.hero.x - x, w.hero.y - y) < 120);
         if (near) w.fence(ringRound([x, y], [w.hero.x, w.hero.y], [x + PARTY_AT[1][0], y + PARTY_AT[1][1]]));
+        // (what it gives is asked for while the fight still plays, and the chest drops the moment the boss falls)
+        const id = boss.id;
+        const asked = mine && a.won ? new Promise((r) => setTimeout(r, Math.max(0, w.fightMs(fight.events) - CLAIM_MS))).then(() => askClaim(id, a)) : null;
         try {
-            await w.playFight({ units: fighters, events: fight.events });
+            await w.playFight({ units: fighters, events: fight.events, onEnd: () => {
+                if (!a.won) return;
+                onBeaten(id);
+                if (mine) { lobby.boss(true); giveClaim(asked); }
+            } });
         } finally {
             if (near) w.fence(null);
             if (mine) w.holdBuddy(false);
@@ -201,28 +213,26 @@ export function createForest({ ui, world, lobby }) {
             if (a.won && boss) boss.beaten = true;
             draw();
         }
-        if (!mine || w !== world()) return;
-        if (a.won) claim(a);
-        else w.bubble([x, y - 40], [h('span', null, 'The boss is still standing.')], { lost: true });
+        if (mine && !a.won && w === world()) w.bubble([x, y - 40], [h('span', null, 'The boss is still standing.')], { lost: true });
     }
 
-    /** Takes what a won boss fight gave this player, once. */
-    async function claim(a) {
-        const key = `${boss.id}.${a.attempt}`;
-        if (store.save.forest.claimed.includes(key)) return;
-        try {
-            const [r] = await store.request([{ type: 'forestClaim', boss: boss.id, attempt: a.attempt }]);
-            if (r?.error) { ui.toast(r.error); return; }
-            if (here) {
-                // the reward comes in a chest that drops on the old stones: open it, and what it held rises out
-                const [x, y] = FOREST.den;
-                await world().dropChest([x, y + 10]);
-                world().bubble([x, y - 46], loot({ won: true, ...r.result }), { ms: 6000 });
-            }
-            else ui.toast('The boss was beaten: what it gave is yours.');
-        } catch {
-            ui.toast('The server could not be reached.');
-        }
+    /** Asks for what a won boss fight gave this player, once: the answer, { failed: true } when the server was not reached, or null (taken already). */
+    function askClaim(id, a) {
+        if (store.save.forest.claimed.includes(`${id}.${a.attempt}`)) return null;
+        return store.request([{ type: 'forestClaim', boss: id, attempt: a.attempt }]).then(([r]) => r, () => ({ failed: true }));
+    }
+    /** Shows it: a chest drops on the old stones (tapped, or after a moment, it opens), and what it held rises out. */
+    async function giveClaim(asked) {
+        const w = world();
+        const [x, y] = FOREST.den;
+        const chest = here ? w.dropChest([x, y + 10], { waitMs: CHEST_MS }) : null;
+        const r = await asked;
+        if (!r) return;
+        if (r.failed) { ui.toast('The server could not be reached.'); return; }
+        if (r.error) { ui.toast(r.error); return; }
+        if (!chest) { ui.toast('The boss was beaten: what it gave is yours.'); return; }
+        await chest;
+        if (here && w === world()) w.bubble([x, y - 46], loot({ won: true, ...r.result }), { ms: 6000 });
     }
 
     /** The player tapped the boss: walk up to the stones and join the fight against it. */
@@ -274,8 +284,8 @@ export function createForest({ ui, world, lobby }) {
         recs[spot] = { gen: gen + 1, back: now() + T.forest.respawnMs };
     }
 
-    /** Plays a fight at a spot: `side` is where the fighter of side 0 stands, -1 left of the creature, 1 right. */
-    async function play(spot, seed, sides, side) {
+    /** Plays a fight at a spot: `side` is where the fighter of side 0 stands, -1 left of the creature, 1 right; `onEnd`: the moment it is decided. */
+    async function play(spot, seed, sides, side, onEnd = null) {
         const [x, y] = FOREST.spots[spot];
         const units = [
             { id: 0, side: 0, cardId: sides[0][0].cardId, maxHp: sides[0][0].maxHp, x: x + side * apart(sides[0][0].cardId, sides[1][0].cardId), y: y + 1, turned: side > 0 },
@@ -285,7 +295,7 @@ export function createForest({ ui, world, lobby }) {
         shown.add(spot);
         draw();
         try {
-            return await world().playFight({ units, events, escape: true });
+            return await world().playFight({ units, events, escape: true, onEnd });
         } finally {
             shown.delete(spot);
             draw();
@@ -330,19 +340,22 @@ export function createForest({ ui, world, lobby }) {
             if (res.won && coming) coming = { start: coming.start - T.forest.boss.cutMs };
             lobby.fight({ s: spot, g: gen, d: res.seed, u: res.sides[0][0] });
             const [x, y] = FOREST.spots[spot];
+            // what it gave: shown as the creature falls
+            let told = false;
+            const tell = () => { if (!told && w === world()) w.bubble([x, y - 22], loot(res, wild), { lost: !res.won }); told = true; };
             // (a walk given up on the way: the fight was fought all the same; what it gave is shown where it was)
             if (out.there && w === world() && here) {
                 const side = w.hero.x <= x ? -1 : 1;
                 w.holdBuddy(true);
                 w.fence(ringRound([x, y], [w.hero.x, w.hero.y]));        // the player keeps near their creature until it is over
                 try {
-                    await play(spot, res.seed, res.sides, side);
+                    await play(spot, res.seed, res.sides, side, tell);
                 } finally {
                     w.fence(null);
                     w.holdBuddy(false);
                 }
             }
-            if (w === world()) w.bubble([x, y - 22], loot(res, wild), { lost: !res.won });
+            tell();
         } finally {
             fighting = false;
         }

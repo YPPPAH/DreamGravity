@@ -23,8 +23,9 @@
 //   'snow'        { k, t }: player k threw a snowball at player t, just to be seen
 //   'chat'        { k, m }: player k says m (the chat: one line, CHAT_MAX letters at most; everybody
 //                 hears it, wherever they are). Its name is the one k's presence record gives.
-//   'boss'        { k }: player k joined the fight against the Forest's boss: whoever is in the Forest
-//                 asks the server how it stands now, instead of in a while.
+//   'boss'        { k, w }: player k joined the fight against the Forest's boss: whoever is in the Forest
+//                 asks the server how it stands now, instead of in a while. With `w` (1): k's party beat it:
+//                 everybody, wherever they are, asks, and its notice goes.
 //
 // In the Forest the presence record also says which creature walks with the player (b: its design).
 // It also says which build of the page the player is on (v): a game that sees a newer one asks its host
@@ -82,7 +83,7 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {() => void} [o.onChange]   the players, or the state of the link, changed
  * @param {(key: string, what: string) => void} [o.onMoment]
  * @param {(key: string, f: object) => void} [o.onFight]   another player here fights in the Forest (what they sent: not believed further than drawing it)
- * @param {() => void} [o.onBoss]   another player here joined the boss fight
+ * @param {(beaten: boolean) => void} [o.onBoss]   another player here joined the boss fight, or one anywhere beat the boss
  * @param {(key: string, g: string) => void} [o.onGift]   another player here took a gift ('<scene>.<slot>.<gen>')
  * @param {(key: string, g: string) => void} [o.onShake]  another player here shook a sparkle ('<scene>.<kind>.<slot>.<gen>')
  * @param {(from: string, to: string) => void} [o.onSnow]   another player here threw a snowball (to: a key, or 'me')
@@ -310,7 +311,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         } else if (event === 'fight') {
             if (players.get(payload.k)?.room === room && payload.f && typeof payload.f === 'object') onFight(payload.k, payload.f);
         } else if (event === 'boss') {
-            if (players.get(payload.k)?.room === room) onBoss();
+            // (`w`: it was beaten: told to everybody online, wherever they are, as the notice of it is)
+            if (payload.w === 1 ? players.has(payload.k) : players.get(payload.k)?.room === room) onBoss(payload.w === 1);
         } else if (event === 'gift') {
             if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onGift(payload.k, payload.g);
         } else if (event === 'shake') {
@@ -458,11 +460,11 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             link.send('pa', { k: key, t: target });
             return promise;
         },
-        /** Tells everybody here that this player joined the boss fight. */
-        boss() {
-            if (!live() || now() - bossAt < SAY_GAP) return;
+        /** Tells everybody here that this player joined the boss fight; with `beaten`, everybody online that its party beat the boss. */
+        boss(beaten = false) {
+            if (!live() || (!beaten && now() - bossAt < SAY_GAP)) return;
             bossAt = now();
-            link.send('boss', { k: key });
+            link.send('boss', beaten ? { k: key, w: 1 } : { k: key });
         },
         /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura, drink }] */
         get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },

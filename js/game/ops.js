@@ -261,8 +261,9 @@ function countsOf(save, op, now) {
     if (op.type === 'nightBuy') { const o = marketOffer(now, op.item); return o?.kind === 'card' ? [countOf(o.card, o.m)] : []; }
     if (op.type === 'merchantTrade') {
         const offer = merchantOffer(save, op, now);
-        const id = offer && cardGot(save, offer);
-        return id ? [countOf(id)] : [];
+        // (one for each time it is made; a number of times that cannot be is refused when the move is made)
+        const times = Number.isInteger(op.times) && offer ? Math.max(1, Math.min(op.times, offer.limit)) : 1;
+        return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k)).filter(Boolean).map((id) => countOf(id)) : [];
     }
     if (op.type === 'openGeode') return heldOf(save, 'geode') ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
     return [];
@@ -1432,44 +1433,52 @@ function run(s, op, ctx) {
         }
         // A trade with the travelling merchant here now (js/game/merchant.js): what the offer asks is
         // taken (coins, packs, and fish or found materials, picked by cardsToGive), and what it gives is added.
+        // `times`: the trade made so many times over at once (none said: once), all of them or none.
         case 'merchantTrade': {
             const v = merchantAt(ctx.now, T.merchants.graceMs);
             if (!v || v.id !== op.visit) throw new Error('The merchant has moved on.');
             sceneCheck(s, v.scene);
             const offer = offersOf(v, s.seed).find((o) => o.id === op.offer);
             if (!offer) throw new Error('The merchant has no such thing for you.');
-            if (tradesLeft(s, v, offer) <= 0) throw new Error('You have taken all you may of that.');
-            const coins = offer.give.coins || 0;
+            const left = tradesLeft(s, v, offer);
+            if (left <= 0) throw new Error('You have taken all you may of that.');
+            const times = op.times ?? 1;
+            if (!Number.isInteger(times) || times < 1) throw new Error('That is not a number of times.');
+            if (times > left) throw new Error(`You may take that ${left} more ${left === 1 ? 'time' : 'times'}.`);
+            const coins = (offer.give.coins || 0) * times;
             if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
-            const [packIn, packsN] = offer.give.packs || [];
+            const [packIn, packsPer] = offer.give.packs || [];
+            const packsN = packsPer * times;
             if (packIn && !((s.packs[packIn] || 0) >= packsN)) throw new Error(`You need ${packsN} ${T.packs[packIn].name}s.`);
             const isPick = (x) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length <= 20 && Object.entries(x).every(([id, n]) => isStack(id) && Number.isInteger(n) && n > 0);
             if (op.cards != null && !isPick(op.cards)) throw new Error('Those are not cards to trade.');
-            const given = cardsToGive(s, offer, op.cards ?? null);
+            const given = cardsToGive(s, offer, op.cards ?? null, times);
             if (given === false) throw new Error('Those cards are not what the merchant asks for.');
             if (!given) throw new Error('You do not have enough to trade.');
             const get = offer.get;
-            if (get.item && T.items[get.item]?.relic && s.items[get.item] > 0) throw new Error('You have it already.');
+            if (get.item && T.items[get.item]?.relic && (times > 1 || s.items[get.item] > 0)) throw new Error('You have it already.');
             s.coins -= coins;
             if (packIn && (s.packs[packIn] -= packsN) <= 0) delete s.packs[packIn];
             takeUse(s, given);
-            const out = { offer: offer.id, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
-            const pack = get.mystery ? mysteryPack(s.seed, s.counters.merchant || 0) : get.pack;
-            if (pack) { s.packs[pack] = (s.packs[pack] || 0) + 1; out.pack = pack; }
-            if (get.bait) { s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1]; out.bait = get.bait; }
-            if (get.item) { s.items[get.item] = (s.items[get.item] || 0) + 1; out.item = get.item; }
-            if (get.coins) { s.coins += get.coins; out.coins = get.coins; }
-            const id = cardGot(s, offer);
-            if (id) {
-                const rng = makeRng(hashSeed(s.seed, 'merchant-mint', s.counters.merchant || 0));
+            const no = s.counters.merchant || 0;
+            const each = Array.from({ length: times }, (_, k) => k);
+            const out = { offer: offer.id, times, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
+            const packs = each.map((k) => (get.mystery ? mysteryPack(s.seed, no + k) : get.pack)).filter(Boolean);
+            for (const pack of packs) s.packs[pack] = (s.packs[pack] || 0) + 1;
+            if (packs.length) { out.pack = packs[0]; out.packs = packs; }
+            if (get.bait) { s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1] * times; out.bait = get.bait; }
+            if (get.item) { s.items[get.item] = (s.items[get.item] || 0) + times; out.item = get.item; }
+            if (get.coins) { s.coins += get.coins * times; out.coins = get.coins * times; }
+            const ids = each.map((k) => cardGot(s, offer, k)).filter(Boolean);
+            if (ids.length) {
                 const giver = serialGiver(s.serials, op.serials || null);
-                const made = mint(id, rng, giver.next(countOf(id)), ctx.now);
+                const made = ids.map((id, k) => mint(id, makeRng(hashSeed(s.seed, 'merchant-mint', no + k)), giver.next(countOf(id)), ctx.now));
                 s.serials = giver.counters;
-                out.cards = addCards(s, [made], ctx.now);
+                out.cards = addCards(s, made, ctx.now);
             }
-            s.counters.merchant = (s.counters.merchant || 0) + 1;
+            s.counters.merchant = no + times;
             if (s.merchant?.visit !== v.id) s.merchant = { visit: v.id, bought: {} };
-            s.merchant.bought[offer.id] = (s.merchant.bought[offer.id] || 0) + 1;
+            s.merchant.bought[offer.id] = (s.merchant.bought[offer.id] || 0) + times;
             return out;
         }
         // ---- the casino (js/game/casino.js): chips for coins and back, and the games, played with chips.

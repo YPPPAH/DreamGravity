@@ -274,7 +274,10 @@
 .chat.is-off .chat-ico { background: #9aa0b8; }
 .chat.is-off .chat-ico::after { border-top-color: #9aa0b8; border-left-color: #9aa0b8; }
 .chat-n { position: absolute; right: -6px; top: -6px; min-width: 18px; padding: 2px 4px; background: #e0402a; color: #fff; font: 700 11px/14px var(--read); text-align: center; box-shadow: 0 0 0 2px #0d0f1f; }
-.chat-n[hidden] { display: none; }
+.chat-n--drops { top: auto; bottom: -6px; background: var(--gold); color: #2a1c04; }          /* (finds: gold, under the talk's red) */
+.chat-n[hidden], .chat-tab-n[hidden] { display: none; }
+.chat-tab-n { display: inline-block; margin-left: 6px; min-width: 16px; padding: 1px 4px; background: #e0402a; color: #fff; font: 700 11px/14px var(--read); text-align: center; }
+.chat-tab-n.is-drops { background: var(--gold); color: #2a1c04; }
 .chat-panel { width: min(320px, calc(100vw - 32px)); display: flex; flex-direction: column; background: rgba(20, 22, 40, .95); box-shadow: 0 0 0 2px #0d0f1f, 0 6px 0 rgba(0, 0, 0, .35); color: var(--text); }
 .chat-panel[hidden] { display: none; }
 .chat-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; background: #2a2f48; font: 700 14px/1 var(--read); }
@@ -298,6 +301,7 @@
 .chat-note { margin: 0; padding: 0 8px 4px; color: var(--soft); font: 600 11px/1.3 var(--read); }
 .chat-form { display: flex; gap: 6px; padding: 6px 8px 8px; }
 .chat-form[hidden] { display: none; }
+.chat-panel:has(> .chat-form[hidden]) .chat-list { height: 234px; }         /* (Drops has no line to write: its list is that much taller, so both tabs are as tall) */
 .chat-input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 8px; border: 0; background: #0d0f1f; color: var(--text); font: 600 16px/1.2 var(--read); box-shadow: inset 0 0 0 2px #3a4060; }
 .chat-input:focus { outline: 2px solid var(--gold); }
 .chat-input.is-wait { animation: chat-wait .3s steps(3); }

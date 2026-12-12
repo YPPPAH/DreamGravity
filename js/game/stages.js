@@ -35,8 +35,11 @@ export function stageEnemies(n) {
     return ids.map((id) => wildUnit(id, info.mult));
 }
 
+/** The pack stage n gives: a better one every T.rewards.every stages, up to the last of the row. */
+export const stagePack = (n) => T.rewards.trail[Math.min(T.rewards.trail.length - 1, Math.floor((Math.max(1, n) - 1) / T.rewards.every))];
+
 /** What beating stage n for the first time gives: so many packs, more for a boss. */
-export const stageReward = (n) => ({ pack: T.rewards.pack, count: stageInfo(n).boss ? T.rewards.boss : T.rewards.stage });
+export const stageReward = (n) => ({ pack: stagePack(n), count: stageInfo(n).boss ? T.rewards.boss : T.rewards.stage });
 
 /** What the first Daily Hunt win of a day gives. */
 export const dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
