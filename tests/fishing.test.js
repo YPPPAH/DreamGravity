@@ -161,10 +161,10 @@ test('a version 16 save: starts fishing from nothing; a broken fishing record is
     delete v16.fishing;
     const up = migrate(JSON.stringify(v16));
     assert.equal(up.v, SAVE_VERSION);
-    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null, autoWater: 'lake' });
+    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
     const odd = structuredClone(up);
     odd.fishing = { xp: -4, casts: 2.5, pending: { no: 1, at: 5, catch: { kind: 'card', id: 'nope', rarity: 'x' } }, lastCast: 'x' };
-    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, autoWater: 'lake', rod: 'wooden', bait: {}, sets: [], boardDay: '', won: [], today: null, use: null });
+    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, autoWater: 'lake', rod: 'wooden', bait: {}, sets: [], boardDay: '', won: [], first: false, today: null, use: null });
 });
 
 test('the fishing shop: rods by mastery and coins, bait used up by casts and making rare fish likelier', () => {

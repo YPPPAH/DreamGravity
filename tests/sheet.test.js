@@ -38,7 +38,7 @@ test('badges come from what the save keeps', () => {
     s.progress.cleared = T.stage.areaSize;
     s.fishing.sets = Object.keys(T.fishing.sets);                 // (every Lake set: every Lake fish; one River set is not all of them)
     s.fishing.sets.push('river:common');
-    s.fishing.won = ['best.2026-12-06'];
+    s.fishing.first = true;
     s.advent.days = Array.from({ length: 24 }, (_, i) => i + 1);
     s.event = { id: 'winter-2026', flakes: 0, bought: {} };
     s.cards['tide_pearl#4'] = { id: 'tide_pearl', n: 4, q: {}, xp: 0, at: NOW, by: 'Ana' };
@@ -47,20 +47,23 @@ test('badges come from what the save keeps', () => {
     const p = sheetOf(s);
     assert.deepEqual(p.b, ['cave-boss', 'fish-lake', 'treasure', 'golden', 'advent', 'first-winter', 'champion']);
     assert.deepEqual(p.tr, [{ id: 'tide_pearl', n: 4, by: 'Ana' }]);
-    // the casino's: for a first place only, kept for good; one from before that was kept is told by its letter
-    const prize = (save, place, day) => applyOp(save, { type: 'casinoPrize', board: 'win', day, place }, { now: NOW }).save;
-    const has = (save) => sheetOf(save).b.includes('high-roller');
-    const second = prize(s, 2, '2026-12-06');
-    assert.equal(has(second), false, 'second: no badge');
-    const top = prize(second, 1, '2026-12-07');
-    assert.equal(has(top), true);
-    top.letters = [];
-    assert.equal(has(migrate(structuredClone(top))), true, 'kept when its letter is gone');
-    const old = prize(s, 1, '2026-12-07');
-    delete old.casino.first;
-    assert.equal(has(migrate(structuredClone(old))), true, 'a first from before, by its letter');
-    delete second.casino.first;
-    assert.equal(has(migrate(structuredClone(second))), false);
+    // a leaderboard's: for a first place only, kept for good; one from before that was kept is told by its letter
+    s.fishing.first = false;
+    for (const [badge, type, board, part] of [['champion', 'boardPrize', 'best', 'fishing'], ['high-roller', 'casinoPrize', 'win', 'casino']]) {
+        const prize = (save, place, day) => applyOp(save, { type, board, day, place }, { now: NOW }).save;
+        const has = (save) => sheetOf(save).b.includes(badge);
+        const second = prize(s, 2, '2026-12-06');
+        assert.equal(has(second), false, `${badge}: second, no badge`);
+        const top = prize(second, 1, '2026-12-07');
+        assert.equal(has(top), true, badge);
+        top.letters = [];
+        assert.equal(has(migrate(structuredClone(top))), true, `${badge}: kept when its letter is gone`);
+        const old = prize(s, 1, '2026-12-07');
+        delete old[part].first;
+        assert.equal(has(migrate(structuredClone(old))), true, `${badge}: a first from before, by its letter`);
+        delete second[part].first;
+        assert.equal(has(migrate(structuredClone(second))), false, badge);
+    }
     assert.equal(new Set(BADGES.map((b) => b.id)).size, BADGES.length, 'every badge has its own id');
     assert.ok(BADGES.every((b) => BADGE_GROUPS.includes(b.group)), 'every badge is in a group');
 });

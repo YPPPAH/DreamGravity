@@ -701,6 +701,7 @@ function run(s, op, ctx) {
             if (!prize || !['best', 'most', 'mastery'].includes(op.board)) throw new Error('There is no such leaderboard.');
             if (s.fishing.won.includes(key)) return { board: op.board, again: true };     // (paid already)
             s.fishing.won = [...s.fishing.won, key].slice(-60);
+            if (place === 1) s.fishing.first = true;               // (kept for good: the badge, js/game/sheet.js)
             // (the prize waits in the letter until it is claimed in the mailbox)
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'boardWon', board: op.board, day: String(op.day || ''), place, packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
             return { board: op.board, place, ...prize };

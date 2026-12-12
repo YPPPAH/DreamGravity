@@ -38,7 +38,7 @@ export const BADGES = [
     { id: 'rainbow', group: 'Collection', name: 'Found a rainbow card', icon: 'star', plate: 'rainbow', has: (s) => ever(s, 'rainbow') },
     { id: 'advent', group: 'Event', name: 'Every advent door', icon: 'gift-0', plate: '#c8382a', has: (s) => (s.advent?.days || []).length >= 24 },
     { id: 'first-winter', group: 'Event', name: 'First Winter', icon: 'edition-first-winter', plate: '#6fc3ff', has: (s) => s.event?.id === 'winter-2026' },
-    { id: 'champion', group: 'Leaderboard', name: 'First on the fishing leaderboard', icon: 'cup', plate: '#ffd24a', has: (s) => (s.fishing?.won || []).length > 0 },
+    { id: 'champion', group: 'Leaderboard', name: 'First on the fishing leaderboard', icon: 'cup', plate: '#ffd24a', has: (s) => s.fishing?.first === true },
     { id: 'high-roller', group: 'Leaderboard', name: 'First on the casino leaderboard', icon: 'chip', plate: '#8a4fc8', has: (s) => s.casino?.first === true },
 ];
 /** The badges' groups, in the order they are shown. */

@@ -23,7 +23,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
  * Fishing as it starts: { xp (mastery), casts, pending: { no, at, catch } or null, lastCast, lastAuto (ms),
  * rod (the best owned), bait: { id: how many }, use (the bait chosen, or null) }.
  */
-const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], today: null, autoWater: 'lake' });
+const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
 export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd'];
@@ -394,6 +394,9 @@ export function validate(save) {
             bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
             sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => typeof r === 'string' && T.fishing.sets[r.replace(/^river:/, '')]))],
             boardDay: typeof f.boardDay === 'string' ? f.boardDay.slice(0, 10) : '',      // (the day the leaderboard's prizes were last looked for)
+            // whether they were ever first on a tab of its leaderboard (the badge); a first from before this was kept: told by
+            // its letter (one with no place is from when only the first was paid)
+            first: f.first === true || save.letters.some((l) => l.kind === 'boardWon' && (l.place ?? 1) === 1),
             won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-60),     // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
             // the day's numbers for the leaderboard (js/game/fishing.js dayStats): of one day, whole, a known fish
             today: (() => {
