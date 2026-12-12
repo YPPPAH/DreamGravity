@@ -1,0 +1,22 @@
+/* The wardrobe (js/ui/screens/wardrobe.js): the player's hair, skin and clothes to try on. */
+.sheet--wardrobe { width: min(100%, 620px); }
+.wardrobe { display: grid; gap: 10px; }
+.wr-stage { display: flex; justify-content: center; gap: 14px; padding: 0 8px 10px; background: #5fae4e; box-shadow: 0 0 0 2px var(--line), inset 0 -14px 0 #4a9a3a; }
+.wr-stage .heropic { --s: 4; }
+.wr-k { margin: 2px 0 6px; font: 700 14px/1.2 var(--read); color: var(--soft); }
+.wr-hairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-top: -8px; }
+.wr-hair, .wr-colour { min-width: 0; padding: 0; border: 0; box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
+.wr-hair { display: grid; justify-content: center; background: #4d8a40; }
+.wr-face { display: block; height: 42px; overflow: hidden; }
+.wr-face .heropic { --s: 2; margin-top: -4px; }
+.wr-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px 18px; }
+.wr-colours { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.wr-colour { height: 34px; background: var(--c); }
+.wr-none { background: linear-gradient(to top right, transparent 46%, #e2665f 46% 54%, transparent 54%) var(--line); }
+.wr-hair[aria-pressed=true], .wr-colour[aria-pressed=true] { box-shadow: 0 0 0 3px var(--gold); }
+.wr-hair:focus-visible, .wr-colour:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.wr-foot { margin-top: 6px; }
+/* in Settings: the player as they look now, and the button that opens it */
+.you-look { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.you-look .heropic { --s: 2; }
+.you-pic { flex: none; padding: 0 8px 4px; background: #5fae4e; box-shadow: 0 0 0 2px var(--line), inset 0 -6px 0 #4a9a3a; }

@@ -36,7 +36,7 @@
 // "away" was written is not away any more, whatever the record still says.
 import { T } from '../data/tuning.js';
 import { hashSeed } from '../game/rng.js';
-import { cleanName, isLook } from '../game/profile.js';
+import { cleanName, isLook, PLAIN_LOOK } from '../game/profile.js';
 import { BUILD } from '../data/build.js';
 import { cleanSheet } from '../game/sheet.js';
 
@@ -240,7 +240,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             here.add(k);
             if (Number.isInteger(best.meta.v) && best.meta.v > newest) newest = best.meta.v;
             const name = nameOf(best.meta.name);
-            const look = isLook(best.meta.look) ? best.meta.look : T.profile.looks[0];
+            const look = isLook(best.meta.look) ? best.meta.look : PLAIN_LOOK;
             // away since the move this record was written at (0: not away)
             const awayAt = best.meta.z === 1 ? best.pos.n : 0;
             // the place they are in (a game from before there were two says nothing: the outpost)

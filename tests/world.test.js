@@ -86,8 +86,6 @@ test('the outpost: every place is inside the core and can be walked to', () => {
     assert.ok(fire.spot[0] > fire.at[0] + fire.size[0] + 4 || fire.spot[0] < fire.at[0] - 4, 'and does not stand in front of it');
     assert.equal(O.farm.duel.length, 2, 'one of the squad and one of the stage spar in the ring');
     assert.ok(O.farm.duel[0][0] < O.farm.duel[1][0], 'ours on the left, theirs on the right');
-    assert.deepEqual(O.hero.rows, ['down', 'up', 'side']);
-    assert.ok(O.hero.looks.length >= 1 && O.hero.idle.length && O.hero.walk.length);
 });
 
 test('the Library: a room with the two indexes, the wiki and the crystal ball, and a door back to the Plaza', () => {
@@ -144,7 +142,7 @@ test('the Cave: a room with the arena, the Daily Hunt\'s circle, a camp and a do
 });
 
 test('the outpost: every picture the data names is there', { skip: !existsSync(asset('world/ground.png')) && 'the world pictures have not been drawn yet' }, () => {
-    const need = ['ground', 'front', 'shadow', ...O.hero.looks.map((look) => `hero-${look}`),
+    const need = ['ground', 'front', 'shadow', 'aura',
         ...Object.values(O.places).flatMap((p) => [p.sprite, p.open].filter(Boolean)), ...O.props.map((p) => p.sprite)];
     for (const name of new Set(need)) assert.ok(existsSync(asset(`world/${name}.png`)), `assets/world/${name}.png`);
     const creatures = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');

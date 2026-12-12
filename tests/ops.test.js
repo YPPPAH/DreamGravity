@@ -16,7 +16,7 @@ import { autoAction, carefulAction } from '../js/game/ai.js';
 import { farmXp, feedBonus, dailyBonus } from '../js/game/stages.js';
 import { playerXpFor, playerXpForNext, playerLevel, playerLevelInfo, winXp, unlockLevel, isOpen, gainPlayerXp, earlierXp } from '../js/game/player.js';
 import { adventDay, adventPack, adventWaiting, adventOdds, adventGot, adventPackBefore } from '../js/game/advent.js';
-import { cleanName, defaultProfile, profileOf } from '../js/game/profile.js';
+import { cleanName, defaultProfile, isLook, profileOf, readLook } from '../js/game/profile.js';
 
 const H = 3600 * 1000;
 const NOW = 1_800_000_000_000;
@@ -558,7 +558,8 @@ test('levels come from XP alone, so a card levels up the moment its XP crosses t
     assert.ok(levelOf(r.save.cards[uid].xp) >= 2);
 });
 
-test('a player has a name and a cloak from the start, and can choose both', () => {
+test('a player has a name and a look from the start, and can choose both', () => {
+    const LOOK = 'pony.ginger.light.cream.grey.gold';
     const save = newSave(5, NOW);
     const made = profileOf(save);
     assert.deepEqual(made, defaultProfile(5));
@@ -567,19 +568,25 @@ test('a player has a name and a cloak from the start, and can choose both', () =
     for (let seed = 1; seed < 500; seed++) {
         const p = defaultProfile(seed);
         assert.equal(cleanName(p.name), p.name, 'a made-up name is one a player could have chosen');
-        assert.ok(T.profile.looks.includes(p.look));
+        assert.ok(isLook(p.look) && readLook(p.look).hair !== 'hood', p.look);
     }
     let s = op(save, { type: 'setProfile', name: '  José   María ' }).save;
-    assert.deepEqual(s.profile, { name: 'José María', look: made.look }, 'spaces are tidied, the cloak stays');
-    s = op(s, { type: 'setProfile', look: 'gold' }).save;
-    assert.deepEqual(profileOf(s), { name: 'José María', look: 'gold' });
-    for (const bad of [{ name: 'x' }, { name: 'a'.repeat(T.profile.nameMax + 1) }, { name: '<b>hi</b>' }, { name: 7 }, { name: 'a'.repeat(5000) }, { look: 'pink' }, { look: 3 }]) {
+    assert.deepEqual(s.profile, { name: 'José María', look: made.look }, 'spaces are tidied, the look stays');
+    s = op(s, { type: 'setProfile', look: LOOK }).save;
+    assert.deepEqual(profileOf(s), { name: 'José María', look: LOOK });
+    for (const bad of [{ name: 'x' }, { name: 'a'.repeat(T.profile.nameMax + 1) }, { name: '<b>hi</b>' }, { name: 7 }, { name: 'a'.repeat(5000) }, { look: 'pink' }, { look: 3 }, { look: LOOK + '.teal' }, { look: LOOK.replace('pony', 'mohawk') }, { look: 'x'.repeat(5000) }]) {
         assert.throws(() => op(s, { type: 'setProfile', ...bad }), Error, JSON.stringify(bad).slice(0, 40));
     }
     // a save is checked when it is read: a broken profile is dropped, a good one kept as it is
-    assert.equal(migrate({ ...s, profile: { name: '<script>', look: 'gold' } }).profile, undefined);
+    assert.equal(migrate({ ...s, profile: { name: '<script>', look: LOOK } }).profile, undefined);
     assert.equal(migrate({ ...s, profile: 'Ana' }).profile, undefined);
-    assert.deepEqual(migrate({ ...s, profile: { ...s.profile, admin: true } }).profile, { name: 'José María', look: 'gold' });
+    assert.deepEqual(migrate({ ...s, profile: { ...s.profile, admin: true } }).profile, { name: 'José María', look: LOOK });
+    // a cloak chosen before there was hair: the same name, that colour as a cape, and hair made for the game
+    const before = migrate({ ...s, v: SAVE_VERSION - 1, profile: { name: 'Ana', look: 'gold' } });
+    const now_ = profileOf(before);
+    assert.deepEqual([now_.name, readLook(now_.look).cape], ['Ana', 'gold']);
+    assert.notEqual(readLook(now_.look).hair, 'hood');
+    assert.equal(profileOf(before).look, now_.look, 'always the same');
 });
 
 test('a save survives a round trip through text, and bad saves are refused with a reason', () => {

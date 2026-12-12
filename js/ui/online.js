@@ -3,7 +3,7 @@
 // A name opens that player's profile; Go takes this player to the same place, when their level opens it.
 // Only for a signed-in player (one with an email): a guest sees no button.
 import { h, icon } from './dom.js';
-import { heroPicture } from './world.js';
+import { heroPicture } from './hero.js';
 import { placeName } from './profile.js';
 import { isOpen } from '../game/player.js';
 

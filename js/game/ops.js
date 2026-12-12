@@ -1321,7 +1321,7 @@ function run(s, op, ctx) {
             const next = { name, look };
             if (op.name !== undefined) next.name = cleanName(op.name);
             if (op.look !== undefined) {
-                if (!isLook(op.look)) throw new Error('There is no such cloak.');
+                if (!isLook(op.look)) throw new Error('There is no such look.');
                 next.look = op.look;
             }
             s.profile = next;

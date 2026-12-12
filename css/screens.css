@@ -263,12 +263,7 @@ button.unit { cursor: default; }
     .battle-bar .btn { padding: 8px 8px 12px; }
 }
 
-/* ---------------------------------------------------------------- settings: the player's name and cloak */
-.cloaks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.cloak { padding: 6px 8px 2px; border: 0; background: var(--line); box-shadow: 0 0 0 2px var(--panel-hi); cursor: pointer; }
-.cloak:hover { background: var(--panel-hi); }
-.cloak.is-on { box-shadow: 0 0 0 3px var(--gold); }
-.cloak .heropic { --s: 2; }
+/* ---------------------------------------------------------------- settings */
 .lobby-note { margin-top: 12px; }
 
 /* The advent calendar. Its menu is not a wooden shop sign like the others: the whole sheet is the

@@ -487,10 +487,16 @@ player's record in the live channel says which of the two they are in (`s`, abse
   nothing. Badges (`BADGES` there) are all read from what a save keeps: a Cave boss, a Forest boss,
   each fish set, a treasure held, a perfect, golden or rainbow card, every advent door, first on the
   fishing leaderboard, and First Winter.
-- **Your name and cloak.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
-  and six cloak colours (`assets/world/hero-<colour>.png`). Until you choose, you are an animal and
-  a number ("Otter 142") in a colour, both made from your game. The server checks the name like any
-  other move, and both stay with you when you start over.
+- **Your name and look.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
+  and the wardrobe ("Change look"): hair, its colour, skin, top, trousers and cape, free for everybody.
+  Until you choose, you are an animal and a number ("Otter 142") with a look, both made from your game.
+  The server checks both like any other move, and they stay with you when you start over.
+- **How a character is drawn.** Out of layers of pixels written as text in [`js/data/hero.js`](js/data/hero.js),
+  coloured by [`js/data/looks.js`](js/data/looks.js), onto a canvas ([`js/ui/hero.js`](js/ui/hero.js)): no picture
+  files. A look is one short word ("pony.ginger.light.cream.grey.teal", `js/game/profile.js`), in the save and
+  on its way to the others. A new hairstyle is three views in `hero.js` and its name in `looks.js`; a hat the
+  same under `HATS`, with how far down it hides the hair. The people of the world (the casino's dealers, the
+  merchants) are still the small hooded figures of `tools/art/world.py`.
 - **Away.** A player who has not touched the game for two minutes, or whose game has gone out of
   sight (another tab, a window behind others), has "AFK zzz" over the head, the z's moving, and
   stands still and pale, on their own screen too. A touch, a key or a walk ends it.
@@ -512,8 +518,8 @@ player's record in the live channel says which of the two they are in (`s`, abse
 How it works: one private channel of Supabase Realtime, called `outpost`, which only signed-in
 players can join (the two rules at the end of `tools/supabase/schema.sql`). A walk is one small
 message that says where the player is going; every browser finds the way and plays the walk itself.
-Who is here is the channel's presence: one record per player with name, cloak, place and whether
-the player is away, written when the player arrives, changes name or cloak, or goes away or comes
+Who is here is the channel's presence: one record per player with name, look, place and whether
+the player is away, written when the player arrives, changes name or look, or goes away or comes
 back, and never for walking (Supabase allows five such writes per half minute; the game makes four
 at most, and a walk seen after an "away" record counts as being back). A newcomer says hi and one player answers with where everybody is.
 Players are known there by a short random-looking key, never by their account. `js/ui/lobby.js` has

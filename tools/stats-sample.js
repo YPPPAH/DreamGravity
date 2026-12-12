@@ -1,6 +1,7 @@
 // A made-up month of the game in the stand-in database's shape (server/memory-db.js), to look at the owner's stats
 // page with (tools/play-local.mjs, /admin.html?sample) and for its tests. Every player and number is made up, and the
 // same each time for one `now`.
+import { OLD_CLOAKS } from '../js/data/looks.js';
 import { CARDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
 import { newSave } from '../js/game/save.js';
@@ -19,7 +20,7 @@ export function world(now, { id = (i) => `${String(i+1).padStart(8,'0')}-1111-41
   const giveCard=(c,at)=>{const n=db.serials[c]=(db.serials[c]||0)+1;db.cards.push({card:c,n,owner:null,at});return n};
   NAMES.forEach((name,i)=>{
     const u=id(i), s=newSave(1000+i,now-(88-i*5)*D), big=1-i/16; delete s.cards;
-    s.profile= i===4?undefined:{name,look:T.profile.looks[i%T.profile.looks.length]}; if(i===4) delete s.profile;
+    s.profile= i===4?undefined:{name,look:OLD_CLOAKS[i%OLD_CLOAKS.length]}; if(i===4) delete s.profile;
     s.coins=Math.round(400000*big**4)+r.int(9000); s.player={xp:playerXpFor(Math.max(1,Math.round(40*big)))}; s.progress={cleared:Math.round(95*big**1.3)}; s.fishing.xp=Math.round(40000*big*big);
     for(const k of Object.keys(s.counters)) s.counters[k]=Math.round(r.int(400)*big); s.counters.farm=Math.round(9000*big); s.counters.battle=Math.round(700*big); s.counters.pack=Math.round(900*big);
     for(let k=0;k<30;k++) s.stacks[any(stk)]=1+r.int(60);

@@ -3,7 +3,8 @@ import { T } from '../../data/tuning.js';
 import { VERSION } from '../../data/version.js';
 import { profileOf } from '../../game/profile.js';
 import { h, button } from '../dom.js';
-import { heroPicture } from '../world.js';
+import { heroPicture, wearing } from '../hero.js';
+import { openWardrobe } from './wardrobe.js';
 import { openChangelog } from './changelog.js';
 import { ACTIONS, SLOTS, bindings, bind, bindable, keyOf, keyName, resetKeys } from '../keys.js';
 import { hintsOn, setHints } from '../hints.js';
@@ -104,18 +105,13 @@ export function settingsScreen(ui) {
             : [h('p', { class: 'plain' }, `Signed in as ${me.email}. Your game is saved on the server after every move.`),
                 h('div', { class: 'row' }, button('Sign out', signOut))]);
 
-    // ---- you: the name and the cloak the other players see in the outpost
+    // ---- you: the name and the look the other players see
     const mine = profileOf(s);
     const name = h('input', { class: 'field', type: 'text', value: mine.name, maxlength: String(T.profile.nameMax), autocomplete: 'nickname', spellcheck: 'false', 'aria-label': 'Your name' });
     const rename = (e) => {
         e.preventDefault();
         if (name.value.trim() !== mine.name && ui.act({ type: 'setProfile', name: name.value })) ui.toast('Saved.');
     };
-    const cloak = (look) => h('button', {
-        type: 'button', class: `cloak ${look === mine.look ? 'is-on' : ''}`.trim(), title: `${look[0].toUpperCase()}${look.slice(1)} cloak`,
-        'aria-label': `${look} cloak`, 'aria-pressed': String(look === mine.look), data: { look },
-        onClick: () => { if (look !== mine.look) ui.act({ type: 'setProfile', look }); },
-    }, heroPicture(look));
     const crowd = h('p', { class: 'plain lobby-note', role: 'status' });
     const tellCrowd = () => {
         const { state, why, others } = ui.lobby;
@@ -128,7 +124,7 @@ export function settingsScreen(ui) {
     const you = h('div', { class: 'panel' },
         h('h2', { class: 'head' }, 'You'),
         h('form', { class: 'row row--wrap', onSubmit: rename }, name, h('button', { type: 'submit', class: 'btn btn--go' }, 'Save')),
-        h('div', { class: 'cloaks' }, T.profile.looks.map(cloak)),
+        h('div', { class: 'you-look' }, h('span', { class: 'you-pic' }, heroPicture(wearing(mine.look, mine.hat))), button('Change look', () => openWardrobe(ui), { cls: 'look-btn' })),
         crowd);
 
     const speed = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'speed', value }), { cls: (s.settings.speed === 2 ? 2 : 1) === value ? 'btn--go is-on' : '' });

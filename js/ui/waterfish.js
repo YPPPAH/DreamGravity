@@ -79,7 +79,7 @@ function wayAt(b, facing) {
 function rigAt(x, y, way) {
     if (way === 'up' || way === 'down') {
         const r = ROD_END[way], up = way === 'up';
-        const hands = up ? [x + 1, y - 10] : [x + 2, y - 8];
+        const hands = up ? [x + 1, y - 8] : [x + 2, y - 6];
         return {
             way,
             rodAt: [hands[0] + r.size[0] / 2 - r.hands[0], hands[1] + r.size[1] / 2 - r.hands[1]],
@@ -424,7 +424,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         // (the line and the bait under the hero; fishing down the water, above them: the float is below)
         hud.classList.toggle('is-above', rig.way === 'down');
         hideHud();
-        putHud(rig.way === 'down' ? [p.x, p.y - 26] : [p.x, p.y + 6]);
+        putHud(rig.way === 'down' ? [p.x, p.y - 30] : [p.x, p.y + 6]);
         rodEl.className = rodCls(rig.way);
         rodEl.src = rodArt(rodOf(store.save).id, rig.way);
         const unpinRod = world().pin(rig.rodAt, rodEl, { under: rig.under });

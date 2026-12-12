@@ -1,5 +1,5 @@
 """The fire aura round a player who found a treasure in the last hour (js/ui/world.js setAura): a strip
-of four frames of gold flames, drawn behind the hero (16x22) with its feet on the strip's bottom middle.
+of four frames of gold flames, drawn behind the hero (20x28, js/data/hero.js) with its feet on the strip's bottom middle.
 Python 3 standard library only. Run: python3 tools/art/aura.py (writes assets/world/aura.png)."""
 import math
 import os
@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from px import Img, hx  # noqa: E402
 
-W, H, FRAMES = 28, 34, 4
+W, H, FRAMES = 34, 40, 4
 EDGE = hx('#ff8a1a', 235)       # the flames' orange edge (seen on snow as on grass)
 GOLD = hx('#ffd24a', 225)
 DEEP = hx('#fff2a0', 170)       # the bright core, mostly behind the hero

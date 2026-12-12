@@ -9,7 +9,7 @@ import { h, button, icon, num, duration } from '../dom.js';
 import { now, dateKey } from '../platform.js';
 import { packImg } from './packs.js';
 import { designEl, gearEl } from '../card.js';
-import { heroPicture } from '../world.js';
+import { heroPicture } from '../hero.js';
 import { gotCard } from '../../game/cards.js';
 
 /** What a thing of the shop is called. */

@@ -177,7 +177,7 @@ test('nothing another player sends is taken as it comes', () => {
     for (const event of ['go', 'hi', 'all', 'did', 'nonsense']) for (const payload of junk) net.forge(event, payload);
     clock.pass(3000);
     assert.deepEqual([ana.at(ben), net.log.length], [[126, 158], sent], 'junk moves nobody, and nobody answers it');
-    // presence records: a bad name becomes a plain one, an unknown cloak the first, a record without a place nobody
+    // presence records: a bad name becomes a plain one, an unknown look the plain one, a record without a place nobody
     const forged = {
         aaaa1111: [{ name: '<img src=x onerror=alert(1)>', look: 'pink', x: 50, y: 60, n: 1 }],
         bbbb2222: [{ name: 'Nowhere' }],
@@ -187,7 +187,7 @@ test('nothing another player sends is taken as it comes', () => {
     };
     net.forgePresence(forged);
     const byKey = () => Object.fromEntries(ana.lobby.players.map((p) => [p.key, p]));
-    assert.deepEqual([byKey().aaaa1111.name, byKey().aaaa1111.look], ['Player', 'teal']);
+    assert.deepEqual([byKey().aaaa1111.name, byKey().aaaa1111.look], ['Player', 'hood.brown.light.cream.grey.teal']);
     assert.deepEqual([byKey().bbbb2222, byKey()['cc cc'], byKey().dddd4444], [undefined, undefined, undefined]);
     assert.deepEqual([byKey().eeee5555.x, byKey().eeee5555.y], [20, 20], 'of two records for one player the newest counts');
     net.forge('go', { k: 'aaaa1111', x: -500, y: 9999, n: 2, r: 1 });

@@ -80,7 +80,7 @@ test('a sheet from elsewhere is believed no further than drawing it', () => {
         tr: [{ id: 'tide_pearl', n: 3, by: 'B'.repeat(90) }, { id: 'minnow', n: 1 }, { id: 'sunken_crown', n: 0 }],
     });
     assert.equal([...p.name].length, T.profile.nameMax);
-    assert.deepEqual([p.look, p.hat, p.lv, p.st, p.since], [T.profile.looks[0], undefined, 1, 0, 0]);
+    assert.deepEqual([p.look, p.hat, p.lv, p.st, p.since], ['hood.brown.light.cream.grey.teal', undefined, 1, 0, 0]);
     assert.deepEqual(p.b, ['cave-boss']);
     assert.deepEqual(p.col.fire, CREATURES_BY_ELEMENT.fire.length, 'never more than there are');
     assert.deepEqual([p.col.water, 'mud' in p.col], [0, false]);

@@ -1,9 +1,14 @@
-// What other players see of a player in the outpost: a name and a cloak colour.
+// What other players see of a player: a name and a look (hair, skin, clothes).
 //
 // Both are optional in a save (`save.profile`). A player who has not chosen is given a name and a
-// cloak made from the game's seed, so everyone is somebody from the first moment and nothing has to
+// look made from the game's seed, so everyone is somebody from the first moment and nothing has to
 // be stored for it.
+//
+// A look is one short word, in the save and on its way to the others: its PARTS with dots between,
+// "pony.ginger.light.cream.grey.teal" (no cape: "none"). A word of before there was hair, a cloak's
+// colour ("teal"), still reads: the hood in that colour.
 import { T } from '../data/tuning.js';
+import { HAIRS, HAIR_COLOURS, SKINS, CLOTHS, OLD_CLOAKS } from '../data/looks.js';
 import { hashSeed } from './rng.js';
 
 /**
@@ -20,19 +25,43 @@ export function cleanName(raw) {
     return name;
 }
 
-export const isLook = (look) => T.profile.looks.includes(look);
+/** The parts of a look, in the order they are written, and what each can be. */
+export const PARTS = { hair: Object.keys(HAIRS), hairc: Object.keys(HAIR_COLOURS), skin: Object.keys(SKINS), top: Object.keys(CLOTHS), pants: Object.keys(CLOTHS), cape: ['none', ...Object.keys(CLOTHS)] };
+const KEYS = Object.keys(PARTS);
 
-/** The name and cloak a player has before choosing any: always the same for the same game. */
+/** A look's word out of its parts. */
+export const writeLook = (parts) => KEYS.map((k) => parts[k]).join('.');
+/** A look's parts out of its word, or null when it is none. */
+export function readLook(look) {
+    if (typeof look !== 'string' || look.length > 80) return null;
+    if (OLD_CLOAKS.includes(look)) return { hair: 'hood', hairc: 'brown', skin: 'light', top: 'cream', pants: 'grey', cape: look };
+    const words = look.split('.');
+    if (words.length !== KEYS.length || !KEYS.every((k, i) => PARTS[k].includes(words[i]))) return null;
+    return Object.fromEntries(KEYS.map((k, i) => [k, words[i]]));
+}
+export const isLook = (look) => readLook(look) !== null;
+/** What somebody wears whose own look cannot be read. */
+export const PLAIN_LOOK = writeLook(readLook(OLD_CLOAKS[0]));
+
+// (made up: hair of a natural colour, plain trousers; what stands out is for the player to choose)
+const BORN = { hair: PARTS.hair.filter((x) => x !== 'hood'), hairc: ['brown', 'black', 'blond', 'ginger', 'brown', 'black'], top: ['cream', 'cream', 'green', 'red', 'blue', 'grey'], pants: ['grey', 'blue', 'grey'] };
+/** The name and look a player has before choosing any: always the same for the same game. */
 export function defaultProfile(seed) {
     const h = hashSeed('profile', seed);
-    const { words, looks } = T.profile;
-    return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: looks[(h >>> 20) % looks.length] };
+    const { words } = T.profile;
+    return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: madeLook(seed, OLD_CLOAKS[(h >>> 20) % OLD_CLOAKS.length]) };
+}
+/** The look made for a game, with a cape of that colour (the cloak the player had before there was hair). */
+function madeLook(seed, cape) {
+    const pick = (k, from) => from[hashSeed('look', k, seed) % from.length];
+    return writeLook({ hair: pick('hair', BORN.hair), hairc: pick('hairc', BORN.hairc), skin: pick('skin', PARTS.skin), top: pick('top', BORN.top.filter((c) => c !== cape)), pants: pick('pants', BORN.pants), cape });
 }
 
 /** @returns {{ name: string, look: string, hat?: string }} what others see of the player of this save (the hat: bought in an event's shop) */
 export function profileOf(save) {
     const made = defaultProfile(save.seed);
-    const out = { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
+    const own = save.profile?.look;
+    const out = { name: save.profile?.name || made.name, look: OLD_CLOAKS.includes(own) ? madeLook(save.seed, own) : isLook(own) ? own : made.look };
     if (save.hat) out.hat = save.hat;
     if (save.aura && save.settings?.aura !== 'off') out.aura = save.aura;          // (until when: a treasure's fire of gold)
     if (save.casino?.drink) out.drink = { ...save.casino.drink };                  // (a drink from the casino's bar in hand, until when)

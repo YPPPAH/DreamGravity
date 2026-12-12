@@ -11,7 +11,7 @@
 //     tr: [{ id, n, by? }] }                    the treasures they hold
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
-import { profileOf, isLook } from './profile.js';
+import { profileOf, isLook, PLAIN_LOOK } from './profile.js';
 import { playerLevel } from './player.js';
 import { isPerfect, statKeys } from './cards.js';
 import { masteryLevel, boardStats, FISH_IDS, TREASURE_IDS, setKey } from './fishing.js';
@@ -111,7 +111,7 @@ export function cleanSheet(raw) {
     const count = (v) => int(v, 0, 1e12) ?? 0;
     return {
         name,
-        look: isLook(raw.look) ? raw.look : T.profile.looks[0],
+        look: isLook(raw.look) ? raw.look : PLAIN_LOOK,
         ...(HATS.includes(raw.hat) ? { hat: raw.hat } : {}),
         lv: int(raw.lv, 1, 100000) ?? 1,
         st: int(raw.st, 0, 1e6) ?? 0,

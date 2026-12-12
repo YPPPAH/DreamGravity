@@ -9,7 +9,7 @@ import { WORLDMAP } from '../data/worldmap.js';
 import { BADGES, BADGE_GROUPS, CREATURES_BY_ELEMENT } from '../game/sheet.js';
 import { h, button, icon, num } from './dom.js';
 import { cardEl } from './card.js';
-import { heroPicture } from './world.js';
+import { heroPicture } from './hero.js';
 
 let menuEl = null;
 let menuOff = null;

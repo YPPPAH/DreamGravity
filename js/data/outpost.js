@@ -9,8 +9,6 @@
 //   spawn    where the character first stands (its feet)
 //   cell     the size of one square of `walk`
 //   walk     the squares the character's feet may be on: one string per row, '1' = open
-//   hero     the character sheets (assets/world/hero-<look>.png): the size of a frame, where the feet are
-//            in it, the rows (the way it faces; 'side' looks right) and the columns for standing and walking
 //   places   what can be visited, by id. `sprite` is assets/world/<sprite>.png, drawn with its top left
 //            at `at`; `base` is the y of its foot line (what is lower on the screen is drawn in front);
 //            `spot` is where the character stands to use it and `face` the way it then looks ('up',
@@ -103,14 +101,6 @@ export const OUTPOST = {
         "000000000000000000000000000000000000000000000000000000000000",
         "000000000000000000000000000000000000000000000000000000000000"
     ],
-    "hero": {
-        "frame": [16, 22],
-        "feet": [8, 21],
-        "rows": ["down", "up", "side"],
-        "idle": [0, 1],
-        "walk": [2, 3, 4, 5],
-        "looks": ["teal", "red", "blue", "green", "purple", "gold"]
-    },
     "places": {
         "cave": {"name": "Cave", "sprite": "cave", "at": [61, 43], "size": [39, 35], "base": 77, "spot": [80, 87], "face": "up", "label": [80, 42], "to": "cave", "inside": [80.5, 61.5]},
         "trips": {"name": "Expeditions", "sprite": "signpost", "at": [97, 80], "size": [16, 25], "base": 104, "spot": [105, 112], "face": "up", "label": [105, 79]},

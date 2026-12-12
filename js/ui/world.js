@@ -10,6 +10,9 @@ import { OUTPOST as O } from '../data/outpost.js';
 import { hashSeed } from '../game/rng.js';
 import { h, pix, icon, num, onHold } from './dom.js';
 import { CARDS } from '../data/cards.js';
+import { HERO } from '../data/hero.js';
+import { PLAIN_LOOK } from '../game/profile.js';
+import { HERO_VARS, dressSheet, heroSheet, wearing } from './hero.js';
 import { makeGrid, findPath, nearestOpen, nearestReachable } from './path.js';
 import { TEST, now } from './platform.js';
 import { actionOf, is as keyIs } from './keys.js';
@@ -46,9 +49,6 @@ function thing(tag, cls, [x, y], [w, ht], z, attrs = {}) {
     return h(tag, { class: `thing ${cls}`, ...attrs, style: { '--x': x, '--y': y, '--w': w, '--h': ht, 'z-index': Math.round(z) } });
 }
 
-/** The character sheet of a cloak, with a hat on when there is one (tools/art/world.py, HATS). */
-const wearing = (look, hat) => (hat ? `${look}-${hat}` : look);
-
 /** A picture that may be a strip of frames side by side. */
 // The marks that can float over a place (drawn by tools/art/icons.py, MARKS there): a strip of frames,
 // each `size` pixels, shown `ms` long.
@@ -61,13 +61,6 @@ function picture(src, frames = 1, ms = 0) {
         img.style.animation = `strip-run ${frames * ms}ms steps(${frames}) infinite`;
     }
     return img;
-}
-
-/** One standing frame of the walking character, in a cloak colour: for menus. `--s` in CSS is its scale. */
-export function heroPicture(look) {
-    const [fw, fh] = O.hero.frame;
-    return h('span', { class: 'heropic', 'aria-hidden': 'true', style: { '--fw': fw, '--fh': fh, '--cols': O.hero.idle.length + O.hero.walk.length, '--rows': O.hero.rows.length } },
-        pix(sprite(`hero-${look}`), '', 'actor-sheet'));
 }
 
 /**
@@ -83,7 +76,7 @@ export function heroPicture(look) {
  * @param {(key: string) => boolean} [o.onPlayer]   another player was tapped: true when that was used (a snowball thrown)
  * @param {(key: string, x: number, y: number) => void} [o.onMenu]   a player was right-clicked (or pressed long): their key ('me': the hero), where on the screen
  */
-export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: O.hero.looks[0] } }) {
+export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: PLAIN_LOOK } }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
@@ -93,7 +86,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const inRing = (x, y) => !fenced || ((x - fenced.at[0]) / fenced.r[0]) ** 2 + ((y - fenced.at[1]) / fenced.r[1]) ** 2 <= 1;
     const walk = { ...grid, open: (cx, cy) => grid.open(cx, cy) && inRing(...grid.centre(cx, cy)), openAt: (x, y) => grid.openAt(x, y) && inRing(x, y) };
     const [W, H] = S.size;
-    const [fw, fh] = O.hero.frame;
+    const fh = HERO.head;               // (how tall the character stands, its hair aside)
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const things = h('div', { class: 'world-things' });
@@ -101,7 +94,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const tags = h('div', { class: 'world-tags', 'aria-hidden': 'true' });        // the players' names, over everything else in the world
     const tapMark = h('span', { class: 'tapmark', hidden: true, 'aria-hidden': 'true' });
     const ringEl = h('canvas', { class: 'fight-ring', hidden: true, 'aria-hidden': 'true' });
-    const world = h('div', { class: 'world', style: { '--W': W, '--H': H, '--fw': fw, '--fh': fh, '--cols': O.hero.idle.length + O.hero.walk.length, '--rows': O.hero.rows.length } },
+    const world = h('div', { class: 'world', style: { '--W': W, '--H': H, ...HERO_VARS } },
         pix(art(S.ground || 'ground'), '', 'world-ground'), ringEl, things, tapMark, pix(art(S.front || 'front'), '', 'world-front'), labels, tags);
     // how many players are in the outpost; it shows only when somebody else is
     const crowd = h('p', { class: 'world-crowd', hidden: true });
@@ -267,7 +260,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     // ------------------------------------------------------------ actors
     function makeActor(actorLook, [x, y], name, kind) {
-        const sheet = pix(sprite(`hero-${actorLook}`), '', 'actor-sheet');
+        const sheet = heroSheet(actorLook);
         const clip = h('span', { class: 'actor-clip' }, sheet);
         const el = h('span', { class: `actor actor--${kind}`, 'aria-hidden': 'true' }, pix(sprite('shadow'), '', 'actor-shadow'), clip);
         // the name goes with the actor, and so does what is shown over its head for a moment
@@ -296,7 +289,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function dress(a, name, actorLook) {
-        if (a.look !== actorLook) { a.look = actorLook; a.sheet.src = sprite(`hero-${actorLook}`); }
+        if (a.look !== actorLook) { a.look = actorLook; dressSheet(a.sheet, actorLook); draw(a); }
         if (a.named.textContent !== name) a.named.textContent = name;
     }
 
@@ -366,15 +359,15 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function draw(a) {
-        const col = (a.moving ? O.hero.walk : O.hero.idle)[a.frame % (a.moving ? O.hero.walk : O.hero.idle).length];
-        const row = Math.max(0, O.hero.rows.indexOf(a.dir));
+        const col = (a.moving ? HERO.walk : HERO.idle)[a.frame % (a.moving ? HERO.walk : HERO.idle).length];
+        const row = Math.max(0, HERO.rows.indexOf(a.dir));
         a.sheet.style.left = `${-col * 100}%`;
         a.sheet.style.top = `${-row * 100}%`;
         a.clip.classList.toggle('is-flipped', a.flip);
         if (a.drink && a.drinkDir !== `${a.dir}${a.flip}`) { a.drinkDir = `${a.dir}${a.flip}`; a.drink.dataset.dir = a.dir; a.drink.classList.toggle('is-flipped', a.flip); }
-        a.el.style.transform = `translate3d(${(Math.round(a.x) - O.hero.feet[0]) * k}px, ${(Math.round(a.y) - O.hero.feet[1]) * k}px, 0)`;
+        a.el.style.transform = `translate3d(${(Math.round(a.x) - HERO.feet[0]) * k}px, ${(Math.round(a.y) - HERO.feet[1]) * k}px, 0)`;
         a.el.style.zIndex = String(Math.round(a.y));
-        a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - O.hero.feet[1] - 1) * k}px, 0) translate(-50%, -100%)`;
+        a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - HERO.head - (a.look.includes('-') ? 5 : 3)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat)
     }
 
     function face(a, dx, dy) {

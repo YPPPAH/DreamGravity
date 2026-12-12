@@ -23,6 +23,7 @@ async function openHeld(pg) {
 }
 const which = ['server', 'lobby', 'link'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
 const server = await startServer(ROOT, { test: true });
+const NEW_LOOK = 'pony.ginger.tan.cream.blue.gold';          // what the lobby walk changes into (js/game/profile.js writeLook)
 const browser = await launchBrowser();
 let failed = false;
 
@@ -2285,7 +2286,7 @@ async function lobbyWalk() {
     check(await said('go') - walks === 1, 'with one message for the walk, as always');
     await ana.leave();
 
-    // ---- a name and a cloak: chosen in Settings, checked by the server, seen by the others
+    // ---- a name and a look: chosen in Settings, checked by the server, seen by the others
     await ben.click('Settings');
     await ben.page.waitForSelector('.placepanel[data-place="settings"]');
     check(/1 other player/.test(await ben.page.locator('.lobby-note').innerText()), 'Settings should say how many other players are here');
@@ -2296,13 +2297,18 @@ async function lobbyWalk() {
     check(await ben.page.evaluate(() => window.__dg.store.save.profile) === undefined, 'a name that cannot be shown should be refused');
     await ben.page.getByLabel('Your name').fill('  Zoë   B ');
     await ben.click('Save');
-    await ben.page.locator('.cloak[data-look="gold"]').click();
-    await ben.page.waitForSelector('.cloak.is-on[data-look="gold"]');
+    // the wardrobe: tried on there only, the player's look once saved
+    await ben.click('Change look');
+    for (const [part, id] of Object.entries({ hair: 'pony', hairc: 'ginger', skin: 'tan', top: 'cream', pants: 'blue', cape: 'gold' })) await ben.page.locator(`.wardrobe [data-part="${part}"][data-pick="${id}"]`).click();
+    check(await ben.page.evaluate(() => window.__dg.store.save.profile.look) !== NEW_LOOK && await ben.page.locator('.wr-stage .actor-sheet').first().getAttribute('data-look') === NEW_LOOK, 'what is tried on should show in the wardrobe only');
+    await shoot(ben.page, 'lobby-02b-wardrobe');
+    await ben.page.locator('.wardrobe .wr-foot .btn--go').click();
+    await ben.page.waitForSelector(`.you-pic .actor-sheet[data-look="${NEW_LOOK}"]`);
     await ben.page.waitForTimeout(250);
     await shoot(ben.page, 'lobby-03-settings');
     check(await ben.page.getByLabel('Your name').inputValue() === 'Zoë B' && first !== 'Zoë B', 'the name field should show the new name, tidied');
-    check(await ana.page.waitForFunction(() => { const p = window.__dg.world.players[0]; return p && p.name === 'Zoë B' && p.look === 'gold'; }, null, { timeout: 8000 }).then(() => true, () => false),
-        `the others should see the new name and cloak (${JSON.stringify((await ana.others())[0])})`);
+    check(await ana.page.waitForFunction((look) => { const p = window.__dg.world.players[0]; return p && p.name === 'Zoë B' && p.look === look; }, NEW_LOOK, { timeout: 8000 }).then(() => true, () => false),
+        `the others should see the new name and look (${JSON.stringify((await ana.others())[0])})`);
     // ---- Controls (in Settings): each action's keys, changed by a tap and the new key, kept on the device
     {
         const keyText = (action, slot = 0) => ben.page.locator(`.keys-row[data-action="${action}"] .keys-key[data-slot="${slot}"]`).innerText();
@@ -2333,8 +2339,8 @@ async function lobbyWalk() {
         await ben.page.locator('.keys-reset').click();
         check(await keyText('chat') === 'T' && await keyText('up') === 'W' && await ben.page.evaluate(() => localStorage.getItem('dreamgravity.keys')) === null, 'Reset should bring every key back');
     }
-    check(await ana.page.locator('.nametag--other .nametag-name').innerText() === 'Zoë B' && /hero-gold\.png$/.test(await ana.page.locator('.actor--other .actor-sheet').getAttribute('src')), 'on screen too: the name over the head, and the gold cloak');
-    check(/hero-gold\.png$/.test(await ben.page.locator('.actor--me .actor-sheet').getAttribute('src')), 'the player\'s own character should wear the new cloak');
+    check(await ana.page.locator('.nametag--other .nametag-name').innerText() === 'Zoë B' && await ana.page.locator('.actor--other .actor-sheet').getAttribute('data-look') === NEW_LOOK, 'on screen too: the name over the head, and the new look');
+    check(await ben.page.locator('.actor--me .actor-sheet').getAttribute('data-look') === NEW_LOOK, 'the player\'s own character should wear the new look');
     await ben.page.waitForFunction(() => window.__dg.store.online && JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.saves['guest-1'].data.profile?.name === 'Zoë B', null, { timeout: 5000 })
         .catch(() => check(false, 'the server should keep the name'));
     await ben.leave();
@@ -2397,7 +2403,7 @@ async function lobbyWalk() {
         const prof = await ana.page.evaluate(() => ({
             name: document.querySelector('.prof-name')?.textContent, line: document.querySelector('.prof-line')?.textContent,
             parts: [...document.querySelectorAll('.prof-title')].map((t) => t.textContent), badges: document.querySelectorAll('.prof-badge').length,
-            rows: document.querySelectorAll('.prof-colrow').length, stats: document.querySelectorAll('.prof-stat').length, outfit: !!document.querySelector('.prof-outfit .heropic img'),
+            rows: document.querySelectorAll('.prof-colrow').length, stats: document.querySelectorAll('.prof-stat').length, outfit: !!document.querySelector('.prof-outfit .heropic canvas'),
             menu: !!document.querySelector('.pmenu'),
         }));
         check(prof.name === other.name && /^LV \d+ Stage \d+$/.test(prof.line) && prof.outfit && !prof.menu, `the profile should have their outfit, name, level and stage (${JSON.stringify(prof)})`);
@@ -2424,7 +2430,7 @@ async function lobbyWalk() {
     const told = await said('all') - answers;
     check(told >= 1 && told <= 2, `the newcomer should be answered once, not by everybody (${told} answers)`);
     check(await cho.page.locator('.world-crowd').innerText() === '3 here', 'the count should say three are here');
-    check((await cho.others()).some((p) => p.name === 'Zoë B' && p.look === 'gold'), 'the newcomer should see the chosen name and cloak');
+    check((await cho.others()).some((p) => p.name === 'Zoë B' && p.look === NEW_LOOK), 'the newcomer should see the chosen name and look');
     await cho.page.waitForTimeout(300);
     await shoot(cho.page, 'lobby-05-three-here');
 

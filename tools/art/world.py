@@ -828,6 +828,8 @@ def smoke():
 
 
 # --------------------------------------------------------------------- hero
+# The hooded figure: the people of the world (the casino's dealers, the merchants). The players themselves are
+# drawn by the page, out of layers (js/data/hero.js, js/ui/hero.js).
 # Drawn without an outline (it is added afterwards) in three views. The top of the body and the legs
 # are separate, so a step is a pair of legs and the body one pixel lower.
 _HERO_TOP = {
@@ -909,18 +911,8 @@ LOOKS = {
 }
 
 
-# hats worn over the hood, by view (rows from the frame's top; the rows under them are the hood as it was)
-HATS = {
-    'santa': ({
-        'down': ["...........ww...", ".........rrww...", ".......rrrrr....", ".....rrrrrRr....", "...wwwwwwwwwW...", "...WwwwwwwwWW..."],
-        'up':   ["...ww...........", "...wwrr.........", "....rrrrrr......", "....rRrrrrrr....", "...wwwwwwwwwW...", "...WwwwwwwwWW..."],
-        'side': ["ww..............", "wwrr............", "..rrrrrr........", "...rRrrrrrr.....", "..wwwwwwwwwww...", "..WwwwwwwwwWW..."],
-    }, {'r': '#d8262e', 'R': '#a01820', 'w': '#ffffff', 'W': '#d6dfea'}),
-}
-
-
-def hero_sheet(look, hat=None):
-    """6 frames (stand, stand low, four steps) by 3 views (down, up, side): 96 x 66. `hat`: one of HATS, worn."""
+def hero_sheet(look):
+    """6 frames (stand, stand low, four steps) by 3 views (down, up, side): 96 x 66."""
     main, light, dark = LOOKS[look]
     P = pal(H=main, h=light, d=dark, s='#f4cfa6', S='#dba67c', e='#1a1020', k='#5a3820', g='#ffd24a', t='#e9dcb8',
             b='#8f5d36', B='#5a3820', r='#dcb983', R='#b98a56', p='#3d3a52', q='#2b2940', f='#6b4424', E='#4a2f18')
@@ -931,9 +923,6 @@ def hero_sheet(look, hat=None):
     frames = (('stand', 0), ('stand', 1), ('left', 1), ('stand', 0), ('right', 1), ('stand', 0))
     for row, view in enumerate(('down', 'up', 'side')):
         top = grid(_HERO_TOP[view], P, 16)
-        if hat:
-            rows, colours = HATS[hat]
-            top.paste(grid(rows[view] + ['.' * 16] * (17 - len(rows[view])), pal(**colours), 16), 0, 0)
         for colm, (legs, dip) in enumerate(frames):
             im = Img(16, 22)
             im.paste(grid(_HERO_LEGS[view][legs], legs_pal, 16), 0, 17)
@@ -1499,8 +1488,6 @@ HEADER = """\
 //   spawn    where the character first stands (its feet)
 //   cell     the size of one square of `walk`
 //   walk     the squares the character's feet may be on: one string per row, '1' = open
-//   hero     the character sheets (assets/world/hero-<look>.png): the size of a frame, where the feet are
-//            in it, the rows (the way it faces; 'side' looks right) and the columns for standing and walking
 //   places   what can be visited, by id. `sprite` is assets/world/<sprite>.png, drawn with its top left
 //            at `at`; `base` is the y of its foot line (what is lower on the screen is drawn in front);
 //            `spot` is where the character stands to use it and `face` the way it then looks ('up',
@@ -1754,10 +1741,7 @@ def build(root, sheets, arts, subjects):
     for p in props:
         things[p['sprite']] = save(p['img'], 'world', f'{p["sprite"]}.png')
     shade = things['shadow'] = save(shadow(), 'world', 'shadow.png')
-    heroes = {look: save(hero_sheet(look), 'world', f'hero-{look}.png') for look in LOOKS}
-    for look in LOOKS:                                # the same with a hat on (the Santa hat of the winter event's shop)
-        for hat in HATS:
-            save(hero_sheet(look, hat), 'world', f'hero-{look}-{hat}.png')
+    heroes = {look: hero_sheet(look) for look in LOOKS}      # (for the contact sheets only: the page draws the players)
 
     # ---- the creatures, cut out of their cards
     minis = {}
@@ -1770,7 +1754,6 @@ def build(root, sheets, arts, subjects):
     # ---- what the game reads
     data = {
         'size': [W, H], 'core': list(CORE), 'spawn': list(SPAWN), 'cell': CELL, 'walk': rows,
-        'hero': {'frame': [16, 22], 'feet': [8, 21], 'rows': ['down', 'up', 'side'], 'idle': [0, 1], 'walk': [2, 3, 4, 5], 'looks': list(LOOKS)},
         'places': {},
         'props': [],
         'farm': dict(FARM, dummySize=[straw.w, straw.h]),
@@ -1841,12 +1824,6 @@ def build(root, sheets, arts, subjects):
         busy = compose(ground, front, places, props, heroes['teal'], shade, life)
         demos.append(crop(busy, fx - 5, fy - 10, fx + fw + 4, fy + fh + 3))
 
-    looks = list(LOOKS)
-    hero_page = Img(2 * 96 + 12, 3 * (66 + 8) + 4, GRASS)
-    for i, look in enumerate(looks):
-        hero_page.paste(heroes[look], 4 + (i % 2) * 100, 4 + (i // 2) * 74)
-        text(hero_page, 4 + (i % 2) * 100, 4 + (i // 2) * 74 + 67, look, '#1f4f2e')
-    hero_page.save(os.path.join(sheets, 'hero.png'), 6)
     names = list(things)
     sheet([things[n] for n in names], 6, pad=4, bg=GRASS, labels=names).save(os.path.join(sheets, 'things.png'), 4)
     table = sheet([minis[c] for c in ids], 6, pad=4, bg=SAND, labels=[c[:7] for c in ids], cell=(28, 20))
@@ -1855,5 +1832,5 @@ def build(root, sheets, arts, subjects):
     page.paste(table)
     page.paste(lineups, 0, table.h)
     page.save(os.path.join(sheets, 'minis.png'), 4)
-    return (f'outpost {W}x{H}: {len(places)} places, {len(props)} props, {len(heroes)} hero looks, {reached} open squares, '
+    return (f'outpost {W}x{H}: {len(places)} places, {len(props)} props, {reached} open squares, '
             f'{len(minis)} creatures cut out for the ring')

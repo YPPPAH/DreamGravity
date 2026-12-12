@@ -11,7 +11,7 @@ import { newRiver, cleanRiver } from './river.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -173,6 +173,9 @@ const MIGRATIONS = {
     20: (s) => ({ ...s, v: 21, night: null }),
     // 21 -> 22: the casino and the Market. A save from before has no chips and nothing up for sale.
     21: (s) => ({ ...s, v: 22, casino: newCasino(), trade: { open: [], got: [] } }),
+    // 23 -> 24: a look is hair, skin and clothes (js/game/profile.js), where it was a cloak's colour; a colour
+    // chosen before still reads, as that player's cape
+    23: (s) => ({ ...s, v: 24 }),
     // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
     // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
     22: (s) => ({ ...s, v: 23, stacks: {} }),

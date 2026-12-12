@@ -23,7 +23,6 @@ export function preloadImages() {
         ...Object.values(OUTPOST.places).map((p) => p.open).filter(Boolean).map((name) => `assets/world/${name}.png`),
         ...Object.keys(OUTPOST.minis).map((id) => `assets/mini/${id}.png`),
         ...(OUTPOST.farm.dummySize ? ['assets/world/dummy.png'] : []),
-        ...OUTPOST.hero.looks.map((look) => `assets/world/hero-${look}.png`),      // the cloaks other players wear
         // the Plaza and the Library are a step away: their pictures are fetched ahead, so they are there at once
         ...[SCENES.cave, SCENES.plaza, SCENES.library, SCENES.casino, SCENES.casinoup, SCENES.forest].flatMap((scene) => [scene.ground, scene.front, scene.tile, ...Object.values(scene.places).map((p) => p.sprite), ...scene.props.map((p) => p.sprite)].map((name) => sceneArt(scene, name))),
         'assets/map/ground.png', ...Object.keys(WORLDMAP.places).map((id) => `assets/map/${id}.png`),        // the world map
