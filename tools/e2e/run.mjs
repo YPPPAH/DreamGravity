@@ -1692,6 +1692,8 @@ async function walk(name) {
         await page.waitForTimeout(800);
         const rod = await page.evaluate(() => ({ on: window.__dg.ui.autoFish.on, pop: document.querySelector('.lf-pop.is-auto')?.innerText, bar: document.querySelectorAll('.boost--rod, .boost img[src*="rod"]').length, float: !!document.querySelector('.lf-float.is-waiting') }));
         const tags = await page.evaluate(() => [...document.querySelectorAll('.fish-hud .fish-tag')].filter((t) => t.offsetParent).map((t) => t.textContent).join('|'));
+        const stops = await page.evaluate(() => [document.querySelector('.fish-hint')?.textContent, document.querySelectorAll('.fish-run rect').length]);
+        check(/^(Esc|Tap yourself) to stop( fishing)?$/.test(stops[0] || '') && stops[1] === 2, `and the line only how to stop, a light running round the tag (${stops})`);
         check(tags === 'Auto', `while the rod fishes by itself one tag should say Auto, in place of the bait (${tags})`);
         check(rod.on && !!rod.pop && rod.bar === 0 && rod.float, `the rod by itself should show its float out and its catch over the water, nothing in the top bar (${JSON.stringify(rod)})`);
         await shot('lake-auto');

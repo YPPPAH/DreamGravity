@@ -23,6 +23,8 @@ import { hintsOn, touchy } from './hints.js';
 
 const BITE_MIN_MS = 600;                 // a cast's float settles at least this long before a bite
 const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
+// the light running round the Auto tag's border: its 32 x 13 pixels (two on screen each), a head and a dimmer tail
+const RUNNING = '<svg class="fish-run" viewBox="0 0 32 13" aria-hidden="true"><rect x=".5" y=".5" width="31" height="12"/><rect class="is-head" x=".5" y=".5" width="31" height="12"/></svg>';
 const HOOK_MS = 60 * 1000;               // a bite waits this long for the player to reel in; then the rod fishes by itself
 const REACH = 30;                        // how far out the float lands to the side (at most: never past the River's middle)
 const TAP_REACH = 90;                    // a tap on the water this near the hero fishes there
@@ -145,7 +147,8 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
     const hintEl = h('span', { class: 'fish-hint' });
     const baitBtn = h('button', { type: 'button', class: 'fish-tag fish-bait', onClick: (e) => { e.stopPropagation(); nextBait(); } });
     const runTag = h('span', { class: 'fish-tag fish-tag--xp', hidden: true });
-    const autoTag = h('span', { class: 'fish-tag', hidden: true, title: 'The rod fishes by itself, without bait' }, 'Auto');
+    const autoTag = h('span', { class: 'fish-tag fish-tag--auto', hidden: true, title: 'The rod fishes by itself, without bait' }, 'Auto');
+    autoTag.insertAdjacentHTML('beforeend', RUNNING);
     // (the bait and, on a River fishing spot, its XP side by side under the hint; while the rod fishes by itself
     // neither counts: one tag says Auto in their place)
     const hud = h('div', { class: 'fish-hud', role: 'group', 'aria-label': 'Fishing' }, hintEl, h('div', { class: 'fish-hud-row' }, autoTag, baitBtn, runTag));
@@ -158,11 +161,11 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         unHud = world().pin(at, hud);
     }
     const hideHud = () => { unHud?.(); unHud = null; hudAt = null; };
-    /** The line for now: how to start, cast or stop; nothing to say while the float is out. */
+    /** The line for now: how to start, cast or stop (while the rod fishes by itself, only how to stop). */
     function hint() {
         const k = keyLabel('fish'), touch = touchy();
         if (!on) return touch ? 'Tap the water to fish' : `${k} to start fishing`;
-        if (state === 'idle') return touch ? 'Tap the water to cast · tap yourself to stop' : `${k} to cast · Esc to stop fishing`;
+        if (state === 'idle' && !ui.autoFish.on) return touch ? 'Tap the water to cast · tap yourself to stop' : `${k} to cast · Esc to stop fishing`;
         if (state === 'hooked' || state === 'bite') return '';
         return touch ? 'Tap yourself to stop' : 'Esc to stop fishing';
     }
@@ -175,7 +178,8 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
     }
     function refreshHud() {
         const t = hintsOn() ? hint() : '';
-        hintEl.textContent = t;
+        // (casting and stopping each on a line of its own)
+        if (hintEl.dataset.t !== t) { hintEl.dataset.t = t; hintEl.replaceChildren(...t.split(' · ').map((x) => h('span', null, x))); }
         hintEl.hidden = !t;
         const auto = on && ui.autoFish.on;
         autoTag.hidden = !auto;
