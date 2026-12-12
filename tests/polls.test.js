@@ -1,0 +1,69 @@
+// The owner's polls: written on the stats page (server/admin.js), answered from the mailbox (server/play.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { adminPolls } from '../server/admin.js';
+import { play } from '../server/play.js';
+import { memoryDb } from '../server/memory-db.js';
+import { cleanPoll, pollShares, POLL, POLL_SHOWN_MS } from '../js/game/polls.js';
+
+const NOW = Date.parse('2026-12-12T12:00:00Z'), DAY = 86400000;
+function game() {
+    let value = { owners: ['owner'] };
+    const db = memoryDb({ get: () => structuredClone(value), set: (v) => { value = structuredClone(v); } });
+    return {
+        db, get value() { return value; },
+        admin: (poll, over = {}) => adminPolls({ user: 'owner', verified: true, poll, now: NOW, db, ...over }),
+        async player(user, op, { now = NOW, verified = true } = {}) { return (await play({ user, verified, ops: [op], db, now, seed: () => 1 })).body; },
+    };
+}
+const POLL1 = { do: 'new', q: 'Duels next?', options: ['Yes', 'No', ''], days: 3 };
+
+test('a poll goes from the owner to the mailbox, is voted on, and only its totals come back', async () => {
+    const g = game();
+    const made = await g.admin(POLL1);
+    assert.deepEqual(made.body.polls, [{ id: 1, q: 'Duels next?', options: ['Yes', 'No'], at: NOW, ends: NOW + 3 * DAY, counts: [0, 0] }]);
+    const seen = (await g.player('ana', { type: 'pollLook' }));
+    assert.equal(seen.save, undefined, 'the save has no part in it');
+    assert.deepEqual(seen.results[0].result.polls, [{ id: 1, q: 'Duels next?', options: ['Yes', 'No'], at: NOW, ends: NOW + 3 * DAY, pick: null, counts: null }], 'how it stands is not told before a vote');
+    assert.deepEqual((await g.player('ana', { type: 'pollVote', poll: 1, pick: 0 })).results[0].result.polls[0].counts, [1, 0]);
+    await g.player('ben', { type: 'pollVote', poll: 1, pick: 0 });
+    const again = (await g.player('ben', { type: 'pollVote', poll: 1, pick: 1 })).results[0].result.polls[0];
+    assert.deepEqual([again.pick, again.counts], [1, [1, 1]], 'a second vote changes the first');
+    const list = await g.admin({ do: 'list' });
+    assert.deepEqual(list.body.polls[0].counts, [1, 1]);
+    assert.ok(!/ana|ben|votes/.test(JSON.stringify(list.body)) && !/ana|votes/.test(JSON.stringify(again)), 'who voted what is told to nobody');
+    assert.deepEqual(Object.keys(g.value.saves), [], 'no save was made or written');
+});
+
+test('who may do what', async () => {
+    const g = game();
+    for (const over of [{ user: 'ana' }, { verified: false }]) for (const poll of [POLL1, { do: 'list' }, { do: 'end', id: 1 }, { do: 'delete', id: 1 }]) assert.equal((await g.admin(poll, over)).status, 403);
+    for (const poll of [{ do: 'drop' }, { do: 'end' }, { do: 'delete', id: '1' }, {}, { do: 'new', q: '', options: ['a', 'b'], days: 1 }]) assert.equal((await g.admin(poll)).status, 400);
+    await g.admin(POLL1);
+    assert.deepEqual((await g.player('guest', { type: 'pollLook' }, { verified: false })).results[0].result.polls, [], 'a guest is not asked');
+    assert.match((await g.player('guest', { type: 'pollVote', poll: 1, pick: 0 }, { verified: false })).results[0].error, /email/);
+    for (const bad of [{ poll: 1, pick: 2 }, { poll: 1, pick: -1 }, { poll: 1, pick: 0.5 }, { poll: '1', pick: 0 }, { poll: 9, pick: 0 }, {}]) assert.ok((await g.player('ana', { type: 'pollVote', ...bad })).results[0].error, JSON.stringify(bad));
+    assert.deepEqual((await g.admin({ do: 'list' })).body.polls[0].counts, [0, 0]);
+});
+
+test('a poll closes by itself or by the owner, shows its result a week, and can be taken back', async () => {
+    const g = game();
+    await g.admin(POLL1);
+    const at = async (now) => (await g.player('ana', { type: 'pollLook' }, { now })).results[0].result.polls;
+    assert.match((await g.player('ana', { type: 'pollVote', poll: 1, pick: 0 }, { now: NOW + 3 * DAY })).results[0].error, /closed/);
+    assert.deepEqual((await at(NOW + 3 * DAY))[0].counts, [0, 0], 'a closed one shows its result to everybody');
+    assert.equal((await at(NOW + 3 * DAY + POLL_SHOWN_MS)).length, 0);
+    await g.admin({ ...POLL1, days: 0 });
+    assert.equal((await at(NOW + 400 * DAY))[0].ends, null);
+    assert.equal((await g.admin({ do: 'end', id: 2 })).body.polls[0].ends, NOW);
+    assert.deepEqual((await g.admin({ do: 'delete', id: 2 })).body.polls.map((p) => p.id), [1]);
+});
+
+test('a poll is made clean, or says what is wrong with it', () => {
+    assert.deepEqual(cleanPoll({ q: '  What​  next?\n', options: [' A ', '', 'B'], days: '7' }), { q: 'What next?', options: ['A', 'B'], days: 7 });
+    for (const [over, why] of [[{ q: ' ' }, /question first/], [{ q: 'x'.repeat(POLL.q + 1) }, /letters/], [{ options: ['a'] }, /at least/], [{ options: 'abcdefg'.split('') }, /at most/], [{ options: ['a', 'x'.repeat(61)] }, /letters/], [{ options: ['Yes', 'yes'] }, /same/], [{ days: 5 }, /how long/], [{ options: null }, /at least/]]) {
+        assert.throws(() => cleanPoll({ q: 'q', options: ['a', 'b'], days: 1, ...over }), why);
+    }
+    assert.deepEqual(pollShares([2, 1, 1]), [50, 25, 25]);
+    assert.deepEqual(pollShares([0, 0]), [0, 0]);
+});

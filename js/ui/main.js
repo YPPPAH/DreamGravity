@@ -30,6 +30,7 @@ import { createGifts } from './gifts.js';
 import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
+import { createPolls } from './polls.js';
 import { createOnline } from './online.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { isNight, nightTurn } from '../game/night.js';
@@ -46,6 +47,9 @@ import { sheetOf, cleanSheet } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 import { featureOn } from '../data/features.js';
+
+/** The mailbox with letters in it, for a notice (a strip of 4 frames). */
+const MAIL_PIC = `assets/world/mailbox-full${SEASON === 'winter' ? '-winter' : ''}.png`;
 
 /**
  * Calls `close` on a tap on the backdrop `wrap` itself (outside what it holds). A press that began
@@ -458,6 +462,8 @@ function start(save, backend) {
     const inbox = createInbox({ go: (id) => travel(id) });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
+    // ---- the owner's polls, in the mailbox (js/ui/polls.js)
+    ui.polls = createPolls({ store, pic: MAIL_PIC, onNote: inbox.add, onGone: inbox.drop, onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); } });
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     /** This player's shake finds, when the settings send them to the chat (js/ui/forage.js). */
     ui.chatFound = (cards) => chat.found(cards);
@@ -580,13 +586,14 @@ function start(save, backend) {
         for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
             if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }
+        if (info.mail && ui.polls?.fresh) info.mail = { status: 'A question for you', plate: { mark: 'alert' } };
         return info;
     }
 
     function outpost() {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
         const mail = SCENES[sceneId].places.mail;
-        if (mail) world.setSprite('mail', (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
+        if (mail) world.setSprite('mail', ui.polls?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.setShut(shutPlaces());          // (a shop the new level opens comes out from behind its building site)
         world.update(placesNow());
         cave.refresh();
@@ -812,7 +819,7 @@ function start(save, backend) {
         const n = unreadMail(store.save) - marketLetters().length;          // (the Market's letters: a notice of their own)
         if (mailWas >= 0 && n > mailWas) inbox.drop('mail');                  // (one more letter: told as new)
         if (n && n !== mailWas) {
-            inbox.add({ key: 'mail', pic: `assets/world/mailbox-full${SEASON === 'winter' ? '-winter' : ''}.png`, title: 'Mail came',
+            inbox.add({ key: 'mail', pic: MAIL_PIC, title: 'Mail came',
                 frames: 4, lasting: true, text: `${n === 1 ? 'A letter waits' : `${n} letters wait`} in the mailbox, in the Outpost`, until: Date.now() + 30 * 86400000, go: 'outpost' });
         } else if (!n) inbox.drop('mail');
         mailWas = n;
@@ -946,6 +953,7 @@ function start(save, backend) {
             stopped = true;
             clearInterval(timer);
             bossNote.stop();
+            ui.polls.stop();
             merchants.stop();
             ui.autoFish.stop();
             riverThings.stop();

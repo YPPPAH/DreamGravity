@@ -140,6 +140,13 @@ function database(admin) {
         async statsAdd(user, day, { all, me, cards, stages }) {
             must(await admin.rpc('stats_add', { p_user: user, p_day: day, p_all: all, p_me: me, p_cards: cards, p_stages: stages }));
         },
+        // the owner's polls (tools/supabase/schema.sql, "polls")
+        async pollsFor(user, now) {
+            return must(await admin.rpc('polls_for', { p_user: user, p_now: iso(now) }));
+        },
+        async pollVote(user, id, pick, now) {
+            return must(await admin.rpc('poll_vote', { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now) }));
+        },
         async findAdd(e) {
             must(await admin.from('treasure_finds').insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
         },

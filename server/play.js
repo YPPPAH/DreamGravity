@@ -29,6 +29,10 @@
 //   onlineSince(since)      -> how many players were seen since then
 //   otterSet(user, row)     -> the player's fisher otter at work for everybody to see: { name, rarity, skin, since, fullAt }, or null (none)
 //   statsAdd(user, day, rows) -> counts what happened in a request, for the owner's stats page (rows: server/record.js)
+//   pollsFor(user, now)     -> [{ id, q, options, at, ends, pick, counts }]: the owner's polls, open or lately closed, newest
+//                              first (ends: ms, null: until closed; pick: this player's answer or null; counts: the votes of
+//                              each answer, null while it is open and they have not voted)
+//   pollVote(user, id, pick, now) -> true when the vote was taken (again: it is changed), false for a closed poll or no such answer
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
@@ -435,7 +439,8 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
 }
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook']);
+const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
+    'pollLook', 'pollVote']);              // (a vote is written, but no part of a save: it needs no lock)
 
 /**
  * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
@@ -470,11 +475,25 @@ async function look(raw, { user, verified, db, now, dateKey }) {
             const rows = await quiet(() => db.ottersAt(now - OTTER_SEEN_MS));
             return { result: { now, otters: (rows || []).map(({ user: u, ...o }) => ({ ...o, me: u === user })) } };
         }
+        case 'pollLook': return pollsOf(user, verified, db, now);       // (the mailbox: what the owner asks the players)
+        case 'pollVote': {
+            if (!verified) return { error: 'Add an email in Settings to vote.' };
+            if (!Number.isSafeInteger(raw.poll) || !Number.isInteger(raw.pick) || raw.pick < 0) return { error: 'There is no such answer.' };
+            const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now));
+            if (taken === false) return { error: 'That poll is closed.' };
+            return taken ? pollsOf(user, verified, db, now) : { error: 'Your vote did not get through. Try again.' };
+        }
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
         case 'shakeLook': return { result: await shakeLook(user, db, now) };
         default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
+}
+
+/** The polls in a player's mailbox. Only those with a confirmed email are asked: a guest account is made by anybody, as often as they like. */
+async function pollsOf(user, verified, db, now) {
+    const polls = verified ? await quiet(() => db.pollsFor(user, now)) : [];
+    return polls ? { result: { now, polls } } : { error: 'The polls cannot be read now.' };
 }
 
 /** The otter a save has at work, as everybody sees it ({ name, rarity, skin, since, fullAt }), or null. */

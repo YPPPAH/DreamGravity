@@ -733,7 +733,7 @@ before the update shows "reload", and has to be loaded again.
 ### The owner's stats page
 
 [`admin.html`](admin.html) shows how the game is doing, to its owner alone: players, coins, the Market, cards and
-packs, how strong each card is, the casino, the server's speed. It only reads. It is turned on once:
+packs, how strong each card is, the casino, the server's speed. It only reads, its polls aside. It is turned on once:
 
 1. Run `tools/supabase/schema.sql` again (its "stats" part), **then** deploy `play` again: from then on it counts
    what happens, a few rows a day ([`server/record.js`](server/record.js)).
@@ -747,6 +747,14 @@ The page's files are public, and hold no numbers: the database itself gives them
 `owners` (`stats_read`), and no account id, email or seed goes out with them. Deploy `admin` again when
 `server/admin.js` or `server/admin-edge.js` changed, or the game got new fish or materials.
 
+- **All cards** ([`admin/cards.js`](admin/cards.js)): every creature, equipment, blessing, material, fish and treasure,
+  how many players hold of it (golden and rainbow apart), and a box with its ability, stats, worth, and every way to
+  get it with its chance, all worked out from the rules themselves.
+- **Polls** ([`admin/polls.js`](admin/polls.js), rules in [`js/game/polls.js`](js/game/polls.js)): a question with 2 to 6
+  answers goes into every player's mailbox ([`js/ui/polls.js`](js/ui/polls.js)). Players with a confirmed email vote
+  once and may change it while it is open; they see how it stands after voting. Only totals are ever sent out. The
+  polls and votes are tables of their own (`polls`, `poll_votes`), no part of a save. New polls need `schema.sql` run
+  again and both functions deployed.
 - **What is counted from that day on**: coins earned and spent, packs, cards used up, what people play, fights, the
   server's speed. The rest comes from what the game keeps anyway, and is there at once.
 - **Every casino table**: rounds, chips bet and paid back (`chip.<table>.*`), next to what its rules keep in the long run

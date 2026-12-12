@@ -10,6 +10,7 @@ import { T } from '../js/data/tuning.js';
 import { nextBid } from '../js/game/trade.js';
 import { packCard, unpackCard } from '../js/game/cardrows.js';
 import { statsOf } from './memory-stats.js';
+import { POLL_SHOWN_MS, pollOpen } from '../js/game/polls.js';
 
 export function memoryDb(store) {
     /** The ledger: a card is `owner`'s now. */
@@ -147,6 +148,31 @@ export function memoryDb(store) {
             return Object.entries(read().otters).filter(([, o]) => o.fullAt >= since).map(([user, o]) => ({ user, ...o })).slice(0, 50);
         },
         // treasures fished up, told to everybody: { user, name, card, n, at }; the last day's, newest first
+        // the owner's polls (as polls_for, poll_vote and poll_admin)
+        async pollsFor(user, now) {
+            return (read().polls || []).filter((p) => pollOpen(p, now) || p.ends > now - POLL_SHOWN_MS).reverse().slice(0, 10).map(({ votes, ...p }) => {
+                const pick = votes[user] ?? null;
+                return { ...p, pick, counts: pick !== null || !pollOpen(p, now) ? p.options.map((_, i) => Object.values(votes).filter((v) => v === i).length) : null };
+            });
+        },
+        async pollVote(user, id, pick, now) {
+            const db = read(), p = (db.polls || []).find((x) => x.id === id);
+            if (!p || !pollOpen(p, now) || !p.options[pick]) return false;
+            p.votes[user] = pick;
+            store.set(db);
+            return true;
+        },
+        async pollAdmin(user, what, poll, now) {
+            const db = read();
+            if (!(db.owners || []).includes(user)) return null;
+            db.polls ||= [];
+            const p = db.polls.find((x) => x.id === poll.id);
+            if (what === 'new') db.polls.push({ id: (db.polls.at(-1)?.id || 0) + 1, q: poll.q, options: poll.options, at: now, ends: poll.days ? now + poll.days * 86400000 : null, votes: {} });
+            if (what === 'end' && p && pollOpen(p, now)) p.ends = now;
+            if (what === 'delete') db.polls = db.polls.filter((x) => x !== p);
+            if (what !== 'list') store.set(db);
+            return db.polls.slice().reverse().slice(0, 50).map(({ votes, ...x }) => ({ ...x, counts: x.options.map((_, i) => Object.values(votes).filter((v) => v === i).length) }));
+        },
         async findAdd(e) {
             const db = read();
             db.finds = [...db.finds, { id: (db.finds.at(-1)?.id || 0) + 1, ...e }].slice(-200);

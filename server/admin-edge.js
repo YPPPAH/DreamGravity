@@ -1,7 +1,7 @@
 // The Supabase Edge Function "admin": the owner's stats page asks it (server/admin.js). tools/build-server.mjs
-// bundles this into supabase/functions/admin/index.ts. It only reads.
+// bundles this into supabase/functions/admin/index.ts. It reads the numbers, and writes nothing but the owner's polls.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { adminLook } from './admin.js';
+import { adminLook, adminPolls } from './admin.js';
 import { tokenChecker } from './auth.js';
 
 const checkToken = tokenChecker({ url: Deno.env.get('SUPABASE_URL') });
@@ -30,16 +30,17 @@ Deno.serve(async (req) => {
         }
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'Not a question.' }); }
-        const out = await adminLook({
-            user: user.id, verified, days: body?.days, now: Date.now(),
-            db: {
-                async statsRead(id, days, now, skip) {
-                    const { data, error } = await admin.rpc('stats_read', { p_user: id, p_days: days, p_now: new Date(now).toISOString(), p_skip: skip });
-                    if (error) throw new Error(`database: ${error.message}`);
-                    return data;
-                },
-            },
-        });
+        const rpc = async (name, args) => {
+            const { data, error } = await admin.rpc(name, args);
+            if (error) throw new Error(`database: ${error.message}`);
+            return data;
+        };
+        const db = {
+            statsRead: (id, days, now, skip) => rpc('stats_read', { p_user: id, p_days: days, p_now: new Date(now).toISOString(), p_skip: skip }),
+            pollAdmin: (id, what, poll, now) => rpc('poll_admin', { p_user: id, p_do: what, p_poll: poll, p_now: new Date(now).toISOString() }),
+        };
+        const who = { user: user.id, verified, now: Date.now(), db };
+        const out = body?.poll ? await adminPolls({ ...who, poll: body.poll }) : await adminLook({ ...who, days: body?.days });
         return json(out.status, out.body);
     } catch (e) {
         console.error(e);

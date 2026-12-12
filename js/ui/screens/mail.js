@@ -1,10 +1,14 @@
 // The Mailbox in the Outpost: letters the game sends (what an event's currency became at its end, a boss
 // fight's share paid while away, a fishing leaderboard prize). They wait in it, the box stuffed with
-// envelopes (js/ui/main.js swaps its picture), until it is opened: then they are read. Newest first.
+// envelopes (js/ui/main.js swaps its picture), until it is opened: then they are read. Newest first. The
+// owner's polls (js/ui/polls.js) lie in it too, the ones to vote in on top.
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { h, icon, pix, num, button } from '../dom.js';
 import { packImg, packName } from './packs.js';
+import { pollLetter } from '../polls.js';
+import { pollWaits } from '../../game/polls.js';
+import { now } from '../platform.js';
 
 // the leaderboards' tabs, by name
 const FISH_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Fishing level' };
@@ -108,10 +112,13 @@ export function mailScreen(ui) {
     };
     const held = letters.filter((l) => l.held);
     // the filters: All, To claim (while there is some), each sender with letters; one gone empty falls back to All
-    const tabs = [['all', 'All'], ...(held.length ? [['claim', `To claim (${held.length})`]] : []),
+    const polls = ui.polls?.list || [];
+    ui.polls?.opened();
+    const tabs = [['all', 'All'], ...(polls.length && letters.length ? [['polls', 'Polls']] : []), ...(held.length ? [['claim', `To claim (${held.length})`]] : []),
         ...Object.entries(SENDERS).filter(([, [, kinds]]) => letters.some((l) => kinds.includes(l.kind))).map(([id, [name]]) => [id, name])];
     if (!tabs.some(([id]) => id === filter)) filter = 'all';
     const shown = letters.filter((l) => shows(filter, l));
+    const asked = filter === 'all' || filter === 'polls' ? polls : [];
     const heldShown = shown.filter((l) => l.held);
     const seg = tabs.length > 2 || (tabs.length === 2 && letters.length > 1)
         ? h('div', { class: 'seg mail-filters', role: 'group', 'aria-label': 'Show' }, tabs.map(([id, name]) => h('button', { type: 'button', class: `seg-b ${filter === id ? 'is-on' : ''}`, 'aria-pressed': String(filter === id),
@@ -122,18 +129,19 @@ export function mailScreen(ui) {
             seg,
             // (Claim all: of what the filter shows; every letter's at once when it shows them all)
             heldShown.length > 1 ? h('div', { class: 'row mail-all' }, button(`Claim all (${heldShown.length})`, () => (heldShown.length === held.length ? claim(null) : claim(null, heldShown)), { cls: 'btn--go' })) : null,
-            shown.length
+            shown.length || asked.length
                 // (each: Sender, Subject, Reward on the left; the day, and Claim, on the right)
-                ? shown.map((l) => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
+                ? [...asked.map((p) => [pollWaits(p, now()) ? Infinity : p.at, () => pollLetter(ui, p)]), ...shown.map((l) => [l.at, () => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
                     letterBody(l),
                     h('div', { class: 'mail-side' },
                         h('div', { class: 'mail-top' }, isNew(l) ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, when(l.at))),
                         l.held ? h('div', { class: 'row mail-claim' }, button('Claim', () => claim(l), { cls: 'btn--go' }))
-                            : l.claimed ? h('p', { class: 'mail-done' }, 'Claimed') : null)))
+                            : l.claimed ? h('p', { class: 'mail-done' }, 'Claimed') : null))])].sort((a, b) => (a[0] === b[0] ? 0 : b[0] - a[0])).map(([, el]) => el())
                 : h('p', { class: 'plain mail-none' }, 'No letters yet.')),
         // (read once the box is shut again: till then the new ones keep their mark)
         // (marked once, after the screen is gone: marking redraws the screen, which would take this one down again)
         unmount() {
+            if (polls.length) queueMicrotask(() => ui.polls.read());
             if (!unread || done) return;
             done = true;
             justRead = { at: Date.now(), keys: new Set(letters.filter((l) => !l.read).map(keyOf)) };

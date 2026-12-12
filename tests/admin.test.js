@@ -50,7 +50,7 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
-    assert.equal(CATS.flatMap((c) => c[4]).length, 30);
+    assert.equal(CATS.flatMap((c) => c[4]).length, 33);
 });
 
 test('a chart keeps to the days that were counted, and an average leaves today out', () => {

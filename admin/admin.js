@@ -1,15 +1,17 @@
 // The owner's stats page (admin.html): asks the server for the numbers (link.js), draws the open heading's parts
-// (parts.js) and listens to the buttons. It never changes anything in the game.
+// (parts.js) and listens to the buttons. It changes nothing in the game but the polls (polls.js).
 import { FILES } from '../js/data/build.js';
 import { openLink } from './link.js';
 import { people } from './numbers.js';
 import { CATS, playerBox, cardBox } from './parts.js';
+import { infoBox } from './cards.js';
+import { pollButtons } from './polls.js';
 import { fairJobs, fairAdd } from './fair.js';
 import { esc, findGrid, icon, openGrid, pressed, shortDay, sortGrid } from './view.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const page = $('#page'), box = $('#box'), tip = $('#tip');
-const ui = { days: 30, mode: 'hand', even: true, kind: 'creature', flow: 'cards', ftier: 'off' };
+const ui = { days: 30, mode: 'hand', even: true, kind: 'creature', flow: 'cards', ftier: 'off', show: 'creature', only: 'all', q: '' };
 const got = {};                              // days -> { body, at }
 let ask = null;
 let asking = 0;
@@ -69,7 +71,23 @@ function draw() {
     ${id === 'power' ? `<div class="bar">${seg('mode', [['hand', 'By hand'], ['farm', 'Farm'], ['forest', 'Forest'], ['all', 'All']])}${ui.mode === 'farm' ? '' : `<button type="button" class="btn" id="even" ${pressed(ui.even)}>Even fights only</button><p>${ui.even ? 'Counts fights with a 25% to 75% chance of winning' : 'Counts easy and hopeless fights too'}</p>`}</div>` : ''}
     <div class="grid">${parts.map((p) => `<section class="part w${p[1]}" data-part="${p[0]}"><div class="head"><span class="no">${NUMBER.get(p[0])}</span><h2>${p[0]}</h2>${p[3] ? `<span class="when">${since(p[3], c.b)}</span>` : ''}</div><div class="body">${partBody(p, c)}</div></section>`).join('')}</div>`;
     if (id === 'power') playFair();
+    if (id === 'polls' && !pollsAsked) { pollsAsked = true; polls.load(); }
 }
+let pollsAsked = false;                     // (asked when their heading is opened, and with Refresh)
+const polls = pollButtons({
+    async ask(q) { ask ||= await openLink(); return ask(q); },
+    draw() {
+        if (!$('#main') || open()[0] !== 'polls') return;
+        // (what is being written keeps the cursor where it is)
+        const at = document.activeElement?.dataset?.draft, from = document.activeElement?.selectionStart;
+        drawPart('New poll');
+        drawPart('Polls sent');
+        const el = at && $(`[data-draft="${at}"]`);
+        if (el) { el.focus(); el.setSelectionRange(from, from); }
+    },
+    show: (html) => show(html),
+    shut: () => box.close(),
+});
 function frame() {
     page.innerHTML = `<header class="top"><div class="wrap"><h1>Game stats</h1><span class="fresh" id="fresh" role="status"></span><button type="button" class="btn" id="refresh">Refresh</button></div></header>
     <nav class="tabs" aria-label="Headings"><div class="wrap" id="tabs">${CATS.map(([id, pic, name]) => `<a href="#${id}">${icon(pic)}${name}</a>`).join('')}</div></nav><main class="wrap" id="main"></main>`;
@@ -139,7 +157,16 @@ document.addEventListener('keydown', (e) => {
 
 // ---- the buttons
 function show(html) { hint(null); box.innerHTML = html; if (!box.open) box.showModal(); box.scrollTop = 0; }
-document.addEventListener('input', (e) => { if (e.target.dataset?.find) findGrid(e.target.dataset.find, e.target.value); });
+document.addEventListener('input', (e) => {
+    if (e.target.dataset?.find) findGrid(e.target.dataset.find, e.target.value);
+    if (e.target.id === 'seek') {
+        ui.q = e.target.value;
+        const at = e.target.selectionStart;
+        drawPart('Every card there is');
+        $('#seek').focus();
+        $('#seek').setSelectionRange(at, at);
+    }
+});
 box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
 document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -148,9 +175,10 @@ document.addEventListener('click', (e) => {
     if ('shut' in d) box.close();
     else if (d.who) show(playerBox(ctx(), Number(d.who)));
     else if (d.card) show(cardBox(ctx(), d.card));
+    else if (d.info) show(infoBox(ctx(), d.info));
     else if (d.sort) sortGrid(d.of, d.sort);
     else if (d.all) openGrid(d.all);
-    else if (b.id === 'refresh') load(true);
+    else if (b.id === 'refresh') { pollsAsked = false; load(true); }
     else if (b.id === 'again') { page.innerHTML = '<p class="boot" role="status">Loading the numbers</p>'; load(true); }
     else if (b.id === 'even') { ui.even = !ui.even; draw(); $('#even').focus(); }
     else if (d.set) {

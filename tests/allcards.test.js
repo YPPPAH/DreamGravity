@@ -1,0 +1,66 @@
+// The stats page's gallery of every card (admin/cards.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gallery, infoBox, packChance, sources, tally, SORTS } from '../admin/cards.js';
+import { pollForm, pollList, pollState } from '../admin/polls.js';
+import { adminLook } from '../server/admin.js';
+import { memoryDb } from '../server/memory-db.js';
+import { world } from '../tools/stats-sample.js';
+import { CARDS, CARD_IDS } from '../js/data/cards.js';
+import { T } from '../js/data/tuning.js';
+import { openPack } from '../js/game/packs.js';
+
+const NOW = Date.parse('2026-12-12T15:30:00Z');
+const sample = world(NOW);
+const b = JSON.parse(JSON.stringify((await adminLook({ user: sample.owners[0], verified: true, days: 30, now: NOW, db: memoryDb({ get: () => sample, set: () => assert.fail('no writing') }) })).body));
+const ctx = (ui = {}) => ({ b, ui: { show: 'creature', only: 'all', q: '', ...ui }, fair: { total: {} } });
+
+test('every card of the game is in the gallery, once, and its box draws', () => {
+    const seen = SORTS.flatMap(([show]) => [...gallery(ctx({ show })).matchAll(/data-info="(\w+)"/g)].map((m) => m[1]));
+    assert.deepEqual(seen.slice().sort(), CARD_IDS.slice().sort());
+    for (const id of CARD_IDS) {
+        const html = infoBox(ctx(), id);
+        assert.ok(!/undefined|NaN|\[object|Infinity|null/.test(html), `${id}: ${/.{50}(undefined|NaN|\[object|Infinity|null).{30}/.exec(html)?.[0]}`);
+    }
+});
+
+test('it finds by name, tier and place, and what nobody has', () => {
+    const ids = (ui) => [...gallery(ctx(ui)).matchAll(/data-info="(\w+)"/g)].map((m) => m[1]);
+    assert.deepEqual(ids({ q: 'ember fox' }), ['ember_fox']);
+    assert.ok(ids({ q: 'epic' }).length && ids({ q: 'epic' }).every((id) => CARDS[id].rarity === 'epic'));
+    assert.ok(ids({ show: 'fish', q: 'river' }).every((id) => CARDS[id].water === 'river' || /river/i.test(CARDS[id].name)));
+    const t = tally(b);
+    assert.ok(ids({ only: 'none' }).every((id) => !t[id].n));
+    assert.ok(!gallery(ctx({ q: '<b>' })).includes('<b>"'), 'what is typed stays text');
+});
+
+test('how many there are: the cards in the bags, and the counts of fish and materials', () => {
+    const t = tally({ held: [['ember_fox', 5, 3, 1, 1]], players: [{ stacks: { pebble: 4 }, index: { ember_fox: 2, pebble: 9 } }, { stacks: { pebble: 3, minnow: 0 }, index: { ember_fox: 1 } }] });
+    assert.deepEqual(t.ember_fox, { n: 5, gold: 1, rainbow: 1, owners: 3, found: 2 });
+    assert.deepEqual(t.pebble, { n: 7, gold: 0, rainbow: 0, owners: 2, found: 1 });
+    assert.equal(t.minnow.owners, 0);
+});
+
+test('a pack\'s chance of a card is what opening packs gives', () => {
+    const N = 6000;
+    for (const pack of Object.keys(T.packs).filter((id) => !T.packs[id].contains)) {
+        const had = {};
+        for (let i = 0; i < N; i++) for (const id of new Set(openPack(pack, { seed: 5, packNo: i, serials: {}, now: 0 }).cards.map((c) => c.id))) had[id] = (had[id] || 0) + 1;
+        for (const id of CARD_IDS) {
+            const p = packChance(pack, id) / 100, got = (had[id] || 0) / N;
+            assert.ok(Math.abs(got - p) <= 5 * Math.sqrt(p * (1 - p) / N) + 1e-9, `${pack}, ${id}: ${(p * 100).toFixed(2)}% said, ${(got * 100).toFixed(2)}% came`);
+        }
+    }
+});
+
+test('every card comes from somewhere, or is known not to', () => {
+    const none = CARD_IDS.filter((id) => !sources(id).length);
+    assert.deepEqual(none, [], 'cards with no way to get them');
+});
+
+test('the polls\' parts: what is written and what is read stay text', () => {
+    pollState.draft = { q: '<i>"x"', options: ['<b>a', 'b'], days: 7 };
+    assert.ok(!/<i>"|<b>a/.test(pollForm()));
+    pollState.got = { now: NOW, polls: [{ id: 1, q: '<img src=x>', options: ['<b>a', 'b'], at: NOW - 1000, ends: null, counts: [1, 0] }, { id: 2, q: 'old', options: ['a', 'b'], at: NOW - 9e8, ends: NOW - 1e8, counts: [0, 0] }] };
+    assert.ok(!/<img src=x|<b>a|undefined|NaN/.test(pollList()));
+});
