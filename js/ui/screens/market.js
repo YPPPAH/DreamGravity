@@ -37,7 +37,7 @@ async function ask(ui) {
     if (look.asking) return;
     look.asking = true;
     try {
-        const [r] = await ui.store.request([{ type: 'tradeLook' }]);
+        const [r] = await ui.store.look([{ type: 'tradeLook' }]);
         look = { at: Date.now(), data: r?.result || look.data, asking: false, failed: !r?.result };
     } catch {
         look = { ...look, asking: false, failed: true, at: Date.now() };

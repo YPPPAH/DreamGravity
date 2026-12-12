@@ -6,6 +6,8 @@
 //   dispatch(op)   plays a move here at once and queues it for the server
 //   request(ops)   for moves only the server can make (new cards, starting and ending a battle):
 //                  waits for the server and returns its results
+//   look(ops)      for moves that only look at what all players share (where the gifts lie, a leaderboard):
+//                  asked beside the moves, not in their queue, so a slow look never holds up a tap
 //   sync()         sends what is queued and takes the server's save
 //
 // The page and the server are brought up to date one after the other. While they are on different
@@ -16,6 +18,10 @@ import { applyOp } from '../game/ops.js';
 import { withChanges } from '../game/cardrows.js';
 import { now, dateKey, storeCache, syncClock } from './platform.js';
 
+const ELSEWHERE = 'The game is open in another tab.';
+const LOOK_TRIES = 3;                         // a look that moves keep overtaking goes in the queue after this many
+const QUICK_MS = 1000;
+
 export function createStore(initial, backend) {
     let save = initial;
     let queue = [];                           // moves played here that the server has not confirmed yet
@@ -23,7 +29,9 @@ export function createStore(initial, backend) {
     // with each request, so the server sends only the cards that changed since (server/play.js, js/game/cardrows.js)
     let base = null;                          // { user, rev, save }
     const baseRev = () => (base && base.user === backend.user()?.id ? base.rev : null);
-    let chain = Promise.resolve();            // one request to the server at a time
+    let chain = Promise.resolve();            // one request to the server at a time (looks aside)
+    let answered = 0;                         // how many requests with moves have ended, well or not
+    const looks = new Map();                  // the last look of each kind: the next of that kind waits for it
     let frozen = false;                       // another tab has taken over
     let timer = null;
     const listeners = new Set();
@@ -36,7 +44,7 @@ export function createStore(initial, backend) {
     /** Sends `extra` after everything queued, and takes the server's save. @returns the results for `extra` */
     function send(extra = []) {
         const run = async () => {
-            if (frozen) throw new Error('The game is open in another tab.');
+            if (frozen) throw new Error(ELSEWHERE);
             const sent = queue.length;
             let body;
             let moved = false;                // whether the moves went out in a request
@@ -59,6 +67,8 @@ export function createStore(initial, backend) {
                 }
                 tell({ type: 'offline' }, {});
                 throw e;
+            } finally {
+                if (sent || extra.length) answered++;
             }
             store.online = true;
             versions(null);
@@ -88,6 +98,43 @@ export function createStore(initial, backend) {
         return next;
     }
 
+    /**
+     * Looks, beside the queue. While the server cannot be reached or read they go in the queue as before: that is
+     * what sends the waiting moves again, and finds out that an update is over.
+     */
+    async function lookNow(ops) {
+        for (let tries = 0; tries < LOOK_TRIES && !frozen && store.online && !store.updating; tries++) {
+            const before = answered;
+            const t0 = Date.now();
+            let body;
+            try {
+                body = await backend.play(ops);
+            } catch (e) {
+                // (a move that was answered meanwhile knows better whether the server can be reached)
+                if (answered === before || e?.updating === true) {
+                    store.online = false;
+                    if (e?.updating === true) versions(e);
+                    tell({ type: 'offline' }, {});
+                }
+                throw e;
+            }
+            // a move ended meanwhile: this may be how things stood before it (a gift just taken, still lying there)
+            if (answered !== before) continue;
+            // (the server's clock as it was when a slow answer set out is no use)
+            if (Date.now() - t0 < QUICK_MS) syncClock(body.now);
+            tell({ type: 'synced' }, {});
+            return body.results;
+        }
+        return send(ops);
+    }
+    function look(ops) {
+        const kind = ops.map((op) => op.type).join();
+        const run = () => lookNow(ops);
+        const next = (looks.get(kind) || Promise.resolve()).then(run, run);
+        looks.set(kind, next.catch(() => {}));
+        return next;
+    }
+
     const store = {
         storageOk: true,
         online: true,
@@ -99,7 +146,7 @@ export function createStore(initial, backend) {
         get frozen() { return frozen; },
         /** @returns the move's result, or { error } with a message for the player when it is not allowed */
         dispatch(op) {
-            if (frozen) return { error: 'The game is open in another tab.' };
+            if (frozen) return { error: ELSEWHERE };
             if (store.updating) return { error: store.updating };
             let out;
             try {
@@ -118,6 +165,8 @@ export function createStore(initial, backend) {
         },
         /** @returns {Promise<object[]>} one { result } or { error } per move; rejects when the server cannot be reached */
         request: (ops) => send(ops),
+        /** The same, for looks only (LOOKS in server/play.js): the save is not part of it, and no move waits for it. */
+        look,
         sync: () => send().then(() => true, () => false),
         subscribe(f) { listeners.add(f); return () => listeners.delete(f); },
         /** Stops this tab for good: a newer tab has the game now. */

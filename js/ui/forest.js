@@ -262,7 +262,7 @@ export function createForest({ ui, world, lobby }) {
         clearTimeout(lookTimer);
         if (!here) return;
         try {
-            const [r] = await store.request([{ type: 'forestLook' }]);
+            const [r] = await store.look([{ type: 'forestLook' }]);
             if (r?.result && here) apply(r.result);
         } catch { /* not reached: asked again in a while */ }
         if (here) lookTimer = setTimeout(look, LOOK_MS);

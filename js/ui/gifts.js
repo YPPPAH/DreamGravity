@@ -101,7 +101,7 @@ export function createGifts({ ui, world, lobby }) {
         clearTimeout(lookTimer);
         if (!scene) return;
         try {
-            const [r] = await store.request([{ type: 'giftLook' }]);
+            const [r] = await store.look([{ type: 'giftLook' }]);
             if (r?.result && scene) {
                 recs = { ...(r.result.gifts?.[scene] || {}) };
                 looked = true;

@@ -379,7 +379,7 @@ export function createRiverThings({ ui, store, world }) {
         clearTimeout(lookTimer);
         if (!here) return;
         try {
-            const [r] = await store.request([{ type: 'otterLook' }]);
+            const [r] = await store.look([{ type: 'otterLook' }]);
             if (r?.result && here) { others = r.result.otters || []; drawOtters(); }
         } catch { /* not reached: asked again in a while */ }
         if (here) lookTimer = setTimeout(look, LOOK_MS);
