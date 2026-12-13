@@ -1352,6 +1352,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         update(info) {
             for (const p of Object.values(places)) {
                 const now = info[p.id] || {};
+                if (now.name && now.name !== p.name) {          // (a stand whose thing changes with the date: js/ui/clothes.js)
+                    p.name = now.name;
+                    p.said = null;
+                    p.btn.dataset.name = now.name;
+                }
                 const text = now.status || '';
                 if (text !== p.said) {                     // asked every second: only what changed is touched
                     p.said = text;

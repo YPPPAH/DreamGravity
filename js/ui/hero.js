@@ -3,7 +3,8 @@
 // picture of somebody is a canvas of its own with that sheet on it (nothing is ever read back from a canvas,
 // which some browsers do not allow). An outfit's word is a look, and "-<hat>" after it with that hat on.
 import { HERO, HEAD, TORSO, LEGS, CAPE, CAPE_MARKS, HAIR, HATS, TOP_CUTS } from '../data/hero.js';
-import { HAIR_COLOURS, SKINS, CLOTHS, capeCloth, topCloth } from '../data/looks.js';
+import { ACC_ART } from '../data/hero-clothes.js';
+import { HAIR_COLOURS, SKINS, CLOTHS, capeCloth, topCloth, bootCloth } from '../data/looks.js';
 import { readLook, PLAIN_LOOK } from '../game/profile.js';
 import { h } from './dom.js';
 
@@ -23,30 +24,45 @@ function stretch([from, ...rows], again) {
     return out;
 }
 
-/** One frame's pixels: rows of colours (undefined: nothing there). */
-function figure({ hair, hairc, skin, top, pants, cape, body }, hat, view, legs, dip) {
+/**
+ * One frame's pixels: rows of colours (undefined: nothing there). Drawn in this order: what the accessories have behind
+ * everything, the hair's back, legs, top, cape, a back accessory, the head, a neck accessory, the hair, a face accessory, the hat.
+ */
+function figure({ hair, hairc, skin, top, pants, cape, boots, face, neck, back, body }, hat, view, legs, dip) {
     const px = Array.from({ length: H }, () => []);
+    const [padX, padY] = HERO.pad;
     const lay = ([from, ...rows], colours, down, cut = 0) => rows.forEach((row, i) => {
-        const y = from + i + down;
+        const y = from + i + down + padY;
         if (from + i < cut || y >= H) return;
-        for (let x = 0; x < row.length; x++) if (colours[row[x]]) px[y][x] = colours[row[x]];
+        for (let x = 0; x < row.length; x++) if (colours[row[x]]) px[y][x + padX] = colours[row[x]];
     });
     const trousers = CLOTHS[pants];
     const flesh = { ...tones('sSo', SKINS[skin]), e: LINE };
-    const clothes = { ...flesh, ...tones('utT', topCloth(top)), ...TOP_CUTS[top]?.colours, p: trousers[1], q: trousers[2], f: '#8a5a34', F: '#5f3b22', G: '#4a2f1c', b: '#6b4424', g: '#ffd24a' };
+    const clothes = { ...flesh, ...tones('utT', topCloth(top)), ...TOP_CUTS[top]?.colours, p: trousers[1], q: trousers[2], ...tones('fFG', bootCloth(boots || 'leather')), b: '#6b4424', g: '#ffd24a' };
     const style = HAIR[hair] || HAIR.bob;       // (the hood: the round hair's shape, in the cape's colour)
     const locks = { ...tones('hHd', hair === 'hood' ? capeCloth(cape) || topCloth(top) : HAIR_COLOURS[hairc]), r: '#e0455a', s: flesh.s };
     const cut = hat ? hat.cut : 0;
     const tall = body === 'tall';
     const S = HERO.stretch, up = dip + (tall ? 0 : HERO.lift);           // (where the body above the legs is drawn)
     const long = (layer, again) => (tall ? stretch(layer, again) : layer);
+    const acc = (id, layers = ACC_ART[id]) => layers && (layers[view] || layers.every);          // (an accessory's layer for this view)
+    const worn = { face, neck, back };
+    for (const place of ['back', 'neck', 'face']) {
+        const art = ACC_ART[worn[place]];
+        const behind = art && acc(worn[place], art.behind);
+        if (behind) lay(place === 'face' ? behind : long(behind, S.cape), art.colours, up);
+    }
+    const front = (place, again) => { const art = ACC_ART[worn[place]], layer = art && acc(worn[place]); if (layer) lay(again ? long(layer, again) : layer, art.colours, up); };
     if (view === 'down' && style.back) lay(style.back, locks, up);
     lay(long((LEGS[view] || LEGS.down)[legs], S.legs), clothes, HERO.lift - (tall ? S.legs.length : 0));
     lay(long((TOP_CUTS[top] || TORSO)[view], S.body), clothes, up);
     if (capeCloth(cape)) lay(long(CAPE[view], S.cape), { ...tones('cCD', capeCloth(cape)), g: '#ffd24a' }, up);
     if (CAPE_MARKS[cape]) lay(long(CAPE_MARKS[cape][view], S.cape), CAPE_MARKS[cape].colours, up);
+    front('back', S.cape);
     lay(HEAD[view], flesh, up);
+    front('neck', S.body);
     lay(style[view], locks, up, cut);
+    front('face');
     if (hat) lay(hat[view], hat.colours, up);
     return px;
 }

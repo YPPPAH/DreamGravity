@@ -488,10 +488,12 @@ player's record in the live channel says which of the two they are in (`s`, abse
   each fish set, a treasure held, a perfect, golden or rainbow card, every advent door, first on the
   fishing leaderboard, and First Winter.
 - **Your name and look.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
-  and the wardrobe ("Change look"): hair, its colour, skin, height (usual or tall), top, trousers and cape. The plain colours (white and
+  and the wardrobe ("Change look"): hat, hair, its colour, face and neck accessories, height (usual or tall), cape, top, trousers, boots and skin. The plain colours (white and
   black among them), the natural hair colours (`FREE_HAIR_COLOURS`) and one hairstyle (`FREE_HAIRS`) are free for everybody; the other hairstyles, the hair
-  dyes, and the hats, capes and tops of the clothes shop, once bought (the shop's tops and capes are shown on you there, as
-  they look). The crown is not sold: it is in the wardrobe for whoever holds the Sunken Crown treasure (`HAT_NEEDS` in
+  dyes, and the hats, capes, tops, boots and accessories of the clothes shop, once bought (the shop's tops and capes are shown on you there, as
+  they look). A few things are never sold but earned, and wear a gold border there (`REWARDS` in `js/data/looks.js`, given by
+  `js/game/rewards.js` after any move): the Captain's cap at fishing level 21, the Miner helmet for the Cave's first boss,
+  the Knight helmet for a Forest party boss won, the Frost crown for all 24 advent doors, the Galaxy cape at player level 30. The crown is not sold: it is in the wardrobe for whoever holds the Sunken Crown treasure (`HAT_NEEDS` in
   `js/data/looks.js`), and while the treasure is not held, nobody sees it on you.
   Until you choose, you are an animal and a number ("Otter 142") with a look, both made from your game.
   The server checks both like any other move, and they stay with you when you start over.
@@ -503,11 +505,21 @@ player's record in the live channel says which of the two they are in (`s`, abse
   empty; walk up to it again and it is back. The tailor at the counter adds up what you are trying on and takes the
   coins (the move `clothesBuy`); what is not paid for stays behind when you leave, and the others
   see only what you own. What you own (`closet` in the save) is put on and taken off at its stand, or in the wardrobe,
-  which the mirror opens too. The Santa hat of the Event Shop is kept the same way.
+  which the mirror opens too; at the mirror the wardrobe also keeps outfits, looks put on at once (`outfitSave`; one place
+  free, more bought up to five with `outfitBuy`, `T.clothes.outfits`). The Santa hat of the Event Shop is kept the same way.
+  An arch at the end of the runner leads into the back room (`tools/art/clothesback.py`, `js/data/clothesback.js`), where
+  the stock changes with the date (`js/game/stock.js`, UTC, the same for everyone): the season's corner (`SEASONAL`:
+  March-May, June-August, September-November, December-February), the week's stands (`WEEKLY`, `T.clothes.weekly`: four hats,
+  two capes, two tops, new each Monday, every one in its turn), glass cases of face and neck accessories, and boots in the ten
+  cloth colours; the back accessories hang on the wall, not sold yet (`NOT_SOLD_YET`). Each day three stands of what a player
+  has not got are 20% cheaper for them (`T.clothes.sale`); the server sells only what is on the stands, at that price, and
+  still sells what stood there ten minutes after the day or the week turned.
 - **How a character is drawn.** Out of layers of pixels written as text in [`js/data/hero.js`](js/data/hero.js),
   coloured by [`js/data/looks.js`](js/data/looks.js), onto a canvas ([`js/ui/hero.js`](js/ui/hero.js)): no picture
   files. A look is one short word ("pony.ginger.light.cream.grey.teal", `js/game/profile.js`), in the save and
-  on its way to the others. A new hairstyle is three views in `hero.js` and its name in `looks.js`; a hat the
+  on its way to the others; with boots or an accessory four words more ("...teal.redboots.shades.none.none"). The clothes the
+  shop added later and the accessories' layers are in `js/data/hero-clothes.js`; a frame is one pixel wider all round than its
+  layers (`HERO.pad`), so a hat as wide as the frame still has its outline. A new hairstyle is three views in `hero.js` and its name in `looks.js`; a hat the
   same under `HATS`, with how far down it hides the hair (and its name in `looks.js`); a cape what is sewn on it, under `CAPE_MARKS`; a top of the shop its own torso, under `TOP_CUTS`. A new thing to sell
   is also a place in the room's `STANDS`. A tall body is the same layers with some rows drawn twice (`HERO.stretch`): its
   look word ends in ".tall".

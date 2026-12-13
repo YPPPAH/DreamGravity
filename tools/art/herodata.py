@@ -21,12 +21,20 @@ def constants(name):
     for m in re.finditer(r'export const (\w+) = ([{\[].*?[}\]]);\n', src, flags=re.S):
         body = m.group(2).replace("'", '"')
         body = re.sub(r'([{,]\s*)([A-Za-z_]\w*)\s*:', r'\1"\2":', body)
-        out[m.group(1)] = json.loads(re.sub(r',(\s*[}\]])', r'\1', body))
+        try:
+            out[m.group(1)] = json.loads(re.sub(r',(\s*[}\]])', r'\1', body))
+        except json.JSONDecodeError:
+            pass                                            # (worked out in code, as looks.js BOOTS: not data)
     return out
 
 
 HERO = constants('hero.js')
 LOOKS = constants('looks.js')
+_MORE = constants('hero-clothes.js')                        # (the shop's later clothes: hero.js puts them in with its own)
+HERO['HATS'].update(_MORE['SHOP_HATS'])
+HERO['CAPE_MARKS'].update(_MORE['SHOP_CAPE_MARKS'])
+HERO['TOP_CUTS'].update(_MORE['SHOP_TOP_CUTS'])
+HERO['ACC_ART'] = _MORE['ACC_ART']
 
 
 def lay(im, layer, colours, down=0, cut=0):
@@ -77,22 +85,50 @@ def hair_on(im, hair, hairc='brown', skin='light', view='down', down=0):
     lay(im, style[view], locks, down)
 
 
-def figure(hair='short', hairc='brown', skin='light', top='cream', pants='grey', cape=None, hat=None, view='down', legs='stand'):
-    """Somebody standing, without the dark outline (world.outline puts it on)."""
+def boot_colours(boots='leather'):
+    """The colours of a pair of boots (js/data/looks.js bootCloth)."""
+    cloth = ('#8a5a34', '#5f3b22', '#4a2f1c') if boots == 'leather' else LOOKS['CLOTHS'][boots[:-5]]
+    return tones('fFG', cloth)
+
+
+def acc_layer(acc, view, behind=False):
+    """An accessory's layer for a view (or what it has behind everything), or None."""
+    art = HERO['ACC_ART'].get(acc) if acc and acc != 'none' else None
+    if not art:
+        return None, None
+    layers = art.get('behind', {}) if behind else art
+    return layers.get(view) or layers.get('every'), art['colours']
+
+
+def figure(hair='short', hairc='brown', skin='light', top='cream', pants='grey', cape=None, hat=None, view='down', legs='stand',
+           boots='leather', face=None, neck=None, back=None):
+    """Somebody standing, without the dark outline (world.outline puts it on), drawn in js/ui/hero.js's order."""
     im = Img(*FRAME)
     flesh = {**tones('sSo', LOOKS['SKINS'][skin]), 'e': LINE}
     cloth = LOOKS['CLOTHS']
-    body = top_colours(top, {**flesh, 'p': cloth[pants][1], 'q': cloth[pants][2], 'f': '#8a5a34', 'F': '#5f3b22', 'G': '#4a2f1c', 'b': '#6b4424', 'g': '#ffd24a'})
+    body = top_colours(top, {**flesh, 'p': cloth[pants][1], 'q': cloth[pants][2], **boot_colours(boots), 'b': '#6b4424', 'g': '#ffd24a'})
     style = HERO['HAIR'][hair]
     locks = {**tones('hHd', LOOKS['HAIR_COLOURS'][hairc]), 'r': '#e0455a', 's': flesh['s']}
+    for acc in (back, neck, face):
+        layer, colours = acc_layer(acc, view, True)
+        if layer:
+            lay(im, layer, colours)
     if view == 'down' and 'back' in style:
         lay(im, style['back'], locks)
     lay(im, (HERO['LEGS'].get(view) or HERO['LEGS']['down'])[legs], body)
     lay(im, (HERO['TOP_CUTS'].get(top) or HERO['TORSO'])[view], body)
     if cape:
         cape_on(im, cape, view)
+
+    def front(acc):
+        layer, colours = acc_layer(acc, view)
+        if layer:
+            lay(im, layer, colours)
+    front(back)
     lay(im, HERO['HEAD'][view], flesh)
+    front(neck)
     lay(im, style[view], locks, 0, HERO['HATS'][hat]['cut'] if hat else 0)
+    front(face)
     if hat:
         hat_on(im, hat, view)
     return im

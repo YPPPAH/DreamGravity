@@ -1,48 +1,91 @@
-// The clothes shop (the room: js/data/clothes.js): hats, capes, tops, hairstyles and hair dyes. No menu: one walks up to a stand
-// and has on what was on it, the stand left empty; walks up to it again and it is back. The tailor at the counter adds up what
-// is tried on and takes the coins; whoever leaves without paying leaves it on the stands. What is the player's has no price
-// on its stand, and is put on and off there for good. The mirror opens the wardrobe. What is tried on shows on this screen only.
+// The clothes shop (its rooms: js/data/clothes.js, and the back room through the arch, js/data/clothesback.js): hats, capes,
+// tops, hairstyles, hair dyes, boots and accessories. No menu: one walks up to a stand and has on what was on it, the stand left
+// empty; walks up to it again and it is back. The tailor at the counter adds up what is tried on and takes the coins; whoever
+// leaves the shop without paying leaves it on the stands (going from one room to the other is not leaving). What is the player's
+// has no price on its stand, and is put on and off there for good. The mirror opens the wardrobe. What is tried on shows on this
+// screen only. In the back room some stands change with the date (js/game/stock.js): the season's, and the week's.
 import { T } from '../data/tuning.js';
-import { clothName, kindOf } from '../data/looks.js';
+import { clothName, kindOf, SEASONAL } from '../data/looks.js';
 import { CLOTHES } from '../data/clothes.js';
+import { CLOTHESBACK } from '../data/clothesback.js';
 import { defaultProfile, profileOf, readLook, writeLook } from '../game/profile.js';
+import { priceAt, saleAt, seasonOf, weeklyAt } from '../game/stock.js';
 import { h, icon, num, short, button } from './dom.js';
-import { heroPicture, wearing } from './hero.js';
+import { now } from './platform.js';
+import { heroPicture } from './hero.js';
 import { openWardrobe } from './screens/wardrobe.js';
 
+/** The shop's rooms (js/ui/scenes.js). */
+export const CLOTHES_ROOMS = ['clothes', 'clothesback'];
 const AWAY = 22;                                 // art pixels from the counter at which the talk with the tailor ends
 const TAILOR = 'buns.white.tan.purple.grey.none';        // (as she is drawn: tools/art/clothesshop.py TAILOR)
 const nameOf = clothName;
-const PARTS = ['cape', 'top', 'hair', 'hairc'];         // (what of the shop's is part of a look; a hat is worn over it)
-const priceOf = (id) => T.clothes.prices[kindOf(id)];
-/** What is on a stand of the room: { kind: 'hat', 'cape', 'top', 'hair' or 'hairc', id }, or null for a place that is none. */
-export const onStand = (place) => { const m = /^(hat|cape|top|hair|hairc)_([a-z]+)$/.exec(place); return m && { kind: m[1], id: m[2] }; };
-const STANDS = Object.keys(CLOTHES.places).filter(onStand);
+const PARTS = ['cape', 'top', 'hair', 'hairc', 'boots', 'face', 'neck'];         // (what of the shop's is part of a look; a hat is worn over it)
+const KINDS = 'hat|cape|top|hair|hairc|boots|face|neck';
+/** What is on a stand that always has the same: { kind, id }, or null for a place that is none. */
+export const onStand = (place) => { const m = new RegExp(`^(${KINDS})_([a-z]+)$`).exec(place); return m && { kind: m[1], id: m[2] }; };
+const SLOT = /^(season|weekhat|weekcape|weektop)_(\d+)$/;
+/** What is on a stand at `t`, whether it always has the same or what it has changes (the back room's): { kind, id }, or null. */
+export function standing(place, t) {
+    const fixed = onStand(place);
+    if (fixed) return fixed;
+    const m = SLOT.exec(place);
+    if (!m) return null;
+    const id = m[1] === 'season' ? SEASONAL[seasonOf(t)][m[2] - 1] : weeklyAt(t)[m[1].slice(4)]?.[m[2] - 1];
+    return id ? { kind: kindOf(id), id } : null;
+}
+/** Whether a place of the shop is one of its stands (or the season's sign): walked up to, it is no menu that was seen. */
+export const isStand = (place) => !!onStand(place) || SLOT.test(place) || place === 'seasonsign';
 
-// (the dye bottles stand close on one cabinet: one plate for all of them, over the middle one, "each")
-const DYES_ON_SHELF = STANDS.filter((place) => onStand(place).kind === 'hairc').sort((a, b) => CLOTHES.places[a].spot[0] - CLOTHES.places[b].spot[0]);
-const SHELF_PLATE = DYES_ON_SHELF[DYES_ON_SHELF.length >> 1];
-const coins = (id) => short(priceOf(id)).replace('.0', '');
+const ROOM_PLACES = { ...CLOTHES.places, ...CLOTHESBACK.places };
+const STANDS = Object.keys(ROOM_PLACES).filter((place) => onStand(place) || SLOT.test(place));
+// (things that stand close on one cabinet, case or shelf, as the dyes: one plate for all of them, over the middle one, "each")
+const ROWS_OF = Object.values(STANDS.filter((place) => ['hairc', 'boots', 'face', 'neck'].includes(onStand(place)?.kind)).reduce((rows, place) => {
+    const [x, y] = ROOM_PLACES[place].spot;
+    const key = `${onStand(place).kind}@${y}${x < 216 ? '<' : '>'}`;            // (one case or shelf: the same row, the same side of the runner)
+    (rows[key] ||= []).push(place);
+    return rows;
+}, {})).map((row) => row.sort((a, b) => ROOM_PLACES[a].spot[0] - ROOM_PLACES[b].spot[0]));
+const PLATE_OF = new Map(ROWS_OF.map((row) => [row[row.length >> 1], row]));
+const IN_A_ROW = new Set(ROWS_OF.flat());
+const coins = (n) => short(n).replace('.0', '');
+const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 
-/** How the stands stand, for their plates: the price, or nothing once it is the player's. */
-export const standInfo = (save) => {
-    const dyesLeft = DYES_ON_SHELF.map((place) => onStand(place).id).filter((id) => !save.closet.includes(id));
-    return Object.fromEntries(STANDS.map((place) => {
-        const { kind, id } = onStand(place);
-        const status = save.closet.includes(id) ? 'Yours' : `${num(priceOf(id))} coins`;
-        if (kind === 'hairc') return [place, { status, ...(place === SHELF_PLATE && dyesLeft.length ? { plate: { text: `${coins(dyesLeft[0])} each`, icon: 'coin' } } : {}) }];
-        return [place, save.closet.includes(id) ? { status } : { status, plate: { text: coins(id), icon: 'coin' } }];
-    }));
+/** How the stands stand at `t`, for their plates: the price (the day's sale marked), or nothing once it is the player's. */
+export const standInfo = (save, t = now()) => {
+    const sale = saleAt(save, t);
+    const season = seasonOf(t);
+    const out = {
+        backroom: { status: `${SEASON_NAMES[season]} clothes, this week's, boots and more` },
+        seasonsign: { status: `${SEASON_NAMES[season]}: what the shop has until the season ends` },
+    };
+    for (const place of STANDS) {
+        const thing = standing(place, t);
+        if (!thing) { out[place] = { name: 'Something of the season', status: '' }; continue; }
+        const { id } = thing;
+        const mine = save.closet.includes(id);
+        const price = priceAt(save, id, t);
+        const status = mine ? 'Yours' : `${num(price)} coins${sale.includes(id) ? `, ${Math.round(T.clothes.sale.off * 100)}% off today` : ''}`;
+        const named = SLOT.test(place) ? { name: nameOf(id) } : {};
+        if (IN_A_ROW.has(place)) {
+            const row = PLATE_OF.get(place);
+            const left = row?.filter((p) => !save.closet.includes(onStand(p).id));
+            out[place] = { ...named, status, ...(left?.length ? { plate: { text: `${coins(priceAt(save, onStand(left[0]).id, t))} each`, icon: 'coin' } } : {}) };
+        } else if (mine) out[place] = { ...named, status };
+        else out[place] = { ...named, status, plate: { ...(sale.includes(id) ? { head: 'Sale' } : {}), text: coins(price), icon: 'coin' } };
+    }
+    return out;
 };
 
 /** @param {{ ui: object, store: object, world: () => object, onChange: () => void }} opts */
 export function createClothes({ ui, store, world, onChange }) {
     let here = false;
-    let on = {};                                 // what is tried on and not paid: { hat, cape, top, hair } (ids)
+    let on = {};                                 // what is tried on and not paid: { hat, cape, top, hair, hairc, boots, face, neck } (ids)
     let talk = 0;                                // the timer that ends the talk at the counter once one walks off
     const unpaid = () => Object.values(on);
+    const priceOf = (id) => priceAt(store.save, id, now());
     const bill = () => unpaid().reduce((sum, id) => sum + priceOf(id), 0);
-    /** What the player has on, as others see it: { hat, cape, top, hair }. */
+    /** What the player has on, as others see it: { hat, cape, top, hair, ... }. */
     const worn = () => { const me = profileOf(store.save); return { hat: me.hat || null, ...readLook(me.look) }; };
     /** A profile with what is tried on over it. */
     function over(me) {
@@ -51,14 +94,16 @@ export function createClothes({ ui, store, world, onChange }) {
         for (const part of PARTS) if (on[part]) parts[part] = on[part];
         return { ...me, hat: on.hat || me.hat, look: writeLook(parts) };
     }
-    /** What one of the player's own comes off for: no hat, no cape, the plain top and hair made for the game. */
-    const bare = (kind) => ({ hat: null, cape: 'none', ...readLook(defaultProfile(store.save.seed).look) })[kind];
+    /** What one of the player's own comes off for: no hat, cape or accessory, the leather boots, the plain top and hair made for the game. */
+    const bare = (kind) => ({ hat: null, cape: 'none', face: 'none', neck: 'none', boots: 'leather', ...readLook(defaultProfile(store.save.seed).look) })[kind];
 
     function stands() {
-        const now = { ...worn(), ...on };
+        const t = now(), season = seasonOf(t);
+        const now_ = { ...worn(), ...on };
+        world().setSprite('seasonsign', `sign-${season}`);
         for (const place of STANDS) {
-            const { kind, id } = onStand(place);
-            world().setSprite(place, now[kind] === id ? `${kind}-none` : CLOTHES.places[place].sprite);
+            const thing = standing(place, t);
+            world().setSprite(place, !thing ? `season-${season}` : now_[thing.kind] === thing.id ? `${thing.kind}-none` : `${thing.kind}-${thing.id}`);
         }
     }
     function dress() {
@@ -96,13 +141,14 @@ export function createClothes({ ui, store, world, onChange }) {
 
     return {
         over,
-        /** Walked up to a place of the shop. @returns whether it was one of its own (not the door) */
+        /** Walked up to a place of the shop. @returns whether it was one of its own (not a door) */
         visit(place) {
             hush();
-            if (place === 'mirror') { openWardrobe(ui); return true; }
+            if (place === 'mirror') { openWardrobe(ui, { mirror: true }); return true; }
             if (place === 'tailor') { counter(); return true; }
-            const stand = onStand(place);
-            if (!stand) return false;
+            if (place === 'seasonsign') { ui.toast(standInfo(store.save).seasonsign.status); return true; }
+            const stand = standing(place, now());
+            if (!stand) return SLOT.test(place);             // (a stand the season leaves empty: nothing to try on)
             const { kind, id } = stand;
             if (store.save.closet.includes(id)) {                // the player's own: put on, or taken off
                 delete on[kind];
@@ -118,9 +164,10 @@ export function createClothes({ ui, store, world, onChange }) {
             const items = unpaid();
             return items.length ? `${items.map(nameOf).join(' + ')}: ${num(bill())} coins. Pay at the counter.` : 'Walk up to a stand to try on what is on it.';
         },
-        /** Came into the shop, or left it: what was not paid for stays behind. */
+        /** Came into the shop, went from one of its rooms to the other, or left it: what was not paid for stays behind. */
         setHere(yes) {
             if (!yes && !here) return;
+            if (yes && here) { dress(); return; }            // (the other room: what is tried on comes along)
             if (here && !yes && unpaid().length) ui.toast(`Not paid for, so it went back: ${unpaid().map(nameOf).join(', ')}.`);
             if (!yes) { clearInterval(talk); talk = 0; }
             here = yes;

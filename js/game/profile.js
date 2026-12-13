@@ -5,10 +5,11 @@
 // be stored for it.
 //
 // A look is one short word, in the save and on its way to the others: its PARTS with dots between,
-// "pony.ginger.light.cream.grey.teal" (no cape: "none"). A word of before there was hair, a cloak's
-// colour ("teal"), still reads: the hood in that colour.
+// "pony.ginger.light.cream.grey.teal" (no cape: "none"); with boots and accessories, four words more
+// ("...teal.redboots.shades.none.none": left out while they are the leather boots and nothing). A word of before
+// there was hair, a cloak's colour ("teal"), still reads: the hood in that colour.
 import { T } from '../data/tuning.js';
-import { HAIRS, FREE_HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, BODIES, OLD_CLOAKS, HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
+import { HAIRS, FREE_HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, BODIES, OLD_CLOAKS, HAT_NAMES, HAT_NEEDS, BOOTS, ACCESSORIES, kindOf } from '../data/looks.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
 
@@ -27,28 +28,35 @@ export function cleanName(raw) {
 }
 
 /** The parts of a look, in the order they are written, and what each can be. */
-export const PARTS = { hair: Object.keys(HAIRS), hairc: Object.keys(HAIR_COLOURS), skin: Object.keys(SKINS), top: [...Object.keys(CLOTHS), ...Object.keys(TOPS)], pants: Object.keys(CLOTHS), cape: ['none', ...Object.keys(CLOTHS), ...Object.keys(CAPES)] };
+export const PARTS = {
+    hair: Object.keys(HAIRS), hairc: Object.keys(HAIR_COLOURS), skin: Object.keys(SKINS), top: [...Object.keys(CLOTHS), ...Object.keys(TOPS)], pants: Object.keys(CLOTHS), cape: ['none', ...Object.keys(CLOTHS), ...Object.keys(CAPES)],
+    boots: BOOTS, face: ['none', ...Object.keys(ACCESSORIES.face)], neck: ['none', ...Object.keys(ACCESSORIES.neck)], back: ['none', ...Object.keys(ACCESSORIES.back)],
+};
 const KEYS = Object.keys(PARTS);
+// (the parts that came later, and what they are when a look's word leaves them out)
+const LATER = { boots: 'leather', face: 'none', neck: 'none', back: 'none' };
+const FIRST = KEYS.filter((k) => !Object.hasOwn(LATER, k));
 
 /** A look's word out of its parts (a tall body, `body: 'tall'`, is one more word at the end). */
-export const writeLook = (parts) => KEYS.map((k) => parts[k]).join('.') + (parts.body === 'tall' ? '.tall' : '');
+export const writeLook = (parts) => (Object.keys(LATER).every((k) => (parts[k] || LATER[k]) === LATER[k]) ? FIRST : KEYS).map((k) => parts[k] || LATER[k]).join('.') + (parts.body === 'tall' ? '.tall' : '');
 /** A look's parts out of its word, or null when it is none. `body`: 'normal' or 'tall' (BODIES). */
 // (hair colours that were renamed when they became dyes: an old look's word for them)
 const OLD_HAIR_COLOURS = { blue: 'sky', green: 'mint' };
 export function readLook(look) {
-    if (typeof look !== 'string' || look.length > 80) return null;
-    if (OLD_CLOAKS.includes(look)) return { hair: 'hood', hairc: 'brown', skin: 'light', top: 'cream', pants: 'grey', cape: look, body: 'normal' };
+    if (typeof look !== 'string' || look.length > 160) return null;
+    if (OLD_CLOAKS.includes(look)) return { hair: 'hood', hairc: 'brown', skin: 'light', top: 'cream', pants: 'grey', cape: look, ...LATER, body: 'normal' };
     const words = look.split('.').map((w, i) => (i === 1 && OLD_HAIR_COLOURS[w]) || w);
-    const body = words.length === KEYS.length + 1 && words.at(-1) === 'tall' && Object.hasOwn(BODIES, 'tall') ? words.pop() : 'normal';
-    if (words.length !== KEYS.length || !KEYS.every((k, i) => PARTS[k].includes(words[i]))) return null;
-    return { ...Object.fromEntries(KEYS.map((k, i) => [k, words[i]])), body };
+    const body = (words.length === FIRST.length + 1 || words.length === KEYS.length + 1) && words.at(-1) === 'tall' && Object.hasOwn(BODIES, 'tall') ? words.pop() : 'normal';
+    const keys = words.length === FIRST.length ? FIRST : KEYS;
+    if (words.length !== keys.length || !keys.every((k, i) => PARTS[k].includes(words[i]))) return null;
+    return { ...LATER, ...Object.fromEntries(keys.map((k, i) => [k, words[i]])), body };
 }
 export const isLook = (look) => readLook(look) !== null;
-/** Whether this player may wear a part: what the clothes shop sells (a hat, cape, top, hairstyle or dye) only once it is theirs (save.closet); the crown while its treasure is held. */
+/** Whether this player may wear a part: what the clothes shop sells (a hat, cape, top, hairstyle, dye, boots or accessory) or gives (REWARDS) only once it is theirs (save.closet); the crown while its treasure is held. */
 export const mayWear = (save, part, id) => (part === 'hat' ? (HAT_NEEDS[id] ? !needs(save, id) : save.closet.includes(id))
     : !SOLD_PARTS.includes(part) || kindOf(id) !== part || save.closet.includes(id));
 /** The parts of a look the clothes shop sells. */
-export const SOLD_PARTS = ['hair', 'hairc', 'cape', 'top'];
+export const SOLD_PARTS = ['hair', 'hairc', 'cape', 'top', 'boots', 'face', 'neck', 'back'];
 /** What card a hat wants that the player does not hold (js/data/looks.js HAT_NEEDS), or null. */
 export const needs = (save, hat) => (HAT_NEEDS[hat] && !Object.values(save.cards || {}).some((c) => c.id === HAT_NEEDS[hat]) ? HAT_NEEDS[hat] : null);
 /** Why a hat cannot be worn for want of a card. */
@@ -59,7 +67,7 @@ export function ownLook(save, look) {
     const plain = readLook(defaultProfile(save.seed).look);
     const off = SOLD_PARTS.filter((part) => !mayWear(save, part, parts[part]));
     if (!off.length) return look;            // (as it was: a cloak's word from before stays one)
-    for (const part of off) parts[part] = part === 'cape' ? 'none' : plain[part];
+    for (const part of off) parts[part] = part === 'cape' ? 'none' : plain[part];          // (boots: the leather ones; an accessory: none)
     return writeLook(parts);
 }
 /** What somebody wears whose own look cannot be read. */

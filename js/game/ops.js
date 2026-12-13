@@ -17,6 +17,8 @@ import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
 import { SOLD_PARTS, cleanName, isLook, mayWear, needs, needsSay, profileOf, readLook, writeLook } from './profile.js';
 import { HAT_NAMES, forSale, kindOf } from '../data/looks.js';
+import { chargeAt } from './stock.js';
+import { earnRewards } from './rewards.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures } from './event.js';
@@ -507,8 +509,9 @@ function casinoOpen(s) {
 
 export function applyOp(save, op, ctx = {}) {
     const s = structuredClone(save);
-    const result = run(s, op, ctx);
-    return { save: s, result: result || {} };
+    const result = run(s, op, ctx) || {};
+    const earned = earnRewards(s);                  // (clothes earned by what the move did: js/game/rewards.js)
+    return { save: s, result: earned.length ? { ...result, earned } : result };
 }
 
 function run(s, op, ctx) {
@@ -1324,7 +1327,7 @@ function run(s, op, ctx) {
             if (op.look !== undefined) {
                 if (!isLook(op.look)) throw new Error('There is no such look.');
                 const parts = readLook(op.look);
-                for (const part of SOLD_PARTS) if (!mayWear(s, part, parts[part])) throw new Error(`That ${{ hair: 'hairstyle', hairc: 'hair colour' }[part] || part} is not yours yet.`);
+                for (const part of SOLD_PARTS) if (!mayWear(s, part, parts[part])) throw new Error(`That ${{ hair: 'hairstyle', hairc: 'hair colour', boots: 'pair of boots', face: 'accessory', neck: 'accessory', back: 'accessory' }[part] || part} is not yours yet.`);
                 next.look = op.look;
             }
             if (op.hat !== undefined) {
@@ -1337,15 +1340,18 @@ function run(s, op, ctx) {
             s.profile = next;
             return {};
         }
-        // Hats, capes, tops, hairstyles and hair dyes bought at the clothes shop (js/ui/clothes.js), for coins: all of `items` or
-        // none, one of each kind at most. They are the player's for good (save.closet), and put on at once.
+        // Hats, capes, tops, hairstyles, hair dyes, boots and accessories bought at the clothes shop (js/ui/clothes.js), for coins:
+        // all of `items` or none, one of each kind at most, and only what is on its stands (js/game/stock.js), at what it costs
+        // there. They are the player's for good (save.closet), and put on at once.
         case 'clothesBuy': {
             if (!isOpen(s, 'clothes')) throw new Error(`The clothes shop opens at level ${unlockLevel('clothes')}.`);
             const items = [...new Set(Array.isArray(op.items) ? op.items : [])];
             if (!items.length || !items.every((id) => typeof id === 'string' && forSale(id))) throw new Error('The shop has no such thing.');
             if (new Set(items.map(kindOf)).size !== items.length) throw new Error('One of each at a time.');
             if (items.some((id) => s.closet.includes(id))) throw new Error('That is yours already.');
-            const price = items.reduce((sum, id) => sum + T.clothes.prices[kindOf(id)], 0);
+            const charges = items.map((id) => chargeAt(s, id, ctx.now));
+            if (charges.includes(null)) throw new Error('That is not in the shop today.');
+            const price = charges.reduce((sum, p) => sum + p, 0);
             if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
             s.coins -= price;
             s.closet = [...s.closet, ...items];
@@ -1355,6 +1361,30 @@ function run(s, op, ctx) {
                 s.profile = { name, look: writeLook({ ...readLook(look), [kindOf(id)]: id }) };
             }
             return { items, price };
+        }
+        // A look kept at the clothes shop's mirror (js/ui/screens/wardrobe.js), to put on at once: in one of the player's
+        // places for outfits (T.clothes.outfits: `free` of them, the others bought), of what is theirs to wear.
+        case 'outfitSave': {
+            const slots = s.outfitSlots;
+            if (!Number.isInteger(op.slot) || op.slot < 0 || op.slot >= slots) throw new Error('There is no such outfit.');
+            if (!isLook(op.look)) throw new Error('There is no such look.');
+            const parts = readLook(op.look);
+            for (const part of SOLD_PARTS) if (!mayWear(s, part, parts[part])) throw new Error('Something in that look is not yours yet.');
+            const hat = op.hat ?? null;
+            if (hat !== null && (!Object.hasOwn(HAT_NAMES, hat) || !mayWear(s, 'hat', hat))) throw new Error('That hat is not yours yet.');
+            const kept = [...s.outfits];
+            while (kept.length < op.slot) kept.push(null);
+            kept[op.slot] = { look: op.look, ...(hat ? { hat } : {}) };
+            s.outfits = kept;
+            return { slot: op.slot };
+        }
+        case 'outfitBuy': {
+            const { most, price } = T.clothes.outfits;
+            if (s.outfitSlots >= most) throw new Error(`${most} outfits are the most there can be.`);
+            if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
+            s.coins -= price;
+            s.outfitSlots += 1;
+            return { slots: s.outfitSlots, price };
         }
         // ---- the event (js/game/event.js)
         // A gift picked up. Only the server can say the player got it first: it takes the gift for them

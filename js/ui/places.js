@@ -143,7 +143,7 @@ export function worldInfo(save) {
         library: { status: 'Go in' }, sell: SOON, market: marketInfo(save), ranks: SOON,
         // the shops to come, behind their building sites (their signs say "soon": no plate)
         museum: BUILDING, petshop: BUILDING, smithy: BUILDING, jeweler: BUILDING,
-        clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save),        // (the clothes shop, and what stands inside it)
+        clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: 'Opens at night' },
         // the Library's inside
         book: { status: found(save, CREATURES) },

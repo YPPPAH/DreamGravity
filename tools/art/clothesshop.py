@@ -15,7 +15,7 @@ import json
 import os
 import sys
 
-from px import Img, blend, lcg
+from px import Img, blend, lcg, text
 from world import CELL, GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_L, cast, crop, ell, fit, outline, paint, rect, shade, strip
 from library import door, plant
 import casinoroom as R
@@ -60,8 +60,9 @@ DECOR = (
     ('chair', (233, 386)), ('chair', (267, 386)), ('tray', (300, 400)), ('fern', (338, 396)),    # the barber's corner
 )
 STRIPS = {'counter': (2, 620)}
-TO = {'door': 'plaza'}
-UNDER = {'door'}
+TO = {'door': 'plaza', 'backroom': 'clothesback'}
+UNDER = {'door', 'backroom'}
+ARCH = (30, 41)                       # the arch into the back room (clothesback.py), in the middle of the back wall
 
 TILE, TILE_B, TILE_L, TILE_D = '#e6d3b0', '#d6bd92', '#f2e4c8', '#b99e72'
 PAPER, PAPER_B, PAPER_L = '#e9c9b4', '#dfb8a4', '#f4dccb'
@@ -112,12 +113,11 @@ def land():
             g.put(x, y, a if (abs(x - cx) / rx) ** 2 + (abs(y - cy) / ry) ** 2 > .72 else (b if (x // 4 + y // 4) % 2 else a))
         paint(g, {(x, y) for x, y in ell(cx, cy, rx - 3, ry - 2) if (abs(x - cx) / (rx - 3)) ** 2 + (abs(y - cy) / (ry - 2)) ** 2 > .86}, GOLD)
     rx0, rx1 = MID - 7, MID + 6                                                           # the runner from the door
-    paint(g, rect(rx0, 92, rx1, y1 - WALL), TEAL)
+    paint(g, rect(rx0, BACK_FOOT + 1, rx1, y1 - WALL), TEAL)                            # (on through the arch into the back room)
     for x in (rx0, rx1):
-        paint(g, rect(x, 92, x, y1 - WALL), GOLD)
-    paint(g, rect(rx0, 92, rx1, 92), GOLD)
+        paint(g, rect(x, BACK_FOOT + 1, x, y1 - WALL), GOLD)
     for x in (rx0 + 2, rx1 - 2):
-        paint(g, {(x, y) for y in range(95, y1 - WALL, 3)}, TEAL_L)
+        paint(g, {(x, y) for y in range(BACK_FOOT + 3, y1 - WALL, 3)}, TEAL_L)
     for y in range(99, y1 - WALL - 4, 12):
         paint(g, {(MID - 1, y), (MID, y), (MID - 2, y + 1), (MID + 1, y + 1), (MID - 1, y + 2), (MID, y + 2)}, TEAL_L)
     for (cx, cy, rx, ry) in ((86, 97, 20, 8),):                                  # a round rug before the mirror
@@ -141,9 +141,10 @@ def land():
     for x in range(x0 + WALL + 2, x1 - WALL - 8, 12):
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 2), TEAL)
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 8), TEAL_L)
-    # two shelves of cloth in the middle, pictures of hats, and a pattern pinned up by the counter
-    shelf(g, MID - 31, MID + 30, 46, 7)
-    shelf(g, MID - 31, MID + 30, 60, 23)
+    # short shelves of cloth either side of the arch into the back room, pictures of hats, and a pattern pinned up by the counter
+    for sx in (MID - 38, MID + 19):
+        shelf(g, sx, sx + 19, 46, 7 + sx)
+        shelf(g, sx, sx + 19, 60, 23 + sx)
     for fx, hat in ((104, 'tophat'), (124, 'straw'), (144, 'wizard')):
         frame_on_wall(g, fx, 37, hat)
     dx = 70
@@ -344,6 +345,31 @@ def dummy(cape=None):
                     if on.p[row][x][3]:
                         im.put(x + 1, y, on.p[row][x])
                 y += 1
+    return outline(im)
+
+
+def arch():
+    """The way into the back room: an arch in the back wall, its curtains tied back, the back room's mint light in it, NEW over it."""
+    w, h = ARCH
+    im = Img(w, h)
+    opening = ell(w / 2 - .5, 12, w / 2 - 4, 9) | rect(4, 12, w - 5, h - 1)
+    paint(im, ell(w / 2 - .5, 12, w / 2 - 1, 11.5) | rect(1, 12, w - 2, h - 1), GOLD_D)
+    paint(im, ell(w / 2 - .5, 12, w / 2 - 2, 10.5) | rect(2, 12, w - 3, h - 1), GOLD)
+    paint(im, opening, '#9fd8c0')
+    for y in range(h):                                                       # (lighter further in: the room beyond)
+        for x in range(w):
+            if (x, y) in opening and y > 18 and (x + y) % 2 == 0:
+                im.put(x, y, '#bfe8d4')
+    paint(im, {(x, y) for x, y in opening if y >= h - 4}, '#e6d3b0')        # its floor, the tiles going on
+    for side in (0, 1):                                                      # the curtains, tied back with gold
+        xs = range(4, 9) if side == 0 else range(w - 9, w - 4)
+        for x in xs:
+            k = x - 4 if side == 0 else w - 5 - x
+            paint(im, {(x, y) for y in range(9, h - 1) if (x, y) in opening and (y < 24 or k < 3 - (y - 24) // 6)}, '#a83f62' if k % 2 else '#d4688c')
+        paint(im, {(xs[0], 24), (xs[1], 24), (xs[2], 24)} if side == 0 else {(xs[-1], 24), (xs[-2], 24), (xs[-3], 24)}, GOLD_L)
+    paint(im, rect(5, 2, w - 6, 8), WOOD_D)                                  # a plaque over it
+    paint(im, rect(6, 3, w - 7, 7), '#fff1c8')
+    text(im, w // 2 - 6, 3, 'NEW', '#a83f62')
     return outline(im)
 
 
@@ -567,6 +593,7 @@ def scene():
         place(f'hairc_{dye}', name_of('hairc', dye), f'hairc-{dye}', bottle(dye), (x - BOTTLE[0] // 2, SHELF_TOP - BOTTLE[1] + 1), (x, ROWS[-1] + 8), whole=True)
         places[f'hairc_{dye}']['label'] = (x, SHELF_TOP - BOTTLE[1] + 1)
     place('mirror', 'Mirror', 'mirror', mirror(), (72, 48), (86, 98))
+    place('backroom', 'Back room', 'arch', arch(), (MID - ARCH[0] // 2, BACK_FOOT - ARCH[1] + 1), (MID, BACK_FOOT + 12), whole=True)
     place('tailor', 'Tailor', 'counter', strip([counter_frame(0), counter_frame(1)]), (300, 46), (332, 100))
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
     props = []
@@ -582,7 +609,8 @@ def name_of(kind, cid):
     """What a thing of the shop is called (js/data/looks.js clothName)."""
     looks = herodata.LOOKS
     return {'hat': lambda: looks['HAT_NAMES'][cid], 'cape': lambda: looks['CAPES'][cid]['name'], 'top': lambda: looks['TOPS'][cid]['name'],
-            'hair': lambda: f"{looks['HAIRS'][cid]} hair", 'hairc': lambda: f"{looks['DYES'][cid]} hair dye"}[kind]()
+            'hair': lambda: f"{looks['HAIRS'][cid]} hair", 'hairc': lambda: f"{looks['DYES'][cid]} hair dye", 'boots': lambda: f"{cid[:-5].capitalize()} boots",
+            'face': lambda: looks['ACCESSORIES']['face'][cid], 'neck': lambda: looks['ACCESSORIES']['neck'][cid], 'back': lambda: looks['ACCESSORIES']['back'][cid]}[kind]()
 
 
 def feet(places):

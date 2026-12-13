@@ -76,7 +76,7 @@ const MOVES = {
     dismissAway: [],
     setting: ['key', 'value'],
     setProfile: ['name', 'look', 'hat'],
-    clothesBuy: ['items'],
+    clothesBuy: ['items'], outfitSave: ['slot', 'look', 'hat'], outfitBuy: [],
     forestBuddy: ['uid'],
     forestFight: ['spot', 'gen'],
     forestClaim: ['boss', 'attempt'],

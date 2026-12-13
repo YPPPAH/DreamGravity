@@ -5,15 +5,17 @@
 // frame], a letter a pixel (a dot: nothing). No layer draws the dark outline: it goes round the finished figure.
 // Letters: s S skin and its shade, o the cheeks, e the eyes; h H d hair (light, main, dark), r a ribbon;
 // u t T the top, p q the trousers, f F G the boots; c C D the cape; b g the belt and its buckle.
+// The clothes the shop added later, and the accessories: js/data/hero-clothes.js (put in with these at the end).
+import { SHOP_HATS, SHOP_CAPE_MARKS, SHOP_TOP_CUTS } from './hero-clothes.js';
 
 /**
  * A frame's size, where the feet are in it, how high the head comes over them (a name goes there), and the frames of a sheet.
- * The layers below are drawn for the frame as it was (28 rows): a body of the usual height is drawn `lift` rows lower.
- * A tall one (a look's `body`) is `tall` rows taller: its legs and chest longer (`stretch`: rows drawn again), its head where
- * the layers have it.
+ * The layers below are drawn for the frame as it was (20 wide, 28 rows), `pad` pixels in from its left and top (room for the
+ * outline round a hat as wide or as tall as that): a body of the usual height is drawn `lift` rows lower. A tall one (a look's
+ * `body`) is `tall` rows taller: its legs and chest longer (`stretch`: rows drawn again), its head where the layers have it.
  */
 export const HERO = {
-    frame: [20, 31], feet: [10, 30], head: 22, lift: 3, tall: 3,
+    frame: [22, 32], pad: [1, 1], feet: [11, 31], head: 22, lift: 3, tall: 3,
     stretch: { legs: [23, 23], body: [19], cape: [19, 21] },
     rows: ['down', 'up', 'side'], idle: [0, 1], walk: [2, 3, 4, 5],
     // each frame: which legs, and how many pixels the rest dips
@@ -952,6 +954,7 @@ export const HATS = {
         ],
     },
 };
+Object.assign(HATS, SHOP_HATS);
 // (a hat that looks the same from every side is drawn once)
 for (const hat of Object.values(HATS)) if (hat.every) hat.down = hat.up = hat.side = hat.every;
 
@@ -1016,3 +1019,6 @@ export const TOP_CUTS = {
         side: [16, '.......uuSSTT', '.......uttwrT', '.......utuTwT', '.......utuTwT', '.......TtuTTT', '.......bbssbb', '.......pppppp'],
     },
 };
+
+Object.assign(CAPE_MARKS, SHOP_CAPE_MARKS);
+Object.assign(TOP_CUTS, SHOP_TOP_CUTS);

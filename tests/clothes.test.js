@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { T } from '../js/data/tuning.js';
 import { CLOTHES } from '../js/data/clothes.js';
+import { CLOTHESBACK } from '../js/data/clothesback.js';
 import { PLAZA } from '../js/data/plaza.js';
-import { CAPES, CLOTHS, DYES, FREE_HAIRS, FREE_HAIR_COLOURS, HAIRS, HAIR_COLOURS, HAT_NAMES, HAT_NEEDS, TOPS, capeCloth, clothName, forSale, kindOf, topCloth } from '../js/data/looks.js';
+import { CAPES, CLOTHS, DYES, FREE_HAIRS, FREE_HAIR_COLOURS, HAIRS, HAIR_COLOURS, HAT_NAMES, HAT_NEEDS, TOPS, SEASONAL, WEEKLY, capeCloth, clothName, forSale, kindOf, topCloth } from '../js/data/looks.js';
 import { CAPE_MARKS, HAIR, HATS, HERO, TOP_CUTS } from '../js/data/hero.js';
 import { applyOp } from '../js/game/ops.js';
 import { newSave, migrate, SAVE_VERSION } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { defaultProfile, mayWear, profileOf, readLook, writeLook } from '../js/game/profile.js';
+import { ALWAYS, priceAt } from '../js/game/stock.js';
 
 const NOW = Date.parse('2026-12-13T12:00:00Z');
 const ctx = { now: NOW, dateKey: '2026-12-13' };
@@ -17,6 +19,7 @@ const op = (save, o) => applyOp(save, o, ctx);
 const rich = (coins = 100000) => { const s = newSave(7, NOW); return { ...s, coins, player: { xp: playerXpFor(unlockLevel('clothes')) } }; };
 const asset = (p) => new URL(`../assets/${p}`, import.meta.url);
 const price = (id) => T.clothes.prices[kindOf(id)];
+const costs = (save, items) => items.reduce((sum, id) => sum + priceAt(save, id, NOW), 0);          // (some may be on sale today)
 const SOLD = [...Object.keys(HAT_NAMES), ...Object.keys(CAPES), ...Object.keys(TOPS), ...Object.keys(HAIRS), ...Object.keys(DYES)].filter(forSale);
 
 test('every hat, cape, top and hairstyle has a name and a drawing that fits its frame with the outline', () => {
@@ -28,7 +31,7 @@ test('every hat, cape, top and hairstyle has a name and a drawing that fits its 
     const words = [...Object.keys(HAT_NAMES), ...Object.keys(CAPES), ...Object.keys(TOPS), ...Object.keys(HAIRS), ...new Set([...Object.keys(CLOTHS), ...Object.keys(HAIR_COLOURS)])];
     assert.equal(new Set(words).size, words.length, 'each a word of its own');
     assert.ok(CLOTHS.white && CLOTHS.black && Object.keys(CLOTHS).every((id) => !Object.hasOwn(DYES, id) || id === 'white'), 'white and black cloth');
-    const [w, rows] = HERO.frame;
+    const [w, rows] = [20, 28];                 // (the layers' frame: js/data/hero.js HERO.pad leaves room round it for the outline)
     const hairColours = { h: 1, H: 1, d: 1, r: 1, s: 1 };
     const body = { u: 1, t: 1, T: 1, s: 1, S: 1, b: 1, g: 1, p: 1 };
     const all = [...Object.entries(HATS), ...Object.entries(CAPE_MARKS), ...Object.entries(TOP_CUTS).map(([id, t]) => [id, { ...t, colours: { ...body, ...t.colours } }]),
@@ -36,9 +39,9 @@ test('every hat, cape, top and hairstyle has a name and a drawing that fits its 
     for (const [id, thing] of all) {
         for (const view of [...HERO.rows, ...(thing.back ? ['back'] : [])]) {
             const [from, ...lines] = thing[view];
-            assert.ok(from >= 1 && from + lines.length <= rows, `${id} ${view}`);
+            assert.ok(from >= 0 && from + lines.length <= rows, `${id} ${view}`);
             for (const line of lines) {
-                assert.ok(line.length <= w - 1 && (line[0] ?? '.') === '.', `${id} ${view}: a pixel is left for the outline`);
+                assert.ok(line.length <= w, `${id} ${view}: in the frame`);
                 for (const c of line) assert.ok(c === '.' || thing.colours[c], `${id} ${view}: the colour ${c}`);
             }
         }
@@ -50,23 +53,32 @@ test('every hat, cape, top and hairstyle has a name and a drawing that fits its 
 });
 
 test('one price for each kind; the Santa hat and the crown are not sold', () => {
-    assert.deepEqual(Object.keys(T.clothes.prices).sort(), ['cape', 'hair', 'hairc', 'hat', 'top']);
+    assert.deepEqual(Object.keys(T.clothes.prices).sort(), ['back', 'boots', 'cape', 'face', 'hair', 'hairc', 'hat', 'neck', 'top']);
     assert.ok(Object.values(T.clothes.prices).every((p) => Number.isInteger(p) && p > 0));
     assert.ok(!SOLD.includes('santa') && !SOLD.includes('crown') && SOLD.includes('tophat') && SOLD.includes('mint') && SOLD.includes('afro'));
     assert.deepEqual(Object.keys(HAT_NEEDS), ['crown']);
 });
 
-test('the room: a stand for everything that is sold, and nothing else; the door leads back', () => {
-    const stands = Object.keys(CLOTHES.places).filter((id) => /^(hat|cape|top|hair|hairc)_/.test(id));
-    assert.deepEqual(stands.map((id) => id.split('_')[1]).sort(), [...SOLD].sort());
+test('the rooms: a stand for everything that is sold, and nothing else; the doors lead on and back', () => {
+    // the shop's room and its back room: what is always sold stands on its own stand; the season's and the week's change
+    const ROOMS = { clothes: CLOTHES, clothesback: CLOTHESBACK };
+    const stands = Object.values(ROOMS).flatMap((room) => Object.keys(room.places)).filter((id) => /^(hat|cape|top|hair|hairc|boots|face|neck)_/.test(id));
+    assert.deepEqual(stands.map((id) => id.split('_')[1]).sort(), [...ALWAYS].sort());
     for (const id of stands) {
         const [kind, what] = id.split('_');
+        const room = CLOTHES.places[id] ? 'clothes' : 'clothesback';
         assert.equal(kindOf(what), kind);
-        assert.equal(CLOTHES.places[id].name, clothName(what));
-        assert.ok(existsSync(asset(`clothes/${CLOTHES.places[id].sprite}.png`)), id);
+        assert.equal(ROOMS[room].places[id].name, clothName(what));
+        assert.ok(existsSync(asset(`${room}/${ROOMS[room].places[id].sprite}.png`)), id);
     }
+    const slots = (re) => Object.keys(CLOTHESBACK.places).filter((id) => re.test(id)).length;
+    assert.ok(slots(/^season_\d+$/) >= Math.max(...Object.values(SEASONAL).map((list) => list.length)), 'a stand for each of the biggest season\'s things (one it leaves empty shows something of the season)');
+    for (const [kind, n] of Object.entries(T.clothes.weekly)) assert.equal(slots(new RegExp(`^week${kind}_\\d+$`)), n, kind);
+    for (const id of [...Object.values(SEASONAL).flat(), ...WEEKLY]) assert.ok(existsSync(asset(`clothesback/${kindOf(id)}-${id}.png`)), id);
+    for (const season of Object.keys(SEASONAL)) for (const pic of [`season-${season}`, `sign-${season}`]) assert.ok(existsSync(asset(`clothesback/${pic}.png`)), pic);
     for (const pic of ['ground', 'front', 'tile', 'hat-none', 'cape-none', 'top-none', 'hair-none', 'hairc-none', ...CLOTHES.props.map((p) => p.sprite)]) assert.ok(existsSync(asset(`clothes/${pic}.png`)), pic);
-    assert.equal(CLOTHES.places.door.to, 'plaza');
+    for (const pic of ['ground', 'front', 'tile', 'hat-none', 'cape-none', 'top-none', 'boots-none', ...CLOTHESBACK.props.map((p) => p.sprite)]) assert.ok(existsSync(asset(`clothesback/${pic}.png`)), pic);
+    assert.deepEqual([CLOTHES.places.door.to, CLOTHES.places.backroom.to, CLOTHESBACK.places.door.to], ['plaza', 'clothesback', 'clothes']);
     for (const season of Object.values(PLAZA.seasons)) {
         const p = season.places.clothes;
         assert.deepEqual([p.name, p.to, !!p.soon, !!p.site], ['Clothes shop', 'clothes', false, true]);
@@ -78,18 +90,18 @@ test('buying: paid once, the player\'s for good, and put on at once', () => {
     assert.throws(() => op(newSave(7, NOW), { type: 'clothesBuy', items: ['beanie'] }), /clothes shop opens at level 6/);
     const before = rich();
     const { save: s, result } = op(before, { type: 'clothesBuy', items: ['tophat', 'starry'] });
-    const paid = T.clothes.prices.hat + T.clothes.prices.cape;
+    const paid = costs(before, ['tophat', 'starry']);
     assert.deepEqual([result, s.coins, s.closet, s.hat], [{ items: ['tophat', 'starry'], price: paid }, before.coins - paid, ['tophat', 'starry'], 'tophat']);
     const me = profileOf(s);
     assert.deepEqual([me.name, me.hat, readLook(me.look)], [profileOf(before).name, 'tophat', { ...readLook(profileOf(before).look), cape: 'starry' }]);
     assert.throws(() => op(s, { type: 'clothesBuy', items: ['starry'] }), /yours already/);
-    assert.throws(() => op(rich(T.clothes.prices.hat - 1), { type: 'clothesBuy', items: ['viking'] }), /1 more coins/);
+    assert.throws(() => op(rich(costs(rich(), ['viking']) - 1), { type: 'clothesBuy', items: ['viking'] }), /1 more coins/);
     for (const items of [undefined, [], ['santa'], ['crown'], ['teal'], ['brown'], ['short'], ['toString'], [null], 'beanie']) assert.throws(() => op(rich(), { type: 'clothesBuy', items }), /no such thing/, String(items));
     assert.throws(() => op(rich(), { type: 'clothesBuy', items: ['beanie', 'straw'] }), /One of each/);
-    assert.equal(op(rich(), { type: 'clothesBuy', items: ['beanie', 'beanie'] }).result.price, T.clothes.prices.hat, 'the same twice is paid once');
+    assert.equal(op(rich(), { type: 'clothesBuy', items: ['beanie', 'beanie'] }).result.price, costs(rich(), ['beanie']), 'the same twice is paid once');
     // a hat, a cape, a top, a hairstyle and a dye at once: all of them on
     const all = op(rich(), { type: 'clothesBuy', items: ['cap', 'flame', 'sailor', 'afro', 'violet'] });
-    assert.equal(all.result.price, Object.values(T.clothes.prices).reduce((a, b) => a + b, 0));
+    assert.equal(all.result.price, costs(rich(), ['cap', 'flame', 'sailor', 'afro', 'violet']));
     assert.deepEqual([all.save.hat, readLook(profileOf(all.save).look)], ['cap', { ...readLook(profileOf(rich()).look), cape: 'flame', top: 'sailor', hair: 'afro', hairc: 'violet' }]);
 });
 

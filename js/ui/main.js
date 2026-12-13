@@ -8,6 +8,7 @@ import { VERSION } from '../data/version.js';
 import { migrate, SAVE_VERSION } from '../game/save.js';
 import { isPerfect, gotCard } from '../game/cards.js';
 import { CARDS } from '../data/cards.js';
+import { clothName } from '../data/looks.js';
 import { packImg } from './screens/packs.js';
 import { stageInfo } from '../game/stages.js';
 import { profileOf } from '../game/profile.js';
@@ -22,7 +23,7 @@ import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
 import { autoFishing } from './autofish.js';
 import { createFishing } from './waterfish.js';
-import { createClothes, onStand } from './clothes.js';
+import { createClothes, isStand, CLOTHES_ROOMS } from './clothes.js';
 import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
@@ -298,7 +299,7 @@ function start(save, backend) {
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at, true); }      // (fishing is done on the pier, not in a menu; at the spot walked to, the float out at once)
             else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
             else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
-            else if (sceneId === 'clothes' && clothes.visit(id)) { if (!onStand(id)) firstVisit(id); }     // (the clothes shop: tried on and paid there and then, no menu)
+            else if (CLOTHES_ROOMS.includes(sceneId) && clothes.visit(id)) { if (!isStand(id)) firstVisit(id); }     // (the clothes shop: tried on and paid there and then, no menu)
             else ui.go(id);
             guide?.visited(id);
             if (pointed?.id === id) unpoint();
@@ -359,7 +360,7 @@ function start(save, backend) {
             online.draw();
             forest.setHere(id === 'forest');
             cave.setHere(id === 'cave');
-            clothes.setHere(id === 'clothes');
+            clothes.setHere(CLOTHES_ROOMS.includes(id));
             lakeFish.setHere(id === 'lake');
             lakeLife.setHere(id === 'lake');
             riverLife.setHere(id === 'river');
@@ -457,7 +458,7 @@ function start(save, backend) {
     // the fish and the frog at the Lake, for the eye only
     const lakeLife = createLakeLife({ world: () => world });
     lakeLife.setHere(sceneId === 'lake');
-    clothes.setHere(sceneId === 'clothes');
+    clothes.setHere(CLOTHES_ROOMS.includes(sceneId));
     // the River's water running by, for the eye only
     const riverLife = createRiverLife({ world: () => world });
     riverLife.setHere(sceneId === 'river');
@@ -590,14 +591,14 @@ function start(save, backend) {
     function placesNow() {
         const info = worldInfo(store.save);
         for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
-            if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id) && !onStand(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
+            if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }
         if (info.mail && ui.polls?.fresh) info.mail = { status: 'A question for you', plate: { mark: 'alert' } };
         return info;
     }
 
     /** The line under the world: the next thing worth doing here. */
-    const hintNow = () => (sceneId === 'clothes' ? clothes.hint() : worldHint(store.save, sceneId, { boss: !!forest.boss }));
+    const hintNow = () => (CLOTHES_ROOMS.includes(sceneId) ? clothes.hint() : worldHint(store.save, sceneId, { boss: !!forest.boss }));
 
     function outpost() {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
@@ -884,6 +885,7 @@ function start(save, backend) {
         dressed();
         levelled();
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);
+        if (result?.earned?.length) ui.toast(`Earned: ${result.earned.map(clothName).join(', ')}. It is in your wardrobe.`);          // (js/game/rewards.js)
         if (op.type === 'offline') return;
         const now_ = look();
         const changed = now_ !== seen;

@@ -169,6 +169,7 @@ export const CLOTHES = {
         "hairc_ocean": {"name": "Ocean hair dye", "sprite": "hairc-ocean", "at": [170, 383], "size": [14, 17], "base": 399, "spot": [177, 426], "face": "up", "label": [177, 383]},
         "hairc_mint": {"name": "Mint hair dye", "sprite": "hairc-mint", "at": [188, 383], "size": [14, 17], "base": 399, "spot": [195, 426], "face": "up", "label": [195, 383]},
         "mirror": {"name": "Mirror", "sprite": "mirror", "at": [74, 48], "size": [24, 44], "base": 91, "spot": [86, 98], "face": "up", "label": [86, 47]},
+        "backroom": {"name": "Back room", "sprite": "arch", "at": [201, 35], "size": [30, 41], "base": 35, "spot": [216, 87], "face": "up", "label": [216, 34], "to": "clothesback"},
         "tailor": {"name": "Tailor", "sprite": "counter", "at": [300, 46], "size": [64, 50], "base": 95, "spot": [332, 100], "face": "up", "label": [332, 45], "frames": 2, "ms": 620},
         "door": {"name": "Door", "sprite": "door", "at": [204, 431], "size": [24, 12], "base": 431, "spot": [216, 438], "face": "down", "label": [216, 430], "to": "plaza"}
     },
