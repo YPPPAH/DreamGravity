@@ -188,3 +188,5 @@ dialog h4{margin:16px 0 0;font-size:14px;font-weight:500;color:var(--gold)}dialo
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btn.danger{background:#b73a34;border-color:#e2665f;color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
 @media(min-width:960px){.tabs .wrap{gap:0}.tabs a{padding-inline:8px;gap:6px;font-size:15px}.tabs a .ic{height:18px}}
+.pollform label.check{display:flex;align-items:center;gap:10px;color:var(--plain);cursor:pointer}.pollform label.check input{width:22px;min-height:22px;height:22px;flex:none;padding:0;accent-color:var(--gold)}
+.notes{margin:10px 0 4px}.notes summary{cursor:pointer;color:var(--soft)}.notes ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px;max-height:320px;overflow:auto}.notes li{padding:8px 10px;background:var(--line);overflow-wrap:anywhere}.notes li small{color:var(--soft);margin-left:6px}

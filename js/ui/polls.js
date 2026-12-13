@@ -1,6 +1,6 @@
 // The owner's polls, as a player has them (js/game/polls.js): asked of the server a little after the game opens, every
 // few minutes while it is open, and when the mailbox opens. They are drawn as letters in it (js/ui/screens/mail.js).
-import { pollOpen, pollShares, pollWaits } from '../game/polls.js';
+import { POLL, pollOpen, pollShares, pollWaits } from '../game/polls.js';
 import { h, button, duration, num } from './dom.js';
 import { now, TEST } from './platform.js';
 
@@ -63,9 +63,9 @@ export function createPolls({ store, pic, onNote, onGone, onChange, onRead }) {
         opened() { if (performance.now() - at > AGAIN_MS) look(); },
         look,
         /** @returns {Promise<string>} '' when the vote was taken, or why it was not */
-        async vote(id, pick) {
+        async vote(id, pick, note = null) {
             try {
-                const [r] = await store.request([{ type: 'pollVote', poll: id, pick }]);
+                const [r] = await store.request([{ type: 'pollVote', poll: id, pick, ...(note != null ? { note } : {}) }]);
                 take(r?.result);
                 return r?.error || '';
             } catch (e) { return e?.updating ? e.message : 'The server could not be reached.'; }
@@ -84,9 +84,13 @@ export function pollLetter(ui, p) {
     const ask = open && (p.pick == null || changing.has(p.id));
     const all = (p.counts || []).reduce((a, b) => a + b, 0);
     const share = pollShares(p.counts || []);
+    // (a poll that lets players write: a few words of their own go with the vote)
+    const box = p.write && ask ? h('textarea', { class: 'poll-note', rows: 2, maxlength: POLL.note, placeholder: 'Write something too (if you like)', 'aria-label': 'Your own words' }) : null;
+    if (box) box.value = p.note || '';
     const vote = async (i, e) => {
         for (const b of e.currentTarget.closest('.poll-answers').querySelectorAll('button')) b.disabled = true;
-        const why = i === p.pick ? '' : await ui.polls.vote(p.id, i);
+        const note = box ? box.value.trim() : null;
+        const why = i === p.pick && (!box || note === (p.note || '')) ? '' : await ui.polls.vote(p.id, i, note);
         if (!why) changing.delete(p.id);
         if (why) ui.toast(why);
         if (ui.route[0] === 'mail') ui.refresh();
@@ -94,6 +98,8 @@ export function pollLetter(ui, p) {
     return h('div', { class: `panel mail-letter poll ${pollWaits(p, t) ? 'is-new' : ''}`.trim(), data: { kind: 'poll', poll: p.id } },
         h('div', { class: 'poll-body' },
             h('p', { class: 'poll-q' }, p.q),
+            box,
+            !ask && p.note ? h('p', { class: 'poll-mine' }, 'You wrote: ', h('q', null, p.note)) : null,
             ask ? h('div', { class: 'poll-answers', role: 'group', 'aria-label': 'Your answer' }, p.options.map((o, i) => button(o, (e) => vote(i, e), { cls: `poll-answer ${i === p.pick ? 'is-mine' : ''}`.trim() })))
                 : h('ul', { class: 'poll-result' }, p.options.map((o, i) => h('li', { class: i === p.pick ? 'is-mine' : '' },
                     h('i', { class: 'poll-bar', style: { width: `${share[i]}%` } }), h('span', null, o, i === p.pick ? h('small', null, ' Your vote') : null), h('b', null, `${share[i]}%`)))),

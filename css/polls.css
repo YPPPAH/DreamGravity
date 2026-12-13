@@ -15,3 +15,8 @@
 .poll-foot { margin: 0; font: 600 13px/1.3 var(--read); color: var(--soft); }
 .poll-again { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--soft); font: 600 14px/1 var(--read); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (max-width: 480px) { .poll { grid-template-columns: minmax(0, 1fr); } .poll .mail-side { order: -1; display: flex; justify-content: space-between; align-items: center; } }
+/* a poll that lets players write: their few words, before the answers (and after the vote, what they wrote) */
+.poll-note { width: 100%; box-sizing: border-box; resize: vertical; min-height: 52px; padding: 8px 10px; border: 0; background: var(--bg); color: var(--text); font: 400 15px/1.35 var(--read); box-shadow: inset 0 0 0 2px var(--line); }
+.poll-note:focus { outline: none; box-shadow: inset 0 0 0 2px #ffd24a; }
+.poll-mine { margin: 0; font: 400 14px/1.35 var(--read); color: var(--plain); overflow-wrap: anywhere; }
+.poll-mine q { color: var(--text); }

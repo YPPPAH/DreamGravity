@@ -759,7 +759,9 @@ The page's files are public, and hold no numbers: the database itself gives them
   get it with its chance, all worked out from the rules themselves.
 - **Polls** ([`admin/polls.js`](admin/polls.js), rules in [`js/game/polls.js`](js/game/polls.js)): a question with 2 to 6
   answers goes into every player's mailbox ([`js/ui/polls.js`](js/ui/polls.js)). Players with a confirmed email vote
-  once and may change it while it is open; they see how it stands after voting. Only totals are ever sent out. The
+  once and may change it while it is open; they see how it stands after voting. Only totals are ever sent out. A poll
+  may also let players write up to 200 letters with their vote: each sees only their own, and the owner reads them
+  all on the stats page, never who wrote which. The
   polls and votes are tables of their own (`polls`, `poll_votes`), no part of a save. New polls need `schema.sql` run
   again and both functions deployed.
 - **What is counted from that day on**: coins earned and spent, packs, cards used up, what people play, fights, the

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"ba43abb1832b65be7f2025f129908190513db9fbbe5bede8148d297cf0e010f3","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"12a976903af2ea6551915e8452a4ef890d774f094f2223080edf50c93331969b","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -5658,12 +5658,12 @@ function run2(s, op, ctx) {
         else addCards(s, cards, ctx.now);
         if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
         else addCards(s, stacked.map((id) => ({ id })), ctx.now);
-        const line = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length + stacked.length || 1, coins: r.coins || 0 };
-        const same = line.n === null && lines.find((x) => x.n === null && x.what === line.what && x.item === line.item);
+        const line2 = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length + stacked.length || 1, coins: r.coins || 0 };
+        const same = line2.n === null && lines.find((x) => x.n === null && x.what === line2.what && x.item === line2.item);
         if (same) {
-          same.count += line.count;
-          same.coins += line.coins;
-        } else lines.push(line);
+          same.count += line2.count;
+          same.coins += line2.coins;
+        } else lines.push(line2);
       }
       s.coins += coins;
       s.trade.got = [...s.trade.got, ...rows.map((r) => r.id)].slice(-T.trade.keepGot);
@@ -6444,12 +6444,12 @@ function run2(s, op, ctx) {
       if (!betOk(op.bet, S.bet)) throw new Error(`A bet is ${S.bet[0]} to ${S.bet[1]} chips.`);
       if (s.casino.chips < op.bet) throw new Error("You do not have that many chips.");
       const reels = luckFor(op, 3).map(reelOf);
-      const { times, line } = slotsPay(reels);
+      const { times, line: line2 } = slotsPay(reels);
       const win = payOf(op.bet, times);
       s.casino.chips += win - op.bet;
       casinoStaked(s, ctx.dateKey, op.bet);
       casinoPaid(s, ctx.dateKey, "slots", op.bet, win);
-      return { reels, line, times, win, bet: op.bet };
+      return { reels, line: line2, times, win, bet: op.bet };
     }
     // The shell game: the gem was hidden before the cups were moved, so there is nothing to follow.
     case "casinoShell": {
@@ -6716,6 +6716,12 @@ function run2(s, op, ctx) {
       throw new Error(`unknown op: ${op.type}`);
   }
 }
+
+// js/game/polls.js
+var POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0], note: 200 };
+var POLL_SHOWN_MS = 7 * 864e5;
+var line = (x) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
+var cleanNote = (x) => line(x).slice(0, POLL.note);
 
 // js/game/fightstats.js
 function fightTally({ state, events }) {
@@ -7367,7 +7373,8 @@ async function look(raw, { user, verified, db, now, dateKey }) {
     case "pollVote": {
       if (!verified) return { error: "Add an email in Settings to vote." };
       if (!Number.isSafeInteger(raw.poll) || !Number.isInteger(raw.pick) || raw.pick < 0) return { error: "There is no such answer." };
-      const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now));
+      const note = typeof raw.note === "string" ? cleanNote(raw.note) || null : null;
+      const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now, note));
       if (taken === false) return { error: "That poll is closed." };
       return taken ? pollsOf(user, verified, db, now) : { error: "Your vote did not get through. Try again." };
     }
@@ -7743,8 +7750,8 @@ function database(admin) {
     async pollsFor(user, now) {
       return must(await admin.rpc("polls_for", { p_user: user, p_now: iso(now) }));
     },
-    async pollVote(user, id, pick, now) {
-      return must(await admin.rpc("poll_vote", { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now) }));
+    async pollVote(user, id, pick, now, note = null) {
+      return must(await admin.rpc("poll_vote", { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now), p_note: note }));
     },
     async findAdd(e) {
       must(await admin.from("treasure_finds").insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));

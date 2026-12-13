@@ -1180,6 +1180,9 @@ create table if not exists public.poll_votes (
     primary key (poll_id, user_id)
 );
 create index if not exists poll_votes_user on public.poll_votes (user_id);
+-- (later: a poll may let players write a few words with their vote, `write`; what they wrote is the vote's `note`)
+alter table public.polls add column if not exists write boolean not null default false;
+alter table public.poll_votes add column if not exists note text check (char_length(note) <= 200);
 alter table public.polls enable row level security;
 alter table public.poll_votes enable row level security;
 revoke all on public.polls, public.poll_votes from anon, authenticated;
@@ -1199,28 +1202,34 @@ grant execute on function public.poll_counts(bigint) to service_role;
 create or replace function public.polls_for(p_user uuid, p_now timestamptz) returns jsonb
 language sql stable security definer set search_path = public as $$
     select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'q', x.q, 'options', x.options, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
-            'ends', floor(extract(epoch from x.ends_at) * 1000)::bigint, 'pick', x.pick,
+            'ends', floor(extract(epoch from x.ends_at) * 1000)::bigint, 'pick', x.pick, 'write', x.write, 'note', x.note,
             'counts', case when x.pick is not null or x.ends_at <= p_now then public.poll_counts(x.id) end) order by x.id desc), '[]'::jsonb)
-    from (select p.*, v.pick from public.polls p left join public.poll_votes v on v.poll_id = p.id and v.user_id = p_user
+    from (select p.*, v.pick, v.note from public.polls p left join public.poll_votes v on v.poll_id = p.id and v.user_id = p_user
         where p.ends_at is null or p.ends_at > p_now - interval '7 days' order by p.id desc limit 10) x;
 $$;
 revoke all on function public.polls_for(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.polls_for(uuid, timestamptz) to service_role;
 
--- A vote (again: it is changed). False when the poll is closed or has no such answer.
-create or replace function public.poll_vote(p_user uuid, p_poll bigint, p_pick int, p_now timestamptz) returns boolean
+-- A vote (again: it is changed), with what the player wrote (`p_note`, kept only on a poll that lets them write;
+-- empty: nothing). False when the poll is closed or has no such answer. (The older one without a note goes.)
+drop function if exists public.poll_vote(uuid, bigint, int, timestamptz);
+create or replace function public.poll_vote(p_user uuid, p_poll bigint, p_pick int, p_now timestamptz, p_note text default null) returns boolean
 language plpgsql security definer set search_path = public as $$
+declare
+    v_note text;
 begin
     if not exists (select 1 from public.polls where id = p_poll and (ends_at is null or ends_at > p_now) and p_pick >= 0 and p_pick < jsonb_array_length(options)) then return false; end if;
-    insert into public.poll_votes (poll_id, user_id, pick, voted_at) values (p_poll, p_user, p_pick, p_now)
-        on conflict (poll_id, user_id) do update set pick = excluded.pick, voted_at = excluded.voted_at;
+    v_note := case when (select write from public.polls where id = p_poll) then nullif(left(btrim(coalesce(p_note, '')), 200), '') end;
+    insert into public.poll_votes (poll_id, user_id, pick, voted_at, note) values (p_poll, p_user, p_pick, p_now, v_note)
+        on conflict (poll_id, user_id) do update set pick = excluded.pick, voted_at = excluded.voted_at, note = excluded.note;
     return true;
 end $$;
-revoke all on function public.poll_vote(uuid, bigint, int, timestamptz) from public, anon, authenticated;
-grant execute on function public.poll_vote(uuid, bigint, int, timestamptz) to service_role;
+revoke all on function public.poll_vote(uuid, bigint, int, timestamptz, text) from public, anon, authenticated;
+grant execute on function public.poll_vote(uuid, bigint, int, timestamptz, text) to service_role;
 
 -- The owner's side (null for anybody else): p_do is 'list', 'new' (p_poll: { q, options, days }, days 0: no end),
--- 'end' or 'delete' ({ id }). Gives the last 50 polls, newest first, with the votes of each answer.
+-- 'end' or 'delete' ({ id }). Gives the last 50 polls, newest first, with the votes of each answer, and on a poll that
+-- lets players write, what they wrote: [pick, note, ms], the newest 200 (never who).
 create or replace function public.poll_admin(p_user uuid, p_do text, p_poll jsonb, p_now timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -1228,14 +1237,17 @@ declare
 begin
     if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
     if p_do = 'new' then
-        insert into public.polls (q, options, made_at, ends_at) values (p_poll ->> 'q', p_poll -> 'options', p_now, case when d > 0 then p_now + make_interval(days => d) end);
+        insert into public.polls (q, options, made_at, ends_at, write) values (p_poll ->> 'q', p_poll -> 'options', p_now, case when d > 0 then p_now + make_interval(days => d) end,
+            coalesce((p_poll ->> 'write')::boolean, false));
     elsif p_do = 'end' then
         update public.polls set ends_at = p_now where id = (p_poll ->> 'id')::bigint and (ends_at is null or ends_at > p_now);
     elsif p_do = 'delete' then
         delete from public.polls where id = (p_poll ->> 'id')::bigint;
     end if;
     return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'q', x.q, 'options', x.options, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
-            'ends', floor(extract(epoch from x.ends_at) * 1000)::bigint, 'counts', public.poll_counts(x.id)) order by x.id desc), '[]'::jsonb)
+            'ends', floor(extract(epoch from x.ends_at) * 1000)::bigint, 'counts', public.poll_counts(x.id), 'write', x.write,
+            'notes', case when x.write then (select coalesce(jsonb_agg(jsonb_build_array(n.pick, n.note, floor(extract(epoch from n.voted_at) * 1000)::bigint) order by n.voted_at desc), '[]'::jsonb)
+                from (select pick, note, voted_at from public.poll_votes where poll_id = x.id and note is not null order by voted_at desc limit 200) n) end) order by x.id desc), '[]'::jsonb)
         from (select * from public.polls order by id desc limit 50) x);
 end $$;
 revoke all on function public.poll_admin(uuid, text, jsonb, timestamptz) from public, anon, authenticated;

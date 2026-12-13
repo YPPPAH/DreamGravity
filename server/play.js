@@ -42,6 +42,7 @@ import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } fr
 import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
+import { cleanNote } from '../js/game/polls.js';
 import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION } from '../js/game/save.js';
 import { countOf, gotCard } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
@@ -481,7 +482,8 @@ async function look(raw, { user, verified, db, now, dateKey }) {
         case 'pollVote': {
             if (!verified) return { error: 'Add an email in Settings to vote.' };
             if (!Number.isSafeInteger(raw.poll) || !Number.isInteger(raw.pick) || raw.pick < 0) return { error: 'There is no such answer.' };
-            const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now));
+            const note = typeof raw.note === 'string' ? cleanNote(raw.note) || null : null;
+            const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now, note));
             if (taken === false) return { error: 'That poll is closed.' };
             return taken ? pollsOf(user, verified, db, now) : { error: 'Your vote did not get through. Try again.' };
         }

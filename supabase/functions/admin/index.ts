@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4be6399fd562f2afddaf257a1cf2722c107dc10b4ff71a0c6148458d16f62fdc","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"0550afd9c148d03acaa7ae20e2ef1c6201457b055028705061d38b0fc8468df4","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2577,11 +2577,11 @@ function unpackCard(uid, row) {
 }
 
 // js/game/polls.js
-var POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0] };
+var POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0], note: 200 };
 var POLL_SHOWN_MS = 7 * 864e5;
 var line = (x) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
-function cleanPoll({ q, options, days } = {}) {
-  const out = { q: line(q), options: (Array.isArray(options) ? options : []).map(line).filter(Boolean), days: Number(days) };
+function cleanPoll({ q, options, days, write } = {}) {
+  const out = { q: line(q), options: (Array.isArray(options) ? options : []).map(line).filter(Boolean), days: Number(days), write: write === true };
   if (!out.q) throw new Error("Write the question first.");
   if (out.q.length > POLL.q) throw new Error(`A question has ${POLL.q} letters at most.`);
   if (out.options.length < POLL.min) throw new Error(`Give at least ${POLL.min} answers.`);

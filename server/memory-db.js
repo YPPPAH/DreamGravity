@@ -150,15 +150,18 @@ export function memoryDb(store) {
         // treasures fished up, told to everybody: { user, name, card, n, at }; the last day's, newest first
         // the owner's polls (as polls_for, poll_vote and poll_admin)
         async pollsFor(user, now) {
-            return (read().polls || []).filter((p) => pollOpen(p, now) || p.ends > now - POLL_SHOWN_MS).reverse().slice(0, 10).map(({ votes, ...p }) => {
-                const pick = votes[user] ?? null;
-                return { ...p, pick, counts: pick !== null || !pollOpen(p, now) ? p.options.map((_, i) => Object.values(votes).filter((v) => v === i).length) : null };
+            return (read().polls || []).filter((p) => pollOpen(p, now) || p.ends > now - POLL_SHOWN_MS).reverse().slice(0, 10).map(({ votes, notes, ...p }) => {
+                const pick = votes[user] ?? null;          // (only this player's own note: nobody else's)
+                return { ...p, write: !!p.write, note: (notes || {})[user]?.[0] ?? null, pick, counts: pick !== null || !pollOpen(p, now) ? p.options.map((_, i) => Object.values(votes).filter((v) => v === i).length) : null };
             });
         },
-        async pollVote(user, id, pick, now) {
+        async pollVote(user, id, pick, now, note = null) {
             const db = read(), p = (db.polls || []).find((x) => x.id === id);
             if (!p || !pollOpen(p, now) || !p.options[pick]) return false;
             p.votes[user] = pick;
+            p.notes ||= {};
+            const n = p.write ? String(note ?? '').trim().slice(0, 200) : '';
+            if (n) p.notes[user] = [n, now]; else delete p.notes[user];
             store.set(db);
             return true;
         },
@@ -167,11 +170,12 @@ export function memoryDb(store) {
             if (!(db.owners || []).includes(user)) return null;
             db.polls ||= [];
             const p = db.polls.find((x) => x.id === poll.id);
-            if (what === 'new') db.polls.push({ id: (db.polls.at(-1)?.id || 0) + 1, q: poll.q, options: poll.options, at: now, ends: poll.days ? now + poll.days * 86400000 : null, votes: {} });
+            if (what === 'new') db.polls.push({ id: (db.polls.at(-1)?.id || 0) + 1, q: poll.q, options: poll.options, at: now, ends: poll.days ? now + poll.days * 86400000 : null, votes: {}, write: !!poll.write, notes: {} });
             if (what === 'end' && p && pollOpen(p, now)) p.ends = now;
             if (what === 'delete') db.polls = db.polls.filter((x) => x !== p);
             if (what !== 'list') store.set(db);
-            return db.polls.slice().reverse().slice(0, 50).map(({ votes, ...x }) => ({ ...x, counts: x.options.map((_, i) => Object.values(votes).filter((v) => v === i).length) }));
+            return db.polls.slice().reverse().slice(0, 50).map(({ votes, notes, ...x }) => ({ ...x, write: !!x.write, counts: x.options.map((_, i) => Object.values(votes).filter((v) => v === i).length),
+                notes: x.write ? Object.entries(notes || {}).map(([u, [n, at]]) => [votes[u], n, at]).sort((a, b) => b[2] - a[2]).slice(0, 200) : null }));
         },
         async findAdd(e) {
             const db = read();

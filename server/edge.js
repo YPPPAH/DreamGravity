@@ -144,8 +144,8 @@ function database(admin) {
         async pollsFor(user, now) {
             return must(await admin.rpc('polls_for', { p_user: user, p_now: iso(now) }));
         },
-        async pollVote(user, id, pick, now) {
-            return must(await admin.rpc('poll_vote', { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now) }));
+        async pollVote(user, id, pick, now, note = null) {
+            return must(await admin.rpc('poll_vote', { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now), p_note: note }));
         },
         async findAdd(e) {
             must(await admin.from('treasure_finds').insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
