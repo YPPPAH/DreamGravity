@@ -121,6 +121,8 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
     position: absolute; right: calc(-3.5 * var(--uu)); top: calc(-4.5 * var(--uu)); width: calc(8 * var(--uu)); height: calc(8 * var(--uu));
     background: #cfd6e6; box-shadow: 0 0 0 2px #0d0f1f; pointer-events: none;
 }
+/* a tag on a locked card stands left of the padlock, not over it */
+.card:has(> .card-lock) > .card-badge { right: calc(6.5 * var(--uu)); }
 .card-lock::before { content: ''; position: absolute; left: 20%; right: 20%; bottom: 14%; height: 42%; background: #1a1020; }
 .card-lock::after { content: ''; position: absolute; left: 31%; right: 31%; top: 12%; height: 40%; border: calc(1.1 * var(--uu)) solid #1a1020; border-bottom: 0; box-sizing: border-box; }
 @keyframes star-pulse { 50% { background: #fff6c8; transform: scale(1.12); } }
