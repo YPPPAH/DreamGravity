@@ -1,8 +1,13 @@
-// What a player can look like: hairstyles and colours to choose from, free for everybody, and the hats and capes that are bought. How they are drawn is
+// What a player can look like: colours and a few hairstyles to choose from, free for everybody, and the hats, capes, tops and
+// hairstyles that are bought at the clothes shop. How they are drawn is
 // js/data/hero.js; how a look is written down and read, js/game/profile.js.
 
-/** The hairstyles: id -> its name. */
-export const HAIRS = { short: 'Short', bob: 'Round', long: 'Long', pony: 'Ponytail', spiky: 'Spiky', curly: 'Curly', buns: 'Buns', buzz: 'Buzz cut', hood: 'Hood' };
+/** The hairstyles: id -> its name. FREE_HAIRS are everybody's; the others are bought at the clothes shop. */
+export const HAIRS = {
+    short: 'Short', bob: 'Round', long: 'Long', buzz: 'Buzz cut', hood: 'Hood',
+    pony: 'Ponytail', spiky: 'Spiky', curly: 'Curly', buns: 'Buns', braids: 'Braids', pigtails: 'Pigtails', topknot: 'Top knot', afro: 'Afro', mohawk: 'Mohawk',
+};
+export const FREE_HAIRS = ['short', 'bob', 'long', 'buzz', 'hood'];
 
 /** Hair, light to dark. */
 export const HAIR_COLOURS = {
@@ -37,16 +42,30 @@ export const CLOTHS = {
     grey: ['#8f93b5', '#5f6388', '#3d3f60'],
 };
 
-/** What is bought, and then worn whenever one likes: the hats there are and the capes better than plain cloth (T.clothes has the clothes shop's prices). */
-export const HAT_NAMES = { santa: 'Santa hat', beanie: 'Beanie', straw: 'Straw hat', tophat: 'Top hat', wizard: 'Wizard hat', crown: 'Crown' };
+/** What is bought, and then worn whenever one likes: the hats there are, and the capes and tops better than plain cloth (T.clothes has the clothes shop's prices). */
+export const HAT_NAMES = { santa: 'Santa hat', beanie: 'Beanie', straw: 'Straw hat', tophat: 'Top hat', wizard: 'Wizard hat', crown: 'Crown', cap: 'Cap', cowboy: 'Cowboy hat', viking: 'Viking helmet', flowers: 'Flower crown' };
 export const CAPES = {
     striped: { name: 'Striped cape', cloth: ['#f0704a', '#c8382a', '#7a1c1c'] },
     trimmed: { name: 'Gold-trimmed cape', cloth: ['#4c8a6a', '#24543f', '#143226'] },
     starry: { name: 'Starry cape', cloth: ['#5468d0', '#2b3590', '#191f5c'] },
     royal: { name: 'Royal cape', cloth: ['#e2465a', '#a81c34', '#6a1024'] },
+    leafy: { name: 'Leaf cape', cloth: ['#8fd066', '#4a9a3a', '#245c2a'] },
+    flame: { name: 'Flame cape', cloth: ['#f0704a', '#c8382a', '#6a1410'] },
+};
+export const TOPS = {
+    breton: { name: 'Striped shirt', cloth: ['#ffffff', '#e6e6ee', '#b8bccc'] },
+    sailor: { name: 'Sailor top', cloth: ['#ffffff', '#e6e6ee', '#b8bccc'] },
+    tux: { name: 'Tuxedo', cloth: ['#565470', '#34324a', '#211f33'] },
 };
 /** The cloth a cape is cut from (its three tones), plain or bought; none: undefined. */
 export const capeCloth = (id) => CLOTHS[id] || CAPES[id]?.cloth;
+/** The cloth of a top, plain or bought. */
+export const topCloth = (id) => CLOTHS[id] || TOPS[id]?.cloth;
+
+/** What a thing of the clothes shop is ('hat', 'cape', 'top' or 'hair'; null: nothing that is sold), and its name. */
+export const kindOf = (id) => (Object.hasOwn(HAT_NAMES, id) ? 'hat' : Object.hasOwn(CAPES, id) ? 'cape' : Object.hasOwn(TOPS, id) ? 'top'
+    : Object.hasOwn(HAIRS, id) && !FREE_HAIRS.includes(id) ? 'hair' : null);
+export const clothName = (id) => ({ hat: HAT_NAMES[id], cape: CAPES[id]?.name, top: TOPS[id]?.name, hair: `${HAIRS[id]} hair` })[kindOf(id)];
 
 /** The cloaks there were before hair came (0.46.0): a look was one of these words. */
 export const OLD_CLOAKS = ['teal', 'red', 'blue', 'green', 'purple', 'gold'];

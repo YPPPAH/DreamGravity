@@ -16,7 +16,7 @@ import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, 
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
 import { cleanName, isLook, mayWear, profileOf, readLook, writeLook } from './profile.js';
-import { HAT_NAMES } from '../data/looks.js';
+import { HAT_NAMES, kindOf } from '../data/looks.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures } from './event.js';
@@ -1323,7 +1323,8 @@ function run(s, op, ctx) {
             if (op.name !== undefined) next.name = cleanName(op.name);
             if (op.look !== undefined) {
                 if (!isLook(op.look)) throw new Error('There is no such look.');
-                if (!mayWear(s, 'cape', readLook(op.look).cape)) throw new Error('That cape is not yours yet.');
+                const parts = readLook(op.look);
+                for (const part of ['hair', 'cape', 'top']) if (!mayWear(s, part, parts[part])) throw new Error(`That ${part === 'hair' ? 'hairstyle' : part} is not yours yet.`);
                 next.look = op.look;
             }
             if (op.hat !== undefined) {
@@ -1335,21 +1336,22 @@ function run(s, op, ctx) {
             s.profile = next;
             return {};
         }
-        // Hats and capes bought at the clothes shop (js/ui/clothes.js), for coins: all of `items` or none. They are
-        // the player's for good (save.closet), and put on at once.
+        // Hats, capes, tops and hairstyles bought at the clothes shop (js/ui/clothes.js), for coins: all of `items` or
+        // none, one of each kind at most. They are the player's for good (save.closet), and put on at once.
         case 'clothesBuy': {
             if (!isOpen(s, 'clothes')) throw new Error(`The clothes shop opens at level ${unlockLevel('clothes')}.`);
             const items = [...new Set(Array.isArray(op.items) ? op.items : [])];
-            if (!items.length || items.length > 2 || !items.every((id) => typeof id === 'string' && Object.hasOwn(T.clothes.prices, id))) throw new Error('The shop has no such thing.');
+            if (!items.length || !items.every((id) => typeof id === 'string' && Object.hasOwn(T.clothes.prices, id) && kindOf(id))) throw new Error('The shop has no such thing.');
+            if (new Set(items.map(kindOf)).size !== items.length) throw new Error('One of each at a time.');
             if (items.some((id) => s.closet.includes(id))) throw new Error('That is yours already.');
             const price = items.reduce((sum, id) => sum + T.clothes.prices[id], 0);
             if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
             s.coins -= price;
             s.closet = [...s.closet, ...items];
             for (const id of items) {
-                if (HAT_NAMES[id]) { s.hat = id; continue; }
+                if (kindOf(id) === 'hat') { s.hat = id; continue; }
                 const { name, look } = profileOf(s);
-                s.profile = { name, look: writeLook({ ...readLook(look), cape: id }) };
+                s.profile = { name, look: writeLook({ ...readLook(look), [kindOf(id)]: id }) };
             }
             return { items, price };
         }

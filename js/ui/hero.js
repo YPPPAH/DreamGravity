@@ -2,8 +2,8 @@
 // with the dark outline round the whole. A sheet is every frame of one outfit, drawn once and kept; each
 // picture of somebody is a canvas of its own with that sheet on it (nothing is ever read back from a canvas,
 // which some browsers do not allow). An outfit's word is a look, and "-<hat>" after it with that hat on.
-import { HERO, HEAD, TORSO, LEGS, CAPE, CAPE_MARKS, HAIR, HATS } from '../data/hero.js';
-import { HAIR_COLOURS, SKINS, CLOTHS, capeCloth } from '../data/looks.js';
+import { HERO, HEAD, TORSO, LEGS, CAPE, CAPE_MARKS, HAIR, HATS, TOP_CUTS } from '../data/hero.js';
+import { HAIR_COLOURS, SKINS, CLOTHS, capeCloth, topCloth } from '../data/looks.js';
 import { readLook, PLAIN_LOOK } from '../game/profile.js';
 import { h } from './dom.js';
 
@@ -26,13 +26,13 @@ function figure({ hair, hairc, skin, top, pants, cape }, hat, view, legs, dip) {
     });
     const trousers = CLOTHS[pants];
     const flesh = { ...tones('sSo', SKINS[skin]), e: LINE };
-    const body = { ...flesh, ...tones('utT', CLOTHS[top]), p: trousers[1], q: trousers[2], f: '#8a5a34', F: '#5f3b22', G: '#4a2f1c', b: '#6b4424', g: '#ffd24a' };
+    const body = { ...flesh, ...tones('utT', topCloth(top)), ...TOP_CUTS[top]?.colours, p: trousers[1], q: trousers[2], f: '#8a5a34', F: '#5f3b22', G: '#4a2f1c', b: '#6b4424', g: '#ffd24a' };
     const style = HAIR[hair] || HAIR.bob;       // (the hood: the round hair's shape, in the cape's colour)
-    const locks = { ...tones('hHd', hair === 'hood' ? capeCloth(cape) || CLOTHS[top] : HAIR_COLOURS[hairc]), r: '#e0455a', s: flesh.s };
+    const locks = { ...tones('hHd', hair === 'hood' ? capeCloth(cape) || topCloth(top) : HAIR_COLOURS[hairc]), r: '#e0455a', s: flesh.s };
     const cut = hat ? hat.cut : 0;
     if (view === 'down' && style.back) lay(style.back, locks, dip);
     lay((LEGS[view] || LEGS.down)[legs], body, 0);
-    lay(TORSO[view], body, dip);
+    lay((TOP_CUTS[top] || TORSO)[view], body, dip);
     if (capeCloth(cape)) lay(CAPE[view], { ...tones('cCD', capeCloth(cape)), g: '#ffd24a' }, dip);
     if (CAPE_MARKS[cape]) lay(CAPE_MARKS[cape][view], CAPE_MARKS[cape].colours, dip);
     lay(HEAD[view], flesh, dip);

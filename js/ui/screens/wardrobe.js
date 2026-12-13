@@ -1,7 +1,7 @@
-// The wardrobe: hair, skin and clothes to try on, free for everybody, and the hats and capes that are the player's (the
-// clothes shop sells them). Opened from Settings, and at the shop's mirror. What is tried on shows
+// The wardrobe: hair, skin and clothes to try on, free for everybody, and the hats, capes, tops and hairstyles that are the
+// player's (the clothes shop sells them). Opened from Settings, and at the shop's mirror. What is tried on shows
 // on the figure only; Save makes it the player's look (the setProfile move), for the others to see too.
-import { HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, HAT_NAMES, capeCloth } from '../../data/looks.js';
+import { HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, HAT_NAMES, capeCloth, topCloth } from '../../data/looks.js';
 import { PARTS, mayWear, profileOf, readLook, writeLook } from '../../game/profile.js';
 import { heroPicture, wearing } from '../hero.js';
 import { h, button } from '../dom.js';
@@ -21,7 +21,7 @@ export function openWardrobe(ui) {
         picks.push(el);
         return el;
     };
-    const hairs = PARTS.hair.map((id) => {
+    const hairs = PARTS.hair.filter((id) => mayWear(ui.store.save, 'hair', id)).map((id) => {
         const face = h('span', { class: 'wr-face' });
         styles.append(pick('hair', id, HAIRS[id], { class: 'wr-hair' }, face));
         return [id, face];
@@ -49,7 +49,8 @@ export function openWardrobe(ui) {
         h('div', { class: 'wr-rows' }, ROWS.map(([part, name, list]) => h('div', { role: 'group', 'aria-label': name },
             h('h3', { class: 'wr-k' }, name),
             h('div', { class: 'wr-colours' }, parts[part].map((id) => (id === 'none' ? pick(part, id, 'No cape', { class: 'wr-colour wr-none' })
-                : pick(part, id, CAPES[id] && part === 'cape' ? CAPES[id].name : `${name}: ${word(id)}`, { class: `wr-colour ${CAPES[id] && part === 'cape' ? 'wr-own' : ''}`.trim(), style: { '--c': (part === 'cape' ? capeCloth(id) : list[id])[part === 'skin' ? 0 : 1] } }))))))),
+                : pick(part, id, (part === 'cape' && CAPES[id]?.name) || (part === 'top' && TOPS[id]?.name) || `${name}: ${word(id)}`,
+                    { class: `wr-colour ${(part === 'cape' && CAPES[id]) || (part === 'top' && TOPS[id]) ? 'wr-own' : ''}`.trim(), style: { '--c': (part === 'cape' ? capeCloth(id) : part === 'top' ? topCloth(id) : list[id])[part === 'skin' ? 0 : 1] } }))))))),
         h('div', { class: 'row wr-foot' }, save,
             button('Surprise me', () => { for (const part of Object.keys(parts)) on[part] = any(parts[part]); draw(); }),
             button('Cancel', () => close()))), { cls: 'sheet--wardrobe' });

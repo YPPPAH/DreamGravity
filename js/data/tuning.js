@@ -225,7 +225,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, forest: 5, clothes: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 },
+        unlocks: { beginner: 4, forest: 5, clothes: 6, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

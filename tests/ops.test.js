@@ -559,7 +559,7 @@ test('levels come from XP alone, so a card levels up the moment its XP crosses t
 });
 
 test('a player has a name and a look from the start, and can choose both', () => {
-    const LOOK = 'pony.ginger.light.cream.grey.gold';
+    const LOOK = 'long.ginger.light.cream.grey.gold';
     const save = newSave(5, NOW);
     const made = profileOf(save);
     assert.deepEqual(made, defaultProfile(5));
@@ -574,7 +574,7 @@ test('a player has a name and a look from the start, and can choose both', () =>
     assert.deepEqual(s.profile, { name: 'José María', look: made.look }, 'spaces are tidied, the look stays');
     s = op(s, { type: 'setProfile', look: LOOK }).save;
     assert.deepEqual(profileOf(s), { name: 'José María', look: LOOK });
-    for (const bad of [{ name: 'x' }, { name: 'a'.repeat(T.profile.nameMax + 1) }, { name: '<b>hi</b>' }, { name: 7 }, { name: 'a'.repeat(5000) }, { look: 'pink' }, { look: 3 }, { look: LOOK + '.teal' }, { look: LOOK.replace('pony', 'mohawk') }, { look: 'x'.repeat(5000) }]) {
+    for (const bad of [{ name: 'x' }, { name: 'a'.repeat(T.profile.nameMax + 1) }, { name: '<b>hi</b>' }, { name: 7 }, { name: 'a'.repeat(5000) }, { look: 'pink' }, { look: 3 }, { look: LOOK + '.teal' }, { look: LOOK.replace('long', 'wavy') }, { look: LOOK.replace('long', 'mohawk') }, { look: 'x'.repeat(5000) }]) {
         assert.throws(() => op(s, { type: 'setProfile', ...bad }), Error, JSON.stringify(bad).slice(0, 40));
     }
     // a save is checked when it is read: a broken profile is dropped, a good one kept as it is

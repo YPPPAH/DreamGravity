@@ -23,7 +23,7 @@ async function openHeld(pg) {
 }
 const which = ['server', 'lobby', 'link'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
 const server = await startServer(ROOT, { test: true });
-const NEW_LOOK = 'pony.ginger.tan.cream.blue.gold';          // what the lobby walk changes into (js/game/profile.js writeLook)
+const NEW_LOOK = 'long.ginger.tan.cream.blue.gold';          // what the lobby walk changes into (js/game/profile.js writeLook)
 const browser = await launchBrowser();
 let failed = false;
 
@@ -384,7 +384,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 5 Clothes shop | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino | epic:is-shut:LV 20 Epic Pack | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino | epic:is-shut:LV 20 Epic Pack | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
@@ -2031,7 +2031,7 @@ async function walk(name) {
     const before = await worn();
     const purse = await dg('__dg.store.save.coins');
     const tags = await page.evaluate(() => [...document.querySelectorAll('.place-label[data-icon="coin"]')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.trim(), l: b.left, r: b.right, t: b.top, b: b.bottom }; }));
-    check(tags.length === 9 && tags.every((t) => /^[\d.]+K?$/.test(t.text)), `every stand should show its price (${tags.map((t) => t.text)})`);
+    check(tags.length === 27 && tags.every((t) => /^[\d.]+K?$/.test(t.text)), `every stand should show its price (${tags.map((t) => t.text)})`);
     const over = tags.flatMap((a, i) => tags.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!over.length, `and the prices should not cover each other (${over})`);
     await shot('clothes');
@@ -2043,6 +2043,13 @@ async function walk(name) {
     check(await page.locator('.tailor').count() === 0 && await dg('__dg.store.save.closet.includes("tophat")') === false, 'and not be theirs yet');
     await walkUp('hat_tophat');
     check(!(await worn()).endsWith('-tophat') && /hat-tophat/.test(await standOf('hat_tophat')), 'the same stand again puts it back');
+    // a hairstyle off its wooden head, in the player's own hair colour, and back on it
+    const hairc = (await worn()).split('.')[1];
+    await walkUp('hair_afro');
+    check((await worn()).startsWith(`afro.${hairc}.`) && /hair-none/.test(await standOf('hair_afro')), `a hairstyle should be tried on like a hat (${await worn()})`);
+    await shot('clothes-hair');
+    await walkUp('hair_afro');
+    check(!(await worn()).startsWith('afro.') && /hair-afro/.test(await standOf('hair_afro')), 'and put back the same way');
     await walkUp('hat_straw');
     await walkUp('tailor');
     const billed = await page.locator('.tailor').innerText();
@@ -2060,7 +2067,8 @@ async function walk(name) {
     await walkUp('mirror');
     await page.waitForSelector('.wardrobe');
     check(await page.locator('.wr-hats [data-pick="straw"]').count() === 1 && await page.locator('.wr-hats [data-pick="crown"]').count() === 0 && await page.locator('.wardrobe [data-part="cape"][data-pick="striped"]').count() === 1
-        && await page.locator('.wardrobe [data-part="cape"][data-pick="royal"]').count() === 0, 'the mirror\'s wardrobe should have what is owned, and only that');
+        && await page.locator('.wardrobe [data-part="cape"][data-pick="royal"]').count() === 0 && await page.locator('.wardrobe [data-part="hair"][data-pick="afro"]').count() === 0
+        && await page.locator('.wardrobe [data-part="hair"][data-pick="long"]').count() === 1, 'the mirror\'s wardrobe should have what is owned or free, and only that');
     await shot('clothes-mirror');
     await page.locator('.wardrobe').getByRole('button', { name: 'Cancel' }).click();
     await dg('__dg.world.visit("door")');
@@ -2354,7 +2362,7 @@ async function lobbyWalk() {
     await ben.click('Save');
     // the wardrobe: tried on there only, the player's look once saved
     await ben.click('Change look');
-    for (const [part, id] of Object.entries({ hair: 'pony', hairc: 'ginger', skin: 'tan', top: 'cream', pants: 'blue', cape: 'gold' })) await ben.page.locator(`.wardrobe [data-part="${part}"][data-pick="${id}"]`).click();
+    for (const [part, id] of Object.entries({ hair: 'long', hairc: 'ginger', skin: 'tan', top: 'cream', pants: 'blue', cape: 'gold' })) await ben.page.locator(`.wardrobe [data-part="${part}"][data-pick="${id}"]`).click();
     check(await ben.page.evaluate(() => window.__dg.store.save.profile.look) !== NEW_LOOK && await ben.page.locator('.wr-stage .actor-sheet').first().getAttribute('data-look') === NEW_LOOK, 'what is tried on should show in the wardrobe only');
     await shoot(ben.page, 'lobby-02b-wardrobe');
     await ben.page.locator('.wardrobe .wr-foot .btn--go').click();

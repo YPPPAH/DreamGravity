@@ -60,19 +60,31 @@ def cape_on(im, cape, view, down=0):
         lay(im, HERO['CAPE_MARKS'][cape][view], HERO['CAPE_MARKS'][cape]['colours'], down)
 
 
+def top_colours(top, colours):
+    """The colours a top is drawn in, plain or bought (js/data/looks.js TOPS), over `colours`."""
+    cloth = LOOKS['CLOTHS'].get(top) or LOOKS['TOPS'][top]['cloth']
+    return {**colours, **tones('utT', cloth), **HERO['TOP_CUTS'].get(top, {}).get('colours', {})}
+
+
+def hair_on(im, hair, hairc='brown', skin='light', view='down', down=0):
+    """A hairstyle, as on a head."""
+    style = HERO['HAIR'][hair]
+    locks = {**tones('hHd', LOOKS['HAIR_COLOURS'][hairc]), 'r': '#e0455a', 's': LOOKS['SKINS'][skin][0]}
+    lay(im, style[view], locks, down)
+
+
 def figure(hair='short', hairc='brown', skin='light', top='cream', pants='grey', cape=None, hat=None, view='down', legs='stand'):
     """Somebody standing, without the dark outline (world.outline puts it on)."""
     im = Img(*FRAME)
     flesh = {**tones('sSo', LOOKS['SKINS'][skin]), 'e': LINE}
     cloth = LOOKS['CLOTHS']
-    body = {**flesh, **tones('utT', cloth[top]), 'p': cloth[pants][1], 'q': cloth[pants][2],
-            'f': '#8a5a34', 'F': '#5f3b22', 'G': '#4a2f1c', 'b': '#6b4424', 'g': '#ffd24a'}
+    body = top_colours(top, {**flesh, 'p': cloth[pants][1], 'q': cloth[pants][2], 'f': '#8a5a34', 'F': '#5f3b22', 'G': '#4a2f1c', 'b': '#6b4424', 'g': '#ffd24a'})
     style = HERO['HAIR'][hair]
     locks = {**tones('hHd', LOOKS['HAIR_COLOURS'][hairc]), 'r': '#e0455a', 's': flesh['s']}
     if view == 'down' and 'back' in style:
         lay(im, style['back'], locks)
     lay(im, (HERO['LEGS'].get(view) or HERO['LEGS']['down'])[legs], body)
-    lay(im, HERO['TORSO'][view], body)
+    lay(im, (HERO['TOP_CUTS'].get(top) or HERO['TORSO'])[view], body)
     if cape:
         cape_on(im, cape, view)
     lay(im, HERO['HEAD'][view], flesh)

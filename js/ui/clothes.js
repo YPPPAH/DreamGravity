@@ -1,20 +1,21 @@
-// The clothes shop (the room: js/data/clothes.js). No menu: one walks up to a stand and has on what was on it, the
+// The clothes shop (the room: js/data/clothes.js): hats, capes, tops and hairstyles. No menu: one walks up to a stand and has on what was on it, the
 // stand left empty; walks up to it again and it is back. The tailor at the counter adds up what is tried on and
 // takes the coins; whoever leaves without paying leaves it on the stands. What is the player's already says so,
 // and is put on and off there for good. The mirror opens the wardrobe. What is tried on shows on this screen only.
 import { T } from '../data/tuning.js';
-import { CAPES, HAT_NAMES } from '../data/looks.js';
+import { clothName } from '../data/looks.js';
 import { CLOTHES } from '../data/clothes.js';
-import { profileOf, readLook, writeLook } from '../game/profile.js';
+import { defaultProfile, profileOf, readLook, writeLook } from '../game/profile.js';
 import { h, icon, num, short, button } from './dom.js';
 import { heroPicture, wearing } from './hero.js';
 import { openWardrobe } from './screens/wardrobe.js';
 
 const AWAY = 22;                                 // art pixels from the counter at which the talk with the tailor ends
 const TAILOR = 'buns.white.tan.purple.grey.none';        // (as she is drawn: tools/art/clothesshop.py TAILOR)
-const nameOf = (id) => HAT_NAMES[id] || CAPES[id].name;
-/** What is on a stand of the room: { kind: 'hat' or 'cape', id }, or null for a place that is none. */
-export const onStand = (place) => { const m = /^(hat|cape)_([a-z]+)$/.exec(place); return m && { kind: m[1], id: m[2] }; };
+const nameOf = clothName;
+const PARTS = ['cape', 'top', 'hair'];          // (what of the shop's is part of a look; a hat is worn over it)
+/** What is on a stand of the room: { kind: 'hat', 'cape', 'top' or 'hair', id }, or null for a place that is none. */
+export const onStand = (place) => { const m = /^(hat|cape|top|hair)_([a-z]+)$/.exec(place); return m && { kind: m[1], id: m[2] }; };
 const STANDS = Object.keys(CLOTHES.places).filter(onStand);
 
 /** How the stands stand, for their plates: the price, or that it is the player's. */
@@ -26,14 +27,21 @@ export const standInfo = (save) => Object.fromEntries(STANDS.map((place) => {
 /** @param {{ ui: object, store: object, world: () => object, onChange: () => void }} opts */
 export function createClothes({ ui, store, world, onChange }) {
     let here = false;
-    let on = {};                                 // what is tried on and not paid: { hat, cape } (ids)
+    let on = {};                                 // what is tried on and not paid: { hat, cape, top, hair } (ids)
     let talk = 0;                                // the timer that ends the talk at the counter once one walks off
     const unpaid = () => Object.values(on);
     const bill = () => unpaid().reduce((sum, id) => sum + T.clothes.prices[id], 0);
-    /** What the player has on, as others see it: { hat, cape }. */
-    const worn = () => { const me = profileOf(store.save); return { hat: me.hat || null, cape: readLook(me.look).cape }; };
+    /** What the player has on, as others see it: { hat, cape, top, hair }. */
+    const worn = () => { const me = profileOf(store.save); return { hat: me.hat || null, ...readLook(me.look) }; };
     /** A profile with what is tried on over it. */
-    const over = (me) => (here && unpaid().length ? { ...me, hat: on.hat || me.hat, look: on.cape ? writeLook({ ...readLook(me.look), cape: on.cape }) : me.look } : me);
+    function over(me) {
+        if (!here || !unpaid().length) return me;
+        const parts = readLook(me.look);
+        for (const part of PARTS) if (on[part]) parts[part] = on[part];
+        return { ...me, hat: on.hat || me.hat, look: writeLook(parts) };
+    }
+    /** What one of the player's own comes off for: no hat, no cape, the plain top and hair made for the game. */
+    const bare = (kind) => ({ hat: null, cape: 'none', ...readLook(defaultProfile(store.save.seed).look) })[kind];
 
     function stands() {
         const now = { ...worn(), ...on };
@@ -87,8 +95,8 @@ export function createClothes({ ui, store, world, onChange }) {
             const { kind, id } = stand;
             if (store.save.closet.includes(id)) {                // the player's own: put on, or taken off
                 delete on[kind];
-                const off = worn()[kind] === id;
-                ui.act({ type: 'setProfile', ...(kind === 'hat' ? { hat: off ? null : id } : { look: writeLook({ ...readLook(profileOf(store.save).look), cape: off ? 'none' : id }) }) });
+                const next = worn()[kind] === id ? bare(kind) : id;
+                ui.act({ type: 'setProfile', ...(kind === 'hat' ? { hat: next } : { look: writeLook({ ...readLook(profileOf(store.save).look), [kind]: next }) }) });
             } else if (on[kind] === id) delete on[kind];         // put back on its stand
             else on[kind] = id;
             dress();

@@ -8,7 +8,7 @@
 // "pony.ginger.light.cream.grey.teal" (no cape: "none"). A word of before there was hair, a cloak's
 // colour ("teal"), still reads: the hood in that colour.
 import { T } from '../data/tuning.js';
-import { HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, OLD_CLOAKS } from '../data/looks.js';
+import { HAIRS, FREE_HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, OLD_CLOAKS, kindOf } from '../data/looks.js';
 import { hashSeed } from './rng.js';
 
 /**
@@ -26,7 +26,7 @@ export function cleanName(raw) {
 }
 
 /** The parts of a look, in the order they are written, and what each can be. */
-export const PARTS = { hair: Object.keys(HAIRS), hairc: Object.keys(HAIR_COLOURS), skin: Object.keys(SKINS), top: Object.keys(CLOTHS), pants: Object.keys(CLOTHS), cape: ['none', ...Object.keys(CLOTHS), ...Object.keys(CAPES)] };
+export const PARTS = { hair: Object.keys(HAIRS), hairc: Object.keys(HAIR_COLOURS), skin: Object.keys(SKINS), top: [...Object.keys(CLOTHS), ...Object.keys(TOPS)], pants: Object.keys(CLOTHS), cape: ['none', ...Object.keys(CLOTHS), ...Object.keys(CAPES)] };
 const KEYS = Object.keys(PARTS);
 
 /** A look's word out of its parts. */
@@ -40,13 +40,22 @@ export function readLook(look) {
     return Object.fromEntries(KEYS.map((k, i) => [k, words[i]]));
 }
 export const isLook = (look) => readLook(look) !== null;
-/** Whether this player may wear a part: a cape of the clothes shop only once it is theirs (save.closet). */
-export const mayWear = (save, part, id) => part !== 'cape' || !CAPES[id] || save.closet.includes(id);
+/** Whether this player may wear a part: what the clothes shop sells (a cape, a top, a hairstyle) only once it is theirs (save.closet). */
+export const mayWear = (save, part, id) => !['hair', 'cape', 'top'].includes(part) || kindOf(id) !== part || save.closet.includes(id);
+/** A look with whatever of it is not the player's put back to their own plain part (madeLook's). */
+export function ownLook(save, look) {
+    const parts = readLook(look);
+    const plain = readLook(defaultProfile(save.seed).look);
+    const off = ['hair', 'cape', 'top'].filter((part) => !mayWear(save, part, parts[part]));
+    if (!off.length) return look;            // (as it was: a cloak's word from before stays one)
+    for (const part of off) parts[part] = part === 'cape' ? 'none' : plain[part];
+    return writeLook(parts);
+}
 /** What somebody wears whose own look cannot be read. */
 export const PLAIN_LOOK = writeLook(readLook(OLD_CLOAKS[0]));
 
 // (made up: hair of a natural colour, plain trousers; what stands out is for the player to choose)
-const BORN = { hair: PARTS.hair.filter((x) => x !== 'hood'), hairc: ['brown', 'black', 'blond', 'ginger', 'brown', 'black'], top: ['cream', 'cream', 'green', 'red', 'blue', 'grey'], pants: ['grey', 'blue', 'grey'] };
+const BORN = { hair: FREE_HAIRS.filter((x) => x !== 'hood'), hairc: ['brown', 'black', 'blond', 'ginger', 'brown', 'black'], top: ['cream', 'cream', 'green', 'red', 'blue', 'grey'], pants: ['grey', 'blue', 'grey'] };
 /** The name and look a player has before choosing any: always the same for the same game. */
 export function defaultProfile(seed) {
     const h = hashSeed('profile', seed);

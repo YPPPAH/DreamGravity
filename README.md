@@ -488,11 +488,13 @@ player's record in the live channel says which of the two they are in (`s`, abse
   each fish set, a treasure held, a perfect, golden or rainbow card, every advent door, first on the
   fishing leaderboard, and First Winter.
 - **Your name and look.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
-  and the wardrobe ("Change look"): hair, its colour, skin, top, trousers and cape, free for everybody.
+  and the wardrobe ("Change look"): hair, its colour, skin, top, trousers and cape. The colours and five hairstyles
+  (`FREE_HAIRS`) are free for everybody; the other hairstyles, and the hats, capes and tops of the clothes shop, once bought.
   Until you choose, you are an animal and a number ("Otter 142") with a look, both made from your game.
   The server checks both like any other move, and they stay with you when you start over.
-- **The clothes shop.** A room of the Plaza, from level 5 (`js/ui/clothes.js`, the room itself by
-  `tools/art/clothesshop.py`). It has no menu: you walk up to a stand and have on what was on it, the stand left
+- **The clothes shop.** A long room of the Plaza, from level 6 (`js/ui/clothes.js`, the room itself by
+  `tools/art/clothesshop.py`, `STANDS` there): hats on the left, capes and tops on the right, hairstyles on wooden heads
+  by the door (tried on in your own hair colour). It has no menu: you walk up to a stand and have on what was on it, the stand left
   empty; walk up to it again and it is back. The tailor at the counter adds up what you are trying on and takes the
   coins (`T.clothes.prices`, the move `clothesBuy`); what is not paid for stays behind when you leave, and the others
   see only what you own. What you own (`closet` in the save) is put on and taken off at its stand, or in the wardrobe,
@@ -501,7 +503,8 @@ player's record in the live channel says which of the two they are in (`s`, abse
   coloured by [`js/data/looks.js`](js/data/looks.js), onto a canvas ([`js/ui/hero.js`](js/ui/hero.js)): no picture
   files. A look is one short word ("pony.ginger.light.cream.grey.teal", `js/game/profile.js`), in the save and
   on its way to the others. A new hairstyle is three views in `hero.js` and its name in `looks.js`; a hat the
-  same under `HATS`, with how far down it hides the hair (and its name in `looks.js`); a cape what is sewn on it, under `CAPE_MARKS`.
+  same under `HATS`, with how far down it hides the hair (and its name in `looks.js`); a cape what is sewn on it, under `CAPE_MARKS`; a top of the shop its own torso, under `TOP_CUTS`. A new thing to sell
+  is also a price in `js/data/tuning/clothes.js` and a place in the room's `STANDS`.
   The art code reads the same two files (`tools/art/herodata.py`), so a stand shows what is worn. The people of the world (the casino's dealers, the
   merchants) are still the small hooded figures of `tools/art/world.py`.
 - **Away.** A player who has not touched the game for two minutes, or whose game has gone out of
