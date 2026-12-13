@@ -104,16 +104,19 @@ export function foodState(save, recipe) {
 }
 
 /**
- * What others see of the pet following: '<id>.<b|g>.<f|h>' (baby or grown, fed or hungry), or null. In the player's
- * profile (js/game/profile.js profileOf), sent to the others (js/ui/lobby.js).
+ * What others see of the pet following: '<id>.<b|g>.<f|h>[.<tag>]' (baby or grown, fed or hungry, the tag on its collar), or
+ * null. In the player's profile (js/game/profile.js profileOf), sent to the others (js/ui/lobby.js).
  */
 export function petWord(save, now) {
     const id = following(save);
-    return id ? `${id}.${isGrown(save, id) ? 'g' : 'b'}.${isFed(save, id, now) ? 'f' : 'h'}` : null;
+    if (!id) return null;
+    const tag = save.pets.have[id].tag;
+    return `${id}.${isGrown(save, id) ? 'g' : 'b'}.${isFed(save, id, now) ? 'f' : 'h'}${tag ? `.${tag}` : ''}`;
 }
-/** A pet word read back: { id, grown, fed }, or null for anything else. */
+/** A pet word read back: { id, grown, fed, tag }, or null for anything else. */
 export function readPetWord(word) {
-    const m = typeof word === 'string' && /^([a-z]{1,16})\.([bg])\.([fh])$/.exec(word);
-    return m && PETS[m[1]] ? { id: m[1], grown: m[2] === 'g', fed: m[3] === 'f' } : null;
+    const m = typeof word === 'string' && /^([a-z]{1,16})\.([bg])\.([fh])(?:\.([a-z]{1,10}))?$/.exec(word);
+    if (!m || !PETS[m[1]] || (m[4] && !Object.hasOwn(T.pets.tags, m[4]))) return null;
+    return { id: m[1], grown: m[2] === 'g', fed: m[3] === 'f', tag: m[4] || null };
 }
 

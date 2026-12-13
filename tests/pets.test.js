@@ -71,8 +71,10 @@ test('fed, its tag counts (only the pet following); hungry, it does not; fed sev
     assert.equal(petPct(s, 'coinPct', NOW + (T.pets.growDays - 1) * DAY), T.pets.bonus.grown);
     // the move's own time counts: a fight's coins with the pet fed
     assert.equal(readPetWord(profileOf(s, NOW + (T.pets.growDays - 1) * DAY).animal).grown, true);
-    assert.deepEqual(readPetWord(profileOf(s, NOW + 30 * DAY).animal), { id: 'fox', grown: true, fed: false });
+    assert.deepEqual(readPetWord(profileOf(s, NOW + 30 * DAY).animal), { id: 'fox', grown: true, fed: false, tag: 'coin' }, 'the tag on its collar too');
     assert.equal(readPetWord('dragonfly.b.f'), null);
+    assert.equal(readPetWord('fox.b.f.gold'), null, 'no tag there is not');
+    assert.deepEqual(readPetWord('fox.b.h'), { id: 'fox', grown: false, fed: false, tag: null });
 });
 
 test('patted once a day: a gift of coins, a material or a pack, the same on every screen', () => {

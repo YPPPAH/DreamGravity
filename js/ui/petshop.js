@@ -39,18 +39,23 @@ export function petShopInfo(save, t = now()) {
     for (const id of PENS) {
         const mine = !!p.have[id];
         if (PETS[id].special && !mine) out[`pen_${id}`] = { status: EARNED_PETS[id].how, plate: { text: '?' } };
-        else if (mine) out[`pen_${id}`] = { status: p.with === id ? 'With you' : 'Yours: walk up to call it' };
+        else if (mine) out[`pen_${id}`] = p.with === id ? { status: 'With you: walk up to send it back', plate: { text: 'With you', tone: 'own' } }
+            : { status: 'Yours: walk up to call it', plate: { text: 'Yours', tone: 'own' } };
         else out[`pen_${id}`] = { status: `${num(T.pets.price)} coins`, plate: { text: coins(T.pets.price), icon: 'coin' } };
     }
-    const left = TAGS.filter((k) => !p.tags.includes(k));
-    TAGS.forEach((k, i) => {
-        out[`tag_${k}`] = { name: `Tag: ${TAG_NAMES[k]}`, status: p.tags.includes(k) ? 'Yours: put it on your pet' : `${num(T.pets.tagPrice)} coins`,
-            ...(i === TAGS.length >> 1 && left.length ? { plate: { text: `${coins(T.pets.tagPrice)} each`, icon: 'coin' } } : {}) };
-    });
+    const pet = following(save);
+    for (const k of TAGS) {
+        const worn = !!pet && p.have[pet].tag === k;
+        out[`tag_${k}`] = { name: `Tag: ${TAG_NAMES[k]}`,
+            ...(worn ? { status: `On your ${PETS[pet].name}: walk up to take it off`, plate: { text: 'On pet', tone: 'own' } }
+                : p.tags.includes(k) ? { status: pet ? `Yours: walk up to put it on your ${PETS[pet].name}` : 'Yours', plate: { text: 'Yours', tone: 'own' } }
+                    : { status: `${num(T.pets.tagPrice)} coins`, plate: { text: coins(T.pets.tagPrice), icon: 'coin' } }) };
+    }
     for (const recipe of Object.keys(T.pets.food)) {
         out[`mix_${recipe}`] = { name: FOOD_NAMES[recipe], status: `${takes(recipe)}: ${T.pets.food[recipe].makes} meals`, plate: { text: `+${T.pets.food[recipe].makes}` } };
     }
-    out.food = { status: `${num(T.pets.foodPrice)} coins a meal; you have ${num(p.food)}`, plate: { text: coins(T.pets.foodPrice), icon: 'coin' } };
+    out.food = { status: `${num(T.pets.foodPrice)} coins a meal; you have ${num(p.food)}`,
+        plate: p.food > 0 ? { text: `${num(p.food)} meals`, tone: 'own' } : { text: coins(T.pets.foodPrice), icon: 'coin' } };
     return out;
 }
 
@@ -98,12 +103,17 @@ export function createPetShop({ ui, store, world, onChange }) {
     function pay() {
         const total = bill();
         if (save().coins < total) return;
-        const pet = trial;
+        const pet = trial, bought = [...tags], food = meals;
         if (trial) { if (!ui.act({ type: 'petBuy', pet: trial })) return; trial = null; }
         for (const k of [...tags]) { if (!ui.act({ type: 'petTagBuy', tag: k })) break; tags = tags.filter((t) => t !== k); }
         if (meals) { if (ui.act({ type: 'petFoodBuy', n: meals })) meals = 0; }
         dress();
-        says(h('p', null, pet ? `Thank you! Look after your ${PETS[pet].name}. Feed it once a day: tap it.` : 'Thank you!'));
+        // where each thing went, in a line each
+        const s = save(), now_ = following(s), worn = now_ && s.pets.have[now_].tag;
+        says(h('ul', { class: 'tailor-bill' },
+            pet ? h('li', null, `${PETS[pet].name} follows you.`) : null,
+            ...bought.map((k) => h('li', null, worn === k ? `${TAG_NAMES[k]}: on your ${PETS[now_].name}.` : `${TAG_NAMES[k]}: on the wall, yours.`)),
+            food ? h('li', null, `${food} meals. Tap your pet to feed it.`) : null));
     }
     function counter() {
         const items = lines();

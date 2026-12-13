@@ -1143,13 +1143,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     /** The pet following an actor, from its word (js/game/pets.js petWord: '<id>.<b|g>.<f|h>'), or none. */
     function setAnimal(a, word) {
         const p = readPetWord(word);
-        const key = p ? `${p.id}.${p.grown ? 'grown' : 'baby'}` : '';
+        const key = p ? `${p.id}.${p.grown ? 'grown' : 'baby'}.${p.tag || ''}` : '';
         if ((a.animal?.key || '') === key) { if (p && a.animal.fed !== p.fed) { a.animal.fed = p.fed; drawAnimal(a); } return; }
         if (a.animal) { clearTimeout(a.animal.sitTimer); a.animal.el.remove(); }
         a.animal = null;
         if (!p) return;
         const mine = a === hero;
-        const sheet = petSheet(p.id, p.grown ? 'grown' : 'baby');
+        const sheet = petSheet(p.id, p.grown ? 'grown' : 'baby', p.tag);
         const clip = h('span', { class: 'animal-clip' }, sheet);
         const [moodUrl, mw, mh] = petMark('hungry');
         const mood = h('span', { class: 'animal-mood', style: { '--mw': mw, '--mh': mh, 'background-image': `url(${moodUrl})` } });
@@ -1520,6 +1520,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 p.label.dataset.sale = plate?.was ? 'on' : '';        // (a price cut: the old one crossed out before it, css/clothes.css)
                 p.status.textContent = plate?.text || '';
                 p.label.dataset.icon = plate?.icon || '';             // (a coin before a price: css/clothes.css)
+                p.label.dataset.tone = plate?.tone || '';             // ('own': green, a thing that is the player's: css/pets.css)
                 const m = MARKS[plate?.mark];
                 p.label.dataset.mark = m ? plate.mark : '';
                 p.mark.replaceChildren(...(m ? [h('span', { class: 'strip', style: { '--w': m.size[0], '--h': m.size[1] } }, picture(`assets/icon/mark-${plate.mark}.png`, m.frames, m.ms))] : []));

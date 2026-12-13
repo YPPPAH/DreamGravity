@@ -47,7 +47,9 @@ PENS = (
 )
 TAGS = ('coin', 'xp', 'rare', 'auto', 'sell', 'forage', 'dmg', 'hp')         # (js/data/tuning/pets.js tags)
 TAG = (12, 18)
-TAG_X0, TAG_GAP, TAG_Y = 44, 16, 40     # the first hook, how far apart, the hooks' row
+TAG_X0, TAG_GAP, TAG_Y = 40, 24, 36     # the first hook, how far apart, the hooks' row
+# the word painted on the board under each tag, so it is read without taking it down
+TAG_WORDS = {'coin': 'COINS', 'xp': 'XP', 'rare': 'RARE', 'auto': 'AUTO', 'sell': 'SELL', 'forage': 'FINDS', 'dmg': 'DMG', 'hp': 'HP'}
 RECIPES = ('kibble', 'berry_mash', 'apple_crunch', 'honey_treat')            # (js/data/tuning/pets.js food)
 BOWL = (16, 11)
 TABLE_AT, BOWL_GAP = (198, 236), 26     # the mixing table's top left, and how far apart its bowls are
@@ -57,7 +59,7 @@ TO = {'door': 'plaza'}
 UNDER = {'door'} | {f'tag_{k}' for k in TAGS}
 # what stands about for the look of it, (sprite, at)
 DECOR = (('table', TABLE_AT), ('cattree', (44, 280)), ('dogbed', (92, 322)), ('tank', (122, 296)), ('hay', (40, 346)),
-         ('fern', (186, 78)), ('fern', (306, 340)), ('fern', (214, 340)))
+         ('fern', (306, 96)), ('fern', (306, 340)), ('fern', (214, 340)))
 
 PLANK, PLANK_B, PLANK_L, PLANK_D = '#c99a62', '#b9884f', '#ddb27c', '#8f6236'
 PAPER, PAPER_B, PAPER_L = '#f4e6cc', '#ead8b8', '#fff4de'
@@ -175,20 +177,21 @@ def land():
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 8), MINT_L)
     # the tag board: a cork board the hooks are on, a sign over it
     bx0, bx1 = TAG_X0 - 6, TAG_X0 + TAG_GAP * (len(TAGS) - 1) + TAG[0] + 5
-    paint(g, rect(bx0, TAG_Y - 6, bx1, TAG_Y + 22), WOOD_D)
-    paint(g, rect(bx0 + 1, TAG_Y - 5, bx1 - 1, TAG_Y + 21), '#c8955a')
+    paint(g, rect(bx0, TAG_Y - 6, bx1, TAG_Y + 27), WOOD_D)
+    paint(g, rect(bx0 + 1, TAG_Y - 5, bx1 - 1, TAG_Y + 26), '#c8955a')
     rnd = lcg(5)
     for _ in range(90):
-        x, y = bx0 + 2 + int(next(rnd) * (bx1 - bx0 - 4)), TAG_Y - 4 + int(next(rnd) * 25)
+        x, y = bx0 + 2 + int(next(rnd) * (bx1 - bx0 - 4)), TAG_Y - 4 + int(next(rnd) * 30)
         g.put(x, y, '#b07a44')
     paint(g, rect(bx0 + 1, TAG_Y - 5, bx1 - 1, TAG_Y - 5), '#e0b27a')
-    # a round window, a shelf of toys, and a sign over the counter
-    wx, wy = 208, 46
-    paint(g, ell(wx, wy, 12, 11), WOOD_D)
-    paint(g, ell(wx, wy, 10, 9), '#bfe6f6')
-    paint(g, {(x, y) for x, y in ell(wx, wy, 10, 9) if (x - y) % 9 in (0, 1)}, '#e6f6ff')
-    paint(g, rect(wx - 10, wy, wx + 10, wy) | rect(wx, wy - 9, wx, wy + 9), WOOD_D)
-    for lx in (186, 228):                                                         # lamps on the wall
+    for k, kind in enumerate(TAGS):                                               # each tag's word, on a paper slip under its hook
+        word = TAG_WORDS[kind]
+        cx = TAG_X0 + k * TAG_GAP + TAG[0] // 2
+        wide = len(word) * 4 - 1
+        paint(g, rect(cx - wide // 2 - 2, TAG_Y + 19, cx - wide // 2 + wide + 1, TAG_Y + 25), '#fff4de')
+        paint(g, rect(cx - wide // 2 - 2, TAG_Y + 25, cx - wide // 2 + wide + 1, TAG_Y + 25), '#d6bd92')
+        text(g, cx - wide // 2, TAG_Y + 20, word, '#5a3a22')
+    for lx in (229, 316):                                                         # lamps on the wall
         paint(g, rect(lx, 43, lx + 2, 46), GOLD_D)
         paint(g, rect(lx - 1, 38, lx + 3, 42), '#ffe7a0')
         paint(g, rect(lx, 37, lx + 2, 38), '#fff6d0')

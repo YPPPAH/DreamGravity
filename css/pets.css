@@ -23,3 +23,5 @@ button.animal { padding: 0; border: 0; background: none; font: inherit; color: i
 /* a still pet in a panel: --s screen pixels a pixel */
 .petpic { position: relative; display: block; flex: none; overflow: hidden; width: calc(18px * var(--s, 3)); height: calc(14px * var(--s, 3)); }
 .petpic .pet-sheet { image-rendering: pixelated; }
+/* a plate over a thing of the shop that is the player's (js/ui/petshop.js petShopInfo): green */
+.place-label[data-tone="own"] { background: #2f7a3a; box-shadow: 0 0 0 2px #0f2a14; color: #eaffd8; }
