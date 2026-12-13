@@ -4,13 +4,12 @@
 .wr-stage { display: flex; justify-content: center; gap: 14px; padding: 0 8px 10px; background: #5fae4e; box-shadow: 0 0 0 2px var(--line), inset 0 -14px 0 #4a9a3a; }
 .wr-stage .heropic { --s: 4; }
 .wr-k { margin: 2px 0 6px; font: 700 14px/1.2 var(--read); color: var(--soft); }
-.wr-hairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-top: -8px; }
+.wr-hairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
 .wr-hair, .wr-colour { min-width: 0; padding: 0; border: 0; box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
 .wr-hair { display: grid; justify-content: center; background: #4d8a40; }
 .wr-face { display: block; height: 42px; overflow: hidden; }
 .wr-face .heropic { --s: 2; margin-top: -4px; }
-.wr-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px 18px; }
-.wr-colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 6px; }
+.wr-colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 52px)); gap: 6px; }
 .wr-colour { height: 34px; background: var(--c); }
 .wr-none { background: linear-gradient(to top right, transparent 46%, #e2665f 46% 54%, transparent 54%) var(--line); }
 .wr-hair[aria-pressed=true], .wr-colour[aria-pressed=true] { box-shadow: 0 0 0 3px var(--gold); }
@@ -23,5 +22,10 @@
 /* a hat: the top of the head, with more room; the height and the shop's tops and capes: the whole player */
 .wr-face--hat .heropic { margin-top: 0; }
 .wr-wholes { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); align-items: end; }
-.wr-face--whole { height: auto; padding-top: 4px; }
+/* (all as high as a tall body, standing on the same line: a usual one is the shorter for it) */
+.wr-face--whole { height: calc((var(--tall-rows, 31) * 2px) + 4px); display: flex; align-items: flex-end; }
 .wr-face--whole .heropic { margin-top: 0; }
+/* a part: its pictures, then its colours under them */
+.wr-part { display: grid; gap: 6px; }
+.wr-part > .wr-k { margin-bottom: 0; }
+.wr-part > .wr-hairs { margin-top: 0; }
