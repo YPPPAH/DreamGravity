@@ -41,8 +41,8 @@ test('the random generator is even enough', () => {
     for (const n of buckets) assert.ok(n > 1800 && n < 2200, `bucket ${n}`);
 });
 
-test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
-    assert.equal(CARD_IDS.length, 214 + 67 + 6 + 30 + 10 + 3 + 1, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure');
+test('the set, per element: creatures of five rarities, five equipment and five blessings of each rarity to Rare, one material', () => {
+    assert.equal(CARD_IDS.length, 214 + 108 + 67 + 6 + 30 + 10 + 3 + 1, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && !CARDS[id].water).length, 30, 'and the Lake\'s fish, five of each rarity');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && CARDS[id].water === 'river').length, 30, 'and the River\'s, as many');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water').length, 3, 'and its treasures');
@@ -57,11 +57,11 @@ test('the set, per element: creatures of five rarities, equipment and blessings 
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
         // (the Epic Pack filled the tiers it holds up to five an element, and brought five Epic ones)
         assert.deepEqual(['common', 'basic', 'uncommon', 'rare', 'superior', 'exotic', 'epic'].map((r) => count('creature', r)), [5, 4, 5, 5, 5, 0, 5], el);
-        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('equipment', r)), [3, 2, 1, 1], el);
-        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('blessing', r)), [3, 1, 2, 0], el);
-        assert.equal(count('equipment', 'basic') + count('blessing', 'basic') + count('equipment', 'uncommon') + count('blessing', 'uncommon'), 6, `${el}: three Basic and three Uncommon items`);
+        // (five of each, 2026-12-13: what an expedition brings back)
+        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('equipment', r)), [5, 5, 5, 5], el);
+        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('blessing', r)), [5, 5, 5, 5], el);
         assert.equal(count('material', 'junk'), 1, el);
-        assert.equal(mine.length, 43, el);
+        assert.equal(mine.length, 43 + 27, el);
     }
     // the ladder, the most common first: what a pack's odds and a card's highest level go by
     const ladder = ['common', 'basic', 'uncommon', 'rare', 'superior'];

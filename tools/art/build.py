@@ -24,7 +24,7 @@ from px import Img, hx, sheet  # noqa: E402
 
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
-CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish', 'fish_epic', 'treasures', 'materials',
+CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'items_fire', 'items_water', 'items_earth', 'items_air', 'fish', 'fish_epic', 'treasures', 'materials',
               'river_fish', 'river_fish_big', 'river_finds')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -112,6 +112,18 @@ ORDER = [
     'flint_axe', 'bark_vest', 'boulder_blessing', 'crystal_mace', 'quake_blessing', 'bastion_blessing',
     'sky_bow', 'cloud_cape', 'updraft_blessing', 'lightning_rod', 'storm_blessing', 'squall_blessing',
     'elemental_totem',
+    # five of every rarity (items_fire.py ...): an element's equipment, then its blessings
+    'ember_ring', 'cinder_boots', 'firebrand', 'sun_amulet', 'lava_greaves', 'volcano_hammer', 'obsidian_shield', 'flame_helm',
+    'sunfire_staff', 'dragon_fang', 'salamander_mail', 'sunstone_bow', 'ember_crown',
+    'flare_blessing', 'ember_blessing', 'smoke_blessing', 'bonfire_blessing', 'sear_blessing', 'spark_blessing',
+    'inferno_blessing', 'ashfall_blessing', 'scald_blessing', 'phoenix_blessing', 'sunfire_blessing', 'dragon_blessing',
+    'volcano_blessing', 'molten_blessing',
+    'coral_dagger', 'seal_cloak', 'harpoon', 'shell_helm', 'tide_amulet', 'anchor_flail', 'turtle_shield', 'diver_helm', 'frost_bow', 'abyss_blade', 'pearl_mail', 'kraken_whip', 'coral_crown',
+    'bubble_blessing', 'wave_blessing', 'brook_blessing', 'riptide_blessing', 'shark_blessing', 'eddy_blessing', 'glacier_blessing', 'monsoon_blessing', 'hail_blessing', 'abyss_blessing', 'kraken_blessing', 'pearl_blessing', 'tsunami_blessing', 'siren_blessing',
+    'antler_knife', 'moss_boots', 'granite_maul', 'root_bracers', 'pine_shield', 'jade_sword', 'boulder_shield', 'stag_helm', 'thorn_bow', 'mountain_axe', 'golem_plate', 'geode_staff', 'oak_crown',
+    'moss_blessing', 'mud_blessing', 'rubble_blessing', 'grove_blessing', 'oak_blessing', 'tremor_blessing', 'bramble_blessing', 'geode_blessing', 'golem_blessing', 'titan_blessing', 'peak_blessing', 'quartz_blessing', 'rift_blessing', 'verdant_blessing',
+    'quill_dagger', 'wing_boots', 'storm_spear', 'sky_amulet', 'cloud_helm', 'thunder_axe', 'gale_shield', 'hawk_helm', 'zephyr_staff', 'tempest_blade', 'griffin_mail', 'storm_bow', 'wing_mantle',
+    'breeze_blessing', 'feather_blessing', 'swift_blessing', 'gust_blessing', 'thunder_blessing', 'cloud_blessing', 'cyclone_blessing', 'zephyr_blessing', 'soar_blessing', 'tempest_blessing', 'bolt_blessing', 'aurora_blessing', 'halo_blessing', 'vortex_blessing',
     'candy_cane', 'forge_charm', 'frost_stag', 'ginger_golem', 'yule_boar', 'holly_robin', 'peppermint_blade', 'yule_blessing',
     # the fish caught at the Lake (fish.py), by rarity: common, basic, uncommon, rare, superior; then
     'minnow', 'perch', 'bluegill', 'roach', 'smelt',

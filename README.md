@@ -534,14 +534,15 @@ There are three ways to play, and each gives something different:
 | Mode | Counts when | Gives |
 |---|---|---|
 | Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight straight after another. Coins buy packs. |
-| Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element: Common, Basic, Uncommon or (equipment only) Rare. Longer trips find more of the rarer ones, and so does a luckier creature: luck = points for its rarity (Common 0 … Epic 45) + its level; each rarity step's odds are multiplied by (1 + luck/50) (`T.expedition.luck`). The send bar shows each chosen one's chance of a Rare. |
+| Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element: Common, Basic, Uncommon or Rare. Longer trips find more of the rarer ones, and so does a luckier creature: luck = points for its rarity (Common 0 … Epic 45) + its level; each rarity step's odds are multiplied by (1 + luck/50) (`T.expedition.luck`). The send bar shows each chosen one's chance of a Rare. |
 | Trail and Daily Hunt | You fight yourself | One pack per new stage, two per boss: a better one every ten stages, the first five plain and the next five mutated (`rewards.trail`: Starter 1-5, Mutated Starter 6-10, Beginner, Mutated Beginner, Advanced, Mutated Advanced, Epic 31-35, Mutated Epic from 36 on). A boss gives a Pack of Packs on top (`bossExtra`). One Starter Pack for the Daily Hunt. Every second Daily Hunt win gives a Mutated Starter Pack instead |
 
 - **Cards.** 143 cards, 86 of them creatures. For each of Fire, Water, Earth and Air: five Common,
   four Basic, four Uncommon, five Rare and four Superior creatures (Earth has three Superior, Air
-  four Rare), seven equipment (three Common, two Basic, one Uncommon, one Rare), six blessings
-  (three Common, one Basic, two Uncommon) and one material. The 42 creatures and the 24 items
-  added last were drafted with `tools/art/draft.mjs`. Up to Superior a creature is a real animal
+  four Rare), twenty equipment and twenty blessings (five each of Common, Basic, Uncommon and Rare)
+  and one material. The 42 creatures and 24 of the items were drafted with `tools/art/draft.mjs`;
+  the 108 items added on 2026-12-13 are drawn in `tools/art/items_<element>.py` from the shapes in
+  `tools/art/itemkit.py`. Up to Superior a creature is a real animal
   with a touch of its element; the tiers after it (Exotic and up, none has a card yet) are to be
   far more fantasy and far less reality, and the draft tool asks for that by the brief's tier. Every stat of every card you get rolls a quality of its own, from 0 to 100: the stat is
   the design's base (at 0) up to the base plus 30% (at 100). So one copy of a creature can hit hard
