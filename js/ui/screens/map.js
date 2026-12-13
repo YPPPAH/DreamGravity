@@ -16,6 +16,10 @@ import { mapNight } from '../night.js';
 const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: the sea goes on under the land)
 const DRAG = 5;                         // how far the mouse moves, in screen pixels, before a press is a drag
 const TAG = SEASON === 'winter' ? '-winter' : '';      // the land under snow in winter (tools/art/build.py)
+// where a map the player moved was looking (an art point) when it went: the map drawn anew at once in its place
+// (the game redraws an open menu when the save changes) looks there too, not back at the player's place
+let left = null;                        // { mid, at }
+const REDRAWN_MS = 1500;
 
 export function mapScreen(ui) {
     const HERE = ui.scene;                  // the place the player is in
@@ -57,6 +61,7 @@ export function mapScreen(ui) {
         // as wide as the window at least, when that needs more
         const next = Math.max(1, Math.min(MOST, Math.floor(high / H)), Math.ceil(wide / W));
         if (next === k && touched) return;
+        if (!touched && left && performance.now() - left.at < REDRAWN_MS) { touched = true; k = next; view.style.setProperty('--k', String(k)); centre(left.mid); left = null; return; }
         const mid = touched ? [(view.scrollLeft + view.clientWidth / 2) / k, (view.scrollTop + view.clientHeight / 2) / k] : placeMiddle(HERE);
         k = next;
         view.style.setProperty('--k', String(k));
@@ -109,6 +114,7 @@ export function mapScreen(ui) {
     return {
         el: h('section', { class: 'screen map' }, wrap),
         unmount() {
+            left = touched && k ? { mid: [(view.scrollLeft + view.clientWidth / 2) / k, (view.scrollTop + view.clientHeight / 2) / k], at: performance.now() } : null;
             watcher?.disconnect();
             window.removeEventListener('resize', fit);
             window.removeEventListener('pointermove', move);

@@ -1085,6 +1085,11 @@ async function walk(name) {
         check((rightward ? moved > 20 : moved < -20) && await dg('__dg.ui.scene') === 'outpost' && await page.locator('.placepanel[data-place="map"]').isVisible(), `a drag should move the land under the mouse, and go nowhere (${JSON.stringify({ rightward, before: map0.scroll, after: map1.scroll })})`);
         check(!rightward || forest(map1).mid[0] > forest(map0).mid[0] + 20, `dragged to the right, the west and the Forest should come into sight (${JSON.stringify([forest(map0).mid, forest(map1).mid])})`);
         if (rightward) await shot('world-map-dragged');
+        // the game redraws an open menu now and then (a move of its own, the Farm's): a map moved stays where it was
+        await page.evaluate(() => { document.querySelector('.map-view').dataset.old = '1'; window.__dg.ui.refresh(); });
+        await page.waitForTimeout(300);
+        const map2 = await mapView();
+        check(await page.evaluate(() => !document.querySelector('.map-view').dataset.old) && Math.abs(map2.scroll[0] - map1.scroll[0]) <= 2, `a map moved should stay where it was when drawn anew (${map1.scroll} -> ${map2.scroll})`);
         await page.mouse.move(to, y);
         await page.mouse.down();
         await page.mouse.move(from, y, { steps: 10 });
