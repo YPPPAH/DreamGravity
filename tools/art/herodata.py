@@ -63,7 +63,10 @@ def cape_on(im, cape, view, down=0):
 def top_colours(top, colours):
     """The colours a top is drawn in, plain or bought (js/data/looks.js TOPS), over `colours`."""
     cloth = LOOKS['CLOTHS'].get(top) or LOOKS['TOPS'][top]['cloth']
-    return {**colours, **tones('utT', cloth), **HERO['TOP_CUTS'].get(top, {}).get('colours', {})}
+    own = HERO['TOP_CUTS'].get(top, {}).get('colours', {})
+    # (as js/ui/hero.js: the trousers, boots and belt keep their own colours whatever the top's letters say; the rest are the top's)
+    fixed = {k: v for k, v in colours.items() if k in 'pqfFGbg'}
+    return {**colours, **tones('utT', cloth), **own, **fixed}
 
 
 def hair_on(im, hair, hairc='brown', skin='light', view='down', down=0):
