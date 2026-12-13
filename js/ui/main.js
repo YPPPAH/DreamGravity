@@ -37,7 +37,7 @@ import { isNight, nightTurn } from '../game/night.js';
 import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
 import { SCENES, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
-import { PLACES, worldInfo, worldHint, ringOf, unreadMail, backNow } from './places.js';
+import { PLACES, worldInfo, ringOf, unreadMail, backNow } from './places.js';
 import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
@@ -600,7 +600,6 @@ function start(save, backend) {
         lakeFish.refresh();
         riverFish.refresh();
         riverThings.refresh();
-        world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
         world.setRing(ringOf(store.save));
         forestNow();
         world.setOpen(shown && SCENES[sceneId].places[shown] ? shown : null);
@@ -740,10 +739,7 @@ function start(save, backend) {
     function tick() {
         if (current?.onTick) current.onTick();
         world.update(placesNow());          // the signpost counts down, and the time to the Forest's boss
-        if (sceneId === 'forest') {                   // (the boss comes and goes by the clock)
-            world.setHint(worldHint(store.save, sceneId, { boss: !!forest.boss }));
-            forest.tick();
-        }
+        if (sceneId === 'forest') forest.tick();       // (the boss comes and goes by the clock)
         showAway();
         quest.refresh();                              // (the time to come back)
         if (seconds % 15 === 0) header();             // (the boosts' minutes)

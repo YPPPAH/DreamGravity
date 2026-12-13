@@ -52,8 +52,8 @@ what they are. A few have something. The cave says the next stage ("Stage 7"), w
 Farm shows two swords meeting while it runs and z's while it is stopped (`mark-fight.png` and
 `mark-sleep.png` in `assets/icon`, drawn by `tools/art/icons.py`). A place that is not open yet
 says "Coming soon" under its name. And the signpost shows the time until the first expedition is
-back ("29 min"), then an exclamation mark (`mark-alert.png`) until it is collected. A one-line hint under the world tells what to do next, and it is
-what says that a pack, an expedition or a present is waiting.
+back ("29 min"), then an exclamation mark (`mark-alert.png`) until it is collected. Nothing stands under the world: the
+map takes the whole screen below the top bar (the marks over the places say what waits there).
 
 On a phone held upright the whole outpost fits the screen and stays still. On a screen too small for
 that (a phone on its side) the view follows the character instead.

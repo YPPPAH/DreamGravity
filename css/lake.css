@@ -343,13 +343,8 @@
 @keyframes guide-bob { 50% { transform: translate(-50%, calc(-50% + 2 * var(--px))); } }
 @media (max-width: 520px) { .guide { left: 60px; right: 8px; width: auto; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .guide-arrow { animation: none; } }
-/* the hint strip under the world: hidden while the tutorial says it better; the chat button sits above it */
-.stage:has(.guide:not([hidden])) .world-hint { visibility: hidden; }
-.stage:has(.world-hint:not([hidden])) .chat { bottom: 64px; }
-.stage:has(.world-hint:not([hidden])) .boosts { bottom: 120px; }
+/* (no boosts over a fight's panel) */
 .stage:has(.battle-panel) .boosts { display: none; }
-.stage:has(.world-hint:not([hidden])) .guide { bottom: 64px; }
-.stage:has(.guide:not([hidden])) .guide { bottom: 8px; }
 /* a bite waiting for the player: "A bite!" and how to reel in, a button over the water */
 .lf-hookbox { border: 0; padding: 8px 12px; background: rgba(13, 15, 31, .88); box-shadow: inset 0 0 0 2px #ffd24a, 0 -2px 0 #0d0f1f, 0 2px 0 #0d0f1f, -2px 0 0 #0d0f1f, 2px 0 0 #0d0f1f; cursor: pointer; width: auto; }
 .lf-hook-k { font: 400 16px/1 var(--pixel); color: #fff; white-space: nowrap; }

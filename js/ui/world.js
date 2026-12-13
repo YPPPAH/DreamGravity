@@ -22,7 +22,6 @@ const IDLE_MS = 560;                    // how long one standing frame shows
 const DUEL_MS = 3200;                   // how long one pair spars in the training ring
 const NEAR = 13;                        // this close to a place's spot counts as standing at it
 const PLATE_PX = 36;                    // screen pixels kept free above the top places for their name plates
-const HINT_PX = 56;                     // screen pixels the hint under the world may take (two lines)
 const SLACK = 2;                        // a tap this many art pixels beside a place's picture still counts
 const KEY_TELL_MS = 700;                // walking with the keys, the others are told where the hero is this often
 const MOMENT_MS = 3200;                 // how long a picture stays over a player's head
@@ -107,9 +106,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const crowd = h('p', { class: 'world-crowd', hidden: true });
     const view = h('div', { class: 'worldview' }, world, crowd, snow ? h('div', { class: 'snowfall', 'aria-hidden': 'true' }) : null);
     if (S.tile) view.style.backgroundImage = `url('${art(S.tile)}')`;
-    // the hint has its own strip under the world, so it never covers a place
-    const hint = h('p', { class: 'world-hint', role: 'status', hidden: true });
-    const box = h('div', { class: 'worldbox' }, view, hint);
+    const box = h('div', { class: 'worldbox' }, view);
 
     let k = 3;                           // screen pixels per art pixel
     let active = true;                   // taps and keys move the hero (off while a menu is open)
@@ -647,7 +644,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         return clamp(pos - viewSize / 2, 0, worldSize - viewSize);          // too small for that: follow the hero
     }
     let focusBox = null;                 // a part of the world to show whole and hold still on (the Cave's arena in a fight), or null
-    let panelEl = null;                  // what stands under the world in place of the hint (the fight's panel), or null
+    let panelEl = null;                  // what stands under the world (the fight's panel), or null
     function camera() {
         const vw = view.clientWidth / k;
         const vh = view.clientHeight / k;
@@ -659,8 +656,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
     function resize() {
         const vw = box.clientWidth;
-        // as if the hint were always there, so the scale does not jump when it comes and goes; a panel in its place takes what it takes
-        const vh = panelEl ? view.clientHeight : box.clientHeight - HINT_PX;
+        const vh = view.clientHeight;
         if (!vw || vh <= 0) return;
         // as large as shows every place, in steps the screen can draw as whole pixels
         const dpr = Math.round(window.devicePixelRatio || 1);
@@ -680,7 +676,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         camera();
     }
     const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
-    watcher?.observe(view);     // the screen, or the hint under the world, changed size
+    watcher?.observe(view);     // the screen, or the panel under the world, changed size
     window.addEventListener('resize', resize, { signal: off.signal });
 
     // ------------------------------------------------------------ walking and visiting
@@ -1420,11 +1416,6 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 p.label.dataset.mark = m ? plate.mark : '';
                 p.mark.replaceChildren(...(m ? [h('span', { class: 'strip', style: { '--w': m.size[0], '--h': m.size[1] } }, picture(`assets/icon/mark-${plate.mark}.png`, m.frames, m.ms))] : []));
             }
-        },
-        setHint(text) {
-            if ((text || '') === hint.textContent) return;
-            hint.hidden = !text;
-            hint.textContent = text || '';
         },
         setRing,
         setCreatures,
