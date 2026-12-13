@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7a7ba9e3f8d9c23baae25bc3b29e7434f4a3f85a3aa49f389853f1e662d7a453","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"cf546ca7610a7dc88ee95e4be77cacf226068265bf683a2e55556a9b1fc21545","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -289,9 +289,11 @@ var event = {
       { id: "mutated", kind: "pack", pack: "mutated", price: 60, limit: 5 },
       { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", price: 100, limit: 3 },
       { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", price: 200, limit: 2 },
+      { id: "mutated_epic", kind: "pack", pack: "mutated_epic", price: 400, limit: 1 },
       { id: "starter", kind: "pack", pack: "starter", price: 20 },
       { id: "beginner", kind: "pack", pack: "beginner", price: 30 },
       { id: "advanced", kind: "pack", pack: "advanced", price: 60 },
+      { id: "epic", kind: "pack", pack: "epic", price: 120 },
       { id: "materials", kind: "pack", pack: "materials", price: 40 },
       { id: "candy_cane", kind: "card", card: "candy_cane", price: 25 },
       { id: "hat", kind: "hat", hat: "santa", price: 150, limit: 1 },
@@ -321,7 +323,7 @@ var forage = {
     outpost: { tree: 2, bush: 2 },
     plaza: { tree: 3 }
   },
-  odds: { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 },
+  odds: { junk: 45, uncommon: 5, rare: 0.4, epic: 0.08 },
   treasureIn: 1e6,
   water: { junk: 90, uncommon: 9, rare: 0.8, epic: 0.2 },
   geode: { gem: 35, uncommon: 35, junk: 30 },
@@ -2522,7 +2524,7 @@ function cleanPoll({ q, options, days } = {}) {
 }
 
 // server/admin.js
-var SPANS = [7, 30, 0];
+var SPANS = [1, 7, 30, 0];
 var no = { status: 403, body: { error: "This page is only for the game's owner." } };
 var SKIP = Object.keys(CARDS).filter((id) => isStack(id));
 async function adminLook({ user, verified, days, now, db }) {

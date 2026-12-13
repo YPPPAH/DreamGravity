@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"eb06df97dd24f8706844e1dea04f1c21346c6abbd3b79402d4cdbf5345d108fa","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"2c2bbbf21fca4ed4c600b09207e334ea1b47144b7e1d93af0f1e5a2821051ef8","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -289,9 +289,11 @@ var event = {
       { id: "mutated", kind: "pack", pack: "mutated", price: 60, limit: 5 },
       { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", price: 100, limit: 3 },
       { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", price: 200, limit: 2 },
+      { id: "mutated_epic", kind: "pack", pack: "mutated_epic", price: 400, limit: 1 },
       { id: "starter", kind: "pack", pack: "starter", price: 20 },
       { id: "beginner", kind: "pack", pack: "beginner", price: 30 },
       { id: "advanced", kind: "pack", pack: "advanced", price: 60 },
+      { id: "epic", kind: "pack", pack: "epic", price: 120 },
       { id: "materials", kind: "pack", pack: "materials", price: 40 },
       { id: "candy_cane", kind: "card", card: "candy_cane", price: 25 },
       { id: "hat", kind: "hat", hat: "santa", price: 150, limit: 1 },
@@ -321,7 +323,7 @@ var forage = {
     outpost: { tree: 2, bush: 2 },
     plaza: { tree: 3 }
   },
-  odds: { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 },
+  odds: { junk: 45, uncommon: 5, rare: 0.4, epic: 0.08 },
   treasureIn: 1e6,
   water: { junk: 90, uncommon: 9, rare: 0.8, epic: 0.2 },
   geode: { gem: 35, uncommon: 35, junk: 30 },
@@ -2987,9 +2989,14 @@ function dealOf(event2, dateKey) {
 function priceOf(event2, item, dateKey) {
   return dealOf(event2, dateKey) === item.id ? Math.ceil(item.price * event2.dealPct / 100) : item.price;
 }
-function stockLeft(save, event2, item) {
+function weekOf(now) {
+  const d = new Date(now);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)).toISOString().slice(0, 10);
+}
+function stockLeft(save, event2, item, now) {
   if (item.limit == null) return Infinity;
-  const bought = save.event?.id === event2.id ? save.event.bought[item.id] || 0 : 0;
+  const rec = save.event;
+  const bought = rec?.id === event2.id && rec.week === weekOf(now) ? rec.bought[item.id] || 0 : 0;
   return Math.max(0, item.limit - bought);
 }
 var BOOSTS = Object.keys(T.items).filter((id) => T.items[id].ms);
@@ -3409,7 +3416,7 @@ function newSave(seed, now) {
     night: null,
     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
     event: null,
-    // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
+    // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
     items: {},
     // things to use up (T.items): id -> how many
     owed: {},
@@ -3633,6 +3640,7 @@ function validate(save) {
     if ((kind === "equipment" || kind === "blessing") && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
     else delete card.u;
     if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
+    if (card.lock !== true) delete card.lock;
     const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
     if (!statKeys(card.id).length) {
       card.q = {};
@@ -3661,7 +3669,9 @@ function validate(save) {
   save.event = ev && typeof ev.id === "string" && /^[a-z]+-\d{4}$/.test(ev.id) && T.event[ev.id.split("-")[0]] ? {
     id: ev.id,
     flakes: count(ev.flakes) ? ev.flakes : 0,
-    bought: Object.fromEntries(Object.entries(isObj2(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split("-")[0]].shop.some((x) => x.id === id) && count(n)))
+    bought: Object.fromEntries(Object.entries(isObj2(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split("-")[0]].shop.some((x) => x.id === id) && count(n))),
+    // (the week `bought` counts for, its Monday: none in a save from before the limits were weekly)
+    ...typeof ev.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ev.week) ? { week: ev.week } : {}
   } : null;
   const nt = isObj2(save.night) ? save.night : null;
   save.night = nt && typeof nt.key === "string" && /^\d{4}-\d{2}-\d{2}$/.test(nt.key) ? {
@@ -4862,6 +4872,7 @@ function cantSell(save, uid, teams) {
   if (!card || !CARDS[card.id]) return "You do not have that card.";
   if (teams.has(uid)) return "Cards in one of your teams cannot be sold. Take them out first.";
   if (awayUids(save).includes(uid)) return "That card is out on an expedition.";
+  if (card.lock) return "That card is locked. Unlock it first.";
   return null;
 }
 function cantList(save, uid, teams) {
@@ -5240,7 +5251,11 @@ function settleEvent(s, now) {
 }
 function eventRec(s, ev, now) {
   settleEvent(s, now);
-  if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {} };
+  if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {}, week: weekOf(now) };
+  if (s.event.week !== weekOf(now)) {
+    s.event.week = weekOf(now);
+    s.event.bought = {};
+  }
   return s.event;
 }
 function addFlakes(s, ev, n, now) {
@@ -5352,8 +5367,8 @@ function run2(s, op, ctx) {
       if (!isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
       const used = [];
       for (const [id, n] of Object.entries(recipe.needs)) {
-        const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id).length;
-        if (have < n) throw new Error(`You need ${n === 1 ? "a" : n} ${CARDS[id].name} for that.`);
+        const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id && !c.lock).length;
+        if (have < n) throw new Error(`You need ${n === 1 ? "a" : n} ${CARDS[id].name}${isStack(id) ? "" : " (not locked)"} for that.`);
       }
       for (const [id, n] of Object.entries(recipe.needs)) {
         if (isStack(id)) {
@@ -5361,7 +5376,7 @@ function run2(s, op, ctx) {
           used.push({ id, n });
           continue;
         }
-        const cards = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
+        const cards = Object.values(s.cards).filter((c) => c.id === id && !c.lock).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
         for (const card of cards) delete s.cards[uidOf(card)];
         used.push({ id, n, uids: cards.map(uidOf) });
       }
@@ -5890,6 +5905,14 @@ function run2(s, op, ctx) {
       return { coins, n };
     }
     // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
+    // A card locked (`on`) or unlocked: a locked card cannot be fed, put up at the Market nor used at the Forge.
+    case "lockCard": {
+      const card = s.cards[op.uid];
+      if (!card) throw new Error("You do not have that card.");
+      if (op.on) card.lock = true;
+      else delete card.lock;
+      return { on: !!card.lock };
+    }
     case "setTeam": {
       noBattle(s);
       const to = op.team;
@@ -5922,6 +5945,7 @@ function run2(s, op, ctx) {
         if (busy.has(uid)) throw new Error("Cards in your squad cannot be fed. Take them out first.");
         if (kept.has(uid)) throw new Error("Cards in one of your teams cannot be fed. Take them out first.");
         if (out.has(uid)) throw new Error("Cards on an expedition cannot be fed.");
+        if (s.cards[uid].lock) throw new Error("A locked card cannot be fed. Unlock it first.");
         if (!hasStats(s.cards[uid])) throw new Error("Materials are kept for crafting.");
         gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);
       }
@@ -6191,7 +6215,7 @@ function run2(s, op, ctx) {
       if (!item) throw new Error("The shop has no such thing.");
       if (item.kind === "item" && T.items[item.item]?.relic && s.items[item.item] > 0) throw new Error("You have it already.");
       const rec = eventRec(s, ev, ctx.now);
-      if (stockLeft(s, ev, item) <= 0) throw new Error(`You have bought all you may of that this ${ev.name.toLowerCase()}.`);
+      if (stockLeft(s, ev, item, ctx.now) <= 0) throw new Error("You have bought all you may of that this week.");
       const price = priceOf(ev, item, ctx.dateKey);
       if (rec.flakes < price) throw new Error(`You need ${price - rec.flakes} more ${ev.currency.toLowerCase()}.`);
       const out = { item: item.id, price, cards: [] };
@@ -6910,6 +6934,7 @@ var MOVES = {
   setTeam: ["team"],
   craft: ["recipe"],
   feed: ["target", "fodder"],
+  lockCard: ["uid", "on"],
   startBattle: ["mode", "stage"],
   battleAction: ["action"],
   finishBattle: [],
