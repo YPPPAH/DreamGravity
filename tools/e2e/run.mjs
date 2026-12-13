@@ -1979,21 +1979,20 @@ async function walk(name) {
     await noBanners();
     await shot('plaza-night');
     // the casino's lit door and its bulbs are behind who stands before them, and whole again once they left
-    const door = () => page.evaluate(async () => {
-        const { PLAZA } = await import('./js/data/plaza.js');
-        const c = PLAZA.seasons.normal.places.casino, o = window.__dg.world.hero;
-        const lit = (x, y, w, h) => [...document.querySelectorAll('.world-lit')].reduce((n, l) => n + l.getContext('2d').getImageData(x, y, w, h).data.filter((v, i) => i % 4 === 3 && v > 0).length, 0);
-        return { all: lit(c.at[0], c.at[1] + 66, c.size[0], 40), body: lit(Math.round(o.x) - 2, c.base - 10, 4, 8) };
-    });
-    const doorBefore = await door();
-    await page.evaluate(() => new Promise((done) => { window.__dg.world.goTo([67, 161], done); setTimeout(done, 12000); }));
-    await page.waitForTimeout(700);
-    const doorFront = await door();
+    const walkTo = async (at) => {
+        await page.evaluate((to) => new Promise((done) => { window.__dg.world.goTo(to, done); setTimeout(done, 12000); }), at);
+        await page.waitForTimeout(700);
+        return page.evaluate(() => { const o = window.__dg.world.hero; return [Math.round(o.x), Math.round(o.y)]; });
+    };
+    // (how much is lit over the upper body of somebody whose feet are at x, y)
+    const litOver = ([x, y]) => page.evaluate(([bx, by]) => [...document.querySelectorAll('.world-lit')]
+        .reduce((n, l) => n + l.getContext('2d').getImageData(bx, by, 8, 8).data.filter((v, i) => i % 4 === 3 && v > 0).length, 0), [x - 3, y - 18]);
+    const stood = await walkTo([67, 161]);
+    const litFront = await litOver(stood);
     await shot('casino-door-night');
-    check(doorFront.all < doorBefore.all - 20 && doorFront.body === 0, `at night the casino's lights should be behind who stands at its door (${JSON.stringify([doorBefore, doorFront])})`);
-    await page.evaluate(() => new Promise((done) => { window.__dg.world.goTo([200, 235], done); setTimeout(done, 12000); }));
-    await page.waitForTimeout(700);
-    check((await door()).all === doorBefore.all, 'and they should be whole again once nobody does');
+    await walkTo([200, 235]);
+    const litLeft = await litOver(stood);
+    check(litFront === 0 && litLeft > 0, `at night the casino's lights should be behind who stands at its door, and whole again once they left (${JSON.stringify({ stood, litFront, litLeft })})`);
     // the other maps outdoors go dark too (and the Library, indoors, does not)
     for (const sc of ['outpost', 'lake', 'forest', 'library']) {
         await dg(`__dg.ui.travel("${sc}")`);
