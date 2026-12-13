@@ -1824,6 +1824,17 @@ async function walk(name) {
             return [Math.round(r.left), Math.round(r.right), innerWidth];
         });
         check(fits[0] >= 0 && fits[1] <= fits[2], `the fishing needle should stay on the screen, out over the River (${fits})`);
+        // the River's menus: nothing in them to scroll sideways (a card's frame reaches past the card)
+        const wide = [];
+        for (const id of ['mill', 'workshop', 'riverlog', 'otters', 'hut', 'campfire', 'shed', 'fishboard']) {
+            await page.evaluate((id) => { window.__dg.world.put(id); window.__dg.world.visit(id); }, id);
+            await page.waitForSelector(`.placepanel[data-place="${id}"] .placebody`, { timeout: 5000 }).catch(() => {});
+            await page.waitForTimeout(300);
+            const w = await page.evaluate(() => { const b = document.querySelector('.placebody'); return b && b.scrollWidth > b.clientWidth + 1 ? `${b.scrollWidth}>${b.clientWidth}` : ''; });
+            if (w) wide.push(`${id} ${w}`);
+            await leave();
+        }
+        check(!wide.length, `no menu at the River should scroll sideways (${wide.join(', ')})`);
         await page.keyboard.press('Escape');
         await page.evaluate(() => window.__dg.ui.travel('outpost'));
         await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 8000 });

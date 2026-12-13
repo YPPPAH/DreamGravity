@@ -14,6 +14,9 @@
 .fish-row[data-rarity='epic'] .fish-cards, .fish-row[data-rarity='treasure'] .fish-cards { gap: 6px; padding: calc(7 * var(--u, 3px)) calc(6 * var(--u, 3px)) calc(6 * var(--u, 3px)); }      /* (Epic: close together, their corners may cross) */
 .fish-row[data-rarity='treasure'] .fish-cards { gap: calc(16 * var(--u, 3px) + 4px); }       /* (treasures: apart, their coins and stones clear of each other) */
 .fish-entry.is-unknown { opacity: .8; }
+/* the fish logs (the Lake's and the River's): each rarity's cards wrap onto more lines, nothing to scroll sideways */
+.fishlog .fish-cards { flex-wrap: wrap; justify-content: center; overflow: visible; }
+.screen.fishlog, .screen.fishmastery { overflow-x: clip; }           /* (the frames' bare edges past the outer cards: nothing to scroll to) */
 @media (min-width: 720px) { .fish-cards .card--tile { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; } }
 /* the fishing shop: every thing a card, what it costs (or that it is owned) under it */
 .shop-grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
@@ -44,7 +47,7 @@
 .mr-pack .pack-img { width: calc(46 * var(--u)); height: calc(60 * var(--u)); margin-top: calc(4 * var(--u)); }
 .mr-pack .held-n { left: auto; right: 4px; top: 0; }
 /* the fishing leaderboard: tabs, the daily prize for the first, the rows (gold, silver, bronze), the player's own */
-.fishboard { display: grid; gap: 10px; }
+.fishboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }       /* (held to the menu's width on a narrow phone) */
 .fb-prize { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 10px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); font: 700 14px/1 var(--read); }
 .fb-cup { font: 800 18px/1 var(--read); color: var(--gold); }
 .fb-prize.cb-prize { flex-wrap: wrap; gap: 6px 14px; }                   /* (#1, #2, #3 and their packs: css/casino.css colours the cups) */
@@ -65,7 +68,7 @@
 .fb-n, .fb-kg { font: 700 14px/1 var(--read); color: var(--plain); }
 .fb-kg { font: 400 15px/1 var(--pixel); color: var(--text); white-space: nowrap; }
 .fb-fish { width: 40px; height: 30px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
-.fb-you { display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; border-top: 2px dashed var(--line); font: 700 14px/1 var(--read); }
+.fb-you { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; border-top: 2px dashed var(--line); font: 700 14px/1 var(--read); }
 .fb-you .fb-row { flex: 1; }
 .fb-wait { text-align: center; }
 /* ------------------------------------------------------------------ the Lake's own windows
@@ -108,7 +111,7 @@
 .placepanel[data-place="tackle"] .place-close { background: #1c3a18; }
 /* every mastery level's row of cards the same height, all of them on one line (three fit a phone, no sliding
    sideways); a pack stands in a card's box; a level of coins only is just its line */
-.mr-row .fish-cards { --u: 2px; flex-wrap: nowrap; overflow: visible; gap: 5px; padding: 4px 2px 8px; height: calc(78 * var(--u) + 16px); align-items: flex-start; }
+.mr-row .fish-cards { --u: 2px; flex-wrap: wrap; overflow: visible; gap: 5px; padding: 4px 2px 8px; min-height: calc(78 * var(--u) + 16px); align-items: flex-start; }      /* (more than fit a narrow phone: onto a second line) */
 .mr-row .fish-cards > .card { --u: 2px; --f-big: 13px; --f-name: 9px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; }
 @media (min-width: 720px) {
     .mr-row .fish-cards { --u: 3px; }
