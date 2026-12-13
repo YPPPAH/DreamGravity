@@ -67,7 +67,7 @@ export const riverOpen = (save) => isOpen(save, 'lake') && masteryLevel(save?.fi
 /** The rod a save fishes with: { id, name, mastery, price, zone, rare, autoMs } (the best bought; the wooden one at first). */
 export const rodOf = (save) => { const id = T.fishing.rods[save?.fishing?.rod] ? save.fishing.rod : 'wooden'; return { id, ...T.fishing.rods[id] }; };
 /** How long the rod by itself waits for a catch at `now`: its own autoMs, less while Smoked Fish runs, less with the Golden Reel held. */
-export const autoMsOf = (save, now = 0) => Math.round(rodOf(save).autoMs * (100 - (dishOn(save, 'smoked_fish', now) ? T.items.smoked_fish.autoPct : 0) - treasurePct(save, 'autoPct')) / 100);
+export const autoMsOf = (save, now = 0) => Math.round(rodOf(save).autoMs * (100 - (dishOn(save, 'smoked_fish', now) ? T.items.smoked_fish.autoPct : 0) - treasurePct(save, 'autoPct', now || undefined)) / 100);
 /** Whether a dish (T.items) is running for a save at `now`. */
 export const dishOn = (save, id, now) => Boolean(save?.boosts?.[id] && save.boosts[id].until > now);
 /** The rods in order, the plainest first. */

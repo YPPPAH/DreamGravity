@@ -8,6 +8,7 @@ import { cleanName, isLook, ownLook, readLook } from './profile.js';
 import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
 import { FISH_IDS } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
+import { newPets, cleanPets } from './pets.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
@@ -72,6 +73,7 @@ export function newSave(seed, now) {
         closet: [],                      // the hats, capes, tops, hairstyles, dyes, boots and accessories that are the player's (js/data/looks.js), worn or not
         outfits: [],                     // looks kept at the clothes shop's mirror ({ look, hat? } or null for an empty place), and how many places there are
         outfitSlots: T.clothes.outfits.free,
+        pets: newPets(),                 // the pet shop's pets, tags and food (js/game/pets.js says what each part is)
         aura: 0,                         // until when a fire of gold burns round the character (a treasure found: js/game/ops.js addCards)
         letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
         seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
@@ -342,6 +344,7 @@ export function validate(save) {
     save.outfitSlots = Number.isInteger(save.outfitSlots) ? Math.min(most, Math.max(free, save.outfitSlots)) : free;
     save.outfits = (Array.isArray(save.outfits) ? save.outfits : []).slice(0, save.outfitSlots)
         .map((o) => (isObj(o) && isLook(o.look) ? { look: o.look, ...(Object.hasOwn(HAT_NAMES, o.hat ?? '') ? { hat: o.hat } : {}) } : null));
+    save.pets = cleanPets(save.pets);              // (none before the pet shop: no pets)
     save.aura = Number.isFinite(save.aura) && save.aura > 0 ? save.aura : 0;           // (until when a treasure's fire of gold is on)
     save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === 'string')
         .map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));

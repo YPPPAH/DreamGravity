@@ -514,6 +514,16 @@ player's record in the live channel says which of the two they are in (`s`, abse
   cloth colours; the back accessories hang on the wall, not sold yet (`NOT_SOLD_YET`). Each day three stands of what a player
   has not got are 20% cheaper for them (`T.clothes.sale`); the server sells only what is on the stands, at that price, and
   still sells what stood there ten minutes after the day or the week turned.
+- **Pets.** From the Plaza's pet shop, level 8 (its room comes next): twelve to buy (10,000 coins each, bought a baby) and three
+  earned, never sold (a phoenix chick for the first treasure, a slime for 1,000 shakes, a baby dragon for the Cave's fifth boss).
+  One follows you at a time, everywhere, and the others see it ([`js/game/pets.js`](js/game/pets.js) says it in one word,
+  sent with the rest of you). Its bonus is the tag on its collar (5,000 coins a kind, yours for good, put on any pet): more
+  coins, XP, rare fish, a faster auto rod, more for fish sold, rarer finds, more damage or more health, 3% as a baby and 6%
+  grown, counted where the treasures' bonuses are (`treasurePct` in `js/game/event.js`), and only while it is fed. A meal
+  (200 coins, or made of fish and fruit at the shop's table) keeps it fed a day; hungry, it sits with a bubble over it. Fed on
+  seven different days, it is grown. Tap it in the world: it is fed if it is hungry and there is food, and once a day
+  patted, for a gift (coins, a material, rarely a pack). Its drawings are in [`js/data/pets.js`](js/data/pets.js) (three
+  views, four poses, two sizes), drawn by [`js/ui/pets.js`](js/ui/pets.js); the numbers in `js/data/tuning/pets.js`.
 - **How a character is drawn.** Out of layers of pixels written as text in [`js/data/hero.js`](js/data/hero.js),
   coloured by [`js/data/looks.js`](js/data/looks.js), onto a canvas ([`js/ui/hero.js`](js/ui/hero.js)): no picture
   files. A look is one short word ("pony.ginger.light.cream.grey.teal", `js/game/profile.js`), in the save and

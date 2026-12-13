@@ -77,6 +77,7 @@ const MOVES = {
     setting: ['key', 'value'],
     setProfile: ['name', 'look', 'hat'],
     clothesBuy: ['items'], outfitSave: ['slot', 'look', 'hat'], outfitBuy: [],
+    petBuy: ['pet'], petTagBuy: ['tag'], petFoodBuy: ['n'], petFoodMake: ['recipe'], petFollow: ['pet'], petTag: ['pet', 'tag'], petFeed: [], petPat: [],
     forestBuddy: ['uid'],
     forestFight: ['spot', 'gen'],
     forestClaim: ['boss', 'attempt'],

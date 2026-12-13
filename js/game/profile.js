@@ -12,6 +12,7 @@ import { T } from '../data/tuning.js';
 import { HAIRS, FREE_HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, BODIES, OLD_CLOAKS, HAT_NAMES, HAT_NEEDS, BOOTS, ACCESSORIES, kindOf } from '../data/looks.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
+import { petWord } from './pets.js';
 
 /**
  * A name as it will be shown: no spaces at the ends, single spaces inside.
@@ -88,12 +89,14 @@ function madeLook(seed, cape) {
 }
 
 /** @returns {{ name: string, look: string, hat?: string }} what others see of the player of this save (the hat: bought at the clothes shop, or in an event's) */
-export function profileOf(save) {
+export function profileOf(save, now = Date.now()) {
     const made = defaultProfile(save.seed);
     const own = save.profile?.look;
     const out = { name: save.profile?.name || made.name, look: OLD_CLOAKS.includes(own) ? madeLook(save.seed, own) : isLook(own) ? own : made.look };
     if (save.hat && !needs(save, save.hat)) out.hat = save.hat;        // (the crown: only while the treasure is held)
     if (save.aura && save.settings?.aura !== 'off') out.aura = save.aura;          // (until when: a treasure's fire of gold)
     if (save.casino?.drink) out.drink = { ...save.casino.drink };                  // (a drink from the casino's bar in hand, until when)
+    const animal = petWord(save, now);
+    if (animal) out.animal = animal;                                               // (the pet following them: js/game/pets.js)
     return out;
 }

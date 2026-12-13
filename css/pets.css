@@ -1,0 +1,25 @@
+/* The pet shop's pets (js/ui/pets.js): one frame of a pet's sheet at a time, in a clip; following a player in the world
+   (js/ui/world.js setAnimal), and still in a panel (.petpic). */
+.animal { pointer-events: none; }
+button.animal { padding: 0; border: 0; background: none; font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+.animal.is-mine { pointer-events: auto; cursor: pointer; }
+.animal-clip { position: absolute; inset: 0; overflow: hidden; }
+.animal-clip.is-flipped { transform: scaleX(-1); }
+.pet-sheet { position: absolute; left: 0; top: 0; width: 400%; height: 300%; max-width: none; image-rendering: pixelated; }
+/* standing: a breath now and then (a pixel up and back); hungry, it sits, and a small bowl floats over it */
+.animal.is-idle .animal-clip { animation: animal-bob 1.6s steps(1) infinite; }
+@keyframes animal-bob { 0%, 70% { transform: translateY(0); } 70.01%, 100% { transform: translateY(calc(var(--px) * -1)); } }
+.animal.is-idle .animal-clip.is-flipped { animation-name: animal-bob-flipped; }
+@keyframes animal-bob-flipped { 0%, 70% { transform: scaleX(-1); } 70.01%, 100% { transform: scaleX(-1) translateY(calc(var(--px) * -1)); } }
+/* (the marks: pixel pictures from js/ui/pets.js petMark, --mw by --mh pixels) */
+.animal-mood, .animal-heart { position: absolute; width: calc(var(--mw) * var(--px)); height: calc(var(--mh) * var(--px)); background: no-repeat 0 0 / 100% 100%; image-rendering: pixelated; pointer-events: none; }
+.animal-mood { left: 60%; bottom: 62%; }
+.animal-mood[hidden] { display: none; }
+/* hearts when patted: they rise and go */
+.animal:has(.animal-heart) { z-index: 2900 !important; }
+.animal-heart { left: 50%; bottom: 55%; z-index: 1; opacity: 0; animation: animal-heart 1.1s ease-out forwards; }
+@keyframes animal-heart { from { transform: translate(-50%, 0); opacity: 1; } 60% { opacity: 1; } to { transform: translate(calc(-50% + var(--dx, 0) * var(--px)), calc(var(--px) * -16)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .animal.is-idle .animal-clip { animation: none; } .animal-heart { animation-duration: .01s; } }
+/* a still pet in a panel: --s screen pixels a pixel */
+.petpic { position: relative; display: block; flex: none; overflow: hidden; width: calc(18px * var(--s, 3)); height: calc(14px * var(--s, 3)); }
+.petpic .pet-sheet { image-rendering: pixelated; }

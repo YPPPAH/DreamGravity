@@ -9,6 +9,7 @@ import { T } from '../data/tuning.js';
 import { GIFT_SPOTS } from '../data/gift-spots.js';
 import { hashSeed, makeRng } from './rng.js';
 import { seasonSpan } from './season.js';
+import { petPct } from './pets.js';
 
 /** The event that is on at `now`: { id, season, start, end, ...T.event[season] } or null. */
 export function eventAt(now) {
@@ -100,10 +101,17 @@ export function boosted(n, id, share = 1, extra = 0) {
     return Math.floor(n * (100 + pct * share + extra) / 100);
 }
 
-/** The % more of `key` (coinPct, xpPct, rarePct) the treasures a save holds give, for good (T.fishing.treasureBonus). */
-export function treasurePct(save, key) {
+// when the move being played was made (js/game/ops.js applyOp sets it): what the pet's bonus is worked out at
+let moveNow = null;
+export const setMoveNow = (t) => { moveNow = Number.isFinite(t) ? t : null; };
+
+/**
+ * The % more of `key` (coinPct, xpPct, rarePct) the treasures a save holds give, for good (T.fishing.treasureBonus), and the tag
+ * of the pet following the player, while it is fed (js/game/pets.js petPct): at `now`, the move's time by default.
+ */
+export function treasurePct(save, key, now = moveNow ?? Date.now()) {
     const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
-    return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0);
+    return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now);
 }
 
 /**

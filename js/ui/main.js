@@ -24,6 +24,8 @@ import { bossNotice } from './bossnote.js';
 import { autoFishing } from './autofish.js';
 import { createFishing } from './waterfish.js';
 import { createClothes, isStand, CLOTHES_ROOMS } from './clothes.js';
+import { createPetCare } from './petcare.js';
+import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
@@ -316,7 +318,7 @@ function start(save, backend) {
         onMenu: (key, x, y) => {
             const other = key === 'me' ? null : lobby.players.find((p) => p.key === key);
             if (key !== 'me' && !other) return;
-            const name = other ? other.name : profileOf(store.save).name;
+            const name = other ? other.name : profileOf(store.save, now()).name;
             openMenu(x, y, [{ label: 'Profile', run: () => {
                 if (other) openProfile(ui, name, () => lobby.profile(key), { room: other.room ?? sceneId, afk: other.afk });
                 else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false });
@@ -325,7 +327,8 @@ function start(save, backend) {
         snow: SEASON === 'winter' && outdoors(),          // (no snow falls indoors)
         night: outdoors() && isNight(now()),
         shut: shutPlaces(),
-        me: profileOf(store.save),
+        me: profileOf(store.save, now()),
+        onAnimal: () => petCare.tap(),
     });
     let world = makeWorld(null, goOn?.xy);
     // night falls and day comes on the maps outdoors (js/game/night.js: the same hours for everybody); the
@@ -390,13 +393,14 @@ function start(save, backend) {
     // the others see the rod in their hands while they fish (`rod` in what the lobby says of the player)
     ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) || riverFish.tell(r) });
     const clothes = createClothes({ ui, store, world: () => world, onChange: () => world.setHint(hintNow()) });
+    const petCare = createPetCare({ ui, store, world: () => world, dressed: () => dressed() });
     const lakeFish = createFishing({ ui, store, world: () => world, water: 'lake', onFish: () => lobby.refresh() });
     const riverFish = createFishing({ ui, store, world: () => world, water: 'river', onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
     let online = null;                        // (made with the chat, below)
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
-        me: () => ({ ...profileOf(store.save), pet: forest?.pet || null, rod: lakeFish.on || riverFish.on ? rodOf(store.save).id : null }),
+        me: () => ({ ...profileOf(store.save, now()), pet: forest?.pet || null, rod: lakeFish.on || riverFish.on ? rodOf(store.save).id : null }),
         sheet: () => sheetOf(store.save),          // (what this player's profile shows another who asks)
         at: [world.hero.x, world.hero.y],
         size: WORLD_SIZE,
@@ -425,9 +429,9 @@ function start(save, backend) {
         },
     });
     // the chat, at the bottom left (js/ui/chat.js): everybody online hears it
-    chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save), twoTabs: () => store.save.settings?.chat === 'two' });
+    chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save, now()), twoTabs: () => store.save.settings?.chat === 'two' });
     // ---- who is online, and where (js/ui/online.js)
-    online = createOnline({ lobby, me: () => profileOf(store.save), here: () => sceneId, save: () => store.save, go: (id) => travel(id),
+    online = createOnline({ lobby, me: () => profileOf(store.save, now()), here: () => sceneId, save: () => store.save, go: (id) => travel(id),
         profile: (p) => openProfile(ui, p.name, () => lobby.profile(p.key), { room: p.room, afk: p.afk }), allowed: () => !!backend.user() && !backend.user().guest });
     // a first look round for a new player (js/ui/guide.js), skippable
     const guide = createGuide({ world: () => world, scene: () => sceneId, places: () => SCENES[sceneId].places, save: () => store.save });
@@ -473,7 +477,7 @@ function start(save, backend) {
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     /** This player's shake finds, when the settings send them to the chat (js/ui/forage.js). */
     ui.chatFound = (cards) => chat.found(cards);
-    ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
+    ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save, now()).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby });
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
@@ -511,9 +515,9 @@ function start(save, backend) {
     }
 
     /** The player's name or cloak changed (by choice, or because the server put the game back in step). */
-    let wearing = JSON.stringify(profileOf(store.save));
+    let wearing = JSON.stringify(profileOf(store.save, now()));
     function dressed() {
-        const mine = profileOf(store.save);
+        const mine = profileOf(store.save, now());
         if (JSON.stringify(mine) === wearing) return;
         wearing = JSON.stringify(mine);
         world.setMe(clothes.over(mine));
@@ -886,6 +890,7 @@ function start(save, backend) {
         levelled();
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);
         if (result?.earned?.length) ui.toast(`Earned: ${result.earned.map(clothName).join(', ')}. It is in your wardrobe.`);          // (js/game/rewards.js)
+        if (result?.pets?.length) ui.toast(`A pet came to you: ${result.pets.map((id) => PETS[id].name).join(', ')}! It follows you, or call it at the pet shop.`);   // (js/game/pets.js)
         if (op.type === 'offline') return;
         const now_ = look();
         const changed = now_ !== seen;

@@ -17,6 +17,9 @@ import { makeGrid, findPath, nearestOpen, nearestReachable } from './path.js';
 import { TEST, now } from './platform.js';
 import { actionOf, is as keyIs } from './keys.js';
 import { nightLayer } from './night.js';
+import { PETS, PET_FRAME, PET_FEET } from '../data/pets.js';
+import { readPetWord } from '../game/pets.js';
+import { petSheet, petFrame, petMark } from './pets.js';
 
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
@@ -76,7 +79,7 @@ function picture(src, frames = 1, ms = 0) {
  * @param {(key: string) => boolean} [o.onPlayer]   another player was tapped: true when that was used (a snowball thrown)
  * @param {(key: string, x: number, y: number) => void} [o.onMenu]   a player was right-clicked (or pressed long): their key ('me': the hero), where on the screen
  */
-export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: PLAIN_LOOK } }) {
+export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
@@ -284,6 +287,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         clearTimeout(a.drinkTimer);
         clearTimeout(a.hicTimer);
         a.pet?.el.remove();
+        if (a.animal) { clearTimeout(a.animal.sitTimer); a.animal.el.remove(); }
         a.el.remove();
         a.tag.remove();
         actors.splice(actors.indexOf(a), 1);
@@ -491,6 +495,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 settle(o.actor, p.x, p.y);
                 rest(o.actor, p.afk);
                 setPet(o.actor, p.pet);
+                setAnimal(o.actor, p.animal);
                 setAura(o.actor, p.aura);
                 setDrink(o.actor, p.drink);
                 continue;
@@ -498,6 +503,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             dress(o.actor, p.name, wearing(p.look, p.hat));
             rest(o.actor, p.afk);
             setPet(o.actor, p.pet);
+            setAnimal(o.actor, p.animal);
             setAura(o.actor, p.aura);
             setDrink(o.actor, p.drink);
             if (o.n === p.n) continue;
@@ -580,6 +586,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         keysMoved = false;
         for (const a of actors) busy = step(a, dt, t) || busy;
         busy = follow(dt) || busy;
+        busy = followAnimals(dt, t) || busy;
         camera();
         nearby();
         if (keysMoved) {
@@ -1088,6 +1095,94 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         for (const [key, w] of wilds) if (!keep.has(key)) { w.el.remove(); wilds.delete(key); }
     }
 
+    // ------------------------------------------------------------ the pet shop's pets: one may follow each player (its `animal`)
+    const [AW, AH] = PET_FRAME;
+    const SIT_MS = 5000;                 // standing this long, a pet sits down
+    let onAnimal = tapAnimal;            // a tap on the hero's own pet (js/ui/petcare.js)
+    /** The pet following an actor, from its word (js/game/pets.js petWord: '<id>.<b|g>.<f|h>'), or none. */
+    function setAnimal(a, word) {
+        const p = readPetWord(word);
+        const key = p ? `${p.id}.${p.grown ? 'grown' : 'baby'}` : '';
+        if ((a.animal?.key || '') === key) { if (p && a.animal.fed !== p.fed) { a.animal.fed = p.fed; drawAnimal(a); } return; }
+        if (a.animal) { clearTimeout(a.animal.sitTimer); a.animal.el.remove(); }
+        a.animal = null;
+        if (!p) return;
+        const mine = a === hero;
+        const sheet = petSheet(p.id, p.grown ? 'grown' : 'baby');
+        const clip = h('span', { class: 'animal-clip' }, sheet);
+        const [moodUrl, mw, mh] = petMark('hungry');
+        const mood = h('span', { class: 'animal-mood', style: { '--mw': mw, '--mh': mh, 'background-image': `url(${moodUrl})` } });
+        const el = thing(mine ? 'button' : 'span', `animal${mine ? ' is-mine' : ''}`, [0, 0], [AW, AH], 0,
+            mine ? { type: 'button', 'aria-label': `Your ${PETS[p.id].name}` } : { 'aria-hidden': 'true' });
+        el.append(clip, mood);
+        if (mine) el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onAnimal?.(); });
+        things.append(el);
+        const at = animalSpot(a);
+        a.animal = { el, clip, sheet, mood, key, id: p.id, fed: p.fed, x: a.x + at[0], y: a.y + at[1], dir: 'down', flip: false, moving: false, frame: 0, frameAt: 0, sitting: false, sitTimer: 0 };
+        drawAnimal(a);
+        restAnimal(a);
+        wake();
+    }
+    /** Where a pet keeps, from its player: beside and a little behind (on the other side from a creature brought). */
+    function animalSpot(a) {
+        const side = a.pet ? 1.6 : 1;
+        return { down: [16 * side, -3], up: [-16 * side, 3], side: [(a.flip ? 17 : -17) * side, 2] }[a.dir] || [16, 0];
+    }
+    function drawAnimal(a) {
+        const m = a.animal;
+        const pose = m.moving ? (m.frame % 2 ? 'walk2' : 'walk1') : m.sitting || !m.fed ? 'sit' : 'stand';
+        petFrame(m.sheet, pose, m.dir);
+        m.clip.classList.toggle('is-flipped', m.flip);
+        m.el.classList.toggle('is-idle', pose === 'stand');
+        m.mood.hidden = m.fed || m.moving;
+        m.el.style.setProperty('--x', Math.round(m.x - AW / 2));
+        m.el.style.setProperty('--y', Math.round(m.y - PET_FEET));
+        m.el.style.zIndex = String(Math.round(m.y));
+    }
+    /** A pet come to a stop: it stands, and sits down after a while. */
+    function restAnimal(a) {
+        const m = a.animal;
+        clearTimeout(m.sitTimer);
+        m.sitting = false;
+        m.sitTimer = setTimeout(() => { if (a.animal === m && !m.moving) { m.sitting = true; drawAnimal(a); } }, SIT_MS);
+    }
+    /** Moves each pet towards its place by its player. @returns whether one is still on its way */
+    function followAnimals(dt, t) {
+        let busy = false;
+        for (const a of actors) {
+            const m = a.animal;
+            if (!m || m.el.hidden) continue;
+            const at = animalSpot(a);
+            const [tx, ty] = [a.x + at[0], a.y + at[1]];
+            const d = Math.hypot(tx - m.x, ty - m.y);
+            if (d < 0.6) {
+                if (m.moving) { m.moving = false; if (!a.moving) { m.dir = a.dir; m.flip = a.flip; } drawAnimal(a); restAnimal(a); }
+                continue;
+            }
+            const go = Math.min(d, SPEED * 1.2 * dt + (d > 50 ? d - 50 : 0));       // (never left far behind)
+            const [dx, dy] = [(tx - m.x) / d * go, (ty - m.y) / d * go];
+            m.x += dx;
+            m.y += dy;
+            if (Math.abs(dx) > Math.abs(dy) * 1.2) { m.dir = 'side'; m.flip = dx < 0; } else if (dy) { m.dir = dy > 0 ? 'down' : 'up'; m.flip = false; }
+            if (!m.moving) { m.moving = true; m.sitting = false; clearTimeout(m.sitTimer); m.frameAt = t; }
+            else if (t - m.frameAt >= STEP_MS) { m.frame++; m.frameAt = t; }
+            drawAnimal(a);
+            busy = true;
+        }
+        return busy;
+    }
+    /** Hearts rising from the hero's pet (patted). */
+    function hearts() {
+        const m = hero.animal;
+        if (!m) return;
+        for (const [i, dx] of [-6, 0, 6].entries()) {
+            const [url, w, ht] = petMark('heart');
+            const el = h('span', { class: 'animal-heart', style: { '--dx': dx, '--mw': w, '--mh': ht, 'background-image': `url(${url})`, 'animation-delay': `${i * 150}ms` } });
+            m.el.append(el);
+            setTimeout(() => el.remove(), 1400 + i * 150);
+        }
+    }
+
     // the creature a player brought walks a little behind them (each actor may have one: its `pet`)
     function setPet(a, id) {
         id = id && CARDS[id]?.kind === 'creature' && O.minis[id] ? id : null;
@@ -1336,6 +1431,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     resize();
     setShut(shutAt);
     setNight(night);              // (as it is when the world is drawn: main.js keeps it up to date)
+    setAnimal(hero, me.animal);   // (the pet following the player, if one does)
 
     return {
         el: box,
@@ -1516,7 +1612,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
         /** The player's own name, cloak or hat changed. */
-        setMe({ name, look, hat, aura, drink }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); },
+        setMe({ name, look, hat, aura, drink, animal }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); setAnimal(hero, animal); },
+        /** What a tap on the hero's own pet does. */
+        onAnimal(f) { onAnimal = f; },
+        /** Hearts rise from the hero's pet. */
+        hearts,
+        /** The hero's pet as drawn, or null. */
+        get animal() { const m = hero.animal; return m && { id: m.id, key: m.key, x: m.x, y: m.y, fed: m.fed, sitting: m.sitting, moving: m.moving }; },
         /** The player went away from the game, or came back: the hero shows it as everybody else's does. */
         setAway(away) { rest(hero, away); },
         setPlayers,
