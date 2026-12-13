@@ -5,7 +5,7 @@ import { CARDS } from '../data/cards.js';
 import { uidOf } from '../game/cards.js';
 import { squadUids } from '../game/ops.js';
 import { returnsAt } from '../game/expeditions.js';
-import { h, button } from './dom.js';
+import { h, button, duration } from './dom.js';
 import { now } from './platform.js';
 import { socket, pickCard } from './card.js';
 import { filteredGrid } from './screens/cards.js';
@@ -89,10 +89,29 @@ export function keepAsLoadout(ui, cards) {
 
 const view = { element: 'all', sort: 'value' };
 
-/** A loadout to change: up to maxCards creatures, any the player holds. */
+/**
+ * A loadout to change: up to maxCards creatures, any the player holds. Each creature wears a marker, as the loadouts
+ * do: Chosen (in this one), Out (on an expedition, with the time left), In squad, or the other loadout it is in.
+ */
 export function editLoadout(ui, no) {
     const s = ui.store.save, most = T.expedition.maxCards;
     const chosen = new Set(s.loadouts[no]);
+    const away = new Map();
+    for (const e of s.expeditions) for (const uid of e.cards) away.set(uid, e);
+    const squad = new Set(squadUids(s));
+    const markOf = (uid) => {
+        if (chosen.has(uid)) return ['Chosen', 'chosen'];
+        const e = away.get(uid);
+        if (e) return [returnsAt(e) > now() ? `Out · ${duration(returnsAt(e) - now())}` : 'Back', 'out'];
+        if (squad.has(uid)) return ['In squad', 'squad'];
+        const other = s.loadouts.map((l, i) => (i !== no && l.includes(uid) ? `Loadout ${i + 1}` : null)).filter(Boolean);
+        return other.length ? [other.join(', '), 'other'] : null;
+    };
+    const mark = (el) => {
+        el.querySelector('.card-badge')?.remove();
+        const m = markOf(el.dataset.uid);
+        if (m) el.append(h('span', { class: `card-badge lo-badge--${m[1]}` }, m[0]));
+    };
     const list = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'creature');
     const count = h('span', { class: 'plain' });
     const save = button('Save', () => { if (ui.act({ type: 'setLoadout', no, cards: [...chosen] })) close(); }, { cls: 'btn--go' });
@@ -102,6 +121,7 @@ export function editLoadout(ui, no) {
         for (const el of body.querySelectorAll('.pick-card[data-uid]')) {
             el.classList.toggle('is-on', chosen.has(el.dataset.uid));
             el.setAttribute('aria-pressed', String(chosen.has(el.dataset.uid)));
+            mark(el);
         }
     };
     const toggle = (uid) => {
@@ -112,8 +132,10 @@ export function editLoadout(ui, no) {
     };
     body.append(
         h('h2', { class: 'head' }, `Loadout ${no + 1}`),
-        list.length ? filteredGrid(list, view, (c) => pickCard(c, { on: chosen.has(uidOf(c)), uid: uidOf(c), onClick: () => toggle(uidOf(c)) })) : h('p', { class: 'plain' }, 'You have no creatures yet.'),
-        h('div', { class: 'row send-bar' }, save, button('Empty it', () => { chosen.clear(); update(); }), button('Close', () => close()), count));
+        h('p', { class: 'plain lo-key' }, h('span', { class: 'lo-tag lo-tag--chosen' }, 'Chosen'), h('span', { class: 'lo-tag lo-tag--out' }, 'Out'), h('span', { class: 'lo-tag lo-tag--in-squad' }, 'In squad'),
+            ' Out or in your squad: it can be kept here, and goes when it is free.'),
+        list.length ? filteredGrid(list, view, (c) => { const el = pickCard(c, { on: chosen.has(uidOf(c)), uid: uidOf(c), onClick: () => toggle(uidOf(c)) }); mark(el); return el; }) : h('p', { class: 'plain' }, 'You have no creatures yet.'),
+        h('div', { class: 'row send-bar' }, save, button('Clear', () => { chosen.clear(); update(); }), button('Close', () => close()), count));
     const close = ui.modal(body, { cls: 'sheet--wide' });
     update();
 }

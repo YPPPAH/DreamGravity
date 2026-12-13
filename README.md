@@ -668,7 +668,8 @@ There are three ways to play, and each gives something different:
 - **Expedition loadouts** ([`js/ui/loadouts.js`](js/ui/loadouts.js)): 3 groups of up to 3 creatures, shown, filled and
   chosen at the top of the Expeditions signpost (and on the Squad tab). Each has a marker: Ready, Chosen, "2 of 3 free",
   Out (with the time left), In squad, Empty; a creature that cannot go is dimmed (blue corner: out, red: in the squad).
-  Creatures picked by hand can be kept as a loadout from the Send bar.
+  Creatures picked by hand can be kept as a loadout from the Send bar. Choosing a loadout's creatures, each wears a
+  marker too: Chosen, Out (time left), In squad, or the other loadout it is in.
 - **Locking.** Lock on a card's sheet (or right click a card, or hold a finger on it) keeps it: a padlock on it, and it cannot be fed, put up at the Market nor
   used at the Forge until it is unlocked (the server checks too).
 

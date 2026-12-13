@@ -31,3 +31,10 @@
     .lo-main { padding: 6px 8px; }
     .lo-edit { padding-inline: 8px; }
 }
+/* the creature picker of a loadout: each card's marker, coloured as the loadouts' */
+.card-badge.lo-badge--out { background: #2f5fa8; color: #e8f2ff; }
+.card-badge.lo-badge--squad { background: #e05a5a; color: #1a0606; }
+.card-badge.lo-badge--other { background: var(--panel-hi); color: var(--plain); }
+.lo-tag--in-squad { color: #1a0606; background: #e05a5a; box-shadow: 0 0 0 2px #ff9a9a; }
+.lo-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lo-key .lo-tag { margin: 0; }
