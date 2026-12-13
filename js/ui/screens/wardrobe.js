@@ -1,7 +1,8 @@
-// The wardrobe: hair, skin and clothes to try on, free for everybody, and the hats, capes, tops and hairstyles that are the
-// player's (the clothes shop sells them). Opened from Settings, and at the shop's mirror. What is tried on shows
+// The wardrobe: hair, skin, height and clothes to try on, free for everybody, and the hats, capes, tops, hairstyles and hair
+// dyes that are the player's (the clothes shop sells them; the crown comes with the Sunken Crown treasure). What was bought is
+// shown as it looks, on the player. Opened from Settings, and at the shop's mirror. What is tried on shows
 // on the figure only; Save makes it the player's look (the setProfile move), for the others to see too.
-import { HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, HAT_NAMES, capeCloth, topCloth } from '../../data/looks.js';
+import { HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, HAT_NAMES, BODIES, DYES } from '../../data/looks.js';
 import { PARTS, mayWear, profileOf, readLook, writeLook } from '../../game/profile.js';
 import { heroPicture, wearing } from '../hero.js';
 import { h, button } from '../dom.js';
@@ -27,15 +28,25 @@ export function openWardrobe(ui) {
         return [id, face];
     });
     // (a hat is shown on its own head: the hair of the look under it)
-    const hats = (ui.store.save.closet || []).filter((id) => HAT_NAMES[id] && mayWear(ui.store.save, 'hat', id)).map((id) => {
+    const hats = Object.keys(HAT_NAMES).filter((id) => mayWear(ui.store.save, 'hat', id)).map((id) => {
         const face = h('span', { class: 'wr-face wr-face--hat' });
         return [id, face, pick('hat', id, HAT_NAMES[id], { class: 'wr-hair' }, face)];
     });
     const parts = Object.fromEntries(Object.keys(PARTS).map((part) => [part, PARTS[part].filter((id) => mayWear(ui.store.save, part, id))]));
+    parts.body = Object.keys(BODIES);
+    // the height, and the tops and capes of the shop: each shown whole, on the player (a cape from behind)
+    const whole = (part, ids, name, view = 'down') => ids.map((id) => {
+        const box = h('span', { class: 'wr-face wr-face--whole' });
+        return { part, id, view, box, el: pick(part, id, name(id), { class: 'wr-hair' }, box) };
+    });
+    const heights = whole('body', parts.body, (id) => `Height: ${BODIES[id]}`);
+    const shopTops = whole('top', parts.top.filter((id) => TOPS[id]), (id) => TOPS[id].name);
+    const shopCapes = whole('cape', parts.cape.filter((id) => CAPES[id]), (id) => CAPES[id].name, 'up');
     function draw() {
         figure.replaceChildren(...['down', 'side', 'up'].map((view) => heroPicture(wearing(writeLook(on), on.hat), { view, walk: true })));
         for (const [id, face] of hats) face.replaceChildren(heroPicture(wearing(writeLook(on), id)));
         for (const [id, face] of hairs) face.replaceChildren(heroPicture(writeLook({ ...on, hair: id })));
+        for (const w of [...heights, ...shopTops, ...shopCapes]) w.box.replaceChildren(heroPicture(wearing(writeLook({ ...on, [w.part]: w.id }), on.hat), { view: w.view }));
         for (const el of picks) el.setAttribute('aria-pressed', String((on[el.dataset.part] || 'none') === el.dataset.pick));
         save.disabled = writeLook(on) === me.look && on.hat === (me.hat || null);
     }
@@ -46,11 +57,14 @@ export function openWardrobe(ui) {
         figure,
         h('h3', { class: 'wr-k' }, 'Hair'), styles,
         hats.length ? [h('h3', { class: 'wr-k' }, 'Hat'), h('div', { class: 'wr-hairs wr-hats', role: 'group', 'aria-label': 'Hat' }, pick('hat', 'none', 'No hat', { class: 'wr-hair wr-none' }), hats.map(([, , el]) => el))] : null,
+        h('h3', { class: 'wr-k' }, 'Height'), h('div', { class: 'wr-hairs wr-wholes', role: 'group', 'aria-label': 'Height' }, heights.map((w) => w.el)),
+        shopTops.length || shopCapes.length ? [h('h3', { class: 'wr-k' }, 'From the clothes shop'),
+            h('div', { class: 'wr-hairs wr-wholes', role: 'group', 'aria-label': 'From the clothes shop' }, [...shopTops, ...shopCapes].map((w) => w.el))] : null,
+        // (plain colours: a dye of the shop is a colour too, and shown as one)
         h('div', { class: 'wr-rows' }, ROWS.map(([part, name, list]) => h('div', { role: 'group', 'aria-label': name },
             h('h3', { class: 'wr-k' }, name),
-            h('div', { class: 'wr-colours' }, parts[part].map((id) => (id === 'none' ? pick(part, id, 'No cape', { class: 'wr-colour wr-none' })
-                : pick(part, id, (part === 'cape' && CAPES[id]?.name) || (part === 'top' && TOPS[id]?.name) || `${name}: ${word(id)}`,
-                    { class: `wr-colour ${(part === 'cape' && CAPES[id]) || (part === 'top' && TOPS[id]) ? 'wr-own' : ''}`.trim(), style: { '--c': (part === 'cape' ? capeCloth(id) : part === 'top' ? topCloth(id) : list[id])[part === 'skin' ? 0 : 1] } }))))))),
+            h('div', { class: 'wr-colours' }, parts[part].filter((id) => id === 'none' || list[id]).map((id) => (id === 'none' ? pick(part, id, 'No cape', { class: 'wr-colour wr-none' })
+                : pick(part, id, `${name}: ${DYES[id] && part === 'hairc' ? DYES[id] : word(id)}`, { class: 'wr-colour', style: { '--c': list[id][part === 'skin' ? 0 : 1] } }))))))),
         h('div', { class: 'row wr-foot' }, save,
             button('Surprise me', () => { for (const part of Object.keys(parts)) on[part] = any(parts[part]); draw(); }),
             button('Cancel', () => close()))), { cls: 'sheet--wardrobe' });

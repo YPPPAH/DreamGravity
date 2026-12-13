@@ -12,7 +12,7 @@ import { h, pix, icon, num, onHold } from './dom.js';
 import { CARDS } from '../data/cards.js';
 import { HERO } from '../data/hero.js';
 import { PLAIN_LOOK } from '../game/profile.js';
-import { HERO_VARS, dressSheet, heroSheet, wearing } from './hero.js';
+import { HERO_VARS, dressSheet, heroSheet, isTall, wearing } from './hero.js';
 import { makeGrid, findPath, nearestOpen, nearestReachable } from './path.js';
 import { TEST, now } from './platform.js';
 import { actionOf, is as keyIs } from './keys.js';
@@ -269,7 +269,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         // away from the game: "AFK" and three z's that drift up, one after another
         const afk = h('span', { class: 'nametag-afk', hidden: true }, 'AFK ', h('span', { class: 'zzz' }, h('i', null, 'z'), h('i', null, 'z'), h('i', null, 'z')));
         const tag = h('span', { class: `nametag nametag--${kind}` }, said, afk, named);
-        const actor = { el, clip, sheet, tag, said, afk, named, look: actorLook, x, y, dir: 'down', flip: false, away: false, path: [], moving: false, run: false, frame: 0, frameAt: 0, onArrive: null, saidTimer: 0 };
+        const actor = { el, clip, sheet, tag, said, afk, named, look: actorLook, tall: isTall(actorLook), x, y, dir: 'down', flip: false, away: false, path: [], moving: false, run: false, frame: 0, frameAt: 0, onArrive: null, saidTimer: 0 };
+        el.classList.toggle('is-tall', actor.tall);
         things.append(el);
         tags.append(tag);
         actors.push(actor);
@@ -289,7 +290,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function dress(a, name, actorLook) {
-        if (a.look !== actorLook) { a.look = actorLook; dressSheet(a.sheet, actorLook); draw(a); }
+        if (a.look !== actorLook) { a.look = actorLook; a.tall = isTall(actorLook); a.el.classList.toggle('is-tall', a.tall); dressSheet(a.sheet, actorLook); draw(a); }
         if (a.named.textContent !== name) a.named.textContent = name;
     }
 
@@ -367,7 +368,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (a.drink && a.drinkDir !== `${a.dir}${a.flip}`) { a.drinkDir = `${a.dir}${a.flip}`; a.drink.dataset.dir = a.dir; a.drink.classList.toggle('is-flipped', a.flip); }
         a.el.style.transform = `translate3d(${(Math.round(a.x) - HERO.feet[0]) * k}px, ${(Math.round(a.y) - HERO.feet[1]) * k}px, 0)`;
         a.el.style.zIndex = String(Math.round(a.y));
-        a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - HERO.head - (a.look.includes('-') ? 5 : 3)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat)
+        a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - HERO.head - (a.tall ? HERO.tall : 0) - (a.look.includes('-') ? 5 : 3)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat)
     }
 
     function face(a, dx, dy) {

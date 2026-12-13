@@ -280,7 +280,7 @@ test('a version 13 save becomes version 14: no event yet, nothing to use, no hat
     odd.event.bought = { mutated: 2, nothing: 4, starter: -1 };
     odd.items = { fury: 2, cocoa: 0, wand: 3 };
     odd.boosts = { fury: { from: 5, until: 3 }, luck: { from: 1, until: 9, x: 1 }, cocoa: { from: 1, until: 2 } };
-    odd.hat = 'crown';
+    odd.hat = 'tophat';                 // (a hat that is not theirs)
     validate(odd);
     assert.deepEqual([odd.event.bought, odd.items, odd.boosts, odd.hat], [{ mutated: 2 }, { fury: 2 }, { luck: { from: 1, until: 9 } }, null]);
     odd.event = { id: 'summer-2026', flakes: 3 };

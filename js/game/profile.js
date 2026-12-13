@@ -8,7 +8,7 @@
 // "pony.ginger.light.cream.grey.teal" (no cape: "none"). A word of before there was hair, a cloak's
 // colour ("teal"), still reads: the hood in that colour.
 import { T } from '../data/tuning.js';
-import { HAIRS, FREE_HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, OLD_CLOAKS, HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
+import { HAIRS, FREE_HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, BODIES, OLD_CLOAKS, HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
 
@@ -30,20 +30,23 @@ export function cleanName(raw) {
 export const PARTS = { hair: Object.keys(HAIRS), hairc: Object.keys(HAIR_COLOURS), skin: Object.keys(SKINS), top: [...Object.keys(CLOTHS), ...Object.keys(TOPS)], pants: Object.keys(CLOTHS), cape: ['none', ...Object.keys(CLOTHS), ...Object.keys(CAPES)] };
 const KEYS = Object.keys(PARTS);
 
-/** A look's word out of its parts. */
-export const writeLook = (parts) => KEYS.map((k) => parts[k]).join('.');
-/** A look's parts out of its word, or null when it is none. */
+/** A look's word out of its parts (a tall body, `body: 'tall'`, is one more word at the end). */
+export const writeLook = (parts) => KEYS.map((k) => parts[k]).join('.') + (parts.body === 'tall' ? '.tall' : '');
+/** A look's parts out of its word, or null when it is none. `body`: 'normal' or 'tall' (BODIES). */
 export function readLook(look) {
     if (typeof look !== 'string' || look.length > 80) return null;
-    if (OLD_CLOAKS.includes(look)) return { hair: 'hood', hairc: 'brown', skin: 'light', top: 'cream', pants: 'grey', cape: look };
+    if (OLD_CLOAKS.includes(look)) return { hair: 'hood', hairc: 'brown', skin: 'light', top: 'cream', pants: 'grey', cape: look, body: 'normal' };
     const words = look.split('.');
+    const body = words.length === KEYS.length + 1 && words.at(-1) === 'tall' && Object.hasOwn(BODIES, 'tall') ? words.pop() : 'normal';
     if (words.length !== KEYS.length || !KEYS.every((k, i) => PARTS[k].includes(words[i]))) return null;
-    return Object.fromEntries(KEYS.map((k, i) => [k, words[i]]));
+    return { ...Object.fromEntries(KEYS.map((k, i) => [k, words[i]])), body };
 }
 export const isLook = (look) => readLook(look) !== null;
-/** Whether this player may wear a part: what the clothes shop sells (a cape, a top, a hairstyle) only once it is theirs (save.closet). */
-export const mayWear = (save, part, id) => (part === 'hat' ? save.closet.includes(id) && !needs(save, id)
-    : !['hair', 'cape', 'top'].includes(part) || kindOf(id) !== part || save.closet.includes(id));
+/** Whether this player may wear a part: what the clothes shop sells (a hat, cape, top, hairstyle or dye) only once it is theirs (save.closet); the crown while its treasure is held. */
+export const mayWear = (save, part, id) => (part === 'hat' ? (HAT_NEEDS[id] ? !needs(save, id) : save.closet.includes(id))
+    : !SOLD_PARTS.includes(part) || kindOf(id) !== part || save.closet.includes(id));
+/** The parts of a look the clothes shop sells. */
+export const SOLD_PARTS = ['hair', 'hairc', 'cape', 'top'];
 /** What card a hat wants that the player does not hold (js/data/looks.js HAT_NEEDS), or null. */
 export const needs = (save, hat) => (HAT_NEEDS[hat] && !Object.values(save.cards || {}).some((c) => c.id === HAT_NEEDS[hat]) ? HAT_NEEDS[hat] : null);
 /** Why a hat cannot be worn for want of a card. */
@@ -52,7 +55,7 @@ export const needsSay = (hat) => `The ${HAT_NAMES[hat] || hat} is only for who h
 export function ownLook(save, look) {
     const parts = readLook(look);
     const plain = readLook(defaultProfile(save.seed).look);
-    const off = ['hair', 'cape', 'top'].filter((part) => !mayWear(save, part, parts[part]));
+    const off = SOLD_PARTS.filter((part) => !mayWear(save, part, parts[part]));
     if (!off.length) return look;            // (as it was: a cloak's word from before stays one)
     for (const part of off) parts[part] = part === 'cape' ? 'none' : plain[part];
     return writeLook(parts);

@@ -15,8 +15,8 @@ import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
-import { cleanName, isLook, mayWear, needs, needsSay, profileOf, readLook, writeLook } from './profile.js';
-import { HAT_NAMES, kindOf } from '../data/looks.js';
+import { SOLD_PARTS, cleanName, isLook, mayWear, needs, needsSay, profileOf, readLook, writeLook } from './profile.js';
+import { HAT_NAMES, forSale, kindOf } from '../data/looks.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures } from './event.js';
@@ -1324,30 +1324,28 @@ function run(s, op, ctx) {
             if (op.look !== undefined) {
                 if (!isLook(op.look)) throw new Error('There is no such look.');
                 const parts = readLook(op.look);
-                for (const part of ['hair', 'cape', 'top']) if (!mayWear(s, part, parts[part])) throw new Error(`That ${part === 'hair' ? 'hairstyle' : part} is not yours yet.`);
+                for (const part of SOLD_PARTS) if (!mayWear(s, part, parts[part])) throw new Error(`That ${{ hair: 'hairstyle', hairc: 'hair colour' }[part] || part} is not yours yet.`);
                 next.look = op.look;
             }
             if (op.hat !== undefined) {
-                if (op.hat !== null && !s.closet.includes(op.hat)) throw new Error('That hat is not yours yet.');
-                if (op.hat !== null && !HAT_NAMES[op.hat]) throw new Error('There is no such hat.');
+                if (op.hat !== null && !Object.hasOwn(HAT_NAMES, op.hat ?? '')) throw new Error('There is no such hat.');
                 if (op.hat !== null && needs(s, op.hat)) throw new Error(needsSay(op.hat));
+                if (op.hat !== null && !mayWear(s, 'hat', op.hat)) throw new Error('That hat is not yours yet.');
                 s.hat = op.hat;
                 if (op.name === undefined && op.look === undefined) return {};
             }
             s.profile = next;
             return {};
         }
-        // Hats, capes, tops and hairstyles bought at the clothes shop (js/ui/clothes.js), for coins: all of `items` or
+        // Hats, capes, tops, hairstyles and hair dyes bought at the clothes shop (js/ui/clothes.js), for coins: all of `items` or
         // none, one of each kind at most. They are the player's for good (save.closet), and put on at once.
         case 'clothesBuy': {
             if (!isOpen(s, 'clothes')) throw new Error(`The clothes shop opens at level ${unlockLevel('clothes')}.`);
             const items = [...new Set(Array.isArray(op.items) ? op.items : [])];
-            if (!items.length || !items.every((id) => typeof id === 'string' && Object.hasOwn(T.clothes.prices, id) && kindOf(id))) throw new Error('The shop has no such thing.');
+            if (!items.length || !items.every((id) => typeof id === 'string' && forSale(id))) throw new Error('The shop has no such thing.');
             if (new Set(items.map(kindOf)).size !== items.length) throw new Error('One of each at a time.');
             if (items.some((id) => s.closet.includes(id))) throw new Error('That is yours already.');
-            const wants = items.find((id) => needs(s, id));
-            if (wants) throw new Error(needsSay(wants));
-            const price = items.reduce((sum, id) => sum + T.clothes.prices[id], 0);
+            const price = items.reduce((sum, id) => sum + T.clothes.prices[kindOf(id)], 0);
             if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
             s.coins -= price;
             s.closet = [...s.closet, ...items];

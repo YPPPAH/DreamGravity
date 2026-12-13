@@ -488,16 +488,19 @@ player's record in the live channel says which of the two they are in (`s`, abse
   each fish set, a treasure held, a perfect, golden or rainbow card, every advent door, first on the
   fishing leaderboard, and First Winter.
 - **Your name and look.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
-  and the wardrobe ("Change look"): hair, its colour, skin, top, trousers and cape. The colours and five hairstyles
-  (`FREE_HAIRS`) are free for everybody; the other hairstyles, and the hats, capes and tops of the clothes shop, once bought.
+  and the wardrobe ("Change look"): hair, its colour, skin, height (usual or tall), top, trousers and cape. The plain colours, four
+  hair colours (`FREE_HAIR_COLOURS`) and five hairstyles (`FREE_HAIRS`) are free for everybody; the other hairstyles, the hair
+  dyes, and the hats, capes and tops of the clothes shop, once bought (the shop's tops and capes are shown on you there, as
+  they look). The crown is not sold: it is in the wardrobe for whoever holds the Sunken Crown treasure (`HAT_NEEDS` in
+  `js/data/looks.js`), and while the treasure is not held, nobody sees it on you.
   Until you choose, you are an animal and a number ("Otter 142") with a look, both made from your game.
   The server checks both like any other move, and they stay with you when you start over.
 - **The clothes shop.** A long room of the Plaza, from level 6 (`js/ui/clothes.js`, the room itself by
   `tools/art/clothesshop.py`, `STANDS` there): hats on the left, capes and tops on the right, hairstyles on wooden heads
-  by the door (tried on in your own hair colour). The crown is only bought and worn by who holds the Sunken Crown
-  treasure (`HAT_NEEDS` in `js/data/looks.js`); while it is not held, nobody sees it on you. It has no menu: you walk up to a stand and have on what was on it, the stand left
+  (tried on in your own hair colour) and bottles of hair dye by the door. One price for each kind (`T.clothes.prices`);
+  what is yours has no price on its stand. It has no menu: you walk up to a stand and have on what was on it, the stand left
   empty; walk up to it again and it is back. The tailor at the counter adds up what you are trying on and takes the
-  coins (`T.clothes.prices`, the move `clothesBuy`); what is not paid for stays behind when you leave, and the others
+  coins (the move `clothesBuy`); what is not paid for stays behind when you leave, and the others
   see only what you own. What you own (`closet` in the save) is put on and taken off at its stand, or in the wardrobe,
   which the mirror opens too. The Santa hat of the Event Shop is kept the same way.
 - **How a character is drawn.** Out of layers of pixels written as text in [`js/data/hero.js`](js/data/hero.js),
@@ -505,7 +508,8 @@ player's record in the live channel says which of the two they are in (`s`, abse
   files. A look is one short word ("pony.ginger.light.cream.grey.teal", `js/game/profile.js`), in the save and
   on its way to the others. A new hairstyle is three views in `hero.js` and its name in `looks.js`; a hat the
   same under `HATS`, with how far down it hides the hair (and its name in `looks.js`); a cape what is sewn on it, under `CAPE_MARKS`; a top of the shop its own torso, under `TOP_CUTS`. A new thing to sell
-  is also a price in `js/data/tuning/clothes.js` and a place in the room's `STANDS`.
+  is also a place in the room's `STANDS`. A tall body is the same layers with some rows drawn twice (`HERO.stretch`): its
+  look word ends in ".tall".
   The art code reads the same two files (`tools/art/herodata.py`), so a stand shows what is worn. The people of the world (the casino's dealers, the
   merchants) are still the small hooded figures of `tools/art/world.py`.
 - **Away.** A player who has not touched the game for two minutes, or whose game has gone out of

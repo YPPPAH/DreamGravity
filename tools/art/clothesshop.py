@@ -21,33 +21,34 @@ from library import door, plant
 import casinoroom as R
 import herodata
 
-W, H = 320, 416
+W, H = 320, 464
 MID = W // 2                           # the runner from the door goes up the middle
-ROOM = (32, 28, 287, 395)              # the walls' outer edge: x0, y0, x1, y1
+ROOM = (32, 28, 287, 449)              # the walls' outer edge: x0, y0, x1, y1
 WALL = 6                               # how thick a wall's top is
 BACK_TOP, BACK_FOOT = 32, 75           # the back wall, seen from the front
 CORE = (ROOM[0], ROOM[1], ROOM[2] + 1, ROOM[3] + 1)
-FLOOR = (44, 80, 276, 387)             # the character's feet stay inside this box
+FLOOR = (44, 80, 276, 441)             # the character's feet stay inside this box
 DOOR = (MID - 11, MID + 10)            # the gap in the wall nearest to us
 SPAWN = (MID, ROOM[3] - 23)            # just inside the door
 DARK = '#15121c'                       # what is outside the room
 
 STAND = (22, 38)                       # a hat stand's picture, and a dummy's
-ROWS = (148, 202, 256, 310, 364)       # where the feet of each row's stands are (room to walk between them)
+ROWS = (148, 202, 256, 310, 364, 418)  # where the feet of each row's stands are (room to walk between them)
 COLS = (62, 96, 130, 190, 224, 258)    # the middles of the stands of a row: three left of the runner, three right
 #       what stands where, row by row, left to right (js/data/looks.js ids; None: nothing)
 STANDS = (
     (('hat', 'beanie'), ('hat', 'cap'), ('hat', 'straw'), ('cape', 'striped'), ('cape', 'leafy'), ('cape', 'trimmed')),
     (('hat', 'flowers'), ('hat', 'cowboy'), ('hat', 'tophat'), ('cape', 'starry'), ('cape', 'flame'), ('cape', 'royal')),
-    (('hat', 'wizard'), ('hat', 'viking'), ('hat', 'crown'), ('top', 'breton'), ('top', 'sailor'), ('top', 'tux')),
+    (('hat', 'wizard'), ('hat', 'viking'), None, ('top', 'breton'), ('top', 'sailor'), ('top', 'tux')),
     (('hair', 'pony'), ('hair', 'spiky'), ('hair', 'curly'), ('hair', 'buns'), ('hair', 'braids'), ('hair', 'pigtails')),
-    (('hair', 'topknot'), ('hair', 'afro'), ('hair', 'mohawk'), None, None, None),
+    (('hair', 'topknot'), ('hair', 'afro'), ('hair', 'mohawk'), ('hairc', 'white'), ('hairc', 'ash'), ('hairc', 'pink')),
+    (('hairc', 'cherry'), ('hairc', 'violet'), ('hairc', 'sky'), ('hairc', 'ocean'), ('hairc', 'mint'), None),
 )
 WIG = 'brown'                          # the hair on the wooden heads (what is tried on comes in the player's own colour)
 TAILOR = dict(hair='buns', hairc='white', skin='tan', top='purple')
-PLANTS = ((252, 340), (124, 74))
-CHAIR = (200, 332)                     # the barber's chair, where the last row has no stands
-BOXES = (96, 70)
+PLANTS = ((124, 74),)
+CHAIR = (245, 386)                     # the barber's chair, where the last row has no stand
+BOXES = ((96, 70), (120, 220))         # hat boxes: by the back wall, and where a hat stand would be
 STRIPS = {'counter': (2, 620)}
 TO = {'door': 'plaza'}
 UNDER = {'door'}
@@ -227,6 +228,26 @@ def topdummy(top):
     return outline(im)
 
 
+def dyestand(dye=None):
+    """A round bottle of hair dye on a post (or empty: the player has it on), corked."""
+    im = Img(*STAND)
+    foot(im, 20)
+    paint(im, rect(7, 19, 14, 20), WOOD_L)                                        # the little shelf it stands on
+    paint(im, rect(7, 20, 14, 20), WOOD_D)
+    glass = ell(10.5, 13.5, 5.2, 5.4) | rect(9, 6, 12, 9)
+    paint(im, glass, '#dff2f8')
+    paint(im, rect(9, 3, 12, 5), WOOD)                                            # the cork
+    paint(im, rect(9, 3, 12, 3), WOOD_L)
+    if dye:
+        light, mid, dark = herodata.LOOKS['HAIR_COLOURS'][dye]
+        liquid = {(x, y) for x, y in ell(10.5, 13.5, 4.2, 4.4) if y >= 10}
+        paint(im, liquid, mid)
+        paint(im, {(x, y) for x, y in liquid if y == 10}, light)
+        paint(im, {(x, y) for x, y in liquid if x >= 13 or y >= 17}, dark)
+    paint(im, {(7, 12), (7, 13), (8, 11)}, '#ffffff')                              # the shine on the glass
+    return outline(im)
+
+
 def chair():
     """A barber's chair: red seat and back, a chrome foot."""
     im = Img(26, 34)
@@ -351,7 +372,7 @@ def scene():
             p['to'] = TO[pid]
         places[pid] = p
 
-    draw = {'hat': hatstand, 'cape': dummy, 'top': topdummy, 'hair': wighead}
+    draw = {'hat': hatstand, 'cape': dummy, 'top': topdummy, 'hair': wighead, 'hairc': dyestand}
     for row, stands in enumerate(STANDS):
         for x, stand in zip(COLS, stands):
             if not stand:
@@ -364,7 +385,7 @@ def scene():
     place('tailor', 'Tailor', 'counter', strip([counter_frame(0), counter_frame(1)]), (213, 46), (245, 100))
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
     props = []
-    for sprite, img, at in [('plant', plant(), at) for at in PLANTS] + [('boxes', boxes(), BOXES), ('chair', chair(), CHAIR)]:
+    for sprite, img, at in [('plant', plant(), at) for at in PLANTS] + [('boxes', boxes(), at) for at in BOXES] + [('chair', chair(), CHAIR)]:
         img, at = fit(img, at)
         props.append({'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, 'foot': R.PROP_FOOT})
     return places, props
@@ -374,14 +395,14 @@ def name_of(kind, cid):
     """What a thing of the shop is called (js/data/looks.js clothName)."""
     looks = herodata.LOOKS
     return {'hat': lambda: looks['HAT_NAMES'][cid], 'cape': lambda: looks['CAPES'][cid]['name'], 'top': lambda: looks['TOPS'][cid]['name'],
-            'hair': lambda: f"{looks['HAIRS'][cid]} hair"}[kind]()
+            'hair': lambda: f"{looks['HAIRS'][cid]} hair", 'hairc': lambda: f"{looks['DYES'][cid]} hair dye"}[kind]()
 
 
 def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor: the foot of each place."""
     out = {'mirror': (52, 84, 76, 91), 'tailor': (214, 80, 275, 95)}
     for pid, p in places.items():
-        if pid.startswith(('hat_', 'cape_', 'top_', 'hair_')):
+        if pid.startswith(('hat_', 'cape_', 'top_', 'hair_', 'hairc_')):
             mid = p['at'][0] + STAND[0] // 2
             out[pid] = (mid - 6, p['base'] - 4, mid + 5, p['base'])
     return out
@@ -405,12 +426,12 @@ def build(root, sheets):
     ground, front = land()
     for p in list(places.values()) + props:                 # what stands on the floor throws a little shadow on it
         if p['sprite'] != 'door':
-            slim = p['sprite'].startswith(('hat-', 'cape-', 'top-', 'hair-'))
+            slim = p['sprite'].startswith(('hat-', 'cape-', 'top-', 'hair-', 'hairc-'))
             cast(ground, p['at'][0] + p['size'][0] / 2, p['base'] + .5, 8 if slim else p['size'][0] / 2 + 1, 2.4, .26)
     if not ground.opaque() or (ground.w, ground.h) != (W, H):
         sys.exit('clothes: the floor must be a full picture with no holes')
     reached = R.check_layout(rows, places, SPAWN, CORE, UNDER, 'clothes')
-    wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK), 'hat-none.png': hatstand(), 'cape-none.png': dummy(), 'top-none.png': dummy(), 'hair-none.png': wighead()}
+    wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK), 'hat-none.png': hatstand(), 'cape-none.png': dummy(), 'top-none.png': dummy(), 'hair-none.png': wighead(), 'hairc-none.png': dyestand()}
     for p in list(places.values()) + props:
         wanted[f'{p["sprite"]}.png'] = p['img']
     for name, img in wanted.items():

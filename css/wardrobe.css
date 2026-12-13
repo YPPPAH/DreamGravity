@@ -10,7 +10,7 @@
 .wr-face { display: block; height: 42px; overflow: hidden; }
 .wr-face .heropic { --s: 2; margin-top: -4px; }
 .wr-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px 18px; }
-.wr-colours { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.wr-colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 6px; }
 .wr-colour { height: 34px; background: var(--c); }
 .wr-none { background: linear-gradient(to top right, transparent 46%, #e2665f 46% 54%, transparent 54%) var(--line); }
 .wr-hair[aria-pressed=true], .wr-colour[aria-pressed=true] { box-shadow: 0 0 0 3px var(--gold); }
@@ -20,6 +20,8 @@
 .you-look { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
 .you-look .heropic { --s: 2; }
 .you-pic { flex: none; padding: 0 8px 4px; background: #5fae4e; box-shadow: 0 0 0 2px var(--line), inset 0 -6px 0 #4a9a3a; }
-/* a cape bought at the clothes shop: a gold corner on its colour; a hat: the top of the head, with more room */
-.wr-own { background: linear-gradient(225deg, var(--gold) 0 9px, transparent 10px) var(--c); }
+/* a hat: the top of the head, with more room; the height and the shop's tops and capes: the whole player */
 .wr-face--hat .heropic { margin-top: 0; }
+.wr-wholes { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); align-items: end; }
+.wr-face--whole { height: auto; padding-top: 4px; }
+.wr-face--whole .heropic { margin-top: 0; }

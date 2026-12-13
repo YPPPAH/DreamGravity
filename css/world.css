@@ -62,8 +62,9 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 @keyframes actor-aura { to { background-position-x: calc(-136 * var(--px)); } }
 /* a drink from the casino's bar in hand (js/ui/world.js setDrink; 5x7): in front facing down or sideways,
    hidden behind the body facing away; three bubbles rise from it, one after another */
-.actor-drink { position: absolute; left: calc(13 * var(--px)); top: calc(16 * var(--px)); width: calc(5 * var(--px)); height: calc(7 * var(--px)); }
-.actor-drink[data-dir="side"] { left: calc(11 * var(--px)); top: calc(16 * var(--px)); }
+.actor-drink { position: absolute; left: calc(13 * var(--px)); top: calc(19 * var(--px)); width: calc(5 * var(--px)); height: calc(7 * var(--px)); }
+.actor-drink[data-dir="side"] { left: calc(11 * var(--px)); top: calc(19 * var(--px)); }
+.actor.is-tall .actor-drink { top: calc(16 * var(--px)); }           /* (a tall body's hands are higher in the frame) */
 .actor-drink[data-dir="side"].is-flipped { left: calc(4 * var(--px)); }
 .actor-drink[data-dir="up"] { display: none; }
 .actor-drink-glass { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -138,11 +139,13 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 }
 
 /* the character for menus, standing or walking on the spot (js/ui/hero.js) */
-.heropic { position: relative; display: block; overflow: hidden; width: calc(var(--fw) * var(--s, 3) * 1px); height: calc(var(--fh) * var(--s, 3) * 1px); }
-.heropic > .actor-sheet { left: 0; top: calc(var(--row, 0) * -100%); }
-.heropic.is-walking > .actor-sheet { animation: hero-walk .6s steps(4) infinite; }
+/* (a body of the usual height leaves the frame's top `--cut` rows out: js/ui/hero.js heroPicture) */
+.heropic { position: relative; display: block; overflow: hidden; width: calc(var(--fw) * var(--s, 3) * 1px); height: calc((var(--fh) - var(--cut, 0)) * var(--s, 3) * 1px); }
+.heropic-in { position: absolute; left: 0; top: calc(var(--cut, 0) * var(--s, 3) * -1px); width: 100%; height: calc(var(--fh) * var(--s, 3) * 1px); overflow: hidden; }
+.heropic-in > .actor-sheet { left: 0; top: calc(var(--row, 0) * -100%); }
+.heropic.is-walking .actor-sheet { animation: hero-walk .6s steps(4) infinite; }
 @keyframes hero-walk { from { left: -200%; } to { left: -600%; } }
-@media (prefers-reduced-motion: reduce) { .heropic.is-walking > .actor-sheet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .heropic.is-walking .actor-sheet { animation: none; } }
 
 .tapmark {
     position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); width: calc(8 * var(--px)); height: calc(4 * var(--px));

@@ -23,7 +23,7 @@ async function openHeld(pg) {
 }
 const which = ['server', 'lobby', 'link'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
 const server = await startServer(ROOT, { test: true });
-const NEW_LOOK = 'long.ginger.tan.cream.blue.gold';          // what the lobby walk changes into (js/game/profile.js writeLook)
+const NEW_LOOK = 'long.ginger.tan.cream.blue.gold.tall';          // what the lobby walk changes into (js/game/profile.js writeLook)
 const browser = await launchBrowser();
 let failed = false;
 
@@ -2019,6 +2019,7 @@ async function walk(name) {
     {
     const worn = () => dg('__dg.world.wearing');
     const standOf = (id) => page.locator(`.place[data-place="${id}"] img`).getAttribute('src');
+    // (a hat 4,000 and a cape 6,000: js/data/tuning/clothes.js)
     // (walked up to: there, and stood still; a place that leads elsewhere is left at once)
     const walkUp = async (id) => {
         const spot = await page.evaluate(async (i) => (await import('./js/ui/scenes.js')).SCENES[window.__dg.ui.scene].places[i].spot, id);
@@ -2030,8 +2031,8 @@ async function walk(name) {
     await page.waitForSelector('.world-ground[src*="assets/clothes/"]', { timeout: 12000 }).catch(() => check(false, 'the clothes shop should be walked into'));
     const before = await worn();
     const purse = await dg('__dg.store.save.coins');
-    const tags = await page.evaluate(() => [...document.querySelectorAll('.place-label:is([data-icon="coin"], [data-icon="crown"])')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.trim(), l: b.left, r: b.right, t: b.top, b: b.bottom }; }));
-    check(tags.length === 27 && tags.every((t) => /^[\d.]+K?$/.test(t.text)), `every stand should show its price (${tags.map((t) => t.text)})`);
+    const tags = await page.evaluate(() => [...document.querySelectorAll('.place-label[data-icon="coin"]')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.trim(), l: b.left, r: b.right, t: b.top, b: b.bottom }; }));
+    check(tags.length === 34 && tags.every((t) => /^[\d.]+K?$/.test(t.text)), `every stand should show its price (${tags.map((t) => t.text)})`);
     const over = tags.flatMap((a, i) => tags.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!over.length, `and the prices should not cover each other (${over})`);
     await shot('clothes');
@@ -2053,7 +2054,7 @@ async function walk(name) {
     await walkUp('hat_straw');
     await walkUp('tailor');
     const billed = await page.locator('.tailor').innerText();
-    check(/Straw hat/.test(billed) && /Striped cape/.test(billed) && /4,000/.test(billed), `the tailor should add it up (${billed.replace(/\s+/g, ' ')})`);
+    check(/Straw hat/.test(billed) && /Striped cape/.test(billed) && /10,000/.test(billed), `the tailor should add it up (${billed.replace(/\s+/g, ' ')})`);
     const talkBox = await page.evaluate(() => { const b = document.querySelector('.tailor').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && b.top > 0; });
     check(talkBox, 'on the screen whole');
     await shot('clothes-bill');
@@ -2061,19 +2062,17 @@ async function walk(name) {
     await page.waitForFunction(() => window.__dg.store.save.closet.includes('straw'), null, { timeout: 6000 }).catch(() => check(false, 'paying should make them the player\'s'));
     await dg('__dg.store.sync()');
     const bought = await dg('({ coins: __dg.store.save.coins, hat: __dg.store.save.hat, closet: __dg.store.save.closet })');
-    check(purse - bought.coins <= 4000 && purse - bought.coins > 3000 && bought.hat === 'straw' && bought.closet.includes('striped') && (await worn()).endsWith('.striped-straw'), `for their price, and they stay on (${JSON.stringify(bought)}, ${purse}, ${await worn()})`);
-    check((await page.locator('.place-label[data-place="hat_straw"]').innerText()).trim().toLowerCase() === 'yours', 'the stand should say it is the player\'s');
-    // the crown: only for who holds the Sunken Crown treasure, not even tried on without it
-    await walkUp('hat_crown');
-    await page.locator('.toast', { hasText: 'Sunken Crown' }).waitFor({ timeout: 5000 }).catch(() => check(false, 'the crown should say it wants the treasure'));
-    check(!(await worn()).endsWith('-crown') && await page.locator('.place-label[data-place="hat_crown"][data-icon="crown"]').count() === 1, `and stay on its stand, its plate a crown's (${await worn()})`);
-    await toastGone().catch(() => {});
+    check(purse - bought.coins === 10000 && bought.hat === 'straw' && bought.closet.includes('striped') && (await worn()).endsWith('.striped-straw'), `for their price, and they stay on (${JSON.stringify(bought)}, ${purse}, ${await worn()})`);
+    const strawTag = await page.locator('.place-label[data-place="hat_straw"]').evaluate((el) => [el.dataset.icon, el.innerText.trim()]);
+    check(!strawTag[0] && !/\d|yours/i.test(strawTag[1]), `what is the player's has no tag on its stand (${strawTag})`);
+    check(await page.locator('.place[data-place="hat_crown"]').count() === 0, 'the crown is not sold: it comes with the Sunken Crown');
     await walkUp('hat_cowboy');
     await walkUp('mirror');
     await page.waitForSelector('.wardrobe');
     check(await page.locator('.wr-hats [data-pick="straw"]').count() === 1 && await page.locator('.wr-hats [data-pick="crown"]').count() === 0 && await page.locator('.wardrobe [data-part="cape"][data-pick="striped"]').count() === 1
         && await page.locator('.wardrobe [data-part="cape"][data-pick="royal"]').count() === 0 && await page.locator('.wardrobe [data-part="hair"][data-pick="afro"]').count() === 0
-        && await page.locator('.wardrobe [data-part="hair"][data-pick="long"]').count() === 1, 'the mirror\'s wardrobe should have what is owned or free, and only that');
+        && await page.locator('.wardrobe [data-part="hair"][data-pick="long"]').count() === 1 && await page.locator('.wr-wholes [data-part="cape"][data-pick="striped"] .heropic').count() === 1
+        && await page.locator('.wardrobe [data-part="body"][data-pick="tall"]').count() === 1, 'the mirror\'s wardrobe should have what is owned or free, and only that, a bought cape shown on the player');
     await shot('clothes-mirror');
     await page.locator('.wardrobe').getByRole('button', { name: 'Cancel' }).click();
     await dg('__dg.world.visit("door")');
@@ -2367,7 +2366,7 @@ async function lobbyWalk() {
     await ben.click('Save');
     // the wardrobe: tried on there only, the player's look once saved
     await ben.click('Change look');
-    for (const [part, id] of Object.entries({ hair: 'long', hairc: 'ginger', skin: 'tan', top: 'cream', pants: 'blue', cape: 'gold' })) await ben.page.locator(`.wardrobe [data-part="${part}"][data-pick="${id}"]`).click();
+    for (const [part, id] of Object.entries({ hair: 'long', hairc: 'ginger', skin: 'tan', top: 'cream', pants: 'blue', cape: 'gold', body: 'tall' })) await ben.page.locator(`.wardrobe [data-part="${part}"][data-pick="${id}"]`).click();
     check(await ben.page.evaluate(() => window.__dg.store.save.profile.look) !== NEW_LOOK && await ben.page.locator('.wr-stage .actor-sheet').first().getAttribute('data-look') === NEW_LOOK, 'what is tried on should show in the wardrobe only');
     await shoot(ben.page, 'lobby-02b-wardrobe');
     await ben.page.locator('.wardrobe .wr-foot .btn--go').click();

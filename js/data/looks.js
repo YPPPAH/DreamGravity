@@ -9,17 +9,26 @@ export const HAIRS = {
 };
 export const FREE_HAIRS = ['short', 'bob', 'long', 'buzz', 'hood'];
 
-/** Hair, light to dark. */
+/** Hair, light to dark. FREE_HAIR_COLOURS are everybody's; the others are dyes bought at the clothes shop (DYES: their names). */
 export const HAIR_COLOURS = {
     brown: ['#a06a3c', '#74462a', '#4c2c1e'],
     black: ['#565470', '#34324a', '#211f33'],
     blond: ['#ffe58a', '#e8b84a', '#b07f2c'],
     ginger: ['#f79a4e', '#d0622a', '#94401c'],
     white: ['#ffffff', '#d3d8ea', '#989fc0'],
+    ash: ['#c4c4d0', '#8e8ea2', '#5c5c70'],
     pink: ['#ffb3d2', '#ec74a8', '#b04580'],
-    blue: ['#8cc8ff', '#4a86dc', '#2d559e'],
-    green: ['#a2e08a', '#58a858', '#2f6d48'],
+    cherry: ['#ff7a7a', '#d02a3a', '#861a2a'],
+    violet: ['#d0a2ff', '#9a5ae0', '#5e2f9e'],
+    sky: ['#8cc8ff', '#4a86dc', '#2d559e'],
+    ocean: ['#7ae0d8', '#2fa0a8', '#1a5f6e'],
+    mint: ['#a2e08a', '#58a858', '#2f6d48'],
 };
+export const FREE_HAIR_COLOURS = ['brown', 'black', 'blond', 'ginger'];
+export const DYES = { white: 'White', ash: 'Ash grey', pink: 'Pink', cherry: 'Cherry red', violet: 'Violet', sky: 'Sky blue', ocean: 'Ocean', mint: 'Mint' };
+
+/** How tall the character is (js/data/hero.js HERO.tall): free for everybody. */
+export const BODIES = { normal: 'Usual', tall: 'Tall' };
 
 /** Skin, its shade, and the cheeks. */
 export const SKINS = {
@@ -44,7 +53,7 @@ export const CLOTHS = {
 
 /** What is bought, and then worn whenever one likes: the hats there are, and the capes and tops better than plain cloth (T.clothes has the clothes shop's prices). */
 export const HAT_NAMES = { santa: 'Santa hat', beanie: 'Beanie', straw: 'Straw hat', tophat: 'Top hat', wizard: 'Wizard hat', crown: 'Crown', cap: 'Cap', cowboy: 'Cowboy hat', viking: 'Viking helmet', flowers: 'Flower crown' };
-/** A hat only worn (and bought) by who holds a card: the crown, by who has fished up the Sunken Crown treasure. */
+/** A hat that is not sold: it is worn by who holds a card. The crown, by who has fished up the Sunken Crown treasure. */
 export const HAT_NEEDS = { crown: 'sunken_crown' };
 export const CAPES = {
     striped: { name: 'Striped cape', cloth: ['#f0704a', '#c8382a', '#7a1c1c'] },
@@ -64,10 +73,14 @@ export const capeCloth = (id) => CLOTHS[id] || CAPES[id]?.cloth;
 /** The cloth of a top, plain or bought. */
 export const topCloth = (id) => CLOTHS[id] || TOPS[id]?.cloth;
 
-/** What a thing of the clothes shop is ('hat', 'cape', 'top' or 'hair'; null: nothing that is sold), and its name. */
+/**
+ * What a thing that is not everybody's is: 'hat', 'cape', 'top', 'hair' (a hairstyle) or 'hairc' (a hair dye); null: nothing
+ * of the kind. Its name; and whether the clothes shop sells it (the Santa hat is the Event Shop's, the crown the treasure's).
+ */
 export const kindOf = (id) => (Object.hasOwn(HAT_NAMES, id) ? 'hat' : Object.hasOwn(CAPES, id) ? 'cape' : Object.hasOwn(TOPS, id) ? 'top'
-    : Object.hasOwn(HAIRS, id) && !FREE_HAIRS.includes(id) ? 'hair' : null);
-export const clothName = (id) => ({ hat: HAT_NAMES[id], cape: CAPES[id]?.name, top: TOPS[id]?.name, hair: `${HAIRS[id]} hair` })[kindOf(id)];
+    : Object.hasOwn(HAIRS, id) && !FREE_HAIRS.includes(id) ? 'hair' : Object.hasOwn(DYES, id) ? 'hairc' : null);
+export const clothName = (id) => ({ hat: HAT_NAMES[id], cape: CAPES[id]?.name, top: TOPS[id]?.name, hair: `${HAIRS[id]} hair`, hairc: `${DYES[id]} hair dye` })[kindOf(id)];
+export const forSale = (id) => kindOf(id) !== null && id !== 'santa' && !Object.hasOwn(HAT_NEEDS, id);
 
 /** The cloaks there were before hair came (0.46.0): a look was one of these words. */
 export const OLD_CLOAKS = ['teal', 'red', 'blue', 'green', 'purple', 'gold'];

@@ -1,12 +1,9 @@
 /* The clothes shop (js/ui/clothes.js): the prices on the stands, and the tailor's words at the counter. */
-.place-label:is([data-icon="coin"], [data-icon="crown"]) { padding: 1px 4px 2px; }
-.place-label:is([data-icon="coin"], [data-icon="crown"]) i::before {
+.place-label[data-icon="coin"] { padding: 1px 4px 2px; }
+.place-label[data-icon="coin"] i::before {
     content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 2px; vertical-align: -1px;
     background: url(../assets/icon/coin.png) center / contain no-repeat; image-rendering: pixelated;
 }
-/* (the crown's stand: for treasure holders only, a gold plate with a crown) */
-.place-label[data-icon="crown"] { background: #6b4a12; box-shadow: 0 0 0 1px #ffd24a; color: #fff0a0; }
-.place-label[data-icon="crown"] i::before { width: 12px; background-image: url(../assets/icon/crown.png); }
 .tailor {
     position: absolute; left: 0; right: 0; bottom: 14px; z-index: 5;          /* (over the room, which stays as it is) */
     display: flex; gap: 12px; align-items: center; width: min(100% - 28px, 460px); margin: 0 auto; padding: 10px 14px 10px 10px;

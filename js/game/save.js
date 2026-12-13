@@ -5,7 +5,7 @@ import { xpCapOf, statKeys, evenQuality, uidOf, countOf, levelOf, isStack } from
 import { earlierXp } from './player.js';
 import { adventPackBefore } from './advent.js';
 import { cleanName, isLook, ownLook } from './profile.js';
-import { HAT_NAMES, kindOf } from '../data/looks.js';
+import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
 import { FISH_IDS } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
 
@@ -69,7 +69,7 @@ export function newSave(seed, now) {
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
         boosts: {},                      // boosts that were used: id -> { from, until } (ms)
         hat: null,                       // what the character wears on its head ('santa'), for everyone to see
-        closet: [],                      // the hats, capes, tops and hairstyles that are the player's (js/data/looks.js), worn or not
+        closet: [],                      // the hats, capes, tops, hairstyles and dyes that are the player's (js/data/looks.js), worn or not
         aura: 0,                         // until when a fire of gold burns round the character (a treasure found: js/game/ops.js addCards)
         letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
         seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
@@ -332,8 +332,8 @@ export function validate(save) {
     save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {})
         .filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until)
         .map(([id, b]) => [id, { from: b.from, until: b.until }]));
-    save.closet = [...new Set(Array.isArray(save.closet) ? save.closet : [])].filter((id) => typeof id === 'string' && kindOf(id) !== null);
-    save.hat = save.closet.includes(save.hat) && HAT_NAMES[save.hat] ? save.hat : null;
+    save.closet = [...new Set(Array.isArray(save.closet) ? save.closet : [])].filter((id) => typeof id === 'string' && kindOf(id) !== null && !Object.hasOwn(HAT_NEEDS, id));
+    save.hat = Object.hasOwn(HAT_NAMES, save.hat ?? '') && (save.closet.includes(save.hat) || Object.hasOwn(HAT_NEEDS, save.hat)) ? save.hat : null;      // (the crown: kept, shown only while its treasure is held)
     save.aura = Number.isFinite(save.aura) && save.aura > 0 ? save.aura : 0;           // (until when a treasure's fire of gold is on)
     save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === 'string')
         .map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));

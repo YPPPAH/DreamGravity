@@ -16,8 +16,15 @@ const tones = (letters, list) => Object.fromEntries([...letters].map((c, i) => [
 /** The outfit's word: a look, and the hat on it. */
 export const wearing = (look, hat) => (hat && HATS[hat] ? `${look}-${hat}` : look);
 
+/** A layer with some of its rows (frame rows, `again`, one entry for each time) drawn twice: for a tall body. */
+function stretch([from, ...rows], again) {
+    const out = [from + again.filter((y) => y < from).length];
+    rows.forEach((row, i) => { out.push(row); for (const y of again) if (y === from + i) out.push(row); });
+    return out;
+}
+
 /** One frame's pixels: rows of colours (undefined: nothing there). */
-function figure({ hair, hairc, skin, top, pants, cape }, hat, view, legs, dip) {
+function figure({ hair, hairc, skin, top, pants, cape, body }, hat, view, legs, dip) {
     const px = Array.from({ length: H }, () => []);
     const lay = ([from, ...rows], colours, down, cut = 0) => rows.forEach((row, i) => {
         const y = from + i + down;
@@ -26,18 +33,21 @@ function figure({ hair, hairc, skin, top, pants, cape }, hat, view, legs, dip) {
     });
     const trousers = CLOTHS[pants];
     const flesh = { ...tones('sSo', SKINS[skin]), e: LINE };
-    const body = { ...flesh, ...tones('utT', topCloth(top)), ...TOP_CUTS[top]?.colours, p: trousers[1], q: trousers[2], f: '#8a5a34', F: '#5f3b22', G: '#4a2f1c', b: '#6b4424', g: '#ffd24a' };
+    const clothes = { ...flesh, ...tones('utT', topCloth(top)), ...TOP_CUTS[top]?.colours, p: trousers[1], q: trousers[2], f: '#8a5a34', F: '#5f3b22', G: '#4a2f1c', b: '#6b4424', g: '#ffd24a' };
     const style = HAIR[hair] || HAIR.bob;       // (the hood: the round hair's shape, in the cape's colour)
     const locks = { ...tones('hHd', hair === 'hood' ? capeCloth(cape) || topCloth(top) : HAIR_COLOURS[hairc]), r: '#e0455a', s: flesh.s };
     const cut = hat ? hat.cut : 0;
-    if (view === 'down' && style.back) lay(style.back, locks, dip);
-    lay((LEGS[view] || LEGS.down)[legs], body, 0);
-    lay((TOP_CUTS[top] || TORSO)[view], body, dip);
-    if (capeCloth(cape)) lay(CAPE[view], { ...tones('cCD', capeCloth(cape)), g: '#ffd24a' }, dip);
-    if (CAPE_MARKS[cape]) lay(CAPE_MARKS[cape][view], CAPE_MARKS[cape].colours, dip);
-    lay(HEAD[view], flesh, dip);
-    lay(style[view], locks, dip, cut);
-    if (hat) lay(hat[view], hat.colours, dip);
+    const tall = body === 'tall';
+    const S = HERO.stretch, up = dip + (tall ? 0 : HERO.lift);           // (where the body above the legs is drawn)
+    const long = (layer, again) => (tall ? stretch(layer, again) : layer);
+    if (view === 'down' && style.back) lay(style.back, locks, up);
+    lay(long((LEGS[view] || LEGS.down)[legs], S.legs), clothes, HERO.lift - (tall ? S.legs.length : 0));
+    lay(long((TOP_CUTS[top] || TORSO)[view], S.body), clothes, up);
+    if (capeCloth(cape)) lay(long(CAPE[view], S.cape), { ...tones('cCD', capeCloth(cape)), g: '#ffd24a' }, up);
+    if (CAPE_MARKS[cape]) lay(long(CAPE_MARKS[cape][view], S.cape), CAPE_MARKS[cape].colours, up);
+    lay(HEAD[view], flesh, up);
+    lay(style[view], locks, up, cut);
+    if (hat) lay(hat[view], hat.colours, up);
     return px;
 }
 
@@ -81,7 +91,14 @@ export const heroSheet = (outfit) => dressSheet(h('canvas', { class: 'pix actor-
 /** The sizes the styles of a figure go by (css/world.css). */
 export const HERO_VARS = { '--fw': W, '--fh': H, '--cols': HERO.steps.length, '--rows': HERO.rows.length };
 
-/** The character standing, for menus; `--s` in CSS is its scale. `view`: 'down', 'up' or 'side'; `walk`: walking. */
+/** Whether an outfit's body is the tall one. */
+export const isTall = (outfit) => readLook(String(outfit).split('-')[0])?.body === 'tall';
+
+/**
+ * The character standing, for menus; `--s` in CSS is its scale. `view`: 'down', 'up' or 'side'; `walk`: walking.
+ * (The empty rows over a body of the usual height are left out, so the head is as high in the picture whatever the body.)
+ */
 export function heroPicture(outfit, { view = 'down', walk = false } = {}) {
-    return h('span', { class: `heropic ${walk ? 'is-walking' : ''}`.trim(), 'aria-hidden': 'true', data: { view }, style: { ...HERO_VARS, '--row': HERO.rows.indexOf(view) } }, heroSheet(outfit));
+    return h('span', { class: `heropic ${walk ? 'is-walking' : ''}`.trim(), 'aria-hidden': 'true', data: { view }, style: { ...HERO_VARS, '--row': HERO.rows.indexOf(view), '--cut': isTall(outfit) ? 0 : HERO.lift } },
+        h('span', { class: 'heropic-in' }, heroSheet(outfit)));
 }

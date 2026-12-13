@@ -24,6 +24,13 @@ test('every layer fits the frame, in letters that have a colour', () => {
         for (const [id, hat] of Object.entries(HATS)) fits(`${id} ${view}`, hat[view], Object.keys(hat.colours).join(''));
     }
     for (const [id, style] of Object.entries(HAIR)) if (style.back) fits(`${id} behind`, style.back, 'hHd');
+    // a body of the usual height is drawn `lift` rows lower than the layers have it, a tall one `tall` rows taller: both
+    // stand on the same feet, and the tallest hat still has a row over it
+    assert.equal(HERO.feet[1], H - 1);
+    assert.equal(28 + HERO.lift, H, 'the layers are drawn for a frame of 28 rows');
+    assert.equal(HERO.stretch.legs.length + HERO.stretch.body.length, HERO.tall, 'a tall body is taller by its longer legs and chest');
+    const top = Math.min(...Object.values(HATS).flatMap((hat) => HERO.rows.map((v) => hat[v][0])), ...Object.values(HAIR).flatMap((st) => HERO.rows.map((v) => st[v][0])));
+    assert.ok(top >= 1, 'room for the outline over the tallest hat or hair, on a tall body');
 });
 
 test('there is hair for every style, three tones of every colour, and room for the outline at both sides', () => {
@@ -33,8 +40,13 @@ test('there is hair for every style, three tones of every colour, and room for t
 });
 
 test('a look is written and read the same, the old cloaks too', () => {
-    const look = { hair: 'curly', hairc: 'pink', skin: 'dark', top: 'purple', pants: 'grey', cape: 'none' };
+    const look = { hair: 'curly', hairc: 'pink', skin: 'dark', top: 'purple', pants: 'grey', cape: 'none', body: 'normal' };
     assert.deepEqual(readLook(writeLook(look)), look);
+    // a tall body is one more word; a look without it is of the usual height
+    assert.equal(writeLook({ ...look, body: 'tall' }), 'curly.pink.dark.purple.grey.none.tall');
+    assert.deepEqual(readLook('curly.pink.dark.purple.grey.none.tall'), { ...look, body: 'tall' });
+    assert.equal(writeLook(look), 'curly.pink.dark.purple.grey.none');
+    for (const bad of ['curly.pink.dark.purple.grey.none.short', 'curly.pink.dark.purple.grey.none.tall.tall']) assert.equal(isLook(bad), false, bad);
     for (const [part, ids] of Object.entries(PARTS)) for (const id of ids) assert.ok(isLook(writeLook({ ...look, [part]: id })));
     for (const old of OLD_CLOAKS) assert.deepEqual([readLook(old).hair, readLook(old).cape], ['hood', old]);
     assert.ok(isLook(PLAIN_LOOK));

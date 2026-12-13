@@ -6,9 +6,15 @@
 // Letters: s S skin and its shade, o the cheeks, e the eyes; h H d hair (light, main, dark), r a ribbon;
 // u t T the top, p q the trousers, f F G the boots; c C D the cape; b g the belt and its buckle.
 
-/** A frame's size, where the feet are in it, how high the head comes over them (a name goes there), and the frames of a sheet. */
+/**
+ * A frame's size, where the feet are in it, how high the head comes over them (a name goes there), and the frames of a sheet.
+ * The layers below are drawn for the frame as it was (28 rows): a body of the usual height is drawn `lift` rows lower.
+ * A tall one (a look's `body`) is `tall` rows taller: its legs and chest longer (`stretch`: rows drawn again), its head where
+ * the layers have it.
+ */
 export const HERO = {
-    frame: [20, 28], feet: [10, 27], head: 22,
+    frame: [20, 31], feet: [10, 30], head: 22, lift: 3, tall: 3,
+    stretch: { legs: [23, 23], body: [19], cape: [19, 21] },
     rows: ['down', 'up', 'side'], idle: [0, 1], walk: [2, 3, 4, 5],
     // each frame: which legs, and how many pixels the rest dips
     steps: [['stand', 0], ['stand', 1], ['left', 1], ['stand', 0], ['right', 1], ['stand', 0]],

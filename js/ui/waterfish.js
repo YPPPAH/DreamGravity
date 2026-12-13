@@ -20,6 +20,8 @@ import { now } from './platform.js';
 import { is as keyIs, keyLabel } from './keys.js';
 import { gotCard } from '../game/cards.js';
 import { hintsOn, touchy } from './hints.js';
+import { HERO } from '../data/hero.js';
+import { isTall } from './hero.js';
 
 const BITE_MIN_MS = 600;                 // a cast's float settles at least this long before a bite
 const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
@@ -76,10 +78,10 @@ function wayAt(b, facing) {
  * A rod held at (x, y) fishing `way`: where its picture goes (its middle), its tip, the float, and how deep it
  * is drawn (`under`: behind the hero facing up, else over them).
  */
-function rigAt(x, y, way) {
+function rigAt(x, y, way, raise = 0) {
     if (way === 'up' || way === 'down') {
         const r = ROD_END[way], up = way === 'up';
-        const hands = up ? [x + 1, y - 8] : [x + 2, y - 6];
+        const hands = up ? [x + 1, y - 8 - raise] : [x + 2, y - 6 - raise];
         return {
             way,
             rodAt: [hands[0] + r.size[0] / 2 - r.hands[0], hands[1] + r.size[1] / 2 - r.hands[1]],
@@ -90,7 +92,7 @@ function rigAt(x, y, way) {
     }
     const dir = way === 'left' ? -1 : 1;
     const out = Math.min(REACH, Math.max(10, Math.abs(midAt(y) - x)));
-    const hands = [x + dir * 3, y - 9];
+    const hands = [x + dir * 3, y - 9 - raise];
     return {
         way,
         rodAt: [hands[0] + dir * (ROD_SIDE[0] / 2 - ROD_HANDS[0]), hands[1] + ROD_SIDE[1] / 2 - ROD_HANDS[1]],
@@ -416,7 +418,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         if (!b) return;
         on = true;
         spot = [p.x, p.y];
-        rig = rigAt(p.x, p.y, wayAt(b, p.facing));
+        rig = rigAt(p.x, p.y, wayAt(b, p.facing), isTall(world().wearing) ? HERO.tall : 0);
         float = rig.float;
         world().face(rig.way);
         world().root(true);
@@ -519,7 +521,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
             if (!T.fishing.rods[p.rod] || !b) continue;
             seen.add(p.key);
             let o = theirs.get(p.key);
-            const g = rigAt(p.x, p.y, o && o.x === p.x && o.y === p.y ? o.way : wayAt(b, p.facing));
+            const g = rigAt(p.x, p.y, o && o.x === p.x && o.y === p.y ? o.way : wayAt(b, p.facing), isTall(p.look) ? HERO.tall : 0);
             world().faceOther(p.key, g.way);       // (facing the water, as the hero fishes)
             if (o && (o.x !== p.x || o.y !== p.y || o.rod !== p.rod)) { o.off(); o = null; }
             if (o) continue;
