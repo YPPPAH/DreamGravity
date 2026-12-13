@@ -1252,3 +1252,69 @@ begin
 end $$;
 revoke all on function public.poll_admin(uuid, text, jsonb, timestamptz) from public, anon, authenticated;
 grant execute on function public.poll_admin(uuid, text, jsonb, timestamptz) to service_role;
+
+-- ---------------------------------------------------------------- feedback: what the players tell the owner
+-- Sent from the button under the bell (the "play" function, feedback_send), read and answered on the owner's page
+-- (the "admin" function, feedback_admin); a player sees their own messages and the answers in the mailbox
+-- (feedback_for). Only players with a confirmed email send (the play function checks). No player can read the table.
+create table if not exists public.feedback (
+    id         bigint generated always as identity primary key,
+    user_id    uuid not null references auth.users (id) on delete cascade,
+    kind       text not null check (kind in ('bug', 'idea', 'feedback', 'balance', 'question', 'other')),
+    body       text not null check (char_length(body) between 1 and 1000),
+    info       jsonb not null default '{}'::jsonb,          -- (the version, place, screen and browser it was sent from)
+    made_at    timestamptz not null default now(),
+    reply      text check (char_length(reply) between 1 and 1000),
+    replied_at timestamptz,
+    done       boolean not null default false              -- (the owner put it away)
+);
+create index if not exists feedback_user on public.feedback (user_id, made_at desc);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+grant select, insert, update, delete on public.feedback to service_role;
+
+-- A message: 'ok', or 'many' when this player sent 10 in the last 24 hours.
+create or replace function public.feedback_send(p_user uuid, p_kind text, p_body text, p_info jsonb, p_now timestamptz) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+    if (select count(*) from public.feedback where user_id = p_user and made_at > p_now - interval '24 hours') >= 10 then return 'many'; end if;
+    insert into public.feedback (user_id, kind, body, info, made_at) values (p_user, p_kind, p_body, coalesce(p_info, '{}'::jsonb), p_now);
+    return 'ok';
+end $$;
+revoke all on function public.feedback_send(uuid, text, text, jsonb, timestamptz) from public, anon, authenticated;
+grant execute on function public.feedback_send(uuid, text, text, jsonb, timestamptz) to service_role;
+
+-- A player's own messages of the last 60 days, newest first, with the answers. Times are in ms.
+create or replace function public.feedback_for(p_user uuid, p_now timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'text', x.body, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
+            'reply', x.reply, 'replied', floor(extract(epoch from x.replied_at) * 1000)::bigint) order by x.id desc), '[]'::jsonb)
+    from (select * from public.feedback where user_id = p_user and made_at > p_now - interval '60 days' order by id desc limit 30) x;
+$$;
+revoke all on function public.feedback_for(uuid, timestamptz) from public, anon, authenticated;
+grant execute on function public.feedback_for(uuid, timestamptz) to service_role;
+
+-- The owner's side (null for anybody else): p_do is 'list', 'reply' ({ id, reply }; an empty reply takes it back),
+-- 'done' ({ id, done }) or 'delete' ({ id }). Gives the newest 300 messages, each with the sender's seed and profile
+-- (the admin function makes their name of them, and sends no account id out).
+create or replace function public.feedback_admin(p_user uuid, p_do text, p_arg jsonb, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v_id bigint := (p_arg ->> 'id')::bigint;
+    v_reply text := nullif(btrim(coalesce(p_arg ->> 'reply', '')), '');
+begin
+    if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
+    if p_do = 'reply' then
+        update public.feedback set reply = v_reply, replied_at = case when v_reply is null then null else p_now end where id = v_id;
+    elsif p_do = 'done' then
+        update public.feedback set done = coalesce((p_arg ->> 'done')::boolean, true) where id = v_id;
+    elsif p_do = 'delete' then
+        delete from public.feedback where id = v_id;
+    end if;
+    return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'text', x.body, 'info', x.info, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
+            'reply', x.reply, 'replied', floor(extract(epoch from x.replied_at) * 1000)::bigint, 'done', x.done,
+            'seed', s.data -> 'seed', 'profile', s.data -> 'profile', 'level', s.data #> '{player,xp}') order by x.id desc), '[]'::jsonb)
+        from (select * from public.feedback order by id desc limit 300) x left join public.saves s on s.user_id = x.user_id);
+end $$;
+revoke all on function public.feedback_admin(uuid, text, jsonb, timestamptz) from public, anon, authenticated;
+grant execute on function public.feedback_admin(uuid, text, jsonb, timestamptz) to service_role;

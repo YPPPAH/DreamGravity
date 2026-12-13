@@ -31,6 +31,7 @@ import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
 import { createPolls } from './polls.js';
+import { createFeedback } from './feedback.js';
 import { createOnline } from './online.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { isNight, nightTurn } from '../game/night.js';
@@ -466,6 +467,9 @@ function start(save, backend) {
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     // ---- the owner's polls, in the mailbox (js/ui/polls.js)
     ui.polls = createPolls({ store, pic: MAIL_PIC, onNote: inbox.add, onGone: inbox.drop, onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); } });
+    // ---- messages to the owner, from the button under the bell; the answers in the mailbox (js/ui/feedback.js)
+    ui.feedback = createFeedback({ ui, store, pic: MAIL_PIC, place: () => [sceneId, ui.route[0]].filter(Boolean).join(' / '), onNote: inbox.add, onGone: inbox.drop,
+        onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); } });
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     /** This player's shake finds, when the settings send them to the chat (js/ui/forage.js). */
     ui.chatFound = (cards) => chat.found(cards);
@@ -589,13 +593,14 @@ function start(save, backend) {
             if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }
         if (info.mail && ui.polls?.fresh) info.mail = { status: 'A question for you', plate: { mark: 'alert' } };
+        else if (info.mail && ui.feedback?.fresh) info.mail = { status: 'An answer for you', plate: { mark: 'alert' } };
         return info;
     }
 
     function outpost() {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
         const mail = SCENES[sceneId].places.mail;
-        if (mail) world.setSprite('mail', ui.polls?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
+        if (mail) world.setSprite('mail', ui.polls?.fresh || ui.feedback?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.setShut(shutPlaces());          // (a shop the new level opens comes out from behind its building site)
         world.update(placesNow());
         cave.refresh();
@@ -791,7 +796,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, guide.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, guide.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
@@ -952,6 +957,7 @@ function start(save, backend) {
             clearInterval(timer);
             bossNote.stop();
             ui.polls.stop();
+            ui.feedback.stop();
             merchants.stop();
             ui.autoFish.stop();
             riverThings.stop();

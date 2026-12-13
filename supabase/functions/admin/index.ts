@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0ef6bdbdf054fd87df05764c6f042c2327cf31b68746d369e51581acd9dc84d6","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"a00f15783f9c88e5ae4a80fb7833ca0fdeb899bc7ab0dcf140f4656b5ab95a7c","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3203,6 +3203,32 @@ function cleanPoll({ q, options, days, write } = {}) {
   return out;
 }
 
+// js/game/feedback.js
+var FEEDBACK = { kinds: ["bug", "idea", "feedback", "balance", "question", "other"], text: 1e3, reply: 1e3, perDay: 10 };
+var FEEDBACK_SHOWN_MS = 60 * 864e5;
+function cleanText(x, max) {
+  return String(x ?? "").replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, (c) => c === "\n" ? c : "").split("\n").map((l) => l.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+}
+function cleanReply(x) {
+  const out = cleanText(x, FEEDBACK.reply + 1);
+  if (out.length > FEEDBACK.reply) throw new Error(`An answer has ${FEEDBACK.reply} letters at most.`);
+  return out;
+}
+
+// js/game/player.js
+var need2 = [0];
+function playerXpForNext(L) {
+  const P = T.player;
+  for (let i = need2.length; i <= L; i++) need2[i] = P.xpStep * Math.round(P.xpBase / P.xpStep * Math.pow(i, P.xpPow));
+  return need2[L];
+}
+function playerLevelInfo(xp) {
+  let level = 1;
+  let into = Math.max(0, Math.floor(xp) || 0);
+  while (into >= playerXpForNext(level)) into -= playerXpForNext(level++);
+  return { level, into, need: playerXpForNext(level) };
+}
+
 // server/admin.js
 var SPANS = [1, 7, 30, 0];
 var no = { status: 403, body: { error: "This page is only for the game's owner." } };
@@ -3260,6 +3286,31 @@ async function adminPolls({ user, verified, poll, now, db }) {
   } else if (what !== "list") return { status: 400, body: { error: "Polls cannot do that." } };
   const polls = await db.pollAdmin(user, what, data, now);
   return polls ? { status: 200, body: { now, polls } } : no;
+}
+async function adminFeedback({ user, verified, feedback, now, db }) {
+  if (!verified) return no;
+  const what = feedback?.do;
+  let data = {};
+  if (what !== "list") {
+    if (!["reply", "done", "delete"].includes(what)) return { status: 400, body: { error: "Messages cannot do that." } };
+    if (!Number.isSafeInteger(feedback.id)) return { status: 400, body: { error: "There is no such message." } };
+    data = { id: feedback.id };
+    if (what === "reply") {
+      try {
+        data.reply = cleanReply(feedback.reply);
+      } catch (e) {
+        return { status: 400, body: { error: e.message } };
+      }
+    }
+    if (what === "done") data.done = feedback.done !== false;
+  }
+  const list = await db.feedbackAdmin(user, what, data, now);
+  if (!list) return no;
+  return { status: 200, body: { now, messages: list.map(({ seed, profile, level, ...m }) => ({
+    ...m,
+    name: seed == null ? "A player who left" : profileOf({ seed, profile }).name,
+    level: Number.isFinite(level) ? playerLevelInfo(level).level : null
+  })) } };
 }
 
 // server/auth.js
@@ -3361,10 +3412,11 @@ Deno.serve(async (req) => {
     };
     const db = {
       statsRead: (id, days, now, skip) => rpc("stats_read", { p_user: id, p_days: days, p_now: new Date(now).toISOString(), p_skip: skip }),
-      pollAdmin: (id, what, poll, now) => rpc("poll_admin", { p_user: id, p_do: what, p_poll: poll, p_now: new Date(now).toISOString() })
+      pollAdmin: (id, what, poll, now) => rpc("poll_admin", { p_user: id, p_do: what, p_poll: poll, p_now: new Date(now).toISOString() }),
+      feedbackAdmin: (id, what, arg, now) => rpc("feedback_admin", { p_user: id, p_do: what, p_arg: arg, p_now: new Date(now).toISOString() })
     };
     const who = { user: user.id, verified, now: Date.now(), db };
-    const out = body?.poll ? await adminPolls({ ...who, poll: body.poll }) : await adminLook({ ...who, days: body?.days });
+    const out = body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
     return json2(out.status, out.body);
   } catch (e) {
     console.error(e);

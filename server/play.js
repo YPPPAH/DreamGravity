@@ -33,6 +33,8 @@
 //                              first (ends: ms, null: until closed; pick: this player's answer or null; counts: the votes of
 //                              each answer, null while it is open and they have not voted)
 //   pollVote(user, id, pick, now) -> true when the vote was taken (again: it is changed), false for a closed poll or no such answer
+//   feedbackSend(user, kind, text, info, now) -> 'ok', or 'many' (10 in the last 24 hours): a message to the owner
+//   feedbackFor(user, now)  -> [{ id, kind, text, at, reply, replied }]: the player's own messages of the last 60 days, newest first
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
@@ -43,6 +45,7 @@ import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
 import { cleanNote } from '../js/game/polls.js';
+import { cleanFeedback } from '../js/game/feedback.js';
 import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION } from '../js/game/save.js';
 import { countOf, gotCard } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
@@ -445,7 +448,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
 
 /** The moves that only look at what all players share: they need no save and change none. */
 const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
-    'pollLook', 'pollVote']);              // (a vote is written, but no part of a save: it needs no lock)
+    'pollLook', 'pollVote', 'feedbackLook', 'feedbackSend']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
  * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
@@ -489,6 +492,15 @@ async function look(raw, { user, verified, db, now, dateKey }) {
             if (taken === false) return { error: 'That poll is closed.' };
             return taken ? pollsOf(user, verified, db, now) : { error: 'Your vote did not get through. Try again.' };
         }
+        case 'feedbackLook': return feedbackOf(user, verified, db, now);       // (the mailbox: the player's messages, and the owner's answers)
+        case 'feedbackSend': {              // (the button under the bell)
+            if (!verified) return { error: 'Add an email in Settings to send messages.' };
+            let m;
+            try { m = cleanFeedback(raw); } catch (e) { return { error: e.message }; }
+            const sent = await quiet(() => db.feedbackSend(user, m.kind, m.text, m.info, now));
+            if (sent === 'many') return { error: 'That is a lot of messages for one day. Try again tomorrow.' };
+            return sent === 'ok' ? feedbackOf(user, verified, db, now) : { error: 'Your message did not get through. Try again.' };
+        }
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
         case 'shakeLook': return { result: await shakeLook(user, db, now) };
@@ -500,6 +512,12 @@ async function look(raw, { user, verified, db, now, dateKey }) {
 async function pollsOf(user, verified, db, now) {
     const polls = verified ? await quiet(() => db.pollsFor(user, now)) : [];
     return polls ? { result: { now, polls } } : { error: 'The polls cannot be read now.' };
+}
+
+/** A player's own messages and the owner's answers (none for a guest, who cannot send). */
+async function feedbackOf(user, verified, db, now) {
+    const list = verified ? await quiet(() => db.feedbackFor(user, now)) : [];
+    return list ? { result: { now, messages: list } } : { error: 'Your messages cannot be read now.' };
 }
 
 /** The otter a save has at work, as everybody sees it ({ name, rarity, skin, since, fullAt }), or null. */

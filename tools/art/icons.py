@@ -337,6 +337,8 @@ EVENT_ICONS = {
     'people': (["..ooo...ooo..", ".oWWWo.oBBBo.", ".oWWWo.oBBBo.", "..ooo...ooo..", ".ooooo.ooooo.", "oWWWWWoBBBBBo", "oWWWWWoBBBBBo", "ooooooooooooo"], pal(o=O, W='#f2e7c9', B='#7fb4ff')),
     # a bell: the notices still running (js/ui/inbox.js)
     'bell': (["...o...", "..oyo..", ".oyYyo.", ".oyYyo.", "oyyyyyo", "ooooooo", "...o..."], pal(o=O, y='#ffd24a', Y='#fff1a0')),
+    # a note with a mark: a message to the game's owner (js/ui/feedback.js, under the bell)
+    'feedback': ([".ooooo.", "oWWrWWo", "oWWrWWo", "oWWWWWo", "oWWrWWo", ".oWoooo", ".oo...."], pal(o=O, W='#dfe8ff', r='#e0402a')),
     # the Lake's baits: a tin of worms, a tin of sweetcorn, a shrimp, a golden spoon lure with its hook, a silver minnow
     'bait-worms': ([".p..p..", "pp.pp.p", "op.p.po", "ossssso", "osSSSso", "osSSSso", "ooooooo"], pal(o=O, p='#e88aa0', s='#8a95ab', S='#c0c8d8')),
     'bait-corn': (["..YyY..", ".YyYyY.", "oyYyYyo", "ossssso", "ogGgGgo", "osSSSso", "ooooooo"], pal(o=O, y='#f6c62a', Y='#ffe68a', s='#8a95ab', S='#c0c8d8', g='#3a9a3a', G='#ffe68a')),

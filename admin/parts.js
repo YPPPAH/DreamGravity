@@ -9,6 +9,7 @@ import * as N from './numbers.js';
 import { fairRead, FAIR_TIERS } from './fair.js';
 import { gallery } from './cards.js';
 import { pollForm, pollList } from './polls.js';
+import { msgList } from './feedback.js';
 import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
 
 const A = 'var(--a)', B = 'var(--b)', C = 'var(--c3)';
@@ -331,6 +332,7 @@ export const CATS = [
     ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1], ['Fair test', 12, fairPart], ['Cards worth a look', 12, worthLook, 1], ['How used and how strong', 12, usedStrong, 1]], 1],
     ['games', 'chip', 'Casino and fishing', 'Chips won and lost, and the rarest finds.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Every casino table', 12, perTable, 1, 30]], 1],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
+    ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1]], 1],
     ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began], ['Records', 7, records], ['Players who joined', 5, joined]]],
 ];

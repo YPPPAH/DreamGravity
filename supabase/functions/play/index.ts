@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"788f4dc47dac56f3c7993d4496ac0f46f69f56aa9f34b87695c3d2accc84ed0c","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"587fbb449fbb5787cdf5595c95336d238a938832828db15299182296d458a87f","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -7366,6 +7366,26 @@ var POLL_SHOWN_MS = 7 * 864e5;
 var line = (x) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
 var cleanNote = (x) => line(x).slice(0, POLL.note);
 
+// js/game/feedback.js
+var FEEDBACK = { kinds: ["bug", "idea", "feedback", "balance", "question", "other"], text: 1e3, reply: 1e3, perDay: 10 };
+var FEEDBACK_SHOWN_MS = 60 * 864e5;
+function cleanText(x, max) {
+  return String(x ?? "").replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, (c) => c === "\n" ? c : "").split("\n").map((l) => l.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+}
+var word = (x, n) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, n);
+function cleanInfo(info) {
+  const i = info && typeof info === "object" ? info : {};
+  const out = { v: word(i.v, 20), place: word(i.place, 24), screen: word(i.screen, 20), ua: word(i.ua, 160) };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
+}
+function cleanFeedback({ kind, text, info } = {}) {
+  if (!FEEDBACK.kinds.includes(kind)) throw new Error("Pick what it is about.");
+  const out = { kind, text: cleanText(text, FEEDBACK.text + 1), info: cleanInfo(info) };
+  if (!out.text) throw new Error("Write something first.");
+  if (out.text.length > FEEDBACK.text) throw new Error(`A message has ${FEEDBACK.text} letters at most.`);
+  return out;
+}
+
 // js/game/fightstats.js
 function fightTally({ state, events }) {
   const units = state.units.filter(Boolean);
@@ -7985,7 +8005,9 @@ var LOOKS = /* @__PURE__ */ new Set([
   "giftLook",
   "shakeLook",
   "pollLook",
-  "pollVote"
+  "pollVote",
+  "feedbackLook",
+  "feedbackSend"
 ]);
 async function look(raw, { user, verified, db, now, dateKey }) {
   switch (raw.type) {
@@ -8030,6 +8052,21 @@ async function look(raw, { user, verified, db, now, dateKey }) {
       if (taken === false) return { error: "That poll is closed." };
       return taken ? pollsOf(user, verified, db, now) : { error: "Your vote did not get through. Try again." };
     }
+    case "feedbackLook":
+      return feedbackOf(user, verified, db, now);
+    // (the mailbox: the player's messages, and the owner's answers)
+    case "feedbackSend": {
+      if (!verified) return { error: "Add an email in Settings to send messages." };
+      let m;
+      try {
+        m = cleanFeedback(raw);
+      } catch (e) {
+        return { error: e.message };
+      }
+      const sent = await quiet(() => db.feedbackSend(user, m.kind, m.text, m.info, now));
+      if (sent === "many") return { error: "That is a lot of messages for one day. Try again tomorrow." };
+      return sent === "ok" ? feedbackOf(user, verified, db, now) : { error: "Your message did not get through. Try again." };
+    }
     case "bossLook":
       return { result: await bossLook(db, now) };
     // (anywhere: is a boss out? for the notice every player gets)
@@ -8044,6 +8081,10 @@ async function look(raw, { user, verified, db, now, dateKey }) {
 async function pollsOf(user, verified, db, now) {
   const polls = verified ? await quiet(() => db.pollsFor(user, now)) : [];
   return polls ? { result: { now, polls } } : { error: "The polls cannot be read now." };
+}
+async function feedbackOf(user, verified, db, now) {
+  const list = verified ? await quiet(() => db.feedbackFor(user, now)) : [];
+  return list ? { result: { now, messages: list } } : { error: "Your messages cannot be read now." };
 }
 function otterRow(save, now) {
   const o = workingOtter(save);
@@ -8404,6 +8445,13 @@ function database(admin) {
     },
     async pollVote(user, id, pick, now, note = null) {
       return must(await admin.rpc("poll_vote", { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now), p_note: note }));
+    },
+    // what the players tell the owner (tools/supabase/schema.sql, "feedback")
+    async feedbackSend(user, kind, text, info, now) {
+      return must(await admin.rpc("feedback_send", { p_user: user, p_kind: kind, p_body: text, p_info: info, p_now: iso(now) }));
+    },
+    async feedbackFor(user, now) {
+      return must(await admin.rpc("feedback_for", { p_user: user, p_now: iso(now) }));
     },
     async findAdd(e) {
       must(await admin.from("treasure_finds").insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));

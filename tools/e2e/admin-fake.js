@@ -2,7 +2,7 @@
 // game keeps in this browser (tools/e2e/cloud-fake.js), whose player here is the owner. In the address:
 //   ?sample     a made-up month of 14 players instead (tools/stats-sample.js); &fresh: counted only since yesterday
 //   ?stranger   somebody who is not the owner        ?signedout   nobody signed in
-import { adminLook, adminPolls } from '../../server/admin.js';
+import { adminLook, adminPolls, adminFeedback } from '../../server/admin.js';
 import { memoryDb } from '../../server/memory-db.js';
 import { world } from '../stats-sample.js';
 
@@ -17,11 +17,11 @@ export function fakeAdmin() {
             if (q.has('signedout') || (!sample && !kept.user)) throw refusal('signin', 'Sign in to the game with your email in this browser, then come back to this page.');
             const user = sample ? sample.owners[0] : kept.user.id;
             const value = sample || { ...kept.db, owners: [user] };
-            // (the page writes nothing but polls: those go into the local game's database, for its mailbox)
-            const set = (v) => { if (sample) sample.polls = v.polls; else localStorage.setItem('dreamgravity.fakecloud', JSON.stringify({ ...local(), db: { ...local().db, polls: v.polls } })); };
+            // (the page writes nothing but polls and answers: those go into the local game's database, for its mailbox)
+            const set = (v) => { if (sample) Object.assign(sample, { polls: v.polls, feedback: v.feedback }); else localStorage.setItem('dreamgravity.fakecloud', JSON.stringify({ ...local(), db: { ...local().db, polls: v.polls, feedback: v.feedback } })); };
             const db = memoryDb({ get: () => value, set });
             const who = { user: q.has('stranger') ? 'nobody' : user, verified: true, now: Date.now(), db };
-            const out = asked?.poll ? await adminPolls({ ...who, poll: asked.poll }) : await adminLook({ ...who, days: asked });
+            const out = asked?.poll ? await adminPolls({ ...who, poll: asked.poll }) : asked?.feedback ? await adminFeedback({ ...who, feedback: asked.feedback }) : await adminLook({ ...who, days: asked });
             if (out.status !== 200) throw refusal(out.status === 403 ? 'owner' : '', out.body.error);
             return JSON.parse(JSON.stringify(out.body));
         },

@@ -147,6 +147,13 @@ function database(admin) {
         async pollVote(user, id, pick, now, note = null) {
             return must(await admin.rpc('poll_vote', { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now), p_note: note }));
         },
+        // what the players tell the owner (tools/supabase/schema.sql, "feedback")
+        async feedbackSend(user, kind, text, info, now) {
+            return must(await admin.rpc('feedback_send', { p_user: user, p_kind: kind, p_body: text, p_info: info, p_now: iso(now) }));
+        },
+        async feedbackFor(user, now) {
+            return must(await admin.rpc('feedback_for', { p_user: user, p_now: iso(now) }));
+        },
         async findAdd(e) {
             must(await admin.from('treasure_finds').insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
         },

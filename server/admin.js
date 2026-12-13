@@ -1,5 +1,6 @@
 // What the owner's stats page asks for (admin.html, admin/admin.js), answered only to an account in the `owners` table:
-// the numbers (adminLook, which changes nothing), and the polls it asks the players (adminPolls, all it can write). The
+// the numbers (adminLook, which changes nothing), the polls it asks the players (adminPolls), and the players' messages
+// with the owner's answers (adminFeedback): all it can write. The
 // database checks who is asking itself (stats_read and poll_admin give nothing to anybody else), so this cannot
 // forget to. Players go out with their names and a number for this answer only:
 // no account ids, emails or seeds.
@@ -8,6 +9,8 @@ import { profileOf } from '../js/game/profile.js';
 import { isStack, coinsOf } from '../js/game/cards.js';
 import { unpackCard } from '../js/game/cardrows.js';
 import { cleanPoll } from '../js/game/polls.js';
+import { cleanReply } from '../js/game/feedback.js';
+import { playerLevelInfo } from '../js/game/player.js';
 
 /** The spans the page can ask for, in days. 0: since the game began. */
 export const SPANS = [1, 7, 30, 0];             // (1: the last 24 hours, by the hour)
@@ -63,4 +66,27 @@ export async function adminPolls({ user, verified, poll, now, db }) {
     } else if (what !== 'list') return { status: 400, body: { error: 'Polls cannot do that.' } };
     const polls = await db.pollAdmin(user, what, data, now);
     return polls ? { status: 200, body: { now, polls } } : no;
+}
+
+/**
+ * The players' messages: { do: 'list' }, { do: 'reply', id, reply } (an empty one takes it back), { do: 'done', id, done }
+ * or { do: 'delete', id }.
+ * @returns {Promise<{ status: number, body: object }>} body: { now, messages: [{ id, kind, text, info, at, reply, replied, done, name, level }] },
+ *   newest first. The sender goes out by their name only
+ */
+export async function adminFeedback({ user, verified, feedback, now, db }) {
+    if (!verified) return no;
+    const what = feedback?.do;
+    let data = {};
+    if (what !== 'list') {
+        if (!['reply', 'done', 'delete'].includes(what)) return { status: 400, body: { error: 'Messages cannot do that.' } };
+        if (!Number.isSafeInteger(feedback.id)) return { status: 400, body: { error: 'There is no such message.' } };
+        data = { id: feedback.id };
+        if (what === 'reply') { try { data.reply = cleanReply(feedback.reply); } catch (e) { return { status: 400, body: { error: e.message } }; } }
+        if (what === 'done') data.done = feedback.done !== false;
+    }
+    const list = await db.feedbackAdmin(user, what, data, now);
+    if (!list) return no;
+    return { status: 200, body: { now, messages: list.map(({ seed, profile, level, ...m }) => ({ ...m, name: seed == null ? 'A player who left' : profileOf({ seed, profile }).name,
+        level: Number.isFinite(level) ? playerLevelInfo(level).level : null })) } };
 }

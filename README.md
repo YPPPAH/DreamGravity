@@ -772,6 +772,13 @@ The page's files are public, and hold no numbers: the database itself gives them
   all on the stats page, never who wrote which. The
   polls and votes are tables of their own (`polls`, `poll_votes`), no part of a save. New polls need `schema.sql` run
   again and both functions deployed.
+- **Messages** ([`admin/feedback.js`](admin/feedback.js), rules in [`js/game/feedback.js`](js/game/feedback.js)): the
+  button under the bell ([`js/ui/feedback.js`](js/ui/feedback.js)) lets a player with a confirmed email write to the
+  owner: Bug, Idea, Feedback, Balance, Question or Other, up to 1,000 letters, 10 a day. The game version, the place,
+  the screen size and the browser go with it. The stats page lists them by kind, to answer, answered or put away,
+  with the sender's name and level; an answer goes to that player's mailbox with a notice under the bell (changed:
+  sent anew; emptied: taken back). The table `feedback` is no part of a save; it needs `schema.sql` run again and
+  both functions deployed.
 - **What is counted from that day on**: coins earned and spent, packs, cards used up, what people play, fights, the
   server's speed. The rest comes from what the game keeps anyway, and is there at once.
 - **24 hours**: the last 24 hours by the hour, the one going on now the last: players, coins, cards and fish and

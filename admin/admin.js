@@ -6,6 +6,7 @@ import { people } from './numbers.js';
 import { CATS, playerBox, cardBox } from './parts.js';
 import { infoBox } from './cards.js';
 import { pollButtons } from './polls.js';
+import { msgButtons } from './feedback.js';
 import { fairJobs, fairAdd } from './fair.js';
 import { esc, findGrid, icon, openGrid, pressed, shortDay, sortGrid } from './view.js';
 
@@ -72,7 +73,22 @@ function draw() {
     <div class="grid">${parts.map((p) => `<section class="part w${p[1]}" data-part="${p[0]}"><div class="head"><span class="no">${NUMBER.get(p[0])}</span><h2>${p[0]}</h2>${p[3] ? `<span class="when">${since(p[3], c.b)}</span>` : ''}</div><div class="body">${partBody(p, c)}</div></section>`).join('')}</div>`;
     if (id === 'power') playFair();
     if (id === 'polls' && !pollsAsked) { pollsAsked = true; polls.load(); }
+    if (id === 'messages' && !msgsAsked) { msgsAsked = true; msgs.load(); }
 }
+let msgsAsked = false;                      // (asked when their heading is opened, and with Refresh)
+const msgs = msgButtons({
+    async ask(q) { ask ||= await openLink(); return ask(q); },
+    draw() {
+        if (!$('#main') || open()[0] !== 'messages') return;
+        // (an answer being written keeps the cursor where it is)
+        const at = document.activeElement?.dataset?.reply, from = document.activeElement?.selectionStart;
+        drawPart('Messages');
+        const el = at && $(`[data-reply="${at}"]`);
+        if (el) { el.focus(); el.setSelectionRange(from, from); }
+    },
+    show: (html) => show(html),
+    shut: () => box.close(),
+});
 let pollsAsked = false;                     // (asked when their heading is opened, and with Refresh)
 const polls = pollButtons({
     async ask(q) { ask ||= await openLink(); return ask(q); },
@@ -178,7 +194,7 @@ document.addEventListener('click', (e) => {
     else if (d.info) show(infoBox(ctx(), d.info));
     else if (d.sort) sortGrid(d.of, d.sort);
     else if (d.all) openGrid(d.all);
-    else if (b.id === 'refresh') { pollsAsked = false; load(true); }
+    else if (b.id === 'refresh') { pollsAsked = false; msgsAsked = false; load(true); }
     else if (b.id === 'again') { page.innerHTML = '<p class="boot" role="status">Loading the numbers</p>'; load(true); }
     else if (b.id === 'even') { ui.even = !ui.even; draw(); $('#even').focus(); }
     else if (d.set) {
