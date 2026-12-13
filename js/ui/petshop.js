@@ -65,6 +65,7 @@ export function createPetShop({ ui, store, world, onChange }) {
     let meals = 0;                               // meals on the bill
     let talk = 0, shown = null;                  // (the panel open: 'counter', 'mixer' or none)
     const batches = {};                          // how many batches of each food the table's panel is set to make
+    let pick = null;                             // the food the table's panel shows
     const basket = createBasket({ world });
     const save = () => store.save;
     // (each line knows how it comes off the bill: back in its pen, on its hook, in the sack)
@@ -155,38 +156,48 @@ export function createPetShop({ ui, store, world, onChange }) {
         if (ui.act({ type: 'petTag', pet, tag: off ? null : k })) ui.toast(off ? `The tag is off your ${PETS[pet].name}.` : `Your ${PETS[pet].name} wears it: ${TAG_NAMES[k].toLowerCase()}.`);
     }
     /**
-     * The mixing table's panel: a card for each food, its bowl, what it takes (with how much of it the player has: short in
-     * red), the meals a batch makes, how many batches (- n +, at most what they have) and a button that makes them.
+     * The mixing table's panel: its four bowls on top (one picked; a green dot on those the player can make), and under them
+     * the picked food spelled out: a line for each thing it takes, a picture, how many, how many the player has (a tick, or
+     * red and how many more) and where it is found; then how many batches (- n + All) and a button that makes them.
      */
     function mixer(made = null) {
-        const s = save();
-        const part = (pic, have, need, n, name) => h('span', { class: `mix-need${have < need * n ? ' is-short' : ''}`, title: name }, pic,
-            h('b', null, `${num(have)}/${num(need * n)}`));
-        const cards = Object.entries(T.pets.food).map(([recipe, r]) => {
-            const most = batchesOf(s, recipe), st = foodState(s, recipe);
-            const n = Math.max(1, Math.min(batches[recipe] || 1, most || 1));
-            batches[recipe] = n;
-            const step = (by) => () => { batches[recipe] = Math.max(1, Math.min(most, n + by)); mixer(); };
-            return h('div', { class: `mix-card${most ? '' : ' is-off'}` },
-                pix(`assets/petshop/bowl-${recipe}.png`, '', 'mix-bowl'),
-                h('div', { class: 'mix-info' }, h('b', { class: 'mix-name' }, FOOD_NAMES[recipe]), h('span', { class: 'mix-kind' }, `${RARITY[r.fish[0]]} fish`)),
-                h('div', { class: 'mix-needs' },
-                    part(icon('fish', ''), st.fish.have, r.fish[1], n, `${RARITY[r.fish[0]]} fish`),
-                    ...st.needs.map((x) => part(pix(`assets/art/${x.id}.png`, '', 'mix-art'), x.have, x.need, n, CARDS[x.id].name))),
+        const s = save(), foods = Object.keys(T.pets.food);
+        if (!pick || !T.pets.food[pick]) pick = foods.find((f) => batchesOf(s, f) > 0) || foods[0];
+        const recipe = pick, r = T.pets.food[recipe], st = foodState(s, recipe), most = batchesOf(s, recipe);
+        const n = Math.max(1, Math.min(batches[recipe] || 1, most || 1));
+        batches[recipe] = n;
+        const step = (by) => () => { batches[recipe] = Math.max(1, Math.min(most, n + by)); mixer(); };
+        // (a fish of the rarity: the one they hold most of, else the first there is)
+        const fishOf = (rarity) => Object.keys(s.stacks || {}).filter((id) => CARDS[id]?.kind === 'fish' && CARDS[id].rarity === rarity && s.stacks[id] > 0)
+            .sort((a, b) => s.stacks[b] - s.stacks[a])[0] || Object.values(CARDS).find((c) => c.kind === 'fish' && c.rarity === rarity).id;
+        const examples = (rarity) => Object.values(CARDS).filter((c) => c.kind === 'fish' && c.rarity === rarity).slice(0, 3).map((c) => c.name).join(', ');
+        const need = (id, label, have, want, where) => h('li', { class: `mix-need${have < want ? ' is-short' : ''}` },
+            pix(`assets/art/${id}.png`, '', 'mix-art'),
+            h('span', { class: 'mix-what' }, h('b', null, `${num(want)} × ${label}`), h('small', null, where)),
+            h('span', { class: 'mix-have' }, have >= want ? `have ${num(have)}` : `have ${num(have)} · need ${num(want - have)}`));
+        const FROM = { bush: 'Shake bushes', tree: 'Shake trees' };
+        const tabs = h('div', { class: 'mix-tabs', role: 'tablist' }, foods.map((f) => h('button', {
+            type: 'button', role: 'tab', class: `mix-tab${f === recipe ? ' is-on' : ''}${batchesOf(s, f) > 0 ? ' is-ready' : ''}`, 'aria-selected': String(f === recipe),
+            title: FOOD_NAMES[f], onclick: () => { pick = f; mixer(); },
+        }, pix(`assets/petshop/bowl-${f}.png`, FOOD_NAMES[f]), h('span', null, FOOD_NAMES[f]))));
+        panel(h('div', { class: 'tailor mixer', role: 'dialog', 'aria-label': 'Mixing table' },
+            h('div', { class: 'mixer-head' }, h('b', null, 'Mixing table'), h('span', null, icon('food', ''), ` You have ${num(s.pets.food)} meals`)),
+            tabs,
+            made ? h('p', { class: 'mixer-made' }, made) : null,
+            h('div', { class: 'mix-food' },
+                h('div', { class: 'mix-title' }, h('b', null, FOOD_NAMES[recipe]), h('span', null, icon('food', ''), ` ${r.makes} meals a batch`)),
+                h('ul', { class: 'mix-needs' },
+                    need(fishOf(r.fish[0]), `${RARITY[r.fish[0]]} fish`, st.fish.have, r.fish[1] * n, `Any ${RARITY[r.fish[0]]} fish: ${examples(r.fish[0])}…`),
+                    ...st.needs.map((x) => need(x.id, CARDS[x.id].name, x.have, x.need * n, FROM[CARDS[x.id].source] || 'Found outside'))),
                 h('div', { class: 'mix-row' },
                     h('button', { type: 'button', class: 'mix-step', 'aria-label': 'One batch less', disabled: n <= 1, onclick: step(-1) }, '-'),
                     h('b', { class: 'mix-n' }, `x${n}`),
                     h('button', { type: 'button', class: 'mix-step', 'aria-label': 'One batch more', disabled: n >= most, onclick: step(1) }, '+'),
-                    h('button', { type: 'button', class: 'mix-step mix-all', 'aria-label': 'As many as you can', disabled: n >= most, onclick: step(most) }, 'All')),
-                button([icon('food', ''), ` +${num(r.makes * n)}`], () => {
-                    const res = ui.act({ type: 'petFoodMake', recipe, n });
-                    if (res) { batches[recipe] = 1; mixer(`+${num(res.made)} meals of ${FOOD_NAMES[recipe].toLowerCase()}.`); onChange(); }
-                }, { cls: most ? 'btn--go mix-make' : 'mix-make', disabled: !most }));
-        });
-        panel(h('div', { class: 'tailor mixer', role: 'dialog', 'aria-label': 'Mixing table' },
-            h('div', { class: 'mixer-head' }, h('b', null, 'Mixing table'), h('span', null, icon('food', ''), ` You have ${num(s.pets.food)} meals`)),
-            made ? h('p', { class: 'mixer-made' }, made) : null,
-            h('div', { class: 'mixer-cards' }, cards)), 'mixer');
+                    h('button', { type: 'button', class: 'mix-step mix-all', 'aria-label': 'As many as you can', disabled: n >= most, onclick: step(most) }, 'All'),
+                    button(most ? ['Make ', icon('food', ''), ` +${num(r.makes * n)}`] : 'Not enough yet', () => {
+                        const res = ui.act({ type: 'petFoodMake', recipe, n });
+                        if (res) { batches[recipe] = 1; mixer(`+${num(res.made)} meals of ${FOOD_NAMES[recipe].toLowerCase()}.`); onChange(); }
+                    }, { cls: most ? 'btn--go mix-make' : 'mix-make', disabled: !most })))), 'mixer');
     }
 
     return {
