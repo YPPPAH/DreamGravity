@@ -3,6 +3,9 @@
 .wardrobe { display: grid; gap: 10px; }
 .wr-stage { display: flex; justify-content: center; gap: 14px; padding: 0 8px 10px; background: #5fae4e; box-shadow: 0 0 0 2px var(--line), inset 0 -14px 0 #4a9a3a; }
 .wr-stage .heropic { --s: 4; }
+/* the player stays in sight while the parts scroll under (flush with the sheet's top: its padding is 16px) */
+.wr-stage { position: sticky; top: -16px; z-index: 2; margin: 0 -2px; }
+@media (max-height: 760px) { .wr-stage .heropic { --s: 3; } }
 .wr-k { margin: 2px 0 6px; font: 700 14px/1.2 var(--read); color: var(--soft); }
 .wr-hairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
 .wr-hair, .wr-colour { min-width: 0; padding: 0; border: 0; box-shadow: 0 0 0 2px var(--line); cursor: pointer; }

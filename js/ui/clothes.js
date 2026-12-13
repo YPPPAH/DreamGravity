@@ -19,11 +19,21 @@ const priceOf = (id) => T.clothes.prices[kindOf(id)];
 export const onStand = (place) => { const m = /^(hat|cape|top|hair|hairc)_([a-z]+)$/.exec(place); return m && { kind: m[1], id: m[2] }; };
 const STANDS = Object.keys(CLOTHES.places).filter(onStand);
 
+// (the dye bottles stand close on one cabinet: one plate for all of them, over the middle one, "each")
+const DYES_ON_SHELF = STANDS.filter((place) => onStand(place).kind === 'hairc').sort((a, b) => CLOTHES.places[a].spot[0] - CLOTHES.places[b].spot[0]);
+const SHELF_PLATE = DYES_ON_SHELF[DYES_ON_SHELF.length >> 1];
+const coins = (id) => short(priceOf(id)).replace('.0', '');
+
 /** How the stands stand, for their plates: the price, or nothing once it is the player's. */
-export const standInfo = (save) => Object.fromEntries(STANDS.map((place) => {
-    const { id } = onStand(place);
-    return [place, save.closet.includes(id) ? { status: 'Yours' } : { status: `${num(priceOf(id))} coins`, plate: { text: short(priceOf(id)).replace('.0', ''), icon: 'coin' } }];
-}));
+export const standInfo = (save) => {
+    const dyesLeft = DYES_ON_SHELF.map((place) => onStand(place).id).filter((id) => !save.closet.includes(id));
+    return Object.fromEntries(STANDS.map((place) => {
+        const { kind, id } = onStand(place);
+        const status = save.closet.includes(id) ? 'Yours' : `${num(priceOf(id))} coins`;
+        if (kind === 'hairc') return [place, { status, ...(place === SHELF_PLATE && dyesLeft.length ? { plate: { text: `${coins(dyesLeft[0])} each`, icon: 'coin' } } : {}) }];
+        return [place, save.closet.includes(id) ? { status } : { status, plate: { text: coins(id), icon: 'coin' } }];
+    }));
+};
 
 /** @param {{ ui: object, store: object, world: () => object, onChange: () => void }} opts */
 export function createClothes({ ui, store, world, onChange }) {

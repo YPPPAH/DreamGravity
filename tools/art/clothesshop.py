@@ -41,9 +41,12 @@ STANDS = (
     (('hat', 'cowboy'), ('hat', 'tophat'), ('hat', 'wizard'), ('hat', 'viking'), ('cape', 'flame'), ('cape', 'royal'), None, None),
     (None, None, None, None, ('top', 'breton'), ('top', 'sailor'), ('top', 'tux'), None),
     (('hair', 'bob'), ('hair', 'long'), ('hair', 'buzz'), ('hair', 'hood'), ('hair', 'pony'), ('hair', 'spiky'), ('hair', 'curly'), ('hair', 'buns')),
-    (('hair', 'braids'), ('hair', 'pigtails'), ('hair', 'topknot'), ('hair', 'afro'), ('hair', 'mohawk'), ('hairc', 'white'), ('hairc', 'pink'), ('hairc', 'cherry')),
-    (('hairc', 'violet'), ('hairc', 'sky'), ('hairc', 'ocean'), ('hairc', 'mint'), None, None, None, None),
+    (('hair', 'braids'), ('hair', 'pigtails'), ('hair', 'topknot'), ('hair', 'afro'), ('hair', 'mohawk'), None, None, None),
+    (None, None, None, None, None, None, None, None),
 )
+# the hair dyes: bottles on one low cabinet by the door, front left (each bottle a place of its own)
+DYE_SHELF = ('white', 'pink', 'cherry', 'violet', 'sky', 'ocean', 'mint')
+SHELF_AT, SHELF_TOP, DYE_GAP = (72, 398), 399, 18        # the cabinet's top left corner, where the bottles stand, and how far apart
 WIG = 'brown'                          # the hair on the wooden heads (what is tried on comes in the player's own colour)
 TAILOR = dict(hair='buns', hairc='white', skin='tan', top='purple')
 # what stands about for the look of it, (sprite, at): along every wall, and where a row has no stand
@@ -53,7 +56,7 @@ DECOR = (
     ('lamp', (49, 146)), ('shoes', (45, 234)), ('lamp', (49, 300)), ('bolts', (46, 350)),        # along the left wall
     ('lamp', (373, 146)), ('shoes', (365, 234)), ('lamp', (373, 300)), ('bolts', (366, 350)),    # along the right wall
     ('rack', (296, 166)),                                                                       # a rail of shirts where the capes end
-    ('table', (73, 226)), ('ottoman', (138, 238)), ('boxes', (176, 230)), ('fern', (341, 234)),     # the middle row: folded clothes, a seat
+    ('dyeshelf', SHELF_AT), ('table', (73, 226)), ('ottoman', (138, 238)), ('boxes', (176, 230)), ('fern', (341, 234)),     # the middle row: folded clothes, a seat
     ('chair', (233, 386)), ('chair', (267, 386)), ('tray', (300, 400)), ('fern', (338, 396)),    # the barber's corner
 )
 STRIPS = {'counter': (2, 620)}
@@ -269,23 +272,40 @@ def topdummy(top):
     return outline(im)
 
 
-def dyestand(dye=None):
-    """A round bottle of hair dye on a post (or empty: the player has it on), corked."""
-    im = Img(*STAND)
-    foot(im, 20)
-    paint(im, rect(7, 19, 14, 20), WOOD_L)                                        # the little shelf it stands on
-    paint(im, rect(7, 20, 14, 20), WOOD_D)
-    glass = ell(10.5, 13.5, 5.2, 5.4) | rect(9, 6, 12, 9)
+BOTTLE = (14, 17)
+
+
+def bottle(dye=None):
+    """A round bottle of hair dye, corked (or empty: the player has it on), standing on the dye cabinet."""
+    im = Img(*BOTTLE)
+    glass = ell(6.5, 10.5, 5.2, 5.4) | rect(5, 3, 8, 6)
     paint(im, glass, '#dff2f8')
-    paint(im, rect(9, 3, 12, 5), WOOD)                                            # the cork
-    paint(im, rect(9, 3, 12, 3), WOOD_L)
+    paint(im, rect(5, 1, 8, 2), WOOD)                                             # the cork
+    paint(im, rect(5, 1, 8, 1), WOOD_L)
     if dye:
         light, mid, dark = herodata.LOOKS['HAIR_COLOURS'][dye]
-        liquid = {(x, y) for x, y in ell(10.5, 13.5, 4.2, 4.4) if y >= 10}
+        liquid = {(x, y) for x, y in ell(6.5, 10.5, 4.2, 4.4) if y >= 7}
         paint(im, liquid, mid)
-        paint(im, {(x, y) for x, y in liquid if y == 10}, light)
-        paint(im, {(x, y) for x, y in liquid if x >= 13 or y >= 17}, dark)
-    paint(im, {(7, 12), (7, 13), (8, 11)}, '#ffffff')                              # the shine on the glass
+        paint(im, {(x, y) for x, y in liquid if y == 7}, light)
+        paint(im, {(x, y) for x, y in liquid if x >= 9 or y >= 14}, dark)
+    paint(im, {(3, 9), (3, 10), (4, 8)}, '#ffffff')                               # the shine on the glass
+    return outline(im)
+
+
+def dyecabinet():
+    """A low teal cabinet the dye bottles stand on, a gold edge and little drawers, a comb and a brush at its end."""
+    wide = 16 + len(DYE_SHELF) * DYE_GAP - (DYE_GAP - BOTTLE[0])
+    im = Img(wide, 21)
+    shade(im, rect(0, 1, wide - 1, 3), WOOD_L, '#e0b27a', WOOD)                    # the top
+    paint(im, rect(0, 4, wide - 1, 4), GOLD_D)
+    paint(im, rect(1, 5, wide - 2, 19), TEAL)
+    for x in range(4, wide - 12, 20):                                             # drawers, a gold knob on each
+        paint(im, rect(x, 7, x + 15, 16), TEAL_D)
+        paint(im, rect(x + 1, 8, x + 14, 15), TEAL_L)
+        paint(im, rect(x + 2, 9, x + 14, 15), TEAL)
+        paint(im, {(x + 7, 11), (x + 8, 11), (x + 7, 12), (x + 8, 12)}, GOLD)
+    paint(im, rect(1, 19, wide - 2, 19), TEAL_DD)
+    paint(im, rect(2, 20, 4, 20) | rect(wide - 5, 20, wide - 3, 20), WOOD_D)      # its feet
     return outline(im)
 
 
@@ -533,7 +553,7 @@ def scene():
             p['to'] = TO[pid]
         places[pid] = p
 
-    draw = {'hat': hatstand, 'cape': dummy, 'top': topdummy, 'hair': wighead, 'hairc': dyestand}
+    draw = {'hat': hatstand, 'cape': dummy, 'top': topdummy, 'hair': wighead}
     for row, stands in enumerate(STANDS):
         for x, stand in zip(COLS, stands):
             if not stand:
@@ -542,12 +562,16 @@ def scene():
             base = ROWS[row]
             place(f'{kind}_{cid}', name_of(kind, cid), f'{kind}-{cid}', draw[kind](cid), (x - STAND[0] // 2, base - STAND[1] + 1), (x, base + 8), whole=True)
             places[f'{kind}_{cid}']['label'] = (x, base - STAND[1] + 2)          # (the prices of a row in one line, whatever the hat's height)
+    for k, dye in enumerate(DYE_SHELF):
+        x = SHELF_AT[0] + 8 + k * DYE_GAP + BOTTLE[0] // 2
+        place(f'hairc_{dye}', name_of('hairc', dye), f'hairc-{dye}', bottle(dye), (x - BOTTLE[0] // 2, SHELF_TOP - BOTTLE[1] + 1), (x, ROWS[-1] + 8), whole=True)
+        places[f'hairc_{dye}']['label'] = (x, SHELF_TOP - BOTTLE[1] + 1)
     place('mirror', 'Mirror', 'mirror', mirror(), (72, 48), (86, 98))
     place('tailor', 'Tailor', 'counter', strip([counter_frame(0), counter_frame(1)]), (300, 46), (332, 100))
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
     props = []
     drawn = {'palm': palm(), 'fern': plant(), 'boxes': boxes(), 'lamp': floorlamp(), 'shoes': shoes(), 'bolts': boltstand(), 'rack': rack(),
-             'table': foldtable(), 'ottoman': ottoman(), 'chair': chair(), 'tray': tray()}
+             'table': foldtable(), 'dyeshelf': dyecabinet(), 'ottoman': ottoman(), 'chair': chair(), 'tray': tray()}
     for sprite, at in DECOR:
         img, at = fit(drawn[sprite], at)
         props.append({'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, 'foot': R.PROP_FOOT})
@@ -565,7 +589,7 @@ def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor: the foot of each place."""
     out = {'mirror': (74, 84, 98, 91), 'tailor': (301, 80, 362, 95)}
     for pid, p in places.items():
-        if pid.startswith(('hat_', 'cape_', 'top_', 'hair_', 'hairc_')):
+        if pid.startswith(('hat_', 'cape_', 'top_', 'hair_')):
             mid = p['at'][0] + STAND[0] // 2
             out[pid] = (mid - 6, p['base'] - 4, mid + 5, p['base'])
     return out
@@ -589,12 +613,14 @@ def build(root, sheets):
     ground, front = land()
     for p in list(places.values()) + props:                 # what stands on the floor throws a little shadow on it
         if p['sprite'] != 'door':
-            slim = p['sprite'].startswith(('hat-', 'cape-', 'top-', 'hair-', 'hairc-'))
+            if p['sprite'].startswith('hairc-'):
+                continue                                    # (a bottle on the cabinet: the cabinet throws the shadow)
+            slim = p['sprite'].startswith(('hat-', 'cape-', 'top-', 'hair-'))
             cast(ground, p['at'][0] + p['size'][0] / 2, p['base'] + .5, 8 if slim else p['size'][0] / 2 + 1, 2.4, .26)
     if not ground.opaque() or (ground.w, ground.h) != (W, H):
         sys.exit('clothes: the floor must be a full picture with no holes')
     reached = R.check_layout(rows, places, SPAWN, CORE, UNDER, 'clothes')
-    wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK), 'hat-none.png': hatstand(), 'cape-none.png': dummy(), 'top-none.png': dummy(), 'hair-none.png': wighead(), 'hairc-none.png': dyestand()}
+    wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK), 'hat-none.png': hatstand(), 'cape-none.png': dummy(), 'top-none.png': dummy(), 'hair-none.png': wighead(), 'hairc-none.png': bottle()}
     for p in list(places.values()) + props:
         wanted[f'{p["sprite"]}.png'] = p['img']
     for name, img in wanted.items():
