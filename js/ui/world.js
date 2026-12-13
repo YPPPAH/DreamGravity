@@ -1283,9 +1283,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
      * Something of the page's own standing at a point of the world (the fishing on the pier): it moves with
      * the world, over everything in it; or, with `under` (a point's y), among the things there, just behind
      * whatever stands at that y (the rod in the hero's hands: the hero's body is in front of its handle).
+     * `inView`: moved in from the screen's sides, to be seen whole (the fishing needle out over a River on a phone).
      * @returns a function that takes it away
      */
-    function pin([x, y], el, { under = null } = {}) {
+    function pin([x, y], el, { under = null, inView = false } = {}) {
         el.style.setProperty('--x', Math.round(x));
         el.style.setProperty('--y', Math.round(y));
         el.classList.add('world-pin');
@@ -1293,6 +1294,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         else {
             el.style.zIndex = String(Math.round(under) - 1);
             things.append(el);
+        }
+        if (inView) {
+            el.style.marginLeft = '';
+            const b = el.getBoundingClientRect();
+            const v = view.getBoundingClientRect();
+            const shift = Math.max(0, v.left + 4 - b.left) - Math.max(0, b.right - (v.right - 4));
+            if (shift) el.style.marginLeft = `${Math.round(shift)}px`;
         }
         return () => el.remove();
     }

@@ -1728,6 +1728,11 @@ async function walk(name) {
         await page.waitForTimeout(800);
         const put = await page.evaluate(() => ({ rod: document.querySelectorAll('.rf-rod').length, auto: window.__dg.ui.autoFish.on, hint: document.querySelector('.fish-hint')?.textContent }));
         check(!put.rod && !put.auto && /^Space to start fishing$/.test(put.hint || ''), `Esc should put the rod away, a line saying Space starts again (${JSON.stringify(put)})`);
+        // anywhere on the pier's wide end fishes, not only its five spots: between two of them, at its front edge
+        await dg('new Promise((done) => window.__dg.world.goTo([190, 113], done))');
+        await page.waitForTimeout(600);
+        const between = await page.evaluate(() => document.querySelector('.fish-hint')?.textContent || '');
+        check(/^Space to start fishing$/.test(between), `between two spots of the pier a line should say how to start fishing (${between})`);
         await go('fishshop');
         const away = await page.evaluate(() => ({ hud: document.querySelectorAll('.fish-hud, .rf-rod').length, auto: window.__dg.ui.autoFish.on, stand: document.querySelector('.place[data-place="rod"] img')?.getAttribute('src') }));
         check(!away.hud && !away.auto && !/rodstand/.test(away.stand || ''), `walking away should put the rod back and stop it fishing by itself (${JSON.stringify(away)})`);
@@ -1795,6 +1800,35 @@ async function walk(name) {
         await page.locator('.map-place[data-place="outpost"]').click();
         await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Lake'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        // ---- the River (opened here by hand): one tap on its stepping stones walks all the way over, the far
+        // bank off the screen on a phone; fishing from a bank, the needle stays on the screen
+        await page.evaluate(() => window.__dg.ui.travel('river'));
+        await page.waitForSelector('.world-ground[src^="assets/river/ground"]', { timeout: 8000 });
+        const tapArt = async ([x, y]) => {
+            const [sx, sy] = await page.evaluate(([x, y]) => { const g = document.querySelector('.world-ground'), r = g.getBoundingClientRect(), k = r.width / g.naturalWidth; return [r.left + x * k, r.top + y * k]; }, [x, y]);
+            await page.mouse.click(sx, sy);
+        };
+        const stones = await page.evaluate(async () => (await import('./js/data/river.js')).RIVER.flow.stones);
+        const fordY = Math.round(stones.reduce((a, s) => a + s[1], 0) / stones.length);
+        await dg(`new Promise((done) => window.__dg.world.goTo([${stones[0][0] - 16}, ${fordY}], done))`);
+        await page.waitForTimeout(600);
+        await tapArt([stones[1][0], fordY - 6]);           // (a little above the stones: not a cast)
+        const crossed = await page.waitForFunction((x) => !window.__dg.world.hero.moving && window.__dg.world.hero.x > x, stones.at(-1)[0], { timeout: 10000 }).then(() => true, () => false);
+        check(crossed && await page.locator('.rf-rod').count() === 0, `one tap on the River's stones should walk all the way over (${await dg('[Math.round(__dg.world.hero.x), Math.round(__dg.world.hero.y)]')})`);
+        // (the walk's player cannot fish here yet: the needle's box is pinned as fishing pins it, out over the water)
+        const fits = await page.evaluate(() => {
+            const w = window.__dg.world, el = document.createElement('div');
+            el.className = 'lf-needlebox';
+            el.innerHTML = '<b class="lf-bite">A bite!</b><div class="lf-needle"></div>';
+            const off = w.pin([w.hero.x - 30, w.hero.y - 36], el, { inView: true });
+            const r = el.getBoundingClientRect();
+            off();
+            return [Math.round(r.left), Math.round(r.right), innerWidth];
+        });
+        check(fits[0] >= 0 && fits[1] <= fits[2], `the fishing needle should stay on the screen, out over the River (${fits})`);
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => window.__dg.ui.travel('outpost'));
+        await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 8000 });
     }
     await dg('__dg.store.sync()');
 

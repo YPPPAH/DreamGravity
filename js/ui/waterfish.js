@@ -43,13 +43,15 @@ const rodArt = (id, way = 'right') => `assets/river/${ROD_PIC[way]}-${id in T.fi
 const WAYS = { l: 'left', r: 'right', u: 'up', d: 'down' };
 
 /** The places the water can be fished from, [x, y, ways]: the River's bank squares (tools/art/river.py
- *  bank_cells), the Lake's spots at the pier's end (facing up, at the water). */
+ *  bank_cells), the Lake's pier end (facing up, at the water). */
 const LAKE_ROD = SCENES.lake?.places?.rod;
-const BANKS = {
-    river: SCENES.river?.bank || [],
-    lake: LAKE_ROD ? [LAKE_ROD.spot, ...(LAKE_ROD.spots || [])].map(([x, y]) => [x, y, 'u']) : [],
-};
-const NEARS = { river: 6, lake: 3 };
+const BANK = SCENES.river?.bank || [];
+// the Lake: anywhere on the pier's wide end (its row of spots, from one end to the other, and from its front edge
+// back to them), fishing out over the water in front; the ground there is only the pier's
+const PIER = LAKE_ROD ? (() => {
+    const all = [LAKE_ROD.spot, ...(LAKE_ROD.spots || [])], xs = all.map(([x]) => x), y = Math.max(...all.map((q) => q[1]));
+    return [Math.min(...xs) - 6, y - 30, Math.max(...xs) + 6, y + 3];
+})() : null;
 /** The River's middle, a point every few pixels down. */
 const MID = SCENES.river?.flow?.lanes?.[2] || [];
 function midAt(y) {
@@ -57,8 +59,19 @@ function midAt(y) {
     for (const p of MID) if (Math.abs(p[1] - y) < Math.abs(best[1] - y)) best = p;
     return best ? best[0] : 0;
 }
+/** The River's stepping stones (its one way across): where a tap walks all the way over to, or null if not on them. */
+const STONES = SCENES.river?.flow?.stones || [];
+function acrossFrom(x, y, from) {
+    if (!STONES.length) return null;
+    const xs = STONES.map((s) => s[0]), y0 = Math.round(STONES.reduce((a, s) => a + s[1], 0) / STONES.length);
+    const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+    if (Math.abs(y - y0) > 12 || x < x0 - 12 || x > x1 + 12) return null;
+    return x > from ? [x1 + 16, y0] : [x0 - 16, y0];
+}
 /** The River's bank square the hero stands on, or null. */
-export const bankAt = (x, y, water = 'river') => BANKS[water].find((b) => Math.abs(b[0] - x) <= NEARS[water] && Math.abs(b[1] - y) <= NEARS[water]) || null;
+export const bankAt = (x, y, water = 'river') => (water === 'lake'
+    ? (PIER && x >= PIER[0] && x <= PIER[2] && y >= PIER[1] && y <= PIER[3] ? [x, y, 'u'] : null)
+    : BANK.find((b) => Math.abs(b[0] - x) <= 6 && Math.abs(b[1] - y) <= 6) || null);
 
 /** The fishing line pinned in the world (art pixels): drawn by `lay`, pixel by pixel. */
 const lineEl = (cls) => h('i', { class: `rf-string ${cls}`, 'aria-hidden': 'true' });
@@ -265,7 +278,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         floatIs('is-bite');
         const box = h('button', { type: 'button', class: 'lf-needlebox lf-hookbox', onPointerdown: (e) => { e.preventDefault(); e.stopPropagation(); swing(); } },
             h('b', { class: 'lf-bite' }, 'A bite!'), h('span', { class: 'lf-hook-k' }, touchy() ? 'Tap to reel in' : `${keyLabel('fish')} or tap to reel in`));
-        hooked = { rarity, unpin: world().pin([float[0], float[1] - 30], box) };
+        hooked = { rarity, unpin: world().pin([float[0], float[1] - 30], box, { inView: true }) };
         const mine = run;
         hookTimer = setTimeout(async () => {
             if (mine !== run || state !== 'hooked') return;
@@ -295,7 +308,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         const t0 = performance.now();
         needle = { need, hits: 0, zoneAt: 0, zonePct, done: false, bar, zone: zoneEl, pips, at: () => { const t = ((performance.now() - t0) / sweepMs) % 2; return (t < 1 ? t : 2 - t) * 100; } };
         place();
-        off.push(world().pin([float[0], float[1] - 30], box));
+        off.push(world().pin([float[0], float[1] - 30], box, { inView: true }));
         const frame = () => { if (!needle || needle.done) return; hand.style.left = `${needle.at()}%`; raf = requestAnimationFrame(frame); };
         raf = requestAnimationFrame(frame);
         refresh();
@@ -497,6 +510,14 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         const p = w.hero;
         const onHero = Math.abs(x - p.x) <= 8 && y <= p.y + 2 && y >= p.y - 26;
         const wet = !w.openAt(x, y) && Math.hypot(x - p.x, y - p.y) <= TAP_REACH;
+        // a tap on the stepping stones, or just by them, walks all the way over (on a phone the far bank is off
+        // the screen; a tap a little off the stones is not a cast either), the rod put away first
+        const over = !LAKE && state !== 'hooked' && state !== 'bite' ? acrossFrom(x, y, p.x) : null;
+        if (over) {
+            stop();
+            w.goTo(over, () => {});
+            return true;
+        }
         if (!on) {
             if (!wet || p.moving || !here_(p.x, p.y)) return false;
             start(null, true);
