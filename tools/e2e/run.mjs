@@ -2620,8 +2620,8 @@ async function lobbyWalk() {
         await ana.page.locator(`.wild[data-wild="${bossKey}"]`).click();
         check(await ana.page.waitForFunction((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent?.startsWith('1/3'), bossKey, { timeout: 15000 }).then(() => true, () => false), `a tap should join the fight against it (${await plate()})`);
         await shoot(ana.page, 'lobby-08-boss-joined');
-        // joined, alone, the player is held at the stones already, with a way out under the ring
-        check(await ana.page.evaluate(() => !window.__dg.world.inRing(0, 0) && !document.querySelector('.fight-ring').hidden && !!document.querySelector('.boss-away')), 'a player who joined the boss fight should be kept in its ring, with Walk away under it');
+        // joined, the player is not held at the stones: no ring (taken out on 2026-12-13)
+        check(await ana.page.evaluate(() => window.__dg.world.inRing(0, 0) && document.querySelector('.fight-ring').hidden), 'a player who joined the boss fight should walk where they like, with no ring');
         // a friend joins too (put in the stand-in server's book of who joined, strong enough to win)
         const joined = await ana.page.evaluate(async () => {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
@@ -2636,13 +2636,8 @@ async function lobbyWalk() {
         check(await ana.page.waitForFunction((k) => /^2\/3 · [01]:\d\d$/.test(document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent || ''), bossKey, { timeout: 8000 }).then(() => true, () => false),
             `with two, the fight should count down to its start (${await plate()})`);
         await shoot(ana.page, 'lobby-09-boss-party');
-        // counting down, the player who joined is held at the stones by the fight's ring (drawn) until it starts
-        check(await ana.page.evaluate(() => !window.__dg.world.inRing(0, 0) && !document.querySelector('.fight-ring').hidden), 'a joined player should be kept in the ring while the boss fight counts down');
-        // Walk away lets them go, and they are not held again for this fight
-        await ana.page.locator('.boss-away').click();
-        await ana.page.evaluate(() => window.__dg.forest.onBoss());
-        await ana.page.waitForTimeout(800);
-        check(await ana.page.evaluate(() => window.__dg.world.inRing(0, 0) && document.querySelector('.fight-ring').hidden && !document.querySelector('.boss-away')), 'Walk away should take the ring away, and it should not come back before the fight');
+        // counting down, still no ring
+        check(await ana.page.evaluate(() => window.__dg.world.inRing(0, 0) && document.querySelector('.fight-ring').hidden), 'no ring should hold a joined player while the boss fight counts down');
         // (Ben, elsewhere, has the boss in the bell)
         await ben.page.evaluate(() => window.__dg.ui.travel('outpost'));
         await ben.page.evaluate((ms) => { window.__dg.shiftClock(Math.max(0, ms - window.__dg.now())); window.__dg.bossNote.told.clear(); return window.__dg.bossNote.look(); }, await ana.page.evaluate(() => window.__dg.now()));
