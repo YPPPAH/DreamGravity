@@ -19,3 +19,5 @@
 .tailor .row { justify-content: flex-start; gap: 8px; }
 .tailor-short { margin-top: 6px !important; color: #ffb0a0; }
 @media (max-width: 640px) { .tailor { bottom: 84px; } }          /* (over the chat's button) */
+/* (the boosts' timers stand at the bottom right of the world, where the tailor speaks: out of the way meanwhile) */
+body:has(.tailor) .boosts { visibility: hidden; }
