@@ -10,6 +10,9 @@ const ICONS = ['arrow', 'arrow-strong', 'arrow-weak', 'coin', 'dmg', 'hp', 'xp',
     'st-boost', 'st-burn', 'st-regen', 'st-shield', 'st-stun', 'st-taunt', 'st-weaken'];
 
 const kept = [];                              // holding the images keeps the browser from dropping them
+// how many are fetched at a time: all at once (over a thousand since the 108 items of 2026-12-13) was more than the
+// browser would take (net::ERR_INSUFFICIENT_RESOURCES), and the pictures it refused never came
+const AT_ONCE = 16;
 
 export function preloadImages() {
     const urls = [
@@ -28,12 +31,18 @@ export function preloadImages() {
         ...[SCENES.cave, SCENES.plaza, SCENES.library, SCENES.casino, SCENES.casinoup, SCENES.forest].flatMap((scene) => [scene.ground, scene.front, scene.tile, ...Object.values(scene.places).map((p) => p.sprite), ...scene.props.map((p) => p.sprite)].map((name) => sceneArt(scene, name))),
         'assets/map/ground.png', ...Object.keys(WORLDMAP.places).map((id) => `assets/map/${id}.png`),        // the world map
     ];
-    for (const url of new Set(urls)) {          // (the Forest's trees are a few pictures used many times)
+    const queue = [...new Set(urls)];          // (the Forest's trees are a few pictures used many times)
+    const next = () => {
+        const url = queue.shift();
+        if (!url) return;
         const img = new Image();
         img.decoding = 'async';
+        img.onload = img.onerror = () => { img.onload = img.onerror = null; next(); };
         img.src = url;
         img.decode?.().catch(() => {});       // have it ready to draw, not only downloaded
         kept.push(img);
-    }
-    return new Set(urls).size;
+    };
+    const n = queue.length;
+    for (let i = 0; i < AT_ONCE; i++) next();
+    return n;
 }

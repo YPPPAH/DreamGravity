@@ -714,8 +714,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             point = nearestReachable(walk, [hero.x, hero.y], point) || point;
             way = findPath(walk, [hero.x, hero.y], point);
         }
-        if (way === null || calm) {
-            // no way (should not happen) or the player asked for no motion: just be there
+        // (the hero walks even when the player asked for no motion: being put there at once was quicker than
+        // everybody else, 2026-12-13. Animations off still stops the shakes, snowballs and the like)
+        if (way === null) {
+            // no way (should not happen): just be there
             const [x, y] = nearestOpen(walk, point[0], point[1]) || S.spawn;
             hero.x = x;
             hero.y = y;
