@@ -169,11 +169,10 @@ export function createPetShop({ ui, store, world, onChange }) {
             const step = (by) => () => { batches[recipe] = Math.max(1, Math.min(most, n + by)); mixer(); };
             return h('div', { class: `mix-card${most ? '' : ' is-off'}` },
                 pix(`assets/petshop/bowl-${recipe}.png`, '', 'mix-bowl'),
-                h('b', { class: 'mix-name' }, FOOD_NAMES[recipe]),
+                h('div', { class: 'mix-info' }, h('b', { class: 'mix-name' }, FOOD_NAMES[recipe]), h('span', { class: 'mix-kind' }, `${RARITY[r.fish[0]]} fish`)),
                 h('div', { class: 'mix-needs' },
                     part(icon('fish', ''), st.fish.have, r.fish[1], n, `${RARITY[r.fish[0]]} fish`),
                     ...st.needs.map((x) => part(pix(`assets/art/${x.id}.png`, '', 'mix-art'), x.have, x.need, n, CARDS[x.id].name))),
-                h('span', { class: 'mix-kind' }, `${RARITY[r.fish[0]]} fish`),
                 h('div', { class: 'mix-row' },
                     h('button', { type: 'button', class: 'mix-step', 'aria-label': 'One batch less', disabled: n <= 1, onclick: step(-1) }, '-'),
                     h('b', { class: 'mix-n' }, `x${n}`),
