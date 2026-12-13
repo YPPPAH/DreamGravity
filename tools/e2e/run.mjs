@@ -2650,6 +2650,22 @@ async function lobbyWalk() {
         check(await ana.page.waitForFunction(() => document.querySelectorAll('.fighter').length === 3 && document.querySelectorAll('.fighter--big').length === 1, null, { timeout: 8000 }).then(() => true, () => false),
             'the fight should be played on the stones: the two creatures against the boss');
         check(await ana.page.locator('.placewrap').isHidden(), 'with no menu');
+        // (the chest opens by itself a moment after it drops, and its bubble goes after a while: what they showed is
+        // kept the moment they appear, as the checks below can come after they are gone)
+        await ana.page.evaluate(() => {
+            const seen = window.__chestSeen = { open: false, bubble: null };
+            const v = () => document.querySelector('.worldview').getBoundingClientRect();
+            const look = () => {
+                if (document.querySelector('.boss-chest.is-open')) seen.open = true;
+                const el = [...document.querySelectorAll('.loot-bubble')].at(-1);
+                if (seen.open && el && !seen.bubble) {
+                    const b = el.getBoundingClientRect(), w = v();
+                    seen.bubble = { text: el.innerText.replace(/\s+/g, ' ').trim(), pack: !!el.querySelector('.loot-pack'),
+                        at: { on: b.left >= w.left && b.right <= w.right && b.top >= w.top && b.bottom <= w.bottom, b: [b.left, b.top, b.width] } };
+                }
+            };
+            new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+        });
         await shoot(ana.page, 'lobby-10-boss-fight');
         check(await ana.page.waitForFunction((key) => window.__dg.store.save.forest.claimed.includes(key), `${joined.boss}.${joined.attempt}`, { timeout: 20000 }).then(() => true, () => false), 'a won fight should pay each who was in it');
         // beaten: its notice leaves the bell by itself, though its time is not over
@@ -2660,11 +2676,10 @@ async function lobbyWalk() {
         await ana.page.waitForTimeout(400);
         await shoot(ana.page, 'lobby-11a-boss-chest');
         await ana.page.evaluate(() => document.querySelector('.boss-chest:not(.is-open)')?.click());       // (it opens by itself, too)
-        check(await ana.page.waitForSelector('.boss-chest.is-open', { timeout: 3000 }).then(() => true, () => false) && await ana.page.waitForSelector('.loot-bubble', { timeout: 3000 }).then(() => true, () => false), 'opened, the chest should give up the loot');
+        check(await ana.page.waitForFunction(() => window.__chestSeen.open && window.__chestSeen.bubble, null, { timeout: 8000 }).then(() => true, () => false), 'opened, the chest should give up the loot');
         await ana.page.waitForTimeout(400);
         await shoot(ana.page, 'lobby-11b-boss-chest-open');
-        const won = await ana.page.evaluate(() => ({ packs: Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0), bubble: [...document.querySelectorAll('.loot-bubble')].at(-1)?.innerText.replace(/\s+/g, ' ').trim(), pack: !![...document.querySelectorAll('.loot-bubble')].at(-1)?.querySelector('.loot-pack'), boss: document.querySelectorAll('.wild--big').length,
-            at: (() => { const el = [...document.querySelectorAll('.loot-bubble')].at(-1); if (!el) return null; const b = el.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { on: b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom, b: [b.left, b.top, b.width], ml: el.style.marginLeft, op: getComputedStyle(el).opacity }; })() }));
+        const won = await ana.page.evaluate(() => { const s = window.__chestSeen.bubble; return { packs: Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0), bubble: s?.text, pack: !!s?.pack, boss: document.querySelectorAll('.wild--big').length, at: s?.at ?? null }; });
         check(won.at?.on, `the bubble should be on screen (${JSON.stringify(won.at)})`);
         // (in an event the boss gives the event's currency too: +60)
         check(won.packs === packs0 + 1 && /^\+150 \+[\d,]+( \+60)?$/.test(won.bubble || '') && won.pack && won.boss === 0, `with a pack, shown over the stones, and the boss gone (${JSON.stringify(won)})`);
