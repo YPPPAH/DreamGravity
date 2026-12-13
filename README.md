@@ -244,7 +244,8 @@ Its own place on the world map, open from fishing level 30 (`tools/art/river.py`
    Fish log  basket          ~ fishing spots ~     beaver dam     old fisher's hut
 ```
 
-- **Fishing** from any square of the bank (a Fish button comes up there). 30 fish of its own (none of
+- **Fishing** from the bank or a few steps back from it (the float still lands out in the water; the Lake: from
+  its pier, its whole deck and its shore near deep water). 30 fish of its own (none of
   the Lake's), its own Fish log and records, its own finds (10 materials) and treasure (the Golden Reel:
   the rod by itself 10% faster). Same needle, odds, prices and XP as the Lake.
 - **Fishing spots** (`run`): one for everyone, moving every 10 min. A cast on it: fishing XP x1.5, and

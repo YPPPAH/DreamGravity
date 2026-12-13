@@ -60,16 +60,37 @@ const DECK = PIER ? (() => {
     const row = (y) => [...(LAKE_WALK[Math.floor(y / LAKE_CELL)] || '')].flatMap((c, i) => (c === '1' ? [i] : []));
     const y0 = PIER[3] + 4, under = row(y0);
     if (!under.length) return null;
+    // (down to where the shore meets it: the deck open, and the water either side of it)
+    const at = (cx, y) => LAKE_WALK[Math.floor(y / LAKE_CELL)]?.[cx] === '1';
+    const deck = (y) => under.every((cx) => at(cx, y)) && !at(under[0] - 1, y) && !at(under.at(-1) + 1, y);
     let y1 = y0;
-    while (y1 < LAKE_WALK.length * LAKE_CELL && row(y1 + LAKE_CELL).length === under.length) y1 += LAKE_CELL;
-    return [under[0] * LAKE_CELL, y0, (under.at(-1) + 1) * LAKE_CELL - 1, y1 - 8];
+    while (y1 < LAKE_WALK.length * LAKE_CELL && deck(y1 + LAKE_CELL)) y1 += LAKE_CELL;
+    return [under[0] * LAKE_CELL, PIER[3] + 1, (under.at(-1) + 1) * LAKE_CELL - 1, y1 + LAKE_CELL - 1];
 })() : null;
+/** The Lake's deep water (where its fish swim, tools/art/lake.py swim_cells): the middles of its squares. */
+const SWIM = (() => { const l = SCENES.lake?.life; return l ? l.swim.map(([x, y]) => [x + l.cell / 2, y + l.cell / 2]) : []; })();
+const SHORE_REACH = 44;                 // how far out from the Lake's shore deep water may be, to fish it
+const SHORE_DIRS = { u: [0, -1], l: [-1, 0], r: [1, 0], d: [0, 1] };
+/** Where a float cast from the Lake's shore at (x, y) the way `w` lands: the nearest deep water that way, or null. */
+function shoreFloat(x, y, w) {
+    const [dx, dy] = SHORE_DIRS[w];
+    let best = null, far = SHORE_REACH + 1;
+    for (const [sx, sy] of SWIM) {
+        const along = (sx - x) * dx + (sy - y) * dy, aside = Math.abs((sx - x) * dy - (sy - y) * dx);
+        if (along >= 8 && along < far && aside <= 10) { best = [sx, sy]; far = along; }
+    }
+    return best;
+}
+const onPier = (x, y) => PIER && x >= PIER[0] && x <= PIER[2] && y >= PIER[1] && y <= PIER[3];
+const onDeck = (x, y) => DECK && x >= DECK[0] && x <= DECK[2] && y >= DECK[1] && y <= DECK[3] && lakeOpen(x, y);
 /** The ways the Lake's water lies from (x, y) on the pier ('u' out from its end first), or null off it. */
 function lakeWays(x, y) {
     const edge = (dx, dy) => !lakeOpen(x + dx * 10, y + dy * 10);
-    if (PIER && x >= PIER[0] && x <= PIER[2] && y >= PIER[1] && y <= PIER[3]) return `u${edge(-1, 0) ? 'l' : ''}${edge(1, 0) ? 'r' : ''}${edge(0, 1) ? 'd' : ''}`;
-    if (DECK && x >= DECK[0] && x <= DECK[2] && y >= DECK[1] && y <= DECK[3] && lakeOpen(x, y)) return 'lr';
-    return null;
+    if (onPier(x, y)) return `u${edge(-1, 0) ? 'l' : ''}${edge(1, 0) ? 'r' : ''}${edge(0, 1) ? 'd' : ''}`;
+    if (onDeck(x, y)) return 'lr';
+    // the shore: toward deep water close enough (up first: the Lake lies above the shore)
+    const ways = lakeOpen(x, y) ? 'ulrd'.split('').filter((w) => shoreFloat(x, y, w)).join('') : '';
+    return ways || null;
 }
 /** The River's middle, a point every few pixels down. */
 const MID = SCENES.river?.flow?.lanes?.[2] || [];
@@ -87,10 +108,21 @@ function acrossFrom(x, y, from) {
     if (Math.abs(y - y0) > 12 || x < x0 - 12 || x > x1 + 12) return null;
     return x > from ? [x1 + 16, y0] : [x0 - 16, y0];
 }
-/** The River's bank square the hero stands on, or null. */
-export const bankAt = (x, y, water = 'river') => (water === 'lake'
-    ? (lakeWays(x, y) ? [x, y, lakeWays(x, y)] : null)
-    : BANK.find((b) => Math.abs(b[0] - x) <= 6 && Math.abs(b[1] - y) <= 6) || null);
+/** How far from the River's edge (its bank squares, one deep) the hero may stand and still fish: the open
+ *  ground behind them too, and over the short gaps between them. */
+const BANK_NEAR = 18;
+/** The River's bank square nearest where the hero stands (the float goes out from it), or null. */
+export const bankAt = (x, y, water = 'river') => {
+    if (water === 'lake') {
+        const ways = lakeWays(x, y);
+        if (!ways) return null;
+        // (on the shore, a fourth: where the float lands, the way the hero fishes)
+        return onPier(x, y) || onDeck(x, y) ? [x, y, ways] : [x, y, ways, (way) => shoreFloat(x, y, way[0])];
+    }
+    let best = null, d = BANK_NEAR;
+    for (const b of BANK) { const e = Math.hypot(b[0] - x, b[1] - y); if (e <= d) { best = b; d = e; } }
+    return best;
+};
 
 /** The fishing line pinned in the world (art pixels): drawn by `lay`, pixel by pixel. */
 const lineEl = (cls) => h('i', { class: `rf-string ${cls}`, 'aria-hidden': 'true' });
@@ -115,7 +147,9 @@ function wayAt(b, facing, toward = null) {
  * A rod held at (x, y) fishing `way`: where its picture goes (its middle), its tip, the float, and how deep it
  * is drawn (`under`: behind the hero facing up, else over them).
  */
-function rigAt(x, y, way, lake = false) {
+function rigAt(x, y, way, lake = false, edge = null) {
+    // (a step or two back from the River's edge: the float lands as far out as from the edge itself)
+    const [ex, ey] = edge || [x, y];
     if (way === 'up' || way === 'down') {
         const r = ROD_END[way], up = way === 'up';
         const hands = up ? [x + 1, y - 10] : [x + 2, y - 8];
@@ -123,12 +157,13 @@ function rigAt(x, y, way, lake = false) {
             way,
             rodAt: [hands[0] + r.size[0] / 2 - r.hands[0], hands[1] + r.size[1] / 2 - r.hands[1]],
             tip: [hands[0] + r.tip[0] - r.hands[0], hands[1] + r.tip[1] - r.hands[1]],
-            float: up ? [x + 5, y - 46] : [x + 5, y + 20],
+            float: up ? [x + 5, Math.min(y, ey) - 46] : [x + 5, Math.max(y, ey) + 20],
             under: up ? y - 1 : y + 1,
         };
     }
     const dir = way === 'left' ? -1 : 1;
-    const out = lake ? 22 : Math.min(REACH, Math.max(10, Math.abs(midAt(y) - x)));       // (the Lake: out from the pier's side)
+    if (lake && edge?.[3]) return { ...rigAt(x, y, way, false), float: edge[3](way) };    // (from the Lake's shore: out to its deep water)
+    const out = lake ? 22 : Math.abs(ex - x) + Math.min(REACH, Math.max(10, Math.abs(midAt(y) - ex)));       // (the Lake: out from the pier's side)
     const hands = [x + dir * 3, y - 9];
     return {
         way,
@@ -455,7 +490,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         if (!b) return;
         on = true;
         spot = [p.x, p.y];
-        rig = rigAt(p.x, p.y, wayAt(b, p.facing, toward), LAKE);
+        rig = rigAt(p.x, p.y, wayAt(b, p.facing, toward), LAKE, b);
         float = rig.float;
         world().face(rig.way);
         world().root(true);
@@ -577,7 +612,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
             if (!T.fishing.rods[p.rod] || !b) continue;
             seen.add(p.key);
             let o = theirs.get(p.key);
-            const g = rigAt(p.x, p.y, o && o.x === p.x && o.y === p.y ? o.way : wayAt(b, p.facing), LAKE);
+            const g = rigAt(p.x, p.y, o && o.x === p.x && o.y === p.y ? o.way : wayAt(b, p.facing), LAKE, b);
             world().faceOther(p.key, g.way);       // (facing the water, as the hero fishes)
             if (o && (o.x !== p.x || o.y !== p.y || o.rod !== p.rod)) { o.off(); o = null; }
             if (o) continue;
