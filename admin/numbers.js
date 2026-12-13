@@ -36,17 +36,14 @@ export function series(rows, at, from, to) {
     for (const r of rows) if (r[0] in out) out[r[0]] = r[at] ?? 0;          // (a column the database does not give yet: 0)
     return out;
 }
-// ---- Today, by the hour (the owner's own clock: an hour starts where theirs does)
+// ---- the last 24 hours, by the hour
 export const HOUR = 3600000;
-/** Is the page showing today alone? Then its charts go by the hour. */
+/** Is the page showing the last day alone (the span 1)? Then its charts go by the hour. */
 export const byHour = (body) => body.days === 1;
-/** The hours of today so far, from the owner's midnight: each its start, in ms. */
-export function todayHours(body) {
-    const d = new Date(body.now);
-    d.setHours(0, 0, 0, 0);
-    const out = [];
-    for (let h = Math.floor(d.getTime() / HOUR) * HOUR; h <= body.now; h += HOUR) out.push(h);
-    return out;
+/** The last 24 hours, the one going on now the last: each its start, in ms. */
+export function lastHours(body) {
+    const now = Math.floor(body.now / HOUR) * HOUR;
+    return Array.from({ length: 24 }, (_, i) => now - (23 - i) * HOUR);
 }
 /** One line of an hourly chart: { hour: value }, 0 where nothing was counted. */
 export function hourSeries(rows, at, hours) {

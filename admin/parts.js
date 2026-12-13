@@ -13,9 +13,10 @@ import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, long
 
 const A = 'var(--a)', B = 'var(--b)', C = 'var(--c3)';
 const { sum } = N;
-const per = (b) => (b.days === 1 ? 'today' : b.days ? `in ${b.days} days` : 'in all');
-/** Today, by the hour: its hours so far (the owner's own clock), or null when the page shows days. */
-const hours = (c) => (N.byHour(c.b) ? N.todayHours(c.b) : null);
+// (with the last 24 hours chosen, what is counted by the day, not the hour, is the server's day: from midnight UTC)
+const per = (b) => (b.days === 1 ? `since ${new Date(Date.parse(b.today)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} today` : b.days ? `in ${b.days} days` : 'in all');
+/** The last 24 hours, by the hour, or null when the page shows days. */
+const hours = (c) => (N.byHour(c.b) ? N.lastHours(c.b) : null);
 const total = (values) => N.sum(Object.values(values));
 const key = (list) => `<div class="key">${list.map(([name, color, line]) => `<span class="${line ? 'ln' : ''}" style="--c:${color}">${name}</span>`).join('')}</div>`;
 const who = (c, i, none = 'Somebody who left') => (c.p[i] ? `<button type="button" data-who="${i}">${esc(c.p[i].name)}</button>` : none);
@@ -33,7 +34,7 @@ const GAME = { slots: 'the slots', roulette: 'roulette', flip: 'the coin flip', 
 
 /** Two things by the day with their seven-day averages over them. */
 function pair(c, one, two, days) {
-    // (today by the hour: no averages over it)
+    // (the last 24 hours, by the hour: no averages over them)
     if (hours(c)) return key([[one.name, A], [two.name, B]]) + plot(days, [{ name: one.name.toLowerCase(), short: one.name, color: A, values: one.values }, { name: two.name.toLowerCase(), short: two.name, color: B, values: two.values }], { fmt: brief, hours: true });
     const w1 = N.weekly(one.values, c.b.today), w2 = N.weekly(two.values, c.b.today);
     return key([[`${one.name}, 7-day average`, A, 1], [`${two.name}, 7-day average`, B, 1], [barsAre(days), '#8f95b5']])
@@ -103,7 +104,7 @@ const coins = (c) => {
         return Object.entries(to).map(([lab, v]) => ({ lab, v })).sort((a, b) => b.v - a.v).slice(0, 8);
     };
     const [i, o] = [by('+'), by('-')];
-    return `<p class="lead"><b>${signed(gap, brief)}</b> ${h ? 'today so far' : 'a day'}: ${gap < 0 ? 'more spent than earned' : 'more earned than spent'}${h ? '' : ', on average this week'}.</p>`
+    return `<p class="lead"><b>${signed(gap, brief)}</b> ${h ? 'in the last 24 hours' : 'a day'}: ${gap < 0 ? 'more spent than earned' : 'more earned than spent'}${h ? '' : ', on average this week'}.</p>`
         + pair(c, { name: 'Earned', values: inn }, { name: 'Spent', values: out }, h || N.countedDays(c.b))
         + `<div class="pair">${i.length ? `<div><p class="sub">Earned from</p>${rows(i, '168px')}</div>` : ''}${o.length ? `<div><p class="sub">Spent on</p>${rows(o, '168px', B)}</div>` : ''}</div><p class="quiet">What players pay each other at the Market is left out: those coins only change hands.</p>`;
 };
@@ -175,12 +176,12 @@ const exist = (c) => {
     <p class="sub">Golden <b>${num(sum(c.b.held.map((h) => h[3])))}</b> · Rainbow <b>${num(sum(c.b.held.map((h) => h[4])))}</b></p><p class="quiet">Fish and materials are counts, not cards: they are not in here.</p>`;
 };
 const madeGone = (c) => {
-    // cards, or fish and materials (counts: got and used up, counted since the new server); by the day, or today by the hour
+    // cards, or fish and materials (counts: got and used up, counted since the new server); by the day, or the last 24 hours by the hour
     const st = c.ui.flow === 'stacks', h = hours(c), what = st ? 'fish and materials' : 'cards';
     const sw = switcher('What to show', 'flow', [['cards', 'Cards'], ['stacks', 'Fish and materials']], c.ui.flow);
     if (h) {
         const made = st ? N.hourSeries(c.b.hours, 9, h) : N.hourSeries(c.b.hourMade, 1, h), gone = N.hourSeries(c.b.hours, st ? 10 : 3, h);
-        return `${sw}<p class="lead"><b>${signed(total(made) - total(gone))}</b> ${what} today so far: ${num(total(made))} created, ${num(total(gone))} removed.</p>`
+        return `${sw}<p class="lead"><b>${signed(total(made) - total(gone))}</b> ${what} in the last 24 hours: ${num(total(made))} created, ${num(total(gone))} removed.</p>`
             + pair(c, { name: 'Created', values: made }, { name: 'Removed', values: gone }, h);
     }
     if (st) {
