@@ -81,7 +81,7 @@ export function squadScreen(ui) {
 function loadoutsPanel(ui) {
     return h('div', { class: 'panel loadouts' },
         h('h2', { class: 'head' }, 'Expedition loadouts'),
-        h('p', { class: 'plain' }, 'Creatures kept together for expeditions. Choose one at the Expeditions signpost.'),
+        h('p', { class: 'plain' }, 'Creatures kept together for expeditions. Choose one at the Expeditions signpost; Edit changes it.'),
         loadoutRows(ui, { left: duration }).el);
 }
 

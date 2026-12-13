@@ -5,7 +5,8 @@
     flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; min-height: 52px; padding: 8px 10px;
     border: 0; background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 0 0 2px var(--line);
 }
-.lo-main:hover, .lo-main:focus-visible { box-shadow: 0 0 0 2px #8f94b8; outline: none; }
+.lo-main:not(:disabled):not(.lo-main--still):hover, .lo-main:focus-visible { box-shadow: 0 0 0 2px #8f94b8; outline: none; }
+.lo-main:disabled, .lo-main--still { cursor: default; color: inherit; }   /* (a loadout that cannot go now: its marker says why; it stays readable) */
 .lo-name { grid-column: 1; grid-row: 1; }
 .lo-main .exp-socks { grid-column: 1 / -1; grid-row: 2; }
 .lo-edit { flex: none; min-width: 0; padding-inline: 12px; }

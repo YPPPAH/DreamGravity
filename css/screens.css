@@ -142,14 +142,15 @@ button.carry-item { cursor: pointer; }
 .exp-time { font-family: var(--read); font-weight: 600; font-size: 15px; color: var(--gold); white-space: nowrap; }
 
 /* ---------------------------------------------------------------- squad */
-.slots { --u: 1.35px; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(280px, calc(168 * var(--uu) + 40px)), 1fr)); gap: 12px; }
+.slots { --u: 1.35px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(280px, calc(168 * var(--uu) + 40px))), 1fr)); gap: 12px; }
 .slot .head { justify-content: space-between; }
 .slot-total { font-family: var(--sans); font-size: 14px; font-weight: 700; text-transform: none; color: var(--plain); white-space: nowrap; }
 /* a slot's creature, equipment and blessing: three small cards side by side, an empty one a "+" */
-.slot-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; justify-items: center; align-items: start; margin-top: 10px; }
+.slot-parts { container-type: inline-size; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; justify-items: center; align-items: start; margin-top: 10px; }
 .part { display: grid; justify-items: center; gap: 2px; min-width: 0; }
 .part { --u: 1.35px; }
-.part .card { --u: 1.35px; --f-big: 10px; --f-name: 8px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; }
+.part .card { --u: 1.35px; --u: min(1.35px, calc((100cqi - 8px) / 3 / 60));   /* (three cards fit a narrow phone: smaller there) */
+     --f-big: 10px; --f-name: 8px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; }
 .part-empty { display: grid; place-content: center; justify-items: center; gap: 4px; width: calc(56 * var(--uu)); height: calc(78 * var(--uu)); margin: 1px 0 4px; padding: 0; border: 2px dashed var(--panel-hi); background: var(--bg); color: var(--soft); cursor: pointer; }
 .part-empty:hover, .part-empty:focus-visible { border-color: var(--gold); color: var(--plain); }
 .part-plus { font-family: var(--pixel); font-size: 24px; line-height: 1; }

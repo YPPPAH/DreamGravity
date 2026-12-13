@@ -41,7 +41,7 @@ const outText = (trip, left) => (returnsAt(trip) - now() > 0 ? `Out · ${left(re
 /**
  * The loadouts as rows, each with its creatures and its marker.
  * `chosen`: the creatures picked to send (the signpost; null on the Squad tab). `onChoose(can)`: a press on a loadout
- * that can go (the signpost); without it a press opens the loadout to change. `left(ms)`: time left as text.
+ * that can go (the signpost); a loadout is changed only with its own Edit (Fill) button. `left(ms)`: time left as text.
  * @returns {{ el: HTMLElement, onTick(): void }}
  */
 export function loadoutRows(ui, { chosen = null, onChoose = null, noSlot = false, left }) {
@@ -60,13 +60,15 @@ export function loadoutRows(ui, { chosen = null, onChoose = null, noSlot = false
         const choose = onChoose && st.can.length && !noSlot;
         const edit = () => editLoadout(ui, i);
         const names = l.map((uid) => CARDS[s.cards[uid].id].name).join(', ') || 'empty';
+        const parts = [h('b', { class: 'lo-name' }, name), socks, tag];
+        const label = `${name}: ${names}. ${st.kind === 'out' ? tag.textContent : st.label}.`;
         return h('div', { class: `lo-row lo-row--${st.kind}`, data: { loadout: i } },
-            h('button', {
-                type: 'button', class: 'lo-main', 'aria-pressed': chosen ? String(st.kind === 'chosen') : null,
-                'aria-label': `${name}: ${names}. ${st.kind === 'out' ? tag.textContent : st.label}. ${choose ? 'Press to choose it.' : 'Press to change it.'}`,
-                onClick: () => (choose ? onChoose(st.can, l, i) : edit()),
-            }, h('b', { class: 'lo-name' }, name), socks, tag),
-            onChoose ? button(l.length ? 'Edit' : 'Fill', edit, { cls: 'lo-edit btn--quiet' }) : null);
+            onChoose ? h('button', {
+                type: 'button', class: 'lo-main', 'aria-pressed': String(st.kind === 'chosen'), disabled: !choose,
+                'aria-label': `${label}${choose ? ' Press to choose it.' : ''}`,
+                onClick: () => onChoose(st.can, l, i),
+            }, parts) : h('div', { class: 'lo-main lo-main--still', role: 'group', 'aria-label': label }, parts),
+            button(l.length ? 'Edit' : 'Fill', edit, { cls: 'lo-edit btn--quiet', title: `${l.length ? 'Change' : 'Fill'} ${name}` }));
     });
     return { el: h('div', { class: 'lo-list' }, rows), onTick() { for (const t of timers) t(); } };
 }
