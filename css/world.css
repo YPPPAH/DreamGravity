@@ -487,3 +487,5 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 @keyframes ts-step { from { transform: translateX(48px); } }
 @keyframes ts-now { from { transform: translateX(48px) scale(.8); } 70% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .turn-strip.is-moving .ts-face { animation: none; } }
+/* the "N here" count: not while the Online button (with everybody's count) is there */
+.stage:has(.online:not([hidden])) .world-crowd { display: none; }

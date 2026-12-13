@@ -201,7 +201,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
 
 - **Fishing** has no menu: tap the rod, the hero takes it, the buttons come up by them. Cast; when it
   bites, tap three times with the needle in the green. Auto: the rod fishes by itself (slower, less
-  rare) while you stay. Stop puts the rod back.
+  rare) while you stay; a bite left 15 s (counted down on it) turns Auto on. Stop puts the rod back.
 - **What bites**: mostly fish (30, in six tiers: the five Epic ones are of fantasy), sometimes a
   material of the water's pool (Common 90%, Uncommon 9%, Rare 0.8%, Epic 0.2%: Foraging, below), a Forge Charm, a water creature or a pack (Starter; Materials from fishing level 5,
   Beginner from 10, Advanced from 25, Epic from 40; 5% of them mutated). Bait and better rods make rarer things bite; both open by fishing level.

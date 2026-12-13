@@ -1674,7 +1674,7 @@ async function walk(name) {
         check(await tapNeedle(true), 'the needle should be there to miss');
         await page.waitForSelector('.loot-bubble.is-lost', { timeout: 6000 }).catch(() => check(false, 'a tap outside the green should lose the fish'));
         // the rod by itself: nothing at once, a whole wait first; no casting by hand meanwhile
-        // (a bite left a minute turns it on: started here as that does)
+        // (a bite left 15 s turns it on: started here as that does)
         await page.waitForTimeout(4200);
         await dg('__dg.ui.autoFish.start("lake")');
         await page.waitForFunction(() => window.__dg.ui.autoFish.on, null, { timeout: 8000 }).catch(() => check(false, 'the rod should fish by itself once turned on'));

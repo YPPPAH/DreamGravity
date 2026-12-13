@@ -5,7 +5,7 @@
 // When it bites, the float bobs in rings (the Lake's old rod, tools/art/river.py float_bite) and "A bite!"
 // waits for the key or a tap; then the needle swings over the water: each tap must stop it in the green,
 // three times. What is landed pops up over the water as its card, with the fishing XP it gave. Esc (or a tap
-// on the hero) puts the rod away. A bite left a minute: the rod fishes by itself (Auto) while the hero stays.
+// on the hero) puts the rod away. A bite left HOOK_MS (15 s): the rod fishes by itself (Auto) while the hero stays.
 // The small lines can be turned off in the Settings (on this device: js/ui/hints.js).
 // At the River the fish run counts (js/ui/riverlife.js shows it); its own finds: a rod part, Golden Roe, an otter.
 // The rules: js/game/fishing.js, js/game/river.js.
@@ -26,7 +26,7 @@ const BITE_LATER_MS = [2000, 4000];      // and a bite comes this much later tha
 const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
 // the light running round the Auto tag's border: its 32 x 13 pixels (two on screen each), a head and a dimmer tail
 const RUNNING = '<svg class="fish-run" viewBox="0 0 32 13" aria-hidden="true"><rect x=".5" y=".5" width="31" height="12"/><rect class="is-head" x=".5" y=".5" width="31" height="12"/></svg>';
-const HOOK_MS = 60 * 1000;               // a bite waits this long for the player to reel in; then the rod fishes by itself
+const HOOK_MS = 15 * 1000;               // a bite waits this long for the player to reel in; then the rod fishes by itself
 const REACH = 30;                        // how far out the float lands to the side (at most: never past the River's middle)
 const TAP_REACH = 90;                    // a tap on the water this near the hero fishes there
 
@@ -333,14 +333,23 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
     }
 
     // a bite: the float bobs in rings and "A bite!" waits for the player (the fishing key, or a tap) before the
-    // needle swings; left a minute, the bite goes and the rod fishes by itself (Auto: its own timer starts)
+    // needle swings; left HOOK_MS, the bite goes and the rod fishes by itself (Auto: its own timer starts)
     let hooked = null;                                // { rarity, unpin }
     function bite(rarity) {
         state = 'hooked';
         floatIs('is-bite');
+        // (how long is left, counted down: then the rod goes on by itself)
+        const auto = h('span', { class: 'lf-hook-auto' });
+        const ends = performance.now() + HOOK_MS;
+        const count = () => {
+            if (state !== 'hooked') { clearInterval(tick); return; }
+            auto.textContent = `Or leave it: in ${Math.max(1, Math.ceil((ends - performance.now()) / 1000))} s the rod goes on by itself`;
+        };
+        const tick = setInterval(count, 250);
+        count();
         const box = h('button', { type: 'button', class: 'lf-needlebox lf-hookbox', onPointerdown: (e) => { e.preventDefault(); e.stopPropagation(); swing(); } },
             h('b', { class: 'lf-bite' }, 'A bite!'), h('span', { class: 'lf-hook-k' }, touchy() ? 'Tap to reel in' : `${keyLabel('fish')} or tap to reel in`),
-            h('span', { class: 'lf-hook-auto' }, 'Or leave it: in a minute the rod fishes by itself'));
+            auto);
         hooked = { rarity, unpin: world().pin([float[0], float[1] - 30], box, { inView: true }) };
         const mine = run;
         hookTimer = setTimeout(async () => {
@@ -607,11 +616,20 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
     // ---- the others fishing: the rod in their hands, its line and float (only for the eye; a player's `rod` is
     // told only while they fish)
     const theirs = new Map();                      // key -> { x, y, rod, way, off }
+    // (their rod waits till their figure has walked to where they fish: asked again in a moment)
+    let othersAgain = 0, othersList = [];
     function setOthers(list) {
+        othersList = list;
+        clearTimeout(othersAgain);
         const seen = new Set();
         for (const p of here ? list : []) {
             const b = here_(p.x, p.y);
             if (!T.fishing.rods[p.rod] || !b) continue;
+            const stand = world().playerAt?.(p.key);
+            if (stand && Math.hypot(stand[0] - p.x, stand[1] - p.y) > 3) {
+                othersAgain = setTimeout(() => setOthers(othersList), 400);
+                continue;
+            }
             seen.add(p.key);
             let o = theirs.get(p.key);
             const g = rigAt(p.x, p.y, o && o.x === p.x && o.y === p.y ? o.way : wayAt(b, p.facing), LAKE, b);

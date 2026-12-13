@@ -475,8 +475,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     /** The spots of places that have one for each of several players (the Lake's fishing). */
     const shared = Object.values(places).flatMap((q) => (q.spots ? [q.spot, ...q.spots].map((at) => ({ q, at })) : []));
-    function beside(key, x, y) {
+    function beside(key, x, y, fishing = false) {
         if (shared.some(({ at }) => Math.hypot(at[0] - x, at[1] - y) < 2)) return [x, y];      // (one of several spots: just there, each has room)
+        if (fishing) return [x, y];                     // (a rod in hand is drawn where they stand: they stand by it, not a step off)
         // where they really are, as on every other screen; only one who would stand on the hero or on
         // another player (where each stands or walks to) steps aside, so the two are not drawn as one
         const taken = [told, ...[...others].filter(([k]) => k !== key).map(([, o]) => o.at)];
@@ -514,11 +515,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const here = new Set();
         for (const p of list) {
             here.add(p.key);
-            const at = beside(p.key, p.x, p.y);
+            const fishing = !!p.rod;
+            const at = beside(p.key, p.x, p.y, fishing);
             let o = others.get(p.key);
             if (!o) {
                 // somebody new is simply there: nobody saw them walk in
-                o = { actor: makeActor(wearing(p.look, p.hat), at, p.name, 'other'), n: p.n, at: [p.x, p.y] };
+                o = { actor: makeActor(wearing(p.look, p.hat), at, p.name, 'other'), n: p.n, at: [p.x, p.y], fishing };
                 others.set(p.key, o);
                 settle(o.actor, p.x, p.y);
                 rest(o.actor, p.afk);
@@ -532,8 +534,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             setPet(o.actor, p.pet);
             setAura(o.actor, p.aura);
             setDrink(o.actor, p.drink);
-            if (o.n === p.n) continue;
+            // (one who starts fishing where they were drawn a step aside steps back onto their spot, by their rod)
+            if (o.n === p.n && o.fishing === fishing) continue;
             o.n = p.n;
+            o.fishing = fishing;
             o.at = [p.x, p.y];
             const a = o.actor;
             send(a, at, p.run, () => { a.run = false; settle(a, p.x, p.y); });
