@@ -12,6 +12,7 @@ import { designEl } from '../card.js';
 import { levelLine, levelFacts } from './level.js';
 import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
+import { oddsOf } from '../../game/expeditions.js';
 import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor, fishOf, RUN_CREATURES } from '../../game/fishing.js';
 import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor, tierName } from '../../game/forage.js';
 import { now } from '../platform.js';
@@ -91,15 +92,15 @@ function cardsTab() {
 
 // ------------------------------------------------------- the Farm and trips
 /** In how many of a hundred items an expedition of that length brings each rarity above Common: { rarity: share }. */
-function itemShares(tier) {
+function itemShares(tier, luck = 0) {
     const common = RARITY.common.order;
     const out = {};
+    // (half equipment, half blessings: each kind's odds over the rarities it has)
     for (const kind of ['equipment', 'blessing']) {
         const pool = CARD_IDS.filter((id) => CARDS[id].kind === kind && CARDS[id].element === T.elements[0]);
-        const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0);
-        const weight = (r) => RARITY[r].weight * (RARITY[r].order > common ? tier.rarePct / 100 : 1);
-        const total = rarities.reduce((sum, r) => sum + weight(r), 0);
-        for (const r of rarities) if (RARITY[r].order > common) out[r] = (out[r] || 0) + 50 * weight(r) / (total || 1);
+        const odds = oddsOf(tier.id, luck, T.elements[0]).filter(([r]) => pool.some((id) => CARDS[id].rarity === r));
+        const total = odds.reduce((sum, [, p]) => sum + p, 0);
+        for (const [r, p] of odds) if (RARITY[r].order > common) out[r] = (out[r] || 0) + 50 * p / (total || 1);
     }
     return out;
 }
@@ -119,7 +120,9 @@ function idleTab(save) {
             h('table', { class: 'wiki-table wiki-table--trips' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Away'), ITEM_TIERS.map((r) => h('th', null, tag(r))))),
                 h('tbody', null, T.expedition.tiers.map((t) => h('tr', { data: { trip: t.id } }, h('td', null, t.name), h('td', null, duration(t.ms)), ITEM_TIERS.map((r) => h('td', null, share(itemShares(t)[r]))))))),
-            h('p', { class: 'fact-line soft' }, `One item for each creature sent, of its element. ${T.expedition.slots} expeditions at a time, ${T.expedition.maxCards} creatures each.`)),
+            h('p', { class: 'fact-line soft' }, `One item for each creature sent, of its element. ${T.expedition.slots} expeditions at a time, ${T.expedition.maxCards} creatures each.`),
+            // (luck: a rarer, higher-level creature; the table is a Common at level 1)
+            h('p', { class: 'fact-line soft' }, `Rarer, higher-level creatures find rarer items: an Epic at level ${T.level.max.epic} brings a Rare ${share(itemShares(T.expedition.tiers[0], T.expedition.luck.rarity.epic + T.level.max.epic).rare)} of the time on a ${T.expedition.tiers[0].name} (the table: a Common at level 1).`)),
         part('Fights',
             h('ul', { class: 'facts' },
                 fact('From round', big(num(T.battle.fatigueFrom)), 'all damage rises', big(`+${T.battle.fatiguePct}%`), 'a round'),

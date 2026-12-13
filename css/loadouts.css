@@ -39,3 +39,7 @@
 .lo-tag--in-squad { color: #1a0606; background: #e05a5a; box-shadow: 0 0 0 2px #ff9a9a; }
 .lo-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lo-key .lo-tag { margin: 0; }
+/* the expedition's send bar: how many are chosen, and under it each one's chance of a Rare */
+.exp-count { display: grid; gap: 2px; min-width: 0; }
+.exp-luck { font-size: 13px; color: #86c0ff; white-space: nowrap; }
+.send-bar { flex-wrap: wrap; }

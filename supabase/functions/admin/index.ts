@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0550afd9c148d03acaa7ae20e2ef1c6201457b055028705061d38b0fc8468df4","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"7ef33b895b7f61801aed2126b69fb8eaaca444bd89fb00509bad8f7b44cfeeae","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -706,6 +706,9 @@ var T = {
     // creatures per expedition
     loadouts: 3,
     // groups of creatures kept for expeditions (the Squad tab), sent with one press
+    // A creature's luck: these points for its rarity, plus its level. Its item's odds of each rarity k steps above
+    // Common are multiplied by (1 + luck / per) ^ k: an Epic at level 45 (luck 90) brings Rare about 5x as often.
+    luck: { rarity: { common: 0, basic: 5, uncommon: 10, rare: 20, superior: 30, epic: 45, event: 30 }, per: 50 },
     tiers: [
       { id: "short", name: "Short Expedition", ms: 30 * 60 * 1e3, rarePct: 50 },
       { id: "long", name: "Long Trek", ms: 2 * 3600 * 1e3, rarePct: 100 },

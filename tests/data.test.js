@@ -10,7 +10,7 @@ import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPe
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
 import { openPack, packSize, packCounts, packOdds, PACKS_IN_PACK } from '../js/game/packs.js';
-import { expeditionLoot, tierOf, returnsAt } from '../js/game/expeditions.js';
+import { expeditionLoot, tierOf, returnsAt, oddsOf, luckOf } from '../js/game/expeditions.js';
 import { packCoins } from '../js/game/merchant.js';
 import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
 import { creatureText, attachmentText, elementLine, beatenBy } from '../js/game/describe.js';
@@ -124,6 +124,21 @@ test('a stat is its base plus 0% to 30%, by its own quality from 0 to 100, and a
     assert.equal(qualityOf({ id: 'torch', q: { damage: 37 } }), 37);
     assert.deepEqual(evenQuality('ember_fox', 50), { damage: 50, health: 50 });
     assert.deepEqual(evenQuality('tide_blessing', 7), { power: 7 });
+});
+
+test('expeditions: a luckier creature (rarer, higher level) brings rarer items back', () => {
+    const rare = (tier, luck) => oddsOf(tier, luck).find(([r]) => r === 'rare')[1];
+    assert.ok(rare('short', 0) < rare('short', 30) && rare('short', 30) < rare('short', 90));
+    assert.ok(Math.abs(oddsOf('short', 90).reduce((a, [, p]) => a + p, 0) - 1) < 1e-9);
+    assert.equal(luckOf({ id: 'ember_fox', xp: 0 }), T.expedition.luck.rarity.common + 1);
+    // many trips: a lucky creature's items are rarer on the whole
+    const order = (c) => ['common', 'basic', 'uncommon', 'rare'].indexOf(CARDS[c.id].rarity);
+    const mean = (luck) => {
+        let sum = 0;
+        for (let no = 0; no < 400; no++) sum += order(expeditionLoot({ seed: 3, no, tier: 'short', elements: ['earth'], luck: [luck], serials: {}, now: 0 }).cards[0]);
+        return sum / 400;
+    };
+    assert.ok(mean(90) > mean(0) + 0.5, `${mean(90)} against ${mean(0)}`);
 });
 
 test('expeditions: one item per creature, of its element, rarer on longer ones, the same for the same seed', () => {

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"cebc3376624ac7c63fb53ba056ecbaf13858f3979f0697d0334d495b9e6f11a9","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"4e12ec6b2899113dae3316d1a9c36a36793aadbd86d5913f5d54b04d7f50b1e5","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -706,6 +706,9 @@ var T = {
     // creatures per expedition
     loadouts: 3,
     // groups of creatures kept for expeditions (the Squad tab), sent with one press
+    // A creature's luck: these points for its rarity, plus its level. Its item's odds of each rarity k steps above
+    // Common are multiplied by (1 + luck / per) ^ k: an Epic at level 45 (luck 90) brings Rare about 5x as often.
+    luck: { rarity: { common: 0, basic: 5, uncommon: 10, rare: 20, superior: 30, epic: 45, event: 30 }, per: 50 },
     tiers: [
       { id: "short", name: "Short Expedition", ms: 30 * 60 * 1e3, rarePct: 50 },
       { id: "long", name: "Long Trek", ms: 2 * 3600 * 1e3, rarePct: 100 },
@@ -4408,18 +4411,30 @@ function advanceClock(clock, wall2, visible, exact = false) {
 var tierOf = (id) => T.expedition.tiers.find((t) => t.id === id) || null;
 var returnsAt = (exp) => exp.start + tierOf(exp.tier).ms;
 var awayUids = (save) => save.expeditions.flatMap((e) => e.cards);
-function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }) {
+var luckOf = (card) => (T.expedition.luck.rarity[CARDS[card.id].rarity] ?? 0) + cardLevel(card);
+function oddsOf(tier, luck2 = 0, element = "fire") {
+  const t = tierOf(tier);
+  const common = RARITY.common.order;
+  const pool = CARD_IDS.filter((id) => (CARDS[id].kind === "equipment" || CARDS[id].kind === "blessing") && CARDS[id].element === element);
+  const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0).sort((a, b) => RARITY[a].order - RARITY[b].order);
+  const boost = 1 + Math.max(0, luck2) / T.expedition.luck.per;
+  const weights = rarities.map((r) => {
+    const steps = rarities.filter((x) => RARITY[x].order > common && RARITY[x].order <= RARITY[r].order).length;
+    return RARITY[r].weight * (RARITY[r].order > common ? t.rarePct / 100 : 1) * boost ** steps;
+  });
+  const all = weights.reduce((a, b) => a + b, 0);
+  return rarities.map((r, i) => [r, weights[i] / all]);
+}
+function expeditionLoot({ seed, no, tier, elements, luck: luck2 = [], serials, given = null, now }) {
   const t = tierOf(tier);
   if (!t) throw new Error(`unknown expedition: ${tier}`);
   const rng = makeRng(hashSeed(seed, "expedition", no));
-  const common = RARITY.common.order;
   const giver = serialGiver(serials, given);
-  const cards = elements.map((element) => {
+  const cards = elements.map((element, i) => {
     const kind = rng.next() < 0.5 ? "equipment" : "blessing";
     const pool = CARD_IDS.filter((id2) => CARDS[id2].kind === kind && CARDS[id2].element === element);
-    const rarities = [...new Set(pool.map((id2) => CARDS[id2].rarity))].filter((r) => RARITY[r].weight > 0);
-    const weights = rarities.map((r) => RARITY[r].weight * (RARITY[r].order > common ? t.rarePct / 100 : 1));
-    const rarity = rarities[rng.weighted(weights)];
+    const odds = oddsOf(tier, luck2[i] || 0, element).filter(([r]) => pool.some((id2) => CARDS[id2].rarity === r));
+    const rarity = odds[rng.weighted(odds.map(([, p]) => p))][0];
     const id = rng.pick(pool.filter((x) => CARDS[x].rarity === rarity));
     return mint(id, rng, giver.next(id), now);
   });
@@ -4738,7 +4753,7 @@ var LUCK = {
   casinoDice: 4,
   casinoDuel: 4
 };
-function luckOf(n) {
+function luckOf2(n) {
   let h = n >>> 0 ^ 2654435769;
   h = Math.imul(h ^ h >>> 16, 2246822507);
   h = Math.imul(h ^ h >>> 13, 3266489909);
@@ -4824,7 +4839,7 @@ var isNatural = (cards) => cards.length === 2 && handTotal(cards) === 21;
 function dealerHand(up, luck2) {
   const hand = [up];
   for (let i = 0; handTotal(hand) < C().twentyOne.stands; i++) {
-    const x = i < luck2.length ? luck2[i] : luckOf(Math.floor(luck2[i % luck2.length] * 4294967296) + i);
+    const x = i < luck2.length ? luck2[i] : luckOf2(Math.floor(luck2[i % luck2.length] * 4294967296) + i);
     hand.push(cardOf(x));
   }
   return hand;
@@ -5077,8 +5092,8 @@ function countsOf(save, op, now) {
   if (op.type === "claimExpedition") {
     const e = save.expeditions.find((x) => x.no === op.no);
     if (!e) return [];
-    const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
-    return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements });
+    const held = e.cards.filter((uid) => save.cards[uid]).map((uid) => save.cards[uid]);
+    return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
   }
   if (op.type === "forestFight") {
     const wild2 = wildAt(op.spot, op.gen);
@@ -6160,8 +6175,8 @@ function run2(s, op, ctx) {
       const e = s.expeditions[i];
       if (ctx.now < returnsAt(e)) throw new Error("That expedition is not back yet.");
       s.expeditions.splice(i, 1);
-      const elements = e.cards.filter((uid) => s.cards[uid]).map((uid) => CARDS[s.cards[uid].id].element);
-      const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements, serials: s.serials, given: op.serials || null, now: ctx.now });
+      const held = e.cards.filter((uid) => s.cards[uid]).map((uid) => s.cards[uid]);
+      const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
       s.serials = loot.serials;
       return { cards: addCards(s, loot.cards, ctx.now) };
     }
@@ -7186,7 +7201,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
         results.push({ error: "That move is not allowed." });
         break;
       }
-      if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf(seed()));
+      if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf2(seed()));
       if (op.type === "casinoWheel") op.verified = verified;
       try {
         if (op.type === "forestFight") {

@@ -534,7 +534,7 @@ There are three ways to play, and each gives something different:
 | Mode | Counts when | Gives |
 |---|---|---|
 | Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight straight after another. Coins buy packs. |
-| Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element: Common, Basic, Uncommon or (equipment only) Rare. Longer trips find more of the rarer ones. |
+| Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element: Common, Basic, Uncommon or (equipment only) Rare. Longer trips find more of the rarer ones, and so does a luckier creature: luck = points for its rarity (Common 0 … Epic 45) + its level; each rarity step's odds are multiplied by (1 + luck/50) (`T.expedition.luck`). The send bar shows each chosen one's chance of a Rare. |
 | Trail and Daily Hunt | You fight yourself | One pack per new stage, two per boss: a better one every ten stages, the first five plain and the next five mutated (`rewards.trail`: Starter 1-5, Mutated Starter 6-10, Beginner, Mutated Beginner, Advanced, Mutated Advanced, Epic 31-35, Mutated Epic from 36 on). A boss gives a Pack of Packs on top (`bossExtra`). One Starter Pack for the Daily Hunt. Every second Daily Hunt win gives a Mutated Starter Pack instead |
 
 - **Cards.** 143 cards, 86 of them creatures. For each of Fire, Water, Earth and Air: five Common,

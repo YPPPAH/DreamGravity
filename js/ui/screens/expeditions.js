@@ -4,7 +4,7 @@ import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { levelOf, valueOf, uidOf, gotCard } from '../../game/cards.js';
 import { squadUids, teamsWith } from '../../game/ops.js';
-import { tierOf, returnsAt, awayUids } from '../../game/expeditions.js';
+import { tierOf, returnsAt, awayUids, oddsOf, luckOf } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
 import { now } from '../platform.js';
 import { cardEl, socket, pickCard } from '../card.js';
@@ -94,7 +94,7 @@ function expeditionsPart(ui) {
             h('div', { class: 'panel' },
                 h('p', { class: 'mode-when' }, `${s.expeditions.length} of ${T.expedition.slots} out`),
                 h('h1', { class: 'title' }, 'Expeditions'),
-                h('p', { class: 'plain' }, 'Each creature you send brings back one equipment or blessing of its own element. Creatures in your squad stay home.'),
+                h('p', { class: 'plain' }, 'Each creature you send brings back one equipment or blessing of its own element: rarer and higher-level creatures bring rarer ones. Creatures in your squad stay home.'),
                 running.length ? h('div', { class: 'exps' }, running) : null),
             h('div', { class: 'panel loadouts' },
                 h('h2', { class: 'head' }, 'Loadouts'),
@@ -109,7 +109,10 @@ function expeditionsPart(ui) {
                 // (it stays in sight at the bottom while the creatures above are scrolled through)
                 h('div', { class: 'row send-bar' }, send,
                     pick.cards.size && !kept ? button('Keep as loadout', () => keepAsLoadout(ui, [...pick.cards]), { cls: 'btn--quiet' }) : null,
-                    h('span', { class: 'plain' }, `${pick.cards.size} of ${T.expedition.maxCards} chosen`))) : null),
+                    // (and how often each one chosen brings a Rare back on this trip: rarer, higher-level creatures more)
+                    h('span', { class: 'plain exp-count' }, `${pick.cards.size} of ${T.expedition.maxCards} chosen`,
+                        pick.cards.size ? h('small', { class: 'exp-luck', title: 'The chance of a Rare item, for each creature chosen' },
+                            `Rare ${[...pick.cards].map((uid) => `${Math.round(100 * (oddsOf(pick.tier, luckOf(s.cards[uid]), CARDS[s.cards[uid].id].element).find(([r]) => r === 'rare')?.[1] || 0))}%`).join(' · ')}`) : null))) : null),
         onTick() { for (const update of timers) update(); },
     };
 }

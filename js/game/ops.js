@@ -14,7 +14,7 @@ import { autoAction } from './ai.js';
 import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
-import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
+import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids, luckOf } from './expeditions.js';
 import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
@@ -233,8 +233,8 @@ function countsOf(save, op, now) {
     if (op.type === 'claimExpedition') {
         const e = save.expeditions.find((x) => x.no === op.no);
         if (!e) return [];
-        const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
-        return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements });
+        const held = e.cards.filter((uid) => save.cards[uid]).map((uid) => save.cards[uid]);
+        return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
     }
     if (op.type === 'forestFight') {
         const wild = wildAt(op.spot, op.gen);
@@ -1326,8 +1326,9 @@ function run(s, op, ctx) {
             const e = s.expeditions[i];
             if (ctx.now < returnsAt(e)) throw new Error('That expedition is not back yet.');
             s.expeditions.splice(i, 1);
-            const elements = e.cards.filter((uid) => s.cards[uid]).map((uid) => CARDS[s.cards[uid].id].element);
-            const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements, serials: s.serials, given: op.serials || null, now: ctx.now });
+            // (each creature's luck as it is now, back: its rarity and level)
+            const held = e.cards.filter((uid) => s.cards[uid]).map((uid) => s.cards[uid]);
+            const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = loot.serials;
             return { cards: addCards(s, loot.cards, ctx.now) };
         }

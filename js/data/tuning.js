@@ -197,6 +197,9 @@ export const T = {
         slots: 2,            // expeditions out at the same time
         maxCards: 3,         // creatures per expedition
         loadouts: 3,         // groups of creatures kept for expeditions (the Squad tab), sent with one press
+        // A creature's luck: these points for its rarity, plus its level. Its item's odds of each rarity k steps above
+        // Common are multiplied by (1 + luck / per) ^ k: an Epic at level 45 (luck 90) brings Rare about 5x as often.
+        luck: { rarity: { common: 0, basic: 5, uncommon: 10, rare: 20, superior: 30, epic: 45, event: 30 }, per: 50 },
         tiers: [
             { id: 'short', name: 'Short Expedition', ms: 30 * 60 * 1000, rarePct: 50 },
             { id: 'long', name: 'Long Trek', ms: 2 * 3600 * 1000, rarePct: 100 },
