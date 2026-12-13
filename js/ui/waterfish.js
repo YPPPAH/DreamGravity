@@ -5,7 +5,7 @@
 // When it bites, the float bobs in rings (the Lake's old rod, tools/art/river.py float_bite) and "A bite!"
 // waits for the key or a tap; then the needle swings over the water: each tap must stop it in the green,
 // three times. What is landed pops up over the water as its card, with the fishing XP it gave. Esc (or a tap
-// on the hero) puts the rod away. A bite left HOOK_MS (15 s): the rod fishes by itself (Auto) while the hero stays.
+// on the hero) puts the rod away. A bite left HOOK_MS (a minute): the rod fishes by itself (Auto) while the hero stays.
 // The small lines can be turned off in the Settings (on this device: js/ui/hints.js).
 // At the River the fish run counts (js/ui/riverlife.js shows it); its own finds: a rod part, Golden Roe, an otter.
 // The rules: js/game/fishing.js, js/game/river.js.
@@ -26,7 +26,7 @@ const BITE_LATER_MS = [2000, 4000];      // and a bite comes this much later tha
 const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
 // the light running round the Auto tag's border: its 32 x 13 pixels (two on screen each), a head and a dimmer tail
 const RUNNING = '<svg class="fish-run" viewBox="0 0 32 13" aria-hidden="true"><rect x=".5" y=".5" width="31" height="12"/><rect class="is-head" x=".5" y=".5" width="31" height="12"/></svg>';
-const HOOK_MS = 15 * 1000;               // a bite waits this long for the player to reel in; then the rod fishes by itself
+const HOOK_MS = 60 * 1000;               // a bite waits this long for the player to reel in; then the rod fishes by itself
 const REACH = 30;                        // how far out the float lands to the side (at most: never past the River's middle)
 const TAP_REACH = 90;                    // a tap on the water this near the hero fishes there
 
@@ -343,7 +343,8 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         const ends = performance.now() + HOOK_MS;
         const count = () => {
             if (state !== 'hooked') { clearInterval(tick); return; }
-            auto.textContent = `Or leave it: in ${Math.max(1, Math.ceil((ends - performance.now()) / 1000))} s the rod goes on by itself`;
+            const s = Math.max(1, Math.ceil((ends - performance.now()) / 1000));
+            auto.textContent = `Or leave it: in ${s >= 60 ? 'a minute' : `${s} s`} the rod goes on by itself`;
         };
         const tick = setInterval(count, 250);
         count();
