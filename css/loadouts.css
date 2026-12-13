@@ -1,0 +1,33 @@
+/* Expedition loadouts (js/ui/loadouts.js): rows at the Expeditions signpost and on the Squad tab, each with a marker */
+.lo-list { display: grid; gap: 8px; }
+.lo-row { display: flex; align-items: stretch; gap: 6px; }
+.lo-main {
+    flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; min-height: 52px; padding: 8px 10px;
+    border: 0; background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 0 0 2px var(--line);
+}
+.lo-main:hover, .lo-main:focus-visible { box-shadow: 0 0 0 2px #8f94b8; outline: none; }
+.lo-name { grid-column: 1; grid-row: 1; }
+.lo-main .exp-socks { grid-column: 1 / -1; grid-row: 2; }
+.lo-edit { flex: none; min-width: 0; padding-inline: 12px; }
+.lo-tag {
+    grid-column: 2; grid-row: 1; justify-self: end; padding: 3px 8px; font: 700 13px/1.2 var(--read); white-space: nowrap;
+    color: #c8cce4; background: #2a2e4c; box-shadow: 0 0 0 2px #3c4168;
+}
+/* the markers: chosen gold, ready green, part free amber, out blue, can't go / empty grey */
+.lo-tag--chosen { color: #1a1406; background: #ffd24a; box-shadow: 0 0 0 2px #fff0a8; }
+.lo-tag--ready { color: #0c1a0c; background: #6fd26a; box-shadow: 0 0 0 2px #a8f0a0; }
+.lo-tag--some { color: #1c1204; background: #f0a640; box-shadow: 0 0 0 2px #ffd08a; }
+.lo-tag--out { color: #e8f2ff; background: #2f5fa8; box-shadow: 0 0 0 2px #6a9ae0; }
+.lo-tag--squad, .lo-tag--empty { color: #9aa0c4; background: transparent; box-shadow: 0 0 0 2px #3c4168; }
+.lo-row--chosen .lo-main { box-shadow: 0 0 0 2px #ffd24a; background: #2c2a1c; }
+.lo-row--empty .lo-main { opacity: .8; }
+/* a creature that cannot go: dimmed, with a corner mark (blue: out on an expedition, red: in the squad) */
+.sock--out > .pix, .sock--squad > .pix { opacity: .4; filter: grayscale(1); }
+.sock--out::after, .sock--squad::after { content: ''; position: absolute; right: 0; bottom: 0; width: 8px; height: 8px; box-shadow: 0 0 0 1px #0d0f1f; }
+.sock--out::after { background: #6a9ae0; }
+.sock--squad::after { background: #e05a5a; }
+.lo-of { display: block; font: 700 12px/1.2 var(--read); color: #ffd24a; }
+@media (max-width: 380px) {
+    .lo-main { padding: 6px 8px; }
+    .lo-edit { padding-inline: 8px; }
+}

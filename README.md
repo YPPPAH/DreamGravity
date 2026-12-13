@@ -665,8 +665,10 @@ There are three ways to play, and each gives something different:
   the XP its wins gave by themselves.
 - **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus, and more for a rarer card
   (`T.feed.rarityXp`: 100 for a common up to 3,200 for an epic, so one with no XP yet is still worth it). It is permanent.
-- **Expedition loadouts** (the Squad tab): 3 groups of up to 3 creatures; at the Expeditions signpost one press picks
-  those of a loadout that can go now.
+- **Expedition loadouts** ([`js/ui/loadouts.js`](js/ui/loadouts.js)): 3 groups of up to 3 creatures, shown, filled and
+  chosen at the top of the Expeditions signpost (and on the Squad tab). Each has a marker: Ready, Chosen, "2 of 3 free",
+  Out (with the time left), In squad, Empty; a creature that cannot go is dimmed (blue corner: out, red: in the squad).
+  Creatures picked by hand can be kept as a loadout from the Send bar.
 - **Locking.** Lock on a card's sheet (or right click a card, or hold a finger on it) keeps it: a padlock on it, and it cannot be fed, put up at the Market nor
   used at the Forge until it is unlocked (the server checks too).
 
