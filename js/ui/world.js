@@ -1509,9 +1509,19 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             resize();
         },
         /** `fn(x, y)` is asked first about every tap on the world (art pixels); true: it was its, nothing more is done. */
-        tapFirst(key, fn) { if (fn) firstTaps.set(key, fn); else firstTaps.delete(key); },
+        /** `first`: before those already there (the River's bottle goes before a cast on the water). */
+        tapFirst(key, fn, { first = false } = {}) {
+            firstTaps.delete(key);
+            if (!fn) return;
+            const rest = first ? [...firstTaps] : [];
+            if (first) firstTaps.clear();
+            firstTaps.set(key, fn);
+            for (const [k, f] of rest) firstTaps.set(k, f);
+        },
         /** Whether the hero's feet may be at (x, y). */
         openAt: (x, y) => walk.openAt(x, y),
+        /** Whether the hero is kept where they are (root). */
+        get rooted() { return rooted; },
         /** Keeps the hero where they are (taps on the world and the walking keys do nothing), or lets them go. */
         root(on) {
             rooted = !!on;

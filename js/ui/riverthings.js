@@ -53,6 +53,8 @@ function otterSpot(key) {
     for (const c of String(key)) n = (n * 31 + c.charCodeAt(0)) >>> 0;
     return BANK.length ? BANK[n % BANK.length] : [0, 0];
 }
+// a tap this near the bottle (scene px, either way) takes it: it is small, it drifts, and things on the bank may stand over it
+const BOTTLE_REACH = [16, 14];
 const midX = (y) => { let b = MID[0]; for (const p of MID) if (Math.abs(p[1] - y) < Math.abs(b[1] - y)) b = p; return b ? b[0] : 0; };
 
 export function createRiverThings({ ui, store, world }) {
@@ -74,6 +76,7 @@ export function createRiverThings({ ui, store, world }) {
         offs = [];
         leap = null; leapAt = null;
         if (bottle) { bottle.off(); bottle = null; }
+        world()?.tapFirst?.('bottle', null);
         cancelAnimationFrame(bottleRaf);
         if (dig) { dig(); dig = null; digAt = -1; }
         cancelAnimationFrame(digRaf); digRaf = 0; digNeedle = null;
@@ -100,10 +103,17 @@ export function createRiverThings({ ui, store, world }) {
     }
 
     // ---- the bottle
+    const nearBottle = (x, y) => {
+        if (!bottle) return false;
+        if (Math.abs(x - midX(bottle.y)) > BOTTLE_REACH[0] || Math.abs(y - bottle.y) > BOTTLE_REACH[1]) return false;
+        takeBottle();
+        return true;
+    };
     function drawBottle() {
         const due = bottleNext(store.save) <= now();
         if (!due) { if (bottle) { bottle.off(); bottle = null; cancelAnimationFrame(bottleRaf); } return; }
         if (bottle) return;
+        world().tapFirst?.('bottle', nearBottle, { first: true });
         const el = h('button', { type: 'button', class: 'rv-bottle', title: 'A message in a bottle!', onClick: (e) => { e.stopPropagation(); takeBottle(); } },
             strip('bottle', 4, [10, 8], 260));
         const b = { el, y: 40, off: world().pin([midX(40), 40], el, { under: 1 }) };
@@ -121,15 +131,23 @@ export function createRiverThings({ ui, store, world }) {
         };
         bottleRaf = requestAnimationFrame(go);
     }
+    let taking = false;
     function takeBottle() {
-        if (!bottle) return;
+        if (!bottle || taking) return;
+        const take = async () => {
+            taking = true;
+            try {
+                const r = await ui.ask({ type: 'riverBottle' });
+                if (!r) return;
+                if (bottle) { bottle.off(); bottle = null; cancelAnimationFrame(bottleRaf); }
+                world().tapFirst?.('bottle', null);
+                letter(r);
+            } finally { taking = false; }
+        };
+        // (the rod in hand, the hero stands at the water and cannot walk off: the rod's line reaches it from there)
+        if (world().rooted) { take(); return; }
         const at = [midX(bottle.y), bottle.y];
-        world().goTo(at, async () => {
-            const r = await ui.ask({ type: 'riverBottle' });
-            if (!r) return;
-            if (bottle) { bottle.off(); bottle = null; cancelAnimationFrame(bottleRaf); }
-            letter(r);
-        }, at);
+        world().goTo(at, take, at);
     }
     function letter(r) {
         // what was in it, as the fisher's hut shows its rewards: things as cards, coins as a big coin
