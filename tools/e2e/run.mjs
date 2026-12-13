@@ -367,7 +367,7 @@ async function walk(name) {
     check(await page.evaluate(() => document.querySelector('.placebody').scrollTop) === 0, 'another menu should start at its top');
     await menu('forgebook');
     await shot('forgebook');
-    check(await page.locator('.grid .card').count() === 58, `the Forge index should hold the 52 equipment and blessings, Charcoal and the Forge Charm (the materials found in the world are in the Index), what the Forge makes and the winter's three (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 166, `the Forge index should hold the 160 equipment and blessings, Charcoal and the Forge Charm (the materials found in the world are in the Index), what the Forge makes and the winter's three (it holds ${await page.locator('.grid .card').count()})`);
     check(/Every element/i.test(await page.locator('.index-row').last().innerText()), 'what the Forge makes should have a row of its own, after the four elements');
     // the cards of the indexes are the size of the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
@@ -1328,7 +1328,7 @@ async function walk(name) {
     check(await page.locator('.matindex .fish-row').count() >= 4, 'the reading table should open the Materials book');
     check(await page.evaluate(() => [...document.querySelectorAll('.matindex .fish-row')].every((r) => r.children[1].getBoundingClientRect().top >= r.children[0].getBoundingClientRect().bottom - 1)), 'each row of the Materials book should have its title over its cards');
     await go('forgebook');
-    check(await page.locator('.grid .card').count() === 58, 'the iron stand should open the Forge index');
+    check(await page.locator('.grid .card').count() === 166, 'the iron stand should open the Forge index');
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
