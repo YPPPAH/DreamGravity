@@ -236,7 +236,7 @@ export function marketScreen(ui) {
                 tag(false, coins(e.value), e.bazaar ? null : qualityBars(e.card), button('Sell', open, { cls: 'mk-btn', disabled: (full && !e.bazaar) || !ok })));
         };
         put(results, head,
-            !list.length ? h('p', { class: 'plain mk-wait' }, all.length ? 'Nothing matches. Try fewer words or filters.' : tab === 'buy' ? own ? 'Only yours are up.' : 'Nothing up for sale here yet.' : 'No cards to sell.')
+            !list.length ? h('p', { class: 'plain mk-wait' }, all.length ? 'Nothing matches. Try fewer words or filters.' : tab === 'buy' ? 'Nothing up for sale here yet.' : 'No cards to sell.')
                 : h('div', { class: 'grid mk-grid' }, list.slice(0, v.shown).map(card)),
             list.length > v.shown ? button(`More (${num(list.length - v.shown)})`, () => { v.shown += PAGE; apply(); }, { cls: 'mk-more' }) : null);
     };

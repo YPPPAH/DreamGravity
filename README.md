@@ -277,7 +277,7 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 | Outpost | 2 trees · 2 bushes | 6 · 4 (the edge trees: shaken from the nearest ground) |
 | Plaza | 3 trees | 14 firs: six below the side rows, a clump of four in the top right corner, four in planters on the square |
 
-- **A shake**: nothing 44.5199%, Common 50%, Uncommon 5%, Rare 0.4%, Epic 0.08%, a treasure
+- **A shake**: nothing 49.5199%, Common 45%, Uncommon 5%, Rare 0.4%, Epic 0.08%, a treasure
   0.0001% (one in a million, as at the Lake). What falls out comes of the shaker's own save seed, the
   slot and its count, so the page and the server agree; the server numbers the card.
 - **The pools**: stones, trees, bushes and the Lake's water each have their own materials (67 new; Pebble,
