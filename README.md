@@ -405,7 +405,8 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
   Locally, `tools/play-local.mjs` takes `?night` (night all the time) and `?day` (never).
 - **The look** (`js/ui/night.js`). Every map outdoors (Outpost, Plaza, Forest, Lake, River) and the
   world map are multiplied by a deep blue; campfires, lanterns, torches, the forge's glow, strings of
-  lights and the night market's stall cut warm pools into it (found by their pictures' names). The
+  lights and the night market's stall cut warm pools into it (found by their pictures' names). Lit windows and bulbs are drawn over all
+  that, less the shape of whoever stands in front of them (`cover`). The
   Cave and the Library are indoors and stay as they are. The page checks every 15 seconds and says
   when night falls or day breaks.
 - **The night market** (the Plaza's right-hand row). It opens at player level 20 (`player.unlocks`):

@@ -3,7 +3,8 @@
 //          or shines (campfires, lanterns, torches, the forge's glow, lit windows), and of their own
 //          colour round each bulb of a string of Christmas lights
 //   lit    drawn as it is over that: the windows' panes lit warm, and the bulbs at their full colour,
-//          in two layers that take turns (the strings twinkle)
+//          in two layers that take turns (the strings twinkle); who stands in front of a lit thing is cut
+//          out of them (cover), as these layers are over everything
 //   glow   over all, lightening: the flames' own light, flickering (campfires, torches, the forge)
 // The lights named below are placed by hand; the windows and the bulbs are found in the pictures by
 // their colours (tools/art/: the glass and lit panes of the buildings, BULBS and the advent tree's).
@@ -159,8 +160,10 @@ function pool(g, x, y, r, [cr, cg, cb], k = 1) {
 }
 
 /**
- * The night layers of a scene: [dark, lit], canvases of its size (art pixels), drawn stretched over the
- * world. The windows and bulbs come in as their pictures are read. `art`: a picture's address by its name.
+ * The night layers of a scene: { layers, cover }. `layers`: canvases of its size (art pixels), drawn stretched over
+ * the world. The windows and bulbs come in as their pictures are read. `art`: a picture's address by its name.
+ * `cover(figures)`: who may stand in front of what is lit, each { x, y, w, h (their box), z (their feet's y),
+ * key (what they look like now), draw(g) (their picture, from 0, 0) }: the lights behind them do not show over them.
  */
 export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/${n}.png`) {
     const [w, h] = scene.size;
@@ -180,14 +183,49 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
     const signA = canvas('world-lit world-sign--a');         // a sign's bulbs (the casino's): one half lit, the other dark,
     const signB = canvas('world-lit world-sign--b');         // and the other way round; shown by turns, as a marquee
     const g = dark.getContext('2d');
-    const gl = lit.getContext('2d');
-    const ga = bulbsA.getContext('2d');
-    const gb = bulbsB.getContext('2d');
     const gf = flames.getContext('2d');
-    const sa = signA.getContext('2d');
-    const sb = signB.getContext('2d');
     const layers = [dark, lit, bulbsA, bulbsB, flames, signA, signB];
-    if (!g || !gl || !ga || !gb || !gf || !sa || !sb) return layers;
+    // what is lit is painted on canvases of its own, whole (`whole`), and shown from there less who stands before it
+    const shown = [lit, bulbsA, bulbsB, signA, signB].map((c) => c.getContext('2d'));
+    const whole = shown.map(() => canvas('').getContext('2d'));
+    const mask = document.createElement('canvas').getContext('2d');
+    if (!g || !gf || !mask || [...shown, ...whole].some((c) => !c)) return { layers, cover() {} };
+    const [gl, ga, gb, sa, sb] = whole;
+    const groups = [];                  // the lit things: { z (its foot), box: [x0, y0, x1, y1] (what is lit of it), cells: [[x, y, r]] }
+    let figures = [];
+    let holes = [];                     // the boxes cut into what is shown
+    let cut = '';
+    const meets = (f, [x0, y0, x1, y1]) => f.x < x1 && f.x + f.w > x0 && f.y < y1 && f.y + f.h > y0;
+    function show(x, y, bw, bh) {
+        shown.forEach((c, i) => { c.clearRect(x, y, bw, bh); c.drawImage(whole[i].canvas, x, y, bw, bh, x, y, bw, bh); });
+    }
+    function cover(list) {
+        figures = list;
+        const before = figures.filter((f) => groups.some((o) => f.z >= o.z && meets(f, o.box)));
+        const key = before.map((f) => `${f.x},${f.y},${f.z},${f.key}`).join('|');
+        if (key === cut) return;
+        cut = key;
+        for (const f of holes) show(f.x, f.y, f.w, f.h);
+        holes = before;
+        for (const f of before) {
+            mask.canvas.width = f.w;                // (which clears it)
+            mask.canvas.height = f.h;
+            mask.imageSmoothingEnabled = false;
+            mask.save();
+            f.draw(mask);
+            mask.restore();
+            // (what is lit nearer than they are, a lamp they stand behind, stays whole)
+            for (const o of groups) {
+                if (f.z >= o.z || !meets(f, o.box)) continue;
+                for (const [x, y, r] of o.cells) mask.clearRect(x - r - f.x, y - r - f.y, 1 + 2 * r, 1 + 2 * r);
+            }
+            for (const c of shown) {
+                c.globalCompositeOperation = 'destination-out';
+                c.drawImage(mask.canvas, f.x, f.y);
+                c.globalCompositeOperation = 'source-over';
+            }
+        }
+    }
     g.fillStyle = DARK;
     g.fillRect(0, 0, w, h);
     for (const [x, y, r] of lightsOf(scene, shut)) pool(g, x, y, r, [255, 226, 180]);
@@ -234,7 +272,17 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
                     layer.fillRect(t.at[0] + x, t.at[1] + y, 1, 1);
                 }
             }
+            const cells = [...f.panes.map((p) => [...p, 0]), ...f.bulbs.map((p) => [...p, 0]), ...f.signs.map((p) => [...p, 3])]
+                .map(([x, y, , r]) => [t.at[0] + x, t.at[1] + y, r]);          // (a sign's bulb: with its glow)
+            if (cells.length) {
+                const box = cells.reduce((b, [x, y, r]) => [Math.min(b[0], x - r), Math.min(b[1], y - r), Math.max(b[2], x + r + 1), Math.max(b[3], y + r + 1)], [w, h, 0, 0]);
+                groups.push({ z: Math.round(t.base), box, cells });
+            }
+            show(0, 0, w, h);
+            holes = [];
+            cut = '';
+            cover(figures);
         });
     }
-    return layers;
+    return { layers, cover };
 }
