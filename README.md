@@ -405,7 +405,8 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
   Locally, `tools/play-local.mjs` takes `?night` (night all the time) and `?day` (never).
 - **The look** (`js/ui/night.js`). Every map outdoors (Outpost, Plaza, Forest, Lake, River) and the
   world map are multiplied by a deep blue; campfires, lanterns, torches, the forge's glow, strings of
-  lights and the night market's stall cut warm pools into it (found by their pictures' names). The
+  lights and the night market's stall cut warm pools into it (found by their pictures' names). Lit windows and bulbs are drawn over all
+  that, less the shape of whoever stands in front of them (`cover`). The
   Cave and the Library are indoors and stay as they are. The page checks every 15 seconds and says
   when night falls or day breaks.
 - **The night market** (the Plaza's right-hand row). It opens at player level 20 (`player.unlocks`):
@@ -998,6 +999,7 @@ One window: Buy, Sell and Yours. A card's sheet has two parts: the card (its sta
   numbers are `trade` in the tuning file (no fee for now: `fee: 0`). Any price can be asked; a card's
   value is shown as a guide only. The search bar (`js/game/marketsearch.js`) reads words like
   `fox rare <500`, `dmg90`, `hp70`, `q80` (every stat's quality on average), `#42`.
+  On Buy, "Hide yours" leaves out the player's own cards and orders (kept on the device).
 - **The server** keeps what is up and what is owed in the database (`market_listings`, `market_orders`,
   `market_owed`, `market_sales` and their functions in `tools/supabase/schema.sql`; the stand-in
   `server/memory-db.js` does the same for the tests). On every request it settles any listing whose

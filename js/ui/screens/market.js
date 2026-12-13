@@ -11,13 +11,14 @@
 //
 // The search bar (js/game/marketsearch.js) reads what is typed ("fox rare <500"), shows each word it
 // understood as a pill, and has a panel of chips and an order. Typing redraws only the cards, so the box keeps
-// its focus. A Bazaar card with no orders yet is found by its name.
+// its focus. A Bazaar card with no orders yet is found by its name. On Buy, "Hide yours" leaves out what the
+// player has up themselves (kept on this device).
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { uidOf, heldOf } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
 import { feeOf, valueOf, isBazaar, nextBid, endless } from '../../game/trade.js';
-import { readSearch, marketMatch, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, QUALITY_NAMES, qualityOn } from '../../game/marketsearch.js';
+import { readSearch, marketMatch, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, QUALITY_NAMES, qualityOn, bookWithout } from '../../game/marketsearch.js';
 import { teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { cardEl } from '../card.js';
@@ -32,6 +33,12 @@ let redraw = null;                     // (the open window's: draws its cards ag
 let sheetRedraw = null;                // (and the open sheet, with what is up now)
 const blank = () => ({ q: '', sort: 'type', open: false, kinds: new Set(), rarities: new Set(), elements: new Set(), muts: new Set(), lo: null, hi: null, qmin: {}, afford: false, shown: PAGE });
 const views = { buy: blank(), sell: blank(), mine: blank() };
+const HIDE_KEY = 'dreamgravity.marketHide';
+let hideMine = (() => { try { return localStorage.getItem(HIDE_KEY) === 'on'; } catch { return false; } })();
+const setHideMine = (on) => { hideMine = on; try { localStorage.setItem(HIDE_KEY, on ? 'on' : 'off'); } catch { /* (private mode: for this visit only) */ } };
+const NO_BOOK = { sell: [], buy: [], sellN: 0, buyN: 0 };
+/** The player's own orders on a Bazaar card. */
+const ordersOn = (item) => (look.data?.orders || []).filter((o) => o.item === item);
 
 async function ask(ui) {
     if (look.asking) return;
@@ -83,7 +90,7 @@ const sellable = (save, item) => Array(heldOf(save, item)).fill(item);
 /** The entries a tab shows, each { key, card, amount (a price on Buy, the value on Sell), value, at, ends, mine,
  *  count, all }. Buy: the Auction House's cards, alike ones (the same card and variation) in one stack shown by
  *  its cheapest the player can buy; and a tile for every Bazaar card with orders (with `bazaar`, its best prices
- *  `ask` and `bid`), and for any other the search names. Sell: the player's cards, a Bazaar card's in one stack. */
+ *  `ask` and `bid`), and for any other the search names; without the player's own when they are hidden. Sell: the player's cards, a Bazaar card's in one stack. */
 function entriesOf(ui, tab, f) {
     const s = ui.store.save;
     if (tab === 'sell') {
@@ -106,13 +113,14 @@ function entriesOf(ui, tab, f) {
         return out;
     }
     // (numbered cards are each their own: their stats set them apart)
-    const out = (look.data?.list || []).filter((x) => CARDS[x.card.id])
+    const out = (look.data?.list || []).filter((x) => CARDS[x.card.id] && !(hideMine && x.mine))
         .map((l) => ({ card: l.card, amount: standsAt(l), value: valueOf(l.card), at: l.id, ends: l.ends, mine: l.mine, item: l, key: `ah:${l.id}`, all: [l], count: 1 }));
     const book = look.data?.book || {};
     const named = f.words.length ? Object.values(CARDS).filter((d) => isBazaar(d.id) && f.words.every((w) => d.name.toLowerCase().includes(w))).map((d) => d.id) : [];
     for (const item of new Set([...Object.keys(book), ...named])) {
         if (!CARDS[item]) continue;
-        const b = book[item] || { sell: [], buy: [], sellN: 0, buyN: 0 };
+        const b = hideMine ? bookWithout(book[item] || NO_BOOK, ordersOn(item)) : book[item] || NO_BOOK;
+        if (hideMine && !b.sellN && !b.buyN && !named.includes(item)) continue;          // (only the player's own were up)
         const card = sample(item);
         const ask = b.sell[0]?.[0] ?? null, bid = b.buy[0]?.[0] ?? null;
         out.push({ bazaar: true, key: `bz:${item}`, item, card, ask, bid, sellN: b.sellN, buyN: b.buyN, amount: ask ?? bid ?? valueOf(card), value: valueOf(card), at: 0, ends: Number.MAX_SAFE_INTEGER, mine: false, count: b.sellN, all: [] });
@@ -198,8 +206,11 @@ export function marketScreen(ui) {
         const all = entriesOf(ui, tab, f);
         const list = all.filter((e) => marketMatch(e, f, panel)).sort(MARKET_SORTS[v.sort]?.cmp || MARKET_SORTS.type.cmp);
         const full = !!T.trade.most && s.trade.open.length >= T.trade.most;
-        const head = h('p', { class: 'mk-found' }, `${num(list.length)} of ${num(all.length)}`,
-            tab === 'sell' && full ? h('span', { class: 'mk-full' }, ` · you have ${T.trade.most} cards up`) : null);
+        // (how many of the player's own are up: with none, there is nothing to hide)
+        const own = tab === 'buy' ? (look.data.list || []).filter((l) => l.mine).length + (look.data.orders || []).length : 0;
+        const head = h('div', { class: 'mk-head' }, h('p', { class: 'mk-found' }, `${num(list.length)} of ${num(all.length)}`,
+            tab === 'sell' && full ? h('span', { class: 'mk-full' }, ` · you have ${T.trade.most} cards up`) : null),
+        own ? h('button', { type: 'button', class: `mk-chip mk-hide ${hideMine ? 'is-on' : ''}`.trim(), 'aria-pressed': String(hideMine), onClick: () => { setHideMine(!hideMine); v.shown = PAGE; apply(); } }, `${hideMine ? 'Yours hidden' : 'Hide yours'} (${num(own)})`) : null);
         const pile = (n, title) => (n > 1 ? h('span', { class: 'mk-stack', title }, `x${num(n)}`) : null);
         const card = (e) => {
             if (e.bazaar && tab === 'buy') {
@@ -225,7 +236,7 @@ export function marketScreen(ui) {
                 tag(false, coins(e.value), e.bazaar ? null : qualityBars(e.card), button('Sell', open, { cls: 'mk-btn', disabled: (full && !e.bazaar) || !ok })));
         };
         put(results, head,
-            !list.length ? h('p', { class: 'plain mk-wait' }, all.length ? 'Nothing matches. Try fewer words or filters.' : tab === 'buy' ? 'Nothing up for sale here yet.' : 'No cards to sell.')
+            !list.length ? h('p', { class: 'plain mk-wait' }, all.length ? 'Nothing matches. Try fewer words or filters.' : tab === 'buy' ? own ? 'Only yours are up.' : 'Nothing up for sale here yet.' : 'No cards to sell.')
                 : h('div', { class: 'grid mk-grid' }, list.slice(0, v.shown).map(card)),
             list.length > v.shown ? button(`More (${num(list.length - v.shown)})`, () => { v.shown += PAGE; apply(); }, { cls: 'mk-more' }) : null);
     };
@@ -516,13 +527,15 @@ function openBazaar(ui, item, start = 'buy') {
     const draw = () => {
         const s = ui.store.save;
         const ok = canTrade(ui);
-        const b = look.data?.book?.[item] || { sell: [], buy: [], sellN: 0, buyN: 0 };
+        const book = look.data?.book?.[item] || NO_BOOK;
         const have = sellable(s, item);
-        const mine = (look.data?.orders || []).filter((o) => o.item === item);
+        const mine = ordersOn(item);
+        const others = bookWithout(book, mine);            // (a trade at once is only ever with somebody else's)
+        const b = hideMine ? others : book;
         const ask0 = b.sell[0]?.[0] ?? null, bid0 = b.buy[0]?.[0] ?? null;
         const worth = valueOf(sample(item));
         const dflt = { buyorder: bid0 != null ? bid0 + 1 : Math.max(1, worth), selloffer: ask0 != null ? Math.max(1, ask0 - 1) : Math.max(1, worth) };
-        const most = { buynow: b.sellN, sellnow: Math.min(have.length, b.buyN), buyorder: T.trade.bazaar.most, selloffer: have.length }[mode];
+        const most = { buynow: others.sellN, sellnow: Math.min(have.length, others.buyN), buyorder: T.trade.bazaar.most, selloffer: have.length }[mode];
         qty = Math.max(1, Math.min(qty, Math.max(1, most)));
         const priceOf = () => prices[mode] ?? dflt[mode];
         const summary = h('p', { class: 'mk-sum' });           // (only what needs saying: not enough coins, nobody buying, ...)
@@ -534,16 +547,16 @@ function openBazaar(ui, item, start = 'buy') {
             const p = priceOf();
             let text = '', label = '', total = 0, can = ok && most > 0;
             if (mode === 'buynow') {
-                const w = walk(b.sell, qty);
+                const w = walk(others.sell, qty);
                 total = w.total;
                 can = can && w.got > 0 && w.total <= s.coins;
-                text = !b.sellN ? 'Nothing is up for sale: place a buy order.' : `${w.got < qty ? `Only ${num(w.got)} up at these prices. ` : ''}${w.total > s.coins ? 'You have not enough coins.' : ''}`;
+                text = !others.sellN ? 'Nothing is up for sale: place a buy order.' : `${w.got < qty ? `Only ${num(w.got)} up at these prices. ` : ''}${w.total > s.coins ? 'You have not enough coins.' : ''}`;
                 label = `Buy ${num(w.got || qty)}`;
             } else if (mode === 'sellnow') {
-                const w = walk(b.buy, qty);
+                const w = walk(others.buy, qty);
                 total = w.total;
                 can = can && w.got > 0;
-                text = !have.length ? 'You have none of these to sell.' : !b.buyN ? 'Nobody is buying now: put up a sell offer.' : w.got < qty ? `Only ${num(w.got)} wanted at these prices.` : '';
+                text = !have.length ? 'You have none of these to sell.' : !others.buyN ? 'Nobody is buying now: put up a sell offer.' : w.got < qty ? `Only ${num(w.got)} wanted at these prices.` : '';
                 label = `Sell ${num(w.got || qty)}`;
             } else if (mode === 'buyorder') {
                 total = p * qty;
@@ -573,11 +586,11 @@ function openBazaar(ui, item, start = 'buy') {
             const p = priceOf();
             let r = null;
             if (mode === 'buynow') {
-                const w = walk(b.sell, qty);
+                const w = walk(others.sell, qty);
                 r = await ui.ask({ type: 'bazaarBuy', item, qty, most: w.last ?? 1 });
                 if (r) ui.toast(`Bought ${num(r.bought)} ${def.name} for ${num(r.spent)} coins.`);
             } else if (mode === 'sellnow') {
-                const w = walk(b.buy, qty);
+                const w = walk(others.buy, qty);
                 r = await ui.ask({ type: 'bazaarSell', item, qty, least: w.last ?? 1 });
                 if (r) ui.toast(`Sold ${num(r.sold)} ${def.name} for ${num(r.coins)} coins.`);
             } else {

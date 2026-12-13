@@ -17,7 +17,7 @@ import { makeGrid, findPath, nearestOpen, nearestReachable } from './path.js';
 import { TEST, now } from './platform.js';
 import { actionOf, is as keyIs } from './keys.js';
 import { nightLayer } from './night.js';
-import { PETS, PET_FRAME, PET_FEET } from '../data/pets.js';
+import { PETS, PET_FRAME, PET_FEET, PET_POSES, PET_VIEWS } from '../data/pets.js';
 import { readPetWord } from '../game/pets.js';
 import { petSheet, petFrame, petMark } from './pets.js';
 
@@ -117,7 +117,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const actors = [];
 
     // ------------------------------------------------------------ night (outdoors: js/ui/night.js)
-    let nightEl = null;
+    let nightEl = null;                 // { layers, cover } (js/ui/night.js nightLayer)
     let nightOn = false;
     let shut = new Set();               // places with a building site (`site`) that the player's level has not opened yet
     /** The picture a place is drawn with now: its building site while shut, its night one at night, else its own. */
@@ -149,8 +149,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         on = !!on;
         if (on === nightOn) return;
         nightOn = on;
-        if (on && !nightEl) { nightEl = nightLayer(S, shut, art); for (const c of nightEl) world.insertBefore(c, labels); }
-        if (nightEl) for (const c of nightEl) c.hidden = !on;
+        if (on && !nightEl) { nightEl = nightLayer(S, shut, art); for (const c of nightEl.layers) world.insertBefore(c, labels); }
+        if (nightEl) for (const c of nightEl.layers) c.hidden = !on;
+        shade();
         view.classList.toggle('is-night', on);
         redraw();
     }
@@ -160,11 +161,47 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if ([...next].join() === [...shut].join()) return;
         shut = next;
         if (nightEl) {                          // (a shut stall gives no light)
-            const was = nightEl;
+            const was = nightEl.layers;
             nightEl = nightLayer(S, shut, art);
-            nightEl.forEach((c, i) => { c.hidden = !nightOn; was[i].replaceWith(c); });
+            nightEl.layers.forEach((c, i) => { c.hidden = !nightOn; was[i].replaceWith(c); });
+            shade();
         }
         redraw();
+    }
+    /** At night, whoever stands in front of lit windows and bulbs hides them: their pictures, as they are now. */
+    function shade() {
+        if (!nightOn || !nightEl) return;
+        const ready = (img) => img.width > 0 && img.complete !== false;                // (a canvas always is)
+        const list = [];
+        for (const a of actors) {
+            if (a.at && ready(a.sheet)) {
+                const w = (a.sheet.naturalWidth || a.sheet.width) / Number(world.style.getPropertyValue('--cols'));
+                const ht = (a.sheet.naturalHeight || a.sheet.height) / Number(world.style.getPropertyValue('--rows'));
+                list.push({ x: a.at[0], y: a.at[1], w, h: ht, z: Math.round(a.y), key: `${a.look}:${a.cell}:${a.flip}`, draw(g) {
+                    if (a.flip) { g.translate(w, 0); g.scale(-1, 1); }
+                    g.drawImage(a.sheet, a.cell[0] * w, a.cell[1] * ht, w, ht, 0, 0, w, ht);
+                } });
+            }
+            const b = a.pet, pic = b?.el.firstChild;
+            if (b && !b.el.hidden && ready(pic)) {
+                const turned = b.el.classList.contains('is-turned');
+                list.push({ x: Math.round(b.x - b.w / 2), y: Math.round(b.y - b.h), w: b.w, h: b.h, z: Math.round(b.y), key: `${b.id}:${turned}`, draw(g) {
+                    if (turned) { g.translate(b.w, 0); g.scale(-1, 1); }
+                    g.drawImage(pic, 0, 0, b.w, b.h);
+                } });
+            }
+            const m = a.animal;                  // (the pet shop's pet: js/ui/pets.js draws its sheet)
+            if (m && !m.el.hidden) {
+                const [AW, AH] = PET_FRAME;
+                const [col, row] = [PET_POSES.indexOf(m.pose), Math.max(0, PET_VIEWS.indexOf(m.dir))];
+                const [ax, ay] = [Math.round(m.x - AW / 2), Math.round(m.y - PET_FEET)];
+                list.push({ x: ax, y: ay, w: AW, h: AH, z: Math.round(m.y), key: `${m.key}:${m.pose}:${m.dir}:${m.flip}`, draw(g) {
+                    if (m.flip) { g.translate(AW, 0); g.scale(-1, 1); }
+                    g.drawImage(m.sheet, col * AW, row * AH, AW, AH, 0, 0, AW, AH);
+                } });
+            }
+        }
+        nightEl.cover(list);
     }
 
     // ------------------------------------------------------------ places, scenery, labels
@@ -368,9 +405,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const row = Math.max(0, HERO.rows.indexOf(a.dir));
         a.sheet.style.left = `${-col * 100}%`;
         a.sheet.style.top = `${-row * 100}%`;
+        a.cell = [col, row];
+        a.at = [Math.round(a.x) - HERO.feet[0], Math.round(a.y) - HERO.feet[1]];          // (its picture's corner)
         a.clip.classList.toggle('is-flipped', a.flip);
         if (a.drink && a.drinkDir !== `${a.dir}${a.flip}`) { a.drinkDir = `${a.dir}${a.flip}`; a.drink.dataset.dir = a.dir; a.drink.classList.toggle('is-flipped', a.flip); }
-        a.el.style.transform = `translate3d(${(Math.round(a.x) - HERO.feet[0]) * k}px, ${(Math.round(a.y) - HERO.feet[1]) * k}px, 0)`;
+        a.el.style.transform = `translate3d(${a.at[0] * k}px, ${a.at[1] * k}px, 0)`;
         a.el.style.zIndex = String(Math.round(a.y));
         a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - HERO.head - (a.tall ? HERO.tall : 0) - (a.look.includes('-') ? 5 : 3)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat)
     }
@@ -587,6 +626,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         for (const a of actors) busy = step(a, dt, t) || busy;
         busy = follow(dt) || busy;
         busy = followAnimals(dt, t) || busy;
+        shade();
         camera();
         nearby();
         if (keysMoved) {
@@ -607,6 +647,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
     const idle = setInterval(() => {
         for (const a of actors) if (!a.moving && !a.away) { a.frame++; draw(a); }
+        shade();
     }, IDLE_MS);
 
     // ------------------------------------------------------------ the camera and the scale
@@ -1131,6 +1172,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     function drawAnimal(a) {
         const m = a.animal;
         const pose = m.moving ? (m.frame % 2 ? 'walk2' : 'walk1') : m.sitting || !m.fed ? 'sit' : 'stand';
+        m.pose = pose;
         petFrame(m.sheet, pose, m.dir);
         m.clip.classList.toggle('is-flipped', m.flip);
         m.el.classList.toggle('is-idle', pose === 'stand');

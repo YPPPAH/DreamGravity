@@ -108,6 +108,19 @@ export function marketMatch(e, f, panel = {}) {
     return f.words.every((w) => text.includes(w));
 }
 
+/** A Bazaar card's book without some orders of it (`orders`: the player's own, each { side, price, left }): what
+ *  everybody else has up, which is also all the player can buy or sell at once. */
+export function bookWithout(book, orders) {
+    const out = { sell: book.sell.map((l) => [...l]), buy: book.buy.map((l) => [...l]), sellN: book.sellN, buyN: book.buyN };
+    for (const o of orders) {
+        out[`${o.side}N`] -= o.left;
+        const level = out[o.side].find((l) => l[0] === o.price);
+        if (level) { level[1] -= o.left; level[2]--; }
+    }
+    for (const side of ['sell', 'buy']) out[side] = out[side].filter((l) => l[1] > 0);
+    return out;
+}
+
 const KIND_ORDER = Object.keys(MARKET_KINDS);
 /** The orders: each a compare of two entries ({ card, amount, value, at }). The first is the one shown at first:
  *  creatures first, then gear, materials, fish, and treasures last; the rarest of each first. */
