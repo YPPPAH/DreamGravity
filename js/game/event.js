@@ -67,10 +67,19 @@ export function priceOf(event, item, dateKey) {
     return dealOf(event, dateKey) === item.id ? Math.ceil(item.price * event.dealPct / 100) : item.price;
 }
 
-/** How many more of a thing a save may buy in this event: Infinity when it has no limit. */
-export function stockLeft(save, event, item) {
+/** The week of a time: its Monday (UTC) as 'YYYY-MM-DD'. The shop's limits are new each week. */
+export function weekOf(now) {
+    const d = new Date(now);
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)).toISOString().slice(0, 10);
+}
+/** When the week of `now` ends, and the shop's limits are new again (ms). */
+export const weekEnd = (now) => Date.parse(`${weekOf(now)}T00:00:00Z`) + 7 * 86400000;
+
+/** How many more of a thing a save may buy this week of this event: Infinity when it has no limit. */
+export function stockLeft(save, event, item, now) {
     if (item.limit == null) return Infinity;
-    const bought = save.event?.id === event.id ? save.event.bought[item.id] || 0 : 0;
+    const rec = save.event;
+    const bought = rec?.id === event.id && rec.week === weekOf(now) ? rec.bought[item.id] || 0 : 0;
     return Math.max(0, item.limit - bought);
 }
 

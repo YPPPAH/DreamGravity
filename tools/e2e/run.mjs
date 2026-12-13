@@ -1218,7 +1218,9 @@ async function walk(name) {
         check(await page.locator('header.top button.wallet--event').count() === 0, 'and only show them: it opens nothing');
         await go('event');
         const offers = await page.locator('.event-offer').count();
-        check(offers === 14 && await page.locator('.event-offer:first-child.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 14 things, the day's deal first (${offers})`);
+        check(offers === 16 && await page.locator('.event-offer:first-child.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 16 things, the day's deal first (${offers})`);
+        const restock = await page.locator('.event-restock').innerText().catch(() => '');
+        check(/^New stock in (\d+ days|\d+ ?h|\d+ ?min|less)/i.test(restock), `the Event Shop should say when its stock is new again (${restock})`);
         check(/^daily deal\s*−\d+%$/i.test((await page.locator('.event-sale').innerText()).trim()), 'the deal\'s tag should say it is the daily deal, and its discount');
         const heights = await page.locator('.event-offer').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().height)))]);
         check(heights.length === 1, `every thing in the Event Shop should be as high as the others (${heights})`);

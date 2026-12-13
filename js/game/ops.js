@@ -18,7 +18,7 @@ import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './exped
 import { cleanName, isLook, profileOf } from './profile.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
-import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures } from './event.js';
+import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
@@ -442,7 +442,9 @@ function settleEvent(s, now) {
 /** The save's record of the event that is on (a new one when the last was another event). */
 function eventRec(s, ev, now) {
     settleEvent(s, now);
-    if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {} };
+    if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {}, week: weekOf(now) };
+    // (what was bought counts for one week: a new week, the shop's limits are whole again)
+    if (s.event.week !== weekOf(now)) { s.event.week = weekOf(now); s.event.bought = {}; }
     return s.event;
 }
 
@@ -1377,7 +1379,7 @@ function run(s, op, ctx) {
             if (!item) throw new Error('The shop has no such thing.');
             if (item.kind === 'item' && T.items[item.item]?.relic && s.items[item.item] > 0) throw new Error('You have it already.');
             const rec = eventRec(s, ev, ctx.now);
-            if (stockLeft(s, ev, item) <= 0) throw new Error(`You have bought all you may of that this ${ev.name.toLowerCase()}.`);
+            if (stockLeft(s, ev, item, ctx.now) <= 0) throw new Error('You have bought all you may of that this week.');
             const price = priceOf(ev, item, ctx.dateKey);
             if (rec.flakes < price) throw new Error(`You need ${price - rec.flakes} more ${ev.currency.toLowerCase()}.`);
             const out = { item: item.id, price, cards: [] };

@@ -63,7 +63,7 @@ export function newSave(seed, now) {
         casino: newCasino(),
         trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         night: null,                     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
-        event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
+        event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
         boosts: {},                      // boosts that were used: id -> { from, until } (ms)
@@ -316,6 +316,8 @@ export function validate(save) {
     save.event = ev && typeof ev.id === 'string' && /^[a-z]+-\d{4}$/.test(ev.id) && T.event[ev.id.split('-')[0]] ? {
         id: ev.id, flakes: count(ev.flakes) ? ev.flakes : 0,
         bought: Object.fromEntries(Object.entries(isObj(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split('-')[0]].shop.some((x) => x.id === id) && count(n))),
+        // (the week `bought` counts for, its Monday: none in a save from before the limits were weekly)
+        ...(typeof ev.week === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ev.week) ? { week: ev.week } : {}),
     } : null;
     // the night market: the night (its day) and what of its pool was bought then
     const nt = isObj(save.night) ? save.night : null;

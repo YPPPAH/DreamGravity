@@ -6,7 +6,7 @@ import { T, RARITY } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { GIFT_SPOTS } from '../js/data/gift-spots.js';
 import { seasonAt, seasonSpan } from '../js/game/season.js';
-import { eventAt, giftAt, giftStanding, dealOf, priceOf, shopItem, stockLeft, boostOn, boostShare, slotsOf } from '../js/game/event.js';
+import { eventAt, giftAt, giftStanding, dealOf, priceOf, shopItem, stockLeft, weekOf, weekEnd, boostOn, boostShare, slotsOf } from '../js/game/event.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { applyOp, recipeState } from '../js/game/ops.js';
 import { unitOf, maxLevelOf, levelOf, statKeys, totalXpFor } from '../js/game/cards.js';
@@ -93,14 +93,14 @@ test('a gift picked up: its snowflakes go to the player, only while an event is 
     assert.throws(() => op(s, { type: 'pickGift', scene: 'forest', slot: 5, gen: 3 }), /Someone got to it first/);
     const a = op(s, { type: 'pickGift', scene: 'forest', slot: 5, gen: 3, taken: true });
     assert.deepEqual(a.result, { flakes: g.flakes, total: g.flakes });
-    assert.deepEqual(a.save.event, { id: 'winter-2026', flakes: g.flakes, bought: {} });
+    assert.deepEqual(a.save.event, { id: 'winter-2026', flakes: g.flakes, bought: {}, week: weekOf(WINTER) });
     assert.throws(() => op(s, { type: 'pickGift', scene: 'forest', slot: 99, gen: 0, taken: true }), /no such gift/);
     assert.throws(() => op(s, { type: 'pickGift', scene: 'forest', slot: 5, gen: 3, taken: true }, SPRING), /no gifts now/);
 });
 
-test('the shop: prices in snowflakes, the day\'s deal at half, limits for one winter, no level asked', () => {
+test('the shop: prices in snowflakes, the day\'s deal at half, limits for one week, no level asked', () => {
     const ev = eventAt(WINTER);
-    assert.deepEqual(ev.shop.map((x) => x.id), ['mutated', 'mutated_beginner', 'mutated_advanced', 'starter', 'beginner', 'advanced', 'materials', 'candy_cane', 'hat', 'compass', 'cocoa', 'fury', 'luck', 'study']);
+    assert.deepEqual(ev.shop.map((x) => x.id), ['mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'starter', 'beginner', 'advanced', 'epic', 'materials', 'candy_cane', 'hat', 'compass', 'cocoa', 'fury', 'luck', 'study']);
     // the deal: one thing a day, the same for everyone, and over the winter many of them
     const days = Array.from({ length: 57 }, (_, i) => new Date(ev.start + i * DAY).toISOString().slice(0, 10));
     assert.equal(dealOf(ev, days[3]), dealOf(eventAt(WINTER + 5 * DAY), days[3]));
@@ -115,20 +115,35 @@ test('the shop: prices in snowflakes, the day\'s deal at half, limits for one wi
     let s = player(12, 2000);
     const buy = (item, extra = {}) => { const r = applyOp(s, { type: 'eventBuy', item, ...extra }, ctxAt(NOW)); s = r.save; return r.result; };
     const flakes = () => s.event.flakes;
-    // a limited one: five Mutated Starter Packs, then no more this winter
+    // a limited one: five Mutated Starter Packs, then no more this week
     for (let i = 0; i < 5; i++) {
         const before = flakes();
         assert.equal(buy('mutated').pack, 'mutated');
         assert.equal(before - flakes(), priceOf(ev, shopItem(ev, 'mutated'), day));
     }
     assert.equal(s.packs.mutated, 5);
-    assert.equal(stockLeft(s, ev, shopItem(ev, 'mutated')), 0);
-    assert.throws(() => buy('mutated'), /bought all you may of that this winter/);
-    // the next winter it can be bought again
-    assert.equal(stockLeft(s, eventAt(at(2027, 12, 1)), shopItem(eventAt(at(2027, 12, 1)), 'mutated')), 5);
+    assert.equal(stockLeft(s, ev, shopItem(ev, 'mutated'), NOW), 0);
+    assert.throws(() => buy('mutated'), /bought all you may of that this week/);
+    // the next week (from Monday, midnight UTC) five more; and the next winter too
+    const monday = weekEnd(NOW);
+    assert.equal(new Date(monday).getUTCDay(), 1);
+    assert.ok(monday > NOW && monday - NOW <= 7 * DAY);
+    assert.equal(weekOf(monday - 1), weekOf(NOW));
+    assert.notEqual(weekOf(monday), weekOf(NOW));
+    assert.equal(stockLeft(s, ev, shopItem(ev, 'mutated'), monday - 1), 0);
+    assert.equal(stockLeft(s, ev, shopItem(ev, 'mutated'), monday), 5);
+    let next = applyOp(s, { type: 'eventBuy', item: 'mutated' }, ctxAt(monday)).save;
+    assert.equal(next.packs.mutated, 6);
+    assert.deepEqual([next.event.week, next.event.bought.mutated], [weekOf(monday), 1]);
+    assert.equal(stockLeft(s, eventAt(at(2027, 12, 1)), shopItem(eventAt(at(2027, 12, 1)), 'mutated'), at(2027, 12, 1)), 5);
+    // the Epic packs: the Mutated one once a week
+    next = applyOp(next, { type: 'eventBuy', item: 'mutated_epic' }, ctxAt(monday)).save;
+    next = applyOp(next, { type: 'eventBuy', item: 'epic' }, ctxAt(monday)).save;
+    assert.deepEqual([next.packs.mutated_epic, next.packs.epic], [1, 1]);
+    assert.throws(() => applyOp(next, { type: 'eventBuy', item: 'mutated_epic' }, ctxAt(monday + DAY)), /this week/);
     // an unlimited one, and packs the player's level has not opened in the coin shop: the event's sells them all the same
     for (let i = 0; i < 7; i++) buy('starter');
-    assert.equal(stockLeft(s, ev, shopItem(ev, 'starter')), Infinity);
+    assert.equal(stockLeft(s, ev, shopItem(ev, 'starter'), NOW), Infinity);
     let low = player(1, 900);
     for (const item of ['mutated_beginner', 'advanced', 'mutated_advanced']) low = applyOp(low, { type: 'eventBuy', item }, ctxAt(NOW)).save;
     assert.deepEqual([low.packs.mutated_beginner, low.packs.advanced, low.packs.mutated_advanced], [1, 1, 1]);
