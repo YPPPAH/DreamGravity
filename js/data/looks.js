@@ -68,7 +68,7 @@ export const HAT_NAMES = {
     miner: 'Miner helmet', captain: 'Captain’s cap', bow: 'Big bow', goggles: 'Goggles', knight: 'Knight helmet',
     sharkhat: 'Shark hat', gradcap: 'Graduation cap', catears1: 'Cat ears', catears2: 'Soft cat ears', catears4: 'Lynx ears', catears5: 'Black cat ears',
     catears6: 'Calico ears', catears3: 'Pink cat ears', candlecrown: 'Candle crown', gingerhat: 'Gingerbread hat', treehat: 'Christmas tree hat',
-    snowbeanie: 'Snowflake beanie',
+    snowbeanie: 'Snowflake beanie', horns: 'Devil horns',
 };
 /** A hat that is not sold: it is worn by who holds a card. The crown, by who has fished up the Sunken Crown treasure. */
 export const HAT_NEEDS = { crown: 'sunken_crown' };
@@ -147,9 +147,9 @@ const bootName = (id) => (id === 'leather' ? 'Leather boots' : `${id[0].toUpperC
 
 /** Worn with whatever else, one in each place: on the face, round the neck, on the back (how each is drawn: js/data/hero-clothes.js). */
 export const ACCESSORIES = {
-    face: { shades: 'Sunglasses', mask: 'Masquerade mask', snorkel: 'Snorkel' },
+    face: { roundglasses: 'Round glasses', shades: 'Sunglasses', mask: 'Masquerade mask', snorkel: 'Snorkel' },
     neck: { scarf: 'Knitted scarf', bowtie: 'Bow tie', pearls: 'Pearl necklace', medal: 'Gold medal', neckerchief: 'Neckerchief' },
-    back: { angelwings: 'Angel wings', batwings: 'Bat wings', quiver: 'Quiver of arrows', backpacksmall: 'Small daypack', backpack: 'Backpack', backpackbig: 'Hiking pack' },
+    back: { angelwings: 'Angel wings', batwings: 'Bat wings', quiver: 'Quiver of arrows', backpacksmall: 'Small daypack', backpack: 'Backpack', backpackbig: 'Hiking pack', guitar: 'Guitar' },
 };
 /** What the shop shows of the accessories but does not sell yet. */
 export const NOT_SOLD_YET = ['back'];
@@ -164,7 +164,7 @@ export const SEASONAL = {
 /** A few of these each week (T.clothes.weekly of each kind), every one in its turn. */
 export const WEEKLY = [
     'nightcap', 'paperhat', 'laurel', 'spacehelmet', 'beret', 'bowler', 'fedora', 'tricorn', 'toque', 'partyhat', 'propeller', 'bandana', 'headphones', 'halo',
-    'bunnyears', 'froghat', 'fez', 'sombrero', 'jester', 'mushroom', 'bow', 'goggles', 'sharkhat', 'gradcap',
+    'bunnyears', 'froghat', 'fez', 'sombrero', 'jester', 'mushroom', 'bow', 'goggles', 'sharkhat', 'gradcap', 'horns',
     'cowprint', 'melody', 'checker', 'rainbow', 'polka', 'tiger', 'waves', 'storm', 'peacock', 'patchwork', 'hearts', 'sunset', 'superhero',
     'jersey', 'kitty', 'hoodie', 'overalls', 'varsity', 'plaid', 'labcoat', 'tabard', 'bomber', 'waistcoat', 'apron', 'chef', 'armour', 'kimono', 'bandtee',
 ];

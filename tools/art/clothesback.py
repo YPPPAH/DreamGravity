@@ -146,8 +146,10 @@ def backs_on_wall(g):
     n = len(BACK)
     if not n:
         return
-    gap = 24
-    left = MID - (n * gap) // 2
+    room = (SIGN_AT[0] + SIGN[0] + 4, 286)                  # (between the season's sign and the week's board)
+    gap = min(24, (room[1] - room[0]) // n)
+    mid = (room[0] + room[1]) // 2
+    left = mid - (n * gap) // 2
     for k, acc in enumerate(BACK):
         on = Img(*herodata.FRAME)
         for behind in (True, False):
@@ -160,7 +162,7 @@ def backs_on_wall(g):
         paint(g, {(left + k * gap + gap // 2, 35), (left + k * gap + gap // 2, 36)}, WOOD_D)          # its peg
         g.paste(img, x, y)
     w = 4 * 4 + 5
-    px0 = MID - w // 2
+    px0 = mid - w // 2
     paint(g, rect(px0, 54, px0 + w, 61), WOOD_D)
     paint(g, rect(px0 + 1, 55, px0 + w - 1, 60), '#fff1c8')
     text(g, px0 + 3, 56, 'SOON', '#7a1c1c')
