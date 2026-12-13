@@ -25,7 +25,7 @@ from px import Img, hx, sheet  # noqa: E402
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
 CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'fish', 'fish_epic', 'treasures', 'materials',
-              'river_fish', 'river_fish_big', 'river_finds')
+              'river_fish', 'river_fish_big', 'river_finds', 'jewels')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -140,6 +140,8 @@ ORDER = [
     'rapids_serpent', 'moonlit_salmon', 'ember_trout', 'mossback_pike', 'crystal_gar',
     'smooth_pebble', 'willow_twig', 'caddis_case', 'watercress', 'gold_flake', 'kingfisher_feather', 'river_agate',
     'bog_oak', 'beaver_tooth', 'naiad_tear', 'giant_otter', 'pink_river_dolphin', 'giant_salamander',
+    'cut_quartz', 'cut_amber', 'cut_ruby', 'cut_sapphire', 'cut_emerald', 'cut_amethyst',
+    'quartz_bracelet', 'amber_amulet', 'ruby_ring', 'sapphire_pendant', 'emerald_brooch', 'amethyst_studs', 'jewel_crown',
 ]
 
 
@@ -411,8 +413,8 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big))
+    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels))
                  and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
 
@@ -437,6 +439,8 @@ def main():
     hall += '; ' + petshop.build(ROOT, SHEETS)         # the pet shop's inside: js/data/petshop.js (and the pets' drawings, js/data/pets.js)
     import smithy
     hall += '; ' + smithy.build(ROOT, SHEETS)          # the blacksmith's inside: js/data/smithy.js
+    import jeweler
+    hall += '; ' + jeweler.build(ROOT, SHEETS)         # the jeweler's inside: js/data/jeweler.js
     import market
     hall += '; ' + market.build(ROOT, SHEETS)          # the Market's window: its price tags
     import cave

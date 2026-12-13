@@ -37,3 +37,8 @@
     .smith-card .card.card--tile { --u: 2px; --f-big: 13px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
     .smith-grid { max-height: 190px; }
 }
+/* the jeweler's (js/ui/jeweler.js): what is made, as pictures with a count */
+.jewel-have { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.jewel-have > span { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; }
+.jewel-art { width: 72px; height: 54px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
+@media (max-width: 640px) { .jewel-have { gap: 6px; } .jewel-art { width: 48px; height: 36px; } .jewel-have > span { font-size: 11px; } }

@@ -15,7 +15,7 @@ export function treasureBonusText(id) {
 }
 
 /** Where a material found in the world comes from (js/game/forage.js), in a word or two; the Geode says what to do with it. */
-const FROM = { rock: 'From stones', tree: 'From trees', bush: 'From bushes', water: 'From the Lake', river: 'From the River' };
+const FROM = { rock: 'From stones', tree: 'From trees', bush: 'From bushes', water: 'From the Lake', river: 'From the River', jeweler: 'Made at the Jeweler' };
 export const materialText = (def) => (def.id === 'geode' ? 'Open in Items' : def.wild ? FROM[def.source] : 'For crafting');
 
 /** The frame of a card: a material of a higher tier wears the Material frame with a rim of its tier's metal. */

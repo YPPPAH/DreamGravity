@@ -37,8 +37,8 @@ export function tally(b) {
 export function packChance(packId, id) {
     const pack = T.packs[packId], d = CARDS[id], n = pack.holds?.[d.kind] || 0;
     let miss = 1;
-    if (n && (pack.wild || !d.wild) && !d.run) {
-        const pool = CARD_IDS.filter((x) => CARDS[x].kind === d.kind && (pack.wild || !CARDS[x].wild) && !CARDS[x].run && (d.kind !== 'creature' || CARDS[x].element === d.element));
+    if (n && (pack.wild || !d.wild) && !d.run && !d.made) {
+        const pool = CARD_IDS.filter((x) => CARDS[x].kind === d.kind && (pack.wild || !CARDS[x].wild) && !CARDS[x].run && !CARDS[x].made && (d.kind !== 'creature' || CARDS[x].element === d.element));
         const tiers = Object.keys(pack.odds).filter((r) => pack.odds[r] > 0 && pool.some((x) => CARDS[x].rarity === r));
         const p = ((pack.odds[d.rarity] || 0) / sum(tiers.map((r) => pack.odds[r]))) / pool.filter((x) => CARDS[x].rarity === d.rarity).length;
         // creatures: each slot another element (a pack has no more slots than there are elements); the others: every slot alike
@@ -60,7 +60,8 @@ export function sources(id) {
         const w = waterOf(id), all = CARD_IDS.filter((x) => CARDS[x].kind === 'fish' && waterOf(x) === w && CARDS[x].rarity === d.rarity).length;
         out.push([w === 'river' ? 'Fished at the River' : 'Fished at the Lake', `${pctText(of(poolOdds(), 'fish') * of(fishOdds(1, false, 1, w), d.rarity) / 100 / all)} of casts`]);
     }
-    if (d.kind === 'material' && d.wild) {
+    if (d.made) out.push(['Made at the Jeweler', 'by the player']);
+    if (d.kind === 'material' && d.wild && !d.made) {
         const pool = POOLS[d.source]?.[d.rarity] || [], water = d.source === 'water' || d.source === 'river';
         if (pool.includes(id)) out.push([water ? `Fished at ${PLACES[d.source]}` : `Shaken from ${PLACES[d.source]}`, water ? `${pctText(of(poolOdds(), 'junk') * G.water[d.rarity] / 100 / pool.length)} of casts` : `${pctText(G.odds[d.rarity] / pool.length)} of shakes`]);
         if (G.gems.includes(id)) out.push(['Inside a Geode', pctText(G.geode.gem / G.gems.length)]);

@@ -24,7 +24,7 @@ export const MERCHANT_KINDS = Object.keys(T.merchants.kinds);
 
 /** The found materials (shaken out or fished up) of a tier: what `mat` gives and takes. */
 export const MATS_OF = Object.fromEntries(['junk', 'uncommon', 'rare', 'epic'].map((tier) => [tier,
-    CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].source && CARDS[id].rarity === tier)]));
+    CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].source && !CARDS[id].made && CARDS[id].rarity === tier)]));
 
 /** Coins rounded to tens. */
 const tens = (n) => Math.max(10, Math.round(n / 10) * 10);
@@ -167,7 +167,7 @@ export function tradesLeft(save, visit, offer) {
 function payable(save, kind, tier) {
     return Object.keys(save.stacks || {}).filter((id) => {
         const d = CARDS[id];
-        return kind === 'fish' ? d.kind === 'fish' && d.rarity === tier : d.kind === 'material' && !!d.source && d.rarity === tier;
+        return kind === 'fish' ? d.kind === 'fish' && d.rarity === tier : d.kind === 'material' && !!d.source && !d.made && d.rarity === tier;
     });
 }
 

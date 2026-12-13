@@ -285,7 +285,7 @@ test('the more players online, the sooner what was shaken sparkles again: 30 min
 
 test('a foraged material is of a type, not an element, and the Forge does not take it', async () => {
     const { upgradeMaterial } = await import('../js/game/ops.js');
-    const wild = CARD_IDS.filter((id) => CARDS[id].wild);
+    const wild = CARD_IDS.filter((id) => CARDS[id].wild && !CARDS[id].made);     // (the jeweler's are made, not found)
     const count = {};
     for (const id of wild) count[CARDS[id].type] = (count[CARDS[id].type] || 0) + 1;
     // (with the River's ten: a stone, two woods, a plant, a metal, a gem, three animals and a magic)

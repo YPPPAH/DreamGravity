@@ -45,6 +45,9 @@ const wild = (source, type, rarity) => (id, name) => {
     const { element, ...m } = material(id, name, null, rarity, source);
     return { ...m, type, wild: true };
 };
+// a thing the Plaza's jeweler makes (js/game/jeweler.js): a found material's look (its type, its frame), held as a count,
+// `made` there and nowhere else (no pack, merchant, shake or gift gives it). Jewellery has no use yet.
+const made = (type, rarity) => (id, name) => ({ ...wild('jeweler', type, rarity)(id, name), made: true });
 // a fish from the Lake: no stats; `price` is what it sells for (coins)
 const fish = (id, name, rarity, price) => ({ id, kind: 'fish', name, element: 'water', rarity, price, ...ranged({}) });
 // a fish from the River (`water`): caught there only, never at the Lake
@@ -575,6 +578,20 @@ const LIST = [
     wild('river', 'wood', 'rare')('bog_oak', 'Bog Oak'),
     wild('river', 'animal', 'rare')('beaver_tooth', 'Beaver Tooth'),
     wild('river', 'magic', 'epic')('naiad_tear', 'Naiad Tear'),
+    // the jeweler's (0.46.x): gems polished, and jewellery made of them and gold (pictures drawn by hand: tools/art/jewels.py)
+    made('gem', 'rare')('cut_quartz', 'Cut Quartz'),
+    made('gem', 'rare')('cut_amber', 'Cut Amber'),
+    made('gem', 'epic')('cut_ruby', 'Cut Ruby'),
+    made('gem', 'epic')('cut_sapphire', 'Cut Sapphire'),
+    made('gem', 'epic')('cut_emerald', 'Cut Emerald'),
+    made('gem', 'epic')('cut_amethyst', 'Cut Amethyst'),
+    made('gem', 'rare')('quartz_bracelet', 'Quartz Bracelet'),
+    made('gem', 'rare')('amber_amulet', 'Amber Amulet'),
+    made('gem', 'epic')('ruby_ring', 'Ruby Ring'),
+    made('gem', 'epic')('sapphire_pendant', 'Sapphire Pendant'),
+    made('gem', 'epic')('emerald_brooch', 'Emerald Brooch'),
+    made('gem', 'epic')('amethyst_studs', 'Amethyst Studs'),
+    made('gem', 'epic')('jewel_crown', 'Jewelled Crown'),
     // treasures shaken out of the world (one shake in a million, as at the Lake)
     treasure('meteorite_fragment', 'Meteorite Shard', 1000000, 'rock', 'stone'),
     treasure('ancient_coin', 'Ancient Coin', 1000000, 'rock', 'metal'),

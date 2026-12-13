@@ -22,6 +22,7 @@ import { earnRewards } from './rewards.js';
 import { earnPets, following, isFed, mayPat, giftOf, foodState } from './pets.js';
 import { PETS } from '../data/pets.js';
 import { stockOf, smithPrice, rerollPrice, payState } from './smithy.js';
+import { polishPrice, jewelPrice } from './jeweler.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
@@ -1430,6 +1431,32 @@ function run(s, op, ctx) {
             return { uid: op.uid, from, to: { ...card.q }, coins: price.coins };
         }
         // ---- the pet shop (js/game/pets.js; js/ui/petshop.js)
+        // Gems polished at the jeweler's wheel: `n` rough ones and coins make as many polished (counts, not numbered cards).
+        case 'jewelPolish': {
+            if (!isOpen(s, 'jeweler')) throw new Error(`The jeweler opens at level ${unlockLevel('jeweler')}.`);
+            const n = op.n ?? 1;
+            if (!Number.isInteger(n) || n < 1 || n > T.jeweler.polishMost) throw new Error('That is not a number of gems.');
+            const price = polishPrice(op.gem, n);
+            if (!price) throw new Error('There is no such gem to polish.');
+            const st = payState(s, price);
+            if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${n} ${CARDS[T.jeweler.polish[op.gem].from].name}.`);
+            s.coins -= price.coins;
+            for (const x of st.needs) takeStack(s, x.id, x.need);
+            addCards(s, Array.from({ length: n }, () => ({ id: op.gem })), ctx.now);
+            return { gem: op.gem, n, coins: price.coins };
+        }
+        // A piece of jewellery made at the jeweler's bench of polished gems, gold and coins (a count; no use yet).
+        case 'jewelMake': {
+            if (!isOpen(s, 'jeweler')) throw new Error(`The jeweler opens at level ${unlockLevel('jeweler')}.`);
+            const price = jewelPrice(op.item);
+            if (!price) throw new Error('The jeweler makes no such thing.');
+            const st = payState(s, price);
+            if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(' and ')}.`);
+            s.coins -= price.coins;
+            for (const x of st.needs) takeStack(s, x.id, x.need);
+            const [got] = addCards(s, [{ id: op.item }], ctx.now);
+            return { item: op.item, coins: price.coins, isNew: got.isNew };
+        }
         // A pet bought (a baby): it follows the player at once.
         case 'petBuy': {
             if (!isOpen(s, 'petshop')) throw new Error(`The pet shop opens at level ${unlockLevel('petshop')}.`);

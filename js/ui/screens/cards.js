@@ -218,6 +218,7 @@ function rulesOf(def, card) {
         return [h('p', { class: 'plain' }, 'Shaken out of a stone. Open it:'),
             h('p', { class: 'plain' }, `${g.gem}% an Epic gem · ${g.uncommon}% it breaks into an Uncommon stone · ${g.junk}% a common one.`)];
     }
+    if (def.made) return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. Made at the Plaza's Jeweler.`)];
     if (def.kind === 'material' && def.wild) {
         const where = { rock: 'Shaken out of stones', tree: 'Shaken out of trees', bush: 'Shaken out of bushes', water: 'Fished up at the Lake', river: 'Fished up at the River' }[def.source];
         return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${where}. Kept for recipes to come.`)];

@@ -131,7 +131,7 @@ export const PLAZA = {
                 "casino": {"name": "Casino", "sprite": "casino", "at": [28, 54], "size": [57, 106], "base": 159, "spot": [56, 165], "face": "up", "label": [56, 53], "to": "casino", "site": "casino-site"},
                 "petshop": {"name": "Pet shop", "sprite": "petshop", "at": [26, 166], "size": [48, 58], "base": 223, "spot": [50, 229], "face": "up", "label": [50, 165], "to": "petshop", "site": "petshop-site"},
                 "smithy": {"name": "Blacksmith", "sprite": "smithy", "at": [30, 227], "size": [53, 61], "base": 287, "spot": [56, 293], "face": "up", "label": [56, 226], "to": "smithy", "site": "smithy-site"},
-                "jeweler": {"name": "Building site", "sprite": "jeweler-site", "at": [320, 105], "size": [48, 55], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 104], "soon": true},
+                "jeweler": {"name": "Jeweler", "sprite": "jeweler", "at": [320, 102], "size": [48, 58], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 101], "to": "jeweler", "site": "jeweler-site"},
                 "clothes": {"name": "Clothes shop", "sprite": "clothes", "at": [326, 166], "size": [48, 58], "base": 223, "spot": [350, 229], "face": "up", "label": [350, 165], "to": "clothes", "site": "clothes-site"},
                 "nightshop": {"name": "Night market", "sprite": "nightshop", "at": [320, 230], "size": [48, 58], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 229], "night": "nightshop-open", "site": "nightshop-site"}
             },
@@ -179,7 +179,7 @@ export const PLAZA = {
                 "casino": {"name": "Casino", "sprite": "casino-snow", "at": [28, 54], "size": [57, 106], "base": 159, "spot": [56, 165], "face": "up", "label": [56, 53], "frames": 2, "ms": 700, "to": "casino", "site": "casino-site-snow"},
                 "petshop": {"name": "Pet shop", "sprite": "petshop-snow", "at": [26, 166], "size": [48, 58], "base": 223, "spot": [50, 229], "face": "up", "label": [50, 165], "to": "petshop", "site": "petshop-site-snow"},
                 "smithy": {"name": "Blacksmith", "sprite": "smithy-snow", "at": [30, 227], "size": [53, 61], "base": 287, "spot": [56, 293], "face": "up", "label": [56, 226], "to": "smithy", "site": "smithy-site-snow"},
-                "jeweler": {"name": "Building site", "sprite": "jeweler-site-snow", "at": [320, 105], "size": [48, 55], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 104], "soon": true},
+                "jeweler": {"name": "Jeweler", "sprite": "jeweler-snow", "at": [320, 102], "size": [48, 58], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 101], "to": "jeweler", "site": "jeweler-site-snow"},
                 "clothes": {"name": "Clothes shop", "sprite": "clothes-snow", "at": [326, 166], "size": [48, 58], "base": 223, "spot": [350, 229], "face": "up", "label": [350, 165], "to": "clothes", "site": "clothes-site-snow"},
                 "nightshop": {"name": "Night market", "sprite": "nightshop-snow", "at": [320, 230], "size": [48, 58], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 229], "night": "nightshop-open-snow", "site": "nightshop-site-snow"},
                 "advent": {"name": "Advent", "sprite": "tree", "at": [177, 144], "size": [46, 72], "base": 215, "spot": [200, 228], "face": "up", "label": [200, 143], "frames": 2, "ms": 520}

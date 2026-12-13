@@ -96,7 +96,7 @@ function affordable(save, give, cap) {
 function heldBy(save, kind, tier) {
     return Object.entries(save.stacks || {}).filter(([id]) => {
         const d = CARDS[id];
-        return d.rarity === tier && (kind === 'fish' ? d.kind === 'fish' : d.kind === 'material' && d.source);
+        return d.rarity === tier && (kind === 'fish' ? d.kind === 'fish' : d.kind === 'material' && d.source && !d.made);
     }).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
 }
 /** A pick as the move takes it: { id: how many }, from a list of ids. */

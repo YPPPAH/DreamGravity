@@ -384,7 +384,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | petshop:is-shut:LV 8 Pet shop | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | smithy:is-shut:LV 12 Blacksmith | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino | epic:is-shut:LV 20 Epic Pack | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | petshop:is-shut:LV 8 Pet shop | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino | epic:is-shut:LV 20 Epic Pack | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
@@ -406,7 +406,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: Beginner Pack, The Forest, Clothes shop, Pet shop, Advanced Pack, The Lake: fishing, Market, Blacksmith, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: Beginner Pack, The Forest, Clothes shop, Pet shop, Advanced Pack, The Lake: fishing, Market, Blacksmith, Jeweler, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
@@ -2157,6 +2157,61 @@ async function walk(name) {
     await dg('__dg.world.visit("door")');
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 12000 }).catch(() => check(false, 'the pet shop\'s door should lead back to the Plaza'));
     check((await dg('__dg.world.animal?.id')) === 'bunny', 'and the pet should follow out of it');
+    }
+    // ---- the blacksmith and the jeweler: rooms, no menu: a case walked up to goes in the basket, paid at the smith / the jeweler;
+    // the anvil upgrades, the polishing wheel polishes (the player's level, coins, ores and gems put up first)
+    {
+    const walkUp = async (id) => {
+        const spot = await page.evaluate(async (i) => (await import('./js/ui/scenes.js')).SCENES[window.__dg.ui.scene].places[i].spot, id);
+        await dg(`__dg.world.visit("${id}")`);
+        await page.waitForFunction(([x, y]) => { const h = window.__dg.world.hero; return !h.moving && Math.hypot(h.x - x, h.y - y) < 3; }, spot, { timeout: 12000 }).catch(() => {});
+        await page.waitForTimeout(250);
+    };
+    await page.evaluate(async () => {
+        const { playerXpFor } = await import('./js/game/player.js');
+        const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        const data = cloud.db.saves[cloud.user.id].data;
+        cloud.db.saves[cloud.user.id].rev += 1;
+        data.coins = Math.max(data.coins, 60000);
+        data.player = { ...data.player, xp: Math.max(data.player?.xp || 0, playerXpFor(14)) };
+        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 6, ruby: 2 };
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+    });
+    await dg('__dg.store.sync()');
+    await walkUp('smithy');
+    await page.waitForSelector('.world-ground[src*="assets/smithy/"]', { timeout: 12000 }).catch(() => check(false, 'the blacksmith should be walked into'));
+    const smithBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
+    check(!smithBroken.length && await page.locator('.place[data-place^="rack_"] img[src*="/art/"]').count() === 8, `the blacksmith should show the day's eight pieces in its cases, every picture loaded (${smithBroken.join(', ')})`);
+    await walkUp('rack_0');
+    check(/glass/.test(await page.locator('.place[data-place="rack_0"] img').getAttribute('src')) && await page.locator('.basket-head').count() === 1, 'a case walked up to should empty into the basket');
+    await walkUp('anvil');
+    const gear = await dg('Object.keys(__dg.store.save.cards).length');
+    await page.locator('.smith button.btn--go').first().click();
+    await page.waitForFunction((n) => Object.keys(window.__dg.store.save.cards).length > n, gear, { timeout: 12000 }).catch(() => check(false, 'paid, the smith should make the piece'));
+    await page.waitForSelector('.smith .smith-made .card', { timeout: 6000 }).catch(() => check(false, 'and show it'));
+    await shot('smithy-made');
+    await page.locator('.smith-grid .card').first().click();
+    await page.locator('.smith button', { hasText: 'Strike!' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'an equipment picked at the anvil should show its upgrade'));
+    await walkUp('grind');
+    check(await page.locator('.smith-grid .card').count() >= 1, 'the grindstone should offer the equipment to grind');
+    await dg('__dg.world.visit("door")');
+    await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 12000 }).catch(() => check(false, 'the blacksmith\'s door should lead back to the Plaza'));
+    await toastGone().catch(() => {});
+    await walkUp('jeweler');
+    await page.waitForSelector('.world-ground[src*="assets/jeweler/"]', { timeout: 12000 }).catch(() => check(false, 'the jeweler should be walked into'));
+    check(await page.locator('.place[data-place^="case_"] img[src*="/art/"]').count() === 7, 'the jeweler should show its seven pieces');
+    await walkUp('wheel');
+    await page.locator('.mixer .mix-tab', { hasText: 'Ruby' }).click();
+    await page.locator('.mixer .mix-all').click().catch(() => {});
+    await page.locator('.mixer .mix-make').click();
+    await page.waitForFunction(() => (window.__dg.store.save.stacks.cut_ruby || 0) >= 2, null, { timeout: 6000 }).catch(() => check(false, 'the wheel should polish both rubies'));
+    await walkUp('case_ruby_ring');
+    await walkUp('bench');
+    await page.locator('.smith button.btn--go').first().click();
+    await page.waitForFunction(() => (window.__dg.store.save.stacks.ruby_ring || 0) >= 1, null, { timeout: 6000 }).catch(() => check(false, 'paid, the jeweler should make the ring'));
+    await shot('jeweler');
+    await dg('__dg.world.visit("door")');
+    await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 12000 }).catch(() => check(false, 'the jeweler\'s door should lead back to the Plaza'));
     }
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }

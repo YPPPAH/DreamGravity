@@ -79,7 +79,7 @@ export function giftOf(rng) {
     for (const [k, w] of Object.entries(G.odds)) { if (roll < w) { kind = k; break; } roll -= w; }
     if (kind === 'coins') return { coins: Math.round((G.coins[0] + rng() * (G.coins[1] - G.coins[0])) / 10) * 10 };
     if (kind === 'pack') return { pack: G.pack };
-    const pool = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].wild && G.material.includes(CARDS[id].rarity) && !CARDS[id].run);
+    const pool = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].wild && G.material.includes(CARDS[id].rarity) && !CARDS[id].run && !CARDS[id].made);
     return { material: pool[Math.floor(rng() * pool.length)] };
 }
 
