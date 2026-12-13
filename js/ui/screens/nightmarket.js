@@ -20,8 +20,9 @@ export function nightMarketScreen(ui) {
     async function buy(offer) {
         const r = await ui.ask({ type: 'nightBuy', item: offer.id });
         if (!r) return;
-        const what = r.cards?.length ? CARDS[gotCard(ui.store.save, r.cards[0])?.id]?.name || itemName(offer) : itemName(offer);
-        ui.toast(`${what} bought. ${offer.kind === 'item' ? 'Use it from the chest, under Items.' : 'It is in the chest.'}`);
+        // (only a card drawn by chance is told: which one it was)
+        const got = r.cards?.length ? CARDS[gotCard(ui.store.save, r.cards[0])?.id]?.name : null;
+        if (got) ui.toast(`You got ${got}.`);
     }
     const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
     const offerEl = (o) => {

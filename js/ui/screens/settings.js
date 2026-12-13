@@ -50,7 +50,7 @@ function controlsPanel(ui) {
         h('h2', { class: 'head' }, 'Controls'),
         h('p', { class: 'plain' }, 'Tap a key to change it, then press the new one. Backspace leaves it empty.'),
         rows,
-        button('Reset', () => { stopListening?.(); resetKeys(); draw(); ui.toast('The controls are back as they were.'); }, { cls: 'keys-reset' }));
+        button('Reset', () => { stopListening?.(); resetKeys(); draw(); }, { cls: 'keys-reset' }));
 }
 
 /** The small lines under the hero while fishing ("Space to start fishing"): on or off, on this device (js/ui/hints.js). */
@@ -109,7 +109,7 @@ export function settingsScreen(ui) {
     const name = h('input', { class: 'field', type: 'text', value: mine.name, maxlength: String(T.profile.nameMax), autocomplete: 'nickname', spellcheck: 'false', 'aria-label': 'Your name' });
     const rename = (e) => {
         e.preventDefault();
-        if (name.value.trim() !== mine.name && ui.act({ type: 'setProfile', name: name.value })) ui.toast('Saved.');
+        if (name.value.trim() !== mine.name) ui.act({ type: 'setProfile', name: name.value });
     };
     const cloak = (look) => h('button', {
         type: 'button', class: `cloak ${look === mine.look ? 'is-on' : ''}`.trim(), title: `${look[0].toUpperCase()}${look.slice(1)} cloak`,

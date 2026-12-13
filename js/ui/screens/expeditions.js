@@ -57,7 +57,7 @@ function expeditionsPart(ui) {
     });
 
     const send = button('Send', () => {
-        if (ui.act({ type: 'startExpedition', tier: pick.tier, cards: [...pick.cards] })) { pick.cards.clear(); ui.toast('They are on their way.'); }
+        if (ui.act({ type: 'startExpedition', tier: pick.tier, cards: [...pick.cards] })) { pick.cards.clear(); }
     }, { cls: 'btn--go btn--big', disabled: !pick.cards.size });
     const rows = filteredGrid(spare, view, (c) => {
         const uid = uidOf(c);

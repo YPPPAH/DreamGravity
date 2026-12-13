@@ -301,8 +301,7 @@ function orderTable(ui, orders, named = true) {
             h('span', { class: 'mk-td-left' }, `${num(o.qty - o.left)}/${num(o.qty)} filled`)),
         h('td', { class: 'mk-td-buy' }, button('Cancel', async (ev) => {
             ev.stopPropagation();
-            const r = await ui.ask({ type: 'bazaarCancel', id: o.id });
-            if (r) ui.toast(o.side === 'buy' ? `Order cancelled: ${num(r.coins)} coins back.` : `Offer cancelled: ${num(r.cards)} back in your cards.`);
+            await ui.ask({ type: 'bazaarCancel', id: o.id });
             fresh(ui);
         }, { cls: 'mk-btn' })))))));
 }
@@ -310,8 +309,7 @@ function orderTable(ui, orders, named = true) {
 async function buy(ui, l) {
     const def = CARDS[l.card.id];
     if (!(await ui.confirm(`Buy ${def.name} #${l.card.n} for ${num(l.price)} coins?`, `Buy for ${num(l.price)}`))) return;
-    const r = await ui.ask({ type: 'tradeBuy', id: l.id });
-    if (r) ui.toast(`${def.name} is yours.`);
+    await ui.ask({ type: 'tradeBuy', id: l.id });
     fresh(ui);
 }
 
@@ -335,7 +333,6 @@ function bidSheet(ui, l) {
             const r = await ui.ask({ type: 'tradeBid', id: l.id, amount });
             if (!r) return;
             close();
-            ui.toast(`You lead the auction for ${def.name} with ${num(amount)} coins.`);
             fresh(ui);
         }, { cls: 'btn--go' }))),
     { cls: 'sheet--small' });
@@ -393,8 +390,7 @@ function openListing(ui, first) {
 }
 
 async function takeBack(ui, l) {
-    const r = await ui.ask({ type: 'tradeCancel', id: l.id });
-    if (r) ui.toast(`${CARDS[l.card.id].name} is back with your cards.`);
+    await ui.ask({ type: 'tradeCancel', id: l.id });
     fresh(ui);
 }
 
@@ -483,8 +479,6 @@ function sell(ui, uids) {
         goB.disabled = false;
         if (!done) return;
         close();
-        ui.toast(auction ? `${done > 1 ? `${done} auctions` : 'The auction'} for ${def.name} started at ${num(price)} coins.`
-            : done > 1 ? `${done} ${def.name} are up for ${num(price)} coins each.` : `${def.name} is up for ${num(price)} coins.`);
         fresh(ui);
     };
     show();
@@ -588,15 +582,12 @@ function openBazaar(ui, item, start = 'buy') {
             if (mode === 'buynow') {
                 const w = walk(others.sell, qty);
                 r = await ui.ask({ type: 'bazaarBuy', item, qty, most: w.last ?? 1 });
-                if (r) ui.toast(`Bought ${num(r.bought)} ${def.name} for ${num(r.spent)} coins.`);
             } else if (mode === 'sellnow') {
                 const w = walk(others.buy, qty);
                 r = await ui.ask({ type: 'bazaarSell', item, qty, least: w.last ?? 1 });
-                if (r) ui.toast(`Sold ${num(r.sold)} ${def.name} for ${num(r.coins)} coins.`);
             } else {
                 const side = mode === 'buyorder' ? 'buy' : 'sell';
                 r = await ui.ask({ type: 'bazaarOrder', item, side, price: p, qty });
-                if (r) ui.toast(r.filled ? `${num(r.filled)} ${side === 'buy' ? 'bought' : 'sold'} at once${r.left ? `, ${num(r.left)} waiting` : ''}.` : `Your ${side === 'buy' ? 'buy order' : 'sell offer'} for ${num(r.left)} is up.`);
             }
             if (r) { qty = 1; delete prices[mode]; }
             fresh(ui);

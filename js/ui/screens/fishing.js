@@ -77,8 +77,7 @@ export function fishShopScreen(ui) {
         cardEl({ id, n: 0, q: {}, xp: 0 }, { badge: `x${num(n)}` }),
         button(['Sell', ...coins(CARDS[id].price * n)], () => sell(id), { cls: 'btn--go' })));
     async function sell(id = null) {
-        const r = await ui.ask({ type: 'sellFish', ...(id ? { id } : {}) });
-        if (r) ui.toast(`Sold ${num(r.n)} fish for ${num(r.coins)} coins.`);
+        await ui.ask({ type: 'sellFish', ...(id ? { id } : {}) });
     }
     const worth = fishIds.reduce((a, id) => a + CARDS[id].price * s.stacks[id], 0);
 

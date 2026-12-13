@@ -850,7 +850,6 @@ export function barScreen(ui) {
             await g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(60%) scale(1.6)', opacity: 0 }], { duration: 380, easing: 'ease-in' }).finished;
             await g.animate([{ transform: 'translateY(-40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }).finished;
         }
-        ui.toast(`${B.drinks[id].name} in hand`);
         pouring = false;
     }
     function draw() {

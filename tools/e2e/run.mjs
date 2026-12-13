@@ -2048,8 +2048,8 @@ async function walk(name) {
         const coins0 = await dg('__dg.store.save.coins');
         await noBanners();
         await buyable.dispatchEvent('click');
-        await page.locator('.toast', { hasText: 'bought' }).waitFor({ timeout: 6000 }).catch(() => check(false, 'buying at the night market should say what was bought'));
-        check(await dg('__dg.store.save.coins') < coins0, 'and should take its coins');
+        await page.waitForFunction((c) => window.__dg.store.save.coins < c, coins0, { timeout: 6000 }).catch(() => {});
+        check(await dg('__dg.store.save.coins') < coins0, 'buying at the night market should take its coins');
     }
     await leave();
     await clockTo(false);
