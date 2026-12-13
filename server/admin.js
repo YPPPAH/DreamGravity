@@ -9,7 +9,7 @@ import { isStack } from '../js/game/cards.js';
 import { cleanPoll } from '../js/game/polls.js';
 
 /** The spans the page can ask for, in days. 0: since the game began. */
-export const SPANS = [7, 30, 0];
+export const SPANS = [1, 7, 30, 0];             // (1: today, shown by the hour)
 const no = { status: 403, body: { error: 'This page is only for the game\'s owner.' } };
 const SKIP = Object.keys(CARDS).filter((id) => isStack(id));
 

@@ -924,6 +924,7 @@ grant execute on function public.play_begin(uuid, timestamptz, timestamptz) to s
 --   stats_users   the same for one player (what they did that day; gone with their account)
 --   stats_cards   how a card did in a day's fights of one kind (hand, farm, forest)
 --   stats_stages  a player's tries at each stage of the Cave until they beat it
+--   stats_hours   a few totals by the hour, and stats_hour_users who played in it: the last 3 days only (Today, by the hour)
 create table if not exists public.stats_days (
     day date not null,
     k   text not null check (char_length(k) <= 80),
@@ -962,12 +963,25 @@ create table if not exists public.stats_stages (
     won_at  timestamptz,
     primary key (user_id, stage)
 );
+create table if not exists public.stats_hours (
+    hour timestamptz not null,
+    k    text not null check (char_length(k) <= 20),
+    v    bigint not null,
+    primary key (hour, k)
+);
+create table if not exists public.stats_hour_users (
+    hour    timestamptz not null,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    primary key (hour, user_id)
+);
 alter table public.stats_days enable row level security;
 alter table public.stats_users enable row level security;
 alter table public.stats_cards enable row level security;
 alter table public.stats_stages enable row level security;
-revoke all on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages from anon, authenticated;
-grant select, insert, update, delete on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages to service_role;
+alter table public.stats_hours enable row level security;
+alter table public.stats_hour_users enable row level security;
+revoke all on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages, public.stats_hours, public.stats_hour_users from anon, authenticated;
+grant select, insert, update, delete on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages, public.stats_hours, public.stats_hour_users to service_role;
 
 -- One request's counts added to the day's. (Rows are always taken in the same order, so two requests at once wait for
 -- each other instead of blocking; and, as a move's write, it does not wait for the disk.)
@@ -993,6 +1007,20 @@ begin
         select p_user, (e.value ->> 'stage')::int, count(*), case when bool_or((e.value ->> 'won')::boolean) then now() end
             from jsonb_array_elements(coalesce(p_stages, '[]'::jsonb)) e group by 2
         on conflict (user_id, stage) do update set tries = s.tries + excluded.tries, won_at = coalesce(s.won_at, excluded.won_at);
+    -- by the hour: the totals the charts show (coin+ coin- gone in out pack- and four keys as they are), and who played
+    insert into public.stats_hours as s (hour, k, v)
+        select date_trunc('hour', now()), x.k, x.v from (
+            select case when e.key like 'coin+.%' then 'coin+' when e.key like 'coin-.%' then 'coin-' when e.key like 'gone.%' then 'gone'
+                        when e.key like 'in.%' then 'in' when e.key like 'out.%' then 'out' when e.key like 'pack-.%' then 'pack-'
+                        when e.key in ('move.n', 'move.slow', 'error', 'refused') then e.key end k, sum(e.value::text::numeric)::bigint v
+            from jsonb_each(coalesce(p_all, '{}'::jsonb)) e group by 1) x
+        where x.k is not null order by x.k
+        on conflict (hour, k) do update set v = s.v + excluded.v;
+    if coalesce(p_me, '{}'::jsonb) <> '{}'::jsonb then
+        insert into public.stats_hour_users (hour, user_id) values (date_trunc('hour', now()), p_user) on conflict do nothing;
+    end if;
+    delete from public.stats_hours where hour < now() - interval '3 days';
+    delete from public.stats_hour_users where hour < now() - interval '3 days';
 end $$;
 revoke all on function public.stats_add(uuid, date, jsonb, jsonb, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.stats_add(uuid, date, jsonb, jsonb, jsonb, jsonb) to service_role;
@@ -1045,11 +1073,24 @@ begin
         'madeOf', (select coalesce(jsonb_object_agg(m.id, m.n), '{}'::jsonb) from (
             select split_part(card_id, '__', 1) id, count(*) n from public.cards where created_at >= t0 and not split_part(card_id, '__', 1) = any(p_skip) group by 1) m),
         -- what was counted (server/record.js): by the day since it began, and by key in these days
-        'daily', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.coin_in, x.coin_out, x.gone, x.moves, x.slow, x.errors, x.refused, x.packs) order by x.day), '[]'::jsonb) from (
+        'daily', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.coin_in, x.coin_out, x.gone, x.moves, x.slow, x.errors, x.refused, x.packs, x.st_in, x.st_out) order by x.day), '[]'::jsonb) from (
             select day, coalesce(sum(v) filter (where k like 'coin+.%'), 0) coin_in, coalesce(sum(v) filter (where k like 'coin-.%'), 0) coin_out,
                 coalesce(sum(v) filter (where k like 'gone.%'), 0) gone, coalesce(sum(v) filter (where k = 'move.n'), 0) moves, coalesce(sum(v) filter (where k = 'move.slow'), 0) slow,
-                coalesce(sum(v) filter (where k = 'error'), 0) errors, coalesce(sum(v) filter (where k = 'refused'), 0) refused, coalesce(sum(v) filter (where k like 'pack-.%'), 0) packs
+                coalesce(sum(v) filter (where k = 'error'), 0) errors, coalesce(sum(v) filter (where k = 'refused'), 0) refused, coalesce(sum(v) filter (where k like 'pack-.%'), 0) packs,
+                coalesce(sum(v) filter (where k like 'in.%'), 0) st_in, coalesce(sum(v) filter (where k like 'out.%'), 0) st_out
             from public.stats_days group by day) x),
+        -- the last 48 hours, by the hour (ms): the same totals as daily; who played; cards created; coins traded
+        'hours', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.coin_in, x.coin_out, x.gone, x.moves, x.slow, x.errors, x.refused, x.packs, x.st_in, x.st_out) order by x.h), '[]'::jsonb) from (
+            select floor(extract(epoch from hour) * 1000)::bigint h, coalesce(sum(v) filter (where k = 'coin+'), 0) coin_in, coalesce(sum(v) filter (where k = 'coin-'), 0) coin_out,
+                coalesce(sum(v) filter (where k = 'gone'), 0) gone, coalesce(sum(v) filter (where k = 'move.n'), 0) moves, coalesce(sum(v) filter (where k = 'move.slow'), 0) slow,
+                coalesce(sum(v) filter (where k = 'error'), 0) errors, coalesce(sum(v) filter (where k = 'refused'), 0) refused, coalesce(sum(v) filter (where k = 'pack-'), 0) packs,
+                coalesce(sum(v) filter (where k = 'in'), 0) st_in, coalesce(sum(v) filter (where k = 'out'), 0) st_out
+            from public.stats_hours where hour >= p_now - interval '48 hours' group by hour) x),
+        'hourPlayers', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.n) order by x.h), '[]'::jsonb) from (
+            select floor(extract(epoch from hour) * 1000)::bigint h, count(*) n from public.stats_hour_users where hour >= p_now - interval '48 hours' group by hour) x),
+        'hourMade', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.n) order by x.h), '[]'::jsonb) from (
+            select floor(extract(epoch from date_trunc('hour', created_at)) * 1000)::bigint h, count(*) n from public.cards
+            where created_at >= p_now - interval '48 hours' and not split_part(card_id, '__', 1) = any(p_skip) group by 1) x),
         'sums', (select coalesce(jsonb_object_agg(x.k, x.v), '{}'::jsonb) from (
             select k, case when k like 'max.%' then max(v) else sum(v) end v from public.stats_days where day between d0 and d1 group by k) x),
         'todaySums', (select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from public.stats_days where day = d1 and (k like 'move.%' or k like 'max.%')),
@@ -1082,6 +1123,10 @@ begin
         'traded', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.house, x.bazaar) order by x.day), '[]'::jsonb) from (
             select (at at time zone 'utc')::date as day, coalesce(sum(price) filter (where listing is not null), 0) house, coalesce(sum(price) filter (where listing is null), 0) bazaar
             from public.market_sales group by 1) x),
+        'hourTraded', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.house, x.bazaar) order by x.h), '[]'::jsonb) from (
+            select floor(extract(epoch from date_trunc('hour', at)) * 1000)::bigint h, coalesce(sum(price) filter (where listing is not null), 0) house,
+                coalesce(sum(price) filter (where listing is null), 0) bazaar
+            from public.market_sales where at >= p_now - interval '48 hours' group by 1) x),
         'items', (select coalesce(jsonb_agg(jsonb_build_array(x.item, x.n, x.avg, x.was) order by x.n desc, x.item), '[]'::jsonb) from (
             select item, count(*) filter (where at >= t0) n, round(avg(price) filter (where at >= t0)) avg, round(avg(price) filter (where at < t0)) was
             from public.market_sales where at >= tw group by item) x where x.n > 0),

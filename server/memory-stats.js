@@ -68,8 +68,12 @@ export function statsOf(db, days, now, skip) {
         madeOf: Object.fromEntries(group(made.filter((c) => c.at >= t0), (c) => design(c.card)).map(([id, l]) => [id, l.length])),
         daily: Object.entries(st.days).sort(by((x) => x[0])).map(([day, o]) => {
             const all = (f) => sum(Object.entries(o).filter(([k]) => (typeof f === 'string' ? k === f : f.test(k))).map(([, v]) => v));
-            return [day, all(/^coin\+\./), all(/^coin-\./), all(/^gone\./), all('move.n'), all('move.slow'), all('error'), all('refused'), all(/^pack-\./)];
+            return [day, all(/^coin\+\./), all(/^coin-\./), all(/^gone\./), all('move.n'), all('move.slow'), all('error'), all('refused'), all(/^pack-\./), all(/^in\./), all(/^out\./)];
         }),
+        hours: Object.entries(st.hours || {}).map(([h, o]) => [Number(h), o]).filter(([h]) => h >= now - 48 * 3600000).sort(by((x) => x[0]))
+            .map(([h, o]) => [h, ...['coin+', 'coin-', 'gone', 'move.n', 'move.slow', 'error', 'refused', 'pack-', 'in', 'out'].map((k) => o[k] || 0)]),
+        hourPlayers: Object.entries(st.hourUsers || {}).map(([h, u]) => [Number(h), Object.keys(u).length]).filter(([h]) => h >= now - 48 * 3600000).sort(by((x) => x[0])),
+        hourMade: group(made.filter((c) => c.at >= now - 48 * 3600000), (c) => Math.floor(c.at / 3600000) * 3600000).sort(by((g) => g[0])).map(([h, l]) => [h, l.length]),
         sums, todaySums: Object.fromEntries(Object.entries(st.days[d1] || {}).filter(([k]) => /^(move|max)\./.test(k))),
         played: Object.entries(st.users).sort(by((x) => x[0])).map(([day, users]) => [day, Object.keys(users).length]),
         did: group(userRows.filter((r) => r.day >= was && r.day <= d1 && !r.k.startsWith('max.')), (r) => r.k).sort(by((g) => g[0])).map(([k, l]) => {
@@ -85,6 +89,8 @@ export function statsOf(db, days, now, skip) {
         bz: group(db.sales.filter((x) => x.listing == null && x.at >= t0), (x) => `${x.item} ${Math.floor(x.at / 60000)}`)
             .map(([, l]) => [l[0].item, l.length, sum(l.map((x) => x.price)), Math.max(...l.map((x) => x.at))]).sort(by((x) => -x[3], (x) => x[0])).slice(0, 60),
         traded: group(db.sales, (x) => dayOf(x.at)).sort(by((g) => g[0])).map(([day, l]) => [day, sum(l.filter((x) => x.listing != null).map((x) => x.price)), sum(l.filter((x) => x.listing == null).map((x) => x.price))]),
+        hourTraded: group(db.sales.filter((x) => x.at >= now - 48 * 3600000), (x) => Math.floor(x.at / 3600000) * 3600000).sort(by((g) => g[0]))
+            .map(([h, l]) => [h, sum(l.filter((x) => x.listing != null).map((x) => x.price)), sum(l.filter((x) => x.listing == null).map((x) => x.price))]),
         items: group(db.sales.filter((x) => x.at >= tw), (x) => x.item).map(([item, l]) => [item, l.filter((x) => x.at >= t0).length, avg(l.filter((x) => x.at >= t0).map((x) => x.price)), avg(l.filter((x) => x.at < t0).map((x) => x.price))])
             .filter((x) => x[1] > 0).sort(by((x) => -x[1], (x) => x[0])),
         shelf: { put: db.trade.filter((l) => l.listed >= t0).length, sold: sold.length, back: db.trade.filter((l) => ['back', 'cancelled'].includes(l.state) && l.listed >= t0).length,

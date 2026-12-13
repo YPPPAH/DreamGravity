@@ -453,6 +453,16 @@ export function memoryDb(store) {
                 t.tries++;
                 if (won) t.wonAt ??= Date.now();
             }
+            // by the hour, the last 3 days (as stats_add): a few totals, and who played
+            const hour = Math.floor(Date.now() / 3600000) * 3600000;
+            const H = (st.hours ||= {}), HU = (st.hourUsers ||= {});
+            for (const [k, v] of Object.entries(all)) {
+                const key = /^(coin\+|coin-|gone|in|out|pack-)\./.exec(k)?.[1] || (['move.n', 'move.slow', 'error', 'refused'].includes(k) ? k : null);
+                if (key) (H[hour] ||= {})[key] = (H[hour]?.[key] || 0) + v;
+            }
+            if (Object.keys(me).length) (HU[hour] ||= {})[user] = 1;
+            for (const h of Object.keys(H)) if (Number(h) < Date.now() - 3 * 86400000) delete H[h];
+            for (const h of Object.keys(HU)) if (Number(h) < Date.now() - 3 * 86400000) delete HU[h];
             store.set(db);
         },
         // everything the owner's stats page shows (as stats_read), or null for anybody else

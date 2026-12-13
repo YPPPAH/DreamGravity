@@ -33,7 +33,25 @@ export const counted = (body) => countedDays(body).length;
 export function series(rows, at, from, to) {
     if (!from) return {};
     const out = Object.fromEntries(daysBetween(from, to).map((d) => [d, 0]));
-    for (const r of rows) if (r[0] in out) out[r[0]] = r[at];
+    for (const r of rows) if (r[0] in out) out[r[0]] = r[at] ?? 0;          // (a column the database does not give yet: 0)
+    return out;
+}
+// ---- Today, by the hour (the owner's own clock: an hour starts where theirs does)
+export const HOUR = 3600000;
+/** Is the page showing today alone? Then its charts go by the hour. */
+export const byHour = (body) => body.days === 1;
+/** The hours of today so far, from the owner's midnight: each its start, in ms. */
+export function todayHours(body) {
+    const d = new Date(body.now);
+    d.setHours(0, 0, 0, 0);
+    const out = [];
+    for (let h = Math.floor(d.getTime() / HOUR) * HOUR; h <= body.now; h += HOUR) out.push(h);
+    return out;
+}
+/** One line of an hourly chart: { hour: value }, 0 where nothing was counted. */
+export function hourSeries(rows, at, hours) {
+    const out = Object.fromEntries(hours.map((x) => [x, 0]));
+    for (const r of rows || []) if (r[0] in out) out[r[0]] = r[at];
     return out;
 }
 /** The average of the seven days up to each day. Today is not over: it shows the seven before it. */

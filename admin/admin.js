@@ -67,7 +67,7 @@ function draw() {
     });
     hint(null);
     $('#main').innerHTML = `<p class="for">${line}</p>
-    ${spans ? `<div class="bar">${seg('days', [[7, '7 days'], [30, '30 days'], [0, 'All time']])}</div>` : ''}
+    ${spans ? `<div class="bar">${seg('days', [[1, 'Today'], [7, '7 days'], [30, '30 days'], [0, 'All time']])}</div>` : ''}
     ${id === 'power' ? `<div class="bar">${seg('mode', [['hand', 'By hand'], ['farm', 'Farm'], ['forest', 'Forest'], ['all', 'All']])}${ui.mode === 'farm' ? '' : `<button type="button" class="btn" id="even" ${pressed(ui.even)}>Even fights only</button><p>${ui.even ? 'Counts fights with a 25% to 75% chance of winning' : 'Counts easy and hopeless fights too'}</p>`}</div>` : ''}
     <div class="grid">${parts.map((p) => `<section class="part w${p[1]}" data-part="${p[0]}"><div class="head"><span class="no">${NUMBER.get(p[0])}</span><h2>${p[0]}</h2>${p[3] ? `<span class="when">${since(p[3], c.b)}</span>` : ''}</div><div class="body">${partBody(p, c)}</div></section>`).join('')}</div>`;
     if (id === 'power') playFair();
