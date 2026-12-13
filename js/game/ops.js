@@ -15,7 +15,7 @@ import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
-import { cleanName, isLook, mayWear, profileOf, readLook, writeLook } from './profile.js';
+import { cleanName, isLook, mayWear, needs, needsSay, profileOf, readLook, writeLook } from './profile.js';
 import { HAT_NAMES, kindOf } from '../data/looks.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
@@ -1330,6 +1330,7 @@ function run(s, op, ctx) {
             if (op.hat !== undefined) {
                 if (op.hat !== null && !s.closet.includes(op.hat)) throw new Error('That hat is not yours yet.');
                 if (op.hat !== null && !HAT_NAMES[op.hat]) throw new Error('There is no such hat.');
+                if (op.hat !== null && needs(s, op.hat)) throw new Error(needsSay(op.hat));
                 s.hat = op.hat;
                 if (op.name === undefined && op.look === undefined) return {};
             }
@@ -1344,6 +1345,8 @@ function run(s, op, ctx) {
             if (!items.length || !items.every((id) => typeof id === 'string' && Object.hasOwn(T.clothes.prices, id) && kindOf(id))) throw new Error('The shop has no such thing.');
             if (new Set(items.map(kindOf)).size !== items.length) throw new Error('One of each at a time.');
             if (items.some((id) => s.closet.includes(id))) throw new Error('That is yours already.');
+            const wants = items.find((id) => needs(s, id));
+            if (wants) throw new Error(needsSay(wants));
             const price = items.reduce((sum, id) => sum + T.clothes.prices[id], 0);
             if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
             s.coins -= price;

@@ -494,7 +494,8 @@ player's record in the live channel says which of the two they are in (`s`, abse
   The server checks both like any other move, and they stay with you when you start over.
 - **The clothes shop.** A long room of the Plaza, from level 6 (`js/ui/clothes.js`, the room itself by
   `tools/art/clothesshop.py`, `STANDS` there): hats on the left, capes and tops on the right, hairstyles on wooden heads
-  by the door (tried on in your own hair colour). It has no menu: you walk up to a stand and have on what was on it, the stand left
+  by the door (tried on in your own hair colour). The crown is only bought and worn by who holds the Sunken Crown
+  treasure (`HAT_NEEDS` in `js/data/looks.js`); while it is not held, nobody sees it on you. It has no menu: you walk up to a stand and have on what was on it, the stand left
   empty; walk up to it again and it is back. The tailor at the counter adds up what you are trying on and takes the
   coins (`T.clothes.prices`, the move `clothesBuy`); what is not paid for stays behind when you leave, and the others
   see only what you own. What you own (`closet` in the save) is put on and taken off at its stand, or in the wardrobe,

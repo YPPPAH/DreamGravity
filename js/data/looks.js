@@ -44,6 +44,8 @@ export const CLOTHS = {
 
 /** What is bought, and then worn whenever one likes: the hats there are, and the capes and tops better than plain cloth (T.clothes has the clothes shop's prices). */
 export const HAT_NAMES = { santa: 'Santa hat', beanie: 'Beanie', straw: 'Straw hat', tophat: 'Top hat', wizard: 'Wizard hat', crown: 'Crown', cap: 'Cap', cowboy: 'Cowboy hat', viking: 'Viking helmet', flowers: 'Flower crown' };
+/** A hat only worn (and bought) by who holds a card: the crown, by who has fished up the Sunken Crown treasure. */
+export const HAT_NEEDS = { crown: 'sunken_crown' };
 export const CAPES = {
     striped: { name: 'Striped cape', cloth: ['#f0704a', '#c8382a', '#7a1c1c'] },
     trimmed: { name: 'Gold-trimmed cape', cloth: ['#4c8a6a', '#24543f', '#143226'] },

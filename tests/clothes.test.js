@@ -75,7 +75,7 @@ test('buying: paid once, the player\'s for good, and put on at once', () => {
     const me = profileOf(s);
     assert.deepEqual([me.name, me.hat, readLook(me.look)], [profileOf(before).name, 'tophat', { ...readLook(profileOf(before).look), cape: 'starry' }]);
     assert.throws(() => op(s, { type: 'clothesBuy', items: ['starry'] }), /yours already/);
-    assert.throws(() => op(rich(T.clothes.prices.crown - 1), { type: 'clothesBuy', items: ['crown'] }), /1 more coins/);
+    assert.throws(() => op(rich(T.clothes.prices.viking - 1), { type: 'clothesBuy', items: ['viking'] }), /1 more coins/);
     for (const items of [undefined, [], ['santa'], ['teal'], ['toString'], [null], 'beanie']) assert.throws(() => op(rich(), { type: 'clothesBuy', items }), /no such thing/, String(items));
     assert.throws(() => op(rich(), { type: 'clothesBuy', items: ['beanie', 'straw'] }), /One of each/);
     assert.equal(op(rich(), { type: 'clothesBuy', items: ['beanie', 'beanie'] }).result.price, T.clothes.prices.beanie, 'the same twice is paid once');
@@ -122,4 +122,18 @@ test('hairstyles and tops: the free ones for everybody, the others once bought; 
     // a save with a look of what is not the player's: those parts go back to the plain ones
     const odd = migrate({ ...structuredClone(owned), closet: [] });
     assert.deepEqual([readLook(odd.profile.look).hair, readLook(odd.profile.look).top], [made.hair, made.top]);
+});
+
+test('the crown: bought and worn only by who holds the Sunken Crown, and gone from sight when it is not held', () => {
+    assert.throws(() => op(rich(), { type: 'clothesBuy', items: ['crown'] }), /only for who holds the Sunken Crown/);
+    const holder = rich();
+    holder.cards['sunken_crown#1'] = { id: 'sunken_crown', n: 1, q: {}, xp: 0 };
+    const s = op(holder, { type: 'clothesBuy', items: ['crown'] }).save;
+    assert.deepEqual([s.hat, profileOf(s).hat, s.coins], ['crown', 'crown', holder.coins - T.clothes.prices.crown]);
+    const without = structuredClone(s);
+    delete without.cards['sunken_crown#1'];
+    assert.equal(profileOf(without).hat, undefined, 'the treasure gone, nobody sees the crown');
+    assert.throws(() => op(op(without, { type: 'setProfile', hat: null }).save, { type: 'setProfile', hat: 'crown' }), /only for who holds/);
+    assert.equal(op(op(s, { type: 'setProfile', hat: null }).save, { type: 'setProfile', hat: 'crown' }).save.hat, 'crown', 'held again: on again');
+    assert.ok(Object.entries(T.clothes.prices).filter(([id]) => kindOf(id) === 'hair').every(([, p]) => p === T.clothes.prices.pony), 'every hairstyle the same price');
 });

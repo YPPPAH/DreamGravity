@@ -2030,7 +2030,7 @@ async function walk(name) {
     await page.waitForSelector('.world-ground[src*="assets/clothes/"]', { timeout: 12000 }).catch(() => check(false, 'the clothes shop should be walked into'));
     const before = await worn();
     const purse = await dg('__dg.store.save.coins');
-    const tags = await page.evaluate(() => [...document.querySelectorAll('.place-label[data-icon="coin"]')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.trim(), l: b.left, r: b.right, t: b.top, b: b.bottom }; }));
+    const tags = await page.evaluate(() => [...document.querySelectorAll('.place-label:is([data-icon="coin"], [data-icon="crown"])')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.trim(), l: b.left, r: b.right, t: b.top, b: b.bottom }; }));
     check(tags.length === 27 && tags.every((t) => /^[\d.]+K?$/.test(t.text)), `every stand should show its price (${tags.map((t) => t.text)})`);
     const over = tags.flatMap((a, i) => tags.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!over.length, `and the prices should not cover each other (${over})`);
@@ -2063,7 +2063,12 @@ async function walk(name) {
     const bought = await dg('({ coins: __dg.store.save.coins, hat: __dg.store.save.hat, closet: __dg.store.save.closet })');
     check(purse - bought.coins <= 4000 && purse - bought.coins > 3000 && bought.hat === 'straw' && bought.closet.includes('striped') && (await worn()).endsWith('.striped-straw'), `for their price, and they stay on (${JSON.stringify(bought)}, ${purse}, ${await worn()})`);
     check((await page.locator('.place-label[data-place="hat_straw"]').innerText()).trim().toLowerCase() === 'yours', 'the stand should say it is the player\'s');
+    // the crown: only for who holds the Sunken Crown treasure, not even tried on without it
     await walkUp('hat_crown');
+    await page.locator('.toast', { hasText: 'Sunken Crown' }).waitFor({ timeout: 5000 }).catch(() => check(false, 'the crown should say it wants the treasure'));
+    check(!(await worn()).endsWith('-crown') && await page.locator('.place-label[data-place="hat_crown"][data-icon="crown"]').count() === 1, `and stay on its stand, its plate a crown's (${await worn()})`);
+    await toastGone().catch(() => {});
+    await walkUp('hat_cowboy');
     await walkUp('mirror');
     await page.waitForSelector('.wardrobe');
     check(await page.locator('.wr-hats [data-pick="straw"]').count() === 1 && await page.locator('.wr-hats [data-pick="crown"]').count() === 0 && await page.locator('.wardrobe [data-part="cape"][data-pick="striped"]').count() === 1
@@ -2073,7 +2078,7 @@ async function walk(name) {
     await page.locator('.wardrobe').getByRole('button', { name: 'Cancel' }).click();
     await dg('__dg.world.visit("door")');
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 12000 }).catch(() => check(false, 'the door should lead back to the Plaza'));
-    await page.locator('.toast', { hasText: 'Crown' }).waitFor({ timeout: 5000 }).catch(() => check(false, 'what was not paid for should go back on its stand'));
+    await page.locator('.toast', { hasText: 'Cowboy hat' }).waitFor({ timeout: 5000 }).catch(() => check(false, 'what was not paid for should go back on its stand'));
     check((await worn()).endsWith('.striped-straw') && before !== await worn(), `and what was paid for be on still (${await worn()})`);
     await toastGone().catch(() => {});
     }

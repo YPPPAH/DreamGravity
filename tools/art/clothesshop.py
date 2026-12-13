@@ -21,19 +21,20 @@ from library import door, plant
 import casinoroom as R
 import herodata
 
-W, H = 256, 384
-ROOM = (32, 28, 223, 355)              # the walls' outer edge: x0, y0, x1, y1
+W, H = 320, 416
+MID = W // 2                           # the runner from the door goes up the middle
+ROOM = (32, 28, 287, 395)              # the walls' outer edge: x0, y0, x1, y1
 WALL = 6                               # how thick a wall's top is
 BACK_TOP, BACK_FOOT = 32, 75           # the back wall, seen from the front
 CORE = (ROOM[0], ROOM[1], ROOM[2] + 1, ROOM[3] + 1)
-FLOOR = (44, 80, 212, 347)             # the character's feet stay inside this box
-DOOR = (117, 138)                      # the gap in the wall nearest to us
-SPAWN = (128, 332)                     # just inside the door
+FLOOR = (44, 80, 276, 387)             # the character's feet stay inside this box
+DOOR = (MID - 11, MID + 10)            # the gap in the wall nearest to us
+SPAWN = (MID, ROOM[3] - 23)            # just inside the door
 DARK = '#15121c'                       # what is outside the room
 
 STAND = (22, 38)                       # a hat stand's picture, and a dummy's
-ROWS = (140, 187, 234, 281, 328)       # where the feet of each row's stands are
-COLS = (54, 82, 110, 146, 174, 202)    # the middles of the stands of a row: three left of the runner, three right
+ROWS = (148, 202, 256, 310, 364)       # where the feet of each row's stands are (room to walk between them)
+COLS = (62, 96, 130, 190, 224, 258)    # the middles of the stands of a row: three left of the runner, three right
 #       what stands where, row by row, left to right (js/data/looks.js ids; None: nothing)
 STANDS = (
     (('hat', 'beanie'), ('hat', 'cap'), ('hat', 'straw'), ('cape', 'striped'), ('cape', 'leafy'), ('cape', 'trimmed')),
@@ -44,9 +45,9 @@ STANDS = (
 )
 WIG = 'brown'                          # the hair on the wooden heads (what is tried on comes in the player's own colour)
 TAILOR = dict(hair='buns', hairc='white', skin='tan', top='purple')
-PLANTS = ((197, 304),)
-CHAIR = (154, 300)                     # the barber's chair, where the last row has no stands
-BOXES = (92, 70)
+PLANTS = ((252, 340), (124, 74))
+CHAIR = (200, 332)                     # the barber's chair, where the last row has no stands
+BOXES = (96, 70)
 STRIPS = {'counter': (2, 620)}
 TO = {'door': 'plaza'}
 UNDER = {'door'}
@@ -88,14 +89,14 @@ def land():
     x0, y0, x1, y1 = ROOM
     for y in range(BACK_FOOT + 1, y1 + 1):                                        # the floor: tiles of two creams
         for x in range(x0, x1 + 1):
-            u, v = (x - 128) % 24, (y - 80) % 16
+            u, v = (x - MID) % 24, (y - 80) % 16
             c = TILE if (u < 12) == (v < 8) else TILE_B
             if u % 12 == 0 and v % 8 == 0:
                 c = TILE_D
             elif v % 8 == 0 and u % 12 < 4:
                 c = TILE_L if c == TILE else TILE
             g.put(x, y, c)
-    rx0, rx1 = 121, 134                                                           # the runner from the door
+    rx0, rx1 = MID - 7, MID + 6                                                           # the runner from the door
     paint(g, rect(rx0, 92, rx1, y1 - WALL), TEAL)
     for x in (rx0, rx1):
         paint(g, rect(x, 92, x, y1 - WALL), GOLD)
@@ -103,7 +104,7 @@ def land():
     for x in (rx0 + 2, rx1 - 2):
         paint(g, {(x, y) for y in range(95, y1 - WALL, 3)}, TEAL_L)
     for y in range(99, y1 - WALL - 4, 12):
-        paint(g, {(127, y), (128, y), (126, y + 1), (129, y + 1), (127, y + 2), (128, y + 2)}, TEAL_L)
+        paint(g, {(MID - 1, y), (MID, y), (MID - 2, y + 1), (MID + 1, y + 1), (MID - 1, y + 2), (MID, y + 2)}, TEAL_L)
     for (cx, cy, rx, ry) in ((64, 97, 20, 8),):                                  # a round rug before the mirror
         paint(g, ell(cx, cy, rx, ry), '#a83f62')
         paint(g, ell(cx, cy, rx - 1.6, ry - 1.2), '#d4688c')
@@ -126,14 +127,15 @@ def land():
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 2), TEAL)
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 8), TEAL_L)
     # two shelves of cloth in the middle, and a pattern pinned up by the counter
-    shelf(g, 88, 137, 46, 7)
-    shelf(g, 88, 137, 60, 23)
-    paint(g, rect(192, 37, 209, 52), WOOD_D)
-    paint(g, rect(193, 38, 208, 51), '#f7efdc')
-    paint(g, {(x, 41) for x in range(197, 205)} | {(197, y) for y in range(41, 45)} | {(204, y) for y in range(41, 45)} | {(199, y) for y in range(44, 50)}
-          | {(202, y) for y in range(44, 50)} | {(x, 49) for x in range(199, 203)}, '#4a86dc')          # (a shirt drawn in blue chalk)
-    paint(g, {(195, 48), (206, 40)}, '#e0455a')
-    for lx in (80, 146):                                                          # lamps on the wall
+    shelf(g, 120, 181, 46, 7)
+    shelf(g, 120, 181, 60, 23)
+    dx = 60
+    paint(g, rect(192 + dx, 37, 209 + dx, 52), WOOD_D)
+    paint(g, rect(193 + dx, 38, 208 + dx, 51), '#f7efdc')
+    paint(g, {(x + dx, 41) for x in range(197, 205)} | {(197 + dx, y) for y in range(41, 45)} | {(204 + dx, y) for y in range(41, 45)} | {(199 + dx, y) for y in range(44, 50)}
+          | {(202 + dx, y) for y in range(44, 50)} | {(x + dx, 49) for x in range(199, 203)}, '#4a86dc')          # (a shirt drawn in blue chalk)
+    paint(g, {(195 + dx, 48), (206 + dx, 40)}, '#e0455a')
+    for lx in (110, 190):                                                          # lamps on the wall
         paint(g, rect(lx, 43, lx + 2, 46), GOLD_D)
         paint(g, rect(lx - 1, 38, lx + 3, 42), '#ffe7a0')
         paint(g, rect(lx, 37, lx + 2, 38), '#fff6d0')
@@ -359,8 +361,8 @@ def scene():
             place(f'{kind}_{cid}', name_of(kind, cid), f'{kind}-{cid}', draw[kind](cid), (x - STAND[0] // 2, base - STAND[1] + 1), (x, base + 8), whole=True)
             places[f'{kind}_{cid}']['label'] = (x, base - STAND[1] + 2)          # (the prices of a row in one line, whatever the hat's height)
     place('mirror', 'Mirror', 'mirror', mirror(), (50, 48), (64, 98))
-    place('tailor', 'Tailor', 'counter', strip([counter_frame(0), counter_frame(1)]), (153, 46), (185, 100))
-    place('door', 'Door', 'door', door(), (116, ROOM[3] - 18), (128, ROOM[3] - 11), 'down')
+    place('tailor', 'Tailor', 'counter', strip([counter_frame(0), counter_frame(1)]), (213, 46), (245, 100))
+    place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
     props = []
     for sprite, img, at in [('plant', plant(), at) for at in PLANTS] + [('boxes', boxes(), BOXES), ('chair', chair(), CHAIR)]:
         img, at = fit(img, at)
@@ -377,7 +379,7 @@ def name_of(kind, cid):
 
 def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor: the foot of each place."""
-    out = {'mirror': (52, 84, 76, 91), 'tailor': (154, 80, 215, 95)}
+    out = {'mirror': (52, 84, 76, 91), 'tailor': (214, 80, 275, 95)}
     for pid, p in places.items():
         if pid.startswith(('hat_', 'cape_', 'top_', 'hair_')):
             mid = p['at'][0] + STAND[0] // 2

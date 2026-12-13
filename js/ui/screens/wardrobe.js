@@ -27,7 +27,7 @@ export function openWardrobe(ui) {
         return [id, face];
     });
     // (a hat is shown on its own head: the hair of the look under it)
-    const hats = (ui.store.save.closet || []).filter((id) => HAT_NAMES[id]).map((id) => {
+    const hats = (ui.store.save.closet || []).filter((id) => HAT_NAMES[id] && mayWear(ui.store.save, 'hat', id)).map((id) => {
         const face = h('span', { class: 'wr-face wr-face--hat' });
         return [id, face, pick('hat', id, HAT_NAMES[id], { class: 'wr-hair' }, face)];
     });

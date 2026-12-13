@@ -8,7 +8,8 @@
 // "pony.ginger.light.cream.grey.teal" (no cape: "none"). A word of before there was hair, a cloak's
 // colour ("teal"), still reads: the hood in that colour.
 import { T } from '../data/tuning.js';
-import { HAIRS, FREE_HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, OLD_CLOAKS, kindOf } from '../data/looks.js';
+import { HAIRS, FREE_HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, OLD_CLOAKS, HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
+import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
 
 /**
@@ -41,7 +42,12 @@ export function readLook(look) {
 }
 export const isLook = (look) => readLook(look) !== null;
 /** Whether this player may wear a part: what the clothes shop sells (a cape, a top, a hairstyle) only once it is theirs (save.closet). */
-export const mayWear = (save, part, id) => !['hair', 'cape', 'top'].includes(part) || kindOf(id) !== part || save.closet.includes(id);
+export const mayWear = (save, part, id) => (part === 'hat' ? save.closet.includes(id) && !needs(save, id)
+    : !['hair', 'cape', 'top'].includes(part) || kindOf(id) !== part || save.closet.includes(id));
+/** What card a hat wants that the player does not hold (js/data/looks.js HAT_NEEDS), or null. */
+export const needs = (save, hat) => (HAT_NEEDS[hat] && !Object.values(save.cards || {}).some((c) => c.id === HAT_NEEDS[hat]) ? HAT_NEEDS[hat] : null);
+/** Why a hat cannot be worn for want of a card. */
+export const needsSay = (hat) => `The ${HAT_NAMES[hat] || hat} is only for who holds the ${CARDS[HAT_NEEDS[hat]].name}, a treasure of the Lake.`;
 /** A look with whatever of it is not the player's put back to their own plain part (madeLook's). */
 export function ownLook(save, look) {
     const parts = readLook(look);
@@ -73,7 +79,7 @@ export function profileOf(save) {
     const made = defaultProfile(save.seed);
     const own = save.profile?.look;
     const out = { name: save.profile?.name || made.name, look: OLD_CLOAKS.includes(own) ? madeLook(save.seed, own) : isLook(own) ? own : made.look };
-    if (save.hat) out.hat = save.hat;
+    if (save.hat && !needs(save, save.hat)) out.hat = save.hat;        // (the crown: only while the treasure is held)
     if (save.aura && save.settings?.aura !== 'off') out.aura = save.aura;          // (until when: a treasure's fire of gold)
     if (save.casino?.drink) out.drink = { ...save.casino.drink };                  // (a drink from the casino's bar in hand, until when)
     return out;

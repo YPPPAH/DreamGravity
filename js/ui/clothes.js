@@ -3,9 +3,9 @@
 // takes the coins; whoever leaves without paying leaves it on the stands. What is the player's already says so,
 // and is put on and off there for good. The mirror opens the wardrobe. What is tried on shows on this screen only.
 import { T } from '../data/tuning.js';
-import { clothName } from '../data/looks.js';
+import { HAT_NEEDS, clothName } from '../data/looks.js';
 import { CLOTHES } from '../data/clothes.js';
-import { defaultProfile, profileOf, readLook, writeLook } from '../game/profile.js';
+import { defaultProfile, needs, needsSay, profileOf, readLook, writeLook } from '../game/profile.js';
 import { h, icon, num, short, button } from './dom.js';
 import { heroPicture, wearing } from './hero.js';
 import { openWardrobe } from './screens/wardrobe.js';
@@ -21,7 +21,10 @@ const STANDS = Object.keys(CLOTHES.places).filter(onStand);
 /** How the stands stand, for their plates: the price, or that it is the player's. */
 export const standInfo = (save) => Object.fromEntries(STANDS.map((place) => {
     const { id } = onStand(place);
-    return [place, save.closet.includes(id) ? { status: 'Yours', plate: { text: 'Yours' } } : { status: `${num(T.clothes.prices[id])} coins`, plate: { text: short(T.clothes.prices[id]).replace('.0', ''), icon: 'coin' } }];
+    // (a hat for treasure holders only has a crown on its plate in place of the coin: js/data/looks.js HAT_NEEDS)
+    const icon = HAT_NEEDS[id] ? 'crown' : 'coin';
+    return [place, save.closet.includes(id) ? { status: 'Yours', plate: { text: 'Yours', icon: HAT_NEEDS[id] ? icon : '' } }
+        : { status: `${num(T.clothes.prices[id])} coins${HAT_NEEDS[id] ? `, ${needsSay(id).replace(/^The \S+ is o/, 'o').replace(/\.$/, '')}` : ''}`, plate: { text: short(T.clothes.prices[id]).replace('.0', ''), icon } }];
 }));
 
 /** @param {{ ui: object, store: object, world: () => object, onChange: () => void }} opts */
@@ -93,6 +96,7 @@ export function createClothes({ ui, store, world, onChange }) {
             const stand = onStand(place);
             if (!stand) return false;
             const { kind, id } = stand;
+            if (needs(store.save, id)) { ui.toast(needsSay(id)); return true; }       // (the crown: not even tried on without the treasure)
             if (store.save.closet.includes(id)) {                // the player's own: put on, or taken off
                 delete on[kind];
                 const next = worn()[kind] === id ? bare(kind) : id;
