@@ -10,13 +10,14 @@ const ICONS = ['arrow', 'arrow-strong', 'arrow-weak', 'coin', 'dmg', 'hp', 'xp',
     'st-boost', 'st-burn', 'st-regen', 'st-shield', 'st-stun', 'st-taunt', 'st-weaken'];
 
 const kept = [];                              // holding the images keeps the browser from dropping them
-// how many are fetched at a time: all at once (over a thousand since the 108 items of 2026-12-13) was more than the
-// browser would take (net::ERR_INSUFFICIENT_RESOURCES), and the pictures it refused never came
+// how many are fetched at a time (all at once is a burst the browser need not take)
 const AT_ONCE = 16;
 
 export function preloadImages() {
     const urls = [
-        ...CARD_IDS.flatMap((id) => [`assets/art/${id}.png`, `assets/sil/${id}.png`]),
+        // (not the outlines of cards not found yet, assets/sil: small, only in the index's grids, and with them over
+        // 1,400 pictures were more than the browser would take after a few quick reloads, 2026-12-13)
+        ...CARD_IDS.map((id) => `assets/art/${id}.png`),
         ...[...new Set(CARD_IDS.map((id) => CARDS[id].rarity))].map((r) => `assets/frame/${r}.png`),
         ...Object.keys(T.packs).map((id) => `assets/pack/${id}.png`),
         ...ICONS.map((name) => `assets/icon/${name}.png`),
