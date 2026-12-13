@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"cf546ca7610a7dc88ee95e4be77cacf226068265bf683a2e55556a9b1fc21545","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"46450619889620d93f32becaefaeafa74210cfc74c8768084897cce52578f855","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -732,8 +732,9 @@ var T = {
     unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
-  // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
-  feed: { bonusXp: 100, farmWins: 6 },
+  // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
+  // however far you are, and a rare one with no XP yet is still worth a good deal.
+  feed: { bonusXp: 100, farmWins: 6, rarityXp: { common: 100, basic: 200, uncommon: 400, rare: 800, superior: 1600, epic: 3200, event: 1600 } },
   // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
   // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a
   // number, made from the game's seed.

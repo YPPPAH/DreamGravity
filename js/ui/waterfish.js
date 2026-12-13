@@ -22,6 +22,7 @@ import { gotCard } from '../game/cards.js';
 import { hintsOn, touchy } from './hints.js';
 
 const BITE_MIN_MS = 600;                 // a cast's float settles at least this long before a bite
+const BITE_LATER_MS = [2000, 4000];      // and a bite comes this much later than it once did (a wait for it: 3.6 to 8 s)
 const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
 // the light running round the Auto tag's border: its 32 x 13 pixels (two on screen each), a head and a dimmer tail
 const RUNNING = '<svg class="fish-run" viewBox="0 0 32 13" aria-hidden="true"><rect x=".5" y=".5" width="31" height="12"/><rect class="is-head" x=".5" y=".5" width="31" height="12"/></svg>';
@@ -327,7 +328,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         floatIs('is-waiting');
         refresh();
         // (the wait for a bite counted from the cast, not from the server's answer: that time was waiting too)
-        const wait = 1600 + Math.random() * 2400 - (performance.now() - cast0);
+        const wait = 1600 + Math.random() * 2400 + BITE_LATER_MS[0] + Math.random() * (BITE_LATER_MS[1] - BITE_LATER_MS[0]) - (performance.now() - cast0);
         biteTimer = setTimeout(() => { if (mine === run) bite(r.rarity); }, Math.max(BITE_MIN_MS, wait));
     }
 
@@ -338,7 +339,8 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         state = 'hooked';
         floatIs('is-bite');
         const box = h('button', { type: 'button', class: 'lf-needlebox lf-hookbox', onPointerdown: (e) => { e.preventDefault(); e.stopPropagation(); swing(); } },
-            h('b', { class: 'lf-bite' }, 'A bite!'), h('span', { class: 'lf-hook-k' }, touchy() ? 'Tap to reel in' : `${keyLabel('fish')} or tap to reel in`));
+            h('b', { class: 'lf-bite' }, 'A bite!'), h('span', { class: 'lf-hook-k' }, touchy() ? 'Tap to reel in' : `${keyLabel('fish')} or tap to reel in`),
+            h('span', { class: 'lf-hook-auto' }, 'Or leave it: in a minute the rod fishes by itself'));
         hooked = { rarity, unpin: world().pin([float[0], float[1] - 30], box, { inView: true }) };
         const mine = run;
         hookTimer = setTimeout(async () => {

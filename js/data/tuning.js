@@ -227,8 +227,9 @@ export const T = {
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
-    // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
-    feed: { bonusXp: 100, farmWins: 6 },
+    // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
+    // however far you are, and a rare one with no XP yet is still worth a good deal.
+    feed: { bonusXp: 100, farmWins: 6, rarityXp: { common: 100, basic: 200, uncommon: 400, rare: 800, superior: 1600, epic: 3200, event: 1600 } },
 
     // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
     // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a

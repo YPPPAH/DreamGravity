@@ -351,6 +351,8 @@
 /* a bite waiting for the player: "A bite!" and how to reel in, a button over the water */
 .lf-hookbox { border: 0; padding: 8px 12px; background: rgba(13, 15, 31, .88); box-shadow: inset 0 0 0 2px #ffd24a, 0 -2px 0 #0d0f1f, 0 2px 0 #0d0f1f, -2px 0 0 #0d0f1f, 2px 0 0 #0d0f1f; cursor: pointer; width: auto; }
 .lf-hook-k { font: 400 16px/1 var(--pixel); color: #fff; white-space: nowrap; }
+.lf-hook-auto { font: 400 12px/1.2 var(--pixel); color: #c9d4ea; white-space: nowrap; }      /* (what doing nothing does) */
+@media (max-width: 719px) { .lf-hook-auto { font-size: 10px; } }
 @media (max-width: 719px) { .lf-hook-k { font-size: 12px; } }
 .mail-filters { flex-wrap: wrap; margin-bottom: 8px; }
 .mail-filters .seg-b { flex: 1 1 auto; }

@@ -12,7 +12,7 @@ import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
 import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
-import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, dailyEnemies } from './stages.js';
+import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
 import { cleanName, isLook, profileOf } from './profile.js';
@@ -1130,7 +1130,7 @@ function run(s, op, ctx) {
                 if (out.has(uid)) throw new Error('Cards on an expedition cannot be fed.');
                 if (s.cards[uid].lock) throw new Error('A locked card cannot be fed. Unlock it first.');
                 if (!hasStats(s.cards[uid])) throw new Error('Materials are kept for crafting.');
-                gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);       // (not what catching up once gave it)
+                gain += feedGain(s.cards[uid], s.progress.cleared);
             }
             for (const uid of fodder) delete s.cards[uid];
             const before = levelOf(target.xp);

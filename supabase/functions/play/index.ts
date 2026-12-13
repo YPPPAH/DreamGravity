@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2c2bbbf21fca4ed4c600b09207e334ea1b47144b7e1d93af0f1e5a2821051ef8","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"6100b642f039f55d415f44a95c976b33d54d89ca6a1450c208606da3ffca679e","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -732,8 +732,9 @@ var T = {
     unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
-  // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
-  feed: { bonusXp: 100, farmWins: 6 },
+  // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
+  // however far you are, and a rare one with no XP yet is still worth a good deal.
+  feed: { bonusXp: 100, farmWins: 6, rarityXp: { common: 100, basic: 200, uncommon: 400, rare: 800, superior: 1600, epic: 3200, event: 1600 } },
   // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
   // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a
   // number, made from the game's seed.
@@ -4378,6 +4379,7 @@ function dailyBonus(seed, dateKey) {
 }
 var farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);
 var feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));
+var feedGain = (card, cleared) => feedXpOf(card) + feedBonus(cleared) + (T.feed.rarityXp[CARDS[card.id]?.rarity] || 0);
 function dailyEnemies(seed, dateKey, cleared) {
   const rng = makeRng(hashSeed(seed, "daily", dateKey));
   const mult = stageMult(cleared + 1) * T.stage.dailyPct / 100;
@@ -5947,7 +5949,7 @@ function run2(s, op, ctx) {
         if (out.has(uid)) throw new Error("Cards on an expedition cannot be fed.");
         if (s.cards[uid].lock) throw new Error("A locked card cannot be fed. Unlock it first.");
         if (!hasStats(s.cards[uid])) throw new Error("Materials are kept for crafting.");
-        gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);
+        gain += feedGain(s.cards[uid], s.progress.cleared);
       }
       for (const uid of fodder) delete s.cards[uid];
       const before2 = levelOf(target.xp);

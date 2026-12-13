@@ -222,7 +222,7 @@ test('feeding moves all XP plus a bonus, is refused for squad cards, and removes
     save = give(save, 'torch', 1, 50, 30);
     save.index.ember_fox = { n: 2, first: NOW, best: 0 };
     const fed = op(save, { type: 'feed', target: 'ember_fox#2', fodder: ['ember_fox#1', 'torch#1'] });
-    assert.equal(fed.result.gain, totalXpFor(6) + 30 + 2 * feedBonus(0));
+    assert.equal(fed.result.gain, totalXpFor(6) + 30 + 2 * feedBonus(0) + T.feed.rarityXp[CARDS.ember_fox.rarity] + T.feed.rarityXp[CARDS.torch.rarity]);
     assert.equal(fed.result.before, 1);
     assert.ok(fed.result.level >= 6, 'the better roll inherits the level');
     assert.deepEqual(Object.keys(fed.save.cards), ['ember_fox#2']);

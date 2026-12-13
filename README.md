@@ -663,7 +663,8 @@ There are three ways to play, and each gives something different:
 - **No catching up.** (Removed in 0.26.7.) Every card in the squad gains the same Farm XP. What the old
   x4 catching up gave a card stays counted in `cx` in the save: fed to another card, it passes on only
   the XP its wins gave by themselves.
-- **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus. It is permanent.
+- **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus, and more for a rarer card
+  (`T.feed.rarityXp`: 100 for a common up to 3,200 for an epic, so one with no XP yet is still worth it). It is permanent.
 - **Locking.** Lock on a card's sheet keeps it: a padlock on it, and it cannot be fed, put up at the Market nor
   used at the Forge until it is unlocked (the server checks too).
 

@@ -47,6 +47,7 @@ import { sheetOf, cleanSheet } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 import { featureOn } from '../data/features.js';
+import { cardMenu } from './cardmenu.js';
 
 /** The mailbox with letters in it, for a notice (a strip of 4 frames). */
 const MAIL_PIC = `assets/world/mailbox-full${SEASON === 'winter' ? '-winter' : ''}.png`;
@@ -385,6 +386,7 @@ function start(save, backend) {
     // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/waterfish.js);
     // the others see the rod in their hands while they fish (`rod` in what the lobby says of the player)
     ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) || riverFish.tell(r) });
+    cardMenu(ui);
     const lakeFish = createFishing({ ui, store, world: () => world, water: 'lake', onFish: () => lobby.refresh() });
     const riverFish = createFishing({ ui, store, world: () => world, water: 'river', onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
