@@ -784,6 +784,10 @@ The page's files are public, and hold no numbers: the database itself gives them
 - **All cards** ([`admin/cards.js`](admin/cards.js)): every creature, equipment, blessing, material, fish and treasure,
   how many players hold of it (golden and rainbow apart), and a box with its ability, stats, worth, and every way to
   get it with its chance, all worked out from the rules themselves.
+  Its last switch, **Clothes** ([`admin/clothes.js`](admin/clothes.js)), shows every hat, cape, top, hairstyle, dye,
+  pair of boots and accessory on a player, where it comes from (always in the shop, a season, the week's stands,
+  earned, an event's shop, not yet) and how many players have it and wear it. Those two numbers need the stats query
+  from `schema.sql` that sends each save's `hat` and `closet`; before it runs, the page says they are not counted.
 - **Polls** ([`admin/polls.js`](admin/polls.js), rules in [`js/game/polls.js`](js/game/polls.js)): a question with 2 to 6
   answers goes into every player's mailbox ([`js/ui/polls.js`](js/ui/polls.js)). Players with a confirmed email vote
   once and may change it while it is open; they see how it stands after voting. Only totals are ever sent out. The

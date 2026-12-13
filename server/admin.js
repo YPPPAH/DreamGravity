@@ -26,7 +26,7 @@ export async function adminLook({ user, verified, days, now, db }) {
     const who = (id) => at.get(id) ?? null;
     return { status: 200, body: {
         ...raw,
-        players: raw.players.map(({ user: id, seed, profile, ...p }) => ({ ...p, name: profileOf({ seed, profile }).name, me: id === user })),
+        players: raw.players.map(({ user: id, seed, profile, ...p }) => { const { name, look } = profileOf({ seed, profile }); return { ...p, name, look, me: id === user }; }),          // (the look: what they wear, admin/clothes.js)
         odd: raw.odd.map(([k, day, id, v, usual]) => [k, day, who(id), v, usual]),
         mostPacks: raw.mostPacks && [raw.mostPacks[0], who(raw.mostPacks[1]), raw.mostPacks[2]],
         stages: raw.stages.map(([id, ...s]) => [who(id), ...s]),

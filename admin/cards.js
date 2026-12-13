@@ -9,9 +9,10 @@ import { fishOdds, poolOdds, waterOf, kgText, RUN_CREATURES } from '../js/game/f
 import { POOLS, TREASURES_OF, pctText } from '../js/game/forage.js';
 import { TIER, art, brief, empty, esc, icon, num, pressed, switcher, tier, tierName } from './view.js';
 import { fairRead } from './fair.js';
+import { clothGallery } from './clothes.js';
 import { power, sum } from './numbers.js';
 
-export const SORTS = [['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings'], ['material', 'Materials'], ['fish', 'Fish'], ['treasure', 'Treasures']];
+export const SORTS = [['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings'], ['material', 'Materials'], ['fish', 'Fish'], ['treasure', 'Treasures'], ['clothes', 'Clothes']];
 const PLACES = { rock: 'stones', tree: 'trees', bush: 'bushes', water: 'the Lake', river: 'the River' };
 const first = (x) => x.replace(/^./, (c) => c.toUpperCase());
 const rarityName = (d) => (d.kind === 'material' && d.rarity === 'junk' ? 'Common' : RARITY[d.rarity].name);
@@ -89,6 +90,7 @@ const groupName = (d) => { const g = groupOf(d); return (group[d.kind] === 'elem
 /** c.ui: show (the kind), only ('all', 'none': nobody has it), q (the words looked for). */
 export function gallery(c) {
     const kind = c.ui.show || 'creature', q = (c.ui.q || '').trim().toLowerCase(), t = tally(c.b);
+    if (kind === 'clothes') return `<div class="sorts">${switcher('Which cards', 'show', SORTS, kind)}</div>${clothGallery(c)}`;          // (admin/clothes.js)
     const all = CARD_IDS.filter((id) => CARDS[id].kind === kind), has = all.filter((id) => t[id].n > 0).length;
     const stats = ['creature', 'equipment', 'blessing'].includes(kind);
     const list = all.filter((id) => (c.ui.only !== 'none' || !t[id].n) && (!q || `${CARDS[id].name} ${rarityName(CARDS[id])} ${groupName(CARDS[id])}`.toLowerCase().includes(q)));

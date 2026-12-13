@@ -64,3 +64,26 @@ test('the polls\' parts: what is written and what is read stay text', () => {
     pollState.got = { now: NOW, polls: [{ id: 1, q: '<img src=x>', options: ['<b>a', 'b'], at: NOW - 1000, ends: null, counts: [1, 0] }, { id: 2, q: 'old', options: ['a', 'b'], at: NOW - 9e8, ends: NOW - 1e8, counts: [0, 0] }] };
     assert.ok(!/<img src=x|<b>a|undefined|NaN/.test(pollList()));
 });
+
+test('the clothes beside the cards: every piece once, where it comes from, who has it and wears it', async () => {
+    const { KINDS, clothGallery, clothBox, sourceOf, owners } = await import('../admin/clothes.js');
+    const all = KINDS.flatMap(([, , ids]) => ids);
+    const seen = [...gallery(ctx({ show: 'clothes' })).matchAll(/data-cloth="(\w+)"/g)].map((m) => m[1]);
+    assert.deepEqual(seen.slice().sort(), all.slice().sort());
+    assert.equal(new Set(all).size, all.length, 'each piece in one kind');
+    for (const id of all) {
+        const html = clothBox(ctx(), id);
+        assert.ok(!/undefined|NaN|\[object|Infinity|null/.test(html), `${id}: ${/.{50}(undefined|NaN|\[object|Infinity|null).{30}/.exec(html)?.[0]}`);
+    }
+    const how = (id) => sourceOf(id).how;
+    assert.deepEqual(['leather', 'short', 'straw', 'redboots', 'earmuffs', 'beret', 'captain', 'crown', 'santa', 'catears1', 'angelwings'].map(how),
+        ['Everybody', 'Everybody', 'Shop', 'Shop', 'Season', 'Weekly', 'Earned', 'Earned', 'Event', 'Not yet', 'Not yet']);
+    assert.match(sourceOf('captain').lines[0][1], /fishing level 21/);
+    // who has it: from the closets; who wears it: the look, and the hat
+    const b = { players: [{ closet: ['straw', 'redboots'], look: 'short.brown.light.cream.grey.none.redboots.none.none.none', hat: 'straw' }, { closet: ['straw'], look: 'short.brown.light.cream.grey.none', hat: null }], held: [['sunken_crown', 1, 1, 0, 0]] };
+    const n = owners(b);
+    assert.deepEqual([n.straw, n.redboots, n.leather, n.crown, n.beret], [{ has: 2, wears: 1 }, { has: 1, wears: 1 }, { has: 2, wears: 1 }, { has: 1, wears: 0 }, { has: 0, wears: 0 }]);
+    assert.equal(owners({ players: [{ look: 'short.brown.light.cream.grey.none' }], held: [] }), null, 'no closets in the numbers (the old stats query): not counted');
+    assert.ok(clothGallery({ b, ui: { only: 'none', q: '' } }).includes('data-cloth="beret"') && !clothGallery({ b, ui: { only: 'none', q: '' } }).includes('data-cloth="straw"'));
+    assert.deepEqual([...clothGallery({ b, ui: { q: 'earned' } }).matchAll(/data-cloth="(\w+)"/g)].map((m) => m[1]).sort(), ['candlecrown', 'captain', 'crown', 'galaxy', 'knight', 'miner']);
+});

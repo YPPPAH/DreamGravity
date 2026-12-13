@@ -1026,7 +1026,7 @@ begin
     out := out || jsonb_build_object(
         'players', (select coalesce(jsonb_agg(jsonb_build_object('user', s.user_id, 'seed', s.data->'seed', 'profile', s.data->'profile', 'created', s.data->'createdAt',
                 'coins', s.data->'coins', 'xp', s.data#>'{player,xp}', 'cleared', s.data#>'{progress,cleared}', 'fish', s.data#>'{fishing,xp}', 'today', s.data#>'{fishing,today}',
-                'counters', s.data->'counters', 'stacks', s.data->'stacks', 'squad', s.data->'squad',
+                'counters', s.data->'counters', 'stacks', s.data->'stacks', 'squad', s.data->'squad', 'hat', s.data->'hat', 'closet', s.data->'closet',
                 'index', (select coalesce(jsonb_object_agg(i.key, i.value->'n'), '{}'::jsonb) from jsonb_each(s.data->'index') i),
                 'heavy', (select jsonb_build_array(i.key, i.value->'g') from jsonb_each(s.data->'index') i where (i.value->>'g') is not null order by (i.value->>'g')::numeric desc, i.key limit 1),
                 'cards', case when s.data ? 'cards' then (select count(*) from jsonb_object_keys(s.data->'cards')) else (select count(*) from public.save_cards c where c.user_id = s.user_id) end,

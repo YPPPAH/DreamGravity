@@ -5,6 +5,7 @@ import { openLink } from './link.js';
 import { people } from './numbers.js';
 import { CATS, playerBox, cardBox } from './parts.js';
 import { infoBox } from './cards.js';
+import { clothBox, fillPics } from './clothes.js';
 import { pollButtons } from './polls.js';
 import { fairJobs, fairAdd } from './fair.js';
 import { esc, findGrid, icon, openGrid, pressed, shortDay, sortGrid } from './view.js';
@@ -176,6 +177,7 @@ document.addEventListener('click', (e) => {
     else if (d.who) show(playerBox(ctx(), Number(d.who)));
     else if (d.card) show(cardBox(ctx(), d.card));
     else if (d.info) show(infoBox(ctx(), d.info));
+    else if (d.cloth) show(clothBox(ctx(), d.cloth));
     else if (d.sort) sortGrid(d.of, d.sort);
     else if (d.all) openGrid(d.all);
     else if (b.id === 'refresh') { pollsAsked = false; load(true); }
@@ -193,4 +195,6 @@ addEventListener('hashchange', () => {
     const top = $('.tabs').offsetTop;
     if (scrollY > top) scrollTo(0, top);
 });
+// (the clothes' pictures: drawn in wherever a part or a box puts their places)
+new MutationObserver(() => fillPics(document)).observe(document.body, { childList: true, subtree: true });
 load();
