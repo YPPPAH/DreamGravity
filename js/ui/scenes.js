@@ -23,7 +23,9 @@ function dressed(scene) {
 }
 
 // (the Forest and the Cave are seen wider on a narrow, upright screen (a phone): more of them round the character, smaller)
-export const SCENES = { outpost: dressed(OUTPOST), cave: { ...CAVE, narrowView: [250, 220], zoom: 1.1 }, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, forest: { ...dressed(FOREST), narrowView: [180, 290] }, lake: dressed(LAKE), river: dressed(RIVER) };
+// the Library is sized as if a little taller than its room (192): with the hint line gone from under the map (2026-12-13)
+// it otherwise came a step closer on a 1080-high screen and filled it to the edges
+export const SCENES = { outpost: dressed(OUTPOST), cave: { ...CAVE, narrowView: [250, 220], zoom: 1.1 }, plaza: dressed(PLAZA), library: { ...LIBRARY, view: [128, 216] }, casino: CASINO, casinoup: CASINOUP, forest: { ...dressed(FOREST), narrowView: [180, 290] }, lake: dressed(LAKE), river: dressed(RIVER) };
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 export const arrival = (scene, from) => Object.values(scene.places).find((p) => p.to === from)?.spot || scene.spawn;
 export const HOME = 'outpost';
