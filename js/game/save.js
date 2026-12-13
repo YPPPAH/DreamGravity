@@ -4,7 +4,8 @@ import { CARDS } from '../data/cards.js';
 import { xpCapOf, statKeys, evenQuality, uidOf, countOf, levelOf, isStack } from './cards.js';
 import { earlierXp } from './player.js';
 import { adventPackBefore } from './advent.js';
-import { cleanName, isLook } from './profile.js';
+import { cleanName, isLook, mayWear, readLook, writeLook } from './profile.js';
+import { CAPES, HAT_NAMES } from '../data/looks.js';
 import { FISH_IDS } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
 
@@ -68,6 +69,7 @@ export function newSave(seed, now) {
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
         boosts: {},                      // boosts that were used: id -> { from, until } (ms)
         hat: null,                       // what the character wears on its head ('santa'), for everyone to see
+        closet: [],                      // the hats and capes that are the player's (js/data/looks.js), worn or not
         aura: 0,                         // until when a fire of gold burns round the character (a treasure found: js/game/ops.js addCards)
         letters: [],                     // { at, kind, ..., read }: what the game wrote to the player (the end of an event)
         seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
@@ -175,7 +177,7 @@ const MIGRATIONS = {
     21: (s) => ({ ...s, v: 22, casino: newCasino(), trade: { open: [], got: [] } }),
     // 23 -> 24: a look is hair, skin and clothes (js/game/profile.js), where it was a cloak's colour; a colour
     // chosen before still reads, as that player's cape
-    23: (s) => ({ ...s, v: 24 }),
+    23: (s) => ({ ...s, v: 24, closet: s.hat ? [s.hat] : [] }),
     // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
     // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
     22: (s) => ({ ...s, v: 23, stacks: {} }),
@@ -330,7 +332,8 @@ export function validate(save) {
     save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {})
         .filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until)
         .map(([id, b]) => [id, { from: b.from, until: b.until }]));
-    save.hat = save.hat === 'santa' ? save.hat : null;
+    save.closet = [...new Set(Array.isArray(save.closet) ? save.closet : [])].filter((id) => typeof id === 'string' && (Object.hasOwn(HAT_NAMES, id) || Object.hasOwn(CAPES, id)));
+    save.hat = save.closet.includes(save.hat) && HAT_NAMES[save.hat] ? save.hat : null;
     save.aura = Number.isFinite(save.aura) && save.aura > 0 ? save.aura : 0;           // (until when a treasure's fire of gold is on)
     save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj(l) && Number.isFinite(l.at) && typeof l.kind === 'string')
         .map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
@@ -463,7 +466,9 @@ export function validate(save) {
     if (save.profile !== undefined) {
         let ok = isObj(save.profile) && isLook(save.profile.look);
         try { ok = ok && cleanName(save.profile.name) === save.profile.name; } catch { ok = false; }
-        if (ok) save.profile = { name: save.profile.name, look: save.profile.look };
+        // (a cape that is not the player's comes off)
+        const parts = ok && readLook(save.profile.look);
+        if (ok) save.profile = { name: save.profile.name, look: mayWear(save, 'cape', parts.cape) ? save.profile.look : writeLook({ ...parts, cape: 'none' }) };
         else delete save.profile;
     }
     if (!Number.isFinite(save.clock.lastSeen)) fail('the clock is broken');

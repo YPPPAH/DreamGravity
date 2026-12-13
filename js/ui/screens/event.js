@@ -72,18 +72,17 @@ export function eventScreen(ui) {
         ui.toast(item.kind === 'hat' ? 'The hat is on. Everybody can see it.' : relic ? `${what} bought. It points you to the nearest gift.` : `${what} bought. ${item.kind === 'pack' ? 'It is in the chest.' : item.kind === 'item' ? 'Use it from the chest, under Items.' : 'It is in the chest.'}`);
     }
 
-    // (sold out: nothing left, or a relic owned, or the hat worn)
-    const soldOut = (item) => stockLeft(s, ev, item) <= 0 || (item.kind === 'hat' && s.hat === item.hat)
+    // (sold out: nothing left, or a relic or the hat owned)
+    const soldOut = (item) => stockLeft(s, ev, item) <= 0 || (item.kind === 'hat' && s.closet.includes(item.hat))
         || (item.kind === 'item' && !!T.items[item.item].relic && s.items?.[item.item] > 0);
     const offer = (item, big = false) => {
         const price = priceOf(ev, item, today);
         const left = stockLeft(s, ev, item);
-        const worn = item.kind === 'hat' && s.hat === item.hat;
-        const owned = item.kind === 'item' && T.items[item.item].relic && s.items?.[item.item] > 0;
+        const owned = item.kind === 'hat' ? s.closet.includes(item.hat) : item.kind === 'item' && T.items[item.item].relic && s.items?.[item.item] > 0;
         const short = price > have;
         const sale = item.id === deal;
         let btn;
-        if (worn || owned || left <= 0) btn = button(worn ? 'Worn' : owned ? 'Owned' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
+        if (owned || left <= 0) btn = button(owned ? 'Owned' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
         // (on the day's deal, the old price is struck out inside the button, by the new)
         // (and what is left of a limited thing, right of the price)
         else btn = button([h('span', { class: 'event-price' }, ...(sale ? [h('s', { class: 'event-was' }, cur(item.price)), ' '] : []), ...cur(price)),

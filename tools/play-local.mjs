@@ -14,6 +14,7 @@
 //   http://localhost:8124/?mastery=30    also sets the fishing mastery (the River opens at 30)
 //   http://localhost:8124/?goods         some of everything: every material, fish, treasure, pack, thing to use
 //                                        and bait, and 20,000 coins
+//   http://localhost:8124/?coins=99999   at least that many coins
 //   http://localhost:8124/?market        made-up players at the Market: some 40 cards at the Auction House (to buy
 //                                        now, and auctions, some bid on; several alike, some golden), sell offers
 //                                        and buy orders on a dozen materials and fish at the Bazaar, and sales of
@@ -87,13 +88,15 @@ const LEVEL = `
     }
     const want = Number(ask.get('level'));
     const mastery = Number(ask.get('mastery'));
-    if (want > 0 || mastery > 0 || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
+    const purse = Number(ask.get('coins'));
+    if (want > 0 || mastery > 0 || purse > 0 || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         const save = cloud.db.saves[cloud.user.id].data;
         if (want > 0 && (save.player?.xp || 0) < playerXpFor(want)) save.player = { ...save.player, xp: playerXpFor(want) };
+        if (purse > 0) save.coins = Math.max(save.coins, Math.floor(purse));
         if (mastery > 0) {
             const { masteryXpFor, masteryLevel } = await import('./js/game/fishing.js');
             let xp = 0;
@@ -213,7 +216,7 @@ const LEVEL = `
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
-        ask.delete('level'); ask.delete('mastery'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
+        ask.delete('level'); ask.delete('mastery'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
         if (cardsAdded) location.reload();
     }

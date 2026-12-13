@@ -9,6 +9,7 @@
 //     s: { fights, packs, fish, mastery, trips, crafts, best? },   their numbers (best: the dearest fish of the rarest rarity caught)
 //     sq: [[creature, equipment, blessing]],    the squad they fight with: cards, or null for an empty slot
 //     tr: [{ id, n, by? }] }                    the treasures they hold
+import { HAT_NAMES } from '../data/looks.js';
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { profileOf, isLook, PLAIN_LOOK } from './profile.js';
@@ -18,7 +19,7 @@ import { masteryLevel, boardStats, FISH_IDS, TREASURE_IDS, setKey } from './fish
 
 export const SHEET_VERSION = 1;
 const DAY = 86400000;
-const HATS = ['santa'];
+const HATS = Object.keys(HAT_NAMES);
 
 const ever = (s, m) => Object.values(s.index || {}).some((ix) => ix?.[m] > 0);
 

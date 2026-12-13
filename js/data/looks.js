@@ -1,4 +1,4 @@
-// What a player can look like: hairstyles and colours to choose from, free for everybody. How they are drawn is
+// What a player can look like: hairstyles and colours to choose from, free for everybody, and the hats and capes that are bought. How they are drawn is
 // js/data/hero.js; how a look is written down and read, js/game/profile.js.
 
 /** The hairstyles: id -> its name. */
@@ -36,6 +36,17 @@ export const CLOTHS = {
     cream: ['#fff6dd', '#e9dcb8', '#b9a67c'],
     grey: ['#8f93b5', '#5f6388', '#3d3f60'],
 };
+
+/** What is bought, and then worn whenever one likes: the hats there are and the capes better than plain cloth (T.clothes has the clothes shop's prices). */
+export const HAT_NAMES = { santa: 'Santa hat', beanie: 'Beanie', straw: 'Straw hat', tophat: 'Top hat', wizard: 'Wizard hat', crown: 'Crown' };
+export const CAPES = {
+    striped: { name: 'Striped cape', cloth: ['#f0704a', '#c8382a', '#7a1c1c'] },
+    trimmed: { name: 'Gold-trimmed cape', cloth: ['#4c8a6a', '#24543f', '#143226'] },
+    starry: { name: 'Starry cape', cloth: ['#5468d0', '#2b3590', '#191f5c'] },
+    royal: { name: 'Royal cape', cloth: ['#e2465a', '#a81c34', '#6a1024'] },
+};
+/** The cloth a cape is cut from (its three tones), plain or bought; none: undefined. */
+export const capeCloth = (id) => CLOTHS[id] || CAPES[id]?.cloth;
 
 /** The cloaks there were before hair came (0.46.0): a look was one of these words. */
 export const OLD_CLOAKS = ['teal', 'red', 'blue', 'green', 'purple', 'gold'];

@@ -35,6 +35,7 @@ const LIGHTS = {
     workshop: { x: 0.5, y: 0.5, r: 18 },
     mill: { x: 0.45, y: 0.75, r: 22 },            // the counter under the awning
     stall: [{ x: 0.5, y: 0.5, r: 30 }, { x: 0.5, y: 0.8, r: 18 }],     // the Market: its goods under the awning, the counter
+    clothes: { x: 0.45, y: 0.72, r: 22 },         // the cloak rack in its window
     casino: [{ x: 0.68, y: 0.9, r: 24 }, { x: 0.3, y: 0.88, r: 16 }, { x: 0.9, y: 0.5, r: 18 }],    // its door, the slot machine in its window, its sign (round its middle)
 };
 const FLAMES = new Set(['campfire', 'forgeglow', 'forge', 'torch']);       // what flickers
@@ -42,7 +43,7 @@ const nameOf = (sprite) => sprite.replace(/-(winter|snow)$/, '').replace(/-r$/, 
 
 // buildings whose windows light up at night: glass -> the colour of the pane lit (a pane drawn lit keeps its own)
 // (in winter the blue glass is drawn as ice: e4f6ff, b4def2)
-const BUILDING = /^(cottage|house-\d+|eventshop|sellshop|mill|hut|otterhouse|workshop|shed|nightshop-open|casino|streetlamp)$/;      // (and the Plaza's street lamps' glass)      // (not the fishing shop or the Library: their awning and gem are of the glass colours)
+const BUILDING = /^(cottage|house-\d+|eventshop|sellshop|mill|hut|otterhouse|workshop|shed|nightshop-open|casino|clothes|streetlamp)$/;      // (and the Plaza's street lamps' glass)      // (not the fishing shop or the Library: their awning and gem are of the glass colours)
 const GLASS = {
     '86c8e4': 'ffd76b', e2f6ff: 'fff1c8', '5fa9cf': 'f0b44a', e4f6ff: 'ffd76b', b4def2: 'f0b44a',
     ffd76b: 'ffd76b', fff1c8: 'fff1c8', ffe9a0: 'ffe9a0',

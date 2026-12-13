@@ -15,7 +15,8 @@ import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
-import { cleanName, isLook, profileOf } from './profile.js';
+import { cleanName, isLook, mayWear, profileOf, readLook, writeLook } from './profile.js';
+import { HAT_NAMES } from '../data/looks.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures } from './event.js';
@@ -1322,10 +1323,35 @@ function run(s, op, ctx) {
             if (op.name !== undefined) next.name = cleanName(op.name);
             if (op.look !== undefined) {
                 if (!isLook(op.look)) throw new Error('There is no such look.');
+                if (!mayWear(s, 'cape', readLook(op.look).cape)) throw new Error('That cape is not yours yet.');
                 next.look = op.look;
+            }
+            if (op.hat !== undefined) {
+                if (op.hat !== null && !s.closet.includes(op.hat)) throw new Error('That hat is not yours yet.');
+                if (op.hat !== null && !HAT_NAMES[op.hat]) throw new Error('There is no such hat.');
+                s.hat = op.hat;
+                if (op.name === undefined && op.look === undefined) return {};
             }
             s.profile = next;
             return {};
+        }
+        // Hats and capes bought at the clothes shop (js/ui/clothes.js), for coins: all of `items` or none. They are
+        // the player's for good (save.closet), and put on at once.
+        case 'clothesBuy': {
+            if (!isOpen(s, 'clothes')) throw new Error(`The clothes shop opens at level ${unlockLevel('clothes')}.`);
+            const items = [...new Set(Array.isArray(op.items) ? op.items : [])];
+            if (!items.length || items.length > 2 || !items.every((id) => typeof id === 'string' && Object.hasOwn(T.clothes.prices, id))) throw new Error('The shop has no such thing.');
+            if (items.some((id) => s.closet.includes(id))) throw new Error('That is yours already.');
+            const price = items.reduce((sum, id) => sum + T.clothes.prices[id], 0);
+            if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
+            s.coins -= price;
+            s.closet = [...s.closet, ...items];
+            for (const id of items) {
+                if (HAT_NAMES[id]) { s.hat = id; continue; }
+                const { name, look } = profileOf(s);
+                s.profile = { name, look: writeLook({ ...readLook(look), cape: id }) };
+            }
+            return { items, price };
         }
         // ---- the event (js/game/event.js)
         // A gift picked up. Only the server can say the player got it first: it takes the gift for them
@@ -1385,7 +1411,8 @@ function run(s, op, ctx) {
                 s.packs[item.pack] = (s.packs[item.pack] || 0) + 1;
                 out.pack = item.pack;
             } else if (item.kind === 'hat') {
-                if (s.hat === item.hat) throw new Error('You have it on already.');
+                if (s.closet.includes(item.hat)) throw new Error('You have it already.');
+                s.closet = [...s.closet, item.hat];
                 s.hat = item.hat;
             } else if (item.kind === 'item') {
                 s.items[item.item] = (s.items[item.item] || 0) + 1;

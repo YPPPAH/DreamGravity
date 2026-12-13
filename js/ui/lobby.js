@@ -34,6 +34,7 @@
 // `n` counts a player's moves. For each player the highest `n` wins, so news that arrives late or
 // twice never puts anybody back where they were. A player who has moved since the record that says
 // "away" was written is not away any more, whatever the record still says.
+import { HAT_NAMES } from '../data/looks.js';
 import { T } from '../data/tuning.js';
 import { hashSeed } from '../game/rng.js';
 import { cleanName, isLook, PLAIN_LOOK } from '../game/profile.js';
@@ -55,7 +56,7 @@ const CHAT_GAP = 1500;                  // a line every 1.5 s at most (said or h
 
 /** A chat line made safe to show and short: one line, no control characters, CHAT_MAX letters at most ('' when nothing is left). */
 export const cleanChat = (m) => (typeof m === 'string' ? m.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX) : '');
-export const HATS = ['santa'];          // the hats there are (tools/art/world.py)
+export const HATS = Object.keys(HAT_NAMES);          // the hats there are
 const ANSWER_MS = 150;                  // the first in line answers a 'hi' after this long,
 const ANSWER_STEP = 250;                // the next ones this much later each, if it is still needed
 

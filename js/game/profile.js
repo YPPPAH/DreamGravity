@@ -8,7 +8,7 @@
 // "pony.ginger.light.cream.grey.teal" (no cape: "none"). A word of before there was hair, a cloak's
 // colour ("teal"), still reads: the hood in that colour.
 import { T } from '../data/tuning.js';
-import { HAIRS, HAIR_COLOURS, SKINS, CLOTHS, OLD_CLOAKS } from '../data/looks.js';
+import { HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, OLD_CLOAKS } from '../data/looks.js';
 import { hashSeed } from './rng.js';
 
 /**
@@ -26,7 +26,7 @@ export function cleanName(raw) {
 }
 
 /** The parts of a look, in the order they are written, and what each can be. */
-export const PARTS = { hair: Object.keys(HAIRS), hairc: Object.keys(HAIR_COLOURS), skin: Object.keys(SKINS), top: Object.keys(CLOTHS), pants: Object.keys(CLOTHS), cape: ['none', ...Object.keys(CLOTHS)] };
+export const PARTS = { hair: Object.keys(HAIRS), hairc: Object.keys(HAIR_COLOURS), skin: Object.keys(SKINS), top: Object.keys(CLOTHS), pants: Object.keys(CLOTHS), cape: ['none', ...Object.keys(CLOTHS), ...Object.keys(CAPES)] };
 const KEYS = Object.keys(PARTS);
 
 /** A look's word out of its parts. */
@@ -40,6 +40,8 @@ export function readLook(look) {
     return Object.fromEntries(KEYS.map((k, i) => [k, words[i]]));
 }
 export const isLook = (look) => readLook(look) !== null;
+/** Whether this player may wear a part: a cape of the clothes shop only once it is theirs (save.closet). */
+export const mayWear = (save, part, id) => part !== 'cape' || !CAPES[id] || save.closet.includes(id);
 /** What somebody wears whose own look cannot be read. */
 export const PLAIN_LOOK = writeLook(readLook(OLD_CLOAKS[0]));
 
@@ -57,7 +59,7 @@ function madeLook(seed, cape) {
     return writeLook({ hair: pick('hair', BORN.hair), hairc: pick('hairc', BORN.hairc), skin: pick('skin', PARTS.skin), top: pick('top', BORN.top.filter((c) => c !== cape)), pants: pick('pants', BORN.pants), cape });
 }
 
-/** @returns {{ name: string, look: string, hat?: string }} what others see of the player of this save (the hat: bought in an event's shop) */
+/** @returns {{ name: string, look: string, hat?: string }} what others see of the player of this save (the hat: bought at the clothes shop, or in an event's) */
 export function profileOf(save) {
     const made = defaultProfile(save.seed);
     const own = save.profile?.look;

@@ -7,6 +7,9 @@ import { WORLDMAP as M } from '../js/data/worldmap.js';
 import { LIBRARY as L } from '../js/data/library.js';
 import { CASINO } from '../js/data/casino.js';
 import { CASINOUP } from '../js/data/casinoup.js';
+import { CLOTHES } from '../js/data/clothes.js';
+import { LAKE } from '../js/data/lake.js';
+import { RIVER } from '../js/data/river.js';
 import { PLACES } from '../js/ui/places.js';
 import { PLAZA } from '../js/data/plaza.js';
 import { CAVE as C } from '../js/data/cave.js';
@@ -256,4 +259,9 @@ test('the River: its own place on the world map, opened by fishing level, fished
     for (const [x, y] of RIVER.bank) assert.equal(RIVER.walk[Math.floor(y / c)][Math.floor(x / c)], '1', `bank square ${x},${y} is walkable`);
     assert.ok(RIVER.bank.length > 60, 'a long bank to fish from');
     for (const s of Object.values(RIVER.seasons)) for (const id of ['mill', 'chest', 'map']) assert.ok(s.places[id], `${id} in every season`);
+});
+
+test('a save can keep every place there is as opened (save.seen): with a list full, a place would sparkle for good', () => {
+    const ids = new Set([O, PLAZA, L, CASINO, CASINOUP, CLOTHES, C, F, LAKE, RIVER].flatMap((sc) => (sc.seasons ? Object.values(sc.seasons) : [sc]).flatMap((s) => Object.keys(s.places))));
+    assert.ok(ids.size + 20 <= T.seenMax, `${ids.size} places, room for ${T.seenMax}`);
 });

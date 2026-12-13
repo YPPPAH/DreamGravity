@@ -24,7 +24,8 @@ export function preloadImages() {
         ...Object.keys(OUTPOST.minis).map((id) => `assets/mini/${id}.png`),
         ...(OUTPOST.farm.dummySize ? ['assets/world/dummy.png'] : []),
         // the Plaza and the Library are a step away: their pictures are fetched ahead, so they are there at once
-        ...[SCENES.cave, SCENES.plaza, SCENES.library, SCENES.casino, SCENES.casinoup, SCENES.forest].flatMap((scene) => [scene.ground, scene.front, scene.tile, ...Object.values(scene.places).map((p) => p.sprite), ...scene.props.map((p) => p.sprite)].map((name) => sceneArt(scene, name))),
+        ...[SCENES.cave, SCENES.plaza, SCENES.library, SCENES.casino, SCENES.casinoup, SCENES.clothes, SCENES.forest].flatMap((scene) => [scene.ground, scene.front, scene.tile, ...Object.values(scene.places).map((p) => p.sprite), ...scene.props.map((p) => p.sprite)].map((name) => sceneArt(scene, name))),
+        'assets/clothes/hat-none.png', 'assets/clothes/cape-none.png',
         'assets/map/ground.png', ...Object.keys(WORLDMAP.places).map((id) => `assets/map/${id}.png`),        // the world map
     ];
     for (const url of new Set(urls)) {          // (the Forest's trees are a few pictures used many times)

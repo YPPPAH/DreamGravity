@@ -20,3 +20,6 @@
 .you-look { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
 .you-look .heropic { --s: 2; }
 .you-pic { flex: none; padding: 0 8px 4px; background: #5fae4e; box-shadow: 0 0 0 2px var(--line), inset 0 -6px 0 #4a9a3a; }
+/* a cape bought at the clothes shop: a gold corner on its colour; a hat: the top of the head, with more room */
+.wr-own { background: linear-gradient(225deg, var(--gold) 0 9px, transparent 10px) var(--c); }
+.wr-face--hat .heropic { margin-top: 0; }

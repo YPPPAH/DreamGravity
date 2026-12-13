@@ -1,0 +1,21 @@
+/* The clothes shop (js/ui/clothes.js): the prices on the stands, and the tailor's words at the counter. */
+.place-label[data-icon="coin"] { padding: 1px 4px 2px; }
+.place-label[data-icon="coin"] i::before {
+    content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 2px; vertical-align: -1px;
+    background: url(../assets/icon/coin.png) center / contain no-repeat; image-rendering: pixelated;
+}
+.tailor {
+    position: absolute; left: 0; right: 0; bottom: 14px; z-index: 5;          /* (over the room, which stays as it is) */
+    display: flex; gap: 12px; align-items: center; width: min(100% - 28px, 460px); margin: 0 auto; padding: 10px 14px 10px 10px;
+    background: var(--panel, #2b3052); color: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f, 0 0 0 5px #1f5a64, 0 0 0 7px #0d0f1f;
+}
+.tailor-face { flex: none; align-self: flex-start; height: 54px; overflow: hidden; background: #e9c9b4; box-shadow: 0 0 0 2px #0d0f1f; }
+.tailor-face .heropic { --s: 3; margin-top: -12px; }
+.tailor-says { flex: 1; min-width: 0; font: 600 15px/1.35 var(--read); }
+.tailor-says p { margin: 0; }
+.tailor-bill { list-style: none; margin: 0 0 8px; padding: 0; }
+.tailor-bill li { display: flex; justify-content: space-between; gap: 12px; }
+.tailor-bill img, .tailor .btn img { width: 14px; height: 14px; vertical-align: -2px; image-rendering: pixelated; }
+.tailor .row { justify-content: flex-start; gap: 8px; }
+.tailor-short { margin-top: 6px !important; color: #ffb0a0; }
+@media (max-width: 640px) { .tailor { bottom: 84px; } }          /* (over the chat's button) */

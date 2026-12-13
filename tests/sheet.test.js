@@ -73,7 +73,7 @@ test('a sheet from elsewhere is believed no further than drawing it', () => {
     assert.equal(cleanSheet({ v: 99, name: 'Ana' }), null, 'another version');
     assert.equal(cleanSheet({ v: SHEET_VERSION, name: '   ' }), null, 'no name');
     const p = cleanSheet({
-        v: SHEET_VERSION, name: 'x'.repeat(500), look: 'plaid', hat: 'crown', lv: -4, st: 1.5, since: 'today',
+        v: SHEET_VERSION, name: 'x'.repeat(500), look: 'plaid', hat: 'bucket', lv: -4, st: 1.5, since: 'today',
         b: ['cave-boss', 'made-up', 'cave-boss'], col: { fire: 9999, water: -3, mud: 4 },
         s: { fights: 1e20, packs: '7', fish: 3, mastery: 0, best: 'tide_pearl' },
         sq: [[{ id: 'tide_pearl', n: 1, q: {}, xp: 0 }, { id: 'nope' }, null], [{ id: CREATURES_BY_ELEMENT.fire[0], n: 2, q: { atk: 900 }, xp: Infinity }], 'x', [], [], []],

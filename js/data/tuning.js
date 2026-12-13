@@ -15,6 +15,7 @@ import { event, advent } from './tuning/event.js';
 import { forage } from './tuning/forage.js';
 import { merchants } from './tuning/merchants.js';
 import { casino } from './tuning/casino.js';
+import { clothes } from './tuning/clothes.js';
 import { forest } from './tuning/forest.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
@@ -52,7 +53,7 @@ export const T = {
     roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
 
     value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %, of its rolled stats (no level)
-    seenMax: 64,                       // how many opened places a save keeps (there are fewer than that)
+    seenMax: 160,                      // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
     trade,
     market,
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
@@ -155,6 +156,7 @@ export const T = {
     forage,
     merchants,
     casino,
+    clothes,
     advent,
 
     stage: {
@@ -223,7 +225,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 },
+        unlocks: { beginner: 4, forest: 5, clothes: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
