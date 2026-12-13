@@ -196,6 +196,7 @@ export const T = {
     expedition: {
         slots: 2,            // expeditions out at the same time
         maxCards: 3,         // creatures per expedition
+        loadouts: 3,         // groups of creatures kept for expeditions (the Squad tab), sent with one press
         tiers: [
             { id: 'short', name: 'Short Expedition', ms: 30 * 60 * 1000, rarePct: 50 },
             { id: 'long', name: 'Long Trek', ms: 2 * 3600 * 1000, rarePct: 100 },

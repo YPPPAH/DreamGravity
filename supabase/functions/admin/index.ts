@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7e5a598f5661db0ba204a1aaa225f8c2487f1eacacbb924e0ac5c7570cc5bcbc","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"4be6399fd562f2afddaf257a1cf2722c107dc10b4ff71a0c6148458d16f62fdc","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -704,6 +704,8 @@ var T = {
     // expeditions out at the same time
     maxCards: 3,
     // creatures per expedition
+    loadouts: 3,
+    // groups of creatures kept for expeditions (the Squad tab), sent with one press
     tiers: [
       { id: "short", name: "Short Expedition", ms: 30 * 60 * 1e3, rarePct: 50 },
       { id: "long", name: "Long Trek", ms: 2 * 3600 * 1e3, rarePct: 100 },

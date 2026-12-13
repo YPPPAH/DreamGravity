@@ -1096,6 +1096,18 @@ function run(s, op, ctx) {
             else delete card.lock;
             return { on: !!card.lock };
         }
+        // An expedition loadout (`no`) set to these creatures (`cards`, maxCards at most; none: emptied).
+        case 'setLoadout': {
+            if (!Number.isInteger(op.no) || op.no < 0 || op.no >= T.expedition.loadouts) throw new Error('There is no such loadout.');
+            const cards = [...new Set(Array.isArray(op.cards) ? op.cards : [])];
+            if (cards.length > T.expedition.maxCards) throw new Error(`A loadout holds ${T.expedition.maxCards} creatures at most.`);
+            for (const uid of cards) {
+                if (typeof uid !== 'string' || !s.cards[uid]) throw new Error('You do not have that card.');
+                if (CARDS[s.cards[uid].id].kind !== 'creature') throw new Error('Only creatures go on expeditions.');
+            }
+            s.loadouts = s.loadouts.map((l, i) => (i === op.no ? cards : l));
+            return {};
+        }
         case 'setTeam': {
             noBattle(s);
             const to = op.team;

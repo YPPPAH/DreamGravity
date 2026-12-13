@@ -1,4 +1,4 @@
-// A card locked by the player: kept from feeding, the Market and the Forge, until it is unlocked.
+// A card locked by the player (kept from feeding, the Market and the Forge), and expedition loadouts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evenQuality } from '../js/game/cards.js';
@@ -60,4 +60,21 @@ test('the Forge uses only cards that are not locked', () => {
     } finally {
         delete T.recipes.__lock_test;
     }
+});
+
+test('expedition loadouts: up to maxCards creatures held; a card gone drops out; a broken list is mended', () => {
+    const s = player();
+    assert.deepEqual(s.loadouts, Array.from({ length: T.expedition.loadouts }, () => []));
+    op(s, { type: 'setLoadout', no: 1, cards: ['ember_fox#1', 'river_otter#1', 'ember_fox#1'] });
+    assert.deepEqual(s.loadouts[1], ['ember_fox#1', 'river_otter#1']);
+    assert.throws(() => op(s, { type: 'setLoadout', no: 9, cards: [] }), /no such loadout/);
+    assert.throws(() => op(s, { type: 'setLoadout', no: 0, cards: ['nope#1'] }), /do not have/);
+    assert.throws(() => op(s, { type: 'setLoadout', no: 0, cards: ['ember_fox#1', 'ember_fox#2', 'river_otter#1', 'x#1'] }), /at most/);
+    delete s.cards['river_otter#1'];
+    s.loadouts.push(['junk']);
+    validate(s);
+    assert.deepEqual(s.loadouts[1], ['ember_fox#1']);
+    assert.equal(s.loadouts.length, T.expedition.loadouts);
+    op(s, { type: 'setLoadout', no: 1, cards: [] });
+    assert.deepEqual(s.loadouts[1], []);
 });

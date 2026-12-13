@@ -25,6 +25,25 @@ function showLoot(ui, cards) {
     { cls: 'sheet--wide' });
 }
 
+/** The player's loadouts (the Squad tab), each a press that picks its creatures that can go now. */
+function loadoutRow(ui, spare) {
+    const s = ui.store.save;
+    const free = new Set(spare.map(uidOf));
+    const used = s.loadouts.map((l, i) => [l, i]).filter(([l]) => l.length);
+    if (!used.length) return h('p', { class: 'plain soft' }, 'Keep creatures together for this in loadouts, on the Squad tab of the chest.');
+    return h('div', { class: 'loadout-pick' }, h('p', { class: 'sub-head' }, 'Your loadouts'), h('div', { class: 'chips loadout-chips' }, used.map(([l, i]) => {
+        const can = l.filter((uid) => free.has(uid));
+        return h('button', {
+            type: 'button', class: 'chip chip--tall', data: { loadout: i }, disabled: !can.length,
+            onClick: () => {
+                pick.cards = new Set(can);
+                if (can.length < l.length) ui.toast(`${l.length - can.length} of Loadout ${i + 1} cannot go now (in your squad or already out).`);
+                ui.refresh();
+            },
+        }, h('strong', null, `Loadout ${i + 1}`), h('span', { class: 'exp-socks' }, l.map((uid) => socket(s.cards[uid], 'creature'))));
+    })));
+}
+
 /** The signpost: expeditions. */
 export function tripsScreen(ui) {
     const part = expeditionsPart(ui);
@@ -87,6 +106,7 @@ function expeditionsPart(ui) {
                 h('div', { class: 'chips' }, T.expedition.tiers.map((t) =>
                     h('button', { type: 'button', class: `chip chip--tall ${t.id === pick.tier ? 'is-on' : ''}`, 'aria-pressed': String(t.id === pick.tier), onClick: () => { pick.tier = t.id; ui.refresh(); } },
                         h('strong', null, t.name), h('span', null, `${duration(t.ms)} · rare x${t.rarePct / 100}`)))),
+                loadoutRow(ui, spare),
                 spare.length ? rows : h('p', { class: 'plain' }, 'You have no spare creatures. Packs give more; anything not in your squad can go.'),
                 // (it stays in sight at the bottom while the creatures above are scrolled through)
                 h('div', { class: 'row send-bar' }, send, h('span', { class: 'plain' }, `${pick.cards.size} of ${T.expedition.maxCards} chosen`))) : null),

@@ -404,3 +404,12 @@ button.unit { cursor: default; }
     .prof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .prof-outfit .heropic { --s: 3; }
 }
+/* expedition loadouts (the Squad tab), and their chips at the Expeditions signpost */
+.loadout-list { display: grid; gap: 8px; }
+.loadout { width: 100%; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.loadout:hover, .loadout:focus-visible { box-shadow: 0 0 0 2px var(--gold, #ffd24a); outline: none; }
+.loadout .exp-name { min-width: 92px; }
+.loadout-n { margin-left: auto; color: var(--plain); }
+.loadout-chips .chip--tall { align-items: center; }
+.loadout-pick { margin-top: 12px; }
+.loadout-pick .sub-head { margin: 0 0 6px; font: 400 14px/1.2 var(--pixel); color: var(--plain); text-transform: uppercase; letter-spacing: 1px; }

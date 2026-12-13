@@ -6,7 +6,7 @@ import { levelOf, statsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { squadLinks, teamsOf } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num } from '../dom.js';
-import { cardEl, pickCard, bonusText } from '../card.js';
+import { cardEl, pickCard, bonusText, socket } from '../card.js';
 import { openCard, filteredGrid } from './cards.js';
 
 // what each picker shows (element, sort), kept between openings: one for creatures, one for equipment, one for blessings
@@ -71,8 +71,52 @@ export function squadScreen(ui) {
         el: h('section', { class: 'screen squad' },
             teamTabs(ui),
             h('p', { class: 'plain' }, `Slot 1 acts first. Equipment and blessings count x${T.attach.matchPct / 100} on a creature of their own element.`),
-            h('div', { class: 'slots' }, [0, 1, 2].map(slotEl))),
+            h('div', { class: 'slots' }, [0, 1, 2].map(slotEl)),
+            loadoutsPanel(ui)),
     };
+}
+
+// ---- expedition loadouts: creatures kept together, sent with one press at the Expeditions signpost
+const loadoutView = { element: 'all', sort: 'value' };
+function loadoutsPanel(ui) {
+    const s = ui.store.save, most = T.expedition.maxCards;
+    return h('div', { class: 'panel loadouts' },
+        h('h2', { class: 'head' }, 'Expedition loadouts'),
+        h('p', { class: 'plain' }, 'Creatures kept together for expeditions: one press at the Expeditions signpost picks them all.'),
+        h('div', { class: 'loadout-list' }, s.loadouts.map((l, i) => h('button', {
+            type: 'button', class: 'exp loadout', data: { loadout: i }, onClick: () => editLoadout(ui, i),
+            'aria-label': `Loadout ${i + 1}: ${l.length ? l.map((uid) => CARDS[s.cards[uid].id].name).join(', ') : 'empty'}. Press to change.`,
+        },
+        h('b', { class: 'exp-name' }, `Loadout ${i + 1}`),
+        h('span', { class: 'exp-socks' }, Array.from({ length: most }, (_, k) => socket(s.cards[l[k]] || null, 'creature'))),
+        h('span', { class: 'loadout-n' }, l.length ? `${l.length} of ${most}` : 'Empty')))));
+}
+function editLoadout(ui, no) {
+    const s = ui.store.save, most = T.expedition.maxCards;
+    const chosen = new Set(s.loadouts[no]);
+    const list = Object.values(s.cards).filter((c) => CARDS[c.id].kind === 'creature');
+    const count = h('span', { class: 'plain' });
+    const save = button('Save', () => { if (ui.act({ type: 'setLoadout', no, cards: [...chosen] })) close(); }, { cls: 'btn--go' });
+    const body = h('div', { class: 'pick' });
+    const update = () => {
+        count.textContent = `${chosen.size} of ${most} chosen`;
+        for (const el of body.querySelectorAll('.pick-card[data-uid]')) {
+            el.classList.toggle('is-on', chosen.has(el.dataset.uid));
+            el.setAttribute('aria-pressed', String(chosen.has(el.dataset.uid)));
+        }
+    };
+    const toggle = (uid) => {
+        if (chosen.has(uid)) chosen.delete(uid);
+        else if (chosen.size < most) chosen.add(uid);
+        else { ui.toast(`A loadout holds ${most} creatures at most.`); return; }
+        update();
+    };
+    body.append(
+        h('h2', { class: 'head' }, `Loadout ${no + 1}`),
+        list.length ? filteredGrid(list, loadoutView, (c) => pickCard(c, { on: chosen.has(uidOf(c)), uid: uidOf(c), onClick: () => toggle(uidOf(c)) })) : h('p', { class: 'plain' }, 'You have no creatures yet.'),
+        h('div', { class: 'row send-bar' }, save, chosen.size ? button('Empty it', () => { chosen.clear(); update(); }) : null, button('Close', () => close()), count));
+    const close = ui.modal(body, { cls: 'sheet--wide' });
+    update();
 }
 
 function pick(ui, slotNo, role) {

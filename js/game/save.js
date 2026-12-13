@@ -52,6 +52,7 @@ export function newSave(seed, now) {
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
+        loadouts: Array.from({ length: T.expedition.loadouts }, () => []),   // creatures kept together for expeditions (the Squad tab)
         progress: { cleared: 0 },
         player: { xp: 0 },               // the player's own XP; the level is worked out from it (js/game/player.js)
         farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
@@ -440,6 +441,11 @@ export function validate(save) {
     // The teams. `team` is the one in use: it is the squad, and its place in `teams` is null. Every
     // other team is null while it is empty, or three slots like the squad's, holding cards that exist, each once in that team.
     // (A card may be in several teams.) A save from before teams, or a broken list, gets empty ones.
+    // Expedition loadouts: T.expedition.loadouts lists of creatures held, each once, maxCards at most (a save
+    // from before them, or a broken list, gets empty ones; a card no longer held drops out)
+    const lo = Array.isArray(save.loadouts) ? save.loadouts : [];
+    save.loadouts = Array.from({ length: T.expedition.loadouts }, (_, i) => [...new Set(Array.isArray(lo[i]) ? lo[i] : [])]
+        .filter((uid) => typeof uid === 'string' && CARDS[save.cards[uid]?.id]?.kind === 'creature').slice(0, T.expedition.maxCards));
     save.team = Number.isInteger(save.team) && save.team >= 0 && save.team < T.teams.count ? save.team : 0;
     const kept = Array.isArray(save.teams) ? save.teams : [];
     save.teams = Array.from({ length: T.teams.count }, (_, i) => {

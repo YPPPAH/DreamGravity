@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6100b642f039f55d415f44a95c976b33d54d89ca6a1450c208606da3ffca679e","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"ba43abb1832b65be7f2025f129908190513db9fbbe5bede8148d297cf0e010f3","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -704,6 +704,8 @@ var T = {
     // expeditions out at the same time
     maxCards: 3,
     // creatures per expedition
+    loadouts: 3,
+    // groups of creatures kept for expeditions (the Squad tab), sent with one press
     tiers: [
       { id: "short", name: "Short Expedition", ms: 30 * 60 * 1e3, rarePct: 50 },
       { id: "long", name: "Long Trek", ms: 2 * 3600 * 1e3, rarePct: 100 },
@@ -3398,6 +3400,8 @@ function newSave(seed, now) {
     // which of the teams the squad is
     teams: Array.from({ length: T.teams.count }, () => null),
     // the other teams, as they were left; null for an empty one and where the squad is
+    loadouts: Array.from({ length: T.expedition.loadouts }, () => []),
+    // creatures kept together for expeditions (the Squad tab)
     progress: { cleared: 0 },
     player: { xp: 0 },
     // the player's own XP; the level is worked out from it (js/game/player.js)
@@ -3789,6 +3793,8 @@ function validate(save) {
       if (!card || CARDS[card.id].kind !== kinds[role]) slot[role] = null;
     }
   }
+  const lo = Array.isArray(save.loadouts) ? save.loadouts : [];
+  save.loadouts = Array.from({ length: T.expedition.loadouts }, (_, i) => [...new Set(Array.isArray(lo[i]) ? lo[i] : [])].filter((uid) => typeof uid === "string" && CARDS[save.cards[uid]?.id]?.kind === "creature").slice(0, T.expedition.maxCards));
   save.team = Number.isInteger(save.team) && save.team >= 0 && save.team < T.teams.count ? save.team : 0;
   const kept = Array.isArray(save.teams) ? save.teams : [];
   save.teams = Array.from({ length: T.teams.count }, (_, i) => {
@@ -5915,6 +5921,18 @@ function run2(s, op, ctx) {
       else delete card.lock;
       return { on: !!card.lock };
     }
+    // An expedition loadout (`no`) set to these creatures (`cards`, maxCards at most; none: emptied).
+    case "setLoadout": {
+      if (!Number.isInteger(op.no) || op.no < 0 || op.no >= T.expedition.loadouts) throw new Error("There is no such loadout.");
+      const cards = [...new Set(Array.isArray(op.cards) ? op.cards : [])];
+      if (cards.length > T.expedition.maxCards) throw new Error(`A loadout holds ${T.expedition.maxCards} creatures at most.`);
+      for (const uid of cards) {
+        if (typeof uid !== "string" || !s.cards[uid]) throw new Error("You do not have that card.");
+        if (CARDS[s.cards[uid].id].kind !== "creature") throw new Error("Only creatures go on expeditions.");
+      }
+      s.loadouts = s.loadouts.map((l, i) => i === op.no ? cards : l);
+      return {};
+    }
     case "setTeam": {
       noBattle(s);
       const to = op.team;
@@ -6937,6 +6955,7 @@ var MOVES = {
   craft: ["recipe"],
   feed: ["target", "fodder"],
   lockCard: ["uid", "on"],
+  setLoadout: ["no", "cards"],
   startBattle: ["mode", "stage"],
   battleAction: ["action"],
   finishBattle: [],

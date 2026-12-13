@@ -67,6 +67,7 @@ const MOVES = {
     craft: ['recipe'],
     feed: ['target', 'fodder'],
     lockCard: ['uid', 'on'],
+    setLoadout: ['no', 'cards'],
     startBattle: ['mode', 'stage'],
     battleAction: ['action'],
     finishBattle: [],
