@@ -157,8 +157,8 @@ export function createPetShop({ ui, store, world, onChange }) {
     }
     /**
      * The mixing table's panel: its four bowls on top (one picked; a green dot on those the player can make), and under them
-     * the picked food spelled out: a line for each thing it takes, a picture, how many, how many the player has (a tick, or
-     * red and how many more) and where it is found; then how many batches (- n + All) and a button that makes them.
+     * the picked food spelled out: a line for each thing it takes, a picture, how many, how many the player has (green, or
+     * red and how many more); then how many batches (- n + All) and a button that makes them.
      */
     function mixer(made = null) {
         const s = save(), foods = Object.keys(T.pets.food);
@@ -170,12 +170,10 @@ export function createPetShop({ ui, store, world, onChange }) {
         // (a fish of the rarity: the one they hold most of, else the first there is)
         const fishOf = (rarity) => Object.keys(s.stacks || {}).filter((id) => CARDS[id]?.kind === 'fish' && CARDS[id].rarity === rarity && s.stacks[id] > 0)
             .sort((a, b) => s.stacks[b] - s.stacks[a])[0] || Object.values(CARDS).find((c) => c.kind === 'fish' && c.rarity === rarity).id;
-        const examples = (rarity) => Object.values(CARDS).filter((c) => c.kind === 'fish' && c.rarity === rarity).slice(0, 3).map((c) => c.name).join(', ');
-        const need = (id, label, have, want, where) => h('li', { class: `mix-need${have < want ? ' is-short' : ''}` },
+        const need = (id, label, have, want) => h('li', { class: `mix-need${have < want ? ' is-short' : ''}` },
             pix(`assets/art/${id}.png`, '', 'mix-art'),
-            h('span', { class: 'mix-what' }, h('b', null, `${num(want)} × ${label}`), h('small', null, where)),
+            h('b', { class: 'mix-what' }, `${num(want)} × ${label}`),
             h('span', { class: 'mix-have' }, have >= want ? `have ${num(have)}` : `have ${num(have)} · need ${num(want - have)}`));
-        const FROM = { bush: 'Shake bushes', tree: 'Shake trees' };
         const tabs = h('div', { class: 'mix-tabs', role: 'tablist' }, foods.map((f) => h('button', {
             type: 'button', role: 'tab', class: `mix-tab${f === recipe ? ' is-on' : ''}${batchesOf(s, f) > 0 ? ' is-ready' : ''}`, 'aria-selected': String(f === recipe),
             title: FOOD_NAMES[f], onclick: () => { pick = f; mixer(); },
@@ -187,8 +185,8 @@ export function createPetShop({ ui, store, world, onChange }) {
             h('div', { class: 'mix-food' },
                 h('div', { class: 'mix-title' }, h('b', null, FOOD_NAMES[recipe]), h('span', null, icon('food', ''), ` ${r.makes} meals a batch`)),
                 h('ul', { class: 'mix-needs' },
-                    need(fishOf(r.fish[0]), `${RARITY[r.fish[0]]} fish`, st.fish.have, r.fish[1] * n, `Any ${RARITY[r.fish[0]]} fish: ${examples(r.fish[0])}…`),
-                    ...st.needs.map((x) => need(x.id, CARDS[x.id].name, x.have, x.need * n, FROM[CARDS[x.id].source] || 'Found outside'))),
+                    need(fishOf(r.fish[0]), `${RARITY[r.fish[0]]} fish`, st.fish.have, r.fish[1] * n),
+                    ...st.needs.map((x) => need(x.id, CARDS[x.id].name, x.have, x.need * n))),
                 h('div', { class: 'mix-row' },
                     h('button', { type: 'button', class: 'mix-step', 'aria-label': 'One batch less', disabled: n <= 1, onclick: step(-1) }, '-'),
                     h('b', { class: 'mix-n' }, `x${n}`),

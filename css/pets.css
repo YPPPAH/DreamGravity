@@ -26,7 +26,7 @@ button.animal { padding: 0; border: 0; background: none; font: inherit; color: i
 /* a plate over a thing of the shop that is the player's (js/ui/petshop.js petShopInfo): green */
 .place-label[data-tone="own"] { background: #2f7a3a; box-shadow: 0 0 0 2px #0f2a14; color: #eaffd8; }
 /* the mixing table's panel (js/ui/petshop.js mixer): its four bowls as tabs, the picked food's needs a line each */
-.tailor.mixer { display: block; width: min(100% - 28px, 520px); max-height: calc(100% - 40px); overflow-y: auto; padding: 10px 12px; font: 400 13px/1.4 var(--pixel); }
+.tailor.mixer { display: block; width: min(100% - 28px, 640px); max-height: calc(100% - 40px); overflow-y: auto; padding: 12px 14px; font: 400 17px/1.4 var(--pixel); }
 .mixer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .mixer-head span, .mix-title span { color: #b8e0a8; white-space: nowrap; }
 .mixer .btn img, .mixer-head img, .mix-title img { width: 14px; height: 14px; image-rendering: pixelated; vertical-align: -2px; }
@@ -34,30 +34,32 @@ button.animal { padding: 0; border: 0; background: none; font: inherit; color: i
 .mix-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .mix-tab {
     position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 4px; border: 0; cursor: pointer;
-    font: inherit; font-size: 11px; color: #b8b0c8; background: #2b3052; box-shadow: inset 0 0 0 2px #0d0f1f;
+    font: inherit; font-size: 13px; color: #b8b0c8; background: #2b3052; box-shadow: inset 0 0 0 2px #0d0f1f;
 }
-.mix-tab img { width: 44px; height: auto; image-rendering: pixelated; }
+.mix-tab img { width: 52px; height: auto; image-rendering: pixelated; }
 .mix-tab span { white-space: nowrap; }
 .mix-tab.is-on { color: #ffe07a; background: #3a2f4a; box-shadow: inset 0 0 0 2px #ffe07a; }
 .mix-tab.is-ready::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: #6fd05a; box-shadow: 0 0 0 2px #0d0f1f; }
 .mix-food { margin-top: 8px; padding: 8px 10px; background: #3a2f4a; box-shadow: inset 0 0 0 2px #1a1020; }
 .mix-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
-.mix-title b { color: #ffe07a; font-size: 15px; }
+.mix-title b { color: #ffe07a; font-size: 20px; }
 .mix-needs { list-style: none; margin: 0; padding: 0; }
-.mix-need { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; }
+.mix-need { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
 .mix-need + .mix-need { border-top: 2px dashed #2b2140; }
-.mix-art { width: 32px; height: 32px; image-rendering: pixelated; object-fit: contain; }
-.mix-what { display: flex; flex-direction: column; min-width: 0; }
-.mix-what small { font-size: 10px; color: #b8b0c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mix-art { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; }
+.mix-what { min-width: 0; }
 .mix-have { white-space: nowrap; color: #9fe07a; font-weight: 700; }
 .mix-need.is-short .mix-have { color: #ff8a7a; }
 .mix-row { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
-.mix-step { min-width: 28px; height: 28px; padding: 0 5px; border: 0; font: inherit; color: #fff1c8; background: #2b3052; box-shadow: inset 0 0 0 2px #0d0f1f; cursor: pointer; }
+.mix-step { min-width: 32px; height: 32px; padding: 0 5px; border: 0; font: inherit; color: #fff1c8; background: #2b3052; box-shadow: inset 0 0 0 2px #0d0f1f; cursor: pointer; }
 .mix-step:disabled { opacity: .4; cursor: default; }
 .mix-n { min-width: 30px; text-align: center; }
-.tailor .mix-make { margin-left: auto; min-height: 0; height: 34px; padding: 0 12px; white-space: nowrap; }
+.tailor .mix-make { margin-left: auto; min-height: 0; height: 38px; padding: 0 12px; white-space: nowrap; }
 @media (max-width: 640px) {
-    .tailor.mixer { bottom: 122px; max-height: calc(100% - 136px); padding: 8px; font-size: 12px; }   /* (clear of the chat button) */
-    .mix-tab span { font-size: 9px; }
+    .tailor.mixer { bottom: 122px; max-height: calc(100% - 136px); padding: 8px; font-size: 14px; }
+    .mix-title b { font-size: 17px; }
+    .mix-step { min-width: 28px; height: 28px; }
+    .tailor .mix-make { height: 34px; }   /* (clear of the chat button) */
+    .mix-tab span { font-size: 10px; }
     .mix-tab img { width: 36px; }
 }
