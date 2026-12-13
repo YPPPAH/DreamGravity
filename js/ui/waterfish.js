@@ -22,7 +22,7 @@ import { gotCard } from '../game/cards.js';
 import { hintsOn, touchy } from './hints.js';
 
 const BITE_MIN_MS = 600;                 // a cast's float settles at least this long before a bite
-const BITE_LATER_MS = [2000, 4000];      // and a bite comes this much later than it once did (a wait for it: 3.6 to 8 s)
+const BITE_LATER_MS = [1000, 2000];      // and a bite comes this much later than it once did (a wait for it: 2.6 to 6 s; 3.6 to 8 s until 2026-12-14)
 const REEL_SHOW_MS = 450;                // the needle's last tap stays this long on screen
 // the light running round the Auto tag's border: its 32 x 13 pixels (two on screen each), a head and a dimmer tail
 const RUNNING = '<svg class="fish-run" viewBox="0 0 32 13" aria-hidden="true"><rect x=".5" y=".5" width="31" height="12"/><rect class="is-head" x=".5" y=".5" width="31" height="12"/></svg>';
