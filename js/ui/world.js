@@ -1643,11 +1643,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (rooted) { held.clear(); hero.path = []; hero.onArrive = null; setGoal(null); }
         },
         /** Draws a place with another of its pictures (the Lake's rod, as the one the player owns). */
-        setSprite(id, sprite) {
+        setSprite(id, sprite, ms = 0) {
             const p = places[id];
-            if (!p || p.sprite === sprite) return;
+            if (!p || (p.sprite === sprite && !ms)) return;
             p.sprite = sprite;
             if (openPlace !== id || !p.open) p.img.src = art(sprite);
+            // (`ms`: a strip of as many frames as its own played at that pace, from its first frame: the smith's hammer)
+            const f = S.places[id]?.frames || 1;
+            if (ms && f > 1) { p.img.style.animation = 'none'; void p.img.offsetWidth; p.img.style.animation = `strip-run ${f * ms}ms steps(${f}) infinite`; }
         },
         /** Stands the hero at a place at once (when a menu was opened some other way than by walking). */
         put(id) {

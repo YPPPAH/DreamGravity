@@ -527,8 +527,17 @@ player's record in the live channel says which of the two they are in (`s`, abse
   views, four poses, two sizes), drawn by [`js/ui/pets.js`](js/ui/pets.js); the numbers in `js/data/tuning/pets.js`.
   The shop is a room with no menu ([`js/ui/petshop.js`](js/ui/petshop.js); drawn by `tools/art/petshop.py`, which also
   writes `js/data/pets.js` from `tools/art/pets.json`): walk up to a pen and its baby follows you on trial (again: back in);
-  one of yours is called out or sent back; a tag on the wall or the sacks go on the bill; a bowl of the mixing table makes
-  food of what it takes; the keeper adds it up and takes the coins. Leave without paying and it stays in the shop.
+  one of yours is called out or sent back; a tag on the wall or the sacks go on the bill; the mixing table's panel makes
+  food of what it takes; the keeper adds it up and takes the coins. Leave without paying and it stays in the shop. What is
+  taken in a shop and not paid for is in a basket ([`js/ui/basket.js`](js/ui/basket.js)): the hero holds it, and its list,
+  with an x a line, is in the room's corner.
+- **The blacksmith.** On the Plaza, level 12 ([`js/ui/smithy.js`](js/ui/smithy.js); the room drawn by
+  `tools/art/smithy.py`; the rules in [`js/game/smithy.js`](js/game/smithy.js), the numbers in `js/data/tuning/smithy.js`).
+  Eight display cases hold the day's pieces of equipment (three common, two basic, two uncommon, one rare, the same for
+  everyone, chosen by the day): walk up to one to take it, and the smith at the anvil makes it for its coins and ores
+  (copper, iron, tin, gold), the hammer going (`smithBuy`, a new card numbered by the server). The smith also upgrades
+  equipment as the Forge does, +1 to +10 (`upgrade`, open from this level), and at the grindstone an equipment's stats are
+  rolled again for coins and an iron ore (`smithReroll`: its +, level and number kept, the new roll better or worse).
 - **How a character is drawn.** Out of layers of pixels written as text in [`js/data/hero.js`](js/data/hero.js),
   coloured by [`js/data/looks.js`](js/data/looks.js), onto a canvas ([`js/ui/hero.js`](js/ui/hero.js)): no picture
   files. A look is one short word ("pony.ginger.light.cream.grey.teal", `js/game/profile.js`), in the save and

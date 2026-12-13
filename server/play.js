@@ -77,7 +77,7 @@ const MOVES = {
     setting: ['key', 'value'],
     setProfile: ['name', 'look', 'hat'],
     clothesBuy: ['items'], outfitSave: ['slot', 'look', 'hat'], outfitBuy: [],
-    petBuy: ['pet'], petTagBuy: ['tag'], petFoodBuy: ['n'], petFoodMake: ['recipe'], petFollow: ['pet'], petTag: ['pet', 'tag'], petFeed: [], petPat: [],
+    petBuy: ['pet'], petTagBuy: ['tag'], petFoodBuy: ['n'], petFoodMake: ['recipe', 'n'], petFollow: ['pet'], petTag: ['pet', 'tag'], petFeed: [], petPat: [],
     forestBuddy: ['uid'],
     forestFight: ['spot', 'gen'],
     forestClaim: ['boss', 'attempt'],
@@ -89,6 +89,7 @@ const MOVES = {
     claimLetter: ['at', 'kind', 'board'],
     seePlace: ['place'],
     upgrade: ['uid', 'charm'],
+    smithBuy: ['item'], smithReroll: ['uid'],
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],
@@ -126,7 +127,7 @@ const MOVES = {
     cookTake: ['pan'],
     panAdd: [],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'smithBuy', 'forestFight', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;

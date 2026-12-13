@@ -39,6 +39,7 @@ import { buddyOf } from '../game/forest.js';
 import { awayUids } from '../game/expeditions.js';
 import { standInfo } from './clothes.js';
 import { petShopInfo } from './petshop.js';
+import { smithInfo } from './smithy.js';
 import { featureOn } from '../data/features.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
@@ -143,9 +144,10 @@ export function worldInfo(save) {
         // the Plaza
         library: { status: 'Go in' }, sell: SOON, market: marketInfo(save), ranks: SOON,
         // the shops to come, behind their building sites (their signs say "soon": no plate)
-        museum: BUILDING, smithy: BUILDING, jeweler: BUILDING,
+        museum: BUILDING, jeweler: BUILDING,
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)
+        ...smithInfo(save, now()),       // (the blacksmith, and what is inside it)
         nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: 'Opens at night' },
         // the Library's inside
         book: { status: found(save, CREATURES) },

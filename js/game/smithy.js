@@ -1,0 +1,33 @@
+// The Plaza's blacksmith (js/ui/smithy.js; its numbers: js/data/tuning/smithy.js): what its racks hold on a day, what a piece
+// costs, and what rolling an equipment's stats again costs. (The moves: js/game/ops.js smithBuy, smithReroll; the anvil's
+// upgrades are the Forge's, ops.js upgrade.)
+import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+import { hashSeed, makeRng } from './rng.js';
+import { heldOf } from './cards.js';
+import { dayKey } from './pets.js';
+
+/** Every equipment of a rarity the racks sell, in id order. */
+const sold = (rarity) => Object.values(CARDS).filter((c) => c.kind === 'equipment' && c.rarity === rarity).map((c) => c.id).sort();
+
+/** The racks on the day of `now`: equipment ids, the commonest first (T.smithy.mix), the same for everyone all day. */
+export function stockOf(now) {
+    const rng = makeRng(hashSeed('smithy', dayKey(now)));
+    return Object.entries(T.smithy.mix).flatMap(([rarity, n]) => rng.shuffle(sold(rarity)).slice(0, n));
+}
+
+/** What a piece costs: { coins, needs: { id: n } }, or null for one the racks never hold. */
+export const smithPrice = (id) => (CARDS[id]?.kind === 'equipment' ? T.smithy.price[CARDS[id].rarity] || null : null);
+
+/** What rolling a card's stats again costs: { coins, needs }, or null for a card that is not equipment. */
+export function rerollPrice(card) {
+    const def = CARDS[card?.id];
+    if (def?.kind !== 'equipment') return null;
+    return { coins: T.smithy.reroll.coins[def.rarity] ?? T.smithy.reroll.coins.event, needs: T.smithy.reroll.needs };
+}
+
+/** Whether a save has what a price takes: { ok, coins: { need, have }, needs: [{ id, need, have }] }. */
+export function payState(save, price) {
+    const needs = Object.entries(price.needs).map(([id, need]) => ({ id, need, have: heldOf(save, id) }));
+    return { ok: save.coins >= price.coins && needs.every((n) => n.have >= n.need), coins: { need: price.coins, have: save.coins }, needs };
+}

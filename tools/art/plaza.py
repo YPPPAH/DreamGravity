@@ -46,7 +46,7 @@ PLACES = (
     # the way out: in the gap of the south wall, set in the paving like the Library's door mat; it opens the world map
     ('map', 'Way out', 'exitmat', MAT_AT, (OX + 160, 314), 'down', False),
 )
-TO = {'library': 'library', 'casino': 'casino', 'clothes': 'clothes', 'petshop': 'petshop'}   # a place that leads to another place to walk around in (js/data/library.js)
+TO = {'library': 'library', 'casino': 'casino', 'clothes': 'clothes', 'petshop': 'petshop', 'smithy': 'smithy'}   # a place that leads to another place to walk around in (js/data/library.js)
 UNDER = {'map'}                        # a place that lies on the ground: walkers are drawn over it
 ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], 228), 'up', False)
 # In winter the top row's right house is the event's shop (HOUSES[1]): the same house, a sign and lights on it.
@@ -64,7 +64,7 @@ HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
 SITES = {0: 'museum', 2: 'casino', 3: 'petshop', 4: 'smithy', 5: 'jeweler', 6: 'clothes', 7: 'nightshop'}
 SHOP_NAMES = {'museum': 'Museum', 'casino': 'Casino', 'petshop': 'Pet shop', 'smithy': 'Blacksmith', 'jeweler': 'Jeweler',
               'clothes': 'Clothes shop', 'nightshop': 'Night market'}
-OPENED = {'casino', 'nightshop', 'clothes', 'petshop'}
+OPENED = {'casino', 'nightshop', 'clothes', 'petshop', 'smithy'}
 # a shop with another picture for the night (js/game/night.js): <id>-open[-snow].png in shops/, as `night` in its place
 AT_NIGHT = {'nightshop'}
 SITE_NAME = 'Building site'
@@ -970,7 +970,10 @@ def check_layout(rows, places, front):
             if other == pid:
                 continue
             if q['at'][0] <= sx < q['at'][0] + q['size'][0] and q['at'][1] <= sy < q['at'][1] + q['size'][1]:
-                sys.exit(f'plaza: the spot of {pid} is inside the picture of {other}')
+                # (inside its box: but on a pixel of it? a chimney's smoke over a doorstep is no harm)
+                img = q.get('img')
+                if img is None or img.p[sy - q['at'][1]][sx - q['at'][0]][3]:
+                    sys.exit(f'plaza: the spot of {pid} is inside the picture of {other}')
             if other > pid:
                 if math.hypot(sx - q['spot'][0], sy - q['spot'][1]) < 16:
                     sys.exit(f'plaza: {pid} and {other} are used from the same spot')

@@ -26,6 +26,7 @@ import { createFishing } from './waterfish.js';
 import { createClothes, isStand, CLOTHES_ROOMS } from './clothes.js';
 import { createPetCare } from './petcare.js';
 import { createPetShop, isPetThing, PETSHOP_ROOMS } from './petshop.js';
+import { createSmithy, isSmithThing, SMITHY_ROOMS } from './smithy.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
@@ -304,6 +305,7 @@ function start(save, backend) {
             else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
             else if (CLOTHES_ROOMS.includes(sceneId) && clothes.visit(id)) { if (!isStand(id)) firstVisit(id); }     // (the clothes shop: tried on and paid there and then, no menu)
             else if (PETSHOP_ROOMS.includes(sceneId) && petShop.visit(id)) { if (!isPetThing(id)) firstVisit(id); }    // (the pet shop: the same)
+            else if (SMITHY_ROOMS.includes(sceneId) && smithy.visit(id)) { if (!isSmithThing(id)) firstVisit(id); }    // (the blacksmith: the same)
             else ui.go(id);
             guide?.visited(id);
             if (pointed?.id === id) unpoint();
@@ -367,6 +369,7 @@ function start(save, backend) {
             cave.setHere(id === 'cave');
             clothes.setHere(CLOTHES_ROOMS.includes(id));
             petShop.setHere(PETSHOP_ROOMS.includes(id));
+            smithy.setHere(SMITHY_ROOMS.includes(id));
             lakeFish.setHere(id === 'lake');
             lakeLife.setHere(id === 'lake');
             riverLife.setHere(id === 'river');
@@ -398,6 +401,7 @@ function start(save, backend) {
     const clothes = createClothes({ ui, store, world: () => world, onChange: () => world.setHint(hintNow()) });
     const petCare = createPetCare({ ui, store, world: () => world, dressed: () => dressed(), trial: () => petShop.trial });
     const petShop = createPetShop({ ui, store, world: () => world, onChange: () => world.setHint(hintNow()) });
+    const smithy = createSmithy({ ui, store, world: () => world, onChange: () => { world.setHint(hintNow()); world.update(placesNow()); } });
     const lakeFish = createFishing({ ui, store, world: () => world, water: 'lake', onFish: () => lobby.refresh() });
     const riverFish = createFishing({ ui, store, world: () => world, water: 'river', onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
@@ -468,6 +472,7 @@ function start(save, backend) {
     lakeLife.setHere(sceneId === 'lake');
     clothes.setHere(CLOTHES_ROOMS.includes(sceneId));
     petShop.setHere(PETSHOP_ROOMS.includes(sceneId));
+    smithy.setHere(SMITHY_ROOMS.includes(sceneId));
     // the River's water running by, for the eye only
     const riverLife = createRiverLife({ world: () => world });
     riverLife.setHere(sceneId === 'river');
@@ -600,14 +605,14 @@ function start(save, backend) {
     function placesNow() {
         const info = worldInfo(store.save);
         for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
-            if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id) && !isPetThing(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
+            if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id) && !isPetThing(id) && !isSmithThing(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }
         if (info.mail && ui.polls?.fresh) info.mail = { status: 'A question for you', plate: { mark: 'alert' } };
         return info;
     }
 
     /** The line under the world: the next thing worth doing here. */
-    const hintNow = () => (CLOTHES_ROOMS.includes(sceneId) ? clothes.hint() : PETSHOP_ROOMS.includes(sceneId) ? petShop.hint() : worldHint(store.save, sceneId, { boss: !!forest.boss }));
+    const hintNow = () => (CLOTHES_ROOMS.includes(sceneId) ? clothes.hint() : PETSHOP_ROOMS.includes(sceneId) ? petShop.hint() : SMITHY_ROOMS.includes(sceneId) ? smithy.hint() : worldHint(store.save, sceneId, { boss: !!forest.boss }));
 
     function outpost() {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
@@ -618,6 +623,7 @@ function start(save, backend) {
         cave.refresh();
         clothes.refresh();
         petShop.refresh();
+        smithy.refresh();
         lakeFish.refresh();
         riverFish.refresh();
         riverThings.refresh();
