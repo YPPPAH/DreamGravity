@@ -148,6 +148,39 @@ function start(save, backend) {
     const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl', onClick: () => showLevel(ui) }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
+    // where the player last pressed (screen pixels), for a message to pop up there (ui.toast)
+    const TOAST_MS = 2500;
+    let lastPress = null;
+    document.addEventListener('pointerdown', (e) => { lastPress = { x: e.clientX, y: e.clientY, at: performance.now() }; }, true);
+    /** Moves a message's bubble in from the screen's sides (from where it points, `el.x`), to be read whole. */
+    function keepIn(el) {
+        const w = el.offsetWidth;                // (its own size: it is still small as it pops up)
+        const left = Math.round(Math.min(Math.max(el.x, w / 2 + 6), innerWidth - w / 2 - 6));
+        el.style.left = `${left}px`;
+        // (its tail still points at what was tapped)
+        el.style.setProperty('--dx', `${Math.round(Math.max(-(w / 2 - 12), Math.min(w / 2 - 12, el.x - left)))}px`);
+    }
+    /** Puts a message's bubble over the last press (a few seconds old at most: a server's answer), kept on the screen. */
+    function placeToast(el) {
+        const top = (document.querySelector('header.top')?.getBoundingClientRect().bottom || 0) + 6;
+        const fresh = lastPress && performance.now() - lastPress.at < 5000;
+        let x = fresh ? lastPress.x : innerWidth / 2;
+        let y = fresh ? lastPress.y - 10 : top;
+        // (over the others still showing there, not on them)
+        for (const o of toasts.children) {
+            if (o === el || o.classList.contains('is-going')) continue;
+            const r = o.getBoundingClientRect();
+            if (Math.abs(r.left + r.width / 2 - x) < r.width && Math.abs(r.bottom - y) < 80) y = Math.min(y, r.top - 4);
+        }
+        const height = el.offsetHeight;
+        const below = !fresh || y - height < top;          // no room over it: under it, the tail pointing up
+        if (below && fresh) y = lastPress.y + 14;
+        el.classList.toggle('is-below', below);
+        el.x = x;
+        keepIn(el);
+        el.style.top = `${Math.round(below ? y : y - height)}px`;
+        el.classList.toggle('is-bare', !fresh);
+    }
     const banners = h('div', { class: 'banners' });           // big news at the top of the screen (a boss out)
     const layers = [];                        // the sheets lying over everything, the top one last: { close, dismissable }
     let current = null;                       // the screen in the open menu: { el, onTick?, onSync?, inPlace?, unmount? } (inPlace: its own moves update it too)
@@ -197,19 +230,25 @@ function start(save, backend) {
         get scene() { return sceneId; },
         travel: (id) => travel(id),
 
-        /** A message for a few seconds. The same one again while it shows counts up on it (x2, x3...) instead of piling up. */
+        /**
+         * A message for a few seconds: a small pixel bubble over what was just tapped (where the eyes are), or
+         * under the top bar when nothing was (a level reached while the Farm runs). The same one again while it
+         * shows counts up on it (x2, x3...) instead of piling up; another goes over the one still showing.
+         */
         toast(text) {
-            const same = [...toasts.children].find((el) => el.dataset.text === text);
+            const fade = (el) => { clearTimeout(el.timer); el.timer = setTimeout(() => { el.classList.add('is-going'); el.timer = setTimeout(() => el.remove(), 300); }, TOAST_MS); };
+            const same = [...toasts.children].find((el) => el.dataset.text === text && !el.classList.contains('is-going'));
             if (same) {
                 same.dataset.n = String(Number(same.dataset.n) + 1);
                 same.querySelector('.toast-n').textContent = ` x${same.dataset.n}`;
-                clearTimeout(same.timer);
-                same.timer = setTimeout(() => same.remove(), 3200);
+                keepIn(same);
+                fade(same);
                 return;
             }
-            const el = h('div', { class: 'toast', data: { text, n: '1' } }, text, h('b', { class: 'toast-n' }));
+            const el = h('div', { class: 'toast', data: { text, n: '1' } }, h('span', { class: 'said-text' }, text, h('b', { class: 'toast-n' })), h('span', { class: 'said-tail' }));
             toasts.append(el);
-            el.timer = setTimeout(() => el.remove(), 3200);
+            placeToast(el);
+            fade(el);
         },
 
         /**

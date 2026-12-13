@@ -454,7 +454,6 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .foe-pic--big > img { width: 100%; height: 100%; object-fit: contain; }
 .foe-name { font-size: 16px; }
 /* while a battle's panel is up, messages show over the world, not over the moves */
-body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px); }
 /* words written in the world (js/ui/world.js setWords): like the stage over the Outpost's cave mouth */
 .world-words {
     position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -50%);
