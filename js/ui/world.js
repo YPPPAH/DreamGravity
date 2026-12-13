@@ -207,7 +207,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (e.detail === 0) { visit(id); return; }             // pressed with the keyboard
-            if (justDragged()) return;
+            if (justDragged() || committed) return;
             // A button is a box, but a picture is not: a tap on the empty corner of a place's box
             // belongs to whatever is really drawn there, or to the ground.
             const [x, y] = pointOf(e);
@@ -411,8 +411,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     /** Moves an actor for `dt` seconds. @returns whether it is still on its way */
     function step(a, dt, t) {
         let moved = false;
-        const pull = a === hero && active && !rooted && !held.size ? steer() : null;
-        if (a === hero && (held.size || pull) && active && !rooted) {
+        const pull = a === hero && active && !rooted && !committed && !held.size ? steer() : null;
+        if (a === hero && (held.size || pull) && active && !rooted && !committed) {
             // walking with the keys, or toward a held press: slide along whatever is in the way
             let dx = 0;
             let dy = 0;
@@ -706,7 +706,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function walkTo(point, then = null, run = false) {
-        if (rooted) return false;            // (the rod in hand, a fight watched: no walking off, by any way)
+        if (rooted || committed) return false;            // (the rod in hand, a fight watched, the last steps to a thing already used: no walking off, by any way)
         setGoal(null);
         let way = findPath(walk, [hero.x, hero.y], point);
         if (way === null) {
@@ -789,6 +789,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     const firstTaps = new Map();          // what may take a tap on the world before walking does (tapFirst)
     let rooted = false;                  // the hero stays where they are (fishing on the pier, the rod in hand)
+    // the walk on is kept to its end: the thing walked to (a fight, a shake, a gift) was asked for already (js/ui/walkask.js),
+    // so it is not given up in its last steps (which would skip the fight). Let go on arrival, or after COMMIT_MS whatever.
+    let committed = false, commitTimer = 0;
+    const COMMIT_MS = 3000;
     function tapGround(x, y) {
         const target = nearestReachable(walk, [hero.x, hero.y], [x, y]);          // (a cut-off pocket of ground: the nearest point a way leads to)
         if (!target || !active) return;
@@ -805,14 +809,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const DRAG_PX = 10;
     function justDragged() { return performance.now() - draggedAt < 400; }
     function steer() {
-        if (!drag?.on || rooted) return null;
+        if (!drag?.on || rooted || committed) return null;
         const [x, y] = pointOf({ clientX: drag.cx, clientY: drag.cy });
         const dx = x - hero.x;
         const dy = y - (hero.y - fh / 2);
         return Math.hypot(dx, dy) < 4 ? null : [dx, dy];
     }
     view.addEventListener('pointerdown', (e) => {
-        if (!active || rooted || e.button !== 0 || e.target.closest('button:not(.place), .loot-bubble')) return;    // (a drag may start on a place's picture)
+        if (!active || rooted || committed || e.button !== 0 || e.target.closest('button:not(.place), .loot-bubble')) return;    // (a drag may start on a place's picture)
         drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, on: false };
     });
     view.addEventListener('pointermove', (e) => {
@@ -839,7 +843,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     view.addEventListener('pointercancel', letGo);
     view.addEventListener('click', (e) => {
         if (justDragged()) return;
-        if (!active || e.target.closest('button, .lf-needlebox')) return;
+        if (!active || committed || e.target.closest('button, .lf-needlebox')) return;
         const [x, y] = pointOf(e);
         for (const fn of firstTaps.values()) if (fn(x, y)) return;          // (fishing: a tap on the water, js/ui/waterfish.js)
         if (rooted) return;
@@ -874,7 +878,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
     document.addEventListener('keydown', (e) => {
-        if (!active || rooted || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (!active || rooted || committed || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
         const move = actionOf(e);
         if (MOVES[move]) {
             e.preventDefault();
@@ -1526,6 +1530,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         openAt: (x, y) => walk.openAt(x, y),
         /** Whether the hero is kept where they are (root). */
         get rooted() { return rooted; },
+        /** Keeps the walk on to its end (true), or lets it be changed again (false). */
+        commit(on) {
+            clearTimeout(commitTimer);
+            committed = !!on;
+            if (committed) commitTimer = setTimeout(() => { committed = false; }, COMMIT_MS);
+        },
         /** Keeps the hero where they are (taps on the world and the walking keys do nothing), or lets them go. */
         root(on) {
             rooted = !!on;

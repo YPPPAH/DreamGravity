@@ -1,6 +1,7 @@
 // Walking up to something and using it (a gift, a thing to shake, a wild creature): the server is asked a
 // little before the hero gets there (LEAD_MS), not once there: the rest of the walk hides the wait. Asked no
-// sooner, so whoever is nearer still gets there first; and a walk given up before then asks nothing.
+// sooner, so whoever is nearer still gets there first; and a walk given up before then asks nothing. Once asked,
+// the walk is kept to its end (world.commit): taps, keys and drags wait the last steps out.
 //
 // walkAsk(world, walk, ask, onThere):
 //   walk(then)  starts the walk (world.goTo / world.approach), `then` called on arrival; false when none began
@@ -27,8 +28,11 @@ export async function walkAsk(world, walk, ask, onThere = null) {
         look();
     });
     if ((await until((w) => w !== 'far')) === 'gone') return null;
+    // (asked: the last steps are kept to, so the walk cannot be given up now and what it brings, a fight, skipped)
+    world.commit?.(true);
     const answer = ask().then((r) => ({ r }), () => ({ failed: true }));
     const reached = await until((w) => w === 'there' || w === 'gone');
+    world.commit?.(false);
     const out = await answer;
     return out.failed ? out : { r: out.r, there: reached === 'there' };
 }
