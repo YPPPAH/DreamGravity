@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"12a976903af2ea6551915e8452a4ef890d774f094f2223080edf50c93331969b","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"cebc3376624ac7c63fb53ba056ecbaf13858f3979f0697d0334d495b9e6f11a9","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -6688,6 +6688,13 @@ function run2(s, op, ctx) {
       s.letters = s.letters.map((l) => ({ ...l, read: true }));
       return {};
     }
+    // the letters whose prize was claimed, thrown away (the mailbox closed). (A prize is never paid twice by its
+    // letter: each is kept paid elsewhere, fishing.won, casino.won, forest.claimed, the event's end.)
+    case "dropClaimed": {
+      const n = s.letters.length;
+      s.letters = s.letters.filter((l) => !l.claimed);
+      return { n: n - s.letters.length };
+    }
     // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
     // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
     case "claimLetter": {
@@ -6980,6 +6987,7 @@ var MOVES = {
   nightBuy: ["item"],
   useItem: ["item", "uid"],
   readLetters: [],
+  dropClaimed: [],
   claimLetter: ["at", "kind", "board"],
   seePlace: ["place"],
   upgrade: ["uid", "charm"],

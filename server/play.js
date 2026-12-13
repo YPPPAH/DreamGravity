@@ -87,6 +87,7 @@ const MOVES = {
     nightBuy: ['item'],
     useItem: ['item', 'uid'],
     readLetters: [],
+    dropClaimed: [],
     claimLetter: ['at', 'kind', 'board'],
     seePlace: ['place'],
     upgrade: ['uid', 'charm'],

@@ -277,6 +277,11 @@ test('the end of the event: what is left of the currency becomes coins, once, wi
     const got = applyOp(end.save, { type: 'claimLetter', at: t, kind: 'eventEnd' }, ctxAt(t));
     assert.deepEqual([got.save.coins, got.result.coins, got.save.letters[0].held, got.save.letters[0].claimed], [coins + 120, 120, false, true]);
     assert.throws(() => applyOp(got.save, { type: 'claimLetter', at: t, kind: 'eventEnd' }, ctxAt(t)), /nothing to claim/);
+    // the mailbox shut: the claimed letter goes, and nothing pays it again
+    const shut = applyOp(got.save, { type: 'dropClaimed' }, ctxAt(t));
+    assert.deepEqual([shut.result.n, shut.save.letters.length, shut.save.coins], [1, 0, coins + 120]);
+    const later = applyOp(shut.save, { type: 'tick', wall: t + 5000, visible: true }, ctxAt(t + 5000));
+    assert.deepEqual([later.save.letters.length, later.save.coins], [0, coins + 120]);
     // a save that comes back only next winter: the old winter is settled before the new one starts
     const late = applyOp(s, { type: 'pickGift', scene: 'plaza', slot: 0, gen: 0, taken: true }, ctxAt(at(2027, 12, 1)));
     assert.equal(late.save.letters.filter((l) => l.kind === 'eventEnd' && l.held && l.coins === 120).length, 1);

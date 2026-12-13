@@ -142,6 +142,8 @@ export function mailScreen(ui) {
         // (marked once, after the screen is gone: marking redraws the screen, which would take this one down again)
         unmount() {
             if (polls.length) queueMicrotask(() => ui.polls.read());
+            // (the box shut, not drawn again: the letters claimed go)
+            if (ui.route[0] !== 'mail' && (ui.store.save.letters || []).some((l) => l.claimed)) queueMicrotask(() => ui.store.dispatch({ type: 'dropClaimed' }));
             if (!unread || done) return;
             done = true;
             justRead = { at: Date.now(), keys: new Set(letters.filter((l) => !l.read).map(keyOf)) };

@@ -1841,6 +1841,13 @@ function run(s, op, ctx) {
             s.letters = s.letters.map((l) => ({ ...l, read: true }));
             return {};
         }
+        // the letters whose prize was claimed, thrown away (the mailbox closed). (A prize is never paid twice by its
+        // letter: each is kept paid elsewhere, fishing.won, casino.won, forest.claimed, the event's end.)
+        case 'dropClaimed': {
+            const n = s.letters.length;
+            s.letters = s.letters.filter((l) => !l.claimed);
+            return { n: n - s.letters.length };
+        }
         // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
         // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
         case 'claimLetter': {
