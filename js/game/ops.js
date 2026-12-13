@@ -1426,17 +1426,21 @@ function run(s, op, ctx) {
             s.pets.food += op.n;
             return { food: s.pets.food, price };
         }
-        // Pet food made at the shop's table, of fish and other cards (T.pets.food).
+        // Pet food made at the shop's table, of fish and other cards (T.pets.food): `n` batches at once (1 if not said).
         case 'petFoodMake': {
             if (!isOpen(s, 'petshop')) throw new Error(`The pet shop opens at level ${unlockLevel('petshop')}.`);
             if (!Object.hasOwn(T.pets.food, op.recipe)) throw new Error('There is no such food.');
-            const st = foodState(s, op.recipe);
-            if (!st.ok) throw new Error(`It needs ${st.fish.need} ${st.fish.rarity} fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join('')}.`);
+            const n = op.n ?? 1;
+            if (!Number.isInteger(n) || n < 1 || n > T.pets.mixMost) throw new Error('That is not a number of batches.');
             const makes = T.pets.food[op.recipe].makes;
-            if (s.pets.food + makes > T.pets.foodMost) throw new Error(`${T.pets.foodMost} meals are the most there can be.`);
-            takeUse(s, st.use);
-            s.pets.food += makes;
-            return { food: s.pets.food, made: makes };
+            if (s.pets.food + makes * n > T.pets.foodMost) throw new Error(`${T.pets.foodMost} meals are the most there can be.`);
+            for (let i = 0; i < n; i++) {
+                const st = foodState(s, op.recipe);
+                if (!st.ok) throw new Error(`It needs ${st.fish.need} ${st.fish.rarity} fish${st.needs.map((x) => `, ${x.need} ${CARDS[x.id].name}`).join('')}${n > 1 ? ' a batch' : ''}.`);
+                takeUse(s, st.use);
+            }
+            s.pets.food += makes * n;
+            return { food: s.pets.food, made: makes * n };
         }
         // Which pet follows the player (null: none).
         case 'petFollow': {

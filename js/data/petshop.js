@@ -1,6 +1,6 @@
 // The inside of the pet shop: a room of the Plaza the player walks around in. It is read like the Library
-// (js/data/library.js). A place "pen_<pet>" is a pen, "tag_<kind>" a collar tag on the wall, "mix_<food>" a bowl
-// of the mixing table (js/ui/petshop.js; the ids are those of js/data/pets.js and js/data/tuning/pets.js).
+// (js/data/library.js). A place "pen_<pet>" is a pen, "tag_<kind>" a collar tag on the wall; "mixer" the table
+// where pet food is made (js/ui/petshop.js; the ids are those of js/data/pets.js and js/data/tuning/pets.js).
 //
 // Written by tools/art/build.py (tools/art/petshop.py), which also draws the pictures: change it there.
 export const PETSHOP = {
@@ -130,24 +130,20 @@ export const PETSHOP = {
         "pen_dragon": {"name": "Baby dragon", "sprite": "pen-dragon", "at": [39, 227], "size": [42, 36], "base": 262, "spot": [60, 270], "face": "up", "label": [60, 232], "frames": 4, "ms": 420},
         "pen_slime": {"name": "Slime", "sprite": "pen-slime", "at": [81, 227], "size": [42, 36], "base": 262, "spot": [102, 270], "face": "up", "label": [102, 232], "frames": 4, "ms": 420},
         "pen_phoenix": {"name": "Phoenix chick", "sprite": "pen-phoenix", "at": [123, 227], "size": [42, 36], "base": 262, "spot": [144, 270], "face": "up", "label": [144, 232], "frames": 4, "ms": 420},
-        "tag_coin": {"name": "coin tag", "sprite": "tag-coin", "at": [40, 36], "size": [12, 18], "base": 36, "spot": [46, 84], "face": "up", "label": [46, 30]},
-        "tag_xp": {"name": "xp tag", "sprite": "tag-xp", "at": [64, 36], "size": [12, 18], "base": 36, "spot": [70, 84], "face": "up", "label": [70, 30]},
-        "tag_rare": {"name": "rare tag", "sprite": "tag-rare", "at": [88, 36], "size": [12, 18], "base": 36, "spot": [94, 84], "face": "up", "label": [94, 30]},
-        "tag_auto": {"name": "auto tag", "sprite": "tag-auto", "at": [112, 36], "size": [12, 18], "base": 36, "spot": [118, 84], "face": "up", "label": [118, 30]},
-        "tag_sell": {"name": "sell tag", "sprite": "tag-sell", "at": [136, 36], "size": [12, 18], "base": 36, "spot": [142, 84], "face": "up", "label": [142, 30]},
-        "tag_forage": {"name": "forage tag", "sprite": "tag-forage", "at": [160, 36], "size": [12, 18], "base": 36, "spot": [166, 84], "face": "up", "label": [166, 30]},
-        "tag_dmg": {"name": "dmg tag", "sprite": "tag-dmg", "at": [184, 36], "size": [12, 18], "base": 36, "spot": [190, 84], "face": "up", "label": [190, 30]},
-        "tag_hp": {"name": "hp tag", "sprite": "tag-hp", "at": [208, 36], "size": [12, 18], "base": 36, "spot": [214, 84], "face": "up", "label": [214, 30]},
-        "mix_kibble": {"name": "Kibble", "sprite": "mix-kibble", "at": [211, 242], "size": [16, 11], "base": 252, "spot": [219, 272], "face": "up", "label": [219, 241]},
-        "mix_berry_mash": {"name": "Berry mash", "sprite": "mix-berry_mash", "at": [237, 242], "size": [16, 11], "base": 252, "spot": [245, 272], "face": "up", "label": [245, 241]},
-        "mix_apple_crunch": {"name": "Apple crunch", "sprite": "mix-apple_crunch", "at": [263, 242], "size": [16, 11], "base": 252, "spot": [271, 272], "face": "up", "label": [271, 241]},
-        "mix_honey_treat": {"name": "Honey treat", "sprite": "mix-honey_treat", "at": [289, 242], "size": [16, 11], "base": 252, "spot": [297, 272], "face": "up", "label": [297, 241]},
+        "tag_coin": {"name": "coin tag", "sprite": "tag-coin", "at": [38, 33], "size": [16, 22], "base": 33, "spot": [46, 84], "face": "up", "label": [46, 29]},
+        "tag_xp": {"name": "xp tag", "sprite": "tag-xp", "at": [62, 33], "size": [16, 22], "base": 33, "spot": [70, 84], "face": "up", "label": [70, 29]},
+        "tag_rare": {"name": "rare tag", "sprite": "tag-rare", "at": [86, 33], "size": [16, 22], "base": 33, "spot": [94, 84], "face": "up", "label": [94, 29]},
+        "tag_auto": {"name": "auto tag", "sprite": "tag-auto", "at": [110, 33], "size": [16, 22], "base": 33, "spot": [118, 84], "face": "up", "label": [118, 29]},
+        "tag_sell": {"name": "sell tag", "sprite": "tag-sell", "at": [134, 33], "size": [16, 22], "base": 33, "spot": [142, 84], "face": "up", "label": [142, 29]},
+        "tag_forage": {"name": "forage tag", "sprite": "tag-forage", "at": [158, 33], "size": [16, 22], "base": 33, "spot": [166, 84], "face": "up", "label": [166, 29]},
+        "tag_dmg": {"name": "dmg tag", "sprite": "tag-dmg", "at": [182, 33], "size": [16, 22], "base": 33, "spot": [190, 84], "face": "up", "label": [190, 29]},
+        "tag_hp": {"name": "hp tag", "sprite": "tag-hp", "at": [206, 33], "size": [16, 22], "base": 33, "spot": [214, 84], "face": "up", "label": [214, 29]},
+        "mixer": {"name": "Mixing table", "sprite": "mixer", "at": [198, 236], "size": [120, 28], "base": 263, "spot": [258, 272], "face": "up", "label": [258, 235]},
         "keeper": {"name": "Keeper", "sprite": "counter", "at": [236, 40], "size": [70, 50], "base": 89, "spot": [276, 104], "face": "up", "label": [271, 44], "frames": 2, "ms": 700},
         "food": {"name": "Pet food", "sprite": "sacks", "at": [254, 283], "size": [38, 33], "base": 315, "spot": [272, 324], "face": "up", "label": [273, 282]},
         "door": {"name": "Door", "sprite": "door", "at": [164, 365], "size": [24, 12], "base": 365, "spot": [176, 372], "face": "down", "label": [176, 364], "to": "plaza"}
     },
     "props": [
-        {"sprite": "table", "at": [198, 236], "size": [120, 28], "base": 263},
         {"sprite": "cattree", "at": [44, 284], "size": [28, 46], "base": 329},
         {"sprite": "dogbed", "at": [92, 322], "size": [29, 18], "base": 339},
         {"sprite": "tank", "at": [122, 297], "size": [34, 33], "base": 329},

@@ -1,0 +1,21 @@
+/* What is taken in a shop and not paid for (js/ui/basket.js): a basket at the room's top left, how many things and what they
+   come to; pressed, the list, each line with an x that puts it back. */
+.basket { position: absolute; left: 10px; top: 10px; z-index: 6; max-width: min(100% - 20px, 300px); font: 400 13px/1.5 var(--pixel); color: #fff1c8; }
+.basket-head {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; cursor: pointer; font: inherit; color: inherit;
+    background: #2b3052; box-shadow: 0 0 0 2px #0d0f1f, 0 0 0 4px #1f5a64, 0 0 0 6px #0d0f1f;
+}
+.basket-head img { width: 21px; height: 21px; image-rendering: pixelated; }
+.basket-head span img { width: 14px; height: 14px; vertical-align: -2px; }
+.basket-head b { min-width: 20px; padding: 0 4px; background: #e0455a; color: #fff; text-align: center; box-shadow: 0 0 0 2px #0d0f1f; }
+.basket-head span { color: #ffe07a; font-weight: 700; }
+.basket-head:hover, .basket-head:focus-visible { background: #3a4170; }
+.basket-list { margin-top: 10px; padding: 8px 10px; background: #2b3052; box-shadow: 0 0 0 2px #0d0f1f, 0 0 0 4px #1f5a64, 0 0 0 6px #0d0f1f; }
+.basket-list ul { margin: 0; padding: 0; list-style: none; }
+.basket-list li { display: flex; align-items: center; gap: 8px; }
+.basket-list li + li { margin-top: 5px; }
+.basket-list li > span:first-child { flex: 1; }
+.basket-price { white-space: nowrap; font-weight: 700; color: #ffe07a; }
+.basket-price img { width: 12px; height: 12px; vertical-align: -1px; }
+.basket-price s { margin-right: 4px; color: #b8b0c8; font-weight: 400; }
+.basket-list p { margin: 6px 0 0; color: #b8e0a8; }

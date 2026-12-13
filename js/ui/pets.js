@@ -9,7 +9,7 @@ const LINE = '#1a1020';
 const sheets = new Map();
 
 /** Each tag's colour (as the shop draws its tags: tools/art/petshop.py TAG_KINDS): the patch on a pet's chest. */
-export const TAG_COLOURS = { coin: '#e6b84a', xp: '#7ad0ff', rare: '#4a86dc', auto: '#9fe07a', sell: '#f0a040', forage: '#6fc05a', dmg: '#e0455a', hp: '#ff8ab4' };
+export const TAG_COLOURS = { coin: '#2f7f86', xp: '#7ad0ff', rare: '#4a86dc', auto: '#9fe07a', sell: '#f0a040', forage: '#6fc05a', dmg: '#e0455a', hp: '#ff8ab4' };
 const darker = (hex) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, '0')).join('')}`;
 
 /**

@@ -8,7 +8,7 @@ import { newSave, migrate } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { treasurePct } from '../js/game/event.js';
-import { EARNED_PETS, cleanPets, petPct, readPetWord, foodState } from '../js/game/pets.js';
+import { EARNED_PETS, batchesOf, cleanPets, petPct, readPetWord, foodState } from '../js/game/pets.js';
 
 const DAY = 86400000;
 const NOW = Date.parse('2026-12-13T12:00:00Z');
@@ -54,6 +54,14 @@ test('bought at the shop (from its level), a pet follows at once; tags, food, th
     const made = after(fishy, { type: 'petFoodMake', recipe: 'kibble' });
     assert.equal(made.pets.food, 5 + T.pets.food.kibble.makes);
     assert.deepEqual([made.stacks.perch, made.stacks.minnow || 0, made.stacks.seeds], [1, 1, 1], 'the most plentiful fish first');
+    // several batches at once: as many as the fish and fruit allow
+    const lots = { ...s, stacks: { ...s.stacks, minnow: 5, perch: 4, seeds: 3 } };
+    assert.equal(batchesOf(lots, 'kibble'), 3);
+    const three = after(lots, { type: 'petFoodMake', recipe: 'kibble', n: 3 });
+    assert.equal(three.pets.food, 5 + 3 * T.pets.food.kibble.makes);
+    assert.equal((three.stacks.minnow || 0) + (three.stacks.perch || 0) + (three.stacks.seeds || 0), 3);
+    assert.throws(() => op(lots, { type: 'petFoodMake', recipe: 'kibble', n: 4 }), /needs 2 common fish/, 'not more than there is');
+    assert.throws(() => op(lots, { type: 'petFoodMake', recipe: 'kibble', n: 0 }), /number of batches/);
 });
 
 test('fed, its tag counts (only the pet following); hungry, it does not; fed seven days, it is grown and gives more', () => {
@@ -103,12 +111,11 @@ test('the special pets are earned by what the save shows; a save keeps only soun
     assert.deepEqual(migrate({ ...s, pets: undefined }).pets, cleanPets(null), 'a save from before has none');
 });
 
-test('the shop\'s room has a pen for every pet, a hook for every tag, a bowl for every food', async () => {
+test('the shop\'s room has a pen for every pet, a hook for every tag, the mixing table', async () => {
     const { PETSHOP } = await import('../js/data/petshop.js');
     const ids = (prefix) => Object.keys(PETSHOP.places).filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length)).sort();
     assert.deepEqual(ids('pen_'), Object.keys(PETS).sort());
     assert.deepEqual(ids('tag_'), Object.keys(T.pets.tags).sort());
-    assert.deepEqual(ids('mix_'), Object.keys(T.pets.food).sort());
-    for (const id of ['keeper', 'food', 'door']) assert.ok(PETSHOP.places[id], id);
+    for (const id of ['keeper', 'food', 'mixer', 'door']) assert.ok(PETSHOP.places[id], id);
     assert.equal(PETSHOP.places.door.to, 'plaza');
 });

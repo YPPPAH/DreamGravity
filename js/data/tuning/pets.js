@@ -16,11 +16,13 @@ export const pets = {
     // once a day (UTC) the pet following the player may be patted: it brings one of these (weights)
     gift: { coins: [100, 500], odds: { coins: 70, material: 28, pack: 2 }, material: ['junk', 'uncommon'], pack: 'beginner' },
     // pet food made at the shop's table: fish of a rarity (any water), [rarity, how many], other cards, and the meals it makes
+    // (a batch; up to `mixMost` batches at once)
     food: {
-        kibble: { fish: ['common', 2], needs: { seeds: 1 }, makes: 2 },
-        berry_mash: { fish: ['basic', 1], needs: { wild_berries: 1 }, makes: 3 },
-        apple_crunch: { fish: ['uncommon', 1], needs: { wild_apple: 1 }, makes: 4 },
-        honey_treat: { fish: ['rare', 1], needs: { honeycomb: 1 }, makes: 8 },
+        kibble: { fish: ['common', 2], needs: { seeds: 1 }, makes: 4 },
+        berry_mash: { fish: ['basic', 1], needs: { wild_berries: 1 }, makes: 6 },
+        apple_crunch: { fish: ['uncommon', 1], needs: { wild_apple: 1 }, makes: 10 },
+        honey_treat: { fish: ['rare', 1], needs: { honeycomb: 1 }, makes: 20 },
     },
+    mixMost: 99,
     foodMost: 999,                      // meals kept at most
 };

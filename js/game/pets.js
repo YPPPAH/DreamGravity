@@ -83,6 +83,13 @@ export function giftOf(rng) {
     return { material: pool[Math.floor(rng() * pool.length)] };
 }
 
+/** How many batches of a recipe a save can make now: what it holds, and the room for meals (T.pets.foodMost). */
+export function batchesOf(save, recipe) {
+    const r = T.pets.food[recipe], st = foodState(save, recipe);
+    const by = [Math.floor(st.fish.have / r.fish[1]), ...st.needs.map((n) => Math.floor(n.have / n.need)), Math.floor((T.pets.foodMost - (save.pets?.food || 0)) / r.makes), T.pets.mixMost];
+    return Math.max(0, Math.min(...by));
+}
+
 /**
  * What making pet food by a recipe (T.pets.food) takes from a save: { ok, fish: { rarity, need, have }, needs: [{ id, need, have }], use }.
  * Fish of the rarity from any water, the most plentiful first.

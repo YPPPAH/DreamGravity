@@ -14,6 +14,7 @@ import { h, icon, num, short, button } from './dom.js';
 import { now } from './platform.js';
 import { heroPicture, wearing } from './hero.js';
 import { openWardrobe } from './screens/wardrobe.js';
+import { createBasket } from './basket.js';
 
 /** The shop's rooms (js/ui/scenes.js). */
 export const CLOTHES_ROOMS = ['clothes', 'clothesback'];
@@ -83,6 +84,7 @@ export function createClothes({ ui, store, world, onChange }) {
     let here = false;
     let on = {};                                 // what is tried on and not paid: { hat, cape, top, hair, hairc, boots, face, neck } (ids)
     let talk = 0;                                // the timer that ends the talk at the counter once one walks off
+    const basket = createBasket({ world, carry: false });
     const unpaid = () => Object.values(on);
     const priceOf = (id) => priceAt(store.save, id, now());
     const bill = () => unpaid().reduce((sum, id) => sum + priceOf(id), 0);
@@ -111,6 +113,11 @@ export function createClothes({ ui, store, world, onChange }) {
     function dress() {
         stands();
         world().setMe(over(profileOf(store.save)));
+        // (what is tried on is worn: the basket's list in the corner says what it comes to, and puts a thing back)
+        if (here) basket.show(unpaid().map((id) => {
+            const [full, price] = [T.clothes.prices[kindOf(id)], priceOf(id)];
+            return { name: nameOf(id), price, ...(price < full ? { was: full } : {}), drop: () => drop(id) };
+        }), 'Pay at the counter.');
         onChange();
     }
     function hush() { clearInterval(talk); talk = 0; world().setPanel(null); }
@@ -133,7 +140,7 @@ export function createClothes({ ui, store, world, onChange }) {
     function drop(id) {
         for (const [kind, on_] of Object.entries(on)) if (on_ === id) delete on[kind];
         dress();
-        counter();
+        if (talk) counter();
     }
     function counter() {
         const items = unpaid();
@@ -174,16 +181,13 @@ export function createClothes({ ui, store, world, onChange }) {
             return true;
         },
         /** The line under the room: what is tried on and what it comes to. */
-        hint() {
-            const items = unpaid();
-            return items.length ? `${items.map(nameOf).join(' + ')}: ${num(bill())} coins. Pay at the counter.` : 'Walk up to a stand to try on what is on it.';
-        },
+        hint() { return 'Walk up to a stand to try on what is on it. Pay at the counter.'; },
         /** Came into the shop, went from one of its rooms to the other, or left it: what was not paid for stays behind. */
         setHere(yes) {
             if (!yes && !here) return;
             if (yes && here) { dress(); return; }            // (the other room: what is tried on comes along)
             if (here && !yes && unpaid().length) ui.toast(`Not paid for, so it went back: ${unpaid().map(nameOf).join(', ')}.`);
-            if (!yes) { clearInterval(talk); talk = 0; }
+            if (!yes) { clearInterval(talk); talk = 0; basket.hide(); }
             here = yes;
             on = {};
             if (yes) dress();

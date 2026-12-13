@@ -354,6 +354,16 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
      * and now and then a hiccup ("hic!" over the head, a little hop). Just for fun: every game draws its
      * own hiccups (assets/casino/drink-<id>-held.png, tools/art/casinogames.py glass_held).
      */
+    /** Something the hero carries in hand while shopping (`kind`: an icon's name, 'basket'), or nothing. */
+    function setCarry(a, kind) {
+        if ((a.carryKind || null) === (kind || null)) return;
+        a.carryKind = kind || null;
+        if (!kind) { a.carry?.remove(); a.carry = null; return; }
+        if (!a.carry) { a.carry = h('span', { class: 'actor-carry' }, pix('', '', 'actor-carry-pic')); a.el.append(a.carry); }
+        a.carry.firstChild.src = `assets/icon/${kind}.png`;
+        a.carry.dataset.dir = a.dir;
+        a.carry.classList.toggle('is-flipped', a.flip);
+    }
     function setDrink(a, drink) {
         const on = !!drink && /^[a-z]{1,16}$/.test(drink.id) && Number.isFinite(drink.until) && drink.until > now();
         const key = on ? `${drink.id}:${drink.until}` : '';
@@ -409,6 +419,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         a.at = [Math.round(a.x) - HERO.feet[0], Math.round(a.y) - HERO.feet[1]];          // (its picture's corner)
         a.clip.classList.toggle('is-flipped', a.flip);
         if (a.drink && a.drinkDir !== `${a.dir}${a.flip}`) { a.drinkDir = `${a.dir}${a.flip}`; a.drink.dataset.dir = a.dir; a.drink.classList.toggle('is-flipped', a.flip); }
+        if (a.carry) { a.carry.dataset.dir = a.dir; a.carry.classList.toggle('is-flipped', a.flip); }
         a.el.style.transform = `translate3d(${a.at[0] * k}px, ${a.at[1] * k}px, 0)`;
         a.el.style.zIndex = String(Math.round(a.y));
         a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - HERO.head - (a.tall ? HERO.tall : 0) - (a.look.includes('-') ? 5 : 3)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat)
@@ -1656,6 +1667,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
         /** The player's own name, cloak or hat changed. */
         setMe({ name, look, hat, aura, drink, animal }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); setAnimal(hero, animal); },
+        /** What the hero carries in hand while shopping ('basket'), or null. */
+        setCarry(kind) { setCarry(hero, kind); },
         /** What a tap on the hero's own pet does. */
         onAnimal(f) { onAnimal = f; },
         /** Hearts rise from the hero's pet. */

@@ -4,15 +4,17 @@
 //   a tag         one not yet theirs goes on the bill (again: back on its hook); one of theirs goes on the collar of the pet
 //                 following them, or comes off it
 //   the sacks     five meals more on the bill each time (back to none after the most)
-//   a bowl        pet food made of what it takes (fish and fruit), if the player has it; if not, it says what it takes
+//   the table     a panel of its four foods: what each takes (and how much of it the player has), how many batches to make
 //   the keeper    adds up the bill and takes the coins. Whoever leaves without paying leaves it all behind.
+// What is taken and not paid for is in the hero's basket (js/ui/basket.js), its list in the room's corner.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { PETS } from '../data/pets.js';
 import { PETSHOP } from '../data/petshop.js';
 import { profileOf } from '../game/profile.js';
-import { EARNED_PETS, TAG_NAMES, foodState, following } from '../game/pets.js';
-import { h, icon, num, short, button } from './dom.js';
+import { EARNED_PETS, TAG_NAMES, batchesOf, foodState, following } from '../game/pets.js';
+import { h, icon, num, pix, short, button } from './dom.js';
+import { createBasket } from './basket.js';
 import { now } from './platform.js';
 import { heroPicture } from './hero.js';
 
@@ -20,7 +22,7 @@ export const PETSHOP_ROOMS = ['petshop'];
 const KEEPER = 'pigtails.auburn.fair.overalls.grey.none';        // (as she is drawn: tools/art/petshop.py KEEPER)
 const AWAY = 22;                                                 // art pixels from the counter at which the talk ends
 const MEALS_STEP = 5, MEALS_MOST = 50;
-const PEN = /^pen_([a-z]+)$/, TAG = /^tag_([a-z]+)$/, MIX = /^mix_([a-z_]+)$/;
+const PEN = /^pen_([a-z]+)$/, TAG = /^tag_([a-z]+)$/;
 const PENS = Object.keys(PETSHOP.places).filter((p) => PEN.test(p)).map((p) => p.slice(4));
 const TAGS = Object.keys(PETSHOP.places).filter((p) => TAG.test(p)).map((p) => p.slice(4));
 const coins = (n) => short(n).replace('.0', '');
@@ -28,10 +30,7 @@ const FOOD_NAMES = { kibble: 'Kibble', berry_mash: 'Berry mash', apple_crunch: '
 const RARITY = { common: 'common', basic: 'basic', uncommon: 'uncommon', rare: 'rare' };
 
 /** Whether a place of the shop is one of its things (no menu is seen there: it sparkles never). */
-export const isPetThing = (place) => PEN.test(place) || TAG.test(place) || MIX.test(place) || place === 'food';
-
-/** What a recipe takes, in words: "2 common fish + 1 Seeds". */
-const takes = (recipe) => { const r = T.pets.food[recipe]; return [`${r.fish[1]} ${RARITY[r.fish[0]]} fish`, ...Object.entries(r.needs).map(([id, n]) => `${n} ${CARDS[id].name}`)].join(' + '); };
+export const isPetThing = (place) => PEN.test(place) || TAG.test(place) || place === 'mixer' || place === 'food';
 
 /** The plates and words of the shop's things for a save at `t`. */
 export function petShopInfo(save, t = now()) {
@@ -51,11 +50,10 @@ export function petShopInfo(save, t = now()) {
                 : p.tags.includes(k) ? { status: pet ? `Yours: walk up to put it on your ${PETS[pet].name}` : 'Yours', plate: { text: 'Yours', tone: 'own' } }
                     : { status: `${num(T.pets.tagPrice)} coins`, plate: { text: coins(T.pets.tagPrice), icon: 'coin' } }) };
     }
-    for (const recipe of Object.keys(T.pets.food)) {
-        out[`mix_${recipe}`] = { name: FOOD_NAMES[recipe], status: `${takes(recipe)}: ${T.pets.food[recipe].makes} meals`, plate: { text: `+${T.pets.food[recipe].makes}` } };
-    }
+    const ready = Object.keys(T.pets.food).filter((r) => batchesOf(save, r) > 0).length;
+    out.mixer = { status: 'Make pet food of fish and fruit', ...(ready ? { plate: { text: `${ready} ready`, tone: 'own' } } : {}) };
     out.food = { status: `${num(T.pets.foodPrice)} coins a meal; you have ${num(p.food)}`,
-        plate: p.food > 0 ? { text: `${num(p.food)} meals`, tone: 'own' } : { text: coins(T.pets.foodPrice), icon: 'coin' } };
+        plate: p.food > 0 ? { text: `You have ${num(p.food)} meals`, tone: 'own' } : { text: coins(T.pets.foodPrice), icon: 'coin' } };
     return out;
 }
 
@@ -65,7 +63,9 @@ export function createPetShop({ ui, store, world, onChange }) {
     let trial = null;                            // the pet out of its pen on trial, not paid for
     let tags = [];                               // tags off their hooks, not paid for
     let meals = 0;                               // meals on the bill
-    let talk = 0;
+    let talk = 0, shown = null;                  // (the panel open: 'counter', 'mixer' or none)
+    const batches = {};                          // how many batches of each food the table's panel is set to make
+    const basket = createBasket({ world });
     const save = () => store.save;
     // (each line knows how it comes off the bill: back in its pen, on its hook, in the sack)
     const lines = () => [
@@ -91,14 +91,22 @@ export function createPetShop({ ui, store, world, onChange }) {
     function dress() {
         pens();
         world().setMe(over(profileOf(save(), now())));
+        // (in the basket: the tags and the meals; the pet on trial follows on its own)
+        const items = lines();
+        if (here) basket.show(items.map((l) => ({ ...l, drop: () => { l.drop(); dress(); if (shown === 'counter') counter(); } })), 'Pay the keeper.');
         onChange();
     }
-    function hush() { clearInterval(talk); talk = 0; world().setPanel(null); }
-    function says(...kids) {
-        world().setPanel(h('div', { class: 'tailor', role: 'status' }, h('span', { class: 'tailor-face' }, heroPicture(KEEPER)), h('div', { class: 'tailor-says' }, ...kids)));
+    function hush() { clearInterval(talk); talk = 0; shown = null; world().setPanel(null); }
+    /** A panel that stays while the hero stands by `place`. */
+    function panel(el, place) {
+        world().setPanel(el);
+        shown = place === 'keeper' ? 'counter' : place;
         clearInterval(talk);
-        const [x, y] = PETSHOP.places.keeper.spot;
+        const [x, y] = PETSHOP.places[place].spot;
         talk = setInterval(() => { const me = world().hero; if (!here || Math.hypot(me.x - x, me.y - y) > AWAY) hush(); }, 200);
+    }
+    function says(...kids) {
+        panel(h('div', { class: 'tailor', role: 'status' }, h('span', { class: 'tailor-face' }, heroPicture(KEEPER)), h('div', { class: 'tailor-says' }, ...kids)), 'keeper');
     }
     function pay() {
         const total = bill();
@@ -113,7 +121,7 @@ export function createPetShop({ ui, store, world, onChange }) {
         says(h('ul', { class: 'tailor-bill' },
             pet ? h('li', null, `${PETS[pet].name} follows you.`) : null,
             ...bought.map((k) => h('li', null, worn === k ? `${TAG_NAMES[k]}: on your ${PETS[now_].name}.` : `${TAG_NAMES[k]}: on the wall, yours.`)),
-            food ? h('li', null, `${food} meals. Tap your pet to feed it.`) : null));
+            food ? h('li', null, `You have ${num(s.pets.food)} meals. Tap your pet to feed it.`) : null));
     }
     function counter() {
         const items = lines();
@@ -146,14 +154,40 @@ export function createPetShop({ ui, store, world, onChange }) {
         const off = s.pets.have[pet].tag === k;
         if (ui.act({ type: 'petTag', pet, tag: off ? null : k })) ui.toast(off ? `The tag is off your ${PETS[pet].name}.` : `Your ${PETS[pet].name} wears it: ${TAG_NAMES[k].toLowerCase()}.`);
     }
-    function mix(recipe) {
-        const st = foodState(save(), recipe);
-        if (!st.ok) {
-            ui.toast(`${FOOD_NAMES[recipe]} takes ${takes(recipe)}. You have ${num(st.fish.have)} ${st.fish.rarity} fish${st.needs.map((n) => `, ${num(n.have)} ${CARDS[n.id].name}`).join('')}.`);
-            return;
-        }
-        const r = ui.act({ type: 'petFoodMake', recipe });
-        if (r) ui.toast(`Made ${r.made} meals of ${FOOD_NAMES[recipe].toLowerCase()}. You have ${num(r.food)}.`);
+    /**
+     * The mixing table's panel: a card for each food, its bowl, what it takes (with how much of it the player has: short in
+     * red), the meals a batch makes, how many batches (- n +, at most what they have) and a button that makes them.
+     */
+    function mixer(made = null) {
+        const s = save();
+        const part = (pic, have, need, n, name) => h('span', { class: `mix-need${have < need * n ? ' is-short' : ''}`, title: name }, pic,
+            h('b', null, `${num(have)}/${num(need * n)}`));
+        const cards = Object.entries(T.pets.food).map(([recipe, r]) => {
+            const most = batchesOf(s, recipe), st = foodState(s, recipe);
+            const n = Math.max(1, Math.min(batches[recipe] || 1, most || 1));
+            batches[recipe] = n;
+            const step = (by) => () => { batches[recipe] = Math.max(1, Math.min(most, n + by)); mixer(); };
+            return h('div', { class: `mix-card${most ? '' : ' is-off'}` },
+                pix(`assets/petshop/bowl-${recipe}.png`, '', 'mix-bowl'),
+                h('b', { class: 'mix-name' }, FOOD_NAMES[recipe]),
+                h('div', { class: 'mix-needs' },
+                    part(icon('fish', ''), st.fish.have, r.fish[1], n, `${RARITY[r.fish[0]]} fish`),
+                    ...st.needs.map((x) => part(pix(`assets/art/${x.id}.png`, '', 'mix-art'), x.have, x.need, n, CARDS[x.id].name))),
+                h('span', { class: 'mix-kind' }, `${RARITY[r.fish[0]]} fish`),
+                h('div', { class: 'mix-row' },
+                    h('button', { type: 'button', class: 'mix-step', 'aria-label': 'One batch less', disabled: n <= 1, onclick: step(-1) }, '-'),
+                    h('b', { class: 'mix-n' }, `x${n}`),
+                    h('button', { type: 'button', class: 'mix-step', 'aria-label': 'One batch more', disabled: n >= most, onclick: step(1) }, '+'),
+                    h('button', { type: 'button', class: 'mix-step mix-all', 'aria-label': 'As many as you can', disabled: n >= most, onclick: step(most) }, 'All')),
+                button([icon('food', ''), ` +${num(r.makes * n)}`], () => {
+                    const res = ui.act({ type: 'petFoodMake', recipe, n });
+                    if (res) { batches[recipe] = 1; mixer(`+${num(res.made)} meals of ${FOOD_NAMES[recipe].toLowerCase()}.`); onChange(); }
+                }, { cls: most ? 'btn--go mix-make' : 'mix-make', disabled: !most }));
+        });
+        panel(h('div', { class: 'tailor mixer', role: 'dialog', 'aria-label': 'Mixing table' },
+            h('div', { class: 'mixer-head' }, h('b', null, 'Mixing table'), h('span', null, icon('food', ''), ` You have ${num(s.pets.food)} meals`)),
+            made ? h('p', { class: 'mixer-made' }, made) : null,
+            h('div', { class: 'mixer-cards' }, cards)), 'mixer');
     }
 
     return {
@@ -165,7 +199,7 @@ export function createPetShop({ ui, store, world, onChange }) {
             let m;
             if ((m = PEN.exec(place))) pen(m[1]);
             else if ((m = TAG.exec(place))) tag(m[1]);
-            else if ((m = MIX.exec(place))) { mix(m[1]); return true; }
+            else if (place === 'mixer') { mixer(); return true; }
             else if (place === 'food') {
                 const room = Math.min(MEALS_MOST, T.pets.foodMost - save().pets.food);
                 meals = meals + MEALS_STEP > room ? 0 : meals + MEALS_STEP;
@@ -173,16 +207,13 @@ export function createPetShop({ ui, store, world, onChange }) {
             dress();
             return true;
         },
-        /** The line under the room: what is on the bill. */
-        hint() {
-            const items = lines();
-            return items.length ? `${items.map((l) => l.name).join(' + ')}: ${num(bill())} coins. Pay the keeper.` : 'Walk up to a pen, a tag or the sacks. Pay the keeper.';
-        },
+        /** The line under the room (what is taken is in the basket). */
+        hint() { return 'Walk up to a pen, a tag or the sacks. Pay the keeper.'; },
         /** Came into the shop, or left it: what was not paid for stays behind. */
         setHere(yes) {
             if (yes === here) { if (yes) dress(); return; }
             if (!yes && lines().length) ui.toast(`Not paid for, so it stayed in the shop: ${lines().map((l) => l.name).join(', ')}.`);
-            if (!yes) { clearInterval(talk); talk = 0; }
+            if (!yes) { clearInterval(talk); talk = 0; basket.hide(); }
             here = yes;
             trial = null; tags = []; meals = 0;
             if (yes) dress();

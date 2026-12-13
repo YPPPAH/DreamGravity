@@ -2135,6 +2135,10 @@ async function walk(name) {
     check((await dg('__dg.world.animal?.id')) === 'bunny' && (await page.locator('.place[data-place="pen_bunny"] img').getAttribute('src')).includes('pen-none'), 'a pet walked up to should come out of its pen and follow, on trial');
     await walkUp('tag_xp');
     await walkUp('food');
+    const carried = (await page.locator('.basket-head').innerText().catch(() => '')).replace(/\s+/g, ' ');
+    check(carried.includes('3') && carried.includes('16,000') && await page.locator('.actor-carry').count() >= 1, `what is taken should be in the hero's basket, its list in the corner (${carried})`);
+    await walkUp('mixer');
+    check(await page.locator('.mixer .mix-card').count() === 4, 'the mixing table should show its four foods');
     await walkUp('keeper');
     const petBill = (await page.locator('.tailor').innerText().catch(() => '')).replace(/\s+/g, ' ');
     check(petBill.includes('Bunny (a baby)') && petBill.includes('Tag: More XP') && petBill.includes('5 meals'), `the keeper should add up the pet, the tag and the meals (${petBill})`);

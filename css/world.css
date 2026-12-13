@@ -67,6 +67,13 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .actor.is-tall .actor-drink { top: calc(16 * var(--px)); }           /* (a tall body's hands are higher in the frame) */
 .actor-drink[data-dir="side"].is-flipped { left: calc(4 * var(--px)); }
 .actor-drink[data-dir="up"] { display: none; }
+/* a shopping basket in hand (js/ui/basket.js): where a drink is held, a little lower; not seen from behind */
+.actor-carry { position: absolute; left: calc(13 * var(--px)); top: calc(21 * var(--px)); width: calc(7 * var(--px)); height: calc(7 * var(--px)); }
+.actor-carry[data-dir="side"] { left: calc(11 * var(--px)); }
+.actor-carry[data-dir="side"].is-flipped { left: calc(3 * var(--px)); }
+.actor.is-tall .actor-carry { top: calc(18 * var(--px)); }
+.actor-carry[data-dir="up"] { display: none; }
+.actor-carry-pic { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .actor-drink-glass { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .actor-drink i { position: absolute; left: calc(2 * var(--px)); top: 0; width: var(--px); height: var(--px); background: #fff; opacity: 0;
     animation: actor-bubble 1.8s steps(6) infinite; }

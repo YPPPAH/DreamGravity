@@ -46,8 +46,8 @@ PENS = (
     ('dragon', 'slime', 'phoenix', None, None, None),
 )
 TAGS = ('coin', 'xp', 'rare', 'auto', 'sell', 'forage', 'dmg', 'hp')         # (js/data/tuning/pets.js tags)
-TAG = (12, 18)
-TAG_X0, TAG_GAP, TAG_Y = 40, 24, 36     # the first hook, how far apart, the hooks' row
+TAG = (16, 22)
+TAG_X0, TAG_GAP, TAG_Y = 38, 24, 33     # the first hook, how far apart, the hooks' row
 # the word painted on the board under each tag, so it is read without taking it down
 TAG_WORDS = {'coin': 'COINS', 'xp': 'XP', 'rare': 'RARE', 'auto': 'AUTO', 'sell': 'SELL', 'forage': 'FINDS', 'dmg': 'DMG', 'hp': 'HP'}
 RECIPES = ('kibble', 'berry_mash', 'apple_crunch', 'honey_treat')            # (js/data/tuning/pets.js food)
@@ -58,7 +58,7 @@ STRIPS = {'counter': (2, 700), **{f'pen-{p["id"]}': (4, 420) for p in PETS}}
 TO = {'door': 'plaza'}
 UNDER = {'door'} | {f'tag_{k}' for k in TAGS}
 # what stands about for the look of it, (sprite, at)
-DECOR = (('table', TABLE_AT), ('cattree', (44, 280)), ('dogbed', (92, 322)), ('tank', (122, 296)), ('hay', (40, 346)),
+DECOR = (('cattree', (44, 280)), ('dogbed', (92, 322)), ('tank', (122, 296)), ('hay', (40, 346)),
          ('fern', (306, 96)), ('fern', (306, 340)), ('fern', (214, 340)))
 
 PLANK, PLANK_B, PLANK_L, PLANK_D = '#c99a62', '#b9884f', '#ddb27c', '#8f6236'
@@ -68,7 +68,7 @@ TOP, TOP_L, TOP_D = '#7a3b3b', '#a3574f', '#552828'
 STRAW, STRAW_L, STRAW_D = '#e8c766', '#f7e29a', '#c49a3a'
 FENCE, FENCE_L, FENCE_D = '#f3ead8', '#ffffff', '#b9a98a'
 TAG_KINDS = {                            # each tag's colour and the little mark on it
-    'coin': ('#e6b84a', ['.ooo.', 'o.o.o', 'oo.oo', 'o.o.o', '.ooo.']),
+    'coin': ('#2f7f86', ['.ooo.', 'o.o.o', 'oo.oo', 'o.o.o', '.ooo.']),
     'xp': ('#7ad0ff', ['..o..', '.ooo.', 'ooooo', '.o.o.', 'o...o']),
     'rare': ('#4a86dc', ['.....', 'o.oo.', 'ooooo', 'o.oo.', '.....']),
     'auto': ('#9fe07a', ['.ooo.', 'o.o.o', 'o.oo.', 'o...o', '.ooo.']),
@@ -177,20 +177,20 @@ def land():
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 8), MINT_L)
     # the tag board: a cork board the hooks are on, a sign over it
     bx0, bx1 = TAG_X0 - 6, TAG_X0 + TAG_GAP * (len(TAGS) - 1) + TAG[0] + 5
-    paint(g, rect(bx0, TAG_Y - 6, bx1, TAG_Y + 27), WOOD_D)
-    paint(g, rect(bx0 + 1, TAG_Y - 5, bx1 - 1, TAG_Y + 26), '#c8955a')
+    paint(g, rect(bx0, TAG_Y - 4, bx1, TAG_Y + 31), WOOD_D)
+    paint(g, rect(bx0 + 1, TAG_Y - 3, bx1 - 1, TAG_Y + 30), '#c8955a')
     rnd = lcg(5)
     for _ in range(90):
-        x, y = bx0 + 2 + int(next(rnd) * (bx1 - bx0 - 4)), TAG_Y - 4 + int(next(rnd) * 30)
+        x, y = bx0 + 2 + int(next(rnd) * (bx1 - bx0 - 4)), TAG_Y - 2 + int(next(rnd) * 32)
         g.put(x, y, '#b07a44')
-    paint(g, rect(bx0 + 1, TAG_Y - 5, bx1 - 1, TAG_Y - 5), '#e0b27a')
+    paint(g, rect(bx0 + 1, TAG_Y - 3, bx1 - 1, TAG_Y - 3), '#e0b27a')
     for k, kind in enumerate(TAGS):                                               # each tag's word, on a paper slip under its hook
         word = TAG_WORDS[kind]
         cx = TAG_X0 + k * TAG_GAP + TAG[0] // 2
         wide = len(word) * 4 - 1
-        paint(g, rect(cx - wide // 2 - 2, TAG_Y + 19, cx - wide // 2 + wide + 1, TAG_Y + 25), '#fff4de')
-        paint(g, rect(cx - wide // 2 - 2, TAG_Y + 25, cx - wide // 2 + wide + 1, TAG_Y + 25), '#d6bd92')
-        text(g, cx - wide // 2, TAG_Y + 20, word, '#5a3a22')
+        paint(g, rect(cx - wide // 2 - 2, TAG_Y + 23, cx - wide // 2 + wide + 1, TAG_Y + 29), '#fff4de')
+        paint(g, rect(cx - wide // 2 - 2, TAG_Y + 29, cx - wide // 2 + wide + 1, TAG_Y + 29), '#d6bd92')
+        text(g, cx - wide // 2, TAG_Y + 24, word, '#5a3a22')
     for lx in (229, 316):                                                         # lamps on the wall
         paint(g, rect(lx, 43, lx + 2, 46), GOLD_D)
         paint(g, rect(lx - 1, 38, lx + 3, 42), '#ffe7a0')
@@ -265,19 +265,45 @@ def pen_strip(pid, gold=False):
     return strip([pen(pid, 0, gold), pen(pid, 0, gold), pen(pid, 1, gold), pen(pid, 0, gold)])
 
 
+TAG_ICON = {'coin': 'coin', 'xp': 'xp', 'rare': 'fish', 'auto': 'rod', 'sell': 'fish', 'forage': 'luck', 'dmg': 'dmg', 'hp': 'hp'}
+# (the fish sold for coins: the fish icon in gold)
+GOLD_FISH = {'#2f7fd0': '#e6a822', '#6fc3ff': '#ffe07a', '#1f5a9a': '#b0701a'}
+
+
+def tag_icon(kind):
+    """The game's own 7x7 icon for a tag (tools/art/icons.py), as an Img."""
+    import icons
+    img = icons.build()[TAG_ICON[kind]].copy()
+    if kind == 'sell':
+        for y in range(img.h):
+            for x in range(img.w):
+                r, g, b, a = img.p[y][x]
+                key = '#%02x%02x%02x' % (r, g, b)
+                if a and key in GOLD_FISH:
+                    img.put(x, y, GOLD_FISH[key])
+    return img
+
+
 def tag(kind=None):
-    """A collar tag on its hook (none: nothing on the hook but the hook)."""
+    """A collar tag on its hook: a round medal, a gold rim, enamel of the tag's colour, its icon in the middle (none: the hook)."""
     im = Img(*TAG)
-    paint(im, rect(5, 0, 6, 2), '#8a8fa8')                                       # the hook
-    paint(im, {(5, 0)}, '#eef1fa')
+    cx = TAG[0] // 2
+    paint(im, rect(cx - 1, 0, cx, 2), '#8a8fa8')                                 # the hook
+    paint(im, {(cx - 1, 0)}, '#eef1fa')
     if kind:
-        colour, mark = TAG_KINDS[kind]
-        paint(im, {(5, 3), (6, 3), (5, 4), (6, 4)}, '#b9a98a')                    # the ring
-        shade(im, ell(5.5, 10, 5, 5.5), colour, blend(colour, '#ffffff', .45), blend(colour, '#1a1020', .35))
-        for y, row in enumerate(mark):
-            for x, ch in enumerate(row):
-                if ch == 'o':
-                    im.put(3 + x, 8 + y, '#1a1020' if kind not in ('dmg', 'rare') else '#ffffff')
+        colour = TAG_KINDS[kind][0]
+        paint(im, ell(cx - .5, 4.5, 2, 2) - ell(cx - .5, 4.5, 1, 1), GOLD_D)      # the ring it hangs by
+        mx, my = cx - .5, 13.5
+        disc = ell(mx, my, 7.4, 7.4)
+        paint(im, disc, GOLD)                                                       # the rim: lit at the top left, dark at the bottom right
+        paint(im, {(x, y) for x, y in disc if (x - mx) + (y - my) < -6}, GOLD_L)
+        paint(im, {(x, y) for x, y in disc if (x - mx) + (y - my) > 6}, GOLD_D)
+        enamel = ell(mx, my, 6, 6)
+        paint(im, enamel, colour)                                                   # the enamel: a lighter moon at its top
+        paint(im, {(x, y) for x, y in enamel if (x - mx) ** 2 + (y - my + 2.5) ** 2 > 30 and y < my}, blend(colour, '#ffffff', .35))
+        paint(im, {(x, y) for x, y in enamel if (x - mx) ** 2 + (y - my - 2.5) ** 2 > 30 and y > my}, blend(colour, '#1a1020', .2))
+        icon = tag_icon(kind)
+        im.paste(icon, cx - 4, 10)
     return outline(im)
 
 
@@ -295,7 +321,7 @@ def bowl(recipe):
 
 
 def mixtable():
-    """The long mixing table: a scale, a mortar and a jar at its ends; the bowls stand on it (places of their own)."""
+    """The long mixing table: a mortar and a jar at its ends, a bowl of each food's makings on it (js/ui/petshop.js: its panel)."""
     w = BOWL_GAP * (len(RECIPES) - 1) + BOWL[0] + 26
     im = Img(w, 28)
     shade(im, rect(0, 10, w - 1, 16), WOOD_L, '#e0b27a', WOOD)
@@ -310,6 +336,8 @@ def mixtable():
     paint(im, rect(w - 8, 2, w - 3, 10), '#bfe6f6')                              # a jar of treats
     paint(im, rect(w - 8, 1, w - 3, 2), '#c8382a')
     paint(im, {(w - 7, 6), (w - 5, 8), (w - 4, 5)}, '#a5643a')
+    for k, recipe in enumerate(RECIPES):
+        im.paste(bowl(recipe), 13 + k * BOWL_GAP, 6)
     return outline(im)
 
 
@@ -435,17 +463,14 @@ def scene():
     for k, kind in enumerate(TAGS):
         x = TAG_X0 + k * TAG_GAP
         place(f'tag_{kind}', f'{kind} tag', f'tag-{kind}', tag(kind), (x, TAG_Y), (x + TAG[0] // 2, BACK_FOOT + 12), whole=True)
-        places[f'tag_{kind}']['label'] = (x + TAG[0] // 2, TAG_Y - 6)
+        places[f'tag_{kind}']['label'] = (x + TAG[0] // 2, TAG_Y - 4)
     tw = BOWL_GAP * (len(RECIPES) - 1) + BOWL[0] + 26
-    for k, recipe in enumerate(RECIPES):
-        x = TABLE_AT[0] + 13 + k * BOWL_GAP
-        place(f'mix_{recipe}', recipe.replace('_', ' ').capitalize(), f'mix-{recipe}', bowl(recipe), (x, TABLE_AT[1] + 6), (x + BOWL[0] // 2, TABLE_AT[1] + 36), whole=True)
-        places[f'mix_{recipe}']['label'] = (x + BOWL[0] // 2, TABLE_AT[1] + 5)
+    place('mixer', 'Mixing table', 'mixer', mixtable(), TABLE_AT, (TABLE_AT[0] + tw // 2, TABLE_AT[1] + 36), whole=True)
     place('keeper', 'Keeper', 'counter', strip([counter_frame(0), counter_frame(1)]), (236, 40), (276, 104))
     place('food', 'Pet food', 'sacks', sacks(), (252, 282), (272, 324))
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
     props = []
-    drawn = {'fern': plant(), 'cattree': cattree(), 'tank': tank(), 'dogbed': dogbed(), 'hay': hay(), 'table': mixtable()}
+    drawn = {'fern': plant(), 'cattree': cattree(), 'tank': tank(), 'dogbed': dogbed(), 'hay': hay()}
     for sprite, at in DECOR:
         img, at = fit(drawn[sprite], at)
         props.append({'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, 'foot': R.PROP_FOOT})
@@ -460,14 +485,14 @@ def feet(places):
             mid = p['at'][0] + PEN[0] // 2
             out[pid] = (mid - 20, p['base'] - 20, mid + 19, p['base'])
     tw = BOWL_GAP * (len(RECIPES) - 1) + BOWL[0] + 26
-    out['table'] = (TABLE_AT[0], TABLE_AT[1] + 14, TABLE_AT[0] + tw - 1, TABLE_AT[1] + 27)
+    out['mixer'] = (TABLE_AT[0], TABLE_AT[1] + 14, TABLE_AT[0] + tw - 1, TABLE_AT[1] + 27)
     return out
 
 
 HEADER = """\
 // The inside of the pet shop: a room of the Plaza the player walks around in. It is read like the Library
-// (js/data/library.js). A place "pen_<pet>" is a pen, "tag_<kind>" a collar tag on the wall, "mix_<food>" a bowl
-// of the mixing table (js/ui/petshop.js; the ids are those of js/data/pets.js and js/data/tuning/pets.js).
+// (js/data/library.js). A place "pen_<pet>" is a pen, "tag_<kind>" a collar tag on the wall; "mixer" the table
+// where pet food is made (js/ui/petshop.js; the ids are those of js/data/pets.js and js/data/tuning/pets.js).
 //
 // Written by tools/art/build.py (tools/art/petshop.py), which also draws the pictures: change it there.
 """
@@ -482,14 +507,15 @@ def build(root, sheets):
     rows = R.walk_rows(props, feet(places), FLOOR, (W, H))
     ground, front = land()
     for p in list(places.values()) + props:
-        if p['sprite'] == 'door' or p['sprite'].startswith(('tag-', 'mix-')):
+        if p['sprite'] == 'door' or p['sprite'].startswith('tag-'):
             continue
         cast(ground, p['at'][0] + p['size'][0] / 2, p['base'] + .5, p['size'][0] / 2 + 1, 2.4, .26)
     if not ground.opaque() or (ground.w, ground.h) != (W, H):
         sys.exit('petshop: the floor must be a full picture with no holes')
     reached = R.check_layout(rows, places, SPAWN, CORE, UNDER, 'petshop')
     wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK), 'pen-none.png': strip([pen()] * 4), 'pen-gold.png': strip([pen(gold=True)] * 4),
-              'pen-locked.png': strip([pen(gold=True, locked=True)] * 4), 'tag-none.png': tag()}
+              'pen-locked.png': strip([pen(gold=True, locked=True)] * 4), 'tag-none.png': tag(),
+              **{f'bowl-{r}.png': bowl(r) for r in RECIPES}}           # (the bowls on their own: the mixing panel shows them, js/ui/petshop.js)
     for p in list(places.values()) + props:
         wanted[f'{p["sprite"]}.png'] = p['img']
     for name, img in wanted.items():
