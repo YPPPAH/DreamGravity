@@ -10,7 +10,7 @@ export const EARNED_BY = {
     captain: (s) => masteryLevel(s.fishing?.xp || 0) >= 21,                       // fishing level 21
     miner: (s) => (s.progress?.cleared || 0) >= T.stage.areaSize,                  // the Cave's first boss beaten
     knight: (s) => (s.forest?.claimed?.length || 0) > 0,                           // a Forest party boss fight won (and its loot taken)
-    frostcrown: (s) => (s.advent?.days?.length || 0) >= T.advent.days,              // every door of a year's advent calendar opened
+    candlecrown: (s) => (s.advent?.days?.length || 0) >= T.advent.days,              // every door of a year's advent calendar opened
     galaxy: (s) => playerLevel(s) >= 30,                                           // player level 30
 };
 

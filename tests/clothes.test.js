@@ -72,7 +72,7 @@ test('the rooms: a stand for everything that is sold, and nothing else; the door
         assert.ok(existsSync(asset(`${room}/${ROOMS[room].places[id].sprite}.png`)), id);
     }
     const slots = (re) => Object.keys(CLOTHESBACK.places).filter((id) => re.test(id)).length;
-    assert.ok(slots(/^season_\d+$/) >= Math.max(...Object.values(SEASONAL).map((list) => list.length)), 'a stand for each of the biggest season\'s things (one it leaves empty shows something of the season)');
+    assert.equal(slots(/^season_\d+$/), T.clothes.season, 'the season\'s stands (one it leaves empty shows something of the season; more things than stands take turns)');
     for (const [kind, n] of Object.entries(T.clothes.weekly)) assert.equal(slots(new RegExp(`^week${kind}_\\d+$`)), n, kind);
     for (const id of [...Object.values(SEASONAL).flat(), ...WEEKLY]) assert.ok(existsSync(asset(`clothesback/${kindOf(id)}-${id}.png`)), id);
     for (const season of Object.keys(SEASONAL)) for (const pic of [`season-${season}`, `sign-${season}`]) assert.ok(existsSync(asset(`clothesback/${pic}.png`)), pic);

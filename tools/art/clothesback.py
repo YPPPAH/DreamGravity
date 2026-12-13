@@ -39,13 +39,13 @@ ROWS = (140, 194, 248, 302, 356)
 COLS = S.COLS
 LOOKS = herodata.LOOKS
 SEASONS = ('spring', 'summer', 'autumn', 'winter')
-SEASON_SLOTS = 10
+SEASON_SLOTS = 12                          # (js/data/tuning/clothes.js season)
 WEEK = (('hat', 4), ('cape', 2), ('top', 2))
 # the stands, row by row, left to right: ('season', n), ('week', kind, n), or None (DECOR stands there)
 STANDS = (
     (('season', 1), ('season', 2), ('season', 3), ('season', 4), ('week', 'hat', 1), ('week', 'hat', 2), ('week', 'hat', 3), ('week', 'hat', 4)),
     (('season', 5), ('season', 6), ('season', 7), ('season', 8), ('week', 'cape', 1), ('week', 'cape', 2), ('week', 'top', 1), ('week', 'top', 2)),
-    (('season', 9), ('season', 10), None, None, None, None, None, None),
+    (('season', 9), ('season', 10), ('season', 11), ('season', 12), None, None, None, None),
 )
 FACE = tuple(LOOKS['ACCESSORIES']['face'])
 NECK = tuple(LOOKS['ACCESSORIES']['neck'])
@@ -64,7 +64,7 @@ CASES = (
 DECOR = (
     ('palm', (46, 70)), ('palm', (364, 70)), ('palm', (46, 368)), ('palm', (364, 368)),
     ('lamp', (49, 146)), ('lamp', (49, 262)), ('lamp', (373, 146)), ('lamp', (373, 262)),
-    ('fern', (122, 230)), ('boxes', (150, 226)), ('ottoman', (90, 292)), ('table', (130, 282)),
+    ('ottoman', (90, 292)), ('table', (130, 282)), ('fern', (178, 294)),
 )
 TO = {'door': 'clothes'}
 UNDER = {'door'}

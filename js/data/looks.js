@@ -67,7 +67,8 @@ export const HAT_NAMES = {
     halo: 'Halo', bunnyears: 'Bunny ears', froghat: 'Frog hat', fez: 'Fez', sombrero: 'Sombrero', jester: 'Jester hat', mushroom: 'Mushroom hat',
     miner: 'Miner helmet', captain: 'Captain’s cap', bow: 'Big bow', goggles: 'Goggles', knight: 'Knight helmet',
     sharkhat: 'Shark hat', gradcap: 'Graduation cap', catears1: 'Cat ears', catears2: 'Soft cat ears', catears4: 'Lynx ears', catears5: 'Black cat ears',
-    catears6: 'Calico ears',
+    catears6: 'Calico ears', catears3: 'Pink cat ears', candlecrown: 'Candle crown', gingerhat: 'Gingerbread hat', treehat: 'Christmas tree hat',
+    snowbeanie: 'Snowflake beanie',
 };
 /** A hat that is not sold: it is worn by who holds a card. The crown, by who has fished up the Sunken Crown treasure. */
 export const HAT_NEEDS = { crown: 'sunken_crown' };
@@ -146,9 +147,9 @@ const bootName = (id) => (id === 'leather' ? 'Leather boots' : `${id[0].toUpperC
 
 /** Worn with whatever else, one in each place: on the face, round the neck, on the back (how each is drawn: js/data/hero-clothes.js). */
 export const ACCESSORIES = {
-    face: { mask: 'Masquerade mask', snorkel: 'Snorkel' },
+    face: { shades: 'Sunglasses', mask: 'Masquerade mask', snorkel: 'Snorkel' },
     neck: { scarf: 'Knitted scarf', bowtie: 'Bow tie', pearls: 'Pearl necklace', medal: 'Gold medal', neckerchief: 'Neckerchief' },
-    back: { angelwings: 'Angel wings', batwings: 'Bat wings' },
+    back: { angelwings: 'Angel wings', batwings: 'Bat wings', quiver: 'Quiver of arrows', backpacksmall: 'Small daypack', backpack: 'Backpack', backpackbig: 'Hiking pack' },
 };
 /** What the shop shows of the accessories but does not sell yet. */
 export const NOT_SOLD_YET = ['back'];
@@ -158,7 +159,7 @@ export const SEASONAL = {
     spring: ['beehat', 'nest', 'blossom', 'butterfly', 'argyle', 'raincoat', 'daisy'],
     summer: ['sunhat', 'melon', 'tropical', 'mermaid', 'hawaiian', 'tanktop', 'swimring'],
     autumn: ['witch', 'leafwreath', 'scarecrow', 'maple', 'owl', 'rainjacket', 'jacko', 'cardigan'],
-    winter: ['earmuffs', 'trapper', 'antlers', 'polarbear', 'snowflake', 'aurora', 'nordic', 'puffer', 'scarfcoat'],
+    winter: ['earmuffs', 'trapper', 'antlers', 'polarbear', 'snowflake', 'aurora', 'nordic', 'puffer', 'scarfcoat', 'frostcrown', 'gingerhat', 'treehat', 'snowbeanie'],
 };
 /** A few of these each week (T.clothes.weekly of each kind), every one in its turn. */
 export const WEEKLY = [
@@ -172,11 +173,11 @@ export const REWARDS = {
     captain: 'Reach fishing level 21.',
     miner: 'Beat the Cave boss.',
     knight: 'Win a party boss fight in the Forest.',
-    frostcrown: 'Open all 24 doors of the advent calendar.',
+    candlecrown: 'Open all 24 doors of the advent calendar.',
     galaxy: 'Reach player level 30.',
 };
 /** The rewards for finding the hidden cats, when there are any: drawn, never sold, nobody's yet. */
-export const CAT_EARS = ['catears1', 'catears2', 'catears4', 'catears5', 'catears6'];
+export const CAT_EARS = ['catears1', 'catears2', 'catears3', 'catears4', 'catears5', 'catears6'];
 
 /**
  * What a thing that is not everybody's is: 'hat', 'cape', 'top', 'hair' (a hairstyle), 'hairc' (a hair dye), 'boots', or an

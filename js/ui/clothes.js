@@ -5,11 +5,11 @@
 // has no price on its stand, and is put on and off there for good. The mirror opens the wardrobe. What is tried on shows on this
 // screen only. In the back room some stands change with the date (js/game/stock.js): the season's, and the week's.
 import { T } from '../data/tuning.js';
-import { clothName, kindOf, SEASONAL } from '../data/looks.js';
+import { clothName, kindOf } from '../data/looks.js';
 import { CLOTHES } from '../data/clothes.js';
 import { CLOTHESBACK } from '../data/clothesback.js';
 import { defaultProfile, profileOf, readLook, writeLook } from '../game/profile.js';
-import { priceAt, saleAt, seasonOf, weeklyAt } from '../game/stock.js';
+import { priceAt, saleAt, seasonalAt, seasonOf, weeklyAt } from '../game/stock.js';
 import { h, icon, num, short, button } from './dom.js';
 import { now } from './platform.js';
 import { heroPicture, wearing } from './hero.js';
@@ -32,7 +32,7 @@ export function standing(place, t) {
     if (fixed) return fixed;
     const m = SLOT.exec(place);
     if (!m) return null;
-    const id = m[1] === 'season' ? SEASONAL[seasonOf(t)][m[2] - 1] : weeklyAt(t)[m[1].slice(4)]?.[m[2] - 1];
+    const id = m[1] === 'season' ? seasonalAt(t)[m[2] - 1] : weeklyAt(t)[m[1].slice(4)]?.[m[2] - 1];
     return id ? { kind: kindOf(id), id } : null;
 }
 /** Whether a place of the shop is one of its stands (or the season's sign): walked up to, it is no menu that was seen. */
@@ -134,7 +134,12 @@ export function createClothes({ ui, store, world, onChange }) {
         if (!items.length) { says(h('p', null, 'Walk up to a stand to try something on. Then come to me.')); return; }
         const short = bill() - store.save.coins;
         says(
-            h('ul', { class: 'tailor-bill' }, items.map((id) => h('li', null, h('span', null, nameOf(id)), h('span', null, icon('coin', 'Coins'), ` ${num(priceOf(id))}`)))),
+            h('ul', { class: 'tailor-bill' }, items.map((id) => {
+                const [full, price] = [T.clothes.prices[kindOf(id)], priceOf(id)];
+                // (on sale: the old price crossed out on its line, and how much off)
+                const cut = price < full ? [h('s', { class: 'tailor-was' }, num(full)), h('b', { class: 'tailor-off' }, `-${Math.round(T.clothes.sale.off * 100)}%`)] : [];
+                return h('li', { class: cut.length ? 'is-sale' : '' }, h('span', null, nameOf(id)), h('span', null, ...cut, icon('coin', 'Coins'), ` ${num(price)}`));
+            })),
             h('div', { class: 'row' },
                 button([`Pay `, icon('coin', 'coins'), ` ${num(bill())}`], pay, { cls: short > 0 ? '' : 'btn--go', disabled: short > 0 }),
                 button('Put back', () => { on = {}; dress(); hush(); })),

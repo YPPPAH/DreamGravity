@@ -8,6 +8,7 @@ export const clothes = {
     prices: { hat: 4000, cape: 6000, top: 3000, hair: 2000, hairc: 1500, boots: 500, face: 3000, neck: 3000, back: 5000 },
     // the stands whose things change each week (Monday, 00:00 UTC), of each kind (js/data/looks.js WEEKLY)
     weekly: { hat: 4, cape: 2, top: 2 },
+    season: 12,                                   // the season's stands in the back room: a season with more things takes turns, week by week
     // each day (00:00 UTC) this many things on the stands that the player has not got are cheaper by `off`
     sale: { stands: 3, off: 0.2 },
     // looks kept to put on at once at the shop's mirror: `free` of them, more bought one at a time up to `most`, at `price` each

@@ -25,3 +25,7 @@ body:has(.tailor) .boosts { visibility: hidden; }
 .place-label[data-sale="on"] { flex-direction: row; gap: 4px; align-items: baseline; background: #b8222e; box-shadow: 0 0 0 2px #4a0a10; }
 .place-label[data-sale="on"] b { font-size: 10px; letter-spacing: 0; color: #ffc8c8; text-decoration: line-through 2px #fff1c8; }
 .place-label[data-sale="on"] i { color: #fff; }
+/* a line of the bill on sale: its old price crossed out, and the cut on a red tag */
+.tailor-bill li.is-sale > span:last-child { display: inline-flex; gap: 5px; align-items: baseline; }
+.tailor-was { color: #a8a2b8; text-decoration: line-through 2px #e0455a; }
+.tailor-off { padding: 0 4px; background: #b8222e; color: #fff; font-size: 12px; }

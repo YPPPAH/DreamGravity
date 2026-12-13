@@ -8,7 +8,7 @@ import { applyOp } from '../js/game/ops.js';
 import { newSave, migrate } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { profileOf, readLook, writeLook } from '../js/game/profile.js';
-import { ALWAYS, GRACE_MS, chargeAt, priceAt, saleAt, seasonOf, stockAt, weekOf, weeklyAt } from '../js/game/stock.js';
+import { ALWAYS, GRACE_MS, chargeAt, priceAt, saleAt, seasonalAt, seasonOf, stockAt, weekOf, weeklyAt } from '../js/game/stock.js';
 import { EARNED_BY, earnRewards } from '../js/game/rewards.js';
 import { standing, standInfo } from '../js/ui/clothes.js';
 
@@ -50,7 +50,11 @@ test('the week\'s stands: so many of each kind, every one of the pool in its tur
 test('what is on the stands: always the same things, the season\'s, the week\'s; nothing else is sold', () => {
     const stock = stockAt(NOW);
     for (const id of ALWAYS) assert.ok(stock.has(id));
-    for (const id of SEASONAL.winter) assert.ok(stock.has(id), id);
+    assert.ok(seasonalAt(NOW).every((id) => SEASONAL.winter.includes(id) && stock.has(id)) && seasonalAt(NOW).length === Math.min(T.clothes.season, SEASONAL.winter.length));
+    // a season with more things than stands: they take turns, each week, every one before any comes back
+    const seen = new Set(Array.from({ length: Math.ceil(SEASONAL.winter.length / T.clothes.season) }, (_, k) => seasonalAt(NOW + k * 7 * 86400000)).flat());
+    assert.equal(seen.size, SEASONAL.winter.length, 'every winter thing has its turn');
+    for (const id of SEASONAL.autumn) assert.ok(stockAt(Date.parse('2026-10-14T12:00:00Z')).has(id), id);
     for (const id of SEASONAL.summer) assert.ok(!stock.has(id), id);
     assert.ok(!stock.has('captain') && !forSale('captain') && Object.keys(REWARDS).every((id) => !forSale(id)), 'rewards are never sold');
     assert.ok(BOOTS.slice(1).every((id) => stock.has(id)) && !stock.has('leather'), 'boots of every colour; the leather ones are everybody\'s');
@@ -65,8 +69,8 @@ test('what is on the stands: always the same things, the season\'s, the week\'s;
     // what changes with the date stands on the back room's numbered stands
     const week = weeklyAt(NOW);
     assert.deepEqual(standing('weekhat_2', NOW), { kind: 'hat', id: week.hat[1] });
-    assert.deepEqual(standing('season_1', NOW), { kind: kindOf(SEASONAL.winter[0]), id: SEASONAL.winter[0] });
-    assert.equal(standing('season_10', NOW), null, 'a stand the season leaves empty');
+    assert.deepEqual(standing('season_1', NOW), { kind: kindOf(seasonalAt(NOW)[0]), id: seasonalAt(NOW)[0] });
+    assert.equal(standing('season_12', Date.parse('2026-10-14T12:00:00Z')), null, 'a stand the season leaves empty');
     assert.deepEqual(standing('boots_redboots', NOW), { kind: 'boots', id: 'redboots' });
 });
 
@@ -108,7 +112,7 @@ test('rewards: earned by what the save shows, once, the player\'s for good', () 
         captain: { fishing: { ...s.fishing, xp: 1e9 } },
         miner: { progress: { cleared: T.stage.areaSize } },
         knight: { forest: { ...s.forest, claimed: ['b1.3'] } },
-        frostcrown: { advent: { year: 2026, days: Array.from({ length: T.advent.days }, (_, i) => i + 1), got: {} } },
+        candlecrown: { advent: { year: 2026, days: Array.from({ length: T.advent.days }, (_, i) => i + 1), got: {} } },
         galaxy: { player: { xp: playerXpFor(30) } },
     };
     assert.deepEqual(Object.keys(done).sort(), Object.keys(REWARDS).sort());

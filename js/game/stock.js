@@ -3,7 +3,7 @@
 //
 // - What it sells and is in neither list of js/data/looks.js, it always has.
 // - SEASONAL: a season's things in its three months (spring March to May, summer June to August, autumn September to November,
-//   winter December to February).
+//   winter December to February); T.clothes.season of them at a time, a season with more taking turns week by week.
 // - WEEKLY: T.clothes.weekly of each kind, changed each Monday; every one has its turn before any comes back.
 // - Each day, T.clothes.sale.stands things on the stands that the player has not got are cheaper (a different few for each player).
 import { T } from '../data/tuning.js';
@@ -34,15 +34,24 @@ export function weeklyAt(now) {
     const week = weekOf(now);
     return Object.fromEntries(Object.entries(T.clothes.weekly).map(([kind, n]) => {
         const pool = WEEKLY.filter((id) => kindOf(id) === kind);
-        const turns = Math.ceil(pool.length / n);                  // (weeks for all of them to have stood once)
-        const order = shuffled(pool, 'weekly', kind, Math.floor(week / turns));
-        const from = (week % turns) * n;
-        return [kind, Array.from({ length: Math.min(n, pool.length) }, (_, i) => order[(from + i) % order.length])];
+        return [kind, pool.length <= n ? pool : turnOf(pool, n, week, 'weekly', kind)];
     }));
 }
 
+/** A list's things standing in `week` on `n` stands: all of them when they fit, else a turn of them (every one before any comes back). */
+function turnOf(pool, n, week, ...seed) {
+    if (pool.length <= n) return [...pool];
+    const turns = Math.ceil(pool.length / n);                  // (weeks for all of them to have stood once)
+    const order = shuffled(pool, ...seed, Math.floor(week / turns));
+    const from = (week % turns) * n;
+    return Array.from({ length: n }, (_, i) => order[(from + i) % order.length]);
+}
+
+/** The season's things on its stands at `now`, in the order they stand. */
+export const seasonalAt = (now) => turnOf(SEASONAL[seasonOf(now)], T.clothes.season, weekOf(now), 'season', seasonOf(now));
+
 /** Everything on the stands at `now`. */
-export const stockAt = (now) => new Set([...ALWAYS, ...SEASONAL[seasonOf(now)], ...Object.values(weeklyAt(now)).flat()]);
+export const stockAt = (now) => new Set([...ALWAYS, ...seasonalAt(now), ...Object.values(weeklyAt(now)).flat()]);
 
 /** The things on sale for this player at `now` (what they have not got of what is on the stands; dyes and boots are not). */
 export function saleAt(save, now) {
