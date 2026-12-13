@@ -43,15 +43,34 @@ const rodArt = (id, way = 'right') => `assets/river/${ROD_PIC[way]}-${id in T.fi
 const WAYS = { l: 'left', r: 'right', u: 'up', d: 'down' };
 
 /** The places the water can be fished from, [x, y, ways]: the River's bank squares (tools/art/river.py
- *  bank_cells), the Lake's pier end (facing up, at the water). */
+ *  bank_cells), the Lake's pier (its wide end and the narrow deck to it, the ways the water lies). */
 const LAKE_ROD = SCENES.lake?.places?.rod;
 const BANK = SCENES.river?.bank || [];
 // the Lake: anywhere on the pier's wide end (its row of spots, from one end to the other, and from its front edge
-// back to them), fishing out over the water in front; the ground there is only the pier's
+// back to them), out over the water in front, and at its sides and back edge that way too; and anywhere on the
+// narrow deck out to it, to either side (down to a little before the shore). The ground there is only the pier's.
 const PIER = LAKE_ROD ? (() => {
     const all = [LAKE_ROD.spot, ...(LAKE_ROD.spots || [])], xs = all.map(([x]) => x), y = Math.max(...all.map((q) => q[1]));
     return [Math.min(...xs) - 6, y - 30, Math.max(...xs) + 6, y + 3];
 })() : null;
+const LAKE_WALK = SCENES.lake?.walk || [], LAKE_CELL = SCENES.lake?.cell || 4;
+const lakeOpen = (x, y) => LAKE_WALK[Math.floor(y / LAKE_CELL)]?.[Math.floor(x / LAKE_CELL)] === '1';
+/** The narrow deck from the shore to the wide end: [x0, y0, x1, y1], or null. */
+const DECK = PIER ? (() => {
+    const row = (y) => [...(LAKE_WALK[Math.floor(y / LAKE_CELL)] || '')].flatMap((c, i) => (c === '1' ? [i] : []));
+    const y0 = PIER[3] + 4, under = row(y0);
+    if (!under.length) return null;
+    let y1 = y0;
+    while (y1 < LAKE_WALK.length * LAKE_CELL && row(y1 + LAKE_CELL).length === under.length) y1 += LAKE_CELL;
+    return [under[0] * LAKE_CELL, y0, (under.at(-1) + 1) * LAKE_CELL - 1, y1 - 8];
+})() : null;
+/** The ways the Lake's water lies from (x, y) on the pier ('u' out from its end first), or null off it. */
+function lakeWays(x, y) {
+    const edge = (dx, dy) => !lakeOpen(x + dx * 10, y + dy * 10);
+    if (PIER && x >= PIER[0] && x <= PIER[2] && y >= PIER[1] && y <= PIER[3]) return `u${edge(-1, 0) ? 'l' : ''}${edge(1, 0) ? 'r' : ''}${edge(0, 1) ? 'd' : ''}`;
+    if (DECK && x >= DECK[0] && x <= DECK[2] && y >= DECK[1] && y <= DECK[3] && lakeOpen(x, y)) return 'lr';
+    return null;
+}
 /** The River's middle, a point every few pixels down. */
 const MID = SCENES.river?.flow?.lanes?.[2] || [];
 function midAt(y) {
@@ -70,17 +89,24 @@ function acrossFrom(x, y, from) {
 }
 /** The River's bank square the hero stands on, or null. */
 export const bankAt = (x, y, water = 'river') => (water === 'lake'
-    ? (PIER && x >= PIER[0] && x <= PIER[2] && y >= PIER[1] && y <= PIER[3] ? [x, y, 'u'] : null)
+    ? (lakeWays(x, y) ? [x, y, lakeWays(x, y)] : null)
     : BANK.find((b) => Math.abs(b[0] - x) <= 6 && Math.abs(b[1] - y) <= 6) || null);
 
 /** The fishing line pinned in the world (art pixels): drawn by `lay`, pixel by pixel. */
 const lineEl = (cls) => h('i', { class: `rf-string ${cls}`, 'aria-hidden': 'true' });
 /**
- * The way to fish from the bank square `b`: the way the hero faces, if the water lies that way too (on the
- * River's ford: up or down), else the first the water lies.
+ * The way to fish from the bank square `b`: toward a tap on the water (`toward`: [dx, dy] from the hero), if the
+ * water lies that way; else the way the hero faces, if it lies that way too (on the River's ford: up or down),
+ * else the first the water lies.
  */
-function wayAt(b, facing) {
+const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+function wayAt(b, facing, toward = null) {
     const ways = [...(b?.[2] || '')].map((c) => WAYS[c]).filter(Boolean);
+    if (toward && (toward[0] || toward[1])) {
+        const along = (w) => (DIRS[w][0] * toward[0] + DIRS[w][1] * toward[1]) / Math.hypot(...toward);
+        const best = ways.filter((w) => along(w) > .3).sort((a, b_) => along(b_) - along(a))[0];
+        if (best) return best;
+    }
     if (ways.includes(facing)) return facing;
     if (ways.length) return ways[0];
     return b && midAt(b[1]) < b[0] ? 'left' : 'right';
@@ -89,7 +115,7 @@ function wayAt(b, facing) {
  * A rod held at (x, y) fishing `way`: where its picture goes (its middle), its tip, the float, and how deep it
  * is drawn (`under`: behind the hero facing up, else over them).
  */
-function rigAt(x, y, way) {
+function rigAt(x, y, way, lake = false) {
     if (way === 'up' || way === 'down') {
         const r = ROD_END[way], up = way === 'up';
         const hands = up ? [x + 1, y - 10] : [x + 2, y - 8];
@@ -102,7 +128,7 @@ function rigAt(x, y, way) {
         };
     }
     const dir = way === 'left' ? -1 : 1;
-    const out = Math.min(REACH, Math.max(10, Math.abs(midAt(y) - x)));
+    const out = lake ? 22 : Math.min(REACH, Math.max(10, Math.abs(midAt(y) - x)));       // (the Lake: out from the pier's side)
     const hands = [x + dir * 3, y - 9];
     return {
         way,
@@ -417,7 +443,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
      * Fishing starts where the hero stands (a bank square, a spot at the pier's end). `at`: a spot to walk to
      * first (the Lake's rod, tapped from afar); `andCast`: the float goes out at once.
      */
-    function start(at = null, andCast = false) {
+    function start(at = null, andCast = false, toward = null) {
         if (!here || on) return;
         const p = world().hero;
         let b = here_(p.x, p.y);
@@ -429,7 +455,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         if (!b) return;
         on = true;
         spot = [p.x, p.y];
-        rig = rigAt(p.x, p.y, wayAt(b, p.facing));
+        rig = rigAt(p.x, p.y, wayAt(b, p.facing, toward), LAKE);
         float = rig.float;
         world().face(rig.way);
         world().root(true);
@@ -520,13 +546,24 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         }
         if (!on) {
             if (!wet || p.moving || !here_(p.x, p.y)) return false;
-            start(null, true);
+            start(null, true, [x - p.x, y - p.y]);
             return true;
         }
         if (state === 'hooked') { swing(); return true; }
         if (state === 'bite') { tapNeedle(); return true; }
         if (onHero) { stop(); return true; }
-        if (state === 'idle' && wet) { cast(); return true; }
+        if (wet && state !== 'reeling') {
+            // (a tap on the water another way it lies: the hero turns and casts that way, the float out or not)
+            const way = wayAt(here_(p.x, p.y), rig.way, [x - p.x, y - p.y]);
+            if (way !== rig.way) {
+                stop();
+                start(null, false, [x - p.x, y - p.y]);
+                // (casts are T.fishing.castMs apart: one just made, this one goes out when it may)
+                const mine = run, wait = T.fishing.castMs - (now() - (store.save.fishing.lastCast || 0));
+                setTimeout(() => { if (mine === run && on && state === 'idle') cast(); }, Math.max(0, wait) + 50);
+            } else if (state === 'idle') cast();
+            return true;
+        }
         return true;                               // (the rod in hand: a tap elsewhere does nothing)
     }
 
@@ -540,7 +577,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
             if (!T.fishing.rods[p.rod] || !b) continue;
             seen.add(p.key);
             let o = theirs.get(p.key);
-            const g = rigAt(p.x, p.y, o && o.x === p.x && o.y === p.y ? o.way : wayAt(b, p.facing));
+            const g = rigAt(p.x, p.y, o && o.x === p.x && o.y === p.y ? o.way : wayAt(b, p.facing), LAKE);
             world().faceOther(p.key, g.way);       // (facing the water, as the hero fishes)
             if (o && (o.x !== p.x || o.y !== p.y || o.rod !== p.rod)) { o.off(); o = null; }
             if (o) continue;
