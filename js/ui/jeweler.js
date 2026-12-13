@@ -1,5 +1,5 @@
 // The jeweler (its room: js/data/jeweler.js; the rules: js/game/jeweler.js). No menu: one walks up to a thing.
-//   a case            holds a piece of jewellery: walked up to, an order for one goes in the basket (again: back out)
+//   a pedestal        holds a piece of jewellery under glass: walked up to, an order for one goes in the basket (again: out)
 //   the jeweler       at the counter: adds up the basket and makes each piece of polished gems, gold and coins
 //   the wheel         polishes found gems (a tab a gem, as many at a go as there are)
 // What is made is kept as a count (Items); it has no use yet.
@@ -53,7 +53,8 @@ export function createJeweler({ ui, store, world, onChange }) {
     });
 
     function cases() {
-        for (const id of Object.keys(T.jeweler.jewels)) world().setSprite(`case_${id}`, taken.includes(id) ? 'empty' : `../art/${id}`);
+        // (a piece on its pedestal, in miniature; while it is ordered, the pedestal bare)
+        for (const id of Object.keys(T.jeweler.jewels)) world().setSprite(`case_${id}`, taken.includes(id) ? `show-${id}-empty` : `show-${id}`);
     }
     function dress() {
         cases();
@@ -181,7 +182,7 @@ export function createJeweler({ ui, store, world, onChange }) {
             return true;
         },
         /** The line under the room (what is ordered is in the basket). */
-        hint() { return 'Walk up to a case to order a piece. Polish gems at the wheel.'; },
+        hint() { return 'Walk up to a pedestal to order a piece. Polish gems at the wheel.'; },
         /** Came into the jeweler, or left it: what was not paid for is not made. */
         setHere(yes) {
             if (yes === here) { if (yes) dress(); return; }

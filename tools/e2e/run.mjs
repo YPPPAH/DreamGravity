@@ -2181,9 +2181,9 @@ async function walk(name) {
     await walkUp('smithy');
     await page.waitForSelector('.world-ground[src*="assets/smithy/"]', { timeout: 12000 }).catch(() => check(false, 'the blacksmith should be walked into'));
     const smithBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
-    check(!smithBroken.length && await page.locator('.place[data-place^="rack_"] img[src*="/art/"]').count() === 8, `the blacksmith should show the day's eight pieces in its cases, every picture loaded (${smithBroken.join(', ')})`);
+    check(!smithBroken.length && await page.locator('.place[data-place^="rack_"] img[src*="/gear-"]').count() === 8, `the blacksmith should show the day's eight pieces on their stands, every picture loaded (${smithBroken.join(', ')})`);
     await walkUp('rack_0');
-    check(/glass/.test(await page.locator('.place[data-place="rack_0"] img').getAttribute('src')) && await page.locator('.basket-head').count() === 1, 'a case walked up to should empty into the basket');
+    check(/stand-/.test(await page.locator('.place[data-place="rack_0"] img').getAttribute('src')) && await page.locator('.basket-head').count() === 1, 'a stand walked up to should empty into the basket');
     await walkUp('anvil');
     const gear = await dg('Object.keys(__dg.store.save.cards).length');
     await page.locator('.smith button.btn--go').first().click();
@@ -2199,7 +2199,7 @@ async function walk(name) {
     await toastGone().catch(() => {});
     await walkUp('jeweler');
     await page.waitForSelector('.world-ground[src*="assets/jeweler/"]', { timeout: 12000 }).catch(() => check(false, 'the jeweler should be walked into'));
-    check(await page.locator('.place[data-place^="case_"] img[src*="/art/"]').count() === 7, 'the jeweler should show its seven pieces');
+    check(await page.locator('.place[data-place^="case_"] img[src*="/show-"]').count() === 7, 'the jeweler should show its seven pieces');
     await walkUp('wheel');
     await page.locator('.mixer .mix-tab', { hasText: 'Ruby' }).click();
     await page.locator('.mixer .mix-all').click().catch(() => {});

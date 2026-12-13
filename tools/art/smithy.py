@@ -3,9 +3,12 @@
 One room seen from above and a little from the front: a back wall of soot-dark brick with tools hung on it, a floor of
 grey flagstones and the door in the wall nearest to us. At the back the furnace, its fire alive, and the smith at the
 anvil (who swings the hammer when something is made or upgraded: js/ui/smithy.js puts the anvil-hit picture up); on the
-right the grindstone, its wheel turning. On the floor two rows of display cases, four a side of the runner: each holds
-one of the day's pieces of equipment (js/game/smithy.js stockOf), its card's own picture put in it by js/ui/smithy.js.
-By the door a quenching barrel, coal, crates of ore. No menu: one walks up to a thing.
+right the grindstone, its wheel turning; between them the bellows and the quenching trough. On the floor eight stands,
+four a side of the runner, each with one of the day's pieces of equipment on it in miniature (js/game/smithy.js stockOf;
+js/ui/smithy.js puts the right picture up): a weapon on a rack, a cloak or armour on a dummy, a shield, a ring or a charm
+on a stump. The miniatures are cut out of the cards' own pictures (tools/art/build.py: the pixels of the thing, not of its
+backdrop) at half size. By the door the bins of the ores it is paid in, coal, a workbench with a vice, a chalk sign.
+No menu: one walks up to a thing.
 
 build() draws the pictures into assets/smithy/, writes js/data/smithy.js and a picture of the whole room into build/sheets/.
 """
@@ -32,19 +35,24 @@ DOOR = (MID - 11, MID + 10)
 SPAWN = (MID, ROOM[3] - 23)
 DARK = '#121016'
 
-ART = (48, 36)                          # an equipment card's picture (assets/art/<id>.png): what a case holds
-CASE = (56, 54)                         # a display case on its legs
-CASE_ROWS = (178, 262)                  # where the feet of each row of cases are
-CASE_COLS = (72, 132, 220, 280)         # the middle of each case
+STAND = (40, 46)                        # a stand with its piece on it: every picture of one this size, so they swap
+STAND_ROWS = (174, 254)                 # where the feet of each row of stands are
+STAND_COLS = (76, 126, 226, 276)        # the middle of each stand
+# what each piece stands on: a weapon on a rack, what is worn on a dummy (a helm on its head), the rest on a stump
+DUMMY = {'ash_cloak', 'feather_cloak', 'cloud_cape', 'magma_plate', 'bark_vest', 'kelp_wrap', 'stone_helm'}
+STUMP = {'coal_gauntlet', 'coral_shield', 'wave_buckler', 'ironbark_shield', 'pearl_ring', 'cloud_charm', 'storm_crown',
+         'elemental_totem', 'phoenix_plume'}
 SMITH = dict(hair='buzz', hairc='black', skin='brown', top='apron', pants='black', boots='leather')
 ANVIL_AT, ANVIL_SPOT = (146, 40), (178, 112)
 GRIND_AT, GRIND_SPOT = (258, 60), (276, 118)
 FURNACE_AT = (40, 22)
-STRIPS = {'anvil': (4, 650), 'anvil-hit': (4, 650), 'grind': (4, 160), 'furnace': (4, 180)}
+STRIPS = {'anvil': (4, 650), 'anvil-hit': (4, 650), 'grind': (4, 160), 'furnace': (4, 180), 'bellows': (4, 260)}
 TO = {'door': 'plaza'}
 UNDER = {'door'}
 # what stands about for the look of it, (sprite, at)
-DECOR = (('barrel', (44, 330)), ('coal', (82, 344)), ('crates', (262, 326)), ('weapons', (300, 300)))
+DECOR = (('trough', (212, 78)), ('ores', (40, 306)), ('coal', (40, 350)), ('workbench', (250, 304)), ('chalk', (200, 336)),
+         ('firewood', (40, 96)), ('sacks', (294, 112)), ('ingots', (264, 352)))
+BELLOWS_AT = (106, 58)
 
 STONE, STONE_B, STONE_L, STONE_D = '#7c7a86', '#6e6c78', '#97949f', '#4e4c58'
 BRICK, BRICK_B, BRICK_L, MORTAR = '#5a3a34', '#4c302c', '#74504a', '#2e2024'
@@ -112,8 +120,25 @@ def land():
     for k, hx in enumerate((206, 220, 234)):                                       # horseshoes
         paint(g, {(hx + i, 40) for i in range(1, 5)} | {(hx, 41 + i) for i in range(5)} | {(hx + 5, 41 + i) for i in range(5)}, IRON_L)
         paint(g, {(hx + 2, 39)}, '#2a2630')
-    paint(g, rect(304, 34, 310, 54), WOOD_D)                                       # a saw
-    paint(g, rect(298, 54, 312, 56), IRON_L)
+    # a plaque: two swords crossed behind a round shield
+    shade(g, rect(286, 32, 318, 58), WOOD_D, WOOD, '#24160e')
+    for k in range(22):
+        paint(g, {(290 + k, 35 + k), (291 + k, 35 + k)}, IRON_L)
+        paint(g, {(313 - k, 35 + k), (314 - k, 35 + k)}, IRON_L)
+    paint(g, rect(288, 52, 294, 53) | rect(310, 52, 316, 53), GOLD_D)
+    shade(g, ell(302, 45, 7, 7), CLOTH, CLOTH_L, CLOTH_D)
+    paint(g, ell(302, 45, 7, 7) - ell(302, 45, 5.8, 5.8), GOLD)
+    paint(g, ell(302, 45, 2, 2), GOLD_L)
+    # a lantern hung by the sign, its light on the bricks
+    for y in range(BACK_TOP, BACK_FOOT - 6):
+        for x in range(250, 282):
+            d = ((x - 266) / 16) ** 2 + ((y - 46) / 14) ** 2
+            if d < 1:
+                g.p[y][x] = blend(g.p[y][x], '#ffb45a', .28 * (1 - d))
+    paint(g, rect(265, 34, 266, 39), IRON_D)
+    paint(g, rect(263, 40, 268, 48), IRON_D)
+    paint(g, rect(264, 41, 267, 47), '#ffd27a')
+    paint(g, rect(264, 41, 265, 43), '#fff2c0')
     # a sign: SMITHY on a plank
     paint(g, rect(204, 52, 246, 62), WOOD_D)
     paint(g, rect(205, 53, 245, 61), WOOD_L)
@@ -239,39 +264,186 @@ def grind_frame(i):
     return outline(im)
 
 
-def case():
-    """A display case on four legs: a wooden frame, a dark velvet back, the glass catching the light (the piece is put in
-    it by the game: its place stands over the case)."""
-    w, h = CASE
+def stand(kind):
+    """An empty stand (STAND): 'rack' (two posts and a bar, hooks under it), 'dummy' (a wooden figure on a cross foot)
+    or 'stump' (an oak block with iron bands, a red cloth on it)."""
+    w, h = STAND
     im = Img(w, h)
-    shade(im, rect(0, 0, w - 1, ART[1] + 5), WOOD, WOOD_L, WOOD_D)                # the frame
-    paint(im, rect(3, 3, w - 4, ART[1] + 2), '#2a1830')                           # velvet
-    paint(im, {(x, y) for x in range(3, w - 3) for y in range(3, ART[1] + 3) if (x + y) % 9 == 0}, '#3a2440')
-    for x in (3, w - 7):                                                          # legs
-        shade(im, rect(x, ART[1] + 6, x + 3, h - 2), WOOD, WOOD_L, WOOD_D)
-    paint(im, rect(2, ART[1] + 12, w - 3, ART[1] + 13), WOOD_D)                   # a shelf between the legs
-    paint(im, rect(1, h - 2, 6, h - 1) | rect(w - 7, h - 2, w - 2, h - 1), WOOD_D)
+    if kind == 'rack':
+        shade(im, rect(3, 40, 36, 44), WOOD, WOOD_L, WOOD_D)
+        for x in (6, 31):
+            shade(im, rect(x, 8, x + 2, 41), WOOD, WOOD_L, WOOD_D)
+        shade(im, rect(4, 7, 35, 9), WOOD, WOOD_L, WOOD_D)
+        paint(im, {(14, 10), (14, 11), (25, 10), (25, 11)}, IRON_L)
+        paint(im, rect(6, 30, 33, 31), WOOD_D)                                      # a low bar the weapon leans on
+    elif kind == 'dummy':
+        shade(im, rect(10, 42, 29, 44), WOOD, WOOD_L, WOOD_D)
+        shade(im, rect(18, 40, 21, 45), WOOD, WOOD_L, WOOD_D)
+        shade(im, rect(19, 14, 20, 41), WOOD, WOOD_L, WOOD_D)
+        shade(im, rect(9, 14, 30, 16), WOOD, WOOD_L, WOOD_D)
+        shade(im, ell(19.5, 8, 4.5, 4.5), '#c8a070', '#e0c090', '#8a6a44')        # its head
+    else:
+        shade(im, rect(8, 30, 31, 44), WOOD_D, WOOD, '#3a2414')
+        paint(im, ell(19.5, 30, 12, 3), WOOD_L)
+        paint(im, ell(19.5, 30, 9, 2), '#c8a070')
+        for y in (35, 41):
+            paint(im, rect(8, y, 31, y), IRON_D)
+        paint(im, rect(10, 27, 29, 30) | rect(9, 30, 11, 34) | rect(28, 30, 30, 34), CLOTH)       # the cloth over it
+        paint(im, rect(10, 27, 29, 27), CLOTH_L)
     return outline(im)
 
 
-def glass():
-    """The glass of a case, over the piece in it: a few light streaks (the rest clear)."""
-    im = Img(*ART)
-    for k in range(6):
-        paint(im, {(4 + k, 2 + k)}, '#ffffff')
-        paint(im, {(30 + k, 4 + k), (31 + k, 4 + k)}, '#e8f4ff')
+def kind_of(item):
+    return 'dummy' if item in DUMMY else 'stump' if item in STUMP else 'rack'
+
+
+def display(item, mini):
+    """A stand with a piece on it: its miniature (a cut-out of the card at half size) hung, worn or set on top."""
+    kind = kind_of(item)
+    im = stand(kind)
+    x = (STAND[0] - mini.w) // 2
+    if kind == 'rack':
+        y = 26 - mini.h // 2
+    elif kind == 'dummy':
+        y = 9 - mini.h // 2 if item == 'stone_helm' else 13
+    else:
+        y = 29 - mini.h
+    im.paste(mini, x, max(0, y))
     return im
 
 
-def barrel():
-    """The quenching barrel: water in a hooped barrel, steam over it."""
-    im = Img(28, 34)
-    shade(im, rect(2, 8, 25, 32), WOOD, WOOD_L, WOOD_D)
-    for y in (12, 22, 30):
-        paint(im, rect(2, y, 25, y), IRON_D)
-    paint(im, ell(13.5, 8, 11.5, 3), '#4a86a8')
-    paint(im, ell(13.5, 7.5, 8, 1.5), '#8fd0ea')
-    paint(im, {(9, 3), (10, 2), (16, 1), (17, 0), (20, 3)}, '#dfe6ee')
+def miniatures():
+    """Each piece of equipment the racks may hold, cut out of its card picture at half size: {id: Img}."""
+    import build
+    from world import cut_out, halve
+    cards = build.all_cards()
+    out = {}
+    for item in sorted(c['id'] for c in _equipment()):
+        art, _, subject = build.draw(item, cards[item])
+        out[item] = halve(cut_out(art, subject))
+    return out
+
+
+def _equipment():
+    """The equipment the racks sell (js/data/cards.js: of the rarities of js/data/tuning/smithy.js mix), read from the
+    game's own data by node."""
+    import subprocess
+    root = os.path.dirname(os.path.dirname(HERE))
+    code = ("import('./js/data/cards.js').then(async ({ CARDS }) => { const { T } = await import('./js/data/tuning.js');"
+            " console.log(JSON.stringify(Object.values(CARDS).filter((c) => c.kind === 'equipment' && c.rarity in T.smithy.mix)"
+            ".map((c) => ({ id: c.id })))); })")
+    node = os.environ.get('DG_NODE', os.path.join(os.path.dirname(root), '.tools', 'node', 'bin', 'node'))
+    return json.loads(subprocess.run([node, '-e', code], cwd=root, capture_output=True, text=True, check=True).stdout)
+
+
+def bellows_frame(i):
+    """The bellows by the furnace, a leather bag between two boards, pumping (`i` of 4)."""
+    im = Img(30, 24)
+    squeeze = (0, 2, 4, 2)[i]
+    top = 6 + squeeze
+    shade(im, rect(2, top, 25, top + 2), WOOD, WOOD_L, WOOD_D)                      # the top board
+    shade(im, rect(2, 17, 25, 19), WOOD, WOOD_L, WOOD_D)                            # the bottom board
+    shade(im, rect(4, top + 3, 23, 16), '#7a4a2a', '#9a6a3e', '#4e2c18')            # the leather
+    for y in range(top + 5, 16, 3):
+        paint(im, rect(5, y, 22, y), '#4e2c18')
+    paint(im, rect(25, 15, 29, 17), IRON)                                           # the nozzle, to the fire
+    paint(im, rect(0, top - 1, 3, top), WOOD_D)                                    # the handle
+    shade(im, rect(4, 20, 6, 23) | rect(21, 20, 23, 23), WOOD, WOOD_L, WOOD_D)
+    return outline(im)
+
+
+def trough():
+    """The quenching trough: water in a long wooden box, steam off it."""
+    im = Img(36, 22)
+    shade(im, rect(1, 8, 34, 20), WOOD, WOOD_L, WOOD_D)
+    paint(im, rect(1, 12, 34, 12) | rect(1, 18, 34, 18), IRON_D)
+    paint(im, rect(3, 8, 32, 10), '#3a6e8a')
+    paint(im, rect(5, 8, 20, 8), '#8fd0ea')
+    paint(im, {(9, 5), (10, 4), (10, 2), (18, 6), (19, 4), (26, 5), (25, 3)}, '#dfe6ee')
+    paint(im, rect(28, 4, 29, 9), IRON_L)                                           # tongs left in it
+    paint(im, rect(31, 3, 32, 9), IRON_L)
+    return outline(im)
+
+
+def ores():
+    """Bins of the ores the smith is paid in: copper, iron, tin, gold; a scoop in one."""
+    im = Img(80, 30)
+    for k, (ore, hi) in enumerate((('#c8783a', '#e8a060'), ('#7a8090', '#b4bac8'), ('#b8c0cc', '#eef2f8'), (GOLD, GOLD_L))):
+        x = 1 + k * 20
+        shade(im, rect(x, 12, x + 17, 28), WOOD, WOOD_L, WOOD_D)
+        paint(im, rect(x + 2, 14, x + 15, 26), WOOD_D)
+        heap = ell(x + 8.5, 13, 7.5, 4) & rect(x + 1, 8, x + 16, 14)
+        rnd = lcg(5 + k)
+        for px_, py_ in sorted(heap):
+            im.put(px_, py_, hi if next(rnd) < .35 else ore if next(rnd) < .8 else blend(ore, '#000000', .35))
+        paint(im, rect(x + 2, 20, x + 15, 21), IRON_D)
+    paint(im, {(50 + k, 9 - k // 2) for k in range(8)}, WOOD_L)                     # a scoop
+    paint(im, rect(46, 9, 50, 11), IRON_L)
+    return outline(im)
+
+
+def workbench():
+    """A workbench: a vice at one end, tongs and a file, a half-made blade, a horseshoe."""
+    im = Img(62, 38)
+    shade(im, rect(0, 14, 61, 19), WOOD, WOOD_L, WOOD_D)
+    for x in (2, 55):
+        shade(im, rect(x, 20, x + 4, 37), WOOD, WOOD_L, WOOD_D)
+    paint(im, rect(4, 30, 57, 31), WOOD_D)
+    shade(im, rect(48, 6, 57, 13), IRON, IRON_L, IRON_D)                            # the vice
+    paint(im, rect(44, 9, 48, 10), IRON_L)
+    paint(im, rect(52, 2, 53, 6), IRON_L)
+    paint(im, rect(8, 12, 30, 13), '#b8bcc8')                                       # a blade, not finished
+    paint(im, rect(8, 12, 30, 12), '#e8ecf4')
+    paint(im, {(31, 12), (31, 13), (32, 13)}, '#b8bcc8')
+    paint(im, rect(4, 12, 7, 13), WOOD_D)
+    paint(im, {(36 + k, 12) for k in range(3)} | {(35, 11), (39, 11), (35, 10), (39, 10)}, IRON_L)       # a horseshoe
+    paint(im, rect(14, 22, 30, 23), IRON_D)                                         # tongs on a hook under it
+    paint(im, rect(12, 33, 38, 37), '#2a2830')                                      # scraps on the floor
+    paint(im, {(14, 33), (20, 34), (27, 33), (33, 35)}, '#8a8f9e')
+    return outline(im)
+
+
+def chalk():
+    """A chalk sign on legs: what is new today."""
+    im = Img(26, 32)
+    shade(im, rect(1, 0, 24, 21), WOOD, WOOD_L, WOOD_D)
+    paint(im, rect(3, 2, 22, 19), '#26302a')
+    text(im, 5, 4, 'NEW', '#e8e8e0')
+    text(im, 3, 11, 'TODAY', '#ffd24a')
+    for x in (3, 20):
+        shade(im, rect(x, 22, x + 2, 31), WOOD, WOOD_L, WOOD_D)
+    return outline(im)
+
+
+def firewood():
+    """Logs stacked for the furnace, their cut ends to us."""
+    im = Img(34, 20)
+    for k, (cx, cy) in enumerate(((6, 15), (14, 15), (22, 15), (30, 15), (10, 9), (18, 9), (26, 9), (14, 3), (22, 3))):
+        shade(im, ell(cx, cy, 4, 3.5), WOOD, WOOD_L, WOOD_D)
+        paint(im, ell(cx, cy, 2.2, 1.8), '#c8a070')
+        paint(im, {(cx, cy)}, '#8a6a44')
+    return outline(im)
+
+
+def sacks():
+    """Sacks of charcoal against the wall, one open."""
+    im = Img(24, 30)
+    for k, (x, y) in enumerate(((1, 8), (11, 10))):
+        shade(im, rect(x, y + 4, x + 11, y + 19), '#a08a62', '#c0aa80', '#6e5a3c')
+        paint(im, rect(x + 2, y, x + 9, y + 4), '#a08a62')
+        paint(im, rect(x + 3, y + 3, x + 8, y + 3), '#6e5a3c')
+    paint(im, ell(16.5, 10, 4, 2), '#2a2830')
+    paint(im, {(15, 9), (17, 10)}, '#4a4856')
+    return outline(im)
+
+
+def ingots():
+    """Bars of iron and copper stacked crosswise, ready to be worked."""
+    im = Img(34, 22)
+    for row, (y, colour, hi) in enumerate(((16, '#7a8090', '#b4bac8'), (11, '#c8783a', '#e8a060'), (6, '#7a8090', '#b4bac8'))):
+        for k in range(3 - row % 2):
+            x = 2 + k * 10 + (5 if row % 2 else 0)
+            shade(im, rect(x, y, x + 8, y + 4), colour, hi, blend(colour, '#000000', .4))
     return outline(im)
 
 
@@ -285,33 +457,6 @@ def coal():
         im.put(3 + int(next(rnd) * 29), 11 + int(next(rnd) * 9), '#4a4856' if next(rnd) < .6 else '#1a1820')
     paint(im, {(25 + k, 13 - k) for k in range(8)}, WOOD)
     paint(im, rect(20, 13, 25, 16), IRON_L)
-    return outline(im)
-
-
-def crates():
-    """Crates of ore: copper, iron, a gold nugget on top."""
-    im = Img(44, 36)
-    for cx, cy, ore in ((2, 12, '#c8783a'), (22, 14, '#9aa0b4')):
-        shade(im, rect(cx, cy, cx + 19, cy + 19), WOOD, WOOD_L, WOOD_D)
-        paint(im, rect(cx + 2, cy + 2, cx + 17, cy + 17), WOOD_D)
-        paint(im, {(cx + 2 + k, cy + 2 + k) for k in range(16)}, WOOD)
-        for k in range(7):
-            paint(im, {(cx + 3 + k * 2, cy - 1 + (k % 2))}, ore)
-            paint(im, {(cx + 4 + k * 2, cy - 1 + (k % 2))}, blend(ore, '#000000', .3))
-    shade(im, ell(32, 9, 4, 3), GOLD, GOLD_L, GOLD_D)
-    return outline(im)
-
-
-def weapons():
-    """A barrel of swords and spears, for the look of it."""
-    im = Img(24, 46)
-    for x, top in ((6, 2), (11, 8), (16, 0)):
-        paint(im, rect(x, top, x + 1, 30), IRON_L)
-        paint(im, {(x, top - 1)}, '#ffffff')
-        paint(im, rect(x - 2, 24, x + 3, 24), GOLD_D)
-    shade(im, rect(2, 28, 21, 44), WOOD, WOOD_L, WOOD_D)
-    for y in (31, 40):
-        paint(im, rect(2, y, 21, y), IRON_D)
     return outline(im)
 
 
@@ -343,20 +488,21 @@ def scene():
         props.append(p)
 
     k = 0
-    for row, base in enumerate(CASE_ROWS):
-        for x in CASE_COLS:
-            at = (x - CASE[0] // 2, base - CASE[1] + 1)
-            prop('case', case(), at)
-            # the piece in the case: its place over the case's velvet, the picture put up by the game (an empty glass till then)
-            place(f'rack_{k}', 'Display case', 'glass', glass(), (at[0] + 4, at[1] + 3), (x, base + 10), whole=True, base=base + 1)
-            places[f'rack_{k}']['label'] = (x, at[1] - 1)
+    for base in STAND_ROWS:
+        for x in STAND_COLS:
+            # a stand: the piece on it is put up by the game (an empty rack till then)
+            at = (x - STAND[0] // 2, base - STAND[1] + 1)
+            place(f'rack_{k}', 'Stand', 'stand-rack', stand('rack'), at, (x, base + 10), whole=True)
+            places[f'rack_{k}']['label'] = (x, at[1] + 2)
             k += 1
     place('anvil', 'Smith', 'anvil', strip([smith_frame(p) for p in ('rest', 'rest', 'breathe', 'breathe')]), ANVIL_AT, ANVIL_SPOT)
     places['anvil']['label'] = (ANVIL_AT[0] + 32, ANVIL_AT[1] + 12)
     place('grind', 'Grindstone', 'grind', strip([grind_frame(i) for i in range(4)]), GRIND_AT, GRIND_SPOT)
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
     prop('furnace', strip([furnace_frame(i) for i in range(4)]), FURNACE_AT, 4, 180)
-    drawn = {'barrel': barrel(), 'coal': coal(), 'crates': crates(), 'weapons': weapons()}
+    prop('bellows', strip([bellows_frame(i) for i in range(4)]), BELLOWS_AT, 4, STRIPS['bellows'][1])
+    drawn = {'trough': trough(), 'ores': ores(), 'coal': coal(), 'workbench': workbench(), 'chalk': chalk(),
+             'firewood': firewood(), 'sacks': sacks(), 'ingots': ingots()}
     for sprite, at in DECOR:
         img, at = fit(drawn[sprite], at)
         prop(sprite, img, at)
@@ -368,16 +514,17 @@ def feet(places):
     out = {'anvil': (ANVIL_AT[0] + 2, ANVIL_AT[1] + 36, ANVIL_AT[0] + 58, ANVIL_AT[1] + 45),
            'grind': (GRIND_AT[0] + 2, GRIND_AT[1] + 36, GRIND_AT[0] + 33, GRIND_AT[1] + 45),
            'furnace': (FURNACE_AT[0] + 2, BACK_FOOT, FURNACE_AT[0] + 61, FURNACE_AT[1] + 57)}
-    for base in CASE_ROWS:
-        for x in CASE_COLS:
-            out[f'case_{x}_{base}'] = (x - CASE[0] // 2 + 1, base - 8, x + CASE[0] // 2 - 2, base)
+    for base in STAND_ROWS:
+        for x in STAND_COLS:
+            out[f'stand_{x}_{base}'] = (x - STAND[0] // 2 + 2, base - 6, x + STAND[0] // 2 - 3, base)
     return out
 
 
 HEADER = """\
 // The inside of the blacksmith: a room of the Plaza the player walks around in. It is read like the Library
-// (js/data/library.js). A place "rack_<n>" is a display case holding the day's n-th piece (js/game/smithy.js stockOf; its
-// picture put up by js/ui/smithy.js); "anvil" the smith at the anvil (pays, makes, upgrades), "grind" the grindstone.
+// (js/data/library.js). A place "rack_<n>" is a stand holding the day's n-th piece (js/game/smithy.js stockOf; js/ui/smithy.js
+// puts up "gear-<id>", or "stand-<kind>" once it is taken: `gear` says each piece's kind); "anvil" the smith at the anvil
+// (pays, makes, upgrades), "grind" the grindstone.
 //
 // Written by tools/art/build.py (tools/art/smithy.py), which also draws the pictures: change it there.
 """
@@ -388,10 +535,10 @@ def build(root, sheets):
     out_dir = os.path.join(root, 'assets', 'smithy')
     os.makedirs(out_dir, exist_ok=True)
     places, props = scene()
-    rows = R.walk_rows([p for p in props if p['sprite'] != 'case' and p['sprite'] != 'furnace'], feet(places), FLOOR, (W, H))
+    rows = R.walk_rows([p for p in props if p['sprite'] not in ('furnace', 'bellows')], feet(places), FLOOR, (W, H))
     ground, front = land()
     for p in list(places.values()) + props:
-        if p['sprite'] in ('door', 'glass', 'furnace'):
+        if p['sprite'] in ('door', 'furnace'):
             continue
         cast(ground, p['at'][0] + p['size'][0] / 2, p['base'] + .5, p['size'][0] / 2 + 1, 2.4, .3)
     if not ground.opaque() or (ground.w, ground.h) != (W, H):
@@ -399,6 +546,11 @@ def build(root, sheets):
     reached = R.check_layout(rows, places, SPAWN, CORE, UNDER, 'smithy')
     wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK),
               'anvil-hit.png': strip([smith_frame(p) for p in ('up', 'hit', 'after', 'rest')])}
+    minis = miniatures()
+    for kind in ('rack', 'dummy', 'stump'):
+        wanted[f'stand-{kind}.png'] = stand(kind)
+    for item, mini in minis.items():
+        wanted[f'gear-{item}.png'] = display(item, mini)
     for p in list(places.values()) + props:
         wanted[f'{p["sprite"]}.png'] = p['img']
     for name, img in wanted.items():
@@ -409,12 +561,11 @@ def build(root, sheets):
 
     out = ground.copy()
     who = outline(herodata.figure(hair='pony', hairc='ginger', top='cream'))
-    sample = sorted(f for f in os.listdir(os.path.join(root, 'assets', 'art')) if f in ('torch.png', 'coal_gauntlet.png', 'ash_cloak.png'))
-    from px import load_png
-    pics = [load_png(os.path.join(root, 'assets', 'art', f)) for f in sample] or [glass()]
-    todo = [(p['base'], i, crop(p['img'], 0, 0, p['size'][0] - 1, p['size'][1] - 1), p['at']) for i, p in enumerate(list(places.values()) + props)]
+    sample = sorted(minis)[::max(1, len(minis) // 8)]
+    todo = [(p['base'], i, crop(p['img'], 0, 0, p['size'][0] - 1, p['size'][1] - 1), p['at']) for i, p in enumerate(list(places.values()) + props)
+            if p['sprite'] != 'stand-rack']
     for k, (pid, p) in enumerate(sorted((i, q) for i, q in places.items() if i.startswith('rack_'))):
-        todo.append((p['base'] - .5, 50 + k, pics[k % len(pics)], p['at']))
+        todo.append((p['base'], 50 + k, wanted[f'gear-{sample[k % len(sample)]}.png'], p['at']))
     todo.append((SPAWN[1], 99, who, (SPAWN[0] - 10, SPAWN[1] - 27)))
     for _, _, img, at in sorted(todo, key=lambda t: t[:2]):
         out.paste(img, *at)
@@ -425,7 +576,8 @@ def build(root, sheets):
              f'    "cell": {CELL}', '    "ground": "ground"', '    "front": "front"', '    "tile": "tile"',
              '    "walk": [\n' + ',\n'.join(f'        {flat(v)}' for v in rows) + '\n    ]',
              '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {flat(R._place(v))}' for k, v in places.items()) + '\n    }',
-             '    "props": [\n' + ',\n'.join(f'        {flat(R._prop(v))}' for v in props) + '\n    ]']
+             '    "props": [\n' + ',\n'.join(f'        {flat(R._prop(v))}' for v in props) + '\n    ]',
+             '    "gear": ' + json.dumps({item: kind_of(item) for item in sorted(minis)}, separators=(', ', ': '))]
     with open(os.path.join(root, 'js', 'data', 'smithy.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const SMITHY = {\n' + ',\n'.join(lines) + '\n};\n')
     return f'blacksmith {W}x{H}: {len(places)} places, {len(props)} props, {reached} squares to walk on'

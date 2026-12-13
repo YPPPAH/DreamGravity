@@ -133,7 +133,12 @@ def outlined(layer):
     return out
 
 
+_BARE = []           # while bare() draws: the thing alone, outlined, no velvet
+
+
 def on_velvet(layer, shadow=(24, 30, 12), sparkles=()):
+    if _BARE:
+        return layer if _BARE[-1] == 'raw' else outlined(layer)
     img = velvet()
     sx, sy, sr = shadow
     for x in range(sx - sr, sx + sr + 1):
@@ -255,6 +260,16 @@ PICTURES = {
     'jewel_crown': crown,
 }
 CARDS = PICTURES
+
+
+def bare(name, raw=False):
+    """A picture's thing alone (outlined, on clear; `raw`: not outlined either): for the jeweler's room, where it stands
+    in miniature."""
+    _BARE.append('raw' if raw else 1)
+    try:
+        return PICTURES[name]()
+    finally:
+        _BARE.pop()
 
 
 def build(sheet_path=None):

@@ -1,6 +1,6 @@
 // The blacksmith (its room: js/data/smithy.js; the rules: js/game/smithy.js). No menu: one walks up to a thing.
-//   a display case  holds one of the day's pieces (js/game/smithy.js stockOf): walked up to, it goes in the basket (again:
-//                   back in its case)
+//   a stand         holds one of the day's pieces in miniature (js/game/smithy.js stockOf): walked up to, it goes in the
+//                   basket (again: back on its stand)
 //   the smith       at the anvil: adds up the basket and makes each piece, the hammer going; and upgrades an equipment as the
 //                   Forge does (+1 to +10), the hammer going
 //   the grindstone  rolls an equipment's stats again
@@ -56,7 +56,8 @@ export function createSmithy({ ui, store, world, onChange }) {
         .sort((a, b) => upgradeOf(b) - upgradeOf(a) || qualityOf(b) - qualityOf(a) || (CARDS[a.id].name < CARDS[b.id].name ? -1 : 1));
 
     function cases() {
-        stock().forEach((id, k) => world().setSprite(`rack_${k}`, taken.includes(k) ? 'glass' : `../art/${id}`));
+        // (a piece on its stand, in miniature; once taken, the stand empty: js/data/smithy.js gear says which stand)
+        stock().forEach((id, k) => world().setSprite(`rack_${k}`, taken.includes(k) ? `stand-${SMITHY.gear[id] || 'rack'}` : `gear-${id}`));
     }
     function dress() {
         cases();
@@ -216,11 +217,11 @@ export function createSmithy({ ui, store, world, onChange }) {
             return true;
         },
         /** The line under the room (what is taken is in the basket). */
-        hint() { return 'Walk up to a case to take a piece. Pay the smith at the anvil.'; },
+        hint() { return 'Walk up to a stand to take a piece. Pay the smith at the anvil.'; },
         /** Came into the blacksmith, or left it: what was not paid for stays behind. */
         setHere(yes) {
             if (yes === here) { if (yes) dress(); return; }
-            if (!yes && taken.length) ui.toast(`Not paid for, so it stayed in its case: ${lines().map((l) => CARDS[stock()[taken[0]]] && l.name.replace(/ \(\+.*$/, '')).join(', ')}.`);
+            if (!yes && taken.length) ui.toast(`Not paid for, so it stayed on its stand: ${lines().map((l) => CARDS[stock()[taken[0]]] && l.name.replace(/ \(\+.*$/, '')).join(', ')}.`);
             if (!yes) { clearInterval(talk); talk = 0; shown = null; basket.hide(); }
             here = yes;
             taken = [];
