@@ -625,19 +625,23 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         // as if the hint were always there, so the scale does not jump when it comes and goes; a panel in its place takes what it takes
         const vh = panelEl ? view.clientHeight : box.clientHeight - HINT_PX;
         if (!vw || vh <= 0) return;
-        // as large as shows every place, in steps the screen can draw as whole pixels
-        const dpr = Math.round(window.devicePixelRatio || 1);
-        const unit = dpr > 1 && Math.abs((window.devicePixelRatio || 1) - dpr) < 0.01 ? 1 / dpr : 1;
+        // as large as shows every place, in steps the screen can draw as whole pixels: a drawn pixel is always a whole
+        // number of the screen's own (on a screen set to 125% too), or one pixel of a face shows wider than the next
+        const dpr = window.devicePixelRatio || 1;
+        const unit = 1 / dpr;
+        const down = (x) => Math.floor(x / unit + 1e-6) * unit, up = (x) => Math.ceil(x / unit - 1e-6) * unit;
+        document.documentElement.style.setProperty('--dpr', String(dpr));          // (for the pictures outside the world: css/world.css .heropic)
         const narrow = S.narrowView && vw < 600 && vh > vw;
         const [seeW, seeH] = focusBox ? [focusBox[2] - focusBox[0], focusBox[3] - focusBox[1]]
             : (narrow && S.narrowView) || S.view || [S.core[2] - S.core[0], S.core[3] - S.core[1]];
         const fit = Math.min(vw / seeW, (vh - (focusBox ? 0 : PLATE_PX)) / seeH);
-        k = clamp(Math.floor(fit / unit) * unit, narrow ? 1.5 : 2, 6);
+        const [least, most] = [up(narrow ? 1.5 : 2), down(6)];
+        k = clamp(down(fit), least, most);
         // a scene may come a little closer while walked in (`zoom`, e.g. 1.1): the view follows the
-        // player, and the edges of the room go out of sight (in quarter steps, so the pixels stay even-ish)
-        if (S.zoom && !focusBox) k = Math.round(k * S.zoom * 4 / unit) * unit / 4;
-        // a framed part (a fight) comes as close as it fits, in quarter steps too
-        if (focusBox) k = clamp(Math.floor(fit * 4 / unit) * unit / 4, narrow ? 1.5 : 2, 6);
+        // player, and the edges of the room go out of sight (a whole step at least, so the pixels stay even)
+        if (S.zoom && !focusBox) k = Math.max(k + unit, Math.round(k * S.zoom / unit) * unit);
+        // a framed part (a fight) comes as close as it fits
+        if (focusBox) k = clamp(down(fit), least, most);
         world.style.setProperty('--k', String(k));
         for (const a of actors) draw(a);
         camera();

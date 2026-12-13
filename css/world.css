@@ -140,9 +140,15 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 
 /* the character for menus, standing or walking on the spot (js/ui/hero.js) */
 /* (a body of the usual height leaves the frame's top `--cut` rows out: js/ui/hero.js heroPicture) */
-.heropic { position: relative; display: block; overflow: hidden; width: calc(var(--fw) * var(--s, 3) * 1px); height: calc((var(--fh) - var(--cut, 0)) * var(--s, 3) * 1px); }
+.heropic { position: relative; display: block; flex: none; overflow: hidden; width: calc(var(--fw) * var(--s, 3) * 1px); height: calc((var(--fh) - var(--cut, 0)) * var(--s, 3) * 1px); }
 .heropic-in { position: absolute; left: 0; top: calc(var(--cut, 0) * var(--s, 3) * -1px); width: 100%; height: calc(var(--fh) * var(--s, 3) * 1px); overflow: hidden; }
 .heropic-in > .actor-sheet { left: 0; top: calc(var(--row, 0) * -100%); }
+/* (a picture's pixel a whole number of the screen's own, on a screen set to 125% too: else one eye shows wider than the other;
+   --dpr is set by js/ui/world.js) */
+@supports (width: round(1.5px, 1px)) {
+    .heropic { --sd: calc(max(1, round(var(--s, 3) * var(--dpr, 1), 1)) / var(--dpr, 1)); width: calc(var(--fw) * var(--sd) * 1px); height: calc((var(--fh) - var(--cut, 0)) * var(--sd) * 1px); }
+    .heropic-in { top: calc(var(--cut, 0) * var(--sd) * -1px); height: calc(var(--fh) * var(--sd) * 1px); }
+}
 .heropic.is-walking .actor-sheet { animation: hero-walk .6s steps(4) infinite; }
 @keyframes hero-walk { from { left: -200%; } to { left: -600%; } }
 @media (prefers-reduced-motion: reduce) { .heropic.is-walking .actor-sheet { animation: none; } }
