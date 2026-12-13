@@ -104,7 +104,7 @@ function entriesOf(ui, tab, f) {
             const card = sample(id);
             out.push({ card, amount: valueOf(card), value: valueOf(card), at: 0, ends: 0, mine: false, key: id, all: [], count: n, bazaar: true });
         }
-        for (const c of Object.values(s.cards).filter((x) => CARDS[x.id] && !teams.has(uidOf(x)) && !away.has(uidOf(x))).sort((a, b) => valueOf(a) - valueOf(b))) {
+        for (const c of Object.values(s.cards).filter((x) => CARDS[x.id] && !teams.has(uidOf(x)) && !away.has(uidOf(x)) && !x.lock).sort((a, b) => valueOf(a) - valueOf(b))) {
             const e = { card: c, amount: valueOf(c), value: valueOf(c), at: c.at || 0, ends: 0, mine: false, key: uidOf(c), all: [uidOf(c)], count: 1, bazaar: isBazaar(c.id) };
             if (e.bazaar && stack.has(c.id)) { const st = stack.get(c.id); st.all.push(uidOf(c)); st.count++; continue; }
             if (e.bazaar) stack.set(c.id, e);

@@ -664,6 +664,8 @@ There are three ways to play, and each gives something different:
   x4 catching up gave a card stays counted in `cx` in the save: fed to another card, it passes on only
   the XP its wins gave by themselves.
 - **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus. It is permanent.
+- **Locking.** Lock on a card's sheet keeps it: a padlock on it, and it cannot be fed, put up at the Market nor
+  used at the Forge until it is unlocked (the server checks too).
 
 ## The server
 

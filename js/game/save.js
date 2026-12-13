@@ -289,6 +289,8 @@ export function validate(save) {
         if ((kind === 'equipment' || kind === 'blessing') && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
         else delete card.u;
         if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
+        // `lock`: the player keeps it (not fed, sold nor used at the Forge)
+        if (card.lock !== true) delete card.lock;
         // a quality per stat. A stat the design gained after the card was made takes the average of the others
         const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
         if (!statKeys(card.id).length) { card.q = {}; card.xp = 0; continue; }       // a material: no stats, no levels

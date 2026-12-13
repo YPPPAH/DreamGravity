@@ -116,6 +116,13 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
     box-shadow: 0 0 0 2px #0d0f1f; animation: star-pulse 1.6s steps(4) infinite;
 }
 .card-star::before { content: ''; width: 76%; height: 76%; background: #1a1020; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
+/* a card the player locked: a padlock on its top right corner (drawn here: a shackle over a body) */
+.card-lock {
+    position: absolute; right: calc(-3.5 * var(--uu)); top: calc(-4.5 * var(--uu)); width: calc(8 * var(--uu)); height: calc(8 * var(--uu));
+    background: #cfd6e6; box-shadow: 0 0 0 2px #0d0f1f; pointer-events: none;
+}
+.card-lock::before { content: ''; position: absolute; left: 20%; right: 20%; bottom: 14%; height: 42%; background: #1a1020; }
+.card-lock::after { content: ''; position: absolute; left: 31%; right: 31%; top: 12%; height: 40%; border: calc(1.1 * var(--uu)) solid #1a1020; border-bottom: 0; box-sizing: border-box; }
 @keyframes star-pulse { 50% { background: #fff6c8; transform: scale(1.12); } }
 .card-shine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .card-shine::after {
@@ -163,3 +170,4 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
    size: rounded up, a 1x screen would draw them twice as big */
 .recipe-makes .card, .event-pic .card { --uu: var(--u); }
 .card-meta .card-up { font-weight: 900; }
+.card--full .card-lock { display: none; }          /* (the card's own sheet says it in words, under it) */

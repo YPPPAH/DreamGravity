@@ -342,8 +342,10 @@ export function openCard(ui, uid) {
                 isAway || link ? h('h3', { class: 'head head--small' }, isAway ? 'Out on an expedition' : `In your squad, slot ${link.slot + 1}`) : null,
                 carry ? h('div', { class: 'carry' }, carry) : null,
                 link && !isAway ? h('div', { class: 'row row--wrap' }, button('Take out', () => { if (ui.act({ type: 'setSquad', slot: link.slot, role, uid: null })) draw(); })) : null,
+                card.lock ? h('p', { class: 'plain soft lock-note' }, 'Locked: it cannot be fed, sold or used at the Forge.') : null,
                 h('div', { class: 'row row--wrap' },
                     hasLevels(card) ? button('Feed cards to it', () => openFeed(ui, uid, draw)) : null,
+                    button(card.lock ? 'Unlock' : 'Lock', () => { if (ui.act({ type: 'lockCard', uid, on: !card.lock })) draw(); }, { cls: `btn-lock ${card.lock ? 'is-on' : ''}`.trim() }),
                     button('Close', () => close(), { cls: 'btn--go' }))));
     };
     draw();
@@ -366,7 +368,7 @@ function openFeed(ui, targetUid, after) {
     const busy = new Set([...teamUids(s), ...awayUids(s)]);          // in any team, the one in use or another
     const bonus = feedBonus(s.progress.cleared);
     // (materials are kept for crafting: they are not food)
-    const list = Object.entries(s.cards).filter(([uid, c]) => uid !== targetUid && !busy.has(uid) && hasStats(c)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
+    const list = Object.entries(s.cards).filter(([uid, c]) => uid !== targetUid && !busy.has(uid) && hasStats(c) && !c.lock).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
     const chosen = new Set();
     // a spare copy is any copy that is not the best one of its design
     const best = {};

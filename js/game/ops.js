@@ -208,7 +208,7 @@ function farmRun(s, span = [0, 0]) {
 /** How a recipe of the Forge stands: what it needs, how many of each the player holds, and whether it can be made. */
 export function recipeState(save, recipeId) {
     const recipe = T.recipes[recipeId];
-    const held = Object.values(save.cards);
+    const held = Object.values(save.cards).filter((c) => !c.lock);           // (a locked card is kept)
     const needs = Object.entries(recipe.needs).map(([id, need]) => ({ id, need, have: isStack(id) ? heldOf(save, id) : held.filter((c) => c.id === id).length }));
     return { makes: recipe.makes, needs, ok: needs.every((n) => n.have >= n.need) };
 }
@@ -574,13 +574,14 @@ function run(s, op, ctx) {
             if (!recipe) throw new Error('There is no such recipe.');
             if (!isOpen(s, 'forge')) throw new Error(`The Forge opens at level ${unlockLevel('forge')}.`);
             const used = [];
+            // (a locked card is kept: only the others are used)
             for (const [id, n] of Object.entries(recipe.needs)) {
-                const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id).length;
-                if (have < n) throw new Error(`You need ${n === 1 ? 'a' : n} ${CARDS[id].name} for that.`);
+                const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id && !c.lock).length;
+                if (have < n) throw new Error(`You need ${n === 1 ? 'a' : n} ${CARDS[id].name}${isStack(id) ? '' : ' (not locked)'} for that.`);
             }
             for (const [id, n] of Object.entries(recipe.needs)) {
                 if (isStack(id)) { takeStack(s, id, n); used.push({ id, n }); continue; }
-                const cards = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
+                const cards = Object.values(s.cards).filter((c) => c.id === id && !c.lock).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
                 for (const card of cards) delete s.cards[uidOf(card)];
                 used.push({ id, n, uids: cards.map(uidOf) });
             }
@@ -1087,6 +1088,14 @@ function run(s, op, ctx) {
             return { coins, n };
         }
         // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
+        // A card locked (`on`) or unlocked: a locked card cannot be fed, put up at the Market nor used at the Forge.
+        case 'lockCard': {
+            const card = s.cards[op.uid];
+            if (!card) throw new Error('You do not have that card.');
+            if (op.on) card.lock = true;
+            else delete card.lock;
+            return { on: !!card.lock };
+        }
         case 'setTeam': {
             noBattle(s);
             const to = op.team;
@@ -1119,6 +1128,7 @@ function run(s, op, ctx) {
                 if (busy.has(uid)) throw new Error('Cards in your squad cannot be fed. Take them out first.');
                 if (kept.has(uid)) throw new Error('Cards in one of your teams cannot be fed. Take them out first.');
                 if (out.has(uid)) throw new Error('Cards on an expedition cannot be fed.');
+                if (s.cards[uid].lock) throw new Error('A locked card cannot be fed. Unlock it first.');
                 if (!hasStats(s.cards[uid])) throw new Error('Materials are kept for crafting.');
                 gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);       // (not what catching up once gave it)
             }

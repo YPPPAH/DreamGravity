@@ -156,6 +156,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         with_ = `, carried by ${CARDS[links.creature.id].name}`;
     }
     if (badge) el.append(h('span', { class: 'card-badge' }, badge));
+    // locked by the player: kept from feeding, the Market and the Forge
+    if (card.lock) el.append(h('span', { class: 'card-lock', title: 'Locked' }));
     const perfect = isPerfect(card);
     if (perfect) {
         el.classList.add('card--perfect');
@@ -167,6 +169,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     if (mutation) tint(el, mutation.id, !perfect);
     el.setAttribute('aria-label', plain ? `${def.name}, ${def.kind === 'fish' ? `a fish, sells for ${def.price} coins` : def.kind === 'treasure' ? `a treasure, worth ${def.price} coins, number ${card.n}` : 'a crafting material'}`
         : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, ${def.kind === 'creature' ? `level ${level}` : `+${upgradeOf(card)}`}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
+    if (card.lock) el.setAttribute('aria-label', `${el.getAttribute('aria-label')}, locked`);
     return el;
 }
 
