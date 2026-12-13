@@ -4,7 +4,7 @@ import { CARDS } from '../data/cards.js';
 import { xpCapOf, statKeys, evenQuality, uidOf, countOf, levelOf, isStack } from './cards.js';
 import { earlierXp } from './player.js';
 import { adventPackBefore } from './advent.js';
-import { cleanName, isLook, ownLook } from './profile.js';
+import { cleanName, isLook, ownLook, readLook } from './profile.js';
 import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
 import { FISH_IDS } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
@@ -177,7 +177,8 @@ const MIGRATIONS = {
     21: (s) => ({ ...s, v: 22, casino: newCasino(), trade: { open: [], got: [] } }),
     // 23 -> 24: a look is hair, skin and clothes (js/game/profile.js), where it was a cloak's colour; a colour
     // chosen before still reads, as that player's cape
-    23: (s) => ({ ...s, v: 24, closet: s.hat ? [s.hat] : [] }),
+    // (the hat of the Event Shop, and the hairstyle and hair colour worn, chosen when they were free: kept as the player's)
+    23: (s) => ({ ...s, v: 24, closet: [s.hat, ...['hair', 'hairc'].map((k) => readLook(s.profile?.look)?.[k])].filter((id) => id && kindOf(id)) }),
     // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
     // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
     22: (s) => ({ ...s, v: 23, stacks: {} }),

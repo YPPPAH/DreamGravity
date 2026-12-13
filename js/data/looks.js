@@ -2,12 +2,12 @@
 // hairstyles that are bought at the clothes shop. How they are drawn is
 // js/data/hero.js; how a look is written down and read, js/game/profile.js.
 
-/** The hairstyles: id -> its name. FREE_HAIRS are everybody's; the others are bought at the clothes shop. */
+/** The hairstyles: id -> its name. FREE_HAIRS (one) is everybody's; the others are bought at the clothes shop. */
 export const HAIRS = {
     short: 'Short', bob: 'Round', long: 'Long', buzz: 'Buzz cut', hood: 'Hood',
     pony: 'Ponytail', spiky: 'Spiky', curly: 'Curly', buns: 'Buns', braids: 'Braids', pigtails: 'Pigtails', topknot: 'Top knot', afro: 'Afro', mohawk: 'Mohawk',
 };
-export const FREE_HAIRS = ['short', 'bob', 'long', 'buzz', 'hood'];
+export const FREE_HAIRS = ['short'];
 
 /** Hair, light to dark. FREE_HAIR_COLOURS are everybody's; the others are dyes bought at the clothes shop (DYES: their names). */
 export const HAIR_COLOURS = {
@@ -15,8 +15,10 @@ export const HAIR_COLOURS = {
     black: ['#565470', '#34324a', '#211f33'],
     blond: ['#ffe58a', '#e8b84a', '#b07f2c'],
     ginger: ['#f79a4e', '#d0622a', '#94401c'],
-    white: ['#ffffff', '#d3d8ea', '#989fc0'],
+    sandy: ['#ecc893', '#c49a5e', '#87643a'],
+    auburn: ['#c46a4e', '#8e3e2c', '#5c241a'],
     ash: ['#c4c4d0', '#8e8ea2', '#5c5c70'],
+    white: ['#ffffff', '#d3d8ea', '#989fc0'],
     pink: ['#ffb3d2', '#ec74a8', '#b04580'],
     cherry: ['#ff7a7a', '#d02a3a', '#861a2a'],
     violet: ['#d0a2ff', '#9a5ae0', '#5e2f9e'],
@@ -24,8 +26,9 @@ export const HAIR_COLOURS = {
     ocean: ['#7ae0d8', '#2fa0a8', '#1a5f6e'],
     mint: ['#a2e08a', '#58a858', '#2f6d48'],
 };
-export const FREE_HAIR_COLOURS = ['brown', 'black', 'blond', 'ginger'];
-export const DYES = { white: 'White', ash: 'Ash grey', pink: 'Pink', cherry: 'Cherry red', violet: 'Violet', sky: 'Sky blue', ocean: 'Ocean', mint: 'Mint' };
+// (the free ones: the colours hair has; the dyes: those it has not)
+export const FREE_HAIR_COLOURS = ['brown', 'black', 'blond', 'sandy', 'ginger', 'auburn', 'ash'];
+export const DYES = { white: 'White', pink: 'Pink', cherry: 'Cherry red', violet: 'Violet', sky: 'Sky blue', ocean: 'Ocean', mint: 'Mint' };
 
 /** How tall the character is (js/data/hero.js HERO.tall): free for everybody. */
 export const BODIES = { normal: 'Usual', tall: 'Tall' };
@@ -39,7 +42,7 @@ export const SKINS = {
     dark: ['#8c5a3c', '#683f29', '#994f3c'],
 };
 
-/** Cloth (tops, trousers, capes), light to dark. */
+/** Cloth (tops, trousers, capes), light to dark. (White and black are hair colours' words too: a look's word says which part.) */
 export const CLOTHS = {
     teal: ['#6fd0c8', '#2f8a8a', '#1a5a62'],
     red: ['#f0704a', '#c8382a', '#7a1c1c'],
@@ -49,6 +52,8 @@ export const CLOTHS = {
     gold: ['#ffd76b', '#d9a52c', '#8a5f12'],
     cream: ['#fff6dd', '#e9dcb8', '#b9a67c'],
     grey: ['#8f93b5', '#5f6388', '#3d3f60'],
+    white: ['#ffffff', '#e2e4ee', '#aeb2c6'],
+    black: ['#4a4858', '#2a2834', '#16141c'],
 };
 
 /** What is bought, and then worn whenever one likes: the hats there are, and the capes and tops better than plain cloth (T.clothes has the clothes shop's prices). */

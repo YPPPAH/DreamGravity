@@ -24,8 +24,10 @@ test('every hat, cape, top and hairstyle has a name and a drawing that fits its 
     assert.deepEqual(Object.keys(CAPE_MARKS).sort(), Object.keys(CAPES).sort());
     assert.deepEqual(Object.keys(TOP_CUTS).sort(), Object.keys(TOPS).sort());
     assert.deepEqual(Object.keys(HAIR).sort(), Object.keys(HAIRS).filter((id) => id !== 'hood').sort(), 'the hood is the round hair in the cape\'s colour');
-    const words = [...Object.keys(HAT_NAMES), ...Object.keys(CAPES), ...Object.keys(TOPS), ...Object.keys(HAIRS), ...Object.keys(CLOTHS), ...Object.keys(HAIR_COLOURS)];
+    // (each a word of its own; a cloth and a hair colour may share one, white or black: a look's word says which part)
+    const words = [...Object.keys(HAT_NAMES), ...Object.keys(CAPES), ...Object.keys(TOPS), ...Object.keys(HAIRS), ...new Set([...Object.keys(CLOTHS), ...Object.keys(HAIR_COLOURS)])];
     assert.equal(new Set(words).size, words.length, 'each a word of its own');
+    assert.ok(CLOTHS.white && CLOTHS.black && Object.keys(CLOTHS).every((id) => !Object.hasOwn(DYES, id) || id === 'white'), 'white and black cloth');
     const [w, rows] = HERO.frame;
     const hairColours = { h: 1, H: 1, d: 1, r: 1, s: 1 };
     const body = { u: 1, t: 1, T: 1, s: 1, S: 1, b: 1, g: 1, p: 1 };
@@ -126,7 +128,7 @@ test('hairstyles, dyes and tops: the free ones for everybody, the others once bo
     const made = readLook(defaultProfile(s.seed).look);
     assert.ok(FREE_HAIRS.includes(made.hair) && FREE_HAIR_COLOURS.includes(made.hairc) && CLOTHS[made.top], 'a look made for a game is of what is free');
     const owned = op(s, { type: 'clothesBuy', items: ['mohawk', 'tux', 'mint'] }).save;
-    const worn = op(owned, { type: 'setProfile', look: look({ hair: 'bob', top: 'red', hairc: 'brown' }) }).save;
+    const worn = op(owned, { type: 'setProfile', look: look({ hair: 'short', top: 'red', hairc: 'brown' }) }).save;
     assert.deepEqual(readLook(op(worn, { type: 'setProfile', look: look({ hair: 'mohawk', top: 'tux', hairc: 'mint' }) }).save.profile.look), { ...readLook(look({})), hair: 'mohawk', top: 'tux', hairc: 'mint' }, 'and back on');
     // a save with a look of what is not the player's: those parts go back to the plain ones
     const odd = migrate({ ...structuredClone(owned), closet: [] });
@@ -157,4 +159,15 @@ test('the crown: not sold; worn by who holds the Sunken Crown, and gone from sig
     delete without.cards['sunken_crown#1'];
     assert.equal(profileOf(without).hat, undefined, 'the treasure gone, nobody sees the crown');
     assert.equal(migrate(structuredClone(without)).hat, 'crown', 'and it is back with the treasure');
+});
+
+test('one hairstyle and the natural hair colours are free; what a player wore before the shop stays theirs', () => {
+    assert.deepEqual(FREE_HAIRS, ['short']);
+    assert.ok(['brown', 'black', 'blond', 'ginger'].every((c) => FREE_HAIR_COLOURS.includes(c)) && FREE_HAIR_COLOURS.every((c) => !DYES[c]));
+    assert.deepEqual(readLook('long.blue.light.cream.grey.teal')?.hairc, 'sky', 'a hair colour renamed when it became a dye');
+    const old = { ...rich(), v: 23, profile: { name: 'Old', look: 'long.green.light.cream.grey.teal' }, hat: 'santa' };
+    delete old.closet;
+    const s = migrate(old);
+    assert.deepEqual([...s.closet].sort(), ['long', 'mint', 'santa']);
+    assert.equal(s.profile.look, 'long.green.light.cream.grey.teal', 'and the look is as it was');
 });

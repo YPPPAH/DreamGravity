@@ -488,16 +488,17 @@ player's record in the live channel says which of the two they are in (`s`, abse
   each fish set, a treasure held, a perfect, golden or rainbow card, every advent door, first on the
   fishing leaderboard, and First Winter.
 - **Your name and look.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
-  and the wardrobe ("Change look"): hair, its colour, skin, height (usual or tall), top, trousers and cape. The plain colours, four
-  hair colours (`FREE_HAIR_COLOURS`) and five hairstyles (`FREE_HAIRS`) are free for everybody; the other hairstyles, the hair
+  and the wardrobe ("Change look"): hair, its colour, skin, height (usual or tall), top, trousers and cape. The plain colours (white and
+  black among them), the natural hair colours (`FREE_HAIR_COLOURS`) and one hairstyle (`FREE_HAIRS`) are free for everybody; the other hairstyles, the hair
   dyes, and the hats, capes and tops of the clothes shop, once bought (the shop's tops and capes are shown on you there, as
   they look). The crown is not sold: it is in the wardrobe for whoever holds the Sunken Crown treasure (`HAT_NEEDS` in
   `js/data/looks.js`), and while the treasure is not held, nobody sees it on you.
   Until you choose, you are an animal and a number ("Otter 142") with a look, both made from your game.
   The server checks both like any other move, and they stay with you when you start over.
-- **The clothes shop.** A long room of the Plaza, from level 6 (`js/ui/clothes.js`, the room itself by
+- **The clothes shop.** A long, wide room of the Plaza, from level 6 (`js/ui/clothes.js`, the room itself by
   `tools/art/clothesshop.py`, `STANDS` there): hats on the left, capes and tops on the right, hairstyles on wooden heads
-  (tried on in your own hair colour) and bottles of hair dye by the door. One price for each kind (`T.clothes.prices`);
+  (tried on in your own hair colour) and bottles of hair dye by the door; palms, lamps, shelves and a barber's corner along the walls and between
+  the rows (`DECOR`). What a player wore before the shop opened stays theirs (the save's step to version 24). One price for each kind (`T.clothes.prices`);
   what is yours has no price on its stand. It has no menu: you walk up to a stand and have on what was on it, the stand left
   empty; walk up to it again and it is back. The tailor at the counter adds up what you are trying on and takes the
   coins (the move `clothesBuy`); what is not paid for stays behind when you leave, and the others

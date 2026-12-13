@@ -33,10 +33,12 @@ const KEYS = Object.keys(PARTS);
 /** A look's word out of its parts (a tall body, `body: 'tall'`, is one more word at the end). */
 export const writeLook = (parts) => KEYS.map((k) => parts[k]).join('.') + (parts.body === 'tall' ? '.tall' : '');
 /** A look's parts out of its word, or null when it is none. `body`: 'normal' or 'tall' (BODIES). */
+// (hair colours that were renamed when they became dyes: an old look's word for them)
+const OLD_HAIR_COLOURS = { blue: 'sky', green: 'mint' };
 export function readLook(look) {
     if (typeof look !== 'string' || look.length > 80) return null;
     if (OLD_CLOAKS.includes(look)) return { hair: 'hood', hairc: 'brown', skin: 'light', top: 'cream', pants: 'grey', cape: look, body: 'normal' };
-    const words = look.split('.');
+    const words = look.split('.').map((w, i) => (i === 1 && OLD_HAIR_COLOURS[w]) || w);
     const body = words.length === KEYS.length + 1 && words.at(-1) === 'tall' && Object.hasOwn(BODIES, 'tall') ? words.pop() : 'normal';
     if (words.length !== KEYS.length || !KEYS.every((k, i) => PARTS[k].includes(words[i]))) return null;
     return { ...Object.fromEntries(KEYS.map((k, i) => [k, words[i]])), body };
@@ -64,7 +66,7 @@ export function ownLook(save, look) {
 export const PLAIN_LOOK = writeLook(readLook(OLD_CLOAKS[0]));
 
 // (made up: hair of a natural colour, plain trousers; what stands out is for the player to choose)
-const BORN = { hair: FREE_HAIRS.filter((x) => x !== 'hood'), hairc: ['brown', 'black', 'blond', 'ginger', 'brown', 'black'], top: ['cream', 'cream', 'green', 'red', 'blue', 'grey'], pants: ['grey', 'blue', 'grey'] };
+const BORN = { hair: FREE_HAIRS, hairc: ['brown', 'black', 'blond', 'ginger', 'brown', 'black', 'sandy', 'auburn'], top: ['cream', 'cream', 'green', 'red', 'blue', 'grey'], pants: ['grey', 'blue', 'grey'] };
 /** The name and look a player has before choosing any: always the same for the same game. */
 export function defaultProfile(seed) {
     const h = hashSeed('profile', seed);

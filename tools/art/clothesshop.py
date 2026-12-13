@@ -21,34 +21,41 @@ from library import door, plant
 import casinoroom as R
 import herodata
 
-W, H = 320, 464
+W, H = 432, 464
 MID = W // 2                           # the runner from the door goes up the middle
-ROOM = (32, 28, 287, 449)              # the walls' outer edge: x0, y0, x1, y1
+ROOM = (32, 28, 399, 449)              # the walls' outer edge: x0, y0, x1, y1
 WALL = 6                               # how thick a wall's top is
 BACK_TOP, BACK_FOOT = 32, 75           # the back wall, seen from the front
 CORE = (ROOM[0], ROOM[1], ROOM[2] + 1, ROOM[3] + 1)
-FLOOR = (44, 80, 276, 441)             # the character's feet stay inside this box
+FLOOR = (44, 80, 388, 441)             # the character's feet stay inside this box
 DOOR = (MID - 11, MID + 10)            # the gap in the wall nearest to us
 SPAWN = (MID, ROOM[3] - 23)            # just inside the door
 DARK = '#15121c'                       # what is outside the room
 
 STAND = (22, 38)                       # a hat stand's picture, and a dummy's
 ROWS = (148, 202, 256, 310, 364, 418)  # where the feet of each row's stands are (room to walk between them)
-COLS = (62, 96, 130, 190, 224, 258)    # the middles of the stands of a row: three left of the runner, three right
-#       what stands where, row by row, left to right (js/data/looks.js ids; None: nothing)
+COLS = (84, 118, 152, 186, 246, 280, 314, 348)    # the middles of the stands of a row: four left of the runner, four right
+#       what stands where, row by row, left to right (js/data/looks.js ids; None: nothing, or something of DECOR)
 STANDS = (
-    (('hat', 'beanie'), ('hat', 'cap'), ('hat', 'straw'), ('cape', 'striped'), ('cape', 'leafy'), ('cape', 'trimmed')),
-    (('hat', 'flowers'), ('hat', 'cowboy'), ('hat', 'tophat'), ('cape', 'starry'), ('cape', 'flame'), ('cape', 'royal')),
-    (('hat', 'wizard'), ('hat', 'viking'), None, ('top', 'breton'), ('top', 'sailor'), ('top', 'tux')),
-    (('hair', 'pony'), ('hair', 'spiky'), ('hair', 'curly'), ('hair', 'buns'), ('hair', 'braids'), ('hair', 'pigtails')),
-    (('hair', 'topknot'), ('hair', 'afro'), ('hair', 'mohawk'), ('hairc', 'white'), ('hairc', 'ash'), ('hairc', 'pink')),
-    (('hairc', 'cherry'), ('hairc', 'violet'), ('hairc', 'sky'), ('hairc', 'ocean'), ('hairc', 'mint'), None),
+    (('hat', 'beanie'), ('hat', 'cap'), ('hat', 'straw'), ('hat', 'flowers'), ('cape', 'striped'), ('cape', 'leafy'), ('cape', 'trimmed'), ('cape', 'starry')),
+    (('hat', 'cowboy'), ('hat', 'tophat'), ('hat', 'wizard'), ('hat', 'viking'), ('cape', 'flame'), ('cape', 'royal'), None, None),
+    (None, None, None, None, ('top', 'breton'), ('top', 'sailor'), ('top', 'tux'), None),
+    (('hair', 'bob'), ('hair', 'long'), ('hair', 'buzz'), ('hair', 'hood'), ('hair', 'pony'), ('hair', 'spiky'), ('hair', 'curly'), ('hair', 'buns')),
+    (('hair', 'braids'), ('hair', 'pigtails'), ('hair', 'topknot'), ('hair', 'afro'), ('hair', 'mohawk'), ('hairc', 'white'), ('hairc', 'pink'), ('hairc', 'cherry')),
+    (('hairc', 'violet'), ('hairc', 'sky'), ('hairc', 'ocean'), ('hairc', 'mint'), None, None, None, None),
 )
 WIG = 'brown'                          # the hair on the wooden heads (what is tried on comes in the player's own colour)
 TAILOR = dict(hair='buns', hairc='white', skin='tan', top='purple')
-PLANTS = ((124, 74),)
-CHAIR = (245, 386)                     # the barber's chair, where the last row has no stand
-BOXES = ((96, 70), (120, 220))         # hat boxes: by the back wall, and where a hat stand would be
+# what stands about for the look of it, (sprite, at): along every wall, and where a row has no stand
+DECOR = (
+    ('palm', (46, 70)), ('palm', (364, 70)), ('palm', (46, 404)), ('palm', (364, 404)),          # a tall palm in each corner
+    ('fern', (150, 74)), ('boxes', (110, 70)), ('fern', (276, 74)),                                # by the back wall
+    ('lamp', (49, 146)), ('shoes', (45, 234)), ('lamp', (49, 300)), ('bolts', (46, 350)),        # along the left wall
+    ('lamp', (373, 146)), ('shoes', (365, 234)), ('lamp', (373, 300)), ('bolts', (366, 350)),    # along the right wall
+    ('rack', (296, 166)),                                                                       # a rail of shirts where the capes end
+    ('table', (73, 226)), ('ottoman', (138, 238)), ('boxes', (176, 230)), ('fern', (341, 234)),     # the middle row: folded clothes, a seat
+    ('chair', (233, 386)), ('chair', (267, 386)), ('tray', (300, 400)), ('fern', (338, 396)),    # the barber's corner
+)
 STRIPS = {'counter': (2, 620)}
 TO = {'door': 'plaza'}
 UNDER = {'door'}
@@ -97,6 +104,10 @@ def land():
             elif v % 8 == 0 and u % 12 < 4:
                 c = TILE_L if c == TILE else TILE
             g.put(x, y, c)
+    for (cx, cy, rx, ry, a, b) in ((134, 228, 74, 14, '#2f6f78', '#58a9ac'), (300, 392, 62, 16, '#7a4f2a', '#b07848')):     # rugs: under the middle row, under the chairs
+        for x, y in ell(cx, cy, rx, ry):
+            g.put(x, y, a if (abs(x - cx) / rx) ** 2 + (abs(y - cy) / ry) ** 2 > .72 else (b if (x // 4 + y // 4) % 2 else a))
+        paint(g, {(x, y) for x, y in ell(cx, cy, rx - 3, ry - 2) if (abs(x - cx) / (rx - 3)) ** 2 + (abs(y - cy) / (ry - 2)) ** 2 > .86}, GOLD)
     rx0, rx1 = MID - 7, MID + 6                                                           # the runner from the door
     paint(g, rect(rx0, 92, rx1, y1 - WALL), TEAL)
     for x in (rx0, rx1):
@@ -106,7 +117,7 @@ def land():
         paint(g, {(x, y) for y in range(95, y1 - WALL, 3)}, TEAL_L)
     for y in range(99, y1 - WALL - 4, 12):
         paint(g, {(MID - 1, y), (MID, y), (MID - 2, y + 1), (MID + 1, y + 1), (MID - 1, y + 2), (MID, y + 2)}, TEAL_L)
-    for (cx, cy, rx, ry) in ((64, 97, 20, 8),):                                  # a round rug before the mirror
+    for (cx, cy, rx, ry) in ((86, 97, 20, 8),):                                  # a round rug before the mirror
         paint(g, ell(cx, cy, rx, ry), '#a83f62')
         paint(g, ell(cx, cy, rx - 1.6, ry - 1.2), '#d4688c')
         paint(g, ell(cx, cy, rx - 4, ry - 2.6), '#e88aa8')
@@ -127,16 +138,18 @@ def land():
     for x in range(x0 + WALL + 2, x1 - WALL - 8, 12):
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 2), TEAL)
         paint(g, rect(x, BACK_FOOT - 8, x + 8, BACK_FOOT - 8), TEAL_L)
-    # two shelves of cloth in the middle, and a pattern pinned up by the counter
-    shelf(g, 120, 181, 46, 7)
-    shelf(g, 120, 181, 60, 23)
-    dx = 60
+    # two shelves of cloth in the middle, pictures of hats, and a pattern pinned up by the counter
+    shelf(g, MID - 31, MID + 30, 46, 7)
+    shelf(g, MID - 31, MID + 30, 60, 23)
+    for fx, hat in ((104, 'tophat'), (124, 'straw'), (144, 'wizard')):
+        frame_on_wall(g, fx, 37, hat)
+    dx = 70
     paint(g, rect(192 + dx, 37, 209 + dx, 52), WOOD_D)
     paint(g, rect(193 + dx, 38, 208 + dx, 51), '#f7efdc')
     paint(g, {(x + dx, 41) for x in range(197, 205)} | {(197 + dx, y) for y in range(41, 45)} | {(204 + dx, y) for y in range(41, 45)} | {(199 + dx, y) for y in range(44, 50)}
           | {(202 + dx, y) for y in range(44, 50)} | {(x + dx, 49) for x in range(199, 203)}, '#4a86dc')          # (a shirt drawn in blue chalk)
     paint(g, {(195 + dx, 48), (206 + dx, 40)}, '#e0455a')
-    for lx in (110, 190):                                                          # lamps on the wall
+    for lx in (MID - 50, MID + 38, 288):                                           # lamps on the wall
         paint(g, rect(lx, 43, lx + 2, 46), GOLD_D)
         paint(g, rect(lx - 1, 38, lx + 3, 42), '#ffe7a0')
         paint(g, rect(lx, 37, lx + 2, 38), '#fff6d0')
@@ -150,6 +163,18 @@ def land():
     paint(g, rect(x1, y0, x1, y1) | rect(x0, y1, x1, y1), TOP_D)
     paint(g, rect(x0 + WALL, y1 - WALL + 1, x1 - WALL, y1 - WALL + 1), TOP_L)
     paint(g, rect(x0, BACK_TOP - 1, x1, BACK_TOP - 1), GOLD_D)
+    # the walls dressed: gold studs along their tops, and bunting under the back wall's top
+    for y in range(BACK_TOP + 8, y1 - WALL, 16):
+        for x in (x0 + 2, x1 - 3):
+            paint(g, rect(x, y, x + 1, y + 1), GOLD)
+            g.put(x, y, GOLD_L)
+    for x in list(range(x0 + 12, DOOR[0] - 4, 16)) + list(range(DOOR[1] + 6, x1 - 8, 16)):
+        paint(g, rect(x, y1 - 3, x + 1, y1 - 2), GOLD)
+    flags = ('#e0455a', '#e6b84a', '#4a86dc', '#4a9a3a', '#d4688c')
+    for k, x in enumerate(range(x0 + WALL + 1, x1 - WALL - 6, 8)):
+        sag = round(2 * abs(((x - x0) % 64) - 32) / 32)
+        paint(g, {(x + i, BACK_TOP + 1 + sag) for i in range(8)}, '#6a4a2a')
+        paint(g, {(x + 1 + i, BACK_TOP + 2 + sag + j) for j in range(4) for i in range(j, 7 - j)}, flags[k % len(flags)])
     # the doorway: the light of the square lies on the step and fades into the dark outside
     paint(g, rect(DOOR[0], y1 - WALL + 1, DOOR[1], y1), '#e9d9a8')
     paint(g, rect(DOOR[0], y1 - WALL + 1, DOOR[0] + 1, y1) | rect(DOOR[1] - 1, y1 - WALL + 1, DOOR[1], y1), WOOD_D)
@@ -159,6 +184,22 @@ def land():
             if y < y1 + 3 or (x + y) % 2 == 0:
                 g.put(x, y, blend('#e9d9a8', DARK, (y - y1) / 8))
     return g, Img(W, H)
+
+
+def frame_on_wall(g, x, y, hat):
+    """A small framed picture of a hat, hung on the back wall."""
+    paint(g, rect(x, y, x + 13, y + 13), GOLD_D)
+    paint(g, rect(x, y, x + 13, y), GOLD_L)
+    paint(g, rect(x + 1, y + 1, x + 12, y + 12), '#f7efdc')
+    on = Img(*herodata.FRAME)
+    herodata.hat_on(on, hat)
+    box = [(px, py) for py in range(on.h) for px in range(on.w) if on.p[py][px][3]]
+    bx0, by0 = min(p[0] for p in box), min(p[1] for p in box)
+    bx1, by1 = max(p[0] for p in box), max(p[1] for p in box)
+    ox, oy = x + 7 - (bx0 + bx1 + 1) // 2, y + 7 - (by0 + by1 + 1) // 2
+    for px, py in box:
+        if x + 1 <= px + ox <= x + 12 and y + 1 <= py + oy <= y + 12:
+            g.p[py + oy][px + ox] = on.p[py][px]
 
 
 # ------------------------------------------------------------- what stands in it
@@ -194,7 +235,7 @@ def wighead(hair=None):
     foot(im, 20)
     on = Img(*herodata.FRAME)
     wood = {'s': LINEN, 'S': LINEN_D, 'o': LINEN, 'e': LINEN}
-    if hair and 'back' in herodata.HERO['HAIR'][hair]:
+    if hair and 'back' in herodata.HERO['HAIR'].get(hair, {}):
         herodata.lay(on, herodata.HERO['HAIR'][hair]['back'], {**herodata.tones('hHd', herodata.LOOKS['HAIR_COLOURS'][WIG]), 'r': '#e0455a'})
     herodata.lay(on, herodata.HERO['HEAD']['down'], wood)
     if hair:
@@ -340,6 +381,126 @@ def counter_frame(i):
     return outline(im)
 
 
+def palm():
+    """A tall palm in a big gold-banded pot, for a corner."""
+    im = Img(26, 34)
+    leaf, leaf_l, leaf_d = '#3f8f42', '#7ccf5e', '#2c6b38'
+    fronds = (((13, 17), (9, 9), (4, 4), (0, 3)), ((13, 17), (17, 9), (22, 4), (25, 4)), ((13, 17), (12, 7), (13, 1)),
+              ((13, 17), (7, 13), (2, 13), (0, 15)), ((13, 17), (19, 13), (24, 13), (25, 16)), ((13, 17), (10, 5), (7, 0)), ((13, 17), (16, 5), (19, 0)))
+    for k, pts in enumerate(fronds):
+        c = (leaf, leaf_l, leaf_d)[k % 3]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            n = max(abs(bx - ax), abs(by - ay), 1)
+            for j in range(n + 1):
+                x, y = round(ax + (bx - ax) * j / n), round(ay + (by - ay) * j / n)
+                paint(im, {(x, y), (x, y + 1)}, c)
+    paint(im, rect(12, 16, 13, 22), '#8a5a2e')
+    pot = rect(6, 22, 19, 24) | rect(7, 25, 18, 32)
+    shade(im, pot, '#2f7f86', '#58a9ac', '#1f5a64')
+    paint(im, rect(7, 27, 18, 28), GOLD)
+    paint(im, rect(6, 22, 19, 22), '#58a9ac')
+    return outline(im)
+
+
+def floorlamp():
+    """A standing lamp: a gold post and a warm shade."""
+    im = Img(14, 36)
+    shade(im, rect(3, 1, 10, 2) | rect(2, 3, 11, 6) | rect(1, 7, 12, 9), '#ffe7a0', '#fff6d0', '#e6b84a')
+    paint(im, rect(1, 9, 12, 9), '#c8901a')
+    paint(im, rect(6, 10, 7, 31), GOLD)
+    paint(im, rect(6, 10, 6, 31), GOLD_L)
+    shade(im, rect(3, 32, 10, 34), GOLD, GOLD_L, GOLD_D)
+    return outline(im)
+
+
+def shoes():
+    """A low shelf of shoes and boots, two boards high."""
+    im = Img(24, 22)
+    shade(im, rect(0, 0, 23, 20), WOOD, WOOD_L, WOOD_D)
+    paint(im, rect(2, 2, 21, 8) | rect(2, 11, 21, 18), '#5a3a22')
+    paint(im, rect(1, 9, 22, 10), WOOD_L)
+    for row, y in enumerate((8, 18)):
+        for k, x in enumerate(range(3, 20, 6)):
+            c = ('#c8382a', '#2a2834', '#e6b84a', '#4a86dc', '#f3ead8', '#7a4f2a')[(row * 3 + k) % 6]
+            tall = 4 if (row + k) % 2 else 2                     # (a boot, or a shoe)
+            paint(im, rect(x, y - tall, x + 1, y) | rect(x, y - 1, x + 4, y), c)
+            paint(im, {(x, y - tall)}, blend(c, '#ffffff', .4))
+    return outline(im)
+
+
+def boltstand():
+    """Rolls of cloth standing up in a basket."""
+    im = Img(24, 30)
+    for k, (x, tall) in enumerate(((3, 20), (8, 26), (13, 22), (18, 24))):
+        c = BOLTS[(k * 3 + 1) % len(BOLTS)]
+        paint(im, rect(x, 28 - tall, x + 3, 22), c)
+        paint(im, rect(x, 28 - tall, x, 22), blend(c, '#ffffff', .35))
+        paint(im, rect(x, 28 - tall, x + 3, 28 - tall), blend(c, '#ffffff', .5))
+    shade(im, rect(1, 19, 22, 28), '#c89a5a', '#e6c088', '#8a5a2e')
+    paint(im, {(x, y) for x in range(2, 22) for y in range(20, 28) if (x + y) % 4 == 0}, '#8a5a2e')
+    return outline(im)
+
+
+def rack():
+    """A clothes rail on wheels with shirts on hangers."""
+    im = Img(62, 36)
+    paint(im, rect(2, 2, 59, 3), '#a9aecb')
+    paint(im, rect(2, 2, 59, 2), '#eef1fa')
+    for x in (2, 58):
+        paint(im, rect(x, 2, x + 1, 31), '#a9aecb')
+        paint(im, rect(x - 2, 32, x + 3, 33), '#5f6388')
+    for k, x in enumerate(range(6, 54, 8)):
+        c = ('#c8382a', '#f3ead8', '#2f6fc8', '#e6b84a', '#4a9a3a', '#2a2834')[k]
+        paint(im, {(x + 3, 4), (x + 3, 5)}, '#5f6388')
+        shirt = rect(x, 6, x + 7, 8) | rect(x + 1, 9, x + 6, 22)
+        shade(im, shirt, c, blend(c, '#ffffff', .35), blend(c, '#1a1020', .3))
+        paint(im, {(x + 3, 6), (x + 4, 6), (x + 3, 7)}, blend(c, '#1a1020', .45))
+    return outline(im)
+
+
+def foldtable():
+    """A low table with piles of folded clothes on it."""
+    im = Img(40, 30)
+    shade(im, rect(0, 12, 39, 17), WOOD_L, '#e0b27a', WOOD)
+    paint(im, rect(0, 18, 39, 19), WOOD_D)
+    for x in (2, 35):
+        paint(im, rect(x, 20, x + 2, 28), WOOD_D)
+    for x, cols in ((3, ('#2f6fc8', '#f3ead8', '#c8382a')), (15, ('#e6b84a', '#4a9a3a', '#7a4fb0', '#ec74a8')), (27, ('#2a2834', '#2f8a8a'))):
+        for k, c in enumerate(cols):
+            y = 13 - k * 3
+            paint(im, rect(x, y - 2, x + 9, y), c)
+            paint(im, rect(x, y - 2, x + 9, y - 2), blend(c, '#ffffff', .4))
+            paint(im, rect(x + 9, y - 1, x + 9, y), blend(c, '#1a1020', .35))
+    return outline(im)
+
+
+def ottoman():
+    """A round seat in pink velvet, buttoned."""
+    im = Img(22, 18)
+    shade(im, ell(10.5, 6, 10, 5), '#d4688c', '#f0a0bc', '#a83f62')
+    paint(im, rect(1, 7, 20, 13), '#a83f62')
+    paint(im, rect(1, 7, 20, 8), '#d4688c')
+    paint(im, {(10, 5), (6, 6), (15, 6)}, '#7a2a48')
+    paint(im, rect(3, 14, 4, 16) | rect(17, 14, 18, 16), GOLD_D)
+    return outline(im)
+
+
+def tray():
+    """A barber's trolley: combs, scissors and a bottle."""
+    im = Img(18, 22)
+    paint(im, rect(1, 6, 16, 7), '#a9aecb')
+    paint(im, rect(1, 6, 16, 6), '#eef1fa')
+    paint(im, rect(2, 8, 3, 19) | rect(14, 8, 15, 19), '#5f6388')
+    paint(im, rect(1, 13, 16, 14), '#a9aecb')
+    paint(im, rect(1, 20, 4, 20) | rect(13, 20, 16, 20), '#2a2834')
+    paint(im, rect(3, 3, 8, 5), '#2a2834')                                       # a comb
+    paint(im, {(x, 5) for x in range(3, 9, 2)}, '#5a5868')
+    paint(im, rect(12, 0, 14, 5), '#4a86dc')                                     # a bottle
+    paint(im, {(12, 1)}, '#bfe0ff')
+    paint(im, {(9, 4), (10, 5), (10, 3), (11, 2)}, '#eef1fa')                    # scissors
+    return outline(im)
+
+
 def boxes():
     """Round hat boxes, piled."""
     im = Img(20, 26)
@@ -381,12 +542,14 @@ def scene():
             base = ROWS[row]
             place(f'{kind}_{cid}', name_of(kind, cid), f'{kind}-{cid}', draw[kind](cid), (x - STAND[0] // 2, base - STAND[1] + 1), (x, base + 8), whole=True)
             places[f'{kind}_{cid}']['label'] = (x, base - STAND[1] + 2)          # (the prices of a row in one line, whatever the hat's height)
-    place('mirror', 'Mirror', 'mirror', mirror(), (50, 48), (64, 98))
-    place('tailor', 'Tailor', 'counter', strip([counter_frame(0), counter_frame(1)]), (213, 46), (245, 100))
+    place('mirror', 'Mirror', 'mirror', mirror(), (72, 48), (86, 98))
+    place('tailor', 'Tailor', 'counter', strip([counter_frame(0), counter_frame(1)]), (300, 46), (332, 100))
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
     props = []
-    for sprite, img, at in [('plant', plant(), at) for at in PLANTS] + [('boxes', boxes(), at) for at in BOXES] + [('chair', chair(), CHAIR)]:
-        img, at = fit(img, at)
+    drawn = {'palm': palm(), 'fern': plant(), 'boxes': boxes(), 'lamp': floorlamp(), 'shoes': shoes(), 'bolts': boltstand(), 'rack': rack(),
+             'table': foldtable(), 'ottoman': ottoman(), 'chair': chair(), 'tray': tray()}
+    for sprite, at in DECOR:
+        img, at = fit(drawn[sprite], at)
         props.append({'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, 'foot': R.PROP_FOOT})
     return places, props
 
@@ -400,7 +563,7 @@ def name_of(kind, cid):
 
 def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor: the foot of each place."""
-    out = {'mirror': (52, 84, 76, 91), 'tailor': (214, 80, 275, 95)}
+    out = {'mirror': (74, 84, 98, 91), 'tailor': (301, 80, 362, 95)}
     for pid, p in places.items():
         if pid.startswith(('hat_', 'cape_', 'top_', 'hair_', 'hairc_')):
             mid = p['at'][0] + STAND[0] // 2

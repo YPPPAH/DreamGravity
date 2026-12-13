@@ -68,8 +68,9 @@ def top_colours(top, colours):
 
 def hair_on(im, hair, hairc='brown', skin='light', view='down', down=0):
     """A hairstyle, as on a head."""
-    style = HERO['HAIR'][hair]
-    locks = {**tones('hHd', LOOKS['HAIR_COLOURS'][hairc]), 'r': '#e0455a', 's': LOOKS['SKINS'][skin][0]}
+    style = HERO['HAIR'].get(hair) or HERO['HAIR']['bob']          # (the hood: the round hair's shape, in cloth: js/ui/hero.js)
+    colours = LOOKS['CLOTHS']['teal'] if hair == 'hood' else LOOKS['HAIR_COLOURS'][hairc]
+    locks = {**tones('hHd', colours), 'r': '#e0455a', 's': LOOKS['SKINS'][skin][0]}
     lay(im, style[view], locks, down)
 
 

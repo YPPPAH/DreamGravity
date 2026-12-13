@@ -267,13 +267,14 @@ test('two requests for the same player cannot run at once', async () => {
 
 test('a name and a cloak are checked by the server, and stay through starting over', async () => {
     const w = world();
-    const r = await w.send('ana', [{ type: 'setProfile', name: ' Ana ', look: 'red', coins: 999 }]);
-    assert.deepEqual([r.body.save.profile, r.body.save.coins], [{ name: 'Ana', look: 'red' }, T.start.coins]);
+    const ANA_LOOK = 'short.brown.light.cream.grey.red';
+    const r = await w.send('ana', [{ type: 'setProfile', name: ' Ana ', look: ANA_LOOK, coins: 999 }]);
+    assert.deepEqual([r.body.save.profile, r.body.save.coins], [{ name: 'Ana', look: ANA_LOOK }, T.start.coins]);
     const bad = await w.send('ana', [{ type: 'setProfile', name: '<img src=x>' }]);
     assert.ok(bad.body.results[0].error, 'a name that cannot be shown is refused');
-    assert.deepEqual(bad.body.save.profile, { name: 'Ana', look: 'red' });
+    assert.deepEqual(bad.body.save.profile, { name: 'Ana', look: ANA_LOOK });
     const again = await w.send('ana', [{ type: 'restart' }]);
-    assert.deepEqual([again.body.save.profile, Object.keys(again.body.save.cards).length], [{ name: 'Ana', look: 'red' }, 0], 'a new game, the same player');
+    assert.deepEqual([again.body.save.profile, Object.keys(again.body.save.cards).length], [{ name: 'Ana', look: ANA_LOOK }, 0], 'a new game, the same player');
 });
 
 test('starting over makes a new game on the server, and the built bundle is the current code', async () => {
