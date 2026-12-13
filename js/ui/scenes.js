@@ -1,4 +1,4 @@
-// The places the player can walk around in: the outpost, the Cave's inside, the Plaza, the Library's inside, the casino's two floors, the clothes shop, the Forest, the Lake and the River. Each is shown by js/ui/world.js.
+// The places the player can walk around in: the outpost, the Cave's inside, the Plaza, the Library's inside, the casino's two floors, the clothes shop, the pet shop, the Forest, the Lake and the River. Each is shown by js/ui/world.js.
 import { seasonAt } from '../game/season.js';
 import { now } from './platform.js';
 import { OUTPOST } from '../data/outpost.js';
@@ -8,6 +8,7 @@ import { CASINO } from '../data/casino.js';
 import { CASINOUP } from '../data/casinoup.js';
 import { CLOTHESBACK } from '../data/clothesback.js';
 import { CLOTHES } from '../data/clothes.js';
+import { PETSHOP } from '../data/petshop.js';
 import { CAVE } from '../data/cave.js';
 import { FOREST } from '../data/forest-scene.js';
 import { LAKE } from '../data/lake.js';
@@ -25,12 +26,12 @@ function dressed(scene) {
 }
 
 // (the Forest and the Cave are seen wider on a narrow, upright screen (a phone): more of them round the character, smaller)
-export const SCENES = { outpost: dressed(OUTPOST), cave: { ...CAVE, narrowView: [250, 220], zoom: 1.1 }, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: { ...CLOTHES, zoom: 1.3 }, clothesback: { ...CLOTHESBACK, zoom: 1.3 }, forest: { ...dressed(FOREST), narrowView: [180, 290] }, lake: dressed(LAKE), river: dressed(RIVER) };
+export const SCENES = { outpost: dressed(OUTPOST), cave: { ...CAVE, narrowView: [250, 220], zoom: 1.1 }, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: { ...CLOTHES, zoom: 1.3 }, clothesback: { ...CLOTHESBACK, zoom: 1.3 }, petshop: { ...PETSHOP, zoom: 1.3 }, forest: { ...dressed(FOREST), narrowView: [180, 290] }, lake: dressed(LAKE), river: dressed(RIVER) };
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 export const arrival = (scene, from) => Object.values(scene.places).find((p) => p.to === from)?.spot || scene.spawn;
 export const HOME = 'outpost';
 /** The rooms: no snow falls there, and it never gets dark. */
-export const INDOORS = ['library', 'cave', 'casino', 'casinoup', 'clothes', 'clothesback'];
+export const INDOORS = ['library', 'cave', 'casino', 'casinoup', 'clothes', 'clothesback', 'petshop'];
 /** Room for the largest of them: where a player can be, [width, height]. */
 export const WORLD_SIZE = [0, 1].map((i) => Math.max(...Object.values(SCENES).map((s) => s.size[i])));
 /** The picture of something in a scene. */

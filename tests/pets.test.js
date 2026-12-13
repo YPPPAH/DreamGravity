@@ -100,3 +100,13 @@ test('the special pets are earned by what the save shows; a save keeps only soun
         { have: { puppy: { tag: null, fedAt: 0, days: 0, last: null } }, with: null, tags: ['coin'], food: 0, patDay: null });
     assert.deepEqual(migrate({ ...s, pets: undefined }).pets, cleanPets(null), 'a save from before has none');
 });
+
+test('the shop\'s room has a pen for every pet, a hook for every tag, a bowl for every food', async () => {
+    const { PETSHOP } = await import('../js/data/petshop.js');
+    const ids = (prefix) => Object.keys(PETSHOP.places).filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length)).sort();
+    assert.deepEqual(ids('pen_'), Object.keys(PETS).sort());
+    assert.deepEqual(ids('tag_'), Object.keys(T.pets.tags).sort());
+    assert.deepEqual(ids('mix_'), Object.keys(T.pets.food).sort());
+    for (const id of ['keeper', 'food', 'door']) assert.ok(PETSHOP.places[id], id);
+    assert.equal(PETSHOP.places.door.to, 'plaza');
+});

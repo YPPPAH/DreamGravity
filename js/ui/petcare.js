@@ -8,9 +8,10 @@ import { following, isFed, mayPat } from '../game/pets.js';
 import { num } from './dom.js';
 import { now } from './platform.js';
 
-/** @param {{ ui, store, world: () => any, dressed: () => void }} o  (the world calls `tap`: its onAnimal) */
-export function createPetCare({ ui, store, world, dressed }) {
+/** @param {{ ui, store, world: () => any, dressed: () => void, trial?: () => string | null }} o  (the world calls `tap`: its onAnimal; `trial`: a pet of the shop on trial) */
+export function createPetCare({ ui, store, world, dressed, trial = () => null }) {
     function tap() {
+        if (trial()) { ui.toast(`Pay the keeper and the ${PETS[trial()].name} is yours.`); return; }
         const s = store.save, pet = following(s);
         if (!pet) return;
         const name = PETS[pet].name;
@@ -33,7 +34,7 @@ export function createPetCare({ ui, store, world, dressed }) {
         const r = ui.act({ type: 'petPat' });
         if (!r) return;
         const g = r;
-        const what = g.coins ? `${num(g.coins)} coins` : g.pack ? `a ${T.packs[g.pack].name}` : `a ${CARDS[g.material].name}`;
+        const what = g.coins ? `${num(g.coins)} coins` : g.pack ? `a ${T.packs[g.pack].name}` : `a find: ${CARDS[g.material].name}`;
         ui.toast(`${fed ? 'Fed and patted' : 'Patted'}: your ${name} brought ${what}.`);
     }
     // fed turns hungry with time alone: what is drawn (and sent to the others) follows

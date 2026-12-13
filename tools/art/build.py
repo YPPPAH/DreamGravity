@@ -433,6 +433,8 @@ def main():
     hall += '; ' + casinoup.build(ROOT, SHEETS)        # its upper floor: js/data/casinoup.js
     import clothesshop
     hall += '; ' + clothesshop.build(ROOT, SHEETS)     # the clothes shop's inside: js/data/clothes.js
+    import petshop
+    hall += '; ' + petshop.build(ROOT, SHEETS)         # the pet shop's inside: js/data/petshop.js (and the pets' drawings, js/data/pets.js)
     import market
     hall += '; ' + market.build(ROOT, SHEETS)          # the Market's window: its price tags
     import cave

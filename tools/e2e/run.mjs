@@ -2096,6 +2096,49 @@ async function walk(name) {
     check((await worn()).endsWith('.striped-straw') && before !== await worn(), `and what was paid for be on still (${await worn()})`);
     await toastGone().catch(() => {});
     }
+    // ---- the pet shop: a room, no menu: a pet walked up to follows on trial, a tag and meals go on the bill, the keeper is paid
+    {
+    const walkUp = async (id) => {
+        const spot = await page.evaluate(async (i) => (await import('./js/ui/scenes.js')).SCENES[window.__dg.ui.scene].places[i].spot, id);
+        await dg(`__dg.world.visit("${id}")`);
+        await page.waitForFunction(([x, y]) => { const h = window.__dg.world.hero; return !h.moving && Math.hypot(h.x - x, h.y - y) < 3; }, spot, { timeout: 12000 }).catch(() => {});
+        await page.waitForTimeout(250);
+    };
+    await page.evaluate(() => {
+        const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+        cloud.db.saves[cloud.user.id].rev += 1;
+        cloud.db.saves[cloud.user.id].data.coins = Math.max(cloud.db.saves[cloud.user.id].data.coins, 20000);
+        localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+    });
+    await dg('__dg.store.sync()');
+    await walkUp('petshop');
+    await page.waitForSelector('.world-ground[src*="assets/petshop/"]', { timeout: 12000 }).catch(() => check(false, 'the pet shop should be walked into'));
+    const shopBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
+    check(!shopBroken.length && await page.locator('.place[data-place^="pen_"]').count() === 15, `the shop should have its fifteen pens, every picture loaded (${shopBroken.join(', ')})`);
+    check(await page.locator('.place[data-place^="pen_"] .place-label[data-icon="coin"], .place-label[data-icon="coin"]').count() >= 14, 'the pens, the tags and the sacks should show their prices');
+    await walkUp('pen_bunny');
+    check((await dg('__dg.world.animal?.id')) === 'bunny' && (await page.locator('.place[data-place="pen_bunny"] img').getAttribute('src')).includes('pen-none'), 'a pet walked up to should come out of its pen and follow, on trial');
+    await walkUp('tag_xp');
+    await walkUp('food');
+    await walkUp('keeper');
+    const petBill = (await page.locator('.tailor').innerText().catch(() => '')).replace(/\s+/g, ' ');
+    check(petBill.includes('Bunny (a baby)') && petBill.includes('Tag: More XP') && petBill.includes('5 meals'), `the keeper should add up the pet, the tag and the meals (${petBill})`);
+    await shot('petshop-bill');
+    const petPurse = await dg('__dg.store.save.coins');
+    await page.locator('.tailor button.btn--go').click();
+    await page.waitForTimeout(400);
+    const pets = await dg('JSON.stringify({ ...__dg.store.save.pets, coins: __dg.store.save.coins })').then(JSON.parse);
+    check(pets.have.bunny?.tag === 'xp' && pets.with === 'bunny' && pets.food === 5 && petPurse - pets.coins === 16000, `and, paid, the bunny is theirs, the tag on it, the meals theirs (${JSON.stringify(pets)}, ${petPurse})`);
+    await page.locator('.animal.is-mine').click();
+    await page.waitForTimeout(400);
+    const cared = await dg('JSON.stringify(__dg.store.save.pets)').then(JSON.parse);
+    check(cared.food === 4 && cared.patDay && cared.have.bunny.fedAt > 0, `a tap on the pet should feed it and pat it (${JSON.stringify(cared)})`);
+    await shot('petshop');
+    await toastGone().catch(() => {});
+    await dg('__dg.world.visit("door")');
+    await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 12000 }).catch(() => check(false, 'the pet shop\'s door should lead back to the Plaza'));
+    check((await dg('__dg.world.animal?.id')) === 'bunny', 'and the pet should follow out of it');
+    }
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
     note(`${n} screenshots, ${problems.length} page problems`);

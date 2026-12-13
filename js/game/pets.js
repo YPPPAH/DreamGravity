@@ -14,6 +14,9 @@ import { heldOf } from './cards.js';
 const DAY = 86400000;
 export const dayKey = (now) => new Date(Math.floor(now / DAY) * DAY).toISOString().slice(0, 10);
 
+/** What each tag gives, in words. */
+export const TAG_NAMES = { coin: 'More coins', xp: 'More XP', rare: 'More rare fish', auto: 'Faster auto rod', sell: 'More for fish sold', forage: 'Rarer finds', dmg: 'More damage', hp: 'More health' };
+
 /** A save's pets as they start. */
 export const newPets = () => ({ have: {}, with: null, tags: [], food: 0, patDay: null });
 

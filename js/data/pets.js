@@ -2,7 +2,8 @@
 // over a colour map, a dark outline put round the whole when drawn (js/ui/pets.js). Every frame is PET_FRAME (w, h), the
 // pet standing with its feet on row PET_FEET; side views face right (the game mirrors them). Two sizes: a pet is bought a
 // baby and grows (js/game/pets.js). `special`: never sold, earned (js/game/pets.js EARNED_PETS).
-// Drawn 2026-12-13 for the pet shop (tools: the drafts' art.py/build.py, kept out of the game).
+//
+// Written by tools/art/build.py (tools/art/petshop.py) from tools/art/pets.json: change it there.
 export const PET_FRAME = [18, 14];
 export const PET_FEET = 12;
 export const PET_VIEWS = ['down', 'side', 'up'];

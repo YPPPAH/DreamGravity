@@ -514,7 +514,7 @@ player's record in the live channel says which of the two they are in (`s`, abse
   cloth colours; the back accessories hang on the wall, not sold yet (`NOT_SOLD_YET`). Each day three stands of what a player
   has not got are 20% cheaper for them (`T.clothes.sale`); the server sells only what is on the stands, at that price, and
   still sells what stood there ten minutes after the day or the week turned.
-- **Pets.** From the Plaza's pet shop, level 8 (its room comes next): twelve to buy (10,000 coins each, bought a baby) and three
+- **Pets.** From the Plaza's pet shop, level 8: twelve to buy (10,000 coins each, bought a baby) and three
   earned, never sold (a phoenix chick for the first treasure, a slime for 1,000 shakes, a baby dragon for the Cave's fifth boss).
   One follows you at a time, everywhere, and the others see it ([`js/game/pets.js`](js/game/pets.js) says it in one word,
   sent with the rest of you). Its bonus is the tag on its collar (5,000 coins a kind, yours for good, put on any pet): more
@@ -524,6 +524,10 @@ player's record in the live channel says which of the two they are in (`s`, abse
   seven different days, it is grown. Tap it in the world: it is fed if it is hungry and there is food, and once a day
   patted, for a gift (coins, a material, rarely a pack). Its drawings are in [`js/data/pets.js`](js/data/pets.js) (three
   views, four poses, two sizes), drawn by [`js/ui/pets.js`](js/ui/pets.js); the numbers in `js/data/tuning/pets.js`.
+  The shop is a room with no menu ([`js/ui/petshop.js`](js/ui/petshop.js); drawn by `tools/art/petshop.py`, which also
+  writes `js/data/pets.js` from `tools/art/pets.json`): walk up to a pen and its baby follows you on trial (again: back in);
+  one of yours is called out or sent back; a tag on the wall or the sacks go on the bill; a bowl of the mixing table makes
+  food of what it takes; the keeper adds it up and takes the coins. Leave without paying and it stays in the shop.
 - **How a character is drawn.** Out of layers of pixels written as text in [`js/data/hero.js`](js/data/hero.js),
   coloured by [`js/data/looks.js`](js/data/looks.js), onto a canvas ([`js/ui/hero.js`](js/ui/hero.js)): no picture
   files. A look is one short word ("pony.ginger.light.cream.grey.teal", `js/game/profile.js`), in the save and
