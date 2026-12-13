@@ -12,13 +12,14 @@ import { defaultProfile, profileOf, readLook, writeLook } from '../game/profile.
 import { priceAt, saleAt, seasonOf, weeklyAt } from '../game/stock.js';
 import { h, icon, num, short, button } from './dom.js';
 import { now } from './platform.js';
-import { heroPicture } from './hero.js';
+import { heroPicture, wearing } from './hero.js';
 import { openWardrobe } from './screens/wardrobe.js';
 
 /** The shop's rooms (js/ui/scenes.js). */
 export const CLOTHES_ROOMS = ['clothes', 'clothesback'];
 const AWAY = 22;                                 // art pixels from the counter at which the talk with the tailor ends
 const TAILOR = 'buns.white.tan.purple.grey.none';        // (as she is drawn: tools/art/clothesshop.py TAILOR)
+const WINTER_HAT = 'antlers';                            // (and what she wears in winter: WINTER_HAT there)
 const nameOf = clothName;
 const PARTS = ['cape', 'top', 'hair', 'hairc', 'boots', 'face', 'neck'];         // (what of the shop's is part of a look; a hat is worn over it)
 const KINDS = 'hat|cape|top|hair|hairc|boots|face|neck';
@@ -72,7 +73,7 @@ export const standInfo = (save, t = now()) => {
             const left = row?.filter((p) => !save.closet.includes(onStand(p).id));
             out[place] = { ...named, status, ...(left?.length ? { plate: { text: `${coins(priceAt(save, onStand(left[0]).id, t))} each`, icon: 'coin' } } : {}) };
         } else if (mine) out[place] = { ...named, status };
-        else out[place] = { ...named, status, plate: { ...(sale.includes(id) ? { head: 'Sale' } : {}), text: coins(price), icon: 'coin' } };
+        else out[place] = { ...named, status, plate: { ...(sale.includes(id) ? { was: coins(T.clothes.prices[kindOf(id)]) } : {}), text: coins(price), icon: 'coin' } };
     }
     return out;
 };
@@ -101,6 +102,7 @@ export function createClothes({ ui, store, world, onChange }) {
         const t = now(), season = seasonOf(t);
         const now_ = { ...worn(), ...on };
         world().setSprite('seasonsign', `sign-${season}`);
+        world().setSprite('tailor', season === 'winter' ? 'counter-winter' : 'counter');          // (reindeer antlers on, in winter)
         for (const place of STANDS) {
             const thing = standing(place, t);
             world().setSprite(place, !thing ? `season-${season}` : now_[thing.kind] === thing.id ? `${thing.kind}-none` : `${thing.kind}-${thing.id}`);
@@ -115,7 +117,7 @@ export function createClothes({ ui, store, world, onChange }) {
 
     /** The tailor says something, at the bottom of the screen, for as long as one stands at the counter. */
     function says(...kids) {
-        world().setPanel(h('div', { class: 'tailor', role: 'status' }, h('span', { class: 'tailor-face' }, heroPicture(TAILOR)), h('div', { class: 'tailor-says' }, ...kids)));
+        world().setPanel(h('div', { class: 'tailor', role: 'status' }, h('span', { class: 'tailor-face' }, heroPicture(wearing(TAILOR, seasonOf(now()) === 'winter' ? WINTER_HAT : null))), h('div', { class: 'tailor-says' }, ...kids)));
         clearInterval(talk);
         const [x, y] = CLOTHES.places.tailor.spot;
         talk = setInterval(() => { const me = world().hero; if (!here || Math.hypot(me.x - x, me.y - y) > AWAY) hush(); }, 200);

@@ -1346,7 +1346,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
          * How each place stands: { [id]: { status, plate } }. `status` is said to a screen reader with
          * the place's name. `plate` is what floats over the place, for the few that show anything:
          * { text } a line of words, { name: true, text } the place's name over them, { head, text } other
-         * words over them, { mark } one of MARKS, `icon`: 'coin' a coin before the words. With `inside`, the words stand in the picture's dark
+         * words over them, { was, text } an old price crossed out before a new one, { mark } one of MARKS, `icon`: 'coin' a coin before the words. With `inside`, the words stand in the picture's dark
          * opening instead of over it.
          */
         update(info) {
@@ -1374,7 +1374,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 const [x, y] = inside ? p.inside : p.over;
                 p.label.style.setProperty('--x', x);
                 p.label.style.setProperty('--y', y);
-                p.named.textContent = plate?.name ? p.name : plate?.head || '';
+                p.named.textContent = plate?.name ? p.name : plate?.head || plate?.was || '';
+                p.label.dataset.sale = plate?.was ? 'on' : '';        // (a price cut: the old one crossed out before it, css/clothes.css)
                 p.status.textContent = plate?.text || '';
                 p.label.dataset.icon = plate?.icon || '';             // (a coin before a price: css/clothes.css)
                 const m = MARKS[plate?.mark];

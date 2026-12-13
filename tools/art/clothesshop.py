@@ -46,7 +46,7 @@ STANDS = (
 )
 # the hair dyes: bottles on one low cabinet by the door, front left (each bottle a place of its own)
 DYE_SHELF = ('white', 'pink', 'cherry', 'violet', 'sky', 'ocean', 'mint')
-SHELF_AT, SHELF_TOP, DYE_GAP = (72, 398), 399, 18        # the cabinet's top left corner, where the bottles stand, and how far apart
+SHELF_AT, SHELF_TOP, DYE_GAP = (70, 398), 399, 16        # the cabinet's top left corner, where the bottles stand, and how far apart
 WIG = 'brown'                          # the hair on the wooden heads (what is tried on comes in the player's own colour)
 TAILOR = dict(hair='buns', hairc='white', skin='tan', top='purple')
 # what stands about for the look of it, (sprite, at): along every wall, and where a row has no stand
@@ -60,6 +60,8 @@ DECOR = (
     ('chair', (233, 386)), ('chair', (267, 386)), ('tray', (300, 400)), ('fern', (338, 396)),    # the barber's corner
 )
 STRIPS = {'counter': (2, 620)}
+WINTER_HAT = 'antlers'
+COUNTER_UP = 4                         # rows over the counter's picture for the antlers                 # what the tailor wears in winter (js/ui/clothes.js puts the counter-winter picture up)
 TO = {'door': 'plaza', 'backroom': 'clothesback'}
 UNDER = {'door', 'backroom'}
 ARCH = (30, 41)                       # the arch into the back room (clothesback.py), in the middle of the back wall
@@ -393,14 +395,14 @@ def mirror():
     return outline(im)
 
 
-def counter_frame(i):
-    """The counter: the tailor behind it, a till, folded cloth and pins."""
+def counter_frame(i, hat=None):
+    """The counter: the tailor behind it (in winter with reindeer antlers on: `hat`), a till, folded cloth and pins."""
     im = Img(64, 50)
-    who = crop(herodata.figure(**TAILOR), 0, 0, 19, 23)
-    who = outline(who)
-    paint(who, {(6, 16), (6, 17), (7, 18), (7, 19), (13, 16), (13, 17), (12, 18), (12, 19), (12, 20)}, '#ffe14a')     # the tape round her neck
-    paint(who, {(6, 17), (12, 19)}, '#b0801c')
-    im.paste(who, 22, i)
+    body = Img(20, 26)                                                            # (room over her head for the antlers' outline)
+    body.paste(crop(herodata.figure(**TAILOR, hat=hat), 0, 0, 19, 23), 0, 2)
+    who = outline(body)
+    paint(who, {(6, 18), (6, 19), (7, 20), (7, 21), (13, 18), (13, 19), (12, 20), (12, 21), (12, 22)}, '#ffe14a')     # the tape round her neck
+    paint(who, {(6, 19), (12, 21)}, '#b0801c')
     top = rect(1, 24, 62, 28)
     shade(im, top, WOOD_L, '#e0b27a', WOOD)
     paint(im, rect(1, 29, 62, 29), WOOD_D)
@@ -424,7 +426,10 @@ def counter_frame(i):
         paint(im, rect(5, 23 - k * 3, 17, 25 - k * 3), c)
         paint(im, rect(5, 23 - k * 3, 17, 23 - k * 3), blend(c, '#ffffff', .4))
         paint(im, rect(17, 24 - k * 3, 17, 25 - k * 3), blend(c, '#1a1020', .35))
-    return outline(im)
+    out = Img(64, 50 + COUNTER_UP)                                               # (the whole drawn COUNTER_UP rows lower: the antlers fit over her)
+    out.paste(who, 22, i + COUNTER_UP - 2)
+    out.paste(im, 0, COUNTER_UP)
+    return outline(out)
 
 
 def palm():
@@ -594,7 +599,7 @@ def scene():
         places[f'hairc_{dye}']['label'] = (x, SHELF_TOP - BOTTLE[1] + 1)
     place('mirror', 'Mirror', 'mirror', mirror(), (72, 48), (86, 98))
     place('backroom', 'Back room', 'arch', arch(), (MID - ARCH[0] // 2, BACK_FOOT - ARCH[1] + 1), (MID, BACK_FOOT + 12), whole=True)
-    place('tailor', 'Tailor', 'counter', strip([counter_frame(0), counter_frame(1)]), (300, 46), (332, 100))
+    place('tailor', 'Tailor', 'counter', strip([counter_frame(0), counter_frame(1)]), (300, 46 - COUNTER_UP), (332, 100))
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
     props = []
     drawn = {'palm': palm(), 'fern': plant(), 'boxes': boxes(), 'lamp': floorlamp(), 'shoes': shoes(), 'bolts': boltstand(), 'rack': rack(),
@@ -648,7 +653,8 @@ def build(root, sheets):
     if not ground.opaque() or (ground.w, ground.h) != (W, H):
         sys.exit('clothes: the floor must be a full picture with no holes')
     reached = R.check_layout(rows, places, SPAWN, CORE, UNDER, 'clothes')
-    wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK), 'hat-none.png': hatstand(), 'cape-none.png': dummy(), 'top-none.png': dummy(), 'hair-none.png': wighead(), 'hairc-none.png': bottle()}
+    wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK), 'hat-none.png': hatstand(), 'cape-none.png': dummy(), 'top-none.png': dummy(), 'hair-none.png': wighead(), 'hairc-none.png': bottle(),
+              'counter-winter.png': strip([counter_frame(0, WINTER_HAT), counter_frame(1, WINTER_HAT)])}
     for p in list(places.values()) + props:
         wanted[f'{p["sprite"]}.png'] = p['img']
     for name, img in wanted.items():

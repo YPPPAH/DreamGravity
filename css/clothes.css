@@ -21,3 +21,7 @@
 @media (max-width: 640px) { .tailor { bottom: 84px; } }          /* (over the chat's button) */
 /* (the boosts' timers stand at the bottom right of the world, where the tailor speaks: out of the way meanwhile) */
 body:has(.tailor) .boosts { visibility: hidden; }
+/* the day's sale: a red plate, the old price crossed out before the new one (js/ui/clothes.js standInfo) */
+.place-label[data-sale="on"] { flex-direction: row; gap: 4px; align-items: baseline; background: #b8222e; box-shadow: 0 0 0 2px #4a0a10; }
+.place-label[data-sale="on"] b { font-size: 10px; letter-spacing: 0; color: #ffc8c8; text-decoration: line-through 2px #fff1c8; }
+.place-label[data-sale="on"] i { color: #fff; }

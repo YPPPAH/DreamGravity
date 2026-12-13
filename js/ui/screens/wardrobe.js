@@ -86,7 +86,7 @@ export function openWardrobe(ui, { mirror = false } = {}) {
         const more = slots < T.clothes.outfits.most
             ? button(['One more outfit ', icon('coin', 'coins'), ` ${num(T.clothes.outfits.price)}`], () => { if (ui.act({ type: 'outfitBuy' })) draw(); }, { cls: 'wr-small', disabled: s.coins < T.clothes.outfits.price })
             : null;
-        outfitsBox.replaceChildren(h('div', { class: 'wr-hairs wr-wholes' }, boxes), more);
+        outfitsBox.replaceChildren(h('div', { class: 'wr-hairs wr-wholes' }, boxes), ...(more ? [more] : []));          // (all bought: no button, and no word for it)
     }
 
     const close = ui.modal(h('div', { class: 'wardrobe' },

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
-import { BOOTS, REWARDS, SEASONAL, WEEKLY, forSale, kindOf } from '../js/data/looks.js';
+import { BOOTS, CAT_EARS, HAT_NAMES, REWARDS, SEASONAL, WEEKLY, forSale, kindOf } from '../js/data/looks.js';
 import { applyOp } from '../js/game/ops.js';
 import { newSave, migrate } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -85,7 +85,7 @@ test('the day\'s sale: three of what the player has not got, cheaper; another th
     assert.ok(!saleAt(save, NOW).includes(id) && saleAt(save, NOW).length === T.clothes.sale.stands, 'what is bought is not on sale any more, another is');
     const plate = standInfo(s, NOW);
     const stand = Object.keys(plate).find((place) => standing(place, NOW)?.id === id);
-    assert.equal(plate[stand].plate.head, 'Sale');
+    assert.deepEqual([plate[stand].plate.was, plate[stand].plate.text], [String(full / 1000) + 'K', String(priceAt(s, id, NOW) / 1000) + 'K'], 'the old price crossed out before the new');
 });
 
 test('boots: bought, worn, and kept in a look', () => {
@@ -123,6 +123,9 @@ test('rewards: earned by what the save shows, once, the player\'s for good', () 
     const captain = op({ ...structuredClone(s), ...done.captain }, { type: 'setProfile', name: 'Ana' }).save;
     assert.equal(op(captain, { type: 'setProfile', hat: 'captain' }).save.hat, 'captain');
     assert.throws(() => op(s, { type: 'setProfile', hat: 'captain' }), /not yours yet/);
+    // the cat ears wait for the hidden cats: drawn, not sold, nobody's
+    assert.ok(CAT_EARS.length && CAT_EARS.every((id) => HAT_NAMES[id] && !forSale(id) && !stockAt(NOW).has(id) && !Object.hasOwn(EARNED_BY, id)));
+    assert.throws(() => op(s, { type: 'setProfile', hat: CAT_EARS[0] }), /not yours yet/);
     // a save keeps it through its checks
     assert.deepEqual(migrate(structuredClone(captain)).closet, ['captain']);
 });

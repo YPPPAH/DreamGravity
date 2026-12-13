@@ -66,6 +66,8 @@ export const HAT_NAMES = {
     tricorn: 'Pirate hat', toque: 'Chef hat', partyhat: 'Party hat', propeller: 'Propeller cap', bandana: 'Bandana', headphones: 'Headphones',
     halo: 'Halo', bunnyears: 'Bunny ears', froghat: 'Frog hat', fez: 'Fez', sombrero: 'Sombrero', jester: 'Jester hat', mushroom: 'Mushroom hat',
     miner: 'Miner helmet', captain: 'Captain’s cap', bow: 'Big bow', goggles: 'Goggles', knight: 'Knight helmet',
+    sharkhat: 'Shark hat', gradcap: 'Graduation cap', catears1: 'Cat ears', catears2: 'Soft cat ears', catears4: 'Lynx ears', catears5: 'Black cat ears',
+    catears6: 'Calico ears',
 };
 /** A hat that is not sold: it is worn by who holds a card. The crown, by who has fished up the Sunken Crown treasure. */
 export const HAT_NEEDS = { crown: 'sunken_crown' };
@@ -128,6 +130,8 @@ export const TOPS = {
     apron: { name: 'Smith’s apron', cloth: ['#fff6dd', '#e9dcb8', '#b9a67c'] },
     chef: { name: 'Chef jacket', cloth: ['#ffffff', '#e2e4ee', '#aeb2c6'] },
     armour: { name: 'Armour', cloth: ['#f0704a', '#c8382a', '#7a1c1c'] },
+    kimono: { name: 'Kimono', cloth: ['#7a8ad8', '#3a4a9a', '#202a60'] },
+    bandtee: { name: 'Band tee', cloth: ['#5a5868', '#34323e', '#1c1a24'] },
 };
 /** The cloth a cape is cut from (its three tones), plain or bought; none: undefined. */
 export const capeCloth = (id) => CLOTHS[id] || CAPES[id]?.cloth;
@@ -142,9 +146,9 @@ const bootName = (id) => (id === 'leather' ? 'Leather boots' : `${id[0].toUpperC
 
 /** Worn with whatever else, one in each place: on the face, round the neck, on the back (how each is drawn: js/data/hero-clothes.js). */
 export const ACCESSORIES = {
-    face: {},
-    neck: {},
-    back: {},
+    face: { mask: 'Masquerade mask', snorkel: 'Snorkel' },
+    neck: { scarf: 'Knitted scarf', bowtie: 'Bow tie', pearls: 'Pearl necklace', medal: 'Gold medal', neckerchief: 'Neckerchief' },
+    back: { angelwings: 'Angel wings', batwings: 'Bat wings' },
 };
 /** What the shop shows of the accessories but does not sell yet. */
 export const NOT_SOLD_YET = ['back'];
@@ -159,9 +163,9 @@ export const SEASONAL = {
 /** A few of these each week (T.clothes.weekly of each kind), every one in its turn. */
 export const WEEKLY = [
     'nightcap', 'paperhat', 'laurel', 'spacehelmet', 'beret', 'bowler', 'fedora', 'tricorn', 'toque', 'partyhat', 'propeller', 'bandana', 'headphones', 'halo',
-    'bunnyears', 'froghat', 'fez', 'sombrero', 'jester', 'mushroom', 'bow', 'goggles',
+    'bunnyears', 'froghat', 'fez', 'sombrero', 'jester', 'mushroom', 'bow', 'goggles', 'sharkhat', 'gradcap',
     'cowprint', 'melody', 'checker', 'rainbow', 'polka', 'tiger', 'waves', 'storm', 'peacock', 'patchwork', 'hearts', 'sunset', 'superhero',
-    'jersey', 'kitty', 'hoodie', 'overalls', 'varsity', 'plaid', 'labcoat', 'tabard', 'bomber', 'waistcoat', 'apron', 'chef', 'armour',
+    'jersey', 'kitty', 'hoodie', 'overalls', 'varsity', 'plaid', 'labcoat', 'tabard', 'bomber', 'waistcoat', 'apron', 'chef', 'armour', 'kimono', 'bandtee',
 ];
 /** Never sold: earned, and the player's for good (js/game/rewards.js). How: */
 export const REWARDS = {
@@ -171,6 +175,8 @@ export const REWARDS = {
     frostcrown: 'Open all 24 doors of the advent calendar.',
     galaxy: 'Reach player level 30.',
 };
+/** The rewards for finding the hidden cats, when there are any: drawn, never sold, nobody's yet. */
+export const CAT_EARS = ['catears1', 'catears2', 'catears4', 'catears5', 'catears6'];
 
 /**
  * What a thing that is not everybody's is: 'hat', 'cape', 'top', 'hair' (a hairstyle), 'hairc' (a hair dye), 'boots', or an
@@ -182,7 +188,7 @@ export const kindOf = (id) => (Object.hasOwn(HAT_NAMES, id) ? 'hat' : Object.has
         : Object.keys(ACCESSORIES).find((place) => Object.hasOwn(ACCESSORIES[place], id)) || null);
 export const clothName = (id) => ({ hat: HAT_NAMES[id], cape: CAPES[id]?.name, top: TOPS[id]?.name, hair: `${HAIRS[id]} hair`, hairc: `${DYES[id]} hair dye`, boots: bootName(id),
     face: ACCESSORIES.face[id], neck: ACCESSORIES.neck[id], back: ACCESSORIES.back[id] })[kindOf(id)];
-export const forSale = (id) => kindOf(id) !== null && id !== 'santa' && !Object.hasOwn(HAT_NEEDS, id) && !Object.hasOwn(REWARDS, id) && !NOT_SOLD_YET.includes(kindOf(id));
+export const forSale = (id) => kindOf(id) !== null && id !== 'santa' && !Object.hasOwn(HAT_NEEDS, id) && !Object.hasOwn(REWARDS, id) && !CAT_EARS.includes(id) && !NOT_SOLD_YET.includes(kindOf(id));
 
 /** The cloaks there were before hair came (0.46.0): a look was one of these words. */
 export const OLD_CLOAKS = ['teal', 'red', 'blue', 'green', 'purple', 'gold'];

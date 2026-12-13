@@ -2033,7 +2033,7 @@ async function walk(name) {
     const purse = await dg('__dg.store.save.coins');
     const tags = await page.evaluate(() => [...document.querySelectorAll('.place-label[data-icon="coin"]')].map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.trim(), l: b.left, r: b.right, t: b.top, b: b.bottom }; }));
     // (the day's sale: three stands say so over their price)
-    check(tags.length === 31 && tags.every((t) => /^(SALE\s+)?[\d.]+K?( each)?$/i.test(t.text)) && tags.filter((t) => / each$/i.test(t.text)).length === 1 && tags.filter((t) => /^SALE/i.test(t.text)).length <= 3, `every stand should show its price, the dye shelf one for all (${tags.map((t) => t.text)})`);
+    check(tags.length === 31 && tags.every((t) => /^([\d.]+K?\s+)?[\d.]+K?( each)?$/i.test(t.text)) && tags.filter((t) => / each$/i.test(t.text)).length === 1 && tags.filter((t) => /\s/.test(t.text.replace(/ each$/i, ''))).length <= 3, `every stand should show its price, the dye shelf one for all (${tags.map((t) => t.text)})`);
     const over = tags.flatMap((a, i) => tags.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!over.length, `and the prices should not cover each other (${over})`);
     await shot('clothes');
