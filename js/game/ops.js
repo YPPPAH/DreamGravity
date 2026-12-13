@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, knowsCard } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -1106,6 +1106,16 @@ function run(s, op, ctx) {
                 if (CARDS[s.cards[uid].id].kind !== 'creature') throw new Error('Only creatures go on expeditions.');
             }
             s.loadouts = s.loadouts.map((l, i) => (i === op.no ? cards : l));
+            return {};
+        }
+        case 'rateArt': {
+            // a like (1) or dislike (-1) of a card's picture, or 0 to take it back: only of a card the player has found.
+            // (server/record.js counts the change for the owner's stats page)
+            if (!knowsCard(s, op.card)) throw new Error('You have not found that card.');
+            if (![1, -1, 0].includes(op.vote)) throw new Error('That is not a vote.');
+            const votes = { ...s.artVotes };
+            if (op.vote) votes[op.card] = op.vote; else delete votes[op.card];
+            s.artVotes = votes;
             return {};
         }
         case 'setTeam': {

@@ -172,6 +172,7 @@ dialog{max-height:calc(100dvh - 32px);overflow:auto}dialog .quiet{margin-bottom:
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
 .gcard{display:grid;justify-items:center;align-content:start;gap:3px;padding:8px 6px;border:0;border-top:4px solid var(--t);background:var(--panel);text-align:center}
 .gcard:hover{background:var(--hi)}.gcard .art{width:88px;height:66px;object-fit:contain}.gcard b{font-weight:500;font-size:14px;line-height:1.2;color:var(--text);overflow-wrap:anywhere}.gcard small{font-size:13px;color:var(--t)}
+.gcard small.votes{color:var(--soft);font-size:12px;white-space:nowrap}
 .gcard.nobody .art{filter:grayscale(1) opacity(.45)}.gcard.nobody .pip{opacity:.5}.sorts{margin-bottom:12px}.sorts .seg{flex-wrap:wrap;gap:6px}.sorts .seg .btn{border-left:2px solid var(--hi)}.sorts .seg .btn[aria-pressed=true]{border-color:var(--gold)}
 .pips{display:flex;gap:9px;margin-top:auto;font-size:13px;font-variant-numeric:tabular-nums}.pip::before{content:'';display:inline-block;width:8px;height:8px;margin-right:4px;background:var(--plain)}.pip.gold::before{background:var(--gold)}.pip.rainbow::before,.key .rb::before{background:linear-gradient(135deg,#ff7a7a,#ffd24a,#6ad88a,#6aa8ff,#c86ad8)!important}
 @media(max-width:640px){.gallery{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.gcard .art{width:76px;height:57px}.pips{gap:6px;font-size:12px}}

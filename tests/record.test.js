@@ -215,3 +215,26 @@ test('each casino table: its rounds, the chips bet and paid back, and they add u
     assert.equal((await play({ user: 'ana', verified: true, ops: [{ type: 'casinoWheel', free: true }], db: memoryDb({ get: () => w.data(), set: (v) => Object.assign(w.data(), v) }), now: NOW, seed: () => 5 })).body.results[0].error, undefined);
     assert.deepEqual([w.all()['chip.wheel.free'], w.all()['chip.wheel.n'], w.all()['chip.wheel.back'] || 0], [1, 40, before], 'a free spin is counted apart');
 });
+
+test('picture votes: a found card\'s like or dislike is kept in the save, and each change counted for the stats page', async () => {
+    const w = world();
+    await w.send('ana', []);
+    await w.send('ben', []);
+    const id = 'torch';
+    for (const u of ['ana', 'ben']) w.edit(u, (s) => { s.index[id] = { n: 1, first: NOW, best: 0 }; });
+    const vote = async (user, v, card = id) => (await w.send(user, [{ type: 'rateArt', card, vote: v }])).body.results[0];
+    assert.equal((await vote('ana', 1)).error, undefined);
+    assert.equal(w.data().saves.ana.data.artVotes[id], 1);
+    await vote('ben', 1);
+    assert.deepEqual([w.all()[`art.up.${id}`], w.all()[`art.down.${id}`]], [2, undefined]);
+    await vote('ana', -1);                       // changed: off the likes, on the dislikes
+    assert.deepEqual([w.all()[`art.up.${id}`], w.all()[`art.down.${id}`]], [1, 1]);
+    await vote('ana', -1);                       // the same again: nothing more
+    assert.equal(w.all()[`art.down.${id}`], 1);
+    await vote('ana', 0);                        // taken back
+    assert.deepEqual([w.all()[`art.down.${id}`], w.data().saves.ana.data.artVotes[id]], [0, undefined]);
+    const unseen = Object.keys(CARDS).find((c) => !w.data().saves.ana.data.index[c]);
+    assert.match((await vote('ana', 1, unseen)).error, /not found/);
+    assert.match((await vote('ana', 2)).error, /not a vote/);
+    assert.match((await vote('ana', 1, 'nothing_here')).error, /not found/);
+});

@@ -760,7 +760,11 @@ The page's files are public, and hold no numbers: the database itself gives them
 
 - **All cards** ([`admin/cards.js`](admin/cards.js)): every creature, equipment, blessing, material, fish and treasure,
   how many players hold of it (golden and rainbow apart), and a box with its ability, stats, worth, and every way to
-  get it with its chance, all worked out from the rules themselves.
+  get it with its chance, all worked out from the rules themselves. **Picture votes:** a card's details in the game ask
+  "Do you like the picture?" (Yes / No, pressed again to take it back; only of a card found or held). The vote is
+  kept in the save (`artVotes`, move `rateArt`) and each change is counted by the day as `art.up.<card>` /
+  `art.down.<card>` (server/record.js), so it needs no table of its own. The gallery shows each card's likes and
+  dislikes in the span chosen, and its "Picture votes" button lists only the cards with any.
 - **Polls** ([`admin/polls.js`](admin/polls.js), rules in [`js/game/polls.js`](js/game/polls.js)): a question with 2 to 6
   answers goes into every player's mailbox ([`js/ui/polls.js`](js/ui/polls.js)). Players with a confirmed email vote
   once and may change it while it is open; they see how it stands after voting. Only totals are ever sent out. A poll

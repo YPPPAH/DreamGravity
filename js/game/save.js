@@ -53,6 +53,7 @@ export function newSave(seed, now) {
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
         loadouts: Array.from({ length: T.expedition.loadouts }, () => []),   // creatures kept together for expeditions (the Squad tab)
+        artVotes: {},                // what the player thinks of a card's picture: { id: 1 (likes it) or -1 }, for the owner's stats page
         progress: { cleared: 0 },
         player: { xp: 0 },               // the player's own XP; the level is worked out from it (js/game/player.js)
         farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
@@ -446,6 +447,9 @@ export function validate(save) {
     const lo = Array.isArray(save.loadouts) ? save.loadouts : [];
     save.loadouts = Array.from({ length: T.expedition.loadouts }, (_, i) => [...new Set(Array.isArray(lo[i]) ? lo[i] : [])]
         .filter((uid) => typeof uid === 'string' && CARDS[save.cards[uid]?.id]?.kind === 'creature').slice(0, T.expedition.maxCards));
+    // what the player said of card pictures: cards the game knows, 1 or -1 (a save from before them has none)
+    save.artVotes = Object.fromEntries(Object.entries(save.artVotes && typeof save.artVotes === 'object' && !Array.isArray(save.artVotes) ? save.artVotes : {})
+        .filter(([id, v]) => CARDS[id] && (v === 1 || v === -1)));
     save.team = Number.isInteger(save.team) && save.team >= 0 && save.team < T.teams.count ? save.team : 0;
     const kept = Array.isArray(save.teams) ? save.teams : [];
     save.teams = Array.from({ length: T.teams.count }, (_, i) => {

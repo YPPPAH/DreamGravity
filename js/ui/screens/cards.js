@@ -2,7 +2,7 @@
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf, gotCard, isStack, heldOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf, gotCard, isStack, heldOf, knowsCard } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
 import { feedGain } from '../../game/stages.js';
@@ -288,6 +288,7 @@ export function openCard(ui, uid) {
                         stack ? h('span', { class: 'worth-held' }, ` · ${num(stack)} held`) : null),
                     heaviest ? h('p', { class: 'plain' }, `Your heaviest: ${kgText(heaviest)}`) : null,
                     ...rulesText(def, card),
+                    artVote(ui, def, draw),
                     h('div', { class: 'row' },
                         def.id === 'geode' ? button('Open', () => openGeode(ui, close), { cls: 'btn--go' }) : null,
                         button('Close', () => close(), def.id === 'geode' ? {} : { cls: 'btn--go' }))));
@@ -343,12 +344,29 @@ export function openCard(ui, uid) {
                 carry ? h('div', { class: 'carry' }, carry) : null,
                 link && !isAway ? h('div', { class: 'row row--wrap' }, button('Take out', () => { if (ui.act({ type: 'setSquad', slot: link.slot, role, uid: null })) draw(); })) : null,
                 card.lock ? h('p', { class: 'plain soft lock-note' }, 'Locked: it cannot be fed, sold or used at the Forge.') : null,
+                artVote(ui, def, draw),
                 h('div', { class: 'row row--wrap' },
                     hasLevels(card) ? button('Feed cards to it', () => openFeed(ui, uid, draw)) : null,
                     button(card.lock ? 'Unlock' : 'Lock', () => { if (ui.act({ type: 'lockCard', uid, on: !card.lock })) draw(); }, { cls: `btn-lock ${card.lock ? 'is-on' : ''}`.trim() }),
                     button('Close', () => close(), { cls: 'btn--go' }))));
     };
     draw();
+}
+
+/**
+ * Does the player like this card's picture? A like or a dislike (pressed again: taken back), kept in the save and
+ * counted for the owner's stats page (server/record.js, art.up / art.down).
+ */
+function artVote(ui, def, draw) {
+    const s = ui.store.save;
+    if (!knowsCard(s, def.id)) return null;
+    const mine = s.artVotes?.[def.id] || 0;
+    const vote = (v) => { if (ui.act({ type: 'rateArt', card: def.id, vote: mine === v ? 0 : v })) draw(); };
+    const pick = (v, face, label) => h('button', { type: 'button', class: `art-vote-btn ${mine === v ? 'is-on' : ''}`.trim(), title: label, 'aria-label': label, 'aria-pressed': String(mine === v), onClick: () => vote(v) }, face);
+    return h('div', { class: 'art-vote' },
+        h('span', { class: 'art-vote-q' }, 'Do you like the picture?'),
+        pick(1, 'Yes', 'I like the picture'),
+        pick(-1, 'No', 'I do not like the picture'));
 }
 
 /** Opens a Geode (js/game/forage.js crackGeode): what came of it is shown in its place. */

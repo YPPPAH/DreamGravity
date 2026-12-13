@@ -16,6 +16,7 @@
 //             move.n, move.slow, move.<ms>     requests, those over 2 seconds, and how many took up to that long
 //             max.ms.<move>                    the slowest one (a key starting with max. keeps the highest, not the sum)
 //             refused, error
+//             art.up.<card>, art.down.<card>   likes and dislikes of a card's picture (a changed vote: -1 on the old, +1 on the new)
 //   me      the same for this player alone: here, <place> (moves made at it), opened (packs), refused, max.coins (most at once),
 //           casino.<table> (rounds)
 //   cards   { '<mode>.<card>': { n, w, en, ew, ex, dn, dmg, team, taken, heal, alive } }: fights and wins; of those
@@ -98,6 +99,13 @@ export function recorder() {
             if (coins > 0) add(me, 'max.coins', coins);
             if (PLACE[t]) add(me, PLACE[t]);
             if (t === 'openPack') { add(all, `pack-.${op.pack}`); add(me, 'opened'); }
+            if (t === 'rateArt') {          // (a vote changed: the old one taken off, the new one on)
+                const was = before.artVotes?.[op.card] || 0, now_ = after.artVotes?.[op.card] || 0;
+                if (was !== now_) {
+                    if (was) add(all, `art.${was > 0 ? 'up' : 'down'}.${op.card}`, -1);
+                    if (now_) add(all, `art.${now_ > 0 ? 'up' : 'down'}.${op.card}`, 1);
+                }
+            }
             if (TABLE[t]) {
                 const g = TABLE[t], a = before.casino?.ever || { bet: 0, net: 0 }, b = after.casino?.ever || a;
                 const bet = b.bet - a.bet, back = b.net - a.net + bet;

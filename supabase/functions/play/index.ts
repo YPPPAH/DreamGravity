@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4c7729462b5958a20fa73232dbfd36e8614b36e47aa2677f916bd247f24c6e39","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"788f4dc47dac56f3c7993d4496ac0f46f69f56aa9f34b87695c3d2accc84ed0c","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3231,6 +3231,7 @@ var gainFarmXp = (card, xp) => gainXp(card, Math.max(0, Math.floor(xp)));
 var feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
 var isStack = (id) => CARDS[id]?.kind === "material" || CARDS[id]?.kind === "fish";
 var heldOf = (save, id) => save.stacks?.[id] || 0;
+var knowsCard = (save, id) => !!CARDS[id] && (!!save.index?.[id] || heldOf(save, id) > 0 || Object.values(save.cards || {}).some((c) => c.id === id));
 function takeStack(s, id, n = 1) {
   if (!(n > 0) || heldOf(s, id) < n) throw new Error(`Not enough ${CARDS[id]?.name || id}.`);
   s.stacks[id] -= n;
@@ -4013,6 +4014,8 @@ function newSave(seed, now) {
     // the other teams, as they were left; null for an empty one and where the squad is
     loadouts: Array.from({ length: T.expedition.loadouts }, () => []),
     // creatures kept together for expeditions (the Squad tab)
+    artVotes: {},
+    // what the player thinks of a card's picture: { id: 1 (likes it) or -1 }, for the owner's stats page
     progress: { cleared: 0 },
     player: { xp: 0 },
     // the player's own XP; the level is worked out from it (js/game/player.js)
@@ -4406,6 +4409,7 @@ function validate(save) {
   }
   const lo = Array.isArray(save.loadouts) ? save.loadouts : [];
   save.loadouts = Array.from({ length: T.expedition.loadouts }, (_, i) => [...new Set(Array.isArray(lo[i]) ? lo[i] : [])].filter((uid) => typeof uid === "string" && CARDS[save.cards[uid]?.id]?.kind === "creature").slice(0, T.expedition.maxCards));
+  save.artVotes = Object.fromEntries(Object.entries(save.artVotes && typeof save.artVotes === "object" && !Array.isArray(save.artVotes) ? save.artVotes : {}).filter(([id, v]) => CARDS[id] && (v === 1 || v === -1)));
   save.team = Number.isInteger(save.team) && save.team >= 0 && save.team < T.teams.count ? save.team : 0;
   const kept = Array.isArray(save.teams) ? save.teams : [];
   save.teams = Array.from({ length: T.teams.count }, (_, i) => {
@@ -6556,6 +6560,15 @@ function run2(s, op, ctx) {
       s.loadouts = s.loadouts.map((l, i) => i === op.no ? cards : l);
       return {};
     }
+    case "rateArt": {
+      if (!knowsCard(s, op.card)) throw new Error("You have not found that card.");
+      if (![1, -1, 0].includes(op.vote)) throw new Error("That is not a vote.");
+      const votes = { ...s.artVotes };
+      if (op.vote) votes[op.card] = op.vote;
+      else delete votes[op.card];
+      s.artVotes = votes;
+      return {};
+    }
     case "setTeam": {
       noBattle(s);
       const to = op.team;
@@ -7503,6 +7516,13 @@ function recorder() {
         add(all, `pack-.${op.pack}`);
         add(me, "opened");
       }
+      if (t === "rateArt") {
+        const was = before2.artVotes?.[op.card] || 0, now_ = after2.artVotes?.[op.card] || 0;
+        if (was !== now_) {
+          if (was) add(all, `art.${was > 0 ? "up" : "down"}.${op.card}`, -1);
+          if (now_) add(all, `art.${now_ > 0 ? "up" : "down"}.${op.card}`, 1);
+        }
+      }
       if (TABLE[t]) {
         const g = TABLE[t], a = before2.casino?.ever || { bet: 0, net: 0 }, b = after2.casino?.ever || a;
         const bet = b.bet - a.bet, back = b.net - a.net + bet;
@@ -7592,6 +7612,7 @@ var MOVES = {
   feed: ["target", "fodder"],
   lockCard: ["uid", "on"],
   setLoadout: ["no", "cards"],
+  rateArt: ["card", "vote"],
   startBattle: ["mode", "stage"],
   battleAction: ["action"],
   finishBattle: [],

@@ -69,6 +69,7 @@ const MOVES = {
     feed: ['target', 'fodder'],
     lockCard: ['uid', 'on'],
     setLoadout: ['no', 'cards'],
+    rateArt: ['card', 'vote'],
     startBattle: ['mode', 'stage'],
     battleAction: ['action'],
     finishBattle: [],
