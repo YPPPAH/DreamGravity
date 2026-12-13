@@ -129,6 +129,12 @@ export function createClothes({ ui, store, world, onChange }) {
         dress();
         says(h('p', null, items.length > 1 ? 'Thank you! They suit you.' : 'Thank you! It suits you.'));
     }
+    /** One thing taken off the bill: back on its stand. */
+    function drop(id) {
+        for (const [kind, on_] of Object.entries(on)) if (on_ === id) delete on[kind];
+        dress();
+        counter();
+    }
     function counter() {
         const items = unpaid();
         if (!items.length) { says(h('p', null, 'Walk up to a stand to try something on. Then come to me.')); return; }
@@ -138,7 +144,8 @@ export function createClothes({ ui, store, world, onChange }) {
                 const [full, price] = [T.clothes.prices[kindOf(id)], priceOf(id)];
                 // (on sale: the old price crossed out on its line, and how much off)
                 const cut = price < full ? [h('s', { class: 'tailor-was' }, num(full)), h('b', { class: 'tailor-off' }, `-${Math.round(T.clothes.sale.off * 100)}%`)] : [];
-                return h('li', { class: cut.length ? 'is-sale' : '' }, h('span', null, nameOf(id)), h('span', null, ...cut, icon('coin', 'Coins'), ` ${num(price)}`));
+                return h('li', { class: cut.length ? 'is-sale' : '' }, h('span', null, nameOf(id)), h('span', null, ...cut, icon('coin', 'Coins'), ` ${num(price)}`),
+                    h('button', { type: 'button', class: 'tailor-x', 'aria-label': `Put back ${nameOf(id)}`, title: 'Put back', onclick: () => drop(id) }, icon('remove', '')));
             })),
             h('div', { class: 'row' },
                 button([`Pay `, icon('coin', 'coins'), ` ${num(bill())}`], pay, { cls: short > 0 ? '' : 'btn--go', disabled: short > 0 }),

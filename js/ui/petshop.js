@@ -62,10 +62,11 @@ export function createPetShop({ ui, store, world, onChange }) {
     let meals = 0;                               // meals on the bill
     let talk = 0;
     const save = () => store.save;
+    // (each line knows how it comes off the bill: back in its pen, on its hook, in the sack)
     const lines = () => [
-        ...(trial ? [{ name: `${PETS[trial].name} (a baby)`, price: T.pets.price }] : []),
-        ...tags.map((k) => ({ name: `Tag: ${TAG_NAMES[k]}`, price: T.pets.tagPrice })),
-        ...(meals ? [{ name: `${meals} meals`, price: meals * T.pets.foodPrice }] : []),
+        ...(trial ? [{ name: `${PETS[trial].name} (a baby)`, price: T.pets.price, drop: () => { trial = null; } }] : []),
+        ...tags.map((k) => ({ name: `Tag: ${TAG_NAMES[k]}`, price: T.pets.tagPrice, drop: () => { tags = tags.filter((t) => t !== k); } })),
+        ...(meals ? [{ name: `${meals} meals`, price: meals * T.pets.foodPrice, drop: () => { meals = 0; } }] : []),
     ];
     const bill = () => lines().reduce((sum, l) => sum + l.price, 0);
 
@@ -109,7 +110,8 @@ export function createPetShop({ ui, store, world, onChange }) {
         if (!items.length) { says(h('p', null, 'Walk up to a pen, a tag or the sacks. Then come to me.')); return; }
         const shortBy = bill() - save().coins;
         says(
-            h('ul', { class: 'tailor-bill' }, items.map((l) => h('li', null, h('span', null, l.name), h('span', null, icon('coin', 'Coins'), ` ${num(l.price)}`)))),
+            h('ul', { class: 'tailor-bill' }, items.map((l) => h('li', null, h('span', null, l.name), h('span', null, icon('coin', 'Coins'), ` ${num(l.price)}`),
+                h('button', { type: 'button', class: 'tailor-x', 'aria-label': `Put back ${l.name}`, title: 'Put back', onclick: () => { l.drop(); dress(); counter(); } }, icon('remove', ''))))),
             h('div', { class: 'row' },
                 button([`Pay `, icon('coin', 'coins'), ` ${num(bill())}`], pay, { cls: shortBy > 0 ? '' : 'btn--go', disabled: shortBy > 0 }),
                 button('Put back', () => { trial = null; tags = []; meals = 0; dress(); hush(); })),

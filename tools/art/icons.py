@@ -89,6 +89,7 @@ SEVEN = {
     'dmg': (["....ooo", "...oWlo", "o.oWlo.", "ooWlo..", "oyoo...", "onyo...", ".oo...."], P_SWORD),
     'hp': ([".oo.oo.", "orrorro", "orWrrdo", "orrrrdo", ".orrdo.", "..odo..", "...o..."], P_HEART),
     'coin': (["..ooo..", ".oyyyo.", "oyWyyno", "oyyynno", "oyynnno", ".onnno.", "..ooo.."], P_COIN),
+    'remove': (["oo...oo", "oWo.oro", ".ororo.", "..oro..", ".ororo.", "oro.odo", "oo...oo"], P_HEART),          # (a line taken off a bill: js/ui/clothes.js)
     'xp': (["...o...", "..oyo..", "ooyyyoo", "oyWyyno", ".oyyno.", "oyyonno", "ooo.ooo"], P_COIN),
     # a casino chip: red, notched white round its rim
     'chip': (["..ooo..", ".oWrWo.", "orrrrdo", "oWrWrWo", "orrrrdo", ".oWdWo.", "..ooo.."], pal(o=O, r='#d8262e', d='#a01820', W='#ffffff')),
