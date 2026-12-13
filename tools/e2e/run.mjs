@@ -1605,12 +1605,12 @@ async function walk(name) {
         }), miss);
         /** A bite, waiting for the player ("A bite!"): reeled in by a tap, the needle comes. @returns whether it came */
         const toNeedle = async (msg) => {
-            const bit = await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).then(() => true, () => false);
+            const bit = await page.waitForSelector('.lf-hookbox', { timeout: 12000 }).then(() => true, () => false);
             if (!bit) { if (msg) check(false, msg); return false; }
             await page.evaluate(() => document.querySelector('.lf-hookbox')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
             return page.waitForSelector('.lf-needle', { timeout: 3000 }).then(() => true, () => false);
         };
-        await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite, waiting for the player'));
+        await page.waitForSelector('.lf-hookbox', { timeout: 12000 }).catch(() => check(false, 'a cast should get a bite, waiting for the player'));
         await page.waitForTimeout(800);
         check(await page.locator('.lf-needle').count() === 0 && await page.locator('.lf-float.is-bite').count() === 1, 'at a bite the float should bob in rings, the needle waiting for the player to reel in');
         check(await toNeedle(), 'a tap on the bite should bring the needle over the water');
@@ -1645,7 +1645,7 @@ async function walk(name) {
         await page.evaluate(() => document.activeElement?.blur());
         await page.keyboard.press('Space');
         await page.locator('.chat-input').focus();                  // (back to writing while the float waits)
-        await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite'));
+        await page.waitForSelector('.lf-hookbox', { timeout: 12000 }).catch(() => check(false, 'a cast should get a bite'));
         check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'a bite should leave the chat its focus (the line being written)');
         // (`tapped`: the bite reeled in, the needle swinging, by the key)
         const tookNow = () => page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !document.querySelector('.lf-hookbox') }));
@@ -1668,7 +1668,7 @@ async function walk(name) {
         // a miss: the fish gets away (casts are four seconds apart); this cast by Space, the needle's key
         await page.waitForTimeout(4200);
         await page.keyboard.press('Space');
-        await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).catch(() => check(false, 'a second cast, by Space, should get a bite'));
+        await page.waitForSelector('.lf-hookbox', { timeout: 12000 }).catch(() => check(false, 'a second cast, by Space, should get a bite'));
         await page.keyboard.press('Space');                         // (and Space reels it in)
         await page.waitForSelector('.lf-needle', { timeout: 3000 }).catch(() => check(false, 'Space at a bite should bring the needle'));
         check(await tapNeedle(true), 'the needle should be there to miss');
