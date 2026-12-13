@@ -63,6 +63,8 @@ export function statsOf(db, days, now, skip) {
                 today: s.fishing?.today ?? null, counters: s.counters, stacks: s.stacks ?? null, squad: s.squad, index: Object.fromEntries(Object.entries(s.index || {}).map(([id, x]) => [id, x.n])),
                 heavy: heavy ? [heavy[0], heavy[1].g] : null, cards: uidsOf(user).length, seen: Math.max(db.seen[user] || 0, db.saves[user].at || 0) || null };
         }),
+        bags: ids.flatMap((user) => { const data = db.saves[user].data, cards = 'cards' in data ? data.cards : db.saveCards?.[user] || {};
+            return Object.entries(cards).filter(([uid]) => !skip.has(design(uid.split('#')[0]))).map(([uid, card]) => [user, uid, card]); }),
         held: Object.entries(held).sort(by(([id]) => id)).map(([id, h]) => [id, h.n, h.users.size, h.gold, h.rainbow]),
         made: group(made, (c) => dayOf(c.at)).sort(by((g) => g[0])).map(([day, l]) => [day, l.length]),
         madeOf: Object.fromEntries(group(made.filter((c) => c.at >= t0), (c) => design(c.card)).map(([id, l]) => [id, l.length])),

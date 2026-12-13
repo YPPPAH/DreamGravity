@@ -1065,7 +1065,13 @@ begin
                 count(*) filter (where u.uid like '%\_\_gold#%') gold, count(*) filter (where u.uid like '%\_\_rainbow#%') rainbow
             from (select user_id, uid from public.save_cards
                   union all select s.user_id, k.uid from public.saves s cross join lateral jsonb_object_keys(s.data->'cards') as k(uid) where s.data ? 'cards') u
-            group by 1) h where not h.id = any(p_skip)));
+            group by 1) h where not h.id = any(p_skip)),
+        -- every card held, [user, uid, card as its row keeps it]: the "admin" function works out what each bag is worth
+        -- in coins and sends only that
+        'bags', (select coalesce(jsonb_agg(jsonb_build_array(u.user_id, u.uid, u.card)), '[]'::jsonb) from (
+            select user_id, uid, card from public.save_cards
+            union all select s.user_id, k.key, k.value from public.saves s cross join lateral jsonb_each(s.data->'cards') as k where s.data ? 'cards') u
+            where not split_part(split_part(u.uid, '#', 1), '__', 1) = any(p_skip)));
     out := out || jsonb_build_object(
         -- the cards made (the ledger): by the day since the game began, and which in these days
         'made', (select coalesce(jsonb_agg(jsonb_build_array(m.day, m.n) order by m.day), '[]'::jsonb) from (

@@ -5,13 +5,16 @@
 // no account ids, emails or seeds.
 import { CARDS } from '../js/data/cards.js';
 import { profileOf } from '../js/game/profile.js';
-import { isStack } from '../js/game/cards.js';
+import { isStack, coinsOf } from '../js/game/cards.js';
+import { unpackCard } from '../js/game/cardrows.js';
 import { cleanPoll } from '../js/game/polls.js';
 
 /** The spans the page can ask for, in days. 0: since the game began. */
 export const SPANS = [1, 7, 30, 0];             // (1: the last 24 hours, by the hour)
 const no = { status: 403, body: { error: 'This page is only for the game\'s owner.' } };
 const SKIP = Object.keys(CARDS).filter((id) => isStack(id));
+/** A card's worth in coins (js/game/cards.js coinsOf), or 0 for one the game no longer knows. */
+const coinsSafe = (card) => { try { return CARDS[card.id] ? coinsOf(card) : 0; } catch { return 0; } };
 
 /**
  * @param {{ user: string, verified: boolean, days: number, now: number, db: { statsRead: Function } }} request
@@ -24,9 +27,14 @@ export async function adminLook({ user, verified, days, now, db }) {
     if (!raw) return no;
     const at = new Map(raw.players.map((p, i) => [p.user, i]));
     const who = (id) => at.get(id) ?? null;
+    // what each bag is worth in coins (each card's worth, as the game shows it): the cards themselves stay here
+    const worth = new Map();
+    for (const [id, uid, row] of raw.bags || []) worth.set(id, (worth.get(id) || 0) + coinsSafe(unpackCard(uid, row)));
+    const { bags, ...rest } = raw;
     return { status: 200, body: {
-        ...raw,
-        players: raw.players.map(({ user: id, seed, profile, ...p }) => ({ ...p, name: profileOf({ seed, profile }).name, me: id === user })),
+        ...rest,
+        players: raw.players.map(({ user: id, seed, profile, ...p }) => ({ ...p, name: profileOf({ seed, profile }).name, me: id === user,
+            worth: worth.get(id) || 0, stackWorth: Object.entries(p.stacks || {}).reduce((a, [sid, n]) => a + (CARDS[sid] ? coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n : 0), 0) })),
         odd: raw.odd.map(([k, day, id, v, usual]) => [k, day, who(id), v, usual]),
         mostPacks: raw.mostPacks && [raw.mostPacks[0], who(raw.mostPacks[1]), raw.mostPacks[2]],
         stages: raw.stages.map(([id, ...s]) => [who(id), ...s]),

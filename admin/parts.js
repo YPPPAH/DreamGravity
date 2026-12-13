@@ -52,6 +52,7 @@ const rightNow = (c) => {
         ['people', 'Playing now', num(now.length), now.length ? now.slice(0, 4).map((p) => esc(p.name)).join(', ') + (now.length > 4 ? ` and ${now.length - 4} more` : '') : 'nobody', 'players'],
         ['star', 'Played today', num(today.length), `of ${many(c.p.length, 'player')}`, 'players'],
         ['coin', 'Coins held', brief(sum(c.p.map((p) => p.coins))), 'by everyone together', 'coins'],
+        ['coin', 'Worth of all bags', brief(sum(c.p.map((p) => p.worth))), 'every card, fish and material held, at its worth in coins', 'cards'],
         ['fish', 'Fish today', num(sum(c.p.map((p) => p.today?.fish || 0))), fish ? `most by ${esc(fish.name)}, ${num(fish.today.fish)}` : 'none yet', 'games'],
         ['crown', 'Treasures', num(sum(c.p.map((p) => p.treasures))), 'found so far', 'games'],
         ['cup', 'Traded today', brief(traded ? traded[1] + traded[2] : 0), 'coins at the Market', 'market'],
@@ -87,6 +88,7 @@ const stuck = (c) => {
 const everyPlayer = (c) => grid('players', { by: 'seen', first: 25, find: 'Find a player', list: c.p, text: (r) => r.name, cols: [
     { k: 'name', n: 'Name', show: (r) => who(c, r.i), by: (r) => r.name.toLowerCase() }, { k: 'level', n: 'Level', show: (r) => num(r.level) }, { k: 'stage', n: 'Stage', hide: true, show: (r) => num(r.stage) },
     { k: 'coins', n: 'Coins', show: (r) => num(r.coins) }, { k: 'fishing', n: 'Fishing', hide: true, show: (r) => num(r.fishing) }, { k: 'cards', n: 'Cards', hide: true, show: (r) => num(r.cards) },
+    { k: 'worth', n: 'Bag worth', hide: true, show: (r) => brief(r.worth) },
     { k: 'packs', n: 'Packs', hide: true, show: (r) => num(r.packs) }, { k: 'seen', n: 'Last seen', show: (r) => ago(r.seen, c.b.now) }] }) + '<p class="quiet">Press a name for everything about them.</p>';
 
 // ---- coins
@@ -172,7 +174,8 @@ const exist = (c) => {
     const by = {};
     for (const [id, n] of c.b.held) { const r = CARDS[id]?.rarity || 'other'; by[r] = (by[r] || 0) + n; }
     const order = [...Object.keys(TIER), ...Object.keys(by).filter((r) => !TIER[r])].filter((r) => by[r]);
-    return `<p class="lead"><b>${num(sum(Object.values(by)))}</b> in players’ bags now</p>${rows(order.map((r) => ({ lab: `<i class="sw" style="background:${TIER[r] || '#b4b9d8'}"></i>${tierName(r)}`, v: by[r] })), '104px')}
+    const cw = sum(c.p.map((p) => p.cardWorth)), sw = sum(c.p.map((p) => p.stackWorth));
+    return `<p class="lead"><b>${num(sum(Object.values(by)))}</b> in players’ bags now, worth <b>${brief(cw)}</b> coins (fish and materials: ${brief(sw)} more)</p>${rows(order.map((r) => ({ lab: `<i class="sw" style="background:${TIER[r] || '#b4b9d8'}"></i>${tierName(r)}`, v: by[r] })), '104px')}
     <p class="sub">Golden <b>${num(sum(c.b.held.map((h) => h[3])))}</b> · Rainbow <b>${num(sum(c.b.held.map((h) => h[4])))}</b></p><p class="quiet">Fish and materials are counts, not cards: they are not in here.</p>`;
 };
 const madeGone = (c) => {

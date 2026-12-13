@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"46450619889620d93f32becaefaeafa74210cfc74c8768084897cce52578f855","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"7e5a598f5661db0ba204a1aaa225f8c2487f1eacacbb924e0ac5c7570cc5bcbc","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2506,7 +2506,73 @@ function profileOf(save) {
 }
 
 // js/game/cards.js
+var need = [0];
+function xpForNext(L) {
+  for (let i = need.length; i <= L; i++) need[i] = T.level.xpStep * Math.round(T.level.xpBase / T.level.xpStep * Math.pow(i, T.level.xpPow));
+  return need[L];
+}
+function levelInfo(xp) {
+  let level = 1;
+  let left = Math.max(0, Math.floor(xp));
+  while (left >= xpForNext(level)) {
+    left -= xpForNext(level);
+    level++;
+  }
+  return { level, into: left, need: xpForNext(level) };
+}
+var levelOf = (xp) => levelInfo(xp).level;
+var maxLevelOf = (card) => CARDS[card.id].kind !== "creature" ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity;
+var cardLevel = (card) => Math.min(levelOf(card.xp), maxLevelOf(card));
 var isStack = (id) => CARDS[id]?.kind === "material" || CARDS[id]?.kind === "fish";
+var mutationOf = (card) => card.m && T.mutations[card.m] ? { id: card.m, ...T.mutations[card.m] } : null;
+var whole = (x) => Math.floor(x + 1e-9);
+var qualityTimes = (quality) => (100 + T.roll.minPct + quality * (T.roll.maxPct - T.roll.minPct) / 100) / 100;
+function exactStatsOf(card) {
+  const def = CARDS[card.id];
+  const level = cardLevel(card);
+  const pct = def.kind === "blessing" ? T.level.blessingPct : T.level.statPct;
+  const mut = mutationOf(card)?.statPct ?? 100;
+  const out = {};
+  const up = (T.upgrade.pct[def.kind] || 0) * upgradeOf(card);
+  for (const [key, base] of Object.entries(def.base)) out[key] = base * qualityTimes(card.q[key]) * mut / 100 * (100 + pct * (level - 1) + up) / 100;
+  return out;
+}
+var isUpgradable = (card) => ["equipment", "blessing"].includes(CARDS[card.id].kind);
+var upgradeOf = (card) => isUpgradable(card) && Number.isInteger(card.u) ? card.u : 0;
+function statsOf(card) {
+  return Object.fromEntries(Object.entries(exactStatsOf(card)).map(([key, x]) => [key, whole(x)]));
+}
+function weighed(card, s) {
+  const def = CARDS[card.id];
+  const raw = def.kind === "blessing" ? s.power * def.valueW : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
+  return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
+}
+function coinsOf(card) {
+  const m = T.market;
+  if (CARDS[card.id].kind === "material") return m.material[CARDS[card.id].rarity] ?? m.material.junk;
+  if (CARDS[card.id].kind === "fish" || CARDS[card.id].kind === "treasure") return CARDS[card.id].price;
+  const coins = weighed(card, statsOf(card)) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1) * (m.rarityTimes[CARDS[card.id].rarity] ?? 1);
+  return Math.max(m.step, Math.round(coins / m.step) * m.step);
+}
+
+// js/game/cardrows.js
+var tagOf = (uid) => {
+  const at = uid.lastIndexOf("#");
+  return { count: uid.slice(0, at), n: Number(uid.slice(at + 1)) };
+};
+function unpackCard(uid, row) {
+  const { count, n } = tagOf(uid);
+  const card = { ...row };
+  if (card.id === void 0) {
+    const cut = count.indexOf("__");
+    card.id = cut < 0 ? count : count.slice(0, cut);
+    if (cut >= 0) card.m = count.slice(cut + 2);
+  }
+  if (card.n === void 0) card.n = n;
+  if (card.q === void 0) card.q = {};
+  if (card.xp === void 0) card.xp = 0;
+  return card;
+}
 
 // js/game/polls.js
 var POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0] };
@@ -2528,6 +2594,13 @@ function cleanPoll({ q, options, days } = {}) {
 var SPANS = [1, 7, 30, 0];
 var no = { status: 403, body: { error: "This page is only for the game's owner." } };
 var SKIP = Object.keys(CARDS).filter((id) => isStack(id));
+var coinsSafe = (card) => {
+  try {
+    return CARDS[card.id] ? coinsOf(card) : 0;
+  } catch {
+    return 0;
+  }
+};
 async function adminLook({ user, verified, days, now, db }) {
   if (!verified) return no;
   if (!SPANS.includes(days)) return { status: 400, body: { error: "There is no such span of days." } };
@@ -2535,9 +2608,18 @@ async function adminLook({ user, verified, days, now, db }) {
   if (!raw) return no;
   const at = new Map(raw.players.map((p, i) => [p.user, i]));
   const who = (id) => at.get(id) ?? null;
+  const worth = /* @__PURE__ */ new Map();
+  for (const [id, uid, row] of raw.bags || []) worth.set(id, (worth.get(id) || 0) + coinsSafe(unpackCard(uid, row)));
+  const { bags, ...rest } = raw;
   return { status: 200, body: {
-    ...raw,
-    players: raw.players.map(({ user: id, seed, profile, ...p }) => ({ ...p, name: profileOf({ seed, profile }).name, me: id === user })),
+    ...rest,
+    players: raw.players.map(({ user: id, seed, profile, ...p }) => ({
+      ...p,
+      name: profileOf({ seed, profile }).name,
+      me: id === user,
+      worth: worth.get(id) || 0,
+      stackWorth: Object.entries(p.stacks || {}).reduce((a, [sid, n]) => a + (CARDS[sid] ? coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n : 0), 0)
+    })),
     odd: raw.odd.map(([k, day, id, v, usual]) => [k, day, who(id), v, usual]),
     mostPacks: raw.mostPacks && [raw.mostPacks[0], who(raw.mostPacks[1]), raw.mostPacks[2]],
     stages: raw.stages.map(([id, ...s]) => [who(id), ...s]),

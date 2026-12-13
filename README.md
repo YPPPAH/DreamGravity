@@ -767,6 +767,8 @@ The page's files are public, and hold no numbers: the database itself gives them
   far, from midnight UTC, and says so.) The hours are kept 3 days (`stats_hours`, `stats_hour_users`), counted from the day
   `schema.sql` is run again with them; **Created and removed** shows cards, or fish and materials (counts got and
   used up), by the day too.
+- **Worth of all bags**: every card, fish and material players hold, at the worth in coins the game shows for it
+  (`coinsOf`). The database hands the cards to the `admin` function, which adds them up and sends only the totals.
 - **Every casino table**: rounds, chips bet and paid back (`chip.<table>.*`), next to what its rules keep in the long run
   (`returnOf` in `js/game/casino.js`). Packs from the wheel and its free spins are counted apart.
 - **How a card is judged**: after a fight by hand or in the Forest the server plays it out 24 times with other cards
