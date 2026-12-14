@@ -2,9 +2,10 @@
 // up to one and shake it, the thing shaking, and what fell out floating up.
 //
 // A sparkle is shared by every player, like the winter gifts (js/ui/gifts.js): where it stands is the same
-// everywhere (shakeAt); the server only keeps how often each slot was shaken and when (`shakeLook`). That is
-// asked when the player comes onto a map and every little while after; between, a sparkle shaken here (by
-// this player, or seen shaken by another) is simply taken off until it is due back.
+// everywhere (shakeAt); the server only keeps how often each slot was shaken and when (`shakeLook`, for this
+// map only). That is asked when the player comes onto a map and once a minute after, with the other shared
+// checks (js/ui/looks.js); between, a sparkle shaken here (by this player, or seen shaken by another) is
+// simply taken off until it is due back.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { ALL_SLOTS, SHAKE_SCENES, shakeAt, shakeKey, shakeStanding } from '../game/forage.js';
@@ -14,7 +15,6 @@ import { now } from './platform.js';
 import { walkAsk } from './walkask.js';
 import { gotCard } from '../game/cards.js';
 
-const LOOK_MS = 30 * 1000;              // how often the shared slots are asked again while the player is on a map with them
 const NOTHING = { tree: 'Only leaves fell.', bush: 'Only a few leaves fell.', rock: 'Nothing under it.' };
 
 /**
@@ -22,13 +22,13 @@ const NOTHING = { tree: 'Only leaves fell.', bush: 'Only a few leaves fell.', ro
  * @param {object} o.ui      the page (store, toast)
  * @param {() => object} o.world   the world on screen now (js/ui/world.js)
  * @param {object} o.lobby   the live channel (js/ui/lobby.js)
+ * @param {object} o.looks   the minute's shared check (js/ui/looks.js)
  */
-export function createForage({ ui, world, lobby }) {
+export function createForage({ ui, world, lobby, looks }) {
     const store = ui.store;
     let scene = null;                    // the map the player is on, when things can be shaken there
     let recs = {};                       // 'scene.kind.slot' -> { gen, back }, as the server last said, and what was seen since
     let looked = false;
-    let lookTimer = 0;
     let dueTimer = 0;
     let shaking = false;
     let respawnMs = T.forage.respawnMs;  // how long a shaken one takes to come back now, as the server last said (by who is online)
@@ -50,20 +50,24 @@ export function createForage({ ui, world, lobby }) {
         if (next < Infinity) dueTimer = setTimeout(draw, Math.min(next - t + 50, 2 ** 30));
     }
 
-    /** Asks the server where things stand. */
+    /** What shakeLook said (of the map it was asked for: one gone from since is let be). */
+    function take(res) {
+        if (!scene || (res.scene && res.scene !== scene)) return;
+        recs = { ...(res.shakes || {}) };
+        if (res.respawnMs > 0) respawnMs = res.respawnMs;
+        looked = true;
+        draw();
+    }
+    const op = () => (scene ? { type: 'shakeLook', scene } : null);
+    looks?.add({ op, take });
+
+    /** Asks the server where things stand now (on coming onto a map; then once a minute with the others). */
     async function look() {
-        clearTimeout(lookTimer);
         if (!scene) return;
         try {
-            const [r] = await store.look([{ type: 'shakeLook' }]);
-            if (r?.result && scene) {
-                recs = { ...(r.result.shakes || {}) };
-                if (r.result.respawnMs > 0) respawnMs = r.result.respawnMs;
-                looked = true;
-                draw();
-            }
+            const [r] = await store.look([op()]);
+            if (r?.result) take(r.result);
         } catch { /* not reached: asked again in a while */ }
-        if (scene) lookTimer = setTimeout(look, LOOK_MS);
     }
 
     /** Takes a slot's sparkle off the map until it is due back (it was shaken at `gen`). */
@@ -121,7 +125,6 @@ export function createForage({ ui, world, lobby }) {
     return {
         /** The player is on this map now (with things to shake or not). */
         setScene(id) {
-            clearTimeout(lookTimer);
             clearTimeout(dueTimer);
             recs = {};
             looked = false;

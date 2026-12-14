@@ -23,6 +23,7 @@ import { h, icon, pix, num, duration } from './dom.js';
 import { now } from './platform.js';
 import { SEASON } from './scenes.js';
 import { walkAsk } from './walkask.js';
+import { awake, onWake } from './looks.js';
 import { gotCard } from '../game/cards.js';
 
 // In winter the boss is the Frost Elder: the same fight, drawn icy (css/world.css, .wild--frozen)
@@ -237,16 +238,20 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         draw();
     }
 
-    /** Asks the server where things stand. */
-    async function look() {
+    /** Asks the server where things stand: now, and every LOOK_MS while here; those timed asks wait while the game
+     *  is not looked at (the tab hidden, the player away: js/ui/looks.js), and one goes when it is again. */
+    async function look(timed = false) {
         clearTimeout(lookTimer);
         if (!here) return;
-        try {
-            const [r] = await store.look([{ type: 'forestLook' }]);
-            if (r?.result && here) apply(r.result);
-        } catch { /* not reached: asked again in a while */ }
-        if (here) lookTimer = setTimeout(look, LOOK_MS);
+        if (!timed || awake()) {
+            try {
+                const [r] = await store.look([{ type: 'forestLook' }]);
+                if (r?.result && here) apply(r.result);
+            } catch { /* not reached: asked again in a while */ }
+        }
+        if (here) lookTimer = setTimeout(() => look(true), LOOK_MS);
     }
+    onWake(() => { if (here) look(); });             // (not timed: asked now)
 
     /** Takes a spot's creature off the map until it is due back (it was fought at `gen`). */
     function gone(spot, gen) {

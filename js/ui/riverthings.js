@@ -22,7 +22,6 @@ import { gotCard } from '../game/cards.js';
 const RIVER = SCENES.river;
 const BANK = RIVER?.bank || [];
 const MID = RIVER?.flow?.lanes?.[2] || [];
-const LOOK_MS = 60000;
 const GRID = RIVER ? makeGrid(RIVER) : null;
 // the trees otters sleep under: the foot of each trunk
 const TREES = (RIVER?.props || []).filter((p) => /^(tree|fir)/.test(p.sprite)).map((p) => [p.at[0] + p.size[0] / 2, p.base]);
@@ -57,7 +56,7 @@ function otterSpot(key) {
 const BOTTLE_REACH = [16, 14];
 const midX = (y) => { let b = MID[0]; for (const p of MID) if (Math.abs(p[1] - y) < Math.abs(b[1] - y)) b = p; return b ? b[0] : 0; };
 
-export function createRiverThings({ ui, store, world }) {
+export function createRiverThings({ ui, store, world, looks }) {
     let here = false;
     let offs = [];                  // what is pinned now: taken away when the scene changes
     let leap = null, leapAt = null;
@@ -67,7 +66,6 @@ export function createRiverThings({ ui, store, world }) {
     let otters = new Map();         // owner|skin -> the otter as it moves about (see otterActor)
     let otterTick = 0;
     let others = [];                // the server's list: [{ name, rarity, skin, since, fullAt, me }]
-    let lookTimer = 0;
     let settled = false;            // the otters drawn once since you came: one that turns up after is put to work now
     let gone = 0;
 
@@ -393,14 +391,15 @@ export function createRiverThings({ ui, store, world }) {
         clearTimeout(a.saidTimer);
         a.saidTimer = setTimeout(() => { a.said.hidden = true; }, 3200);
     }
+    // every otter at work: asked on coming to the River, then once a minute with the other shared checks (js/ui/looks.js)
+    const take = (res) => { if (here) { others = res.otters || []; drawOtters(); } };
+    looks?.add({ op: () => (here ? { type: 'otterLook' } : null), take });
     async function look() {
-        clearTimeout(lookTimer);
         if (!here) return;
         try {
             const [r] = await store.look([{ type: 'otterLook' }]);
-            if (r?.result && here) { others = r.result.otters || []; drawOtters(); }
+            if (r?.result) take(r.result);
         } catch { /* not reached: asked again in a while */ }
-        if (here) lookTimer = setTimeout(look, LOOK_MS);
     }
 
     // ---- the beaver dam: a tap helps the beavers (no menu): what they share, or how long they are busy
@@ -556,12 +555,11 @@ export function createRiverThings({ ui, store, world }) {
             if (yes === here) return;
             here = yes;
             clear();
-            clearTimeout(lookTimer);
             if (here) { refresh(); look(); }
         },
         refresh,
         dam,
         basket,
-        stop() { here = false; clear(); clearTimeout(lookTimer); },
+        stop() { here = false; clear(); },
     };
 }

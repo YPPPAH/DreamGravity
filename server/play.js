@@ -53,7 +53,7 @@ import { countOf, gotCard } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
 import { workingOtter, basketOf } from '../js/game/river.js';
-import { ALL_SLOTS, shakeKey, respawnFor } from '../js/game/forage.js';
+import { ALL_SLOTS, SHAKE_SCENES, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor } from '../js/game/trade.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
@@ -511,7 +511,7 @@ async function look(raw, { user, verified, db, now, dateKey }) {
         }
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
-        case 'shakeLook': return { result: await shakeLook(user, db, now) };
+        case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene) };
         default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
 }
@@ -658,18 +658,21 @@ async function shakeRespawn(db, now) {
  * sparkles again, by the regrowing time of now; 0 when it never was shaken). Every slot of every map is named.
  * The player asking is online.
  */
-async function shakeLook(user, db, now) {
+/** Where the sparkles stand: of the map `scene` only when one is asked for (the page asks for its own), every map's else. */
+async function shakeLook(user, db, now, scene = null) {
     await quiet(() => db.seen(user, now));
     const online = Math.max(1, (await quiet(() => db.onlineSince(now - T.forage.onlineMs))) || 1);
     const respawnMs = respawnFor(online);
     const taken = await db.shakeSpots();
     const shakes = {};
-    for (const { scene, kind, slot } of ALL_SLOTS) {
-        const key = shakeKey(scene, kind, slot);
+    const one = SHAKE_SCENES.includes(scene) ? scene : null;
+    for (const s of ALL_SLOTS) {
+        if (one && s.scene !== one) continue;
+        const key = shakeKey(s.scene, s.kind, s.slot);
         const r = taken[key];
         shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + respawnMs };
     }
-    return { now, online, respawnMs, shakes };
+    return { now, online, respawnMs, shakes, ...(one ? { scene: one } : {}) };
 }
 
 /** A call to the Market's tables: what fails there is told to the player as the Market out of reach. */

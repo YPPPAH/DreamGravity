@@ -27,6 +27,7 @@ import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
 import { createGifts } from './gifts.js';
+import { awake, createLooks, onWake, setAway as setLooksAway } from './looks.js';
 import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
@@ -64,6 +65,7 @@ function outsideTap(wrap, close) {
 }
 
 const SYNC_SECONDS = 30;
+const SYNC_AWAY_SECONDS = 120;
 // Away from the game (AFK): the others see it over the player's head. That is nobody touching the game
 // for a while, or the game out of sight (another tab, a window behind others, a locked phone). The player
 // stays in the outpost all the while, with the mark: only closing the game takes the character away.
@@ -460,7 +462,9 @@ function start(save, backend) {
     const riverLife = createRiverLife({ world: () => world });
     riverLife.setHere(sceneId === 'river');
     // the River's own: the fish run leaping, a bottle drifting by, the otters, the dig spot
-    const riverThings = createRiverThings({ ui, store, world: () => world, lobby });
+    // ---- the shared checks of a map (sparkles, gifts, otters): one call a minute, while the game is looked at (js/ui/looks.js)
+    const looks = createLooks(store);
+    const riverThings = createRiverThings({ ui, store, world: () => world, lobby, looks });
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
     const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
@@ -475,9 +479,9 @@ function start(save, backend) {
     ui.chatFound = (cards) => chat.found(cards);
     ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
-    const gifts = createGifts({ ui, world: () => world, lobby });
+    const gifts = createGifts({ ui, world: () => world, lobby, looks });
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
-    const forage = createForage({ ui, world: () => world, lobby });
+    const forage = createForage({ ui, world: () => world, lobby, looks });
     // ---- the travelling merchant, when one is about (js/ui/merchants.js)
     const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add, onGone: inbox.drop });
     ui.merchant = () => merchants.now;
@@ -493,6 +497,7 @@ function start(save, backend) {
         if (lobby.away === on) return;
         lobby.setAway(on);
         world.setAway(on);
+        setLooksAway(on);                 // (the checks that only keep the screen fresh wait meanwhile: js/ui/looks.js)
     }
     const here = () => { touchedAt = performance.now(); if (!document.hidden) setAway(false); };
     for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel']) window.addEventListener(type, here, { passive: true, capture: true });
@@ -751,7 +756,9 @@ function start(save, backend) {
         quest.refresh();                              // (the time to come back)
         if (seconds % 15 === 0) header();             // (the boosts' minutes)
         checkAway();
-        if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
+        // the save asked for again: every SYNC_SECONDS while looked at; while the player is away with it in sight,
+        // every SYNC_AWAY_SECONDS; hidden, not at all (asked once when looked at again, below)
+        if (++seconds % SYNC_SECONDS === 0 && (awake() || (!document.hidden && seconds % SYNC_AWAY_SECONDS === 0))) store.sync();
         build.tick();
     }
 
@@ -925,8 +932,7 @@ function start(save, backend) {
     window.addEventListener('hashchange', moved);
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) { setAway(true); return; }       // out of sight: still in the outpost, marked as away
-        store.sync();
-        enter();
+        enter();                          // (the save is asked for again by the wake: js/ui/looks.js, onWake below)
         here();
     });
     window.addEventListener('pagehide', () => lobby.leave());         // the game is closed: the character goes
@@ -951,10 +957,12 @@ function start(save, backend) {
         } else if (lost) { try { localStorage.removeItem(SIGNED_OUT_KEY); } catch { /* */ } }
     }
     const timer = setInterval(tick, 1000);
+    onWake(() => { if (!stopped) store.sync(); });       // (looked at again: the save as the server has it now)
     running = {
         stop() {
             stopped = true;
             clearInterval(timer);
+            looks.stop();
             bossNote.stop();
             ui.polls.stop();
             ui.feedback.stop();

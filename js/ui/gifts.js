@@ -16,7 +16,6 @@ import { h, icon, num } from './dom.js';
 import { now } from './platform.js';
 import { walkAsk } from './walkask.js';
 
-const LOOK_MS = 30 * 1000;              // how often the shared slots are asked again while the player is in a place with gifts
 const NEEDLE_R = [16, 8];               // the compass arrow's way round the hero's feet (wide, and flatter, being on the ground)
 const NEEDLE_NEAR = 12;                 // nearer the gift than this, the arrow goes
 const COMPASS_KEY = 'dreamgravity.compass';
@@ -34,13 +33,13 @@ export function setCompassOn(on) {
  * @param {object} o.ui      the page (store, toast)
  * @param {() => object} o.world   the world on screen now (js/ui/world.js)
  * @param {object} o.lobby   the live channel (js/ui/lobby.js)
+ * @param {object} o.looks   the minute's shared check (js/ui/looks.js): the slots are asked again with it
  */
-export function createGifts({ ui, world, lobby }) {
+export function createGifts({ ui, world, lobby, looks }) {
     const store = ui.store;
     let scene = null;                    // the place the player is in, when it has gifts in the event that is on
     let recs = {};                       // slot -> { gen, back }, as the server last said, and what was seen since
     let looked = false;
-    let lookTimer = 0;
     let dueTimer = 0;
     let taking = false;
     let lying = [];                      // the gifts on the map now, [{ x, y }]: what the compass points to
@@ -96,19 +95,22 @@ export function createGifts({ ui, world, lobby }) {
         img.style.transform = `rotate(${k % 2 ? ((k + 1) % 8) * 45 : k * 45}deg)`;
     }
 
-    /** Asks the server where things stand. */
+    /** What giftLook said. */
+    function take(res) {
+        if (!scene) return;
+        recs = { ...(res.gifts?.[scene] || {}) };
+        looked = true;
+        draw();
+    }
+    looks?.add({ op: () => (scene ? { type: 'giftLook' } : null), take });
+
+    /** Asks the server where things stand now (on coming into a place; then once a minute with the others). */
     async function look() {
-        clearTimeout(lookTimer);
         if (!scene) return;
         try {
             const [r] = await store.look([{ type: 'giftLook' }]);
-            if (r?.result && scene) {
-                recs = { ...(r.result.gifts?.[scene] || {}) };
-                looked = true;
-                draw();
-            }
+            if (r?.result) take(r.result);
         } catch { /* not reached: asked again in a while */ }
-        if (scene) lookTimer = setTimeout(look, LOOK_MS);
     }
 
     /** Takes a slot's gift off the map until it is due back (it was taken at `gen`). */
@@ -149,7 +151,6 @@ export function createGifts({ ui, world, lobby }) {
     return {
         /** The player is in this place now (with gifts or not). */
         setScene(id) {
-            clearTimeout(lookTimer);
             clearTimeout(dueTimer);
             recs = {};
             looked = false;

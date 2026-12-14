@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"3b282c39021e3075510b4feeca43928c7e9a9a437f2bfb907b2e9a9f8c857e2c","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"fac88a973bafdee3bb6ef46542a5fd82f8aa218499a3fc8753175df8ed0fa7d1","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -8080,7 +8080,7 @@ async function look(raw, { user, verified, db, now, dateKey }) {
     case "giftLook":
       return { result: await giftLook(db, now) };
     case "shakeLook":
-      return { result: await shakeLook(user, db, now) };
+      return { result: await shakeLook(user, db, now, raw.scene) };
     default:
       return { result: await forestLook(user, db, now) };
   }
@@ -8206,18 +8206,20 @@ async function giftLook(db, now) {
 async function shakeRespawn(db, now) {
   return respawnFor(await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
 }
-async function shakeLook(user, db, now) {
+async function shakeLook(user, db, now, scene = null) {
   await quiet(() => db.seen(user, now));
   const online = Math.max(1, await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
   const respawnMs = respawnFor(online);
   const taken = await db.shakeSpots();
   const shakes = {};
-  for (const { scene, kind, slot } of ALL_SLOTS) {
-    const key = shakeKey(scene, kind, slot);
+  const one = SHAKE_SCENES.includes(scene) ? scene : null;
+  for (const s of ALL_SLOTS) {
+    if (one && s.scene !== one) continue;
+    const key = shakeKey(s.scene, s.kind, s.slot);
     const r = taken[key];
     shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + respawnMs };
   }
-  return { now, online, respawnMs, shakes };
+  return { now, online, respawnMs, shakes, ...one ? { scene: one } : {} };
 }
 var TRADES = ["tradeList", "tradeBuy", "tradeBid", "bazaarSell", "bazaarBuy", "bazaarOrder", "bazaarCancel"];
 async function market2(call) {
@@ -8652,9 +8654,7 @@ Deno.serve(async (req) => {
     const db = steps.reduce((a, [, t]) => a + t, 0);
     const kinds = {};
     for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
-    if (ms < SLOW_MS2) {
-      console.log(JSON.stringify({ move: ms, cold, status, auth, rest: ms - auth - db, steps, ops: kinds }));
-    } else {
+    if (ms >= SLOW_MS2 || status >= 500) {
       console.log(JSON.stringify({
         slow: ms,
         cold,

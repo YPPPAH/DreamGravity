@@ -206,6 +206,12 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     const R = respawnFor(2);
     assert.equal(R, 21 * 60000);
     assert.deepEqual((await look())['forest.tree.3'], { gen: 1, back: NOW + R });
+    // the page asks for its own map only: that map's slots, and which map it was
+    const own = (await send('ana', [{ type: 'shakeLook', scene: 'forest' }])).body.results[0].result;
+    assert.equal(own.scene, 'forest');
+    assert.deepEqual(Object.keys(own.shakes).sort(), ALL_SLOTS.filter((s) => s.scene === 'forest').map((s) => shakeKey('forest', s.kind, s.slot)).sort());
+    assert.deepEqual(own.shakes['forest.tree.3'], { gen: 1, back: NOW + R });
+    assert.equal(Object.keys((await send('ana', [{ type: 'shakeLook', scene: 'nowhere' }])).body.results[0].result.shakes).length, ALL_SLOTS.length, 'an unknown map: every one');
     await look(NOW + R - 1);
     assert.equal((await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 1 }], NOW + R - 1)).body.results[0].error, 'Someone got to it first.');
     await look(NOW + R);
