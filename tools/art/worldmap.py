@@ -315,6 +315,13 @@ def pebbles(g, x0, span, shift, seed, most):
 # where the Forest is. At the edge it goes on as the near land ends there: trees above and below, grass between.
 GLADE = (34, 80, 25, 15)                                               # the Forest's glade: middle, radii
 WEST_WAY = [(WEST + 3, 74), (WEST - 6, 74), (WEST - 14, 76), (54, 79)]  # the path on, from the edge into the glade
+LUMBER_AT = (16, 16)                                                   # the lumberyard, in a glade of its own above the Forest's
+LUMBER_GLADE = (34, 29, 21, 12)
+WEST_WAYS = (
+    WEST_WAY,
+    [(WEST - 8, 74), (61, 64), (57, 52), (51, 41)],                     # off the path, up to the lumberyard
+    [(13, 81), (4, 81), (-3, 81)],                                      # out of the glade on the left, to the shore and the beach
+)
 WEST_WOODS = (
     [(-2, -2), (WEST + 8, -2), (WEST + 8, 66), (WEST - 4, 67), (WEST - 12, 66), (48, 62), (30, 61), (12, 63), (-2, 66)],
     [(-8, 92), (14, 96), (32, 97), (50, 94), (WEST - 12, 86), (WEST - 4, 84), (WEST + 8, 84), (WEST + 8, 112), (-8, 112)],
@@ -329,11 +336,13 @@ def west_land():
     beach(g, range(WEST + 8), WEST, 29)
     sea(g, range(WEST + 8), WEST, 37, 20)
     pebbles(g, 0, WEST, WEST, 83, 5)
-    dirt = stroke(WEST_WAY, 2)
+    dirt = set()
+    for way in WEST_WAYS:
+        dirt |= stroke(way, 2)
     track(g, dirt)
     trees = set()
     for i, outline_ in enumerate(WEST_WOODS):
-        trees |= woods(g, poly(outline_) - ell(*GLADE) - grow(dirt, 3), 70 + i)
+        trees |= woods(g, poly(outline_) - ell(*GLADE) - ell(*LUMBER_GLADE) - grow(dirt, 3), 70 + i)
     paint(g, grow(trees) - trees, FAR_LINE)
     shade_ = {(x + dx, y + dy) for x, y in trees for dx, dy in ((1, 2), (2, 3), (0, 3))} - grow(trees)
     darken(g, shade_, .2, '#123a2a')
@@ -346,6 +355,9 @@ SHORE_WOODS = (
     [(-2, -2), (SHORE + 2, -2), (SHORE + 2, 66), (50, 62), (34, 56), (18, 54), (6, 58), (-2, 62)],
     [(SHORE + 2, 90), (SHORE - 10, 94), (SHORE - 14, 104), (SHORE - 10, 112), (SHORE + 2, 112)],
 )
+
+
+SHORE_WAY = [(SHORE + 3, 81), (SHORE - 8, 81), (50, 84), (42, 89), (36, 95), (34, 100)]   # on from the Forest, down to the beach
 
 
 def shore_rise(x):
@@ -362,13 +374,15 @@ def shore_land():
     sea(g, range(SHORE), N0, 43, 14)
     pebbles(g, 0, SHORE - 10, N0, 47, 4)
     sand = {(x, y) for x in range(SHORE) for y in range(H) if g.p[y][x] in (hx(SAND), hx(SAND_D), hx(SAND_L))}
+    dirt = stroke(SHORE_WAY, 2)
+    track(g, dirt - sand)
     trees = set()
     for i, outline_ in enumerate(SHORE_WOODS):
-        trees |= woods(g, poly(outline_) - grow(sand, 1), 110 + i)
+        trees |= woods(g, poly(outline_) - grow(sand, 1) - grow(dirt, 3), 110 + i)
     paint(g, grow(trees) - trees, FAR_LINE)
     shade_ = {(x + dx, y + dy) for x, y in trees for dx, dy in ((1, 2), (2, 3), (0, 3))} - grow(trees)
     darken(g, shade_, .2, '#123a2a')
-    stand(g, tree(150, 4.2), 44, 80)
+    stand(g, tree(150, 4.2), 18, 72)
     stand(g, shrub(5), 10, 76)
     return g
 
@@ -381,16 +395,14 @@ BRIDGE_E = (49, 98)
 MOUNTS = ((96, 20, 30, 20), (40, 22, 30, 20), (15, 26, 26, 22), (72, 26, 30, 26), (104, 30, 26, 22), (26, 32, 26, 24), (52, 34, 22, 20), (88, 36, 22, 18))
 EAST_WAYS = (
     [(-3, 94), (6, 95), (14, 98), (20, 101)],                         # the lane, on from the neighborhood
-    [(14, 98), (17, 90), (20, 84), (22, 80)],                         # and up to the lumberyard
+    [(14, 98), (17, 90), (20, 82), (23, 72), (27, 63), (30, 54), (30, 44)],   # and up through the woods to the mine
     [(20, 101), (32, 101), (42, 99), (56, 98), (66, 101)],            # over the bridge
     [(66, 101), (70, 92), (74, 82), (76, 76)],                        # and up to the mill
-    [(30, 58), (31, 50), (30, 44)],                                   # from the lumberyard up into the mountains
 )
 EAST_WOODS = (
     [(-8, 20), (12, 34), (30, 40), (42, 44), (46, 52), (40, 56), (22, 54), (10, 56), (4, 64), (4, 76), (-8, 78)],
     [(EAST + 2, 36), (100, 38), (94, 46), (96, 56), (100, 64), (98, 76), (102, 86), (EAST + 2, 90)],
 )
-LUMBER_GLADE = (24, 68, 21, 11)
 
 
 def sand_top(x):
@@ -455,7 +467,7 @@ def east_land():
     # the woods on both sides of the river
     trees = set()
     for i, outline_ in enumerate(EAST_WOODS):
-        trees |= woods(g, poly(outline_) - ell(*LUMBER_GLADE) - grow(dirt, 3) - grow(wet, 2), 90 + i)
+        trees |= woods(g, poly(outline_) - grow(dirt, 3) - grow(wet, 2), 90 + i)
     paint(g, grow(trees) - trees, FAR_LINE)
     shade_ = {(x + dx, y + dy) for x, y in trees for dx, dy in ((1, 2), (2, 3), (0, 3))} - grow(trees)
     darken(g, shade_, .2, '#123a2a')
@@ -533,9 +545,10 @@ def mill():
 
 
 def lumberyard():
-    """The lumberyard in its glade: an open shed with a saw, logs stacked by their ends, stumps and an axe."""
-    im = Img(EAST, H)
-    x0, y0 = 1, 58
+    """The lumberyard in its glade above the Forest's (in the west's pixels): an open shed with a saw, logs
+    stacked by their ends, stumps and an axe."""
+    im = Img(WEST, H)
+    x0, y0 = LUMBER_AT
     track(im, ell(x0 + 18, y0 + 13, 15, 6), 9)                                # trodden ground, sawdust on it
     dither(im, ell(x0 + 18, y0 + 13, 9, 3), '#ecd096')
     shed = Img(20, 16)                                                        # the shed: a roof on four posts
@@ -915,11 +928,12 @@ def build():
             mx, my = PLAZA_MIDDLE
             places[pid]['winter'] = {'bare': crop(plaza(False), x, y, x + img.w - 1, y + img.h - 1),
                                      'over': [(tree_, (mx - x - tree_.w // 2, my - y - tree_.h + 1))]}
-    img, (x, y) = fit(forest())
-    places['forest'] = {'name': 'Forest', 'img': img, 'at': (x + SHORE, y)}
+    for pid, name, draw in (('forest', 'Forest', forest), ('lumberyard', 'Lumberyard', lumberyard)):
+        img, (x, y) = fit(draw())
+        places[pid] = {'name': name, 'img': img, 'at': (x + SHORE, y)}
     img, at = fit(beach_place())
     places['beach'] = {'name': 'Beach', 'img': img, 'at': at}
-    for pid, name, draw in (('mountains', 'Mountains', mountains), ('river', 'River', mill), ('lumberyard', 'Lumberyard', lumberyard)):
+    for pid, name, draw in (('mountains', 'Mountains', mountains), ('river', 'River', mill)):
         img, (x, y) = fit(draw())
         places[pid] = {'name': name, 'img': img, 'at': (x + E0, y)}
     check(places)

@@ -16,9 +16,9 @@ export const WORLDMAP = {
         "plaza": {"name": "Plaza", "at": [179, 78], "size": [44, 28], "open": true},
         "neighborhood": {"name": "Neighborhood", "at": [251, 71], "size": [47, 36]},
         "forest": {"name": "Forest", "at": [74, 57], "size": [49, 40], "open": true},
+        "lumberyard": {"name": "Lumberyard", "at": [81, 16], "size": [37, 25]},
         "beach": {"name": "Beach", "at": [4, 100], "size": [49, 18]},
         "mountains": {"name": "Mountains", "at": [318, 17], "size": [47, 35]},
-        "river": {"name": "River", "at": [367, 51], "size": [33, 25], "open": true},
-        "lumberyard": {"name": "Lumberyard", "at": [314, 58], "size": [37, 25]}
+        "river": {"name": "River", "at": [367, 51], "size": [33, 25], "open": true}
     }
 };
