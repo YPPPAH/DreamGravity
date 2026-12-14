@@ -53,9 +53,12 @@ const IN_A_ROW = new Set(ROWS_OF.flat());
 const coins = (n) => short(n).replace('.0', '');
 const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 
-/** How the stands stand at `t`, for their plates: the price (the day's sale marked), or nothing once it is the player's. */
+/** How the stands stand at `t`, for their plates: the price (the day's sale marked), or nothing once it is the player's; in a
+ * row under one plate (the dyes, the back room's shelves) a green tick on each of the player's own (`own`: js/ui/world.js). */
 export const standInfo = (save, t = now()) => {
     const sale = saleAt(save, t);
+    const me = profileOf(save);
+    const worn = { hat: me.hat || null, ...readLook(me.look) };
     const season = seasonOf(t);
     const out = {
         backroom: { status: `${SEASON_NAMES[season]} clothes, this week's, boots and more` },
@@ -66,13 +69,14 @@ export const standInfo = (save, t = now()) => {
         if (!thing) { out[place] = { name: 'Something of the season', status: '' }; continue; }
         const { id } = thing;
         const mine = save.closet.includes(id);
+        const on = mine && worn[thing.kind] === id;
         const price = priceAt(save, id, t);
-        const status = mine ? 'Yours' : `${num(price)} coins${sale.includes(id) ? `, ${Math.round(T.clothes.sale.off * 100)}% off today` : ''}`;
+        const status = on ? 'Wearing: walk up to take it off' : mine ? 'Yours: walk up to put it on' : `${num(price)} coins${sale.includes(id) ? `, ${Math.round(T.clothes.sale.off * 100)}% off today` : ''}`;
         const named = SLOT.test(place) ? { name: nameOf(id) } : {};
         if (IN_A_ROW.has(place)) {
             const row = PLATE_OF.get(place);
             const left = row?.filter((p) => !save.closet.includes(onStand(p).id));
-            out[place] = { ...named, status, ...(left?.length ? { plate: { text: `${coins(priceAt(save, onStand(left[0]).id, t))} each`, icon: 'coin' } } : {}) };
+            out[place] = { ...named, status, own: on ? 'worn' : mine ? 'yours' : '', ...(left?.length ? { plate: { text: `${coins(priceAt(save, onStand(left[0]).id, t))} each`, icon: 'coin' } } : {}) };
         } else if (mine) out[place] = { ...named, status };
         else out[place] = { ...named, status, plate: { ...(sale.includes(id) ? { was: coins(T.clothes.prices[kindOf(id)]) } : {}), text: coins(price), icon: 'coin' } };
     }

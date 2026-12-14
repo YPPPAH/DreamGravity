@@ -1515,6 +1515,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                     p.said = text;
                     p.btn.setAttribute('aria-label', text ? `${p.name}. ${text}` : p.name);
                 }
+                if ((now.own || '') !== (p.btn.dataset.own || '')) p.btn.dataset.own = now.own || '';   // (a tick on the player's own thing: css/clothes.css)
                 const plate = now.plate || null;
                 const shown = JSON.stringify(plate);
                 if (shown === p.shown) continue;

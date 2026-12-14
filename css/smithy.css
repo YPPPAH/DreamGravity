@@ -56,12 +56,6 @@
 .smelt-art { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; }
 .heat-bar { position: relative; width: 100%; height: 40px; margin: 10px 0 8px; cursor: pointer; touch-action: manipulation;
     background: linear-gradient(90deg, #2a0e10, #6a1a14 40%, #a8321c 70%, #6a1a14); box-shadow: inset 0 0 0 3px #0d0f1f, 0 0 0 2px #ffb45a; }
-.heat-zone { position: absolute; top: 3px; bottom: 3px; display: grid; place-items: center; overflow: hidden; font-size: 11px; color: #6a3a10;
-    background: linear-gradient(180deg, #fff6d0, #ffd24a 60%, #ff9a3a); box-shadow: inset 0 0 0 2px #fff6d0, 0 0 12px #ffd24a; white-space: nowrap; }
-.heat-hand { position: absolute; top: -7px; bottom: -7px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 2px #0d0f1f; }
-.heat-bar.is-hit { animation: heat-flare .35s ease-out; }
-.heat-bar.is-miss { animation: smith-shake .35s; }
-@keyframes heat-flare { from { filter: brightness(1.8); } to { filter: none; } }
 .heat-pips { justify-content: center; margin-bottom: 6px; }
 .heat .row { justify-content: center; }
 .heat-pips { display: flex; gap: 6px; }
@@ -102,13 +96,4 @@
 .sg-lump.is-caught { transform: scale(1.4) translateY(-10px); opacity: 0; }
 .sg-lump.is-sunk { transform: scale(.5) translateY(8px); opacity: 0; }
 @keyframes sg-rise { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
-.sg-say { margin: 4px 0 8px !important; text-align: center; color: #ffe07a; }
-.sg-things { display: flex; justify-content: center; gap: 10px; margin-bottom: 8px; }
-.sg-thing { display: grid; place-items: center; width: 100px; height: 64px; border: 0; cursor: pointer; font: inherit; color: #fff; touch-action: manipulation;
-    box-shadow: 0 0 0 2px #0d0f1f, inset 0 -5px 0 rgba(0, 0, 0, .3); transition: transform .1s, filter .1s; }
-.sg-thing small { font-size: 10px; opacity: .7; }
-.sg-thing--coal { background: #3a3844; }
-.sg-thing--bellows { background: #8a5a34; }
-.sg-thing--water { background: #2a6a9a; }
-.sg-thing.is-lit { filter: brightness(1.3); transform: scale(1.1); box-shadow: 0 0 0 3px #ffe07a, 0 0 0 5px #0d0f1f, 0 0 18px #ffe07a; }
-@media (max-width: 640px) { .sg-thing { width: 92px; height: 56px; font-size: 12px; } .sg-pool { height: 130px; } }
+@media (max-width: 640px) { .sg-pool { height: 130px; } }

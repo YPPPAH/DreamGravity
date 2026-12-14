@@ -19,13 +19,10 @@ export const smithy = {
             superior: { gold_nugget: 1 }, event: { gold_nugget: 1 } },
     },
     // Smelting an equipment in the furnace: `base` materials, and one more for each point of a game at the fire (one of
-    // five at random, each scored 0 to `rounds`; the needle's crosses its gauge in `sweepMs`, the white heat `zonePct` of
-    // it wide, by the equipment's rarity). Each material is drawn from `pool`, its tier by `odds` (per cent, by the equipment's rarity).
+    // three at random, each scored 0 to `rounds`; `hard` makes it harder by the equipment's rarity). Each material is drawn from `pool`, its tier by `odds` (per cent, by the equipment's rarity).
     smelt: {
         base: 1, rounds: 3,
-        zonePct: { common: 30, basic: 26, uncommon: 22, rare: 18, superior: 15, event: 15 },
-        sweepMs: { common: 1200, basic: 1100, uncommon: 1000, rare: 900, superior: 800, event: 800 },
-        // the other games (js/ui/smeltgames.js): how much harder each is, 0 to 1
+        // (js/ui/smeltgames.js: how much harder each game is, 0 to 1)
         hard: { common: 0, basic: 0.2, uncommon: 0.4, rare: 0.6, superior: 0.8, event: 0.8 },
         pool: { junk: ['cobblestone', 'gravel'], uncommon: ['coal', 'copper_ore', 'iron_ore', 'tin_ore'],
             rare: ['gold_nugget', 'obsidian_shard'], epic: ['ruby', 'sapphire', 'emerald'] },

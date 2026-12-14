@@ -540,10 +540,9 @@ player's record in the live channel says which of the two they are in (`s`, abse
   equipment as the Forge does, +1 to +10, likelier than at the Forge (`upgrade` with `at: 'anvil'`); at the grindstone an
   equipment's stats are rolled again for coins and a material by its rarity: Cobblestone, Tin Ore, Copper Ore, Obsidian Shard,
   a Gold Nugget above (`smithReroll`: its +, level and number kept, the new roll better or worse). At the furnace an equipment
-  not in a team nor on an expedition is smelted (`smithSmelt`): first a game at the fire, one of five at random
-  ([`js/ui/smeltgames.js`](js/ui/smeltgames.js), each scored 0 to 3, harder for rarer equipment): the fishing needle in the
-  furnace's colours, holding the heat in a drifting band, pouring a mould to its line, skimming slag, repeating the smith's
-  order of coal, bellows and water; then the equipment is gone and one material comes out, and one more for each point, drawn from a pool of stones, ores and gems with odds by the equipment's rarity
+  not in a team nor on an expedition is smelted (`smithSmelt`): first a game at the fire, one of three at random
+  ([`js/ui/smeltgames.js`](js/ui/smeltgames.js), each scored 0 to 3, harder for rarer equipment): holding the heat in a
+  drifting band, pouring a mould to its line, skimming slag; then the equipment is gone and one material comes out, and one more for each point, drawn from a pool of stones, ores and gems with odds by the equipment's rarity
   (`T.smithy.smelt`).
 - **The jeweler.** On the Plaza, level 14 ([`js/ui/jeweler.js`](js/ui/jeweler.js); the room drawn by `tools/art/jeweler.py`;
   the rules in [`js/game/jeweler.js`](js/game/jeweler.js), the numbers in `js/data/tuning/jeweler.js`). At the polishing wheel

@@ -33,12 +33,6 @@ export function smeltOdds(rarity) {
     return Object.entries(odds).map(([tier, pct]) => ({ tier, pct, ids: S.pool[tier] }));
 }
 
-/** The heat game for an equipment of a rarity: { zonePct, sweepMs, rounds }. */
-export function heatOf(rarity) {
-    const S = T.smithy.smelt;
-    return { zonePct: S.zonePct[rarity] ?? S.zonePct.event, sweepMs: S.sweepMs[rarity] ?? S.sweepMs.event, rounds: S.rounds };
-}
-
 /** The materials one smelt gives (ids, one per material: T.smithy.smelt.base and one a hit), drawn with `rng`. */
 export function rollSmelt(rng, rarity, hits) {
     const odds = smeltOdds(rarity);

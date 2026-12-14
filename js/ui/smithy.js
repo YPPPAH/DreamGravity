@@ -5,12 +5,12 @@
 //                   Forge does (+1 to +10), the hammer going
 //   the grindstone  rolls an equipment's stats again
 //   the furnace     smelts an equipment not in use into materials: a game at the fire first (js/ui/smeltgames.js, one of
-//                   five at random): each point of it is one more material
+//                   three at random): each point of it is one more material
 // What is taken and not paid for is in the hero's basket (js/ui/basket.js), its list in the room's corner.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { SMITHY } from '../data/smithy.js';
-import { stockOf, smithPrice, rerollPrice, payState, smeltOdds, heatOf } from '../game/smithy.js';
+import { stockOf, smithPrice, rerollPrice, payState, smeltOdds } from '../game/smithy.js';
 import { uidOf, upgradeOf, upgradeCost, upgradeChance, statKeys, heldOf, qualityOf, gotCard } from '../game/cards.js';
 import { upgradeMaterial, busyUids } from '../game/ops.js';
 import { h, icon, num, pix, short, button } from './dom.js';
@@ -233,13 +233,13 @@ export function createSmithy({ ui, store, world, onChange }) {
                 pickGrid((id) => furnace(id), 'You have no equipment out of use.', free)), 'furnace');
             return;
         }
-        const rarity = CARDS[card.id].rarity, game = heatOf(rarity);
+        const rarity = CARDS[card.id].rarity;
         panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Furnace' },
             h('div', { class: 'smith-up' },
                 h('div', { class: 'smith-card' }, cardEl(card)),
                 h('div', { class: 'smith-upinfo' },
                     h('b', { class: 'smith-name' }, `${CARDS[card.id].name}${upgradeOf(card) ? ` +${upgradeOf(card)}` : ''}`),
-                    h('p', { class: 'smith-step' }, `${T.smithy.smelt.base} to ${T.smithy.smelt.base + game.rounds} materials: a game at the fire first, one more for each point of it`),
+                    h('p', { class: 'smith-step' }, `${T.smithy.smelt.base} to ${T.smithy.smelt.base + T.smithy.smelt.rounds} materials: a game at the fire first, one more for each point of it`),
                     h('ul', { class: 'smelt-odds' }, smeltOdds(rarity).map((o) => h('li', { data: { tier: o.tier } },
                         h('b', null, `${o.pct}%`), h('span', null, TIER[o.tier]), h('span', { class: 'smelt-ids' }, o.ids.map((id) => pic(id)))))),
                     h('div', { class: 'row' },
@@ -257,7 +257,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         stopHeat();
         const rarity = CARDS[card.id].rarity, S = T.smithy.smelt;
         const game = startGame(pickGame(), {
-            hard: S.hard[rarity] ?? S.hard.event, needle: heatOf(rarity),
+            hard: S.hard[rarity] ?? S.hard.event,
             blow: (big) => blow(big ? BLOW_MS * 2 : BLOW_MS),
             done: (hits) => { if (heat === game) smelt(uid, hits); },
         });

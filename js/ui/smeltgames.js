@@ -1,18 +1,16 @@
 // The blacksmith's smelting games (js/ui/smithy.js plays one, chosen at random, before an equipment is smelted). Each
 // scores 0 to T.smithy.smelt.rounds (3): one more material a point (js/game/ops.js smithSmelt). `hard` (0 to 1, by the
 // equipment's rarity: T.smithy.smelt.hard) makes each a little harder.
-//   needle  the fishing needle in the furnace's colours: pump the bellows while it is in the white heat, three times
 //   heat    hold to pump the bellows, the heat rising while held and falling when let go: keep it in a band that drifts
 //   pour    hold to tip the crucible; let go when the mould is full to its line (the metal still runs a moment). Three moulds
 //   skim    lumps of slag bubble up in the molten metal: tap each before it sinks
-//   stoke   the smith calls an order (coal, bellows, water): tap it back; one step longer each round
 // (localStorage 'dreamgravity.smeltgame' names one to play every time: the walk-through's.)
 import { h } from './dom.js';
 import { touchy } from './hints.js';
 
-export const GAMES = ['needle', 'heat', 'pour', 'skim', 'stoke'];
+export const GAMES = ['heat', 'pour', 'skim'];
 const ROUNDS = 3;
-const NAMES = { needle: 'White heat', heat: 'Hold the heat', pour: 'Pour the mould', skim: 'Skim the slag', stoke: 'Stoke in order' };
+const NAMES = { heat: 'Hold the heat', pour: 'Pour the mould', skim: 'Skim the slag' };
 /** A share (0 to 1) as a score: one point for each of `cuts` it reaches. */
 const score = (f, cuts) => cuts.filter((c) => f >= c).length;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -30,12 +28,12 @@ function pips(marks) {
 }
 
 /**
- * Starts game `name` in a new element. opts: `hard` (0 to 1), `needle` ({ zonePct, sweepMs }: the needle's), `blow()` (the
+ * Starts game `name` in a new element. opts: `hard` (0 to 1), `blow()` (the
  * bellows pumped hard: the furnace roars), `done(score)` (called once, at its end).
  * @returns {{ el: HTMLElement, name: string, how: string, stop: () => void }}
  */
 export function startGame(name, opts) {
-    const game = { needle, heat, pour, skim, stoke }[name] || needle;
+    const game = { heat, pour, skim }[name] || heat;
     let raf = 0, over = false;
     const keys = [];
     const ctx = {
@@ -52,7 +50,7 @@ export function startGame(name, opts) {
         ctx.onStop?.();
     }
     const { el, how } = game(ctx);
-    return { el: h('div', { class: `sg sg--${name}` }, el), name: NAMES[name] || NAMES.needle, how, stop };
+    return { el: h('div', { class: `sg sg--${name}` }, el), name: NAMES[name] || NAMES.heat, how, stop };
 }
 
 /** The key Space held or let go (and a pointer held on `el`, or anywhere let go): `on(held)`. */
@@ -67,34 +65,6 @@ function holding(ctx, el, on) {
     ctx.key('keyup', (e) => { if (e.key !== ' ') return false; on(false); return true; });
 }
 const holdWord = () => (touchy() ? 'Hold the button' : 'Hold Space or the button');
-
-// ---------------------------------------------------------------- the needle
-function needle(ctx) {
-    const { zonePct, sweepMs } = ctx.needle;
-    const zone = h('span', { class: 'heat-zone' }, 'white heat');
-    const hand = h('span', { class: 'heat-hand' });
-    const marks = [];
-    let zoneAt = 0, row = pips(marks);
-    const t0 = performance.now();
-    const at = () => { const t = ((performance.now() - t0) / sweepMs) % 2; return (t < 1 ? t : 2 - t) * 100; };
-    const place = () => { zoneAt = 5 + Math.random() * (90 - zonePct); zone.style.left = `${zoneAt}%`; zone.style.width = `${zonePct}%`; const r = pips(marks); row.replaceWith(r); row = r; };
-    const pump = () => {
-        const x = at(), ok = x >= zoneAt && x <= zoneAt + zonePct;
-        marks.push(ok);
-        ctx.blow(ok);
-        bar.classList.remove('is-hit', 'is-miss');
-        void bar.offsetWidth;
-        bar.classList.add(ok ? 'is-hit' : 'is-miss');
-        place();
-        if (marks.length >= ROUNDS) ctx.finish(marks.filter(Boolean).length);
-    };
-    const bar = h('div', { class: 'heat-bar', onPointerdown: (e) => { e.preventDefault(); pump(); } }, zone, hand);
-    place();
-    ctx.loop(() => { hand.style.left = `${at()}%`; });
-    ctx.key('keydown', (e) => { if (e.key !== ' ' && e.key !== 'Enter') return false; if (!e.repeat) pump(); return true; });
-    return { el: h('div', null, bar, row, h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn--go', onPointerdown: (e) => { e.preventDefault(); pump(); } }, 'Pump!'))),
-        how: `${touchy() ? 'Tap' : 'Space or tap'} to pump the bellows while the needle is in the white heat.` };
-}
 
 // ---------------------------------------------------------------- hold the heat
 function heat(ctx) {
@@ -178,7 +148,7 @@ function pour(ctx) {
 
 // ---------------------------------------------------------------- skim the slag
 function skim(ctx) {
-    const DUR = 8000, every = 620 - ctx.hard * 160, life = 1350 - ctx.hard * 450;
+    const DUR = 8000, every = 600 - ctx.hard * 150, life = 1000 - ctx.hard * 320;
     const clock = h('i');
     const pool = h('div', { class: 'sg-pool' });
     let t0 = null, spawnAt = 0, caught = 0, gone = 0;
@@ -208,46 +178,4 @@ function skim(ctx) {
     });
     return { el: h('div', null, pool, h('span', { class: 'sg-clock' }, clock)),
         how: `${touchy() ? 'Tap' : 'Click'} the lumps of slag before they sink.` };
-}
-
-// ---------------------------------------------------------------- stoke in order
-function stoke(ctx) {
-    const THINGS = [['coal', 'Coal', '1'], ['bellows', 'Bellows', '2'], ['water', 'Water', '3']];
-    const show = 620 - ctx.hard * 220;
-    const say = h('p', { class: 'sg-say' }, 'Watch the smith...');
-    const marks = [];
-    let row = pips(marks);
-    let seq = [], got = 0, phase = 'show';
-    const btns = THINGS.map(([id, label, key], i) => h('button', { type: 'button', class: `sg-thing sg-thing--${id}`, onPointerdown: (e) => { e.preventDefault(); tap(i); } },
-        h('b', null, label), touchy() ? null : h('small', null, key)));
-    const lit = (i, ms) => { btns[i].classList.add('is-lit'); setTimeout(() => btns[i].classList.remove('is-lit'), ms); };
-    const timers = [];
-    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-    ctx.onStop = () => timers.forEach(clearTimeout);
-    function round() {
-        seq = Array.from({ length: 3 + marks.length }, () => Math.floor(Math.random() * 3));
-        got = 0; phase = 'show';
-        say.textContent = 'Watch the smith...';
-        seq.forEach((i, k) => later(() => lit(i, show * 0.7), 500 + k * show));
-        later(() => { phase = 'input'; say.textContent = 'Your turn!'; }, 500 + seq.length * show);
-    }
-    function end(ok) {
-        phase = 'wait';
-        marks.push(ok);
-        say.textContent = ok ? 'Just right!' : 'Not that one.';
-        const r = pips(marks); row.replaceWith(r); row = r;
-        if (marks.length >= ROUNDS) ctx.finish(marks.filter(Boolean).length);
-        else later(round, 900);
-    }
-    function tap(i) {
-        if (phase !== 'input') return;
-        lit(i, 180);
-        if (i === 1) ctx.blow(true);
-        if (seq[got] !== i) { end(false); return; }
-        if (++got >= seq.length) end(true);
-    }
-    ctx.key('keydown', (e) => { const k = ['1', '2', '3'].indexOf(e.key); if (k < 0) return false; if (!e.repeat) tap(k); return true; });
-    round();
-    return { el: h('div', null, say, h('div', { class: 'sg-things' }, btns), row),
-        how: `Watch the order the smith calls, then ${touchy() ? 'tap' : 'tap or press 1 2 3 for'} it back. One more each round.` };
 }

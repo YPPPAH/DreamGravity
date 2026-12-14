@@ -2194,16 +2194,16 @@ async function walk(name) {
     await page.locator('.smith button', { hasText: 'Strike!' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'an equipment picked at the anvil should show its upgrade'));
     await walkUp('grind');
     check(await page.locator('.smith-grid .card').count() >= 1, 'the grindstone should offer the equipment to grind');
-    // the furnace: an equipment out of use smelted after a game at the fire (the needle's here: three pumps, hit or not),
+    // the furnace: an equipment out of use smelted after a game at the fire (holding the heat here: it ends by itself),
     // materials out of it
-    await page.evaluate(() => localStorage.setItem('dreamgravity.smeltgame', 'needle'));
+    await page.evaluate(() => localStorage.setItem('dreamgravity.smeltgame', 'heat'));
     await walkUp('furnace');
     const beforeSmelt = await dg('({ cards: Object.keys(__dg.store.save.cards).length, mats: Object.values(__dg.store.save.stacks).reduce((a, b) => a + b, 0) })');
     await page.locator('.smith-grid .card').first().click();
     await page.locator('.smith button', { hasText: 'Fire it up' }).click();
-    await page.waitForSelector('.heat-bar', { timeout: 4000 }).catch(() => check(false, 'the furnace should start its heat game'));
-    for (let i = 0; i < 3; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(150); }
-    await page.waitForSelector('.smelt-got', { timeout: 8000 }).catch(() => check(false, 'three pumps should smelt it and show what came out'));
+    await page.waitForSelector('.sg-heat', { timeout: 4000 }).catch(() => check(false, 'the furnace should start its game'));
+    await page.keyboard.down('Space'); await page.waitForTimeout(600); await page.keyboard.up('Space');
+    await page.waitForSelector('.smelt-got', { timeout: 15000 }).catch(() => check(false, 'the game over, it should smelt it and show what came out'));
     const afterSmelt = await dg('({ cards: Object.keys(__dg.store.save.cards).length, mats: Object.values(__dg.store.save.stacks).reduce((a, b) => a + b, 0) })');
     check(afterSmelt.cards === beforeSmelt.cards - 1 && afterSmelt.mats > beforeSmelt.mats, `smelting should take the equipment and give materials (${JSON.stringify([beforeSmelt, afterSmelt])})`);
     await shot('smithy-smelted');

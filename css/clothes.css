@@ -39,3 +39,15 @@ body:has(.tailor) .boosts { visibility: hidden; }
 .tailor-bill li.is-sale > span:last-child { display: inline-flex; gap: 5px; align-items: baseline; }
 .tailor-was { color: #a8a2b8; text-decoration: line-through 2px #e0455a; }
 .tailor-off { padding: 0 4px; background: #b8222e; color: #fff; font-size: 12px; }
+/* the player's own in a row under one plate (the dyes: js/ui/clothes.js standInfo `own`): a green tick on its lower corner
+   (below it, the counter would hide it), gold when worn */
+.place[data-own="yours"]::after, .place[data-own="worn"]::after {
+    content: ''; position: absolute; right: -5px; bottom: 3px; width: 14px; height: 14px; pointer-events: none;
+    background: #2f7a3a; box-shadow: 0 0 0 2px #0f2a14;
+}
+.place[data-own="yours"]::before, .place[data-own="worn"]::before {
+    content: ''; position: absolute; z-index: 1; right: 0; bottom: 7px; width: 3px; height: 7px; pointer-events: none;
+    border: solid #eaffd8; border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.place[data-own="worn"]::after { background: #e6b84a; box-shadow: 0 0 0 2px #3a2a08; }
+.place[data-own="worn"]::before { border-color: #2a1830; }

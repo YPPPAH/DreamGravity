@@ -401,11 +401,14 @@ function start(save, backend) {
     // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/waterfish.js);
     // the others see the rod in their hands while they fish (`rod` in what the lobby says of the player)
     ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) || riverFish.tell(r) });
-    const clothes = createClothes({ ui, store, world: () => world, onChange: () => world.setHint(hintNow()) });
+    // (a shop's change while the game is still starting in it waits: what it would refresh is not made yet, and is drawn below)
+    let started = false;
+    const clothes = createClothes({ ui, store, world: () => world, onChange: () => { if (started) world.setHint(hintNow()); } });
     const petCare = createPetCare({ ui, store, world: () => world, dressed: () => dressed(), trial: () => petShop.trial });
-    const petShop = createPetShop({ ui, store, world: () => world, onChange: () => world.setHint(hintNow()) });
-    const smithy = createSmithy({ ui, store, world: () => world, onChange: () => { world.setHint(hintNow()); world.update(placesNow()); } });
-    const jeweler = createJeweler({ ui, store, world: () => world, onChange: () => { world.setHint(hintNow()); world.update(placesNow()); } });
+    const petShop = createPetShop({ ui, store, world: () => world, onChange: () => { if (started) world.setHint(hintNow()); } });
+    const shopChanged = () => { if (!started) return; world.setHint(hintNow()); world.update(placesNow()); };
+    const smithy = createSmithy({ ui, store, world: () => world, onChange: shopChanged });
+    const jeweler = createJeweler({ ui, store, world: () => world, onChange: shopChanged });
     const lakeFish = createFishing({ ui, store, world: () => world, water: 'lake', onFish: () => lobby.refresh() });
     const riverFish = createFishing({ ui, store, world: () => world, water: 'river', onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
@@ -618,6 +621,7 @@ function start(save, backend) {
 
     /** The line under the world: the next thing worth doing here. */
     const hintNow = () => (CLOTHES_ROOMS.includes(sceneId) ? clothes.hint() : PETSHOP_ROOMS.includes(sceneId) ? petShop.hint() : SMITHY_ROOMS.includes(sceneId) ? smithy.hint() : JEWELER_ROOMS.includes(sceneId) ? jeweler.hint() : worldHint(store.save, sceneId, { boss: !!forest.boss }));
+    started = true;
 
     function outpost() {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
