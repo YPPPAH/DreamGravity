@@ -18,11 +18,12 @@ const keep = ({ told, seen }) => { try { localStorage.setItem(KEY, JSON.stringif
 const answerKey = (m) => `${m.id}.${m.replied}`;
 
 /**
- * @param {{ ui: object, store: object, pic: string, place: () => string, onNote: Function, onGone: Function, onChange: () => void, onRead: () => void }} o
+ * @param {{ ui: object, store: object, pic: string, place: () => string, onNote: Function, onGone: Function, onChange: () => void, onRead: () => void, onOpen?: () => void }} o
  *   pic: the mailbox's picture, for the notice; place: where the player is (sent with a message); onNote, onGone: the
- *   notices under the bell (js/ui/inbox.js); onChange: the messages are not as they were; onRead: the answers were seen
+ *   notices under the bell (js/ui/inbox.js); onChange: the messages are not as they were; onRead: the answers were seen;
+ *   onOpen: the form was opened (the bell's list closes: the two would lie over each other)
  */
-export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange, onRead }) {
+export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange, onRead, onOpen = () => {} }) {
     let list = [];
     let was = '[]';
     let at = -Infinity, timer = 0, stopped = false;
@@ -54,6 +55,7 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
         panel.hidden = !on;
         btn.setAttribute('aria-expanded', String(on));
         if (!on) return;
+        onOpen();
         const ok = canSend();
         form.hidden = !ok;
         guest.hidden = ok;

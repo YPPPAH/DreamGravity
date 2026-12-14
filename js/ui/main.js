@@ -462,14 +462,14 @@ function start(save, backend) {
     // the River's own: the fish run leaping, a bottle drifting by, the otters, the dig spot
     const riverThings = createRiverThings({ ui, store, world: () => world, lobby });
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
-    const inbox = createInbox({ go: (id) => travel(id) });
+    const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     // ---- the owner's polls, in the mailbox (js/ui/polls.js)
     ui.polls = createPolls({ store, pic: MAIL_PIC, onNote: inbox.add, onGone: inbox.drop, onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); } });
     // ---- messages to the owner, from the button under the bell; the answers in the mailbox (js/ui/feedback.js)
     ui.feedback = createFeedback({ ui, store, pic: MAIL_PIC, place: () => [sceneId, ui.route[0]].filter(Boolean).join(' / '), onNote: inbox.add, onGone: inbox.drop,
-        onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); } });
+        onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); }, onOpen: () => inbox.close() });
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     /** This player's shake finds, when the settings send them to the chat (js/ui/forage.js). */
     ui.chatFound = (cards) => chat.found(cards);

@@ -15,11 +15,12 @@ const keep = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); 
 const left = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min left` : `${m} min left`; };
 
 /**
- * @param {{ go: (scene: string) => void }} o   go: travel to a map (a notice's Go)
+ * @param {{ go: (scene: string) => void, onOpen?: () => void }} o   go: travel to a map (a notice's Go); onOpen: the list
+ *   was opened (the panel of the button under it closes: the two would lie over each other)
  * @returns {{ el: HTMLElement, add(note: { key: string, pic?: string, frames?: number, icon?: string, title: string, text: string, until: number, lasting?: boolean, go?: string }): void, readonly notes: object[] }}
  *   (frames: the picture is a strip of so many frames, the first shown; lasting: no time left shown, it lasts until put away)
  */
-export function createInbox({ go }) {
+export function createInbox({ go, onOpen = () => {} }) {
     // each: { key, pic (a picture's path) or icon (an icon's name), title, text, until (ms), go (a map's id), seen }
     let notes = load().filter((n) => n && typeof n.key === 'string' && Number.isFinite(n.until) && n.until > now());
     let open = false;
@@ -35,7 +36,7 @@ export function createInbox({ go }) {
         open = on;
         panel.hidden = !on;
         btn.setAttribute('aria-expanded', String(on));
-        if (on) for (const n of notes) n.seen = true;
+        if (on) { for (const n of notes) n.seen = true; onOpen(); }
         draw();
     }
     function drop(key) {
@@ -75,6 +76,8 @@ export function createInbox({ go }) {
             while (notes.length > KEEP) notes.shift();
             draw();
         },
+        /** Closes the list, if open. */
+        close() { if (open) show(false); },
         /** Puts a notice away (what it told of is over before its time). */
         drop(key) { if (notes.some((n) => n.key === key)) drop(key); },
         /** The notices still running. */
