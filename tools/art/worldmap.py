@@ -18,8 +18,8 @@ from world import (crop, DIRT, DIRT_D, DIRT_L, FAR_LINE, GOLD_L, GRASS, GRASS_D,
                    cast, darken, dither, edge, ell, fit, grid, lawn, outline, paint, poly, rect, shade, stroke)
 
 W, H = 176, 128                 # the near land: the outpost and the places round it
-WEST = 72                       # and the land beyond its left edge: the Forest
-EAST = 112                      # and the land beyond its right edge: the mountains, the river down from them, the beach
+WEST = 72                       # and the land beyond its left edge: the Forest, and the beach under it
+EAST = 112                      # and the land beyond its right edge: the mountains and the river down from them
 E0 = WEST + W                   # where the east begins, in the whole land's pixels
 WIDE = WEST + W + EAST          # the whole land. Below, the near land's places are in its own pixels (0 at its left)
 
@@ -254,11 +254,12 @@ def land():
     return g
 
 
-def beach(g, xs, shift, seed):
-    """The sand along the bottom, in the columns xs of g; `shift` is where the near land begins in g."""
+def beach(g, xs, shift, seed, rise=lambda x: 0):
+    """The sand along the bottom, in the columns xs of g; `shift` is where the near land begins in g. `rise`
+    says how much higher than along the coast the sand begins in column x (the beach's wide sand)."""
     rnd = lcg(seed)
     for x in xs:
-        top = int(coast(x - shift) - 5.5 - 1.5 * math.sin((x - shift) * .08 + 1))
+        top = int(coast(x - shift) - 5.5 - 1.5 * math.sin((x - shift) * .08 + 1) - rise(x))
         for y in range(top, H):
             v = next(rnd)
             g.put(x, y, SAND_D if v < .06 else SAND_L if v > .95 else SAND)
@@ -308,27 +309,34 @@ def pebbles(g, x0, span, shift, seed, most):
 
 
 # the land beyond the near land's left edge, in the whole land's pixels: deep woods with a glade in them, where
-# the Forest is. At the edge it goes on as the near land ends there: trees above and below, grass between.
+# the Forest is, and wide sand under it at the bottom left: the beach. At the edge it goes on as the near land
+# ends there: trees above and below, grass between.
 GLADE = (34, 80, 25, 15)                                               # the Forest's glade: middle, radii
 WEST_WAY = [(WEST + 3, 74), (WEST - 6, 74), (WEST - 14, 76), (54, 79)]  # the path on, from the edge into the glade
 WEST_WOODS = (
     [(-2, -2), (WEST + 8, -2), (WEST + 8, 66), (WEST - 4, 67), (WEST - 12, 66), (48, 62), (30, 61), (12, 63), (-2, 66)],
-    [(-2, 92), (14, 96), (32, 97), (50, 94), (WEST - 12, 86), (WEST - 4, 84), (WEST + 8, 84), (WEST + 8, 112), (-2, 112)],
+    [(58, 98), (62, 91), (WEST - 12, 86), (WEST - 4, 84), (WEST + 8, 84), (WEST + 8, 112), (58, 112)],
 )
+
+
+def west_rise(x):
+    """How much higher the sand begins in the west's column x: wide at the beach (the left), as the coast from 60."""
+    return min(1, max(0, (60 - x) / 10)) * (13 + 2 * math.sin(x * .2))
 
 
 def west_land():
     """The whole land's picture with only its west drawn: the near land is set over the rest (build)."""
     g = Img(WIDE, H, GRASS)
     lawn(g, rect(0, 0, WEST + 3, H - 1), 17)
-    beach(g, range(WEST), WEST, 29)
+    beach(g, range(WEST), WEST, 29, west_rise)
     sea(g, range(WEST), WEST, 37, 20)
     pebbles(g, 0, WEST, WEST, 83, 5)
+    sand = {(x, y) for x in range(WEST + 8) for y in range(H) if g.p[y][x] in (hx(SAND), hx(SAND_D), hx(SAND_L))}
     dirt = stroke(WEST_WAY, 2)
     track(g, dirt)
     trees = set()
     for i, outline_ in enumerate(WEST_WOODS):
-        trees |= woods(g, poly(outline_) - ell(*GLADE) - grow(dirt, 3), 70 + i)
+        trees |= woods(g, poly(outline_) - ell(*GLADE) - grow(dirt, 3) - grow(sand, 2), 70 + i)
     paint(g, grow(trees) - trees, FAR_LINE)
     shade_ = {(x + dx, y + dy) for x, y in trees for dx, dy in ((1, 2), (2, 3), (0, 3))} - grow(trees)
     darken(g, shade_, .2, '#123a2a')
@@ -336,15 +344,15 @@ def west_land():
 
 
 # the land beyond the near land's right edge, in its own pixels (0 at its left; E0 in the whole land's): a range
-# of snowy mountains along the top, a river down from them to the sea, woods on both sides, and wide sand at the
-# bottom right. The near land's trees, peaks and sea go on over the edge.
+# of snowy mountains along the top, a river down from them to the sea, woods on both sides. The near land's
+# trees, peaks, sand and sea go on over the edge.
 RIVER_E = [(66, 14), (65, 24), (62, 33), (59, 43), (57, 53), (55, 63), (56, 73), (54, 83), (51, 92), (49, 102), (48, 112), (48, 128)]
 BRIDGE_E = (49, 98)
 MOUNTS = ((96, 20, 30, 20), (40, 22, 30, 20), (15, 26, 26, 22), (72, 26, 30, 26), (104, 30, 26, 22), (26, 32, 26, 24), (52, 34, 22, 20), (88, 36, 22, 18))
 EAST_WAYS = (
-    [(-3, 94), (6, 95), (14, 98), (20, 101)],                         # the lane, on to the night market
+    [(-3, 94), (6, 95), (14, 98), (20, 101)],                         # the lane, on from the neighborhood
     [(14, 98), (17, 90), (20, 84), (22, 80)],                         # and up to the lumberyard
-    [(20, 101), (32, 101), (42, 99), (56, 98), (66, 101), (74, 104)],  # over the bridge, to the beach
+    [(20, 101), (32, 101), (42, 99), (56, 98), (66, 101)],            # over the bridge
     [(66, 101), (70, 92), (74, 82), (76, 76)],                        # and up to the mill
     [(30, 58), (31, 50), (30, 44)],                                   # from the lumberyard up into the mountains
 )
@@ -356,10 +364,8 @@ LUMBER_GLADE = (24, 68, 21, 11)
 
 
 def sand_top(x):
-    """Where the sand begins in the east's column x: as along the near land, and much higher at the beach."""
-    near = coast(x + W) - 5.5 - 1.5 * math.sin((x + W) * .08 + 1)
-    k = min(1, max(0, (x - 52) / 10))
-    return int(near - k * (13 + 2 * math.sin(x * .2)))
+    """Where the sand begins in the east's column x: as along the near land."""
+    return int(coast(x + W) - 5.5 - 1.5 * math.sin((x + W) * .08 + 1))
 
 
 def mount(g, cx, foot, w, h, seed):
@@ -391,7 +397,7 @@ def east_land():
     g = Img(EAST, H, GRASS)
     lawn(g, rect(0, 0, EAST - 1, H - 1), 19)
     hill(g, 84, 96, 9, 6)
-    # the sand, wide at the beach
+    # the sand along the coast
     rnd = lcg(53)
     for x in range(EAST):
         top = sand_top(x)
@@ -531,55 +537,23 @@ def lumberyard():
     return im
 
 
-def night_market():
-    """A small night market post: a stall under a dark awning with stars on it, lanterns and a line of lights."""
-    im = Img(EAST, H)
-    x0, y0 = 8, 92
-    lantern = lined([".d.", "yoy", "yoy", ".d."], dict(d=WOOD_DD, y='#ffd24a', o='#ff8a3a'), 3)
-    st = Img(17, 16)
-    paint(st, rect(2, 5, 2, 14) | rect(14, 5, 14, 14), WOOD_D)
-    paint(st, rect(2, 10, 14, 13), WOOD)
-    paint(st, rect(2, 10, 14, 10), WOOD_L)
-    for k, gx in enumerate((4, 6, 8, 10, 12)):                                # wares glowing on the counter
-        st.put(gx, 9, ('#ffd24a', '#ff8ad8', '#5fd4ff', '#ff8a3a', '#b8f070')[k])
-    for x in range(1, 16):                                                    # the awning: deep blue and purple
-        c = '#3d2a6b' if ((x - 1) // 2) % 2 == 0 else '#1e2a5a'
-        paint(st, rect(x, 2, x, 5), c)
-        if ((x - 1) // 2) % 2 == 0:
-            st.put(x, 6, c)
-    for x, y in ((3, 3), (8, 2), (12, 4)):
-        st.put(x, y, '#ffe07a')
-    stand(im, fit(outline(st))[0], x0 + 11, y0 + 17, False)
-    for px_ in (x0, x0 + 22):                                                 # two poles, lights strung between
-        paint(im, grow(rect(px_, y0 + 2, px_, y0 + 17)), D)
-        paint(im, rect(px_, y0 + 2, px_, y0 + 17), WOOD_D)
-    for i, x in enumerate(range(x0 + 1, x0 + 22)):
-        y = y0 + 3 + int(round(math.sin((x - x0) / 22 * math.pi) * 3))
-        im.put(x, y, '#5a4a3a')
-        if i % 3 == 1:
-            im.put(x, y + 1, ('#ffd24a', '#ff6a8a', '#7ad8ff')[(i // 3) % 3])
-    stand(im, lantern, x0, y0 + 6, False)
-    stand(im, lantern, x0 + 22, y0 + 6, False)
-    stand(im, BARREL, x0 + 25, y0 + 17, False)
-    return im
-
-
 def beach_place():
-    """The beach: two umbrellas, towels, a sandcastle with a flag, and a little hut."""
-    im = Img(EAST, H)
-    stand(im, house(9, 'teal', tall=5, gable=True, door=3), 100, 108, False)
-    for cx, top, colour in ((66, 98, '#e0483a'), (84, 102, '#3f6fb8')):
+    """The beach, at the bottom left of the west (in the whole land's pixels): a little hut by the land's left
+    edge, two umbrellas, towels and a sandcastle with a flag."""
+    im = Img(WEST, H)
+    stand(im, house(9, 'teal', tall=5, gable=True, door=3), 10, 112, False)
+    for cx, top, colour in ((44, 101, '#e0483a'), (26, 104, '#3f6fb8')):
         u = Img(13, 12)
         dome = {(x, y) for x, y in ell(6, 5, 6, 4) if y <= 5}
         for x, y in dome:
             u.put(x, y, colour if (x // 2) % 2 == 0 else '#fff4d6')
         paint(u, rect(6, 6, 6, 11), WOOD_D)
         stand(im, fit(outline(u))[0], cx, top + 12, False)
-    for x0, y0, c in ((58, 111, '#ff9ac0'), (76, 113, '#ffd24a')):           # towels
+    for x0, y0, c in ((46, 113, '#ff9ac0'), (28, 115, '#ffd24a')):           # towels
         paint(im, rect(x0, y0, x0 + 6, y0 + 2), c)
         paint(im, rect(x0, y0 + 1, x0 + 6, y0 + 1), '#fff4d6')
     castle = lined(["....r", "....p", "s.s.p", "sssss", "sdsss"], dict(s=SAND_L, d=SAND_D, p=WOOD_DD, r='#e0483a'), 5)
-    stand(im, castle, 92, 117, False)
+    stand(im, castle, 18, 117, False)
     return im
 
 
@@ -913,8 +887,9 @@ def build():
                                      'over': [(tree_, (mx - x - tree_.w // 2, my - y - tree_.h + 1))]}
     img, at = fit(forest())
     places['forest'] = {'name': 'Forest', 'img': img, 'at': at}
-    for pid, name, draw in (('mountains', 'Mountains', mountains), ('river', 'River', mill), ('lumberyard', 'Lumberyard', lumberyard),
-                            ('nightmarket', 'Night market', night_market), ('beach', 'Beach', beach_place)):
+    img, at = fit(beach_place())
+    places['beach'] = {'name': 'Beach', 'img': img, 'at': at}
+    for pid, name, draw in (('mountains', 'Mountains', mountains), ('river', 'River', mill), ('lumberyard', 'Lumberyard', lumberyard)):
         img, (x, y) = fit(draw())
         places[pid] = {'name': name, 'img': img, 'at': (x + E0, y)}
     check(places)

@@ -1058,7 +1058,7 @@ async function walk(name) {
     });
     const mapClash = (labels) => labels.flatMap((a, i) => labels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     const map0 = await mapView();
-    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['mountains', 'river', 'lumberyard', 'nightmarket', 'beach'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to, and six places coming soon (${JSON.stringify(map0.places)})`);
+    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ['beach', false, true], ...['mountains', 'river', 'lumberyard'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to, and five places coming soon (${JSON.stringify(map0.places)})`);
     check(!map0.zoom && map0.places.every((p) => p.w >= 60), `the map should have no zoom button, and every place should be large enough to press (k ${map0.k}, ${JSON.stringify(map0.places.map((p) => [p.id, p.w]))})`);
     const atHome = map0.places.find((p) => p.here);
     check(atHome.shown && Math.abs(atHome.mid[0] - map0.box.w / 2) < map0.box.w * 0.2, `the map should open with the player's place in the middle (${JSON.stringify({ atHome, box: map0.box })})`);
