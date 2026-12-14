@@ -48,14 +48,15 @@ STUMP = {'coal_gauntlet', 'coral_shield', 'wave_buckler', 'ironbark_shield', 'pe
 SMITH = dict(hair='buzz', hairc='black', skin='brown', top='apron', pants='black', boots='leather')
 ANVIL_AT, ANVIL_SPOT = (146, 40), (178, 112)
 GRIND_AT, GRIND_SPOT = (258, 60), (276, 118)
-FURNACE_AT = (40, 22)
-STRIPS = {'anvil': (4, 650), 'anvil-hit': (4, 650), 'grind': (4, 160), 'furnace': (4, 180), 'bellows': (4, 260)}
+FURNACE_AT = (40, 24)
+FURNACE = (104, 60)                     # the forge (64 wide) and its bellows
+FURNACE_SPOT = (92, 96)
+STRIPS = {'anvil': (4, 650), 'anvil-hit': (4, 650), 'grind': (4, 160), 'furnace': (4, 200), 'furnace-blow': (4, 90)}
 TO = {'door': 'plaza'}
 UNDER = {'door'}
 # what stands about for the look of it, (sprite, at)
 DECOR = (('trough', (212, 78)), ('ores', (42, 248)), ('coal', (124, 262)), ('workbench', (250, 244)), ('ingots', (212, 262)),
-         ('firewood', (40, 96)), ('sacks', (78, 94)), ('barrel', (294, 104)))
-BELLOWS_AT = (104, 56)
+         ('firewood', (38, 96)), ('sacks', (112, 96)), ('barrel', (294, 104)))
 
 STONE, STONE_B, STONE_L, STONE_D = '#7c7a86', '#6e6c78', '#97949f', '#4e4c58'
 BRICK, BRICK_B, BRICK_L, MORTAR = '#5a3a34', '#4c302c', '#74504a', '#2e2024'
@@ -209,7 +210,7 @@ def _block(im, x0, y0, x1, y1, base, warm=None):
             im.put(x, y, blend(c, '#ff8a3a', warm(x, y)) if warm else c)
 
 
-def furnace_frame(i):
+def forge_frame(i, hot=False):
     """The forge: a hearth of big dressed stones with a round-arched mouth, the fire in it alive (`i` of 4) on a bed of
     coals, a stone sill in front lit by it; over it a riveted iron hood and its flue going up through the ceiling."""
     im = Img(64, 60)
@@ -244,7 +245,7 @@ def furnace_frame(i):
     for x, y in sorted(mouth):
         lick = math.sin(x * .9 + i * 1.7) * 2.5 + math.sin(x * .37 - i) * 2
         h = 46 - y                                                                  # how high above the coals
-        reach = 12 + lick - abs(x - cx) * .35
+        reach = (17 if hot else 12) + lick - abs(x - cx) * (.25 if hot else .35)
         if h < reach:
             f = h / max(reach, 1) + next(rnd) * .18
             im.put(x, y, FIRE[0] if f < .3 else FIRE[1] if f < .55 else FIRE[2] if f < .8 else FIRE[3])
@@ -275,10 +276,19 @@ def furnace_frame(i):
     for y in (2, 7):
         paint(im, rect(24, y, 39, y + 1), '#5a5868')
         paint(im, {(26, y), (31, y), (36, y)}, IRON_L)
-    for k, (sx, sy) in enumerate(((27, 30), (34, 28), (30, 25))):                   # sparks up into the hood
-        if (k + i) % 2 == 0:
-            paint(im, {(sx + (i % 2), sy - i)}, '#ffe48a')
+    for k, (sx, sy) in enumerate(((27, 30), (34, 28), (30, 25)) + (((24, 33), (38, 31), (33, 22), (21, 27)) if hot else ())):
+        if (k + i) % 2 == 0 or hot:                                                 # sparks up into the hood
+            paint(im, {(sx + (i % 2), sy - i)}, '#ffe48a' if k % 3 else '#fff6d0')
     return outline(im)
+
+
+def furnace_frame(i, hot=False):
+    """The forge with its bellows beside it, one picture (walked up to, it smelts: js/ui/smithy.js). `hot`: the bellows
+    pumped hard, the fire roaring (the heat game's picture, furnace-blow)."""
+    im = Img(*FURNACE)
+    im.paste(forge_frame(i, hot), 0, 0)
+    im.paste(bellows_frame(i if hot else (0, 0, 1, 1)[i]), 59, 34)
+    return im
 
 
 def bellows_frame(i):
@@ -649,8 +659,8 @@ def scene():
     places['anvil']['label'] = (ANVIL_AT[0] + 32, ANVIL_AT[1] + 12)
     place('grind', 'Grindstone', 'grind', strip([grind_frame(i) for i in range(4)]), GRIND_AT, GRIND_SPOT)
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
-    prop('furnace', strip([furnace_frame(i) for i in range(4)]), FURNACE_AT, 4, 180)
-    prop('bellows', strip([bellows_frame(i) for i in range(4)]), BELLOWS_AT, 4, STRIPS['bellows'][1])
+    place('furnace', 'Furnace', 'furnace', strip([furnace_frame(i) for i in range(4)]), FURNACE_AT, FURNACE_SPOT)
+    places['furnace']['label'] = (FURNACE_AT[0] + 32, FURNACE_AT[1] + 20)
     drawn = {'trough': trough(), 'ores': ores(), 'coal': coal(), 'workbench': workbench(),
              'firewood': firewood(), 'sacks': sacks(), 'ingots': ingots(), 'barrel': barrel()}
     for sprite, at in DECOR:
@@ -663,7 +673,7 @@ def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor: the foot of each case, the anvil, the grindstone."""
     out = {'anvil': (ANVIL_AT[0] + 2, ANVIL_AT[1] + 36, ANVIL_AT[0] + 58, ANVIL_AT[1] + 45),
            'grind': (GRIND_AT[0] + 2, GRIND_AT[1] + 36, GRIND_AT[0] + 33, GRIND_AT[1] + 45),
-           'furnace': (FURNACE_AT[0] + 2, BACK_FOOT, FURNACE_AT[0] + 61, FURNACE_AT[1] + 59)}
+           'furnace': (FURNACE_AT[0] + 2, BACK_FOOT, FURNACE_AT[0] + FURNACE[0] - 3, FURNACE_AT[1] + FURNACE[1] - 1)}
     for base in STAND_ROWS:
         for x in STAND_COLS:
             out[f'stand_{x}_{base}'] = (x - 9, base - 4, x + 8, base)
@@ -685,7 +695,7 @@ def build(root, sheets):
     out_dir = os.path.join(root, 'assets', 'smithy')
     os.makedirs(out_dir, exist_ok=True)
     places, props = scene()
-    rows = R.walk_rows([p for p in props if p['sprite'] not in ('furnace', 'bellows')], feet(places), FLOOR, (W, H))
+    rows = R.walk_rows(props, feet(places), FLOOR, (W, H))
     ground, front = land()
     for p in list(places.values()) + props:
         if p['sprite'] in ('door', 'furnace'):
@@ -695,7 +705,8 @@ def build(root, sheets):
         sys.exit('smithy: the floor must be a full picture with no holes')
     reached = R.check_layout(rows, places, SPAWN, CORE, UNDER, 'smithy')
     wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK),
-              'anvil-hit.png': strip([smith_frame(p) for p in ('up', 'hit', 'after', 'rest')])}
+              'anvil-hit.png': strip([smith_frame(p) for p in ('up', 'hit', 'after', 'rest')]),
+              'furnace-blow.png': strip([furnace_frame(i, True) for i in range(4)])}
     minis = miniatures()
     for kind in ('rack', 'dummy', 'stump'):
         wanted[f'stand-{kind}.png'] = stand(kind)

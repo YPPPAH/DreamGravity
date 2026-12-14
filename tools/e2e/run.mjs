@@ -248,7 +248,7 @@ async function walk(name) {
     const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.replace(/\s+/g, ' ').trim().toLowerCase()}:${el.dataset.mark}`));
     const mouth = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const c = r(document.querySelector('.place[data-place="cave"]')); const el = document.querySelector('.place-label[data-place="cave"]'); const t = r(el); return { in: t.left >= c.left + c.width * 0.18 && t.right <= c.right - c.width * 0.15 && t.top >= c.top + c.height * 0.3 && t.bottom <= c.bottom - c.height * 0.15, bg: getComputedStyle(el).backgroundColor, t: [t.left - c.left, t.top - c.top, t.width, t.height].map(Math.round), c: [c.width, c.height].map(Math.round) }; });
     check(mouth.in && mouth.bg === 'rgba(0, 0, 0, 0)', `the cave's stage should stand in the black of its mouth, with no plate behind it (${JSON.stringify(mouth)})`);
-    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:level 15:', `only the cave (its stage), the Farm (asleep) and the Forge (its level) should have something over them (${floating.join(' | ')})`);
+    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:level 7:', `only the cave (its stage), the Farm (asleep) and the Forge (its level) should have something over them (${floating.join(' | ')})`);
     check(/mark-sleep\.png$/.test(await page.locator('.place-label[data-place="farm"] img').getAttribute('src')), 'a stopped Farm should show z\'s');
     check(/Daily Hunt is open/.test(await page.locator('.place[data-place="cave"]').getAttribute('aria-label')) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), 'what a place holds should still be said to a screen reader');
     const steps = await page.evaluate(() => history.length);
@@ -384,7 +384,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | petshop:is-shut:LV 8 Pet shop | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | forge:is-shut:LV 15 Forge | casino:is-shut:LV 20 Casino | epic:is-shut:LV 20 Epic Pack | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'beginner:is-shut:LV 4 Beginner Pack | forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | petshop:is-shut:LV 8 Pet shop | advanced:is-shut:LV 10 Advanced Pack | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | casino:is-shut:LV 20 Casino | epic:is-shut:LV 20 Epic Pack | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the better packs are shut too: they show in the shop with their level in place of a price
@@ -397,16 +397,16 @@ async function walk(name) {
     // the Forge's own address opens nothing either
     await page.evaluate(() => window.__dg.ui.go('forge'));
     check(await page.evaluate(() => document.querySelector('.placewrap').hidden && location.hash === '#/'), 'the address of a place that is not open yet should lead back to the world');
-    // the level the Forge opens at, given by the server: the new level is said once, with what it opened
+    // level 15 (past the Forge's), given by the server: the new level is said once, with what it opened
     await toastGone().catch(() => {});
     await page.evaluate(async () => {
         const { playerXpFor, unlockLevel } = await import('./js/game/player.js');
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
-        cloud.db.saves[cloud.user.id].data.player = { xp: playerXpFor(unlockLevel('forge')) };
+        cloud.db.saves[cloud.user.id].data.player = { xp: playerXpFor(Math.max(15, unlockLevel('forge'))) };
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: Beginner Pack, The Forest, Clothes shop, Pet shop, Advanced Pack, The Lake: fishing, Market, Blacksmith, Jeweler, Forge\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: Beginner Pack, The Forest, Clothes shop, Forge, Pet shop, Advanced Pack, The Lake: fishing, Market, Blacksmith, Jeweler\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
@@ -1334,7 +1334,7 @@ async function walk(name) {
     const packsText = await page.locator('.wiki').innerText();
     check(await page.locator('.wiki-pack').count() === 11 && /Epic Pack[\s\S]*from level 20[\s\S]*Epic 3%[\s\S]*Materials Pack 8%[\s\S]*Advanced Materials Pack 2%/i.test(packsText) && /Holds\s*1\s*pack: any pack of creatures there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Advanced Pack[\s\S]*from level 10/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), `the Packs tab should give each pack's odds, the golden and rainbow shares and the chance of a material (${packsText.slice(0, 900)})`);
     await shot('wiki-packs');
-    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and expeditions', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 15\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%[\s\S]*\bkg\b[\s\S]*12-60[\s\S]*best of 3/, 'the treasure among the odds of a cast, the fish\'s weights and the bait that weighs bigger'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
+    for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and expeditions', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 7\s+Forge/i, 'what gives the player XP and what the levels open'], ['Fishing', /Treasure 0\.0001%[\s\S]*\bkg\b[\s\S]*12-60[\s\S]*best of 3/, 'the treasure among the odds of a cast, the fish\'s weights and the bait that weighs bigger'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
         await page.waitForFunction((l) => document.querySelector('.wiki-tabs .chip.is-on')?.innerText.trim() === l, label);
         const body = await page.locator('.wiki').innerText();
@@ -2194,6 +2194,17 @@ async function walk(name) {
     await page.locator('.smith button', { hasText: 'Strike!' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'an equipment picked at the anvil should show its upgrade'));
     await walkUp('grind');
     check(await page.locator('.smith-grid .card').count() >= 1, 'the grindstone should offer the equipment to grind');
+    // the furnace: an equipment out of use smelted after the heat game (three pumps, hit or not), materials out of it
+    await walkUp('furnace');
+    const beforeSmelt = await dg('({ cards: Object.keys(__dg.store.save.cards).length, mats: Object.values(__dg.store.save.stacks).reduce((a, b) => a + b, 0) })');
+    await page.locator('.smith-grid .card').first().click();
+    await page.locator('.smith button', { hasText: 'Fire it up' }).click();
+    await page.waitForSelector('.heat-bar', { timeout: 4000 }).catch(() => check(false, 'the furnace should start its heat game'));
+    for (let i = 0; i < 3; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(150); }
+    await page.waitForSelector('.smelt-got', { timeout: 8000 }).catch(() => check(false, 'three pumps should smelt it and show what came out'));
+    const afterSmelt = await dg('({ cards: Object.keys(__dg.store.save.cards).length, mats: Object.values(__dg.store.save.stacks).reduce((a, b) => a + b, 0) })');
+    check(afterSmelt.cards === beforeSmelt.cards - 1 && afterSmelt.mats > beforeSmelt.mats, `smelting should take the equipment and give materials (${JSON.stringify([beforeSmelt, afterSmelt])})`);
+    await shot('smithy-smelted');
     await dg('__dg.world.visit("door")');
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 12000 }).catch(() => check(false, 'the blacksmith\'s door should lead back to the Plaza'));
     await toastGone().catch(() => {});

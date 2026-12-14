@@ -21,7 +21,7 @@ import { chargeAt } from './stock.js';
 import { earnRewards } from './rewards.js';
 import { earnPets, following, isFed, mayPat, giftOf, foodState } from './pets.js';
 import { PETS } from '../data/pets.js';
-import { stockOf, smithPrice, rerollPrice, payState } from './smithy.js';
+import { stockOf, smithPrice, rerollPrice, payState, rollSmelt } from './smithy.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
@@ -55,6 +55,9 @@ export const teamsOf = (save) => save.teams.map((team, i) => (i === save.team ? 
 export function teamUids(save) {
     return [...new Set(teamsOf(save).flatMap((team) => team.flatMap((slot) => [slot.c, slot.e, slot.b])))].filter((uid) => uid && save.cards[uid]);
 }
+
+/** Uids of every card that is in use: in a team (the squad too) or out on an expedition. Such a card is not fed or smelted. */
+export const busyUids = (save) => new Set([...teamUids(save), ...awayUids(save)]);
 
 /** The teams a card is in, by number from 0 (the one in use too). */
 export const teamsWith = (save, uid) => teamsOf(save).map((team, i) => (team.some((slot) => slot.c === uid || slot.e === uid || slot.b === uid) ? i : -1)).filter((i) => i >= 0);
@@ -606,8 +609,10 @@ function run(s, op, ctx) {
         // its element whatever comes of it; it works by upgradeChance (more with a Forge Charm, which is
         // used up); a try that fails costs what was paid, and the item keeps its +.
         case 'upgrade': {
-            // (at the Forge, or at the blacksmith's anvil)
-            if (!isOpen(s, 'forge') && !isOpen(s, 'smithy')) throw new Error(`The Forge opens at level ${unlockLevel('forge')}.`);
+            // (at the Forge, or at the blacksmith's anvil (`at` 'anvil'), where it is likelier)
+            const at = op.at === 'anvil' ? 'anvil' : 'forge';
+            if (at === 'anvil' && !isOpen(s, 'smithy')) throw new Error(`The blacksmith opens at level ${unlockLevel('smithy')}.`);
+            if (at === 'forge' && !isOpen(s, 'forge')) throw new Error(`The Forge opens at level ${unlockLevel('forge')}.`);
             const card = s.cards[op.uid];
             if (!card) throw new Error('You do not have that card.');
             const cost = upgradeCost(card);
@@ -620,13 +625,13 @@ function run(s, op, ctx) {
             s.coins -= cost.coins;
             takeStack(s, mat.id);
             if (charm) takeStack(s, T.upgrade.charm);
-            const chance = upgradeChance(cost.to, charm);
+            const chance = upgradeChance(cost.to, charm, at);
             const rng = makeRng(hashSeed(s.seed, 'upgrade', s.counters.upgrade));
             s.counters.upgrade += 1;
             const from = upgradeOf(card);
             const ok = rng.next() * 100 < chance;
             if (ok) card.u = cost.to;
-            return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm };
+            return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm, at };
         }
         // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
         // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come
@@ -1429,6 +1434,25 @@ function run(s, op, ctx) {
             const from = { ...card.q };
             card.q = mint(card.id, rng, card.n, card.at).q;
             return { uid: op.uid, from, to: { ...card.q }, coins: price.coins };
+        }
+        // An equipment smelted in the blacksmith's furnace: it is gone, and materials come out of it, drawn from
+        // T.smithy.smelt's pool with its rarity's odds: one, and one more for each of the heat game's `hits` (the player
+        // pumps the bellows while the needle is in the white heat: js/ui/smithy.js). One in use is not smelted.
+        case 'smithSmelt': {
+            noBattle(s);
+            if (!isOpen(s, 'smithy')) throw new Error(`The blacksmith opens at level ${unlockLevel('smithy')}.`);
+            const card = s.cards[op.uid];
+            if (!card) throw new Error('You do not have that card.');
+            if (CARDS[card.id].kind !== 'equipment') throw new Error('Only equipment is smelted.');
+            if (busyUids(s).has(op.uid)) throw new Error('That is in a team or out on an expedition. Take it out first.');
+            const hits = op.hits ?? 0;
+            if (!Number.isInteger(hits) || hits < 0 || hits > T.smithy.smelt.rounds) throw new Error('That is not a heat.');
+            const rng = makeRng(hashSeed(s.seed, 'smelt', s.counters.smelt || 0));
+            s.counters.smelt = (s.counters.smelt || 0) + 1;
+            const got = rollSmelt(rng, CARDS[card.id].rarity, hits);
+            delete s.cards[op.uid];
+            addCards(s, got.map((id) => ({ id })), ctx.now);
+            return { uid: op.uid, item: card.id, hits, got };
         }
         // ---- the pet shop (js/game/pets.js; js/ui/petshop.js)
         // Gems polished at the jeweler's wheel: `n` rough ones and coins make as many polished (counts, not numbered cards).

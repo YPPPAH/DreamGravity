@@ -42,7 +42,7 @@ right-click menu is off over the game, but not in text boxes.
 | Training ring | The Farm. While it runs, one of your squad is seen sparring there with one of the stage's creatures, and the pair changes every few seconds |
 | Signpost | Expeditions |
 | Chest | Your cards, your squad with its five teams, and your items: the packs waiting to be opened and your materials |
-| Forge | Crafting (a recipe: its materials, an arrow and the card it makes; `recipes` in `js/data/tuning.js`) and upgrades: equipment and blessings go +1 to +10, each try with a chance. It opens at player level 15: until then its plate says "Level 15" |
+| Forge | Crafting (a recipe: its materials, an arrow and the card it makes; `recipes` in `js/data/tuning.js`) and upgrades: equipment and blessings go +1 to +10, each try with a chance. It opens at player level 7: until then its plate says "Level 7". A try for +2 and up is 15 points less likely there than at the blacksmith's anvil |
 | Mailbox | The letters (prizes, the end of an event): newest first, new ones marked. A prize waits in its letter until **Claim** (or Claim all); such a letter is never dropped for newer ones. While one waits unread, envelopes stick out of its open door and its flag waves |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
 | Campfire | The world map: the Outpost (where you are), the Plaza, the Lake and the Forest, which a press takes you to, and places still to come: the Neighborhood, and in the east the Mountains, the River (a water mill), the Lumberyard, a Night market post and the Beach. Drag the map (finger or mouse) to see the rest of the land |
@@ -537,8 +537,13 @@ player's record in the live channel says which of the two they are in (`s`, abse
   for everyone, chosen by the day; on slim stands, a weapon in a fork, armour on shoulders, the rest on a plate; cut out of the cards' own
   pictures at half size by `tools/art/smithy.py`): walk up to one to take it, and the smith at the anvil makes it for its coins and ores
   (copper, iron, tin, gold), the hammer going (`smithBuy`, a new card numbered by the server). The smith also upgrades
-  equipment as the Forge does, +1 to +10 (`upgrade`, open from this level), and at the grindstone an equipment's stats are
-  rolled again for coins and an iron ore (`smithReroll`: its +, level and number kept, the new roll better or worse).
+  equipment as the Forge does, +1 to +10, likelier than at the Forge (`upgrade` with `at: 'anvil'`); at the grindstone an
+  equipment's stats are rolled again for coins and a material by its rarity: Cobblestone, Tin Ore, Copper Ore, Obsidian Shard,
+  a Gold Nugget above (`smithReroll`: its +, level and number kept, the new roll better or worse). At the furnace an equipment
+  not in a team nor on an expedition is smelted (`smithSmelt`): first a heat game, the fishing needle in the furnace's colours,
+  three rounds of pumping the bellows while the needle is in the white heat; then the equipment is gone and one material comes
+  out, and one more for each round hit, drawn from a pool of stones, ores and gems with odds by the equipment's rarity
+  (`T.smithy.smelt`).
 - **The jeweler.** On the Plaza, level 14 ([`js/ui/jeweler.js`](js/ui/jeweler.js); the room drawn by `tools/art/jeweler.py`;
   the rules in [`js/game/jeweler.js`](js/game/jeweler.js), the numbers in `js/data/tuning/jeweler.js`). At the polishing wheel
   a found gem (quartz, amber, ruby, sapphire, emerald, amethyst) and coins make a polished one (`jewelPolish`); the two
@@ -707,7 +712,7 @@ There are three ways to play, and each gives something different:
 
   A level costs 2,500 x L^1.4. The scripted player of `tools/balance.mjs` is level 4 to 5 after a day,
   15 after a week and about 25 after a month; fighting by hand is much the faster way.
-  **What a level opens** is `player.unlocks`: packs, places and `forge: 15`.
+  **What a level opens** is `player.unlocks`: packs, places and `forge: 7`.
   A key that is a place's id shuts that place: its plate says the level, walking to it says so, its
   address leads back to the world, and the server refuses its moves (`craft` for the Forge). To open
   something else by level, add its id there. A save from before levels (version 10) starts with the

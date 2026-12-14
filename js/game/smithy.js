@@ -23,7 +23,26 @@ export const smithPrice = (id) => (CARDS[id]?.kind === 'equipment' ? T.smithy.pr
 export function rerollPrice(card) {
     const def = CARDS[card?.id];
     if (def?.kind !== 'equipment') return null;
-    return { coins: T.smithy.reroll.coins[def.rarity] ?? T.smithy.reroll.coins.event, needs: T.smithy.reroll.needs };
+    const R = T.smithy.reroll;
+    return { coins: R.coins[def.rarity] ?? R.coins.event, needs: R.needs[def.rarity] ?? R.needs.event };
+}
+
+/** What smelting an equipment of a rarity may give: [{ tier, pct, ids }], the commonest tier first. */
+export function smeltOdds(rarity) {
+    const S = T.smithy.smelt, odds = S.odds[rarity] ?? S.odds.event;
+    return Object.entries(odds).map(([tier, pct]) => ({ tier, pct, ids: S.pool[tier] }));
+}
+
+/** The heat game for an equipment of a rarity: { zonePct, sweepMs, rounds }. */
+export function heatOf(rarity) {
+    const S = T.smithy.smelt;
+    return { zonePct: S.zonePct[rarity] ?? S.zonePct.event, sweepMs: S.sweepMs[rarity] ?? S.sweepMs.event, rounds: S.rounds };
+}
+
+/** The materials one smelt gives (ids, one per material: T.smithy.smelt.base and one a hit), drawn with `rng`. */
+export function rollSmelt(rng, rarity, hits) {
+    const odds = smeltOdds(rarity);
+    return Array.from({ length: T.smithy.smelt.base + hits }, () => rng.pick(odds[rng.weighted(odds.map((o) => o.pct))].ids));
 }
 
 /** Whether a save has what a price takes: { ok, coins: { need, have }, needs: [{ id, need, have }] }. */

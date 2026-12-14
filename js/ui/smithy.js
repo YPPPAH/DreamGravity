@@ -4,18 +4,21 @@
 //   the smith       at the anvil: adds up the basket and makes each piece, the hammer going; and upgrades an equipment as the
 //                   Forge does (+1 to +10), the hammer going
 //   the grindstone  rolls an equipment's stats again
+//   the furnace     smelts an equipment not in use into materials: a heat game first (the needle of fishing's, in the
+//                   furnace's colours): each round the bellows are pumped with the needle in the white heat is one more
 // What is taken and not paid for is in the hero's basket (js/ui/basket.js), its list in the room's corner.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { SMITHY } from '../data/smithy.js';
-import { stockOf, smithPrice, rerollPrice, payState } from '../game/smithy.js';
+import { stockOf, smithPrice, rerollPrice, payState, smeltOdds, heatOf } from '../game/smithy.js';
 import { uidOf, upgradeOf, upgradeCost, upgradeChance, statKeys, heldOf, qualityOf, gotCard } from '../game/cards.js';
-import { upgradeMaterial } from '../game/ops.js';
+import { upgradeMaterial, busyUids } from '../game/ops.js';
 import { h, icon, num, pix, short, button } from './dom.js';
 import { now } from './platform.js';
 import { heroPicture } from './hero.js';
 import { cardEl } from './card.js';
 import { createBasket } from './basket.js';
+import { touchy } from './hints.js';
 
 export const SMITHY_ROOMS = ['smithy'];
 const SMITH = 'buzz.black.brown.apron.black.none';               // (as he is drawn: tools/art/smithy.py SMITH)
@@ -25,14 +28,17 @@ const SWING_MS = 210;                                            // a frame of t
 const coins = (n) => short(n).replace('.0', '');
 const oresOf = (needs) => Object.entries(needs).map(([id, n]) => `${n} ${CARDS[id].name}`).join(' + ');
 const STAT = { damage: 'Damage', health: 'Health' };
+const TIER = { junk: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic' };
+const BLOW_MS = 420;                                             // the bellows pumped hard, the fire roaring, after a pump
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Whether a place of the blacksmith is one of its things (no menu is seen there: it sparkles never). */
-export const isSmithThing = (place) => RACK.test(place) || place === 'anvil' || place === 'grind';
+export const isSmithThing = (place) => RACK.test(place) || place === 'anvil' || place === 'grind' || place === 'furnace';
 
 /** The plates and words of the blacksmith's things for a save at `t`. */
 export function smithInfo(save, t = now()) {
-    const out = { smithy: { status: 'Go in' }, anvil: { status: 'The smith: pay here, upgrades' }, grind: { status: 'Grind stats again' } };
+    const out = { smithy: { status: 'Go in' }, anvil: { status: 'The smith: pay here, upgrades' }, grind: { status: 'Grind stats again' },
+        furnace: { status: 'Smelt equipment into materials' } };
     stockOf(t).forEach((id, k) => {
         const p = smithPrice(id);
         out[`rack_${k}`] = { name: CARDS[id].name, status: `${num(p.coins)} coins + ${oresOf(p.needs)}`, plate: { text: coins(p.coins), icon: 'coin' } };
@@ -64,7 +70,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         if (here) basket.show(lines().map((l) => ({ ...l, drop: () => { l.drop(); dress(); if (shown === 'anvil') smith(); } })), 'Pay the smith.');
         onChange();
     }
-    function hush() { clearInterval(talk); talk = 0; shown = null; world().setPanel(null); }
+    function hush() { clearInterval(talk); talk = 0; shown = null; if (!busy) stopHeat(); world().setPanel(null); }
     /** A panel that stays while the hero stands by `place`. */
     function panel(el, place) {
         world().setPanel(el);
@@ -82,8 +88,7 @@ export function createSmithy({ ui, store, world, onChange }) {
     }
     const tile = (card, onClick, on = false) => h('div', { class: `smith-pick${on ? ' is-on' : ''}` }, cardEl(card, { onClick }),
         upgradeOf(card) ? h('b', { class: 'smith-plus' }, `+${upgradeOf(card)}`) : null);
-    const pickGrid = (onPick, empty) => {
-        const all = gear();
+    const pickGrid = (onPick, empty, all = gear()) => {
         return all.length ? h('div', { class: 'smith-grid' }, all.map((c) => tile(c, () => onPick(uidOf(c)))))
             : h('p', { class: 'smith-none' }, empty);
     };
@@ -134,7 +139,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         if (!card) { smith(); return; }
         const u = upgradeOf(card), cost = upgradeCost(card);
         const mat = cost ? upgradeMaterial(s, cost.element) : null;
-        const chance = cost ? Math.round(upgradeChance(cost.to)) : 0;
+        const chance = cost ? Math.round(upgradeChance(cost.to, false, 'anvil')) : 0;
         const can = cost && s.coins >= cost.coins && mat && !busy;
         panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Upgrade' },
             h('div', { class: 'smith-up' },
@@ -157,7 +162,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         if (busy) return;
         busy = true;
         upgrade(uid);
-        const [out] = await Promise.all([ui.ask({ type: 'upgrade', uid }), swing(1)]);
+        const [out] = await Promise.all([ui.ask({ type: 'upgrade', uid, at: 'anvil' }), swing(1)]);
         busy = false;
         if (here) upgrade(uid, out);
         onChange();
@@ -203,10 +208,121 @@ export function createSmithy({ ui, store, world, onChange }) {
         onChange();
     }
 
+    // ------------------------------------------------------------ the furnace: smelting, and its heat game
+    let heat = null;                             // the game going: { uid, need, rounds, hits, at(), zoneAt, zonePct, ... }
+    const pic = (id, cls = 'smith-ore') => pix(`assets/art/${id}.png`, CARDS[id].name, cls);
+    function furnace(uid = null, result = null) {
+        stopHeat();
+        const s = save(), card = uid && s.cards[uid];
+        if (result) {
+            const counts = {};
+            for (const id of result.got) counts[id] = (counts[id] || 0) + 1;
+            panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Furnace' },
+                h('p', { class: 'smith-head' }, `${CARDS[result.item].name}: smelted`),
+                h('p', null, `${result.hits} of ${heatOf(CARDS[result.item].rarity).rounds} pumps in the white heat. Out of the fire:`),
+                h('div', { class: 'smelt-got' }, Object.entries(counts).map(([id, n]) => h('span', null, pic(id, 'smelt-art'), h('b', null, `${CARDS[id].name}${n > 1 ? ` x${n}` : ''}`)))),
+                h('div', { class: 'row' }, button('Smelt another', () => furnace(), { cls: 'btn--go' }))), 'furnace');
+            return;
+        }
+        if (!card) {
+            const busyNow = busyUids(s);
+            const free = gear().filter((c) => !busyNow.has(uidOf(c)));
+            panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Furnace' },
+                h('p', { class: 'smith-head' }, 'Furnace: smelt an equipment into materials'),
+                h('p', { class: 'smith-step' }, 'It is gone for good. What is in a team or on an expedition is not shown.'),
+                pickGrid((id) => furnace(id), 'You have no equipment out of use.', free)), 'furnace');
+            return;
+        }
+        const rarity = CARDS[card.id].rarity, game = heatOf(rarity);
+        panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Furnace' },
+            h('div', { class: 'smith-up' },
+                h('div', { class: 'smith-card' }, cardEl(card)),
+                h('div', { class: 'smith-upinfo' },
+                    h('b', { class: 'smith-name' }, `${CARDS[card.id].name}${upgradeOf(card) ? ` +${upgradeOf(card)}` : ''}`),
+                    h('p', { class: 'smith-step' }, `${T.smithy.smelt.base} to ${T.smithy.smelt.base + game.rounds} materials: one more for each pump in the white heat`),
+                    h('ul', { class: 'smelt-odds' }, smeltOdds(rarity).map((o) => h('li', { data: { tier: o.tier } },
+                        h('b', null, `${o.pct}%`), h('span', null, TIER[o.tier]), h('span', { class: 'smelt-ids' }, o.ids.map((id) => pic(id)))))),
+                    h('div', { class: 'row' },
+                        button('Fire it up', () => startHeat(uidOf(card)), { cls: 'btn--go' }),
+                        button('Back', () => furnace()))))), 'furnace');
+    }
+    function blow(ms = BLOW_MS) {
+        world().setSprite('furnace', 'furnace-blow', SMITHY.places.furnace.ms / 2);
+        clearTimeout(blow.t);
+        blow.t = setTimeout(() => world().setSprite('furnace', 'furnace', SMITHY.places.furnace.ms), ms);
+    }
+    function startHeat(uid) {
+        const card = save().cards[uid];
+        if (!card || busy) return;
+        const { zonePct, sweepMs, rounds } = heatOf(CARDS[card.id].rarity);
+        const zone = h('span', { class: 'heat-zone' }, 'white heat');
+        const hand = h('span', { class: 'heat-hand' });
+        const pips = h('span', { class: 'heat-pips' });
+        const bar = h('div', { class: 'heat-bar', onPointerdown: (e) => { e.preventDefault(); e.stopPropagation(); pump(); } }, zone, hand);
+        const t0 = performance.now();
+        heat = { uid, rounds, round: 0, hits: 0, marks: [], zonePct, zoneAt: 0, bar, zone, hand, pips, raf: 0, done: false,
+            at: () => { const t = ((performance.now() - t0) / sweepMs) % 2; return (t < 1 ? t : 2 - t) * 100; } };
+        panel(h('div', { class: 'tailor smith heat', role: 'dialog', 'aria-label': 'Heat' },
+            h('p', { class: 'smith-head' }, `Smelting ${CARDS[card.id].name}`),
+            h('p', { class: 'smith-step' }, touchy() ? 'Tap to pump the bellows while the needle is in the white heat.' : 'Space or tap to pump the bellows while the needle is in the white heat.'),
+            bar, pips,
+            h('div', { class: 'row' }, button('Pump!', () => pump(), { cls: 'btn--go heat-pump' }))), 'furnace');
+        placeZone();
+        const frame = () => { if (!heat || heat.done) return; heat.hand.style.left = `${heat.at()}%`; heat.raf = requestAnimationFrame(frame); };
+        heat.raf = requestAnimationFrame(frame);
+        window.addEventListener('keydown', onKey, true);
+    }
+    function placeZone() {
+        const n = heat;
+        n.zoneAt = 5 + Math.random() * (90 - n.zonePct);
+        n.zone.style.left = `${n.zoneAt}%`;
+        n.zone.style.width = `${n.zonePct}%`;
+        n.pips.replaceChildren(...Array.from({ length: n.rounds }, (_, i) => h('i', { class: i < n.round ? (n.marks[i] ? 'is-on' : 'is-off') : '' })));
+    }
+    function onKey(e) {
+        if (!heat || heat.done || (e.key !== ' ' && e.key !== 'Enter')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) pump();
+    }
+    function pump() {
+        const n = heat;
+        if (!n || n.done) return;
+        const x = n.at(), ok = x >= n.zoneAt && x <= n.zoneAt + n.zonePct;
+        n.marks.push(ok);
+        n.round++;
+        if (ok) n.hits++;
+        blow(ok ? BLOW_MS * 2 : BLOW_MS);
+        n.bar.classList.remove('is-hit', 'is-miss');
+        void n.bar.offsetWidth;
+        n.bar.classList.add(ok ? 'is-hit' : 'is-miss');
+        if (n.round < n.rounds) { placeZone(); return; }
+        placeZone();
+        n.done = true;
+        smelt(n.uid, n.hits);
+    }
+    function stopHeat() {
+        if (!heat) return;
+        heat.done = true;
+        cancelAnimationFrame(heat.raf);
+        window.removeEventListener('keydown', onKey, true);
+        heat = null;
+    }
+    async function smelt(uid, hits) {
+        busy = true;
+        window.removeEventListener('keydown', onKey, true);
+        const [out] = await Promise.all([ui.ask({ type: 'smithSmelt', uid, hits }), wait(700)]);
+        busy = false;
+        heat = null;
+        onChange();
+        if (here && shown === 'furnace') { if (out) furnace(null, out); else furnace(); }
+    }
+
     return {
         /** Walked up to a place of the blacksmith. @returns whether it was one of its own (not the door) */
         visit(place) {
             hush();
+            if (place === 'furnace') { furnace(); return true; }
             if (place === 'anvil') { smith(); return true; }
             if (place === 'grind') { grind(); return true; }
             const m = RACK.exec(place);

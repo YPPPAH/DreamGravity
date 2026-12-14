@@ -17,7 +17,7 @@ const charcoal = CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id
 /** A player with the Forge open, coins, a fire equipment and some fire materials. */
 function smith({ coins = 100000, mats = 30, charms = 0 } = {}) {
     const s = newSave(31, NOW);
-    s.player.xp = playerXpFor(unlockLevel('forge'));
+    s.player.xp = playerXpFor(Math.max(unlockLevel('forge'), unlockLevel('smithy')));     // (the Forge and the blacksmith's anvil both open)
     s.coins = coins;
     s.cards[`${sword}#1`] = { id: sword, n: 1, q: evenQuality(sword, 50), xp: 0, at: NOW };
     if (mats) s.stacks[charcoal] = mats;                    // (materials and charms: counts)
@@ -85,7 +85,7 @@ test('an upgrade: coins and a material whatever comes of it; +1 always works; a 
 test('a Forge Charm: used up on an upgrade, adds to its chance, and is used nowhere else', () => {
     const s = smith({ charms: 2 });
     s.cards[`${sword}#1`].u = 9;
-    const r = op(s, { type: 'upgrade', uid: `${sword}#1`, charm: true });
+    const r = op(s, { type: 'upgrade', uid: `${sword}#1`, charm: true, at: 'anvil' });
     assert.equal(r.result.chance, T.upgrade.last + T.upgrade.charmPct);
     assert.equal(r.save.stacks.forge_charm, 1, 'one charm is used up');
     assert.throws(() => op(smith(), { type: 'upgrade', uid: `${sword}#1`, charm: true }), /no Forge Charm/);
@@ -96,7 +96,7 @@ test('a Forge Charm: used up on an upgrade, adds to its chance, and is used nowh
     for (let i = 0; i < 400; i++) {
         t.cards[`${sword}#1`].u = 9;
         t.stacks[charcoal] = (t.stacks[charcoal] || 0) + 1;
-        const out = op(t, { type: 'upgrade', uid: `${sword}#1` });
+        const out = op(t, { type: 'upgrade', uid: `${sword}#1`, at: 'anvil' });
         t = out.save;
         ok += out.result.ok ? 1 : 0;
     }

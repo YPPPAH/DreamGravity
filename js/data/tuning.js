@@ -148,9 +148,11 @@ export const T = {
     // `pct` of the rolled stat. A try costs coins (`coins` x the + it goes for x its rarity's `rarityTimes`,
     // in steps of five) and one material of the item's element (any material for one that fits every
     // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
-    // Charm adds to it. A try that fails costs what was paid, and the item keeps its +.
+    // Charm adds to it. A try that fails costs what was paid, and the item keeps its +. That is at the
+    // blacksmith's anvil; at the Forge (open sooner) a try for +2 and up has `forgeLess` points less, never
+    // under `forgeLeast` (+1 always works).
     // (charm: the Forge Charm card, used up on an upgrade: its chance + charmPct)
-    upgrade: { charm: 'forge_charm', charmPct: 15,
+    upgrade: { charm: 'forge_charm', charmPct: 15, forgeLess: 15, forgeLeast: 5,
         max: 10, pct: { equipment: 15, blessing: 4 }, first: 100, last: 25,
         coins: 40, rarityTimes: { common: 1, basic: 1.25, uncommon: 1.5, rare: 2, superior: 2.5, event: 2.5 },
     },
@@ -231,7 +233,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, forest: 5, clothes: 6, petshop: 8, advanced: 10, lake: 10, market: 10, smithy: 12, jeweler: 14, forge: 15, casino: 20, epic: 20, nightshop: 20 },
+        unlocks: { beginner: 4, forest: 5, clothes: 6, forge: 7, petshop: 8, advanced: 10, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, epic: 20, nightshop: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
