@@ -17,7 +17,9 @@ import os
 import sys
 
 from px import Img, blend, lcg, text
-from world import CELL, GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_L, cast, crop, ell, fit, outline, paint, rect, shade, strip
+import math
+
+from world import CELL, GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_L, cast, crop, edge, ell, fit, outline, paint, rect, shade, strip
 from library import door
 import casinoroom as R
 import herodata
@@ -52,7 +54,7 @@ TO = {'door': 'plaza'}
 UNDER = {'door'}
 # what stands about for the look of it, (sprite, at)
 DECOR = (('trough', (212, 78)), ('ores', (42, 248)), ('coal', (124, 262)), ('workbench', (250, 244)), ('ingots', (212, 262)),
-         ('chalk', (196, 290)), ('firewood', (40, 96)), ('sacks', (78, 94)), ('tools', (294, 108)))
+         ('chalk', (196, 290)), ('firewood', (40, 96)), ('sacks', (78, 94)), ('barrel', (294, 104)))
 BELLOWS_AT = (104, 56)
 
 STONE, STONE_B, STONE_L, STONE_D = '#7c7a86', '#6e6c78', '#97949f', '#4e4c58'
@@ -130,15 +132,7 @@ def land():
     for k, hx in enumerate((206, 220, 234)):                                       # horseshoes
         paint(g, {(hx + i, 40) for i in range(1, 5)} | {(hx, 41 + i) for i in range(5)} | {(hx + 5, 41 + i) for i in range(5)}, IRON_L)
         paint(g, {(hx + 2, 39)}, '#2a2630')
-    # a plaque: two swords crossed behind a round shield
-    shade(g, rect(286, 32, 318, 58), WOOD_D, WOOD, '#24160e')
-    for k in range(22):
-        paint(g, {(290 + k, 35 + k), (291 + k, 35 + k)}, IRON_L)
-        paint(g, {(313 - k, 35 + k), (314 - k, 35 + k)}, IRON_L)
-    paint(g, rect(288, 52, 294, 53) | rect(310, 52, 316, 53), GOLD_D)
-    shade(g, ell(302, 45, 7, 7), CLOTH, CLOTH_L, CLOTH_D)
-    paint(g, ell(302, 45, 7, 7) - ell(302, 45, 5.8, 5.8), GOLD)
-    paint(g, ell(302, 45, 2, 2), GOLD_L)
+    g.paste(trophy(), 284, 29)                                                     # a shield with two swords crossed behind it
     # a lantern hung by the sign, its light on the bricks
     for y in range(BACK_TOP, BACK_FOOT - 6):
         for x in range(250, 282):
@@ -176,34 +170,186 @@ def land():
     return g, Img(W, H)
 
 
+def trophy():
+    """On the wall: a heater shield, red with a gold anvil on it, two swords crossed behind it (hilts down)."""
+    im = Img(36, 32)
+    for flip in (False, True):                                                      # the swords
+        sw = Img(36, 32)
+        for k in range(26):                                                         # the blade, tip up and out
+            x, y = 6 + k, 27 - k
+            paint(sw, {(x, y)}, '#e8ecf4')
+            paint(sw, {(x + 1, y)}, '#9aa0b4')
+        paint(sw, {(32, 1)}, '#e8ecf4')
+        paint(sw, {(6 + k, 22 + k) for k in range(-3, 4)} | {(7 + k, 22 + k) for k in range(-3, 4)}, GOLD)   # the guard
+        paint(sw, {(3, 29), (4, 28), (4, 29), (5, 27)}, '#5a3a26')                  # the grip
+        paint(sw, {(2, 30), (2, 31), (1, 30)}, GOLD_D)                               # the pommel
+        sw = outline(sw)
+        if flip:
+            sw.p = [row[::-1] for row in sw.p]
+        im.paste(sw, 0, 0)
+    sh = Img(36, 32)                                                                # the shield
+    body = {(x, y) for y in range(5, 27) for x in range(9, 27)
+            if y < 15 or abs(x - 17.5) <= 8.5 * math.sqrt(max(0, 1 - ((y - 15) / 12) ** 2))}
+    paint(sh, body, GOLD_D)
+    inner = {(x, y) for x, y in body if all(n in body for n in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))}
+    shade(sh, inner, CLOTH, CLOTH_L, CLOTH_D)
+    paint(sh, {(x, 6) for x in range(10, 26)}, GOLD_L)
+    paint(sh, rect(13, 11, 22, 12) | rect(12, 11, 12, 11) | rect(16, 13, 19, 15) | rect(14, 16, 21, 17), GOLD)   # an anvil
+    paint(sh, rect(13, 11, 22, 11), GOLD_L)
+    im.paste(outline(sh), 0, 0)
+    return im
+
+
 # ------------------------------------------------------------- what stands in it
+def _block(im, x0, y0, x1, y1, base, warm=None):
+    """One dressed stone block: lit on its top and left, dark at its foot and right (mortar is what is left around it)."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            c = STONE_L if y == y0 or x == x0 else STONE_D if y == y1 or x == x1 else base
+            im.put(x, y, blend(c, '#ff8a3a', warm(x, y)) if warm else c)
+
+
 def furnace_frame(i):
-    """The furnace: a brick hood up to the ceiling, a mouth of fire (it moves: `i` of 4), coals glowing, bellows by it."""
-    im = Img(64, 58)
-    hood = {(x, y) for y in range(0, 26) for x in range(14 - y // 3, 50 + y // 3)}
-    for x, y in hood:
-        c = BRICK if (x // 6 + y // 4) % 3 else BRICK_B
-        if y % 4 == 3 or (x + (y // 4) * 3) % 6 == 0:
-            c = MORTAR
-        im.put(x, y, c)
-    shade(im, rect(4, 26, 59, 54), STONE, STONE_L, STONE_D)                     # the stone hearth
-    paint(im, rect(4, 26, 59, 27), STONE_L)
-    mouth = ell(31.5, 40, 17, 11) & rect(10, 30, 53, 50)
-    paint(im, mouth, '#2a1014')
+    """The forge: a hearth of big dressed stones with a round-arched mouth, the fire in it alive (`i` of 4) on a bed of
+    coals, a stone sill in front lit by it; over it a riveted iron hood and its flue going up through the ceiling."""
+    im = Img(64, 60)
+    cx = 31.5
+    glow = lambda x, y: max(0, .45 - (((x - cx) / 30) ** 2 + ((y - 40) / 20) ** 2) * .45)
+    # the hearth: courses of stone, staggered
+    paint(im, rect(4, 24, 59, 55), MORTAR)
+    for row, y in enumerate(range(24, 54, 6)):
+        xs = [4] + list(range(4 + (7 if row % 2 else 12), 60, 14)) + [60]
+        for a, b in zip(xs, xs[1:]):
+            if b - a > 2:
+                _block(im, a, y, b - 2, y + 4, STONE if (a // 14 + row) % 3 else STONE_B, glow)
+    paint(im, rect(2, 54, 61, 59), STONE_D)                                         # the plinth
+    paint(im, rect(2, 54, 61, 54), STONE)
+    # the mouth: a round arch
+    mouth = (ell(cx, 37, 13, 10) & rect(0, 27, 63, 37)) | rect(19, 37, 44, 48)
+    ring = ((ell(cx, 37, 17, 14) & rect(0, 23, 63, 37)) | rect(15, 37, 48, 48)) - mouth
+    for x, y in ring:                                                               # its arch stones, a keystone at the top
+        k = int((math.atan2(y - 37, x - cx) + math.pi) / math.pi * 9) if y < 37 else (y - 37) // 4 + 20
+        c = '#b8b4c0' if k % 2 else '#a29eac'
+        im.put(x, y, blend(c, '#ff9a4a', .25))
+    for x, y in ring:
+        a = math.atan2(y - 37, x - cx)
+        if y < 37 and abs(((a + math.pi) / math.pi * 9) % 1) < .12:
+            im.put(x, y, MORTAR)
+    paint(im, rect(29, 23, 34, 26) - mouth, '#c4c0cc')
+    paint(im, rect(29, 23, 34, 23), '#dcd8e2')
+    paint(im, rect(29, 23, 29, 26) | rect(34, 23, 34, 26), MORTAR)
+    paint(im, mouth, '#1a0a0c')
+    # the fire: hot at its heart, licking up the back of the arch
     rnd = lcg(31 + i * 17)
-    for x, y in sorted(mouth):                                                     # the fire, from white-hot at its heart out
-        d = ((x - 31.5) / 16) ** 2 + ((y - 46) / 12) ** 2
-        flick = next(rnd) * .35
-        k = 0 if d + flick < .35 else 1 if d + flick < .7 else 2 if d + flick < 1.05 else 3
-        if y < 34 + (i + x) % 3 and k < 2:
-            k += 1
-        im.put(x, y, FIRE[k])
-    for x in range(12, 52, 3):                                                     # coals along its foot
-        paint(im, {(x, 50), (x + 1, 50)}, '#ffb43a' if (x + i) % 2 else '#b8321e')
-    paint(im, rect(6, 54, 57, 57), STONE_D)
-    for k, (sx, sy) in enumerate(((24, 20), (36, 14), (30, 8))):                   # sparks going up the flue
+    for x, y in sorted(mouth):
+        lick = math.sin(x * .9 + i * 1.7) * 2.5 + math.sin(x * .37 - i) * 2
+        h = 46 - y                                                                  # how high above the coals
+        reach = 12 + lick - abs(x - cx) * .35
+        if h < reach:
+            f = h / max(reach, 1) + next(rnd) * .18
+            im.put(x, y, FIRE[0] if f < .3 else FIRE[1] if f < .55 else FIRE[2] if f < .8 else FIRE[3])
+    for x in range(19, 45):                                                         # the bed of coals
+        for y in (45, 46, 47, 48):
+            v = (x * 7 + y * 3 + i * 5) % 9
+            if y >= 47 or v < 6:
+                im.put(x, y, '#ffe48a' if v == 0 else '#ff8a2a' if v < 3 else '#b8321e' if v < 6 else '#5a1a14')
+    # the sill in front: a thick slab, its top lit by the fire
+    paint(im, rect(12, 48, 51, 49), blend(STONE_L, '#ffb45a', .45))
+    paint(im, rect(12, 48, 51, 48), blend('#c8c4d0', '#ffd08a', .45))
+    paint(im, rect(12, 50, 51, 52), STONE_D)
+    paint(im, rect(12, 53, 51, 53), '#3a3844')
+    # the hood: riveted iron, its flue going up
+    hood = {(x, y) for y in range(10, 24) for x in range(round(24 - (y - 10) * 1.45), round(40 + (y - 10) * 1.45))}
+    for x, y in hood:
+        im.put(x, y, '#4a4856' if (x + 2) % 9 else '#3a3844')
+    paint(im, edge(hood, -1, 0) | edge(hood, 0, -1), '#6a6878')
+    paint(im, rect(3, 22, 60, 23), '#2e2c38')
+    paint(im, rect(3, 21, 60, 21), '#5a5868')
+    for x in range(6, 59, 6):
+        paint(im, {(x, 22)}, IRON_L)
+    flue = rect(25, 0, 38, 9)
+    for x, y in flue:
+        im.put(x, y, '#3e3c4a')
+    paint(im, rect(25, 0, 26, 9), '#5a5868')
+    paint(im, rect(37, 0, 38, 9), '#2a2834')
+    for y in (2, 7):
+        paint(im, rect(24, y, 39, y + 1), '#5a5868')
+        paint(im, {(26, y), (31, y), (36, y)}, IRON_L)
+    for k, (sx, sy) in enumerate(((27, 30), (34, 28), (30, 25))):                   # sparks up into the hood
         if (k + i) % 2 == 0:
             paint(im, {(sx + (i % 2), sy - i)}, '#ffe48a')
+    return outline(im)
+
+
+def bellows_frame(i):
+    """The great bellows on its trestle by the forge, from the side: two paddle boards hinged at the brass nozzle (in the
+    fire, on the left), pleated leather between them, folds pointing to the nozzle. It pumps (`i` of 4: the top board
+    rises and falls, the pleats with it)."""
+    im = Img(40, 26)
+    mid = 12
+    rise = (7, 9, 11, 9)[i]                                                         # how far the top board's end is up
+    def top_y(x):
+        return mid - 1 - (x - 8) * rise / 27
+    def bot_y(x):
+        return mid + 1 + (x - 8) * 7 / 27
+    for x in range(9, 35):                                                          # the leather, puffed out a little
+        t, b = round(top_y(x)) + 1, round(bot_y(x)) - 1
+        for y in range(t, b + 1):
+            fold = (x - 9 - abs(y - (t + b) / 2) * .7) % 5
+            im.put(x, y, '#9a5434' if fold < 1 else '#3e1c10' if fold < 2 else '#64301c')
+    for x in range(8, 36):                                                          # the boards: paddles, two pixels thick
+        ty, by = round(top_y(x)), round(bot_y(x))
+        paint(im, {(x, ty), (x, ty - 1)}, WOOD_L)
+        paint(im, {(x, ty - 1)}, '#e0b47a')
+        paint(im, {(x, by), (x, by + 1)}, WOOD)
+        paint(im, {(x, by + 1)}, WOOD_D)
+    for x, y in ((36, round(top_y(36))), (37, round(top_y(37)) - 1), (38, round(top_y(38)) - 1)):   # the handles
+        paint(im, {(x, y), (x, y - 1)}, WOOD_D)
+    paint(im, rect(1, mid - 1, 8, mid + 1), GOLD_D)                                 # the nozzle
+    paint(im, rect(2, mid - 1, 8, mid - 1), GOLD_L)
+    paint(im, rect(0, mid - 1, 0, mid + 1), IRON_D)
+    paint(im, rect(7, mid - 2, 9, mid + 2), IRON)                                   # its iron collar
+    for x in (14, 29):                                                              # the trestle
+        y0 = round(bot_y(x)) + 2
+        shade(im, rect(x, y0, x + 2, 25), WOOD, WOOD_L, WOOD_D)
+    return outline(im)
+
+
+def sacks():
+    """Two burlap sacks of charcoal against the wall, tied at the neck; one open, the charcoal showing."""
+    im = Img(28, 30)
+    def sack(cx, top, open_):
+        body = ell(cx, top + 15, 7, 9) | (ell(cx, top + 9, 5.5, 6) & rect(0, top + 4, 40, top + 12))
+        shade(im, body, '#a8916a', '#c8b48a', '#6e5a3c')
+        for x, y in body:                                                           # the weave
+            if (x + y) % 3 == 0 and (x - 1, y - 1) in body and (x + 1, y + 1) in body:
+                im.put(x, y, '#968058')
+        if open_:
+            paint(im, ell(cx, top + 4, 5, 2), '#6e5a3c')
+            paint(im, ell(cx, top + 4, 4, 1.4), '#24222a')
+            paint(im, {(cx - 2, top + 3), (cx + 1, top + 4), (cx + 2, top + 3)}, '#4a4856')
+        else:
+            paint(im, rect(cx - 2, top + 5, cx + 2, top + 6), '#5a4428')          # the twine
+            paint(im, {(cx - 1, top + 2), (cx, top + 1), (cx + 1, top + 2), (cx - 2, top + 3), (cx + 2, top + 3), (cx, top + 3),
+                       (cx - 1, top + 4), (cx + 1, top + 4)}, '#b8a27a')            # the tuft above the tie
+    sack(9, 4, False)
+    sack(19, 6, True)
+    return outline(im)
+
+
+def firewood():
+    """Split logs stacked for the forge between two stakes, their cut ends to us."""
+    im = Img(36, 24)
+    for x in (1, 33):
+        shade(im, rect(x, 0, x + 1, 23), WOOD, WOOD_L, WOOD_D)
+    rows = ((19, (6, 14, 22, 30)), (12, (10, 18, 26)), (5, (14, 22)))
+    for cy, xs in rows:
+        for k, cx in enumerate(xs):
+            r = 4 if (k + cy) % 3 else 3.5
+            paint(im, ell(cx, cy, r, r - .5), '#4a2e1c')                            # bark
+            shade(im, ell(cx, cy - .5, r - 1, r - 1.5), '#d8b07a', '#ecca94', '#a8804e')
+            paint(im, ell(cx, cy - .5, r - 2.4, r - 2.9) - ell(cx, cy - .5, r - 3.2, r - 3.6), '#a8804e')   # a ring
+            paint(im, {(cx, round(cy - .5))}, '#8a6038')
     return outline(im)
 
 
@@ -338,49 +484,6 @@ def _equipment():
     return json.loads(subprocess.run([node, '-e', code], cwd=root, capture_output=True, text=True, check=True).stdout)
 
 
-def bellows_frame(i):
-    """The bellows by the furnace: a leather wedge between two boards, its nozzle in the fire on the left, its handles on the
-    right; it pumps (`i` of 4: the boards close and open)."""
-    im = Img(36, 24)
-    gap = (5, 3, 1, 3)[i]
-    mid = 13
-    for x in range(8, 33):                                                         # the bag: wider towards the handles
-        half = 1 + (x - 8) * gap / 24
-        for y in range(round(mid - half), round(mid + half) + 1):
-            im.put(x, y, '#9a6a3e' if y < mid else '#7a4a2a')
-        if x % 4 == 0:
-            paint(im, {(x, round(mid - half)), (x, round(mid + half))}, '#4e2c18')
-    top = {(x, round(mid - 1 - (x - 8) * gap / 24) - 1) for x in range(8, 34)}
-    bottom = {(x, round(mid + 1 + (x - 8) * gap / 24) + 1) for x in range(8, 34)}
-    paint(im, top | {(x, y + 1) for x, y in top}, WOOD_L)                          # the boards
-    paint(im, bottom | {(x, y - 1) for x, y in bottom}, WOOD_D)
-    paint(im, rect(1, mid - 1, 8, mid + 1), IRON)                                  # the nozzle
-    paint(im, rect(1, mid - 1, 8, mid - 1), IRON_L)
-    for (x, y) in (max(top), max(bottom)):                                         # the handles
-        paint(im, rect(x, y - 1, x + 2, y + 1), WOOD)
-    shade(im, rect(14, 20, 16, 23) | rect(27, 20, 29, 23), WOOD, WOOD_L, WOOD_D)    # a little trestle under it
-    paint(im, rect(13, 19, 30, 19), WOOD_D)
-    return outline(im)
-
-
-def tools():
-    """A stand of tools: tongs, hammers and a poker hung on an iron frame."""
-    im = Img(26, 40)
-    paint(im, rect(2, 6, 23, 7), IRON_D)
-    for x in (3, 22):
-        paint(im, rect(x, 6, x + 1, 37), IRON_D)
-    paint(im, rect(0, 37, 25, 39), IRON)
-    for k, x in enumerate((6, 11, 16)):
-        paint(im, rect(x, 8, x, 24 + k * 3), WOOD if k != 1 else IRON_L)
-        if k == 1:                                                                  # tongs: two arms
-            paint(im, rect(x + 1, 8, x + 1, 26), IRON_L)
-        else:
-            paint(im, rect(x - 2, 24 + k * 3, x + 2, 27 + k * 3), IRON_L)            # a hammer's head
-    paint(im, rect(20, 8, 20, 30), IRON_L)                                           # a poker
-    paint(im, {(19, 30), (19, 31)}, IRON_L)
-    return outline(im)
-
-
 def trough():
     """The quenching trough: water in a long wooden box, steam off it."""
     im = Img(36, 22)
@@ -411,81 +514,115 @@ def ores():
     return outline(im)
 
 
+def barrel():
+    """A barrel of old swords, hilts up, to be mended or melted down."""
+    im = Img(26, 36)
+    paint(im, ell(12.5, 15, 9.5, 2), '#24181a')                                      # its mouth, dark inside
+    for k, (x, top, guard) in enumerate(((8, 3, GOLD), (13, 1, IRON_L), (18, 4, GOLD_D))):
+        paint(im, rect(x, top + 5, x + 1, 15), '#c8ccd8')                            # the blade
+        paint(im, rect(x, top + 5, x, 15), '#eef0f6')
+        paint(im, rect(x - 2, top + 4, x + 3, top + 4), guard)                       # the guard, the grip, the pommel
+        paint(im, rect(x, top + 1, x + 1, top + 3), '#6a4228')
+        paint(im, rect(x, top, x + 1, top), guard)
+    body = {(x, y) for y in range(15, 35) for x in range(2, 24) if abs(x - 12.5) <= 9.5 + 1.2 * math.sin((y - 15) / 19 * math.pi)}
+    for x, y in body:                                                                 # the staves
+        c = WOOD_L if x < 7 else WOOD_D if x > 19 else WOOD
+        im.put(x, y, c if (x - 1) % 5 else '#5a3a22')
+    paint(im, {(x, 15) for x in range(3, 23)} - rect(7, 15, 20, 15), WOOD_L)          # the rim
+    for y in (19, 30):                                                                # iron hoops
+        row = {(x, yy) for x, yy in body if yy in (y, y + 1)}
+        paint(im, row, IRON)
+        paint(im, {(x, yy) for x, yy in row if yy == y}, IRON_L)
+    return outline(im)
+
+
 def workbench():
-    """A workbench: a vice at one end, tongs and a file, a half-made blade, a horseshoe."""
-    im = Img(62, 38)
-    shade(im, rect(0, 14, 61, 19), WOOD, WOOD_L, WOOD_D)
-    for x in (2, 55):
-        shade(im, rect(x, 20, x + 4, 37), WOOD, WOOD_L, WOOD_D)
-    paint(im, rect(4, 30, 57, 31), WOOD_D)
-    shade(im, rect(48, 6, 57, 13), IRON, IRON_L, IRON_D)                            # the vice
-    paint(im, rect(44, 9, 48, 10), IRON_L)
-    paint(im, rect(52, 2, 53, 6), IRON_L)
-    paint(im, rect(8, 12, 30, 13), '#b8bcc8')                                       # a blade, not finished
-    paint(im, rect(8, 12, 30, 12), '#e8ecf4')
-    paint(im, {(31, 12), (31, 13), (32, 13)}, '#b8bcc8')
-    paint(im, rect(4, 12, 7, 13), WOOD_D)
-    paint(im, {(36 + k, 12) for k in range(3)} | {(35, 11), (39, 11), (35, 10), (39, 10)}, IRON_L)       # a horseshoe
-    paint(im, rect(14, 22, 30, 23), IRON_D)                                         # tongs on a hook under it
-    paint(im, rect(12, 33, 38, 37), '#2a2830')                                      # scraps on the floor
-    paint(im, {(14, 33), (20, 34), (27, 33), (33, 35)}, '#8a8f9e')
-    return outline(im)
-
-
-def chalk():
-    """A chalk sign on legs: what is new today."""
-    im = Img(26, 32)
-    shade(im, rect(1, 0, 24, 21), WOOD, WOOD_L, WOOD_D)
-    paint(im, rect(3, 2, 22, 19), '#26302a')
-    text(im, 5, 4, 'NEW', '#e8e8e0')
-    text(im, 3, 11, 'TODAY', '#ffd24a')
-    for x in (3, 20):
-        shade(im, rect(x, 22, x + 2, 31), WOOD, WOOD_L, WOOD_D)
-    return outline(im)
-
-
-def firewood():
-    """Logs stacked for the furnace, their cut ends to us."""
-    im = Img(34, 20)
-    for k, (cx, cy) in enumerate(((6, 15), (14, 15), (22, 15), (30, 15), (10, 9), (18, 9), (26, 9), (14, 3), (22, 3))):
-        shade(im, ell(cx, cy, 4, 3.5), WOOD, WOOD_L, WOOD_D)
-        paint(im, ell(cx, cy, 2.2, 1.8), '#c8a070')
-        paint(im, {(cx, cy)}, '#8a6a44')
-    return outline(im)
-
-
-def sacks():
-    """Sacks of charcoal against the wall, one open."""
-    im = Img(24, 30)
-    for k, (x, y) in enumerate(((1, 8), (11, 10))):
-        shade(im, rect(x, y + 4, x + 11, y + 19), '#a08a62', '#c0aa80', '#6e5a3c')
-        paint(im, rect(x + 2, y, x + 9, y + 4), '#a08a62')
-        paint(im, rect(x + 3, y + 3, x + 8, y + 3), '#6e5a3c')
-    paint(im, ell(16.5, 10, 4, 2), '#2a2830')
-    paint(im, {(15, 9), (17, 10)}, '#4a4856')
+    """A workbench seen a little from above: a thick plank top with a vice at its right end, a hammer, tongs, a file, a
+    half-made blade on it; a shelf under it with a bucket and scrap."""
+    im = Img(64, 40)
+    top = rect(0, 10, 63, 17)
+    for x, y in top:                                                                  # the top, its planks
+        im.put(x, y, WOOD_L if y == 10 else '#a8784a' if (y - 10) % 4 == 3 else '#c08a58')
+    shade(im, rect(0, 18, 63, 21), WOOD, WOOD, WOOD_D)                               # its front edge
+    paint(im, rect(0, 18, 63, 18), '#5e3c22')
+    for x in (2, 57):                                                                 # legs
+        shade(im, rect(x, 22, x + 4, 39), WOOD, WOOD_L, WOOD_D)
+    shade(im, rect(4, 31, 59, 33), WOOD, WOOD_L, WOOD_D)                             # the shelf
+    shade(im, rect(10, 24, 19, 31), IRON, IRON_L, IRON_D)                            # a bucket on it
+    paint(im, rect(10, 26, 19, 26) | rect(10, 29, 19, 29), IRON_D)
+    paint(im, ell(14.5, 24, 4.5, 1), '#2a2830')
+    paint(im, {(26, 30), (27, 29), (28, 30), (33, 30), (34, 30), (40, 29), (41, 30)}, '#8a8f9e')   # scrap
+    # the vice: a block clamped at the end, its jaws, its screw and bar
+    shade(im, rect(50, 4, 59, 13), IRON, IRON_L, IRON_D)
+    paint(im, rect(50, 2, 53, 4), IRON_L)
+    paint(im, rect(56, 2, 59, 4), IRON_L)
+    paint(im, rect(54, 2, 55, 4), '#2a2830')
+    paint(im, rect(60, 7, 62, 8), IRON_D)
+    paint(im, rect(62, 3, 63, 12), IRON_L)
+    paint(im, rect(48, 14, 61, 15), IRON_D)
+    # on the top: a blade being made (no hilt yet), a hammer, tongs, a file
+    paint(im, {(6 + k, 13 - k // 6) for k in range(26)}, '#e8ecf4')
+    paint(im, {(6 + k, 14 - k // 6) for k in range(26)}, '#8a90a4')
+    paint(im, {(32, 9), (33, 9)}, '#e8ecf4')
+    paint(im, rect(2, 14, 5, 14), '#6a5a4a')
+    paint(im, {(36 + k, 15 - k // 4) for k in range(9)} | {(36 + k, 16 - k // 4) for k in range(9)}, '#e0c08a')   # the hammer
+    shade(im, rect(43, 9, 47, 14), IRON, IRON_L, IRON_D)
+    paint(im, {(20 + k, 16) for k in range(12)} | {(20 + k, 17 - (k > 8)) for k in range(12)}, IRON_D)   # tongs
+    paint(im, rect(2, 11, 10, 11), '#7a7a88')                                         # a file
     return outline(im)
 
 
 def ingots():
-    """Bars of iron and copper stacked crosswise, ready to be worked."""
-    im = Img(34, 22)
-    for row, (y, colour, hi) in enumerate(((16, '#7a8090', '#b4bac8'), (11, '#c8783a', '#e8a060'), (6, '#7a8090', '#b4bac8'))):
-        for k in range(3 - row % 2):
-            x = 2 + k * 10 + (5 if row % 2 else 0)
-            shade(im, rect(x, y, x + 8, y + 4), colour, hi, blend(colour, '#000000', .4))
+    """Bars of iron and copper stacked crosswise on a little pallet, ready to be worked."""
+    im = Img(34, 26)
+    shade(im, rect(1, 20, 32, 22), WOOD, WOOD_L, WOOD_D)                             # the pallet
+    for x in (2, 15, 28):
+        paint(im, rect(x, 23, x + 3, 25), WOOD_D)
+    def bar(x, y, colour, hi, w=10):
+        """A bar seen from above and the front: a lit top, a slanted front, a dark foot."""
+        paint(im, rect(x + 1, y, x + w - 2, y + 1), hi)
+        paint(im, rect(x, y + 2, x + w - 1, y + 3), colour)
+        paint(im, rect(x, y + 4, x + w - 1, y + 4), blend(colour, '#000000', .45))
+        paint(im, {(x + 2, y)}, '#ffffff')
+    IRONS, COPPER = ('#7a8090', '#c4cad8'), ('#c06a32', '#f0a868')
+    for k in range(3):
+        bar(2 + k * 10, 15, *(COPPER if k == 1 else IRONS))
+    for k in range(2):
+        bar(7 + k * 10, 10, *IRONS)
+    bar(12, 5, *COPPER)
+    return outline(im)
+
+
+def chalk():
+    """A chalkboard on an easel by the door: what is new today, a sword drawn in chalk."""
+    im = Img(28, 36)
+    for k in range(11):                                                               # the easel's legs, splayed
+        paint(im, {(5 - k // 4, 24 + k), (6 - k // 4, 24 + k)}, WOOD)
+        paint(im, {(21 + k // 4, 24 + k), (22 + k // 4, 24 + k)}, WOOD_D)
+    shade(im, rect(2, 1, 25, 24), WOOD, WOOD_L, WOOD_D)
+    paint(im, rect(4, 3, 23, 21), '#26302a')
+    paint(im, {(5, 19), (9, 20), (17, 4), (21, 18)}, '#3a463e')                       # chalk smudges
+    text(im, 6, 5, 'NEW', '#e8e8e0')
+    text(im, 4, 12, 'TODAY', '#ffd24a')
+    paint(im, rect(3, 24, 24, 25), WOOD_D)                                            # the chalk tray, a stick of chalk
+    paint(im, rect(16, 23, 19, 23), '#f0f0e8')
     return outline(im)
 
 
 def coal():
-    """A heap of coal with a shovel in it."""
-    im = Img(36, 22)
-    heap = ell(17.5, 16, 16, 7) & rect(0, 9, 35, 21)
-    paint(im, heap, '#2a2830')
+    """A low bin of coal, heaped over its rim, a shovel stuck in it."""
+    im = Img(36, 26)
+    shade(im, rect(1, 12, 34, 25), WOOD, WOOD_L, WOOD_D)
+    paint(im, rect(3, 14, 32, 23), WOOD_D)
+    paint(im, rect(1, 18, 34, 19), IRON_D)
+    heap = ell(17.5, 13, 16, 6) & rect(1, 5, 34, 14)
     rnd = lcg(4)
-    for _ in range(40):
-        im.put(3 + int(next(rnd) * 29), 11 + int(next(rnd) * 9), '#4a4856' if next(rnd) < .6 else '#1a1820')
-    paint(im, {(25 + k, 13 - k) for k in range(8)}, WOOD)
-    paint(im, rect(20, 13, 25, 16), IRON_L)
+    for x, y in sorted(heap):                                                       # lumps, lit on top
+        v = next(rnd)
+        im.put(x, y, '#5a5866' if v < .2 and (x, y - 1) not in heap or v < .08 else '#3a3844' if v < .55 else '#24222c')
+    paint(im, {(24 + k // 2, 9 - k) for k in range(9)} | {(25 + k // 2, 9 - k) for k in range(9)}, WOOD_L)   # the shovel
+    shade(im, rect(20, 9, 26, 13), IRON, IRON_L, IRON_D)
+    paint(im, rect(27, 0, 31, 1), WOOD_D)
     return outline(im)
 
 
@@ -531,7 +668,7 @@ def scene():
     prop('furnace', strip([furnace_frame(i) for i in range(4)]), FURNACE_AT, 4, 180)
     prop('bellows', strip([bellows_frame(i) for i in range(4)]), BELLOWS_AT, 4, STRIPS['bellows'][1])
     drawn = {'trough': trough(), 'ores': ores(), 'coal': coal(), 'workbench': workbench(), 'chalk': chalk(),
-             'firewood': firewood(), 'sacks': sacks(), 'ingots': ingots(), 'tools': tools()}
+             'firewood': firewood(), 'sacks': sacks(), 'ingots': ingots(), 'barrel': barrel()}
     for sprite, at in DECOR:
         img, at = fit(drawn[sprite], at)
         prop(sprite, img, at)
@@ -542,7 +679,7 @@ def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor: the foot of each case, the anvil, the grindstone."""
     out = {'anvil': (ANVIL_AT[0] + 2, ANVIL_AT[1] + 36, ANVIL_AT[0] + 58, ANVIL_AT[1] + 45),
            'grind': (GRIND_AT[0] + 2, GRIND_AT[1] + 36, GRIND_AT[0] + 33, GRIND_AT[1] + 45),
-           'furnace': (FURNACE_AT[0] + 2, BACK_FOOT, FURNACE_AT[0] + 61, FURNACE_AT[1] + 57)}
+           'furnace': (FURNACE_AT[0] + 2, BACK_FOOT, FURNACE_AT[0] + 61, FURNACE_AT[1] + 59)}
     for base in STAND_ROWS:
         for x in STAND_COLS:
             out[f'stand_{x}_{base}'] = (x - 9, base - 4, x + 8, base)
