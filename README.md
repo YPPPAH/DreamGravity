@@ -45,7 +45,7 @@ right-click menu is off over the game, but not in text boxes.
 | Forge | Crafting (a recipe: its materials, an arrow and the card it makes; `recipes` in `js/data/tuning.js`) and upgrades: equipment and blessings go +1 to +10, each try with a chance. It opens at player level 15: until then its plate says "Level 15" |
 | Mailbox | The letters (prizes, the end of an event): newest first, new ones marked. A prize waits in its letter until **Claim** (or Claim all); such a letter is never dropped for newer ones. Claimed letters go when the mailbox is closed. While one waits unread, envelopes stick out of its open door and its flag waves |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
-| Campfire | The world map: the Outpost (where you are), the Plaza, the Lake and the Forest, which a press takes you to, and places still to come: the Neighborhood, and in the east the Mountains, the River (a water mill), the Lumberyard, a Night market post and the Beach. Drag the map (finger or mouse) to see the rest of the land |
+| Campfire | The world map: the Outpost (where you are), the Plaza, the Lake and the Forest, which a press takes you to, and places still to come: the Neighborhood, the Lumberyard in the woods above the Forest, the Beach on the shore at the far left, and in the east the Mountains and the River (a water mill). Drag the map (finger or mouse) to see the rest of the land |
 
 The gear in the top bar opens the settings. Nothing is written over most places: the pictures say
 what they are. A few have something. The cave says the next stage ("Stage 7"), written in the black of its mouth. The
@@ -68,8 +68,9 @@ what each place opens and what floats over it (`worldInfo`).
 The world map is made the same way: `tools/art/worldmap.py` draws the land and each place on it and
 the build writes `js/data/worldmap.js`. Which places can be visited is one line in
 `tools/art/worldmap.py` (`OPEN`); a place not in it shows paler, with "Coming soon" on its name plate.
-The land has three parts: the near land round the Outpost, the woods to the west (the Forest) and the east
-(`east_land`: snowy mountains, a river down to the sea, woods, a wide beach). The map fills its menu,
+The land has four parts: the shore at the far left (`shore_land`: a meadow, wide sand, the Beach), the woods
+to the west (the Forest, the Lumberyard above it), the near land round the Outpost, and the east
+(`east_land`: snowy mountains, a river down to the sea, woods). The map fills its menu,
 without the wooden frame: a gilt border, the title and Back on parchment plates over the land.
 
 ### The Plaza and its seasons

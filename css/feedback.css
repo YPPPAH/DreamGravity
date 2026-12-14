@@ -20,13 +20,10 @@
 .msg-small, .msg-guest p { margin: 0; font: 500 13px/1.35 var(--read); color: var(--soft); }
 .msg-guest p { font-size: 15px; color: var(--plain); }
 
-/* in the mailbox: what the player wrote, and the answer */
+/* in the mailbox: the owner's answer */
 .msg-letter-body { display: grid; gap: 8px; min-width: 0; }
 .msg-letter-head { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 700 16px/1.25 var(--read); color: var(--text); }
 .msg-tag { padding: 2px 6px; background: var(--line); color: var(--soft); font: 700 12px/1.2 var(--read); }
-.msg-mine { margin: 0; padding: 6px 10px; box-shadow: inset 3px 0 0 var(--soft); font: 400 14px/1.35 var(--read); color: var(--soft); white-space: pre-line; overflow-wrap: anywhere; }
 .msg-reply { display: grid; gap: 3px; padding: 8px 10px; background: var(--line); box-shadow: inset 3px 0 0 var(--gold); }
-.msg-reply small { font: 700 12px/1.2 var(--read); color: var(--gold); text-transform: uppercase; letter-spacing: .04em; }
 .msg-reply p { margin: 0; font: 500 15px/1.4 var(--read); color: var(--plain); white-space: pre-line; overflow-wrap: anywhere; }
-.msg-wait { margin: 0; font: 600 13px/1.3 var(--read); color: var(--soft); }
 @media (max-width: 480px) { .msg-letter { grid-template-columns: minmax(0, 1fr); } .msg-letter .mail-side { order: -1; display: flex; justify-content: space-between; align-items: center; } }

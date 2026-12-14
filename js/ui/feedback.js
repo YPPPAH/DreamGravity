@@ -1,6 +1,6 @@
 // Messages to the game's owner (js/game/feedback.js): a button under the bell opens a small form (what it is about,
-// a box to write in, Send). The owner reads them on the stats page and may answer; the player's messages, and the
-// answers, lie in the mailbox (js/ui/screens/mail.js), and an answer is told under the bell. Only players with an
+// a box to write in, Send). The owner reads them on the stats page and may answer; the answers lie in the mailbox
+// (js/ui/screens/mail.js: a message not answered is not there), and an answer is told under the bell. Only players with an
 // email may send. Asked of the server a little after the game opens, every few minutes, and when the mailbox opens.
 import { FEEDBACK, FEEDBACK_KINDS } from '../game/feedback.js';
 import { VERSION } from '../data/version.js';
@@ -147,15 +147,14 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
     };
 }
 
-/** A message as a letter of the mailbox: what the player wrote, and the owner's answer (or that it waits for one). */
+/** An answered message as a letter of the mailbox: the owner's answer only (the player's own message is not shown). */
 export function feedbackLetter(ui, m) {
     const fresh = ui.feedback.isNew(m);
     const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
     return h('div', { class: `panel mail-letter msg-letter ${fresh ? 'is-new' : ''}`.trim(), data: { kind: 'feedback', message: m.id } },
         h('div', { class: 'msg-letter-body' },
-            h('p', { class: 'msg-letter-head' }, h('b', null, m.reply ? 'An answer to your message' : 'Your message'), h('span', { class: 'msg-tag' }, FEEDBACK_KINDS[m.kind]?.[0] || m.kind)),
-            h('blockquote', { class: 'msg-mine' }, m.text),
-            m.reply ? h('div', { class: 'msg-reply' }, h('small', null, 'The answer'), h('p', null, m.reply)) : h('p', { class: 'msg-wait' }, 'Sent. It waits to be read.')),
+            h('p', { class: 'msg-letter-head' }, h('b', null, 'An answer to your message'), h('span', { class: 'msg-tag' }, FEEDBACK_KINDS[m.kind]?.[0] || m.kind)),
+            h('div', { class: 'msg-reply' }, h('p', null, m.reply))),
         h('div', { class: 'mail-side' },
             h('div', { class: 'mail-top' }, fresh ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, day(m.replied || m.at)))));
 }

@@ -115,7 +115,7 @@ export function mailScreen(ui) {
     // the filters: All, To claim (while there is some), each sender with letters; one gone empty falls back to All
     const polls = ui.polls?.list || [];
     ui.polls?.opened();
-    const messages = ui.feedback?.list || [];          // (the player's own messages to the owner, and the answers)
+    const messages = (ui.feedback?.list || []).filter((m) => m.reply);   // (the owner's answers to the player's messages: only answered ones)
     ui.feedback?.opened();
     const tabs = [['all', 'All'], ...(polls.length && letters.length ? [['polls', 'Polls']] : []), ...(messages.length && (letters.length || polls.length) ? [['messages', 'Messages']] : []), ...(held.length ? [['claim', `To claim (${held.length})`]] : []),
         ...Object.entries(SENDERS).filter(([, [, kinds]]) => letters.some((l) => kinds.includes(l.kind))).map(([id, [name]]) => [id, name])];
