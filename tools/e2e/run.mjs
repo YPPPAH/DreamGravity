@@ -2194,7 +2194,9 @@ async function walk(name) {
     await page.locator('.smith button', { hasText: 'Strike!' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'an equipment picked at the anvil should show its upgrade'));
     await walkUp('grind');
     check(await page.locator('.smith-grid .card').count() >= 1, 'the grindstone should offer the equipment to grind');
-    // the furnace: an equipment out of use smelted after the heat game (three pumps, hit or not), materials out of it
+    // the furnace: an equipment out of use smelted after a game at the fire (the needle's here: three pumps, hit or not),
+    // materials out of it
+    await page.evaluate(() => localStorage.setItem('dreamgravity.smeltgame', 'needle'));
     await walkUp('furnace');
     const beforeSmelt = await dg('({ cards: Object.keys(__dg.store.save.cards).length, mats: Object.values(__dg.store.save.stacks).reduce((a, b) => a + b, 0) })');
     await page.locator('.smith-grid .card').first().click();
