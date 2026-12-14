@@ -147,14 +147,15 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
     };
 }
 
-/** An answered message as a letter of the mailbox: the owner's answer only (the player's own message is not shown). */
+/** An answered message as a letter of the mailbox: what the player wrote, so they know what it answers, and the answer. */
 export function feedbackLetter(ui, m) {
     const fresh = ui.feedback.isNew(m);
     const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
     return h('div', { class: `panel mail-letter msg-letter ${fresh ? 'is-new' : ''}`.trim(), data: { kind: 'feedback', message: m.id } },
         h('div', { class: 'msg-letter-body' },
             h('p', { class: 'msg-letter-head' }, h('b', null, 'An answer to your message'), h('span', { class: 'msg-tag' }, FEEDBACK_KINDS[m.kind]?.[0] || m.kind)),
-            h('div', { class: 'msg-reply' }, h('p', null, m.reply))),
+            h('div', { class: 'msg-mine' }, h('small', null, 'You wrote'), h('p', null, m.text)),
+            h('div', { class: 'msg-reply' }, h('small', null, 'The answer'), h('p', null, m.reply))),
         h('div', { class: 'mail-side' },
             h('div', { class: 'mail-top' }, fresh ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, day(m.replied || m.at)))));
 }
