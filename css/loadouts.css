@@ -55,3 +55,11 @@
 .exp-how { margin: 10px 0; }
 .exp-panel .exps { margin: 8px 0 0; }
 .send-bar.exp-send { position: static; margin: 12px 0 0; padding: 0; background: none; box-shadow: none; }
+/* (shorter: the rows tight, Edit / Fill / Collect their own height and not the row's, Send a plain button) */
+.exp-panel .lo-main { min-height: 0; padding: 5px 8px; gap: 3px 8px; }
+.exp-panel .lo-tag { padding: 2px 7px; font-size: 12px; }
+.exp-panel .lo-row { align-items: center; }
+.exp-panel .lo-edit { align-self: center; min-height: 36px; padding: 4px 10px 6px; font-size: 14px; }
+.exp-panel .lo-main, .exp-panel .lo-edit { box-sizing: border-box; }
+.exp-tier { padding: 4px 8px; min-height: 0; }
+.exp-send .btn--big { min-height: 40px; padding: 4px 22px 8px; font-size: 18px; }
