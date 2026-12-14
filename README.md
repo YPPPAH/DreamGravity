@@ -534,15 +534,16 @@ player's record in the live channel says which of the two they are in (`s`, abse
 - **The blacksmith.** On the Plaza, level 12 ([`js/ui/smithy.js`](js/ui/smithy.js); the room drawn by
   `tools/art/smithy.py`; the rules in [`js/game/smithy.js`](js/game/smithy.js), the numbers in `js/data/tuning/smithy.js`).
   Eight stands hold the day's pieces of equipment in miniature (three common, two basic, two uncommon, one rare, the same
-  for everyone, chosen by the day; a weapon on a rack, armour on a dummy, the rest on a stump; cut out of the cards' own
+  for everyone, chosen by the day; on slim stands, a weapon in a fork, armour on shoulders, the rest on a plate; cut out of the cards' own
   pictures at half size by `tools/art/smithy.py`): walk up to one to take it, and the smith at the anvil makes it for its coins and ores
   (copper, iron, tin, gold), the hammer going (`smithBuy`, a new card numbered by the server). The smith also upgrades
   equipment as the Forge does, +1 to +10 (`upgrade`, open from this level), and at the grindstone an equipment's stats are
   rolled again for coins and an iron ore (`smithReroll`: its +, level and number kept, the new roll better or worse).
 - **The jeweler.** On the Plaza, level 14 ([`js/ui/jeweler.js`](js/ui/jeweler.js); the room drawn by `tools/art/jeweler.py`;
   the rules in [`js/game/jeweler.js`](js/game/jeweler.js), the numbers in `js/data/tuning/jeweler.js`). At the polishing wheel
-  a found gem (quartz, amber, ruby, sapphire, emerald, amethyst) and coins make a polished one (`jewelPolish`); the six
-  marble pedestals and the crown's are pieces of jewellery in miniature under glass domes: walk up to one to order it, and the jeweler at the counter makes
+  a found gem (quartz, amber, ruby, sapphire, emerald, amethyst) and coins make a polished one (`jewelPolish`); the two
+  glass counters hold six pieces of jewellery in miniature (on a cushion, a bust, a roll, an easel, a stand), the crown
+  under a glass dome on its pedestal: walk up to one to order it, and the jeweler at the counter makes
   it of polished gems, gold nuggets and coins (`jewelMake`). Both are counts, `made` in `js/data/cards.js`: no pack, merchant,
   shake or gift gives them, and they have no use yet. Their pictures are drawn by hand in `tools/art/jewels.py`.
 - **How a character is drawn.** Out of layers of pixels written as text in [`js/data/hero.js`](js/data/hero.js),

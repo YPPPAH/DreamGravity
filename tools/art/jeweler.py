@@ -26,32 +26,35 @@ import jewels
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
-W, H = 352, 400
+W, H = 352, 352
 MID = W // 2
-ROOM = (24, 24, 327, 383)
+ROOM = (24, 24, 327, 335)
 WALL = 6
 BACK_TOP, BACK_FOOT = 28, 72
 CORE = (ROOM[0], ROOM[1], ROOM[2] + 1, ROOM[3] + 1)
-FLOOR = (36, 78, 316, 375)
+FLOOR = (36, 78, 316, 327)
 SPAWN = (MID, ROOM[3] - 23)
 DARK = '#100e18'
 
-SHOW = (40, 58)                         # a pedestal under its dome, a piece on it: every one this size
+SHOW = (24, 26)                         # a holder on a counter, a piece on it: every one this size
+COUNTER = (116, 30)                     # a glass counter: its top (glass over velvet), its front
+COUNTERS = ((46, 196), (191, 196))      # where each counter stands: its left edge, its foot
 HOLDER = {'ruby_ring': 'cushion', 'quartz_bracelet': 'roll', 'amber_amulet': 'bust', 'sapphire_pendant': 'bust',
           'emerald_brooch': 'easel', 'amethyst_studs': 'tree'}
-CROWN = (60, 104)
-CASES = (('quartz_bracelet', 72, 206), ('amber_amulet', 132, 206), ('ruby_ring', 220, 206), ('sapphire_pendant', 280, 206),
-         ('emerald_brooch', 132, 296), ('amethyst_studs', 220, 296))
-CROWN_AT = (262, 28)                    # the crown's pedestal (its case on top)
-CROWN_SPOT = (290, 142)
+CROWN = (40, 66)
+CASES = (('quartz_bracelet', 66, 196), ('amber_amulet', 104, 196), ('emerald_brooch', 142, 196),       # (the middle of each, the counter's foot)
+         ('amethyst_studs', 211, 196), ('sapphire_pendant', 249, 196), ('ruby_ring', 287, 196))
+CROWN_AT = (270, 36)                    # the crown's pedestal (its dome on top)
+CROWN_SPOT = (290, 112)
 JEWELER = dict(hair='buns', hairc='white', skin='fair', top='waistcoat', pants='black', face='roundglasses', neck='pearls')
 BENCH_AT, BENCH_SPOT = (MID - 32, 30), (MID, 116)
 WHEEL_AT, WHEEL_SPOT = (44, 38), (82, 116)
 STRIPS = {'bench': (4, 650), 'bench-work': (4, 260), 'wheel': (4, 120)}
 TO = {'door': 'plaza'}
 UNDER = {'door'}
-DECOR = (('sofa', (38, 322)), ('teatable', (96, 336)), ('cabinet', (258, 314)), ('mirror', (228, 318)),
-         ('roses', (66, 254)), ('roses', (264, 254)))
+DECOR = (('sofa', (44, 252)), ('teatable', (104, 264)), ('cabinet', (256, 248)), ('mirror', (226, 250)),
+         ('lamp', (32, 230)), ('lamp', (304, 230)))
+SITTING = (84, 284, 56, 16)             # the round rug under the sofa and the tea table (its middle, half its size)
 
 PAPER, PAPER_B, PAPER_L = '#24504f', '#1e4544', '#2f6564'
 PANEL, PANEL_L, PANEL_D = '#3a2418', '#5a3a26', '#24140c'
@@ -87,6 +90,12 @@ def land():
     paint(g, rect(rx0, BACK_FOOT + 56, rx1, BACK_FOOT + 56), GOLD)
     for y in range(BACK_FOOT + 64, y1 - WALL, 12):                                 # a diamond pattern down it
         paint(g, {(MID + d, y + abs(d) - 3) for d in range(-3, 4)} | {(MID + d, y - abs(d) + 3) for d in range(-3, 4)}, RUG_L)
+    cx, cy, rx, ry = SITTING                                                        # a round rug where one sits and waits
+    for y in range(cy - ry - 1, cy + ry + 2):
+        for x in range(cx - rx - 1, cx + rx + 2):
+            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+            if d <= 1:
+                g.put(x, y, GOLD_D if d > .86 else GOLD if d > .78 else ('#7a2a3a' if (x // 4 + y // 3) % 2 else '#6a2232') if d > .4 else '#8a3a4a')
     for y in range(BACK_FOOT + 1, BACK_FOOT + 5):                                  # a soft shadow under the back wall
         for x in range(x0 + WALL, x1 - WALL + 1):
             if y < BACK_FOOT + 3 or (x + y) % 2 == 0:
@@ -180,28 +189,32 @@ def jeweler_frame(pose):
 
 
 def wheel_frame(i):
-    """The polishing wheel: a felt wheel on a spindle over a workbench, a stone held to it; it turns (`i` of 4)."""
+    """The polishing machine on a workbench: a motor in the middle, a cloth buff on each end of its spindle (seen edge on,
+    turning: `i` of 4), a lamp with a lens over it, a tray of stones."""
     im = Img(56, 46)
     shade(im, rect(0, 26, 55, 31), WOOD, WOOD_L, WOOD_D)                           # the bench
     for x in (2, 49):
         shade(im, rect(x, 31, x + 4, 45), WOOD, WOOD_L, WOOD_D)
     paint(im, rect(4, 38, 51, 39), WOOD_D)
-    shade(im, rect(30, 18, 50, 25), IRON, IRON_L, IRON_D)                         # the motor housing
-    paint(im, rect(10, 14, 40, 15), IRON_L)                                        # the spindle
-    wheel = ell(14, 14, 9, 11)
-    shade(im, wheel, '#e8e0d0', '#fffaf0', '#b0a898')
-    for k in range(6):                                                             # the felt's turning marks
-        a = (k / 6 + i / 24) * 2 * math.pi
-        x, y = round(14 + 6 * math.cos(a)), round(14 + 8 * math.sin(a))
-        paint(im, {(x, y)}, '#a8a090')
-    paint(im, ell(14, 14, 2, 2), IRON_D)
-    paint(im, rect(1, 24, 9, 25), '#5a3a26')                                        # a tray of stones
+    shade(im, rect(22, 14, 35, 25), IRON, IRON_L, IRON_D)                         # the motor
+    paint(im, rect(24, 24, 33, 25), IRON_D)
+    paint(im, rect(11, 18, 46, 19), IRON_L)                                        # the spindle
+    for cx in (11, 46):                                                            # the buffs: cloth discs, edge on
+        shade(im, ell(cx, 18, 3, 8), '#e8e0d0', '#fffaf0', '#b0a898')
+        for k in range(3):
+            y = 11 + (k * 5 + i * 2) % 14
+            paint(im, {(cx - 1, y), (cx, y)}, '#a8a090')
+    paint(im, rect(38, 2, 39, 13), GOLD_D)                                         # the lamp's arm, its lens
+    paint(im, rect(39, 2, 48, 3), GOLD_D)
+    paint(im, ell(48, 6, 3, 2), '#bfe4f0')
+    paint(im, ell(48, 6, 3, 2) - ell(48, 6, 2, 1), GOLD)
+    paint(im, rect(1, 23, 8, 25), '#3a1c44')                                        # a tray of stones
     for k, c in enumerate(('#f0506a', '#5a90f4', '#4ad884')):
-        paint(im, {(2 + k * 3, 23)}, c)
-    if i % 2 == 0:                                                                  # a glint where the stone meets the wheel
-        paint(im, {(22, 18), (24, 16), (23, 20)}, '#ffffff')
+        paint(im, {(2 + k * 2, 23)}, c)
+    if i % 2 == 0:                                                                  # sparks of polish off a buff
+        paint(im, {(15, 22), (16, 24)}, '#ffffff')
     else:
-        paint(im, {(23, 17), (25, 19)}, '#fff6c0')
+        paint(im, {(15, 24), (17, 23)}, '#fff6c0')
     return outline(im)
 
 
@@ -232,63 +245,94 @@ def pedestal_base(im, top=30):
     shade(im, rect(cx - 12, top, cx + 11, top + 3), GOLD, GOLD_L, GOLD_D)
 
 
+V, VL, VD = '#2c2640', '#463e62', '#1a1428'           # the jeweler's dark velvet: the gold reads on it
+
+
 def holder(kind):
-    """What a piece sits on, on top of the pedestal (y up to 29), drawn on clear: (picture, where the piece's middle goes)."""
-    im = Img(SHOW[0], 30)
-    V, VL, VD = '#2c2640', '#463e62', '#1a1428'                  # dark velvet: the gold reads on it
+    """What a piece sits on, on a counter (SHOW, its foot at the bottom): (picture, where the piece's middle goes)."""
+    im = Img(*SHOW)
+    paint(im, rect(6, 24, 17, 25), GOLD_D)                                          # a little gold foot
     if kind == 'cushion':
-        shade(im, ell(19.5, 25, 9, 4), V, VL, VD)
-        paint(im, {(10, 27), (29, 27)}, GOLD)
-        return im, (20, 21)
+        shade(im, ell(11.5, 21, 8, 3.5), V, VL, VD)
+        paint(im, {(4, 23), (19, 23)}, GOLD)
+        return im, (12, 16)
     if kind == 'bust':
-        shade(im, (ell(19.5, 29, 13, 9) & rect(0, 20, 39, 29)) | rect(17, 9, 22, 21) | ell(19.5, 9, 3.5, 2), V, VL, VD)
-        return im, (20, 17)
+        shade(im, (ell(11.5, 22, 10, 7) & rect(0, 15, 23, 23)) | rect(9, 5, 14, 16) | ell(11.5, 5, 2.5, 1.5), V, VL, VD)
+        return im, (12, 15)
     if kind == 'roll':
-        shade(im, rect(10, 17, 29, 28), V, VL, VD)
-        paint(im, ell(10, 22.5, 2, 5.5), VL)
-        paint(im, ell(29, 22.5, 2, 5.5), VD)
-        return im, (20, 21)
+        shade(im, rect(4, 13, 19, 22), V, VL, VD)
+        paint(im, ell(4, 17.5, 1.5, 4.5), VL)
+        paint(im, ell(19, 17.5, 1.5, 4.5), VD)
+        return im, (12, 16)
     if kind == 'easel':
-        paint(im, {(14 + k // 5, 29 - k) for k in range(20)} | {(25 - k // 5, 29 - k) for k in range(20)} | {(19, 12 + k) for k in range(18)}, GOLD_D)
-        shade(im, rect(12, 10, 27, 23), V, VL, VD)
-        return im, (20, 16)
-    # 'tree': a little gold stand, a velvet card hung on it
-    paint(im, rect(19, 8, 20, 29) | rect(13, 27, 26, 29), GOLD_D)
-    paint(im, rect(11, 8, 28, 9), GOLD)
-    shade(im, rect(11, 10, 28, 23), V, VL, VD)
-    return im, (20, 17)
+        paint(im, {(7 + k // 4, 23 - k) for k in range(16)} | {(16 - k // 4, 23 - k) for k in range(16)}, GOLD_D)
+        shade(im, rect(5, 4, 18, 17), V, VL, VD)
+        return im, (12, 11)
+    paint(im, rect(11, 3, 12, 23), GOLD_D)                                          # 'tree': a gold T, a velvet card on it
+    paint(im, rect(4, 2, 19, 3), GOLD)
+    shade(im, rect(5, 4, 18, 15), V, VL, VD)
+    return im, (12, 10)
 
 
 def show(item, mini=None):
-    """A pedestal with its holder and, if it is not ordered, its piece (a miniature), under a glass dome."""
-    im = Img(*SHOW)
-    pedestal_base(im)
+    """A holder with, if it is not ordered, its piece (a miniature) on it."""
     top, (mx, my) = holder(HOLDER[item])
-    im.paste(top)
-    im = outline(im)
+    im = outline(top)
     if mini is not None:
-        im.paste(mini, mx - mini.w // 2, my - mini.h // 2)
-    dome(im, 19.5, 4, 30, 15)
+        ox, oy = mx - mini.w // 2, my - mini.h // 2
+        for y in range(mini.h):
+            for x in range(mini.w):
+                X, Y = ox + x, oy + y
+                if HOLDER[item] == 'bust' and Y < 15 and not 9 <= X <= 14:
+                    continue                                    # (a chain above the shoulders is behind the neck)
+                im.put(X, Y, mini.p[y][x])
     return im
 
 
+def counter():
+    """A glass counter: its top, glass over dark velvet catching the light; its front, wood with gold, a window low in it."""
+    w, h = COUNTER
+    im = Img(w, h)
+    paint(im, rect(0, 0, w - 1, 10), V)                                             # the top
+    for k in range(0, w, 23):
+        paint(im, {(k + j, 1 + j // 2) for j in range(8)} | {(k + j + 2, 1 + j // 2) for j in range(5)}, '#5a5478')
+    paint(im, rect(0, 0, w - 1, 0) | rect(0, 0, 0, 10) | rect(w - 1, 0, w - 1, 10), GOLD)
+    shade(im, rect(0, 11, w - 1, h - 1), PANEL, PANEL_L, PANEL_D)                   # the front
+    paint(im, rect(0, 11, w - 1, 11), GOLD_L)
+    paint(im, rect(0, 12, w - 1, 12), GOLD_D)
+    paint(im, rect(4, 15, w - 5, 22), '#3a3250')                                    # a window low in it
+    paint(im, {(6 + k * 9, 16 + k % 3) for k in range(12)}, '#8a84a8')
+    paint(im, rect(4, 15, w - 5, 15), '#c8e8f0')
+    paint(im, rect(0, h - 3, w - 1, h - 3), GOLD)
+    return outline(im)
+
+
+def lamp():
+    """A gold floor lamp with a cream shade, lit."""
+    im = Img(16, 38)
+    for y in range(0, 8):
+        half = 3 + y * .6
+        paint(im, rect(round(7.5 - half), y, round(7.5 + half), y), CREAM_L if y < 3 else CREAM)
+    paint(im, rect(2, 8, 13, 8), CREAM_D)
+    paint(im, rect(7, 9, 8, 35), GOLD)
+    paint(im, rect(4, 35, 11, 37), GOLD_D)
+    return outline(im)
+
+
 def crown_show(crown=None):
-    """The crown's tall pedestal: marble, gold bands, a velvet cushion, the crown, a big dome."""
+    """The crown's pedestal: white marble with gold bands, a velvet cushion, the crown (in miniature), a glass dome."""
     im = Img(*CROWN)
     w, h = CROWN
-    shade(im, rect(14, 52, 45, 96), MARBLE, MARBLE_L, MARBLE_D)
-    for y in (58, 88):
-        paint(im, rect(14, y, 45, y + 1), GOLD)
-    paint(im, {(18 + k, 64 + (k * 7) % 18) for k in range(0, 24, 3)}, MARBLE_D)
-    shade(im, rect(8, 96, 51, 103), MARBLE, MARBLE_L, MARBLE_D)
-    shade(im, rect(8, 46, 51, 51), GOLD, GOLD_L, GOLD_D)
-    shade(im, ell(29.5, 43, 18, 5), '#5a2a6a', '#7a4a8a', '#3a1846')
-    for x in (12, 47):
-        paint(im, rect(x, 44, x, 48), GOLD)
+    shade(im, rect(12, 32, 27, h - 6), MARBLE, MARBLE_L, MARBLE_D)
+    for y in (36, h - 11):
+        paint(im, rect(12, y, 27, y), GOLD)
+    shade(im, rect(8, h - 6, 31, h - 1), MARBLE, MARBLE_L, MARBLE_D)
+    shade(im, rect(8, 28, 31, 31), GOLD, GOLD_L, GOLD_D)
+    shade(im, ell(19.5, 27, 11, 3), V, VL, VD)
     im = outline(im)
     if crown is not None:
-        im.paste(crown, 30 - crown.w // 2, 42 - crown.h + 4)
-    dome(im, 29.5, 8, 46, 25)
+        im.paste(crown, 20 - crown.w // 2, 28 - crown.h)
+    dome(im, 19.5, 4, 28, 15)
     return im
 
 
@@ -393,17 +437,20 @@ def scene():
         props.append(p)
 
     minis = miniatures()
+    for cx, base in COUNTERS:
+        prop('counter', counter(), (cx, base - COUNTER[1] + 1))
     for item, x, base in CASES:
-        at = (x - SHOW[0] // 2, base - SHOW[1] + 1)
-        place(f'case_{item}', 'Pedestal', f'show-{item}', show(item, minis[item]), at, (x, base + 10), whole=True)
+        # the piece on its holder, standing on the counter's glass (drawn after the counter: its base is the counter's, +1)
+        at = (x - SHOW[0] // 2, base - COUNTER[1] + 8 - SHOW[1])
+        place(f'case_{item}', 'Display', f'show-{item}', show(item, minis[item]), at, (x, base + 10), whole=True, base=base + 1)
         places[f'case_{item}']['label'] = (x, at[1])
     place('case_jewel_crown', 'Crown', 'show-jewel_crown', crown_show(minis['jewel_crown']), CROWN_AT, CROWN_SPOT, whole=True)
-    places['case_jewel_crown']['label'] = (CROWN_AT[0] + 30, CROWN_AT[1])
+    places['case_jewel_crown']['label'] = (CROWN_AT[0] + 20, CROWN_AT[1] + 2)
     place('bench', 'Jeweler', 'bench', strip([jeweler_frame(p) for p in ('rest', 'rest', 'breathe', 'breathe')]), BENCH_AT, BENCH_SPOT)
     places['bench']['label'] = (BENCH_AT[0] + 32, BENCH_AT[1])
     place('wheel', 'Polishing wheel', 'wheel', strip([wheel_frame(i) for i in range(4)]), WHEEL_AT, WHEEL_SPOT)
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
-    drawn = {'sofa': sofa(), 'teatable': teatable(), 'cabinet': cabinet(), 'mirror': mirror(), 'roses': roses()}
+    drawn = {'sofa': sofa(), 'teatable': teatable(), 'cabinet': cabinet(), 'mirror': mirror(), 'lamp': lamp()}
     for sprite, at in DECOR:
         img, at = fit(drawn[sprite], at)
         prop(sprite, img, at)
@@ -412,10 +459,10 @@ def scene():
 
 def miniatures():
     """Each piece in miniature: drawn by tools/art/jewels.py, halved before its outline (so a chain stays a thin line of gold);
-    the crown whole, the room's centrepiece."""
+    the crown too."""
     from world import halve
     out = {item: halve(fit(jewels.bare(item, raw=True))[0]) for item in HOLDER}
-    out['jewel_crown'] = fit(jewels.bare('jewel_crown'))[0]
+    out['jewel_crown'] = halve(fit(jewels.bare('jewel_crown', raw=True))[0])
     return out
 
 
@@ -423,9 +470,7 @@ def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor."""
     out = {'bench': (BENCH_AT[0] + 1, BENCH_AT[1] + 38, BENCH_AT[0] + 62, BENCH_AT[1] + 47),
            'wheel': (WHEEL_AT[0] + 1, WHEEL_AT[1] + 36, WHEEL_AT[0] + 54, WHEEL_AT[1] + 45),
-           'pedestal': (CROWN_AT[0] + 8, CROWN_AT[1] + 96, CROWN_AT[0] + 51, CROWN_AT[1] + 103)}
-    for item, x, base in CASES:
-        out[f'case_{item}'] = (x - 10, base - 5, x + 9, base)
+           'pedestal': (CROWN_AT[0] + 8, CROWN_AT[1] + CROWN[1] - 6, CROWN_AT[0] + 31, CROWN_AT[1] + CROWN[1] - 1)}
     return out
 
 
