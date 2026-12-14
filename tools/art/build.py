@@ -307,8 +307,8 @@ def build_map(sheets):
     import winter
     px_, py_, rx, ry = worldmap.POND
     # (the Lake's water stays open in the middle, as in the Lake itself: only a rim of ice along its banks)
-    pond = lambda x, y: (((x - px_ - worldmap.WEST) / (rx + 4)) ** 2 + ((y - py_) / (ry + 4)) ** 2 <= 1
-                         and ((x - px_ - worldmap.WEST) / (rx - 5)) ** 2 + ((y - py_) / (ry - 4)) ** 2 > 1)
+    pond = lambda x, y: (((x - px_ - worldmap.N0) / (rx + 4)) ** 2 + ((y - py_) / (ry + 4)) ** 2 <= 1
+                         and ((x - px_ - worldmap.N0) / (rx - 5)) ** 2 + ((y - py_) / (ry - 4)) ** 2 > 1)
     # (a tree's leaves are as light as the grass: they are told apart by the tree's own colours, and stay leaves)
     from px import blend as _blend, col as _col
     from world import LEAF, LEAF_D, LEAF_DD, LEAF_L, LEAF_LL

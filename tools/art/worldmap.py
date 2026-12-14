@@ -18,10 +18,13 @@ from world import (crop, DIRT, DIRT_D, DIRT_L, FAR_LINE, GOLD_L, GRASS, GRASS_D,
                    cast, darken, dither, edge, ell, fit, grid, lawn, outline, paint, poly, rect, shade, stroke)
 
 W, H = 176, 128                 # the near land: the outpost and the places round it
-WEST = 72                       # and the land beyond its left edge: the Forest, and the beach under it
+WEST = 72                       # and the land beyond its left edge: the Forest
+SHORE = 64                      # and beyond that, at the far left: the beach
 EAST = 112                      # and the land beyond its right edge: the mountains and the river down from them
-E0 = WEST + W                   # where the east begins, in the whole land's pixels
-WIDE = WEST + W + EAST          # the whole land. Below, the near land's places are in its own pixels (0 at its left)
+N0 = SHORE + WEST               # where the near land begins, in the whole land's pixels
+E0 = N0 + W                     # where the east begins
+WIDE = SHORE + WEST + W + EAST  # the whole land. Below, the near land's places are in its own pixels (0 at its left),
+                                # the west's in its own (0 at its left: SHORE in the whole land's), the shore's in the whole land's
 
 # ----------------------------------------------------------------- the layout
 POND = (124, 38, 21, 11.5)                                           # the pond's water: its middle, its radii
@@ -308,38 +311,65 @@ def pebbles(g, x0, span, shift, seed, most):
             break
 
 
-# the land beyond the near land's left edge, in the whole land's pixels: deep woods with a glade in them, where
-# the Forest is, and wide sand under it at the bottom left: the beach. At the edge it goes on as the near land
-# ends there: trees above and below, grass between.
+# the land beyond the near land's left edge, in its own pixels (0 at its left): deep woods with a glade in them,
+# where the Forest is. At the edge it goes on as the near land ends there: trees above and below, grass between.
 GLADE = (34, 80, 25, 15)                                               # the Forest's glade: middle, radii
 WEST_WAY = [(WEST + 3, 74), (WEST - 6, 74), (WEST - 14, 76), (54, 79)]  # the path on, from the edge into the glade
 WEST_WOODS = (
     [(-2, -2), (WEST + 8, -2), (WEST + 8, 66), (WEST - 4, 67), (WEST - 12, 66), (48, 62), (30, 61), (12, 63), (-2, 66)],
-    [(58, 98), (62, 91), (WEST - 12, 86), (WEST - 4, 84), (WEST + 8, 84), (WEST + 8, 112), (58, 112)],
+    [(-8, 92), (14, 96), (32, 97), (50, 94), (WEST - 12, 86), (WEST - 4, 84), (WEST + 8, 84), (WEST + 8, 112), (-8, 112)],
 )
 
 
-def west_rise(x):
-    """How much higher the sand begins in the west's column x: wide at the beach (the left), as the coast from 60."""
-    return min(1, max(0, (60 - x) / 10)) * (13 + 2 * math.sin(x * .2))
-
-
 def west_land():
-    """The whole land's picture with only its west drawn: the near land is set over the rest (build)."""
-    g = Img(WIDE, H, GRASS)
+    """The west's picture, WEST + 8 by H (its trees go a little over the edge, under the near land): set at
+    SHORE in the whole land (build)."""
+    g = Img(WEST + 8, H, GRASS)
     lawn(g, rect(0, 0, WEST + 3, H - 1), 17)
-    beach(g, range(WEST), WEST, 29, west_rise)
-    sea(g, range(WEST), WEST, 37, 20)
+    beach(g, range(WEST + 8), WEST, 29)
+    sea(g, range(WEST + 8), WEST, 37, 20)
     pebbles(g, 0, WEST, WEST, 83, 5)
-    sand = {(x, y) for x in range(WEST + 8) for y in range(H) if g.p[y][x] in (hx(SAND), hx(SAND_D), hx(SAND_L))}
     dirt = stroke(WEST_WAY, 2)
     track(g, dirt)
     trees = set()
     for i, outline_ in enumerate(WEST_WOODS):
-        trees |= woods(g, poly(outline_) - ell(*GLADE) - grow(dirt, 3) - grow(sand, 2), 70 + i)
+        trees |= woods(g, poly(outline_) - ell(*GLADE) - grow(dirt, 3), 70 + i)
     paint(g, grow(trees) - trees, FAR_LINE)
     shade_ = {(x + dx, y + dy) for x, y in trees for dx, dy in ((1, 2), (2, 3), (0, 3))} - grow(trees)
     darken(g, shade_, .2, '#123a2a')
+    return g
+
+
+# the shore, at the far left of the whole land (in its pixels): the west's woods go on along the top and a little
+# way along the bottom; between them a meadow, and the sand wide at the bottom: the beach, apart from the Forest.
+SHORE_WOODS = (
+    [(-2, -2), (SHORE + 2, -2), (SHORE + 2, 66), (50, 62), (34, 56), (18, 54), (6, 58), (-2, 62)],
+    [(SHORE + 2, 90), (SHORE - 10, 94), (SHORE - 14, 104), (SHORE - 10, 112), (SHORE + 2, 112)],
+)
+
+
+def shore_rise(x):
+    """How much higher than along the coast the sand begins in the shore's column x: wide at the beach."""
+    return min(1, max(0, (SHORE - 12 - x) / 10)) * (13 + 2 * math.sin(x * .2))
+
+
+def shore_land():
+    """The shore's ground, SHORE by H: set at 0 in the whole land (build)."""
+    g = Img(SHORE, H, GRASS)
+    lawn(g, rect(0, 0, SHORE - 1, H - 1), 13)
+    hill(g, 26, 84, 8, 6)
+    beach(g, range(SHORE), N0, 41, shore_rise)
+    sea(g, range(SHORE), N0, 43, 14)
+    pebbles(g, 0, SHORE - 10, N0, 47, 4)
+    sand = {(x, y) for x in range(SHORE) for y in range(H) if g.p[y][x] in (hx(SAND), hx(SAND_D), hx(SAND_L))}
+    trees = set()
+    for i, outline_ in enumerate(SHORE_WOODS):
+        trees |= woods(g, poly(outline_) - grow(sand, 1), 110 + i)
+    paint(g, grow(trees) - trees, FAR_LINE)
+    shade_ = {(x + dx, y + dy) for x, y in trees for dx, dy in ((1, 2), (2, 3), (0, 3))} - grow(trees)
+    darken(g, shade_, .2, '#123a2a')
+    stand(g, tree(150, 4.2), 44, 80)
+    stand(g, shrub(5), 10, 76)
     return g
 
 
@@ -538,9 +568,9 @@ def lumberyard():
 
 
 def beach_place():
-    """The beach, at the bottom left of the west (in the whole land's pixels): a little hut by the land's left
+    """The beach, at the bottom of the shore (in the whole land's pixels): a little hut by the land's left
     edge, two umbrellas, towels and a sandcastle with a flag."""
-    im = Img(WEST, H)
+    im = Img(SHORE, H)
     stand(im, house(9, 'teal', tall=5, gable=True, door=3), 10, 112, False)
     for cx, top, colour in ((44, 101, '#e0483a'), (26, 104, '#3f6fb8')):
         u = Img(13, 12)
@@ -804,7 +834,7 @@ def plaza(fountain_=True):
 
 def forest():
     """The Forest: dark old trees round a mossy clearing, a ring of grey stones standing in it. Drawn in the
-    whole land's pixels, in its glade beyond the near land."""
+    west's pixels, in its glade beyond the near land."""
     im = Img(WIDE, H)
     cx, cy = GLADE[0], GLADE[1] + 2
     x0, y0 = cx - 19, cy - 17
@@ -877,7 +907,7 @@ def build():
     for pid, name, draw in (('outpost', 'Outpost', outpost), ('lake', 'Lake', pond), ('plaza', 'Plaza', plaza),
                             ('neighborhood', 'Neighborhood', neighborhood)):
         img, (x, y) = fit(draw())
-        places[pid] = {'name': name, 'img': img, 'at': (x + WEST, y)}
+        places[pid] = {'name': name, 'img': img, 'at': (x + N0, y)}
         if pid == 'plaza':
             # in winter its fountain makes room for the tree: the square without it (to be snowed on), and
             # the tree to stand on it after, where the fountain stood (in the picture's own pixels)
@@ -885,16 +915,18 @@ def build():
             mx, my = PLAZA_MIDDLE
             places[pid]['winter'] = {'bare': crop(plaza(False), x, y, x + img.w - 1, y + img.h - 1),
                                      'over': [(tree_, (mx - x - tree_.w // 2, my - y - tree_.h + 1))]}
-    img, at = fit(forest())
-    places['forest'] = {'name': 'Forest', 'img': img, 'at': at}
+    img, (x, y) = fit(forest())
+    places['forest'] = {'name': 'Forest', 'img': img, 'at': (x + SHORE, y)}
     img, at = fit(beach_place())
     places['beach'] = {'name': 'Beach', 'img': img, 'at': at}
     for pid, name, draw in (('mountains', 'Mountains', mountains), ('river', 'River', mill), ('lumberyard', 'Lumberyard', lumberyard)):
         img, (x, y) = fit(draw())
         places[pid] = {'name': name, 'img': img, 'at': (x + E0, y)}
     check(places)
-    ground = west_land()
-    ground.paste(land(), WEST, 0)
+    ground = Img(WIDE, H, GRASS)
+    ground.paste(shore_land(), 0, 0)
+    ground.paste(west_land(), SHORE, 0)
+    ground.paste(land(), N0, 0)
     ground.paste(east_land(), E0, 0)
     return {'size': (WIDE, H), 'ground': ground, 'places': places}
 
