@@ -71,7 +71,7 @@ function openItem(ui, id) {
                 h('div', { class: 'row' },
                     held ? button(running ? 'Add time' : 'Use', () => {
                         if (!def.ms) { close(); pickCreature(ui, id); return; }
-                        if (ui.act({ type: 'useItem', item: id })) { ui.toast(`${def.name}: on for ${duration(ui.store.save.boosts[id].until - now())}.`); if (ui.store.save.items?.[id] > 0) draw(); else close(); }
+                        if (ui.act({ type: 'useItem', item: id })) { if (ui.store.save.items?.[id] > 0) draw(); else close(); }
                     }, { cls: 'btn--go item-use' }) : null,
                     button('Close', () => close()))));
     };
@@ -133,7 +133,7 @@ function usables(ui) {
             const b = T.fishing.bait[id];
             const using = s.fishing.use === id;
             return tagged({ bait: id }, gearEl({ id, name: b.name, rarity: b.rarity, lines: ['Bait', `Rare fish x${b.rare}`], count: `x${num(s.fishing.bait[id])}` }),
-                tag(using ? 'In use' : 'Use', using, () => { if (!using && ui.act({ type: 'setBait', bait: id })) ui.toast(`${b.name} on the hook.`); },
+                tag(using ? 'In use' : 'Use', using, () => { if (!using) ui.act({ type: 'setBait', bait: id }); },
                     using ? `${b.name} is on the hook` : `Put ${b.name} on the hook`));
         })() })),
     ];

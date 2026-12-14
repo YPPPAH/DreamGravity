@@ -14,6 +14,9 @@
 .fish-row[data-rarity='epic'] .fish-cards, .fish-row[data-rarity='treasure'] .fish-cards { gap: 6px; padding: calc(7 * var(--u, 3px)) calc(6 * var(--u, 3px)) calc(6 * var(--u, 3px)); }      /* (Epic: close together, their corners may cross) */
 .fish-row[data-rarity='treasure'] .fish-cards { gap: calc(16 * var(--u, 3px) + 4px); }       /* (treasures: apart, their coins and stones clear of each other) */
 .fish-entry.is-unknown { opacity: .8; }
+/* the fish logs (the Lake's and the River's): each rarity's cards wrap onto more lines, nothing to scroll sideways */
+.fishlog .fish-cards { flex-wrap: wrap; justify-content: center; overflow: visible; }
+.screen.fishlog, .screen.fishmastery { overflow-x: clip; }           /* (the frames' bare edges past the outer cards: nothing to scroll to) */
 @media (min-width: 720px) { .fish-cards .card--tile { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; } }
 /* the fishing shop: every thing a card, what it costs (or that it is owned) under it */
 .shop-grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
@@ -44,7 +47,7 @@
 .mr-pack .pack-img { width: calc(46 * var(--u)); height: calc(60 * var(--u)); margin-top: calc(4 * var(--u)); }
 .mr-pack .held-n { left: auto; right: 4px; top: 0; }
 /* the fishing leaderboard: tabs, the daily prize for the first, the rows (gold, silver, bronze), the player's own */
-.fishboard { display: grid; gap: 10px; }
+.fishboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }       /* (held to the menu's width on a narrow phone) */
 .fb-prize { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 10px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); font: 700 14px/1 var(--read); }
 .fb-cup { font: 800 18px/1 var(--read); color: var(--gold); }
 .fb-prize.cb-prize { flex-wrap: wrap; gap: 6px 14px; }                   /* (#1, #2, #3 and their packs: css/casino.css colours the cups) */
@@ -65,7 +68,7 @@
 .fb-n, .fb-kg { font: 700 14px/1 var(--read); color: var(--plain); }
 .fb-kg { font: 400 15px/1 var(--pixel); color: var(--text); white-space: nowrap; }
 .fb-fish { width: 40px; height: 30px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
-.fb-you { display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; border-top: 2px dashed var(--line); font: 700 14px/1 var(--read); }
+.fb-you { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; border-top: 2px dashed var(--line); font: 700 14px/1 var(--read); }
 .fb-you .fb-row { flex: 1; }
 .fb-wait { text-align: center; }
 /* ------------------------------------------------------------------ the Lake's own windows
@@ -108,7 +111,7 @@
 .placepanel[data-place="tackle"] .place-close { background: #1c3a18; }
 /* every mastery level's row of cards the same height, all of them on one line (three fit a phone, no sliding
    sideways); a pack stands in a card's box; a level of coins only is just its line */
-.mr-row .fish-cards { --u: 2px; flex-wrap: nowrap; overflow: visible; gap: 5px; padding: 4px 2px 8px; height: calc(78 * var(--u) + 16px); align-items: flex-start; }
+.mr-row .fish-cards { --u: 2px; flex-wrap: wrap; overflow: visible; gap: 5px; padding: 4px 2px 8px; min-height: calc(78 * var(--u) + 16px); align-items: flex-start; }      /* (more than fit a narrow phone: onto a second line) */
 .mr-row .fish-cards > .card { --u: 2px; --f-big: 13px; --f-name: 9px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; }
 @media (min-width: 720px) {
     .mr-row .fish-cards { --u: 3px; }
@@ -172,7 +175,6 @@
 /* ---------------------------------------------------------------- fishing (js/ui/waterfish.js) */
 .world-pin { position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); transform: translate(-50%, -50%); }
 .lf-btn { font: 700 13px/1 var(--pixel); letter-spacing: .04em; color: #fff; background: #2d3560; border: 0; padding: 8px 10px; min-height: 36px; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .35), 0 0 0 2px #0d0f1f; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.boss-away { pointer-events: auto; transform: translate(-50%, 0); }
 @keyframes lf-pulse { 50% { transform: scale(1.07); } }
 /* under the hero while fishing (js/ui/waterfish.js): a small line saying which key (or tap) does what, and the
    bait as one faint button (no menu); fishing down the water, over the hero (the float is below) */
@@ -343,16 +345,13 @@
 @keyframes guide-bob { 50% { transform: translate(-50%, calc(-50% + 2 * var(--px))); } }
 @media (max-width: 520px) { .guide { left: 60px; right: 8px; width: auto; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .guide-arrow { animation: none; } }
-/* the hint strip under the world: hidden while the tutorial says it better; the chat button sits above it */
-.stage:has(.guide:not([hidden])) .world-hint { visibility: hidden; }
-.stage:has(.world-hint:not([hidden])) .chat { bottom: 64px; }
-.stage:has(.world-hint:not([hidden])) .boosts { bottom: 120px; }
+/* (no boosts over a fight's panel) */
 .stage:has(.battle-panel) .boosts { display: none; }
-.stage:has(.world-hint:not([hidden])) .guide { bottom: 64px; }
-.stage:has(.guide:not([hidden])) .guide { bottom: 8px; }
 /* a bite waiting for the player: "A bite!" and how to reel in, a button over the water */
 .lf-hookbox { border: 0; padding: 8px 12px; background: rgba(13, 15, 31, .88); box-shadow: inset 0 0 0 2px #ffd24a, 0 -2px 0 #0d0f1f, 0 2px 0 #0d0f1f, -2px 0 0 #0d0f1f, 2px 0 0 #0d0f1f; cursor: pointer; width: auto; }
 .lf-hook-k { font: 400 16px/1 var(--pixel); color: #fff; white-space: nowrap; }
+.lf-hook-auto { font: 400 12px/1.2 var(--pixel); color: #c9d4ea; white-space: nowrap; }      /* (what doing nothing does) */
+@media (max-width: 719px) { .lf-hook-auto { font-size: 10px; } }
 @media (max-width: 719px) { .lf-hook-k { font-size: 12px; } }
 .mail-filters { flex-wrap: wrap; margin-bottom: 8px; }
 .mail-filters .seg-b { flex: 1 1 auto; }

@@ -5,8 +5,9 @@ import { CARDS } from '../../data/cards.js';
 import { levelOf, statsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { squadLinks, teamsOf } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
-import { h, button, icon, pix, num } from '../dom.js';
+import { h, button, icon, pix, num, duration } from '../dom.js';
 import { cardEl, pickCard, bonusText } from '../card.js';
+import { loadoutRows } from '../loadouts.js';
 import { openCard, filteredGrid } from './cards.js';
 
 // what each picker shows (element, sort), kept between openings: one for creatures, one for equipment, one for blessings
@@ -71,8 +72,17 @@ export function squadScreen(ui) {
         el: h('section', { class: 'screen squad' },
             teamTabs(ui),
             h('p', { class: 'plain' }, `Slot 1 acts first. Equipment and blessings count x${T.attach.matchPct / 100} on a creature of their own element.`),
-            h('div', { class: 'slots' }, [0, 1, 2].map(slotEl))),
+            h('div', { class: 'slots' }, [0, 1, 2].map(slotEl)),
+            loadoutsPanel(ui)),
     };
+}
+
+// expedition loadouts: also here, as a loadout is a kind of team (the signpost is where they are chosen)
+function loadoutsPanel(ui) {
+    return h('div', { class: 'panel loadouts' },
+        h('h2', { class: 'head' }, 'Expedition loadouts'),
+        h('p', { class: 'plain' }, 'Creatures kept together for expeditions. Choose one at the Expeditions signpost; Edit changes it.'),
+        loadoutRows(ui, { left: duration }).el);
 }
 
 function pick(ui, slotNo, role) {

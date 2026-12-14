@@ -1,0 +1,6 @@
+/* Do you like this card's picture? (js/ui/screens/cards.js artVote): a small row on a card's details */
+.art-vote { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; font-size: 14px; color: var(--soft); }
+.art-vote-q { margin-right: 2px; }
+.art-vote-btn { min-width: 44px; min-height: 36px; padding: 2px 10px; border: 2px solid var(--panel-hi); background: var(--bg2); font-family: var(--read); font-weight: 700; font-size: 15px; line-height: 1; cursor: pointer; filter: grayscale(.7); opacity: .8; }
+.art-vote-btn:hover, .art-vote-btn:focus-visible { filter: none; opacity: 1; }
+.art-vote-btn.is-on { border-color: var(--gold); background: var(--panel-hi); filter: none; opacity: 1; }

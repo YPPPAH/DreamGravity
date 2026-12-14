@@ -206,6 +206,10 @@ export const T = {
     expedition: {
         slots: 2,            // expeditions out at the same time
         maxCards: 3,         // creatures per expedition
+        loadouts: 3,         // groups of creatures kept for expeditions (the Squad tab), sent with one press
+        // A creature's luck: these points for its rarity, plus its level. Its item's odds of each rarity k steps above
+        // Common are multiplied by (1 + luck / per) ^ k: an Epic at level 45 (luck 90) brings Rare about 5x as often.
+        luck: { rarity: { common: 0, basic: 5, uncommon: 10, rare: 20, superior: 30, epic: 45, event: 30 }, per: 50 },
         tiers: [
             { id: 'short', name: 'Short Expedition', ms: 30 * 60 * 1000, rarePct: 50 },
             { id: 'long', name: 'Long Trek', ms: 2 * 3600 * 1000, rarePct: 100 },
@@ -237,8 +241,9 @@ export const T = {
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
-    // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
-    feed: { bonusXp: 100, farmWins: 6 },
+    // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
+    // however far you are, and a rare one with no XP yet is still worth a good deal.
+    feed: { bonusXp: 100, farmWins: 6, rarityXp: { common: 100, basic: 200, uncommon: 400, rare: 800, superior: 1600, epic: 3200, event: 1600 } },
 
     // What other players see of you (a look's hair and colours: js/data/looks.js). A player who has not
     // chosen a name is one of `words` and a number, made from the game's seed.

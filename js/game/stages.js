@@ -3,7 +3,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { wildUnit } from './cards.js';
+import { wildUnit, feedXpOf } from './cards.js';
 
 // wild creatures are always Common ones, so a stage's strength comes from its number alone
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity === 'common');
@@ -58,6 +58,8 @@ export const farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);
 
 /** XP a fed card gives on top of the XP it already had. */
 export const feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));
+/** What feeding `card` gives: the XP it had (not what catching up once gave it), feedBonus, and its rarity's. */
+export const feedGain = (card, cleared) => feedXpOf(card) + feedBonus(cleared) + (T.feed.rarityXp[CARDS[card.id]?.rarity] || 0);
 
 /** The Daily Hunt: a random squad a little weaker than the player's next stage. */
 export function dailyEnemies(seed, dateKey, cleared) {

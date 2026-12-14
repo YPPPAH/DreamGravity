@@ -2,10 +2,10 @@
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf, gotCard, isStack, heldOf } from '../../game/cards.js';
+import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf, gotCard, isStack, heldOf, knowsCard } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
 import { creatureText, attachmentText } from '../../game/describe.js';
-import { feedBonus } from '../../game/stages.js';
+import { feedGain } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, fill } from '../dom.js';
@@ -290,6 +290,7 @@ export function openCard(ui, uid) {
                         stack ? h('span', { class: 'worth-held' }, ` · ${num(stack)} held`) : null),
                     heaviest ? h('p', { class: 'plain' }, `Your heaviest: ${kgText(heaviest)}`) : null,
                     ...rulesText(def, card),
+                    artVote(ui, def, draw),
                     h('div', { class: 'row' },
                         def.id === 'geode' ? button('Open', () => openGeode(ui, close), { cls: 'btn--go' }) : null,
                         button('Close', () => close(), def.id === 'geode' ? {} : { cls: 'btn--go' }))));
@@ -344,11 +345,30 @@ export function openCard(ui, uid) {
                 isAway || link ? h('h3', { class: 'head head--small' }, isAway ? 'Out on an expedition' : `In your squad, slot ${link.slot + 1}`) : null,
                 carry ? h('div', { class: 'carry' }, carry) : null,
                 link && !isAway ? h('div', { class: 'row row--wrap' }, button('Take out', () => { if (ui.act({ type: 'setSquad', slot: link.slot, role, uid: null })) draw(); })) : null,
+                card.lock ? h('p', { class: 'plain soft lock-note' }, 'Locked: it cannot be fed, sold or used at the Forge.') : null,
+                artVote(ui, def, draw),
                 h('div', { class: 'row row--wrap' },
                     hasLevels(card) ? button('Feed cards to it', () => openFeed(ui, uid, draw)) : null,
+                    button(card.lock ? 'Unlock' : 'Lock', () => { if (ui.act({ type: 'lockCard', uid, on: !card.lock })) draw(); }, { cls: `btn-lock ${card.lock ? 'is-on' : ''}`.trim() }),
                     button('Close', () => close(), { cls: 'btn--go' }))));
     };
     draw();
+}
+
+/**
+ * Does the player like this card's picture? A like or a dislike (pressed again: taken back), kept in the save and
+ * counted for the owner's stats page (server/record.js, art.up / art.down).
+ */
+function artVote(ui, def, draw) {
+    const s = ui.store.save;
+    if (!knowsCard(s, def.id)) return null;
+    const mine = s.artVotes?.[def.id] || 0;
+    const vote = (v) => { if (ui.act({ type: 'rateArt', card: def.id, vote: mine === v ? 0 : v })) draw(); };
+    const pick = (v, face, label) => h('button', { type: 'button', class: `art-vote-btn ${mine === v ? 'is-on' : ''}`.trim(), title: label, 'aria-label': label, 'aria-pressed': String(mine === v), onClick: () => vote(v) }, face);
+    return h('div', { class: 'art-vote' },
+        h('span', { class: 'art-vote-q' }, 'Do you like the picture?'),
+        pick(1, 'Yes', 'I like the picture'),
+        pick(-1, 'No', 'I do not like the picture'));
 }
 
 /** Opens a Geode (js/game/forage.js crackGeode): what came of it is shown in its place. */
@@ -366,9 +386,9 @@ function openFeed(ui, targetUid, after) {
     const s = ui.store.save;
     const target = s.cards[targetUid];
     const busy = new Set([...teamUids(s), ...awayUids(s)]);          // in any team, the one in use or another
-    const bonus = feedBonus(s.progress.cleared);
+    const gainOf = (c) => feedGain(c, s.progress.cleared);
     // (materials are kept for crafting: they are not food)
-    const list = Object.entries(s.cards).filter(([uid, c]) => uid !== targetUid && !busy.has(uid) && hasStats(c)).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
+    const list = Object.entries(s.cards).filter(([uid, c]) => uid !== targetUid && !busy.has(uid) && hasStats(c) && !c.lock).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
     const chosen = new Set();
     // a spare copy is any copy that is not the best one of its design
     const best = {};
@@ -379,7 +399,7 @@ function openFeed(ui, targetUid, after) {
     const go = button('Feed', () => feed(), { cls: 'btn--go', disabled: true });
     const rows = h('div', { class: 'grid pick-grid' });
     const update = () => {
-        const gain = [...chosen].reduce((sum, uid) => sum + feedXpOf(s.cards[uid]) + bonus, 0);
+        const gain = [...chosen].reduce((sum, uid) => sum + gainOf(s.cards[uid]), 0);
         const after2 = levelOf(target.xp + gain);
         summary.textContent = chosen.size
             ? `${chosen.size} chosen: +${num(gain)} XP. ${CARDS[target.id].name} goes from level ${levelOf(target.xp)} to ${after2}.`
@@ -391,7 +411,7 @@ function openFeed(ui, targetUid, after) {
     const toggle = (uid) => { if (chosen.has(uid)) chosen.delete(uid); else chosen.add(uid); update(); };
     for (const [uid, c] of list) {
         // each card with the XP it gives on its corner
-        rows.append(pickCard(c, { tag: `+${num(feedXpOf(c) + bonus)} XP`, uid, onClick: () => toggle(uid) }));
+        rows.append(pickCard(c, { tag: `+${num(gainOf(c))} XP`, uid, onClick: () => toggle(uid) }));
     }
     const spare = list.filter(([uid, c]) => best[c.id] !== uid).map(([uid]) => uid);
     async function feed() {

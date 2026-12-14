@@ -3,7 +3,7 @@
 // rows of their own in the database (tools/supabase/schema.sql, "polls").
 
 /** What a poll may be. (The database checks the same.) */
-export const POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0] };          // days it stays open; 0: until it is closed
+export const POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0], note: 200 };          // days it stays open; 0: until it is closed; note: what a player may write
 /** A closed poll still shows its result in the mailbox this long. */
 export const POLL_SHOWN_MS = 7 * 86400000;
 
@@ -13,8 +13,8 @@ const line = (x) => String(x ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ').replace(/\
  * A new poll as the owner wrote it, made clean: { q, options, days }. Answers left empty are dropped.
  * Throws with what is wrong with it.
  */
-export function cleanPoll({ q, options, days } = {}) {
-    const out = { q: line(q), options: (Array.isArray(options) ? options : []).map(line).filter(Boolean), days: Number(days) };
+export function cleanPoll({ q, options, days, write } = {}) {
+    const out = { q: line(q), options: (Array.isArray(options) ? options : []).map(line).filter(Boolean), days: Number(days), write: write === true };
     if (!out.q) throw new Error('Write the question first.');
     if (out.q.length > POLL.q) throw new Error(`A question has ${POLL.q} letters at most.`);
     if (out.options.length < POLL.min) throw new Error(`Give at least ${POLL.min} answers.`);
@@ -24,6 +24,9 @@ export function cleanPoll({ q, options, days } = {}) {
     if (!POLL.days.includes(out.days)) throw new Error('Pick how long it stays open.');
     return out;
 }
+
+/** What a player wrote with their vote, made clean: one line, POLL.note letters at most ('' for nothing). */
+export const cleanNote = (x) => line(x).slice(0, POLL.note);
 
 /** Whether a poll ({ ends: ms or null }) still takes votes. */
 export const pollOpen = (poll, now) => poll.ends == null || poll.ends > now;

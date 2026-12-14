@@ -924,6 +924,7 @@ grant execute on function public.play_begin(uuid, timestamptz, timestamptz) to s
 --   stats_users   the same for one player (what they did that day; gone with their account)
 --   stats_cards   how a card did in a day's fights of one kind (hand, farm, forest)
 --   stats_stages  a player's tries at each stage of the Cave until they beat it
+--   stats_hours   a few totals by the hour, and stats_hour_users who played in it: the last 3 days only (Today, by the hour)
 create table if not exists public.stats_days (
     day date not null,
     k   text not null check (char_length(k) <= 80),
@@ -962,12 +963,25 @@ create table if not exists public.stats_stages (
     won_at  timestamptz,
     primary key (user_id, stage)
 );
+create table if not exists public.stats_hours (
+    hour timestamptz not null,
+    k    text not null check (char_length(k) <= 20),
+    v    bigint not null,
+    primary key (hour, k)
+);
+create table if not exists public.stats_hour_users (
+    hour    timestamptz not null,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    primary key (hour, user_id)
+);
 alter table public.stats_days enable row level security;
 alter table public.stats_users enable row level security;
 alter table public.stats_cards enable row level security;
 alter table public.stats_stages enable row level security;
-revoke all on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages from anon, authenticated;
-grant select, insert, update, delete on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages to service_role;
+alter table public.stats_hours enable row level security;
+alter table public.stats_hour_users enable row level security;
+revoke all on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages, public.stats_hours, public.stats_hour_users from anon, authenticated;
+grant select, insert, update, delete on public.stats_days, public.stats_users, public.stats_cards, public.stats_stages, public.stats_hours, public.stats_hour_users to service_role;
 
 -- One request's counts added to the day's. (Rows are always taken in the same order, so two requests at once wait for
 -- each other instead of blocking; and, as a move's write, it does not wait for the disk.)
@@ -993,6 +1007,20 @@ begin
         select p_user, (e.value ->> 'stage')::int, count(*), case when bool_or((e.value ->> 'won')::boolean) then now() end
             from jsonb_array_elements(coalesce(p_stages, '[]'::jsonb)) e group by 2
         on conflict (user_id, stage) do update set tries = s.tries + excluded.tries, won_at = coalesce(s.won_at, excluded.won_at);
+    -- by the hour: the totals the charts show (coin+ coin- gone in out pack- and four keys as they are), and who played
+    insert into public.stats_hours as s (hour, k, v)
+        select date_trunc('hour', now()), x.k, x.v from (
+            select case when e.key like 'coin+.%' then 'coin+' when e.key like 'coin-.%' then 'coin-' when e.key like 'gone.%' then 'gone'
+                        when e.key like 'in.%' then 'in' when e.key like 'out.%' then 'out' when e.key like 'pack-.%' then 'pack-'
+                        when e.key in ('move.n', 'move.slow', 'error', 'refused') then e.key end k, sum(e.value::text::numeric)::bigint v
+            from jsonb_each(coalesce(p_all, '{}'::jsonb)) e group by 1) x
+        where x.k is not null order by x.k
+        on conflict (hour, k) do update set v = s.v + excluded.v;
+    if coalesce(p_me, '{}'::jsonb) <> '{}'::jsonb then
+        insert into public.stats_hour_users (hour, user_id) values (date_trunc('hour', now()), p_user) on conflict do nothing;
+    end if;
+    delete from public.stats_hours where hour < now() - interval '3 days';
+    delete from public.stats_hour_users where hour < now() - interval '3 days';
 end $$;
 revoke all on function public.stats_add(uuid, date, jsonb, jsonb, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.stats_add(uuid, date, jsonb, jsonb, jsonb, jsonb) to service_role;
@@ -1037,7 +1065,13 @@ begin
                 count(*) filter (where u.uid like '%\_\_gold#%') gold, count(*) filter (where u.uid like '%\_\_rainbow#%') rainbow
             from (select user_id, uid from public.save_cards
                   union all select s.user_id, k.uid from public.saves s cross join lateral jsonb_object_keys(s.data->'cards') as k(uid) where s.data ? 'cards') u
-            group by 1) h where not h.id = any(p_skip)));
+            group by 1) h where not h.id = any(p_skip)),
+        -- every card held, [user, uid, card as its row keeps it]: the "admin" function works out what each bag is worth
+        -- in coins and sends only that
+        'bags', (select coalesce(jsonb_agg(jsonb_build_array(u.user_id, u.uid, u.card)), '[]'::jsonb) from (
+            select user_id, uid, card from public.save_cards
+            union all select s.user_id, k.key, k.value from public.saves s cross join lateral jsonb_each(s.data->'cards') as k where s.data ? 'cards') u
+            where not split_part(split_part(u.uid, '#', 1), '__', 1) = any(p_skip)));
     out := out || jsonb_build_object(
         -- the cards made (the ledger): by the day since the game began, and which in these days
         'made', (select coalesce(jsonb_agg(jsonb_build_array(m.day, m.n) order by m.day), '[]'::jsonb) from (
@@ -1045,11 +1079,24 @@ begin
         'madeOf', (select coalesce(jsonb_object_agg(m.id, m.n), '{}'::jsonb) from (
             select split_part(card_id, '__', 1) id, count(*) n from public.cards where created_at >= t0 and not split_part(card_id, '__', 1) = any(p_skip) group by 1) m),
         -- what was counted (server/record.js): by the day since it began, and by key in these days
-        'daily', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.coin_in, x.coin_out, x.gone, x.moves, x.slow, x.errors, x.refused, x.packs) order by x.day), '[]'::jsonb) from (
+        'daily', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.coin_in, x.coin_out, x.gone, x.moves, x.slow, x.errors, x.refused, x.packs, x.st_in, x.st_out) order by x.day), '[]'::jsonb) from (
             select day, coalesce(sum(v) filter (where k like 'coin+.%'), 0) coin_in, coalesce(sum(v) filter (where k like 'coin-.%'), 0) coin_out,
                 coalesce(sum(v) filter (where k like 'gone.%'), 0) gone, coalesce(sum(v) filter (where k = 'move.n'), 0) moves, coalesce(sum(v) filter (where k = 'move.slow'), 0) slow,
-                coalesce(sum(v) filter (where k = 'error'), 0) errors, coalesce(sum(v) filter (where k = 'refused'), 0) refused, coalesce(sum(v) filter (where k like 'pack-.%'), 0) packs
+                coalesce(sum(v) filter (where k = 'error'), 0) errors, coalesce(sum(v) filter (where k = 'refused'), 0) refused, coalesce(sum(v) filter (where k like 'pack-.%'), 0) packs,
+                coalesce(sum(v) filter (where k like 'in.%'), 0) st_in, coalesce(sum(v) filter (where k like 'out.%'), 0) st_out
             from public.stats_days group by day) x),
+        -- the last 48 hours, by the hour (ms): the same totals as daily; who played; cards created; coins traded
+        'hours', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.coin_in, x.coin_out, x.gone, x.moves, x.slow, x.errors, x.refused, x.packs, x.st_in, x.st_out) order by x.h), '[]'::jsonb) from (
+            select floor(extract(epoch from hour) * 1000)::bigint h, coalesce(sum(v) filter (where k = 'coin+'), 0) coin_in, coalesce(sum(v) filter (where k = 'coin-'), 0) coin_out,
+                coalesce(sum(v) filter (where k = 'gone'), 0) gone, coalesce(sum(v) filter (where k = 'move.n'), 0) moves, coalesce(sum(v) filter (where k = 'move.slow'), 0) slow,
+                coalesce(sum(v) filter (where k = 'error'), 0) errors, coalesce(sum(v) filter (where k = 'refused'), 0) refused, coalesce(sum(v) filter (where k = 'pack-'), 0) packs,
+                coalesce(sum(v) filter (where k = 'in'), 0) st_in, coalesce(sum(v) filter (where k = 'out'), 0) st_out
+            from public.stats_hours where hour >= p_now - interval '48 hours' group by hour) x),
+        'hourPlayers', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.n) order by x.h), '[]'::jsonb) from (
+            select floor(extract(epoch from hour) * 1000)::bigint h, count(*) n from public.stats_hour_users where hour >= p_now - interval '48 hours' group by hour) x),
+        'hourMade', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.n) order by x.h), '[]'::jsonb) from (
+            select floor(extract(epoch from date_trunc('hour', created_at)) * 1000)::bigint h, count(*) n from public.cards
+            where created_at >= p_now - interval '48 hours' and not split_part(card_id, '__', 1) = any(p_skip) group by 1) x),
         'sums', (select coalesce(jsonb_object_agg(x.k, x.v), '{}'::jsonb) from (
             select k, case when k like 'max.%' then max(v) else sum(v) end v from public.stats_days where day between d0 and d1 group by k) x),
         'todaySums', (select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from public.stats_days where day = d1 and (k like 'move.%' or k like 'max.%')),
@@ -1082,6 +1129,10 @@ begin
         'traded', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.house, x.bazaar) order by x.day), '[]'::jsonb) from (
             select (at at time zone 'utc')::date as day, coalesce(sum(price) filter (where listing is not null), 0) house, coalesce(sum(price) filter (where listing is null), 0) bazaar
             from public.market_sales group by 1) x),
+        'hourTraded', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.house, x.bazaar) order by x.h), '[]'::jsonb) from (
+            select floor(extract(epoch from date_trunc('hour', at)) * 1000)::bigint h, coalesce(sum(price) filter (where listing is not null), 0) house,
+                coalesce(sum(price) filter (where listing is null), 0) bazaar
+            from public.market_sales where at >= p_now - interval '48 hours' group by 1) x),
         'items', (select coalesce(jsonb_agg(jsonb_build_array(x.item, x.n, x.avg, x.was) order by x.n desc, x.item), '[]'::jsonb) from (
             select item, count(*) filter (where at >= t0) n, round(avg(price) filter (where at >= t0)) avg, round(avg(price) filter (where at < t0)) was
             from public.market_sales where at >= tw group by item) x where x.n > 0),
@@ -1129,6 +1180,9 @@ create table if not exists public.poll_votes (
     primary key (poll_id, user_id)
 );
 create index if not exists poll_votes_user on public.poll_votes (user_id);
+-- (later: a poll may let players write a few words with their vote, `write`; what they wrote is the vote's `note`)
+alter table public.polls add column if not exists write boolean not null default false;
+alter table public.poll_votes add column if not exists note text check (char_length(note) <= 200);
 alter table public.polls enable row level security;
 alter table public.poll_votes enable row level security;
 revoke all on public.polls, public.poll_votes from anon, authenticated;
@@ -1148,28 +1202,34 @@ grant execute on function public.poll_counts(bigint) to service_role;
 create or replace function public.polls_for(p_user uuid, p_now timestamptz) returns jsonb
 language sql stable security definer set search_path = public as $$
     select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'q', x.q, 'options', x.options, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
-            'ends', floor(extract(epoch from x.ends_at) * 1000)::bigint, 'pick', x.pick,
+            'ends', floor(extract(epoch from x.ends_at) * 1000)::bigint, 'pick', x.pick, 'write', x.write, 'note', x.note,
             'counts', case when x.pick is not null or x.ends_at <= p_now then public.poll_counts(x.id) end) order by x.id desc), '[]'::jsonb)
-    from (select p.*, v.pick from public.polls p left join public.poll_votes v on v.poll_id = p.id and v.user_id = p_user
+    from (select p.*, v.pick, v.note from public.polls p left join public.poll_votes v on v.poll_id = p.id and v.user_id = p_user
         where p.ends_at is null or p.ends_at > p_now - interval '7 days' order by p.id desc limit 10) x;
 $$;
 revoke all on function public.polls_for(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.polls_for(uuid, timestamptz) to service_role;
 
--- A vote (again: it is changed). False when the poll is closed or has no such answer.
-create or replace function public.poll_vote(p_user uuid, p_poll bigint, p_pick int, p_now timestamptz) returns boolean
+-- A vote (again: it is changed), with what the player wrote (`p_note`, kept only on a poll that lets them write;
+-- empty: nothing). False when the poll is closed or has no such answer. (The older one without a note goes.)
+drop function if exists public.poll_vote(uuid, bigint, int, timestamptz);
+create or replace function public.poll_vote(p_user uuid, p_poll bigint, p_pick int, p_now timestamptz, p_note text default null) returns boolean
 language plpgsql security definer set search_path = public as $$
+declare
+    v_note text;
 begin
     if not exists (select 1 from public.polls where id = p_poll and (ends_at is null or ends_at > p_now) and p_pick >= 0 and p_pick < jsonb_array_length(options)) then return false; end if;
-    insert into public.poll_votes (poll_id, user_id, pick, voted_at) values (p_poll, p_user, p_pick, p_now)
-        on conflict (poll_id, user_id) do update set pick = excluded.pick, voted_at = excluded.voted_at;
+    v_note := case when (select write from public.polls where id = p_poll) then nullif(left(btrim(coalesce(p_note, '')), 200), '') end;
+    insert into public.poll_votes (poll_id, user_id, pick, voted_at, note) values (p_poll, p_user, p_pick, p_now, v_note)
+        on conflict (poll_id, user_id) do update set pick = excluded.pick, voted_at = excluded.voted_at, note = excluded.note;
     return true;
 end $$;
-revoke all on function public.poll_vote(uuid, bigint, int, timestamptz) from public, anon, authenticated;
-grant execute on function public.poll_vote(uuid, bigint, int, timestamptz) to service_role;
+revoke all on function public.poll_vote(uuid, bigint, int, timestamptz, text) from public, anon, authenticated;
+grant execute on function public.poll_vote(uuid, bigint, int, timestamptz, text) to service_role;
 
 -- The owner's side (null for anybody else): p_do is 'list', 'new' (p_poll: { q, options, days }, days 0: no end),
--- 'end' or 'delete' ({ id }). Gives the last 50 polls, newest first, with the votes of each answer.
+-- 'end' or 'delete' ({ id }). Gives the last 50 polls, newest first, with the votes of each answer, and on a poll that
+-- lets players write, what they wrote: [pick, note, ms], the newest 200 (never who).
 create or replace function public.poll_admin(p_user uuid, p_do text, p_poll jsonb, p_now timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -1177,15 +1237,97 @@ declare
 begin
     if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
     if p_do = 'new' then
-        insert into public.polls (q, options, made_at, ends_at) values (p_poll ->> 'q', p_poll -> 'options', p_now, case when d > 0 then p_now + make_interval(days => d) end);
+        insert into public.polls (q, options, made_at, ends_at, write) values (p_poll ->> 'q', p_poll -> 'options', p_now, case when d > 0 then p_now + make_interval(days => d) end,
+            coalesce((p_poll ->> 'write')::boolean, false));
     elsif p_do = 'end' then
         update public.polls set ends_at = p_now where id = (p_poll ->> 'id')::bigint and (ends_at is null or ends_at > p_now);
     elsif p_do = 'delete' then
         delete from public.polls where id = (p_poll ->> 'id')::bigint;
     end if;
     return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'q', x.q, 'options', x.options, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
-            'ends', floor(extract(epoch from x.ends_at) * 1000)::bigint, 'counts', public.poll_counts(x.id)) order by x.id desc), '[]'::jsonb)
+            'ends', floor(extract(epoch from x.ends_at) * 1000)::bigint, 'counts', public.poll_counts(x.id), 'write', x.write,
+            'notes', case when x.write then (select coalesce(jsonb_agg(jsonb_build_array(n.pick, n.note, floor(extract(epoch from n.voted_at) * 1000)::bigint) order by n.voted_at desc), '[]'::jsonb)
+                from (select pick, note, voted_at from public.poll_votes where poll_id = x.id and note is not null order by voted_at desc limit 200) n) end) order by x.id desc), '[]'::jsonb)
         from (select * from public.polls order by id desc limit 50) x);
 end $$;
 revoke all on function public.poll_admin(uuid, text, jsonb, timestamptz) from public, anon, authenticated;
 grant execute on function public.poll_admin(uuid, text, jsonb, timestamptz) to service_role;
+
+-- ---------------------------------------------------------------- feedback: what the players tell the owner
+-- Sent from the button under the bell (the "play" function, feedback_send), read and answered on the owner's page
+-- (the "admin" function, feedback_admin); a player sees the answers in the mailbox (feedback_for) and may delete one
+-- there (feedback_drop). Only players with a confirmed email send (the play function checks). No player can read the table.
+create table if not exists public.feedback (
+    id         bigint generated always as identity primary key,
+    user_id    uuid not null references auth.users (id) on delete cascade,
+    kind       text not null check (kind in ('bug', 'idea', 'feedback', 'balance', 'question', 'other')),
+    body       text not null check (char_length(body) between 1 and 1000),
+    info       jsonb not null default '{}'::jsonb,          -- (the version, place, screen and browser it was sent from)
+    made_at    timestamptz not null default now(),
+    reply      text check (char_length(reply) between 1 and 1000),
+    replied_at timestamptz,
+    done       boolean not null default false,             -- (the owner put it away)
+    hidden     boolean not null default false              -- (the player deleted the answer from their mailbox)
+);
+alter table public.feedback add column if not exists hidden boolean not null default false;   -- (for a table made before it)
+create index if not exists feedback_user on public.feedback (user_id, made_at desc);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+grant select, insert, update, delete on public.feedback to service_role;
+
+-- A message: 'ok', or 'many' when this player sent 10 in the last 24 hours.
+create or replace function public.feedback_send(p_user uuid, p_kind text, p_body text, p_info jsonb, p_now timestamptz) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+    if (select count(*) from public.feedback where user_id = p_user and made_at > p_now - interval '24 hours') >= 10 then return 'many'; end if;
+    insert into public.feedback (user_id, kind, body, info, made_at) values (p_user, p_kind, p_body, coalesce(p_info, '{}'::jsonb), p_now);
+    return 'ok';
+end $$;
+revoke all on function public.feedback_send(uuid, text, text, jsonb, timestamptz) from public, anon, authenticated;
+grant execute on function public.feedback_send(uuid, text, text, jsonb, timestamptz) to service_role;
+
+-- A player's own messages of the last 60 days, newest first, with the answers; not those they deleted. Times are in ms.
+create or replace function public.feedback_for(p_user uuid, p_now timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'text', x.body, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
+            'reply', x.reply, 'replied', floor(extract(epoch from x.replied_at) * 1000)::bigint) order by x.id desc), '[]'::jsonb)
+    from (select * from public.feedback where user_id = p_user and not hidden and made_at > p_now - interval '60 days' order by id desc limit 30) x;
+$$;
+revoke all on function public.feedback_for(uuid, timestamptz) from public, anon, authenticated;
+grant execute on function public.feedback_for(uuid, timestamptz) to service_role;
+
+-- A player deletes an answer from their mailbox (their own, answered message only): whether there was one.
+create or replace function public.feedback_drop(p_user uuid, p_id bigint) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+    update public.feedback set hidden = true where id = p_id and user_id = p_user and reply is not null;
+    return found;
+end $$;
+revoke all on function public.feedback_drop(uuid, bigint) from public, anon, authenticated;
+grant execute on function public.feedback_drop(uuid, bigint) to service_role;
+
+-- The owner's side (null for anybody else): p_do is 'list', 'reply' ({ id, reply }; an empty reply takes it back, a new
+-- one goes to the mailbox again even if the player had deleted the old),
+-- 'done' ({ id, done }) or 'delete' ({ id }). Gives the newest 300 messages, each with the sender's seed and profile
+-- (the admin function makes their name of them, and sends no account id out).
+create or replace function public.feedback_admin(p_user uuid, p_do text, p_arg jsonb, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v_id bigint := (p_arg ->> 'id')::bigint;
+    v_reply text := nullif(btrim(coalesce(p_arg ->> 'reply', '')), '');
+begin
+    if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
+    if p_do = 'reply' then
+        update public.feedback set reply = v_reply, replied_at = case when v_reply is null then null else p_now end, hidden = false where id = v_id;
+    elsif p_do = 'done' then
+        update public.feedback set done = coalesce((p_arg ->> 'done')::boolean, true) where id = v_id;
+    elsif p_do = 'delete' then
+        delete from public.feedback where id = v_id;
+    end if;
+    return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'text', x.body, 'info', x.info, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
+            'reply', x.reply, 'replied', floor(extract(epoch from x.replied_at) * 1000)::bigint, 'done', x.done, 'hidden', x.hidden,
+            'seed', s.data -> 'seed', 'profile', s.data -> 'profile', 'level', s.data #> '{player,xp}') order by x.id desc), '[]'::jsonb)
+        from (select * from public.feedback order by id desc limit 300) x left join public.saves s on s.user_id = x.user_id);
+end $$;
+revoke all on function public.feedback_admin(uuid, text, jsonb, timestamptz) from public, anon, authenticated;
+grant execute on function public.feedback_admin(uuid, text, jsonb, timestamptz) to service_role;

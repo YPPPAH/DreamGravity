@@ -167,7 +167,6 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .tapmark.is-on { animation: tapmark .5s steps(5) forwards; }
 .world-layer { position: absolute; inset: 0; pointer-events: none; }
 .world-layer > button { pointer-events: auto; }
-.worldbox.has-panel .world-hint { display: none; }
 /* a fight's ring: the hero keeps inside it while the fight is on (js/ui/world.js fence, drawn in art pixels by drawRing) */
 .fight-ring {
     position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px));
@@ -223,10 +222,6 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .uses-keys .place-label.is-bare.is-near { display: flex; padding: 0; background: none; box-shadow: none; }
 .uses-keys .place-label.is-bare.is-near::after, .uses-keys .place-label--mark.is-near::after, .uses-keys .place-label--inside.is-near::after { box-shadow: 0 0 0 2px #0d0f1f; }
 
-.world-hint {
-    margin: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); text-align: center;
-    background: var(--line); color: #fff1c8; border-top: 2px solid var(--gold); font-weight: 600; font-size: 14px; line-height: 1.3;
-}
 
 /* ---------------------------------------------------------------- the menu a place opens */
 :root { --wood: #8f5d36; --wood-hi: #bd8650; --wood-lo: #5a3820; }
@@ -235,7 +230,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .placewrap { position: absolute; inset: 0; z-index: 5; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 10px; background: rgba(8, 9, 20, .6); }
 .placewrap[hidden] { display: none; }
 .placepanel {
-    display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(100%, 960px); height: 100%; max-height: 100%;
+    display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); width: min(100%, 960px); height: 100%; max-height: 100%;
     background-color: var(--bg);
     background-image: linear-gradient(45deg, var(--bg2) 25%, transparent 25%, transparent 75%, var(--bg2) 75%), linear-gradient(45deg, var(--bg2) 25%, transparent 25%, transparent 75%, var(--bg2) 75%);
     background-size: 40px 40px; background-position: 0 0, 20px 20px;
@@ -251,7 +246,8 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 }
 .placehead-icon { height: 40px; width: auto; max-width: 72px; image-rendering: pixelated; flex: none; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .4)); }
 .placehead-icon.is-strip { aspect-ratio: var(--ratio); object-fit: cover; object-position: left top; }
-.placehead-title { margin: 0 auto 0 0; font-family: var(--pixel); font-weight: 700; font-size: 24px; line-height: 1.1; text-transform: uppercase; color: #fff1c8; text-shadow: 2px 2px 0 var(--wood-lo); }
+.placehead-title { min-width: 0; margin: 0 auto 0 0; font-family: var(--pixel); font-weight: 700; font-size: 24px; line-height: 1.1; text-transform: uppercase; color: #fff1c8; text-shadow: 2px 2px 0 var(--wood-lo); }
+@media (max-width: 380px) { .placehead-title { font-size: 20px; } }      /* (a long word, LEADERBOARD, still fits a narrow phone) */
 .place-close { min-height: 40px; padding: 6px 12px 10px; background: var(--wood-lo); color: #fff1c8; }
 .placebody { overflow-y: auto; padding: 12px 12px 24px; -webkit-overflow-scrolling: touch; }
 @media (max-width: 520px) {
@@ -510,3 +506,5 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 @keyframes ts-step { from { transform: translateX(48px); } }
 @keyframes ts-now { from { transform: translateX(48px) scale(.8); } 70% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .turn-strip.is-moving .ts-face { animation: none; } }
+/* the "N here" count: not while the Online button (with everybody's count) is there */
+.stage:has(.online:not([hidden])) .world-crowd { display: none; }

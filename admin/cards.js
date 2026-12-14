@@ -32,6 +32,15 @@ export function tally(b) {
     return out;
 }
 
+// ---------------------------------------------------------------- what players think of its picture
+/** Likes and dislikes of a card's picture in the span (server/record.js art.up / art.down): { up, down }. */
+export function votesOf(b, id) {
+    const s = b.sums || {};
+    // (a vote taken back in this span but given before it counts -1 here: never shown below 0)
+    return { up: Math.max(0, s[`art.up.${id}`] || 0), down: Math.max(0, s[`art.down.${id}`] || 0) };
+}
+const voteText = ({ up, down }) => `${num(up)} like${up === 1 ? 's' : ''} it · ${num(down)} do${down === 1 ? 'es' : ''} not`;
+
 // ---------------------------------------------------------------- where it comes from
 /** In how many of a hundred such packs a design is (at least once), by the pack's own rules (js/game/packs.js rollDesigns). */
 export function packChance(packId, id) {
@@ -94,18 +103,19 @@ export function gallery(c) {
     if (kind === 'clothes') return `<div class="sorts">${switcher('Which cards', 'show', SORTS, kind)}</div>${clothGallery(c)}`;          // (admin/clothes.js)
     const all = CARD_IDS.filter((id) => CARDS[id].kind === kind), has = all.filter((id) => t[id].n > 0).length;
     const stats = ['creature', 'equipment', 'blessing'].includes(kind);
-    const list = all.filter((id) => (c.ui.only !== 'none' || !t[id].n) && (!q || `${CARDS[id].name} ${rarityName(CARDS[id])} ${groupName(CARDS[id])}`.toLowerCase().includes(q)));
+    const voted = (id) => { const v = votesOf(c.b, id); return v.up + v.down > 0; };
+    const list = all.filter((id) => (c.ui.only !== 'none' || !t[id].n) && (c.ui.only !== 'voted' || voted(id)) && (!q || `${CARDS[id].name} ${rarityName(CARDS[id])} ${groupName(CARDS[id])}`.toLowerCase().includes(q)));
     const groups = [...new Set(all.map((id) => groupOf(CARDS[id])))];
     const order = (id) => RARITY[CARDS[id].rarity].order;
     return `<div class="sorts">${switcher('Which cards', 'show', SORTS, kind)}</div>
-    <div class="gbar"><input class="find" type="search" autocomplete="off" id="seek" placeholder="Name, tier or place" aria-label="Find a card" value="${esc(c.ui.q || '')}"><button type="button" class="btn" data-set="only" data-to="${c.ui.only === 'none' ? 'all' : 'none'}" ${pressed(c.ui.only === 'none')}>Nobody has it</button></div>
+    <div class="gbar"><input class="find" type="search" autocomplete="off" id="seek" placeholder="Name, tier or place" aria-label="Find a card" value="${esc(c.ui.q || '')}"><button type="button" class="btn" data-set="only" data-to="${c.ui.only === 'none' ? 'all' : 'none'}" ${pressed(c.ui.only === 'none')}>Nobody has it</button><button type="button" class="btn" data-set="only" data-to="${c.ui.only === 'voted' ? 'all' : 'voted'}" ${pressed(c.ui.only === 'voted')}>Picture votes</button></div>
     <p class="lead"><b>${has} of ${all.length}</b> are in somebody’s bag</p>
     ${stats ? '<div class="key"><span style="--c:var(--plain)">Normal</span><span style="--c:var(--gold)">Golden</span><span class="rb" style="--c:#c86ad8">Rainbow</span></div>' : ''}
     ${list.length ? groups.map((g) => {
         const ids = list.filter((id) => groupOf(CARDS[id]) === g).sort((a, b) => order(b) - order(a) || CARDS[a].name.localeCompare(CARDS[b].name));
-        return ids.length ? `<h3 class="ghead">${['fire', 'water', 'earth', 'air'].includes(g) && group[kind] === 'element' ? icon(`el-${g}-lg`) : ''}${esc(groupName(CARDS[ids[0]]))} <small>${ids.length}</small></h3><div class="gallery">${ids.map((id) => `<button type="button" class="gcard${t[id].n ? '' : ' nobody'}" data-info="${id}" style="--t:${TIER[CARDS[id].rarity] || '#b4b9d8'}">${art(id)}<b>${esc(CARDS[id].name)}</b><small>${rarityName(CARDS[id])}</small>${pips({ ...t[id], n: stats ? t[id].n - t[id].gold - t[id].rainbow : t[id].n }, stats)}</button>`).join('')}</div>` : '';
+        return ids.length ? `<h3 class="ghead">${['fire', 'water', 'earth', 'air'].includes(g) && group[kind] === 'element' ? icon(`el-${g}-lg`) : ''}${esc(groupName(CARDS[ids[0]]))} <small>${ids.length}</small></h3><div class="gallery">${ids.map((id) => `<button type="button" class="gcard${t[id].n ? '' : ' nobody'}" data-info="${id}" style="--t:${TIER[CARDS[id].rarity] || '#b4b9d8'}">${art(id)}<b>${esc(CARDS[id].name)}</b><small>${rarityName(CARDS[id])}</small>${pips({ ...t[id], n: stats ? t[id].n - t[id].gold - t[id].rainbow : t[id].n }, stats)}${voted(id) ? `<small class="votes">${voteText(votesOf(c.b, id))}</small>` : ''}</button>`).join('')}</div>` : '';
     }).join('') : empty('No card is like that.')}
-    <p class="quiet">The numbers: how many players hold right now. Press a card for everything about it.</p>`;
+    <p class="quiet">The numbers: how many players hold right now. Picture votes: likes and dislikes given in the span chosen (All time: every one). Press a card for everything about it.</p>`;
 }
 
 // ---------------------------------------------------------------- one card
@@ -128,7 +138,8 @@ export function infoBox(c, id) {
     <h4>In the game now</h4>${dl([['Held by players', num(x.n)], ...(stats ? [['Golden', num(x.gold)], ['Rainbow', num(x.rainbow)]] : []), ['Players who have it', `${num(x.owners)} of ${num(players)}`], ['Players who ever had it', `${num(x.found)} of ${num(players)}`],
         [stats ? 'Worth, an average new one' : 'Worth', `${num(coinsOf({ id, n: 1, q: evenQuality(id, 50), xp: 0 }))} coins`], ...(sold ? [[`Sold ${c.b.days ? `in ${c.b.days} days` : 'so far'}`, `${num(sold[1])}, for ${num(sold[2])} on average`]] : []),
         ...(d.kind === 'fish' ? [['Weighs', T.fishing.kg[d.rarity].map((k) => kgText(k * 1000)).join(' to ')]] : []),
-        ...(fights?.n ? [['Fights', `${num(fights.n)}, won ${Math.round(fights.won)}%`]] : []), ...(f ? [['Fair test', `wins ${Math.round(f.simple)}%`]] : [])])}
+        ...(fights?.n ? [['Fights', `${num(fights.n)}, won ${Math.round(fights.won)}%`]] : []), ...(f ? [['Fair test', `wins ${Math.round(f.simple)}%`]] : []),
+        ['Its picture', voteText(votesOf(c.b, id))]])}
     <h4>Where it comes from</h4>${from.length ? dl(from.map(([a, b]) => [esc(a), esc(b) || 'yes'])) : empty('Nowhere right now.')}
     ${uses.length ? `<h4>Used at the Forge</h4><p>${esc(uses.join(', '))}</p>` : ''}
     <p class="quiet">${from.some(([a]) => a.endsWith('Pack')) ? 'A pack’s number: how many of a hundred such packs hold it. ' : ''}${from.some(([, b]) => b.includes('casts')) ? 'Casts: by hand, at fishing level 1. ' : ''}${stats ? 'Stats: from the worst roll to a perfect one.' : ''}</p>

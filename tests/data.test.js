@@ -10,7 +10,7 @@ import { mint, countOf, uidOf, statsOf, rolledStats, bonusPct, bestStatsOf, isPe
 /** A card whose stats all rolled the same quality. */
 const made = (id, quality, more = {}) => ({ id, n: 1, q: evenQuality(id, quality), xp: 0, at: 0, ...more });
 import { openPack, packSize, packCounts, packOdds, PACKS_IN_PACK } from '../js/game/packs.js';
-import { expeditionLoot, tierOf, returnsAt } from '../js/game/expeditions.js';
+import { expeditionLoot, tierOf, returnsAt, oddsOf, luckOf } from '../js/game/expeditions.js';
 import { packCoins } from '../js/game/merchant.js';
 import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
 import { creatureText, attachmentText, elementLine, beatenBy } from '../js/game/describe.js';
@@ -41,8 +41,8 @@ test('the random generator is even enough', () => {
     for (const n of buckets) assert.ok(n > 1800 && n < 2200, `bucket ${n}`);
 });
 
-test('the set, per element: creatures of five rarities, equipment and blessings of four and three, one material', () => {
-    assert.equal(CARD_IDS.length, 214 + 67 + 6 + 30 + 10 + 3 + 1 + 13, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure, and the jeweler\'s 6 polished gems and 7 jewels');
+test('the set, per element: creatures of five rarities, five equipment and five blessings of each rarity to Rare, one material', () => {
+    assert.equal(CARD_IDS.length, 214 + 108 + 67 + 6 + 30 + 10 + 3 + 1 + 13, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure, and the jeweler\'s 6 polished gems and 7 jewels');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].made).length, 13, 'the jeweler\'s');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && !CARDS[id].water).length, 30, 'and the Lake\'s fish, five of each rarity');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && CARDS[id].water === 'river').length, 30, 'and the River\'s, as many');
@@ -58,11 +58,11 @@ test('the set, per element: creatures of five rarities, equipment and blessings 
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;
         // (the Epic Pack filled the tiers it holds up to five an element, and brought five Epic ones)
         assert.deepEqual(['common', 'basic', 'uncommon', 'rare', 'superior', 'exotic', 'epic'].map((r) => count('creature', r)), [5, 4, 5, 5, 5, 0, 5], el);
-        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('equipment', r)), [3, 2, 1, 1], el);
-        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('blessing', r)), [3, 1, 2, 0], el);
-        assert.equal(count('equipment', 'basic') + count('blessing', 'basic') + count('equipment', 'uncommon') + count('blessing', 'uncommon'), 6, `${el}: three Basic and three Uncommon items`);
+        // (five of each, 2026-12-13: what an expedition brings back)
+        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('equipment', r)), [5, 5, 5, 5], el);
+        assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map((r) => count('blessing', r)), [5, 5, 5, 5], el);
         assert.equal(count('material', 'junk'), 1, el);
-        assert.equal(mine.length, 43, el);
+        assert.equal(mine.length, 43 + 27, el);
     }
     // the ladder, the most common first: what a pack's odds and a card's highest level go by
     const ladder = ['common', 'basic', 'uncommon', 'rare', 'superior'];
@@ -125,6 +125,21 @@ test('a stat is its base plus 0% to 30%, by its own quality from 0 to 100, and a
     assert.equal(qualityOf({ id: 'torch', q: { damage: 37 } }), 37);
     assert.deepEqual(evenQuality('ember_fox', 50), { damage: 50, health: 50 });
     assert.deepEqual(evenQuality('tide_blessing', 7), { power: 7 });
+});
+
+test('expeditions: a luckier creature (rarer, higher level) brings rarer items back', () => {
+    const rare = (tier, luck) => oddsOf(tier, luck).find(([r]) => r === 'rare')[1];
+    assert.ok(rare('short', 0) < rare('short', 30) && rare('short', 30) < rare('short', 90));
+    assert.ok(Math.abs(oddsOf('short', 90).reduce((a, [, p]) => a + p, 0) - 1) < 1e-9);
+    assert.equal(luckOf({ id: 'ember_fox', xp: 0 }), T.expedition.luck.rarity.common + 1);
+    // many trips: a lucky creature's items are rarer on the whole
+    const order = (c) => ['common', 'basic', 'uncommon', 'rare'].indexOf(CARDS[c.id].rarity);
+    const mean = (luck) => {
+        let sum = 0;
+        for (let no = 0; no < 400; no++) sum += order(expeditionLoot({ seed: 3, no, tier: 'short', elements: ['earth'], luck: [luck], serials: {}, now: 0 }).cards[0]);
+        return sum / 400;
+    };
+    assert.ok(mean(90) > mean(0) + 0.5, `${mean(90)} against ${mean(0)}`);
 });
 
 test('expeditions: one item per creature, of its element, rarer on longer ones, the same for the same seed', () => {

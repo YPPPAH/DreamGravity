@@ -78,6 +78,8 @@ export const feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
 export const isStack = (id) => CARDS[id]?.kind === 'material' || CARDS[id]?.kind === 'fish';
 /** How many of a stack design the save holds. */
 export const heldOf = (save, id) => save.stacks?.[id] || 0;
+/** Has the player come across this design: found it once (the index), or holding it now. */
+export const knowsCard = (save, id) => !!CARDS[id] && (!!save.index?.[id] || heldOf(save, id) > 0 || Object.values(save.cards || {}).some((c) => c.id === id));
 /** Takes `n` of a stack design out of the save (all there, or an error). */
 export function takeStack(s, id, n = 1) {
     if (!(n > 0) || heldOf(s, id) < n) throw new Error(`Not enough ${CARDS[id]?.name || id}.`);

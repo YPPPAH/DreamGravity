@@ -144,8 +144,18 @@ function database(admin) {
         async pollsFor(user, now) {
             return must(await admin.rpc('polls_for', { p_user: user, p_now: iso(now) }));
         },
-        async pollVote(user, id, pick, now) {
-            return must(await admin.rpc('poll_vote', { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now) }));
+        async pollVote(user, id, pick, now, note = null) {
+            return must(await admin.rpc('poll_vote', { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now), p_note: note }));
+        },
+        // what the players tell the owner (tools/supabase/schema.sql, "feedback")
+        async feedbackSend(user, kind, text, info, now) {
+            return must(await admin.rpc('feedback_send', { p_user: user, p_kind: kind, p_body: text, p_info: info, p_now: iso(now) }));
+        },
+        async feedbackFor(user, now) {
+            return must(await admin.rpc('feedback_for', { p_user: user, p_now: iso(now) }));
+        },
+        async feedbackDrop(user, id) {
+            return must(await admin.rpc('feedback_drop', { p_user: user, p_id: id }));
         },
         async findAdd(e) {
             must(await admin.from('treasure_finds').insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
@@ -286,11 +296,9 @@ Deno.serve(async (req) => {
         const db = steps.reduce((a, [, t]) => a + t, 0);
         const kinds = {};
         for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
-        if (ms < SLOW_MS) {
-            // every move, in short (search "move"): the whole, the sign-in check, each database call in order,
-            // and the moves asked for; so the usual time can be taken apart, not only the spikes
-            console.log(JSON.stringify({ move: ms, cold, status, auth, rest: ms - auth - db, steps, ops: kinds }));
-        } else {
+        // (only the slow ones, and failures: a line for every move doubled what the project's logs take in, and
+        // the usual time is known now; the stats page has the speed of every move: server/record.js)
+        if (ms >= SLOW_MS || status >= 500) {
             // where the time went: the sign-in check, each database call (the slowest first), and what is left
             // over (the rules themselves, and reading and writing the request)
             console.log(JSON.stringify({ slow: ms, cold, status, auth, db, rest: ms - auth - db, calls: steps.length,

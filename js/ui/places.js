@@ -2,7 +2,7 @@
 // and the one-line hint under the world.
 import { isOpen, unlockLevel } from '../game/player.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
-import { stageInfo, stageEnemies, dailyReward } from '../game/stages.js';
+import { stageInfo, stageEnemies } from '../game/stages.js';
 import { T } from '../data/tuning.js';
 import { squadUnits, recipeState } from '../game/ops.js';
 import { returnsAt } from '../game/expeditions.js';
@@ -202,45 +202,8 @@ export function worldInfo(save) {
     return info;
 }
 
-/**
- * The next thing worth doing, in one line, or null. It stands in for a tutorial. `scene` is where the
- * player is; `boss`: in the Forest, whether its boss stands there now (not beaten yet).
- */
-/** How many letters wait in the mailbox, not read yet (told under the bell, js/ui/main.js: not in the hint line). */
+/** How many letters wait in the mailbox, not read yet (told under the bell, js/ui/main.js). */
 export const unreadMail = (save) => (save.letters || []).filter((l) => !l.read || l.held).length;
-
-export function worldHint(save, scene = 'outpost', { boss = false } = {}) {
-    if (scene === 'library') return null;
-    if (scene === 'casino') return save.casino.chips || save.casino.flip ? null : 'Chips are sold at the cashier, on the right.';
-    if (scene === 'casinoup') return save.casino.chips || save.casino.bj || save.casino.hl ? null : 'Chips are sold at the cashier, downstairs.';
-    if (scene === 'cave') {
-        if (!hasSquad(save)) return 'Your squad is empty. Choose one at the camp.';
-        const next = stageInfo(save.progress.cleared + 1);
-        return `Tap the monsters at the back to fight stage ${num(next.n)}${next.boss ? ', a boss' : ''}.`;
-    }
-    if (scene === 'forest') {
-        if (!buddyOf(save, awayUids(save))) return 'Pick the creature you bring at the Camp.';
-        return boss ? 'The boss is on the old stones in the middle. Tap it to join the fight.' : neverShook(save) ? 'Tap a creature to fight it, or a sparkle to shake it.' : 'Tap a creature to fight it.';
-    }
-    if (scene !== 'outpost') {
-        if (adventWaiting(save, dateKey()).length) return 'A present of the advent calendar is waiting under the tree.';
-        return neverShook(save) && scene !== 'library' ? SHAKE_HINT : null;
-    }
-    if (!Object.keys(save.cards).length) return packsHeld(save) ? 'Your first pack is in the chest. Tap the chest.' : 'The shop sells packs of creatures.';
-    if (!hasSquad(save)) return 'Your squad is empty. Build one at the chest.';
-    if (packsHeld(save)) return 'A pack is waiting in the chest.';
-    if (!save.progress.cleared) return 'The cave is where you fight. Walk in: stage 1 is waiting.';
-    if (backNow(save)) return 'An expedition is back. Collect it at the signpost.';
-    if (canCraft(save)) return 'You hold every material: the Forge can make something of them.';
-    if (!save.farm.on) return 'Start the Farm at the training ring: it earns XP and coins all the time.';
-    if (huntOpen(save)) return `Today's Daily Hunt is open in the cave: a win gives ${dailyReward().count === 1 ? 'a pack' : `${num(dailyReward().count)} packs`}.`;
-    if (adventWaiting(save, dateKey()).length) return 'The advent calendar in the Plaza has a pack for you. The campfire\'s map leads there.';
-    return neverShook(save) ? SHAKE_HINT : null;
-}
-
-// foraging (js/ui/forage.js): told until the player first shakes something
-const neverShook = (save) => !save.counters.shake;
-const SHAKE_HINT = 'Trees, bushes and stones that sparkle can be shaken. Tap one.';
 
 /** Who is seen in the training ring: the squad against the stage being farmed. */
 export function ringOf(save) {

@@ -232,8 +232,6 @@ export function createPetShop({ ui, store, world, onChange }) {
             dress();
             return true;
         },
-        /** The line under the room (what is taken is in the basket). */
-        hint() { return 'Walk up to a pen, a tag or the sacks. Pay the keeper.'; },
         /** Came into the shop, or left it: what was not paid for stays behind. */
         setHere(yes) {
             if (yes === here) { if (yes) dress(); return; }

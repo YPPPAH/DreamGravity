@@ -294,7 +294,6 @@ export function cashierScreen(ui) {
         const r = ui.act({ type: 'casinoCash', ...(n ? { n } : {}) });
         if (!r) return;
         moving = true;
-        ui.toast(`+${num(r.result.coins)} coins`);
         await stack.set(n || held);
         await stack.lose();                       // (the chips go to the cashier)
         moving = false;

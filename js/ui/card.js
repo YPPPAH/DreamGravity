@@ -2,7 +2,7 @@
 // One CSS value (--u, the size of one art pixel) scales the whole thing; see css/card.css.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf } from '../game/cards.js';
+import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidOf, isStack } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
@@ -134,7 +134,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         append(body, [h('div', { class: 'card-line' }, 'Treasure'), h('div', { class: 'card-line card-line--soft' }, treasureBonusText(def.id)),
             card.by ? h('div', { class: 'card-line card-line--soft card-line--by', title: `Found by ${card.by}` }, `Found by ${card.by}`) : null]);
     } else if (def.kind === 'fish') {
-        body.append(h('div', { class: 'card-line' }, KIND_NAME[def.kind]), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
+        body.append(h('div', { class: 'card-line' }, def.water === 'river' ? 'River fish' : 'Lake fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else if (plain && def.id === T.upgrade.charm) {
         body.append(h('div', { class: 'card-line' }, 'Charm'), h('div', { class: 'card-line card-line--soft' }, `Upgrade +${T.upgrade.charmPct}%`));
     } else if (plain) {
@@ -156,6 +156,9 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         with_ = `, carried by ${CARDS[links.creature.id].name}`;
     }
     if (badge) el.append(h('span', { class: 'card-badge' }, badge));
+    if (card.n && !isStack(card.id)) el.dataset.uid = uidOf(card);         // (a right click or long press on it: js/ui/cardmenu.js)
+    // locked by the player: kept from feeding, the Market and the Forge
+    if (card.lock) el.append(h('span', { class: 'card-lock', title: 'Locked' }));
     const perfect = isPerfect(card);
     if (perfect) {
         el.classList.add('card--perfect');
@@ -167,6 +170,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     if (mutation) tint(el, mutation.id, !perfect);
     el.setAttribute('aria-label', plain ? `${def.name}, ${def.kind === 'fish' ? `a fish, sells for ${def.price} coins` : def.kind === 'treasure' ? `a treasure, worth ${def.price} coins, number ${card.n}` : 'a crafting material'}`
         : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, ${def.kind === 'creature' ? `level ${level}` : `+${upgradeOf(card)}`}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
+    if (card.lock) el.setAttribute('aria-label', `${el.getAttribute('aria-label')}, locked`);
     return el;
 }
 
@@ -242,7 +246,7 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
     } else if (def.kind === 'treasure') {
         body.append(h('div', { class: 'card-line' }, 'Treasure'), h('div', { class: 'card-line card-line--soft' }, treasureBonusText(def.id)));
     } else if (def.kind === 'fish') {
-        body.append(h('div', { class: 'card-line' }, KIND_NAME[def.kind]), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
+        body.append(h('div', { class: 'card-line' }, def.water === 'river' ? 'River fish' : 'Lake fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else {
         body.append(h('div', { class: 'card-stats card-stats--text' }, h('span', { class: 'card-stat' }, `${def.short} ${range('power')}%`)), h('div', { class: 'card-line' }, 'Blessing'));
     }

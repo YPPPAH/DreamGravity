@@ -1,6 +1,6 @@
 // The Forest's boss is out: every player hears of it, wherever they are. The page asks the server
-// (bossLook, a read that changes nothing) once a minute while the game is in sight and the Forest is
-// open to the player, and sooner when the next boss is due in under a minute. A boss is told of once,
+// (bossLook, a read that changes nothing) once a minute while the game is looked at (in sight, the player
+// not away: js/ui/looks.js) and the Forest is open to the player, and sooner when the next boss is due in under a minute. A boss is told of once,
 // as a big banner at the top of the screen with the boss's picture and a Go button to the Forest; a
 // player in the Forest already sees it there.
 // The same look asks for the treasures fished up (findLook): one found by anybody else in the last ten
@@ -10,6 +10,7 @@ import { CARDS } from '../data/cards.js';
 import { bossById } from '../game/forest.js';
 import { h, button, pix } from './dom.js';
 import { SEASON } from './scenes.js';
+import { awake, onWake } from './looks.js';
 
 const LOOK_MS = 60 * 1000;
 const SHOW_MS = 12 * 1000;
@@ -86,16 +87,17 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
         for (const f of fresh.slice().reverse()) if (CARDS[f.card]) onFind(f);          // (and in the chat, every one, oldest first)
     }
 
-    async function look() {
+    async function look(woke = false) {
         clearTimeout(timer);
         if (stopped) return;
         let wait = LOOK_MS;
-        if (!document.hidden && !open()) {
+        const at = woke ? !document.hidden : awake();          // (woken: asked now, though the player may still count as away)
+        if (at && !open()) {
             try {
                 const [f] = await store.look([{ type: 'findLook' }]);
                 finds(f?.result);
             } catch { /* asked again in a while */ }
-        } else if (!document.hidden) {
+        } else if (at) {
             try {
                 const [r, f] = await store.look([{ type: 'bossLook' }, { type: 'findLook' }]);
                 finds(f?.result);
@@ -122,7 +124,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
         el.querySelector(`.notice--boss[data-boss="${CSS.escape(id)}"]`)?.remove();
     }
 
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+    onWake(() => look(true));           // (the tab shown again, or the player back)
     look();
     return { look, beaten, finds, stop() { stopped = true; clearTimeout(timer); }, told };
 }

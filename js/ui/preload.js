@@ -10,10 +10,14 @@ const ICONS = ['arrow', 'arrow-strong', 'arrow-weak', 'coin', 'dmg', 'hp', 'xp',
     'st-boost', 'st-burn', 'st-regen', 'st-shield', 'st-stun', 'st-taunt', 'st-weaken'];
 
 const kept = [];                              // holding the images keeps the browser from dropping them
+// how many are fetched at a time (all at once is a burst the browser need not take)
+const AT_ONCE = 16;
 
 export function preloadImages() {
     const urls = [
-        ...CARD_IDS.flatMap((id) => [`assets/art/${id}.png`, `assets/sil/${id}.png`]),
+        // (not the outlines of cards not found yet, assets/sil: small, only in the index's grids, and with them over
+        // 1,400 pictures were more than the browser would take after a few quick reloads, 2026-12-13)
+        ...CARD_IDS.map((id) => `assets/art/${id}.png`),
         ...[...new Set(CARD_IDS.map((id) => CARDS[id].rarity))].map((r) => `assets/frame/${r}.png`),
         ...Object.keys(T.packs).map((id) => `assets/pack/${id}.png`),
         ...ICONS.map((name) => `assets/icon/${name}.png`),
@@ -28,12 +32,18 @@ export function preloadImages() {
         'assets/clothes/hat-none.png', 'assets/clothes/cape-none.png',
         'assets/map/ground.png', ...Object.keys(WORLDMAP.places).map((id) => `assets/map/${id}.png`),        // the world map
     ];
-    for (const url of new Set(urls)) {          // (the Forest's trees are a few pictures used many times)
+    const queue = [...new Set(urls)];          // (the Forest's trees are a few pictures used many times)
+    const next = () => {
+        const url = queue.shift();
+        if (!url) return;
         const img = new Image();
         img.decoding = 'async';
+        img.onload = img.onerror = () => { img.onload = img.onerror = null; next(); };
         img.src = url;
         img.decode?.().catch(() => {});       // have it ready to draw, not only downloaded
         kept.push(img);
-    }
-    return new Set(urls).size;
+    };
+    const n = queue.length;
+    for (let i = 0; i < AT_ONCE; i++) next();
+    return n;
 }

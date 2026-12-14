@@ -48,6 +48,7 @@ export function cantSell(save, uid, teams) {
     if (!card || !CARDS[card.id]) return 'You do not have that card.';
     if (teams.has(uid)) return 'Cards in one of your teams cannot be sold. Take them out first.';
     if (awayUids(save).includes(uid)) return 'That card is out on an expedition.';
+    if (card.lock) return 'That card is locked. Unlock it first.';
     return null;
 }
 /** Why a card cannot be put up at the Auction House (null: it can). */

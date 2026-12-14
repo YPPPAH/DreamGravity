@@ -59,8 +59,8 @@ test('sparkles: each slot has its own things, never two slots on one, and the ne
     }
 });
 
-test('a full round of 30 shakes gives 10 to 20 commons nine times in ten; rarer tiers come as often as T.forage says', () => {
-    assert.deepEqual(T.forage.odds, { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 });
+test('a full round of 30 shakes gives 9 to 18 commons nine times in ten; rarer tiers come as often as T.forage says', () => {
+    assert.deepEqual(T.forage.odds, { junk: 45, uncommon: 5, rare: 0.4, epic: 0.08 });
     assert.equal(T.forage.treasureIn, 1000000);
     assert.equal(T.forage.respawnMs, 30 * 60000);
     const tiers = { junk: 0, uncommon: 0, rare: 0, epic: 0, none: 0 };
@@ -74,11 +74,11 @@ test('a full round of 30 shakes gives 10 to 20 commons nine times in ten; rarer 
             if (got?.tier === 'junk') commons++;
             if (got) assert.ok(POOLS.tree[got.tier].includes(got.id));
         }
-        if (commons >= 10 && commons <= 20) fair++;
+        if (commons >= 9 && commons <= 18) fair++;
     }
     assert.ok(fair / ROUNDS > 0.9, `${fair} of ${ROUNDS}`);
     const pct = (k) => tiers[k] * 100 / (ROUNDS * 30);
-    assert.ok(Math.abs(pct('junk') - 50) < 0.6 && Math.abs(pct('uncommon') - 5) < 0.25, JSON.stringify(tiers));
+    assert.ok(Math.abs(pct('junk') - 45) < 0.6 && Math.abs(pct('uncommon') - 5) < 0.25, JSON.stringify(tiers));
     assert.ok(Math.abs(pct('rare') - 0.4) < 0.06 && Math.abs(pct('epic') - 0.08) < 0.03, JSON.stringify(tiers));
     // the Golden Acorn: everything but the commonest a tenth likelier
     let rare = 0;
@@ -206,6 +206,12 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     const R = respawnFor(2);
     assert.equal(R, 21 * 60000);
     assert.deepEqual((await look())['forest.tree.3'], { gen: 1, back: NOW + R });
+    // the page asks for its own map only: that map's slots, and which map it was
+    const own = (await send('ana', [{ type: 'shakeLook', scene: 'forest' }])).body.results[0].result;
+    assert.equal(own.scene, 'forest');
+    assert.deepEqual(Object.keys(own.shakes).sort(), ALL_SLOTS.filter((s) => s.scene === 'forest').map((s) => shakeKey('forest', s.kind, s.slot)).sort());
+    assert.deepEqual(own.shakes['forest.tree.3'], { gen: 1, back: NOW + R });
+    assert.equal(Object.keys((await send('ana', [{ type: 'shakeLook', scene: 'nowhere' }])).body.results[0].result.shakes).length, ALL_SLOTS.length, 'an unknown map: every one');
     await look(NOW + R - 1);
     assert.equal((await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 3, gen: 1 }], NOW + R - 1)).body.results[0].error, 'Someone got to it first.');
     await look(NOW + R);

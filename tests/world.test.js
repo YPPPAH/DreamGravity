@@ -154,16 +154,21 @@ test('the outpost: every picture the data names is there', { skip: !existsSync(a
     }
 });
 
-test('the world map: ten places on the land, the Forest to the west, the new places to the east, each with room for its name plate', () => {
+test('the world map: nine places on the land, the Forest to the west with the lumberyard above it, the beach beyond them, the new places to the east, each with room for its name plate', () => {
     const [W, H] = M.size;
-    assert.deepEqual(Object.keys(M.places), ['outpost', 'lake', 'plaza', 'neighborhood', 'forest', 'mountains', 'river', 'lumberyard', 'nightmarket', 'beach']);
-    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Lake', 'Plaza', 'Neighborhood', 'Forest', 'Mountains', 'River', 'Lumberyard', 'Night market', 'Beach']);
+    assert.deepEqual(Object.keys(M.places), ['outpost', 'lake', 'plaza', 'neighborhood', 'forest', 'lumberyard', 'beach', 'mountains', 'river']);
+    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Lake', 'Plaza', 'Neighborhood', 'Forest', 'Lumberyard', 'Beach', 'Mountains', 'River']);
     // the first five where they always were
-    assert.deepEqual(['outpost', 'lake', 'plaza', 'neighborhood', 'forest'].map((id) => M.places[id].at), [[89, 19], [171, 17], [115, 78], [187, 71], [10, 57]]);
+    // (all 64 to the right of where they were before the shore was added at the left, for the beach)
+    assert.deepEqual(['outpost', 'lake', 'plaza', 'neighborhood', 'forest'].map((id) => M.places[id].at), [[153, 19], [235, 17], [179, 78], [251, 71], [74, 57]]);
     assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'lake', 'plaza', 'forest', 'river'], 'the places that can be gone to');
     const list = Object.entries(M.places);
-    // the Forest is in the woods west of the rest
-    assert.ok(list.every(([id, p]) => id === 'forest' || M.places.forest.at[0] + M.places.forest.size[0] <= p.at[0]), 'the Forest is west of every other place');
+    // the Forest is in the woods west of the rest, and the beach on the shore beyond it, well apart from it
+    const westOf = (a, b, gap = 0) => M.places[a].at[0] + M.places[a].size[0] + gap <= M.places[b].at[0];
+    assert.ok(list.every(([id]) => id === 'beach' || westOf('beach', id, 12)), 'the beach is west of every other place, with room between');
+    const west = ['beach', 'forest', 'lumberyard'];
+    for (const w of ['forest', 'lumberyard']) assert.ok(list.every(([id]) => west.includes(id) || westOf(w, id)), `the ${w} is west of every other place but the beach`);
+    assert.ok(M.places.lumberyard.at[1] + M.places.lumberyard.size[1] <= M.places.forest.at[1] - 16, 'the lumberyard is above the Forest, clear of its name plate');
     for (const [id, p] of list) {
         assert.ok(p.at[0] >= 0 && p.at[1] >= 12 && p.at[0] + p.size[0] <= W && p.at[1] + p.size[1] <= H, `${id} is on the land, with room above it`);
         assert.ok(p.size[0] >= 16 && p.size[1] >= 12, `${id} is large enough to press`);

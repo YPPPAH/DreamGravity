@@ -9,11 +9,16 @@ import * as N from './numbers.js';
 import { fairRead, FAIR_TIERS } from './fair.js';
 import { gallery } from './cards.js';
 import { pollForm, pollList } from './polls.js';
+import { msgList } from './feedback.js';
 import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
 
 const A = 'var(--a)', B = 'var(--b)', C = 'var(--c3)';
 const { sum } = N;
-const per = (b) => (b.days ? `in ${b.days} days` : 'in all');
+// (with the last 24 hours chosen, what is counted by the day, not the hour, is the server's day: from midnight UTC)
+const per = (b) => (b.days === 1 ? `since ${new Date(Date.parse(b.today)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} today` : b.days ? `in ${b.days} days` : 'in all');
+/** The last 24 hours, by the hour, or null when the page shows days. */
+const hours = (c) => (N.byHour(c.b) ? N.lastHours(c.b) : null);
+const total = (values) => N.sum(Object.values(values));
 const key = (list) => `<div class="key">${list.map(([name, color, line]) => `<span class="${line ? 'ln' : ''}" style="--c:${color}">${name}</span>`).join('')}</div>`;
 const who = (c, i, none = 'Somebody who left') => (c.p[i] ? `<button type="button" data-who="${i}">${esc(c.p[i].name)}</button>` : none);
 const name = (c, i) => esc(c.p[i]?.name || 'Somebody who left');
@@ -30,6 +35,8 @@ const GAME = { slots: 'the slots', roulette: 'roulette', flip: 'the coin flip', 
 
 /** Two things by the day with their seven-day averages over them. */
 function pair(c, one, two, days) {
+    // (the last 24 hours, by the hour: no averages over them)
+    if (hours(c)) return key([[one.name, A], [two.name, B]]) + plot(days, [{ name: one.name.toLowerCase(), short: one.name, color: A, values: one.values }, { name: two.name.toLowerCase(), short: two.name, color: B, values: two.values }], { fmt: brief, hours: true });
     const w1 = N.weekly(one.values, c.b.today), w2 = N.weekly(two.values, c.b.today);
     return key([[`${one.name}, 7-day average`, A, 1], [`${two.name}, 7-day average`, B, 1], [barsAre(days), '#8f95b5']])
         + plot(days, [{ name: one.name.toLowerCase(), short: one.name, color: A, values: one.values }, { name: two.name.toLowerCase(), short: two.name, color: B, values: two.values }],
@@ -46,6 +53,7 @@ const rightNow = (c) => {
         ['people', 'Playing now', num(now.length), now.length ? now.slice(0, 4).map((p) => esc(p.name)).join(', ') + (now.length > 4 ? ` and ${now.length - 4} more` : '') : 'nobody', 'players'],
         ['star', 'Played today', num(today.length), `of ${many(c.p.length, 'player')}`, 'players'],
         ['coin', 'Coins held', brief(sum(c.p.map((p) => p.coins))), 'by everyone together', 'coins'],
+        ['coin', 'Worth of all bags', brief(sum(c.p.map((p) => p.worth))), 'every card, fish and material held, at its worth in coins', 'cards'],
         ['fish', 'Fish today', num(sum(c.p.map((p) => p.today?.fish || 0))), fish ? `most by ${esc(fish.name)}, ${num(fish.today.fish)}` : 'none yet', 'games'],
         ['crown', 'Treasures', num(sum(c.p.map((p) => p.treasures))), 'found so far', 'games'],
         ['cup', 'Traded today', brief(traded ? traded[1] + traded[2] : 0), 'coins at the Market', 'market'],
@@ -62,12 +70,13 @@ const unusual = (c) => {
 };
 
 // ---- players
-const playersDay = (c) => (c.b.live ? plot(N.countedDays(c.b), [{ name: 'players', short: 'Players', color: A, values: N.series(c.b.played, 1, c.b.live, c.b.today) }], { fmt: num }) : empty(FROM_LIVE));
+const playersDay = (c) => (hours(c) ? plot(hours(c), [{ name: 'players', short: 'Players', color: A, values: N.hourSeries(c.b.hourPlayers, 1, hours(c)) }], { fmt: num, hours: true })
+    : c.b.live ? plot(N.countedDays(c.b), [{ name: 'players', short: 'Players', color: A, values: N.series(c.b.played, 1, c.b.live, c.b.today) }], { fmt: num }) : empty(FROM_LIVE));
 const whatPlayed = (c) => {
     const l = N.places(c.b), top = Math.max(0.1, ...l.map((x) => x.players));
     if (!l.length) return empty(FROM_LIVE);
     return `<table class="packs places"><thead><tr><th>Place</th><th class="hide"></th><th>Players</th><th>Times</th><th class="hide">Used it</th><th>Change</th></tr></thead><tbody>${l.map((x) => `<tr><td><span class="lab">${icon(x.pic)}${x.name}</span></td><td class="hide mix"><div><i style="width:${(x.players / top) * 100}%;background:${A}"></i></div></td><td>${few(x.players)}</td><td>${few(x.times)}</td><td class="hide">${x.users} of ${c.p.length}</td><td>${move(x.change)}</td></tr>`).join('')}</tbody></table>
-    <p class="quiet">Players and times are for an average day. ${c.b.days ? `Change is in players, against the ${c.b.days} days before${l.every((x) => x.change == null) ? ' (shown once those are counted)' : ''}.` : ''}</p>`;
+    <p class="quiet">Players and times are for an average day. ${c.b.days ? `Change is in players, against the ${c.b.days === 1 ? 'day' : `${c.b.days} days`} before${l.every((x) => x.change == null) ? ' (shown once those are counted)' : ''}.` : ''}</p>`;
 };
 const stuck = (c) => {
     const s = N.stuck(c.b), h = N.hardest(c.b);
@@ -80,6 +89,7 @@ const stuck = (c) => {
 const everyPlayer = (c) => grid('players', { by: 'seen', first: 25, find: 'Find a player', list: c.p, text: (r) => r.name, cols: [
     { k: 'name', n: 'Name', show: (r) => who(c, r.i), by: (r) => r.name.toLowerCase() }, { k: 'level', n: 'Level', show: (r) => num(r.level) }, { k: 'stage', n: 'Stage', hide: true, show: (r) => num(r.stage) },
     { k: 'coins', n: 'Coins', show: (r) => num(r.coins) }, { k: 'fishing', n: 'Fishing', hide: true, show: (r) => num(r.fishing) }, { k: 'cards', n: 'Cards', hide: true, show: (r) => num(r.cards) },
+    { k: 'worth', n: 'Bag worth', hide: true, show: (r) => brief(r.worth) },
     { k: 'packs', n: 'Packs', hide: true, show: (r) => num(r.packs) }, { k: 'seen', n: 'Last seen', show: (r) => ago(r.seen, c.b.now) }] }) + '<p class="quiet">Press a name for everything about them.</p>';
 
 // ---- coins
@@ -88,15 +98,17 @@ const COIN = { tick: 'Farm and time passing', finishBattle: 'Cave stages', daily
     claimExpedition: 'Expeditions', riverBottle: 'River', riverDig: 'River', hutGive: 'River', buyOtterRod: 'Otter rods', buildRod: 'Rod building', openPack: 'Out of packs', eventBuy: 'Event shop', pickGift: 'Gifts', shake: 'Shaking' };
 const coins = (c) => {
     if (!c.b.live) return empty(FROM_LIVE);
-    const inn = N.series(c.b.daily, 1, c.b.live, c.b.today), out = N.series(c.b.daily, 2, c.b.live, c.b.today), gap = lately(c, inn) - lately(c, out);
+    const h = hours(c);
+    const inn = h ? N.hourSeries(c.b.hours, 1, h) : N.series(c.b.daily, 1, c.b.live, c.b.today), out = h ? N.hourSeries(c.b.hours, 2, h) : N.series(c.b.daily, 2, c.b.live, c.b.today);
+    const gap = h ? total(inn) - total(out) : lately(c, inn) - lately(c, out);
     const by = (sign) => {
         const to = {};
         for (const [k, v] of Object.entries(c.b.sums)) if (k.startsWith(`coin${sign}.`)) { const t = k.slice(6), lab = COIN[t] || N.words(t).replace(/^./, (x) => x.toUpperCase()); to[lab] = (to[lab] || 0) + v; }
         return Object.entries(to).map(([lab, v]) => ({ lab, v })).sort((a, b) => b.v - a.v).slice(0, 8);
     };
     const [i, o] = [by('+'), by('-')];
-    return `<p class="lead"><b>${signed(gap, brief)}</b> a day ${gap < 0 ? 'more spent than earned' : 'more earned than spent'}, on average this week.</p>`
-        + pair(c, { name: 'Earned', values: inn }, { name: 'Spent', values: out }, N.countedDays(c.b))
+    return `<p class="lead"><b>${signed(gap, brief)}</b> ${h ? 'in the last 24 hours' : 'a day'}: ${gap < 0 ? 'more spent than earned' : 'more earned than spent'}${h ? '' : ', on average this week'}.</p>`
+        + pair(c, { name: 'Earned', values: inn }, { name: 'Spent', values: out }, h || N.countedDays(c.b))
         + `<div class="pair">${i.length ? `<div><p class="sub">Earned from</p>${rows(i, '168px')}</div>` : ''}${o.length ? `<div><p class="sub">Spent on</p>${rows(o, '168px', B)}</div>` : ''}</div><p class="quiet">What players pay each other at the Market is left out: those coins only change hands.</p>`;
 };
 
@@ -110,8 +122,9 @@ const glance = (c) => {
     ]);
 };
 const perDay = (c) => {
-    const first = c.b.traded[0]?.[0];
+    const first = c.b.traded[0]?.[0], h = hours(c);
     if (!first) return empty('Nothing was sold yet.');
+    if (h) return key([['Auction House', A], ['Bazaar', B]]) + plot(h, [{ name: 'Auction House', color: A, values: N.hourSeries(c.b.hourTraded, 1, h) }, { name: 'Bazaar', color: B, values: N.hourSeries(c.b.hourTraded, 2, h) }], { hours: true });
     return key([['Auction House', A], ['Bazaar', B]]) + plot(N.shown(c.b), [{ name: 'Auction House', color: A, values: N.series(c.b.traded, 1, first, c.b.today) }, { name: 'Bazaar', color: B, values: N.series(c.b.traded, 2, first, c.b.today) }]);
 };
 const farFrom = (c) => {
@@ -125,7 +138,7 @@ const mostTraded = (c) => grid('traded', { by: 'n', first: 8, find: c.b.items.le
     list: c.b.items.map(([id, n, avg, was]) => ({ id, name: N.nameOf(id), n, avg, worth: N.itemWorth(c.b, id), change: was ? Math.round((avg / was - 1) * 100) : null })), cols: [
         { k: 'name', n: 'Item', show: (r) => pic(r.id, esc(r.name)) }, { k: 'n', n: 'Sold', show: (r) => num(r.n) }, { k: 'avg', n: 'Average', show: (r) => num(r.avg) },
         { k: 'change', n: 'Change', show: (r) => move(r.change) }, { k: 'worth', n: 'Worth', hide: true, show: (r) => dash(r.worth) }] })
-    + (c.b.days ? `<p class="quiet">Change is in the average price, against the ${c.b.days} days before.</p>` : '');
+    + (c.b.days ? `<p class="quiet">Change is in the average price, against the ${c.b.days === 1 ? 'day' : `${c.b.days} days`} before.</p>` : '');
 const book = (c) => {
     const none = c.b.book.find((x) => x[4] >= 10 && !x[2]);
     return grid('book', { by: null, first: 8, none: 'No order waits at the Bazaar.', cls: 'cards', list: c.b.book.map(([id, sell, sellN, buy, buyN]) => ({ id, name: N.nameOf(id), sell, sellN, buy, buyN })), cols: [
@@ -162,14 +175,29 @@ const exist = (c) => {
     const by = {};
     for (const [id, n] of c.b.held) { const r = CARDS[id]?.rarity || 'other'; by[r] = (by[r] || 0) + n; }
     const order = [...Object.keys(TIER), ...Object.keys(by).filter((r) => !TIER[r])].filter((r) => by[r]);
-    return `<p class="lead"><b>${num(sum(Object.values(by)))}</b> in players’ bags now</p>${rows(order.map((r) => ({ lab: `<i class="sw" style="background:${TIER[r] || '#b4b9d8'}"></i>${tierName(r)}`, v: by[r] })), '104px')}
+    const cw = sum(c.p.map((p) => p.cardWorth)), sw = sum(c.p.map((p) => p.stackWorth));
+    return `<p class="lead"><b>${num(sum(Object.values(by)))}</b> in players’ bags now, worth <b>${brief(cw)}</b> coins (fish and materials: ${brief(sw)} more)</p>${rows(order.map((r) => ({ lab: `<i class="sw" style="background:${TIER[r] || '#b4b9d8'}"></i>${tierName(r)}`, v: by[r] })), '104px')}
     <p class="sub">Golden <b>${num(sum(c.b.held.map((h) => h[3])))}</b> · Rainbow <b>${num(sum(c.b.held.map((h) => h[4])))}</b></p><p class="quiet">Fish and materials are counts, not cards: they are not in here.</p>`;
 };
 const madeGone = (c) => {
+    // cards, or fish and materials (counts: got and used up, counted since the new server); by the day, or the last 24 hours by the hour
+    const st = c.ui.flow === 'stacks', h = hours(c), what = st ? 'fish and materials' : 'cards';
+    const sw = switcher('What to show', 'flow', [['cards', 'Cards'], ['stacks', 'Fish and materials']], c.ui.flow);
+    if (h) {
+        const made = st ? N.hourSeries(c.b.hours, 9, h) : N.hourSeries(c.b.hourMade, 1, h), gone = N.hourSeries(c.b.hours, st ? 10 : 3, h);
+        return `${sw}<p class="lead"><b>${signed(total(made) - total(gone))}</b> ${what} in the last 24 hours: ${num(total(made))} created, ${num(total(gone))} removed.</p>`
+            + pair(c, { name: 'Created', values: made }, { name: 'Removed', values: gone }, h);
+    }
+    if (st) {
+        if (!c.b.live) return sw + empty(FROM_LIVE);
+        const made = N.series(c.b.daily, 9, c.b.live, c.b.today), gone = N.series(c.b.daily, 10, c.b.live, c.b.today), m = lately(c, made), g = lately(c, gone);
+        return `${sw}<p class="lead"><b>${signed(Math.round(m - g))}</b> fish and materials a day: ${num(m)} created, ${num(g)} removed, on average this week.</p>`
+            + pair(c, { name: 'Created', values: made }, { name: 'Removed', values: gone }, N.countedDays(c.b));
+    }
     const first = c.b.made[0]?.[0];
-    if (!first) return empty('No card was created yet.');
+    if (!first) return sw + empty('No card was created yet.');
     const made = N.series(c.b.made, 1, first, c.b.today), gone = N.series(c.b.daily, 3, c.b.live, c.b.today), m = lately(c, c.b.live ? N.series(c.b.made, 1, c.b.live, c.b.today) : made), g = lately(c, gone);          // (both over the same days)
-    return (c.b.live ? `<p class="lead"><b>${signed(Math.round(m - g))}</b> cards a day: ${num(m)} created, ${num(g)} removed, on average this week.</p>` : `<p class="lead"><b>${num(m)}</b> cards created a day, on average this week.</p>`)
+    return sw + (c.b.live ? `<p class="lead"><b>${signed(Math.round(m - g))}</b> cards a day: ${num(m)} created, ${num(g)} removed, on average this week.</p>` : `<p class="lead"><b>${num(m)}</b> cards created a day, on average this week.</p>`)
         + pair(c, { name: 'Created', values: made }, { name: 'Removed', values: gone }, N.shown(c.b));
 };
 const mostMade = (c) => {
@@ -260,7 +288,8 @@ const speed = (c) => {
     return tiles([
         [null, 'Usual move', half == null ? '–' : msecs(half), 'or faster, half of them'], [null, 'Slowest today', slow ? msecs(slow[1]) : '–', slow ? esc(DID[slow[0]] || N.words(slow[0])) : 'nothing yet'],
         [null, 'Moves today', num(t['move.n'] || 0), `${num(t['move.slow'] || 0)} took over 2,000 ms`], [null, 'Errors today', num(row[6] || 0), errs ? (errs[0] === c.b.today ? 'the logs in Supabase say why' : `the last on ${shortDay(errs[0])}`) : 'none so far'],
-    ]) + `<p class="sub">Moves over 2,000 ms, by the day</p>${plot(N.countedDays(c.b), [{ name: 'slow moves', short: 'Slow moves', color: A, values: N.series(c.b.daily, 5, c.b.live, c.b.today) }], { fmt: num })}`;
+    ]) + (hours(c) ? `<p class="sub">Moves over 2,000 ms, by the hour</p>${plot(hours(c), [{ name: 'slow moves', short: 'Slow moves', color: A, values: N.hourSeries(c.b.hours, 5, hours(c)) }], { fmt: num, hours: true })}`
+        : `<p class="sub">Moves over 2,000 ms, by the day</p>${plot(N.countedDays(c.b), [{ name: 'slow moves', short: 'Slow moves', color: A, values: N.series(c.b.daily, 5, c.b.live, c.b.today) }], { fmt: num })}`);
 };
 
 // ---- since the game began
@@ -303,6 +332,7 @@ export const CATS = [
     ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1], ['Fair test', 12, fairPart], ['Cards worth a look', 12, worthLook, 1], ['How used and how strong', 12, usedStrong, 1]], 1],
     ['games', 'chip', 'Casino and fishing', 'Chips won and lost, and the rarest finds.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Every casino table', 12, perTable, 1, 30]], 1],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
+    ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1]], 1],
     ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began], ['Records', 7, records], ['Players who joined', 5, joined]]],
 ];

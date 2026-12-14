@@ -33,6 +33,10 @@
 //                              first (ends: ms, null: until closed; pick: this player's answer or null; counts: the votes of
 //                              each answer, null while it is open and they have not voted)
 //   pollVote(user, id, pick, now) -> true when the vote was taken (again: it is changed), false for a closed poll or no such answer
+//   feedbackSend(user, kind, text, info, now) -> 'ok', or 'many' (10 in the last 24 hours): a message to the owner
+//   feedbackFor(user, now)  -> [{ id, kind, text, at, reply, replied }]: the player's own messages of the last 60 days, newest first
+//                              (not those whose answer they deleted)
+//   feedbackDrop(user, id)  -> whether the player's answered message `id` was there: its answer leaves their mailbox
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
@@ -42,12 +46,14 @@ import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } fr
 import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
+import { cleanNote } from '../js/game/polls.js';
+import { cleanFeedback } from '../js/game/feedback.js';
 import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION } from '../js/game/save.js';
 import { countOf, gotCard } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
 import { workingOtter, basketOf } from '../js/game/river.js';
-import { ALL_SLOTS, shakeKey, respawnFor } from '../js/game/forage.js';
+import { ALL_SLOTS, SHAKE_SCENES, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor } from '../js/game/trade.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
@@ -66,6 +72,9 @@ const MOVES = {
     setTeam: ['team'],
     craft: ['recipe'],
     feed: ['target', 'fodder'],
+    lockCard: ['uid', 'on'],
+    setLoadout: ['no', 'cards'],
+    rateArt: ['card', 'vote'],
     startBattle: ['mode', 'stage'],
     battleAction: ['action'],
     finishBattle: [],
@@ -86,6 +95,7 @@ const MOVES = {
     nightBuy: ['item'],
     useItem: ['item', 'uid'],
     readLetters: [],
+    dropClaimed: [],
     claimLetter: ['at', 'kind', 'board'],
     seePlace: ['place'],
     upgrade: ['uid', 'charm', 'at'],
@@ -443,7 +453,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
 
 /** The moves that only look at what all players share: they need no save and change none. */
 const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
-    'pollLook', 'pollVote']);              // (a vote is written, but no part of a save: it needs no lock)
+    'pollLook', 'pollVote', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
  * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
@@ -482,13 +492,29 @@ async function look(raw, { user, verified, db, now, dateKey }) {
         case 'pollVote': {
             if (!verified) return { error: 'Add an email in Settings to vote.' };
             if (!Number.isSafeInteger(raw.poll) || !Number.isInteger(raw.pick) || raw.pick < 0) return { error: 'There is no such answer.' };
-            const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now));
+            const note = typeof raw.note === 'string' ? cleanNote(raw.note) || null : null;
+            const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now, note));
             if (taken === false) return { error: 'That poll is closed.' };
             return taken ? pollsOf(user, verified, db, now) : { error: 'Your vote did not get through. Try again.' };
         }
+        case 'feedbackLook': return feedbackOf(user, verified, db, now);       // (the mailbox: the player's messages, and the owner's answers)
+        case 'feedbackSend': {              // (the button under the bell)
+            if (!verified) return { error: 'Add an email in Settings to send messages.' };
+            let m;
+            try { m = cleanFeedback(raw); } catch (e) { return { error: e.message }; }
+            const sent = await quiet(() => db.feedbackSend(user, m.kind, m.text, m.info, now));
+            if (sent === 'many') return { error: 'That is a lot of messages for one day. Try again tomorrow.' };
+            return sent === 'ok' ? feedbackOf(user, verified, db, now) : { error: 'Your message did not get through. Try again.' };
+        }
+        case 'feedbackDrop': {              // (an answer deleted from the mailbox)
+            if (!verified) return { error: 'Add an email in Settings first.' };
+            if (!Number.isSafeInteger(raw.id) || raw.id < 1) return { error: 'There is no such letter.' };
+            const gone = await quiet(() => db.feedbackDrop(user, raw.id));
+            return gone == null ? { error: 'The letter could not be deleted. Try again.' } : feedbackOf(user, verified, db, now);
+        }
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
-        case 'shakeLook': return { result: await shakeLook(user, db, now) };
+        case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene) };
         default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
 }
@@ -497,6 +523,12 @@ async function look(raw, { user, verified, db, now, dateKey }) {
 async function pollsOf(user, verified, db, now) {
     const polls = verified ? await quiet(() => db.pollsFor(user, now)) : [];
     return polls ? { result: { now, polls } } : { error: 'The polls cannot be read now.' };
+}
+
+/** A player's own messages and the owner's answers (none for a guest, who cannot send). */
+async function feedbackOf(user, verified, db, now) {
+    const list = verified ? await quiet(() => db.feedbackFor(user, now)) : [];
+    return list ? { result: { now, messages: list } } : { error: 'Your messages cannot be read now.' };
 }
 
 /** The otter a save has at work, as everybody sees it ({ name, rarity, skin, since, fullAt }), or null. */
@@ -629,18 +661,21 @@ async function shakeRespawn(db, now) {
  * sparkles again, by the regrowing time of now; 0 when it never was shaken). Every slot of every map is named.
  * The player asking is online.
  */
-async function shakeLook(user, db, now) {
+/** Where the sparkles stand: of the map `scene` only when one is asked for (the page asks for its own), every map's else. */
+async function shakeLook(user, db, now, scene = null) {
     await quiet(() => db.seen(user, now));
     const online = Math.max(1, (await quiet(() => db.onlineSince(now - T.forage.onlineMs))) || 1);
     const respawnMs = respawnFor(online);
     const taken = await db.shakeSpots();
     const shakes = {};
-    for (const { scene, kind, slot } of ALL_SLOTS) {
-        const key = shakeKey(scene, kind, slot);
+    const one = SHAKE_SCENES.includes(scene) ? scene : null;
+    for (const s of ALL_SLOTS) {
+        if (one && s.scene !== one) continue;
+        const key = shakeKey(s.scene, s.kind, s.slot);
         const r = taken[key];
         shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + respawnMs };
     }
-    return { now, online, respawnMs, shakes };
+    return { now, online, respawnMs, shakes, ...(one ? { scene: one } : {}) };
 }
 
 /** A call to the Market's tables: what fails there is told to the player as the Market out of reach. */

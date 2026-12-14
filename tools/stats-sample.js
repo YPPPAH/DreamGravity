@@ -52,6 +52,11 @@ export function world(now, { id = (i) => `${String(i+1).padStart(8,'0')}-1111-41
   for(let k=0;k<160;k++){const item=any(stk),at=now-Math.round(r.next()*40*D),n=1+r.int(6);for(let j=0;j<n;j++)db.sales.push({item,price:10+r.int(90),at,listing:undefined});}
   for(let k=1;k<=40;k++){const w=r.int(14),q=1+r.int(80),state=any(['open','open','done']);db.orders.push({id:k,user:id(w),name:NAMES[w],side:any(['sell','buy']),item:any(stk.slice(0,18)),price:5+r.int(120),qty:q,left:state==='done'?0:1+r.int(q),state,at:now-r.int(30)*D});}
   ['tide_pearl','golden_acorn','sunken_crown','golden_apple'].forEach((c,k)=>(db.saves[id(k*2)].data.index[c]={n:1,first:now,best:0},db.finds.push({id:k+1,user:id(k*2),name:NAMES[k*2],card:c,n:k+1,at:now-(k*4+1)*D})));
+  // by the hour, the last two days (as stats_add keeps them): busier in the evening, a few players an hour
+  db.stats.hours={}; db.stats.hourUsers={};
+  for(let h=Math.floor((now-48*3600e3)/3600e3)*3600e3;h<=now;h+=3600e3){ const busy=1+Math.round(3*Math.max(0,Math.sin((new Date(h).getHours()-7)/24*2*Math.PI))), x=(n)=>busy*r.int(n);
+    db.stats.hours[h]={'coin+':x(900),'coin-':x(800),gone:x(6),in:x(40),out:x(25),'pack-':x(4),'move.n':x(120),'move.slow':r.int(4)?0:1,error:0,refused:r.int(6)?0:1};
+    db.stats.hourUsers[h]=Object.fromEntries(NAMES.map((_,i)=>id(i)).filter(()=>r.int(6)<busy).map((u)=>[u,1])); }
   for (const l of db.cards) l.owner=id(0);
   return db;
 }

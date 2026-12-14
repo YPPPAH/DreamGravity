@@ -34,7 +34,7 @@ export function shopScreen(ui) {
             h('button', { type: 'button', class: 'offer-pack', onClick: () => openOdds(ui, id), 'aria-label': `${pack.name}: what is in it` }, packImg(id)),
             h('h3', { class: 'head head--small offer-name' }, pack.name),
             shut ? button(`Level ${unlockLevel(id)}`, () => {}, { cls: 'offer-buy offer-level', disabled: true, title: `Opens at level ${unlockLevel(id)}` })
-                : button([icon('coin', 'Coins'), ` ${num(pack.price)}`], () => { if (ui.act({ type: 'buyPack', pack: id })) ui.toast(`${pack.name} bought. It is in the chest.`); },
+                : button([icon('coin', 'Coins'), ` ${num(pack.price)}`], () => { ui.act({ type: 'buyPack', pack: id }); },
                     { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(pack.price - s.coins)} coins short` : `Buy a ${pack.name}` }));
     };
     return {

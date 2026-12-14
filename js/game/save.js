@@ -54,6 +54,8 @@ export function newSave(seed, now) {
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
+        loadouts: Array.from({ length: T.expedition.loadouts }, () => []),   // creatures kept together for expeditions (the Squad tab)
+        artVotes: {},                // what the player thinks of a card's picture: { id: 1 (likes it) or -1 }, for the owner's stats page
         progress: { cleared: 0 },
         player: { xp: 0 },               // the player's own XP; the level is worked out from it (js/game/player.js)
         farm: { on: false, stage: 0, creditMs: 0, wins: 0, losses: 0, coinCarry: 0 },
@@ -65,7 +67,7 @@ export function newSave(seed, now) {
         casino: newCasino(),
         trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         night: null,                     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
-        event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
+        event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
         boosts: {},                      // boosts that were used: id -> { from, until } (ms)
@@ -299,6 +301,8 @@ export function validate(save) {
         if ((kind === 'equipment' || kind === 'blessing') && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
         else delete card.u;
         if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
+        // `lock`: the player keeps it (not fed, sold nor used at the Forge)
+        if (card.lock !== true) delete card.lock;
         // a quality per stat. A stat the design gained after the card was made takes the average of the others
         const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
         if (!statKeys(card.id).length) { card.q = {}; card.xp = 0; continue; }       // a material: no stats, no levels
@@ -326,6 +330,8 @@ export function validate(save) {
     save.event = ev && typeof ev.id === 'string' && /^[a-z]+-\d{4}$/.test(ev.id) && T.event[ev.id.split('-')[0]] ? {
         id: ev.id, flakes: count(ev.flakes) ? ev.flakes : 0,
         bought: Object.fromEntries(Object.entries(isObj(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split('-')[0]].shop.some((x) => x.id === id) && count(n))),
+        // (the week `bought` counts for, its Monday: none in a save from before the limits were weekly)
+        ...(typeof ev.week === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ev.week) ? { week: ev.week } : {}),
     } : null;
     // the night market: the night (its day) and what of its pool was bought then
     const nt = isObj(save.night) ? save.night : null;
@@ -453,6 +459,14 @@ export function validate(save) {
     // The teams. `team` is the one in use: it is the squad, and its place in `teams` is null. Every
     // other team is null while it is empty, or three slots like the squad's, holding cards that exist, each once in that team.
     // (A card may be in several teams.) A save from before teams, or a broken list, gets empty ones.
+    // Expedition loadouts: T.expedition.loadouts lists of creatures held, each once, maxCards at most (a save
+    // from before them, or a broken list, gets empty ones; a card no longer held drops out)
+    const lo = Array.isArray(save.loadouts) ? save.loadouts : [];
+    save.loadouts = Array.from({ length: T.expedition.loadouts }, (_, i) => [...new Set(Array.isArray(lo[i]) ? lo[i] : [])]
+        .filter((uid) => typeof uid === 'string' && CARDS[save.cards[uid]?.id]?.kind === 'creature').slice(0, T.expedition.maxCards));
+    // what the player said of card pictures: cards the game knows, 1 or -1 (a save from before them has none)
+    save.artVotes = Object.fromEntries(Object.entries(save.artVotes && typeof save.artVotes === 'object' && !Array.isArray(save.artVotes) ? save.artVotes : {})
+        .filter(([id, v]) => CARDS[id] && (v === 1 || v === -1)));
     save.team = Number.isInteger(save.team) && save.team >= 0 && save.team < T.teams.count ? save.team : 0;
     const kept = Array.isArray(save.teams) ? save.teams : [];
     save.teams = Array.from({ length: T.teams.count }, (_, i) => {

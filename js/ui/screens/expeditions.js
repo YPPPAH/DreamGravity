@@ -4,11 +4,12 @@ import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { levelOf, valueOf, uidOf, gotCard } from '../../game/cards.js';
 import { squadUids, teamsWith } from '../../game/ops.js';
-import { tierOf, returnsAt, awayUids } from '../../game/expeditions.js';
+import { tierOf, returnsAt, awayUids, oddsOf, luckOf } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
 import { now } from '../platform.js';
 import { cardEl, socket, pickCard } from '../card.js';
 import { filteredGrid } from './cards.js';
+import { loadoutRows, keepAsLoadout } from '../loadouts.js';
 
 const pick = { tier: T.expedition.tiers[0].id, cards: new Set() };
 const view = { element: 'all', sort: 'low' };          // the creatures to send: the inventory's filters, the weakest first at the start
@@ -50,15 +51,28 @@ function expeditionsPart(ui) {
         };
         timers.push(update);
         update();
+        // (a trip of a loadout's creatures says which)
+        const of = s.loadouts.findIndex((l) => e.cards.length && e.cards.every((uid) => l.includes(uid)));
         return h('div', { class: 'exp' },
             h('span', { class: 'exp-socks' }, e.cards.map((uid) => socket(s.cards[uid], 'creature'))),
-            h('span', { class: 'exp-name' }, tierOf(e.tier).name),
+            h('span', { class: 'exp-name' }, tierOf(e.tier).name, of >= 0 ? h('small', { class: 'lo-of' }, `Loadout ${of + 1}`) : null),
             time, claim);
     });
 
     const send = button('Send', () => {
-        if (ui.act({ type: 'startExpedition', tier: pick.tier, cards: [...pick.cards] })) { pick.cards.clear(); ui.toast('They are on their way.'); }
+        if (ui.act({ type: 'startExpedition', tier: pick.tier, cards: [...pick.cards] })) { pick.cards.clear(); }
     }, { cls: 'btn--go btn--big', disabled: !pick.cards.size });
+    // the loadouts: one press picks the creatures of one that can go now
+    const loadouts = loadoutRows(ui, {
+        chosen: pick.cards, noSlot: free <= 0, left: timeLeft,
+        onChoose: (can, l, i) => {
+            pick.cards = new Set(can);
+            if (can.length < l.length) ui.toast(`${l.length - can.length} of Loadout ${i + 1} cannot go now (in your squad or out).`);
+            ui.refresh();
+        },
+    });
+    timers.push(loadouts.onTick);
+    const kept = s.loadouts.some((l) => l.length === pick.cards.size && l.every((uid) => pick.cards.has(uid)));
     const rows = filteredGrid(spare, view, (c) => {
         const uid = uidOf(c);
         const going = pick.cards.has(uid);
@@ -80,8 +94,12 @@ function expeditionsPart(ui) {
             h('div', { class: 'panel' },
                 h('p', { class: 'mode-when' }, `${s.expeditions.length} of ${T.expedition.slots} out`),
                 h('h1', { class: 'title' }, 'Expeditions'),
-                h('p', { class: 'plain' }, 'Each creature you send brings back one equipment or blessing of its own element. Creatures in your squad stay home.'),
+                h('p', { class: 'plain' }, 'Each creature you send brings back one equipment or blessing of its own element: rarer and higher-level creatures bring rarer ones. Creatures in your squad stay home.'),
                 running.length ? h('div', { class: 'exps' }, running) : null),
+            h('div', { class: 'panel loadouts' },
+                h('h2', { class: 'head' }, 'Loadouts'),
+                h('p', { class: 'plain' }, free > 0 ? 'Press one to choose its creatures, then Send.' : 'Both expeditions are out: a loadout can go when one is back.'),
+                loadouts.el),
             free > 0 ? h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Send a new one'),
                 h('div', { class: 'chips' }, T.expedition.tiers.map((t) =>
@@ -89,7 +107,12 @@ function expeditionsPart(ui) {
                         h('strong', null, t.name), h('span', null, `${duration(t.ms)} · rare x${t.rarePct / 100}`)))),
                 spare.length ? rows : h('p', { class: 'plain' }, 'You have no spare creatures. Packs give more; anything not in your squad can go.'),
                 // (it stays in sight at the bottom while the creatures above are scrolled through)
-                h('div', { class: 'row send-bar' }, send, h('span', { class: 'plain' }, `${pick.cards.size} of ${T.expedition.maxCards} chosen`))) : null),
+                h('div', { class: 'row send-bar' }, send,
+                    pick.cards.size && !kept ? button('Keep as loadout', () => keepAsLoadout(ui, [...pick.cards]), { cls: 'btn--quiet' }) : null,
+                    // (and how often each one chosen brings a Rare back on this trip: rarer, higher-level creatures more)
+                    h('span', { class: 'plain exp-count' }, `${pick.cards.size} of ${T.expedition.maxCards} chosen`,
+                        pick.cards.size ? h('small', { class: 'exp-luck', title: 'The chance of a Rare item, for each creature chosen' },
+                            `Rare ${[...pick.cards].map((uid) => `${Math.round(100 * (oddsOf(pick.tier, luckOf(s.cards[uid]), CARDS[s.cards[uid].id].element).find(([r]) => r === 'rare')?.[1] || 0))}%`).join(' · ')}`) : null))) : null),
         onTick() { for (const update of timers) update(); },
     };
 }

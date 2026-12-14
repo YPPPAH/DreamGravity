@@ -43,17 +43,17 @@ right-click menu is off over the game, but not in text boxes.
 | Signpost | Expeditions |
 | Chest | Your cards, your squad with its five teams, and your items: the packs waiting to be opened and your materials |
 | Forge | Crafting (a recipe: its materials, an arrow and the card it makes; `recipes` in `js/data/tuning.js`) and upgrades: equipment and blessings go +1 to +10, each try with a chance. It opens at player level 7: until then its plate says "Level 7". A try for +2 and up is 15 points less likely there than at the blacksmith's anvil |
-| Mailbox | The letters (prizes, the end of an event): newest first, new ones marked. A prize waits in its letter until **Claim** (or Claim all); such a letter is never dropped for newer ones. While one waits unread, envelopes stick out of its open door and its flag waves |
+| Mailbox | The letters (prizes, the end of an event): newest first, new ones marked. A prize waits in its letter until **Claim** (or Claim all); such a letter is never dropped for newer ones. Claimed letters go when the mailbox is closed. While one waits unread, envelopes stick out of its open door and its flag waves |
 | Cottage | The shop: the packs and their prices. A press on a pack's picture shows what it holds. A pack bought goes to the chest, under Items |
-| Campfire | The world map: the Outpost (where you are), the Plaza, the Lake and the Forest, which a press takes you to, and places still to come: the Neighborhood, and in the east the Mountains, the River (a water mill), the Lumberyard, a Night market post and the Beach. Drag the map (finger or mouse) to see the rest of the land |
+| Campfire | The world map: the Outpost (where you are), the Plaza, the Lake and the Forest, which a press takes you to, and places still to come: the Neighborhood, the Lumberyard in the woods above the Forest, the Beach on the shore at the far left, and in the east the Mountains and the River (a water mill). Drag the map (finger or mouse) to see the rest of the land |
 
 The gear in the top bar opens the settings. Nothing is written over most places: the pictures say
 what they are. A few have something. The cave says the next stage ("Stage 7"), written in the black of its mouth. The
 Farm shows two swords meeting while it runs and z's while it is stopped (`mark-fight.png` and
 `mark-sleep.png` in `assets/icon`, drawn by `tools/art/icons.py`). A place that is not open yet
 says "Coming soon" under its name. And the signpost shows the time until the first expedition is
-back ("29 min"), then an exclamation mark (`mark-alert.png`) until it is collected. A one-line hint under the world tells what to do next, and it is
-what says that a pack, an expedition or a present is waiting.
+back ("29 min"), then an exclamation mark (`mark-alert.png`) until it is collected. Nothing stands under the world: the
+map takes the whole screen below the top bar (the marks over the places say what waits there).
 
 On a phone held upright the whole outpost fits the screen and stays still. On a screen too small for
 that (a phone on its side) the view follows the character instead.
@@ -68,8 +68,9 @@ what each place opens and what floats over it (`worldInfo`).
 The world map is made the same way: `tools/art/worldmap.py` draws the land and each place on it and
 the build writes `js/data/worldmap.js`. Which places can be visited is one line in
 `tools/art/worldmap.py` (`OPEN`); a place not in it shows paler, with "Coming soon" on its name plate.
-The land has three parts: the near land round the Outpost, the woods to the west (the Forest) and the east
-(`east_land`: snowy mountains, a river down to the sea, woods, a wide beach). The map fills its menu,
+The land has four parts: the shore at the far left (`shore_land`: a meadow, wide sand, the Beach), the woods
+to the west (the Forest, the Lumberyard above it), the near land round the Outpost, and the east
+(`east_land`: snowy mountains, a river down to the sea, woods). The map fills its menu,
 without the wooden frame: a gilt border, the title and Back on parchment plates over the land.
 
 ### The Plaza and its seasons
@@ -201,7 +202,7 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
 
 - **Fishing** has no menu: tap the rod, the hero takes it, the buttons come up by them. Cast; when it
   bites, tap three times with the needle in the green. Auto: the rod fishes by itself (slower, less
-  rare) while you stay. Stop puts the rod back.
+  rare) while you stay; a bite left a minute (counted down on it) turns Auto on. Stop puts the rod back.
 - **What bites**: mostly fish (30, in six tiers: the five Epic ones are of fantasy), sometimes a
   material of the water's pool (Common 90%, Uncommon 9%, Rare 0.8%, Epic 0.2%: Foraging, below), a Forge Charm, a water creature or a pack (Starter; Materials from fishing level 5,
   Beginner from 10, Advanced from 25, Epic from 40; 5% of them mutated). Bait and better rods make rarer things bite; both open by fishing level.
@@ -244,7 +245,8 @@ Its own place on the world map, open from fishing level 30 (`tools/art/river.py`
    Fish log  basket          ~ fishing spots ~     beaver dam     old fisher's hut
 ```
 
-- **Fishing** from any square of the bank (a Fish button comes up there). 30 fish of its own (none of
+- **Fishing** from the bank or a few steps back from it (the float still lands out in the water; the Lake: from
+  its pier, its whole deck and its shore near deep water). 30 fish of its own (none of
   the Lake's), its own Fish log and records, its own finds (10 materials) and treasure (the Golden Reel:
   the rod by itself 10% faster). Same needle, odds, prices and XP as the Lake.
 - **Fishing spots** (`run`): one for everyone, moving every 10 min. A cast on it: fishing XP x1.5, and
@@ -277,7 +279,7 @@ the numbers `forage` in `js/data/tuning.js`, the page `js/ui/forage.js`).
 | Outpost | 2 trees · 2 bushes | 6 · 4 (the edge trees: shaken from the nearest ground) |
 | Plaza | 3 trees | 14 firs: six below the side rows, a clump of four in the top right corner, four in planters on the square |
 
-- **A shake**: nothing 44.5199%, Common 50%, Uncommon 5%, Rare 0.4%, Epic 0.08%, a treasure
+- **A shake**: nothing 49.5199%, Common 45%, Uncommon 5%, Rare 0.4%, Epic 0.08%, a treasure
   0.0001% (one in a million, as at the Lake). What falls out comes of the shaker's own save seed, the
   slot and its count, so the page and the server agree; the server numbers the card.
 - **The pools**: stones, trees, bushes and the Lake's water each have their own materials (67 new; Pebble,
@@ -442,7 +444,7 @@ every year (`seasons` in `js/data/tuning.js`, `js/game/season.js`). In winter:
  Outpost, Plaza, Forest, map   under snow, snow falling; lights on the shop, a snowman
  gifts 🎁   Outpost 3 · Plaza 4 · Forest 8 lying about at once, ❄ 3–7 each
             the first to tap one takes it; 10 min later another lies in that slot, somewhere else
- Event Shop (the Plaza's top right house)   ❄ → packs of any level, Mutated packs (limited), Material,
+ Event Shop (the Plaza's top right house)   ❄ → packs of any level (Epic too), Mutated packs up to Epic (limited each week, new on Monday 00:00 UTC), Material,
             Candy Cane, Santa Hat (1, worn at once), Gift Compass (1, a relic: kept, points to the nearest gift), Hot Cocoa, Fury, Lucky Charm, Study Lamp
             one thing a day at half price, the same for everyone
  Forge      Candy Canes → Frost Stag (16), Ginger Golem (8), Yule Boar (12), Holly Robin (10),
@@ -611,14 +613,15 @@ There are three ways to play, and each gives something different:
 | Mode | Counts when | Gives |
 |---|---|---|
 | Farm | All the time once started, also while the game is closed (up to 8 hours per absence) | XP for your squad and coins, from one Auto fight straight after another. Coins buy packs. |
-| Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element: Common, Basic, Uncommon or (equipment only) Rare. Longer trips find more of the rarer ones. |
+| Expeditions | Spare creatures are sent away for 30 minutes to 8 hours | One equipment or blessing per creature, of its element: Common, Basic, Uncommon or Rare. Longer trips find more of the rarer ones, and so does a luckier creature: luck = points for its rarity (Common 0 … Epic 45) + its level; each rarity step's odds are multiplied by (1 + luck/50) (`T.expedition.luck`). The send bar shows each chosen one's chance of a Rare. |
 | Trail and Daily Hunt | You fight yourself | One pack per new stage, two per boss: a better one every ten stages, the first five plain and the next five mutated (`rewards.trail`: Starter 1-5, Mutated Starter 6-10, Beginner, Mutated Beginner, Advanced, Mutated Advanced, Epic 31-35, Mutated Epic from 36 on). A boss gives a Pack of Packs on top (`bossExtra`). One Starter Pack for the Daily Hunt. Every second Daily Hunt win gives a Mutated Starter Pack instead |
 
 - **Cards.** 143 cards, 86 of them creatures. For each of Fire, Water, Earth and Air: five Common,
   four Basic, four Uncommon, five Rare and four Superior creatures (Earth has three Superior, Air
-  four Rare), seven equipment (three Common, two Basic, one Uncommon, one Rare), six blessings
-  (three Common, one Basic, two Uncommon) and one material. The 42 creatures and the 24 items
-  added last were drafted with `tools/art/draft.mjs`. Up to Superior a creature is a real animal
+  four Rare), twenty equipment and twenty blessings (five each of Common, Basic, Uncommon and Rare)
+  and one material. The 42 creatures and 24 of the items were drafted with `tools/art/draft.mjs`;
+  the 108 items added on 2026-12-13 are drawn in `tools/art/items_<element>.py` from the shapes in
+  `tools/art/itemkit.py`. Up to Superior a creature is a real animal
   with a touch of its element; the tiers after it (Exotic and up, none has a card yet) are to be
   far more fantasy and far less reality, and the draft tool asks for that by the brief's tier. Every stat of every card you get rolls a quality of its own, from 0 to 100: the stat is
   the design's base (at 0) up to the base plus 30% (at 100). So one copy of a creature can hit hard
@@ -740,7 +743,15 @@ There are three ways to play, and each gives something different:
 - **No catching up.** (Removed in 0.26.7.) Every card in the squad gains the same Farm XP. What the old
   x4 catching up gave a card stays counted in `cx` in the save: fed to another card, it passes on only
   the XP its wins gave by themselves.
-- **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus. It is permanent.
+- **Feeding.** A card can absorb other cards and takes all of their XP plus a bonus, and more for a rarer card
+  (`T.feed.rarityXp`: 100 for a common up to 3,200 for an epic, so one with no XP yet is still worth it). It is permanent.
+- **Expedition loadouts** ([`js/ui/loadouts.js`](js/ui/loadouts.js)): 3 groups of up to 3 creatures, shown, filled and
+  chosen at the top of the Expeditions signpost (and on the Squad tab). Each has a marker: Ready, Chosen, "2 of 3 free",
+  Out (with the time left), In squad, Empty; a creature that cannot go is dimmed (blue corner: out, red: in the squad).
+  Creatures picked by hand can be kept as a loadout from the Send bar. Choosing a loadout's creatures, each wears a
+  marker too: Chosen, Out (time left), In squad, or the other loadout it is in.
+- **Locking.** Lock on a card's sheet (or right click a card, or hold a finger on it) keeps it: a padlock on it, and it cannot be fed, put up at the Market nor
+  used at the Forge until it is unlocked (the server checks too).
 
 ## The server
 
@@ -828,18 +839,38 @@ The page's files are public, and hold no numbers: the database itself gives them
 
 - **All cards** ([`admin/cards.js`](admin/cards.js)): every creature, equipment, blessing, material, fish and treasure,
   how many players hold of it (golden and rainbow apart), and a box with its ability, stats, worth, and every way to
-  get it with its chance, all worked out from the rules themselves.
+  get it with its chance, all worked out from the rules themselves. **Picture votes:** a card's details in the game ask
+  "Do you like the picture?" (Yes / No, pressed again to take it back; only of a card found or held). The vote is
+  kept in the save (`artVotes`, move `rateArt`) and each change is counted by the day as `art.up.<card>` /
+  `art.down.<card>` (server/record.js), so it needs no table of its own. The gallery shows each card's likes and
+  dislikes in the span chosen, and its "Picture votes" button lists only the cards with any.
   Its last switch, **Clothes** ([`admin/clothes.js`](admin/clothes.js)), shows every hat, cape, top, hairstyle, dye,
   pair of boots and accessory on a player, where it comes from (always in the shop, a season, the week's stands,
   earned, an event's shop, not yet) and how many players have it and wear it. Those two numbers need the stats query
   from `schema.sql` that sends each save's `hat` and `closet`; before it runs, the page says they are not counted.
 - **Polls** ([`admin/polls.js`](admin/polls.js), rules in [`js/game/polls.js`](js/game/polls.js)): a question with 2 to 6
   answers goes into every player's mailbox ([`js/ui/polls.js`](js/ui/polls.js)). Players with a confirmed email vote
-  once and may change it while it is open; they see how it stands after voting. Only totals are ever sent out. The
+  once and may change it while it is open; they see how it stands after voting. Only totals are ever sent out. A poll
+  may also let players write up to 200 letters with their vote: each sees only their own, and the owner reads them
+  all on the stats page, never who wrote which. The
   polls and votes are tables of their own (`polls`, `poll_votes`), no part of a save. New polls need `schema.sql` run
   again and both functions deployed.
+- **Messages** ([`admin/feedback.js`](admin/feedback.js), rules in [`js/game/feedback.js`](js/game/feedback.js)): the
+  button under the bell ([`js/ui/feedback.js`](js/ui/feedback.js)) lets a player with a confirmed email write to the
+  owner: Bug, Idea, Feedback, Balance, Question or Other, up to 1,000 letters, 10 a day. The game version, the place,
+  the screen size and the browser go with it. The stats page lists them by kind, to answer, answered or put away,
+  with the sender's name and level; an answer goes to that player's mailbox with a notice under the bell (changed:
+  sent anew; emptied: taken back). The table `feedback` is no part of a save; it needs `schema.sql` run again and
+  both functions deployed.
 - **What is counted from that day on**: coins earned and spent, packs, cards used up, what people play, fights, the
   server's speed. The rest comes from what the game keeps anyway, and is there at once.
+- **24 hours**: the last 24 hours by the hour, the one going on now the last: players, coins, cards and fish and
+  materials created and removed, the Market, slow moves. (What is only counted by the day shows the server's day so
+  far, from midnight UTC, and says so.) The hours are kept 3 days (`stats_hours`, `stats_hour_users`), counted from the day
+  `schema.sql` is run again with them; **Created and removed** shows cards, or fish and materials (counts got and
+  used up), by the day too.
+- **Worth of all bags**: every card, fish and material players hold, at the worth in coins the game shows for it
+  (`coinsOf`). The database hands the cards to the `admin` function, which adds them up and sends only the totals.
 - **Every casino table**: rounds, chips bet and paid back (`chip.<table>.*`), next to what its rules keep in the long run
   (`returnOf` in `js/game/casino.js`). Packs from the wheel and its free spins are counted apart.
 - **How a card is judged**: after a fight by hand or in the Forest the server plays it out 24 times with other cards

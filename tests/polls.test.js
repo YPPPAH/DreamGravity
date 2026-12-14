@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { adminPolls } from '../server/admin.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
-import { cleanPoll, pollShares, POLL, POLL_SHOWN_MS } from '../js/game/polls.js';
+import { cleanPoll, cleanNote, pollShares, POLL, POLL_SHOWN_MS } from '../js/game/polls.js';
 
 const NOW = Date.parse('2026-12-12T12:00:00Z'), DAY = 86400000;
 function game() {
@@ -21,10 +21,10 @@ const POLL1 = { do: 'new', q: 'Duels next?', options: ['Yes', 'No', ''], days: 3
 test('a poll goes from the owner to the mailbox, is voted on, and only its totals come back', async () => {
     const g = game();
     const made = await g.admin(POLL1);
-    assert.deepEqual(made.body.polls, [{ id: 1, q: 'Duels next?', options: ['Yes', 'No'], at: NOW, ends: NOW + 3 * DAY, counts: [0, 0] }]);
+    assert.deepEqual(made.body.polls, [{ id: 1, q: 'Duels next?', options: ['Yes', 'No'], at: NOW, ends: NOW + 3 * DAY, write: false, counts: [0, 0], notes: null }]);
     const seen = (await g.player('ana', { type: 'pollLook' }));
     assert.equal(seen.save, undefined, 'the save has no part in it');
-    assert.deepEqual(seen.results[0].result.polls, [{ id: 1, q: 'Duels next?', options: ['Yes', 'No'], at: NOW, ends: NOW + 3 * DAY, pick: null, counts: null }], 'how it stands is not told before a vote');
+    assert.deepEqual(seen.results[0].result.polls, [{ id: 1, q: 'Duels next?', options: ['Yes', 'No'], at: NOW, ends: NOW + 3 * DAY, write: false, note: null, pick: null, counts: null }], 'how it stands is not told before a vote');
     assert.deepEqual((await g.player('ana', { type: 'pollVote', poll: 1, pick: 0 })).results[0].result.polls[0].counts, [1, 0]);
     await g.player('ben', { type: 'pollVote', poll: 1, pick: 0 });
     const again = (await g.player('ben', { type: 'pollVote', poll: 1, pick: 1 })).results[0].result.polls[0];
@@ -60,10 +60,31 @@ test('a poll closes by itself or by the owner, shows its result a week, and can 
 });
 
 test('a poll is made clean, or says what is wrong with it', () => {
-    assert.deepEqual(cleanPoll({ q: '  What​  next?\n', options: [' A ', '', 'B'], days: '7' }), { q: 'What next?', options: ['A', 'B'], days: 7 });
+    assert.deepEqual(cleanPoll({ q: '  What​  next?\n', options: [' A ', '', 'B'], days: '7' }), { q: 'What next?', options: ['A', 'B'], days: 7, write: false });
     for (const [over, why] of [[{ q: ' ' }, /question first/], [{ q: 'x'.repeat(POLL.q + 1) }, /letters/], [{ options: ['a'] }, /at least/], [{ options: 'abcdefg'.split('') }, /at most/], [{ options: ['a', 'x'.repeat(61)] }, /letters/], [{ options: ['Yes', 'yes'] }, /same/], [{ days: 5 }, /how long/], [{ options: null }, /at least/]]) {
         assert.throws(() => cleanPoll({ q: 'q', options: ['a', 'b'], days: 1, ...over }), why);
     }
     assert.deepEqual(pollShares([2, 1, 1]), [50, 25, 25]);
     assert.deepEqual(pollShares([0, 0]), [0, 0]);
+});
+
+test('a poll that lets players write: each sees only their own words; the owner reads all of them, never who', async () => {
+    const g = game();
+    await g.admin({ ...POLL1, write: true });
+    await g.admin(POLL1);                                        // (and one that does not let them)
+    const vote = async (user, poll, pick, note) => (await g.player(user, { type: 'pollVote', poll, pick, note })).results[0].result.polls;
+    await vote('ana', 1, 0, '  More   pets\nplease ');
+    const ben = await vote('ben', 1, 1, 'x'.repeat(500));
+    const b1 = ben.find((p) => p.id === 1);
+    assert.deepEqual([b1.write, b1.note.length], [true, POLL.note], 'kept to POLL.note letters');
+    assert.ok(!JSON.stringify(ben).includes('More pets'), 'nobody else\'s words come back to a player');
+    assert.equal((await vote('ana', 2, 0, 'not kept')).find((p) => p.id === 2).note, null, 'a poll that does not let them keeps no words');
+    await vote('cid', 1, 0, '   ');
+    const owner = (await g.admin({ do: 'list' })).body.polls;
+    assert.deepEqual(owner.find((p) => p.id === 1).notes.map(([pick, note]) => [pick, note.slice(0, 9)]).sort(), [[0, 'More pets'], [1, 'xxxxxxxxx']]);
+    assert.equal(owner.find((p) => p.id === 2).notes, null);
+    assert.ok(!/ana|ben|cid/.test(JSON.stringify(owner)), 'the owner reads the words, not who wrote them');
+    await vote('ana', 1, 1, '');
+    assert.deepEqual((await g.admin({ do: 'list' })).body.polls.find((p) => p.id === 1).notes.map(([pick]) => pick), [1], 'a vote again without words takes the old words away');
+    assert.equal(cleanNote('a\u0000b​ c'), 'a b c');
 });

@@ -28,7 +28,6 @@ const IDLE_MS = 560;                    // how long one standing frame shows
 const DUEL_MS = 3200;                   // how long one pair spars in the training ring
 const NEAR = 13;                        // this close to a place's spot counts as standing at it
 const PLATE_PX = 36;                    // screen pixels kept free above the top places for their name plates
-const HINT_PX = 56;                     // screen pixels the hint under the world may take (two lines)
 const SLACK = 2;                        // a tap this many art pixels beside a place's picture still counts
 const KEY_TELL_MS = 700;                // walking with the keys, the others are told where the hero is this often
 const MOMENT_MS = 3200;                 // how long a picture stays over a player's head
@@ -103,9 +102,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const crowd = h('p', { class: 'world-crowd', hidden: true });
     const view = h('div', { class: 'worldview' }, world, crowd, snow ? h('div', { class: 'snowfall', 'aria-hidden': 'true' }) : null);
     if (S.tile) view.style.backgroundImage = `url('${art(S.tile)}')`;
-    // the hint has its own strip under the world, so it never covers a place
-    const hint = h('p', { class: 'world-hint', role: 'status', hidden: true });
-    const box = h('div', { class: 'worldbox' }, view, hint);
+    const box = h('div', { class: 'worldbox' }, view);
 
     let k = 3;                           // screen pixels per art pixel
     let active = true;                   // taps and keys move the hero (off while a menu is open)
@@ -216,7 +213,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (e.detail === 0) { visit(id); return; }             // pressed with the keyboard
-            if (justDragged()) return;
+            if (justDragged() || committed) return;
             // A button is a box, but a picture is not: a tap on the empty corner of a place's box
             // belongs to whatever is really drawn there, or to the ground.
             const [x, y] = pointOf(e);
@@ -433,8 +430,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     /** Moves an actor for `dt` seconds. @returns whether it is still on its way */
     function step(a, dt, t) {
         let moved = false;
-        const pull = a === hero && active && !rooted && !held.size ? steer() : null;
-        if (a === hero && (held.size || pull) && active && !rooted) {
+        const pull = a === hero && active && !rooted && !committed && !held.size ? steer() : null;
+        if (a === hero && (held.size || pull) && active && !rooted && !committed) {
             // walking with the keys, or toward a held press: slide along whatever is in the way
             let dx = 0;
             let dy = 0;
@@ -497,8 +494,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     /** The spots of places that have one for each of several players (the Lake's fishing). */
     const shared = Object.values(places).flatMap((q) => (q.spots ? [q.spot, ...q.spots].map((at) => ({ q, at })) : []));
-    function beside(key, x, y) {
+    function beside(key, x, y, fishing = false) {
         if (shared.some(({ at }) => Math.hypot(at[0] - x, at[1] - y) < 2)) return [x, y];      // (one of several spots: just there, each has room)
+        if (fishing) return [x, y];                     // (a rod in hand is drawn where they stand: they stand by it, not a step off)
         // where they really are, as on every other screen; only one who would stand on the hero or on
         // another player (where each stands or walks to) steps aside, so the two are not drawn as one
         const taken = [told, ...[...others].filter(([k]) => k !== key).map(([, o]) => o.at)];
@@ -536,11 +534,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const here = new Set();
         for (const p of list) {
             here.add(p.key);
-            const at = beside(p.key, p.x, p.y);
+            const fishing = !!p.rod;
+            const at = beside(p.key, p.x, p.y, fishing);
             let o = others.get(p.key);
             if (!o) {
                 // somebody new is simply there: nobody saw them walk in
-                o = { actor: makeActor(wearing(p.look, p.hat), at, p.name, 'other'), n: p.n, at: [p.x, p.y] };
+                o = { actor: makeActor(wearing(p.look, p.hat), at, p.name, 'other'), n: p.n, at: [p.x, p.y], fishing };
                 others.set(p.key, o);
                 settle(o.actor, p.x, p.y);
                 rest(o.actor, p.afk);
@@ -556,8 +555,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             setAnimal(o.actor, p.animal);
             setAura(o.actor, p.aura);
             setDrink(o.actor, p.drink);
-            if (o.n === p.n) continue;
+            // (one who starts fishing where they were drawn a step aside steps back onto their spot, by their rod)
+            if (o.n === p.n && o.fishing === fishing) continue;
             o.n = p.n;
+            o.fishing = fishing;
             o.at = [p.x, p.y];
             const a = o.actor;
             send(a, at, p.run, () => { a.run = false; settle(a, p.x, p.y); });
@@ -669,7 +670,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         return clamp(pos - viewSize / 2, 0, worldSize - viewSize);          // too small for that: follow the hero
     }
     let focusBox = null;                 // a part of the world to show whole and hold still on (the Cave's arena in a fight), or null
-    let panelEl = null;                  // what stands under the world in place of the hint (the fight's panel), or null
+    let panelEl = null;                  // what stands under the world (the fight's panel), or null
     function camera() {
         const vw = view.clientWidth / k;
         const vh = view.clientHeight / k;
@@ -681,8 +682,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
     function resize() {
         const vw = box.clientWidth;
-        // as if the hint were always there, so the scale does not jump when it comes and goes; a panel in its place takes what it takes
-        const vh = panelEl ? view.clientHeight : box.clientHeight - HINT_PX;
+        const vh = view.clientHeight;
         if (!vw || vh <= 0) return;
         // as large as shows every place, in steps the screen can draw as whole pixels: a drawn pixel is always a whole
         // number of the screen's own (on a screen set to 125% too), or one pixel of a face shows wider than the next
@@ -706,7 +706,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         camera();
     }
     const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
-    watcher?.observe(view);     // the screen, or the hint under the world, changed size
+    watcher?.observe(view);     // the screen, or the panel under the world, changed size
     window.addEventListener('resize', resize, { signal: off.signal });
 
     // ------------------------------------------------------------ walking and visiting
@@ -732,7 +732,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function walkTo(point, then = null, run = false) {
-        if (rooted) return false;            // (the rod in hand, a fight watched: no walking off, by any way)
+        if (rooted || committed) return false;            // (the rod in hand, a fight watched, the last steps to a thing already used: no walking off, by any way)
         setGoal(null);
         let way = findPath(walk, [hero.x, hero.y], point);
         if (way === null) {
@@ -740,8 +740,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             point = nearestReachable(walk, [hero.x, hero.y], point) || point;
             way = findPath(walk, [hero.x, hero.y], point);
         }
-        if (way === null || calm) {
-            // no way (should not happen) or the player asked for no motion: just be there
+        // (the hero walks even when the player asked for no motion: being put there at once was quicker than
+        // everybody else, 2026-12-13. Animations off still stops the shakes, snowballs and the like)
+        if (way === null) {
+            // no way (should not happen): just be there
             const [x, y] = nearestOpen(walk, point[0], point[1]) || S.spawn;
             hero.x = x;
             hero.y = y;
@@ -815,6 +817,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     const firstTaps = new Map();          // what may take a tap on the world before walking does (tapFirst)
     let rooted = false;                  // the hero stays where they are (fishing on the pier, the rod in hand)
+    // the walk on is kept to its end: the thing walked to (a fight, a shake, a gift) was asked for already (js/ui/walkask.js),
+    // so it is not given up in its last steps (which would skip the fight). Let go on arrival, or after COMMIT_MS whatever.
+    let committed = false, commitTimer = 0;
+    const COMMIT_MS = 3000;
     function tapGround(x, y) {
         const target = nearestReachable(walk, [hero.x, hero.y], [x, y]);          // (a cut-off pocket of ground: the nearest point a way leads to)
         if (!target || !active) return;
@@ -831,14 +837,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const DRAG_PX = 10;
     function justDragged() { return performance.now() - draggedAt < 400; }
     function steer() {
-        if (!drag?.on || rooted) return null;
+        if (!drag?.on || rooted || committed) return null;
         const [x, y] = pointOf({ clientX: drag.cx, clientY: drag.cy });
         const dx = x - hero.x;
         const dy = y - (hero.y - fh / 2);
         return Math.hypot(dx, dy) < 4 ? null : [dx, dy];
     }
     view.addEventListener('pointerdown', (e) => {
-        if (!active || rooted || e.button !== 0 || e.target.closest('button:not(.place), .loot-bubble')) return;    // (a drag may start on a place's picture)
+        if (!active || rooted || committed || e.button !== 0 || e.target.closest('button:not(.place), .loot-bubble')) return;    // (a drag may start on a place's picture)
         drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, on: false };
     });
     view.addEventListener('pointermove', (e) => {
@@ -865,7 +871,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     view.addEventListener('pointercancel', letGo);
     view.addEventListener('click', (e) => {
         if (justDragged()) return;
-        if (!active || e.target.closest('button, .lf-needlebox')) return;
+        if (!active || committed || e.target.closest('button, .lf-needlebox')) return;
         const [x, y] = pointOf(e);
         for (const fn of firstTaps.values()) if (fn(x, y)) return;          // (fishing: a tap on the water, js/ui/waterfish.js)
         if (rooted) return;
@@ -900,7 +906,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
     document.addEventListener('keydown', (e) => {
-        if (!active || rooted || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (!active || rooted || committed || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
         const move = actionOf(e);
         if (MOVES[move]) {
             e.preventDefault();
@@ -1439,9 +1445,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
      * Something of the page's own standing at a point of the world (the fishing on the pier): it moves with
      * the world, over everything in it; or, with `under` (a point's y), among the things there, just behind
      * whatever stands at that y (the rod in the hero's hands: the hero's body is in front of its handle).
+     * `inView`: moved in from the screen's sides, to be seen whole (the fishing needle out over a River on a phone).
      * @returns a function that takes it away
      */
-    function pin([x, y], el, { under = null } = {}) {
+    function pin([x, y], el, { under = null, inView = false } = {}) {
         el.style.setProperty('--x', Math.round(x));
         el.style.setProperty('--y', Math.round(y));
         el.classList.add('world-pin');
@@ -1449,6 +1456,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         else {
             el.style.zIndex = String(Math.round(under) - 1);
             things.append(el);
+        }
+        if (inView) {
+            el.style.marginLeft = '';
+            const b = el.getBoundingClientRect();
+            const v = view.getBoundingClientRect();
+            const shift = Math.max(0, v.left + 4 - b.left) - Math.max(0, b.right - (v.right - 4));
+            if (shift) el.style.marginLeft = `${Math.round(shift)}px`;
         }
         return () => el.remove();
     }
@@ -1579,11 +1593,6 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 p.mark.replaceChildren(...(m ? [h('span', { class: 'strip', style: { '--w': m.size[0], '--h': m.size[1] } }, picture(`assets/icon/mark-${plate.mark}.png`, m.frames, m.ms))] : []));
             }
         },
-        setHint(text) {
-            if ((text || '') === hint.textContent) return;
-            hint.hidden = !text;
-            hint.textContent = text || '';
-        },
         setRing,
         setCreatures,
         setWords,
@@ -1678,9 +1687,25 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             resize();
         },
         /** `fn(x, y)` is asked first about every tap on the world (art pixels); true: it was its, nothing more is done. */
-        tapFirst(key, fn) { if (fn) firstTaps.set(key, fn); else firstTaps.delete(key); },
+        /** `first`: before those already there (the River's bottle goes before a cast on the water). */
+        tapFirst(key, fn, { first = false } = {}) {
+            firstTaps.delete(key);
+            if (!fn) return;
+            const rest = first ? [...firstTaps] : [];
+            if (first) firstTaps.clear();
+            firstTaps.set(key, fn);
+            for (const [k, f] of rest) firstTaps.set(k, f);
+        },
         /** Whether the hero's feet may be at (x, y). */
         openAt: (x, y) => walk.openAt(x, y),
+        /** Whether the hero is kept where they are (root). */
+        get rooted() { return rooted; },
+        /** Keeps the walk on to its end (true), or lets it be changed again (false). */
+        commit(on) {
+            clearTimeout(commitTimer);
+            committed = !!on;
+            if (committed) commitTimer = setTimeout(() => { committed = false; }, COMMIT_MS);
+        },
         /** Keeps the hero where they are (taps on the world and the walking keys do nothing), or lets them go. */
         root(on) {
             rooted = !!on;

@@ -35,17 +35,19 @@ import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
 import { createGifts } from './gifts.js';
+import { awake, createLooks, onWake, setAway as setLooksAway } from './looks.js';
 import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
 import { createPolls } from './polls.js';
+import { createFeedback } from './feedback.js';
 import { createOnline } from './online.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { isNight, nightTurn } from '../game/night.js';
 import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
 import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
-import { PLACES, worldInfo, worldHint, ringOf, unreadMail, backNow } from './places.js';
+import { PLACES, worldInfo, ringOf, unreadMail, backNow } from './places.js';
 import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
@@ -55,6 +57,7 @@ import { sheetOf, cleanSheet } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 import { featureOn } from '../data/features.js';
+import { cardMenu } from './cardmenu.js';
 
 /** The mailbox with letters in it, for a notice (a strip of 4 frames). */
 const MAIL_PIC = `assets/world/mailbox-full${SEASON === 'winter' ? '-winter' : ''}.png`;
@@ -70,6 +73,7 @@ function outsideTap(wrap, close) {
 }
 
 const SYNC_SECONDS = 30;
+const SYNC_AWAY_SECONDS = 120;
 // Away from the game (AFK): the others see it over the player's head. That is nobody touching the game
 // for a while, or the game out of sight (another tab, a window behind others, a locked phone). The player
 // stays in the outpost all the while, with the mark: only closing the game takes the character away.
@@ -403,9 +407,11 @@ function start(save, backend) {
     // the rod that fishes by itself, while the player stays at the Lake's fishing spot (js/ui/waterfish.js);
     // the others see the rod in their hands while they fish (`rod` in what the lobby says of the player)
     ui.autoFish = autoFishing({ ui, store, tell: (r) => lakeFish.tell(r) || riverFish.tell(r) });
+    cardMenu(ui);
     // (a shop's change while the game is still starting in it waits: what it would refresh is not made yet, and is drawn below)
     let started = false;
-    const clothes = createClothes({ ui, store, world: () => world, onChange: () => { if (started) world.setHint(hintNow()); } });
+    const shopChanged = () => { if (started) world.update(placesNow()); };
+    const clothes = createClothes({ ui, store, world: () => world, onChange: shopChanged });
     const petCare = createPetCare({ ui, store, world: () => world, dressed: () => dressed(), trial: () => petShop.trial });
     // a material or fish pictured in a shop's panel (what a recipe, a polish or an upgrade takes): a right click, or a finger
     // held on it, shows its card (the listeners once, on the page; the game they open in is the one running)
@@ -414,8 +420,7 @@ function start(save, backend) {
         if (id && CARDS[id] && isStack(id)) openCard(holdUi, id);
     });
     holdUi = ui;
-    const petShop = createPetShop({ ui, store, world: () => world, onChange: () => { if (started) world.setHint(hintNow()); } });
-    const shopChanged = () => { if (!started) return; world.setHint(hintNow()); world.update(placesNow()); };
+    const petShop = createPetShop({ ui, store, world: () => world, onChange: shopChanged });
     const smithy = createSmithy({ ui, store, world: () => world, onChange: shopChanged });
     const jeweler = createJeweler({ ui, store, world: () => world, onChange: shopChanged });
     const lakeFish = createFishing({ ui, store, world: () => world, water: 'lake', onFish: () => lobby.refresh() });
@@ -494,21 +499,26 @@ function start(save, backend) {
     const riverLife = createRiverLife({ world: () => world });
     riverLife.setHere(sceneId === 'river');
     // the River's own: the fish run leaping, a bottle drifting by, the otters, the dig spot
-    const riverThings = createRiverThings({ ui, store, world: () => world, lobby });
+    // ---- the shared checks of a map (sparkles, gifts, otters): one call a minute, while the game is looked at (js/ui/looks.js)
+    const looks = createLooks(store);
+    const riverThings = createRiverThings({ ui, store, world: () => world, lobby, looks });
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
-    const inbox = createInbox({ go: (id) => travel(id) });
+    const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     // ---- the owner's polls, in the mailbox (js/ui/polls.js)
     ui.polls = createPolls({ store, pic: MAIL_PIC, onNote: inbox.add, onGone: inbox.drop, onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); } });
+    // ---- messages to the owner, from the button under the bell; the answers in the mailbox (js/ui/feedback.js)
+    ui.feedback = createFeedback({ ui, store, pic: MAIL_PIC, place: () => [sceneId, ui.route[0]].filter(Boolean).join(' / '), onNote: inbox.add, onGone: inbox.drop,
+        onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); }, onOpen: () => inbox.close() });
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     /** This player's shake finds, when the settings send them to the chat (js/ui/forage.js). */
     ui.chatFound = (cards) => chat.found(cards);
     ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save, now()).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
-    const gifts = createGifts({ ui, world: () => world, lobby });
+    const gifts = createGifts({ ui, world: () => world, lobby, looks });
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
-    const forage = createForage({ ui, world: () => world, lobby });
+    const forage = createForage({ ui, world: () => world, lobby, looks });
     // ---- the travelling merchant, when one is about (js/ui/merchants.js)
     const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add, onGone: inbox.drop });
     ui.merchant = () => merchants.now;
@@ -524,6 +534,7 @@ function start(save, backend) {
         if (lobby.away === on) return;
         lobby.setAway(on);
         world.setAway(on);
+        setLooksAway(on);                 // (the checks that only keep the screen fresh wait meanwhile: js/ui/looks.js)
     }
     const here = () => { touchedAt = performance.now(); if (!document.hidden) setAway(false); };
     for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel']) window.addEventListener(type, here, { passive: true, capture: true });
@@ -625,17 +636,16 @@ function start(save, backend) {
             if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id) && !isPetThing(id) && !isSmithThing(id) && !isJewelThing(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }
         if (info.mail && ui.polls?.fresh) info.mail = { status: 'A question for you', plate: { mark: 'alert' } };
+        else if (info.mail && ui.feedback?.fresh) info.mail = { status: 'An answer for you', plate: { mark: 'alert' } };
         return info;
     }
 
-    /** The line under the world: the next thing worth doing here. */
-    const hintNow = () => (CLOTHES_ROOMS.includes(sceneId) ? clothes.hint() : PETSHOP_ROOMS.includes(sceneId) ? petShop.hint() : SMITHY_ROOMS.includes(sceneId) ? smithy.hint() : JEWELER_ROOMS.includes(sceneId) ? jeweler.hint() : worldHint(store.save, sceneId, { boss: !!forest.boss }));
     started = true;
 
     function outpost() {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
         const mail = SCENES[sceneId].places.mail;
-        if (mail) world.setSprite('mail', ui.polls?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
+        if (mail) world.setSprite('mail', ui.polls?.fresh || ui.feedback?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.setShut(shutPlaces());          // (a shop the new level opens comes out from behind its building site)
         world.update(placesNow());
         cave.refresh();
@@ -645,7 +655,6 @@ function start(save, backend) {
         lakeFish.refresh();
         riverFish.refresh();
         riverThings.refresh();
-        world.setHint(hintNow());
         world.setRing(ringOf(store.save));
         forestNow();
         world.setOpen(shown && SCENES[sceneId].places[shown] ? shown : null);
@@ -785,15 +794,14 @@ function start(save, backend) {
     function tick() {
         if (current?.onTick) current.onTick();
         world.update(placesNow());          // the signpost counts down, and the time to the Forest's boss
-        if (sceneId === 'forest') {                   // (the boss comes and goes by the clock)
-            world.setHint(hintNow());
-            forest.tick();
-        }
+        if (sceneId === 'forest') forest.tick();       // (the boss comes and goes by the clock)
         showAway();
         quest.refresh();                              // (the time to come back)
         if (seconds % 15 === 0) header();             // (the boosts' minutes)
         checkAway();
-        if (++seconds % SYNC_SECONDS === 0 && !document.hidden) store.sync();
+        // the save asked for again: every SYNC_SECONDS while looked at; while the player is away with it in sight,
+        // every SYNC_AWAY_SECONDS; hidden, not at all (asked once when looked at again, below)
+        if (++seconds % SYNC_SECONDS === 0 && (awake() || (!document.hidden && seconds % SYNC_AWAY_SECONDS === 0))) store.sync();
         build.tick();
     }
 
@@ -838,7 +846,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, guide.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, guide.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
@@ -969,8 +977,7 @@ function start(save, backend) {
     window.addEventListener('hashchange', moved);
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) { setAway(true); return; }       // out of sight: still in the outpost, marked as away
-        store.sync();
-        enter();
+        enter();                          // (the save is asked for again by the wake: js/ui/looks.js, onWake below)
         here();
     });
     window.addEventListener('pagehide', () => lobby.leave());         // the game is closed: the character goes
@@ -995,12 +1002,15 @@ function start(save, backend) {
         } else if (lost) { try { localStorage.removeItem(SIGNED_OUT_KEY); } catch { /* */ } }
     }
     const timer = setInterval(tick, 1000);
+    onWake(() => { if (!stopped) store.sync(); });       // (looked at again: the save as the server has it now)
     running = {
         stop() {
             stopped = true;
             clearInterval(timer);
+            looks.stop();
             bossNote.stop();
             ui.polls.stop();
+            ui.feedback.stop();
             merchants.stop();
             ui.autoFish.stop();
             riverThings.stop();

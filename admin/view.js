@@ -61,9 +61,12 @@ const WEEKS_FROM = 46;               // a span this many days or longer is shown
  * @param {{ name: string, color: string, values: object, last?: boolean }[]} bars   values: { day: n }, a day left out was not counted; last: a week shows its last day, not its average
  * @param {{ lines?: { name, short, color, values }[], fmt?: (n: number) => string }} [more]
  */
-export function plot(days, bars, { lines = [], fmt = brief } = {}) {
+export function plot(days, bars, { lines = [], fmt = brief, hours = false } = {}) {
     const today = days.at(-1);
-    const wk = days.length >= WEEKS_FROM;
+    const wk = !hours && days.length >= WEEKS_FROM;
+    // (by the hour: `days` are each hour's start, in ms)
+    const hh = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const dayName = (d) => (hours ? hh(d) : shortDay(d));
     const cols = [];                                        // each: its days
     if (wk) for (let end = days.length; end > 0; end -= 7) cols.unshift(days.slice(Math.max(0, end - 7), end));
     else for (const d of days) cols.push([d]);
@@ -79,20 +82,21 @@ export function plot(days, bars, { lines = [], fmt = brief } = {}) {
     const max = Math.ceil(top / step) * step;
     const grid = [];
     for (let y = 0; y <= max; y += step) grid.push(`<div class="gl" style="bottom:${(y / max) * 100}%"><span>${fmt(y)}</span></div>`);
-    const title = (i) => (wk ? `Week of ${shortDay(cols[i][0])}` : cols[i][0] === today ? 'Today so far' : shortDay(cols[i][0]));
-    const short = (i) => (i === n - 1 ? (wk ? 'Now' : 'Today') : shortDay(cols[i][0]));
+    const title = (i) => (hours ? `${hh(cols[i][0])} to ${hh(cols[i][0] + 3600000)}${i === n - 1 ? ', so far' : ''}`
+        : wk ? `Week of ${shortDay(cols[i][0])}` : cols[i][0] === today ? 'Today so far' : shortDay(cols[i][0]));
+    const short = (i) => (hours ? (i === n - 1 ? 'Now' : hh(cols[i][0]).replace(/:00$/, '')) : i === n - 1 ? (wk ? 'Now' : 'Today') : shortDay(cols[i][0]));
     const say = (v) => (v == null ? '–' : few(v));
-    const every = n > 13 ? 7 : n > 7 ? 2 : 1;
+    const every = hours ? (n > 12 ? 3 : n > 6 ? 2 : 1) : n > 13 ? 7 : n > 7 ? 2 : 1;
     const at = (v, i) => `${i + 0.5},${100 - (v / max) * 100}`;
     const pts = (l) => l.map((v, i) => (v == null ? null : at(v, i))).filter(Boolean);
     const both = over.length === 2 ? cols.map((_, i) => i).filter((i) => over[0][i] != null && over[1][i] != null) : [];
     const drawn = !over.length ? '' : `<svg class="avg" viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true">${both.length > 1 ? `<polygon points="${both.map((i) => at(over[0][i], i)).join(' ')} ${both.map((i) => at(over[1][i], i)).reverse().join(' ')}"/>` : ''}${over.map((l, j) => `<polyline points="${pts(l).join(' ')}"/><polyline points="${pts(l).join(' ')}" style="stroke:${lines[j].color};stroke-width:3"/>`).join('')}</svg>`;
     const each = wk && !bars[0].last ? ' a day' : '';
-    return `<div class="plot${lines.length ? ' soft' : ''}" tabindex="0" role="group" aria-label="${bars.map((s) => s.name).join(' and ')} by the ${wk ? 'week' : 'day'}. The arrow keys read each one.">${grid.join('')}${cols.map((_, i) => {
+    return `<div class="plot${lines.length ? ' soft' : ''}" tabindex="0" role="group" aria-label="${bars.map((s) => s.name).join(' and ')} by the ${hours ? 'hour' : wk ? 'week' : 'day'}. The arrow keys read each one.">${grid.join('')}${cols.map((_, i) => {
         const back = n - 1 - i;
         return `<div class="col" ${tip(title(i), [...bars.map((s, j) => [s.color, say(vals[j][i]), s.name + each]), ...lines.map((s, j) => [s.color, say(over[j][i]), s.name])])}>${bars.map((s, j) => `<i style="height:${((vals[j][i] || 0) / max) * 100}%;background:${s.color}"></i>`).join('')}${back % every === 0 ? `<em class="${back && (n > 7 ? (back / every) % 2 : i % 2) ? 'hide' : ''}">${short(i)}</em>` : ''}</div>`;
     }).join('')}${drawn}</div>
-    <details><summary>Show as a table</summary><div class="scroll"><table><tr><th>${wk ? 'Week' : 'Day'}</th>${[...bars, ...lines].map((s) => `<th>${s.short || s.name}</th>`).join('')}</tr>${cols.map((c, i) => `<tr><td>${shortDay(c[0])}</td>${[...vals, ...over].map((v) => `<td>${say(v[i])}</td>`).join('')}</tr>`).reverse().join('')}</table></div></details>`;
+    <details><summary>Show as a table</summary><div class="scroll"><table><tr><th>${hours ? 'Hour' : wk ? 'Week' : 'Day'}</th>${[...bars, ...lines].map((s) => `<th>${s.short || s.name}</th>`).join('')}</tr>${cols.map((c, i) => `<tr><td>${dayName(c[0])}</td>${[...vals, ...over].map((v) => `<td>${say(v[i])}</td>`).join('')}</tr>`).reverse().join('')}</table></div></details>`;
 }
 export const barsAre = (days) => (days.length >= WEEKS_FROM ? 'Bars: an average day of each week' : 'Bars: each day');
 

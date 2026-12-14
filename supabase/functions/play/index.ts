@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"eb06df97dd24f8706844e1dea04f1c21346c6abbd3b79402d4cdbf5345d108fa","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"fac88a973bafdee3bb6ef46542a5fd82f8aa218499a3fc8753175df8ed0fa7d1","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -289,9 +289,11 @@ var event = {
       { id: "mutated", kind: "pack", pack: "mutated", price: 60, limit: 5 },
       { id: "mutated_beginner", kind: "pack", pack: "mutated_beginner", price: 100, limit: 3 },
       { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", price: 200, limit: 2 },
+      { id: "mutated_epic", kind: "pack", pack: "mutated_epic", price: 400, limit: 1 },
       { id: "starter", kind: "pack", pack: "starter", price: 20 },
       { id: "beginner", kind: "pack", pack: "beginner", price: 30 },
       { id: "advanced", kind: "pack", pack: "advanced", price: 60 },
+      { id: "epic", kind: "pack", pack: "epic", price: 120 },
       { id: "materials", kind: "pack", pack: "materials", price: 40 },
       { id: "candy_cane", kind: "card", card: "candy_cane", price: 25 },
       { id: "hat", kind: "hat", hat: "santa", price: 150, limit: 1 },
@@ -321,7 +323,7 @@ var forage = {
     outpost: { tree: 2, bush: 2 },
     plaza: { tree: 3 }
   },
-  odds: { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 },
+  odds: { junk: 45, uncommon: 5, rare: 0.4, epic: 0.08 },
   treasureIn: 1e6,
   water: { junk: 90, uncommon: 9, rare: 0.8, epic: 0.2 },
   geode: { gem: 35, uncommon: 35, junk: 30 },
@@ -702,6 +704,11 @@ var T = {
     // expeditions out at the same time
     maxCards: 3,
     // creatures per expedition
+    loadouts: 3,
+    // groups of creatures kept for expeditions (the Squad tab), sent with one press
+    // A creature's luck: these points for its rarity, plus its level. Its item's odds of each rarity k steps above
+    // Common are multiplied by (1 + luck / per) ^ k: an Epic at level 45 (luck 90) brings Rare about 5x as often.
+    luck: { rarity: { common: 0, basic: 5, uncommon: 10, rare: 20, superior: 30, epic: 45, event: 30 }, per: 50 },
     tiers: [
       { id: "short", name: "Short Expedition", ms: 30 * 60 * 1e3, rarePct: 50 },
       { id: "long", name: "Long Trek", ms: 2 * 3600 * 1e3, rarePct: 100 },
@@ -730,8 +737,9 @@ var T = {
     unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
-  // highest stage would pay. So a spare card is always worth a fight's XP, however far you are.
-  feed: { bonusXp: 100, farmWins: 6 },
+  // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
+  // however far you are, and a rare one with no XP yet is still worth a good deal.
+  feed: { bonusXp: 100, farmWins: 6, rarityXp: { common: 100, basic: 200, uncommon: 400, rare: 800, superior: 1600, epic: 3200, event: 1600 } },
   // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
   // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a
   // number, made from the game's seed.
@@ -1141,6 +1149,158 @@ var LIST = [
     { name: "Blaze", triggers: [{ on: "kill", effects: [{ op: "status", to: "self", id: "boost", turns: 2, power: "$" }] }] },
     "uncommon"
   ),
+  // five of every rarity, for expeditions (2026-12-13): the rest of the Common, Basic and Uncommon, and the Rare
+  equipment("ember_ring", "Ember Ring", "fire", { damage: 2, health: 8 }),
+  equipment("cinder_boots", "Cinder Boots", "fire", { damage: 1, health: 12 }),
+  equipment("firebrand", "Firebrand", "fire", { damage: 4, health: 5 }, "basic"),
+  equipment("sun_amulet", "Sun Amulet", "fire", { damage: 3, health: 9 }, "basic"),
+  equipment("lava_greaves", "Lava Greaves", "fire", { damage: 1, health: 17 }, "basic"),
+  equipment("volcano_hammer", "Volcano Hammer", "fire", { damage: 6, health: 2 }, "uncommon"),
+  equipment("obsidian_shield", "Obsidian Shield", "fire", { damage: 1, health: 22 }, "uncommon"),
+  equipment("flame_helm", "Flame Helm", "fire", { damage: 3, health: 14 }, "uncommon"),
+  equipment("sunfire_staff", "Sunfire Staff", "fire", { damage: 5, health: 6 }, "uncommon"),
+  equipment("dragon_fang", "Dragon Fang", "fire", { damage: 8, health: 3 }, "rare"),
+  equipment("salamander_mail", "Salamander Mail", "fire", { damage: 2, health: 27 }, "rare"),
+  equipment("sunstone_bow", "Sunstone Bow", "fire", { damage: 7, health: 7 }, "rare"),
+  equipment("ember_crown", "Ember Crown", "fire", { damage: 4, health: 19 }, "rare"),
+  blessing(
+    "flare_blessing",
+    "Flare Blessing",
+    "fire",
+    14,
+    1.4,
+    "Flare",
+    { name: "Flare", triggers: [{ on: "battleStart", effects: [{ op: "status", to: "allEnemies", id: "burn", turns: 2, power: "$" }] }] }
+  ),
+  blessing(
+    "ember_blessing",
+    "Ember Blessing",
+    "fire",
+    20,
+    0.95,
+    "Heat",
+    { name: "Ember", triggers: [{ on: "damaged", effects: [{ op: "status", to: "self", id: "boost", turns: 1, power: "$" }] }] }
+  ),
+  blessing(
+    "smoke_blessing",
+    "Smoke Blessing",
+    "fire",
+    14,
+    1.55,
+    "Smoke",
+    { name: "Smoke", triggers: [{ on: "turnStart", effects: [{ op: "status", to: "randomEnemy", id: "burn", turns: 2, power: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "bonfire_blessing",
+    "Bonfire Blessing",
+    "fire",
+    10,
+    2.2,
+    "Bonfire",
+    { name: "Bonfire", triggers: [{ on: "battleStart", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 2, power: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "sear_blessing",
+    "Sear Blessing",
+    "fire",
+    18,
+    1.2,
+    "Sear",
+    { name: "Sear", triggers: [{ on: "attack", effects: [{ op: "damage", to: "target", pct: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "spark_blessing",
+    "Spark Blessing",
+    "fire",
+    40,
+    0.55,
+    "First hit",
+    { name: "Spark", mods: [{ mod: "dealPct", pct: "$", when: "firstAttack" }] },
+    "basic"
+  ),
+  blessing(
+    "inferno_blessing",
+    "Inferno Blessing",
+    "fire",
+    12,
+    2.1,
+    "Inferno",
+    { name: "Inferno", triggers: [{ on: "turnStart", effects: [{ op: "status", to: "allEnemies", id: "burn", turns: 1, power: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "ashfall_blessing",
+    "Ashfall Blessing",
+    "fire",
+    40,
+    0.62,
+    "Ashfall",
+    { name: "Ashfall", triggers: [{ on: "death", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 3, power: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "scald_blessing",
+    "Scald Blessing",
+    "fire",
+    30,
+    0.83,
+    "Scald",
+    { name: "Scald", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "phoenix_blessing",
+    "Phoenix Blessing",
+    "fire",
+    20,
+    1.5,
+    "Rebirth",
+    { name: "Phoenix", triggers: [{ on: "death", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "sunfire_blessing",
+    "Sunfire Blessing",
+    "fire",
+    22,
+    1.36,
+    "Sunfire",
+    { name: "Sunfire", triggers: [{ on: "attack", effects: [{ op: "status", to: "target", id: "burn", turns: 3, power: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "dragon_blessing",
+    "Dragon Blessing",
+    "fire",
+    30,
+    1,
+    "Dragon",
+    { name: "Dragon", triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "boost", turns: 3, power: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "volcano_blessing",
+    "Volcano Blessing",
+    "fire",
+    40,
+    0.75,
+    "Eruption",
+    { name: "Volcano", triggers: [{ on: "kill", effects: [{ op: "damage", to: "allEnemies", pct: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "molten_blessing",
+    "Molten Blessing",
+    "fire",
+    24,
+    1.25,
+    "Molten",
+    { name: "Molten", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "burn", turns: 3, power: "$" }] }] },
+    "rare"
+  ),
   material("charcoal", "Charcoal", "fire"),
   // ---------------------------------------------------------------- water: healing and control
   creature(
@@ -1421,6 +1581,158 @@ var LIST = [
     { name: "Rain", triggers: [{ on: "kill", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
     "uncommon"
   ),
+  // five of every rarity, for expeditions (2026-12-13)
+  equipment("coral_dagger", "Coral Dagger", "water", { damage: 3, health: 4 }),
+  equipment("seal_cloak", "Seal Cloak", "water", { damage: 1, health: 12 }),
+  equipment("harpoon", "Harpoon", "water", { damage: 5, health: 1 }, "basic"),
+  equipment("shell_helm", "Shell Helm", "water", { damage: 1, health: 17 }, "basic"),
+  equipment("tide_amulet", "Tide Amulet", "water", { damage: 3, health: 9 }, "basic"),
+  equipment("anchor_flail", "Anchor Flail", "water", { damage: 6, health: 2 }, "uncommon"),
+  equipment("turtle_shield", "Turtle Shield", "water", { damage: 1, health: 22 }, "uncommon"),
+  equipment("diver_helm", "Diver Helm", "water", { damage: 3, health: 14 }, "uncommon"),
+  equipment("frost_bow", "Frost Bow", "water", { damage: 5, health: 6 }, "uncommon"),
+  equipment("abyss_blade", "Abyss Blade", "water", { damage: 8, health: 3 }, "rare"),
+  equipment("pearl_mail", "Pearl Mail", "water", { damage: 2, health: 27 }, "rare"),
+  equipment("kraken_whip", "Kraken Whip", "water", { damage: 7, health: 7 }, "rare"),
+  equipment("coral_crown", "Coral Crown", "water", { damage: 4, health: 19 }, "rare"),
+  blessing(
+    "bubble_blessing",
+    "Bubble Blessing",
+    "water",
+    8,
+    2.4,
+    "Bubble",
+    { name: "Bubble", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] }
+  ),
+  blessing(
+    "wave_blessing",
+    "Wave Blessing",
+    "water",
+    16,
+    1.2,
+    "Wave",
+    { name: "Wave", triggers: [{ on: "battleStart", effects: [{ op: "status", to: "allEnemies", id: "weaken", turns: 1, power: "$" }] }] }
+  ),
+  blessing(
+    "brook_blessing",
+    "Brook Blessing",
+    "water",
+    3,
+    7.3,
+    "Brook",
+    { name: "Brook", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "riptide_blessing",
+    "Riptide Blessing",
+    "water",
+    11,
+    2,
+    "Riptide",
+    { name: "Riptide", triggers: [{ on: "attack", effects: [{ op: "status", to: "target", id: "weaken", turns: 2, power: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "shark_blessing",
+    "Shark Blessing",
+    "water",
+    22,
+    1,
+    "Shark",
+    { name: "Shark", mods: [{ mod: "dealPct", pct: "$", when: "targetBelowHalf" }] },
+    "basic"
+  ),
+  blessing(
+    "eddy_blessing",
+    "Eddy Blessing",
+    "water",
+    22,
+    1,
+    "Eddy",
+    { name: "Eddy", triggers: [{ on: "kill", effects: [{ op: "status", to: "allEnemies", id: "weaken", turns: 2, power: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "glacier_blessing",
+    "Glacier Blessing",
+    "water",
+    25,
+    1,
+    "Glacier",
+    { name: "Glacier", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "monsoon_blessing",
+    "Monsoon Blessing",
+    "water",
+    25,
+    1,
+    "Monsoon",
+    { name: "Monsoon", triggers: [{ on: "death", effects: [{ op: "shield", to: "allAllies", pctMax: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "hail_blessing",
+    "Hail Blessing",
+    "water",
+    25,
+    1,
+    "Hail",
+    { name: "Hail", triggers: [{ on: "turnStart", effects: [{ op: "damage", to: "randomEnemy", pct: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "abyss_blessing",
+    "Abyss Blessing",
+    "water",
+    15,
+    2,
+    "Abyss",
+    { name: "Abyss", triggers: [{ on: "battleStart", effects: [{ op: "status", to: "allEnemies", id: "weaken", turns: 2, power: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "kraken_blessing",
+    "Kraken Blessing",
+    "water",
+    15,
+    2,
+    "Kraken",
+    { name: "Kraken", triggers: [{ on: "attack", effects: [{ op: "status", to: "target", id: "weaken", turns: 2, power: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "pearl_blessing",
+    "Pearl Blessing",
+    "water",
+    9,
+    3.35,
+    "Pearl",
+    { name: "Pearl", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "tsunami_blessing",
+    "Tsunami Blessing",
+    "water",
+    30,
+    1,
+    "Tsunami",
+    { name: "Tsunami", triggers: [{ on: "battleStart", effects: [{ op: "damage", to: "allEnemies", pct: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "siren_blessing",
+    "Siren Blessing",
+    "water",
+    8,
+    3.75,
+    "Siren",
+    { name: "Siren", triggers: [{ on: "attack", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] },
+    "rare"
+  ),
   { ...material("driftwood", "Driftwood", "water", "junk", "water"), type: "wood" },
   // ---------------------------------------------------------------- earth: shields and staying power
   creature(
@@ -1693,6 +2005,158 @@ var LIST = [
     { name: "Bastion", triggers: [{ on: "kill", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
     "uncommon"
   ),
+  // five of every rarity, for expeditions (2026-12-13)
+  equipment("antler_knife", "Antler Knife", "earth", { damage: 3, health: 4 }),
+  equipment("moss_boots", "Moss Boots", "earth", { damage: 1, health: 12 }),
+  equipment("granite_maul", "Granite Maul", "earth", { damage: 5, health: 1 }, "basic"),
+  equipment("root_bracers", "Root Bracers", "earth", { damage: 3, health: 9 }, "basic"),
+  equipment("pine_shield", "Pine Shield", "earth", { damage: 1, health: 17 }, "basic"),
+  equipment("jade_sword", "Jade Sword", "earth", { damage: 6, health: 2 }, "uncommon"),
+  equipment("boulder_shield", "Boulder Shield", "earth", { damage: 1, health: 22 }, "uncommon"),
+  equipment("stag_helm", "Stag Helm", "earth", { damage: 3, health: 14 }, "uncommon"),
+  equipment("thorn_bow", "Thorn Bow", "earth", { damage: 5, health: 6 }, "uncommon"),
+  equipment("mountain_axe", "Mountain Axe", "earth", { damage: 8, health: 3 }, "rare"),
+  equipment("golem_plate", "Golem Plate", "earth", { damage: 2, health: 27 }, "rare"),
+  equipment("geode_staff", "Geode Staff", "earth", { damage: 7, health: 7 }, "rare"),
+  equipment("oak_crown", "Oak Crown", "earth", { damage: 4, health: 19 }, "rare"),
+  blessing(
+    "moss_blessing",
+    "Moss Blessing",
+    "earth",
+    5,
+    3.9,
+    "Moss",
+    { name: "Moss", triggers: [{ on: "turnStart", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] }
+  ),
+  blessing(
+    "mud_blessing",
+    "Mud Blessing",
+    "earth",
+    14,
+    1.35,
+    "Mud",
+    { name: "Mud", triggers: [{ on: "attack", effects: [{ op: "status", to: "target", id: "weaken", turns: 1, power: "$" }] }] }
+  ),
+  blessing(
+    "rubble_blessing",
+    "Rubble Blessing",
+    "earth",
+    28,
+    0.78,
+    "Rubble",
+    { name: "Rubble", triggers: [{ on: "kill", effects: [{ op: "damage", to: "allEnemies", pct: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "grove_blessing",
+    "Grove Blessing",
+    "earth",
+    4,
+    5.5,
+    "Grove",
+    { name: "Grove", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "weakestAlly", pctMax: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "oak_blessing",
+    "Oak Blessing",
+    "earth",
+    22,
+    1,
+    "Oak",
+    { name: "Oak", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "tremor_blessing",
+    "Tremor Blessing",
+    "earth",
+    9,
+    2.45,
+    "Tremor",
+    { name: "Tremor", triggers: [{ on: "battleStart", effects: [{ op: "status", to: "allEnemies", id: "weaken", turns: 2, power: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "bramble_blessing",
+    "Bramble Blessing",
+    "earth",
+    33,
+    0.75,
+    "Bramble",
+    { name: "Bramble", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "geode_blessing",
+    "Geode Blessing",
+    "earth",
+    9,
+    2.75,
+    "Geode",
+    { name: "Geode", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "allAllies", pctMax: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "golem_blessing",
+    "Golem Blessing",
+    "earth",
+    21,
+    1.2,
+    "Golem",
+    { name: "Golem", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "titan_blessing",
+    "Titan Blessing",
+    "earth",
+    11,
+    2.75,
+    "Titan",
+    { name: "Titan", triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "allAllies", pctMax: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "peak_blessing",
+    "Peak Blessing",
+    "earth",
+    30,
+    1,
+    "Peak",
+    { name: "Peak", mods: [{ mod: "dealPct", pct: "$", when: "targetMoreHealth" }] },
+    "rare"
+  ),
+  blessing(
+    "quartz_blessing",
+    "Quartz Blessing",
+    "earth",
+    12,
+    2.5,
+    "Quartz",
+    { name: "Quartz", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "rift_blessing",
+    "Rift Blessing",
+    "earth",
+    66,
+    0.45,
+    "Rift",
+    { name: "Rift", triggers: [{ on: "death", effects: [{ op: "damage", to: "allEnemies", pct: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "verdant_blessing",
+    "Verdant Blessing",
+    "earth",
+    4,
+    7.3,
+    "Verdant",
+    { name: "Verdant", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
+    "rare"
+  ),
   { ...material("pebble", "Pebble", "earth", "junk", "rock"), type: "stone" },
   // ---------------------------------------------------------------- air: speed and support
   creature(
@@ -1962,6 +2426,158 @@ var LIST = [
     "Squall",
     { name: "Squall", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "weaken", turns: 1, power: "$" }] }] },
     "uncommon"
+  ),
+  // five of every rarity, for expeditions (2026-12-13)
+  equipment("quill_dagger", "Quill Dagger", "air", { damage: 3, health: 4 }),
+  equipment("wing_boots", "Wing Boots", "air", { damage: 1, health: 12 }),
+  equipment("storm_spear", "Storm Spear", "air", { damage: 5, health: 1 }, "basic"),
+  equipment("sky_amulet", "Sky Amulet", "air", { damage: 3, health: 9 }, "basic"),
+  equipment("cloud_helm", "Cloud Helm", "air", { damage: 1, health: 17 }, "basic"),
+  equipment("thunder_axe", "Thunder Axe", "air", { damage: 6, health: 2 }, "uncommon"),
+  equipment("gale_shield", "Gale Shield", "air", { damage: 1, health: 22 }, "uncommon"),
+  equipment("hawk_helm", "Hawk Helm", "air", { damage: 3, health: 14 }, "uncommon"),
+  equipment("zephyr_staff", "Zephyr Staff", "air", { damage: 5, health: 6 }, "uncommon"),
+  equipment("tempest_blade", "Tempest Blade", "air", { damage: 8, health: 3 }, "rare"),
+  equipment("griffin_mail", "Griffin Mail", "air", { damage: 2, health: 27 }, "rare"),
+  equipment("storm_bow", "Storm Bow", "air", { damage: 7, health: 7 }, "rare"),
+  equipment("wing_mantle", "Wing Mantle", "air", { damage: 4, health: 19 }, "rare"),
+  blessing(
+    "breeze_blessing",
+    "Breeze Blessing",
+    "air",
+    19,
+    1,
+    "Breeze",
+    { name: "Breeze", triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "boost", turns: 2, power: "$" }] }] }
+  ),
+  blessing(
+    "feather_blessing",
+    "Feather Blessing",
+    "air",
+    22,
+    0.9,
+    "Feather",
+    { name: "Feather", mods: [{ mod: "evadeFirstHit", pct: "$" }] }
+  ),
+  blessing(
+    "swift_blessing",
+    "Swift Blessing",
+    "air",
+    23,
+    0.95,
+    "Swift",
+    { name: "Swift", triggers: [{ on: "kill", effects: [{ op: "status", to: "self", id: "boost", turns: 2, power: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "gust_blessing",
+    "Gust Blessing",
+    "air",
+    16,
+    1.35,
+    "Gust",
+    { name: "Gust", triggers: [{ on: "attack", effects: [{ op: "status", to: "target", id: "weaken", turns: 1, power: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "thunder_blessing",
+    "Thunder Blessing",
+    "air",
+    29,
+    0.75,
+    "Thunder",
+    { name: "Thunder", triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "cloud_blessing",
+    "Cloud Blessing",
+    "air",
+    9,
+    2.4,
+    "Cloud",
+    { name: "Cloud", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
+    "basic"
+  ),
+  blessing(
+    "cyclone_blessing",
+    "Cyclone Blessing",
+    "air",
+    33,
+    0.75,
+    "Cyclone",
+    { name: "Cyclone", triggers: [{ on: "kill", effects: [{ op: "damage", to: "allEnemies", pct: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "zephyr_blessing",
+    "Zephyr Blessing",
+    "air",
+    5,
+    5,
+    "Zephyr",
+    { name: "Zephyr", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "weakestAlly", pctMax: "$" }] }] },
+    "uncommon"
+  ),
+  blessing(
+    "soar_blessing",
+    "Soar Blessing",
+    "air",
+    28,
+    0.9,
+    "Soar",
+    { name: "Soar", mods: [{ mod: "evadeFirstHit", pct: "$" }] },
+    "uncommon"
+  ),
+  blessing(
+    "tempest_blessing",
+    "Tempest Blessing",
+    "air",
+    27,
+    1.1,
+    "Tempest",
+    { name: "Tempest", triggers: [{ on: "attack", effects: [{ op: "damage", to: "randomEnemy", pct: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "bolt_blessing",
+    "Bolt Blessing",
+    "air",
+    75,
+    0.4,
+    "Bolt",
+    { name: "Bolt", mods: [{ mod: "dealPct", pct: "$", when: "firstAttack" }] },
+    "rare"
+  ),
+  blessing(
+    "aurora_blessing",
+    "Aurora Blessing",
+    "air",
+    14,
+    2.15,
+    "Aurora",
+    { name: "Aurora", triggers: [{ on: "battleStart", effects: [{ op: "status", to: "allAllies", id: "boost", turns: 3, power: "$" }] }] },
+    "rare"
+  ),
+  blessing(
+    "halo_blessing",
+    "Halo Blessing",
+    "air",
+    9,
+    3.35,
+    "Halo",
+    { name: "Halo", mods: [{ mod: "auraDealPct", pct: "$" }] },
+    "rare"
+  ),
+  blessing(
+    "vortex_blessing",
+    "Vortex Blessing",
+    "air",
+    20,
+    1.5,
+    "Vortex",
+    { name: "Vortex", triggers: [{ on: "damaged", effects: [{ op: "status", to: "attacker", id: "weaken", turns: 2, power: "$" }] }] },
+    "rare"
   ),
   { ...material("feather", "Feather", "air", "junk", "tree"), type: "animal" },
   // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
@@ -2615,6 +3231,7 @@ var gainFarmXp = (card, xp) => gainXp(card, Math.max(0, Math.floor(xp)));
 var feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
 var isStack = (id) => CARDS[id]?.kind === "material" || CARDS[id]?.kind === "fish";
 var heldOf = (save, id) => save.stacks?.[id] || 0;
+var knowsCard = (save, id) => !!CARDS[id] && (!!save.index?.[id] || heldOf(save, id) > 0 || Object.values(save.cards || {}).some((c) => c.id === id));
 function takeStack(s, id, n = 1) {
   if (!(n > 0) || heldOf(s, id) < n) throw new Error(`Not enough ${CARDS[id]?.name || id}.`);
   s.stacks[id] -= n;
@@ -2987,9 +3604,14 @@ function dealOf(event2, dateKey) {
 function priceOf(event2, item, dateKey) {
   return dealOf(event2, dateKey) === item.id ? Math.ceil(item.price * event2.dealPct / 100) : item.price;
 }
-function stockLeft(save, event2, item) {
+function weekOf(now) {
+  const d = new Date(now);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)).toISOString().slice(0, 10);
+}
+function stockLeft(save, event2, item, now) {
   if (item.limit == null) return Infinity;
-  const bought = save.event?.id === event2.id ? save.event.bought[item.id] || 0 : 0;
+  const rec = save.event;
+  const bought = rec?.id === event2.id && rec.week === weekOf(now) ? rec.bought[item.id] || 0 : 0;
   return Math.max(0, item.limit - bought);
 }
 var BOOSTS = Object.keys(T.items).filter((id) => T.items[id].ms);
@@ -3390,6 +4012,10 @@ function newSave(seed, now) {
     // which of the teams the squad is
     teams: Array.from({ length: T.teams.count }, () => null),
     // the other teams, as they were left; null for an empty one and where the squad is
+    loadouts: Array.from({ length: T.expedition.loadouts }, () => []),
+    // creatures kept together for expeditions (the Squad tab)
+    artVotes: {},
+    // what the player thinks of a card's picture: { id: 1 (likes it) or -1 }, for the owner's stats page
     progress: { cleared: 0 },
     player: { xp: 0 },
     // the player's own XP; the level is worked out from it (js/game/player.js)
@@ -3409,7 +4035,7 @@ function newSave(seed, now) {
     night: null,
     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
     event: null,
-    // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } }
+    // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
     items: {},
     // things to use up (T.items): id -> how many
     owed: {},
@@ -3633,6 +4259,7 @@ function validate(save) {
     if ((kind === "equipment" || kind === "blessing") && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
     else delete card.u;
     if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
+    if (card.lock !== true) delete card.lock;
     const isQ = (q) => Number.isInteger(q) && q >= 0 && q <= 100;
     if (!statKeys(card.id).length) {
       card.q = {};
@@ -3661,7 +4288,9 @@ function validate(save) {
   save.event = ev && typeof ev.id === "string" && /^[a-z]+-\d{4}$/.test(ev.id) && T.event[ev.id.split("-")[0]] ? {
     id: ev.id,
     flakes: count(ev.flakes) ? ev.flakes : 0,
-    bought: Object.fromEntries(Object.entries(isObj2(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split("-")[0]].shop.some((x) => x.id === id) && count(n)))
+    bought: Object.fromEntries(Object.entries(isObj2(ev.bought) ? ev.bought : {}).filter(([id, n]) => T.event[ev.id.split("-")[0]].shop.some((x) => x.id === id) && count(n))),
+    // (the week `bought` counts for, its Monday: none in a save from before the limits were weekly)
+    ...typeof ev.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ev.week) ? { week: ev.week } : {}
   } : null;
   const nt = isObj2(save.night) ? save.night : null;
   save.night = nt && typeof nt.key === "string" && /^\d{4}-\d{2}-\d{2}$/.test(nt.key) ? {
@@ -3778,6 +4407,9 @@ function validate(save) {
       if (!card || CARDS[card.id].kind !== kinds[role]) slot[role] = null;
     }
   }
+  const lo = Array.isArray(save.loadouts) ? save.loadouts : [];
+  save.loadouts = Array.from({ length: T.expedition.loadouts }, (_, i) => [...new Set(Array.isArray(lo[i]) ? lo[i] : [])].filter((uid) => typeof uid === "string" && CARDS[save.cards[uid]?.id]?.kind === "creature").slice(0, T.expedition.maxCards));
+  save.artVotes = Object.fromEntries(Object.entries(save.artVotes && typeof save.artVotes === "object" && !Array.isArray(save.artVotes) ? save.artVotes : {}).filter(([id, v]) => CARDS[id] && (v === 1 || v === -1)));
   save.team = Number.isInteger(save.team) && save.team >= 0 && save.team < T.teams.count ? save.team : 0;
   const kept = Array.isArray(save.teams) ? save.teams : [];
   save.teams = Array.from({ length: T.teams.count }, (_, i) => {
@@ -4368,6 +5000,7 @@ function dailyBonus(seed, dateKey) {
 }
 var farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);
 var feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));
+var feedGain = (card, cleared) => feedXpOf(card) + feedBonus(cleared) + (T.feed.rarityXp[CARDS[card.id]?.rarity] || 0);
 function dailyEnemies(seed, dateKey, cleared) {
   const rng = makeRng(hashSeed(seed, "daily", dateKey));
   const mult = stageMult(cleared + 1) * T.stage.dailyPct / 100;
@@ -4390,18 +5023,30 @@ function advanceClock(clock, wall2, visible, exact = false) {
 var tierOf = (id) => T.expedition.tiers.find((t) => t.id === id) || null;
 var returnsAt = (exp) => exp.start + tierOf(exp.tier).ms;
 var awayUids = (save) => save.expeditions.flatMap((e) => e.cards);
-function expeditionLoot({ seed, no, tier, elements, serials, given = null, now }) {
+var luckOf = (card) => (T.expedition.luck.rarity[CARDS[card.id].rarity] ?? 0) + cardLevel(card);
+function oddsOf(tier, luck2 = 0, element = "fire") {
+  const t = tierOf(tier);
+  const common = RARITY.common.order;
+  const pool = CARD_IDS.filter((id) => (CARDS[id].kind === "equipment" || CARDS[id].kind === "blessing") && CARDS[id].element === element);
+  const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0).sort((a, b) => RARITY[a].order - RARITY[b].order);
+  const boost = 1 + Math.max(0, luck2) / T.expedition.luck.per;
+  const weights = rarities.map((r) => {
+    const steps = rarities.filter((x) => RARITY[x].order > common && RARITY[x].order <= RARITY[r].order).length;
+    return RARITY[r].weight * (RARITY[r].order > common ? t.rarePct / 100 : 1) * boost ** steps;
+  });
+  const all = weights.reduce((a, b) => a + b, 0);
+  return rarities.map((r, i) => [r, weights[i] / all]);
+}
+function expeditionLoot({ seed, no, tier, elements, luck: luck2 = [], serials, given = null, now }) {
   const t = tierOf(tier);
   if (!t) throw new Error(`unknown expedition: ${tier}`);
   const rng = makeRng(hashSeed(seed, "expedition", no));
-  const common = RARITY.common.order;
   const giver = serialGiver(serials, given);
-  const cards = elements.map((element) => {
+  const cards = elements.map((element, i) => {
     const kind = rng.next() < 0.5 ? "equipment" : "blessing";
     const pool = CARD_IDS.filter((id2) => CARDS[id2].kind === kind && CARDS[id2].element === element);
-    const rarities = [...new Set(pool.map((id2) => CARDS[id2].rarity))].filter((r) => RARITY[r].weight > 0);
-    const weights = rarities.map((r) => RARITY[r].weight * (RARITY[r].order > common ? t.rarePct / 100 : 1));
-    const rarity = rarities[rng.weighted(weights)];
+    const odds = oddsOf(tier, luck2[i] || 0, element).filter(([r]) => pool.some((id2) => CARDS[id2].rarity === r));
+    const rarity = odds[rng.weighted(odds.map(([, p]) => p))][0];
     const id = rng.pick(pool.filter((x) => CARDS[x].rarity === rarity));
     return mint(id, rng, giver.next(id), now);
   });
@@ -4720,7 +5365,7 @@ var LUCK = {
   casinoDice: 4,
   casinoDuel: 4
 };
-function luckOf(n) {
+function luckOf2(n) {
   let h = n >>> 0 ^ 2654435769;
   h = Math.imul(h ^ h >>> 16, 2246822507);
   h = Math.imul(h ^ h >>> 13, 3266489909);
@@ -4806,7 +5451,7 @@ var isNatural = (cards) => cards.length === 2 && handTotal(cards) === 21;
 function dealerHand(up, luck2) {
   const hand = [up];
   for (let i = 0; handTotal(hand) < C().twentyOne.stands; i++) {
-    const x = i < luck2.length ? luck2[i] : luckOf(Math.floor(luck2[i % luck2.length] * 4294967296) + i);
+    const x = i < luck2.length ? luck2[i] : luckOf2(Math.floor(luck2[i % luck2.length] * 4294967296) + i);
     hand.push(cardOf(x));
   }
   return hand;
@@ -4862,6 +5507,7 @@ function cantSell(save, uid, teams) {
   if (!card || !CARDS[card.id]) return "You do not have that card.";
   if (teams.has(uid)) return "Cards in one of your teams cannot be sold. Take them out first.";
   if (awayUids(save).includes(uid)) return "That card is out on an expedition.";
+  if (card.lock) return "That card is locked. Unlock it first.";
   return null;
 }
 function cantList(save, uid, teams) {
@@ -5058,8 +5704,8 @@ function countsOf(save, op, now) {
   if (op.type === "claimExpedition") {
     const e = save.expeditions.find((x) => x.no === op.no);
     if (!e) return [];
-    const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
-    return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements });
+    const held = e.cards.filter((uid) => save.cards[uid]).map((uid) => save.cards[uid]);
+    return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
   }
   if (op.type === "forestFight") {
     const wild2 = wildAt(op.spot, op.gen);
@@ -5240,7 +5886,11 @@ function settleEvent(s, now) {
 }
 function eventRec(s, ev, now) {
   settleEvent(s, now);
-  if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {} };
+  if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {}, week: weekOf(now) };
+  if (s.event.week !== weekOf(now)) {
+    s.event.week = weekOf(now);
+    s.event.bought = {};
+  }
   return s.event;
 }
 function addFlakes(s, ev, n, now) {
@@ -5352,8 +6002,8 @@ function run2(s, op, ctx) {
       if (!isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
       const used = [];
       for (const [id, n] of Object.entries(recipe.needs)) {
-        const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id).length;
-        if (have < n) throw new Error(`You need ${n === 1 ? "a" : n} ${CARDS[id].name} for that.`);
+        const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id && !c.lock).length;
+        if (have < n) throw new Error(`You need ${n === 1 ? "a" : n} ${CARDS[id].name}${isStack(id) ? "" : " (not locked)"} for that.`);
       }
       for (const [id, n] of Object.entries(recipe.needs)) {
         if (isStack(id)) {
@@ -5361,7 +6011,7 @@ function run2(s, op, ctx) {
           used.push({ id, n });
           continue;
         }
-        const cards = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
+        const cards = Object.values(s.cards).filter((c) => c.id === id && !c.lock).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
         for (const card of cards) delete s.cards[uidOf(card)];
         used.push({ id, n, uids: cards.map(uidOf) });
       }
@@ -5635,12 +6285,12 @@ function run2(s, op, ctx) {
         else addCards(s, cards, ctx.now);
         if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
         else addCards(s, stacked.map((id) => ({ id })), ctx.now);
-        const line = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length + stacked.length || 1, coins: r.coins || 0 };
-        const same = line.n === null && lines.find((x) => x.n === null && x.what === line.what && x.item === line.item);
+        const line2 = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards.length + stacked.length || 1, coins: r.coins || 0 };
+        const same = line2.n === null && lines.find((x) => x.n === null && x.what === line2.what && x.item === line2.item);
         if (same) {
-          same.count += line.count;
-          same.coins += line.coins;
-        } else lines.push(line);
+          same.count += line2.count;
+          same.coins += line2.coins;
+        } else lines.push(line2);
       }
       s.coins += coins;
       s.trade.got = [...s.trade.got, ...rows.map((r) => r.id)].slice(-T.trade.keepGot);
@@ -5890,6 +6540,35 @@ function run2(s, op, ctx) {
       return { coins, n };
     }
     // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
+    // A card locked (`on`) or unlocked: a locked card cannot be fed, put up at the Market nor used at the Forge.
+    case "lockCard": {
+      const card = s.cards[op.uid];
+      if (!card) throw new Error("You do not have that card.");
+      if (op.on) card.lock = true;
+      else delete card.lock;
+      return { on: !!card.lock };
+    }
+    // An expedition loadout (`no`) set to these creatures (`cards`, maxCards at most; none: emptied).
+    case "setLoadout": {
+      if (!Number.isInteger(op.no) || op.no < 0 || op.no >= T.expedition.loadouts) throw new Error("There is no such loadout.");
+      const cards = [...new Set(Array.isArray(op.cards) ? op.cards : [])];
+      if (cards.length > T.expedition.maxCards) throw new Error(`A loadout holds ${T.expedition.maxCards} creatures at most.`);
+      for (const uid of cards) {
+        if (typeof uid !== "string" || !s.cards[uid]) throw new Error("You do not have that card.");
+        if (CARDS[s.cards[uid].id].kind !== "creature") throw new Error("Only creatures go on expeditions.");
+      }
+      s.loadouts = s.loadouts.map((l, i) => i === op.no ? cards : l);
+      return {};
+    }
+    case "rateArt": {
+      if (!knowsCard(s, op.card)) throw new Error("You have not found that card.");
+      if (![1, -1, 0].includes(op.vote)) throw new Error("That is not a vote.");
+      const votes = { ...s.artVotes };
+      if (op.vote) votes[op.card] = op.vote;
+      else delete votes[op.card];
+      s.artVotes = votes;
+      return {};
+    }
     case "setTeam": {
       noBattle(s);
       const to = op.team;
@@ -5922,8 +6601,9 @@ function run2(s, op, ctx) {
         if (busy.has(uid)) throw new Error("Cards in your squad cannot be fed. Take them out first.");
         if (kept.has(uid)) throw new Error("Cards in one of your teams cannot be fed. Take them out first.");
         if (out.has(uid)) throw new Error("Cards on an expedition cannot be fed.");
+        if (s.cards[uid].lock) throw new Error("A locked card cannot be fed. Unlock it first.");
         if (!hasStats(s.cards[uid])) throw new Error("Materials are kept for crafting.");
-        gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);
+        gain += feedGain(s.cards[uid], s.progress.cleared);
       }
       for (const uid of fodder) delete s.cards[uid];
       const before2 = levelOf(target.xp);
@@ -6116,8 +6796,8 @@ function run2(s, op, ctx) {
       const e = s.expeditions[i];
       if (ctx.now < returnsAt(e)) throw new Error("That expedition is not back yet.");
       s.expeditions.splice(i, 1);
-      const elements = e.cards.filter((uid) => s.cards[uid]).map((uid) => CARDS[s.cards[uid].id].element);
-      const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements, serials: s.serials, given: op.serials || null, now: ctx.now });
+      const held = e.cards.filter((uid) => s.cards[uid]).map((uid) => s.cards[uid]);
+      const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
       s.serials = loot.serials;
       return { cards: addCards(s, loot.cards, ctx.now) };
     }
@@ -6191,7 +6871,7 @@ function run2(s, op, ctx) {
       if (!item) throw new Error("The shop has no such thing.");
       if (item.kind === "item" && T.items[item.item]?.relic && s.items[item.item] > 0) throw new Error("You have it already.");
       const rec = eventRec(s, ev, ctx.now);
-      if (stockLeft(s, ev, item) <= 0) throw new Error(`You have bought all you may of that this ${ev.name.toLowerCase()}.`);
+      if (stockLeft(s, ev, item, ctx.now) <= 0) throw new Error("You have bought all you may of that this week.");
       const price = priceOf(ev, item, ctx.dateKey);
       if (rec.flakes < price) throw new Error(`You need ${price - rec.flakes} more ${ev.currency.toLowerCase()}.`);
       const out = { item: item.id, price, cards: [] };
@@ -6400,12 +7080,12 @@ function run2(s, op, ctx) {
       if (!betOk(op.bet, S.bet)) throw new Error(`A bet is ${S.bet[0]} to ${S.bet[1]} chips.`);
       if (s.casino.chips < op.bet) throw new Error("You do not have that many chips.");
       const reels = luckFor(op, 3).map(reelOf);
-      const { times, line } = slotsPay(reels);
+      const { times, line: line2 } = slotsPay(reels);
       const win = payOf(op.bet, times);
       s.casino.chips += win - op.bet;
       casinoStaked(s, ctx.dateKey, op.bet);
       casinoPaid(s, ctx.dateKey, "slots", op.bet, win);
-      return { reels, line, times, win, bet: op.bet };
+      return { reels, line: line2, times, win, bet: op.bet };
     }
     // The shell game: the gem was hidden before the cups were moved, so there is nothing to follow.
     case "casinoShell": {
@@ -6644,6 +7324,13 @@ function run2(s, op, ctx) {
       s.letters = s.letters.map((l) => ({ ...l, read: true }));
       return {};
     }
+    // the letters whose prize was claimed, thrown away (the mailbox closed). (A prize is never paid twice by its
+    // letter: each is kept paid elsewhere, fishing.won, casino.won, forest.claimed, the event's end.)
+    case "dropClaimed": {
+      const n = s.letters.length;
+      s.letters = s.letters.filter((l) => !l.claimed);
+      return { n: n - s.letters.length };
+    }
     // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
     // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
     case "claimLetter": {
@@ -6671,6 +7358,32 @@ function run2(s, op, ctx) {
     default:
       throw new Error(`unknown op: ${op.type}`);
   }
+}
+
+// js/game/polls.js
+var POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0], note: 200 };
+var POLL_SHOWN_MS = 7 * 864e5;
+var line = (x) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
+var cleanNote = (x) => line(x).slice(0, POLL.note);
+
+// js/game/feedback.js
+var FEEDBACK = { kinds: ["bug", "idea", "feedback", "balance", "question", "other"], text: 1e3, reply: 1e3, perDay: 10 };
+var FEEDBACK_SHOWN_MS = 60 * 864e5;
+function cleanText(x, max) {
+  return String(x ?? "").replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, (c) => c === "\n" ? c : "").split("\n").map((l) => l.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+}
+var word = (x, n) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, n);
+function cleanInfo(info) {
+  const i = info && typeof info === "object" ? info : {};
+  const out = { v: word(i.v, 20), place: word(i.place, 24), screen: word(i.screen, 20), ua: word(i.ua, 160) };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
+}
+function cleanFeedback({ kind, text, info } = {}) {
+  if (!FEEDBACK.kinds.includes(kind)) throw new Error("Pick what it is about.");
+  const out = { kind, text: cleanText(text, FEEDBACK.text + 1), info: cleanInfo(info) };
+  if (!out.text) throw new Error("Write something first.");
+  if (out.text.length > FEEDBACK.text) throw new Error(`A message has ${FEEDBACK.text} letters at most.`);
+  return out;
 }
 
 // js/game/fightstats.js
@@ -6823,6 +7536,13 @@ function recorder() {
         add(all, `pack-.${op.pack}`);
         add(me, "opened");
       }
+      if (t === "rateArt") {
+        const was = before2.artVotes?.[op.card] || 0, now_ = after2.artVotes?.[op.card] || 0;
+        if (was !== now_) {
+          if (was) add(all, `art.${was > 0 ? "up" : "down"}.${op.card}`, -1);
+          if (now_) add(all, `art.${now_ > 0 ? "up" : "down"}.${op.card}`, 1);
+        }
+      }
       if (TABLE[t]) {
         const g = TABLE[t], a = before2.casino?.ever || { bet: 0, net: 0 }, b = after2.casino?.ever || a;
         const bet = b.bet - a.bet, back = b.net - a.net + bet;
@@ -6910,6 +7630,9 @@ var MOVES = {
   setTeam: ["team"],
   craft: ["recipe"],
   feed: ["target", "fodder"],
+  lockCard: ["uid", "on"],
+  setLoadout: ["no", "cards"],
+  rateArt: ["card", "vote"],
   startBattle: ["mode", "stage"],
   battleAction: ["action"],
   finishBattle: [],
@@ -6928,6 +7651,7 @@ var MOVES = {
   nightBuy: ["item"],
   useItem: ["item", "uid"],
   readLetters: [],
+  dropClaimed: [],
   claimLetter: ["at", "kind", "board"],
   seePlace: ["place"],
   upgrade: ["uid", "charm"],
@@ -7126,7 +7850,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
         results.push({ error: "That move is not allowed." });
         break;
       }
-      if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf(seed()));
+      if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf2(seed()));
       if (op.type === "casinoWheel") op.verified = verified;
       try {
         if (op.type === "forestFight") {
@@ -7281,7 +8005,10 @@ var LOOKS = /* @__PURE__ */ new Set([
   "giftLook",
   "shakeLook",
   "pollLook",
-  "pollVote"
+  "pollVote",
+  "feedbackLook",
+  "feedbackSend",
+  "feedbackDrop"
 ]);
 async function look(raw, { user, verified, db, now, dateKey }) {
   switch (raw.type) {
@@ -7321,9 +8048,31 @@ async function look(raw, { user, verified, db, now, dateKey }) {
     case "pollVote": {
       if (!verified) return { error: "Add an email in Settings to vote." };
       if (!Number.isSafeInteger(raw.poll) || !Number.isInteger(raw.pick) || raw.pick < 0) return { error: "There is no such answer." };
-      const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now));
+      const note = typeof raw.note === "string" ? cleanNote(raw.note) || null : null;
+      const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now, note));
       if (taken === false) return { error: "That poll is closed." };
       return taken ? pollsOf(user, verified, db, now) : { error: "Your vote did not get through. Try again." };
+    }
+    case "feedbackLook":
+      return feedbackOf(user, verified, db, now);
+    // (the mailbox: the player's messages, and the owner's answers)
+    case "feedbackSend": {
+      if (!verified) return { error: "Add an email in Settings to send messages." };
+      let m;
+      try {
+        m = cleanFeedback(raw);
+      } catch (e) {
+        return { error: e.message };
+      }
+      const sent = await quiet(() => db.feedbackSend(user, m.kind, m.text, m.info, now));
+      if (sent === "many") return { error: "That is a lot of messages for one day. Try again tomorrow." };
+      return sent === "ok" ? feedbackOf(user, verified, db, now) : { error: "Your message did not get through. Try again." };
+    }
+    case "feedbackDrop": {
+      if (!verified) return { error: "Add an email in Settings first." };
+      if (!Number.isSafeInteger(raw.id) || raw.id < 1) return { error: "There is no such letter." };
+      const gone = await quiet(() => db.feedbackDrop(user, raw.id));
+      return gone == null ? { error: "The letter could not be deleted. Try again." } : feedbackOf(user, verified, db, now);
     }
     case "bossLook":
       return { result: await bossLook(db, now) };
@@ -7331,7 +8080,7 @@ async function look(raw, { user, verified, db, now, dateKey }) {
     case "giftLook":
       return { result: await giftLook(db, now) };
     case "shakeLook":
-      return { result: await shakeLook(user, db, now) };
+      return { result: await shakeLook(user, db, now, raw.scene) };
     default:
       return { result: await forestLook(user, db, now) };
   }
@@ -7339,6 +8088,10 @@ async function look(raw, { user, verified, db, now, dateKey }) {
 async function pollsOf(user, verified, db, now) {
   const polls = verified ? await quiet(() => db.pollsFor(user, now)) : [];
   return polls ? { result: { now, polls } } : { error: "The polls cannot be read now." };
+}
+async function feedbackOf(user, verified, db, now) {
+  const list = verified ? await quiet(() => db.feedbackFor(user, now)) : [];
+  return list ? { result: { now, messages: list } } : { error: "Your messages cannot be read now." };
 }
 function otterRow(save, now) {
   const o = workingOtter(save);
@@ -7453,18 +8206,20 @@ async function giftLook(db, now) {
 async function shakeRespawn(db, now) {
   return respawnFor(await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
 }
-async function shakeLook(user, db, now) {
+async function shakeLook(user, db, now, scene = null) {
   await quiet(() => db.seen(user, now));
   const online = Math.max(1, await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
   const respawnMs = respawnFor(online);
   const taken = await db.shakeSpots();
   const shakes = {};
-  for (const { scene, kind, slot } of ALL_SLOTS) {
-    const key = shakeKey(scene, kind, slot);
+  const one = SHAKE_SCENES.includes(scene) ? scene : null;
+  for (const s of ALL_SLOTS) {
+    if (one && s.scene !== one) continue;
+    const key = shakeKey(s.scene, s.kind, s.slot);
     const r = taken[key];
     shakes[key] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + respawnMs };
   }
-  return { now, online, respawnMs, shakes };
+  return { now, online, respawnMs, shakes, ...one ? { scene: one } : {} };
 }
 var TRADES = ["tradeList", "tradeBuy", "tradeBid", "bazaarSell", "bazaarBuy", "bazaarOrder", "bazaarCancel"];
 async function market2(call) {
@@ -7697,8 +8452,18 @@ function database(admin) {
     async pollsFor(user, now) {
       return must(await admin.rpc("polls_for", { p_user: user, p_now: iso(now) }));
     },
-    async pollVote(user, id, pick, now) {
-      return must(await admin.rpc("poll_vote", { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now) }));
+    async pollVote(user, id, pick, now, note = null) {
+      return must(await admin.rpc("poll_vote", { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now), p_note: note }));
+    },
+    // what the players tell the owner (tools/supabase/schema.sql, "feedback")
+    async feedbackSend(user, kind, text, info, now) {
+      return must(await admin.rpc("feedback_send", { p_user: user, p_kind: kind, p_body: text, p_info: info, p_now: iso(now) }));
+    },
+    async feedbackFor(user, now) {
+      return must(await admin.rpc("feedback_for", { p_user: user, p_now: iso(now) }));
+    },
+    async feedbackDrop(user, id) {
+      return must(await admin.rpc("feedback_drop", { p_user: user, p_id: id }));
     },
     async findAdd(e) {
       must(await admin.from("treasure_finds").insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
@@ -7889,9 +8654,7 @@ Deno.serve(async (req) => {
     const db = steps.reduce((a, [, t]) => a + t, 0);
     const kinds = {};
     for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
-    if (ms < SLOW_MS2) {
-      console.log(JSON.stringify({ move: ms, cold, status, auth, rest: ms - auth - db, steps, ops: kinds }));
-    } else {
+    if (ms >= SLOW_MS2 || status >= 500) {
       console.log(JSON.stringify({
         slow: ms,
         cold,

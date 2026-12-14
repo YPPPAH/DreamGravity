@@ -33,7 +33,22 @@ export const counted = (body) => countedDays(body).length;
 export function series(rows, at, from, to) {
     if (!from) return {};
     const out = Object.fromEntries(daysBetween(from, to).map((d) => [d, 0]));
-    for (const r of rows) if (r[0] in out) out[r[0]] = r[at];
+    for (const r of rows) if (r[0] in out) out[r[0]] = r[at] ?? 0;          // (a column the database does not give yet: 0)
+    return out;
+}
+// ---- the last 24 hours, by the hour
+export const HOUR = 3600000;
+/** Is the page showing the last day alone (the span 1)? Then its charts go by the hour. */
+export const byHour = (body) => body.days === 1;
+/** The last 24 hours, the one going on now the last: each its start, in ms. */
+export function lastHours(body) {
+    const now = Math.floor(body.now / HOUR) * HOUR;
+    return Array.from({ length: 24 }, (_, i) => now - (23 - i) * HOUR);
+}
+/** One line of an hourly chart: { hour: value }, 0 where nothing was counted. */
+export function hourSeries(rows, at, hours) {
+    const out = Object.fromEntries(hours.map((x) => [x, 0]));
+    for (const r of rows || []) if (r[0] in out) out[r[0]] = r[at];
     return out;
 }
 /** The average of the seven days up to each day. Today is not over: it shows the seven before it. */
@@ -58,7 +73,7 @@ export function worthOf(card) { try { return coinsOf({ q: {}, xp: 0, ...card });
 export function people(body) {
     return body.players.map((p, i) => ({
         i, name: p.name, me: p.me, level: playerLevelInfo(p.xp || 0).level, stage: p.cleared || 0, coins: p.coins || 0,
-        fishing: masteryLevel(p.fish || 0), cards: p.cards || 0, packs: p.counters?.pack || 0,
+        fishing: masteryLevel(p.fish || 0), cards: p.cards || 0, packs: p.counters?.pack || 0, worth: (p.worth || 0) + (p.stackWorth || 0), cardWorth: p.worth || 0, stackWorth: p.stackWorth || 0,
         fights: (p.counters?.battle || 0) + (p.counters?.farm || 0) + (p.counters?.forest || 0),
         trips: p.counters?.expedition || 0, crafts: p.counters?.craft || 0,
         caught: sum(Object.entries(p.index || {}).filter(([id]) => CARDS[id]?.kind === 'fish').map(([, n]) => n || 0)),

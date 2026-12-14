@@ -1,16 +1,15 @@
 // The Event Shop (the Plaza's top right house, while an event is on): spend the event's currency
 // (js/game/event.js, T.event). The day's deal first, at half price; then everything, each with what is
-// left of its limit. What is bought lies in the chest (packs, cards, things to use), or is put on (the hat).
+// left of its limit this week (new each Monday). What is bought lies in the chest (packs, cards, things to use), or is put on (the hat).
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { eventAt, dealOf, priceOf, stockLeft } from '../../game/event.js';
+import { eventAt, dealOf, priceOf, stockLeft, weekEnd } from '../../game/event.js';
 import { profileOf } from '../../game/profile.js';
 import { h, button, icon, num, duration } from '../dom.js';
 import { now, dateKey } from '../platform.js';
 import { packImg } from './packs.js';
 import { designEl, gearEl } from '../card.js';
 import { heroPicture } from '../hero.js';
-import { gotCard } from '../../game/cards.js';
 
 /** What a thing of the shop is called. */
 export function itemName(item, ev) {
@@ -65,19 +64,15 @@ export function eventScreen(ui) {
     const cur = (n) => [icon('flake', ev.currency), ` ${num(n)}`];
 
     async function buy(item) {
-        const r = await ui.ask({ type: 'eventBuy', item: item.id });
-        if (!r) return;
-        const what = r.cards?.length ? CARDS[gotCard(ui.store.save, r.cards[0])?.id]?.name || itemName(item, ev) : itemName(item, ev);
-        const relic = item.kind === 'item' && T.items[item.item].relic;
-        ui.toast(item.kind === 'hat' ? 'The hat is on. Everybody can see it.' : relic ? `${what} bought. It points you to the nearest gift.` : `${what} bought. ${item.kind === 'pack' ? 'It is in the chest.' : item.kind === 'item' ? 'Use it from the chest, under Items.' : 'It is in the chest.'}`);
+        await ui.ask({ type: 'eventBuy', item: item.id });
     }
 
     // (sold out: nothing left, or a relic or the hat owned)
-    const soldOut = (item) => stockLeft(s, ev, item) <= 0 || (item.kind === 'hat' && s.closet.includes(item.hat))
+    const soldOut = (item) => stockLeft(s, ev, item, now()) <= 0 || (item.kind === 'hat' && s.closet.includes(item.hat))
         || (item.kind === 'item' && !!T.items[item.item].relic && s.items?.[item.item] > 0);
     const offer = (item, big = false) => {
         const price = priceOf(ev, item, today);
-        const left = stockLeft(s, ev, item);
+        const left = stockLeft(s, ev, item, now());
         const owned = item.kind === 'hat' ? s.closet.includes(item.hat) : item.kind === 'item' && T.items[item.item].relic && s.items?.[item.item] > 0;
         const short = price > have;
         const sale = item.id === deal;
@@ -86,7 +81,7 @@ export function eventScreen(ui) {
         // (on the day's deal, the old price is struck out inside the button, by the new)
         // (and what is left of a limited thing, right of the price)
         else btn = button([h('span', { class: 'event-price' }, ...(sale ? [h('s', { class: 'event-was' }, cur(item.price)), ' '] : []), ...cur(price)),
-            item.limit != null ? h('small', { class: 'event-left' }, `${left} left`) : null], () => buy(item),
+            item.limit != null ? h('small', { class: 'event-left', title: 'This week' }, `${left} left`) : null], () => buy(item),
             { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(price - have)} short` : `Buy: ${itemName(item, ev)}` });
         const gone = soldOut(item);
         return h('div', { class: `offer event-offer ${big ? 'event-offer--deal' : ''} ${gone ? 'is-gone' : ''}`.replace(/\s+/g, ' ').trim(), data: { item: item.id } },
@@ -102,7 +97,9 @@ export function eventScreen(ui) {
         el: h('section', { class: 'screen event' },
             h('div', { class: 'event-top' },
                 h('span', { class: 'event-have', title: ev.currency }, icon('flake', ev.currency), h('strong', null, num(have))),
-                h('span', { class: 'event-ends' }, `Ends in ${ev.end - now() > 2 * 86400000 ? `${Math.floor((ev.end - now()) / 86400000)} days` : duration(ev.end - now())}`)),
+                h('span', { class: 'event-ends' }, `Ends in ${ev.end - now() > 2 * 86400000 ? `${Math.floor((ev.end - now()) / 86400000)} days` : duration(ev.end - now())}`),
+                // (the limits are new each week, from Monday: told while the event goes on past it)
+                weekEnd(now()) < ev.end ? h('span', { class: 'event-ends event-restock' }, `New stock in ${weekEnd(now()) - now() > 2 * 86400000 ? `${Math.floor((weekEnd(now()) - now()) / 86400000)} days` : duration(weekEnd(now()) - now())}`) : null),
             // the day's deal is the first of the grid, marked, not a block of its own over it; what is sold
             // out comes last (the deal too, once sold out)
             h('div', { class: 'offers' }, [dealItem, ...ev.shop.filter((x) => x.id !== deal)].map((x, i) => ({ x, big: i === 0 && !soldOut(x) }))

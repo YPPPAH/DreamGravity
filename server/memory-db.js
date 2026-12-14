@@ -11,6 +11,7 @@ import { nextBid } from '../js/game/trade.js';
 import { packCard, unpackCard } from '../js/game/cardrows.js';
 import { statsOf } from './memory-stats.js';
 import { POLL_SHOWN_MS, pollOpen } from '../js/game/polls.js';
+import { FEEDBACK, FEEDBACK_SHOWN_MS } from '../js/game/feedback.js';
 
 export function memoryDb(store) {
     /** The ledger: a card is `owner`'s now. */
@@ -150,15 +151,18 @@ export function memoryDb(store) {
         // treasures fished up, told to everybody: { user, name, card, n, at }; the last day's, newest first
         // the owner's polls (as polls_for, poll_vote and poll_admin)
         async pollsFor(user, now) {
-            return (read().polls || []).filter((p) => pollOpen(p, now) || p.ends > now - POLL_SHOWN_MS).reverse().slice(0, 10).map(({ votes, ...p }) => {
-                const pick = votes[user] ?? null;
-                return { ...p, pick, counts: pick !== null || !pollOpen(p, now) ? p.options.map((_, i) => Object.values(votes).filter((v) => v === i).length) : null };
+            return (read().polls || []).filter((p) => pollOpen(p, now) || p.ends > now - POLL_SHOWN_MS).reverse().slice(0, 10).map(({ votes, notes, ...p }) => {
+                const pick = votes[user] ?? null;          // (only this player's own note: nobody else's)
+                return { ...p, write: !!p.write, note: (notes || {})[user]?.[0] ?? null, pick, counts: pick !== null || !pollOpen(p, now) ? p.options.map((_, i) => Object.values(votes).filter((v) => v === i).length) : null };
             });
         },
-        async pollVote(user, id, pick, now) {
+        async pollVote(user, id, pick, now, note = null) {
             const db = read(), p = (db.polls || []).find((x) => x.id === id);
             if (!p || !pollOpen(p, now) || !p.options[pick]) return false;
             p.votes[user] = pick;
+            p.notes ||= {};
+            const n = p.write ? String(note ?? '').trim().slice(0, 200) : '';
+            if (n) p.notes[user] = [n, now]; else delete p.notes[user];
             store.set(db);
             return true;
         },
@@ -167,11 +171,47 @@ export function memoryDb(store) {
             if (!(db.owners || []).includes(user)) return null;
             db.polls ||= [];
             const p = db.polls.find((x) => x.id === poll.id);
-            if (what === 'new') db.polls.push({ id: (db.polls.at(-1)?.id || 0) + 1, q: poll.q, options: poll.options, at: now, ends: poll.days ? now + poll.days * 86400000 : null, votes: {} });
+            if (what === 'new') db.polls.push({ id: (db.polls.at(-1)?.id || 0) + 1, q: poll.q, options: poll.options, at: now, ends: poll.days ? now + poll.days * 86400000 : null, votes: {}, write: !!poll.write, notes: {} });
             if (what === 'end' && p && pollOpen(p, now)) p.ends = now;
             if (what === 'delete') db.polls = db.polls.filter((x) => x !== p);
             if (what !== 'list') store.set(db);
-            return db.polls.slice().reverse().slice(0, 50).map(({ votes, ...x }) => ({ ...x, counts: x.options.map((_, i) => Object.values(votes).filter((v) => v === i).length) }));
+            return db.polls.slice().reverse().slice(0, 50).map(({ votes, notes, ...x }) => ({ ...x, write: !!x.write, counts: x.options.map((_, i) => Object.values(votes).filter((v) => v === i).length),
+                notes: x.write ? Object.entries(notes || {}).map(([u, [n, at]]) => [votes[u], n, at]).sort((a, b) => b[2] - a[2]).slice(0, 200) : null }));
+        },
+        // what the players tell the owner (as feedback_send, feedback_for, feedback_drop and feedback_admin)
+        async feedbackSend(user, kind, text, info, now) {
+            const db = read();
+            db.feedback ||= [];
+            if (db.feedback.filter((m) => m.user === user && m.at > now - 86400000).length >= FEEDBACK.perDay) return 'many';
+            db.feedback.push({ id: (db.feedback.at(-1)?.id || 0) + 1, user, kind, text, info: info || {}, at: now, reply: null, replied: null, done: false, hidden: false });
+            store.set(db);
+            return 'ok';
+        },
+        async feedbackFor(user, now) {
+            return (read().feedback || []).filter((m) => m.user === user && !m.hidden && m.at > now - FEEDBACK_SHOWN_MS).reverse().slice(0, 30)
+                .map(({ id, kind, text, at, reply, replied }) => ({ id, kind, text, at, reply, replied }));
+        },
+        async feedbackDrop(user, id) {
+            const db = read();
+            const m = (db.feedback || []).find((x) => x.id === id && x.user === user && x.reply);
+            if (!m) return false;
+            m.hidden = true;
+            store.set(db);
+            return true;
+        },
+        async feedbackAdmin(user, what, arg, now) {
+            const db = read();
+            if (!(db.owners || []).includes(user)) return null;
+            db.feedback ||= [];
+            const m = db.feedback.find((x) => x.id === arg.id);
+            if (what === 'reply' && m) { const r = String(arg.reply ?? '').trim(); m.reply = r || null; m.replied = r ? now : null; m.hidden = false; }
+            if (what === 'done' && m) m.done = arg.done !== false;
+            if (what === 'delete') db.feedback = db.feedback.filter((x) => x !== m);
+            if (what !== 'list') store.set(db);
+            return db.feedback.slice().reverse().slice(0, 300).map(({ user: u, ...x }) => {
+                const s = db.saves[u]?.data;
+                return { ...x, seed: s?.seed ?? null, profile: s?.profile ?? null, level: s?.player?.xp ?? null };
+            });
         },
         async findAdd(e) {
             const db = read();
@@ -453,6 +493,16 @@ export function memoryDb(store) {
                 t.tries++;
                 if (won) t.wonAt ??= Date.now();
             }
+            // by the hour, the last 3 days (as stats_add): a few totals, and who played
+            const hour = Math.floor(Date.now() / 3600000) * 3600000;
+            const H = (st.hours ||= {}), HU = (st.hourUsers ||= {});
+            for (const [k, v] of Object.entries(all)) {
+                const key = /^(coin\+|coin-|gone|in|out|pack-)\./.exec(k)?.[1] || (['move.n', 'move.slow', 'error', 'refused'].includes(k) ? k : null);
+                if (key) (H[hour] ||= {})[key] = (H[hour]?.[key] || 0) + v;
+            }
+            if (Object.keys(me).length) (HU[hour] ||= {})[user] = 1;
+            for (const h of Object.keys(H)) if (Number(h) < Date.now() - 3 * 86400000) delete H[h];
+            for (const h of Object.keys(HU)) if (Number(h) < Date.now() - 3 * 86400000) delete HU[h];
             store.set(db);
         },
         // everything the owner's stats page shows (as stats_read), or null for anybody else

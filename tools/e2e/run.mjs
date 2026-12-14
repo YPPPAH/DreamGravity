@@ -115,7 +115,6 @@ async function walk(name) {
     // ---- the world: eight places, a hint for the new player, and a hero that walks
     check(await page.locator('.place').count() === 8, 'the outpost should have eight places');
     check(await page.locator('.actor').count() === 1, 'the hero should be standing in the outpost');
-    check(/chest/i.test(await page.locator('.world-hint').innerText()), 'a new player should be pointed to the chest');
     check(/^v\d+\.\d+\.\d+$/.test(await page.locator('.version').innerText()), 'the version should show in the top bar');
     // ---- what is new: the version is a button, marked until the list has been looked at
     check(await page.locator('.version.has-news').count() === 1, 'a version the player has not read about should be marked as new');
@@ -243,7 +242,6 @@ async function walk(name) {
     // ---- leaving a menu: the Back button, Escape and the browser's back button all return to the world
     await leave();
     await shot('world');
-    check(/cave/i.test(await page.locator('.world-hint').innerText()), 'with a squad, the hint should point to the cave');
     // over the places: only the cave's next stage and the Farm's mark (stopped: z's). No other words
     const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.replace(/\s+/g, ' ').trim().toLowerCase()}:${el.dataset.mark}`));
     const mouth = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const c = r(document.querySelector('.place[data-place="cave"]')); const el = document.querySelector('.place-label[data-place="cave"]'); const t = r(el); return { in: t.left >= c.left + c.width * 0.18 && t.right <= c.right - c.width * 0.15 && t.top >= c.top + c.height * 0.3 && t.bottom <= c.bottom - c.height * 0.15, bg: getComputedStyle(el).backgroundColor, t: [t.left - c.left, t.top - c.top, t.width, t.height].map(Math.round), c: [c.width, c.height].map(Math.round) }; });
@@ -370,7 +368,7 @@ async function walk(name) {
     check(await page.evaluate(() => document.querySelector('.placebody').scrollTop) === 0, 'another menu should start at its top');
     await menu('forgebook');
     await shot('forgebook');
-    check(await page.locator('.grid .card').count() === 58, `the Forge index should hold the 52 equipment and blessings, Charcoal and the Forge Charm (the materials found in the world are in the Index), what the Forge makes and the winter's three (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.grid .card').count() === 166, `the Forge index should hold the 160 equipment and blessings, Charcoal and the Forge Charm (the materials found in the world are in the Index), what the Forge makes and the winter's three (it holds ${await page.locator('.grid .card').count()})`);
     check(/Every element/i.test(await page.locator('.index-row').last().innerText()), 'what the Forge makes should have a row of its own, after the four elements');
     // the cards of the indexes are the size of the cards in the chest, and more than one fits a row
     const small = await page.evaluate(() => { const cards = [...document.querySelectorAll('.index .grid .card')]; return { w: cards[0].getBoundingClientRect().width, perRow: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size }; });
@@ -422,8 +420,8 @@ async function walk(name) {
     // ---- the cave: a room walked into; the Trail's monsters wait in its arena, and the battle is played there
     await enterCave();
     await shot('cave-room');
-    const den = await page.evaluate(() => ({ words: [...document.querySelectorAll('.world-words')].map((el) => el.textContent).sort().join(), places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join(), waiting: document.querySelectorAll('.wild[data-wild^="trail."]').length, hunt: document.querySelectorAll('.wild[data-wild^="hunt."]').length, icons: document.querySelectorAll('.wild[data-wild^="trail."] .wild-plate .ico').length / document.querySelectorAll('.wild[data-wild^="trail."]').length, hint: document.querySelector('.world-hint')?.textContent }));
-    check(den.places === 'door,tent' && den.words === 'DailyHunt,Stage1' && den.waiting >= 1 && den.hunt === 3 && den.icons === 2 && /stage 1/.test(den.hint), `the Cave should be a room with the camp and the door, the stage written in the arena and the hunt's sign, stage 1's monsters with their numbers, and today's hunt (${JSON.stringify(den)})`);
+    const den = await page.evaluate(() => ({ words: [...document.querySelectorAll('.world-words')].map((el) => el.textContent).sort().join(), places: [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join(), waiting: document.querySelectorAll('.wild[data-wild^="trail."]').length, hunt: document.querySelectorAll('.wild[data-wild^="hunt."]').length, icons: document.querySelectorAll('.wild[data-wild^="trail."] .wild-plate .ico').length / document.querySelectorAll('.wild[data-wild^="trail."]').length}));
+    check(den.places === 'door,tent' && den.words === 'DailyHunt,Stage1' && den.waiting >= 1 && den.hunt === 3 && den.icons === 2, `the Cave should be a room with the camp and the door, the stage written in the arena and the hunt's sign, stage 1's monsters with their numbers, and today's hunt (${JSON.stringify(den)})`);
     let won = false;
     await dg('__dg.ui.act({ type: "setting", key: "speed", value: 2 })');     // (the battle's speed is in the settings only)
     let retried = false;                 // (after a loss, Retry starts the same fight again by itself)
@@ -561,7 +559,6 @@ async function walk(name) {
         check(timer.shown && /^\d+ min$/i.test(timer.text) && !timer.mark, `while an expedition is out, the signpost should show the time left (${JSON.stringify(timer)})`);
         await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(31 * 60 * 1000); await __dg.store.sync(); })()');
         await page.waitForFunction(() => /Back/.test(document.querySelector('.place[data-place="trips"]').getAttribute('aria-label')));
-        { const hint = await page.locator('.world-hint').innerText(); check(/expedition is back/i.test(hint), `the hint should say when an expedition is back (${hint} | ${await dg('JSON.stringify({ packs: __dg.store.save.packs, letters: __dg.store.save.letters })')})`); }
         const back = await page.evaluate(() => { const el = document.querySelector('.place-label[data-place="trips"]'); const img = el.querySelector('img'); return { text: el.innerText.trim(), mark: el.dataset.mark, src: img && img.getAttribute('src'), moves: img && getComputedStyle(img).animationName }; });
         check(back.mark === 'alert' && /mark-alert\.png$/.test(back.src) && back.text === '' && back.moves === 'strip-run', `when it is back, the signpost should show a hopping exclamation mark and no words (${JSON.stringify(back)})`);
         await shot('world-trip-back');
@@ -825,7 +822,6 @@ async function walk(name) {
         check(await dg('__dg.store.save.packs.starter') === packs0 + 1, 'and add a Starter Pack');
         check(await page.locator('.shop .held-pack').count() === 0 && await page.locator('.shop').getByRole('button', { name: 'Open' }).count() === 0, 'a pack bought should not lie in the shop: it goes to the chest');
         await leave();
-        check(/pack is waiting in the chest/i.test(await page.locator('.world-hint').innerText()), 'the hint should say that a pack is waiting');
     }
     // ---- the Beginner Pack: too dear at first; after more Farm it is bought, and holds nothing Common
     await visit('shop');
@@ -1063,7 +1059,7 @@ async function walk(name) {
     });
     const mapClash = (labels) => labels.flatMap((a, i) => labels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     const map0 = await mapView();
-    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['mountains', 'river', 'lumberyard', 'nightmarket', 'beach'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to, and six places coming soon (${JSON.stringify(map0.places)})`);
+    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['lumberyard', 'beach', 'mountains', 'river'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to, and five places coming soon (${JSON.stringify(map0.places)})`);
     check(!map0.zoom && map0.places.every((p) => p.w >= 60), `the map should have no zoom button, and every place should be large enough to press (k ${map0.k}, ${JSON.stringify(map0.places.map((p) => [p.id, p.w]))})`);
     const atHome = map0.places.find((p) => p.here);
     check(atHome.shown && Math.abs(atHome.mid[0] - map0.box.w / 2) < map0.box.w * 0.2, `the map should open with the player's place in the middle (${JSON.stringify({ atHome, box: map0.box })})`);
@@ -1071,7 +1067,7 @@ async function walk(name) {
     const land = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(); const l = document.querySelector('.map-land').getBoundingClientRect(); const head = document.querySelector('.placepanel[data-place="map"] .placehead').getBoundingClientRect(); return { top: l.top - v.top, cut: l.bottom - v.bottom, under: head.bottom - v.top, h: l.height }; });
     check(land.top >= -1 && land.cut <= 1 && land.under <= 1, `the whole height of the land should be in sight (${JSON.stringify(land)})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
-    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'MOUNTAINS COMING SOON', 'RIVER FISHING LEVEL 30', 'LUMBERYARD COMING SOON', 'NIGHT MARKET COMING SOON', 'BEACH COMING SOON']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
+    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'LUMBERYARD COMING SOON', 'BEACH COMING SOON', 'MOUNTAINS COMING SOON', 'RIVER FISHING LEVEL 30']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');
     // dragged with the mouse: the land moves under it (to the right if it can, so the west comes into sight),
     // and a drag that ends on a place goes nowhere
@@ -1090,6 +1086,11 @@ async function walk(name) {
         check((rightward ? moved > 20 : moved < -20) && await dg('__dg.ui.scene') === 'outpost' && await page.locator('.placepanel[data-place="map"]').isVisible(), `a drag should move the land under the mouse, and go nowhere (${JSON.stringify({ rightward, before: map0.scroll, after: map1.scroll })})`);
         check(!rightward || forest(map1).mid[0] > forest(map0).mid[0] + 20, `dragged to the right, the west and the Forest should come into sight (${JSON.stringify([forest(map0).mid, forest(map1).mid])})`);
         if (rightward) await shot('world-map-dragged');
+        // the game redraws an open menu now and then (a move of its own, the Farm's): a map moved stays where it was
+        await page.evaluate(() => { document.querySelector('.map-view').dataset.old = '1'; window.__dg.ui.refresh(); });
+        await page.waitForTimeout(300);
+        const map2 = await mapView();
+        check(await page.evaluate(() => !document.querySelector('.map-view').dataset.old) && Math.abs(map2.scroll[0] - map1.scroll[0]) <= 2, `a map moved should stay where it was when drawn anew (${map1.scroll} -> ${map2.scroll})`);
         await page.mouse.move(to, y);
         await page.mouse.down();
         await page.mouse.move(from, y, { steps: 10 });
@@ -1219,7 +1220,9 @@ async function walk(name) {
         check(await page.locator('header.top button.wallet--event').count() === 0, 'and only show them: it opens nothing');
         await go('event');
         const offers = await page.locator('.event-offer').count();
-        check(offers === 14 && await page.locator('.event-offer:first-child.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 14 things, the day's deal first (${offers})`);
+        check(offers === 16 && await page.locator('.event-offer:first-child.event-offer--deal .event-sale').count() === 1, `the Event Shop should have its 16 things, the day's deal first (${offers})`);
+        const restock = await page.locator('.event-restock').innerText().catch(() => '');
+        check(/^New stock in (\d+ days|\d+ ?h|\d+ ?min|less)/i.test(restock), `the Event Shop should say when its stock is new again (${restock})`);
         check(/^daily deal\s*−\d+%$/i.test((await page.locator('.event-sale').innerText()).trim()), 'the deal\'s tag should say it is the daily deal, and its discount');
         const heights = await page.locator('.event-offer').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().height)))]);
         check(heights.length === 1, `every thing in the Event Shop should be as high as the others (${heights})`);
@@ -1326,7 +1329,7 @@ async function walk(name) {
     check(await page.locator('.matindex .fish-row').count() >= 4, 'the reading table should open the Materials book');
     check(await page.evaluate(() => [...document.querySelectorAll('.matindex .fish-row')].every((r) => r.children[1].getBoundingClientRect().top >= r.children[0].getBoundingClientRect().bottom - 1)), 'each row of the Materials book should have its title over its cards');
     await go('forgebook');
-    check(await page.locator('.grid .card').count() === 58, 'the iron stand should open the Forge index');
+    check(await page.locator('.grid .card').count() === 166, 'the iron stand should open the Forge index');
     // the wiki: six tabs, each with numbers taken from the rules
     await go('wiki');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
@@ -1500,11 +1503,11 @@ async function walk(name) {
             const { FOREST } = await import('./js/data/forest-scene.js');
             const broken = [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'));
             return { scene: window.__dg.ui.scene, wild: document.querySelectorAll('.wild:not(.wild--big)').length, spots: FOREST.spots.length, buddy: window.__dg.world.buddy, first: window.__dg.store.save.cards[window.__dg.store.save.squad[0].c].id,
-                plates: [...document.querySelectorAll('.wild:not(.wild--big) .wild-plate')].every((el) => /^Lv \d+$/.test(el.textContent)), hint: document.querySelector('.world-hint').textContent, broken };
+                plates: [...document.querySelectorAll('.wild:not(.wild--big) .wild-plate')].every((el) => /^Lv \d+$/.test(el.textContent)), broken };
         });
         check(woods.scene === 'forest' && woods.wild === woods.spots && woods.plates, `every spot of the Forest should hold a creature with its level (${JSON.stringify(woods)})`);
         check(woods.buddy?.cardId === woods.first, `the squad's first creature should walk behind the player (${JSON.stringify(woods.buddy)})`);
-        check(/^Tap a creature to fight it\.$|^The boss is on the old stones/.test(woods.hint) && !woods.broken.length, `the hint should say what to do, and every picture load (${JSON.stringify(woods)})`);
+        check(!woods.broken.length, `every picture should load (${JSON.stringify(woods)})`);
         await page.waitForTimeout(400);
         check(await page.evaluate(() => { const b = document.querySelector('.buddy').getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom; }), 'the creature brought should be on screen with the player');
         await shot('forest');
@@ -1603,12 +1606,12 @@ async function walk(name) {
         }), miss);
         /** A bite, waiting for the player ("A bite!"): reeled in by a tap, the needle comes. @returns whether it came */
         const toNeedle = async (msg) => {
-            const bit = await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).then(() => true, () => false);
+            const bit = await page.waitForSelector('.lf-hookbox', { timeout: 12000 }).then(() => true, () => false);
             if (!bit) { if (msg) check(false, msg); return false; }
             await page.evaluate(() => document.querySelector('.lf-hookbox')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
             return page.waitForSelector('.lf-needle', { timeout: 3000 }).then(() => true, () => false);
         };
-        await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite, waiting for the player'));
+        await page.waitForSelector('.lf-hookbox', { timeout: 12000 }).catch(() => check(false, 'a cast should get a bite, waiting for the player'));
         await page.waitForTimeout(800);
         check(await page.locator('.lf-needle').count() === 0 && await page.locator('.lf-float.is-bite').count() === 1, 'at a bite the float should bob in rings, the needle waiting for the player to reel in');
         check(await toNeedle(), 'a tap on the bite should bring the needle over the water');
@@ -1643,7 +1646,7 @@ async function walk(name) {
         await page.evaluate(() => document.activeElement?.blur());
         await page.keyboard.press('Space');
         await page.locator('.chat-input').focus();                  // (back to writing while the float waits)
-        await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).catch(() => check(false, 'a cast should get a bite'));
+        await page.waitForSelector('.lf-hookbox', { timeout: 12000 }).catch(() => check(false, 'a cast should get a bite'));
         check(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')), 'a bite should leave the chat its focus (the line being written)');
         // (`tapped`: the bite reeled in, the needle swinging, by the key)
         const tookNow = () => page.evaluate(() => ({ typed: document.querySelector('.chat-input').value, tapped: !document.querySelector('.lf-hookbox') }));
@@ -1666,7 +1669,7 @@ async function walk(name) {
         // a miss: the fish gets away (casts are four seconds apart); this cast by Space, the needle's key
         await page.waitForTimeout(4200);
         await page.keyboard.press('Space');
-        await page.waitForSelector('.lf-hookbox', { timeout: 8000 }).catch(() => check(false, 'a second cast, by Space, should get a bite'));
+        await page.waitForSelector('.lf-hookbox', { timeout: 12000 }).catch(() => check(false, 'a second cast, by Space, should get a bite'));
         await page.keyboard.press('Space');                         // (and Space reels it in)
         await page.waitForSelector('.lf-needle', { timeout: 3000 }).catch(() => check(false, 'Space at a bite should bring the needle'));
         check(await tapNeedle(true), 'the needle should be there to miss');
@@ -1729,6 +1732,11 @@ async function walk(name) {
         await page.waitForTimeout(800);
         const put = await page.evaluate(() => ({ rod: document.querySelectorAll('.rf-rod').length, auto: window.__dg.ui.autoFish.on, hint: document.querySelector('.fish-hint')?.textContent }));
         check(!put.rod && !put.auto && /^Space to start fishing$/.test(put.hint || ''), `Esc should put the rod away, a line saying Space starts again (${JSON.stringify(put)})`);
+        // anywhere on the pier's wide end fishes, not only its five spots: between two of them, at its front edge
+        await dg('new Promise((done) => window.__dg.world.goTo([190, 113], done))');
+        await page.waitForTimeout(600);
+        const between = await page.evaluate(() => document.querySelector('.fish-hint')?.textContent || '');
+        check(/^Space to start fishing$/.test(between), `between two spots of the pier a line should say how to start fishing (${between})`);
         await go('fishshop');
         const away = await page.evaluate(() => ({ hud: document.querySelectorAll('.fish-hud, .rf-rod').length, auto: window.__dg.ui.autoFish.on, stand: document.querySelector('.place[data-place="rod"] img')?.getAttribute('src') }));
         check(!away.hud && !away.auto && !/rodstand/.test(away.stand || ''), `walking away should put the rod back and stop it fishing by itself (${JSON.stringify(away)})`);
@@ -1796,6 +1804,46 @@ async function walk(name) {
         await page.locator('.map-place[data-place="outpost"]').click();
         await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Lake'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
+        // ---- the River (opened here by hand): one tap on its stepping stones walks all the way over, the far
+        // bank off the screen on a phone; fishing from a bank, the needle stays on the screen
+        await page.evaluate(() => window.__dg.ui.travel('river'));
+        await page.waitForSelector('.world-ground[src^="assets/river/ground"]', { timeout: 8000 });
+        const tapArt = async ([x, y]) => {
+            const [sx, sy] = await page.evaluate(([x, y]) => { const g = document.querySelector('.world-ground'), r = g.getBoundingClientRect(), k = r.width / g.naturalWidth; return [r.left + x * k, r.top + y * k]; }, [x, y]);
+            await page.mouse.click(sx, sy);
+        };
+        const stones = await page.evaluate(async () => (await import('./js/data/river.js')).RIVER.flow.stones);
+        const fordY = Math.round(stones.reduce((a, s) => a + s[1], 0) / stones.length);
+        await dg(`new Promise((done) => window.__dg.world.goTo([${stones[0][0] - 16}, ${fordY}], done))`);
+        await page.waitForTimeout(600);
+        await tapArt([stones[1][0], fordY - 6]);           // (a little above the stones: not a cast)
+        const crossed = await page.waitForFunction((x) => !window.__dg.world.hero.moving && window.__dg.world.hero.x > x, stones.at(-1)[0], { timeout: 10000 }).then(() => true, () => false);
+        check(crossed && await page.locator('.rf-rod').count() === 0, `one tap on the River's stones should walk all the way over (${await dg('[Math.round(__dg.world.hero.x), Math.round(__dg.world.hero.y)]')})`);
+        // (the walk's player cannot fish here yet: the needle's box is pinned as fishing pins it, out over the water)
+        const fits = await page.evaluate(() => {
+            const w = window.__dg.world, el = document.createElement('div');
+            el.className = 'lf-needlebox';
+            el.innerHTML = '<b class="lf-bite">A bite!</b><div class="lf-needle"></div>';
+            const off = w.pin([w.hero.x - 30, w.hero.y - 36], el, { inView: true });
+            const r = el.getBoundingClientRect();
+            off();
+            return [Math.round(r.left), Math.round(r.right), innerWidth];
+        });
+        check(fits[0] >= 0 && fits[1] <= fits[2], `the fishing needle should stay on the screen, out over the River (${fits})`);
+        // the River's menus: nothing in them to scroll sideways (a card's frame reaches past the card)
+        const wide = [];
+        for (const id of ['mill', 'workshop', 'riverlog', 'otters', 'hut', 'campfire', 'shed', 'fishboard']) {
+            await page.evaluate((id) => { window.__dg.world.put(id); window.__dg.world.visit(id); }, id);
+            await page.waitForSelector(`.placepanel[data-place="${id}"] .placebody`, { timeout: 5000 }).catch(() => {});
+            await page.waitForTimeout(300);
+            const w = await page.evaluate(() => { const b = document.querySelector('.placebody'); return b && b.scrollWidth > b.clientWidth + 1 ? `${b.scrollWidth}>${b.clientWidth}` : ''; });
+            if (w) wide.push(`${id} ${w}`);
+            await leave();
+        }
+        check(!wide.length, `no menu at the River should scroll sideways (${wide.join(', ')})`);
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => window.__dg.ui.travel('outpost'));
+        await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 8000 });
     }
     await dg('__dg.store.sync()');
 
@@ -2017,8 +2065,8 @@ async function walk(name) {
         const coins0 = await dg('__dg.store.save.coins');
         await noBanners();
         await buyable.dispatchEvent('click');
-        await page.locator('.toast', { hasText: 'bought' }).waitFor({ timeout: 6000 }).catch(() => check(false, 'buying at the night market should say what was bought'));
-        check(await dg('__dg.store.save.coins') < coins0, 'and should take its coins');
+        await page.waitForFunction((c) => window.__dg.store.save.coins < c, coins0, { timeout: 6000 }).catch(() => {});
+        check(await dg('__dg.store.save.coins') < coins0, 'buying at the night market should take its coins');
     }
     await leave();
     await clockTo(false);
@@ -2792,15 +2840,14 @@ async function lobbyWalk() {
         // (in winter the boss is the Frost Elder, drawn icy)
         const bossName = (await ana.page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON)) === 'winter' ? 'Frost Elder' : 'Boss';
         check(await plate() === `${bossName} Lv 40`, `the boss's plate should say what it is (${await plate()})`);
-        check(await ana.page.waitForFunction(() => /boss is on the old stones/i.test(document.querySelector('.world-hint').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'and the hint where it is');
         // a tap joins the fight (from near it: it is in the middle of the wood); alone, it does not start
         await ana.page.evaluate(async () => { const { FOREST } = await import('./js/data/forest-scene.js'); window.__dg.world.approach(FOREST.den, null, 70); });
         await ana.page.waitForFunction(() => !window.__dg.world.hero.moving && Math.hypot(window.__dg.world.hero.y - 544, 0) < 60, null, { timeout: 15000 }).catch(() => check(false, 'Ana should walk up to the stones'));
         await ana.page.locator(`.wild[data-wild="${bossKey}"]`).click();
         check(await ana.page.waitForFunction((k) => document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent?.startsWith('1/3'), bossKey, { timeout: 15000 }).then(() => true, () => false), `a tap should join the fight against it (${await plate()})`);
         await shoot(ana.page, 'lobby-08-boss-joined');
-        // joined, alone, the player is held at the stones already, with a way out under the ring
-        check(await ana.page.evaluate(() => !window.__dg.world.inRing(0, 0) && !document.querySelector('.fight-ring').hidden && !!document.querySelector('.boss-away')), 'a player who joined the boss fight should be kept in its ring, with Walk away under it');
+        // joined, the player is not held at the stones: no ring (taken out on 2026-12-13)
+        check(await ana.page.evaluate(() => window.__dg.world.inRing(0, 0) && document.querySelector('.fight-ring').hidden), 'a player who joined the boss fight should walk where they like, with no ring');
         // a friend joins too (put in the stand-in server's book of who joined, strong enough to win)
         const joined = await ana.page.evaluate(async () => {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
@@ -2815,13 +2862,8 @@ async function lobbyWalk() {
         check(await ana.page.waitForFunction((k) => /^2\/3 · [01]:\d\d$/.test(document.querySelector(`.wild[data-wild="${k}"] .wild-plate`)?.textContent || ''), bossKey, { timeout: 8000 }).then(() => true, () => false),
             `with two, the fight should count down to its start (${await plate()})`);
         await shoot(ana.page, 'lobby-09-boss-party');
-        // counting down, the player who joined is held at the stones by the fight's ring (drawn) until it starts
-        check(await ana.page.evaluate(() => !window.__dg.world.inRing(0, 0) && !document.querySelector('.fight-ring').hidden), 'a joined player should be kept in the ring while the boss fight counts down');
-        // Walk away lets them go, and they are not held again for this fight
-        await ana.page.locator('.boss-away').click();
-        await ana.page.evaluate(() => window.__dg.forest.onBoss());
-        await ana.page.waitForTimeout(800);
-        check(await ana.page.evaluate(() => window.__dg.world.inRing(0, 0) && document.querySelector('.fight-ring').hidden && !document.querySelector('.boss-away')), 'Walk away should take the ring away, and it should not come back before the fight');
+        // counting down, still no ring
+        check(await ana.page.evaluate(() => window.__dg.world.inRing(0, 0) && document.querySelector('.fight-ring').hidden), 'no ring should hold a joined player while the boss fight counts down');
         // (Ben, elsewhere, has the boss in the bell)
         await ben.page.evaluate(() => window.__dg.ui.travel('outpost'));
         await ben.page.evaluate((ms) => { window.__dg.shiftClock(Math.max(0, ms - window.__dg.now())); window.__dg.bossNote.told.clear(); return window.__dg.bossNote.look(); }, await ana.page.evaluate(() => window.__dg.now()));
@@ -2834,6 +2876,22 @@ async function lobbyWalk() {
         check(await ana.page.waitForFunction(() => document.querySelectorAll('.fighter').length === 3 && document.querySelectorAll('.fighter--big').length === 1, null, { timeout: 8000 }).then(() => true, () => false),
             'the fight should be played on the stones: the two creatures against the boss');
         check(await ana.page.locator('.placewrap').isHidden(), 'with no menu');
+        // (the chest opens by itself a moment after it drops, and its bubble goes after a while: what they showed is
+        // kept the moment they appear, as the checks below can come after they are gone)
+        await ana.page.evaluate(() => {
+            const seen = window.__chestSeen = { open: false, bubble: null };
+            const v = () => document.querySelector('.worldview').getBoundingClientRect();
+            const look = () => {
+                if (document.querySelector('.boss-chest.is-open')) seen.open = true;
+                const el = [...document.querySelectorAll('.loot-bubble')].at(-1);
+                if (seen.open && el && !seen.bubble) {
+                    const b = el.getBoundingClientRect(), w = v();
+                    seen.bubble = { text: el.innerText.replace(/\s+/g, ' ').trim(), pack: !!el.querySelector('.loot-pack'),
+                        at: { on: b.left >= w.left && b.right <= w.right && b.top >= w.top && b.bottom <= w.bottom, b: [b.left, b.top, b.width] } };
+                }
+            };
+            new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+        });
         await shoot(ana.page, 'lobby-10-boss-fight');
         check(await ana.page.waitForFunction((key) => window.__dg.store.save.forest.claimed.includes(key), `${joined.boss}.${joined.attempt}`, { timeout: 20000 }).then(() => true, () => false), 'a won fight should pay each who was in it');
         // beaten: its notice leaves the bell by itself, though its time is not over
@@ -2844,11 +2902,10 @@ async function lobbyWalk() {
         await ana.page.waitForTimeout(400);
         await shoot(ana.page, 'lobby-11a-boss-chest');
         await ana.page.evaluate(() => document.querySelector('.boss-chest:not(.is-open)')?.click());       // (it opens by itself, too)
-        check(await ana.page.waitForSelector('.boss-chest.is-open', { timeout: 3000 }).then(() => true, () => false) && await ana.page.waitForSelector('.loot-bubble', { timeout: 3000 }).then(() => true, () => false), 'opened, the chest should give up the loot');
+        check(await ana.page.waitForFunction(() => window.__chestSeen.open && window.__chestSeen.bubble, null, { timeout: 8000 }).then(() => true, () => false), 'opened, the chest should give up the loot');
         await ana.page.waitForTimeout(400);
         await shoot(ana.page, 'lobby-11b-boss-chest-open');
-        const won = await ana.page.evaluate(() => ({ packs: Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0), bubble: [...document.querySelectorAll('.loot-bubble')].at(-1)?.innerText.replace(/\s+/g, ' ').trim(), pack: !![...document.querySelectorAll('.loot-bubble')].at(-1)?.querySelector('.loot-pack'), boss: document.querySelectorAll('.wild--big').length,
-            at: (() => { const el = [...document.querySelectorAll('.loot-bubble')].at(-1); if (!el) return null; const b = el.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return { on: b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom, b: [b.left, b.top, b.width], ml: el.style.marginLeft, op: getComputedStyle(el).opacity }; })() }));
+        const won = await ana.page.evaluate(() => { const s = window.__chestSeen.bubble; return { packs: Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0), bubble: s?.text, pack: !!s?.pack, boss: document.querySelectorAll('.wild--big').length, at: s?.at ?? null }; });
         check(won.at?.on, `the bubble should be on screen (${JSON.stringify(won.at)})`);
         // (in an event the boss gives the event's currency too: +60)
         check(won.packs === packs0 + 1 && /^\+150 \+[\d,]+( \+60)?$/.test(won.bubble || '') && won.pack && won.boss === 0, `with a pack, shown over the stones, and the boss gone (${JSON.stringify(won)})`);

@@ -212,8 +212,6 @@ export function createJeweler({ ui, store, world, onChange }) {
             dress();
             return true;
         },
-        /** The line under the room (what is ordered is in the basket). */
-        hint() { return 'Walk up to a piece to order it. Polish gems at the wheel. Wear one at the mirror or the chest.'; },
         /** Came into the jeweler, or left it: what was not paid for is not made. */
         setHere(yes) {
             if (yes === here) { if (yes) dress(); return; }

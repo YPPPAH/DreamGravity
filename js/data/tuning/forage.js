@@ -22,7 +22,7 @@ export const forage = {
         outpost: { tree: 2, bush: 2 },
         plaza: { tree: 3 },
     },
-    odds: { junk: 50, uncommon: 5, rare: 0.4, epic: 0.08 },
+    odds: { junk: 45, uncommon: 5, rare: 0.4, epic: 0.08 },
     treasureIn: 1000000,
     water: { junk: 90, uncommon: 9, rare: 0.8, epic: 0.2 },
     geode: { gem: 35, uncommon: 35, junk: 30 },

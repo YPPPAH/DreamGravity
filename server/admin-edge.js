@@ -1,7 +1,7 @@
 // The Supabase Edge Function "admin": the owner's stats page asks it (server/admin.js). tools/build-server.mjs
-// bundles this into supabase/functions/admin/index.ts. It reads the numbers, and writes nothing but the owner's polls.
+// bundles this into supabase/functions/admin/index.ts. It reads the numbers, and writes nothing but the owner's polls and answers.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { adminLook, adminPolls } from './admin.js';
+import { adminLook, adminPolls, adminFeedback } from './admin.js';
 import { tokenChecker } from './auth.js';
 
 const checkToken = tokenChecker({ url: Deno.env.get('SUPABASE_URL') });
@@ -38,9 +38,10 @@ Deno.serve(async (req) => {
         const db = {
             statsRead: (id, days, now, skip) => rpc('stats_read', { p_user: id, p_days: days, p_now: new Date(now).toISOString(), p_skip: skip }),
             pollAdmin: (id, what, poll, now) => rpc('poll_admin', { p_user: id, p_do: what, p_poll: poll, p_now: new Date(now).toISOString() }),
+            feedbackAdmin: (id, what, arg, now) => rpc('feedback_admin', { p_user: id, p_do: what, p_arg: arg, p_now: new Date(now).toISOString() }),
         };
         const who = { user: user.id, verified, now: Date.now(), db };
-        const out = body?.poll ? await adminPolls({ ...who, poll: body.poll }) : await adminLook({ ...who, days: body?.days });
+        const out = body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
         return json(out.status, out.body);
     } catch (e) {
         console.error(e);

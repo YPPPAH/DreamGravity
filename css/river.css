@@ -45,7 +45,8 @@
 .cook-go:has(.cook-price) { display: grid; justify-items: center; gap: 4px; }
 .cook-price { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
 .cook-price > .ico { width: 14px; height: 14px; }
-.cook-dish { display: grid; justify-items: center; gap: 6px; margin-left: auto; }
+.cook-dish { display: grid; justify-items: center; gap: 6px; margin-left: auto; padding-inline: 14px; }      /* (room for its frame, which reaches 24px past the card) */
+@media (max-width: 560px) { .cook-dish { margin-left: 0; } }
 .river-dam-img { width: 56px; height: auto; image-rendering: pixelated; }
 .rv-letter { display: grid; gap: 10px; max-width: 340px; justify-items: center; text-align: center; }
 /* the note on the bottle's old paper (pixel art cut in nine and stretched round it), the bottle over it */
@@ -192,7 +193,6 @@
 /* who is online (js/ui/online.js): a button at the bottom right of the world, the list above it */
 .online { position: absolute; right: 8px; bottom: 8px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 .online[hidden] { display: none; }
-.stage:has(.world-hint:not([hidden])) .online { bottom: 64px; }
 .stage:has(.online[hidden]) .world-crowd { right: 6px; }
 .stage:has(.battle-panel) .online { display: none; }
 .online-btn { pointer-events: auto; position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; cursor: pointer; background: #2a2f48; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 rgba(0, 0, 0, .35); }

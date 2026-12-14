@@ -8,8 +8,8 @@
 //   boss      the currency each winner of the Forest boss gets on top of its loot, in the event
 //   coinsPer  what each one left at the event's end becomes, in coins
 //   dealPct   the day's deal: one thing of the shop at this % of its price, the same for everyone
-//   shop      in order: `price` in the currency, `limit` how many one player may buy in one event
-//             (none: any number); no level is asked for, not even for packs. kind: pack (the pack `pack`), card (one `card`), material (one of
+//   shop      in order: `price` in the currency, `limit` how many one player may buy in one week of the
+//             event (a week starts on Monday at midnight UTC, as the day's deal: none, any number); no level is asked for, not even for packs. kind: pack (the pack `pack`), card (one `card`), material (one of
 //             an element the player picks), item (one of T.items), hat (the Santa hat, worn at once)
 export const event = {
     winter: {
@@ -23,9 +23,11 @@ export const event = {
             { id: 'mutated', kind: 'pack', pack: 'mutated', price: 60, limit: 5 },
             { id: 'mutated_beginner', kind: 'pack', pack: 'mutated_beginner', price: 100, limit: 3 },
             { id: 'mutated_advanced', kind: 'pack', pack: 'mutated_advanced', price: 200, limit: 2 },
+            { id: 'mutated_epic', kind: 'pack', pack: 'mutated_epic', price: 400, limit: 1 },
             { id: 'starter', kind: 'pack', pack: 'starter', price: 20 },
             { id: 'beginner', kind: 'pack', pack: 'beginner', price: 30 },
             { id: 'advanced', kind: 'pack', pack: 'advanced', price: 60 },
+            { id: 'epic', kind: 'pack', pack: 'epic', price: 120 },
             { id: 'materials', kind: 'pack', pack: 'materials', price: 40 },
             { id: 'candy_cane', kind: 'card', card: 'candy_cane', price: 25 },
             { id: 'hat', kind: 'hat', hat: 'santa', price: 150, limit: 1 },

@@ -243,8 +243,6 @@ export function createSmithy({ ui, store, world, onChange }) {
             if (place === 'grind') { grind(); return true; }
             return false;
         },
-        /** The line under the room. */
-        hint() { return 'Anvil: upgrade. Grindstone: new stats. Furnace: smelt.'; },
         /** Came into the blacksmith, or left it. */
         setHere(yes) {
             if (yes === here) return;

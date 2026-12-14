@@ -7,14 +7,14 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, knowsCard } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
 import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
-import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedBonus, dailyEnemies } from './stages.js';
+import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { advanceClock, coinsPerHour } from './idle.js';
-import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids } from './expeditions.js';
+import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids, luckOf } from './expeditions.js';
 import { SOLD_PARTS, cleanName, isLook, mayWear, needs, needsSay, profileOf, readLook, writeLook } from './profile.js';
 import { HAT_NAMES, forSale, kindOf } from '../data/looks.js';
 import { chargeAt } from './stock.js';
@@ -25,7 +25,7 @@ import { rerollPrice, payState, rollSmelt } from './smithy.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
-import { eventAt, giftAt, shopItem, priceOf, stockLeft, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
+import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
@@ -218,7 +218,7 @@ function farmRun(s, span = [0, 0]) {
 /** How a recipe of the Forge stands: what it needs, how many of each the player holds, and whether it can be made. */
 export function recipeState(save, recipeId) {
     const recipe = T.recipes[recipeId];
-    const held = Object.values(save.cards);
+    const held = Object.values(save.cards).filter((c) => !c.lock);           // (a locked card is kept)
     const needs = Object.entries(recipe.needs).map(([id, need]) => ({ id, need, have: isStack(id) ? heldOf(save, id) : held.filter((c) => c.id === id).length }));
     return { makes: recipe.makes, needs, ok: needs.every((n) => n.have >= n.need) };
 }
@@ -243,8 +243,8 @@ function countsOf(save, op, now) {
     if (op.type === 'claimExpedition') {
         const e = save.expeditions.find((x) => x.no === op.no);
         if (!e) return [];
-        const elements = e.cards.filter((uid) => save.cards[uid]).map((uid) => CARDS[save.cards[uid].id].element);
-        return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements });
+        const held = e.cards.filter((uid) => save.cards[uid]).map((uid) => save.cards[uid]);
+        return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
     }
     if (op.type === 'forestFight') {
         const wild = wildAt(op.spot, op.gen);
@@ -452,7 +452,9 @@ function settleEvent(s, now) {
 /** The save's record of the event that is on (a new one when the last was another event). */
 function eventRec(s, ev, now) {
     settleEvent(s, now);
-    if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {} };
+    if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {}, week: weekOf(now) };
+    // (what was bought counts for one week: a new week, the shop's limits are whole again)
+    if (s.event.week !== weekOf(now)) { s.event.week = weekOf(now); s.event.bought = {}; }
     return s.event;
 }
 
@@ -587,13 +589,14 @@ function run(s, op, ctx) {
             if (!recipe) throw new Error('There is no such recipe.');
             if (!isOpen(s, 'forge')) throw new Error(`The Forge opens at level ${unlockLevel('forge')}.`);
             const used = [];
+            // (a locked card is kept: only the others are used)
             for (const [id, n] of Object.entries(recipe.needs)) {
-                const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id).length;
-                if (have < n) throw new Error(`You need ${n === 1 ? 'a' : n} ${CARDS[id].name} for that.`);
+                const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id && !c.lock).length;
+                if (have < n) throw new Error(`You need ${n === 1 ? 'a' : n} ${CARDS[id].name}${isStack(id) ? '' : ' (not locked)'} for that.`);
             }
             for (const [id, n] of Object.entries(recipe.needs)) {
                 if (isStack(id)) { takeStack(s, id, n); used.push({ id, n }); continue; }
-                const cards = Object.values(s.cards).filter((c) => c.id === id).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
+                const cards = Object.values(s.cards).filter((c) => c.id === id && !c.lock).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
                 for (const card of cards) delete s.cards[uidOf(card)];
                 used.push({ id, n, uids: cards.map(uidOf) });
             }
@@ -1103,6 +1106,36 @@ function run(s, op, ctx) {
             return { coins, n };
         }
         // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
+        // A card locked (`on`) or unlocked: a locked card cannot be fed, put up at the Market nor used at the Forge.
+        case 'lockCard': {
+            const card = s.cards[op.uid];
+            if (!card) throw new Error('You do not have that card.');
+            if (op.on) card.lock = true;
+            else delete card.lock;
+            return { on: !!card.lock };
+        }
+        // An expedition loadout (`no`) set to these creatures (`cards`, maxCards at most; none: emptied).
+        case 'setLoadout': {
+            if (!Number.isInteger(op.no) || op.no < 0 || op.no >= T.expedition.loadouts) throw new Error('There is no such loadout.');
+            const cards = [...new Set(Array.isArray(op.cards) ? op.cards : [])];
+            if (cards.length > T.expedition.maxCards) throw new Error(`A loadout holds ${T.expedition.maxCards} creatures at most.`);
+            for (const uid of cards) {
+                if (typeof uid !== 'string' || !s.cards[uid]) throw new Error('You do not have that card.');
+                if (CARDS[s.cards[uid].id].kind !== 'creature') throw new Error('Only creatures go on expeditions.');
+            }
+            s.loadouts = s.loadouts.map((l, i) => (i === op.no ? cards : l));
+            return {};
+        }
+        case 'rateArt': {
+            // a like (1) or dislike (-1) of a card's picture, or 0 to take it back: only of a card the player has found.
+            // (server/record.js counts the change for the owner's stats page)
+            if (!knowsCard(s, op.card)) throw new Error('You have not found that card.');
+            if (![1, -1, 0].includes(op.vote)) throw new Error('That is not a vote.');
+            const votes = { ...s.artVotes };
+            if (op.vote) votes[op.card] = op.vote; else delete votes[op.card];
+            s.artVotes = votes;
+            return {};
+        }
         case 'setTeam': {
             noBattle(s);
             const to = op.team;
@@ -1135,8 +1168,9 @@ function run(s, op, ctx) {
                 if (busy.has(uid)) throw new Error('Cards in your squad cannot be fed. Take them out first.');
                 if (kept.has(uid)) throw new Error('Cards in one of your teams cannot be fed. Take them out first.');
                 if (out.has(uid)) throw new Error('Cards on an expedition cannot be fed.');
+                if (s.cards[uid].lock) throw new Error('A locked card cannot be fed. Unlock it first.');
                 if (!hasStats(s.cards[uid])) throw new Error('Materials are kept for crafting.');
-                gain += feedXpOf(s.cards[uid]) + feedBonus(s.progress.cleared);       // (not what catching up once gave it)
+                gain += feedGain(s.cards[uid], s.progress.cleared);
             }
             for (const uid of fodder) delete s.cards[uid];
             const before = levelOf(target.xp);
@@ -1320,8 +1354,9 @@ function run(s, op, ctx) {
             const e = s.expeditions[i];
             if (ctx.now < returnsAt(e)) throw new Error('That expedition is not back yet.');
             s.expeditions.splice(i, 1);
-            const elements = e.cards.filter((uid) => s.cards[uid]).map((uid) => CARDS[s.cards[uid].id].element);
-            const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements, serials: s.serials, given: op.serials || null, now: ctx.now });
+            // (each creature's luck as it is now, back: its rarity and level)
+            const held = e.cards.filter((uid) => s.cards[uid]).map((uid) => s.cards[uid]);
+            const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = loot.serials;
             return { cards: addCards(s, loot.cards, ctx.now) };
         }
@@ -1608,7 +1643,7 @@ function run(s, op, ctx) {
             if (!item) throw new Error('The shop has no such thing.');
             if (item.kind === 'item' && T.items[item.item]?.relic && s.items[item.item] > 0) throw new Error('You have it already.');
             const rec = eventRec(s, ev, ctx.now);
-            if (stockLeft(s, ev, item) <= 0) throw new Error(`You have bought all you may of that this ${ev.name.toLowerCase()}.`);
+            if (stockLeft(s, ev, item, ctx.now) <= 0) throw new Error('You have bought all you may of that this week.');
             const price = priceOf(ev, item, ctx.dateKey);
             if (rec.flakes < price) throw new Error(`You need ${price - rec.flakes} more ${ev.currency.toLowerCase()}.`);
             const out = { item: item.id, price, cards: [] };
@@ -2048,6 +2083,13 @@ function run(s, op, ctx) {
         case 'readLetters': {
             s.letters = s.letters.map((l) => ({ ...l, read: true }));
             return {};
+        }
+        // the letters whose prize was claimed, thrown away (the mailbox closed). (A prize is never paid twice by its
+        // letter: each is kept paid elsewhere, fishing.won, casino.won, forest.claimed, the event's end.)
+        case 'dropClaimed': {
+            const n = s.letters.length;
+            s.letters = s.letters.filter((l) => !l.claimed);
+            return { n: n - s.letters.length };
         }
         // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
         // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }

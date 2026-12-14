@@ -184,8 +184,6 @@ export function createClothes({ ui, store, world, onChange }) {
             dress();
             return true;
         },
-        /** The line under the room: what is tried on and what it comes to. */
-        hint() { return 'Walk up to a stand to try on what is on it. Pay at the counter.'; },
         /** Came into the shop, went from one of its rooms to the other, or left it: what was not paid for stays behind. */
         setHere(yes) {
             if (!yes && !here) return;
