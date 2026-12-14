@@ -5,6 +5,16 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.46.0', date: '2026-12-14', title: 'Write to us',
+        notes: [
+            'A new button under the bell: tell us about a bug, an idea, the balance or anything else.',
+            'Pick what it is about and write. You need an email on your account to send.',
+            'Answers come to your mailbox, with what you wrote above them. Delete one once read.',
+            'On the world map the Beach has its own shore at the far left, and the Lumberyard sits above the Forest.',
+            'Fish bite a little sooner at the Lake and the River.',
+        ],
+    },
+    {
         v: '0.45.0', date: '2026-12-12', title: 'Questions in the mail',
         notes: [
             'The mailbox can now hold a question for you: press an answer to vote.',
@@ -52,14 +62,6 @@ export const CHANGELOG = [
             'Creatures, gear and treasures: buy now or bid in an auction. Compare their stat qualities.',
             'Materials and fish: an order book. Buy or sell at once, or place an order that waits.',
             'What sells while you are away reaches you next time, with one letter.',
-        ],
-    },
-    {
-        v: '0.40.0', date: '2026-12-10', title: 'Night',
-        notes: [
-            'Night falls from 20:00 to 06:00 Paris time, for everybody at once.',
-            'The maps outdoors go dark, and lamps and fires glow.',
-            'From level 20 the night market opens in the Plaza at night: 1 to 5 rare, dear things.',
         ],
     },
 ];
