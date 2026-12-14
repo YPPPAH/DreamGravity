@@ -3,7 +3,7 @@
 .msg-btn { pointer-events: auto; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer; background: #2a2f48; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 rgba(0, 0, 0, .35); }
 .msg-btn .ico { height: 27px; image-rendering: pixelated; }
 .msg-btn[aria-expanded="true"] { background: #3a4060; }
-.msg-panel { pointer-events: auto; width: min(340px, calc(100vw - 32px)); max-height: calc(100% - 70px); overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border: 2px solid var(--gold); box-shadow: 0 0 0 2px #0d0f1f, 0 8px 24px rgba(0, 0, 0, .5); }
+.msg-panel { pointer-events: auto; width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 186px); max-height: calc(100dvh - 186px); overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border: 2px solid var(--gold); box-shadow: 0 0 0 2px #0d0f1f, 0 8px 24px rgba(0, 0, 0, .5); }
 .msg-panel[hidden], .msg-form[hidden], .msg-guest[hidden] { display: none; }
 .msg-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; border-bottom: 2px solid var(--line); font: 700 16px/1 var(--read); color: var(--text); }
 .msg-x { min-width: 36px; min-height: 36px; border: 0; background: none; color: var(--soft); font: 700 22px/1 var(--read); cursor: pointer; }
@@ -12,7 +12,7 @@
 .msg-kind { min-height: 38px; padding: 4px 6px; border: 0; cursor: pointer; background: var(--line); color: var(--plain); font: 600 14px/1.1 var(--read); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3); }
 .msg-kind:hover { background: #3a4060; }
 .msg-kind[aria-checked="true"] { background: #3f6b8f; color: #fff; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3), 0 0 0 2px var(--gold); }
-.msg-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 104px; padding: 8px 10px; border: 0; background: var(--bg2, #161a30); color: var(--text); font: 400 15px/1.35 var(--read); box-shadow: inset 0 0 0 2px var(--line); }
+.msg-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 104px; max-height: min(260px, 32vh); padding: 8px 10px; border: 0; background: var(--bg2, #161a30); color: var(--text); font: 400 15px/1.35 var(--read); box-shadow: inset 0 0 0 2px var(--line); }
 .msg-text:focus { outline: none; box-shadow: inset 0 0 0 2px var(--gold); }
 .msg-text:disabled { opacity: .6; }
 .msg-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
