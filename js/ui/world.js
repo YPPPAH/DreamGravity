@@ -1167,7 +1167,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const el = thing(mine ? 'button' : 'span', `animal${mine ? ' is-mine' : ''}`, [0, 0], [AW, AH], 0,
             mine ? { type: 'button', 'aria-label': `Your ${PETS[p.id].name}` } : { 'aria-hidden': 'true' });
         el.append(clip, mood);
-        if (mine) el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onAnimal?.(); });
+        // (a way out under the pet comes first: a pet sitting on the door must never keep the player in)
+        if (mine) el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!active) return;
+            const under = placeAt(...pointOf(e));
+            if (under && (S.places[under].to || under === 'map')) visit(under); else onAnimal?.();
+        });
         things.append(el);
         const at = animalSpot(a);
         a.animal = { el, clip, sheet, mood, key, id: p.id, fed: p.fed, x: a.x + at[0], y: a.y + at[1], dir: 'down', flip: false, moving: false, frame: 0, frameAt: 0, sitting: false, sitTimer: 0 };
