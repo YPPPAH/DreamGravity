@@ -73,22 +73,6 @@ export function loadoutRows(ui, { chosen = null, onChoose = null, noSlot = false
     return { el: h('div', { class: 'lo-list' }, rows), onTick() { for (const t of timers) t(); } };
 }
 
-/** The creatures picked now, kept as a loadout: in the first empty one, or in one the player picks to replace. */
-export function keepAsLoadout(ui, cards) {
-    const s = ui.store.save;
-    const put = (no) => { if (ui.act({ type: 'setLoadout', no, cards })) ui.toast(`Kept as Loadout ${no + 1}.`); };
-    const empty = s.loadouts.findIndex((l) => !l.length);
-    if (empty >= 0) { put(empty); return; }
-    const close = ui.modal(h('div', { class: 'pick' },
-        h('h2', { class: 'head' }, 'Keep as which loadout?'),
-        h('p', { class: 'plain' }, 'All three are in use: the one you press is replaced.'),
-        h('div', { class: 'lo-list' }, s.loadouts.map((l, i) => h('button', { type: 'button', class: 'lo-main', onClick: () => { close(); put(i); } },
-            h('b', { class: 'lo-name' }, `Loadout ${i + 1}`),
-            h('span', { class: 'exp-socks' }, l.map((uid) => socket(s.cards[uid], 'creature'))),
-            h('span', { class: 'lo-tag' }, 'Replace')))),
-        h('div', { class: 'row' }, button('Close', () => close()))));
-}
-
 const view = { element: 'all', sort: 'value' };
 
 /**
