@@ -3,7 +3,8 @@
 One room seen from above and a little from the front: a back wall of deep teal wallpaper over dark panelling, lamps on it,
 a parquet floor and a blue runner from the door. At the back on the left the polishing wheel, turning (gems are polished
 there: js/ui/jeweler.js opens its panel); in the middle the jeweler behind a glass counter (pays and makes; puts the
-bench-work picture up while making); on the right the crown on a tall pedestal under a glass dome. On the floor six marble pedestals,
+bench-work picture up while making), out from the wall; right of it the crown on a little glass counter of its own (decoration
+for now). On the floor six marble pedestals,
 each with a piece of jewellery under its dome, in miniature, on what suits it: a ring on a cushion, a necklace on a velvet
 bust, the bracelet round a velvet roll, the brooch on an easel, the earrings on a stand (tools/art/jewels.py draws them,
 here at half size). By the door a velvet sofa and a tea table, a cabinet of gem drawers, a standing mirror, roses.
@@ -41,19 +42,18 @@ COUNTER = (116, 30)                     # a glass counter: its top (glass over v
 COUNTERS = ((46, 196), (191, 196))      # where each counter stands: its left edge, its foot
 HOLDER = {'ruby_ring': 'cushion', 'quartz_bracelet': 'roll', 'amber_amulet': 'bust', 'sapphire_pendant': 'bust',
           'emerald_brooch': 'easel', 'amethyst_studs': 'tree'}
-CROWN = (40, 66)
 CASES = (('quartz_bracelet', 66, 196), ('amber_amulet', 104, 196), ('emerald_brooch', 142, 196),       # (the middle of each, the counter's foot)
          ('amethyst_studs', 211, 196), ('sapphire_pendant', 249, 196), ('ruby_ring', 287, 196))
-CROWN_AT = (270, 36)                    # the crown's pedestal (its dome on top)
-CROWN_SPOT = (290, 112)
 JEWELER = dict(hair='buns', hairc='white', skin='fair', top='waistcoat', pants='black', face='roundglasses', neck='pearls')
-BENCH_AT, BENCH_SPOT = (MID - 32, 30), (MID, 116)
+BENCH_AT, BENCH_SPOT = (MID - 32, 58), (MID, 144)   # (out from the wall: the jeweler stands on the floor)
+CROWN_CASE = (44, 30)                   # the crown's own little glass counter, right of the jeweler: decoration for now
 WHEEL_AT, WHEEL_SPOT = (44, 38), (82, 116)
 STRIPS = {'bench': (4, 650), 'bench-work': (4, 260), 'wheel': (4, 120)}
 TO = {'door': 'plaza'}
 UNDER = {'door'}
-DECOR = (('sofa', (44, 252)), ('teatable', (104, 264)), ('cabinet', (256, 248)), ('mirror', (226, 250)),
+DECOR = (('sofa', (44, 252)), ('teatable', (104, 264)), ('cabinet', (256, 248)),
          ('lamp', (32, 230)), ('lamp', (304, 230)))
+MIRROR_AT = (226, 250)                  # the standing mirror: walked up to, the jewellery is put on there
 SITTING = (84, 284, 56, 16)             # the round rug under the sofa and the tea table (its middle, half its size)
 
 PAPER, PAPER_B, PAPER_L = '#24504f', '#1e4544', '#2f6564'
@@ -125,10 +125,6 @@ def land():
         paint(g, rect(lx - 1, 42, lx, 47), GOLD_D)
         paint(g, rect(lx - 3, 36, lx + 2, 41), '#fff0c0')
         paint(g, rect(lx - 3, 36, lx + 2, 36) | rect(lx - 3, 41, lx + 2, 41), GOLD)
-    # a sign: JEWELER in gold on a dark plaque
-    paint(g, rect(192, 34, 239, 43), GOLD_D)
-    paint(g, rect(193, 35, 238, 42), '#1a1020')
-    text(g, 195, 37, 'JEWELER', '#ffd24a')
 
     # the walls' tops
     for box in ((x0, y0, x1, BACK_TOP - 1), (x0, y0, x0 + WALL - 1, y1), (x1 - WALL + 1, y0, x1, y1), (x0, y1 - WALL + 1, x1, y1)):
@@ -289,9 +285,9 @@ def show(item, mini=None):
     return im
 
 
-def counter():
+def counter(w=COUNTER[0]):
     """A glass counter: its top, glass over dark velvet catching the light; its front, wood with gold, a window low in it."""
-    w, h = COUNTER
+    h = COUNTER[1]
     im = Img(w, h)
     paint(im, rect(0, 0, w - 1, 10), V)                                             # the top
     for k in range(0, w, 23):
@@ -319,20 +315,14 @@ def lamp():
     return outline(im)
 
 
-def crown_show(crown=None):
-    """The crown's pedestal: white marble with gold bands, a velvet cushion, the crown (in miniature), a glass dome."""
-    im = Img(*CROWN)
-    w, h = CROWN
-    shade(im, rect(12, 32, 27, h - 6), MARBLE, MARBLE_L, MARBLE_D)
-    for y in (36, h - 11):
-        paint(im, rect(12, y, 27, y), GOLD)
-    shade(im, rect(8, h - 6, 31, h - 1), MARBLE, MARBLE_L, MARBLE_D)
-    shade(im, rect(8, 28, 31, 31), GOLD, GOLD_L, GOLD_D)
-    shade(im, ell(19.5, 27, 11, 3), V, VL, VD)
-    im = outline(im)
-    if crown is not None:
-        im.paste(crown, 20 - crown.w // 2, 28 - crown.h)
-    dome(im, 19.5, 4, 28, 15)
+def crown_case(crown):
+    """The crown on a velvet cushion, on a little glass counter of its own (as the others, shorter): decoration for now."""
+    w, h = CROWN_CASE
+    top, (mx, my) = holder('cushion')
+    im = Img(w, h + SHOW[1] - 7)
+    im.paste(counter(w), 0, SHOW[1] - 7)
+    im.paste(outline(top), (w - SHOW[0]) // 2, 0)
+    im.paste(crown, (w - SHOW[0]) // 2 + mx - crown.w // 2, my - crown.h + 3)
     return im
 
 
@@ -444,13 +434,15 @@ def scene():
         at = (x - SHOW[0] // 2, base - COUNTER[1] + 8 - SHOW[1])
         place(f'case_{item}', 'Display', f'show-{item}', show(item, minis[item]), at, (x, base + 10), whole=True, base=base + 1)
         places[f'case_{item}']['label'] = (x, at[1])
-    place('case_jewel_crown', 'Crown', 'show-jewel_crown', crown_show(minis['jewel_crown']), CROWN_AT, CROWN_SPOT, whole=True)
-    places['case_jewel_crown']['label'] = (CROWN_AT[0] + 20, CROWN_AT[1] + 2)
+    crown = crown_case(minis['jewel_crown'])
+    prop('crown-case', crown, (BENCH_AT[0] + 64 + 10, BENCH_AT[1] + 47 - crown.h + 1))
     place('bench', 'Jeweler', 'bench', strip([jeweler_frame(p) for p in ('rest', 'rest', 'breathe', 'breathe')]), BENCH_AT, BENCH_SPOT)
     places['bench']['label'] = (BENCH_AT[0] + 32, BENCH_AT[1])
     place('wheel', 'Polishing wheel', 'wheel', strip([wheel_frame(i) for i in range(4)]), WHEEL_AT, WHEEL_SPOT)
+    img, at = fit(mirror(), MIRROR_AT)
+    place('mirror', 'Mirror', 'mirror', img, at, (at[0] + img.w // 2, at[1] + img.h + 8), whole=True)
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
-    drawn = {'sofa': sofa(), 'teatable': teatable(), 'cabinet': cabinet(), 'mirror': mirror(), 'lamp': lamp()}
+    drawn = {'sofa': sofa(), 'teatable': teatable(), 'cabinet': cabinet(), 'lamp': lamp()}
     for sprite, at in DECOR:
         img, at = fit(drawn[sprite], at)
         prop(sprite, img, at)
@@ -469,8 +461,8 @@ def miniatures():
 def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor."""
     out = {'bench': (BENCH_AT[0] + 1, BENCH_AT[1] + 38, BENCH_AT[0] + 62, BENCH_AT[1] + 47),
-           'wheel': (WHEEL_AT[0] + 1, WHEEL_AT[1] + 36, WHEEL_AT[0] + 54, WHEEL_AT[1] + 45),
-           'pedestal': (CROWN_AT[0] + 8, CROWN_AT[1] + CROWN[1] - 6, CROWN_AT[0] + 31, CROWN_AT[1] + CROWN[1] - 1)}
+           'mirror': (places['mirror']['at'][0] + 3, places['mirror']['base'] - 3, places['mirror']['at'][0] + places['mirror']['size'][0] - 4, places['mirror']['base']),
+           'wheel': (WHEEL_AT[0] + 1, WHEEL_AT[1] + 36, WHEEL_AT[0] + 54, WHEEL_AT[1] + 45)}
     return out
 
 
@@ -498,8 +490,7 @@ def build(root, sheets):
         sys.exit('jeweler: the floor must be a full picture with no holes')
     reached = R.check_layout(rows, places, SPAWN, CORE, UNDER, 'jeweler')
     wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK),
-              'bench-work.png': strip([jeweler_frame(p) for p in ('up', 'tap', 'up', 'shine')]),
-              'show-jewel_crown-empty.png': crown_show()}
+              'bench-work.png': strip([jeweler_frame(p) for p in ('up', 'tap', 'up', 'shine')])}
     for item in HOLDER:                                                 # a pedestal whose piece is ordered (js/ui/jeweler.js)
         wanted[f'show-{item}-empty.png'] = show(item)
     for p in list(places.values()) + props:

@@ -1341,7 +1341,7 @@ function run(s, op, ctx) {
             if (op.look !== undefined) {
                 if (!isLook(op.look)) throw new Error('There is no such look.');
                 const parts = readLook(op.look);
-                for (const part of SOLD_PARTS) if (!mayWear(s, part, parts[part])) throw new Error(`That ${{ hair: 'hairstyle', hairc: 'hair colour', boots: 'pair of boots', face: 'accessory', neck: 'accessory', back: 'accessory' }[part] || part} is not yours yet.`);
+                for (const part of SOLD_PARTS) if (!mayWear(s, part, parts[part])) throw new Error(`That ${{ hair: 'hairstyle', hairc: 'hair colour', boots: 'pair of boots', face: 'accessory', neck: 'accessory', back: 'accessory', jewel: 'piece of jewellery' }[part] || part} is not yours yet.`);
                 next.look = op.look;
             }
             if (op.hat !== undefined) {
@@ -1453,7 +1453,7 @@ function run(s, op, ctx) {
             addCards(s, Array.from({ length: n }, () => ({ id: op.gem })), ctx.now);
             return { gem: op.gem, n, coins: price.coins };
         }
-        // A piece of jewellery made at the jeweler's bench of polished gems, gold and coins (a count; no use yet).
+        // A piece of jewellery made at the jeweler's bench of polished gems, gold and coins (a count; one is worn: T.jeweler.wear).
         case 'jewelMake': {
             if (!isOpen(s, 'jeweler')) throw new Error(`The jeweler opens at level ${unlockLevel('jeweler')}.`);
             const price = jewelPrice(op.item);

@@ -7,6 +7,8 @@ import { applyOp, mintPlan } from '../js/game/ops.js';
 import { newSave } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { polishable } from '../js/game/jeweler.js';
+import { profileOf, readLook, writeLook, jewelOf } from '../js/game/profile.js';
+import { treasurePct } from '../js/game/event.js';
 
 const NOW = Date.parse('2026-12-13T12:00:00Z');
 const at = (t) => ({ now: t, dateKey: new Date(t).toISOString().slice(0, 10) });
@@ -16,7 +18,9 @@ const rich = (level = unlockLevel('jeweler'), coins = 1000000) => { const s = ne
 
 test('the jeweler\'s things: made there only, never in a pack, a merchant or the world', () => {
     const made = Object.values(CARDS).filter((c) => c.made);
-    assert.deepEqual(made.map((c) => c.id).sort(), [...Object.keys(T.jeweler.polish), ...Object.keys(T.jeweler.jewels)].sort());
+    // (the Jewelled Crown: a card, but decoration for now: not made, not worn)
+    assert.deepEqual(made.map((c) => c.id).sort(), [...Object.keys(T.jeweler.polish), ...Object.keys(T.jeweler.jewels), 'jewel_crown'].sort());
+    assert.deepEqual(Object.keys(T.jeweler.wear).sort(), Object.keys(T.jeweler.jewels).sort(), 'every piece made may be worn');
     for (const c of made) assert.equal(c.kind, 'material', c.id);
     for (const [id, p] of Object.entries(T.jeweler.polish)) assert.ok(CARDS[p.from] && !CARDS[p.from].made, id);
     for (const [id, j] of Object.entries(T.jeweler.jewels)) for (const need of Object.keys(j.needs)) assert.ok(CARDS[need], `${id}: ${need}`);
@@ -43,4 +47,21 @@ test('a jewel: polished gems, gold and coins make one', () => {
     const r = op(s, { type: 'jewelMake', item: 'ruby_ring' });
     assert.deepEqual([r.save.stacks.ruby_ring, r.save.stacks.cut_ruby || 0, r.save.stacks.gold_nugget, r.save.coins, r.result.isNew], [1, 0, 8, s.coins - 5000, true]);
     assert.throws(() => op(s, { type: 'jewelMake', item: 'ruby' }), /no such thing/);
+});
+
+test('a piece worn: one at a time, only while held; it gives its bonus like a treasure, and the look word is as before without one', () => {
+    const s = rich();
+    const plain = profileOf(s).look;
+    const ringed = writeLook({ ...readLook(plain), jewel: 'ruby_ring' });
+    assert.throws(() => op(s, { type: 'setProfile', look: ringed }), /not yours yet/, 'not made yet');
+    const made = op({ ...s, stacks: { ...s.stacks, cut_ruby: 1 } }, { type: 'jewelMake', item: 'ruby_ring' }).save;
+    const worn = op(made, { type: 'setProfile', look: ringed }).save;
+    assert.equal(jewelOf(worn), 'ruby_ring');
+    assert.equal(treasurePct(worn, 'dmgPct', NOW) - treasurePct(made, 'dmgPct', NOW), T.jeweler.wear.ruby_ring.dmgPct);
+    assert.equal(readLook(ringed).jewel, 'ruby_ring');
+    assert.equal(writeLook({ ...readLook(ringed), jewel: 'none' }), plain, 'taken off: the same word as before the jewels');
+    const gone = { ...worn, stacks: { ...worn.stacks, ruby_ring: 0 } };
+    assert.equal(jewelOf(gone), null, 'not held: not worn');
+    assert.equal(readLook(profileOf(gone).look).jewel, 'none', 'and not drawn');
+    assert.equal(treasurePct(gone, 'dmgPct', NOW), treasurePct(made, 'dmgPct', NOW));
 });

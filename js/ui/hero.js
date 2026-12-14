@@ -4,6 +4,7 @@
 // which some browsers do not allow). An outfit's word is a look, and "-<hat>" after it with that hat on.
 import { HERO, HEAD, TORSO, LEGS, CAPE, CAPE_MARKS, HAIR, HATS, TOP_CUTS } from '../data/hero.js';
 import { ACC_ART } from '../data/hero-clothes.js';
+import { JEWEL_ART } from '../data/hero-jewels.js';
 import { HAIR_COLOURS, SKINS, CLOTHS, capeCloth, topCloth, bootCloth } from '../data/looks.js';
 import { readLook, PLAIN_LOOK } from '../game/profile.js';
 import { h } from './dom.js';
@@ -26,9 +27,10 @@ function stretch([from, ...rows], again) {
 
 /**
  * One frame's pixels: rows of colours (undefined: nothing there). Drawn in this order: what the accessories have behind
- * everything, the hair's back, legs, top, cape, a back accessory, the head, a neck accessory, the hair, a face accessory, the hat.
+ * everything, the hair's back, legs, top, cape, a back accessory, the head, a neck accessory, the hair, a face accessory, a
+ * jewel, the hat.
  */
-function figure({ hair, hairc, skin, top, pants, cape, boots, face, neck, back, body }, hat, view, legs, dip) {
+function figure({ hair, hairc, skin, top, pants, cape, boots, face, neck, back, jewel, body }, hat, view, legs, dip) {
     const px = Array.from({ length: H }, () => []);
     const [padX, padY] = HERO.pad;
     const lay = ([from, ...rows], colours, down, cut = 0) => rows.forEach((row, i) => {
@@ -63,6 +65,8 @@ function figure({ hair, hairc, skin, top, pants, cape, boots, face, neck, back, 
     front('neck', S.body);
     lay(style[view], locks, up, cut);
     front('face');
+    const gem = JEWEL_ART[jewel], gemLayer = gem && (gem[view] || gem.every);          // (a piece of the jeweler's: js/data/hero-jewels.js)
+    if (gemLayer) lay(gem.body ? long(gemLayer, S.body) : gemLayer, gem.colours, up);
     if (hat) lay(hat[view], hat.colours, up);
     return px;
 }

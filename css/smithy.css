@@ -102,3 +102,15 @@
 .sg-lump.is-sunk { transform: scale(.5) translateY(8px); opacity: 0; }
 @keyframes sg-rise { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (max-width: 640px) { .sg-pool { height: 130px; } }
+/* the jeweler's mirror: a row a piece, put on or taken off (one at a time) */
+.jewel-wears { display: grid; gap: 6px; margin-top: 6px; }
+.jewel-wear { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; text-align: left;
+    font: inherit; color: inherit; background: #262a48; border: 2px solid #0d0f1f; cursor: pointer; }
+.jewel-wear .jewel-art { width: 48px; height: 36px; }
+.jewel-wear > span { display: flex; flex-direction: column; }
+.jewel-wear i { font-style: normal; color: #9fe0a8; font-size: 14px; }
+.jewel-wear em { font: 12px var(--pixel); font-style: normal; color: #ffd24a; }
+.jewel-wear.is-on { border-color: #ffd24a; background: #3a3420; }
+.jewel-wear.is-off { opacity: .45; cursor: default; }
+.jewel-wear.is-off em { color: #a8a8c0; }
+@media (max-width: 640px) { .jewel-wear .jewel-art { width: 40px; height: 30px; } .jewel-wear i { font-size: 12px; } }

@@ -10,6 +10,7 @@ import { GIFT_SPOTS } from '../data/gift-spots.js';
 import { hashSeed, makeRng } from './rng.js';
 import { seasonSpan } from './season.js';
 import { petPct } from './pets.js';
+import { jewelPct } from './profile.js';
 
 /** The event that is on at `now`: { id, season, start, end, ...T.event[season] } or null. */
 export function eventAt(now) {
@@ -107,11 +108,12 @@ export const setMoveNow = (t) => { moveNow = Number.isFinite(t) ? t : null; };
 
 /**
  * The % more of `key` (coinPct, xpPct, rarePct) the treasures a save holds give, for good (T.fishing.treasureBonus), and the tag
- * of the pet following the player, while it is fed (js/game/pets.js petPct): at `now`, the move's time by default.
+ * of the pet following the player, while it is fed (js/game/pets.js petPct), and the jewel worn (js/game/profile.js jewelPct): at
+ * `now`, the move's time by default.
  */
 export function treasurePct(save, key, now = moveNow ?? Date.now()) {
     const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
-    return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now);
+    return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now) + jewelPct(save, key);
 }
 
 /**
