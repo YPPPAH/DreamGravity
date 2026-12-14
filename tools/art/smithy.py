@@ -7,7 +7,7 @@ right the grindstone, its wheel turning; between them the bellows and the quench
 four a side of the runner, each with one of the day's pieces of equipment on it in miniature (js/game/smithy.js stockOf;
 js/ui/smithy.js puts the right picture up): a weapon on a rack, a cloak or armour on a dummy, a shield, a ring or a charm
 on a stump. The miniatures are cut out of the cards' own pictures (tools/art/build.py: the pixels of the thing, not of its
-backdrop) at half size. By the door the bins of the ores it is paid in, coal, a workbench with a vice, a chalk sign.
+backdrop) at half size. By the door the bins of the ores it is paid in, coal, a workbench with a vice.
 No menu: one walks up to a thing.
 
 build() draws the pictures into assets/smithy/, writes js/data/smithy.js and a picture of the whole room into build/sheets/.
@@ -54,7 +54,7 @@ TO = {'door': 'plaza'}
 UNDER = {'door'}
 # what stands about for the look of it, (sprite, at)
 DECOR = (('trough', (212, 78)), ('ores', (42, 248)), ('coal', (124, 262)), ('workbench', (250, 244)), ('ingots', (212, 262)),
-         ('chalk', (196, 290)), ('firewood', (40, 96)), ('sacks', (78, 94)), ('barrel', (294, 104)))
+         ('firewood', (40, 96)), ('sacks', (78, 94)), ('barrel', (294, 104)))
 BELLOWS_AT = (104, 56)
 
 STONE, STONE_B, STONE_L, STONE_D = '#7c7a86', '#6e6c78', '#97949f', '#4e4c58'
@@ -593,22 +593,6 @@ def ingots():
     return outline(im)
 
 
-def chalk():
-    """A chalkboard on an easel by the door: what is new today, a sword drawn in chalk."""
-    im = Img(28, 36)
-    for k in range(11):                                                               # the easel's legs, splayed
-        paint(im, {(5 - k // 4, 24 + k), (6 - k // 4, 24 + k)}, WOOD)
-        paint(im, {(21 + k // 4, 24 + k), (22 + k // 4, 24 + k)}, WOOD_D)
-    shade(im, rect(2, 1, 25, 24), WOOD, WOOD_L, WOOD_D)
-    paint(im, rect(4, 3, 23, 21), '#26302a')
-    paint(im, {(5, 19), (9, 20), (17, 4), (21, 18)}, '#3a463e')                       # chalk smudges
-    text(im, 6, 5, 'NEW', '#e8e8e0')
-    text(im, 4, 12, 'TODAY', '#ffd24a')
-    paint(im, rect(3, 24, 24, 25), WOOD_D)                                            # the chalk tray, a stick of chalk
-    paint(im, rect(16, 23, 19, 23), '#f0f0e8')
-    return outline(im)
-
-
 def coal():
     """A low bin of coal, heaped over its rim, a shovel stuck in it."""
     im = Img(36, 26)
@@ -667,7 +651,7 @@ def scene():
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
     prop('furnace', strip([furnace_frame(i) for i in range(4)]), FURNACE_AT, 4, 180)
     prop('bellows', strip([bellows_frame(i) for i in range(4)]), BELLOWS_AT, 4, STRIPS['bellows'][1])
-    drawn = {'trough': trough(), 'ores': ores(), 'coal': coal(), 'workbench': workbench(), 'chalk': chalk(),
+    drawn = {'trough': trough(), 'ores': ores(), 'coal': coal(), 'workbench': workbench(),
              'firewood': firewood(), 'sacks': sacks(), 'ingots': ingots(), 'barrel': barrel()}
     for sprite, at in DECOR:
         img, at = fit(drawn[sprite], at)
