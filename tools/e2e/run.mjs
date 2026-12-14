@@ -542,10 +542,18 @@ async function walk(name) {
     if (won) {
         await visit('trips');
         await shot('trips');
-        await page.locator('.pick-card').first().click();
-        await page.locator('.pick-card').nth(1).click();
+        // creatures are chosen only through a loadout: fill Loadout 1 with two not in the squad, then press it
+        check(await page.locator('.screen.play .pick-card').count() === 0, 'the signpost should have no creature grid (loadouts only)');
+        await page.locator('.lo-row[data-loadout="0"] .lo-edit').click();
+        // (the Edit list shows every creature; those with no marker are free: not in the squad, out or in another loadout)
+        const free2 = await page.evaluate(() => [...document.querySelectorAll('.pick .pick-card[data-uid]')].filter((el) => !el.querySelector('.card-badge')).slice(0, 2).map((el) => el.dataset.uid));
+        check(free2.length === 2, `two free creatures should be listed to fill a loadout (${free2.length})`);
+        for (const uid of free2) await page.locator(`.pick .pick-card[data-uid="${uid}"]`).click();
+        await click('Save');
+        await page.locator('.lo-row[data-loadout="0"] .lo-main').click();
         await shot('trips-chosen');
-        // Send is in sight without scrolling down to the end of the creatures
+        check(await dg('__dg.store.save.loadouts[0].length') === 2, 'Loadout 1 should hold the two creatures');
+        // Send is in sight without scrolling
         const sendSeen = await page.evaluate(() => { const r = [...document.querySelectorAll('.send-bar button')].find((b) => b.textContent.trim() === 'Send').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
         check(sendSeen, 'the Send button should be in sight without scrolling');
         await click('Send');
@@ -563,6 +571,9 @@ async function walk(name) {
         check(back.mark === 'alert' && /mark-alert\.png$/.test(back.src) && back.text === '' && back.moves === 'strip-run', `when it is back, the signpost should show a hopping exclamation mark and no words (${JSON.stringify(back)})`);
         await shot('world-trip-back');
         await visit('trips');
+        // (a trip of a loadout is collected on its row: Collect in place of Edit)
+        check(await page.locator('.lo-row[data-loadout="0"] .lo-edit').innerText() === 'COLLECT' || /^collect$/i.test(await page.locator('.lo-row[data-loadout="0"] .lo-edit').innerText()), 'the loadout that went should have Collect when it is back');
+        await shot('trips-back');
         await click('Collect');
         await page.waitForTimeout(400);
         await shot('trips-loot');

@@ -43,3 +43,21 @@
 .exp-count { display: grid; gap: 2px; min-width: 0; }
 .exp-luck { font-size: 13px; color: #86c0ff; white-space: nowrap; }
 .send-bar { flex-wrap: wrap; }
+
+/* the Expeditions signpost: one panel (js/ui/screens/expeditions.js): how long, the loadouts, Send */
+.exp-panel > .mode-when { margin: 0; }
+.exp-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
+.exp-tier { min-width: 0; margin: 0; padding: 6px 8px; }
+.exp-tier strong { font-size: 13px; line-height: 1.15; }
+.exp-tier strong { margin-bottom: 2px; }
+.exp-tier span { font-size: 12px; line-height: 1.25; }
+.exp-tier .exp-rare { color: #86c0ff; }
+.exp-how { margin: 10px 0; }
+.exp-panel .exps { margin: 8px 0 0; }
+.send-bar.exp-send { position: static; margin: 12px 0 0; padding: 0; background: none; box-shadow: none; }
+/* (the durations kept short: the name on one line, then its time and rare chance on one line) */
+.exp-tier { padding: 4px 6px; min-height: 0; }
+.exp-tier strong { white-space: nowrap; font-size: 12.5px; letter-spacing: -.2px; }
+.exp-tier .exp-info { white-space: nowrap; font-size: 12px; }
+.exp-tier .exp-more { font-size: inherit; line-height: inherit; }
+@media (max-width: 520px) { .exp-tier .exp-more { display: none; } }
