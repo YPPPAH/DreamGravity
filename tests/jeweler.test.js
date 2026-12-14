@@ -45,7 +45,7 @@ test('a jewel: polished gems, gold and coins make one', () => {
     assert.throws(() => op(s, { type: 'jewelMake', item: 'ruby_ring' }), /It takes 1 Cut Ruby/);
     s = op(s, { type: 'jewelPolish', gem: 'cut_ruby', n: 1 }).save;
     const r = op(s, { type: 'jewelMake', item: 'ruby_ring' });
-    assert.deepEqual([r.save.stacks.ruby_ring, r.save.stacks.cut_ruby || 0, r.save.stacks.gold_nugget, r.save.coins, r.result.isNew], [1, 0, 8, s.coins - 5000, true]);
+    assert.deepEqual([r.save.stacks.ruby_ring, r.save.stacks.cut_ruby || 0, r.save.stacks.gold_nugget, r.save.coins, r.result.isNew], [1, 0, 5, s.coins - T.jeweler.jewels.ruby_ring.coins, true]);
     assert.throws(() => op(s, { type: 'jewelMake', item: 'ruby' }), /no such thing/);
 });
 
@@ -64,4 +64,17 @@ test('a piece worn: one at a time, only while held; it gives its bonus like a tr
     assert.equal(jewelOf(gone), null, 'not held: not worn');
     assert.equal(readLook(profileOf(gone).look).jewel, 'none', 'and not drawn');
     assert.equal(treasurePct(gone, 'dmgPct', NOW), treasurePct(made, 'dmgPct', NOW));
+});
+
+test('the shops\' places have names of their own: one the same as another room\'s took that place\'s words and sparkle', async () => {
+    const rooms = await Promise.all(['outpost', 'cave', 'library', 'casino', 'clothes', 'clothesback', 'smithy', 'petshop', 'jeweler']
+        .map(async (f) => [f, Object.values(await import(`../js/data/${f}.js`))[0].places]));
+    const seen = new Map();
+    for (const [room, places] of rooms) {
+        for (const id of Object.keys(places)) {
+            if (id === 'door' || id === 'map') continue;              // (every room has its way out; the Plaza's places are by season)
+            assert.ok(!seen.has(id), `"${id}" is a place of both ${seen.get(id)} and ${room}`);
+            seen.set(id, room);
+        }
+    }
 });

@@ -46,7 +46,7 @@ export function createSmithy({ ui, store, world, onChange }) {
     function hush() { clearInterval(talk); talk = 0; shown = null; if (!busy) stopHeat(); world().setPanel(null); }
     /** A panel that stays while the hero stands by `place`. */
     function panel(el, place) {
-        world().setPanel(el);
+        world().setPanel(el, hush);
         shown = place;
         clearInterval(talk);
         const [x, y] = SMITHY.places[place].spot;

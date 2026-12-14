@@ -51,3 +51,8 @@ body:has(.tailor) .boosts { visibility: hidden; }
 }
 .place[data-own="worn"]::after { background: #e6b84a; box-shadow: 0 0 0 2px #3a2a08; }
 .place[data-own="worn"]::before { border-color: #2a1830; }
+/* a shop's big panel (the mixing table, the anvil, the jeweler's): an X in its top right corner closes it (first in the panel,
+   floated: the heading goes round it; sticky: it stays in sight while the panel scrolls) */
+.panel-x { position: sticky; top: 0; z-index: 2; float: right; width: 30px; height: 30px; margin: -4px -6px 6px 10px; padding: 0; cursor: pointer;
+    font: 400 15px/1 var(--pixel) !important; color: #fff1c8; background: #a83a3a; border: 0; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 #6e2020; }
+.panel-x:hover, .panel-x:focus-visible { background: #c84a4a; }

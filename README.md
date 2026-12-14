@@ -554,10 +554,10 @@ player's record in the live channel says which of the two they are in (`s`, abse
   glass counters hold six pieces of jewellery in miniature (on a cushion, a bust, a roll, an easel, a stand): walk up to one to
   order it, and the jeweler at the counter makes it of polished gems, gold nuggets and coins (`jewelMake`). Both are counts,
   `made` in `js/data/cards.js`: no pack, merchant, shake or gift gives them. Their pictures are drawn by hand in
-  `tools/art/jewels.py`. At the standing mirror one piece held is put on, or taken off: it is the look's `jewel`, one word
+  `tools/art/jewels.py`. At the standing mirror, or the chest of gem drawers, one piece held is put on, or taken off: it is the look's `jewel`, one word
   more at its end (left out while none is worn, so the word is as before), drawn on the character (`js/data/hero-jewels.js`),
   and it gives a small bonus like a treasure's while it is held (`T.jeweler.wear`: the bracelet +3% coins, the amulet +3% XP,
-  the ring +5% damage, the pendant +5% health, the brooch +5% rarer finds, the studs +5% for fish sold). The Jewelled Crown
+  the ring +5% damage, the pendant +5% health, the brooch +5% rarer fish, the studs +5% for fish sold). The Jewelled Crown
   is decoration for now, on a little glass case of its own by the jeweler: not made, not worn.
 - **How a character is drawn.** Out of layers of pixels written as text in [`js/data/hero.js`](js/data/hero.js),
   coloured by [`js/data/looks.js`](js/data/looks.js), onto a canvas ([`js/ui/hero.js`](js/ui/hero.js)): no picture

@@ -51,9 +51,10 @@ WHEEL_AT, WHEEL_SPOT = (44, 38), (82, 116)
 STRIPS = {'bench': (4, 650), 'bench-work': (4, 260), 'wheel': (4, 120)}
 TO = {'door': 'plaza'}
 UNDER = {'door'}
-DECOR = (('sofa', (44, 252)), ('teatable', (104, 264)), ('cabinet', (256, 248)),
+DECOR = (('sofa', (44, 252)), ('teatable', (104, 264)),
          ('lamp', (32, 230)), ('lamp', (304, 230)))
 MIRROR_AT = (226, 250)                  # the standing mirror: walked up to, the jewellery is put on there
+CHEST_AT = (256, 248)                   # the chest of gem drawers: the same (the user's word: the mirror, and the chest too)
 SITTING = (84, 284, 56, 16)             # the round rug under the sofa and the tea table (its middle, half its size)
 
 PAPER, PAPER_B, PAPER_L = '#24504f', '#1e4544', '#2f6564'
@@ -438,11 +439,13 @@ def scene():
     prop('crown-case', crown, (BENCH_AT[0] + 64 + 10, BENCH_AT[1] + 47 - crown.h + 1))
     place('bench', 'Jeweler', 'bench', strip([jeweler_frame(p) for p in ('rest', 'rest', 'breathe', 'breathe')]), BENCH_AT, BENCH_SPOT)
     places['bench']['label'] = (BENCH_AT[0] + 32, BENCH_AT[1])
-    place('wheel', 'Polishing wheel', 'wheel', strip([wheel_frame(i) for i in range(4)]), WHEEL_AT, WHEEL_SPOT)
+    place('polish_wheel', 'Polishing wheel', 'wheel', strip([wheel_frame(i) for i in range(4)]), WHEEL_AT, WHEEL_SPOT)
     img, at = fit(mirror(), MIRROR_AT)
-    place('mirror', 'Mirror', 'mirror', img, at, (at[0] + img.w // 2, at[1] + img.h + 8), whole=True)
+    place('jewel_mirror', 'Mirror', 'mirror', img, at, (at[0] + img.w // 2, at[1] + img.h + 8), whole=True)
+    img, at = fit(cabinet(), CHEST_AT)
+    place('jewel_chest', 'Jewellery chest', 'cabinet', img, at, (at[0] + img.w // 2, at[1] + img.h + 8), whole=True)
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
-    drawn = {'sofa': sofa(), 'teatable': teatable(), 'cabinet': cabinet(), 'lamp': lamp()}
+    drawn = {'sofa': sofa(), 'teatable': teatable(), 'lamp': lamp()}
     for sprite, at in DECOR:
         img, at = fit(drawn[sprite], at)
         prop(sprite, img, at)
@@ -461,7 +464,8 @@ def miniatures():
 def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor."""
     out = {'bench': (BENCH_AT[0] + 1, BENCH_AT[1] + 38, BENCH_AT[0] + 62, BENCH_AT[1] + 47),
-           'mirror': (places['mirror']['at'][0] + 3, places['mirror']['base'] - 3, places['mirror']['at'][0] + places['mirror']['size'][0] - 4, places['mirror']['base']),
+           'chest': (places['jewel_chest']['at'][0] + 1, places['jewel_chest']['base'] - 5, places['jewel_chest']['at'][0] + places['jewel_chest']['size'][0] - 2, places['jewel_chest']['base']),
+           'mirror': (places['jewel_mirror']['at'][0] + 3, places['jewel_mirror']['base'] - 3, places['jewel_mirror']['at'][0] + places['jewel_mirror']['size'][0] - 4, places['jewel_mirror']['base']),
            'wheel': (WHEEL_AT[0] + 1, WHEEL_AT[1] + 36, WHEEL_AT[0] + 54, WHEEL_AT[1] + 45)}
     return out
 

@@ -84,7 +84,7 @@ export const JEWELER = {
         "0000000000111111111111111111111111111111111111111111111111111111111111111111110000000000",
         "0000000000111111111111111111111111111111111111111111111111111111111111111111110000000000",
         "0000000000000000000000000111111111111111111111111111111111111111111111111111110000000000",
-        "0000000000000000000000000111111111111111111111111111111111111111111111111111110000000000",
+        "0000000000000000000000000111111111111111111111111111111111111110000000000000000000000000",
         "0000000000111111111111111000000001111111111111111111111111111110000000000000000000000000",
         "0000000000111111111111111000000001111111111111111111111110000010000000000000000000000000",
         "0000000000111111111111111111111111111111111111111111111110000011111111111111110000000000",
@@ -110,8 +110,9 @@ export const JEWELER = {
         "case_sapphire_pendant": {"name": "Display", "sprite": "show-sapphire_pendant", "at": [237, 148], "size": [24, 26], "base": 197, "spot": [249, 206], "face": "up", "label": [249, 148]},
         "case_ruby_ring": {"name": "Display", "sprite": "show-ruby_ring", "at": [275, 148], "size": [24, 26], "base": 197, "spot": [287, 206], "face": "up", "label": [287, 148]},
         "bench": {"name": "Jeweler", "sprite": "bench", "at": [144, 58], "size": [64, 48], "base": 105, "spot": [176, 144], "face": "up", "label": [176, 58], "frames": 4, "ms": 650},
-        "wheel": {"name": "Polishing wheel", "sprite": "wheel", "at": [44, 38], "size": [56, 46], "base": 83, "spot": [82, 116], "face": "up", "label": [72, 38], "frames": 4, "ms": 120},
-        "mirror": {"name": "Mirror", "sprite": "mirror", "at": [227, 250], "size": [21, 48], "base": 297, "spot": [237, 306], "face": "up", "label": [237, 249]},
+        "polish_wheel": {"name": "Polishing wheel", "sprite": "wheel", "at": [44, 38], "size": [56, 46], "base": 83, "spot": [82, 116], "face": "up", "label": [72, 38], "frames": 4, "ms": 120},
+        "jewel_mirror": {"name": "Mirror", "sprite": "mirror", "at": [227, 250], "size": [21, 48], "base": 297, "spot": [237, 306], "face": "up", "label": [237, 249]},
+        "jewel_chest": {"name": "Jewellery chest", "sprite": "cabinet", "at": [256, 248], "size": [52, 45], "base": 292, "spot": [282, 301], "face": "up", "label": [282, 247]},
         "door": {"name": "Door", "sprite": "door", "at": [164, 317], "size": [24, 12], "base": 317, "spot": [176, 324], "face": "down", "label": [176, 316], "to": "plaza"}
     },
     "props": [
@@ -120,7 +121,6 @@ export const JEWELER = {
         {"sprite": "crown-case", "at": [218, 57], "size": [44, 49], "base": 105},
         {"sprite": "sofa", "at": [44, 253], "size": [54, 33], "base": 285},
         {"sprite": "teatable", "at": [104, 265], "size": [27, 31], "base": 295},
-        {"sprite": "cabinet", "at": [256, 248], "size": [52, 45], "base": 292},
         {"sprite": "lamp", "at": [32, 230], "size": [16, 38], "base": 267},
         {"sprite": "lamp", "at": [304, 230], "size": [16, 38], "base": 267}
     ]

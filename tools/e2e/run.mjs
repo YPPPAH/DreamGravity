@@ -2174,9 +2174,9 @@ async function walk(name) {
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         const data = cloud.db.saves[cloud.user.id].data;
         cloud.db.saves[cloud.user.id].rev += 1;
-        data.coins = Math.max(data.coins, 60000);
+        data.coins = Math.max(data.coins, 200000);
         data.player = { ...data.player, xp: Math.max(data.player?.xp || 0, playerXpFor(14)) };
-        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 6, ruby: 2, forge_charm: 1 };
+        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 10, ruby: 2, forge_charm: 1 };
         // two pieces of equipment to work on (the blacksmith sells none: its stands gave way to the crafting tables)
         const { mint } = await import('./js/game/cards.js');
         const { makeRng } = await import('./js/game/rng.js');
@@ -2225,7 +2225,7 @@ async function walk(name) {
     await page.waitForSelector('.world-ground[src*="assets/jeweler/"]', { timeout: 12000 }).catch(() => check(false, 'the jeweler should be walked into'));
     check(await page.locator('.place[data-place^="case_"] img[src*="/show-"]').count() === 6, 'the jeweler should show its six pieces');
     check(await page.locator('.world img[src*="/jeweler/crown-case"]').count() === 1, 'the crown should stand on its own case');
-    await walkUp('wheel');
+    await walkUp('polish_wheel');
     await page.locator('.mixer .mix-tab', { hasText: 'Ruby' }).click();
     await page.locator('.mixer .mix-all').click().catch(() => {});
     await page.locator('.mixer .mix-make').click();
@@ -2236,13 +2236,16 @@ async function walk(name) {
     await page.waitForFunction(() => (window.__dg.store.save.stacks.ruby_ring || 0) >= 1, null, { timeout: 6000 }).catch(() => check(false, 'paid, the jeweler should make the ring'));
     await shot('jeweler');
     // the mirror: the ring put on (a look word one longer), worn; taken off again
-    await walkUp('mirror');
+    await walkUp('jewel_mirror');
     await page.locator('.jewel-wear', { hasText: 'Ruby Ring' }).click();
     await page.waitForFunction(() => window.__dg.store.save.profile?.look?.endsWith('.ruby_ring'), null, { timeout: 6000 }).catch(() => check(false, 'the mirror should put the ring on'));
     check(await page.locator('.jewel-wear.is-on', { hasText: 'Ruby Ring' }).count() === 1, 'the ring should show as worn');
     await shot('jeweler-mirror');
     await page.locator('.jewel-wear', { hasText: 'Ruby Ring' }).click();
     await page.waitForFunction(() => !window.__dg.store.save.profile?.look?.includes('ruby_ring'), null, { timeout: 6000 }).catch(() => check(false, 'the mirror should take the ring off'));
+    await walkUp('jewel_chest');
+    await page.locator('.jewel-wear', { hasText: 'Ruby Ring' }).click();
+    await page.waitForFunction(() => window.__dg.store.save.profile?.look?.endsWith('.ruby_ring'), null, { timeout: 6000 }).catch(() => check(false, 'the chest should put the ring on too'));
     await dg('__dg.world.visit("door")');
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 12000 }).catch(() => check(false, 'the jeweler\'s door should lead back to the Plaza'));
     }

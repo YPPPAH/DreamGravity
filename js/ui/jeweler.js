@@ -2,7 +2,8 @@
 //   a pedestal        holds a piece of jewellery under glass: walked up to, an order for one goes in the basket (again: out)
 //   the jeweler       at the counter: adds up the basket and makes each piece of polished gems, gold and coins
 //   the wheel         polishes found gems (a tab a gem, as many at a go as there are)
-//   the mirror        one piece of the player's is put on (or taken off): worn, it gives a small bonus (T.jeweler.wear)
+//   the mirror        one piece of the player's is put on (or taken off): worn, it gives a small bonus (T.jeweler.wear);
+//   the chest         of gem drawers: the same
 // What is made is kept as a count (Items).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
@@ -24,18 +25,19 @@ const coins = (n) => short(n).replace('.0', '');
 const needsText = (needs) => Object.entries(needs).map(([id, n]) => `${n > 1 ? `${n} ` : ''}${CARDS[id].name}`).join(' + ');
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const art = (id, cls = 'smith-ore') => pix(`assets/art/${id}.png`, '', cls);
-const GIVES = { coinPct: 'coins', xpPct: 'XP', dmgPct: 'damage', hpPct: 'health', rarePct: 'rarer finds', sellPct: 'for fish sold' };
+const GIVES = { coinPct: 'coins', xpPct: 'XP', dmgPct: 'damage', hpPct: 'health', rarePct: 'rarer fish', sellPct: 'for fish sold' };
 /** What a piece gives worn, in words ("+5% damage"). */
 export const givesText = (id) => Object.entries(T.jeweler.wear[id] || {}).map(([k, n]) => `+${n}% ${GIVES[k] || k}`).join(', ');
 
 /** Whether a place of the jeweler is one of its things (no menu is seen there: it sparkles never). */
-export const isJewelThing = (place) => CASE.test(place) || place === 'bench' || place === 'wheel' || place === 'mirror';
+// (its places' names are its own: the outpost has a chest, the clothes shop a mirror, the casino a wheel)
+export const isJewelThing = (place) => CASE.test(place) || ['bench', 'polish_wheel', 'jewel_mirror', 'jewel_chest'].includes(place);
 
 /** The plates and words of the jeweler's things for a save. */
 export function jewelInfo(save) {
-    const out = { jeweler: { status: 'Go in' }, bench: { status: 'The jeweler: pay here' }, wheel: { status: 'Polish gems' }, mirror: { status: 'Put on jewellery' } };
+    const out = { jeweler: { status: 'Go in' }, bench: { status: 'The jeweler: pay here' }, polish_wheel: { status: 'Polish gems' }, jewel_mirror: { status: 'Put on jewellery' }, jewel_chest: { status: 'Your jewellery' } };
     const on = jewelOf(save);
-    if (on) out.mirror.plate = { text: CARDS[on].name, tone: 'own' };
+    if (on) out.jewel_mirror.plate = { text: CARDS[on].name, tone: 'own' };
     for (const [id, j] of Object.entries(T.jeweler.jewels)) {
         const have = heldOf(save, id);
         out[`case_${id}`] = { name: CARDS[id].name, status: `${num(j.coins)} coins + ${needsText(j.needs)}`,
@@ -43,7 +45,7 @@ export function jewelInfo(save) {
             plate: have ? { text: `have ${have}`, tone: 'own' } : { text: coins(j.coins), icon: 'coin' } };
     }
     const ready = Object.keys(T.jeweler.polish).reduce((sum, g) => sum + polishable(save, g), 0);
-    if (ready) out.wheel.plate = { text: `${ready} to polish` };
+    if (ready) out.polish_wheel.plate = { text: `${ready} to polish` };
     return out;
 }
 
@@ -72,7 +74,7 @@ export function createJeweler({ ui, store, world, onChange }) {
     function hush() { clearInterval(talk); talk = 0; shown = null; world().setPanel(null); }
     /** A panel that stays while the hero stands by `place`. */
     function panel(el, place) {
-        world().setPanel(el);
+        world().setPanel(el, hush);
         shown = place;
         clearInterval(talk);
         const [x, y] = JEWELER.places[place].spot;
@@ -161,15 +163,15 @@ export function createJeweler({ ui, store, world, onChange }) {
                     h('button', { type: 'button', class: 'mix-step', 'aria-label': 'One more', disabled: n >= most, onclick: step(1) }, '+'),
                     h('button', { type: 'button', class: 'mix-step mix-all', 'aria-label': 'As many as you can', disabled: n >= most, onclick: step(most) }, 'All'),
                     button(most ? `Polish ${n}` : (have ? 'Not enough coins' : `No ${CARDS[p.from].name} yet`), () => polish(gem, n),
-                        { cls: most && !busy ? 'btn--go mix-make' : 'mix-make', disabled: !most || busy })))), 'wheel');
+                        { cls: most && !busy ? 'btn--go mix-make' : 'mix-make', disabled: !most || busy })))), 'polish_wheel');
     }
     // ------------------------------------------------------------ the mirror: one piece worn
-    function mirror() {
+    function mirror(at = shown === 'jewel_chest' ? 'jewel_chest' : 'jewel_mirror') {
         const s = save(), me = profileOf(s), on = jewelOf(s);
         const wear = (id) => {
             ui.act({ type: 'setProfile', look: writeLook({ ...readLook(profileOf(save()).look), jewel: on === id ? 'none' : id }) });
             onChange();
-            if (here && shown === 'mirror') mirror();
+            if (here && (shown === 'jewel_mirror' || shown === 'jewel_chest')) mirror(shown);
         };
         const rows = Object.keys(T.jeweler.wear).map((id) => {
             const have = heldOf(s, id) > 0, worn = on === id;
@@ -177,23 +179,23 @@ export function createJeweler({ ui, store, world, onChange }) {
                 art(id, 'jewel-art'), h('span', null, h('b', null, CARDS[id].name), h('i', null, givesText(id))),
                 h('em', null, worn ? 'Take off' : have ? 'Put on' : 'Not made'));
         });
-        panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Mirror' },
+        panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': at === 'jewel_chest' ? 'Jewellery chest' : 'Mirror' },
             h('div', { class: 'smith-top' }, h('span', { class: 'tailor-face' }, heroPicture(me.hat ? `${me.look}-${me.hat}` : me.look)), h('div', { class: 'tailor-says' },
                 h('p', null, on ? `Wearing the ${CARDS[on].name}: ${givesText(on)}.` : 'One piece at a time. Worn, it gives a little more.'))),
-            h('div', { class: 'jewel-wears' }, rows)), 'mirror');
+            h('div', { class: 'jewel-wears' }, rows)), at);
     }
 
     async function polish(gem, n) {
         if (busy) return;
         busy = true;
-        world().setSprite('wheel', 'wheel', 40);                    // (the wheel whirs while it polishes)
+        world().setSprite('polish_wheel', 'wheel', 40);                    // (the wheel whirs while it polishes)
         const out = ui.act({ type: 'jewelPolish', gem, n });
         await wait(700);
-        world().setSprite('wheel', 'wheel', JEWELER.places.wheel.ms);
+        world().setSprite('polish_wheel', 'wheel', JEWELER.places.polish_wheel.ms);
         busy = false;
         if (out) many[gem] = 1;
         onChange();
-        if (here && shown === 'wheel') wheel(out ? `+${num(out.n)} ${CARDS[gem].name}` : null);
+        if (here && shown === 'polish_wheel') wheel(out ? `+${num(out.n)} ${CARDS[gem].name}` : null);
     }
 
     return {
@@ -201,8 +203,8 @@ export function createJeweler({ ui, store, world, onChange }) {
         visit(place) {
             hush();
             if (place === 'bench') { bench(); return true; }
-            if (place === 'wheel') { wheel(); return true; }
-            if (place === 'mirror') { mirror(); return true; }
+            if (place === 'polish_wheel') { wheel(); return true; }
+            if (place === 'jewel_mirror' || place === 'jewel_chest') { mirror(place); return true; }
             const m = CASE.exec(place);
             if (!m || !T.jeweler.jewels[m[1]]) return false;
             const id = m[1];
@@ -211,7 +213,7 @@ export function createJeweler({ ui, store, world, onChange }) {
             return true;
         },
         /** The line under the room (what is ordered is in the basket). */
-        hint() { return 'Walk up to a piece to order it. Polish gems at the wheel. Wear one at the mirror.'; },
+        hint() { return 'Walk up to a piece to order it. Polish gems at the wheel. Wear one at the mirror or the chest.'; },
         /** Came into the jeweler, or left it: what was not paid for is not made. */
         setHere(yes) {
             if (yes === here) { if (yes) dress(); return; }

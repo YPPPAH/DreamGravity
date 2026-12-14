@@ -1667,10 +1667,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             focusBox = b ? [...b] : null;
             resize();
         },
-        /** Puts an element under the world in place of the hint (the fight's panel), or (null) takes it away. */
-        setPanel(el) {
+        /** Puts an element under the world in place of the hint (the fight's panel), or (null) takes it away. With `onClose`, the
+         * panel gets an X in its corner that calls it (a shop's big panels: the user's ask). */
+        setPanel(el, onClose = null) {
             panelEl?.remove();
             panelEl = el || null;
+            if (panelEl && onClose) panelEl.prepend(h('button', { type: 'button', class: 'panel-x', 'aria-label': 'Close', title: 'Close', onclick: (e) => { e.stopPropagation(); onClose(); } }, 'X'));
             if (panelEl) box.append(panelEl);
             box.classList.toggle('has-panel', !!panelEl);
             resize();

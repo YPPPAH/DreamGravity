@@ -10,13 +10,15 @@ export const jeweler = {
         cut_amethyst: { from: 'amethyst', coins: 1500 },
     },
     polishMost: 99,                             // at one go
-    jewels: {                                   // a piece of jewellery: coins and cards
-        quartz_bracelet: { coins: 2000, needs: { cut_quartz: 2, gold_nugget: 1 } },
-        amber_amulet: { coins: 2000, needs: { cut_amber: 2, gold_nugget: 1 } },
-        ruby_ring: { coins: 5000, needs: { cut_ruby: 1, gold_nugget: 2 } },
-        sapphire_pendant: { coins: 5000, needs: { cut_sapphire: 1, gold_nugget: 2 } },
-        emerald_brooch: { coins: 5000, needs: { cut_emerald: 1, gold_nugget: 2 } },
-        amethyst_studs: { coins: 5000, needs: { cut_amethyst: 1, gold_nugget: 2 } },
+    // a piece of jewellery: coins and cards. Dear, as worn it is a bonus for good (the user's word: "make it expensive";
+    // the numbers mine: 30,000 coins for a +3% piece, 80,000 for a +5% one)
+    jewels: {
+        quartz_bracelet: { coins: 30000, needs: { cut_quartz: 2, gold_nugget: 3 } },
+        amber_amulet: { coins: 30000, needs: { cut_amber: 2, gold_nugget: 3 } },
+        ruby_ring: { coins: 80000, needs: { cut_ruby: 1, gold_nugget: 5 } },
+        sapphire_pendant: { coins: 80000, needs: { cut_sapphire: 1, gold_nugget: 5 } },
+        emerald_brooch: { coins: 80000, needs: { cut_emerald: 1, gold_nugget: 5 } },
+        amethyst_studs: { coins: 80000, needs: { cut_amethyst: 1, gold_nugget: 5 } },
     },
     // the piece worn (one at a time, while it is held): the % more it gives, like a treasure's (T.fishing.treasureBonus keys,
     // js/game/event.js treasurePct). The cheap two less. (Mine: the user chose "wear one, small bonus".) The Jewelled Crown is
@@ -26,7 +28,7 @@ export const jeweler = {
         amber_amulet: { xpPct: 3 },             // more XP
         ruby_ring: { dmgPct: 5 },               // more damage in every fight
         sapphire_pendant: { hpPct: 5 },         // more health for every creature
-        emerald_brooch: { rarePct: 5 },         // rarer finds
+        emerald_brooch: { rarePct: 5 },         // rarer fish (as the Tide Pearl's)
         amethyst_studs: { sellPct: 5 },         // more coins for fish sold
     },
 };
