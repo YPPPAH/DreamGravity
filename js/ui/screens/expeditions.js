@@ -82,12 +82,11 @@ function expeditionsPart(ui) {
     // one panel, in the order it is done: how long, which loadout, Send
     return {
         el: h('div', { class: 'panel exp-panel' },
-            h('div', { class: 'exp-top' },
-                h('h2', { class: 'head' }, 'Expeditions'),
-                h('span', { class: 'mode-when' }, `${s.expeditions.length} of ${T.expedition.slots} out`)),
+            // (the sheet's title says Expeditions: here only how many are out)
+            h('p', { class: 'mode-when' }, `${s.expeditions.length} of ${T.expedition.slots} out`),
             free > 0 ? h('div', { class: 'exp-tiers', role: 'group', 'aria-label': 'How long' }, T.expedition.tiers.map((t) =>
                 h('button', { type: 'button', class: `chip chip--tall exp-tier ${t.id === pick.tier ? 'is-on' : ''}`, 'aria-pressed': String(t.id === pick.tier), onClick: () => { pick.tier = t.id; ui.refresh(); } },
-                    h('strong', null, t.name), h('span', null, `${duration(t.ms)} · rare x${t.rarePct / 100}`)))) : null,
+                    h('strong', null, t.name), h('span', null, duration(t.ms)), h('span', { class: 'exp-rare' }, `rare x${t.rarePct / 100}`)))) : null,
             h('p', { class: 'plain exp-how' }, free > 0
                 ? 'Press a loadout, then Send. Each creature brings back an equipment or blessing of its element.'
                 : `All ${T.expedition.slots} expeditions are out: a loadout can go when one is back.`),
