@@ -13,6 +13,7 @@
 .smith-pay { display: inline-flex; align-items: center; gap: 4px; color: #9fe07a; font-weight: 700; white-space: nowrap; }
 .smith-pay.is-short { color: #ff8a7a; }
 .smith-pay img { width: 20px; height: 20px; image-rendering: pixelated; object-fit: contain; }
+.smith-pay img.smith-ore { width: 36px; height: 36px; }
 .smith .row img { width: 14px; height: 14px; image-rendering: pixelated; vertical-align: -2px; }
 .smith-up { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
 .smith-card { position: relative; }
@@ -52,7 +53,7 @@
 .smelt-ids { display: flex; flex-wrap: wrap; gap: 4px; }
 .smelt-got { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; }
 .smelt-got > span { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; }
-.smelt-art { width: 40px; height: 40px; image-rendering: pixelated; object-fit: contain; }
+.smelt-art { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; }
 .heat-bar { position: relative; width: 100%; height: 40px; margin: 10px 0 8px; cursor: pointer; touch-action: manipulation;
     background: linear-gradient(90deg, #2a0e10, #6a1a14 40%, #a8321c 70%, #6a1a14); box-shadow: inset 0 0 0 3px #0d0f1f, 0 0 0 2px #ffb45a; }
 .heat-zone { position: absolute; top: 3px; bottom: 3px; display: grid; place-items: center; overflow: hidden; font-size: 11px; color: #6a3a10;
@@ -67,11 +68,11 @@
 .heat-pips i { width: 14px; height: 14px; background: #2a0e10; box-shadow: 0 0 0 2px #0d0f1f, inset 0 0 0 2px #6a1a14; }
 .heat-pips i.is-on { background: #ffd24a; }
 .heat-pips i.is-off { background: #4a3a40; }
-.smelt-ids img { width: 24px; height: 24px; image-rendering: pixelated; object-fit: contain; }
+.smelt-ids img { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; }
 @media (max-width: 640px) {
     .smelt-odds li { grid-template-columns: 40px 1fr; row-gap: 2px; }
+    .smelt-ids { gap: 2px; }
     .smelt-ids { grid-column: 1 / -1; padding-left: 46px; }
-    .smelt-ids img { width: 20px; height: 20px; }
 }
 /* the smelting games (js/ui/smeltgames.js) */
 .sg .row { justify-content: center; }
