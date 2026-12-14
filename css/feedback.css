@@ -31,4 +31,5 @@
 .msg-mine p { margin: 0; font: 400 14px/1.35 var(--read); color: var(--soft); white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 .msg-reply { display: grid; gap: 3px; padding: 8px 10px; background: var(--line); box-shadow: inset 3px 0 0 var(--gold); }
 .msg-reply p { margin: 0; font: 500 15px/1.4 var(--read); color: var(--plain); white-space: pre-line; overflow-wrap: anywhere; }
+.msg-del { min-height: 36px; padding: 4px 12px; font-size: 13px; }
 @media (max-width: 480px) { .msg-letter { grid-template-columns: minmax(0, 1fr); } .msg-letter .mail-side { order: -1; display: flex; justify-content: space-between; align-items: center; } }

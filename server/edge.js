@@ -154,6 +154,9 @@ function database(admin) {
         async feedbackFor(user, now) {
             return must(await admin.rpc('feedback_for', { p_user: user, p_now: iso(now) }));
         },
+        async feedbackDrop(user, id) {
+            return must(await admin.rpc('feedback_drop', { p_user: user, p_id: id }));
+        },
         async findAdd(e) {
             must(await admin.from('treasure_finds').insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));
         },

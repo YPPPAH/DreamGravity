@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"587fbb449fbb5787cdf5595c95336d238a938832828db15299182296d458a87f","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"3b282c39021e3075510b4feeca43928c7e9a9a437f2bfb907b2e9a9f8c857e2c","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -8007,7 +8007,8 @@ var LOOKS = /* @__PURE__ */ new Set([
   "pollLook",
   "pollVote",
   "feedbackLook",
-  "feedbackSend"
+  "feedbackSend",
+  "feedbackDrop"
 ]);
 async function look(raw, { user, verified, db, now, dateKey }) {
   switch (raw.type) {
@@ -8066,6 +8067,12 @@ async function look(raw, { user, verified, db, now, dateKey }) {
       const sent = await quiet(() => db.feedbackSend(user, m.kind, m.text, m.info, now));
       if (sent === "many") return { error: "That is a lot of messages for one day. Try again tomorrow." };
       return sent === "ok" ? feedbackOf(user, verified, db, now) : { error: "Your message did not get through. Try again." };
+    }
+    case "feedbackDrop": {
+      if (!verified) return { error: "Add an email in Settings first." };
+      if (!Number.isSafeInteger(raw.id) || raw.id < 1) return { error: "There is no such letter." };
+      const gone = await quiet(() => db.feedbackDrop(user, raw.id));
+      return gone == null ? { error: "The letter could not be deleted. Try again." } : feedbackOf(user, verified, db, now);
     }
     case "bossLook":
       return { result: await bossLook(db, now) };
@@ -8452,6 +8459,9 @@ function database(admin) {
     },
     async feedbackFor(user, now) {
       return must(await admin.rpc("feedback_for", { p_user: user, p_now: iso(now) }));
+    },
+    async feedbackDrop(user, id) {
+      return must(await admin.rpc("feedback_drop", { p_user: user, p_id: id }));
     },
     async findAdd(e) {
       must(await admin.from("treasure_finds").insert({ user_id: e.user, name: e.name, card: e.card, n: e.n, at: new Date(e.at).toISOString() }));

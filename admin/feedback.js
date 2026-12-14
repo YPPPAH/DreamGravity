@@ -38,7 +38,7 @@ export function msgList() {
         <p class="meta"><span class="tag k-${esc(m.kind)}">${esc(FEEDBACK_KINDS[m.kind]?.[0] || m.kind)}</span> <b>${esc(m.name)}</b>${m.level ? ` · level ${num(m.level)}` : ''} · ${esc(ago(m.at, got.now).toLowerCase())}</p>
         <p class="text">${esc(m.text)}</p>
         ${from ? `<p class="from" title="${esc(info.ua || '')}">Sent from ${from}</p>` : ''}
-        ${m.reply ? `<p class="answered">Answered ${esc(ago(m.replied, got.now).toLowerCase())}: it is in their mailbox.</p>` : ''}
+        ${m.reply ? `<p class="answered">Answered ${esc(ago(m.replied, got.now).toLowerCase())}: ${m.hidden ? 'they read it and deleted it from their mailbox.' : 'it is in their mailbox.'}</p>` : ''}
         <label class="reply">Your answer<textarea rows="3" maxlength="${FEEDBACK.reply}" data-reply="${m.id}" placeholder="It goes to their mailbox.">${esc(draft)}</textarea></label>
         <div class="acts"><button type="button" class="btn go" data-msg="reply" data-n="${m.id}" ${s.busy ? 'disabled' : ''}>${m.reply ? 'Change the answer' : 'Send the answer'}</button>
         ${m.reply ? `<button type="button" class="btn" data-msg="unreply" data-n="${m.id}">Take the answer back</button>` : ''}

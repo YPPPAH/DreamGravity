@@ -141,6 +141,17 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
         },
         /** The mailbox opened: asks again, unless it just did. */
         opened() { if (performance.now() - at > AGAIN_MS) look(); },
+        /** Deletes an answer from the mailbox (on the server: on every device), after asking. */
+        async drop(m) {
+            if (!await ui.confirm('Delete this answer from your mailbox?', 'Delete', 'Keep it')) return;
+            try {
+                const [r] = await store.request([{ type: 'feedbackDrop', id: m.id }]);
+                if (r?.error) { ui.toast(r.error); return; }
+                onGone(`reply:${m.id}`);
+                take(r.result);
+                ui.toast('Deleted.');
+            } catch (e) { ui.toast(e?.updating ? e.message : 'The server could not be reached.'); }
+        },
         look,
         show,
         stop() { stopped = true; clearTimeout(timer); },
@@ -157,5 +168,6 @@ export function feedbackLetter(ui, m) {
             h('div', { class: 'msg-mine' }, h('small', null, 'You wrote'), h('p', null, m.text)),
             h('div', { class: 'msg-reply' }, h('small', null, 'The answer'), h('p', null, m.reply))),
         h('div', { class: 'mail-side' },
-            h('div', { class: 'mail-top' }, fresh ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, day(m.replied || m.at)))));
+            h('div', { class: 'mail-top' }, fresh ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, day(m.replied || m.at))),
+            h('button', { type: 'button', class: 'btn msg-del', 'aria-label': 'Delete this answer', onClick: () => ui.feedback.drop(m) }, 'Delete')));
 }

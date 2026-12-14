@@ -178,25 +178,33 @@ export function memoryDb(store) {
             return db.polls.slice().reverse().slice(0, 50).map(({ votes, notes, ...x }) => ({ ...x, write: !!x.write, counts: x.options.map((_, i) => Object.values(votes).filter((v) => v === i).length),
                 notes: x.write ? Object.entries(notes || {}).map(([u, [n, at]]) => [votes[u], n, at]).sort((a, b) => b[2] - a[2]).slice(0, 200) : null }));
         },
-        // what the players tell the owner (as feedback_send, feedback_for and feedback_admin)
+        // what the players tell the owner (as feedback_send, feedback_for, feedback_drop and feedback_admin)
         async feedbackSend(user, kind, text, info, now) {
             const db = read();
             db.feedback ||= [];
             if (db.feedback.filter((m) => m.user === user && m.at > now - 86400000).length >= FEEDBACK.perDay) return 'many';
-            db.feedback.push({ id: (db.feedback.at(-1)?.id || 0) + 1, user, kind, text, info: info || {}, at: now, reply: null, replied: null, done: false });
+            db.feedback.push({ id: (db.feedback.at(-1)?.id || 0) + 1, user, kind, text, info: info || {}, at: now, reply: null, replied: null, done: false, hidden: false });
             store.set(db);
             return 'ok';
         },
         async feedbackFor(user, now) {
-            return (read().feedback || []).filter((m) => m.user === user && m.at > now - FEEDBACK_SHOWN_MS).reverse().slice(0, 30)
+            return (read().feedback || []).filter((m) => m.user === user && !m.hidden && m.at > now - FEEDBACK_SHOWN_MS).reverse().slice(0, 30)
                 .map(({ id, kind, text, at, reply, replied }) => ({ id, kind, text, at, reply, replied }));
+        },
+        async feedbackDrop(user, id) {
+            const db = read();
+            const m = (db.feedback || []).find((x) => x.id === id && x.user === user && x.reply);
+            if (!m) return false;
+            m.hidden = true;
+            store.set(db);
+            return true;
         },
         async feedbackAdmin(user, what, arg, now) {
             const db = read();
             if (!(db.owners || []).includes(user)) return null;
             db.feedback ||= [];
             const m = db.feedback.find((x) => x.id === arg.id);
-            if (what === 'reply' && m) { const r = String(arg.reply ?? '').trim(); m.reply = r || null; m.replied = r ? now : null; }
+            if (what === 'reply' && m) { const r = String(arg.reply ?? '').trim(); m.reply = r || null; m.replied = r ? now : null; m.hidden = false; }
             if (what === 'done' && m) m.done = arg.done !== false;
             if (what === 'delete') db.feedback = db.feedback.filter((x) => x !== m);
             if (what !== 'list') store.set(db);

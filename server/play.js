@@ -35,6 +35,8 @@
 //   pollVote(user, id, pick, now) -> true when the vote was taken (again: it is changed), false for a closed poll or no such answer
 //   feedbackSend(user, kind, text, info, now) -> 'ok', or 'many' (10 in the last 24 hours): a message to the owner
 //   feedbackFor(user, now)  -> [{ id, kind, text, at, reply, replied }]: the player's own messages of the last 60 days, newest first
+//                              (not those whose answer they deleted)
+//   feedbackDrop(user, id)  -> whether the player's answered message `id` was there: its answer leaves their mailbox
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
@@ -448,7 +450,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
 
 /** The moves that only look at what all players share: they need no save and change none. */
 const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
-    'pollLook', 'pollVote', 'feedbackLook', 'feedbackSend']);              // (a vote or a message is written, but no part of a save: it needs no lock)
+    'pollLook', 'pollVote', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
  * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
@@ -500,6 +502,12 @@ async function look(raw, { user, verified, db, now, dateKey }) {
             const sent = await quiet(() => db.feedbackSend(user, m.kind, m.text, m.info, now));
             if (sent === 'many') return { error: 'That is a lot of messages for one day. Try again tomorrow.' };
             return sent === 'ok' ? feedbackOf(user, verified, db, now) : { error: 'Your message did not get through. Try again.' };
+        }
+        case 'feedbackDrop': {              // (an answer deleted from the mailbox)
+            if (!verified) return { error: 'Add an email in Settings first.' };
+            if (!Number.isSafeInteger(raw.id) || raw.id < 1) return { error: 'There is no such letter.' };
+            const gone = await quiet(() => db.feedbackDrop(user, raw.id));
+            return gone == null ? { error: 'The letter could not be deleted. Try again.' } : feedbackOf(user, verified, db, now);
         }
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };

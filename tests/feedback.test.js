@@ -101,3 +101,26 @@ test('the stats page shows each message with who sent it, from where, and a box 
     msgState.got = { now: NOW, messages: [] };
     assert.match(msgList(), /No player wrote yet/);
 });
+
+test('a player deletes an answer from their mailbox: their own, answered ones only; a new answer brings it back', async () => {
+    const g = game();
+    await g.player('ana', BUG);
+    await g.player('ana', { ...BUG, kind: 'idea', text: 'Crabs at the beach.' });
+    const look = async (user = 'ana') => (await g.player(user, { type: 'feedbackLook' })).result.messages.map((m) => m.id);
+    assert.equal((await g.player('ana', { type: 'feedbackDrop', id: 1 })).result.messages.length, 2, 'not answered yet: nothing to delete');
+    await g.admin({ do: 'reply', id: 1, reply: 'Fixed.' });
+    await g.admin({ do: 'reply', id: 2, reply: 'Maybe!' });
+    assert.match((await g.player('ana', { type: 'feedbackDrop', id: 1 }, { verified: false })).error, /email/, 'a guest cannot');
+    assert.match((await g.player('ana', { type: 'feedbackDrop', id: 'x' })).error, /no such letter/);
+    await g.player('ben', { type: 'feedbackDrop', id: 1 });
+    assert.deepEqual(await look(), [2, 1], 'nobody else deletes it');
+    assert.deepEqual((await g.player('ana', { type: 'feedbackDrop', id: 1 })).result.messages.map((m) => m.id), [2]);
+    assert.deepEqual(await look(), [2], 'gone from the mailbox');
+    const owner = (await g.admin({ do: 'list' })).body;
+    assert.deepEqual(owner.messages.map((m) => [m.id, m.hidden]), [[2, false], [1, true]], 'the owner still has it, and sees that it was deleted');
+    const { msgState, msgList } = await import('../admin/feedback.js');
+    Object.assign(msgState, { got: owner, show: 'all', kind: 'all' });
+    assert.match(msgList(), /they read it and deleted it from their mailbox/);
+    await g.admin({ do: 'reply', id: 1, reply: 'Fixed for good now.' });
+    assert.deepEqual(await look(), [2, 1], 'a new answer goes to the mailbox again');
+});
